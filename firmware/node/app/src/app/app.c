@@ -8,9 +8,10 @@
  * comes up and APP_EVENT_PHY_UP tells them it's usable.
  *
  * Three modules use the radio, one at a time: the ping-pong tool, the
- * MAC (bench tests, `mac …`) and the guard experiment (`radio gap`). Both get every PHY event and ignore it
- * unless they run. Later the MAC owns the radio and the apps sit on the
- * OpenNR+ API.
+ * MAC (bench tests, `mac …`; the PT starts at boot when keys are
+ * stored) and the guard experiment (`radio gap`). Each gets every PHY
+ * event and ignores it unless it runs. Later the MAC owns the radio and
+ * the apps sit on the OpenNR+ API.
  */
 
 #include <zephyr/kernel.h>
@@ -22,6 +23,7 @@
 #include "app.h"
 #include "events.h"
 #include "node_mac.h"
+#include "node_mac_store.h"
 #include "pingpong.h"
 #include "radio_gap.h"
 
@@ -56,6 +58,9 @@ int app_init(void)
 	pingpong_init(phy);
 	if (node_mac_init(phy) != 0) {
 		LOG_ERR("MAC init failed");
+	} else {
+		/* The stored MAC keys and autostart flag (bench). */
+		(void)node_mac_store_init();
 	}
 
 	const struct onrp_phy_cfg cfg = {
@@ -74,5 +79,8 @@ int app_init(void)
 
 	tyBusPublish(APP_EVENT_PHY_UP, NULL, 0);
 	LOG_INF("ready — 'pp ping' on one board, 'pp pong' on the other; 'mac pt start' for the MAC");
+	/* With stored keys the PT starts by itself (node_mac_store.h; not
+	 * in the measurement builds). */
+	node_mac_store_autostart();
 	return 0;
 }

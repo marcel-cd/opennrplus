@@ -3,10 +3,11 @@
 
 /*
  * AES-128 modes of MAC security mode 1 (TS 103 636-4 cl. 5.9.1): key
- * import, CMAC (NIST SP 800-38B, the MIC of cl. 5.9.1.2) and CTR (SP
- * 800-38A, the ciphering of cl. 5.9.1.3) on the block cipher of aes.h.
- * Mode 1 uses "two keys, one for integrity protection and another for
- * encryption" (cl. 5.9.1.1). Plain C, interrupt safe (crypto.h).
+ * import and check value, CMAC (NIST SP 800-38B, the MIC of cl.
+ * 5.9.1.2) and CTR (SP 800-38A, the ciphering of cl. 5.9.1.3) on the
+ * block cipher of aes.h. Mode 1 uses "two keys, one for integrity
+ * protection and another for encryption" (cl. 5.9.1.1). Plain C,
+ * interrupt safe (crypto.h).
  */
 
 #include <errno.h>
@@ -72,6 +73,19 @@ void onrp_sec_keys_destroy(struct onrp_sec_keys *k)
 	if (k != NULL) {
 		memset(k, 0, sizeof(*k));
 	}
+}
+
+void onrp_sec_key_check_value(const uint8_t key[16], uint8_t kcv[ONRP_SEC_KCV_LEN])
+{
+	struct onrp_sec_aes_key k;
+	uint8_t block[ONRP_SEC_AES_BLOCK] = {0};
+
+	onrp_sec_aes_expand(&k, key);
+	onrp_sec_aes_encrypt(&k, block, block);
+	memcpy(kcv, block, ONRP_SEC_KCV_LEN);
+	/* The expanded key and the full block stay out of the stack. */
+	memset(&k, 0, sizeof(k));
+	memset(block, 0, sizeof(block));
 }
 
 int onrp_sec_crypto_cmac(const struct onrp_sec_keys *k, const uint8_t *data, size_t len,

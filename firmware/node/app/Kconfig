@@ -53,6 +53,25 @@ config ONRP_NODE_BATTERY
 	  alloc.listen_every.battery-th time (doc/stack/mac.md). Default:
 	  the Thingy:91 X yes, the DK (mains) no.
 
+config ONRP_NODE_MAC_STORE
+	bool "Keep the MAC keys across a reset, start the PT at boot"
+	default y
+	select FLASH
+	select FLASH_PAGE_LAYOUT
+	select FLASH_MAP
+	select NVS
+	select SETTINGS
+	help
+	  `mac keys` stores the MAC security mode 1 keys (S1, pre-shared
+	  until CoJP) and `mac auto` the autostart flag with Zephyr
+	  settings on NVS, in the partition manager's settings_storage
+	  partition: nRF9151 DK internal flash, Thingy:91 X external flash
+	  (Nordic's factory layout). At boot the PT starts with stored keys
+	  unless `mac auto off` (modules/mac/node_mac_store.c). Plain flash,
+	  for the bench (doc/stack/mac.md, open points). Off in the
+	  measurement builds (meas.conf): no flash driver, no settings, no
+	  autostart.
+
 config ONRP_NODE_FLOOR
 	bool "Floor build: do nothing"
 	help

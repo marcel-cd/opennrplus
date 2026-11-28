@@ -153,6 +153,35 @@ ZTEST(mac_aes, test_cmac_subkeys)
 	onrp_sec_keys_destroy(&keys);
 }
 
+ZTEST(mac_aes, test_key_check_value)
+{
+	/* KCV = the first 3 octets of AES-128(key, 0^128): the zero key
+	 * gives 66e94bd4…; for the RFC 4493 key it is L of RFC 4493 2.4
+	 * (7df76b0c…); the bench keys of doc/stack/mac.md (cipher, then
+	 * integrity) give fde4fb / e53113 (checked with openssl). */
+	static const struct {
+		uint8_t key[16];
+		uint8_t kcv[ONRP_SEC_KCV_LEN];
+	} v[] = {
+		{{0}, {0x66, 0xe9, 0x4b}},
+		{{0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6, 0xab, 0xf7, 0x15, 0x88, 0x09,
+		  0xcf, 0x4f, 0x3c},
+		 {0x7d, 0xf7, 0x6b}},
+		{{0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc,
+		  0xdd, 0xee, 0xff},
+		 {0xfd, 0xe4, 0xfb}},
+		{{0x0f, 0x0e, 0x0d, 0x0c, 0x0b, 0x0a, 0x09, 0x08, 0x07, 0x06, 0x05, 0x04, 0x03,
+		  0x02, 0x01, 0x00},
+		 {0xe5, 0x31, 0x13}},
+	};
+	uint8_t kcv[ONRP_SEC_KCV_LEN];
+
+	for (size_t i = 0; i < sizeof(v) / sizeof(v[0]); i++) {
+		onrp_sec_key_check_value(v[i].key, kcv);
+		zassert_mem_equal(kcv, v[i].kcv, sizeof(kcv), "vector %u", (unsigned int)i);
+	}
+}
+
 ZTEST(mac_aes, test_keys_not_imported)
 {
 	const uint8_t key[16] = {1};

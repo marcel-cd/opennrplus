@@ -6,9 +6,10 @@
  * tests 4.2d / 4.2e): one instance on the board's radio, run as PT
  * (search, frame sync, association) or, for tests without a gateway, as
  * FT (scan, beacons, children).
- * Started and stopped from the shell (`mac …`, node_mac_shell.c); logs
- * every indication. Shares the radio with the ping-pong tool: only one
- * of them runs at a time (`pp stop` / `mac stop`).
+ * Started and stopped from the shell (`mac …`, node_mac_shell.c) or at
+ * boot with stored keys (node_mac_store.h); logs every indication.
+ * Shares the radio with the ping-pong tool: only one of them runs at a
+ * time (`pp stop` / `mac stop`).
  */
 
 #ifndef NODE_MAC_H_
@@ -19,6 +20,7 @@
 #include <stdint.h>
 
 #include <onrp/mac/core.h>
+#include <onrp/mac/sec.h>
 #include <onrp/phy.h>
 
 /* Set up the instance on `phy` (before onrp_phy_init()). */
@@ -43,9 +45,17 @@ int node_mac_cfg_apply(const char **why);
 uint32_t node_mac_long_id(void);
 
 /* MAC security mode 1 keys (S1), pre-shared until CoJP: taken at once
- * and at every start; RAM only. */
+ * and at every start. Held here in RAM; node_mac_store.h keeps them
+ * across a reset. */
 int node_mac_keys_set(const uint8_t cipher[16], const uint8_t integrity[16]);
+/* Forget them; a running instance keeps its copy until `mac stop`. */
+void node_mac_keys_clear(void);
 bool node_mac_have_keys(void);
+/* Their key check values (onrp_sec_key_check_value()) as hex,
+ * "cccccc/iiiiii" (cipher / integrity): what to compare with the
+ * gateway, never the keys. false: no keys. */
+#define NODE_MAC_KCV_STR_LEN (4U * ONRP_SEC_KCV_LEN + 2U)
+bool node_mac_keys_kcv(char out[NODE_MAC_KCV_STR_LEN]);
 
 /* PT: an SDU to the FT on the allocation (4.2f, user plane flow 1):
  * the handle (>= 1) or a negative errno (onrp_mac_data_send()). */

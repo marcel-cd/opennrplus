@@ -84,13 +84,14 @@ endef
 MFW_ZIP ?= $(firstword $(wildcard ../../mfw-nr+-phy_nrf91x1_*.zip) \
                        $(wildcard $(HOME)/Downloads/mfw-nr+-phy_nrf91x1_*.zip))
 
-.PHONY: help config build flash reset recover modem-flash monitor probes clean compile-commands
+.PHONY: help config build flash flash-app reset recover modem-flash monitor probes clean compile-commands
 
 help:
 	@echo "make config      [BOARD=dk|thingy] [MEAS=floor|idle]  pristine configure + build"
 	@echo "                                    (MEAS: no UART; floor = nothing runs, idle = radio on, nothing scheduled)"
 	@echo "make build       [BOARD=dk|thingy]  incremental build"
-	@echo "make flash       [BOARD=dk|thingy]  flash the app (J-Link $(or $(JLINK_SERIAL),not set))"
+	@echo "make flash       [BOARD=dk|thingy]  flash the build (J-Link $(or $(JLINK_SERIAL),not set)); no recover needed"
+	@echo "make flash-app   [BOARD=dk|thingy]  thingy: only the application slot (fast); dk: same as flash"
 	@echo "make reset       [BOARD=dk|thingy]  reset the board (open `make monitor` first to see the boot log)"
 	@echo "make recover     [BOARD=dk|thingy]  erase everything incl. UICR, unlock (modem firmware stays)"
 	@echo "make modem-flash [BOARD=dk|thingy]  flash the DECT NR+ PHY modem firmware"
@@ -132,9 +133,33 @@ compile-commands:
 		ln -sf $(BUILDDIR)/compile_commands.json compile_commands.json; \
 	fi
 
+# DK: west flash (erases only the ranges it writes; the settings
+# partition with the MAC keys stays).
+# Thingy: the build carries b0's provisioning data in UICR/OTP, which a
+# range-erasing flash refuses to overwrite ("contains UICR data") — so
+# nrfutil erases the internal flash and UICR itself (ERASE_ALL) and
+# leaves the external flash alone: the MAC keys (settings_storage on the
+# external SPI NOR) survive. The modem firmware is not touched.
 flash:
 	$(need-probe)
+ifeq ($(BOARD),thingy)
+	nrfutil device program --serial-number $(JLINK_SERIAL) --firmware $(BUILDDIR)/merged.hex \
+		--options chip_erase_mode=ERASE_ALL,ext_mem_erase_mode=ERASE_NONE,reset=RESET_SYSTEM
+else
 	$(WEST) flash --build-dir $(BUILDDIR) --dev-id $(JLINK_SERIAL)
+endif
+
+# Thingy: only the MCUboot primary slot (signed TF-M + app, 0x30000 on):
+# b0, MCUboot, UICR/OTP and the external flash stay. Needs a board that
+# got the full image once (`make flash`) with the same signing keys.
+flash-app:
+	$(need-probe)
+ifeq ($(BOARD),thingy)
+	nrfutil device program --serial-number $(JLINK_SERIAL) --firmware $(BUILDDIR)/mcuboot_primary.hex \
+		--options chip_erase_mode=ERASE_RANGES_TOUCHED_BY_FIRMWARE,ext_mem_erase_mode=ERASE_NONE,reset=RESET_SYSTEM
+else
+	$(WEST) flash --build-dir $(BUILDDIR) --dev-id $(JLINK_SERIAL)
+endif
 
 # ERASEALL via CTRL-AP (app flash, UICR, AP-Protect off), then nrfutil
 # writes a small image that keeps the access port open. The modem

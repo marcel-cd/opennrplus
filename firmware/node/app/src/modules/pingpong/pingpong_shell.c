@@ -14,6 +14,7 @@
 
 #include <onrp/phy.h>
 
+#include "node_mac.h"
 #include "pingpong.h"
 #include "pingpong_shell.h"
 
@@ -61,6 +62,17 @@ static int report(const struct shell *sh, int err, enum pingpong_role r)
 	return err;
 }
 
+/* The MAC shares the radio and may have started at boot (stored keys,
+ * node_mac_store.h): one of them at a time. */
+static bool mac_stopped(const struct shell *sh)
+{
+	if (node_mac_running()) {
+		shell_error(sh, "the MAC runs — mac stop first");
+		return false;
+	}
+	return true;
+}
+
 /* ---- commands --------------------------------------------------------------- */
 
 static int cmd_ping(const struct shell *sh, size_t argc, char **argv)
@@ -70,6 +82,9 @@ static int cmd_ping(const struct shell *sh, size_t argc, char **argv)
 	if (argc > 1 && !pp_sh_parse_ul(sh, argv[1], 0, UINT32_MAX, &count)) {
 		return -EINVAL;
 	}
+	if (!mac_stopped(sh)) {
+		return -EBUSY;
+	}
 	return report(sh, pingpong_start_ping(count), PINGPONG_PING);
 }
 
@@ -77,6 +92,9 @@ static int cmd_pong(const struct shell *sh, size_t argc, char **argv)
 {
 	ARG_UNUSED(argc);
 	ARG_UNUSED(argv);
+	if (!mac_stopped(sh)) {
+		return -EBUSY;
+	}
 	return report(sh, pingpong_start_pong(), PINGPONG_PONG);
 }
 
@@ -84,6 +102,9 @@ static int cmd_ft(const struct shell *sh, size_t argc, char **argv)
 {
 	ARG_UNUSED(argc);
 	ARG_UNUSED(argv);
+	if (!mac_stopped(sh)) {
+		return -EBUSY;
+	}
 	return report(sh, pingpong_start_ft(), PINGPONG_FT);
 }
 
@@ -93,6 +114,9 @@ static int cmd_pt(const struct shell *sh, size_t argc, char **argv)
 
 	if (argc > 1 && !pp_sh_parse_ul(sh, argv[1], 0, UINT32_MAX, &count)) {
 		return -EINVAL;
+	}
+	if (!mac_stopped(sh)) {
+		return -EBUSY;
 	}
 	return report(sh, pingpong_start_pt(count), PINGPONG_PT);
 }

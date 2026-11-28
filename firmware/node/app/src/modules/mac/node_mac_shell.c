@@ -5,8 +5,8 @@
  * `mac` shell commands — the MAC core on the node (doc/stack/mac.md,
  * bench tests):
  *
- *   mac keys <cipher> <integrity>  MAC security mode 1 keys, 32 hex
- *                          digits each (optional 0x), as in the host's `!F`
+ *   mac keys …, mac auto … the MAC keys and the start at boot
+ *                          (node_mac_keys_shell.c)
  *   mac pt start           search the network's beacons, sync, associate
  *   mac pt release         Association Release, then stay out
  *   mac pt assoc           associate again
@@ -15,7 +15,8 @@
  *   mac ft start           scan (or radio.channel), beacons, children
  *   mac ft children        the FT's children
  *   mac stop               either role
- *   mac status             state, channel, FT, SFN, drift, association
+ *   mac status             state, channel, FT, SFN, drift, association;
+ *                          keys (check values) and autostart
  *   mac cfg                the configuration (C2) by key
  *   mac set <key> <value>  change one key; applies at once if running
  */
@@ -30,6 +31,7 @@
 #include <onrp/mac/data.h>
 
 #include "node_mac.h"
+#include "node_mac_shell.h"
 
 static int report(const struct shell *sh, int err)
 {
@@ -94,50 +96,7 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 	}
 	(void)onrp_mac_status_format(&st, text, sizeof(text));
 	shell_print(sh, "%s", text);
-	return 0;
-}
-
-/* 32 hex digits, an optional 0x in front (as the host's radio-net). */
-static bool parse_key(const char *s, uint8_t out[16])
-{
-	if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) {
-		s += 2;
-	}
-	if (strlen(s) != 32U) {
-		return false;
-	}
-	for (int i = 0; i < 16; i++) {
-		char byte[3] = {s[2 * i], s[2 * i + 1], '\0'};
-		char *end;
-		unsigned long v = strtoul(byte, &end, 16);
-
-		if (end != &byte[2]) {
-			return false;
-		}
-		out[i] = (uint8_t)v;
-	}
-	return true;
-}
-
-static int cmd_keys(const struct shell *sh, size_t argc, char **argv)
-{
-	uint8_t c[16], k[16];
-
-	ARG_UNUSED(argc);
-	if (!parse_key(argv[1], c) || !parse_key(argv[2], k)) {
-		shell_error(sh, "keys: 32 hex digits each (cipher, then integrity)");
-		return -EINVAL;
-	}
-
-	int err = node_mac_keys_set(c, k);
-
-	memset(c, 0, sizeof(c));
-	memset(k, 0, sizeof(k));
-	if (err) {
-		return report(sh, err);
-	}
-	/* Never echo the keys. */
-	shell_print(sh, "MAC keys set (RAM only; again after a reset)");
+	node_mac_sh_keys_status(sh);
 	return 0;
 }
 
@@ -286,7 +245,11 @@ SHELL_STATIC_SUBCMD_SET_CREATE(mac_ft_cmds,
 SHELL_STATIC_SUBCMD_SET_CREATE(mac_cmds,
 			       SHELL_CMD(pt, &mac_pt_cmds, "PT role", NULL),
 			       SHELL_CMD(ft, &mac_ft_cmds, "FT role (tests without a gateway)", NULL),
-			       SHELL_CMD_ARG(keys, NULL, "<cipher hex> <integrity hex>: MAC keys", cmd_keys, 3, 0),
+			       SHELL_CMD_ARG(keys, NULL,
+					     "<cipher hex> <integrity hex> | clear: MAC keys, stored",
+					     node_mac_cmd_keys, 1, 2),
+			       SHELL_CMD_ARG(auto, NULL, "[on|off]: the PT at boot with the stored keys",
+					     node_mac_cmd_auto, 1, 1),
 			       SHELL_CMD_ARG(send, NULL, "<text>: an SDU to the FT (PT, associated)", cmd_send, 2, 9),
 			       SHELL_CMD(stop, NULL, "stop the MAC", cmd_stop),
 			       SHELL_CMD(status, NULL, "MAC state and counters", cmd_status),

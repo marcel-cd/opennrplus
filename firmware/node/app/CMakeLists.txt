@@ -19,6 +19,11 @@ file(GLOB_RECURSE app_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src
 if(NOT CONFIG_SHELL)
   list(FILTER app_sources EXCLUDE REGEX ".*_shell\\.c$")
 endif()
+# Stored MAC keys and autostart only with CONFIG_ONRP_NODE_MAC_STORE (not
+# in the measurement builds; node_mac_store.h has the stubs).
+if(NOT CONFIG_ONRP_NODE_MAC_STORE)
+  list(FILTER app_sources EXCLUDE REGEX ".*/node_mac_store\\.c$")
+endif()
 target_sources(app PRIVATE ${app_sources})
 
 target_include_directories(app PRIVATE

@@ -24,12 +24,31 @@ is the nrf91 backend of the stack's PHY port (`app_phy()` in
 Builds land in `build-dk/` and `build-thingy/`. Probe serials and
 serial ports go in a gitignored `.makelocal` (see the Makefile header).
 
+## MAC keys and autostart (bench)
+
+```
+mac keys <cipher> <integrity>   once per board, as in the gateway's !F (32 hex
+                                digits each, optional 0x): stored in flash,
+                                printed back as key check values (KCV) only
+mac keys                        KCVs, stored or not, autostart
+mac keys clear                  delete the keys (flash and RAM)
+mac auto on|off                 start the PT at boot with the stored keys (default on)
+mac status                      … last line: keys (KCV) and autostart
+```
+
+After each reset the node logs `autostart: PT with stored keys (KCV
+…/…)` and starts the PT as `mac pt start` does. `mac stop` before `pp
+…` (refused while the MAC runs), `mac ft start` or `radio gap`. Never
+echo or log the keys. Storage: Zephyr settings on NVS in the
+`settings_storage` partition (DK internal flash, Thingy external flash),
+`CONFIG_ONRP_NODE_MAC_STORE`. Details: doc/stack/mac.md, "Bench setup".
+
 ## Boards
 
 | BOARD | Zephyr board | Notes |
 |---|---|---|
 | `dk` | `nrf9151dk/nrf9151/ns` | Current measurement header for the nRF9151 — the board we measure. Console on the DK's VCOM. |
-| `thingy` | `thingy91x/nrf9151/ns` | Nordic's factory partition layout, so sysbuild adds MCUboot (+ b0). Flash via SWD with an external J-Link on the debug connector. Console via the nRF5340 USB bridge. |
+| `thingy` | `thingy91x/nrf9151/ns` | Nordic's factory partition layout, so sysbuild adds MCUboot (+ b0). Flash via SWD with an external J-Link on the debug connector: `make flash` (nrfutil erases internal flash + UICR itself, no `recover` needed; the external flash with the MAC keys stays) or `make flash-app` (only the application slot, fastest). Console via the nRF5340 USB bridge. |
 
 Both need the DECT NR+ **PHY** modem firmware (`make modem-flash`)
 once. With LTE modem firmware, `onrp_phy_init()` fails at "init".
@@ -46,10 +65,13 @@ app/src/
 │                           `radio gap`: TX → RX turnaround (radio_gap.c,
 │                           the frame-map guard, bench test 4.2f)
 ├── modules/mac/            the stack's MAC core + `mac` shell commands
-│                           (`mac keys`, PT search / sync / association,
-│                           `mac send` data on the allocation, FT beacons
-│                           and children for tests); shares the radio
-│                           with ping-pong, one at a time
+│                           (PT search / sync / association, `mac send`
+│                           data on the allocation, FT beacons and
+│                           children for tests); shares the radio with
+│                           ping-pong, one at a time
+│   ├── node_mac_store.c    keys + autostart flag in flash (settings),
+│                           the PT start at boot
+│   └── node_mac_keys_shell.c  `mac keys`, `mac auto` (node_mac_shell.h)
 └── modules/pingpong/       measurement tool + `pp` shell commands
     ├── pingpong.c          shared state, tybus, start / stop
     ├── pingpong_cfg|stats|msg|run.c
@@ -79,6 +101,8 @@ Shared code: `../stack` (PHY layer, later MAC/DLC) and
   or GPIO (`make config MEAS=floor`, app/floor.conf) and run their
   scenario on their own — never with runtime console tricks. Setup and
   results: doc/node/power.md. Don't add always-on peripherals (UART, GPIOTE
-  IN channels, timers) to the measured builds.
+  IN channels, timers) to the measured builds. They never start the MAC:
+  meas.conf turns `CONFIG_ONRP_NODE_MAC_STORE` off (no flash driver, no
+  settings, no autostart).
 - `app/board_sleep.c` puts unused board parts to sleep at boot (DK:
   external SPI flash → deep power-down); every build calls it first.

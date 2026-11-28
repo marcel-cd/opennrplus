@@ -24,7 +24,9 @@ includes the security IEs and ciphering/MIC, 4.2e–f run encrypted.
 Until CoJP delivers the keys (4.3), they are pre-shared: the gateway
 gets them in `!F`, the Thingy from its configuration — as built (4.2e)
 the shell command `mac keys <cipher> <integrity>` (32 hex digits each,
-an optional `0x`, the byte order of the host's `radio-net`), kept in RAM.
+an optional `0x`, the byte order of the host's `radio-net`); since
+2026-11-28 stored in the node's flash, and the PT starts by itself after
+a reset ("Bench setup").
 
 ## Configuration (C2)
 
@@ -570,6 +572,45 @@ details:
   — MIC in the responder, 2 blocks ≈ 25–32 µs portable, plus CTR or a
   prepared keystream — stays an option, not built.
 
+## Bench setup (node keys, autostart)
+
+The node keeps its MAC keys across a reset and joins by itself
+(`firmware/node/app/src/modules/mac/node_mac_store.c`,
+`CONFIG_ONRP_NODE_MAC_STORE`, 2026-11-28):
+
+- **Keys once per board**, cipher key then integrity key, the same as
+  in the gateway's `!F`:
+
+  ```
+  mac keys 00112233445566778899aabbccddeeff 0f0e0d0c0b0a09080706050403020100
+  MAC keys set and stored, KCV fde4fb/e53113 (cipher/integrity); autostart on
+  ```
+
+  The keys are never echoed or logged. The key check value (KCV) is the
+  first 3 octets of AES-128(key, 0^128) per key
+  (`onrp_sec_key_check_value()`, impl.: not in TS 103 636-4): the same
+  keys give the same KCV on the gateway. The bench keys above give
+  `fde4fb` / `e53113`.
+- **After every reset** the node logs, once the radio is up,
+  `autostart: PT with stored keys (KCV fde4fb/e53113)` and starts the PT
+  as `mac pt start` does (search, sync, association).
+- `mac status` ends with `keys KCV fde4fb/e53113 (cipher/integrity),
+  stored; autostart on`; `mac keys` alone prints that line.
+- `mac auto off` keeps the keys and starts nothing at boot (then `mac pt
+  start` by hand); `mac auto on` again (the default). `mac keys clear`
+  deletes the keys from flash and RAM; a running MAC keeps its copy
+  until `mac stop`.
+- The radio is shared: `mac stop` before `pp …`, `mac ft start` or
+  `radio gap` (`pp ping|pong|ft|pt` refuse while the MAC runs).
+- Storage: Zephyr settings on NVS, entries `mac/keys` (32 octets) and
+  `mac/auto` (1 octet), in the partition manager's `settings_storage`
+  (8 KiB). nRF9151 DK: internal flash 0xF8000–0xFA000, the start of the
+  non-secure storage region (the app partition ends there: 960 KiB
+  instead of 992 KiB, one 32 KiB TrustZone region). Thingy:91 X: the
+  partition of Nordic's factory layout in the external flash (0x4D0000,
+  SPI NOR). The measurement builds (`MEAS=floor|idle`, `meas.conf`) have
+  neither the storage nor the autostart. Plain flash: open points.
+
 ## Bench test 4.2d (boards)
 
 What the simulator cannot show: the real radio, its timing and clocks.
@@ -621,7 +662,8 @@ here), and `mac status` shows no "missed" and no "lost".
 
 **Setup B — two node boards** (no gateway): on a DK with the node
 firmware `mac ft start` (`mac set radio.channel 1671` first to skip the
-scan), on the Thingy `mac pt start`. `mac stop` before using `pp` again.
+scan; with stored keys `mac stop` first, or `mac auto off` once), on the
+Thingy `mac pt start`. `mac stop` before using `pp` again.
 
 ## Bench test 4.2e (boards)
 
@@ -656,6 +698,9 @@ frame map: 6 blocks of 8 subslots (UL 2, gap 2, DL 2), beacon area 4, door subsl
 mac keys 00112233445566778899aabbccddeeff 0f0e0d0c0b0a09080706050403020100
 mac pt start
 ```
+
+The keys are stored: after a reset the PT starts by itself ("Bench
+setup").
 
 Expected: the search as in 4.2d (≈ 22 s over 11 channels), then within
 ≈ 0.1–0.3 s of "synced to":
@@ -730,7 +775,8 @@ with it all pass.
 - Wrong keys: `mac keys` on the Thingy with other values (then `mac
   stop`, `mac pt start`) → the radio's `MIC errors` count up, no answer;
   the Thingy's "no response" count and CW grow, it keeps trying (every
-  Cluster Beacon stops dectRachResourceFailure).
+  Cluster Beacon stops dectRachResourceFailure). The KCV differs from
+  the gateway's. `mac keys` stores them: the right ones again afterwards.
 - FT restart: push `!F` with another channel (or `radio-reset` in the
   host shell) → the Thingy logs `sync lost`, `association with FT … lost`,
   finds the FT again and associates (setup cause "re-association").
@@ -744,7 +790,8 @@ radio's real turnaround, the stacks of the threads. The user flashes
 (never the agent). Setup as in 4.2e: gateway radio (`make -C
 firmware/gateway radio-build`, flash), `!F` with keys from the host
 shell, a Thingy:91 X (`make -C firmware/node build BOARD=thingy`, `make
-flash BOARD=thingy`, battery class) with `mac keys …` and `mac pt start`.
+flash BOARD=thingy`, battery class) with `mac keys …` once (stored; the
+PT starts by itself, or `mac pt start`).
 Optionally a node on a DK (`BOARD=dk`, mains class, every second).
 
 **1. Link HPC and the first uplinks.** Within ~2–5 s of "associated":
@@ -783,9 +830,10 @@ anywhere: the window in front of the answer is 27 µs.
 one per 10 s (`keep-alives` too), `HARQ responses` alike on the radio.
 Switch the Thingy off: after ~30 s the radio logs `child 0x… silent for 3
 UL periods: lost` (and the host gets an `E` "child lost" if the Thingy
-is in the fleet table). Switch it on again (`mac keys`, `mac pt start`):
-associated again. FT gone: `radio-reset` in the host shell → the Thingy
-logs `PT: 3 responses of 0x00000001 missing: lost` within ~15 s (`sync
+is in the fleet table). Switch it on again: with the stored keys it
+starts the PT by itself and is associated again. FT gone: `radio-reset`
+in the host shell → the Thingy logs `PT: 3 responses of 0x00000001
+missing: lost` within ~15 s (`sync
 lost …, 3 beacons missed` is the same indication), finds the FT again
 and associates (setup cause re-association).
 
@@ -837,7 +885,13 @@ frame instead of 6. Two steps, the default map unchanged until both pass:
   not handled.
 - HPC across reboots (5.9.1.1 "maintained over the device boot"): the
   counters start at a random 32-bit value at every start; persisting
-  them (settings) is open. Node keys are RAM only until CoJP.
+  them (settings) is open. The node's keys are stored since 2026-11-28,
+  the counters not.
+- Node keys in plain flash (bench, "Bench setup"): Zephyr settings on
+  NVS, readable with a debugger; `mac keys clear` only marks the NVS
+  entry deleted, the octets stay until NVS recycles the sector. CoJP
+  (4.3) delivers the keys and protected storage (TF-M internal trusted
+  storage / the KMU) holds them; `mac keys` and the stored copy go then.
 - The block guard G = 2 costs a quarter of the frame. If the modem turns
   from a TX to the next RX faster than its reported gap (e.g. after a
   HARQ response from `nrf_modem_dect_phy_tx_harq`), G = 0 gives 8 blocks:

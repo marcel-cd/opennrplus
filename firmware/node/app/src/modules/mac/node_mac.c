@@ -8,11 +8,12 @@
  * searches every beacon heard is logged, once synced the tracked Cluster
  * Beacons (SFN, offset, drift), then the association, then data (4.2f:
  * SDUs received, sent ones delivered or given up). The MAC keys (S1,
- * pre-shared until CoJP) are kept in RAM and given to the instance at
- * every start — not persisted (`mac keys` after a reset).
+ * pre-shared until CoJP) are kept here in RAM and given to the instance
+ * at every start; node_mac_store.c loads them from flash at boot.
  */
 
 #include <errno.h>
+#include <stdio.h>
 #include <string.h>
 
 #include <zephyr/drivers/hwinfo.h>
@@ -224,9 +225,31 @@ int node_mac_keys_set(const uint8_t cipher[16], const uint8_t integrity[16])
 	return err;
 }
 
+void node_mac_keys_clear(void)
+{
+	have_keys = false;
+	memset(key_cipher, 0, sizeof(key_cipher));
+	memset(key_integrity, 0, sizeof(key_integrity));
+}
+
 bool node_mac_have_keys(void)
 {
 	return have_keys;
+}
+
+bool node_mac_keys_kcv(char out[NODE_MAC_KCV_STR_LEN])
+{
+	uint8_t c[ONRP_SEC_KCV_LEN], k[ONRP_SEC_KCV_LEN];
+
+	BUILD_ASSERT(ONRP_SEC_KCV_LEN == 3U, "the format below prints 3 octets per key");
+	if (!have_keys) {
+		return false;
+	}
+	onrp_sec_key_check_value(key_cipher, c);
+	onrp_sec_key_check_value(key_integrity, k);
+	(void)snprintf(out, NODE_MAC_KCV_STR_LEN, "%02x%02x%02x/%02x%02x%02x", c[0], c[1], c[2],
+		       k[0], k[1], k[2]);
+	return true;
 }
 
 int node_mac_child_get(unsigned int i, struct onrp_mac_child_info *c)

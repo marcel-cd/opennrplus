@@ -88,6 +88,16 @@ int onrp_sec_keys_import(struct onrp_sec_keys *k, const uint8_t integrity_key[16
 /* Wipe k; using it afterwards fails with -EIO. */
 void onrp_sec_keys_destroy(struct onrp_sec_keys *k);
 
+/* Key check value (impl., not in TS 103 636-4): the first
+ * ONRP_SEC_KCV_LEN octets of AES-128(key, 0^128), the usual KCV of key
+ * handling — two devices compare it to see whether they hold the same
+ * key without showing it. For the integrity key these are the first 24
+ * of the 128 bits of CMAC's L (SP 800-38B 6.1); the other 104 stay
+ * secret, so it does not help a forgery. */
+#define ONRP_SEC_KCV_LEN 3U
+
+void onrp_sec_key_check_value(const uint8_t key[16], uint8_t kcv[ONRP_SEC_KCV_LEN]);
+
 /* ---- IV (Table 5.9.1.3-1) ----------------------------------------------------------- */
 
 struct onrp_sec_iv {
