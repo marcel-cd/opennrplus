@@ -5,6 +5,10 @@
  * The medium: the transmissions on air (and recently ended, for the
  * receptions and RSSI measurements that overlapped them). Putting one
  * on air offers it to every other radio.
+ *
+ * Like the nRF91 modem, a transmission carries its whole transport block
+ * — the TBS of its MCS and packet length (TS 103 636-3 5.3) — with zeros
+ * behind the payload it was given, and a receiver gets the whole block.
  */
 
 #include <string.h>
@@ -59,8 +63,13 @@ int sim_medium_put(struct onrp_sim *w, struct sim_node *n, const struct sim_op *
 	t->end = op->end;
 	t->power_q1 = (int16_t)(2 * onrp_phy_tx_power_dbm(op->tx.plcf.tx_power));
 	t->plcf_type = op->tx.plcf.type;
-	t->len = op->tx.len;
-	memcpy(t->data, op->tx.data, t->len);
+
+	int tbs = onrp_phy_tbs_bytes(op->tx.plcf.mcs, op->tx.plcf.subslots);
+	size_t tb = tbs > (int)op->tx.len ? ONRP_MIN((size_t)tbs, sizeof(t->data)) : op->tx.len;
+
+	memcpy(t->data, op->tx.data, op->tx.len);
+	memset(t->data + op->tx.len, 0, tb - op->tx.len);
+	t->len = (uint16_t)tb;
 
 	/* Trace: who sent what, when, how loud. */
 	uint64_t rec[6] = {

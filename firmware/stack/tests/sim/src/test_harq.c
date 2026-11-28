@@ -45,7 +45,9 @@ static bool responder(struct onrp_phy *phy, const struct onrp_phy_harq_req *req,
 }
 
 /* F answers, P sends a 2-subslot format 000 packet at t (mcs) and
- * listens for the answer right after it. */
+ * listens for the answer as soon as its radio allows: the gap between
+ * two operations (nRF9151: 26 956 ticks) leaves 1 844 ticks before
+ * subslot n + D + 1 — D = 2 is just enough (doc/stack/mac.md). */
 static void run(uint64_t t, uint8_t mcs, int16_t loss_q1)
 {
 	memset(&seen, 0, sizeof(seen));
@@ -80,7 +82,7 @@ static void run(uint64_t t, uint8_t mcs, int16_t loss_q1)
 		.len = (uint16_t)(mcs == 1 ? sizeof(up) : 20),
 	};
 	const struct onrp_phy_rx p_rx = {
-		.start_time = t + 2 * S + 2000,
+		.start_time = t + 2 * S + onrp_phy_caps(p)->timing[ONRP_PHY_PROFILE_IMMEDIATE].gap,
 		.handle = 3,
 		.duration = (uint32_t)(4 * S),
 		.mode = ONRP_PHY_RX_SINGLE_SHOT,

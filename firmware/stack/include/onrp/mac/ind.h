@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <onrp/mac/assoc.h>
 #include <onrp/mac/hdr.h>
 
 #ifdef __cplusplus
@@ -53,6 +54,7 @@ enum onrp_mac_ind_type {
 	ONRP_MAC_IND_CHANNEL, /* FT: cluster channel selected (scan or radio.channel) */
 	ONRP_MAC_IND_BEACON,  /* PT: a beacon of its network decoded */
 	ONRP_MAC_IND_SYNC,    /* PT: synced to an FT, a Cluster Beacon tracked, sync lost */
+	ONRP_MAC_IND_ASSOC,   /* both: association accepted, rejected, released, lost (5.8) */
 };
 
 struct onrp_mac_rx_pdu {
@@ -130,6 +132,7 @@ struct onrp_mac_ind {
 		struct onrp_mac_channel_sel channel;
 		struct onrp_mac_beacon_rx beacon;
 		struct onrp_mac_sync sync;
+		struct onrp_mac_assoc_ind assoc;
 	};
 };
 
@@ -151,6 +154,16 @@ struct onrp_mac_stats {
 	uint32_t missed;   /* PT: expected Cluster Beacons not received */
 	uint32_t syncs;    /* PT: times it locked to an FT */
 	uint32_t lost;     /* PT: times it lost the FT */
+	/* Random access and association (5.3, 5.8) */
+	uint32_t ra_tx;    /* PT: RA transmissions sent */
+	uint32_t ra_busy;  /* PT: LBT found the channel busy (5.3.3) */
+	uint32_t ra_noresp; /* PT: response windows without a response (collision, 5.3.4) */
+	uint32_t assoc_req; /* FT: Association Requests received (MIC verified) */
+	uint32_t assoc_ok; /* FT: accepted; PT: associations */
+	uint32_t assoc_rej; /* FT: rejected; PT: rejects received */
+	uint32_t releases; /* both: Association Releases sent or received */
+	uint32_t sec_err;  /* secured PDUs dropped: MIC wrong, foreign key, no keys (5.9.1.2) */
+	uint32_t replay;   /* secured PDUs dropped as replays */
 };
 
 struct onrp_mac_status {
@@ -173,10 +186,18 @@ struct onrp_mac_status {
 	int16_t rssi_2;
 	uint16_t route_cost;
 	uint8_t candidates;    /* FTs seen in the last search pass */
+	uint8_t assoc;         /* enum onrp_mac_assoc_state */
+	uint16_t cw;           /* CW_CURRENT (5.3) */
+	uint32_t hold_ms;      /* HOLD: until the next request */
+	struct onrp_mac_alloc_info alloc;
+	/* FT */
+	uint8_t children;
+	uint8_t children_max;
+	struct onrp_mac_fmap_info fmap;
 	struct onrp_mac_stats stats;
 };
 
-/* Up to two lines (newline between) describing a status. */
+/* Up to three lines (newline between) describing a status. */
 int onrp_mac_status_format(const struct onrp_mac_status *st, char *buf, size_t cap);
 
 #ifdef __cplusplus

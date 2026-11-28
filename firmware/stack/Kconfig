@@ -106,6 +106,7 @@ endif # ONRP_MAC_SEC
 
 config ONRP_MAC_ZEPHYR
 	bool "MAC core on Zephyr (shell)"
+	select ONRP_MAC_SEC
 	help
 	  The Zephyr shell of the MAC core (src/mac/zephyr,
 	  onrp/mac/zephyr.h): PHY events and timer expiries into the core

@@ -87,6 +87,14 @@ int onrp_mac_zephyr_reset(struct onrp_mac_zephyr *z, enum onrp_mac_role role, ui
 /* onrp_mac_status_get() under the lock. */
 int onrp_mac_zephyr_status(struct onrp_mac_zephyr *z, struct onrp_mac_status *st);
 
+/* The core instance with the shell's lock held, for the calls without a
+ * wrapper here (onrp_mac_keys_set(), onrp_mac_pt_assoc_set(),
+ * onrp_mac_ft_release(), onrp_mac_child_get(), …). Not from an
+ * indication callback (the lock is held there already). Pair with
+ * onrp_mac_zephyr_unlock(). */
+struct onrp_mac *onrp_mac_zephyr_lock(struct onrp_mac_zephyr *z);
+void onrp_mac_zephyr_unlock(struct onrp_mac_zephyr *z);
+
 #ifdef __cplusplus
 }
 #endif

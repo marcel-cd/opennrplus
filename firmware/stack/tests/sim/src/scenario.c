@@ -9,6 +9,20 @@
 
 #include "scenario.h"
 
+static void console_log(void *user, int node, const char *fmt, va_list ap)
+{
+	const struct onrp_sim *w = user;
+
+	printk("[%u ms] n%d: ", (unsigned int)(onrp_sim_now(w) / ONRP_PHY_TICKS_PER_MS), node);
+	vprintk(fmt, ap);
+	printk("\n");
+}
+
+void world_log(struct onrp_sim *w)
+{
+	onrp_sim_log_set(w, console_log, w);
+}
+
 void world_init(struct onrp_sim *w, uint64_t seed, uint8_t fading_db)
 {
 	struct onrp_sim_cfg c;
@@ -132,6 +146,13 @@ static void ind_cb(struct onrp_sim *w, int node, const struct onrp_mac_ind *ind,
 		}
 		log->lost += ind->sync.event == ONRP_MAC_SYNC_LOST;
 		break;
+	case ONRP_MAC_IND_ASSOC:
+		if (ind->assoc.event < 4) {
+			log->assoc[ind->assoc.event]++;
+			log->assoc_last[ind->assoc.event] = ind->assoc;
+			log->assoc_at[ind->assoc.event] = onrp_sim_now(w);
+		}
+		break;
 	default:
 		break;
 	}
@@ -166,5 +187,18 @@ void mac_node(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_mac_
 	      uint32_t long_id, const struct onrp_mac_cfg *cfg, struct ind_log *log)
 {
 	mac_attach(w, node, mac, role, long_id, cfg, log);
+	zassert_ok(onrp_mac_start(mac));
+}
+
+const uint8_t test_cipher_key[16] = {0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
+				     0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF};
+const uint8_t test_integrity_key[16] = {0x0F, 0x0E, 0x0D, 0x0C, 0x0B, 0x0A, 0x09, 0x08,
+					0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01, 0x00};
+
+void mac_node_keyed(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_mac_role role,
+		    uint32_t long_id, const struct onrp_mac_cfg *cfg, struct ind_log *log)
+{
+	mac_attach(w, node, mac, role, long_id, cfg, log);
+	zassert_ok(onrp_mac_keys_set(mac, test_cipher_key, test_integrity_key));
 	zassert_ok(onrp_mac_start(mac));
 }

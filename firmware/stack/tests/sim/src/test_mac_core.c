@@ -105,7 +105,7 @@ ZTEST(mac_core, test_cfg_keys)
 		zassert_ok(onrp_mac_cfg_key_get(&c, onrp_mac_cfg_key_name(n), &v));
 		n++;
 	}
-	zassert_equal(n, 22);
+	zassert_equal(n, 24);
 }
 
 static void two_nodes(uint16_t period_ms)

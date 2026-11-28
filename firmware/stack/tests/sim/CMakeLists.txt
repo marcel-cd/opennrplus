@@ -22,6 +22,7 @@ target_sources(app PRIVATE
   ${ONRP_PHY_PORT_SOURCES}
   ${ONRP_MAC_PDU_SOURCES}
   ${ONRP_MAC_CORE_SOURCES}
+  ${ONRP_MAC_SEC_SOURCES}
   ${ONRP_SIM_SOURCES}
   ${test_sources}
 )

@@ -15,23 +15,24 @@
  *   Access Token        the Beacon Nonce ("if MAC security  6.4.3.19
  *                       is not used", 5.8.2)
  *   Route Info          sink, route cost                    6.4.3.2
+ *   Padding IE          up to the transport block (tb.c)    5.6, 6.4.3.8
  *
  * Mux headers with a length (MAC_Ext 01, the codec's choice). With the
- * defaults (MCS1) the Network Beacon is 34 octets (1 slot), the Cluster
- * Beacon 39 (3 subslots); the RACH door starts after the Cluster Beacon.
+ * defaults (MCS1) the Network Beacon is 34 octets (1 slot, padded to 37),
+ * the Cluster Beacon 39 (3 subslots, padded to 69): both inside the
+ * beacon area (2 slots). The door
+ * the RACH IE announces comes from the frame map (fmap.c) without the
+ * subslots the last-minute scan found busy (ft_lms.c, 5.3.2).
  */
 
 #include <onrp/mac.h>
 #include <onrp/util.h>
 
-#include "core_priv.h"
+#include "assoc_priv.h"
 
-/* Frame map (doc/stack/mac.md): the beacon has subslots 0-1, the door
- * starts at 2 — or after a longer Cluster Beacon (impl.). */
-#define DOOR_MIN_SUBSLOT 2U
 /* Response window of the RACH IE: value + 1 subslots for a HARQ answer
- * at n + D + 1; an Association Request (format 001) waits one frame
- * anyway (6.4.3.4). impl., revisit in 4.2e. */
+ * at n + D + 1 (impl.); an Association Request (format 001) waits one
+ * frame anyway (6.4.3.4) and is answered in the frame's response block. */
 #define RACH_RESP_WINDOW 3U
 
 static void cluster_beacon(const struct onrp_mac *mac, uint32_t f, struct onrp_mac_ie_val *v)
@@ -51,28 +52,35 @@ static void cluster_beacon(const struct onrp_mac *mac, uint32_t f, struct onrp_m
 }
 
 /* The door (doc/stack/mac.md, frame map): every rach.every_frames frames
- * from frame 0, rach.length_slots slots from subslot `door`. */
-static void rach(const struct onrp_mac *mac, uint32_t f, uint8_t door, struct onrp_mac_ie_val *v)
+ * from frame 0, the announced part of the door area. */
+static void rach(const struct onrp_mac *mac, uint32_t f, struct onrp_mac_ie_val *v)
 {
+	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
 	uint32_t every = mac->cfg.rach.every_frames;
 	uint32_t rem = f % every;
+	uint8_t len = fm->door_ann_len;
+	/* Whole slots when it is a slot multiple, else subslots. */
+	bool slots = len % 2U == 0U;
+	uint8_t n = slots ? len / 2U : len;
 
 	*v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_RACH};
 	v->rach.repeat = ONRP_MAC_REPEAT_FRAMES; /* Repeat 01: every Repetition frames */
 	v->rach.repetition = (uint8_t)every;
-	v->rach.validity = 0xFF; /* until changed; every Cluster Beacon repeats it */
+	/* Until changed (every Cluster Beacon repeats it); 0 frames when
+	 * the whole door area was busy: no resource this period (impl.). */
+	v->rach.validity = len > 0 ? 0xFF : 0;
 	if (rem != 0) {
 		/* Not a door frame: valid from the next door frame's SFN on
 		 * (SFN flag 1); else from this frame on (6.4.3.4 / 6.4.3.3). */
 		v->rach.sfn = true;
 		v->rach.sfn_value = (uint8_t)(f + every - rem);
 	}
-	v->rach.res.start_subslot = door;
-	v->rach.res.len_slots = true;
-	v->rach.res.length = mac->cfg.rach.length_slots;
+	v->rach.res.start_subslot = fm->door_ann_start;
+	v->rach.res.len_slots = slots;
+	v->rach.res.length = n;
 	/* One RA transmission may fill the door (4-bit field). */
-	v->rach.max_len_slots = true;
-	v->rach.max_rach_length = (uint8_t)ONRP_MIN(mac->cfg.rach.length_slots, 15U);
+	v->rach.max_len_slots = slots;
+	v->rach.max_rach_length = (uint8_t)ONRP_MIN(n, 15U);
 	v->rach.cw_min_sig = mac->cfg.rach.cw_min_sig;
 	v->rach.cw_max_sig = mac->cfg.rach.cw_max_sig;
 	v->rach.dect_delay = false; /* response from subslot n + D + 1 */
@@ -91,7 +99,7 @@ static void network_beacon(const struct onrp_mac *mac, uint32_t f, struct onrp_m
 }
 
 static int build(const struct onrp_mac *mac, uint8_t kind, uint32_t f, uint32_t nonce,
-		 uint8_t door, uint8_t *buf, size_t cap)
+		 uint8_t *buf, size_t cap)
 {
 	struct onrp_phy *phy = mac->env->phy;
 	/* 4.2.3.1: the 24 MSB of the Network ID go into the Beacon
@@ -110,7 +118,7 @@ static int build(const struct onrp_mac *mac, uint8_t kind, uint32_t f, uint32_t 
 		cluster_beacon(mac, f, &v);
 		err = onrp_mac_pdu_add(&b, &v);
 		if (err >= 0) {
-			rach(mac, f, door, &v);
+			rach(mac, f, &v);
 			err = onrp_mac_pdu_add(&b, &v);
 		}
 	} else if (err >= 0) {
@@ -137,24 +145,23 @@ static int build(const struct onrp_mac *mac, uint8_t kind, uint32_t f, uint32_t 
 		v.route_info.route_cost = mac->ft.route_cost;
 		err = onrp_mac_pdu_add(&b, &v);
 	}
+	if (err >= 0) {
+		err = mac_tb_fill(&b, mac->par.mcs, 0);
+	}
 	return err < 0 ? err : (int)onrp_mac_pdu_len(&b);
 }
 
 int mac_ft_beacon_build(const struct onrp_mac *mac, uint8_t kind, uint32_t frame,
 			uint32_t nonce, uint8_t *buf, size_t cap)
 {
-	int len = build(mac, kind, frame, nonce, DOOR_MIN_SUBSLOT, buf, cap);
+	int len = build(mac, kind, frame, nonce, buf, cap);
+	int ss = len > 0 ? onrp_phy_subslots_for(mac->par.mcs, (size_t)len) : 0;
 
-	if (len < 0 || kind != ONRP_MAC_BEACON_CLUSTER) {
-		return len;
-	}
-
-	/* The door starts where the Cluster Beacon ends (its length does
-	 * not depend on the start subslot). */
-	int ss = onrp_phy_subslots_for(mac->par.mcs, (size_t)len);
-
-	if (ss > (int)DOOR_MIN_SUBSLOT) {
-		len = build(mac, kind, frame, nonce, (uint8_t)ss, buf, cap);
+	/* The beacon area is 2 slots (decision c); a longer beacon would run
+	 * into block 0 of this frame. */
+	if (ss > (int)MAC_BEACON_AREA || ss < 0) {
+		mac_log(mac, ONRP_MAC_LOG_WRN, "beacon of %d octets: %d subslots, beacon area %u",
+			len, ss, MAC_BEACON_AREA);
 	}
 	return len;
 }

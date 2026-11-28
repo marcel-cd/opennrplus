@@ -2,8 +2,9 @@
 
 Status: design agreed 2026-11-27. Built: the PHY port with the nrf91
 and sim backends, the MAC PDU codec, the MAC core (4.2d: FT channel
-scan and beacons, PT search and frame sync), the simulator and the
-ping-pong test app. Decisions here are binding until
+scan and beacons, PT search and frame sync; 4.2e: last-minute scan,
+random access, association with MAC security mode 1, child table and
+allocations), the simulator and the ping-pong test app. Decisions here are binding until
 changed in this file.
 
 ## Goals
@@ -172,7 +173,7 @@ it needs may arrive only in a beacon or broadcast.
 
 | ID | Rule | Spec basis | Why |
 |---|---|---|---|
-| S1 | **Security counters per link, set by unicast.** Beacons always carry Security IV type "One time HPC" (or go as plain text); a beacon never carries "Resynchronizing HPC". A link's HPC is initiated and resynchronised only in unicast MAC PDUs (Association Request / Response, later unicast PDUs with "Resynchronizing HPC" or "One time HPC with HPC request"). | -4 5.9.1.3, 6.4.3.1 (Table 6.4.3.1-2): initiating / resynchronising by unicast is a defined procedure; the beacon variant applies only when the FT initiates there | A node that sleeps through beacons must not lose its link's counter because of a beacon it missed |
+| S1 | **Security counters per link, set by unicast.** Beacons always carry Security IV type "One time HPC" (or go as plain text); a beacon never carries "Resynchronizing HPC". A link's HPC is initiated and resynchronised only in unicast MAC PDUs: the association itself uses "One time HPC" (-4 5.8.4 / 5.8.5), so the link HPC is set up by the first unicast PDUs after it ("Resynchronizing HPC" or "One time HPC with HPC request"), never by a beacon (wording decided 2026-11-28). | -4 5.9.1.3, 6.4.3.1 (Table 6.4.3.1-2): initiating / resynchronising by unicast is a defined procedure; the beacon variant applies only when the FT initiates there | A node that sleeps through beacons must not lose its link's counter because of a beacon it missed |
 | R1 | **Resource allocation per link, by unicast.** The Resource Allocation IE goes only in unicast MAC PDUs (Association Response; Reconfiguration for changes), never in a beacon or broadcast. | -4 5.4.2, 6.4.3.3 | Allocations are per link and must be acknowledged (HARQ / ARQ); beacons are not, and would grow with the cluster |
 | R2 | **No Group Assignment.** The Group Assignment IE is not used. Bulk OTA: the router gives each child the OTA window by unicast Resource Allocation (R1) — the same window for all, each child told separately — and sends each block once into it with the RD Broadcasting header (M1). Alternatives: per-child unicast, or the cluster's random-access resources. | -4 5.11 is optional ("may"); -4 5.2, 6.3.3.4 | Group state would have to reach every member by beacon; an OTA campaign is rare, one unicast per child is cheap, and a broadcast into a unicast-allocated window needs no group state |
 | M1 | **Multicast and broadcast through the standard routing, forwarded deterministically.** Group addresses come from the multicast range of the Long RD ID space (range by configuration, C1). Downlink to a group or to all: routing type 011 (selective flooding down the tree); local: routing type 101 (hop-limited flooding). Each router forwards a packet once — per child, or as one RD Broadcasting transmission into a window its children got by unicast (R1, R2) — drops duplicates by source + sequence number and stops at the hop limit. Whether to forward never depends on probability, neighbour counts or load. A node that missed a broadcast fetches the data by unicast. | -4 4.2.3.2, 5.2, 6.3.3.4; -5 5.2.8.3, 5.2.8.4.1 | Predictable airtime and power; Trickle-style suppression (MPL) needs nodes that listen all the time, battery nodes don't |

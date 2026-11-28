@@ -70,7 +70,7 @@ struct sim_tx {
 	int16_t power_q1;       /* TX power, 0.5 dBm */
 	uint8_t plcf_type;      /* ONRP_PHY_PLCF_TYPE_* */
 	uint8_t plcf[ONRP_PHY_PLCF_MAX_LEN]; /* on-air octets (6.2.1) */
-	uint16_t len;
+	uint16_t len;           /* the whole transport block (sim_medium.c) */
 	uint8_t data[SIM_PAYLOAD_MAX];
 };
 

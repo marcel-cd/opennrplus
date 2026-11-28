@@ -35,9 +35,13 @@ ZTEST(sim_broadcast, test_ft_two_pts)
 	int n_pt1 = node_at(&w, 10, 0);
 	int n_pt2 = node_at(&w, 0, 50);
 
+	/* The FT's grid starts two frames after it (last-minute scan of
+	 * frame -2); the PTs 10 ms later, so their search dwell (one
+	 * cluster period + 2 frames) ends after Cluster Beacon 200. */
+	mac_node(&w, n_ft, &ft, ONRP_MAC_ROLE_FT, FT_ID, &cfg, &ft_log);
+	onrp_sim_run_for(&w, MS(10));
 	mac_node(&w, n_pt1, &pt1, ONRP_MAC_ROLE_PT, PT1_ID, &cfg, &pt1_log);
 	mac_node(&w, n_pt2, &pt2, ONRP_MAC_ROLE_PT, PT2_ID, &cfg, &pt2_log);
-	mac_node(&w, n_ft, &ft, ONRP_MAC_ROLE_FT, FT_ID, &cfg, &ft_log);
 
 	/* Cluster Beacons at frames 0, 200, 400, 600, Network Beacons at
 	 * 100, 500 within 7 s (periods 2000 / 4000 ms). */

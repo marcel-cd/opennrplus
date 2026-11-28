@@ -111,3 +111,14 @@ int onrp_mac_zephyr_status(struct onrp_mac_zephyr *z, struct onrp_mac_status *st
 	k_mutex_unlock(&z->lock);
 	return err;
 }
+
+struct onrp_mac *onrp_mac_zephyr_lock(struct onrp_mac_zephyr *z)
+{
+	k_mutex_lock(&z->lock, K_FOREVER);
+	return &z->mac;
+}
+
+void onrp_mac_zephyr_unlock(struct onrp_mac_zephyr *z)
+{
+	k_mutex_unlock(&z->lock);
+}

@@ -14,7 +14,7 @@
 #include <onrp/mac/core.h>
 #include <onrp/util.h>
 
-#include "core_priv.h"
+#include "assoc_priv.h"
 
 /* ---- Helpers ------------------------------------------------------------------ */
 
@@ -36,6 +36,11 @@ void mac_indicate(const struct onrp_mac *mac, const struct onrp_mac_ind *ind)
 	if (mac->env->indicate != NULL) {
 		mac->env->indicate(mac->env->ctx, ind);
 	}
+}
+
+bool mac_due(const struct onrp_mac *mac, uint64_t t, uint64_t now)
+{
+	return t != 0 && t <= now + mac->env->margin;
 }
 
 uint64_t mac_now(const struct onrp_mac *mac)
@@ -176,6 +181,18 @@ int onrp_mac_config_set(struct onrp_mac *mac, const struct onrp_mac_cfg *cfg)
 	 * its channel and the beacon times it already announced. */
 	mac->cfg = *cfg;
 	mac->par = p;
+	if (mac->role == ONRP_MAC_ROLE_FT && mac->state == ONRP_MAC_STATE_BEACON) {
+		/* The door may have changed; what the scan measured stays.
+		 * Allocations made before keep their place (a change needs a
+		 * Reconfiguration, 5.10: open). */
+		struct onrp_mac_fmap_info fm = mac->ft.fm;
+
+		mac_fmap_build(mac, &mac->ft.fm);
+		mac->ft.fm.busy = fm.busy;
+		mac->ft.fm.busy_valid = fm.busy_valid;
+		mac->ft.fm.door_ann_start = fm.door_ann_start;
+		mac->ft.fm.door_ann_len = fm.door_ann_len;
+	}
 	mac_log(mac, ONRP_MAC_LOG_INF, "configuration %u applied", (unsigned int)cfg->version);
 	return 0;
 }

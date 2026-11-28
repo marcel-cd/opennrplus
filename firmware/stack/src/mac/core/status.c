@@ -12,8 +12,9 @@
 #include <stdio.h>
 
 #include <onrp/mac/core.h>
+#include <onrp/util.h>
 
-#include "core_priv.h"
+#include "assoc_priv.h"
 
 const char *onrp_mac_state_str(uint8_t state)
 {
@@ -44,8 +45,10 @@ int onrp_mac_status_get(const struct onrp_mac *mac, struct onrp_mac_status *st)
 		st->frame = mac->ft.next_cb < mac->ft.next_nb ? mac->ft.next_cb : mac->ft.next_nb;
 		st->frame0 = mac->ft.frame0;
 		st->scan_valid = mac->ft.scanned && mac_now(mac) < mac->ft.scan_valid_until;
+		mac_status_assoc(mac, st);
 		return 0;
 	}
+	mac_status_assoc(mac, st);
 	st->candidates = pt->n_cand;
 	if (synced) {
 		st->carrier = pt->ft.carrier;
@@ -132,6 +135,8 @@ int onrp_mac_ind_format(const struct onrp_mac_ind *ind, char *buf, size_t cap)
 				(int)((int64_t)s->offset * 1000000 / 69120), (int)s->drift_ppb,
 				s->drift_valid ? "" : " (not yet)", r);
 	}
+	case ONRP_MAC_IND_ASSOC:
+		return mac_assoc_ind_format(&ind->assoc, buf, cap);
 	default:
 		return snprintf(buf, cap, "indication %d", (int)ind->type);
 	}
@@ -140,31 +145,32 @@ int onrp_mac_ind_format(const struct onrp_mac_ind *ind, char *buf, size_t cap)
 int onrp_mac_status_format(const struct onrp_mac_status *st, char *buf, size_t cap)
 {
 	const struct onrp_mac_stats *x = &st->stats;
-	int n;
+	char r[12];
+	size_t n = 0;
 
 	if (st->role == ONRP_MAC_ROLE_FT) {
-		n = snprintf(buf, cap, "FT 0x%08x (0x%04x) %s, channel %u, next beacon frame %u, scan %s\n",
+		n += mac_fmt(buf, cap, n,
+			     "FT 0x%08x (0x%04x) %s, channel %u, next beacon frame %u, scan %s\n",
 			     (unsigned int)st->long_id, st->short_id, onrp_mac_state_str(st->state),
 			     st->carrier, (unsigned int)st->frame,
 			     st->scan_valid ? "valid" : "not valid");
-		return n + snprintf(buf + (n > 0 && (size_t)n < cap ? n : 0),
-				    n > 0 && (size_t)n < cap ? cap - (size_t)n : 0,
-				    "beacons %u, TX errors %u, late %u, scans %u", (unsigned int)x->tx,
-				    (unsigned int)x->tx_err, (unsigned int)x->late,
-				    (unsigned int)x->scans);
+		n += mac_fmt(buf, cap, n, "beacons %u, TX errors %u, late %u, scans %u\n",
+			     (unsigned int)x->tx, (unsigned int)x->tx_err, (unsigned int)x->late,
+			     (unsigned int)x->scans);
+	} else {
+		q1_str(st->rssi_2, r);
+		n += mac_fmt(buf, cap, n,
+			     "PT 0x%08x (0x%04x) %s, FT 0x%08x on channel %u, SFN %u, drift %d ppb, "
+			     "RSSI %s dBm, cost %u\n",
+			     (unsigned int)st->long_id, st->short_id, onrp_mac_state_str(st->state),
+			     (unsigned int)st->ft_long_id, st->carrier, st->anchor_sfn,
+			     (int)st->drift_ppb, r, st->route_cost);
+		n += mac_fmt(buf, cap, n,
+			     "beacons %u, missed %u, syncs %u, lost %u, FTs in last pass %u, "
+			     "RX errors %u\n",
+			     (unsigned int)x->beacons, (unsigned int)x->missed, (unsigned int)x->syncs,
+			     (unsigned int)x->lost, st->candidates, (unsigned int)x->rx_err);
 	}
-
-	char r[12];
-
-	q1_str(st->rssi_2, r);
-	n = snprintf(buf, cap, "PT 0x%08x (0x%04x) %s, FT 0x%08x on channel %u, SFN %u, drift %d ppb, "
-			       "RSSI %s dBm, cost %u\n",
-		     (unsigned int)st->long_id, st->short_id, onrp_mac_state_str(st->state),
-		     (unsigned int)st->ft_long_id, st->carrier, st->anchor_sfn, (int)st->drift_ppb, r,
-		     st->route_cost);
-	return n + snprintf(buf + (n > 0 && (size_t)n < cap ? n : 0),
-			    n > 0 && (size_t)n < cap ? cap - (size_t)n : 0,
-			    "beacons %u, missed %u, syncs %u, lost %u, FTs in last pass %u, RX errors %u",
-			    (unsigned int)x->beacons, (unsigned int)x->missed, (unsigned int)x->syncs,
-			    (unsigned int)x->lost, st->candidates, (unsigned int)x->rx_err);
+	return (int)(n + (size_t)mac_status_assoc_format(st, buf + ONRP_MIN(n, cap),
+							   cap > n ? cap - n : 0));
 }

@@ -73,8 +73,9 @@ ZTEST(mac_beacon, test_schedule)
 		zassert_equal(e->rx.stf_time, t->start_time);
 		zassert_equal(e->rx.plcf.type, ONRP_PHY_PLCF_TYPE_1, "beacons: type 1 (5.2.3)");
 		/* Network Beacon 34 octets (2 subslots), Cluster Beacon 39
-		 * (3) at MCS1. */
-		zassert_equal(e->rx.len, t->kind == ONRP_MAC_BEACON_CLUSTER ? 39 : 34);
+		 * (3) at MCS1, padded to their transport blocks (5.6): 37
+		 * and 69 octets on air. */
+		zassert_equal(e->rx.len, t->kind == ONRP_MAC_BEACON_CLUSTER ? 69 : 37);
 		zassert_equal(e->rx.plcf.subslots, t->kind == ONRP_MAC_BEACON_CLUSTER ? 3 : 2);
 	}
 }
@@ -134,7 +135,7 @@ static const uint8_t cb_frame0[] = {
 	0x35,                         /* countToTrigger 4x (3), RelQ 3 dB (1), MinQ 3 dB (1) */
 	0x53, 0x07,                   /* mux: Ext 01, Random Access Resource IE, 7 */
 	0x08,                         /* Repeat 01 (frames), SFN 0, no channels */
-	0x03,                         /* start subslot 3 (after the 3-subslot beacon) */
+	0x08,                         /* start subslot 8: block 1 (frame map, pitch 8) */
 	0x82,                         /* length 2 slots */
 	0x91,                         /* MAX len 2 slots, CWmin_sig 1 */
 	0x19,                         /* DECT_Delay 0, response window 3, CWmax_sig 1 */
@@ -162,16 +163,23 @@ static uint32_t be32(const uint8_t *p)
 	return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
 }
 
+/* want, then a Padding IE up to the transport block (6.4.3.8: MAC_Ext
+ * 01, type 000000, its length, zeros): the block is what arrives. */
 static void expect_octets(const struct onrp_phy_evt *e, const uint8_t *want, size_t len,
 			  size_t nonce_at)
 {
-	uint8_t x[64];
+	uint8_t x[ONRP_MAC_TB_MAX] = {0};
+	int tb;
 
 	zassert_not_null(e);
-	zassert_equal(e->rx.len, len);
+	tb = onrp_phy_tbs_bytes(e->rx.plcf.mcs, e->rx.plcf.subslots);
+	zassert_equal(e->rx.len, tb);
+	zassert_true(tb >= (int)len + 3 && tb <= (int)sizeof(x));
 	memcpy(x, want, len);
+	x[len] = 0x40;
+	x[len + 1] = (uint8_t)(tb - (int)len - 2);
 	memcpy(&x[nonce_at], &e->rx.data[nonce_at], 4);
-	zassert_mem_equal(e->rx.data, x, len);
+	zassert_mem_equal(e->rx.data, x, (size_t)tb);
 }
 
 ZTEST(mac_beacon, test_octets_on_air)
@@ -205,7 +213,7 @@ ZTEST(mac_beacon, test_octets_on_air)
 	zassert_equal(v[0].type, ONRP_MAC_IE_CLUSTER_BEACON);
 	zassert_equal(v[0].cb.cb_period, ONRP_MAC_CB_PERIOD_2000MS);
 	zassert_equal(v[1].type, ONRP_MAC_IE_RACH);
-	zassert_equal(v[1].rach.res.start_subslot, 3);
+	zassert_equal(v[1].rach.res.start_subslot, 8);
 	zassert_equal(v[1].rach.repetition, 10);
 	zassert_equal(v[2].type, ONRP_MAC_IE_RD_CAP_SHORT);
 	zassert_true(v[2].rd_cap_short.cb_mc);

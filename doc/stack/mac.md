@@ -16,13 +16,15 @@ base is built so that a router is "FT role + PT role" in one device. Choices the
 | 4.2b ✓ | MAC PDU codec: MAC header type, common headers, multiplexing header, IEs and messages used below, bit-exact; unit tests (ztest on `native_sim`) against the spec tables | `make -C firmware/stack test` (68/68, 2026-11-28) |
 | 4.2c ✓ | PHY port (`doc/architecture.md`, Layers): instance-based interface in the standard's terms, today's code becomes the `nrf91` backend; MAC core skeleton (instance-based, event-driven, no OS) with its configuration (C2) and Zephyr shell; `sim` backend + discrete-event simulator with a channel model (`doc/stack/sim.md`) | `make -C firmware/stack test` (91/91 with the simulator: FT broadcast to 2 PTs, range, collisions, LBT, RSSI, HARQ timing, determinism; 2026-11-28); `pp` on the boards: to re-run after flashing |
 | 4.2d ✓ (sim) | FT: channel scan and selection, Network and Cluster Beacon. PT: scan, beacon decode, frame sync | `make -C firmware/stack test` (111/111, 2026-11-28; `tests/sim`: FT picks the quiet channel, fewest busy, then fewest possible; `radio.channel` overrides; re-scan after 300 s without a lost beacon; beacons at slot 0 on the periods, Network Beacon halfway; new period at runtime; octets byte-exact; PT finds an FT on an unknown channel after one pass, 22.2 s; under ±20 ppm the first prediction is 80 µs off, then ≤ 1 tick; route cost before RSSI). Boards: "Bench test 4.2d" below, to run after flashing |
-| 4.2e | Random access with LBT, association with reject cause / rejectTime, child table, Resource Allocation in the Association Response (R1) | simulator, then a Thingy associates; full FT rejects |
+| 4.2e ✓ (sim) | Random access with LBT, association with reject cause / rejectTime, child table, Resource Allocation in the Association Response (R1), MAC security mode 1 on the association, last-minute scan, frame map as built | `make -C firmware/stack test` (127/127, 2026-11-28; `tests/sim` 54: every PDU sent fills its transport block, a sealed one arrives with RX length = TBS and opens — "Bench finding" under Bench test 4.2e; one PT associates sealed, battery class, both sides agree on block / repeat / SFN, PT in standby+LBT; two PTs collide with CW 0, back off (CW 1, 2) and both get in; FT full → "no HW capacity", no request during the 5 s rejectTime, again rejected, PT1 releases, PT2 gets the place; stale Beacon Nonce → "security error" with the Association Nonce; foreign key / changed octet dropped without answer; plain request → "non-secured"; a real PT's request replayed → dropped; Short RD ID conflict → cause 2, new Short RD ID, accepted; 6 PTs of two classes: no two blocks meet, none on the busy subslots 20–22, none in the beacon area of a beacon frame or the door of a door frame; door with subslot 11 busy announced as 8–10; PT re-associates after an FT restart and keeps its place after its own restart; FT release reaches a mains PT after 0.8 s, a battery PT at its listen occurrence after 8.9 s; same seed, same trace). Boards: "Bench test 4.2e" below, to run after flashing |
 | 4.2f | Data on the allocation with HARQ, time correction (T2), keep-alive, loss detection, re-association | simulator (many nodes), then 2 Thingys, 24 h |
 
 MAC security mode 1 (S1) is on from the start (decided 2026-11-28): 4.2b
 includes the security IEs and ciphering/MIC, 4.2e–f run encrypted.
 Until CoJP delivers the keys (4.3), they are pre-shared: the gateway
-gets them in `!F`, the Thingy from its configuration.
+gets them in `!F`, the Thingy from its configuration — as built (4.2e)
+the shell command `mac keys <cipher> <integrity>` (32 hex digits each,
+an optional `0x`, the byte order of the host's `radio-net`), kept in RAM.
 
 ## Configuration (C2)
 
@@ -48,6 +50,8 @@ from it at runtime. "decided" = confirmed 2026-11-28; "default, tune in
 | `alloc.listen_every.battery` | 4 (→ 10 s) | decided | — (impl.) |
 | `alloc.repeat_frames.mains` | 100 (1 s) | default, tune in 6.1 | Resource Allocation Repetition |
 | `alloc.repeat_frames.router_parent` | 10 (100 ms) | default, tune in 6.1 (4.5) | Resource Allocation Repetition |
+| `assoc.max_children` | 32 (= `ONRP_MAC_CHILD_MAX`, the table) | default (impl.) | more get reject cause "no sufficient HW capacity" |
+| `assoc.reject_time_s` | 60 | default, tune in 6.1 | Association Response rejectTime (code 4); also the PT's pause after the FT released it (impl.). A Short RD ID conflict is rejected with 0 s |
 | `keepalive.ul_period` | 10 s | decided | Association Control ULPeriod code 0 |
 | `keepalive.forget_after` | 3 × UL period | decided | — |
 | `radio.tx_power_dbm` | 10 | decided | PLCF TX power, Clusters Max TX Power |
@@ -62,69 +66,244 @@ most every 255 frames. A battery Thingy therefore gets an allocation
 every 250 frames (2.5 s) and uses only every 4th occurrence (10 s): the
 FT sends downlink to it only in those (FT's choice of DL scheduling),
 the Thingy listens only in those and sends only when it has something
-or the keep-alive is due. Which occurrence counts is fixed by the SFN
-cycle (impl.). Events do not wait for it: they go through the RACH.
+or the keep-alive is due. Which occurrence counts (as built, impl.):
+every 4th counted from the first one the Resource Allocation IE names —
+both sides know that frame; the "SFN cycle" does not work, 256 being no
+multiple of 250. Events do not wait for it: they go through the RACH.
 
 ## Frame map (µ = 1: 10 ms frame, 24 slots, 48 subslots)
 
-Computed from the configuration. With the defaults:
+Computed by the FT from its radio (D, the minimum gap between two
+operations) and the configuration (`src/mac/core/fmap.c`). As built
+(4.2e) with the nRF9151 values and the defaults:
 
 ```
-subslot  0 1 | 2 3 4 5           | 6 .............................. 47
-         beacon (beacon frames)  | 7 scheduled blocks of 6 subslots
-               | door (every 10th | [UL UL gap gap DL DL] × 7
-               |  frame, 2 slots) |
+subslot   0 1 2 3 4 5 6 7 | 8 ..... 15 | 16 ... 23 | 24 ... 31 | 32 ... 39 | 40 ... 47
+block     0               | 1          | 2         | 3         | 4         | 5
+a block:  UL UL | gap gap (D = 2) | DL DL | guard guard (G = 2)
+beacon frames (1 CB + NB, 3 per 4 s): beacon area 0-3, block 0 not used
+door frames (every 10th):             door 8-11, block 1 not used; block 5 kept for the answers
 ```
 
-- **Beacons** at slot 0 (cl. 6.4.2.3, no Frame Offset): Cluster Beacon
-  every 200th frame, Network Beacon in slot 0 halfway between two.
-  As built (4.2d): Cluster Beacons from frame 0; the next one comes
-  where the last one's period field said, so a new period applies after
-  it (C2). Network Beacons every network period from half a cluster
-  period on; a frame with a Cluster Beacon carries only that.
-- **Door (RACH)** in subslots 2–5 of every 10th frame: 0.8 % of the
-  time reserved; a newcomer or an event waits at most 100 ms. As built
-  (4.2d): the door starts after the Cluster Beacon. With the defaults
-  (MCS1) the Network Beacon is 34 octets (1 slot) but the Cluster Beacon
-  39 (3 subslots: Beacon header 8, Cluster Beacon 6, RACH IE 9, RD
-  capability short 2, Access Token 6, Route Info 8).
-- **Beacon area (decided 2026-11-28):** in a frame that carries a beacon
-  (Cluster or Network, 1 in 200 resp. 400 frames), the beacon gets the
-  first 2 slots (subslots 0–3). Scheduled blocks that overlap them are
-  skipped in exactly those frames; every other frame uses those
-  subslots normally. Cost about 0.5 % of the block capacity; the beacon
-  stays at the robust MCS and has room to grow. The PT's beacon window
-  is sized for 2 slots (`pt.c`, 4.2d bench fix). Where the door and the
-  blocks sit in the frame is fixed in 4.2e under this rule.
-- **Blocks:** UL 2 subslots, gap D (HARQ processing time, default 2,
-  cl. 5.5.1: feedback at n + D + 1), DL 2 subslots carrying the HARQ
-  feedback and DL data. A larger modem `harq_feedback_delay` makes the
-  blocks longer.
-- **Allocation per child (R1):** one block per allocation cycle,
-  Allocation Type 11 (DL + UL), only in the Association Response or a
-  Reconfiguration. Position = hash(Long RD ID) over the block positions
-  of the cycle (7 × 250 = 1750 at 2.5 s); on a collision the next free.
+- **Block** = UL 2 subslots | gap D | DL 2 subslots | guard G. D is the
+  HARQ processing time (cl. 5.5.1: feedback at n + D + 1), so the DL
+  answers the UL of the same block. The guard (new in 4.2e) is sized
+  from the measured gap: the FT turns from the DL TX of one block to the
+  UL RX of the next, and the nRF9151 needs 26 956 ticks (1.87 subslots)
+  between two operations: G = ⌈gap / subslot⌉ = 2, pitch 8, **6 blocks
+  per frame**. The 4.2d sketch (7 blocks of 6 back to back) would leave
+  0 ticks there. Inside the block D = 2 subslots = 28 800 ticks covers
+  the UL → DL turn with 1 844 ticks to spare. A larger D or gap
+  lengthens the blocks (D = 6: 4 blocks).
+- **Beacon area** (decision c): subslots 0–3, only in frames that carry
+  a beacon. Block 0 overlaps it. Two periodic sets of frames {a + i·p}
+  and {b + j·q} meet exactly when a ≡ b mod gcd(p, q), so the FT gives
+  block 0 only at a phase whose occurrences never meet a Cluster or
+  Network Beacon frame: block 0 is used in every frame except beacon
+  frames, and the PT needs no knowledge of the beacon frames (it stops
+  listening to them with T2). Cluster Beacon 39 octets (3 subslots at
+  MCS1, 4 at MCS0), Network Beacon 34 (2): both fit.
+- **Door (RACH)**: `rach.length_slots` slots from the first block
+  boundary after the beacon area: subslots 8–11 (block 1) in every
+  `rach.every_frames`-th frame from frame 0. Block 1 is not given at
+  phases that meet a door frame. The FT receives the door area
+  (continuous RX for its Short RD ID; opened up to 1 844 ticks early:
+  what the guard of block 0 leaves after the gap). 10 start positions
+  (STF + GI = 5 760 ticks, TS 103 636-3 5.1/5.2.1: STF 14/9, GI 4/9
+  symbol); an Association Request at MCS1 (47 octets, 3 subslots) fits
+  at positions 0–2.
+- **Response block**: the last block (5, subslots 40–47) is not given at
+  phases that meet a door frame; the FT answers random access there, or
+  in the first block free in that frame within the window (no child, no
+  beacon or door, no scan, no other TX, no busy subslot). From the end
+  of a request (subslot ≤ 11) to subslot 40: 29 subslots = 6 ms for
+  event, decipher, decide, build, seal and the TX lead (Zephyr: 0.42 ms
+  + 2 ms margin).
+- **Last-minute scan** (5.1.3, DECT_PROTECTED; `ft_lms.c`): RSSI-1 of
+  one frame on the cluster channel two frames before every Cluster
+  Beacon (in before the beacon is built) and at least every 80 frames
+  (dectProTime for scheduled resources, 800 ms), the first one in frame
+  −2 (the FT's grid starts two frames after the channel is known);
+  valid 1.6 s. Busy subslots (> RSSI_THRESHOLD_MAX = −73 dBm at power
+  class II) are left out of the door the Cluster Beacon announces (the
+  longest free run of the door area; Validity 0 if none, impl.; 5.3.2)
+  and of the allocations (no block with a busy UL or DL subslot; blocks
+  with only free subslots first, then "possible", 5.4.2). Subslots the
+  FT's children use in the measured frame keep their status (5.1.2
+  step 6).
+
+**Capacity** (defaults): 6 blocks per frame = 600 per second. Positions
+(phase × block) per class and what the rules take away:
+
+| Class | Repeat | Positions | Not given | Usable |
+|---|---|---|---|---|
+| battery | 250 frames (2.5 s) | 1500 | block 0: 5 phases (≡ 0 mod 50 meet a beacon frame); blocks 1 and 5: 25 phases each (door frames) | 1445 |
+| mains | 100 (1 s) | 600 | block 0: 1; blocks 1, 5: 10 each | 579 |
+| router parent | 10 (100 ms) | 60 | block 0: 1; blocks 1, 5: 1 each | 57 |
+
+Across classes an allocation blocks the phases of the other class that
+are congruent modulo the gcd (a mains block takes 5 battery phases of
+its block). Today the child table binds first: 32 per FT
+(`ONRP_MAC_CHILD_MAX`, `assoc.max_children`). Reserved airtime: block 0
+in the 3 beacon frames per 4 s (0.13 % of the blocks), blocks 1 and 5
+in every 10th frame (3.3 %), the guard 2 of 8 subslots of every block
+(the price of the radio's gap).
+
+**Allocation per child (R1, as built):** one Resource Allocation IE in
+the Association Response: Allocation Type 11 (DL first, then UL), Add 0,
+ID 0 (unicast), Repeat 001 every `alloc.repeat_frames.<class>` frames,
+SFN 1 = the first occurrence is the next frame with that SFN (at most
+`repeat` frames after the response, so one SFN value names it),
+Validity 0xFF, lengths 2 subslots. Position = hash(Long RD ID)
+(MurmurHash3 finaliser) mod (repeat × blocks), on a clash the next free
+position; a child that associates again keeps its place, named by its
+next occurrence. Class from the Association Request: FT mode → router
+parent (4.5), Power const → battery (impl.: Table 6.4.2.2-1 defines Power
+const for an RD in FT mode only; a PT-only RD sets it for "battery
+powered"), else mains.
 
 ## Fixed choices (not configuration)
 
 | Item | Value | Note |
 |---|---|---|
-| Channel scan | band 1, RSSI-1 per subslot over one frame per channel, free ≤ −85 dBm; all-free first, else fewest busy (cl. 5.1.2) | scanStatusValid 300 s; last-minute scan from the RSSI of the FT's continuous RX (cl. 5.1.3). As built (4.2d, `src/mac/core/chan.c`, `ft_scan.c`): channels = band 1 of the radio's capabilities, every second carrier from the lowest (1657 … 1677 = 11, the set without overlap, TS 103 636-2 5.4), from a random start; possible ≤ RSSI_THRESHOLD_MAX = −52 dBm − max TX power (-4 7.2; max TX power from the power class, -2 Table 6.2.1-1; class I: −75 dBm); unmeasured or saturated subslots count as busy; after fewest possible the lower highest RSSI-1. Re-scan when scanStatusValid expires, each channel in a frame without own beacons; the FT stays on its channel (moving needs Next Cluster Channel in the beacons first). No last-minute scan yet (needed before 4.2e announces resources) |
+| Channel scan | band 1, RSSI-1 per subslot over one frame per channel, free ≤ −85 dBm; all-free first, else fewest busy (cl. 5.1.2) | scanStatusValid 300 s; last-minute scan from the RSSI of the FT's continuous RX (cl. 5.1.3). As built (4.2d, `src/mac/core/chan.c`, `ft_scan.c`): channels = band 1 of the radio's capabilities, every second carrier from the lowest (1657 … 1677 = 11, the set without overlap, TS 103 636-2 5.4), from a random start; possible ≤ RSSI_THRESHOLD_MAX = −52 dBm − max TX power (-4 7.2; max TX power from the power class, -2 Table 6.2.1-1; class I: −75 dBm); unmeasured or saturated subslots count as busy; after fewest possible the lower highest RSSI-1. Re-scan when scanStatusValid expires, each channel in a frame without own beacons, door or last-minute scan; the FT stays on its channel (moving needs Next Cluster Channel in the beacons first). Last-minute scan (4.2e): see Frame map |
 | FT selection (PT) | cl. 5.1.4, A1 | As built (4.2d, `pt.c`, `pt_select.c`): every candidate channel (or only `radio.channel`) for one cluster period + 2 frames (C1: the PT has the network's configuration); every FT of our Network ID noted (PLCF Short Network ID + Beacon header 24 MSB); RSSI-2 ≥ MIN_SENSITIVITY_LEVEL (−99.7 dBm, the reference sensitivity of TS 103 636-2 Table 7.2-1) + MinQuality; lowest route cost (no Route Info = worst), then RSSI-2; none passes: the strongest. A Network Beacon alone gives channel and time of the next Cluster Beacon |
 | Frame sync (PT) | grid from the Cluster Beacon | As built (4.2d, `pt_grid.c`): frame start = Cluster Beacon STF, SFN from it; drift between two Cluster Beacons, smoothed by 1/4; RX window per Cluster Beacon ± (50 ppm × time since the last + 50 µs); `loss.max_missed` misses in a row: sync lost, search again. Until T2 (4.2f) the PT follows every Cluster Beacon |
 | Network ID, FT Long RD ID | from the host (`!F`) | PT: configured until CoJP |
 | Short RD ID | random at boot, regenerated on collision (cl. 4.2.3.3) | |
 | PT temporary Long RD ID | from the device ID until the JRC assigns one | |
-| Power profile | FT: IMMEDIATE. PT: STANDBY_LBT (LBT for RA) | STANDBY_NO_LBT for scheduled slots later |
-| Association request | over RA, PLCF type 2 format 001, so the response window is one frame (cl. 6.4.3.4) | the FT needs the decoded request before it answers |
-| Association response | normal TX in that frame, type 2 format 001; Resource Allocation + Association Control + RD Capability IE | |
-| Access Token | FT puts a random 32-bit Beacon Nonce in every beacon, PT always echoes it, FT checks the last 3 (impl., resolves cl. 5.8.2 / 5.8.4 / 5.8.5) | As built (4.2d): a new nonce per beacon (Network and Cluster), the last 3 kept |
-| Beacon PDU | plain text (S1), PLCF type 1 (cl. 5.2.3) at `radio.mcs` / `radio.tx_power_dbm` | As built (4.2d, `ft_beacon.c`): Beacon header, Network Beacon or Cluster Beacon + RACH IE (door: Repeat 01 every `rach.every_frames`, `rach.length_slots` slots, CW from config, response window 4 subslots — impl., revisit in 4.2e), RD capability short IE (CB_MC = 1, D, MCS headroom), Access Token, Route Info (sink = own Long RD ID, cost 0); all mux headers with a length (MAC_Ext 01) |
+| Power profile | FT: IMMEDIATE. PT: STANDBY_LBT (LBT for RA) | As built (4.2e): the PT core switches to STANDBY_LBT before its first random access (the node starts it there anyway). STANDBY_NO_LBT for scheduled slots later |
+| Association request | over RA, PLCF type 2 format 001, so the response window is one frame (cl. 6.4.3.4) | the FT needs the decoded request before it answers. As built: "Random access and association" below |
+| Association response | normal TX in that frame, type 2 format 001; Resource Allocation + Association Control + RD Capability IE | As built: in the door frame's response block (block 5), else the first free block in the window |
+| Access Token | FT puts a random 32-bit Beacon Nonce in every beacon, PT always echoes it, FT checks the last 3 (impl., resolves cl. 5.8.2 / 5.8.4 / 5.8.5) | As built (4.2d): a new nonce per beacon (Network and Cluster), the last 3 kept. 4.2e: checked with and without security; the PT rebuilds a request whose nonce is no longer the latest before sending it |
+| Beacon PDU | plain text (S1), PLCF type 1 (cl. 5.2.3) at `radio.mcs` / `radio.tx_power_dbm` | As built (4.2d, `ft_beacon.c`): Beacon header, Network Beacon or Cluster Beacon + RACH IE (door: Repeat 01 every `rach.every_frames`, CW from config; 4.2e: the door from the frame map without busy subslots, response window value 3 = 4 subslots kept for a HARQ answer — a format 001 request waits one frame anyway, 6.4.3.4), RD capability short IE (CB_MC = 1, D, MCS headroom), Access Token, Route Info (sink = own Long RD ID, cost 0), Padding IE up to the transport block (5.6; 4.2e bench finding); all mux headers with a length (MAC_Ext 01) |
 | Association Control | CB_M = 1 (PT stops receiving beacons, T2), DLdataReception 0 | FT capability CB_MC = 1 |
 | HARQ | UL format 000, FT answers at n + D + 1 via the modem's HARQ response with the DL PDU prepared in advance; DL format 000, PT feedback in its next UL; RV order 0, 2, 3, 1 | then the CVG layer (QoS 1) |
 | Time correction (T2) | proprietary IE (short 11110 / normal 111110), signed 32-bit modem ticks, computed in the PCC callback | |
-| Security | MAC security mode 1 (S1), pre-shared keys until CoJP (4.3) | |
+| Security | MAC security mode 1 (S1), pre-shared keys until CoJP (4.3) | As built (4.2e): association signalling sealed, One time HPC, counters per link — below |
 | Crypto for MAC security | Software AES (CTR, CMAC) in the application image, not through TF-M (decided 2026-11-28): callable from the HARQ responder in interrupt context, no TF-M partition change. The network keys sit in normal RAM (product: debug port locked). The long-lived device key for CoJP may move to the protected side later | As built: `src/mac/sec/` — CMAC and CTR (`crypto.c`) on an AES-128 block backend (`aes.h`); keys expanded, CMAC subkeys derived at import; no lock, no allocation, no PSA. `CONFIG_ONRP_MAC_SEC_AES_PORTABLE` (default, also simulator and PC tests): own plain C, one 1 KiB table, ≈ 0.7–0.95k cycles per block = 11–15 µs at 64 MHz (estimate), not constant time. `_OBERON`: nrfxlib's nrf_oberon, bitsliced, constant time, ≈ 1.75k cycles = 27 µs (estimate). MIC over a 20-octet PDU = 2 blocks: ≈ 25–32 µs portable, ≈ 58 µs nrf_oberon |
+
+## Random access and association (4.2e, as built)
+
+**PT** (`pt_ra.c`, `pt_ra_plan.c`, `pt_assoc.c`, `pt_resp.c`,
+`pt_listen.c`):
+
+1. Synced, keys there (security.mode 1) and association on (`mac pt
+   assoc`, the default): it switches to STANDBY_LBT (5.3.1: LBT for
+   random access; nothing is scheduled at that moment) and builds the
+   Association Request.
+2. RACH from the latest Cluster Beacon (also the one heard while
+   searching): door, Repetition, SFN, MAX RACH Length, CW_MIN = 8 ×
+   CWmin_sig, CW_MAX = 256 × CWmax_sig. Valid for min(2 Cluster Beacon
+   periods, Validity) after that beacon (impl. reading of 5.3.3 "a
+   minimum of 2 times … and the received validity"). A new RACH IE stops
+   dectRachResourceFailure (5.3.3).
+3. Backoff (5.3.1, 5.3.3): uniform in [0, CW_CURRENT] start positions,
+   CW_CURRENT from CW_MIN (not stated, digest 5.3), counted through door
+   positions only, from the first position the radio can still reach
+   (STANDBY_LBT TX lead 1.7 ms + margin; unreachable ones not counted,
+   impl.).
+4. Where it ends: the PDU fits the rest of the door (and MAX RACH
+   Length) → LBT for STF + GI before it ("free or possible" = RSSI-1 ≤
+   RSSI_THRESHOLD_MAX) and PLCF type 2 format 001 to the FT's Short RD
+   ID; else deferred to the next door at a random position the PDU fits
+   (impl.: 5.3.3 leaves the position open — position 0 for all would line
+   the deferred PTs up). LBT busy → a new backoff from the next position.
+   An attempt whose LBT, TX or response window would touch the next
+   Cluster Beacon window moves on (impl.). A request whose Beacon Nonce
+   is no longer the latest is rebuilt before it goes to the radio.
+5. Response window from subslot n + D + 1 (D: the FT's RD capability
+   short IE, DECT_Delay 0), one frame (format 001 with a MAC PDU
+   expected, 6.4.3.4), semi-continuous RX for its own Short RD ID. Empty
+   → a collision (5.3.4): CW doubles (0 → 1) up to CW_MAX,
+   dectRachResourceFailure (10 s) starts if not running, a fresh request
+   (next SN / HPC, latest nonce) goes through 3–5. Expiry: RACH invalid,
+   association released, FT selection again. Answered → CW = CW_MIN,
+   timer stopped.
+
+**Association Request** (5.8.4, 6.4.2.4; 47 octets = 3 subslots at
+MCS1, padded to their 69-octet transport block): Unicast header (Reset 1, the link's SN), Security Info IE (One
+time HPC), Association Request (setup cause "initial", "re-association
+after error" once it was associated; Power const = battery; one flow,
+user plane flow 1; HARQ processes TX / RX as count − 1, impl., digest
+9.4; MAX HARQ Re-TX 500 ms, revisit in 4.2f), RD Capability IE (Release 2
+— this MAC's, A.2.0, not the modem's version; PT, scheduled access,
+security mode 1, DLC service type 0 until 4.3; from the radio: power
+class II, MCS 4, 25 344 B, 8 processes, D 2), Association Control IE
+(CB_M 1, ULPeriod code of `keepalive.ul_period_s`, DLdataReception 0),
+Access Token IE (the latest Beacon Nonce), Padding IE, MIC.
+
+**FT** (`ft_assoc.c`, `ft_child.c`, `ft_utx.c`): opens it; MIC wrong,
+foreign key, no keys → dropped, no answer (5.9.1.2); a plain request while
+security.mode is 1 → a plain reject "non-secured association requests
+not accepted" (cause 3); the exact (HPC, SN) it accepted last from that
+Long RD ID → a replay, dropped. Then the first failing check is the
+reject cause (Table 6.4.2.5-2): no RD Capability IE → other (4); Beacon
+Nonce not one of its last 3 → security error (5, 5.8.5); its Short RD ID
+with another Long RD ID → Short RD ID conflict (2, rejectTime 0); table
+full → no HW capacity (1); no usable position → no radio capacity (0).
+The answer (5.8.5; 54 octets, 3 subslots, padded to 69) in the response block:
+Association Response (accepted with the request's HARQ configuration and
+all flows, or cause + `assoc.reject_time_s`), RD Capability IE (FT, mesh),
+Association Control IE (CB_M 1 — T2 replaces beacon monitoring —,
+ULPeriod, DLdataReception 0), Resource Allocation IE (accepted only, R1),
+Access Token IE = the Association Nonce (the request's HPC), One time HPC
+of the child's link counter (rejects: a counter of their own). Child
+table: Long / Short RD ID, class, allocation, last seen, RSSI-2 / SNR,
+link security, link counter, the request's (HPC, SN).
+
+**PT on the answer** (`pt_resp.c`): its Access Token must be the
+request's HPC, else discarded and FT selection again (5.8.5; also for a
+reject, impl.: a replayed old reject would otherwise lock it out).
+Accepted: the allocation is taken (first occurrence = the next frame
+with the SFN value); one it cannot use (not DL + UL every n frames) is
+released. Rejected: no request to that FT for rejectTime (5.8.5); cause 2
+first draws a new Short RD ID (4.2.3.3).
+
+**Listening and release** (5.8.6): associated, the PT opens the DL part
+of its listen occurrences (battery: every 4th, 10 s; mains: every one,
+1 s) — semi-continuous, 4 subslots + guard. `mac pt release` sends an
+Association Release over random access; released when the PHY sent it.
+The FT's `mac release <id>` puts one into the child's next listen
+occurrence and removes the child when it went out (also when it could
+not: local release). A release must be newer on the sender's link
+counter than the association, else it is a replay. After the FT's
+release the PT waits `assoc.reject_time_s`, then associates again
+(impl.). Sync lost → the association goes with it (local release, LOST);
+the next one has setup cause "re-association after error".
+
+**MAC security of the association (S1, as built):** every association
+PDU is MAC security 10, the Security Info IE (One time HPC, as 5.8.4 and
+5.8.5 require on both ends) right after the Unicast header, the rest
+ciphered with IV = TX Long ID | RX Long ID | HPC | SN, CMAC truncated to
+5 octets (5.9.1.2, 5.9.1.3). Each link has a TX counter (12-bit SN,
+HPC + 1 on the wrap) started at a random value (5.9.1.1): the PT one per
+FT, the FT one per child, rejects of strangers one of their own. Replay
+protection: the Beacon Nonce (fresh for the FT's last 3 beacons), the
+Association Nonce, the per-Long-ID check of the request and the "newer
+than the association" check of releases (both ends). Beacons stay plain
+with the Access Token. The link's shared HPC (Table 6.4.3.1-2
+"Resynchronizing HPC … in both uplink and downlink") is **not** set up by
+the association — a One time HPC is valid for its PDU only; the first
+unicast PDU on the link after it (4.2f) initiates it with Resynchronizing
+HPC, by unicast and never in a beacon (S1; see open points).
+
+## Hardware values (nRF9151 + mfw-nr+-phy, bench 2026-11-28)
+
+Read at init (`onrp_phy_caps()`, `pp latency`) and measured on the
+boards. The simulator's default radio has them since 4.2e
+(`sim/src/sim_radio.c`, the largest gap for every profile).
+
+| What | Value | Used for |
+|---|---|---|
+| HARQ processing time D | 2 subslots | the block's gap, n + D + 1 |
+| HARQ processes, soft buffer | 8, 25 344 B | RD Capability IE (codes 3, 1) |
+| Lead IMMEDIATE, TX / RX | 29 030 / 24 192 ticks (420 / 350 µs) | the FT |
+| Lead STANDBY_LBT, TX / RX | 116 812 / 111 974 ticks (1.69 / 1.62 ms) | the PT's random access |
+| Lead STANDBY_NO_LBT, TX / RX | 71 884 / 67 046 ticks (1.04 / 0.97 ms) | the PT's allocation (4.2f) |
+| Minimum gap between operations | 25 920 – 26 956 ticks (375 – 390 µs, 1.80 – 1.87 subslots) | the block guard G = 2 |
+| Power class, band 1 | II = 21 dBm | RSSI_THRESHOLD_MAX −73 dBm, RD Capability IE |
+| Beacon tracking | offset ±173 ns (timestamp resolution ~20 ticks = 0.29 µs); DK ↔ Thingy drift 10–70 ppb | RX guards (50 µs), T2 |
 
 ## Mesh (4.5)
 
@@ -191,7 +370,7 @@ details:
 - With S1 the correction is under the MIC, so the MIC (AES-CMAC over
   the PDU) is computed in the responder: software AES, see "Crypto for
   MAC security" (20-octet PDU: 2 blocks, ≈ 25–32 µs portable). Open for
-  4.2e: whether the responder also runs CTR over the ciphered part (2
+  4.2f: whether the responder also runs CTR over the ciphered part (2
   more blocks) or applies a keystream prepared with the PDU in the thread.
 
 ## Bench test 4.2d (boards)
@@ -247,13 +426,147 @@ here), and `mac status` shows no "missed" and no "lost".
 firmware `mac ft start` (`mac set radio.channel 1671` first to skip the
 scan), on the Thingy `mac pt start`. `mac stop` before using `pp` again.
 
+## Bench test 4.2e (boards)
+
+What the simulator cannot show: real timing of random access with LBT
+in standby, the association over the air, the stacks of the real
+threads. The user flashes (never the agent).
+
+**Flash.** The gateway radio (nRF9151 DK: `make -C firmware/gateway
+radio-build`, then its flash target) and a Thingy:91 X (`make -C
+firmware/node build BOARD=thingy`, `make flash BOARD=thingy`; it is the
+battery class, `CONFIG_ONRP_NODE_BATTERY`). Optionally a second node on
+a DK (`BOARD=dk`, mains class) for the reject and collision checks.
+
+**Gateway.** In the host's dev shell (`make host-shell`) a complete `!F`
+with keys (the same on every node):
+
+```
+radio-net set 0x00DECE01 0x00000001 00112233445566778899aabbccddeeff 0f0e0d0c0b0a09080706050403020100 0
+```
+
+The radio console (`make radio-monitor`) shows the scan, the start and
+the frame map:
+
+```
+FT 0x00000001 (short 0x…) on channel 16xx: Cluster Beacon every 200 frames, Network Beacon every 400, MCS1, power code 10
+frame map: 6 blocks of 8 subslots (UL 2, gap 2, DL 2), beacon area 4, door subslots 8-11 every 10 frames, response block 5
+```
+
+**Thingy.** Keys first (cipher, then integrity — as in `!F`), then the PT:
+
+```
+mac keys 00112233445566778899aabbccddeeff 0f0e0d0c0b0a09080706050403020100
+mac pt start
+```
+
+Expected: the search as in 4.2d (≈ 22 s over 11 channels), then within
+≈ 0.1–0.3 s of "synced to":
+
+```
+synced to FT 0x00000001 on channel 16xx, SFN …
+associated to FT 0x00000001 (0x…), battery: UL subslot u, DL subslot u+4 (2 each), every 250 frames, listen every 4, first SFN …, next SFN … at … us
+```
+
+and on the radio `child 0x… (0x…) joined, battery: UL subslot u, …`
+(the same numbers). `mac status` on the Thingy, third line:
+`association associated: … ; RA sent 1, LBT busy 0, no response 0, CW 8,
+MIC errors 0`; on the radio `mac status` (`children 1/32, requests 1
+(accepted 1, rejected 0) …`) and `mac children` (class battery, mode 1,
+block, next SFN, seen … ms ago, RSSI). The host gets an `E` "child
+joined" if the Thingy is in its fleet table, and `!H` children = 1.
+
+To note here: time from "synced to" to "associated", RA attempts and LBT
+busy counts, RSSI.
+
+**Bench finding (2026-11-28): every Association Request dropped with a
+MIC error.** Same keys, same AES on both sides, the simulator passed.
+The radio sends whole transport blocks — the TBS of the MCS and the
+packet length in subslots (TS 103 636-3 5.3) — and fills the rest of a
+shorter payload with zeros; the receiving modem delivers the whole
+block. Our sealed PDUs went out at their built length (request: 47
+octets in a 69-octet block), so the gateway took the MIC from the last
+5 octets of the block — zeros. Beacons are not sealed: their zero tail
+parsed as padding, so they decoded. The simulator delivered exactly the
+length sent and could not see it.
+
+Fix (TS 103 636-4 5.6: "if the MAC PDU content is not full: include
+padding … to obtain the next possible packet length"; 6.4.3.8: the
+Padding IE is the last part of the PDU, "or just before the MIC when the
+MAC security is used", ciphered and in the MIC like any other IE;
+5.9.1.2: the MIC at the end of the MAC PDU): every PDU the MAC sends
+fills its block (`src/mac/core/tb.c`, used by the unicast builder
+`updu.c` and the beacons `ft_beacon.c`): packet length in subslots for
+content + MIC at `radio.mcs`, a Padding IE up to that TBS, then the MIC.
+The PHY takes the same subslot count from the length. Plain PDUs and
+beacons are padded the same way. Receive side: a PDU is opened over the
+whole block, the MIC is its last 5 octets, padding is skipped by the
+parser. Tolerance (impl.): a zero tail behind a plain PDU still reads as
+padding (MAC_Ext 00, type 0, to the end); behind a sealed one the MIC
+position is not searched for (one CMAC per candidate, each a further
+chance for a forged MIC) — such a sender does not follow 5.6 / 6.4.3.8.
+Buffers hold a whole block (`ONRP_MAC_TB_MAX` 128 = the default
+`ONRP_PHY_RX_MAX_LEN`); association PDUs before padding are capped at
+`ONRP_MAC_PDU_MAX` 77, whose block fits 128 octets at every MCS 0–4.
+The simulator now behaves like the modem (doc/stack/sim.md); without
+the padding step 14 of its 54 tests fail (the FT counts the MIC errors),
+with it all pass.
+
+**Checks.**
+
+- Release by the PT: `mac pt release` on the Thingy → radio
+  `association with 0x… released by the peer, cause 0`, `mac children`
+  empty; `mac pt assoc` → associated again.
+- Release by the FT: on the radio `mac set assoc.reject_time_s 5`, then
+  `mac release 0x<Thingy Long RD ID>` → the Thingy logs `association with
+  0x00000001 released by the peer` at its next listen occurrence (≤ 10 s),
+  associates again 5 s later.
+- Full FT: `mac set assoc.max_children 1` on the radio, second node on a
+  DK with the same `mac keys` and `mac pt start` → `FT 0x00000001
+  rejected us: no HW capacity, again in 5 s` every 5 s; `mac pt release`
+  on the Thingy → the DK gets in.
+- Wrong keys: `mac keys` on the Thingy with other values (then `mac
+  stop`, `mac pt start`) → the radio's `MIC errors` count up, no answer;
+  the Thingy's "no response" count and CW grow, it keeps trying (every
+  Cluster Beacon stops dectRachResourceFailure).
+- FT restart: push `!F` with another channel (or `radio-reset` in the
+  host shell) → the Thingy logs `sync lost`, `association with FT … lost`,
+  finds the FT again and associates (setup cause "re-association").
+
 ## Open points
 
 - Moving the cluster to another channel (re-scan finds a better one, or
   the own channel turns loaded): needs Next Cluster Channel / Current in
   the beacons (6.4.2.2, 6.4.2.3) and the PT following it. Not built.
-- Last-minute scan (5.1.3) and excluding busy subslots from announced
-  resources (5.1.2 step 8): before 4.2e announces the door and allocates.
+- Done in 4.2e: last-minute scan and busy subslots out of the door and
+  the allocations (Frame map); the STF duration (14/9 symbol, start
+  positions every STF + GI = 5 760 ticks, TS 103 636-3 5.1, 6.3.6); the
+  hardware values (above).
+- Link HPC: the association carries One time HPC on both ends (5.8.4,
+  5.8.5), so the link's shared HPC is initiated by the first unicast PDU
+  after it with Resynchronizing HPC (4.2f) — by unicast, never in a
+  beacon. S1 names the Association Request / Response among the PDUs
+  that initiate it; as built they set up the per-link counters, not the
+  shared HPC. To confirm (S1 wording).
+- HPC across reboots (5.9.1.1 "maintained over the device boot"): the
+  counters start at a random 32-bit value at every start; persisting
+  them (settings) is open. Node keys are RAM only until CoJP.
+- The block guard G = 2 costs a quarter of the frame. If the modem turns
+  from a TX to the next RX faster than its reported gap (e.g. after a
+  HARQ response from `nrf_modem_dect_phy_tx_harq`), G = 0 gives 8 blocks:
+  to measure in 4.2f.
+- The last-minute scan takes a whole frame of the FT's radio (one in
+  ~80): with data on the allocations (4.2f) the children's UL there is
+  lost — measure with RSSI during RX (`rssi_interval`) instead.
+- A changed beacon period or door (C2 at runtime) keeps existing
+  allocations; one that then meets a beacon or door frame needs a
+  Reconfiguration (5.10), not built.
+- Children are not dropped yet without a release (keep-alive and loss
+  detection: 4.2f). `E` frames go only for children in the fleet table.
+- Interop: Power const as "battery" for a PT-only RD, listen occurrences
+  and the response block are OpenNR+ choices; a foreign PT gets the mains
+  class and must listen through the whole response window (it does,
+  5.3.4).
 - Checked against TS 103 636-2 / -3 V2.2.1 (2026-11-28): band 1 channels
   1657–1677 on a 0.864 MHz raster, neighbours ≥ 1.728 MHz apart (-2
   5.4) — the scan's every-second-carrier list is the set without
@@ -270,9 +583,7 @@ scan), on the Thingy `mac pt start`. `mac stop` before using `pp` again.
   −90 µs … +1.1 ms, inside the 2 ms margin (`mac_zephyr_clock.c`). To
   confirm on the board.
 
-- STF duration for the RA start positions (TS 103 636-3): to read
-  before 4.2e implements random access.
 - The modem's `harq_feedback_delay`, HARQ process count, soft buffer
   and bands: read and logged at init since 4.2a (`onrp_phy_caps(phy)`,
-  `pp latency`); note the hardware values here and size the block from
-  them.
+  `pp latency`); recorded under "Hardware values", the block is sized
+  from them (4.2e).

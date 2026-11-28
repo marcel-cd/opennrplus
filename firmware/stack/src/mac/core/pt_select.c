@@ -40,7 +40,8 @@ static struct onrp_mac_ft_seen *slot_for(struct onrp_mac *mac, uint32_t long_id)
 
 	struct onrp_mac_ft_seen *c = &pt->cand[pt->n_cand++];
 
-	*c = (struct onrp_mac_ft_seen){.long_id = long_id, .min_quality = mac->par.min_quality_code};
+	*c = (struct onrp_mac_ft_seen){.long_id = long_id, .min_quality = mac->par.min_quality_code,
+				       .harq_delay = ONRP_PHY_HARQ_DELAY_DEFAULT};
 	return c;
 }
 
@@ -57,7 +58,16 @@ void mac_pt_seen(struct onrp_mac *mac, const struct mac_beacon *b,
 	c->short_id = rx->plcf.transmitter_id;
 	c->rssi_2 = rx->rssi_2;
 	c->route_cost = b->has_route ? b->route.route_cost : ONRP_MAC_ROUTE_COST_NONE;
+	if (b->has_token) {
+		c->has_nonce = true;
+		c->nonce = b->nonce;
+	}
+	if (b->has_cap) {
+		c->harq_delay = b->cap.harq_fb_delay;
+	}
 	if (b->kind == ONRP_MAC_BEACON_CLUSTER) {
+		c->has_rach = b->has_rach;
+		c->rach = b->rach;
 		c->carrier = carrier;
 		c->has_cb = true;
 		c->cb_stf = rx->stf_time;

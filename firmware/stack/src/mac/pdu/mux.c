@@ -154,7 +154,9 @@ void onrp_mac_ie_iter_init(struct onrp_mac_ie_iter *it, const uint8_t *buf, size
 
 /* MAC_Ext 00: "the IE type defines the length" (Table 6.3.4-1). Taken
  * from the IE's own content where it can be (impl., digest 2.3);
- * padding and MAC SDUs of a flow run to the end of the PDU (impl.). */
+ * padding and MAC SDUs of a flow run to the end of the PDU (impl.). So
+ * the radio's zero fill behind a plain PDU that was not padded (6.4.3.8)
+ * reads as padding. */
 static int ext00_len(uint8_t type, const uint8_t *p, size_t avail)
 {
 	struct onrp_mac_ie_val v;

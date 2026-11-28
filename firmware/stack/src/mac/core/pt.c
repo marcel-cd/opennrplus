@@ -13,25 +13,21 @@
  *           at the Cluster Beacon time it announced.
  *  SYNCED   on the FT's grid (pt_grid.c): an RX window around every
  *           Cluster Beacon its period field announces; loss.max_missed
- *           misses in a row and it searches again.
+ *           misses in a row and it searches again. Synced, it associates
+ *           (pt_assoc.c over pt_ra.c, 5.3 / 5.8).
  * Continuous RX receives type 1 (beacons); HARQ (format 000) needs
- * single-shot / semi-continuous windows (4.2f). No association (4.2e).
+ * single-shot / semi-continuous windows (4.2f). One timer for all of
+ * it: the earliest of the Cluster Beacon wake and the association's
+ * deadlines (mac_pt_timer_arm()).
  */
 
 #include <onrp/mac/core.h>
 
-#include "core_priv.h"
+#include "assoc_priv.h"
 
 #define SEARCH_EXTRA_FRAMES 2U
 /* Retry a refused RX after 1 s. */
 #define RETRY_TICKS (100U * ONRP_PHY_FRAME_TICKS)
-/* The window stays open past STF + guard until the longest beacon has
- * arrived completely: a packet still arriving when an RX operation ends
- * is lost (4.2d bench test). Beacons take at most 2 slots (impl., frame
- * map in doc/stack/mac.md), plus one subslot of margin. */
-#define BEACON_MAX_SUBSLOTS 4U
-#define WINDOW_TAIL_TICKS ((BEACON_MAX_SUBSLOTS + 1U) * ONRP_PHY_SUBSLOT_TICKS)
-
 static uint16_t rx_carrier(const struct onrp_mac *mac)
 {
 	return mac->state == ONRP_MAC_STATE_SEARCH ? mac->pt.chan[mac->pt.ch_ix] : mac->pt.ft.carrier;
@@ -54,7 +50,7 @@ static void rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur)
 
 	if (err) {
 		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: RX refused (%d), retrying in 1 s", err);
-		mac->env->timer_start(mac->env->ctx, mac_now(mac) + RETRY_TICKS);
+		mac->pt.t_cb = mac_now(mac) + RETRY_TICKS;
 	}
 }
 
@@ -66,12 +62,15 @@ static void search_listen(struct onrp_mac *mac, uint64_t now)
 	rx_open(mac, mac_earliest(mac, now, ONRP_PHY_OP_RX), dwell);
 }
 
-static void search_begin(struct onrp_mac *mac, uint64_t now)
+void mac_pt_search(struct onrp_mac *mac, uint64_t now)
 {
+	mac_pt_assoc_lost(mac);
 	mac->state = ONRP_MAC_STATE_SEARCH;
 	mac->pt.ch_ix = 0;
 	mac->pt.n_cand = 0;
+	mac->pt.t_cb = 0;
 	search_listen(mac, now);
+	mac_pt_timer_arm(mac);
 }
 
 /* Plan the window for the next beacon the radio can still make. */
@@ -89,10 +88,17 @@ static void plan_window(struct onrp_mac *mac, uint64_t now)
 	}
 	pt->expect = t;
 	pt->got = false;
+	pt->t_cb = t - g - mac_wake_ahead(mac, ONRP_PHY_OP_RX);
+}
 
-	uint64_t wake = t - g - mac_wake_ahead(mac, ONRP_PHY_OP_RX);
-
-	mac->env->timer_start(mac->env->ctx, wake);
+/* Synced (again): the association's turn, then the next window. */
+static void synced(struct onrp_mac *mac, uint64_t now)
+{
+	mac_pt_assoc_synced(mac, now); /* no operation pending: may switch the profile */
+	plan_window(mac, now);
+	mac_pt_ra_tick(mac, now);
+	mac_pt_assoc_tick(mac, now);
+	mac_pt_timer_arm(mac);
 }
 
 /* A search pass is over: choose, or search again. */
@@ -106,12 +112,12 @@ static void search_done(struct onrp_mac *mac, uint64_t now)
 			mac_log(mac, ONRP_MAC_LOG_INF, "PT: no FT of network 0x%08x heard, searching on",
 				(unsigned int)onrp_phy_network_id(mac->env->phy));
 		}
-		search_begin(mac, now);
+		mac_pt_search(mac, now);
 		return;
 	}
 	pt->passes = 0;
 	mac_pt_grid_take(mac, &pt->cand[ix]);
-	plan_window(mac, now);
+	synced(mac, now);
 }
 
 void mac_pt_start(struct onrp_mac *mac, uint64_t now)
@@ -133,21 +139,29 @@ void mac_pt_start(struct onrp_mac *mac, uint64_t now)
 		(unsigned int)mac->long_id, onrp_phy_short_id(phy),
 		(unsigned int)onrp_phy_network_id(phy), pt->n_chan,
 		(unsigned int)((mac->par.cluster_period_frames + SEARCH_EXTRA_FRAMES) * 10U));
-	search_begin(mac, now);
+	mac_pt_search(mac, now);
 }
 
 void mac_pt_on_timer(struct onrp_mac *mac)
 {
 	struct onrp_mac_pt_state *pt = &mac->pt;
+	uint64_t now = mac_now(mac);
 
-	if (mac->state == ONRP_MAC_STATE_SEARCH) {
-		search_listen(mac, mac_now(mac)); /* a refused RX, again */
-		return;
+	if (mac_due(mac, pt->t_cb, now)) {
+		pt->t_cb = 0;
+		if (mac->state == ONRP_MAC_STATE_SEARCH) {
+			search_listen(mac, now); /* a refused RX, again */
+		} else {
+			uint32_t g = mac_pt_grid_guard(mac, pt->n_next);
+
+			rx_open(mac, pt->expect - g, 2U * g + MAC_CB_TAIL_TICKS);
+		}
 	}
-
-	uint32_t g = mac_pt_grid_guard(mac, pt->n_next);
-
-	rx_open(mac, pt->expect - g, 2U * g + WINDOW_TAIL_TICKS);
+	if (mac->state == ONRP_MAC_STATE_SYNCED) {
+		mac_pt_ra_tick(mac, now);
+		mac_pt_assoc_tick(mac, now);
+	}
+	mac_pt_timer_arm(mac);
 }
 
 /* A window closed. */
@@ -176,11 +190,11 @@ static void window_done(struct onrp_mac *mac, uint64_t now)
 
 		mac->stats.lost++;
 		mac_indicate(mac, &ind);
-		search_begin(mac, now);
+		mac_pt_search(mac, now);
 		return;
 	}
 	pt->n_next += pt->period;
-	plan_window(mac, now);
+	synced(mac, now);
 }
 
 static void on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
@@ -207,41 +221,36 @@ static void on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 	if (b.kind == 0) {
 		return;
 	}
-
-	ind = (struct onrp_mac_ind){.type = ONRP_MAC_IND_BEACON};
-	ind.beacon = (struct onrp_mac_beacon_rx){
-		.kind = b.kind,
-		.ft_long_id = b.ft_long_id,
-		.ft_short_id = rx->plcf.transmitter_id,
-		.carrier = carrier,
-		.stf_time = rx->stf_time,
-		.rssi_2 = rx->rssi_2,
-		.snr = rx->snr,
-		.sfn = b.cb.sfn,
-		.cb_period = b.kind == ONRP_MAC_BEACON_CLUSTER ? b.cb.cb_period : b.nb.cb_period,
-		.nb_period = b.kind == ONRP_MAC_BEACON_CLUSTER ? b.cb.nb_period : b.nb.nb_period,
-		.route_cost = b.has_route ? b.route.route_cost : ONRP_MAC_ROUTE_COST_NONE,
-		.sink = b.route.sink_addr,
-		.nonce = b.nonce,
-		.time_to_next_us = b.nb.time_to_next_us,
-		.next_channel = b.nb.next_cluster_channel,
-	};
-	mac->stats.beacons++;
-	mac_indicate(mac, &ind);
-
+	mac_beacon_indicate(mac, &b, rx, carrier);
 	if (mac->state == ONRP_MAC_STATE_SEARCH) {
 		mac_pt_seen(mac, &b, rx, carrier);
-	} else if (b.kind == ONRP_MAC_BEACON_CLUSTER && b.ft_long_id == mac->pt.ft.long_id &&
-		   !mac->pt.got) {
+		return;
+	}
+	if (b.ft_long_id != mac->pt.ft.long_id) {
+		return;
+	}
+	if (b.kind == ONRP_MAC_BEACON_CLUSTER && !mac->pt.got) {
 		ind = (struct onrp_mac_ind){.type = ONRP_MAC_IND_SYNC};
 		mac_pt_grid_update(mac, &b, rx, &ind.sync);
 		mac_indicate(mac, &ind);
 	}
+	/* RACH IE, Beacon Nonce, HARQ delay for the association (5.3.3). */
+	mac_pt_ra_beacon(mac, &b, mac_pt_frame_of(mac, rx->stf_time));
 }
 
 void mac_pt_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	if (MAC_H_KIND(evt->handle) != MAC_H_PT_RX) {
+	switch (MAC_H_KIND(evt->handle)) {
+	case MAC_H_PT_RA:
+	case MAC_H_PT_RESP:
+		mac_pt_ra_on_evt(mac, evt);
+		return;
+	case MAC_H_PT_LISTEN:
+		mac_pt_listen_on_evt(mac, evt);
+		return;
+	case MAC_H_PT_RX:
+		break;
+	default:
 		return;
 	}
 	switch (evt->type) {
@@ -259,6 +268,7 @@ void mac_pt_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 		if (mac->state == ONRP_MAC_STATE_SEARCH) {
 			if (++mac->pt.ch_ix < mac->pt.n_chan) {
 				search_listen(mac, evt->time);
+				mac_pt_timer_arm(mac);
 			} else {
 				search_done(mac, evt->time);
 			}

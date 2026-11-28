@@ -14,6 +14,8 @@
  *   pt.c          PT: search, windows, events
  *   pt_select.c   PT: FTs seen, the choice (A1)
  *   pt_grid.c     PT: the FT's frame grid (anchor, drift, prediction)
+ *   tb.c          every PDU sent fills its transport block (padding)
+ * Association, random access, frame map (4.2e): assoc_priv.h.
  */
 
 #ifndef ONRP_MAC_CORE_PRIV_H_
@@ -25,13 +27,20 @@
 #include <onrp/mac/core.h>
 #include <onrp/mac/ie.h>
 #include <onrp/mac/msg.h>
+#include <onrp/mac/pdu.h>
 
 /* ---- Operation handles: kind(4) | generation(4) | sequence(24) ------------- */
 
 enum mac_handle_kind {
-	MAC_H_FT_TX = 1,
-	MAC_H_PT_RX = 2,
-	MAC_H_FT_SCAN = 3,
+	MAC_H_FT_TX = 1,     /* beacon */
+	MAC_H_PT_RX = 2,     /* search, Cluster Beacon windows */
+	MAC_H_FT_SCAN = 3,   /* background scan */
+	MAC_H_FT_DOOR = 4,   /* RX of the door */
+	MAC_H_FT_LMS = 5,    /* last-minute scan */
+	MAC_H_FT_UTX = 6,    /* unicast TX: response, release (seq: counter << 1 | slot) */
+	MAC_H_PT_RA = 7,     /* random access TX */
+	MAC_H_PT_RESP = 8,   /* RA response window */
+	MAC_H_PT_LISTEN = 9, /* DL part of a listen occurrence */
 };
 
 #define MAC_HANDLE(mac, kind, seq)                                                 \
@@ -40,6 +49,12 @@ enum mac_handle_kind {
 #define MAC_H_KIND(h) ((h) >> 28)
 #define MAC_H_GEN(h)  (((h) >> 24) & 0xFU)
 #define MAC_H_SEQ(h)  ((h) & 0xFFFFFFU)
+
+/* A Cluster Beacon window stays open past STF + guard until the longest
+ * beacon has arrived completely: a packet still arriving when an RX
+ * operation ends is lost (4.2d bench test). Beacons take at most 2 slots
+ * (the beacon area, doc/stack/mac.md), plus one subslot of margin. */
+#define MAC_CB_TAIL_TICKS (5U * ONRP_PHY_SUBSLOT_TICKS)
 
 /* Band 1 values (TS 103 636-4 7.2 / 7.3). */
 #define MAC_RSSI_THRESHOLD_MIN_DBM (-85)  /* free at or below */
@@ -53,6 +68,9 @@ void mac_log(const struct onrp_mac *mac, enum onrp_mac_log_level lvl, const char
 #endif
 	;
 void mac_indicate(const struct onrp_mac *mac, const struct onrp_mac_ind *ind);
+/* The input stands for time t: true if t has come (within the shell's
+ * margin, so a timer firing a little early still counts). 0 = never. */
+bool mac_due(const struct onrp_mac *mac, uint64_t t, uint64_t now);
 
 /* Earliest start of an `op` scheduled now (stack time `now`): the
  * radio's lead or gap in its current profile, whichever is longer, plus
@@ -61,6 +79,15 @@ uint64_t mac_earliest(const struct onrp_mac *mac, uint64_t now, enum onrp_phy_op
 /* How far ahead of an operation the core wakes up to schedule it. */
 uint64_t mac_wake_ahead(const struct onrp_mac *mac, enum onrp_phy_op op);
 uint64_t mac_now(const struct onrp_mac *mac);
+
+/* ---- tb.c ---------------------------------------------------------------------- */
+
+/* Fill the PDU in b to its transport block at `mcs` (TS 103 636-4 5.6,
+ * 6.4.3.8): a Padding IE so that its length + `tail` (the MIC still to
+ * come when it is sealed, else 0) is the TBS of the packet length it
+ * needs. Returns that packet length in subslots, or a negative errno
+ * (-EMSGSIZE: no packet holds it, -ENOBUFS: no room in b). */
+int mac_tb_fill(struct onrp_mac_pdu_builder *b, uint8_t mcs, size_t tail);
 
 /* ---- chan.c ------------------------------------------------------------------- */
 
@@ -80,17 +107,23 @@ int mac_chan_select(const struct onrp_mac_chan *ch, int n);
 /* ---- ft.c, ft_scan.c, ft_beacon.c ------------------------------------------------- */
 
 void mac_ft_start(struct onrp_mac *mac, uint64_t now);
+/* The next beacon: its frame and kind; and sending it (ft.c). */
+uint32_t mac_ft_beacon_next(const struct onrp_mac *mac, uint8_t *kind);
+/* Send the next beacon if its frame is at most `upto` (skips late ones). */
+void mac_ft_beacon_due(struct onrp_mac *mac, uint64_t now, uint32_t upto);
+/* Frame f carries a beacon (scheduled, or a repetition of one). */
+bool mac_ft_beacon_in(const struct onrp_mac *mac, uint32_t f);
 /* The channel is known: set up the grid, start beaconing. */
 void mac_ft_begin(struct onrp_mac *mac, uint64_t now);
 /* ONRP_MAC_IND_CHANNEL for mac->ft.carrier (ch: its scan result). */
 void mac_ft_channel_indicate(struct onrp_mac *mac, const struct onrp_mac_chan *ch);
-void mac_ft_on_timer(struct onrp_mac *mac);
 void mac_ft_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
 /* The scan chose `ix` of mac->ft.chan (initial scan: start beaconing). */
 void mac_ft_scan_done(struct onrp_mac *mac, int ix, uint64_t now);
 uint64_t mac_ft_frame_time(const struct onrp_mac *mac, uint32_t frame);
 /* First frame starting at or after `t` in which a one-frame measurement
- * does not touch a beacon (that frame and the next one carry none). */
+ * touches no own operation: no beacon in it or the next one, no door,
+ * no last-minute scan (ft_work.c). */
 uint32_t mac_ft_quiet_frame(const struct onrp_mac *mac, uint64_t t);
 
 void mac_ft_scan_start(struct onrp_mac *mac, uint64_t now, bool rescan);
@@ -125,10 +158,19 @@ struct mac_beacon {
 int mac_rx_decode(const uint8_t *pdu, size_t len, uint32_t network_id, struct onrp_mac_hdr *hdr,
 		  struct mac_beacon *b);
 
+/* ONRP_MAC_IND_BEACON for a beacon of our network. */
+void mac_beacon_indicate(struct onrp_mac *mac, const struct mac_beacon *b,
+			 const struct onrp_phy_rx_info *rx, uint16_t carrier);
+
 /* ---- pt.c, pt_select.c, pt_grid.c ---------------------------------------------- */
 
 void mac_pt_start(struct onrp_mac *mac, uint64_t now);
+/* Back to the FT search (5.1.4): sync lost, RACH failure, bad nonce. */
+void mac_pt_search(struct onrp_mac *mac, uint64_t now);
 void mac_pt_on_timer(struct onrp_mac *mac);
+/* The Cluster Beacon window the PT will open next: [*lo, *hi] in our
+ * time, with the radio's gap on both sides; false if none is planned. */
+bool mac_pt_cb_window(const struct onrp_mac *mac, uint64_t *lo, uint64_t *hi);
 void mac_pt_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
 
 /* Remember the FT behind a beacon heard while searching. */
@@ -142,6 +184,11 @@ int mac_pt_choose(const struct onrp_mac *mac);
 void mac_pt_grid_take(struct onrp_mac *mac, const struct onrp_mac_ft_seen *ft);
 /* Predicted start of the frame `frames` after base. */
 uint64_t mac_pt_grid_at(const struct onrp_mac *mac, uint32_t frames);
+/* Our frame count of the frame containing time t (on the grid), and the
+ * start / SFN of frame count f (f >= base_frame). */
+uint32_t mac_pt_frame_of(const struct onrp_mac *mac, uint64_t t);
+uint64_t mac_pt_frame_start(const struct onrp_mac *mac, uint32_t f);
+uint8_t mac_pt_frame_sfn(const struct onrp_mac *mac, uint32_t f);
 /* RX window half-width around the predicted STF. */
 uint32_t mac_pt_grid_guard(const struct onrp_mac *mac, uint32_t frames);
 /* A Cluster Beacon of our FT was received: re-anchor, refine the drift,

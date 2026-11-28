@@ -15,15 +15,19 @@
  * The shell calls the inputs one at a time (never concurrently, never
  * from inside an env callback) and owns the PHY's event callback.
  *
- * 4.2d behaviour (doc/stack/mac.md):
+ * Behaviour as of 4.2e (doc/stack/mac.md):
  *  - FT: channel selection by background scan (TS 103 636-4 5.1.2), or
  *    radio.channel; then Cluster Beacons (with the Random Access
  *    Resource IE) and Network Beacons at slot 0 of its frame grid,
- *    plain text (S1), periods from the configuration (C2).
+ *    plain text (S1), periods from the configuration (C2). A
+ *    last-minute scan (5.1.3) keeps busy subslots out of the door and
+ *    the allocations; the door is received, Association Requests are
+ *    answered in the same frame (5.8.5) with a Resource Allocation (R1).
  *  - PT: searches every candidate channel for beacons of its network
  *    (5.1.4), picks the FT (A1), takes its frame grid from the Cluster
- *    Beacon and keeps it while it receives them. No association yet.
- * Indications and status: <onrp/mac/ind.h>.
+ *    Beacon and keeps it while it receives them; then associates over
+ *    random access (5.3, 5.8.4), MAC security mode 1 (S1).
+ * Indications and status: <onrp/mac/ind.h>, <onrp/mac/assoc.h>.
  */
 
 #ifndef ONRP_MAC_CORE_H_
@@ -104,6 +108,30 @@ int onrp_mac_ft_route_set(struct onrp_mac *mac, uint32_t sink, uint8_t cost);
 
 /* State, identities, grid and counters. */
 int onrp_mac_status_get(const struct onrp_mac *mac, struct onrp_mac_status *st);
+
+/* MAC security mode 1 keys (S1; pre-shared until CoJP delivers them,
+ * 4.3), expanded at once. Call after onrp_mac_init(); without keys and
+ * with security.mode 1 a PT does not associate and an FT drops secured
+ * PDUs. 0 or -EINVAL. */
+int onrp_mac_keys_set(struct onrp_mac *mac, const uint8_t cipher_key[16],
+		      const uint8_t integrity_key[16]);
+
+/* PT: battery powered. Sets Power const in the Association Request, so
+ * the FT uses the battery allocation class (impl., doc/stack/mac.md). */
+int onrp_mac_power_constrained_set(struct onrp_mac *mac, bool on);
+
+/* PT: associate once synced (on, the default) or not. Off while
+ * associated sends an Association Release over random access (5.8.6). */
+int onrp_mac_pt_assoc_set(struct onrp_mac *mac, bool on);
+
+/* FT: release a child (5.8.6). The Association Release goes into its
+ * next DL listen occurrence; the child is removed once it was sent.
+ * -ENOENT: no such child. */
+int onrp_mac_ft_release(struct onrp_mac *mac, uint32_t child_long_id, uint8_t cause);
+
+/* FT: the i-th child (0, 1, …); -ENOENT past the last. */
+int onrp_mac_child_get(const struct onrp_mac *mac, unsigned int i,
+		       struct onrp_mac_child_info *out);
 
 /* PT: our time of the frame start `frames` frames after the last
  * Cluster Beacon received (its STF), on the drift-corrected grid.

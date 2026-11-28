@@ -13,8 +13,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include <onrp/mac/assoc.h>
 #include <onrp/mac/config.h>
+#include <onrp/mac/ie.h>
 #include <onrp/mac/ind.h>
+#include <onrp/mac/sec.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -22,8 +25,17 @@ extern "C" {
 
 #define ONRP_MAC_CHAN_MAX   16U /* candidate channels (band 1: 11) */
 #define ONRP_MAC_CAND_MAX   8U  /* FTs a PT remembers per search pass */
-#define ONRP_MAC_BEACON_MAX 64U /* largest beacon PDU the FT builds */
 #define ONRP_MAC_NONCES     3U  /* Beacon Nonces the FT accepts (impl., doc/stack/mac.md) */
+/* A MAC PDU as sent fills its transport block (TS 103 636-4 5.6,
+ * 6.4.3.8; src/mac/core/tb.c): the buffers hold the whole block. 128 =
+ * ONRP_PHY_RX_MAX_LEN by default, so the peer receives it whole. */
+#define ONRP_MAC_TB_MAX     128U
+/* Largest association-signalling PDU before padding, MIC included (ours:
+ * 47 / 54 octets). The slot planning counts with it; 77 keeps its block
+ * within ONRP_MAC_TB_MAX at every MCS 0..4 (at MCS3, 78 octets take 3
+ * subslots = 141 octets). */
+#define ONRP_MAC_PDU_MAX    77U
+#define ONRP_MAC_FT_TX_SLOTS 2U /* unicast PDUs (responses, releases) with the PHY at once */
 
 struct onrp_mac_env;
 
@@ -50,6 +62,52 @@ struct onrp_mac_ft_seen {
 	bool has_next;        /* next_cb from a Network Beacon */
 	uint64_t next_cb;
 	uint32_t next_age;    /* frames from that Network Beacon to next_cb */
+	/* For the association (5.3.3, 5.8.4): its last RACH IE, Beacon
+	 * Nonce and HARQ feedback delay. */
+	bool has_rach, has_nonce;
+	struct onrp_mac_rach rach;
+	uint32_t nonce;
+	uint8_t harq_delay;
+};
+
+/* An allocation (R1) in frame numbers: occurrences at first + j × repeat
+ * (FT: its frame numbers; PT: its frame count, pt.base_frame). */
+struct onrp_mac_alloc {
+	bool valid;
+	uint8_t block;
+	uint8_t repeat;
+	uint8_t listen_every;
+	uint32_t first;
+};
+
+/* An FT's child (5.8.5): identities, allocation, link security (S1). */
+struct onrp_mac_child {
+	bool used;
+	bool release_pending;   /* Association Release waits for a DL occurrence */
+	uint8_t release_cause;
+	uint8_t dev_class;      /* enum onrp_mac_dev_class */
+	uint8_t sec;            /* enum onrp_mac_link_sec */
+	uint16_t short_id;
+	uint32_t long_id;
+	struct onrp_mac_alloc alloc;
+	uint32_t release_frame; /* the occurrence the release goes in */
+	uint64_t last_seen;
+	int16_t rssi_2, snr;
+	struct onrp_sec_tx_ctr tx; /* FT -> child: SN and HPC of this link */
+	uint32_t req_hpc;       /* the request accepted last: a replay of it is dropped */
+	uint16_t req_psn;
+};
+
+/* A unicast PDU the FT handed to the PHY (RA response, release). */
+struct onrp_mac_ft_tx {
+	bool busy;
+	uint8_t kind;           /* assoc_priv.h, MAC_UTX_* */
+	uint32_t seq;
+	uint32_t frame;
+	uint8_t block;
+	uint32_t peer;          /* Long RD ID of the receiver */
+	uint16_t len;
+	uint8_t buf[ONRP_MAC_TB_MAX];
 };
 
 struct onrp_mac_ft_state {
@@ -61,7 +119,7 @@ struct onrp_mac_ft_state {
 	bool tx_busy;         /* buf is with the PHY until OP_DONE */
 	uint8_t tx_kind;
 	uint32_t tx_frame;
-	uint8_t buf[ONRP_MAC_BEACON_MAX];
+	uint8_t buf[ONRP_MAC_TB_MAX];
 	/* Scan */
 	struct onrp_mac_chan chan[ONRP_MAC_CHAN_MAX];
 	uint8_t n_chan;
@@ -75,6 +133,70 @@ struct onrp_mac_ft_state {
 	uint32_t nonce[ONRP_MAC_NONCES]; /* the last Beacon Nonces, newest first */
 	uint32_t route_sink;
 	uint8_t route_cost;
+	/* Frame map, door, last-minute scan, children (4.2e) */
+	struct onrp_mac_fmap_info fm;
+	uint32_t next_door;   /* frame of the next door RX */
+	uint32_t next_lms;    /* frame of the next last-minute scan */
+	uint32_t lms_frame;   /* frame being measured (UINT32_MAX: before frame 0) */
+	bool lms_busy_op;     /* the RSSI measurement is with the PHY */
+	uint64_t lms_at;      /* when the last measurement ended */
+	uint64_t lms_possible; /* bit s: subslot s "possible" */
+	uint32_t door_seq, lms_seq, utx_seq;
+	struct onrp_mac_ft_tx utx[ONRP_MAC_FT_TX_SLOTS];
+	struct onrp_mac_child child[ONRP_MAC_CHILD_MAX];
+	struct onrp_sec_tx_ctr anon_tx; /* rejects: no link yet */
+};
+
+/* PT: random access (5.3) towards its FT. */
+struct onrp_mac_pt_ra {
+	/* From the FT's latest beacons (5.3.3) */
+	bool rach_ok;
+	struct onrp_mac_rach rach;
+	uint32_t rach_frame;  /* our frame count of that Cluster Beacon */
+	uint8_t rach_sfn;
+	uint8_t ft_delay;     /* its HARQ feedback delay (RD capability short IE) */
+	bool has_nonce;
+	uint32_t nonce;       /* Beacon Nonce of its latest beacon (Access Token) */
+	/* Backoff and the transmission */
+	uint16_t cw;          /* CW_CURRENT */
+	bool cw_set;
+	uint16_t backoff;     /* start positions still to count */
+	bool need_plan;       /* a start position is to be chosen */
+	uint8_t job;          /* assoc_priv.h, MAC_RA_* (0 = none) */
+	uint32_t cur_frame;   /* backoff cursor: door occurrence (frame count) ... */
+	uint16_t cur_pos;     /* ... and start position */
+	uint32_t tx_frame;
+	uint64_t tx_time;     /* planned start position */
+	uint64_t wake;        /* when to hand it to the PHY; 0 = not planned */
+	bool on_air;          /* TX with the PHY */
+	bool rx_open;         /* response window with the PHY */
+	uint32_t tx_seq, rx_seq;
+	bool fail_running;    /* dectRachResourceFailure (7.3: 10 s) */
+	uint64_t fail_at;
+	uint8_t pdu[ONRP_MAC_TB_MAX];
+	uint16_t len;
+	uint8_t subslots;
+	uint32_t req_hpc;     /* HPC of the request: the Association Nonce expected back */
+	uint32_t pdu_nonce;   /* the Beacon Nonce the request carries */
+};
+
+/* PT: its association (5.8). */
+struct onrp_mac_pt_assoc {
+	uint8_t state;        /* enum onrp_mac_assoc_state */
+	bool was_assoc;       /* setup cause "re-association after error" */
+	uint64_t hold_until;  /* no request to hold_ft before (rejectTime) */
+	uint32_t hold_ft;
+	struct onrp_sec_tx_ctr tx; /* PT -> FT: SN and HPC of this link (S1) */
+	bool tx_ready;
+	uint32_t tx_peer;
+	struct onrp_mac_alloc alloc;
+	uint8_t ul_start, dl_start, len, first_sfn;
+	uint32_t rx_hpc;      /* the FT's (HPC, SN) of the response: later PDUs must be newer */
+	uint16_t rx_sn;
+	uint64_t listen_wake; /* DL window of the next listen occurrence; 0 = none */
+	uint32_t listen_frame;
+	uint32_t listen_seq;
+	bool listen_open;
 };
 
 struct onrp_mac_pt_state {
@@ -98,6 +220,10 @@ struct onrp_mac_pt_state {
 	bool got;             /* the current window caught it */
 	uint8_t missed;
 	uint32_t rx_seq;      /* RX windows opened */
+	uint32_t base_frame;  /* frames from the first lock to base */
+	uint64_t t_cb;        /* wake for the next Cluster Beacon window (or a retry); 0 = none */
+	struct onrp_mac_pt_ra ra;
+	struct onrp_mac_pt_assoc as;
 };
 
 /* One MAC instance. Allocated by the caller; the fields are private. */
@@ -111,6 +237,9 @@ struct onrp_mac {
 	bool running;
 	uint8_t gen;           /* bumped by start / stop, part of every handle */
 	struct onrp_mac_stats stats;
+	struct onrp_sec_keys keys;  /* MAC security mode 1 (S1); keys.ready */
+	bool assoc_off;        /* PT: do not associate (onrp_mac_pt_assoc_set()) */
+	bool power_const;      /* PT: battery powered (onrp_mac_power_constrained_set()) */
 	struct onrp_mac_ft_state ft;
 	struct onrp_mac_pt_state pt;
 };

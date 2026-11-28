@@ -8,8 +8,9 @@
  *     (ft_scan.c, TS 103 636-4 5.1.2); scanStatusValid (300 s) then
  *     starts a re-scan between the beacons.
  *  2. Grid: the FT picks its phase itself (the spec leaves FT timing to
- *     the FT; impl.: one frame after the earliest TX once the channel is
- *     known). Frame n starts at frame0 + n frames, SFN = n mod 256.
+ *     the FT; impl.: two frames after the earliest operation once the
+ *     channel is known, room for the last-minute scan of frame -2, 5.1.3).
+ *     Frame n starts at frame0 + n frames, SFN = n mod 256.
  *  3. Beacons (doc/stack/mac.md, frame map; built in ft_beacon.c), PLCF
  *     type 1 (5.2.3) at slot 0 — the packet starts with the frame (cl.
  *     6.4.2.3, no Frame Offset):
@@ -19,12 +20,16 @@
  *       Network Beacon  every network period, the first halfway between
  *                       the first two Cluster Beacons (impl.); a frame
  *                       with a Cluster Beacon carries only that.
+ *  4. Everything else a frame holds (door, last-minute scan, unicast
+ *     TX) and the timer: ft_work.c.
  */
+
+#include <string.h>
 
 #include <onrp/mac/core.h>
 #include <onrp/util.h>
 
-#include "core_priv.h"
+#include "assoc_priv.h"
 
 uint64_t mac_ft_frame_time(const struct onrp_mac *mac, uint32_t n)
 {
@@ -32,7 +37,7 @@ uint64_t mac_ft_frame_time(const struct onrp_mac *mac, uint32_t n)
 }
 
 /* The next beacon: its frame and kind (a Cluster Beacon wins a tie). */
-static uint32_t next_beacon(const struct onrp_mac *mac, uint8_t *kind)
+uint32_t mac_ft_beacon_next(const struct onrp_mac *mac, uint8_t *kind)
 {
 	if (mac->ft.next_nb < mac->ft.next_cb) {
 		*kind = ONRP_MAC_BEACON_NETWORK;
@@ -57,34 +62,13 @@ static void advance(struct onrp_mac *mac, uint8_t kind, uint32_t f)
 	}
 }
 
-/* Frame f carries a beacon (scheduled, or a repetition of one). */
-static bool beacon_in(const struct onrp_mac *mac, uint32_t f)
+bool mac_ft_beacon_in(const struct onrp_mac *mac, uint32_t f)
 {
 	const struct onrp_mac_ft_state *ft = &mac->ft;
 
 	return (ft->tx_busy && f == ft->tx_frame) ||
 	       (f >= ft->next_cb && (f - ft->next_cb) % mac->par.cluster_period_frames == 0) ||
 	       (f >= ft->next_nb && (f - ft->next_nb) % mac->par.network_period_frames == 0);
-}
-
-uint32_t mac_ft_quiet_frame(const struct onrp_mac *mac, uint64_t t)
-{
-	uint64_t d = t > mac->ft.frame0 ? t - mac->ft.frame0 : 0;
-	uint32_t f = (uint32_t)((d + ONRP_PHY_FRAME_TICKS - 1U) / ONRP_PHY_FRAME_TICKS);
-
-	while (beacon_in(mac, f) || beacon_in(mac, f + 1U)) {
-		f++;
-	}
-	return f;
-}
-
-static void ft_arm(struct onrp_mac *mac)
-{
-	uint8_t kind;
-	uint64_t t = mac_ft_frame_time(mac, next_beacon(mac, &kind));
-	uint64_t ahead = mac_wake_ahead(mac, ONRP_PHY_OP_TX);
-
-	mac->env->timer_start(mac->env->ctx, t > ahead ? t - ahead : 0);
 }
 
 static void ft_send(struct onrp_mac *mac, uint8_t kind, uint32_t f)
@@ -98,6 +82,11 @@ static void ft_send(struct onrp_mac *mac, uint8_t kind, uint32_t f)
 		ft->nonce[i] = ft->nonce[i - 1U];
 	}
 	ft->nonce[0] = nonce;
+
+	/* 5.3.2: the door it announces leaves out busy subslots. */
+	if (kind == ONRP_MAC_BEACON_CLUSTER) {
+		mac_ft_door_announce(mac, &ft->fm.door_ann_start, &ft->fm.door_ann_len);
+	}
 
 	int len = mac_ft_beacon_build(mac, kind, f, nonce, ft->buf, sizeof(ft->buf));
 
@@ -136,8 +125,8 @@ void mac_ft_begin(struct onrp_mac *mac, uint64_t now)
 	struct onrp_mac_ft_state *ft = &mac->ft;
 	uint32_t half = mac->par.cluster_period_frames / 2U;
 
-	ft->frame0 = mac_earliest(mac, now, ONRP_PHY_OP_TX) + mac->env->margin +
-		     ONRP_PHY_FRAME_TICKS;
+	ft->frame0 = mac_earliest(mac, now, ONRP_PHY_OP_RSSI) + mac->env->margin +
+		     2U * ONRP_PHY_FRAME_TICKS;
 	ft->next_cb = 0;
 	ft->next_nb = half != 0 ? half : mac->par.network_period_frames;
 	ft->tx_busy = false;
@@ -154,7 +143,7 @@ void mac_ft_begin(struct onrp_mac *mac, uint64_t now)
 		(unsigned int)mac->par.cluster_period_frames,
 		(unsigned int)mac->par.network_period_frames, mac->par.mcs,
 		mac->par.tx_power_code);
-	ft_arm(mac);
+	mac_ft_work_begin(mac);
 }
 
 /* radio.channel is one the radio has. */
@@ -177,6 +166,12 @@ void mac_ft_start(struct onrp_mac *mac, uint64_t now)
 	ft->rescan = false;
 	ft->scanned = false;
 	ft->seq = 0;
+	memset(ft->utx, 0, sizeof(ft->utx));
+	memset(ft->child, 0, sizeof(ft->child));
+	ft->fm = (struct onrp_mac_fmap_info){0};
+	/* 5.9.1.1: a true random start for the counter of the rejects. */
+	onrp_sec_tx_init(&ft->anon_tx, mac->env->random(mac->env->ctx),
+			 (uint16_t)mac->env->random(mac->env->ctx));
 	if (want != 0 && carrier_ok(onrp_phy_caps(mac->env->phy), want)) {
 		/* radio.channel overrides the scan (doc/stack/mac.md, C2). */
 		ft->carrier = want;
@@ -192,22 +187,20 @@ void mac_ft_start(struct onrp_mac *mac, uint64_t now)
 	mac_ft_scan_start(mac, now, false);
 }
 
-void mac_ft_on_timer(struct onrp_mac *mac)
+void mac_ft_beacon_due(struct onrp_mac *mac, uint64_t now, uint32_t upto)
 {
-	if (mac->state != ONRP_MAC_STATE_BEACON) {
-		return;
-	}
-
-	uint64_t now = mac_now(mac);
 	uint64_t earliest = mac_earliest(mac, now, ONRP_PHY_OP_TX);
 	uint8_t kind;
-	uint32_t f = next_beacon(mac, &kind);
+	uint32_t f = mac_ft_beacon_next(mac, &kind);
 
 	/* Ran late: skip what the radio can no longer make. */
 	while (mac_ft_frame_time(mac, f) < earliest) {
 		advance(mac, kind, f);
 		mac->stats.late++;
-		f = next_beacon(mac, &kind);
+		f = mac_ft_beacon_next(mac, &kind);
+	}
+	if (f > upto) {
+		return;
 	}
 	if (mac->ft.tx_busy) {
 		mac->stats.late++; /* the previous one still holds buf */
@@ -215,11 +208,6 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 		ft_send(mac, kind, f);
 	}
 	advance(mac, kind, f);
-	/* 5.1.2 step 6: re-measure once scanStatusValid has run out. */
-	if (mac->ft.scanned && !mac->ft.rescan && now >= mac->ft.scan_valid_until) {
-		mac_ft_scan_start(mac, now, true);
-	}
-	ft_arm(mac);
 }
 
 static void tx_done(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
@@ -251,6 +239,15 @@ void mac_ft_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	switch (MAC_H_KIND(evt->handle)) {
 	case MAC_H_FT_SCAN:
 		mac_ft_scan_on_evt(mac, evt);
+		break;
+	case MAC_H_FT_DOOR:
+		mac_ft_door_on_evt(mac, evt);
+		break;
+	case MAC_H_FT_LMS:
+		mac_ft_lms_on_evt(mac, evt);
+		break;
+	case MAC_H_FT_UTX:
+		mac_ft_utx_on_evt(mac, evt);
 		break;
 	case MAC_H_FT_TX:
 		if (evt->type == ONRP_PHY_EVT_OP_DONE &&

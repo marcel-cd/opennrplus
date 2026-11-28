@@ -81,11 +81,23 @@ void mac_pt_grid_take(struct onrp_mac *mac, const struct onrp_mac_ft_seen *ft)
 	pt->drift_ppb = 0;
 	pt->drift_valid = false;
 	pt->missed = 0;
+	/* Frame counts start again here: so does the backoff cursor; what
+	 * the search heard for the association (5.3.3). */
+	pt->ra.cur_frame = 0;
+	pt->ra.cur_pos = 0;
+	pt->ra.rach_ok = ft->has_cb && ft->has_rach;
+	pt->ra.rach = ft->rach;
+	pt->ra.rach_frame = 0;
+	pt->ra.rach_sfn = ft->sfn;
+	pt->ra.has_nonce = ft->has_nonce;
+	pt->ra.nonce = ft->nonce;
+	pt->ra.ft_delay = ft->harq_delay;
 	if (!ft->has_cb) {
 		/* Network Beacon only: its Cluster Beacon at the time it
 		 * announced (Time to next), no SFN yet; the window allows for
 		 * the clocks over that time. */
 		pt->base = ft->next_cb;
+		pt->base_frame = 0;
 		pt->age = ft->next_age;
 		pt->locked = false;
 		pt->n_next = 0;
@@ -93,6 +105,7 @@ void mac_pt_grid_take(struct onrp_mac *mac, const struct onrp_mac_ft_seen *ft)
 		return;
 	}
 	pt->base = ft->cb_stf;
+	pt->base_frame = 0;
 	pt->age = 0;
 	pt->base_sfn = ft->sfn;
 	pt->locked = true;
@@ -127,6 +140,9 @@ void mac_pt_grid_update(struct onrp_mac *mac, const struct mac_beacon *b,
 				b->cb.sfn, (uint8_t)(pt->base_sfn + n));
 		}
 	}
+	if (tracked) {
+		pt->base_frame += n;
+	}
 	pt->base = rx->stf_time;
 	pt->age = 0;
 	pt->base_sfn = b->cb.sfn;
@@ -142,6 +158,27 @@ void mac_pt_grid_update(struct onrp_mac *mac, const struct mac_beacon *b,
 		mac->stats.syncs++;
 	}
 	sync_fill(mac, tracked ? ONRP_MAC_SYNC_TRACKED : ONRP_MAC_SYNC_LOCKED, offset, s);
+}
+
+uint32_t mac_pt_frame_of(const struct onrp_mac *mac, uint64_t t)
+{
+	const struct onrp_mac_pt_state *pt = &mac->pt;
+
+	/* Drift inside a few frames is far below a frame: nominal frames. */
+	return t > pt->base ? pt->base_frame + (uint32_t)((t - pt->base) / ONRP_PHY_FRAME_TICKS)
+			    : pt->base_frame;
+}
+
+uint64_t mac_pt_frame_start(const struct onrp_mac *mac, uint32_t f)
+{
+	const struct onrp_mac_pt_state *pt = &mac->pt;
+
+	return mac_pt_grid_at(mac, f > pt->base_frame ? f - pt->base_frame : 0);
+}
+
+uint8_t mac_pt_frame_sfn(const struct onrp_mac *mac, uint32_t f)
+{
+	return (uint8_t)(mac->pt.base_sfn + (f - mac->pt.base_frame));
 }
 
 int onrp_mac_pt_frame_time(const struct onrp_mac *mac, uint32_t frames, uint64_t *t)

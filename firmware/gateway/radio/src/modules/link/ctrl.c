@@ -33,6 +33,12 @@ enum hb_state {
 
 static struct k_work_delayable hb_work;
 static atomic_t hb_state = ATOMIC_INIT(HB_PHY_DOWN);
+static atomic_t hb_children; /* the MAC's children (gw_mac.c) */
+
+void link_children_set(uint16_t n)
+{
+	atomic_set(&hb_children, n);
+}
 
 static K_MUTEX_DEFINE(cfg_mutex);
 static struct link_net_cfg net_cfg;
@@ -212,7 +218,7 @@ static void hb_handler(struct k_work *work)
 	sys_put_le32(link_counters.rx_frames, &out[6]);
 	sys_put_le32(link_counters.tx_frames, &out[10]);
 	sys_put_le16((uint16_t)MIN(link_counters.crc_errors, UINT16_MAX), &out[14]);
-	sys_put_le16(0, &out[16]); /* children: no MAC yet */
+	sys_put_le16((uint16_t)atomic_get(&hb_children), &out[16]);
 	out[18] = (uint8_t)atomic_get(&hb_state);
 	(void)link_send(out, sizeof(out));
 

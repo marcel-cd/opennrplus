@@ -22,7 +22,7 @@ extern "C" {
 #endif
 
 /* Layout of struct onrp_mac_cfg; bumped whenever a field changes. */
-#define ONRP_MAC_CFG_FORMAT 2U
+#define ONRP_MAC_CFG_FORMAT 3U
 
 struct onrp_mac_cfg {
 	uint16_t format;   /* ONRP_MAC_CFG_FORMAT */
@@ -50,6 +50,14 @@ struct onrp_mac_cfg {
 		uint8_t repeat_frames_mains;
 		uint8_t repeat_frames_router_parent;
 	} alloc;
+	struct {
+		/* FT: children it accepts (<= ONRP_MAC_CHILD_MAX); more get
+		 * reject cause "no sufficient HW capacity" (Table 6.4.2.5-2). */
+		uint8_t max_children;
+		/* rejectTime of a reject (Table 6.4.2.5-2 code); also the
+		 * PT's pause after the FT released it (impl.). */
+		uint16_t reject_time_s;
+	} assoc;
 	struct {
 		uint16_t ul_period_s;  /* Association Control ULPeriod (6.4.3.18) */
 		uint8_t forget_after;  /* UL periods without a frame until a child is dropped */
@@ -84,6 +92,8 @@ struct onrp_mac_params {
 	/* Cluster channel; 0 = select by scan (FT, 5.1.2) / search every
 	 * candidate channel (PT, 5.1.4). */
 	uint16_t carrier;
+	uint8_t reject_timer_code;      /* Table 6.4.2.5-2 */
+	uint8_t ul_period_code;         /* Table 6.4.3.18-1 */
 };
 
 /* The firmware defaults (doc/stack/mac.md, Configuration). */

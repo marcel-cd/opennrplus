@@ -89,8 +89,11 @@ ZTEST(mac_pt_sync, test_grid_under_drift)
 	/* FT 20 ppm fast, PT 20 ppm slow, both with an offset. */
 	zassert_ok(onrp_sim_node_clock_set(&w, n_ft, MS(123), ONRP_SIM_PPM(20)));
 	zassert_ok(onrp_sim_node_clock_set(&w, n_pt, MS(7), ONRP_SIM_PPM(-20)));
-	mac_node(&w, n_pt, &pt, ONRP_MAC_ROLE_PT, PT_ID, &cfg, &pt_log);
+	/* The PT 10 ms after the FT: its search dwell ends after Cluster
+	 * Beacon 200 (the FT's grid starts two frames after it). */
 	mac_node(&w, n_ft, &ft, ONRP_MAC_ROLE_FT, FT_ID, &cfg, &ft_log);
+	onrp_sim_run_for(&w, MS(10));
+	mac_node(&w, n_pt, &pt, ONRP_MAC_ROLE_PT, PT_ID, &cfg, &pt_log);
 	onrp_sim_run_for(&w, MS(61000));
 
 	zassert_equal(pt_log.lost, 0);

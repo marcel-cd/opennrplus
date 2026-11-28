@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * node_mac — the OpenNR+ MAC core on the node (doc/stack/mac.md, 4.2d
- * bench test): one instance on the board's radio, run as PT (search,
- * frame sync) or, for tests without a gateway, as FT (scan, beacons).
+ * node_mac — the OpenNR+ MAC core on the node (doc/stack/mac.md, bench
+ * tests 4.2d / 4.2e): one instance on the board's radio, run as PT
+ * (search, frame sync, association) or, for tests without a gateway, as
+ * FT (scan, beacons, children).
  * Started and stopped from the shell (`mac …`, node_mac_shell.c); logs
  * every indication. Shares the radio with the ping-pong tool: only one
  * of them runs at a time (`pp stop` / `mac stop`).
@@ -39,5 +40,15 @@ int node_mac_cfg_apply(const char **why);
 
 /* Our Long RD ID: from the device ID until the JRC assigns one. */
 uint32_t node_mac_long_id(void);
+
+/* MAC security mode 1 keys (S1), pre-shared until CoJP: taken at once
+ * and at every start; RAM only. */
+int node_mac_keys_set(const uint8_t cipher[16], const uint8_t integrity[16]);
+bool node_mac_have_keys(void);
+
+/* PT: associate once synced (default) or release and stay out (5.8.6). */
+int node_mac_assoc_set(bool on);
+/* FT: its i-th child; -ENOENT past the last, -EINVAL not an FT. */
+int node_mac_child_get(unsigned int i, struct onrp_mac_child_info *c);
 
 #endif /* NODE_MAC_H_ */

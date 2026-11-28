@@ -1,0 +1,159 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * MAC core, PT: what the FT sends it (TS 103 636-4 5.8.5, 5.8.6).
+ *
+ *  Response accepted: its Access Token must be the request's HPC
+ *           (Association Nonce), else discarded and FT selection again;
+ *           the Resource Allocation (DL + UL, every Repetition frames
+ *           from the next frame with the SFN value) is taken; one it
+ *           cannot use is released. Rejected (the Access Token checked
+ *           alike, impl.): no new request to that FT for rejectTime;
+ *           "Short RD ID conflict" first picks a new Short RD ID
+ *           (4.2.3.3).
+ *  Release  in a DL listen occurrence: only newer than the response on
+ *           the FT's link counter (replay, S1); released, then a pause
+ *           of assoc.reject_time_s before associating again (impl.).
+ */
+
+#include <errno.h>
+
+#include <onrp/mac.h>
+#include <onrp/mac/codes.h>
+
+#include "assoc_priv.h"
+
+/* 4.2.3.3: a new random Short RD ID (the FT knew ours with another
+ * Long RD ID). */
+static void short_id_renew(struct onrp_mac *mac)
+{
+	uint16_t old = onrp_phy_short_id(mac->env->phy), id;
+
+	do {
+		id = (uint16_t)mac->env->random(mac->env->ctx);
+	} while (id == 0x0000U || id == ONRP_PHY_SHORT_ID_BROADCAST || id == old);
+	(void)onrp_phy_short_id_set(mac->env->phy, id);
+	mac_log(mac, ONRP_MAC_LOG_INF, "PT: Short RD ID 0x%04x in use, now 0x%04x", old, id);
+}
+
+static void rejected(struct onrp_mac *mac, const struct onrp_mac_assoc_resp *r, uint64_t now)
+{
+	int32_t secs = 0;
+
+	(void)onrp_mac_code_value(ONRP_MAC_CODE_REJECT_TIMER_S, r->reject_timer, &secs);
+
+	const struct onrp_mac_assoc_ind a = {
+		.event = ONRP_MAC_ASSOC_REJECTED,
+		.peer_long_id = mac->pt.ft.long_id,
+		.peer_short_id = mac->pt.ft.short_id,
+		.cause = r->reject_cause,
+		.reject_time_s = (uint16_t)secs,
+	};
+
+	mac->stats.assoc_rej++;
+	if (r->reject_cause == ONRP_MAC_REJECT_SHORT_ID_CONFLICT) {
+		short_id_renew(mac);
+	}
+	/* 5.8.5: no new request to that FT until rejectTime is over. */
+	mac_pt_assoc_hold(mac, (uint16_t)secs, now);
+	mac_assoc_indicate(mac, &a);
+}
+
+/* An accepted response: its allocation (6.4.3.3). */
+static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
+		     const struct onrp_phy_rx_info *rx, uint64_t now)
+{
+	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	const struct onrp_mac_res_alloc *r = &u->alloc;
+	uint32_t f = mac_pt_frame_of(mac, rx->stf_time);
+	uint8_t d;
+
+	if (!u->has_alloc || r->alloc_type != ONRP_MAC_ALLOC_DL_UL ||
+	    r->repeat != ONRP_MAC_REPEAT_FRAMES || r->repetition == 0 || !r->sfn) {
+		/* 5.8.5: a configuration it cannot work with: release. */
+		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: association without a usable allocation");
+		as->state = ONRP_MAC_ASSOC_DONE;
+		mac_pt_assoc_release(mac, now);
+		return;
+	}
+	/* The next frame with that SFN after the one it came in. */
+	d = (uint8_t)(r->sfn_value - mac_pt_frame_sfn(mac, f));
+	as->alloc = (struct onrp_mac_alloc){
+		.valid = true,
+		.repeat = r->repetition,
+		.listen_every = mac->power_const ? mac->cfg.alloc.listen_every_battery : 1U,
+		.first = f + (d != 0 ? d : 256U),
+	};
+	as->dl_start = r->res[0].start_subslot;
+	as->ul_start = r->res[1].start_subslot;
+	as->len = (uint8_t)(r->res[1].len_slots ? 2U * r->res[1].length : r->res[1].length);
+	as->first_sfn = r->sfn_value;
+	as->rx_hpc = u->hpc;
+	as->rx_sn = u->hdr.sn;
+	as->listen_wake = 0;
+	as->was_assoc = true;
+	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_DONE);
+	mac->stats.assoc_ok++;
+
+	struct onrp_mac_assoc_ind a = {
+		.event = ONRP_MAC_ASSOC_ACCEPTED,
+		.peer_long_id = mac->pt.ft.long_id,
+		.peer_short_id = rx->plcf.transmitter_id,
+		.dev_class = mac->power_const ? ONRP_MAC_CLASS_BATTERY : ONRP_MAC_CLASS_MAINS,
+		.rssi_2 = rx->rssi_2,
+	};
+
+	mac_pt_alloc_info(mac, &a.alloc);
+	mac_assoc_indicate(mac, &a);
+}
+
+/* The FT's link counter only goes up (S1): an older PDU is a replay. */
+static bool newer(const struct onrp_mac_pt_assoc *as, const struct mac_updu *u)
+{
+	return (((uint64_t)u->hpc << 12) | u->hdr.sn) > (((uint64_t)as->rx_hpc << 12) | as->rx_sn);
+}
+
+void mac_pt_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, bool in_window)
+{
+	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	uint64_t now = mac_now(mac);
+	struct mac_updu u;
+	int err = mac_updu_open(mac, rx->data, rx->len, &u);
+
+	if (err == -EBADMSG || err == -EACCES) {
+		mac->stats.sec_err++;
+		return;
+	}
+	if (err || u.hdr.tx_addr != mac->pt.ft.long_id) {
+		mac->stats.rx_bad++;
+		return;
+	}
+	mac->stats.rx++;
+	if (u.has_resp && in_window && as->state == ONRP_MAC_ASSOC_WAIT) {
+		/* 5.8.5: our Association Nonce, or it is not our answer. */
+		if (u.secured && (!u.has_token || u.token != mac->pt.ra.req_hpc)) {
+			mac->stats.sec_err++;
+			mac_log(mac, ONRP_MAC_LOG_WRN, "PT: Association Nonce wrong, selecting again");
+			mac_pt_search(mac, now);
+			return;
+		}
+		mac_pt_ra_answered(mac);
+		if (u.resp.accepted) {
+			accepted(mac, &u, rx, now);
+		} else {
+			rejected(mac, &u.resp, now);
+		}
+		return;
+	}
+	if (u.has_rel && as->state == ONRP_MAC_ASSOC_DONE) {
+		if (u.secured && !newer(as, &u)) {
+			mac->stats.replay++;
+			return;
+		}
+		mac->stats.releases++;
+		mac_pt_assoc_drop(mac, ONRP_MAC_ASSOC_RELEASED, u.rel.cause, true);
+		mac_pt_assoc_hold(mac, mac->cfg.assoc.reject_time_s, now);
+	}
+}
+

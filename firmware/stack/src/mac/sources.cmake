@@ -18,7 +18,8 @@ set(ONRP_MAC_PDU_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/pdu/codes.c
 )
 
-# Configuration (C2) and the MAC core: plain C, no OS.
+# Configuration (C2) and the MAC core: plain C, no OS. The core seals and
+# opens association signalling, so it needs ONRP_MAC_SEC_SOURCES too.
 set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_defaults.c
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_derive.c
@@ -33,6 +34,22 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/pt.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_select.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_grid.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/fmap.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/alloc.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/tb.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/updu.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/assoc_api.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/status_assoc.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_work.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_lms.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_utx.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_child.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_assoc.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_ra.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_ra_plan.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_assoc.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_resp.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_listen.c
 )
 
 # MAC security mode 1 (CONFIG_ONRP_MAC_SEC): plain C, with the portable

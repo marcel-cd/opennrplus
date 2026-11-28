@@ -6,10 +6,13 @@
  * (onrp/mac/zephyr.h): PHY events in the PHY event thread, timers on
  * the system work queue. Indications become log lines; while it
  * searches every beacon heard is logged, once synced the tracked Cluster
- * Beacons (SFN, offset, drift).
+ * Beacons (SFN, offset, drift), then the association. The MAC keys (S1,
+ * pre-shared until CoJP) are kept in RAM and given to the instance at
+ * every start — not persisted (`mac keys` after a reset).
  */
 
 #include <errno.h>
+#include <string.h>
 
 #include <zephyr/drivers/hwinfo.h>
 #include <zephyr/kernel.h>
@@ -32,6 +35,9 @@ static struct onrp_phy *mac_phy;
 static uint32_t long_id;
 static atomic_t running;
 static atomic_t synced;
+static uint8_t key_cipher[16], key_integrity[16];
+static bool have_keys;
+static bool assoc_on = true;
 
 /* TS 103 636-4 4.2.3.2: until the JRC assigns one, an application
  * defined value — here a CRC-32 of the device ID, never one of the
@@ -134,6 +140,19 @@ int node_mac_start(enum onrp_mac_role role)
 		err = onrp_mac_zephyr_reset(&z, role, long_id, &cfg);
 	}
 	if (err == 0) {
+		struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
+
+		/* The instance is new: keys (S1), class, the switch again. */
+		if (have_keys) {
+			err = onrp_mac_keys_set(m, key_cipher, key_integrity);
+		}
+		(void)onrp_mac_power_constrained_set(m, IS_ENABLED(CONFIG_ONRP_NODE_BATTERY));
+		if (role == ONRP_MAC_ROLE_PT) {
+			(void)onrp_mac_pt_assoc_set(m, assoc_on);
+		}
+		onrp_mac_zephyr_unlock(&z);
+	}
+	if (err == 0) {
 		atomic_set(&synced, 0);
 		atomic_set(&running, 1);
 		err = onrp_mac_zephyr_start(&z);
@@ -188,4 +207,46 @@ int node_mac_cfg_apply(const char **why)
 uint32_t node_mac_long_id(void)
 {
 	return long_id;
+}
+
+int node_mac_keys_set(const uint8_t cipher[16], const uint8_t integrity[16])
+{
+	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
+	int err = onrp_mac_keys_set(m, cipher, integrity);
+
+	onrp_mac_zephyr_unlock(&z);
+	if (err == 0) {
+		memcpy(key_cipher, cipher, sizeof(key_cipher));
+		memcpy(key_integrity, integrity, sizeof(key_integrity));
+		have_keys = true;
+	}
+	return err;
+}
+
+bool node_mac_have_keys(void)
+{
+	return have_keys;
+}
+
+int node_mac_child_get(unsigned int i, struct onrp_mac_child_info *c)
+{
+	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
+	int err = onrp_mac_child_get(m, i, c);
+
+	onrp_mac_zephyr_unlock(&z);
+	return err;
+}
+
+int node_mac_assoc_set(bool on)
+{
+	assoc_on = on;
+	if (!atomic_get(&running)) {
+		return 0;
+	}
+
+	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
+	int err = onrp_mac_pt_assoc_set(m, on);
+
+	onrp_mac_zephyr_unlock(&z);
+	return err;
 }

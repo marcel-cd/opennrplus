@@ -41,6 +41,8 @@ static const struct key keys[] = {
 	KEY("alloc.listen_every.battery", alloc.listen_every_battery),
 	KEY("alloc.repeat_frames.mains", alloc.repeat_frames_mains),
 	KEY("alloc.repeat_frames.router_parent", alloc.repeat_frames_router_parent),
+	KEY("assoc.max_children", assoc.max_children),
+	KEY("assoc.reject_time_s", assoc.reject_time_s),
 	KEY("keepalive.ul_period_s", keepalive.ul_period_s),
 	KEY("keepalive.forget_after", keepalive.forget_after),
 	{"radio.tx_power_dbm", F(radio.tx_power_dbm), W(radio.tx_power_dbm), true},

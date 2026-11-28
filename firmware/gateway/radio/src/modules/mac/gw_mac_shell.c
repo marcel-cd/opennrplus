@@ -4,7 +4,9 @@
 /*
  * `mac` shell commands on the gateway radio (uart0 console):
  *
- *   mac status             state, channel, next beacon, counters
+ *   mac status             state, channel, next beacon, counters, children
+ *   mac children           the children: IDs, class, allocation, last seen
+ *   mac release <long_id>  release a child (Association Release, 5.8.6)
  *   mac cfg                the MAC configuration (C2) by key
  *   mac set <key> <value>  change one key; applies at once (C2). The
  *                          channel comes from `!F` (radio.channel is
@@ -23,7 +25,7 @@
 static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 {
 	struct onrp_mac_status st;
-	char text[320];
+	char text[640];
 
 	ARG_UNUSED(argc);
 	ARG_UNUSED(argv);
@@ -35,6 +37,44 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 	}
 	(void)onrp_mac_status_format(&st, text, sizeof(text));
 	shell_print(sh, "%s", text);
+	return 0;
+}
+
+static int cmd_children(const struct shell *sh, size_t argc, char **argv)
+{
+	struct onrp_mac_child_info c;
+	char line[240];
+	unsigned int i = 0;
+
+	ARG_UNUSED(argc);
+	ARG_UNUSED(argv);
+	while (gw_mac_child_get(i, &c) == 0) {
+		(void)onrp_mac_child_format(&c, line, sizeof(line));
+		shell_print(sh, "%u: %s", i, line);
+		i++;
+	}
+	shell_print(sh, "%u child(ren)", i);
+	return 0;
+}
+
+static int cmd_release(const struct shell *sh, size_t argc, char **argv)
+{
+	char *end;
+	unsigned long id = strtoul(argv[1], &end, 0);
+
+	ARG_UNUSED(argc);
+	if (*argv[1] == '\0' || *end != '\0') {
+		shell_error(sh, "not a Long RD ID: %s", argv[1]);
+		return -EINVAL;
+	}
+
+	int err = gw_mac_release((uint32_t)id);
+
+	if (err) {
+		shell_error(sh, "%s", err == -ENOENT ? "no such child" : "MAC down");
+		return err;
+	}
+	shell_print(sh, "release of 0x%08lx goes into its next listen occurrence", id);
 	return 0;
 }
 
@@ -88,6 +128,8 @@ static int cmd_set(const struct shell *sh, size_t argc, char **argv)
 
 SHELL_STATIC_SUBCMD_SET_CREATE(mac_cmds,
 			       SHELL_CMD(status, NULL, "FT state, channel, counters", cmd_status),
+			       SHELL_CMD(children, NULL, "children and their allocations", cmd_children),
+			       SHELL_CMD_ARG(release, NULL, "<long_id>: release a child", cmd_release, 2, 0),
 			       SHELL_CMD(cfg, NULL, "the configuration (C2) by key", cmd_cfg),
 			       SHELL_CMD_ARG(set, NULL, "<key> <value>: change one key", cmd_set, 3, 0),
 			       SHELL_SUBCMD_SET_END);

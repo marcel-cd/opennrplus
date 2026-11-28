@@ -12,25 +12,27 @@
 
 #include "sim_priv.h"
 
-/* A radio like the nRF91x1 with the PHY firmware, in round numbers
- * (impl.): band 1 (carriers 1657..1677, TS 103 636-2), HARQ D = 2, a
- * 50 µs lead when the radio stays ready, 500 µs from standby. */
+/* The nRF9151 with the PHY firmware as measured on the bench
+ * (2026-11-28, doc/stack/mac.md "Hardware values"): band 1 (carriers
+ * 1657..1677, TS 103 636-2) at power class II = 21 dBm, HARQ D = 2,
+ * 8 processes, 25 344 B soft buffer; the scheduling lead per power
+ * profile and the largest gap between two operations it reported. */
 static const struct onrp_phy_caps sim_caps_default = {
 	.release = 2,
 	.mu = 1,
 	.beta = 1,
 	.mcs_max = 4,
 	.spatial_streams = 1,
-	.harq_processes = 4,
+	.harq_processes = 8,
 	.harq_delay = ONRP_PHY_HARQ_DELAY_DEFAULT,
 	.harq_soft_buf = 25344,
 	.band_count = 1,
 	.band = {{.group = 0, .number = 1, .carrier_min = 1657, .carrier_max = 1677,
-		  .power_class = 3, .tx_power_max_dbm = 23, .rx_gain_db = 0}},
+		  .power_class = 2, .tx_power_max_dbm = 21, .rx_gain_db = 0}},
 	.timing = {
-		[ONRP_PHY_PROFILE_IMMEDIATE] = {.lead = {3456, 3456, 3456}, .gap = 1440},
-		[ONRP_PHY_PROFILE_STANDBY_LBT] = {.lead = {34560, 34560, 34560}, .gap = 1440},
-		[ONRP_PHY_PROFILE_STANDBY_NO_LBT] = {.lead = {34560, 34560, 34560}, .gap = 1440},
+		[ONRP_PHY_PROFILE_IMMEDIATE] = {.lead = {29030, 24192, 24192}, .gap = 26956},
+		[ONRP_PHY_PROFILE_STANDBY_LBT] = {.lead = {116812, 111974, 111974}, .gap = 26956},
+		[ONRP_PHY_PROFILE_STANDBY_NO_LBT] = {.lead = {71884, 67046, 67046}, .gap = 26956},
 	},
 	.harq_budget = 3456,
 	.valid = true,

@@ -3,11 +3,14 @@
 
 /*
  * gw_mac — the gateway radio as the network's FT and sink (OpenNR+ MAC
- * core, doc/stack/mac.md; 4.2d: channel selection and beacons). Network
- * ID, own Long RD ID (= the sink's) and channel come from the host's
+ * core, doc/stack/mac.md; 4.2d: channel selection and beacons; 4.2e:
+ * association, allocations, MAC security mode 1). Network ID, own Long
+ * RD ID (= the sink's), channel and the MAC keys come from the host's
  * `!F` (doc/gateway/host-link.md). The FT runs only with a complete
- * configuration (link_net_cfg_get()); a changed `!F` restarts it, an
- * incomplete one stops it. Publishes APP_EVENT_MAC_UP / _DOWN.
+ * configuration (link_net_cfg_get()); a changed `!F` restarts it (new
+ * keys alone are taken over at once), an incomplete one stops it.
+ * Publishes APP_EVENT_MAC_UP / _DOWN; children joining / leaving go to
+ * the host as `E` frames, their number into the heartbeat.
  */
 
 #ifndef GW_MAC_H_
@@ -26,6 +29,11 @@ void gw_mac_on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, voi
 
 bool gw_mac_running(void);
 int gw_mac_status(struct onrp_mac_status *st);
+
+/* The FT's i-th child (0, 1, …); -ENOENT past the last. */
+int gw_mac_child_get(unsigned int i, struct onrp_mac_child_info *c);
+/* Release a child (5.8.6): -ENOENT unknown, -EAGAIN MAC down. */
+int gw_mac_release(uint32_t long_id);
 
 /* The MAC configuration (C2) on top of `!F`; gw_mac_cfg_apply()
  * validates it and applies it to the running FT at once. */

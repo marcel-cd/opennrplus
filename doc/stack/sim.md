@@ -14,7 +14,10 @@ make -C firmware/stack test TESTS=tests/sim    # the simulator suites only
 
 A scenario is a ztest file in `firmware/stack/tests/sim/src/`; helpers
 for worlds, interferers, raw radios and MAC nodes (indications
-collected: beacons, sync, channel, TX) are in `scenario.h`.
+collected: beacons, sync, channel, TX, association) are in
+`scenario.h`: `mac_node_keyed()` starts a node with the tests' MAC keys
+(security mode 1), `world_log()` prints every node's MAC log with the
+world time.
 
 ## Write a scenario
 
@@ -40,8 +43,14 @@ ZTEST(my_suite, test_ft_and_pt)
 ```
 
 - **Nodes:** `onrp_sim_node_add()` with a position (mm) and optional
-  capabilities (`struct onrp_phy_caps`; default: band 1 = carriers
-  1657…1677, D = 2, 50 µs lead immediate / 500 µs from standby).
+  capabilities (`struct onrp_phy_caps`). Default since 4.2e: the
+  nRF9151 as measured (doc/stack/mac.md, "Hardware values"): band 1 =
+  carriers 1657…1677 at power class II (21 dBm), D = 2, 8 HARQ
+  processes, 25 344 B soft buffer; lead TX / RX immediate 29 030 /
+  24 192 ticks, standby+LBT 116 812 / 111 974, standby-no-LBT 71 884 /
+  67 046; 26 956 ticks gap between two operations in every profile. An
+  operation closer than the lead fails LATE, one within the gap of
+  another CONFLICT — as on the modem.
 - **Clocks:** every node has its own: `clock_offset` (ticks at world
   time 0) and `clock_ppb` in the node config, or
   `onrp_sim_node_clock_set(w, n, offset, ONRP_SIM_PPM(20))`. local =
@@ -67,6 +76,10 @@ ZTEST(my_suite, test_ft_and_pt)
   with your own callback, then schedule TX / RX / RSSI as on a board.
 - **Time:** `onrp_sim_run_until()` / `_run_for()` run every event up
   to that time. Nothing happens between calls.
+- **An FT's grid** starts two frames after it is started (the
+  last-minute scan of frame −2): a PT started at the same instant ends
+  its first search dwell (one Cluster Beacon period + 2 frames) right on
+  Cluster Beacon 200; scenarios start PTs 10 ms after the FT.
 
 ## What the model does and does not
 
@@ -82,6 +95,15 @@ response at n + D + 1 and ACK only if the payload passed.
 Also modelled (4.2d): clock offset and drift per node, background
 interferers per carrier (a reception survives one only with the capture
 margin, like a transmission).
+
+Transport blocks (4.2e bench finding, doc/stack/mac.md): like the nRF91
+modem, a transmission carries its whole transport block — the TBS of
+its MCS and packet length (TS 103 636-3 5.3), zeros behind the payload
+it was given — and a receiver gets all of it (`sim_medium.c`). Before,
+the sim delivered exactly the length sent, so a sealed PDU without
+padding opened in the sim and failed its MIC on the boards.
+`tests/sim/src/test_tb.c` sends one both ways and checks that every PDU
+the MAC sends fills its block.
 
 Not modelled: clock jitter (a node's clock is exact in its own terms,
 so STF timestamps carry no noise), propagation delay, multipath,

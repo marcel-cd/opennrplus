@@ -29,6 +29,8 @@
 
 /* Defaults with this seed (fading as given, 0 = off). */
 void world_init(struct onrp_sim *w, uint64_t seed, uint8_t fading_db);
+/* The MAC logs of every node on the console, with world time. */
+void world_log(struct onrp_sim *w);
 /* A node at (x, y) metres; asserts it fits. */
 int node_at(struct onrp_sim *w, int32_t x_m, int32_t y_m);
 /* A continuous background interferer at `dbm` on `carrier`. */
@@ -79,10 +81,21 @@ struct ind_log {
 	struct onrp_mac_sync syncs[IND_MAX];
 	int locked, lost;
 	uint64_t locked_at;  /* world time of the first LOCKED */
+	/* ONRP_MAC_IND_ASSOC by event, and the last one of each */
+	int assoc[4];
+	struct onrp_mac_assoc_ind assoc_last[4];
+	uint64_t assoc_at[4]; /* world time of the last one */
 };
 
 /* The defaults with radio.channel = TEST_CARRIER (no scan, no search). */
 struct onrp_mac_cfg cfg_on_carrier(void);
+
+/* The network's pre-shared MAC keys of the tests (S1, mode 1). */
+extern const uint8_t test_cipher_key[16];
+extern const uint8_t test_integrity_key[16];
+/* mac_node() with the test keys set before the start. */
+void mac_node_keyed(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_mac_role role,
+		    uint32_t long_id, const struct onrp_mac_cfg *cfg, struct ind_log *log);
 
 /* Attach a MAC to the node (indications into log), don't start it. */
 void mac_attach(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_mac_role role,

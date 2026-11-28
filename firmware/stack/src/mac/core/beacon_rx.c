@@ -88,3 +88,29 @@ int mac_rx_decode(const uint8_t *pdu, size_t len, uint32_t network_id, struct on
 	}
 	return 0;
 }
+
+void mac_beacon_indicate(struct onrp_mac *mac, const struct mac_beacon *b,
+			 const struct onrp_phy_rx_info *rx, uint16_t carrier)
+{
+	struct onrp_mac_ind ind = {.type = ONRP_MAC_IND_BEACON};
+
+	ind.beacon = (struct onrp_mac_beacon_rx){
+		.kind = b->kind,
+		.ft_long_id = b->ft_long_id,
+		.ft_short_id = rx->plcf.transmitter_id,
+		.carrier = carrier,
+		.stf_time = rx->stf_time,
+		.rssi_2 = rx->rssi_2,
+		.snr = rx->snr,
+		.sfn = b->cb.sfn,
+		.cb_period = b->kind == ONRP_MAC_BEACON_CLUSTER ? b->cb.cb_period : b->nb.cb_period,
+		.nb_period = b->kind == ONRP_MAC_BEACON_CLUSTER ? b->cb.nb_period : b->nb.nb_period,
+		.route_cost = b->has_route ? b->route.route_cost : ONRP_MAC_ROUTE_COST_NONE,
+		.sink = b->route.sink_addr,
+		.nonce = b->nonce,
+		.time_to_next_us = b->nb.time_to_next_us,
+		.next_channel = b->nb.next_cluster_channel,
+	};
+	mac->stats.beacons++;
+	mac_indicate(mac, &ind);
+}

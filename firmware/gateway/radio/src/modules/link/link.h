@@ -87,6 +87,9 @@ enum link_child_event {
 };
 int link_child_event(enum link_child_event ev,
 		     const uint8_t eui64[LINK_EUI64_LEN], uint32_t long_rd_id);
+/* The children the MAC has, for the heartbeat (`!H` children). Any
+ * thread. */
+void link_children_set(uint16_t n);
 
 /* Bench test: send `n` echo requests of `len` bytes (`X` frames, the host
  * answers each) and wait up to 1 s for the replies. */

@@ -5,15 +5,21 @@
  * gw_mac — see gw_mac.h. The MAC core runs in its Zephyr shell
  * (onrp/mac/zephyr.h): PHY events in the PHY event thread, timers on the
  * system work queue. Start / stop follow tybus (the tybus thread):
- * LINK_EVENT_NET_CFG (`!F`) and APP_EVENT_PHY_UP.
+ * LINK_EVENT_NET_CFG (`!F`) and APP_EVENT_PHY_UP. A child that joins or
+ * leaves (ONRP_MAC_IND_ASSOC) is queued in the PHY event thread and
+ * reported to the host as an `E` frame from the tybus thread
+ * (doc/gateway/host-link.md) — link_send() blocks, the radio thread
+ * must not.
  */
 
+#include <errno.h>
 #include <string.h>
 
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/atomic.h>
 
+#include <onrp/mac/msg.h>
 #include <onrp/mac/zephyr.h>
 #include <tybus/tybus.h>
 
@@ -31,6 +37,53 @@ static bool phy_up;
 /* What the running FT was started with (`!F` fields it uses). */
 static uint32_t run_network_id, run_sink;
 static uint16_t run_channel;
+static uint8_t run_keys[2 * LINK_KEY_LEN];
+
+struct child_evt {
+	uint8_t ev;           /* enum link_child_event */
+	uint32_t long_id;
+};
+
+K_MSGQ_DEFINE(child_q, sizeof(struct child_evt), 8, 4);
+TB_EVENT_NAME(GWMAC, CHILD);
+
+/* PHY event thread, MAC lock held: queue it, the tybus thread sends it. */
+static void child_queue(const struct onrp_mac_assoc_ind *a)
+{
+	struct child_evt e = {.long_id = a->peer_long_id};
+
+	if (a->event == ONRP_MAC_ASSOC_ACCEPTED) {
+		e.ev = LINK_CHILD_JOINED;
+	} else if (a->event == ONRP_MAC_ASSOC_RELEASED || a->event == ONRP_MAC_ASSOC_LOST) {
+		e.ev = LINK_CHILD_LOST;
+	} else {
+		return;
+	}
+	if (k_msgq_put(&child_q, &e, K_NO_WAIT) == 0) {
+		(void)tyBusPublish(GWMAC_EVENT_CHILD, NULL, 0);
+	}
+}
+
+/* tybus thread: `E` for children the host knows (fleet table: EUI-64). */
+static void on_child(const TyBusEvent *ev)
+{
+	struct child_evt e;
+	struct onrp_mac_status st;
+
+	ARG_UNUSED(ev);
+	while (k_msgq_get(&child_q, &e, K_NO_WAIT) == 0) {
+		uint8_t eui[LINK_EUI64_LEN];
+
+		if (!link_fleet_eui_for(e.long_id, eui)) {
+			LOG_INF("child 0x%08x not in the fleet table: no E frame", e.long_id);
+			continue;
+		}
+		(void)link_child_event((enum link_child_event)e.ev, eui, e.long_id);
+	}
+	if (onrp_mac_zephyr_status(&z, &st) == 0) {
+		link_children_set(st.children);
+	}
+}
 
 /* Under the shell's lock (PHY event thread or work queue). */
 static void on_ind(struct onrp_mac_zephyr *zz, const struct onrp_mac_ind *ind, void *user)
@@ -40,6 +93,9 @@ static void on_ind(struct onrp_mac_zephyr *zz, const struct onrp_mac_ind *ind, v
 	ARG_UNUSED(zz);
 	ARG_UNUSED(user);
 	(void)onrp_mac_ind_format(ind, line, sizeof(line));
+	if (ind->type == ONRP_MAC_IND_ASSOC) {
+		child_queue(&ind->assoc);
+	}
 	if (ind->type == ONRP_MAC_IND_TX_DONE && ind->tx.result == 0) {
 		LOG_DBG("%s", line); /* one per beacon: `mac status` counts them */
 	} else {
@@ -53,7 +109,26 @@ static void ft_stop(void)
 		(void)onrp_mac_zephyr_stop(&z);
 		atomic_set(&running, 0);
 		tyBusPublish(APP_EVENT_MAC_DOWN, NULL, 0);
+		link_children_set(0);
 	}
+}
+
+/* MAC security mode 1 keys (S1) from `!F`, pre-shared until CoJP (4.3). */
+static int keys_apply(const struct link_net_cfg *c)
+{
+	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
+	int err = onrp_mac_keys_set(m, c->key_cipher, c->key_integrity);
+
+	onrp_mac_zephyr_unlock(&z);
+	memcpy(run_keys, c->key_cipher, LINK_KEY_LEN);
+	memcpy(&run_keys[LINK_KEY_LEN], c->key_integrity, LINK_KEY_LEN);
+	return err;
+}
+
+static bool keys_same(const struct link_net_cfg *c)
+{
+	return memcmp(run_keys, c->key_cipher, LINK_KEY_LEN) == 0 &&
+	       memcmp(&run_keys[LINK_KEY_LEN], c->key_integrity, LINK_KEY_LEN) == 0;
 }
 
 /* Follow the host's `!F` (tybus thread). */
@@ -67,6 +142,10 @@ static void apply_net_cfg(void)
 	}
 	if (atomic_get(&running) && usable && c.network_id == run_network_id &&
 	    c.sink_long_rd_id == run_sink && c.channel == run_channel) {
+		if (!keys_same(&c)) {
+			/* New keys only: the running FT takes them. */
+			LOG_INF("MAC keys from `!F` replaced (%d)", keys_apply(&c));
+		}
 		return; /* idempotent */
 	}
 	ft_stop();
@@ -81,6 +160,9 @@ static void apply_net_cfg(void)
 	if (err == 0) {
 		cfg.radio.channel = c.channel; /* 0 = scan band 1 */
 		err = onrp_mac_zephyr_reset(&z, ONRP_MAC_ROLE_FT, c.sink_long_rd_id, &cfg);
+	}
+	if (err == 0) {
+		err = keys_apply(&c);
 	}
 	if (err == 0) {
 		atomic_set(&running, 1);
@@ -121,6 +203,7 @@ static void on_phy_up(const TyBusEvent *e)
 static const TyBusStateTableRow table[] = {
 	{NULL, LINK_EVENT_NET_CFG, NULL, on_net_cfg, NULL, NULL, false},
 	{NULL, APP_EVENT_PHY_UP, NULL, on_phy_up, NULL, NULL, false},
+	{NULL, GWMAC_EVENT_CHILD, NULL, on_child, NULL, NULL, false},
 };
 
 static TyBusSubscriber sub = TB_SUBSCRIBER("gw_mac", table, TB_ROW_COUNT(table), NULL);
@@ -161,6 +244,28 @@ int gw_mac_status(struct onrp_mac_status *st)
 struct onrp_mac_cfg *gw_mac_cfg(void)
 {
 	return &cfg;
+}
+
+int gw_mac_child_get(unsigned int i, struct onrp_mac_child_info *c)
+{
+	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
+	int err = onrp_mac_child_get(m, i, c);
+
+	onrp_mac_zephyr_unlock(&z);
+	return err;
+}
+
+int gw_mac_release(uint32_t long_id)
+{
+	if (!atomic_get(&running)) {
+		return -EAGAIN;
+	}
+
+	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
+	int err = onrp_mac_ft_release(m, long_id, ONRP_MAC_RELEASE_TERMINATION);
+
+	onrp_mac_zephyr_unlock(&z);
+	return err;
 }
 
 int gw_mac_cfg_apply(const char **why)

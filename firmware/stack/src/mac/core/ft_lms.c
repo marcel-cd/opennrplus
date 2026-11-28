@@ -1,0 +1,179 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * MAC core, FT: the last-minute scan on the cluster channel (TS 103
+ * 636-4 5.1.3; band 1: DECT_PROTECTED). RSSI-1 of all 48 subslots of
+ * one frame, classified as in 5.1.2 step 3, gives the status of every
+ * subslot of the FT's frame. Busy subslots, and all of them while no
+ * valid status exists, are left out of the door the beacons announce
+ * (5.3.2: "check one frame in advance … remove all subslots measured
+ * busy") and of the allocations (5.1.2 step 8, 5.4.2).
+ *
+ * When (impl.): two frames before every Cluster Beacon, so the result is
+ * in before the beacon is built, and at least every 800 ms (dectProTime
+ * for scheduled resources, 7.3); the status counts as valid for twice
+ * that. Subslots the FT's children use in the measured frame keep their
+ * status (5.1.2 step 6: own use need not be re-measured).
+ */
+
+#include <onrp/mac/core.h>
+#include <onrp/util.h>
+
+#include "assoc_priv.h"
+
+#define LMS_VALID_TICKS (2U * MAC_LMS_MAX_FRAMES * (uint64_t)ONRP_PHY_FRAME_TICKS)
+/* Frames a measurement may move to find one without own work. */
+#define LMS_SEARCH 20U
+
+void mac_ft_lms_measure(struct onrp_mac *mac, uint64_t start, uint32_t frame)
+{
+	struct onrp_mac_ft_state *ft = &mac->ft;
+	const struct onrp_phy_rssi r = {
+		.start_time = start,
+		.handle = MAC_HANDLE(mac, MAC_H_FT_LMS, ++ft->lms_seq),
+		.carrier = ft->carrier,
+		.subslots = ONRP_PHY_SUBSLOTS_PER_FRAME,
+		.interval = ONRP_PHY_RSSI_FRAME,
+	};
+	int err = onrp_phy_rssi(mac->env->phy, &r);
+
+	if (err) {
+		mac_log(mac, ONRP_MAC_LOG_WRN, "last-minute scan of frame %u refused (%d)",
+			(unsigned int)frame, err);
+		return;
+	}
+	ft->lms_frame = frame;
+	ft->lms_busy_op = true;
+}
+
+/* Subslots of frame f in use by children (their status is kept). */
+static uint64_t own_use(const struct onrp_mac *mac, uint32_t f)
+{
+	uint64_t m = 0;
+
+	if (f == UINT32_MAX) {
+		return 0;
+	}
+	for (uint8_t b = 0; b < mac->ft.fm.blocks; b++) {
+		if (mac_ft_block_used(mac, f, b)) {
+			m |= mac_fmap_mask(&mac->ft.fm, b);
+		}
+	}
+	return m;
+}
+
+static void classify(struct onrp_mac *mac, const struct onrp_phy_rssi_info *r)
+{
+	struct onrp_mac_ft_state *ft = &mac->ft;
+	int8_t thr = mac_chan_thr_max(onrp_phy_caps(mac->env->phy), ft->carrier);
+	uint64_t keep = own_use(mac, ft->lms_frame);
+	uint64_t busy = ft->fm.busy, possible = ft->lms_possible;
+
+	if (!ft->fm.busy_valid) {
+		busy = ~0ULL; /* unmeasured subslots have no valid status */
+		possible = 0;
+	}
+	for (int i = 0; i < r->n && i < (int)ONRP_PHY_SUBSLOTS_PER_FRAME; i++) {
+		uint64_t bit = 1ULL << i;
+		int8_t x = r->subslot[i];
+
+		if (keep & bit) {
+			continue;
+		}
+		busy &= ~bit;
+		possible &= ~bit;
+		/* As the channel scan (chan.c): unmeasured or saturated is
+		 * busy (impl.); free <= RSSI_THRESHOLD_MIN, possible <=
+		 * RSSI_THRESHOLD_MAX (5.1.2 step 3, 7.2). */
+		if (x == ONRP_PHY_RSSI_NOT_MEASURED || x > 0 || x > thr) {
+			busy |= bit;
+		} else if (x > MAC_RSSI_THRESHOLD_MIN_DBM) {
+			possible |= bit;
+		}
+	}
+	/* A frame has 48 subslots: the bits above stay "busy" so a mask
+	 * never accepts them. */
+	busy |= ~((1ULL << ONRP_PHY_SUBSLOTS_PER_FRAME) - 1U);
+	if (busy != ft->fm.busy && ft->fm.busy_valid) {
+		mac_log(mac, ONRP_MAC_LOG_INF, "last-minute scan: busy subslots now 0x%08x%04x",
+			(unsigned int)((busy >> 16) & 0xFFFFFFFFU), (unsigned int)(busy & 0xFFFFU));
+	}
+	ft->fm.busy = busy;
+	ft->lms_possible = possible;
+	ft->fm.busy_valid = true;
+}
+
+void mac_ft_lms_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
+{
+	struct onrp_mac_ft_state *ft = &mac->ft;
+
+	if (MAC_H_SEQ(evt->handle) != (ft->lms_seq & 0xFFFFFFU)) {
+		return;
+	}
+	if (evt->type == ONRP_PHY_EVT_RSSI) {
+		classify(mac, &evt->rssi);
+		ft->lms_at = evt->time;
+		return;
+	}
+	if (evt->type == ONRP_PHY_EVT_OP_DONE) {
+		ft->lms_busy_op = false;
+		if (evt->result != ONRP_PHY_OK) {
+			mac_log(mac, ONRP_MAC_LOG_WRN, "last-minute scan: %s",
+				onrp_phy_result_str(evt->result));
+		}
+	}
+}
+
+uint32_t mac_ft_lms_next(const struct onrp_mac *mac, uint32_t after)
+{
+	uint32_t period = mac->par.cluster_period_frames;
+	uint32_t cb = mac->ft.next_cb;
+	uint32_t f;
+
+	/* Two before the next Cluster Beacon still ahead, but not later
+	 * than MAC_LMS_MAX_FRAMES from now. */
+	while (cb < after + 2U) {
+		cb += period;
+	}
+	f = ONRP_MIN(cb - 2U, after + MAC_LMS_MAX_FRAMES);
+	for (uint32_t i = 0; i < LMS_SEARCH; i++, f++) {
+		if (!mac_ft_beacon_in(mac, f) && !mac_ft_door_frame(mac, f)) {
+			return f;
+		}
+	}
+	return f; /* no quiet frame: the measurement conflicts and is skipped */
+}
+
+static bool lms_valid(const struct onrp_mac *mac)
+{
+	return mac->ft.fm.busy_valid && mac_now(mac) <= mac->ft.lms_at + LMS_VALID_TICKS;
+}
+
+bool mac_ft_lms_free(const struct onrp_mac *mac, uint64_t mask)
+{
+	return lms_valid(mac) && (mac->ft.fm.busy & mask) == 0;
+}
+
+void mac_ft_door_announce(struct onrp_mac *mac, uint8_t *start, uint8_t *len)
+{
+	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
+	uint8_t best = 0, best_at = fm->door_start, run = 0;
+
+	for (uint8_t s = fm->door_start; s < fm->door_start + fm->door_len; s++) {
+		run = mac_ft_lms_free(mac, 1ULL << s) ? (uint8_t)(run + 1U) : 0U;
+		if (run > best) {
+			best = run;
+			best_at = (uint8_t)(s + 1U - run);
+		}
+	}
+	if (best == 0 && *len != 0) {
+		mac_log(mac, ONRP_MAC_LOG_WRN, "door: subslots %u-%u all busy, none announced",
+			fm->door_start, fm->door_start + fm->door_len - 1U);
+	} else if (best != 0 && (best != *len || best_at != *start)) {
+		mac_log(mac, ONRP_MAC_LOG_INF, "door: subslots %u-%u announced (%u of %u free)",
+			best_at, best_at + best - 1U, best, fm->door_len);
+	}
+	*start = best_at;
+	*len = best;
+}
