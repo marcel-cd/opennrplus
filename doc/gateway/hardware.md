@@ -4,8 +4,9 @@ The custom gateway board: ESP32-S3 host + nRF9151 DECT NR+ radio on
 one PCB. KiCad project: `hardware/gateway/opennrplus-gateway.kicad_pro`
 (KiCad 10, one sheet per block). Status 2026-11-28: schematic complete,
 ERC clean; placed on 4 layers, critical nets routed, the rest is manual
-routing — layout and routing: `layout.md`. The sheets connect parts through net labels,
-not drawn wires — they need tidying before review.
+routing — layout and routing: `layout.md`. The sheets are drawn as
+framed functional blocks with wires and power symbols; nets that cross
+sheets are global labels.
 
 ## What is on the board
 
@@ -33,6 +34,8 @@ not drawn wires — they need tidying before review.
 | SD bus | SDMMC 4-bit + card detect (7 pins) | proposal |
 | nRF supply | own 3.8 V buck, cut-able jumper + header for an ammeter | proposal |
 | Click sizes | room for an L-size click (57 mm): RJ45 and W5500 moved left, socket right of the RJ45 | user (2026-11-28) |
+| 3.3 V regulator | between the ESP32 and the socket, not under the click | user (2026-11-28) |
+| Connectors and enclosure | 3D-printed enclosure, 2 mm wall assumed: RJ45 front 1.5 mm, USB-C front 1.0 mm beyond the board edge | user (enclosure), proposal (values) |
 | Antennas / board sides | DECT NR+ U.FL at the left edge, Wi-Fi (ESP32 module U.FL) at the top, LTE click at the right; the two cellular-band radios at opposite ends (DECT NR+ 1.88–1.90 GHz sits between LTE band 3 downlink and band 1 uplink) | user (2026-11-28) |
 
 ## Power
@@ -200,6 +203,49 @@ MIKROE-1375, GSM 2 Click, Quectel M95).
 - The SMLIGHT A7672G board (USB CDC-ACM on the SLZB-Ultima) does not
   fit: mikroBUS has no USB.
 
+## Antennas
+
+Three external antennas (user, 2026-11-28): DECT NR+ on the left
+(U.FL J402 at the left board edge), Wi-Fi at the top (U.FL on the ESP32
+module), LTE on the right (the click's own connector at the right board
+edge). The two U.FL ports go to bulkhead connectors on pigtails, so the
+enclosure decides where those antennas sit; only the click's connector
+is fixed (right wall, about 21 mm from the bottom board edge with an
+L-size click).
+
+| Pair | Distance on the board | Frequency gap |
+|---|---|---|
+| DECT ↔ LTE | about 97 mm | LTE band 1 uplink 1920–1980 MHz and band 3 downlink 1805–1880 MHz are next to DECT NR+ 1880–1900 MHz |
+| DECT ↔ Wi-Fi | about 55 mm | 500 MHz, uncritical |
+| Wi-Fi ↔ LTE | about 61 mm | only LTE band 7 (2.5–2.69 GHz) is next to 2.4 GHz |
+
+Estimates (2026-11-28, free space, same polarisation, not measured):
+two antennas 10 cm apart are isolated by about 18 dB at 1.9 GHz, 20 cm
+by about 24 dB. A 23 dBm LTE burst then reaches the DECT antenna at
+about +5 dBm, 20 MHz off its band — the DECT receiver is deaf while
+the modem transmits on band 1, and DECT bursts disturb LTE band 3
+reception the same way. The board cannot fix this; left / right is the
+largest distance it offers.
+
+What to do, most effective first:
+
+1. **Lock the LTE modem to bands away from 1.9 GHz** (for example
+   bands 28 / 20 / 8 at 700 / 800 / 900 MHz; no band 1 and 3, no band 7
+   because of Wi-Fi). A modem setting in the host firmware (C2: runtime
+   configuration). Needs the operator's coverage on those bands and a
+   click whose module supports them.
+2. **LTE antenna on a cable**, 1–3 m away from the gateway.
+3. Dipole-type antennas (no ground plane needed) in a plastic
+   enclosure; stubby monopoles need a metal enclosure as counterpoise.
+4. Different polarisation helps a little; DECT stays vertical for the
+   nodes.
+5. **Cable routing:** every antenna cable goes straight to its wall.
+   The 3.3 V buck (U101 / L101) and the USB port sit under and next to
+   the LTE click: a click with a U.FL instead of an edge SMA gets its
+   pigtail led off the right edge, not across L101. Likewise the DECT
+   pigtail leaves to the left, away from the nRF buck (L102) and the
+   W5500.
+
 ## To check before production
 
 - TLV62569 (U101/U102): inductor, capacitors and feedback values
@@ -212,6 +258,9 @@ MIKROE-1375, GSM 2 Click, Quectel M95).
   WIZnet found 33 Ω best for EMI.
 - mikroBUS: the TX/RX naming (socket TX = host output) against the
   chosen click's schematic; the firmware can swap them anyway.
+- Antennas: isolation between the DECT and LTE antenna ports in the
+  real enclosure (VNA, S21), and the LTE bands of the chosen click and
+  operator for the band lock (see Antennas).
 
 ## Sources
 

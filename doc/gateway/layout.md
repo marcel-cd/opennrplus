@@ -47,10 +47,10 @@ project: `hardware/gateway/opennrplus-gateway.kicad_pro`.
 | Top edge | nRF supply filter, nRF status LEDs D401 / D402, TC2030 (J401), nRF RESET (left); ESP32 RESET / BOOT + LEDs + power LED (right) |
 | Left | nRF9151 rotated 270° (ANT side to the left edge), π network and U.FL J402 at the left edge; VDD_GPIO switch U103, C405 / C406 and R411 on the side facing the ESP32; console resistors below the SiP |
 | Bottom left | nRF 3.8 V buck with JP101 / J101, 16 mm from the SiP and 18 mm from J402 |
-| Centre | ESP32-S3-WROOM-1U (its U.FL at the top edge), radio-link resistors at its left pins |
-| Bottom, left of centre | W5500 with crystal and decoupling, front end, RJ45 at the bottom edge — moved 17.5 mm left as one block (user, 2026-11-28) so the click does not reach over the jack |
+| Centre | ESP32-S3-WROOM-1U (its U.FL at the top edge), radio-link resistors at its left pins; below its right half the 3.3 V buck (user, 2026-11-28: not under the click), coil 6.4 mm from the module pins and on the side away from them |
+| Bottom, left of centre | W5500 with crystal and decoupling, front end, RJ45 at the bottom edge — moved 17.5 mm left as one block (user, 2026-11-28) so the click does not reach over the jack, and 2 mm down for the enclosure wall |
 | Right top | microSD at the right edge (slot outward), USB-C at the right edge, CP2105, auto-flash transistors |
-| Bottom right | mikroBUS J701 / J702 right of the RJ45, rotated: the click runs from the socket to the right edge, its top end (antenna connectors on LTE clicks) at the edge. Under the click: +5V_MB switch U104, I²C pull-ups, 3.3 V buck, USB input protection; 0 Ω SPI links and the 100 µF C701 above the socket |
+| Bottom right | mikroBUS J701 / J702 right of the RJ45, rotated: the click runs from the socket to the right edge, its top end (antenna connectors on LTE clicks) at the edge. Under the click: +5V_MB switch U104, I²C pull-ups, USB fuse and TVS (nothing that switches); 0 Ω SPI links and the 100 µF C701 above the socket |
 
 - **Click sizes** (mikroBUS standard v2.00, "Add-on board size and
   shape"): 25.4 mm wide; S 28.6, M 42.9, L 57.15 mm long. The headers
@@ -68,11 +68,19 @@ project: `hardware/gateway/opennrplus-gateway.kicad_pro`.
   band 3 receiver, and the LTE transmitter (up to 23 dBm) desensitises
   the nRF. On the board the click starts 20 mm right of the SiP
   (socket 29 mm) and runs away from it; J402 at the left edge and the
-  click's antenna end at the right edge are about 95 mm apart. In the
-  enclosure keep the DECT and LTE antennas as far apart as possible
-  (about 20 cm gives roughly 30 dB isolation). DECT TX power is a
-  runtime setting (C2) if the link budget allows less.
+  click's antenna end at the right edge are about 95 mm apart. That
+  distance alone is not enough isolation (about 18 dB at 10 cm): see
+  "Antennas" in `hardware.md` for the LTE band lock and the antenna
+  placement. DECT TX power is a runtime setting (C2) if the link budget
+  allows less.
 
+- **Enclosure** (3D-printed, not designed yet; user, 2026-11-28): the
+  connector fronts stick out past the board edge for a 2 mm wall — RJ45
+  1.5 mm beyond the bottom edge, USB-C 1.0 mm beyond the right edge
+  (more would leave too little board around its mounting legs). The
+  printed wall needs a pocket around the USB-C opening for the plug's
+  grip. Connectors are on all four sides: RJ45 bottom; USB-C, microSD
+  and the click's antenna right; DECT left; Wi-Fi top.
 - **Under the click:** only parts below about 5 mm (female headers are
   8.5 mm; some clicks carry parts on their underside).
 - **Long but slow lines, by design:** nRF console ↔ CP2105 (about
@@ -90,8 +98,8 @@ overlaps only); 117 connections left for manual routing.
 
 - **Ground:** In1 and In2 GND planes, GND pours on F.Cu and B.Cu. Every
   GND SMD pad has a 0.5 / 0.2 mm via to the planes next to it.
-- **+3V3 as tracks:** trunks on B.Cu from the buck output (via under
-  C103 / C104, under the click): 0.6 mm north to a line under the
+- **+3V3 as tracks:** trunks on B.Cu from the buck output (via at
+  C103 / C104): 0.6 mm up to a line under the
   ESP32 (y 124.6 mm) feeding the ESP32 (C301 / C302 at pin 2), the
   W5500 VDD (pin 28, C509) and FB501; 0.5 mm branches to U103, and
   to the mikroBUS 3.3 V pin and on, left of the socket and under the
@@ -142,9 +150,10 @@ overlaps only); 117 connections left for manual routing.
     user's decision against islands).
 - **Power:** both buck loops (input cap at VIN/GND, SW to the inductor,
   output caps, FB divider above the IC, EN to VIN); +5V from the fuse /
-  TVS on a 1 mm B.Cu trunk under the click (U101, U104), down left of
+  TVS on a 1 mm B.Cu trunk under the click (U104), down left of
   the socket and below the RJ45's LED pins to U102 (nRF) at the bottom
-  left; +5V_MB from U104 straight to J702 pin 7 with C110 / C702 at the
+  left; a branch to U101 runs up between two socket pins (0.5 mm
+  there, 0.8 mm elsewhere); +5V_MB from U104 straight to J702 pin 7 with C110 / C702 at the
   socket, and on F.Cu past the socket's left end to C701; the load
   switches' CT / QOD / ON parts.
 - **Left for manual routing:** ESP32 ↔ W5500 SPI (and its 0 Ω branch to
@@ -157,7 +166,11 @@ overlaps only); 117 connections left for manual routing.
   R306 (U0TXD series resistor, placed at the ESP32 pin).
 - The placement and routing were generated by throw-away scripts; after
   manual edits the KiCad file is the only source — do not regenerate.
-- Silkscreen cleanup still to do (reference texts overlap).
+- Silkscreen: the designators are placed so they overlap no pad, part
+  or other text (0.8 mm high, 0.15 mm lines). C502–C504 at the W5500
+  found no room and are hidden on the silkscreen (they stay on F.Fab).
+  In the densest groups a designator sits next to its part but not
+  always unmistakably — use the assembly drawing there.
 
 ## Checked against the chip vendors' layout guides (2026-11-28)
 
@@ -176,8 +189,9 @@ placement, thermal, OTA, VDD, ANT, stack-up):
 - Noisy parts (Nordic: keep the SiP away from bucks and LEDs), courtyard
   to courtyard: L102 15.8 mm and U102 17.0 mm from the SiP, L102 17.8 mm
   from J402 (shielded inductor). The status LEDs D401 / D402 are 7 mm
-  above the SiP in the top-edge row: static GPIO LEDs — do not PWM them. Since the RJ45
-  moved, the W5500 is 7.9 mm and its crystal 10.1 mm from the SiP (on
+  above the SiP in the top-edge row: static GPIO LEDs — do not PWM
+  them. Since the RJ45
+  moved, the W5500 is 9.6 mm and its crystal about 10.6 mm from the SiP (on
   the side away from the RF feed; J402 is 22 mm from the W5500).
 
 **Decoupling, measured pad to pad (audit 2026-11-28):**
