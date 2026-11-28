@@ -4920,8 +4920,8 @@
 			)
 		)
 	)
-	(global_label "MB_AN"
-		(shape input)
+	(global_label "SD_D2"
+		(shape bidirectional)
 		(at 231.14 109.22 180)
 		(effects
 			(font
@@ -4931,8 +4931,8 @@
 		)
 		(uuid "892a9c8b-d372-4d68-b49d-d621b546a88b")
 	)
-	(global_label "MB_RST"
-		(shape output)
+	(global_label "SD_D3"
+		(shape bidirectional)
 		(at 231.14 111.76 180)
 		(effects
 			(font
@@ -4966,7 +4966,7 @@
 		)
 		(uuid "e87d66a0-f3e6-40f0-a33f-977b9001ab5f")
 	)
-	(text "mikroBUS: AN, RST, CS"
+	(text "microSD: D2, D3\nmikroBUS: CS"
 		(exclude_from_sim no)
 		(at 210.82 111.76 0)
 		(effects
@@ -5045,7 +5045,7 @@
 		)
 		(uuid "0d282f07-3de6-4cb3-8361-ecf42ecf9e06")
 	)
-	(global_label "MB_INT"
+	(global_label "MB_AN"
 		(shape input)
 		(at 231.14 127 180)
 		(effects
@@ -5069,7 +5069,7 @@
 		)
 		(uuid "bab22f2b-2f4e-4649-a541-55b3e49ca86e")
 	)
-	(text "mikroBUS: INT"
+	(text "mikroBUS: AN"
 		(exclude_from_sim no)
 		(at 210.82 127 0)
 		(effects
@@ -5260,7 +5260,7 @@
 		)
 		(uuid "d3333697-059e-4cb0-8b48-948dfb840ad0")
 	)
-	(global_label "MB_PWM"
+	(global_label "MB_RST"
 		(shape output)
 		(at 276.86 116.84 0)
 		(effects
@@ -5284,7 +5284,7 @@
 		)
 		(uuid "fd3245cc-4f53-4e1a-a973-a8e41a4de1db")
 	)
-	(text "mikroBUS: UART, I2C, PWM"
+	(text "mikroBUS: UART, I2C, RST"
 		(exclude_from_sim no)
 		(at 297.18 111.76 0)
 		(effects
@@ -5331,8 +5331,8 @@
 		)
 		(uuid "3f88c0b6-4dbe-4085-8870-2463ac86f2e3")
 	)
-	(global_label "SD_CMD"
-		(shape bidirectional)
+	(global_label "SD_CD"
+		(shape input)
 		(at 276.86 127 0)
 		(effects
 			(font
@@ -5342,8 +5342,8 @@
 		)
 		(uuid "0b5c1207-9b07-4e47-aff2-8c6b113fa2e6")
 	)
-	(global_label "SD_CLK"
-		(shape output)
+	(global_label "SD_D1"
+		(shape bidirectional)
 		(at 276.86 129.54 0)
 		(effects
 			(font
@@ -5364,8 +5364,8 @@
 		)
 		(uuid "b37d4583-e088-428e-abb7-33d151b8c216")
 	)
-	(global_label "SD_D1"
-		(shape bidirectional)
+	(global_label "SD_CLK"
+		(shape output)
 		(at 276.86 134.62 0)
 		(effects
 			(font
@@ -5375,7 +5375,7 @@
 		)
 		(uuid "70385d7f-de5a-4bbf-b457-bdf08d54e081")
 	)
-	(global_label "SD_D2"
+	(global_label "SD_CMD"
 		(shape bidirectional)
 		(at 276.86 137.16 0)
 		(effects
@@ -5399,7 +5399,7 @@
 		)
 		(uuid "03c08fa7-3aab-48fd-b041-fcf317bffb51")
 	)
-	(text "microSD: SDMMC 4-bit"
+	(text "microSD: CMD, CLK, D0, D1, card detect"
 		(exclude_from_sim no)
 		(at 297.18 132.08 0)
 		(effects
@@ -5445,8 +5445,8 @@
 		)
 		(uuid "d95525d4-e5a0-409d-977d-d7c082a0cd67")
 	)
-	(global_label "SD_D3"
-		(shape bidirectional)
+	(global_label "MB_INT"
+		(shape input)
 		(at 276.86 144.78 0)
 		(effects
 			(font
@@ -5456,8 +5456,8 @@
 		)
 		(uuid "d025640e-f958-4f00-9694-bd5b340c98f9")
 	)
-	(global_label "SD_CD"
-		(shape input)
+	(global_label "MB_PWM"
+		(shape output)
 		(at 276.86 147.32 0)
 		(effects
 			(font
@@ -5480,7 +5480,7 @@
 		)
 		(uuid "845c42ef-1178-4e5d-8170-2300213466dd")
 	)
-	(text "microSD: D3, card detect"
+	(text "mikroBUS: INT, PWM"
 		(exclude_from_sim no)
 		(at 297.18 146.05 0)
 		(effects

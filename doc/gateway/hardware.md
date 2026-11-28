@@ -83,16 +83,16 @@ the console go through the CP2105.
 | IO15 | RADIO_RESET | **high = nRF in reset** (via Q401, see below) |
 | IO16 | RADIO_BOOT | → nRF P0.08; low while the nRF leaves reset = MCUboot serial recovery |
 | IO9–IO14 | ETH_RST, ETH_CS, ETH_MOSI, ETH_SCLK, ETH_MISO, ETH_INT | W5500 on SPI2, IO MUX pins (full SPI speed) |
-| IO38–IO42, IO47 | SD_CMD, SD_CLK, SD_D0–D2, SD_D3 | microSD, SDMMC 4-bit |
-| IO48 | SD_CD | card detect, low = card inserted |
+| IO1, IO2, IO42, IO41, IO40, IO39 | SD_D2, SD_D3, SD_CMD, SD_CLK, SD_D0, SD_D1 | microSD, SDMMC 4-bit. All on the module's right side, in the order of the card contacts |
+| IO38 | SD_CD | card detect, low = card inserted |
 | IO45 | ESP_LED | status LED to GND. Strap pin (VDD_SPI): the LED keeps it low at boot |
 | IO46 | MB_PWR_EN | mikroBUS 5 V on. Strap pin (must be low for download mode): R106 pull-down |
 | IO17 / IO18 | MB_TX / MB_RX | mikroBUS UART (UART2): TX = ESP32 output |
-| IO1 | MB_AN | mikroBUS AN, ADC1 channel 0 |
-| IO2 | MB_RST | mikroBUS RST |
+| IO8 | MB_AN | mikroBUS AN, ADC1 channel 7 |
+| IO21 | MB_RST | mikroBUS RST |
 | IO3 | MB_CS | mikroBUS CS (SPI shared with the W5500) |
-| IO8 | MB_INT | mikroBUS INT |
-| IO21 | MB_PWM | mikroBUS PWM |
+| IO47 | MB_INT | mikroBUS INT |
+| IO48 | MB_PWM | mikroBUS PWM |
 | IO19 / IO20 | MB_SCL / MB_SDA | mikroBUS I²C, 4.7 kΩ pull-ups |
 
 ## nRF9151 pins
