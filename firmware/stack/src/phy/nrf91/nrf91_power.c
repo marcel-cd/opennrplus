@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * PHY power states (OFF -> DEACTIVATED -> ON and back) and the radio
- * mode: modem library up/down, PHY init/configure/deinit, activate,
- * deactivate, radio config.
+ * Power states (OFF -> DEACTIVATED -> ON and back) and the power
+ * profile, which is the modem's radio mode (nrf91_radio_mode()): modem
+ * library up/down, PHY init/configure/deinit, activate, deactivate,
+ * radio config.
  */
 
 #include <zephyr/kernel.h>
@@ -55,7 +56,7 @@ static int modem_up(void)
 
 	const struct nrf_modem_dect_phy_config_params params = {
 		.band_group_index = nrf91_phy.band_group,
-		.harq_rx_process_count = CONFIG_ONRP_PHY_HARQ_RX_PROCESSES,
+		.harq_rx_process_count = CONFIG_ONRP_PHY_NRF91_HARQ_RX_PROCESSES,
 		.harq_rx_expiry_time_us = HARQ_RX_EXPIRY_US,
 	};
 
@@ -80,7 +81,7 @@ static int radio_activate(void)
 {
 	nrf91_ctrl_begin(NRF_MODEM_DECT_PHY_EVT_ACTIVATE);
 	return nrf91_ctrl_end(
-		nrf_modem_dect_phy_activate((enum nrf_modem_dect_phy_radio_mode)nrf91_phy.mode),
+		nrf_modem_dect_phy_activate(nrf91_radio_mode(nrf91_phy.profile)),
 		"activate");
 }
 
@@ -157,11 +158,12 @@ int nrf91_power_to(enum onrp_phy_power target)
 	return err;
 }
 
-/* ---- API --------------------------------------------------------------------- */
+/* ---- Operations ------------------------------------------------------------- */
 
-int onrp_phy_power_set(enum onrp_phy_power p)
+int nrf91_op_power_set(struct onrp_phy *inst, enum onrp_phy_power p)
 {
-	if (nrf91_phy.cb == NULL) {
+	ARG_UNUSED(inst);
+	if (!nrf91_phy.inited) {
 		return -EAGAIN;
 	}
 	if (p > ONRP_PHY_POWER_OFF) {
@@ -181,28 +183,30 @@ int onrp_phy_power_set(enum onrp_phy_power p)
 	return err;
 }
 
-enum onrp_phy_power onrp_phy_power(void)
+enum onrp_phy_power nrf91_op_power(const struct onrp_phy *inst)
 {
+	ARG_UNUSED(inst);
 	return nrf91_phy.power;
 }
 
-int onrp_phy_radio_mode_set(enum onrp_phy_radio_mode mode)
+int nrf91_op_profile_set(struct onrp_phy *inst, enum onrp_phy_profile p)
 {
-	if (nrf91_phy.cb == NULL) {
+	ARG_UNUSED(inst);
+	if (!nrf91_phy.inited) {
 		return -EAGAIN;
 	}
-	if (mode >= ONRP_PHY_MODE_COUNT) {
+	if (p >= ONRP_PHY_PROFILE_COUNT) {
 		return -EINVAL;
 	}
 
 	int err = 0;
 
 	k_mutex_lock(&power_lock, K_FOREVER);
-	if (mode != nrf91_phy.mode && nrf91_phy.power == ONRP_PHY_POWER_ON) {
+	if (p != nrf91_phy.profile && nrf91_phy.power == ONRP_PHY_POWER_ON) {
 		const struct nrf_modem_dect_phy_radio_config_params params = {
 			.start_time = 0,
 			.handle = NRF91_HANDLE_RADIO_CONFIG,
-			.radio_mode = (enum nrf_modem_dect_phy_radio_mode)mode,
+			.radio_mode = nrf91_radio_mode(p),
 		};
 
 		nrf91_ctrl_begin(NRF_MODEM_DECT_PHY_EVT_RADIO_CONFIG);
@@ -210,7 +214,7 @@ int onrp_phy_radio_mode_set(enum onrp_phy_radio_mode mode)
 	}
 	/* Radio off: takes effect at the next activation. */
 	if (err == 0) {
-		nrf91_phy.mode = mode;
+		nrf91_phy.profile = p;
 	}
 	k_mutex_unlock(&power_lock);
 	return err;

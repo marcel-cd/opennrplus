@@ -15,9 +15,11 @@ make build  BOARD=dk        # incremental
 make help
 ```
 
-The radio mode is application logic, not a build option: each
-ping-pong role sets its own when it starts (ft / pong: low latency;
-pt / ping: non-LBT with standby). `pp set mode` overrides it.
+The PHY power profile is application logic, not a build option: each
+ping-pong role sets its own when it starts (ft / pong: immediate;
+pt / ping: standby without LBT). `pp set mode` overrides it. The radio
+is the nrf91 backend of the stack's PHY port (`app_phy()` in
+`app/app.c`).
 
 Builds land in `build-dk/` and `build-thingy/`. Probe serials and
 serial ports go in a gitignored `.makelocal` (see the Makefile header).

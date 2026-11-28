@@ -5,7 +5,7 @@
  * pingpong — PHY bring-up and measurement tool.
  *
  * Ping-pong: one board pings, the other pongs. Everything is scheduled
- * in modem time:
+ * in stack time (the modem's clock on the nrf91):
  *
  *   pinger:  TX ping at T ............ RX window around T + offset
  *   ponger:  RX ... ping STF at S ..... TX pong at S + offset
@@ -46,7 +46,7 @@ struct pingpong_cfg {
 	uint16_t beacon_ms;   /* ft: beacon period, multiple of 10 ms */
 	uint8_t mcs;          /* pinger / pt / ft beacons: MCS 0..4 (answers use the request's) */
 	uint8_t tx_power;     /* TX power code 0..15 */
-	uint8_t radio_mode;   /* PINGPONG_MODE_AUTO (per role) or enum onrp_phy_radio_mode */
+	uint8_t profile;      /* PINGPONG_PROFILE_AUTO (per role) or enum onrp_phy_profile */
 	bool lbt;             /* listen before pings, uplinks and beacons */
 	bool verbose;         /* log every exchange */
 };
@@ -68,13 +68,13 @@ struct pingpong_stats {
 	uint32_t rx_err;   /* packets with header or payload CRC errors */
 	uint32_t late;     /* operations dropped or moved because we were late */
 	uint32_t resyncs;  /* pt: sync lost, back to scanning for beacons */
-	int last_err;      /* last modem / API error */
-	/* Modem ticks. pinger: pong arrival vs. the planned T + offset.
+	int last_err;      /* last error: > 0 enum onrp_phy_result, < 0 errno */
+	/* Stack ticks. pinger: pong arrival vs. the planned T + offset.
 	 * ft / pt: the correction, i.e. uplink arrival vs. the FT's grid. */
 	int32_t dev_min;
 	int32_t dev_max;
 	int64_t dev_sum;
-	/* pt: how much faster our modem clock runs than the FT's, ppb. */
+	/* pt: how much faster our radio clock runs than the FT's, ppb. */
 	int32_t drift_ppb;
 	bool drift_valid;
 	/* Sums for averages: RSSI-2 in 0.5 dB, SNR in 0.25 dB steps.
@@ -85,13 +85,17 @@ struct pingpong_stats {
 	int32_t snr_far_sum;
 };
 
-/* cfg.radio_mode: each role picks its radio mode when it starts. */
-#define PINGPONG_MODE_AUTO 0xFF
+/* cfg.profile: each role picks its power profile when it starts. */
+#define PINGPONG_PROFILE_AUTO 0xFF
 
-void pingpong_init(void);
+/* phy: the radio the tool runs on. */
+void pingpong_init(struct onrp_phy *phy);
 
-/* PHY event callback (runs in the PHY thread). */
-void pingpong_on_phy_evt(const struct onrp_phy_evt *evt);
+/* The radio given to pingpong_init(). */
+struct onrp_phy *pingpong_phy(void);
+
+/* PHY event callback (runs in the backend's event thread). */
+void pingpong_on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, void *user);
 
 /* count = 0: run until stopped. */
 int pingpong_start_ping(uint32_t count);
@@ -107,19 +111,20 @@ enum pingpong_role pingpong_role(void);
 /* Settings. Change only while idle (except `verbose`). */
 struct pingpong_cfg *pingpong_cfg(void);
 
-/* Check the settings for role `r` against each other and the radio mode.
+/* Check the settings for role `r` against each other and the profile.
  * Returns 0 or -EINVAL and writes the reason into `why`. */
 int pingpong_cfg_check(enum pingpong_role r, const char **why);
 
 void pingpong_stats_get(struct pingpong_stats *out);
 void pingpong_stats_reset(void);
 
-/* Radio mode role `r` runs in: cfg.radio_mode, or with AUTO the role's
- * own — ft / pong (mains, listening): low latency; pt / ping (battery):
- * non-LBT with standby, low latency with standby when LBT is on. */
-enum onrp_phy_radio_mode pingpong_mode_for(enum pingpong_role r);
+/* Power profile role `r` runs in: cfg.profile, or with AUTO the role's
+ * own — ft / pong (mains, listening): immediate; pt / ping (battery):
+ * standby without LBT, standby with LBT when LBT is on. */
+enum onrp_phy_profile pingpong_profile_for(enum pingpong_role r);
 
-/* Minimum scheduling lead in use (ticks): max(lead_us, modem latency). */
+/* Minimum scheduling lead in use (ticks): max(lead_us, the radio's
+ * lead for TX and RX in the current profile). */
 uint64_t pingpong_lead_ticks(void);
 
 #endif /* PINGPONG_H_ */

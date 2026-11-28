@@ -189,7 +189,7 @@ int pp_cmd_set_carrier(const struct shell *sh, size_t argc, char **argv)
 	if (!require_idle(sh) || !pp_sh_parse_ul(sh, argv[1], 1, 8191, &v)) {
 		return -EINVAL;
 	}
-	if (onrp_phy_carrier_set(v) != 0) {
+	if (onrp_phy_carrier_set(pingpong_phy(), v) != 0) {
 		shell_error(sh, "carrier %lu is in another band group (needs a reconfigure)", v);
 		return -EINVAL;
 	}
@@ -198,25 +198,35 @@ int pp_cmd_set_carrier(const struct shell *sh, size_t argc, char **argv)
 
 int pp_cmd_set_mode(const struct shell *sh, size_t argc, char **argv)
 {
-	uint8_t m;
+	/* Power profiles; ll / lls / nolbt are the older names (the nrf91
+	 * radio modes) and still accepted. */
+	static const struct {
+		const char *name;
+		const char *alias;
+		uint8_t profile;
+	} names[] = {
+		{"auto", NULL, PINGPONG_PROFILE_AUTO},
+		{"immediate", "ll", ONRP_PHY_PROFILE_IMMEDIATE},
+		{"standby-lbt", "lls", ONRP_PHY_PROFILE_STANDBY_LBT},
+		{"standby", "nolbt", ONRP_PHY_PROFILE_STANDBY_NO_LBT},
+	};
 
 	if (!require_idle(sh)) {
 		return -EINVAL;
 	}
-	if (!strcmp(argv[1], "auto")) {
-		m = PINGPONG_MODE_AUTO;
-	} else if (!strcmp(argv[1], "ll")) {
-		m = ONRP_PHY_MODE_LOW_LATENCY;
-	} else if (!strcmp(argv[1], "lls")) {
-		m = ONRP_PHY_MODE_LOW_LATENCY_STANDBY;
-	} else if (!strcmp(argv[1], "nolbt")) {
-		m = ONRP_PHY_MODE_NON_LBT_STANDBY;
-	} else {
-		shell_error(sh, "expected auto, ll, lls or nolbt");
-		return -EINVAL;
+	for (size_t i = 0; i < ARRAY_SIZE(names); i++) {
+		if (strcmp(argv[1], names[i].name) != 0 &&
+		    (names[i].alias == NULL || strcmp(argv[1], names[i].alias) != 0)) {
+			continue;
+		}
+		uint8_t m = names[i].profile;
+
+		pingpong_cfg()->profile = m;
+		shell_print(sh, "power profile %s — applied when a role starts",
+			    m == PINGPONG_PROFILE_AUTO ? "auto (per role)"
+						       : onrp_phy_profile_str(m));
+		return 0;
 	}
-	pingpong_cfg()->radio_mode = m;
-	shell_print(sh, "radio mode %s — applied when a role starts",
-		    m == PINGPONG_MODE_AUTO ? "auto (per role)" : onrp_phy_radio_mode_str(m));
-	return 0;
+	shell_error(sh, "expected auto, immediate, standby-lbt or standby");
+	return -EINVAL;
 }

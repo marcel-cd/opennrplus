@@ -34,7 +34,7 @@ static int pt_scan_arm(uint64_t now)
 {
 	uint64_t start = 0;
 
-	if (onrp_phy_radio_mode() != ONRP_PHY_MODE_LOW_LATENCY) {
+	if (onrp_phy_profile(pp_phy) != ONRP_PHY_PROFILE_IMMEDIATE) {
 		start = now + pingpong_lead_ticks();
 	}
 
@@ -43,10 +43,10 @@ static int pt_scan_arm(uint64_t now)
 		.handle = PP_HANDLE(H_PT_SCAN, ++pp_pt.scan_seq),
 		.duration = PP_LISTEN_TICKS,
 		.mode = ONRP_PHY_RX_SINGLE_SHOT,
-		.receiver_filter = onrp_phy_short_id(), /* broadcast passes too */
+		.receiver_filter = onrp_phy_short_id(pp_phy), /* broadcast passes too */
 	};
 
-	int err = onrp_phy_rx(&rx);
+	int err = onrp_phy_rx(pp_phy, &rx);
 
 	if (err) {
 		pp_stats.last_err = err;
@@ -113,16 +113,16 @@ static int pt_schedule(uint64_t now)
 		.handle = PP_HANDLE(H_PT_ACK_RX, pp_pt.seq),
 		.duration = pp_pkt_ticks(pp_cfg.mcs, ack_size()) + 2 * guard,
 		.mode = ONRP_PHY_RX_SINGLE_SHOT,
-		.receiver_filter = onrp_phy_short_id(),
+		.receiver_filter = onrp_phy_short_id(pp_phy),
 	};
 
-	int err = onrp_phy_tx(&tx);
+	int err = onrp_phy_tx(pp_phy, &tx);
 
 	if (err == 0) {
 		pp_stats.sent++;
-		err = onrp_phy_rx(&rx);
+		err = onrp_phy_rx(pp_phy, &rx);
 		if (err) {
-			(void)onrp_phy_cancel(tx.handle);
+			(void)onrp_phy_cancel(pp_phy, tx.handle);
 		}
 	}
 	if (err) {
@@ -218,10 +218,10 @@ static void pt_on_done(const struct onrp_phy_evt *evt)
 		}
 		break;
 	case H_PT_UP:
-		if (evt->err != 0) {
+		if (evt->result != ONRP_PHY_OK) {
 			pp_stats.tx_err++;
-			pp_stats.last_err = evt->err;
-			LOG_WRN("uplink %u: TX %s", H_SEQ(evt->handle), onrp_phy_err_str(evt->err));
+			pp_stats.last_err = evt->result;
+			LOG_WRN("uplink %u: TX %s", H_SEQ(evt->handle), onrp_phy_result_str(evt->result));
 		}
 		break;
 	case H_PT_ACK_RX:
@@ -250,8 +250,8 @@ int pp_pt_start(void)
 
 	memset(&pp_pt, 0, sizeof(pp_pt));
 
-	if (onrp_phy_radio_mode() != ONRP_PHY_MODE_LOW_LATENCY) {
-		int err = onrp_phy_time_get(&now);
+	if (onrp_phy_profile(pp_phy) != ONRP_PHY_PROFILE_IMMEDIATE) {
+		int err = onrp_phy_time_get(pp_phy, &now);
 
 		if (err) {
 			return err;
@@ -260,9 +260,9 @@ int pp_pt_start(void)
 
 	LOG_INF("pt: scanning for beacons as 0x%04x, then uplink every %u ms, %u B at MCS%u, "
 		"%d dBm, ACK window ±%u us, %s%s",
-		onrp_phy_short_id(), pp_cfg.interval_ms, uplink_size(), pp_cfg.mcs,
+		onrp_phy_short_id(pp_phy), pp_cfg.interval_ms, uplink_size(), pp_cfg.mcs,
 		onrp_phy_tx_power_dbm(pp_cfg.tx_power), pp_cfg.guard_us,
-		onrp_phy_radio_mode_str(onrp_phy_radio_mode()), pp_cfg.lbt ? ", LBT" : "");
+		onrp_phy_profile_str(onrp_phy_profile(pp_phy)), pp_cfg.lbt ? ", LBT" : "");
 
 	return pt_scan_arm(now);
 }

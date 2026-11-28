@@ -15,6 +15,7 @@
 #include <zephyr/logging/log.h>
 
 #include <onrp/phy.h>
+#include <onrp/phy/nrf91.h>
 
 #include "app.h"
 #include "events.h"
@@ -22,25 +23,33 @@
 
 LOG_MODULE_DECLARE(app, CONFIG_APP_LOG_LEVEL);
 
-#if defined(CONFIG_ONRP_NODE_RADIO_MODE_LOW_LATENCY_STANDBY)
-#define BOOT_RADIO_MODE ONRP_PHY_MODE_LOW_LATENCY_STANDBY
-#elif defined(CONFIG_ONRP_NODE_RADIO_MODE_NON_LBT_STANDBY)
-#define BOOT_RADIO_MODE ONRP_PHY_MODE_NON_LBT_STANDBY
+#if defined(CONFIG_ONRP_NODE_PROFILE_STANDBY_LBT)
+#define BOOT_PROFILE ONRP_PHY_PROFILE_STANDBY_LBT
+#elif defined(CONFIG_ONRP_NODE_PROFILE_STANDBY_NO_LBT)
+#define BOOT_PROFILE ONRP_PHY_PROFILE_STANDBY_NO_LBT
 #else
-#define BOOT_RADIO_MODE ONRP_PHY_MODE_LOW_LATENCY
+#define BOOT_PROFILE ONRP_PHY_PROFILE_IMMEDIATE
 #endif
+
+struct onrp_phy *app_phy(void)
+{
+	/* The node runs on the nRF9151's modem. */
+	return onrp_phy_nrf91();
+}
 
 int app_init(void)
 {
-	pingpong_init();
+	struct onrp_phy *phy = app_phy();
+
+	pingpong_init(phy);
 
 	const struct onrp_phy_cfg cfg = {
 		.network_id = CONFIG_ONRP_NODE_NETWORK_ID,
 		.carrier = CONFIG_ONRP_NODE_CARRIER,
-		.radio_mode = BOOT_RADIO_MODE,
+		.profile = BOOT_PROFILE,
 	};
 
-	int err = onrp_phy_init(&cfg, pingpong_on_phy_evt);
+	int err = onrp_phy_init(phy, &cfg, pingpong_on_phy_evt, NULL);
 
 	if (err) {
 		LOG_ERR("DECT PHY failed to start (%d)", err);

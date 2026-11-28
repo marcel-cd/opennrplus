@@ -14,7 +14,7 @@ base is built so that a router is "FT role + PT role" in one device. Choices the
 |---|---|---|
 | 4.2a ✓ | PHY API: physical header type 1 and type 2 (format 000 / 001) with HARQ process, NDI, RV and feedback info in both directions; HARQ response fast path (`nrf_modem_dect_phy_tx_harq` from the PCC callback); RSSI measurement and RSSI reporting during RX | `pp` still runs |
 | 4.2b ✓ | MAC PDU codec: MAC header type, common headers, multiplexing header, IEs and messages used below, bit-exact; unit tests (ztest on `native_sim`) against the spec tables | `make -C firmware/stack test` (68/68, 2026-11-28) |
-| 4.2c | PHY port (`doc/architecture.md`, Layers): instance-based interface in the standard's terms, today's code becomes the `nrf91` backend; MAC core skeleton (instance-based, event-driven, no OS); `sim` backend + discrete-event simulator with a channel model | `pp` still runs on boards; a simulated FT and PT exchange packets on the PC |
+| 4.2c ✓ | PHY port (`doc/architecture.md`, Layers): instance-based interface in the standard's terms, today's code becomes the `nrf91` backend; MAC core skeleton (instance-based, event-driven, no OS) with its configuration (C2) and Zephyr shell; `sim` backend + discrete-event simulator with a channel model (`doc/stack/sim.md`) | `make -C firmware/stack test` (91/91 with the simulator: FT broadcast to 2 PTs, range, collisions, LBT, RSSI, HARQ timing, determinism; 2026-11-28); `pp` on the boards: to re-run after flashing |
 | 4.2d | FT: channel scan and selection, Network and Cluster Beacon. PT: scan, beacon decode, frame sync | in the simulator, then: Thingy logs the DK's beacons and SFN |
 | 4.2e | Random access with LBT, association with reject cause / rejectTime, child table, Resource Allocation in the Association Response (R1) | simulator, then a Thingy associates; full FT rejects |
 | 4.2f | Data on the allocation with HARQ, time correction (T2), keep-alive, loss detection, re-association | simulator (many nodes), then 2 Thingys, 24 h |
@@ -94,7 +94,7 @@ subslot  0 1 | 2 3 4 5           | 6 .............................. 47
 | Network ID, FT Long RD ID | from the host (`!F`) | PT: configured until CoJP |
 | Short RD ID | random at boot, regenerated on collision (cl. 4.2.3.3) | |
 | PT temporary Long RD ID | from the device ID until the JRC assigns one | |
-| Radio mode | FT: LOW_LATENCY. PT: LOW_LATENCY_WITH_STANDBY (LBT for RA) | NON_LBT for scheduled slots later |
+| Power profile | FT: IMMEDIATE. PT: STANDBY_LBT (LBT for RA) | STANDBY_NO_LBT for scheduled slots later |
 | Association request | over RA, PLCF type 2 format 001, so the response window is one frame (cl. 6.4.3.4) | the FT needs the decoded request before it answers |
 | Association response | normal TX in that frame, type 2 format 001; Resource Allocation + Association Control + RD Capability IE | |
 | Access Token | FT puts a random 32-bit Beacon Nonce in every beacon, PT always echoes it, FT checks the last 3 (impl., resolves cl. 5.8.2 / 5.8.4 / 5.8.5) | |
@@ -102,6 +102,7 @@ subslot  0 1 | 2 3 4 5           | 6 .............................. 47
 | HARQ | UL format 000, FT answers at n + D + 1 via the modem's HARQ response with the DL PDU prepared in advance; DL format 000, PT feedback in its next UL; RV order 0, 2, 3, 1 | then the CVG layer (QoS 1) |
 | Time correction (T2) | proprietary IE (short 11110 / normal 111110), signed 32-bit modem ticks, computed in the PCC callback | |
 | Security | MAC security mode 1 (S1), pre-shared keys until CoJP (4.3) | |
+| Crypto for MAC security | Software AES (CTR, CMAC) in the application image, not through TF-M (decided 2026-11-28): callable from the HARQ responder in interrupt context, no TF-M partition change. The network keys sit in normal RAM (product: debug port locked). The long-lived device key for CoJP may move to the protected side later | replaces the PSA/TF-M backend of `src/mac/sec/crypto_*`; to do before 4.2e |
 
 ## Mesh (4.5)
 
@@ -135,20 +136,23 @@ subslot  0 1 | 2 3 4 5           | 6 .............................. 47
 
 The HARQ response must be scheduled directly in the modem's PCC
 callback, with the DL PDU already built
-(`nrf_modem_dect_phy_tx_harq`). The PHY wrapper therefore calls a MAC
-hook in the modem callback context for type 2 format 000 packets
-addressed to us: the hook returns the prepared buffer (and fills in the
-time correction from the PCC's STF time); the wrapper schedules it. All
-other events go through the PHY event thread as today.
+(`nrf_modem_dect_phy_tx_harq`). The PHY therefore calls a MAC
+responder in the modem callback context for type 2 format 000 packets
+addressed to us: the responder returns the prepared buffer (and fills in
+the time correction from the PCC's STF time); the backend schedules it.
+All other events go through the PHY event thread as today.
 
-As built in 4.2a (contract: `firmware/stack/include/onrp/phy/harq.h`),
-with these differences and details:
+As built in 4.2a, port terms since 4.2c (contract:
+`firmware/stack/include/onrp/phy/harq.h`), with these differences and
+details:
 
-- The hook runs in the modem library's IPC **interrupt** (ISR stack),
-  must not block and has a few tens of µs. The PDU is built and secured
-  in the thread beforehand; the hook only patches it (T2 correction).
+- The responder (`onrp_phy_harq_responder_set(phy, fn, user)`) runs in
+  the modem library's IPC **interrupt** (ISR stack), must not block and
+  has `caps->harq_budget` (nrf91: 50 µs). The PDU is built and secured
+  in the thread beforehand; the responder only patches it (T2
+  correction). The sim backend calls it at header time.
 - The PHY computes the start time: subslot n + D + 1 of the grid set
-  with `onrp_phy_harq_timing_set(grid, D)` (FT: its frame start), n
+  with `onrp_phy_harq_timing_set(phy, grid, D)` (FT: its frame start), n
   from STF + length − GI, so a sender up to one GI (18.5 µs) late still
   hits its subslot (impl.). Without a grid the STF counts as a subslot
   boundary (= Nordic's STF + length + D). D defaults to the modem's
@@ -160,10 +164,10 @@ with these differences and details:
 - **Continuous RX does not receive format 000** (modem). The FT listens
   to HARQ uplinks with semi-continuous or single-shot RX, which stop
   after the unicast; 4.2d–e plan their RX around that.
-- Every response the hook returns ends in one OP_DONE, also when it
-  never reached the modem (err < 0).
+- Every response the responder returns ends in one OP_DONE, also when
+  it never reached the modem (`ONRP_PHY_ERR_NOT_SENT`).
 - Open: with S1 the correction is under the MIC, so the MIC (AES-CMAC
-  over the PDU) must be computed in the hook. Check before 4.2e whether
+  over the PDU) must be computed in the responder. Check before 4.2e whether
   the PSA / CC310 path is ISR-safe and fast enough; otherwise software
   AES on the few blocks of an ACK PDU.
 
@@ -173,5 +177,6 @@ with these differences and details:
   duration for RA start positions (TS 103 636-3): to check before 4.2c.
   The PHY assumes GI = 4/9 symbol (`ONRP_PHY_GI_TICKS`), to verify too.
 - The modem's `harq_feedback_delay`, HARQ process count, soft buffer
-  and bands: read and logged at init since 4.2a (`onrp_phy_caps()`);
-  note the hardware values here and size the block from them.
+  and bands: read and logged at init since 4.2a (`onrp_phy_caps(phy)`,
+  `pp latency`); note the hardware values here and size the block from
+  them.

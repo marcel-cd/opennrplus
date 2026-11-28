@@ -6,7 +6,7 @@
  * everything here is guarded by pp_lock.
  *
  *   pingpong.c         shared state, tybus table and actions, start / stop
- *   pingpong_cfg.c     settings: defaults, checks, radio mode per role
+ *   pingpong_cfg.c     settings: defaults, checks, power profile per role
  *   pingpong_stats.c   statistics, the run summary, number formatting
  *   pingpong_msg.c     wire messages, packet timing helpers
  *   pingpong_run.c     PHY events to the running role, retry
@@ -86,6 +86,7 @@ enum pp_handle_kind {
 
 /* ---- Shared state ------------------------------------------------------------ */
 
+extern struct onrp_phy *pp_phy;          /* pingpong.c */
 extern struct k_mutex pp_lock;
 extern struct pingpong_cfg pp_cfg;       /* pingpong_cfg.c */
 extern struct pingpong_stats pp_stats;
@@ -97,6 +98,8 @@ extern uint8_t pp_tx_buf[PP_MAX_SIZE];   /* pingpong_msg.c */
 /* ---- Messages and timing (pingpong_msg.c) ---------------------------------- */
 
 uint64_t pp_offset_ticks(void);
+/* Minimum gap between two operations in the current profile (ticks). */
+uint32_t pp_gap_ticks(void);
 uint32_t pp_pkt_ticks(uint8_t mcs, uint16_t size);
 bool pp_lbt_on(void);
 int8_t pp_lbt_threshold(void);

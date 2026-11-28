@@ -22,24 +22,24 @@ config ONRP_NODE_CARRIER
 	  regulations where you operate before transmitting. Changeable at
 	  runtime within the same band group (`pp set carrier`).
 
-choice ONRP_NODE_RADIO_MODE
-	prompt "Radio mode at boot"
-	default ONRP_NODE_RADIO_MODE_NON_LBT_STANDBY
+choice ONRP_NODE_PROFILE
+	prompt "PHY power profile at boot"
+	default ONRP_NODE_PROFILE_STANDBY_NO_LBT
 	help
-	  The mode until the application picks one. Which mode fits is
-	  application logic: the ping-pong roles set their own when they
-	  start (ft / pong: low latency; pt / ping: non-LBT with standby,
-	  or low latency with standby when LBT is on), unless overridden
-	  with `pp set mode`. Default: the lowest idle current.
+	  The power profile (onrp/phy/power.h) until the application picks
+	  one. Which one fits is application logic: the ping-pong roles
+	  set their own when they start (ft / pong: immediate; pt / ping:
+	  standby without LBT, or standby with LBT when LBT is on), unless
+	  overridden with `pp set mode`. Default: the lowest idle current.
 
-config ONRP_NODE_RADIO_MODE_LOW_LATENCY
-	bool "Low latency"
+config ONRP_NODE_PROFILE_IMMEDIATE
+	bool "Immediate (nrf91: low latency)"
 
-config ONRP_NODE_RADIO_MODE_LOW_LATENCY_STANDBY
-	bool "Low latency with standby"
+config ONRP_NODE_PROFILE_STANDBY_LBT
+	bool "Standby with LBT (nrf91: low latency with standby)"
 
-config ONRP_NODE_RADIO_MODE_NON_LBT_STANDBY
-	bool "Non-LBT with standby"
+config ONRP_NODE_PROFILE_STANDBY_NO_LBT
+	bool "Standby without LBT (nrf91: non-LBT with standby)"
 
 endchoice
 

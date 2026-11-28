@@ -5,7 +5,7 @@
  * `radio [on|off|shutdown]` — power state of the DECT PHY, to find the
  * floor current by elimination:
  *
- *   on        PHY activated in its radio mode (as after boot)
+ *   on        PHY activated in its power profile (as after boot)
  *   off       PHY deactivated, modem on
  *   shutdown  modem library shut down: modem off, only the app core left
  *
@@ -21,13 +21,16 @@
 #include <onrp/phy.h>
 #include <tybus/tybus.h>
 
+#include "app.h"
 #include "events.h"
 #include "pingpong.h"
 
 static void print_state(const struct shell *sh)
 {
-	shell_print(sh, "radio %s, mode %s", onrp_phy_power_str(onrp_phy_power()),
-		    onrp_phy_radio_mode_str(onrp_phy_radio_mode()));
+	struct onrp_phy *phy = app_phy();
+
+	shell_print(sh, "radio %s, mode %s", onrp_phy_power_str(onrp_phy_power(phy)),
+		    onrp_phy_profile_str(onrp_phy_profile(phy)));
 }
 
 static int set(const struct shell *sh, enum onrp_phy_power p)
@@ -37,7 +40,8 @@ static int set(const struct shell *sh, enum onrp_phy_power p)
 		return -EBUSY;
 	}
 
-	enum onrp_phy_power from = onrp_phy_power();
+	struct onrp_phy *phy = app_phy();
+	enum onrp_phy_power from = onrp_phy_power(phy);
 
 	if (from == p) {
 		print_state(sh);
@@ -47,9 +51,9 @@ static int set(const struct shell *sh, enum onrp_phy_power p)
 		tyBusPublish(APP_EVENT_PHY_DOWN, NULL, 0);
 	}
 
-	int err = onrp_phy_power_set(p);
+	int err = onrp_phy_power_set(phy, p);
 
-	if (onrp_phy_power() == ONRP_PHY_POWER_ON && from != ONRP_PHY_POWER_ON) {
+	if (onrp_phy_power(phy) == ONRP_PHY_POWER_ON && from != ONRP_PHY_POWER_ON) {
 		tyBusPublish(APP_EVENT_PHY_UP, NULL, 0);
 	}
 	if (err) {
@@ -89,7 +93,7 @@ static int cmd_shutdown(const struct shell *sh, size_t argc, char **argv)
 }
 
 SHELL_STATIC_SUBCMD_SET_CREATE(radio_cmds,
-			       SHELL_CMD(on, NULL, "PHY activated in its radio mode", cmd_on),
+			       SHELL_CMD(on, NULL, "PHY activated in its power profile", cmd_on),
 			       SHELL_CMD(off, NULL, "PHY deactivated, modem on", cmd_off),
 			       SHELL_CMD(shutdown, NULL, "modem off (modem library shut down)",
 					 cmd_shutdown),

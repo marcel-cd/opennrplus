@@ -3,16 +3,15 @@
 
 /*
  * Physical header codec (TS 103 636-4 6.2.1): struct onrp_phy_plcf <->
- * on-air octets. No modem access, so a simulated PHY (and unit tests on
- * native_sim) can reuse it.
+ * on-air octets. Plain C, no radio access:
+ * every backend and the simulator use it.
  */
 
 #include <errno.h>
 #include <string.h>
 
-#include <zephyr/sys/util.h>
-
 #include <onrp/phy.h>
+#include <onrp/util.h>
 
 /* Octet 0 of both types: Header Format (bits 0-2), Packet length type
  * (bit 3: 0 = subslots, 1 = slots), Packet length - 1 (bits 4-7).
@@ -25,7 +24,7 @@ static int pack_len(uint8_t subslots, uint8_t format, uint8_t *o0)
 	}
 	/* μ = 1: a slot is 2 subslots. */
 	if (subslots <= 32 && subslots % 2 == 0) {
-		*o0 = (uint8_t)((format << 5) | BIT(4) | (subslots / 2 - 1));
+		*o0 = (uint8_t)((format << 5) | ONRP_BIT(4) | (subslots / 2 - 1));
 		return 0;
 	}
 	return -EINVAL;
@@ -97,7 +96,7 @@ int onrp_phy_plcf_unpack(uint8_t type, const uint8_t *in, struct onrp_phy_plcf *
 
 	h->type = type;
 	h->format = in[0] >> 5;
-	h->subslots = (in[0] & BIT(4)) ? len * 2 : len;
+	h->subslots = (in[0] & ONRP_BIT(4)) ? len * 2 : len;
 	h->short_network_id = in[1];
 	h->transmitter_id = (uint16_t)((in[2] << 8) | in[3]);
 	h->tx_power = in[4] >> 4;

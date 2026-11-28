@@ -9,7 +9,8 @@ pongs, see "First run results").
 
 ## Timing
 
-Everything is scheduled in modem time (69.12 MHz ticks):
+Everything is scheduled in stack time (69.12 MHz ticks, the modem's
+clock on the nRF91):
 
 ```
 pinger   ──[TX ping]────────────────────────[RX window]────────── sleep ── next ping
@@ -25,7 +26,7 @@ ponger   ──[RX ......... ping STF at S]─────[TX pong]───[RX 
   read. The deviation from T + offset (`dev`, in ticks of 14.5 ns)
   shows the timing accuracy.
 - The pinger's radio is on only for the ping and the RX window. With a
-  long interval and a standby radio mode the pinger behaves like a
+  long interval and a standby power profile the pinger behaves like a
   battery node.
 - The ponger listens continuously (like a mains-powered router).
 
@@ -39,9 +40,10 @@ ponger   ──[RX ......... ping STF at S]─────[TX pong]───[RX 
    `make modem-flash BOARD=thingy`.
 2. App: `make config BOARD=dk`, `make config BOARD=thingy`, then
    `make flash BOARD=dk`, `make flash BOARD=thingy`. Each role sets
-   its radio mode when it starts: ft / pong low latency, pt / ping
-   non-LBT with standby (`pp info` shows it; `pp set mode` overrides).
-   (The first runs below were made with both boards in low latency.)
+   its power profile when it starts: ft / pong immediate (nrf91: low
+   latency), pt / ping standby without LBT (nrf91: non-LBT with
+   standby) (`pp info` shows it; `pp set mode` overrides). (The first
+   runs below were made with both boards in low latency.)
    Over the
    Thingy's factory image, run `make recover BOARD=thingy` first (its
    UICR holds the factory bootloader keys; error "contains UICR data,
@@ -158,7 +160,7 @@ Measurements (Joulescope on the DK):
 - Sleep length: `pp set interval 1000 … 60000` on the DK (multiples of
   the beacon period). The error after each sleep shows the residual
   drift, i.e. how far an uncorrected node would walk off.
-- Charge per exchange (uplink + ACK window) per radio mode, compared
+- Charge per exchange (uplink + ACK window) per power profile, compared
   with the ping-pong numbers.
 
 ## Commands
@@ -172,19 +174,19 @@ Measurements (Joulescope on the DK):
 | `pp stop` | stop, print the summary |
 | `pp stats [reset]` | statistics |
 | `pp info` | radio and ping-pong settings |
-| `pp latency` | latencies the modem reports per radio mode |
+| `pp latency` | the radio's capabilities (release, MCS, HARQ processes and D, responder budget, bands) and, per power profile, the minimum lead for TX / RX / RSSI and the minimum gap between operations, in ticks (nrf91: lead = the mode's operation start-up + the path's idle → active time, gap = the operation transition) |
 | `pp tbs` | payload bytes per packet length and MCS |
 | `pp set interval <ms>` | time between pings / pt uplinks (default 1000) |
 | `pp set beacon <ms>` | ft beacon period, multiple of 10, ≥ 50 (default 1000) |
 | `pp set offset <slots>` | pong / ACK delay after the ping / uplink (default 12 = 5 ms) — same on both boards |
 | `pp set guard <us>` | pinger / pt RX window margin (default 200) |
-| `pp set lead <us>` | minimum scheduling lead (default 2000; the modem's own latency is used if larger) |
+| `pp set lead <us>` | minimum scheduling lead (default 2000; the radio's own lead for TX and RX is used if larger) |
 | `pp set mcs <0-4>` | pinger's MCS (the pong uses the ping's) |
 | `pp set power <dBm>` | TX power (default 0 dBm) |
 | `pp set size <bytes>` | payload size (default 10; the pong echoes it) |
 | `pp set peer <id\|any>` | address one ponger (needed with two pongers) |
 | `pp set lbt <on\|off>` | listen before pings, uplinks and beacons |
-| `pp set mode <auto\|ll\|lls\|nolbt>` | radio mode for the next run; `auto` (default): per role — ft / pong low latency, pt / ping non-LBT with standby (with standby when LBT is on) |
+| `pp set mode <auto\|immediate\|standby-lbt\|standby>` | power profile for the next run (the old names `ll`, `lls`, `nolbt` still work); `auto` (default): per role — ft / pong immediate, pt / ping standby without LBT (standby with LBT when LBT is on) |
 | `pp set carrier <n>` | carrier, same band group (default 1677, EU band 1) |
 | `pp set verbose <on\|off>` | log every exchange |
 

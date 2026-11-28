@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * PHY layer on Nordic's DECT NR+ PHY firmware: shared state, init,
- * identities and carrier. Overview of the nrf91_*.c files in
+ * nrf91 PHY backend on Nordic's DECT NR+ PHY firmware: shared state,
+ * init, identities and carrier. Overview of the nrf91_*.c files in
  * nrf91_priv.h.
  */
 
@@ -27,12 +27,8 @@ BUILD_ASSERT(ONRP_PHY_LBT_PERIOD_MIN == NRF_MODEM_DECT_LBT_PERIOD_MIN);
 BUILD_ASSERT(ONRP_PHY_LBT_PERIOD_MAX == NRF_MODEM_DECT_LBT_PERIOD_MAX);
 BUILD_ASSERT(ONRP_PHY_SUBSLOT_TICKS ==
 	     ONRP_PHY_SYMBOLS_PER_SUBSLOT * NRF_MODEM_DECT_SYMBOL_DURATION);
-BUILD_ASSERT((int)ONRP_PHY_MODE_COUNT == (int)NRF_MODEM_DECT_PHY_RADIO_MODE_COUNT);
-BUILD_ASSERT((int)ONRP_PHY_MODE_LOW_LATENCY == (int)NRF_MODEM_DECT_PHY_RADIO_MODE_LOW_LATENCY);
-BUILD_ASSERT((int)ONRP_PHY_MODE_LOW_LATENCY_STANDBY ==
-	     (int)NRF_MODEM_DECT_PHY_RADIO_MODE_LOW_LATENCY_WITH_STANDBY);
-BUILD_ASSERT((int)ONRP_PHY_MODE_NON_LBT_STANDBY ==
-	     (int)NRF_MODEM_DECT_PHY_RADIO_MODE_NON_LBT_WITH_STANDBY);
+BUILD_ASSERT((int)ONRP_PHY_PROFILE_COUNT == (int)NRF_MODEM_DECT_PHY_RADIO_MODE_COUNT,
+	     "one power profile per modem radio mode");
 BUILD_ASSERT((int)ONRP_PHY_RX_CONTINUOUS == (int)NRF_MODEM_DECT_PHY_RX_MODE_CONTINUOUS);
 BUILD_ASSERT((int)ONRP_PHY_RX_SEMICONTINUOUS == (int)NRF_MODEM_DECT_PHY_RX_MODE_SEMICONTINUOUS);
 BUILD_ASSERT((int)ONRP_PHY_RX_SINGLE_SHOT == (int)NRF_MODEM_DECT_PHY_RX_MODE_SINGLE_SHOT);
@@ -73,24 +69,27 @@ static bool network_id_valid(uint32_t id)
 	return (id & 0xFFU) != 0 && (id >> 8) != 0;
 }
 
-int onrp_phy_init(const struct onrp_phy_cfg *cfg, onrp_phy_evt_cb_t cb)
+int nrf91_op_init(struct onrp_phy *inst, const struct onrp_phy_cfg *cfg, onrp_phy_evt_cb_t cb,
+		  void *user)
 {
 	struct nrf91_phy *phy = &nrf91_phy;
 	int err;
 
-	if (phy->cb != NULL) {
+	if (phy->inited) {
 		return -EALREADY;
 	}
-	if (cfg == NULL || cb == NULL || cfg->radio_mode >= ONRP_PHY_MODE_COUNT ||
-	    !network_id_valid(cfg->network_id)) {
+	if (inst != &nrf91_inst || cfg == NULL || cb == NULL ||
+	    cfg->profile >= ONRP_PHY_PROFILE_COUNT || !network_id_valid(cfg->network_id)) {
 		return -EINVAL;
 	}
 
-	phy->cb = cb;
+	inst->cb = cb;
+	inst->user = user;
+	phy->inited = true;
 	phy->network_id = cfg->network_id;
 	phy->carrier = cfg->carrier;
 	phy->band_group = band_group_of(cfg->carrier);
-	phy->mode = cfg->radio_mode;
+	phy->profile = cfg->profile;
 	phy->short_id = short_id_from_hw();
 
 	nrf91_evt_thread_start();
@@ -101,18 +100,20 @@ int onrp_phy_init(const struct onrp_phy_cfg *cfg, onrp_phy_evt_cb_t cb)
 	}
 
 	LOG_INF("DECT PHY up: short id 0x%04x, network 0x%08x, carrier %u, %s, HARQ D %u",
-		phy->short_id, phy->network_id, phy->carrier, onrp_phy_radio_mode_str(phy->mode),
-		onrp_phy_harq_delay());
+		phy->short_id, phy->network_id, phy->carrier, onrp_phy_profile_str(phy->profile),
+		nrf91_op_harq_delay(inst));
 	return 0;
 }
 
-uint16_t onrp_phy_short_id(void)
+uint16_t nrf91_op_short_id(const struct onrp_phy *inst)
 {
+	ARG_UNUSED(inst);
 	return nrf91_phy.short_id;
 }
 
-int onrp_phy_short_id_set(uint16_t id)
+int nrf91_op_short_id_set(struct onrp_phy *inst, uint16_t id)
 {
+	ARG_UNUSED(inst);
 	/* TS 103 636-4 4.2.3.3: 0x0000 reserved, 0xFFFF broadcast. */
 	if (id == 0x0000 || id == ONRP_PHY_SHORT_ID_BROADCAST) {
 		return -EINVAL;
@@ -121,18 +122,21 @@ int onrp_phy_short_id_set(uint16_t id)
 	return 0;
 }
 
-uint32_t onrp_phy_network_id(void)
+uint32_t nrf91_op_network_id(const struct onrp_phy *inst)
 {
+	ARG_UNUSED(inst);
 	return nrf91_phy.network_id;
 }
 
-uint16_t onrp_phy_carrier(void)
+uint16_t nrf91_op_carrier(const struct onrp_phy *inst)
 {
+	ARG_UNUSED(inst);
 	return nrf91_phy.carrier;
 }
 
-int onrp_phy_carrier_set(uint16_t carrier)
+int nrf91_op_carrier_set(struct onrp_phy *inst, uint16_t carrier)
 {
+	ARG_UNUSED(inst);
 	if (band_group_of(carrier) != nrf91_phy.band_group) {
 		return -EINVAL;
 	}
@@ -140,7 +144,8 @@ int onrp_phy_carrier_set(uint16_t carrier)
 	return 0;
 }
 
-enum onrp_phy_radio_mode onrp_phy_radio_mode(void)
+enum onrp_phy_profile nrf91_op_profile(const struct onrp_phy *inst)
 {
-	return nrf91_phy.mode;
+	ARG_UNUSED(inst);
+	return nrf91_phy.profile;
 }

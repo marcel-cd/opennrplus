@@ -45,7 +45,7 @@ int nrf91_ctrl_end(int call_ret, const char *what)
 		LOG_ERR("%s: no answer from the modem", what);
 		ret = -ETIMEDOUT;
 	} else if (ctrl_err != 0) {
-		LOG_ERR("%s: %s (0x%x)", what, onrp_phy_err_str(ctrl_err), ctrl_err);
+		LOG_ERR("%s: %s (0x%x)", what, nrf91_err_str(ctrl_err), ctrl_err);
 		ret = -EIO;
 	}
 	ctrl_wait_id = -1;

@@ -1,0 +1,191 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * MAC core: the instance, the upper-layer requests, the dispatch of
+ * PHY events and timer expiries to the role, and the scheduling lead.
+ * Plain C; everything the outside world does goes through mac->env.
+ */
+
+#include <errno.h>
+#include <stdarg.h>
+#include <string.h>
+
+#include <onrp/mac/core.h>
+#include <onrp/util.h>
+
+#include "core_priv.h"
+
+/* ---- Helpers ------------------------------------------------------------------ */
+
+void mac_log(const struct onrp_mac *mac, enum onrp_mac_log_level lvl, const char *fmt, ...)
+{
+	if (mac->env->log == NULL) {
+		return;
+	}
+
+	va_list ap;
+
+	va_start(ap, fmt);
+	mac->env->log(mac->env->ctx, lvl, fmt, ap);
+	va_end(ap);
+}
+
+void mac_indicate(const struct onrp_mac *mac, const struct onrp_mac_ind *ind)
+{
+	if (mac->env->indicate != NULL) {
+		mac->env->indicate(mac->env->ctx, ind);
+	}
+}
+
+uint64_t mac_earliest(const struct onrp_mac *mac, uint64_t now, enum onrp_phy_op op)
+{
+	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
+	uint32_t lead = 0;
+
+	if (c->timing_valid) {
+		const struct onrp_phy_timing *t = &c->timing[onrp_phy_profile(mac->env->phy)];
+
+		lead = ONRP_MAX(t->lead[op], t->gap);
+	}
+	return now + lead + mac->env->margin;
+}
+
+/* TS 103 636-4 4.2.3.3: a random Short RD ID, neither 0x0000 (reserved)
+ * nor 0xFFFF (broadcast); regenerated on a collision (later, 4.2e). */
+static int short_id_pick(struct onrp_mac *mac)
+{
+	uint16_t id;
+
+	do {
+		id = (uint16_t)mac->env->random(mac->env->ctx);
+	} while (id == 0x0000U || id == ONRP_PHY_SHORT_ID_BROADCAST);
+	return onrp_phy_short_id_set(mac->env->phy, id);
+}
+
+/* ---- Instance and requests ------------------------------------------------------ */
+
+int onrp_mac_init(struct onrp_mac *mac, const struct onrp_mac_env *env,
+		  enum onrp_mac_role role, uint32_t long_id, const struct onrp_mac_cfg *cfg)
+{
+	struct onrp_mac_cfg def;
+	const char *why = NULL;
+
+	if (mac == NULL || env == NULL || env->phy == NULL || env->now == NULL ||
+	    env->timer_start == NULL || env->timer_stop == NULL || env->random == NULL ||
+	    (role != ONRP_MAC_ROLE_FT && role != ONRP_MAC_ROLE_PT)) {
+		return -EINVAL;
+	}
+	/* TS 103 636-4 4.2.3.2: 0x00000000, 0xFFFFFFFE (backend) and
+	 * 0xFFFFFFFF (broadcast) are not device addresses. */
+	if (long_id == ONRP_MAC_LONG_ID_NONE || long_id == ONRP_MAC_LONG_ID_BACKEND ||
+	    long_id == ONRP_MAC_LONG_ID_BROADCAST) {
+		return -EINVAL;
+	}
+	if (cfg == NULL) {
+		onrp_mac_cfg_defaults(&def);
+		cfg = &def;
+	}
+
+	memset(mac, 0, sizeof(*mac));
+	mac->env = env;
+	mac->role = role;
+	mac->long_id = long_id;
+	if (onrp_mac_cfg_derive(cfg, &mac->par, &why) != 0) {
+		mac->env = NULL;
+		return -EINVAL;
+	}
+	mac->cfg = *cfg;
+	return 0;
+}
+
+int onrp_mac_start(struct onrp_mac *mac)
+{
+	if (mac == NULL || mac->env == NULL) {
+		return -EINVAL;
+	}
+	if (mac->running) {
+		return -EALREADY;
+	}
+
+	int err = short_id_pick(mac);
+
+	if (err) {
+		return err;
+	}
+
+	uint64_t now = mac->env->now(mac->env->ctx);
+
+	mac->gen++;
+	mac->running = true;
+	if (mac->role == ONRP_MAC_ROLE_FT) {
+		mac_ft_start(mac, now);
+	} else {
+		mac_pt_start(mac, now);
+	}
+	return 0;
+}
+
+int onrp_mac_stop(struct onrp_mac *mac)
+{
+	if (mac == NULL || mac->env == NULL) {
+		return -EINVAL;
+	}
+	if (!mac->running) {
+		return -EALREADY;
+	}
+	mac->running = false;
+	mac->gen++; /* events of the operations below are ignored */
+	mac->ft.tx_busy = false;
+	mac->env->timer_stop(mac->env->ctx);
+	(void)onrp_phy_cancel(mac->env->phy, ONRP_PHY_HANDLE_ALL);
+	mac_log(mac, ONRP_MAC_LOG_INF, "stopped");
+	return 0;
+}
+
+int onrp_mac_config_set(struct onrp_mac *mac, const struct onrp_mac_cfg *cfg)
+{
+	struct onrp_mac_params p;
+	const char *why = NULL;
+
+	if (mac == NULL || mac->env == NULL) {
+		return -EINVAL;
+	}
+	if (onrp_mac_cfg_derive(cfg, &p, &why) != 0) {
+		mac_log(mac, ONRP_MAC_LOG_WRN, "configuration %u refused: %s",
+			(unsigned int)(cfg != NULL ? cfg->version : 0U), why ? why : "?");
+		return -EINVAL;
+	}
+	/* C2: applies from the next operation on; the FT keeps its grid. */
+	mac->cfg = *cfg;
+	mac->par = p;
+	mac_log(mac, ONRP_MAC_LOG_INF, "configuration %u applied", (unsigned int)cfg->version);
+	return 0;
+}
+
+/* ---- Inputs ----------------------------------------------------------------------- */
+
+void onrp_mac_on_phy_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
+{
+	if (mac == NULL || mac->env == NULL || evt == NULL || !mac->running ||
+	    MAC_H_GEN(evt->handle) != (mac->gen & 0xFU)) {
+		return;
+	}
+	if (mac->role == ONRP_MAC_ROLE_FT) {
+		mac_ft_on_evt(mac, evt);
+	} else {
+		mac_pt_on_evt(mac, evt);
+	}
+}
+
+void onrp_mac_on_timer(struct onrp_mac *mac)
+{
+	if (mac == NULL || mac->env == NULL || !mac->running) {
+		return;
+	}
+	if (mac->role == ONRP_MAC_ROLE_FT) {
+		mac_ft_on_timer(mac);
+	} else {
+		mac_pt_on_timer(mac);
+	}
+}

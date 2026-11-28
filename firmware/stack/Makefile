@@ -1,9 +1,10 @@
 # SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 # SPDX-License-Identifier: Apache-2.0
 #
-# OpenNR+ stack — PC unit tests (ztest on native_sim, run by twister).
-# The stack itself is built by the firmwares that use it
-# (node, gateway/radio). `make help` lists the targets.
+# OpenNR+ stack — PC unit tests (ztest on native_sim, run by twister)
+# and the plain-C check of the portable code. The stack itself is built
+# by the firmwares that use it (node, gateway/radio). `make help` lists
+# the targets.
 
 -include .makelocal
 
@@ -23,13 +24,29 @@ TWISTER     := PATH="$(PYTHON3_DIR):$(ZEPHYR_BASE)/scripts:$$PATH" $(PYTHON3) $(
 TESTS    ?= tests
 TEST_OUT ?= build-test
 
-.PHONY: help test test-clean
+# The portable code: PHY port helpers, MAC codec, configuration and core,
+# simulator. Compiled with the host compiler and no Zephyr include path,
+# so a Zephyr (or Nordic) header there fails the build (doc/architecture.md,
+# "Dependencies only point down").
+PLAIN_SRC := $(wildcard src/phy/*.c src/mac/pdu/*.c src/mac/config/*.c src/mac/core/*.c \
+                        sim/src/*.c)
+HOST_CC   ?= cc
+PLAIN_FLAGS := -std=c11 -Wall -Wextra -Wno-unused-parameter -Werror -Iinclude -Isim/include
+
+.PHONY: help test plain-check test-clean
 
 help:
-	@echo "make test        [TESTS=tests/mac]  build and run the unit tests on native_sim"
+	@echo "make test        [TESTS=tests/mac]  plain-C check, then the unit tests on native_sim"
+	@echo "make plain-check                    compile the portable code without Zephyr"
 	@echo "make test-clean                     remove $(TEST_OUT)/"
 
-test:
+plain-check:
+	@for f in $(PLAIN_SRC); do \
+		$(HOST_CC) $(PLAIN_FLAGS) -c -o /dev/null $$f || exit 1; \
+	done
+	@echo "plain C: $(words $(PLAIN_SRC)) files, no Zephyr headers"
+
+test: plain-check
 	$(TWISTER) -T $(TESTS) -p native_sim --outdir $(TEST_OUT) --inline-logs \
 		--no-detailed-test-id -v
 

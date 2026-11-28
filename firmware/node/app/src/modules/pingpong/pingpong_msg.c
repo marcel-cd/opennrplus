@@ -22,19 +22,33 @@ uint8_t pp_tx_buf[PP_MAX_SIZE];
 
 /* ---- Timing ------------------------------------------------------------------ */
 
+/* The radio's scheduling limits in the current profile. */
+static const struct onrp_phy_timing *pp_timing(void)
+{
+	const struct onrp_phy_caps *c = onrp_phy_caps(pp_phy);
+
+	return c->timing_valid ? &c->timing[onrp_phy_profile(pp_phy)] : NULL;
+}
+
 uint64_t pingpong_lead_ticks(void)
 {
 	uint64_t t = ONRP_PHY_US_TO_TICKS(pp_cfg.lead_us);
-	const struct onrp_phy_latency *l = onrp_phy_latency();
+	const struct onrp_phy_timing *tm = pp_timing();
 
-	if (l->valid) {
-		enum onrp_phy_radio_mode m = onrp_phy_radio_mode();
-		uint64_t need = (uint64_t)l->mode[m].op_startup +
-				MAX(l->rx_idle_to_active, l->tx_idle_to_active);
+	if (tm != NULL) {
+		/* The same packet chain needs both paths. */
+		uint64_t need = MAX(tm->lead[ONRP_PHY_OP_TX], tm->lead[ONRP_PHY_OP_RX]);
 
 		t = MAX(t, need);
 	}
 	return t;
+}
+
+uint32_t pp_gap_ticks(void)
+{
+	const struct onrp_phy_timing *tm = pp_timing();
+
+	return tm != NULL ? tm->gap : 0;
 }
 
 uint64_t pp_offset_ticks(void)
@@ -53,7 +67,7 @@ uint32_t pp_pkt_ticks(uint8_t mcs, uint16_t size)
 
 bool pp_lbt_on(void)
 {
-	return pp_cfg.lbt && onrp_phy_radio_mode() != ONRP_PHY_MODE_NON_LBT_STANDBY;
+	return pp_cfg.lbt && onrp_phy_profile(pp_phy) != ONRP_PHY_PROFILE_STANDBY_NO_LBT;
 }
 
 /* RSSI_THRESHOLD_MAX = -52 dBm - max TX power (TS 103 636-4 cl. 7,

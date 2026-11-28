@@ -85,7 +85,7 @@ static int ft_send_beacon(uint64_t now)
 		.len = len,
 	};
 
-	int err = onrp_phy_tx(&tx);
+	int err = onrp_phy_tx(pp_phy, &tx);
 
 	if (err) {
 		pp_stats.last_err = err;
@@ -110,10 +110,10 @@ static void ft_next(uint64_t now)
 			.handle = PP_HANDLE(H_FT_RX, ++ft.rx_seq),
 			.duration = (uint32_t)MIN(end - start, (uint64_t)UINT32_MAX),
 			.mode = ONRP_PHY_RX_SINGLE_SHOT,
-			.receiver_filter = onrp_phy_short_id(),
+			.receiver_filter = onrp_phy_short_id(pp_phy),
 		};
 
-		err = onrp_phy_rx(&rx);
+		err = onrp_phy_rx(pp_phy, &rx);
 		if (err) {
 			pp_stats.last_err = err;
 			LOG_WRN("ft: arming RX failed (%d)", err);
@@ -161,7 +161,7 @@ static void ft_send_ack(uint64_t now)
 		.len = len,
 	};
 
-	int err = onrp_phy_tx(&tx);
+	int err = onrp_phy_tx(pp_phy, &tx);
 
 	ft.pending = false;
 	if (err) {
@@ -215,10 +215,10 @@ static void ft_on_done(const struct onrp_phy_evt *evt)
 {
 	switch (H_KIND(evt->handle)) {
 	case H_FT_BEACON:
-		if (evt->err != 0) {
+		if (evt->result != ONRP_PHY_OK) {
 			pp_stats.tx_err++;
-			pp_stats.last_err = evt->err;
-			LOG_WRN("beacon %u: TX %s", H_SEQ(evt->handle), onrp_phy_err_str(evt->err));
+			pp_stats.last_err = evt->result;
+			LOG_WRN("beacon %u: TX %s", H_SEQ(evt->handle), onrp_phy_result_str(evt->result));
 		}
 		ft_next(evt->time);
 		break;
@@ -233,10 +233,10 @@ static void ft_on_done(const struct onrp_phy_evt *evt)
 		}
 		break;
 	case H_FT_ACK:
-		if (evt->err != 0) {
+		if (evt->result != ONRP_PHY_OK) {
 			pp_stats.tx_err++;
-			pp_stats.last_err = evt->err;
-			LOG_WRN("ack %u: TX %s", H_SEQ(evt->handle), onrp_phy_err_str(evt->err));
+			pp_stats.last_err = evt->result;
+			LOG_WRN("ack %u: TX %s", H_SEQ(evt->handle), onrp_phy_result_str(evt->result));
 		}
 		ft_next(evt->time);
 		break;
@@ -257,7 +257,7 @@ void pp_ft_on_evt(const struct onrp_phy_evt *evt)
 int pp_ft_start(void)
 {
 	uint64_t now;
-	int err = onrp_phy_time_get(&now);
+	int err = onrp_phy_time_get(pp_phy, &now);
 
 	if (err) {
 		return err;
@@ -269,9 +269,9 @@ int pp_ft_start(void)
 	ft.beacon_no = UINT32_MAX; /* the first beacon is number 0 */
 
 	LOG_INF("ft: beacon every %u ms as 0x%04x, ACK after %u slots, MCS%u, %d dBm, %s%s",
-		pp_cfg.beacon_ms, onrp_phy_short_id(), pp_cfg.offset_slots, pp_cfg.mcs,
+		pp_cfg.beacon_ms, onrp_phy_short_id(pp_phy), pp_cfg.offset_slots, pp_cfg.mcs,
 		onrp_phy_tx_power_dbm(pp_cfg.tx_power),
-		onrp_phy_radio_mode_str(onrp_phy_radio_mode()), pp_cfg.lbt ? ", LBT" : "");
+		onrp_phy_profile_str(onrp_phy_profile(pp_phy)), pp_cfg.lbt ? ", LBT" : "");
 
 	return ft_send_beacon(now);
 }

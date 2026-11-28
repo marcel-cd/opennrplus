@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * OpenNR+ PHY: helpers without modem access — transport block sizes, TX
- * power codes, result names. Part of <onrp/phy.h>; include that.
+ * OpenNR+ PHY port: helpers without radio access — transport block
+ * sizes, TX power codes. Names of profiles, power states and results
+ * are next to their enums. Part of <onrp/phy.h>; include that.
  */
 
 #ifndef ONRP_PHY_UTIL_H_
@@ -28,10 +29,6 @@ int onrp_phy_subslots_for(uint8_t mcs, size_t len);
 int onrp_phy_tx_power_dbm(uint8_t code);
 /* Highest code whose power is <= dbm (0 if below -40 dBm). */
 uint8_t onrp_phy_tx_power_code(int dbm);
-
-/* Name of a modem result (ONRP_PHY_EVT_OP_DONE's err), "not-sent" for
- * a negative errno. */
-const char *onrp_phy_err_str(int err);
 
 #ifdef __cplusplus
 }

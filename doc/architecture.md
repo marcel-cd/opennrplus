@@ -1,8 +1,9 @@
 # Architecture
 
-Status: design agreed 2026-11-27; only the PHY layer and the ping-pong
-test app are built. Decisions here are binding until changed in this
-file.
+Status: design agreed 2026-11-27. Built: the PHY port with the nrf91
+and sim backends, the MAC PDU codec, the MAC core skeleton, the
+simulator and the ping-pong test app. Decisions here are binding until
+changed in this file.
 
 ## Goals
 
@@ -54,47 +55,78 @@ exchangeable):
   upper-layer requests, outputs are PHY operations, timer requests and
   indications. The OS glue is a thin shell: Zephyr (work queue,
   timers, settings, logging) in the firmware, a discrete-event loop in
-  the simulator. Crypto goes through PSA.
+  the simulator. Crypto goes through PSA. As built (4.2c): the core
+  `onrp/mac/core.h` (`src/mac/core/`), its configuration (C2)
+  `onrp/mac/config.h`, the Zephyr shell `onrp/mac/zephyr.h`
+  (`CONFIG_ONRP_MAC_ZEPHYR`); the simulator is the other shell.
 - **Files:** one responsibility per file, ≤ 300 lines (CLAUDE.md).
 
 ### PHY port
 
-The contract every backend implements (`firmware/stack/include/onrp/phy/`):
+The contract every backend implements (`firmware/stack/include/onrp/phy/`,
+umbrella `<onrp/phy.h>`; as built in 4.2c):
 
-- **Instances:** calls take a `struct onrp_phy *` (operations table +
-  backend state), so the simulator can run many radios in one process;
-  the `nrf91` backend provides one instance.
+- **Instances:** `struct onrp_phy` = operations table (`port.h`) +
+  backend state + event callback and user pointer. Every call takes the
+  instance (`api.h`, static-inline wrappers), so the simulator runs many
+  radios in one process. nrf91: one instance, `onrp_phy_nrf91()`
+  (`phy/nrf91.h`, `CONFIG_ONRP_PHY_NRF91`); sim: one per node.
 - **Time:** one unit for the whole stack, derived from the standard's
   grid, not from a chip: 1 tick = 1 / (40 × 1.728 MHz) = 1 / 69.12 MHz,
   so frame (691 200), slot (28 800), subslot (14 400) and symbol (2 880,
-  µ = 1) are whole numbers. Each backend converts to its own clock.
-- **Operations** in TS 103 636-3/-4 terms: send a packet with given
-  PLCF fields at time T (optionally after LBT), receive from T for D,
-  measure RSSI-1, cancel; events back: received (PCC + PDC, STF time,
-  RSSI-2, SNR), receive error, operation done, RSSI result.
-- **Capabilities** in the standard's terms: HARQ processing time D in
-  subslots, HARQ processes, MCS max, power class / max TX power, bands
-  and carrier range, minimum lead time per operation type.
-- **Power profile** instead of vendor modes: "immediate" (lowest
-  latency, highest idle current), "standby with LBT", "standby without
-  LBT". The backend maps them (nrf91: the three radio modes below).
-- **HARQ responder** (fast path): the MAC registers a callback that the
-  backend invokes as soon as the control field of a HARQ-requesting
-  packet addressed to us is decoded. It must return a prepared response
-  within the backend's stated time budget and must not block; the
-  backend sends it at subslot n + D + 1 (TS 103 636-4 5.5.1). Where the
-  callback runs (nrf91: the modem IPC interrupt) is the backend's
-  business.
+  µ = 1) are whole numbers (`types.h`). Each backend converts to its own
+  clock.
+- **Operations** in TS 103 636-3/-4 terms (`ops.h`): send a packet with
+  given PLCF fields at T (type 1, or type 2 format 000 / 001; with LBT
+  the channel is assessed before T), receive from T for D
+  (continuous, semi-continuous, single-shot), measure RSSI-1, cancel.
+  Events (`events.h`): received (PCC + PDC, STF time, RSSI-2, SNR),
+  receive error, operation done, RSSI result.
+- **Results** (`result.h`): OpenNR+ codes (`ONRP_PHY_OK`, `_ERR_LATE`,
+  `_ERR_LBT_BUSY`, `_ERR_CONFLICT`, `_ERR_NOT_SENT`, …); the backend maps
+  its own. A request that is wrong in itself returns an errno.
+- **Capabilities** in the standard's terms (`caps.h`): HARQ processing
+  time D in subslots, HARQ processes, MCS max, bands with carrier range,
+  power class and max TX power; per power profile the minimum lead per
+  operation type (TX / RX / RSSI) and the minimum gap between
+  operations; the HARQ responder's time budget.
+- **Power profile** instead of vendor modes (`power.h`): `IMMEDIATE`
+  (lowest latency, highest idle current), `STANDBY_LBT`,
+  `STANDBY_NO_LBT`. The backend maps them (nrf91: the radio modes below).
+- **HARQ responder** (fast path, `harq.h`): the MAC registers a
+  callback that the backend invokes as soon as the control field of a
+  HARQ-requesting packet addressed to us is decoded. It must return a
+  prepared response within the backend's stated time budget and must
+  not block; the backend sends it at subslot n + D + 1 (TS 103 636-4
+  5.5.1). Where the callback runs (nrf91: the modem IPC interrupt; sim:
+  the event loop) is the backend's business.
+- **Portable parts are plain C** (PLCF codec, TBS, HARQ timing, the TX
+  header, names; `<onrp/util.h>` instead of Zephyr's macros), checked by
+  `make -C firmware/stack plain-check`. No Nordic header above
+  `src/phy/nrf91/`; `CONFIG_ONRP_STACK` does not need the modem library.
 
 ### Simulation
 
-The `sim` backend plus a small discrete-event simulator run the real
-MAC (and later DLC / CVG) on the PC, many nodes in one process, in
-virtual time: a channel model (path loss per node pair, collisions,
-RSSI / SNR), scenarios as scripts (join, multi-hop, router failure,
-mesh split and merge), deterministic and fast enough for CI. Boards
-are then only needed for what the simulation cannot show: real timing,
-radio quality, power.
+`firmware/stack/sim/` (plain C, `<onrp/sim.h>`; how to write a
+scenario: `doc/stack/sim.md`) runs the real MAC (and later DLC / CVG)
+on the PC, many nodes in one process, in virtual time:
+
+- a virtual clock in stack ticks and a discrete-event queue;
+- a channel model: node positions with a log-distance path loss, or a
+  loss set per pair; TX power → RSSI-2, noise floor → SNR; an overlap
+  on the carrier within the capture margin breaks a reception; SNR
+  thresholds per MCS; half duplex; optional seeded fading;
+- the `sim` PHY backend per node: TX / RX windows, LBT against the
+  medium, RSSI-1, the HARQ responder at header time with the response
+  at n + D + 1;
+- the environment for MAC core instances (timers in the queue, a
+  seeded `random()`).
+
+Same seed → same trace (a hash over every transmission and radio
+event), fast enough for CI (`tests/sim`). Scenarios as scripts (join,
+multi-hop, router failure, mesh split and merge) come with the MAC
+steps. Boards are then only needed for what the simulation cannot
+show: real timing, radio quality, power.
 
 ## How Orchestra and RPL-lite fit into Release 2
 
@@ -172,18 +204,18 @@ One subslot carries almost nothing: the STF and the physical header
 take most of it. A data packet is at least one slot; an ACK cannot
 share the data packet's slot.
 
-## Radio modes (nrf91 backend: Nordic PHY firmware)
+## Power profiles (nrf91 backend: Nordic radio modes)
 
-| Mode | Between operations | LBT | Use |
-|---|---|---|---|
-| `LOW_LATENCY` | IDLE (RX/TX partly on) | yes | gateway, routers listening most of the time |
-| `LOW_LATENCY_WITH_STANDBY` | STANDBY / SLEEP | yes | battery nodes that need LBT (random access) |
-| `NON_LBT_WITH_STANDBY` | STANDBY / SLEEP, only RX or TX path on | no | battery nodes on allocated resources |
+| Profile | nrf91 radio mode | Between operations | LBT | Use |
+|---|---|---|---|---|
+| `IMMEDIATE` | `LOW_LATENCY` | IDLE (RX/TX partly on) | yes | gateway, routers listening most of the time |
+| `STANDBY_LBT` | `LOW_LATENCY_WITH_STANDBY` | STANDBY / SLEEP | yes | battery nodes that need LBT (random access) |
+| `STANDBY_NO_LBT` | `NON_LBT_WITH_STANDBY` | STANDBY / SLEEP, only RX or TX path on | no | battery nodes on allocated resources |
 
 The MAC spec requires LBT only for random access (-4 5.3.1); scheduled
 resources are chosen by the router's scan. So a battery node can use
-the cheapest mode for its allocated slots and switch only for random
-access. The cost of a mode switch is one of the measurements.
+the cheapest profile for its allocated slots and switch only for random
+access. The cost of a profile switch is one of the measurements.
 
 ## Repository conventions
 
@@ -221,4 +253,4 @@ access. The cost of a mode switch is one of the measurements.
   - The correction must be authenticated, or forged ACKs desync nodes.
   To verify: the scheduled start vs. on-air offset (ping-pong `dev`,
   ~0.3 µs per direction at MCS1/0 dBm/low latency) across MCS, size,
-  TX power, radio mode, LBT and board.
+  TX power, power profile, LBT and board.

@@ -14,7 +14,8 @@ doc/
 │   ├── pingpong.md
 │   └── power.md
 ├── stack/                  the stack: MAC, later DLC/CVG
-│   └── mac.md
+│   ├── mac.md
+│   └── sim.md
 ├── plans/                  numbered plans, one folder each
 │   └── 01_gateway/
 │       ├── status.md       steps and tasks, one line each, with state
@@ -29,6 +30,7 @@ doc/
 | [node/pingpong.md](node/pingpong.md) | The `pp` tool: ping-pong and beacon mode (time sync with the correction in the ACK) — timing, commands, packet format, results |
 | [node/power.md](node/power.md) | Power measurements: setup, measurement builds (`MEAS=…`), results, conclusion on the DECT NR+ current of the nRF9151 |
 | [stack/mac.md](stack/mac.md) | Single-hop MAC: steps 4.2a–e, frame layout, parameters, HARQ fast path |
+| [stack/sim.md](stack/sim.md) | The simulator: run it, write a scenario, what the channel model does and does not |
 | [plans/01_gateway/](plans/01_gateway/status.md) | Plan: demo gateway (nRF9151 DK + Olimex ESP32-PoE-ISO), single-operator cloud with the CoJP join server, Thingy:91 X nodes and a router; one and two hops, end to end |
 
 Conventions:

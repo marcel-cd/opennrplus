@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+#
+# Simulator tests (ztest, native_sim): the sim PHY backend, the channel
+# model and the MAC core on simulated radios. Run: make -C firmware/stack test
+
+cmake_minimum_required(VERSION 3.20.0)
+
+find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
+
+project(onrp_sim_test)
+
+# The same source lists the module and the plain-C check use. The
+# simulator and the MAC core are plain C; only the tests use ztest.
+set(ONRP_STACK ${CMAKE_CURRENT_SOURCE_DIR}/../..)
+include(${ONRP_STACK}/src/phy/sources.cmake)
+include(${ONRP_STACK}/src/mac/sources.cmake)
+include(${ONRP_STACK}/sim/sources.cmake)
+
+file(GLOB test_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
+target_sources(app PRIVATE
+  ${ONRP_PHY_PORT_SOURCES}
+  ${ONRP_MAC_PDU_SOURCES}
+  ${ONRP_MAC_CORE_SOURCES}
+  ${ONRP_SIM_SOURCES}
+  ${test_sources}
+)
+target_include_directories(app PRIVATE ${ONRP_STACK}/include ${ONRP_SIM_INCLUDE} src)

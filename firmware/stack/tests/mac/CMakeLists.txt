@@ -10,9 +10,8 @@ find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 
 project(onrp_mac_test)
 
-# The sources under test, from the same list the module builds. The
-# module itself (CONFIG_ONRP_STACK) needs the nRF modem library, so the
-# MAC files are compiled in directly.
+# The sources under test, from the same list the module builds,
+# compiled in directly (no stack module, no PHY backend).
 set(ONRP_STACK ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 include(${ONRP_STACK}/src/mac/sources.cmake)
 

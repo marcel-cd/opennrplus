@@ -3,57 +3,69 @@
 
 menuconfig ONRP_STACK
 	bool "OpenNR+ DECT NR+ mesh stack"
-	depends on NRF_MODEM_LIB
-	select HWINFO
-	select CRC
 	help
-	  The OpenNR+ stack: PHY layer on Nordic's DECT NR+ PHY modem firmware
-	  (nrf_modem_dect_phy). The application must link the DECT PHY
-	  binary (CONFIG_NRF_MODEM_LINK_BINARY_DECT_PHY=y).
+	  The OpenNR+ stack: PHY port, MAC PDU codec, MAC core. Hardware
+	  independent; a PHY backend (below) connects it to a radio.
 
 if ONRP_STACK
 
-menu "PHY layer"
+menu "PHY port"
 
 config ONRP_PHY_RX_MAX_LEN
 	int "Largest received payload copied into an event (bytes)"
 	default 128
 	range 16 700
 	help
-	  The modem's PDC buffer is only valid inside its callback, so the
-	  PHY layer copies it into the event. Longer payloads are truncated
-	  and flagged. 700 bytes is the largest transport block (MCS4,
-	  4 slots).
+	  A backend copies the received payload into the event (the nrf91
+	  modem's PDC buffer is only valid inside its callback). Longer
+	  payloads are truncated and flagged. 700 bytes is the largest
+	  transport block (MCS4, 4 slots). Plain-C builds (simulator)
+	  use the same default (onrp/phy/types.h).
 
-config ONRP_PHY_EVT_QUEUE_LEN
-	int "PHY event queue depth"
+endmenu
+
+menuconfig ONRP_PHY_NRF91
+	bool "PHY backend: nRF91 with Nordic's DECT NR+ PHY modem firmware"
+	depends on NRF_MODEM_LIB
+	select HWINFO
+	select CRC
+	help
+	  The nrf91 backend (src/phy/nrf91, onrp/phy/nrf91.h) on Nordic's
+	  DECT NR+ PHY modem firmware (nrf_modem_dect_phy). The application
+	  must link the DECT PHY binary
+	  (CONFIG_NRF_MODEM_LINK_BINARY_DECT_PHY=y).
+
+if ONRP_PHY_NRF91
+
+config ONRP_PHY_NRF91_EVT_QUEUE_LEN
+	int "Event queue depth"
 	default 8
 
-config ONRP_PHY_THREAD_STACK_SIZE
-	int "PHY event thread stack size"
+config ONRP_PHY_NRF91_THREAD_STACK_SIZE
+	int "Event thread stack size"
 	default 2048
 	help
-	  The registered event callback runs on this stack.
+	  The instance's event callback runs on this stack.
 
-config ONRP_PHY_THREAD_PRIORITY
-	int "PHY event thread priority"
+config ONRP_PHY_NRF91_THREAD_PRIORITY
+	int "Event thread priority"
 	default -4
 	help
 	  Radio-timed work (scheduling the next operation after an RX) runs
 	  in this thread. Cooperative (negative) by default so a callback is
 	  never preempted half-way through scheduling.
 
-config ONRP_PHY_HARQ_RX_PROCESSES
+config ONRP_PHY_NRF91_HARQ_RX_PROCESSES
 	int "HARQ RX processes"
 	default 4
 	help
 	  1, 2, 4 or 8. The modem divides its HARQ soft buffer between them.
 
 module = ONRP_PHY
-module-str = OpenNR+ PHY layer
+module-str = OpenNR+ PHY (nrf91 backend)
 source "subsys/logging/Kconfig.template.log_config"
 
-endmenu
+endif # ONRP_PHY_NRF91
 
 config ONRP_MAC_SEC
 	bool "MAC security mode 1"
@@ -70,5 +82,23 @@ config ONRP_MAC_SEC
 	  CTR ciphering of MAC PDUs (src/mac/sec). Uses the PSA Crypto API,
 	  so the build needs a PSA provider with AES: on the nRF91 /ns
 	  targets a TF-M profile other than minimal.
+
+config ONRP_MAC_ZEPHYR
+	bool "MAC core on Zephyr (shell)"
+	help
+	  The Zephyr shell of the MAC core (src/mac/zephyr,
+	  onrp/mac/zephyr.h): PHY events and timer expiries into the core
+	  under one lock, timers on a work queue, randomness from
+	  sys_rand (or PSA when there is no entropy driver), logging. Starts
+	  nothing by itself; the application creates and starts an
+	  instance.
+
+if ONRP_MAC_ZEPHYR
+
+module = ONRP_MAC
+module-str = OpenNR+ MAC core
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # ONRP_MAC_ZEPHYR
 
 endif # ONRP_STACK

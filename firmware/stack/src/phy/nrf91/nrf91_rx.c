@@ -85,7 +85,7 @@ void nrf91_rx_pcc_err(const struct nrf_modem_dect_phy_pcc_crc_failure_event *p, 
 	e->type = ONRP_PHY_EVT_RX_ERR;
 	e->handle = p->handle;
 	e->time = time;
-	e->err = ONRP_PHY_RX_ERR_HEADER;
+	e->rx_err = ONRP_PHY_RX_ERR_HEADER;
 	e->rx.stf_time = p->stf_start_time;
 	e->rx.rssi_2 = p->rssi_2;
 	e->rx.snr = p->snr;
@@ -124,7 +124,7 @@ void nrf91_rx_pdc_err(const struct nrf_modem_dect_phy_pdc_crc_failure_event *p, 
 	e->type = ONRP_PHY_EVT_RX_ERR;
 	e->handle = p->handle;
 	e->time = time;
-	e->err = ONRP_PHY_RX_ERR_PAYLOAD;
+	e->rx_err = ONRP_PHY_RX_ERR_PAYLOAD;
 	if (h != NULL) {
 		rx_info_from_pcc(&e->rx, h);
 	}

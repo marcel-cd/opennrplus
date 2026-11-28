@@ -127,7 +127,8 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
 	SHELL_CMD_ARG(verbose, NULL, "<on|off> log every exchange", pp_cmd_set_verbose, 2, 0),
 	SHELL_CMD_ARG(carrier, NULL, "<n> carrier (same band group)", pp_cmd_set_carrier, 2, 0),
 	SHELL_CMD_ARG(mode, NULL,
-		      "<auto|ll|lls|nolbt> radio mode for the next run (auto: per role)",
+		      "<auto|immediate|standby-lbt|standby> power profile for the next run "
+		      "(auto: per role)",
 		      pp_cmd_set_mode, 2, 0),
 	SHELL_SUBCMD_SET_END);
 
@@ -142,7 +143,8 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
 	SHELL_CMD(stop, NULL, "stop and print the summary", cmd_stop),
 	SHELL_CMD_ARG(stats, NULL, "[reset] statistics", pp_cmd_stats, 1, 1),
 	SHELL_CMD(info, NULL, "radio and ping-pong settings", pp_cmd_info),
-	SHELL_CMD(latency, NULL, "latencies reported by the modem", pp_cmd_latency),
+	SHELL_CMD(latency, NULL, "radio capabilities and scheduling limits per profile",
+		  pp_cmd_latency),
 	SHELL_CMD(tbs, NULL, "payload bytes per packet length and MCS", pp_cmd_tbs),
 	SHELL_CMD(set, &pp_set_cmds, "change a setting", NULL),
 	SHELL_SUBCMD_SET_END);

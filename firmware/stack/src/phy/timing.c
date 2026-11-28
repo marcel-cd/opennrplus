@@ -3,8 +3,8 @@
 
 /*
  * HARQ response timing (TS 103 636-4 5.5.1): subslot math on the
- * receiver's grid. No modem access, so a simulated PHY (and unit tests
- * on native_sim) can reuse it.
+ * receiver's grid. Plain C, no radio access: every backend and the
+ * simulator use it.
  */
 
 #include <onrp/phy.h>

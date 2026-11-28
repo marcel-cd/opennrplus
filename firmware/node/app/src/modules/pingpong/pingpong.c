@@ -8,8 +8,8 @@
  *
  * Two threads touch this module:
  *  - tybus (lowest priority): start / stop / done, from the state table;
- *  - the PHY thread (cooperative): every radio event, and scheduling the
- *    next operation right after it (pingpong_run.c).
+ *  - the PHY backend's event thread (cooperative): every radio event,
+ *    and scheduling the next operation right after it (pingpong_run.c).
  * `pp_lock` serialises them. `pp_session` is bumped on every start and
  * stop and sits in each operation handle, so late events of an old run
  * are ignored.
@@ -30,6 +30,7 @@ LOG_MODULE_REGISTER(pingpong, CONFIG_APP_LOG_LEVEL);
 
 /* ---- State ------------------------------------------------------------------ */
 
+struct onrp_phy *pp_phy;
 K_MUTEX_DEFINE(pp_lock);
 struct pingpong_stats pp_stats;
 uint8_t pp_session;
@@ -169,7 +170,7 @@ static void act_stop(const TyBusEvent *e)
 	k_mutex_lock(&pp_lock, K_FOREVER);
 	atomic_set(&pp_role, PINGPONG_IDLE);
 	pp_session++;
-	(void)onrp_phy_cancel(ONRP_PHY_HANDLE_ALL);
+	(void)onrp_phy_cancel(pp_phy, ONRP_PHY_HANDLE_ALL);
 	pp_retry_cancel();
 	LOG_INF("stopped");
 	pp_log_summary();
@@ -188,10 +189,16 @@ static void act_done(const TyBusEvent *e)
 
 /* ---- API --------------------------------------------------------------------------- */
 
-void pingpong_init(void)
+void pingpong_init(struct onrp_phy *phy)
 {
+	pp_phy = phy;
 	pp_stats_clear();
 	tyBusSubscribe(&sub);
+}
+
+struct onrp_phy *pingpong_phy(void)
+{
+	return pp_phy;
 }
 
 bool pingpong_ready(void)
@@ -213,8 +220,8 @@ static int start(enum pingpong_role r, uint32_t count, const char *event)
 		return -EBUSY;
 	}
 
-	/* The role's radio mode first: the settings check depends on it. */
-	int err = onrp_phy_radio_mode_set(pingpong_mode_for(r));
+	/* The role's power profile first: the settings check depends on it. */
+	int err = onrp_phy_profile_set(pp_phy, pingpong_profile_for(r));
 
 	if (err) {
 		return err;

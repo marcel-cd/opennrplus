@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * OpenNR+ PHY: radio modes (latency vs. idle current) and power states
- * of the radio. Part of <onrp/phy.h>; include that.
+ * OpenNR+ PHY port: power profiles (latency vs. idle current) and power
+ * states of the radio. Part of <onrp/phy.h>; include that.
  */
 
 #ifndef ONRP_PHY_POWER_H_
@@ -13,44 +13,40 @@
 extern "C" {
 #endif
 
-/* ---- Radio modes ---------------------------------------------------------- */
+/* ---- Power profiles --------------------------------------------------- */
 
-enum onrp_phy_radio_mode {
-	/* Radio stays partly on between operations: fastest, highest idle
-	 * current. Only mode that accepts start_time = 0 (immediate). */
-	ONRP_PHY_MODE_LOW_LATENCY,
-	/* Drops to standby/sleep between operations; operations must be
-	 * scheduled further ahead. LBT available. */
-	ONRP_PHY_MODE_LOW_LATENCY_STANDBY,
-	/* Lowest idle current; only RX or TX path powered, so no LBT. */
-	ONRP_PHY_MODE_NON_LBT_STANDBY,
-	ONRP_PHY_MODE_COUNT,
+/* What the radio does between operations. The backend maps each profile
+ * to its own modes (nrf91: the modem's radio modes) and states the cost
+ * of each in its capabilities (lead time, gap; <onrp/phy/caps.h>). The
+ * MAC requires LBT only for random access (TS 103 636-4 5.3.1), so a
+ * battery node can run its scheduled resources without it. */
+enum onrp_phy_profile {
+	/* Radio ready between operations: lowest latency, highest idle
+	 * current. The only profile that accepts start_time = 0
+	 * (immediately). LBT available. */
+	ONRP_PHY_PROFILE_IMMEDIATE,
+	/* Standby between operations, operations need more lead. LBT
+	 * available. */
+	ONRP_PHY_PROFILE_STANDBY_LBT,
+	/* Standby, lowest idle current; no LBT. */
+	ONRP_PHY_PROFILE_STANDBY_NO_LBT,
+	ONRP_PHY_PROFILE_COUNT,
 };
 
-enum onrp_phy_radio_mode onrp_phy_radio_mode(void);
+/* Name for logs. */
+const char *onrp_phy_profile_str(enum onrp_phy_profile p);
 
-/* Switch radio mode now. Blocking. No operations may be scheduled. */
-int onrp_phy_radio_mode_set(enum onrp_phy_radio_mode mode);
-
-/* Name for logs (no modem access). */
-const char *onrp_phy_radio_mode_str(enum onrp_phy_radio_mode mode);
-
-/* ---- Power states -------------------------------------------------------- */
+/* ---- Power states ----------------------------------------------------- */
 
 /* Power state of the radio, highest first. onrp_phy_init() ends in ON;
  * operations (tx, rx, rssi, time) are accepted only in ON. */
 enum onrp_phy_power {
-	ONRP_PHY_POWER_ON,          /* PHY activated in the current radio mode */
-	ONRP_PHY_POWER_DEACTIVATED, /* PHY initialised, radio deactivated, modem on */
-	ONRP_PHY_POWER_OFF,         /* PHY deinitialised, modem library shut down */
+	ONRP_PHY_POWER_ON,          /* radio usable, in the current profile */
+	ONRP_PHY_POWER_DEACTIVATED, /* radio off, backend initialised */
+	ONRP_PHY_POWER_OFF,         /* backend shut down (nrf91: modem off) */
 };
 
-/* Step to `p` through the states in between. Blocking. Going down
- * cancels every operation (each still reports OP_DONE). Coming back
- * from OFF re-initialises the modem (as at boot) and keeps the radio
- * mode, carrier, short ID, HARQ hook and timing. */
-int onrp_phy_power_set(enum onrp_phy_power p);
-enum onrp_phy_power onrp_phy_power(void);
+/* Name for logs. */
 const char *onrp_phy_power_str(enum onrp_phy_power p);
 
 #ifdef __cplusplus

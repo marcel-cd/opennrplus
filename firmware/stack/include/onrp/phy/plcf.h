@@ -90,6 +90,14 @@ struct onrp_phy_plcf {
 int onrp_phy_plcf_pack(const struct onrp_phy_plcf *h, uint8_t out[ONRP_PHY_PLCF_MAX_LEN]);
 int onrp_phy_plcf_unpack(uint8_t type, const uint8_t *in, struct onrp_phy_plcf *h);
 
+struct onrp_phy_tx;
+
+/* The physical header a TX request goes out with (TS 103 636-4 6.2.1),
+ * from this radio's Network ID and Short RD ID. Every backend uses it.
+ * 0, -EINVAL (field out of range) or -EMSGSIZE (payload too long). */
+int onrp_phy_tx_plcf(const struct onrp_phy_tx *tx, uint32_t network_id, uint16_t short_id,
+		     struct onrp_phy_plcf *h);
+
 #ifdef __cplusplus
 }
 #endif

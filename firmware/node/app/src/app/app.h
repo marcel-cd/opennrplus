@@ -4,7 +4,12 @@
 #ifndef APP_APP_H_
 #define APP_APP_H_
 
+struct onrp_phy;
+
 /* Composition root: init every module, then bring up the radio. */
 int app_init(void);
+
+/* The radio this firmware runs on (the PHY backend chosen in app.c). */
+struct onrp_phy *app_phy(void);
 
 #endif /* APP_APP_H_ */

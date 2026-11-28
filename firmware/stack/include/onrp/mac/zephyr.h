@@ -1,0 +1,81 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * The MAC core's Zephyr shell (CONFIG_ONRP_MAC_ZEPHYR): runs one
+ * struct onrp_mac on Zephyr.
+ *
+ *  - PHY events: onrp_mac_zephyr_phy_evt() is the PHY callback; it
+ *    feeds the core in the backend's event thread (nrf91: the PHY event
+ *    thread, where radio-timed work belongs).
+ *  - Timers: a delayable work item on a work queue (the system one by
+ *    default), converted from stack time to kernel time.
+ *  - now(): onrp_phy_time_get() (nrf91: a blocking modem call).
+ *  - random(): sys_rand, or PSA when there is no entropy driver.
+ *  - Logs: the onrp_mac log module; indications: the callback below.
+ *
+ * Every input runs under one mutex, so the core sees one at a time.
+ * Usage:
+ *   onrp_mac_zephyr_init(&z, phy, &cfg);
+ *   onrp_phy_init(phy, &phy_cfg, onrp_mac_zephyr_phy_evt, &z);
+ *   onrp_mac_zephyr_start(&z);
+ */
+
+#ifndef ONRP_MAC_ZEPHYR_H_
+#define ONRP_MAC_ZEPHYR_H_
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include <zephyr/kernel.h>
+
+#include <onrp/mac/core.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+struct onrp_mac_zephyr;
+
+/* An indication of the core; runs with the shell's mutex held. */
+typedef void (*onrp_mac_zephyr_ind_cb_t)(struct onrp_mac_zephyr *z,
+					 const struct onrp_mac_ind *ind, void *user);
+
+struct onrp_mac_zephyr_cfg {
+	enum onrp_mac_role role;
+	uint32_t long_id;                    /* own Long RD ID */
+	const struct onrp_mac_cfg *mac_cfg;  /* NULL = the defaults */
+	struct k_work_q *wq;                 /* timers; NULL = system work queue */
+	onrp_mac_zephyr_ind_cb_t indicate;   /* may be NULL */
+	void *user;
+};
+
+/* One MAC on Zephyr. Allocated by the caller; the fields are private. */
+struct onrp_mac_zephyr {
+	struct onrp_mac mac;
+	struct onrp_mac_env env;
+	struct k_mutex lock;
+	struct k_work_delayable timer;
+	struct k_work_q *wq;
+	bool timer_armed;
+	onrp_mac_zephyr_ind_cb_t indicate;
+	void *user;
+};
+
+/* Set up the shell and its core for `phy` (not initialised yet). */
+int onrp_mac_zephyr_init(struct onrp_mac_zephyr *z, struct onrp_phy *phy,
+			 const struct onrp_mac_zephyr_cfg *cfg);
+
+/* The PHY event callback; register it with user = z. */
+void onrp_mac_zephyr_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, void *user);
+
+/* Upper-layer requests (onrp_mac_start() / _stop() / _config_set()). */
+int onrp_mac_zephyr_start(struct onrp_mac_zephyr *z);
+int onrp_mac_zephyr_stop(struct onrp_mac_zephyr *z);
+int onrp_mac_zephyr_config_set(struct onrp_mac_zephyr *z, const struct onrp_mac_cfg *cfg);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* ONRP_MAC_ZEPHYR_H_ */

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * pingpong run control: PHY events go to the running role (PHY thread),
- * scheduling failures are retried from the system work queue.
+ * pingpong run control: PHY events go to the running role (the PHY
+ * backend's event thread), scheduling failures are retried from the
+ * system work queue.
  */
 
 #include <zephyr/kernel.h>
@@ -36,7 +37,7 @@ static void resync_handler(struct k_work *work)
 	uint64_t now;
 
 	k_mutex_lock(&pp_lock, K_FOREVER);
-	if (onrp_phy_time_get(&now) == 0) {
+	if (onrp_phy_time_get(pp_phy, &now) == 0) {
 		switch (atomic_get(&pp_role)) {
 		case PINGPONG_PING:
 			pp_ping_retry(now);
@@ -59,11 +60,13 @@ static void resync_handler(struct k_work *work)
 	k_mutex_unlock(&pp_lock);
 }
 
-/* ---- PHY events (PHY thread) ---------------------------------------------------- */
+/* ---- PHY events (PHY event thread) ------------------------------------------------ */
 
-void pingpong_on_phy_evt(const struct onrp_phy_evt *evt)
+void pingpong_on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, void *user)
 {
-	if (atomic_get(&pp_role) == PINGPONG_IDLE) {
+	ARG_UNUSED(user);
+
+	if (phy != pp_phy || atomic_get(&pp_role) == PINGPONG_IDLE) {
 		return;
 	}
 

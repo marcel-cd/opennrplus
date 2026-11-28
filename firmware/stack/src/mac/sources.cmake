@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 # SPDX-License-Identifier: Apache-2.0
 #
-# MAC source lists, shared by the module (../../CMakeLists.txt) and the
-# PC tests (../../tests/mac), so both build the same files.
+# MAC source lists, shared by the module (../../CMakeLists.txt), the PC
+# tests (../../tests/mac, ../../tests/sim) and the plain-C check
+# (../../Makefile), so all of them build the same files.
 
 set(ONRP_MAC_PDU_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/pdu/hdr.c
@@ -17,9 +18,25 @@ set(ONRP_MAC_PDU_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/pdu/codes.c
 )
 
+# Configuration (C2) and the MAC core: plain C, no OS.
+set(ONRP_MAC_CORE_SOURCES
+  ${CMAKE_CURRENT_LIST_DIR}/config/cfg_defaults.c
+  ${CMAKE_CURRENT_LIST_DIR}/config/cfg_derive.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/core.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/test_pdu.c
+)
+
 # MAC security mode 1; needs a PSA Crypto provider (CONFIG_ONRP_MAC_SEC).
 set(ONRP_MAC_SEC_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/sec/sec.c
   ${CMAKE_CURRENT_LIST_DIR}/sec/sec_ctr.c
   ${CMAKE_CURRENT_LIST_DIR}/sec/crypto_psa.c
+)
+
+# The core's Zephyr shell (CONFIG_ONRP_MAC_ZEPHYR).
+set(ONRP_MAC_ZEPHYR_SOURCES
+  ${CMAKE_CURRENT_LIST_DIR}/zephyr/mac_zephyr.c
+  ${CMAKE_CURRENT_LIST_DIR}/zephyr/mac_zephyr_env.c
 )

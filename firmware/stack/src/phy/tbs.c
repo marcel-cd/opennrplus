@@ -3,15 +3,14 @@
 
 /*
  * Transport block sizes (TS 103 636-3 5.3) and packet length for a
- * payload. No modem access, so a simulated PHY (and unit tests on
- * native_sim) can reuse it.
+ * payload. Plain C, no radio access:
+ * every backend and the simulator use it.
  */
 
 #include <errno.h>
 
-#include <zephyr/sys/util.h>
-
 #include <onrp/phy.h>
+#include <onrp/util.h>
 
 /* Transport block size in bits, μ = 1, β = 1, one spatial stream,
  * TS 103 636-3 5.3. Row = MCS 0..4, column = packet length 1..16
@@ -31,7 +30,7 @@ static const int16_t tbs_bits[5][ONRP_PHY_MAX_SUBSLOTS] = {
 
 int onrp_phy_tbs_bytes(uint8_t mcs, uint8_t subslots)
 {
-	if (mcs >= ARRAY_SIZE(tbs_bits) || subslots == 0 ||
+	if (mcs >= ONRP_ARRAY_SIZE(tbs_bits) || subslots == 0 ||
 	    subslots > ONRP_PHY_MAX_SUBSLOTS) {
 		return -EINVAL;
 	}
@@ -43,7 +42,7 @@ int onrp_phy_tbs_bytes(uint8_t mcs, uint8_t subslots)
 
 int onrp_phy_subslots_for(uint8_t mcs, size_t len)
 {
-	if (mcs >= ARRAY_SIZE(tbs_bits)) {
+	if (mcs >= ONRP_ARRAY_SIZE(tbs_bits)) {
 		return -EINVAL;
 	}
 	for (uint8_t n = 1; n <= ONRP_PHY_MAX_SUBSLOTS; n++) {

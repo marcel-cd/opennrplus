@@ -3,10 +3,10 @@
 
 /*
  * The modem's event handler (interrupt context: the modem library's
- * IPC IRQ) and the PHY event thread. The handler only copies: control
- * results go to nrf91_ctrl.c, capability answers to nrf91_caps.c,
- * received packets and RSSI to nrf91_rx.c, operation events into
- * evt_q, which the thread hands to the registered callback.
+ * IPC IRQ) and the backend's event thread. The handler only copies:
+ * control results go to nrf91_ctrl.c, capability answers to
+ * nrf91_caps.c, received packets and RSSI to nrf91_rx.c, operation
+ * events into evt_q, which the thread hands to the instance's callback.
  */
 
 #include <string.h>
@@ -20,7 +20,7 @@
 
 #include "nrf91_priv.h"
 
-K_MSGQ_DEFINE(evt_q, sizeof(struct onrp_phy_evt), CONFIG_ONRP_PHY_EVT_QUEUE_LEN, 8);
+K_MSGQ_DEFINE(evt_q, sizeof(struct onrp_phy_evt), CONFIG_ONRP_PHY_NRF91_EVT_QUEUE_LEN, 8);
 
 struct onrp_phy_evt nrf91_isr_evt;
 
@@ -35,7 +35,7 @@ void nrf91_evt_put(const struct onrp_phy_evt *e)
 
 /* An OP_DONE for a HARQ response that never reached the modem, so the
  * MAC sees exactly one OP_DONE per response its hook returned. */
-void nrf91_evt_harq_not_sent(uint32_t handle, uint64_t time, int err)
+void nrf91_evt_harq_not_sent(uint32_t handle, uint64_t time)
 {
 	struct onrp_phy_evt *e = &nrf91_isr_evt;
 
@@ -43,7 +43,7 @@ void nrf91_evt_harq_not_sent(uint32_t handle, uint64_t time, int err)
 	e->type = ONRP_PHY_EVT_OP_DONE;
 	e->handle = handle;
 	e->time = time;
-	e->err = err < 0 ? err : -EIO;
+	e->result = ONRP_PHY_ERR_NOT_SENT;
 	nrf91_evt_put(e);
 }
 
@@ -58,7 +58,7 @@ static void op_complete(const struct nrf_modem_dect_phy_op_complete_event *c, ui
 	e->type = ONRP_PHY_EVT_OP_DONE;
 	e->handle = c->handle;
 	e->time = time;
-	e->err = c->err;
+	e->result = nrf91_result(c->err);
 	e->op.temp_c = c->temp;
 	e->op.voltage_mv = c->voltage;
 	nrf91_evt_put(e);
@@ -137,7 +137,7 @@ void nrf91_evt_handler(const struct nrf_modem_dect_phy_event *evt)
 /* ---- Event thread --------------------------------------------------------- */
 
 static struct k_thread evt_thread;
-K_THREAD_STACK_DEFINE(evt_stack, CONFIG_ONRP_PHY_THREAD_STACK_SIZE);
+K_THREAD_STACK_DEFINE(evt_stack, CONFIG_ONRP_PHY_NRF91_THREAD_STACK_SIZE);
 
 static void evt_thread_fn(void *p1, void *p2, void *p3)
 {
@@ -149,22 +149,21 @@ static void evt_thread_fn(void *p1, void *p2, void *p3)
 
 	for (;;) {
 		k_msgq_get(&evt_q, &e, K_FOREVER);
-		if (nrf91_phy.cb != NULL) {
-			nrf91_phy.cb(&e);
-		}
+		onrp_phy_deliver(&nrf91_inst, &e);
 	}
 }
 
 void nrf91_evt_thread_start(void)
 {
 	k_thread_create(&evt_thread, evt_stack, K_THREAD_STACK_SIZEOF(evt_stack), evt_thread_fn,
-			NULL, NULL, NULL, CONFIG_ONRP_PHY_THREAD_PRIORITY, 0, K_NO_WAIT);
+			NULL, NULL, NULL, CONFIG_ONRP_PHY_NRF91_THREAD_PRIORITY, 0, K_NO_WAIT);
 	k_thread_name_set(&evt_thread, "onrp_phy");
 }
 
-/* ---- API --------------------------------------------------------------------- */
+/* ---- Operation ------------------------------------------------------------- */
 
-uint32_t onrp_phy_dropped_events(void)
+uint32_t nrf91_op_dropped_events(const struct onrp_phy *inst)
 {
+	ARG_UNUSED(inst);
 	return (uint32_t)atomic_get(&dropped);
 }

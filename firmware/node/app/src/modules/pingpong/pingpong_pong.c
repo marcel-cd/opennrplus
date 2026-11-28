@@ -36,8 +36,8 @@ static int pong_arm(uint64_t now)
 
 	pong.pending = false;
 
-	if (onrp_phy_radio_mode() != ONRP_PHY_MODE_LOW_LATENCY) {
-		if (now == 0 && onrp_phy_time_get(&now) != 0) {
+	if (onrp_phy_profile(pp_phy) != ONRP_PHY_PROFILE_IMMEDIATE) {
+		if (now == 0 && onrp_phy_time_get(pp_phy, &now) != 0) {
 			return -EIO;
 		}
 		start = now + pingpong_lead_ticks();
@@ -48,10 +48,10 @@ static int pong_arm(uint64_t now)
 		.handle = PP_HANDLE(H_PONG_RX, ++pong.arm_seq),
 		.duration = PP_LISTEN_TICKS,
 		.mode = ONRP_PHY_RX_SINGLE_SHOT,
-		.receiver_filter = onrp_phy_short_id(),
+		.receiver_filter = onrp_phy_short_id(pp_phy),
 	};
 
-	int err = onrp_phy_rx(&rx);
+	int err = onrp_phy_rx(pp_phy, &rx);
 
 	if (err) {
 		pp_stats.last_err = err;
@@ -85,7 +85,7 @@ static void pong_send(uint64_t now)
 		.len = len,
 	};
 
-	int err = onrp_phy_tx(&tx);
+	int err = onrp_phy_tx(pp_phy, &tx);
 
 	if (err) {
 		pp_stats.tx_err++;
@@ -141,10 +141,10 @@ static void pong_on_done(const struct onrp_phy_evt *evt)
 		}
 		break;
 	case H_PONG_TX:
-		if (evt->err != 0) {
+		if (evt->result != ONRP_PHY_OK) {
 			pp_stats.tx_err++;
-			pp_stats.last_err = evt->err;
-			LOG_WRN("pong %u: TX %s", H_SEQ(evt->handle), onrp_phy_err_str(evt->err));
+			pp_stats.last_err = evt->result;
+			LOG_WRN("pong %u: TX %s", H_SEQ(evt->handle), onrp_phy_result_str(evt->result));
 		}
 		(void)pong_arm(evt->time);
 		break;
@@ -175,8 +175,8 @@ void pp_pong_retry(uint64_t now)
 int pp_pong_start(void)
 {
 	LOG_INF("pong: listening as 0x%04x, answering after %u slots, %s",
-		onrp_phy_short_id(), pp_cfg.offset_slots,
-		onrp_phy_radio_mode_str(onrp_phy_radio_mode()));
+		onrp_phy_short_id(pp_phy), pp_cfg.offset_slots,
+		onrp_phy_profile_str(onrp_phy_profile(pp_phy)));
 
 	return pong_arm(0);
 }

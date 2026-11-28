@@ -3,9 +3,10 @@
 
 /*
  * HARQ fast path (TS 103 636-4 5.5): a PCC that asks us for HARQ
- * feedback goes to the MAC's hook right there in the modem interrupt,
- * and the response is scheduled with nrf_modem_dect_phy_tx_harq()
- * before the handler returns. Contract in onrp/phy/harq.h.
+ * feedback goes to the MAC's responder right there in the modem
+ * interrupt, and the response is scheduled with
+ * nrf_modem_dect_phy_tx_harq() before the handler returns. Contract in
+ * onrp/phy/harq.h.
  */
 
 #include <zephyr/kernel.h>
@@ -19,12 +20,6 @@
 
 #include "nrf91_priv.h"
 
-/* HARQ processing time without a signalled HARQ feedback delay: 2
- * subslots, feedback at n + 3 (TS 103 636-4 5.5.1). The RD Capability
- * IE's field allows 0..6 (6.4.3.5). */
-#define HARQ_DELAY_DEFAULT        2U
-#define HARQ_DELAY_MAX            6U
-
 /* HARQ response timing in one word, so the ISR reads grid and D
  * consistently: bits 0-15 grid phase in ticks (< one subslot), bits
  * 16-23 D, bit 24 = grid set. */
@@ -34,25 +29,32 @@
 #define HT_PHASE(w)               ((uint32_t)(w) & 0xFFFFU)
 #define HT_DELAY(w)               ((uint8_t)(((uint32_t)(w) >> 16) & 0xFFU))
 
-static atomic_t harq_timing = ATOMIC_INIT(HT_WORD(false, 0U, HARQ_DELAY_DEFAULT));
-/* Writers of harq_timing / harq_timing_set. */
+static atomic_t harq_timing = ATOMIC_INIT(HT_WORD(false, 0U, ONRP_PHY_HARQ_DELAY_DEFAULT));
+/* Writers of harq_timing / harq_timing_set; responder + user pair. */
 static struct k_spinlock harq_lock;
 /* onrp_phy_harq_timing_set() was called. */
 static bool harq_timing_set;
 
-static onrp_phy_harq_hook_t harq_hook; /* read in the modem ISR */
+/* Read in the modem ISR under harq_lock, so it never sees a responder
+ * with the other one's user pointer. */
+static onrp_phy_harq_responder_t harq_fn;
+static void *harq_user;
 
 /* Runs before the payload has been decoded; see onrp/phy/harq.h for
- * the hook contract. */
+ * the responder contract. */
 void nrf91_harq_respond(const struct nrf_modem_dect_phy_pcc_event *p,
 			const struct onrp_phy_plcf *h, uint64_t time)
 {
-	onrp_phy_harq_hook_t hook = harq_hook;
+	k_spinlock_key_t key = k_spin_lock(&harq_lock);
+	onrp_phy_harq_responder_t fn = harq_fn;
+	void *user = harq_user;
+
+	k_spin_unlock(&harq_lock, key);
 
 	/* 5.5.2: feedback only for type 2 format 000 with our Short
 	 * Network ID and our Short RD ID as receiver; everything else gets
 	 * none. */
-	if (hook == NULL || h->type != ONRP_PHY_PLCF_TYPE_2 || h->format != ONRP_PHY_FMT_HARQ ||
+	if (fn == NULL || h->type != ONRP_PHY_PLCF_TYPE_2 || h->format != ONRP_PHY_FMT_HARQ ||
 	    h->short_network_id != (nrf91_phy.network_id & 0xFF) ||
 	    h->receiver_id != nrf91_phy.short_id) {
 		return;
@@ -80,14 +82,14 @@ void nrf91_harq_respond(const struct nrf_modem_dect_phy_pcc_event *p,
 		},
 	};
 
-	if (!hook(&req, &resp)) {
+	if (!fn(&nrf91_inst, &req, &resp, user)) {
 		return;
 	}
 
 	/* What tx_harq needs (nrf_modem_dect_phy.h): addressed to the
 	 * sender, feedback format 1 (Table 6.2.2-2a) for its process,
 	 * generated as NACK — the modem sets ACK once the payload CRC
-	 * passes. The hook only chooses Buffer Status and CQI. */
+	 * passes. The responder only chooses Buffer Status and CQI. */
 	resp.receiver_id = h->transmitter_id;
 	resp.lbt_period = 0;
 	resp.fb.format = ONRP_PHY_FB_FORMAT_1;
@@ -110,19 +112,15 @@ void nrf91_harq_respond(const struct nrf_modem_dect_phy_pcc_event *p,
 		err = nrf_modem_dect_phy_tx_harq(&params);
 	}
 	if (err != 0) {
-		nrf91_evt_harq_not_sent(resp.handle, time, err);
+		nrf91_evt_harq_not_sent(resp.handle, time);
 	}
 }
 
 void nrf91_harq_delay_from_caps(void)
 {
-	const struct onrp_phy_caps *c = onrp_phy_caps();
-	uint8_t d = HARQ_DELAY_DEFAULT;
-
-	if (c->valid && c->variant_count > 0 &&
-	    c->variant[0].harq_feedback_delay <= HARQ_DELAY_MAX) {
-		d = c->variant[0].harq_feedback_delay;
-	}
+	/* caps->harq_delay: the modem's feedback delay, or the default if
+	 * it reported none or one out of range (nrf91_caps.c). */
+	uint8_t d = nrf91_op_caps(&nrf91_inst)->harq_delay;
 
 	k_spinlock_key_t key = k_spin_lock(&harq_lock);
 
@@ -132,18 +130,24 @@ void nrf91_harq_delay_from_caps(void)
 	k_spin_unlock(&harq_lock, key);
 }
 
-/* ---- API --------------------------------------------------------------------- */
+/* ---- Operations ------------------------------------------------------------- */
 
-int onrp_phy_harq_hook_set(onrp_phy_harq_hook_t hook)
+int nrf91_op_harq_responder_set(struct onrp_phy *inst, onrp_phy_harq_responder_t fn, void *user)
 {
-	/* One word: the ISR sees the old or the new hook, never half. */
-	harq_hook = hook;
+	ARG_UNUSED(inst);
+
+	k_spinlock_key_t key = k_spin_lock(&harq_lock);
+
+	harq_fn = fn;
+	harq_user = user;
+	k_spin_unlock(&harq_lock, key);
 	return 0;
 }
 
-int onrp_phy_harq_timing_set(uint64_t grid, uint8_t delay)
+int nrf91_op_harq_timing_set(struct onrp_phy *inst, uint64_t grid, uint8_t delay)
 {
-	if (delay > HARQ_DELAY_MAX) {
+	ARG_UNUSED(inst);
+	if (delay > ONRP_PHY_HARQ_DELAY_MAX) {
 		return -EINVAL;
 	}
 
@@ -155,7 +159,8 @@ int onrp_phy_harq_timing_set(uint64_t grid, uint8_t delay)
 	return 0;
 }
 
-uint8_t onrp_phy_harq_delay(void)
+uint8_t nrf91_op_harq_delay(const struct onrp_phy *inst)
 {
+	ARG_UNUSED(inst);
 	return HT_DELAY(atomic_get(&harq_timing));
 }

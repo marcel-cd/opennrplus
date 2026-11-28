@@ -1,0 +1,156 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * The simulator's state, so a scenario can allocate a world (static or
+ * on the stack of a test). The fields are private: use <onrp/sim.h>.
+ */
+
+#ifndef ONRP_SIM_STATE_H_
+#define ONRP_SIM_STATE_H_
+
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stdint.h>
+
+#include <onrp/mac/core.h>
+#include <onrp/phy.h>
+
+#define ONRP_SIM_MAX_NODES 16
+#define SIM_MAX_OPS        8    /* scheduled operations per radio */
+#define SIM_MAX_TX         48   /* transmissions the medium remembers */
+#define SIM_MAX_EVENTS     512  /* pending events */
+#define SIM_PAYLOAD_MAX    700  /* largest transport block (MCS4, 4 slots) */
+
+struct onrp_sim;
+struct sim_node;
+
+typedef void (*onrp_sim_ind_cb_t)(struct onrp_sim *w, int node, const struct onrp_mac_ind *ind,
+				  void *user);
+typedef void (*onrp_sim_log_cb_t)(void *user, int node, const char *fmt, va_list ap);
+
+struct onrp_sim_cfg {
+	uint64_t seed;          /* all randomness (MAC random(), fading) */
+	int16_t noise_dbm_q1;   /* noise floor, 0.5 dBm steps */
+	int16_t capture_db_q1;  /* a reception survives an overlap only this much above it */
+	int16_t pl0_db_q1;      /* path loss at 1 m */
+	uint8_t pl_exp_x10;     /* path-loss exponent × 10 */
+	uint8_t fading_db;      /* per packet and receiver: uniform ± this, 0 = off */
+};
+
+/* One event of the discrete-event queue. */
+typedef void (*sim_fn_t)(struct onrp_sim *w, struct sim_node *n, uint32_t a, uint32_t b);
+
+struct sim_evt {
+	uint64_t t;
+	uint64_t seq;   /* FIFO among equal times: the run is deterministic */
+	sim_fn_t fn;
+	struct sim_node *n;
+	uint32_t a, b;
+};
+
+/* A transmission on the medium. */
+struct sim_tx {
+	uint32_t id;            /* unique, 0 = free slot */
+	uint8_t node;
+	uint16_t carrier;
+	uint64_t start, end;    /* STF start, end of the packet */
+	int16_t power_q1;       /* TX power, 0.5 dBm */
+	uint8_t plcf_type;      /* ONRP_PHY_PLCF_TYPE_* */
+	uint8_t plcf[ONRP_PHY_PLCF_MAX_LEN]; /* on-air octets (6.2.1) */
+	uint16_t len;
+	uint8_t data[SIM_PAYLOAD_MAX];
+};
+
+enum sim_op_kind { SIM_OP_FREE, SIM_OP_TX, SIM_OP_RX, SIM_OP_RSSI };
+
+struct sim_op {
+	uint8_t kind;           /* enum sim_op_kind */
+	bool active;            /* started */
+	bool closing;           /* RX: window over, finishing the reception */
+	uint32_t gen;           /* matches the op's queued events */
+	uint32_t handle;
+	uint64_t start, end;    /* on air / window; TX with LBT: assessed before start */
+	uint16_t carrier;
+	union {
+		struct {
+			struct onrp_phy_plcf plcf;
+			uint32_t lbt_period;
+			int8_t lbt_threshold_dbm;
+			uint32_t harq_for;  /* HARQ response: id of the reception it answers */
+			uint16_t len;
+			uint8_t data[SIM_PAYLOAD_MAX];
+		} tx;
+		struct {
+			uint8_t mode;       /* enum onrp_phy_rx_mode */
+			uint16_t filter;
+		} rx;
+		struct {
+			uint32_t subslots;
+			uint32_t done;      /* subslots reported */
+			uint8_t per_report; /* subslots per RSSI event */
+		} rssi;
+	};
+};
+
+/* The reception a radio is locked on (one at a time). */
+struct sim_rx_lock {
+	bool active;
+	uint8_t op;             /* the RX op */
+	uint32_t op_gen;
+	uint16_t tx;            /* medium slot */
+	uint32_t tx_id;
+};
+
+struct sim_node {
+	struct onrp_sim *w;
+	uint8_t ix;
+	struct onrp_phy phy;    /* the sim backend instance, ctx = this node */
+	int32_t x_mm, y_mm;
+	/* Radio */
+	bool inited;
+	enum onrp_phy_power power;
+	enum onrp_phy_profile profile;
+	uint32_t network_id;
+	uint16_t carrier;
+	uint16_t short_id;
+	struct onrp_phy_caps caps;
+	onrp_phy_harq_responder_t harq_fn;
+	void *harq_user;
+	bool harq_grid_set;
+	uint64_t harq_grid;
+	uint8_t harq_delay;
+	struct sim_op ops[SIM_MAX_OPS];
+	uint32_t op_gen;
+	struct sim_rx_lock lock;
+	/* MAC hosted on this node (onrp_sim_mac_attach()) */
+	struct onrp_mac *mac;
+	struct onrp_mac_env env;
+	uint32_t timer_gen;
+	bool timer_armed;
+	uint64_t rng;
+	onrp_sim_ind_cb_t indicate;
+	void *ind_user;
+};
+
+struct onrp_sim {
+	struct onrp_sim_cfg cfg;
+	uint64_t now;
+	uint64_t seq;
+	uint64_t rng;
+	struct sim_evt heap[SIM_MAX_EVENTS];
+	uint16_t n_evt;
+	struct sim_node node[ONRP_SIM_MAX_NODES];
+	uint8_t n_nodes;
+	struct sim_tx tx[SIM_MAX_TX];
+	uint32_t tx_id;
+	int16_t loss_q1[ONRP_SIM_MAX_NODES][ONRP_SIM_MAX_NODES];
+	bool loss_set[ONRP_SIM_MAX_NODES][ONRP_SIM_MAX_NODES];
+	uint32_t trace_hash;
+	uint32_t trace_n;
+	uint32_t overflows;     /* event queue or medium full (a scenario bug) */
+	onrp_sim_log_cb_t log;
+	void *log_user;
+};
+
+#endif /* ONRP_SIM_STATE_H_ */

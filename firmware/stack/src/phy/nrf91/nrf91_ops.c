@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * PHY operations: TX, RX and RSSI scheduled in modem time, cancel, and
- * the modem clock. The outcome of each operation arrives as an event
- * (nrf91_evt.c).
+ * Operations: TX, RX and RSSI scheduled in modem time (= stack time),
+ * cancel, and the modem clock. The outcome of each operation arrives
+ * as an event (nrf91_evt.c).
  */
 
 #include <string.h>
@@ -32,40 +32,11 @@ int nrf91_tx_prepare(const struct onrp_phy_tx *tx, union nrf_modem_dect_phy_hdr 
 		     struct nrf_modem_dect_phy_tx_params *params)
 {
 	const struct nrf91_phy *phy = &nrf91_phy;
+	struct onrp_phy_plcf h;
+	int err = onrp_phy_tx_plcf(tx, phy->network_id, phy->short_id, &h);
 
-	if (tx->data == NULL || tx->len == 0 || tx->mcs > 4 || tx->tx_power > 15 ||
-	    tx->hdr >= ONRP_PHY_HDR_COUNT) {
-		return -EINVAL;
-	}
-
-	int subslots = onrp_phy_subslots_for(tx->mcs, tx->len);
-
-	if (subslots < 0) {
-		return -EMSGSIZE;
-	}
-
-	bool t1 = tx->hdr == ONRP_PHY_HDR_T1;
-	/* TS 103 636-4 6.2.1: Tables 6.2.1-1 (type 1), 6.2.1-2 (type 2,
-	 * format 000), 6.2.1-2a (type 2, format 001). */
-	struct onrp_phy_plcf h = {
-		.type = t1 ? ONRP_PHY_PLCF_TYPE_1 : ONRP_PHY_PLCF_TYPE_2,
-		.format = tx->hdr == ONRP_PHY_HDR_T2_HARQ ? ONRP_PHY_FMT_HARQ
-			  : t1                            ? 0U
-							  : ONRP_PHY_FMT_NO_HARQ,
-		.short_network_id = phy->network_id & 0xFF, /* 4.2.3.1 */
-		.tx_power = tx->tx_power,
-		.transmitter_id = phy->short_id,
-		.receiver_id = t1 ? ONRP_PHY_SHORT_ID_BROADCAST : tx->receiver_id,
-		.mcs = tx->mcs,
-		.subslots = (uint8_t)subslots,
-		.nss = 0, /* one spatial stream: all the nRF91 sends */
-	};
-
-	if (tx->hdr == ONRP_PHY_HDR_T2_HARQ) {
-		h.harq = tx->harq;
-	}
-	if (!t1) {
-		h.fb = tx->fb; /* 6.2.2 */
+	if (err) {
+		return err;
 	}
 
 	memset(hdr, 0, sizeof(*hdr));
@@ -89,10 +60,11 @@ int nrf91_tx_prepare(const struct onrp_phy_tx *tx, union nrf_modem_dect_phy_hdr 
 	return 0;
 }
 
-/* ---- API --------------------------------------------------------------------- */
+/* ---- Operations --------------------------------------------------------------------- */
 
-int onrp_phy_time_get(uint64_t *now)
+int nrf91_op_time_get(struct onrp_phy *inst, uint64_t *now)
 {
+	ARG_UNUSED(inst);
 	if (!nrf91_phy.ready) {
 		return -EAGAIN;
 	}
@@ -106,19 +78,20 @@ int onrp_phy_time_get(uint64_t *now)
 	return err;
 }
 
-int onrp_phy_tx(const struct onrp_phy_tx *tx)
+int nrf91_op_tx(struct onrp_phy *inst, const struct onrp_phy_tx *tx)
 {
+	ARG_UNUSED(inst);
 	if (!nrf91_phy.ready) {
 		return -EAGAIN;
 	}
 	if (tx == NULL) {
 		return -EINVAL;
 	}
-	if (tx->start_time == 0 && nrf91_phy.mode != ONRP_PHY_MODE_LOW_LATENCY) {
+	if (tx->start_time == 0 && nrf91_phy.profile != ONRP_PHY_PROFILE_IMMEDIATE) {
 		return -ENOTSUP;
 	}
 	if (tx->lbt_period != 0) {
-		if (nrf91_phy.mode == ONRP_PHY_MODE_NON_LBT_STANDBY) {
+		if (nrf91_phy.profile == ONRP_PHY_PROFILE_STANDBY_NO_LBT) {
 			return -ENOTSUP;
 		}
 		if (tx->lbt_period < NRF_MODEM_DECT_LBT_PERIOD_MIN ||
@@ -148,8 +121,10 @@ static bool rssi_interval_valid(enum onrp_phy_rssi_interval iv)
 	       iv == ONRP_PHY_RSSI_FRAME;
 }
 
-int onrp_phy_rx(const struct onrp_phy_rx *rx)
+int nrf91_op_rx(struct onrp_phy *inst, const struct onrp_phy_rx *rx)
 {
+	ARG_UNUSED(inst);
+
 	const struct nrf91_phy *phy = &nrf91_phy;
 
 	if (!phy->ready) {
@@ -158,7 +133,7 @@ int onrp_phy_rx(const struct onrp_phy_rx *rx)
 	if (rx == NULL || rx->duration == 0 || !rssi_interval_valid(rx->rssi_interval)) {
 		return -EINVAL;
 	}
-	if (rx->start_time == 0 && phy->mode != ONRP_PHY_MODE_LOW_LATENCY) {
+	if (rx->start_time == 0 && phy->profile != ONRP_PHY_PROFILE_IMMEDIATE) {
 		return -ENOTSUP;
 	}
 
@@ -188,8 +163,9 @@ int onrp_phy_rx(const struct onrp_phy_rx *rx)
 	return err;
 }
 
-int onrp_phy_rssi(const struct onrp_phy_rssi *rssi)
+int nrf91_op_rssi(struct onrp_phy *inst, const struct onrp_phy_rssi *rssi)
 {
+	ARG_UNUSED(inst);
 	if (!nrf91_phy.ready) {
 		return -EAGAIN;
 	}
@@ -197,7 +173,7 @@ int onrp_phy_rssi(const struct onrp_phy_rssi *rssi)
 	    !rssi_interval_valid(rssi->interval)) {
 		return -EINVAL;
 	}
-	if (rssi->start_time == 0 && nrf91_phy.mode != ONRP_PHY_MODE_LOW_LATENCY) {
+	if (rssi->start_time == 0 && nrf91_phy.profile != ONRP_PHY_PROFILE_IMMEDIATE) {
 		return -ENOTSUP;
 	}
 
@@ -221,8 +197,9 @@ int onrp_phy_rssi(const struct onrp_phy_rssi *rssi)
 	return err;
 }
 
-int onrp_phy_cancel(uint32_t handle)
+int nrf91_op_cancel(struct onrp_phy *inst, uint32_t handle)
 {
+	ARG_UNUSED(inst);
 	if (!nrf91_phy.ready) {
 		return -EAGAIN;
 	}

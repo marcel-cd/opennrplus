@@ -1,0 +1,105 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * MAC network configuration (C2): the firmware defaults and the check
+ * of a configuration a node received. Defaults and ranges: doc/stack/
+ * mac.md "Configuration"; the field codings are TS 103 636-4's.
+ */
+
+#include <errno.h>
+#include <stddef.h>
+#include <string.h>
+
+#include <onrp/mac/codes.h>
+#include <onrp/mac/config.h>
+
+void onrp_mac_cfg_defaults(struct onrp_mac_cfg *c)
+{
+	memset(c, 0, sizeof(*c));
+	c->format = ONRP_MAC_CFG_FORMAT;
+	c->version = 0;
+	c->beacon.cluster_period_ms = 2000;
+	c->beacon.network_period_ms = 4000;
+	c->rach.every_frames = 10;
+	c->rach.length_slots = 2;
+	c->rach.cw_min_sig = 1;
+	c->rach.cw_max_sig = 1;
+	c->alloc.repeat_frames_battery = 250;
+	c->alloc.listen_every_battery = 4;
+	c->alloc.repeat_frames_mains = 100;
+	c->alloc.repeat_frames_router_parent = 10;
+	c->keepalive.ul_period_s = 10;
+	c->keepalive.forget_after = 3;
+	c->radio.tx_power_dbm = 10;
+	c->radio.mcs = 1;
+	c->radio.channel = 0;
+	c->harq.max_retx = 3;
+	c->loss.max_missed = 3;
+	c->security.mode = 1;
+}
+
+/* NULL if fine, else the reason. */
+static const char *check(const struct onrp_mac_cfg *c)
+{
+	if (c->format != ONRP_MAC_CFG_FORMAT) {
+		return "unknown configuration format";
+	}
+	/* Both periods must have a code (Table 6.4.2.2-1). */
+	if (onrp_mac_cb_period_code(c->beacon.cluster_period_ms) < 0) {
+		return "beacon.cluster_period_ms has no Cluster Beacon period code";
+	}
+	if (onrp_mac_nb_period_code(c->beacon.network_period_ms) < 0) {
+		return "beacon.network_period_ms has no Network Beacon period code";
+	}
+	/* RACH IE (6.4.3.4): repetition 1..255 frames, length 1..127
+	 * slots, CW codes 0..7 with min <= max. */
+	if (c->rach.every_frames == 0 || c->rach.length_slots == 0 ||
+	    c->rach.length_slots > 127) {
+		return "rach.every_frames / length_slots out of range";
+	}
+	if (c->rach.cw_min_sig > 7 || c->rach.cw_max_sig > 7 ||
+	    c->rach.cw_min_sig > c->rach.cw_max_sig) {
+		return "rach.cw_min_sig / cw_max_sig out of range";
+	}
+	/* Resource Allocation Repetition (6.4.3.3): 1..255 frames. */
+	if (c->alloc.repeat_frames_battery == 0 || c->alloc.repeat_frames_mains == 0 ||
+	    c->alloc.repeat_frames_router_parent == 0 || c->alloc.listen_every_battery == 0) {
+		return "alloc.* must be at least 1";
+	}
+	/* ULPeriod must have a code (Table 6.4.3.18-1). */
+	if (onrp_mac_code_find(ONRP_MAC_CODE_UL_PERIOD_S, c->keepalive.ul_period_s) < 0) {
+		return "keepalive.ul_period_s has no ULPeriod code";
+	}
+	if (c->keepalive.forget_after == 0 || c->loss.max_missed == 0) {
+		return "keepalive.forget_after / loss.max_missed must be at least 1";
+	}
+	/* Table 6.2.1-3a spans -40..23 dBm; the PHY sizes MCS 0..4. */
+	if (c->radio.tx_power_dbm < -40 || c->radio.tx_power_dbm > 23) {
+		return "radio.tx_power_dbm out of -40..23";
+	}
+	if (c->radio.mcs > 4) {
+		return "radio.mcs out of 0..4";
+	}
+	/* 13-bit absolute carrier number (TS 103 636-2). */
+	if (c->radio.channel > 0x1FFF) {
+		return "radio.channel out of range";
+	}
+	if (c->harq.max_retx > 15) {
+		return "harq.max_retx out of 0..15";
+	}
+	if (c->security.mode > 1) {
+		return "security.mode must be 0 or 1";
+	}
+	return NULL;
+}
+
+int onrp_mac_cfg_validate(const struct onrp_mac_cfg *c, const char **why)
+{
+	const char *w = c != NULL ? check(c) : "no configuration";
+
+	if (why != NULL) {
+		*why = w;
+	}
+	return w != NULL ? -EINVAL : 0;
+}

@@ -51,16 +51,16 @@ static int ping_schedule(void)
 		.handle = PP_HANDLE(H_PING_RX, ping.seq),
 		.duration = pp_pkt_ticks(pp_cfg.mcs, len) + 2 * guard,
 		.mode = ONRP_PHY_RX_SINGLE_SHOT,
-		.receiver_filter = onrp_phy_short_id(),
+		.receiver_filter = onrp_phy_short_id(pp_phy),
 	};
 
-	int err = onrp_phy_tx(&tx);
+	int err = onrp_phy_tx(pp_phy, &tx);
 
 	if (err == 0) {
 		pp_stats.sent++;
-		err = onrp_phy_rx(&rx);
+		err = onrp_phy_rx(pp_phy, &rx);
 		if (err) {
-			(void)onrp_phy_cancel(tx.handle);
+			(void)onrp_phy_cancel(pp_phy, tx.handle);
 		}
 	}
 	if (err) {
@@ -134,19 +134,19 @@ static void ping_on_done(const struct onrp_phy_evt *evt)
 {
 	switch (H_KIND(evt->handle)) {
 	case H_PING_TX:
-		if (evt->err != 0) {
+		if (evt->result != ONRP_PHY_OK) {
 			pp_stats.tx_err++;
-			pp_stats.last_err = evt->err;
-			LOG_WRN("ping %u: TX %s", H_SEQ(evt->handle), onrp_phy_err_str(evt->err));
+			pp_stats.last_err = evt->result;
+			LOG_WRN("ping %u: TX %s", H_SEQ(evt->handle), onrp_phy_result_str(evt->result));
 		}
 		break;
 	case H_PING_RX:
 		if (H_SEQ(evt->handle) != (ping.seq & 0xFFFFFF)) {
 			break;
 		}
-		if (evt->err != 0) {
-			pp_stats.last_err = evt->err;
-			LOG_WRN("ping %u: RX %s", ping.seq, onrp_phy_err_str(evt->err));
+		if (evt->result != ONRP_PHY_OK) {
+			pp_stats.last_err = evt->result;
+			LOG_WRN("ping %u: RX %s", ping.seq, onrp_phy_result_str(evt->result));
 		}
 		ping_next(evt->time);
 		break;
@@ -182,7 +182,7 @@ int pp_ping_start(void)
 
 	ping.seq = 0;
 
-	err = onrp_phy_time_get(&now);
+	err = onrp_phy_time_get(pp_phy, &now);
 	if (err) {
 		return err;
 	}
@@ -193,6 +193,6 @@ int pp_ping_start(void)
 		onrp_phy_tx_power_dbm(pp_cfg.tx_power),
 		pp_cfg.peer == ONRP_PHY_SHORT_ID_BROADCAST ? "any" : "peer",
 		(unsigned int)ONRP_PHY_TICKS_TO_US(pingpong_lead_ticks()),
-		onrp_phy_radio_mode_str(onrp_phy_radio_mode()), pp_cfg.lbt ? ", LBT" : "");
+		onrp_phy_profile_str(onrp_phy_profile(pp_phy)), pp_cfg.lbt ? ", LBT" : "");
 	return ping_schedule();
 }

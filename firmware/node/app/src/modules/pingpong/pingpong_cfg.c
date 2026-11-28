@@ -3,7 +3,7 @@
 
 /*
  * pingpong settings: the defaults, the check of a role's settings
- * against each other and the radio mode, and the radio mode per role.
+ * against each other and the power profile, and the profile per role.
  */
 
 #include <stddef.h>
@@ -26,7 +26,7 @@ struct pingpong_cfg pp_cfg = {
 	.beacon_ms = 1000,
 	.mcs = 1,
 	.tx_power = 7, /* 0 dBm — bench distance */
-	.radio_mode = PINGPONG_MODE_AUTO,
+	.profile = PINGPONG_PROFILE_AUTO,
 	.lbt = false,
 	.verbose = true,
 };
@@ -39,9 +39,7 @@ struct pingpong_cfg *pingpong_cfg(void)
 /* Beacon mode (ft / pt). */
 static const char *sync_cfg_check(enum pingpong_role r)
 {
-	enum onrp_phy_radio_mode m = onrp_phy_radio_mode();
-	const struct onrp_phy_latency *l = onrp_phy_latency();
-	uint32_t transition = l->valid ? l->mode[m].op_transition : 0;
+	uint32_t transition = pp_gap_ticks();
 	uint64_t guard = ONRP_PHY_US_TO_TICKS(pp_cfg.guard_us);
 	uint32_t up = pp_pkt_ticks(pp_cfg.mcs, uplink_size());
 	uint32_t ack = pp_pkt_ticks(pp_cfg.mcs, ack_size());
@@ -70,17 +68,16 @@ static const char *sync_cfg_check(enum pingpong_role r)
 int pingpong_cfg_check(enum pingpong_role r, const char **why)
 {
 	const char *w = NULL;
-	enum onrp_phy_radio_mode m = onrp_phy_radio_mode();
+	enum onrp_phy_profile m = onrp_phy_profile(pp_phy);
 
-	if (pp_cfg.lbt && m == ONRP_PHY_MODE_NON_LBT_STANDBY) {
-		w = "LBT is not available in non-lbt+standby mode";
+	if (pp_cfg.lbt && m == ONRP_PHY_PROFILE_STANDBY_NO_LBT) {
+		w = "LBT is not available in the standby-no-lbt profile";
 	} else if (r == PINGPONG_FT || r == PINGPONG_PT) {
 		w = sync_cfg_check(r);
 	} else if (r == PINGPONG_PING) {
 		uint32_t pkt = pp_pkt_ticks(pp_cfg.mcs, pp_cfg.size);
 		uint64_t guard = ONRP_PHY_US_TO_TICKS(pp_cfg.guard_us);
-		const struct onrp_phy_latency *l = onrp_phy_latency();
-		uint32_t transition = l->valid ? l->mode[m].op_transition : 0;
+		uint32_t transition = pp_gap_ticks();
 
 		if (pp_cfg.size < PP_MSG_LEN || pp_cfg.size > PP_MAX_SIZE || pkt == 0) {
 			w = "size doesn't fit a packet at this MCS (see 'pp tbs')";
@@ -98,17 +95,16 @@ int pingpong_cfg_check(enum pingpong_role r, const char **why)
 	return w != NULL ? -EINVAL : 0;
 }
 
-enum onrp_phy_radio_mode pingpong_mode_for(enum pingpong_role r)
+enum onrp_phy_profile pingpong_profile_for(enum pingpong_role r)
 {
-	if (pp_cfg.radio_mode < ONRP_PHY_MODE_COUNT) {
-		return (enum onrp_phy_radio_mode)pp_cfg.radio_mode;
+	if (pp_cfg.profile < ONRP_PHY_PROFILE_COUNT) {
+		return (enum onrp_phy_profile)pp_cfg.profile;
 	}
 	switch (r) {
 	case PINGPONG_FT:
 	case PINGPONG_PONG:
-		return ONRP_PHY_MODE_LOW_LATENCY;
+		return ONRP_PHY_PROFILE_IMMEDIATE;
 	default:
-		return pp_cfg.lbt ? ONRP_PHY_MODE_LOW_LATENCY_STANDBY
-				  : ONRP_PHY_MODE_NON_LBT_STANDBY;
+		return pp_cfg.lbt ? ONRP_PHY_PROFILE_STANDBY_LBT : ONRP_PHY_PROFILE_STANDBY_NO_LBT;
 	}
 }

@@ -193,6 +193,12 @@ struct onrp_mac_assoc_ctrl {
  * The sub-type octet keeps 111110 open for further OpenNR+ IEs; another
  * sub-type decodes as -ENOTSUP. */
 #define ONRP_MAC_PROP_TIME_CORR 0x01U
+/* OpenNR+ test IE (4.2c, simulator and bring-up): normal escape IE,
+ * sub-type octet, then u32 sequence number and u32 FT frame number, big
+ * endian (impl.). Built and read raw by the MAC core (no codec entry,
+ * onrp_mac_ie_parse() gives -ENOTSUP). */
+#define ONRP_MAC_PROP_TEST      0x02U
+#define ONRP_MAC_PROP_TEST_LEN  9U
 
 struct onrp_mac_time_corr {
 	int32_t ticks;

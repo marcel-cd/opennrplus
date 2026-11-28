@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * OpenNR+ PHY: operations — TX, RX and RSSI measurements scheduled in
- * modem time, cancel, and the modem clock.
+ * OpenNR+ PHY port: operation requests — TX, RX and RSSI measurements
+ * scheduled in stack time (<onrp/phy/types.h>). Scheduled with
+ * onrp_phy_tx() / _rx() / _rssi() (<onrp/phy/api.h>); the outcome
+ * arrives as ONRP_PHY_EVT_OP_DONE with the request's handle.
  * Part of <onrp/phy.h>; include that.
  */
 
@@ -21,7 +23,8 @@ extern "C" {
 
 enum onrp_phy_rx_mode {
 	/* Keep receiving until the duration ends. Does not receive type 2
-	 * format 000 (HARQ) packets — a modem limitation. */
+	 * format 000 (HARQ) packets — an nrf91 modem limitation the sim
+	 * backend copies, so the MAC plans around it. */
 	ONRP_PHY_RX_CONTINUOUS,
 	/* Like continuous, but stop after a unicast to us. */
 	ONRP_PHY_RX_SEMICONTINUOUS,
@@ -53,10 +56,13 @@ enum onrp_phy_hdr {
 /* Zero-initialise and set what you need: the defaults give a type 2
  * format 001 header without feedback. */
 struct onrp_phy_tx {
-	/* Modem time when the packet goes on air. 0 = as soon as possible
-	 * (LOW_LATENCY mode only). */
+	/* Stack time when the packet goes on air. 0 = as soon as possible
+	 * (ONRP_PHY_PROFILE_IMMEDIATE only). With LBT the channel is
+	 * assessed during the lbt_period before start_time; the start
+	 * stays fixed. */
 	uint64_t start_time;
-	/* Caller-chosen handle, reported back in ONRP_PHY_EVT_OP_DONE. */
+	/* Caller-chosen handle, reported back in ONRP_PHY_EVT_OP_DONE. Unique
+	 * among the operations not yet done. */
 	uint32_t handle;
 	/* 0 = the configured carrier. */
 	uint16_t carrier;
@@ -69,7 +75,7 @@ struct onrp_phy_tx {
 	 * see onrp_phy_tx_power_dbm(). */
 	uint8_t tx_power;
 	/* Listen-before-talk period in ticks; 0 = no LBT. Not allowed in
-	 * ONRP_PHY_MODE_NON_LBT_STANDBY. */
+	 * ONRP_PHY_PROFILE_STANDBY_NO_LBT. */
 	uint32_t lbt_period;
 	/* Channel counts as busy above this RSSI-1 (dBm). */
 	int8_t lbt_threshold_dbm;
@@ -85,8 +91,9 @@ struct onrp_phy_tx {
 };
 
 struct onrp_phy_rx {
-	/* Modem time when the receiver opens. 0 = immediately (LOW_LATENCY
-	 * mode only). */
+	/* Stack time when the receiver opens. 0 = immediately
+	 * (ONRP_PHY_PROFILE_IMMEDIATE only). A packet whose STF falls into
+	 * the window is received to its end. */
 	uint64_t start_time;
 	uint32_t handle;
 	/* How long the receiver stays open, in ticks. */
@@ -97,7 +104,7 @@ struct onrp_phy_rx {
 	/* Accept only packets for this Short RD ID (or broadcast);
 	 * 0 = accept everything. */
 	uint16_t receiver_filter;
-	/* Expected signal level in dBm; 0 = unknown (modem runs fast AGC). */
+	/* Expected signal level in dBm; 0 = unknown (radio runs fast AGC). */
 	int8_t expected_rssi_dbm;
 	/* Also measure RSSI-1 while receiving and report it as
 	 * ONRP_PHY_EVT_RSSI (last-minute scan, TS 103 636-4 5.1.3).
@@ -108,9 +115,9 @@ struct onrp_phy_rx {
 /* RSSI-1 measurement (channel scan, TS 103 636-4 5.1.2): results arrive
  * as ONRP_PHY_EVT_RSSI, one per interval, then OP_DONE. */
 struct onrp_phy_rssi {
-	/* Modem time when the measurement starts; put it on a subslot
+	/* Stack time when the measurement starts; put it on a subslot
 	 * boundary so the values line up with the subslot grid. 0 =
-	 * immediately (LOW_LATENCY mode only). */
+	 * immediately (ONRP_PHY_PROFILE_IMMEDIATE only). */
 	uint64_t start_time;
 	uint32_t handle;
 	/* 0 = the configured carrier. */
@@ -121,19 +128,6 @@ struct onrp_phy_rssi {
 	/* ONRP_PHY_RSSI_OFF here means ONRP_PHY_RSSI_FRAME. */
 	enum onrp_phy_rssi_interval interval;
 };
-
-/* Current modem time. Blocking (asks the modem). */
-int onrp_phy_time_get(uint64_t *now);
-
-/* Schedule an operation. Returns 0 if the modem accepted the request;
- * the outcome arrives as ONRP_PHY_EVT_OP_DONE with the same handle. */
-int onrp_phy_tx(const struct onrp_phy_tx *tx);
-int onrp_phy_rx(const struct onrp_phy_rx *rx);
-int onrp_phy_rssi(const struct onrp_phy_rssi *rssi);
-
-/* Cancel a scheduled or running operation (or ONRP_PHY_HANDLE_ALL).
- * The cancelled operation still reports OP_DONE. */
-int onrp_phy_cancel(uint32_t handle);
 
 #ifdef __cplusplus
 }
