@@ -44,8 +44,8 @@ project: `hardware/gateway/opennrplus-gateway.kicad_pro`.
 
 | Area | Parts |
 |---|---|
-| Top edge | nRF supply filter, TC2030 (J401), nRF RESET (left); ESP32 RESET / BOOT + LEDs + power LED (right) |
-| Left | nRF9151 rotated 270° (ANT side to the left edge), π network and U.FL J402 at the left edge; VDD_GPIO switch U103, C405 / C406 and R411 on the side facing the ESP32; console resistors and status LEDs D401 / D402 below the SiP |
+| Top edge | nRF supply filter, nRF status LEDs D401 / D402, TC2030 (J401), nRF RESET (left); ESP32 RESET / BOOT + LEDs + power LED (right) |
+| Left | nRF9151 rotated 270° (ANT side to the left edge), π network and U.FL J402 at the left edge; VDD_GPIO switch U103, C405 / C406 and R411 on the side facing the ESP32; console resistors below the SiP |
 | Bottom left | nRF 3.8 V buck with JP101 / J101, 16 mm from the SiP and 18 mm from J402 |
 | Centre | ESP32-S3-WROOM-1U (its U.FL at the top edge), radio-link resistors at its left pins |
 | Bottom, left of centre | W5500 with crystal and decoupling, front end, RJ45 at the bottom edge — moved 17.5 mm left as one block (user, 2026-11-28) so the click does not reach over the jack |
@@ -175,8 +175,8 @@ placement, thermal, OTA, VDD, ANT, stack-up):
   (Nordic: two antennas never adjacent).
 - Noisy parts (Nordic: keep the SiP away from bucks and LEDs), courtyard
   to courtyard: L102 15.8 mm and U102 17.0 mm from the SiP, L102 17.8 mm
-  from J402 (shielded inductor). The status LEDs D401 / D402 are 4 mm
-  below the SiP: static GPIO LEDs — do not PWM them. Since the RJ45
+  from J402 (shielded inductor). The status LEDs D401 / D402 are 7 mm
+  above the SiP in the top-edge row: static GPIO LEDs — do not PWM them. Since the RJ45
   moved, the W5500 is 7.9 mm and its crystal 10.1 mm from the SiP (on
   the side away from the RF feed; J402 is 22 mm from the W5500).
 

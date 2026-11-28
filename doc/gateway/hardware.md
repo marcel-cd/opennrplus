@@ -97,8 +97,9 @@ The pins differ from the nRF9151 DK setup: they were remapped
 (2026-11-28, user's decision) so the host-link tracks run straight.
 The SiP is rotated so its ANT side faces the left board edge; the side
 facing the ESP32 then carries P0.13–P0.19 and P0.08, and the host link
-follows the ESP32's pin order there. Console and LEDs are on the DK's
-pins, on the side facing the bottom edge. Any nRF GPIO can carry any
+follows the ESP32's pin order there. The console is on the DK's pins
+(side facing the bottom edge); the LEDs are on P0.23 / P0.22, on the
+side facing the top edge, right below the LED row. Any nRF GPIO can carry any
 UART signal; the radio firmware gets a board definition (devicetree)
 for this board.
 
@@ -107,7 +108,7 @@ for this board.
 | P0.19 / P0.18 / P0.17 / P0.16 | RX / TX / CTS / RTS | host link (`host-link.md`); series resistors: 330 Ω on nRF outputs, 1 kΩ on nRF inputs |
 | P0.08 | NRF_BOOT_IN | MCUboot serial-recovery input, 10 kΩ pull-up |
 | P0.27 / P0.26 | NRF_CON_TXD / NRF_CON_RXD | console → CP2105 SCI (second COM port) |
-| P0.00 / P0.01 | LED1 green / LED2 yellow | status LEDs (as on the DK) |
+| P0.23 / P0.22 | LED1 green / LED2 yellow | status LEDs in the top-edge LED row (user, 2026-11-28) |
 | nRESET | — | 1 kΩ + 100 nF (Nordic), from TC2030, reset button and Q401 |
 | ANT | NRF_ANT | π network (0 Ω + two DNP shunts) → U.FL |
 | GPS, AUX, SIM_*, MAGPIO*, COEX*, MIPI | — | unused, open (SIM_DET must float) |

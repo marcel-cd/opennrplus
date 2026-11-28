@@ -6948,7 +6948,7 @@
 		)
 		(uuid "a82931b2-43a7-47be-9009-74d2ca7e9788")
 	)
-	(label "NRF_LED1" (at 228.6 93.98 0)
+	(label "NRF_LED1" (at 228.6 152.4 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6957,7 +6957,7 @@
 		)
 		(uuid "668629cd-ffe2-4729-96b8-22ec1f11b2a4")
 	)
-	(label "NRF_LED2" (at 228.6 96.52 0)
+	(label "NRF_LED2" (at 228.6 149.86 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -7733,12 +7733,10 @@
 		(at 228.6 147.32)
 		(uuid "3e304008-5237-42fd-99a2-4639b8ae4b44")
 	)
-	(no_connect
-		(at 228.6 149.85999999999999)
+	(no_connect (at 228.6 96.52)
 		(uuid "b7e7b0d1-2298-4cd6-ac2d-92256638aaeb")
 	)
-	(no_connect
-		(at 228.6 152.39999999999998)
+	(no_connect (at 228.6 93.98)
 		(uuid "e1c76948-e6d4-4fa5-927c-02578ccad70a")
 	)
 	(no_connect
