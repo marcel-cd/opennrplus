@@ -1,8 +1,10 @@
 # SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 # SPDX-License-Identifier: Apache-2.0
 
-# Dev infrastructure: Postgres and Mosquitto. Credentials are dev defaults,
-# overridable from the environment; data lives in ./data (gitignored).
+# Dev infrastructure: Postgres and Mosquitto. Credentials and host ports
+# are dev defaults, overridable from ../.env (pnpm infra:up passes it), so
+# the stack can run next to other local Postgres / Mosquitto instances;
+# data lives in ./data (gitignored).
 # Run infra/ca/make-dev-ca.sh first: Mosquitto's mTLS listener needs its
 # certificates.
 name: opennrplus-cloud
@@ -13,7 +15,7 @@ services:
     container_name: opennrplus-postgres
     restart: unless-stopped
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-opennrplus}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-opennrplus}
@@ -33,10 +35,11 @@ services:
     restart: unless-stopped
     # 1883 = backend service connection, anonymous: loopback only.
     # 8883 = mTLS gateway listener (reachable from the LAN); client certs
-    #        chain to the dev IoT CA.
+    #        chain to the dev IoT CA. Host side: MQTT_PORT / MQTT_TLS_PORT
+    #        (MQTT_TLS_PORT is also what a gateway is told at enrolment).
     ports:
-      - "127.0.0.1:1883:1883"
-      - "8883:8883"
+      - "127.0.0.1:${MQTT_PORT:-1883}:1883"
+      - "${MQTT_TLS_PORT:-8883}:8883"
     volumes:
       - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - ./acl.conf:/mosquitto/config/acl.conf:ro
