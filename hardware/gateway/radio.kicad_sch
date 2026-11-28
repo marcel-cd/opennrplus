@@ -6912,7 +6912,7 @@
 		)
 		(uuid "b188771e-e385-47d4-9421-c892c924c00d")
 	)
-	(label "NRF_HL_RTS" (at 228.6 93.98 0)
+	(label "NRF_HL_RTS" (at 228.6 134.62 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6921,7 +6921,7 @@
 		)
 		(uuid "d0f62c27-aa57-4722-ad23-e937849a440e")
 	)
-	(label "NRF_HL_CTS" (at 228.6 96.52 0)
+	(label "NRF_HL_CTS" (at 228.6 137.16 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6930,8 +6930,7 @@
 		)
 		(uuid "cbdd0f4a-cd2a-4a92-8418-5cf3b0018935")
 	)
-	(label "NRF_HL_TX"
-		(at 228.6 99.05999999999999 0)
+	(label "NRF_HL_TX" (at 228.6 139.7 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6940,7 +6939,7 @@
 		)
 		(uuid "3695679f-569c-4864-9538-6707da47efc1")
 	)
-	(label "NRF_HL_RX" (at 228.6 101.6 0)
+	(label "NRF_HL_RX" (at 228.6 142.24 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6949,7 +6948,7 @@
 		)
 		(uuid "a82931b2-43a7-47be-9009-74d2ca7e9788")
 	)
-	(label "NRF_LED1" (at 228.6 104.14 0)
+	(label "NRF_LED1" (at 228.6 93.98 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6958,7 +6957,7 @@
 		)
 		(uuid "668629cd-ffe2-4729-96b8-22ec1f11b2a4")
 	)
-	(label "NRF_LED2" (at 228.6 106.68 0)
+	(label "NRF_LED2" (at 228.6 96.52 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6967,7 +6966,7 @@
 		)
 		(uuid "adcc19e7-68cf-4ba7-b689-d5f16b084400")
 	)
-	(label "NRF_BOOT_IN" (at 228.6 165.1 0)
+	(label "NRF_BOOT_IN" (at 228.6 114.3 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -7714,20 +7713,16 @@
 		(at 228.6 132.07999999999998)
 		(uuid "4bf29a76-b692-49fe-a1a8-28f09c4f7bcc")
 	)
-	(no_connect
-		(at 228.6 134.61999999999998)
+	(no_connect (at 228.6 99.06)
 		(uuid "55ce73c7-aab7-439d-b804-9e21e725a408")
 	)
-	(no_connect
-		(at 228.6 137.16)
+	(no_connect (at 228.6 101.6)
 		(uuid "e82a18b4-fa84-420f-9359-edc18691168d")
 	)
-	(no_connect
-		(at 228.6 139.7)
+	(no_connect (at 228.6 104.14)
 		(uuid "7327fb3b-fafc-4fb1-93a3-cc20acdad1c1")
 	)
-	(no_connect
-		(at 228.6 142.23999999999998)
+	(no_connect (at 228.6 106.68)
 		(uuid "ed692eb0-bb60-4414-8147-b395c68c0e9f")
 	)
 	(no_connect
@@ -7754,7 +7749,7 @@
 		(at 228.6 157.48)
 		(uuid "b90f649e-0d28-4854-836b-0ed6c13e7fc3")
 	)
-	(no_connect (at 228.6 114.3)
+	(no_connect (at 228.6 165.1)
 		(uuid "2fa5fb40-8e20-45cb-b486-56528945a94e")
 	)
 	(no_connect

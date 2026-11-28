@@ -28,10 +28,12 @@ not drawn wires — they need tidying before review.
 | USB-serial | CP2105, one USB-C, two COM ports | user |
 | Storage | microSD | user |
 | nRF flashing on the desk | Tag-Connect TC2030-NL footprint (no legs), SWD + reset | user |
-| nRF updates in the field | over the host-link UART, as in Klikk (below) — no SWD from the ESP32 | user |
+| nRF updates in the field | over the host-link UART (below) — no SWD from the ESP32 | user |
 | LTE | add-on on a mikroBUS socket (not an own connector, not on the board); no 2G-only modules | user |
 | SD bus | SDMMC 4-bit + card detect (7 pins) | proposal |
 | nRF supply | own 3.8 V buck, cut-able jumper + header for an ammeter | proposal |
+| Click sizes | room for an L-size click (57 mm): RJ45 and W5500 moved left, socket right of the RJ45 | user (2026-11-28) |
+| Antennas / board sides | DECT NR+ U.FL at the left edge, Wi-Fi (ESP32 module U.FL) at the top, LTE click at the right; the two cellular-band radios at opposite ends (DECT NR+ 1.88–1.90 GHz sits between LTE band 3 downlink and band 1 uplink) | user (2026-11-28) |
 
 ## Power
 
@@ -44,6 +46,10 @@ not drawn wires — they need tidying before review.
   TX at power level 13 (19 dBm) averages 235 mA, RX 47 mA
   (nRF9151 PS, DECT NR+ current table). For current measurements cut
   JP101 and put the ammeter on J101.
+- **Load-switch input capacitors:** C111 (U103) and C112 (U104),
+  1 µF at VIN (added 2026-11-28, user's decision; value as recalled
+  from TI's TPS22917 data sheet — confirm with the other TPS22917
+  values, see checks).
 - **VDD_GPIO_NRF** (U103, load switch from +3V3): the nRF's I/O
   supply. Nordic's hardware design guidelines require VDD_GPIO at
   least 6 ms after VDD/ENABLE and to be removed first; otherwise mA of
@@ -66,12 +72,12 @@ the console go through the CP2105.
 | IO0 | ESP_IO0 | boot strap: BOOT button, auto-flash transistor; user button at runtime |
 | IO43 / IO44 | ESP_TXD0 / ESP_RXD0 | UART0 ↔ CP2105 ECI (console, flashing); R306 499 Ω in series on TXD0 (Espressif: against 80 MHz harmonics) |
 | EN | ESP_EN | 10 kΩ / 1 µF, RESET button, auto-flash transistor (DTR/RTS → EN/IO0, Q301/Q302) |
-| IO4 | RADIO_TXD | → nRF P0.03 (RX) |
-| IO5 | RADIO_RXD | ← nRF P0.02 (TX) |
-| IO6 | RADIO_RTS | → nRF P0.01 (CTS) |
-| IO7 | RADIO_CTS | ← nRF P0.00 (RTS) |
+| IO4 | RADIO_TXD | → nRF P0.19 (RX) |
+| IO5 | RADIO_RXD | ← nRF P0.18 (TX) |
+| IO6 | RADIO_RTS | → nRF P0.17 (CTS) |
+| IO7 | RADIO_CTS | ← nRF P0.16 (RTS) |
 | IO15 | RADIO_RESET | **high = nRF in reset** (via Q401, see below) |
-| IO16 | RADIO_BOOT | → nRF P0.28; low while the nRF leaves reset = MCUboot serial recovery |
+| IO16 | RADIO_BOOT | → nRF P0.08; low while the nRF leaves reset = MCUboot serial recovery |
 | IO9–IO14 | ETH_RST, ETH_CS, ETH_MOSI, ETH_SCLK, ETH_MISO, ETH_INT | W5500 on SPI2, IO MUX pins (full SPI speed) |
 | IO38–IO42, IO47 | SD_CMD, SD_CLK, SD_D0–D2, SD_D3 | microSD, SDMMC 4-bit |
 | IO48 | SD_CD | card detect, low = card inserted |
@@ -88,17 +94,20 @@ the console go through the CP2105.
 ## nRF9151 pins
 
 The pins differ from the nRF9151 DK setup: they were remapped
-(2026-11-28, user's decision) so the host-link tracks run straight —
-the nRF pins along the side facing the ESP32 follow the ESP32's pin
-order. Any nRF GPIO can carry any UART signal; the radio firmware gets
-a board definition (devicetree) for this board.
+(2026-11-28, user's decision) so the host-link tracks run straight.
+The SiP is rotated so its ANT side faces the left board edge; the side
+facing the ESP32 then carries P0.13–P0.19 and P0.08, and the host link
+follows the ESP32's pin order there. Console and LEDs are on the DK's
+pins, on the side facing the bottom edge. Any nRF GPIO can carry any
+UART signal; the radio firmware gets a board definition (devicetree)
+for this board.
 
 | Pin | Net | Use |
 |---|---|---|
-| P0.03 / P0.02 / P0.01 / P0.00 | RX / TX / CTS / RTS | host link (`host-link.md`); series resistors: 330 Ω on nRF outputs, 1 kΩ on nRF inputs |
-| P0.28 | NRF_BOOT_IN | MCUboot serial-recovery input, 10 kΩ pull-up |
+| P0.19 / P0.18 / P0.17 / P0.16 | RX / TX / CTS / RTS | host link (`host-link.md`); series resistors: 330 Ω on nRF outputs, 1 kΩ on nRF inputs |
+| P0.08 | NRF_BOOT_IN | MCUboot serial-recovery input, 10 kΩ pull-up |
 | P0.27 / P0.26 | NRF_CON_TXD / NRF_CON_RXD | console → CP2105 SCI (second COM port) |
-| P0.04 / P0.05 | LED1 green / LED2 yellow | status LEDs |
+| P0.00 / P0.01 | LED1 green / LED2 yellow | status LEDs (as on the DK) |
 | nRESET | — | 1 kΩ + 100 nF (Nordic), from TC2030, reset button and Q401 |
 | ANT | NRF_ANT | π network (0 Ω + two DNP shunts) → U.FL |
 | GPS, AUX, SIM_*, MAGPIO*, COEX*, MIPI | — | unused, open (SIM_DET must float) |
@@ -139,7 +148,7 @@ From the CP2105 data sheet (rev 1.4):
 
 ## Updating the nRF9151
 
-- **Application, in the field** — as in Klikk: the ESP32 keeps the
+- **Application, in the field** — the ESP32 keeps the
   image (its flash or the SD card), holds RADIO_BOOT low, pulses
   RADIO_RESET and sends the image to MCUboot's serial recovery
   (mcumgr SMP over the host-link UART). MCUboot writes slot 0 itself
@@ -166,12 +175,19 @@ MIKROE-1375, GSM 2 Click, Quectel M95).
 
 - **Mechanics:** two 1×8 female headers (J701 AN…GND, J702 PWM…GND),
   2.54 mm pitch, rows 22.86 mm (0.9 in) apart, standard mikroBUS pin
-  order. KiCad has no mikroBUS part; place the two headers by hand.
+  order. KiCad has no mikroBUS part; the two headers are placed as a
+  pair. The socket sits at the bottom, right of the RJ45, and is
+  rotated: the click runs from the socket to the right board edge, with
+  its top end (where LTE clicks have their antenna connectors) at the
+  edge; J701 is the upper row with pin 1 on the right. There is room
+  for all three click sizes (S 28.6, M 42.9, L 57.15 mm long; the
+  headers are at a click's bottom end) — details in `layout.md`.
 - **Power:** 5 V switched (U104, MB_PWR_EN), 3.3 V always on, because
   SPI is shared with the W5500 and an unpowered click would clamp the
   bus through its protection diodes. A click that feeds its modem from
   3.3 V would load the 2 A +3V3 buck — pick clicks that use 5 V.
-  100 µF + 10 µF at the socket.
+  2 × 10 µF at the socket; the 100 µF electrolytic (5.7 mm high) sits
+  above the socket, not under the click.
 - **Signals:** all mikroBUS pins except SPI go to their own ESP32
   GPIOs (table above). The GPIO matrix places UART TX/RX and RTS/CTS on
   whichever pins a click uses (LTE clicks put flow control and the

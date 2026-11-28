@@ -37,39 +37,65 @@ project: `hardware/gateway/opennrplus-gateway.kicad_pro`.
 | RF_50 | NRF_ANT, NRF_ANT_CONN | 0.35 mm (≈ 50 Ω) | — |
 | ETH_100 | W5500 ↔ magnetics pairs | pair 0.25 / 0.25 mm (≈ 100 Ω) | — |
 | USB_90 | USB D+ / D− | pair 0.25 / 0.2 mm (≈ 95 Ω, full speed) | — |
-- **Floor plan**, from the ESP32's pin sides (radio pins left, W5500
-  SPI bottom, SD and UART0 right):
+- **Floor plan** (reworked 2026-11-28, user: DECT antenna left, Wi-Fi
+  top, LTE right): the ESP32's pin sides decide the middle (radio pins
+  left, W5500 SPI bottom, SD and UART0 right); the two radios sit at
+  opposite ends.
 
 | Area | Parts |
 |---|---|
-| Top edge | nRF reset + LEDs (left), ESP32 RESET / BOOT + LEDs + power LED (right) |
-| Left top | nRF9151, Nordic supply filter, TC2030 (J401), U.FL J402 under the ANT pad with the π network |
-| Left middle | VDD_GPIO switch U103 (next to the nRF), below it the nRF 3.8 V buck with JP101 / J101, about 12 mm from the SiP |
-| Left bottom | mikroBUS J701 / J702 (S-size click outline on Dwgs.User), +5V_MB switch U104, 100 µF C701 outside the click area |
-| Centre | ESP32-S3-WROOM-1U (its U.FL at the top edge), radio-link resistors between nRF and ESP32 |
-| Below the ESP32 | W5500 with crystal and decoupling, front end, RJ45 at the bottom edge |
-| Right | microSD at the right edge (slot outward), USB-C at the right edge, CP2105, auto-flash transistors, 3.3 V buck and USB input protection |
+| Top edge | nRF supply filter, TC2030 (J401), nRF RESET (left); ESP32 RESET / BOOT + LEDs + power LED (right) |
+| Left | nRF9151 rotated 270° (ANT side to the left edge), π network and U.FL J402 at the left edge; VDD_GPIO switch U103, C405 / C406 and R411 on the side facing the ESP32; console resistors and status LEDs D401 / D402 below the SiP |
+| Bottom left | nRF 3.8 V buck with JP101 / J101, 16 mm from the SiP and 18 mm from J402 |
+| Centre | ESP32-S3-WROOM-1U (its U.FL at the top edge), radio-link resistors at its left pins |
+| Bottom, left of centre | W5500 with crystal and decoupling, front end, RJ45 at the bottom edge — moved 17.5 mm left as one block (user, 2026-11-28) so the click does not reach over the jack |
+| Right top | microSD at the right edge (slot outward), USB-C at the right edge, CP2105, auto-flash transistors |
+| Bottom right | mikroBUS J701 / J702 right of the RJ45, rotated: the click runs from the socket to the right edge, its top end (antenna connectors on LTE clicks) at the edge. Under the click: +5V_MB switch U104, I²C pull-ups, 3.3 V buck, USB input protection; 0 Ω SPI links and the 100 µF C701 above the socket |
+
+- **Click sizes** (mikroBUS standard v2.00, "Add-on board size and
+  shape"): 25.4 mm wide; S 28.6, M 42.9, L 57.15 mm long. The headers
+  sit at the click's bottom end (pin 8 is 3.81 mm from the bottom
+  edge), so a click reaches 7.0 / 21.3 / 35.6 mm beyond pin 1. The
+  three outlines are on Dwgs.User. The click's bottom edge is 0.6 mm
+  right of the RJ45's courtyard; an L click ends 0.2 mm inside the
+  right board edge, an edge-mounted SMA on it reaches beyond the board.
+  Mounting hole H4 is under the corner of an L click: fit that screw
+  before plugging the click (S and M leave it free).
+
+- **Radio separation:** DECT NR+ (1.88–1.90 GHz) sits between LTE
+  band 3 downlink (1.805–1.88 GHz) and band 1 uplink
+  (1.92–1.98 GHz). A DECT burst next to an LTE module blocks its
+  band 3 receiver, and the LTE transmitter (up to 23 dBm) desensitises
+  the nRF. On the board the click starts 20 mm right of the SiP
+  (socket 29 mm) and runs away from it; J402 at the left edge and the
+  click's antenna end at the right edge are about 95 mm apart. In the
+  enclosure keep the DECT and LTE antennas as far apart as possible
+  (about 20 cm gives roughly 30 dB isolation). DECT TX power is a
+  runtime setting (C2) if the link budget allows less.
 
 - **Under the click:** only parts below about 5 mm (female headers are
-  8.5 mm); M- and L-size clicks are longer than the drawn S outline —
-  check the chosen click.
+  8.5 mm; some clicks carry parts on their underside).
 - **Long but slow lines, by design:** nRF console ↔ CP2105 (about
-  50 mm, 115200 baud), the mikroBUS SPI branch (0 Ω links), LED and
-  reset lines.
+  75 mm, 115200 baud); mikroBUS UART / I²C / INT from the ESP32's left
+  pins to the socket (about 50 mm; the ESP32 pins cannot move: W5500
+  needs the SPI2 IO MUX pins, SD the right side); the SPI branch (0 Ω
+  links above the socket); reset lines. The W5500 SPI is about 12 mm
+  longer than before the move.
 
 ## Routing (critical parts, 2026-11-28)
 
 Routed by script (user's decision: critical parts by Claude, no
 autorouter; the rest by hand in KiCad). DRC: no errors (silkscreen
-overlaps only); 119 connections left for manual routing.
+overlaps only); 117 connections left for manual routing.
 
 - **Ground:** In1 and In2 GND planes, GND pours on F.Cu and B.Cu. Every
   GND SMD pad has a 0.5 / 0.2 mm via to the planes next to it.
 - **+3V3 as tracks:** trunks on B.Cu from the buck output (via under
-  C103 / C104): 0.6 mm north to a line under the ESP32 (y 124.6 mm)
-  feeding the ESP32 (C301 / C302 at pin 2), the W5500 VDD (pin 28,
-  C509) and FB501; 0.5 mm west below the RJ45 (y 164.85 mm, hops over
-  the +5V trunk on F.Cu) to the mikroBUS, the RJ45 LED anodes and U103.
+  C103 / C104, under the click): 0.6 mm north to a line under the
+  ESP32 (y 124.6 mm) feeding the ESP32 (C301 / C302 at pin 2), the
+  W5500 VDD (pin 28, C509) and FB501; 0.5 mm branches to U103, and
+  to the mikroBUS 3.3 V pin and on, left of the socket and under the
+  RJ45, to its LED anodes.
   Every other +3V3 pad has a via next to it and a short checked B.Cu
   branch (0.4 mm) to the nearest trunk.
 - **+3V3A as tracks:** FB501 → B.Cu branches (0.35 mm) to the W5500
@@ -78,17 +104,22 @@ overlaps only); 119 connections left for manual routing.
 - **nRF9151:** 2 × 2 filled vias in each of the nine centre GND pads (36,
   **via-in-pad**: order PCBWay's "via in pad, filled and capped"; pad
   108 is the PA's main thermal path), short stubs with vias
-  on the edge GND pads, VDD chain (buck → JP101 / J101 → bulk caps →
-  FB401 → C404 → pin 14, R401 to ENABLE), VDD_GPIO from U103 on B.Cu to
-  pin 65 with C405 / C406.
-- **RF:** ANT pad → C409 → R405 → C410 → J402 in one straight 0.35 mm
-  line on F.Cu, GND via fence on both sides; `opennrplus-gateway.kicad_dru`
+  on the edge GND pads, VDD chain: buck → JP101 / J101 → 0.8 mm on
+  B.Cu up the SiP side facing the ESP32 and along the top edge (away
+  from the RF feed, two GND planes in between) → bulk caps C401–C403 →
+  FB401 → C404 → pin 14, R401 to ENABLE; VDD_GPIO from U103 on F.Cu to
+  pin 65 past C405 / C406 / R411.
+- **RF:** ANT pad → C409 → R405 → C410 → J402 at the left board edge,
+  one straight 0.35 mm line on F.Cu (about 7 mm), GND via fence on both
+  sides; `opennrplus-gateway.kicad_dru`
   keeps pours 0.4 mm away from RF_50 nets.
 - **USB:** D+ pads joined outside the connector pads, D− inside, through
   the USBLC6 (flow-through) and one via pair (D− on B.Cu) to swap the
   pair before the CP2105; CC resistors; VBUS on a short B.Cu spine to
   the fuse, the ESD VBUS pin and the CP2105 REGIN / VBUS.
-- **Ethernet:** W5500 → 0 Ω series → terminations → magnetics. The pair
+- **Ethernet:** the block moved 17.5 mm left unchanged (every track
+  length equals the version before the move). W5500 → 0 Ω series →
+  terminations → magnetics. The pair
   polarity is reversed between the W5500 and the jack, so the + lines
   (TD+, RD+) drop to B.Cu after their series parts and reach the jack's
   through-hole pins from below; RCT on B.Cu; TCT, EXRES, chassis (pin 8,
@@ -111,11 +142,14 @@ overlaps only); 119 connections left for manual routing.
     user's decision against islands).
 - **Power:** both buck loops (input cap at VIN/GND, SW to the inductor,
   output caps, FB divider above the IC, EN to VIN); +5V from the fuse /
-  TVS on a 1 mm B.Cu trunk below the RJ45 to U101, U104 (mikroBUS) and
-  U102 (nRF); +5V_MB to the socket, C701, C702, C110; the load switches'
-  CT / QOD / ON parts.
+  TVS on a 1 mm B.Cu trunk under the click (U101, U104), down left of
+  the socket and below the RJ45's LED pins to U102 (nRF) at the bottom
+  left; +5V_MB from U104 straight to J702 pin 7 with C110 / C702 at the
+  socket, and on F.Cu past the socket's left end to C701; the load
+  switches' CT / QOD / ON parts.
 - **Left for manual routing:** ESP32 ↔ W5500 SPI (and its 0 Ω branch to
-  mikroBUS), ESP32 ↔ nRF link and its series resistors, mikroBUS signals,
+  mikroBUS), ESP32 ↔ nRF link and its series resistors (the SiP's
+  P0.16–P0.19 face the resistor column), mikroBUS signals,
   SD card **with the 3V3 of its pull-ups R602–R607** (place them so the
   bus stays on one layer), CP2105 UARTs and auto-flash transistors,
   LEDs, buttons, nRF reset / SWD (J401) / BOOT and its pull-up R411,
@@ -139,12 +173,30 @@ placement, thermal, OTA, VDD, ANT, stack-up):
 - RF: 50 Ω, no vias, π network at the U.FL, about 7 mm. External DECT
   antenna and the ESP32 Wi-Fi antenna: keep them apart in the enclosure
   (Nordic: two antennas never adjacent).
-- Noisy parts (Nordic: keep the SiP away from bucks and LEDs): the nRF
-  buck moved down (user's decision 1a, 2026-11-28) and swapped places
-  with the quiet VDD_GPIO switch U103. Courtyard to courtyard: L102 is
-  12.3 mm from the SiP (was about 5.6 mm), U102 15.4 mm; J402 is
-  10.9 mm from L102 (shielded inductor). The status LEDs D401 / D402
-  stay 3.5 mm above the SiP: static GPIO LEDs — do not PWM them.
+- Noisy parts (Nordic: keep the SiP away from bucks and LEDs), courtyard
+  to courtyard: L102 15.8 mm and U102 17.0 mm from the SiP, L102 17.8 mm
+  from J402 (shielded inductor). The status LEDs D401 / D402 are 4 mm
+  below the SiP: static GPIO LEDs — do not PWM them. Since the RJ45
+  moved, the W5500 is 7.9 mm and its crystal 10.1 mm from the SiP (on
+  the side away from the RF feed; J402 is 22 mm from the W5500).
+
+**Decoupling, measured pad to pad (audit 2026-11-28):**
+
+| Supply pin | Capacitors (distance to the pin) |
+|---|---|
+| nRF VDD (14) | C404 10 µF 1.5 mm, behind FB401; bulk C401–C403 before the ferrite |
+| nRF VDD_GPIO (65) | C405 100 nF 2.3 mm, C406 4.7 µF 3.5 mm, both on the track from U103 to the pin |
+| nRF DEC0 (24) | C407 1.5 mm |
+| ESP32 3V3 (2) | C302 100 nF 2.2 mm, C301 22 µF 3.2 mm (the module has its own decoupling) |
+| W5500 | 100 nF at 1.7–3.7 mm per supply pin (WIZnet list above); VDD (28): C509 2.4 mm, bulk C508 4.2 mm |
+| CP2105 | VDD: C204–C206 1.5–3.2 mm; REGIN / VBUS: C202 / C203 2.7 / 3.3 mm |
+| Bucks U101 / U102 | input cap 1.8 mm from VIN, 1.7 mm from GND (TI layout example: CIN at the pins) |
+| microSD VDD (4) | C601 10 µF 2.2 mm, straddling the CLK row between the VDD and GND pins; C602 100 nF 3.9 mm in the VDD row — no signal row is blocked |
+| mikroBUS | 3.3 V pin: C703 3.6 mm, C704 5.6 mm; 5 V pin: C110 / C702 at the pin, C701 bulk |
+| Load switches U103 / U104 (VIN) | C111 / C112 1 µF, 1.8 / 1.7 mm, on the track between the supply via and the pin |
+
+Every capacitor's GND pad has its own via to the planes within about
+1 mm.
 
 **ESP32-S3** (Espressif hardware design guidelines, PCB layout and
 schematic checklist):
