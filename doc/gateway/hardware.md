@@ -3,7 +3,8 @@
 The custom gateway board: ESP32-S3 host + nRF9151 DECT NR+ radio on
 one PCB. KiCad project: `hardware/gateway/opennrplus-gateway.kicad_pro`
 (KiCad 10, one sheet per block). Status 2026-11-28: schematic complete,
-ERC clean; placed on 4 layers, critical nets routed, the rest is manual routing. The sheets connect parts through net labels,
+ERC clean; placed on 4 layers, critical nets routed, the rest is manual
+routing — layout and routing: `layout.md`. The sheets connect parts through net labels,
 not drawn wires — they need tidying before review.
 
 ## What is on the board
@@ -182,106 +183,7 @@ MIKROE-1375, GSM 2 Click, Quectel M95).
 - The SMLIGHT A7672G board (USB CDC-ACM on the SLZB-Ultima) does not
   fit: mikroBUS has no USB.
 
-## Layout (placement 2026-11-28)
-
-- **Board:** 100 × 70 mm (accepted 2026-11-28), four M3 holes in the
-  corners (3.5 mm from the edges).
-- **Fab:** PCBWay, standard 4-layer process, 1.6 mm, ENIG (the nRF9151
-  LGA and the QFNs want a flat finish). Order with **impedance control**:
-  50 Ω single-ended on F.Cu referenced to In1.
-- **Layers (4), decided 2026-11-28 (user, "option 1"):** F.Cu signals +
-  RF + GND pour, In1 GND plane, In2 GND plane, B.Cu signals + a +3V3
-  pour (with the W5500 +3V3A island). All parts on F.Cu. Reason:
-  Nordic's nRF9151 HW design guidelines ("PCB stack-up") ask for a
-  ground plane next to every signal layer — with In2 as a 3V3 plane, the
-  B.Cu tracks returned over 3V3. The B.Cu 3V3 pour sits 0.2 mm from the
-  In2 GND (about 1.4 nF plane capacitance, low inductance); the earlier
-  In1 GND / In2 3V3 pair, 1.065 mm apart, gave only about 0.26 nF.
-  Manual routing on B.Cu cuts the 3V3 pour: check after routing that it
-  stays one piece (DRC reports +3V3 as unconnected otherwise).
-- **Stack-up** (in the board file; PCBWay does not publish one, this is
-  the usual 1.6 mm build — confirm with PCBWay): 35 µm / prepreg 7628
-  0.2 mm / 17.5 µm / core 1.065 mm / 17.5 µm / prepreg 0.2 mm / 35 µm.
-- **Rules** (`.kicad_pro`, PCBWay standard process: 0.1 mm track and
-  space minimum, holes ≥ 0.2 mm without surcharge, 0.15 mm annular
-  ring, 0.15 mm hole to copper): minimum track / clearance 0.1 mm,
-  vias ≥ 0.5 mm with ≥ 0.15 mm ring, minimum hole 0.2 mm (the
-  ESP32-S3-WROOM-1U footprint has 0.2 mm thermal vias), copper to edge
-  0.3 mm.
-- **Net classes** (widths from microstrip formulas for h = 0.2 mm,
-  εr ≈ 4.4; PCBWay adjusts for impedance control):
-
-| Class | Nets | Track / gap | Via |
-|---|---|---|---|
-| Default | everything else | 0.15 / 0.15 mm | 0.6 / 0.3 mm |
-| Power | 5 V, VBUS, +3V3, nRF supplies, buck SW nodes, GND | 0.5 mm, clearance 0.15 mm | 0.6 / 0.3 mm |
-| RF_50 | NRF_ANT, NRF_ANT_CONN | 0.35 mm (≈ 50 Ω) | — |
-| ETH_100 | W5500 ↔ magnetics pairs | pair 0.25 / 0.25 mm (≈ 100 Ω) | — |
-| USB_90 | USB D+ / D− | pair 0.25 / 0.2 mm (≈ 95 Ω, full speed) | — |
-- **Floor plan**, from the ESP32's pin sides (radio pins left, W5500
-  SPI bottom, SD and UART0 right):
-
-| Area | Parts |
-|---|---|
-| Top edge | nRF reset + LEDs (left), ESP32 RESET / BOOT + LEDs + power LED (right) |
-| Left top | nRF9151, Nordic supply filter, TC2030 (J401), U.FL J402 under the ANT pad with the π network |
-| Left middle | nRF 3.8 V buck, JP101 / J101, VDD_GPIO switch U103 |
-| Left bottom | mikroBUS J701 / J702 (S-size click outline on Dwgs.User), +5V_MB switch U104, 100 µF C701 outside the click area |
-| Centre | ESP32-S3-WROOM-1U (its U.FL at the top edge), radio-link resistors between nRF and ESP32 |
-| Below the ESP32 | W5500 with crystal and decoupling, front end, RJ45 at the bottom edge |
-| Right | microSD at the right edge (slot outward), USB-C at the right edge, CP2105, auto-flash transistors, 3.3 V buck and USB input protection |
-
-- **Under the click:** only parts below about 5 mm (female headers are
-  8.5 mm); M- and L-size clicks are longer than the drawn S outline —
-  check the chosen click.
-- **Long but slow lines, by design:** nRF console ↔ CP2105 (about
-  50 mm, 115200 baud), the mikroBUS SPI branch (0 Ω links), LED and
-  reset lines.
-
-## Routing (critical parts, 2026-11-28)
-
-Routed by script (user's decision: critical parts by Claude, no
-autorouter; the rest by hand in KiCad). DRC: no errors (silkscreen
-overlaps only); 114 connections left for manual routing.
-
-- **Planes and pours:** In1 and In2 GND (whole board), GND pour on
-  F.Cu, +3V3 pour on B.Cu with a +3V3A island for the W5500 analog
-  supply (x 141–161, y 131.6–147.4 mm, FB501 straddles its edge). Every
-  GND / +3V3 / +3V3A SMD pad has a 0.5 / 0.2 mm via next to it (GND to
-  both inner planes, +3V3 / +3V3A to the B.Cu pour). Filled zones: each
-  one piece (F.Cu GND in 16 pieces, all tied to GND by vias).
-- **nRF9151:** filled vias in the nine centre GND pads (**via-in-pad**:
-  order PCBWay's "via in pad, filled and capped"), short stubs with vias
-  on the edge GND pads, VDD chain (buck → JP101 / J101 → bulk caps →
-  FB401 → C404 → pin 14, R401 to ENABLE), VDD_GPIO from U103 on B.Cu to
-  pin 65 with C405 / C406.
-- **RF:** ANT pad → C409 → R405 → C410 → J402 in one straight 0.35 mm
-  line on F.Cu, GND via fence on both sides; `opennrplus-gateway.kicad_dru`
-  keeps pours 0.4 mm away from RF_50 nets.
-- **USB:** D+ pads joined outside the connector pads, D− inside, through
-  the USBLC6 (flow-through) and one via pair (D− on B.Cu) to swap the
-  pair before the CP2105; CC resistors; VBUS on a short B.Cu spine to
-  the fuse, the ESD VBUS pin and the CP2105 REGIN / VBUS.
-- **Ethernet:** W5500 → 0 Ω series → terminations → magnetics. The pair
-  polarity is reversed between the W5500 and the jack, so the + lines
-  (TD+, RD+) drop to B.Cu after their series parts and reach the jack's
-  through-hole pins from below; RCT on B.Cu; TCT, EXRES, chassis (pin 8,
-  both shield pads, C518).
-- **Power:** both buck loops (input cap at VIN/GND, SW to the inductor,
-  output caps, FB divider above the IC, EN to VIN); +5V from the fuse /
-  TVS on a 1 mm B.Cu trunk below the RJ45 to U101, U104 (mikroBUS) and
-  U102 (nRF); +5V_MB to the socket, C701, C702, C110; the load switches'
-  CT / QOD / ON parts.
-- **Left for manual routing:** ESP32 ↔ W5500 SPI (and its 0 Ω branch to
-  mikroBUS), ESP32 ↔ nRF link and its series resistors, mikroBUS signals,
-  SD card, CP2105 UARTs and auto-flash transistors, LEDs, buttons, nRF
-  reset / SWD (J401) / BOOT, the crystal, CP2105 reset pull-up,
-  MB_PWR_EN.
-- The placement and routing were generated by throw-away scripts; after
-  manual edits the KiCad file is the only source — do not regenerate.
-- Silkscreen cleanup still to do (reference texts overlap).
-
-## To check before layout
+## To check before production
 
 - TLV62569 (U101/U102): inductor, capacitors and feedback values
   against TI's datasheet (feedback resistors are E96 picks for 3.32 V
@@ -299,8 +201,9 @@ overlaps only); 114 connections left for manual routing.
 - nRF9151 Product Specification and Hardware Design Guidelines
   (docs.nordicsemi.com): reference circuit, VDD / ENABLE / VDD_GPIO
   sequencing, nRESET, ANT.
-- WIZnet W5500 datasheet v1.1.0 and reference schematic
-  "W5500-Ref-RJ45WithMag" (docs.wiznet.io).
+- WIZnet W5500 datasheet v1.1.0, reference schematic
+  "W5500-Ref-RJ45WithMag" and "WIZnet Ethernet Design Guide"
+  (docs.wiznet.io).
 - Espressif ESP32-S3-WROOM-1/1U datasheet (ordering table, strapping
   pins).
 - Silicon Labs CP2105 data sheet rev 1.4: Figure 9 (bus-powered

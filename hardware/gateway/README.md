@@ -77,4 +77,4 @@ Chosen: *to do*.
 KiCad 10 project `opennrplus-gateway.kicad_pro` in this folder (rev A,
 schematic in progress): ESP32-S3 + nRF9151 + W5500 + CP2105 + microSD,
 USB-C powered, LTE on a mikroBUS click. Design notes, decisions and pin maps:
-`doc/gateway/hardware.md`.
+`doc/gateway/hardware.md`, layout: `doc/gateway/layout.md`.
