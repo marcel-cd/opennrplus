@@ -33,10 +33,14 @@
  * refuses anything else in a beacon. A beacon's HPC never changes a
  * link's counters; links (re)synchronise by unicast only.
  *
- * The crypto runs behind a small backend (src/mac/sec/crypto.h); the
- * one built here uses the PSA Crypto API: TF-M on the nRF91 /ns targets
- * (not the minimal profile, it has no AES), Mbed TLS on native_sim. Keys
- * are imported once and referenced by handle (CONFIG_ONRP_MAC_SEC).
+ * Crypto: software AES-128 in the application image, no PSA / TF-M on
+ * the data path (doc/stack/mac.md, "Crypto for MAC security"): CMAC and
+ * CTR (src/mac/sec/crypto.c) on a block cipher backend (aes.h) — portable
+ * C by default, nrf_oberon optionally (CONFIG_ONRP_MAC_SEC_AES_*). Keys
+ * are expanded once at import; sealing and opening take no lock, allocate
+ * nothing and never block, so they may run in interrupt context (the
+ * HARQ responder). A key pair must not be re-imported or destroyed while
+ * a PDU is being sealed or opened with it.
  */
 
 #ifndef ONRP_MAC_SEC_API_H_
@@ -59,15 +63,29 @@ extern "C" {
 
 /* ---- Keys ------------------------------------------------------------------------ */
 
-/* One key pair (one Key Index, cl. 6.4.3.1). Handles of the backend. */
-struct onrp_sec_keys {
-	uint32_t integrity;
-	uint32_t cipher;
+/* An AES-128 encryption key as the block cipher backend expanded it
+ * (src/mac/sec/aes.h). Internal layout: 61 words hold either backend's
+ * form (portable: 44 round key words; nrf_oberon: its ECB context). */
+#define ONRP_SEC_AES_KEY_WORDS 61U
+
+struct onrp_sec_aes_key {
+	uint32_t w[ONRP_SEC_AES_KEY_WORDS];
 };
 
-/* Import the integrity and the cipher key. -EIO: backend failure. */
+/* One key pair (one Key Index, cl. 6.4.3.1), expanded at import. The
+ * fields are internal. */
+struct onrp_sec_keys {
+	struct onrp_sec_aes_key integrity;
+	struct onrp_sec_aes_key cipher;
+	uint8_t cmac_k1[16]; /* CMAC subkeys of the integrity key (SP 800-38B 6.1) */
+	uint8_t cmac_k2[16];
+	bool ready;          /* imported; seal / open fail with -EIO otherwise */
+};
+
+/* Import (expand) the integrity and the cipher key into k. 0 or -EINVAL. */
 int onrp_sec_keys_import(struct onrp_sec_keys *k, const uint8_t integrity_key[16],
 			  const uint8_t cipher_key[16]);
+/* Wipe k; using it afterwards fails with -EIO. */
 void onrp_sec_keys_destroy(struct onrp_sec_keys *k);
 
 /* ---- IV (Table 5.9.1.3-1) ----------------------------------------------------------- */

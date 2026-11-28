@@ -163,7 +163,7 @@ static int sim_time_get(struct onrp_phy *phy, uint64_t *now)
 		return -EAGAIN;
 	}
 	if (now != NULL) {
-		*now = n->w->now;
+		*now = sim_now_local(n);
 	}
 	return 0;
 }
@@ -186,6 +186,16 @@ static int sim_short_id_set(struct onrp_phy *phy, uint16_t id)
 static uint32_t sim_network_id(const struct onrp_phy *phy)
 {
 	return node_of(phy)->network_id;
+}
+
+static int sim_network_id_set(struct onrp_phy *phy, uint32_t id)
+{
+	/* TS 103 636-4 4.2.3.1: neither part of the Network ID is zero. */
+	if ((id & 0xFFU) == 0 || (id >> 8) == 0) {
+		return -EINVAL;
+	}
+	node_of(phy)->network_id = id;
+	return 0;
 }
 
 static uint16_t sim_carrier(const struct onrp_phy *phy)
@@ -257,6 +267,7 @@ const struct onrp_phy_ops sim_phy_ops = {
 	.short_id = sim_short_id,
 	.short_id_set = sim_short_id_set,
 	.network_id = sim_network_id,
+	.network_id_set = sim_network_id_set,
 	.carrier = sim_carrier,
 	.carrier_set = sim_carrier_set,
 	.caps = sim_caps,

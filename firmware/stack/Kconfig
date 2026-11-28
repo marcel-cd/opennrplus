@@ -69,19 +69,40 @@ endif # ONRP_PHY_NRF91
 
 config ONRP_MAC_SEC
 	bool "MAC security mode 1"
-	# The minimal TF-M profile has a fixed crypto set without AES:
-	# psa_mac_compute() / psa_cipher_*() would fail at run time.
-	depends on !TFM_PROFILE_TYPE_MINIMAL
-	select PSA_WANT_KEY_TYPE_AES
-	select PSA_WANT_ALG_CMAC
-	select PSA_WANT_ALG_CTR
-	# Oberon (nrf_security) builds CMAC on ECB.
-	select PSA_WANT_ALG_ECB_NO_PADDING
 	help
 	  TS 103 636-4 cl. 5.9.1: AES-128 CMAC (5-octet MIC) and AES-128
-	  CTR ciphering of MAC PDUs (src/mac/sec). Uses the PSA Crypto API,
-	  so the build needs a PSA provider with AES: on the nRF91 /ns
-	  targets a TF-M profile other than minimal.
+	  CTR ciphering of MAC PDUs (src/mac/sec). Software AES in the
+	  application image, no PSA / TF-M (any TF-M profile, minimal
+	  included): safe in interrupt context, e.g. the HARQ responder
+	  (doc/stack/mac.md, "Crypto for MAC security").
+
+if ONRP_MAC_SEC
+
+choice ONRP_MAC_SEC_AES
+	prompt "AES-128 block cipher"
+	default ONRP_MAC_SEC_AES_PORTABLE
+
+config ONRP_MAC_SEC_AES_PORTABLE
+	bool "Portable C"
+	help
+	  src/mac/sec/aes_soft.c, the code the simulator and the PC tests
+	  run: one 1 KiB table, 0.7-0.95k cycles (11-15 us at 64 MHz) per
+	  block on a Cortex-M33 (estimate). Table lookups: not constant
+	  time behind a data cache.
+
+config ONRP_MAC_SEC_AES_OBERON
+	bool "Nordic nrf_oberon (ocrypto)"
+	depends on ZEPHYR_NRFXLIB_MODULE
+	depends on CPU_CORTEX_M0 || CPU_CORTEX_M4 || CPU_CORTEX_M33
+	help
+	  src/mac/sec/aes_oberon.c on nrfxlib's nrf_oberon library, linked
+	  into the application (not through TF-M): bitsliced, constant
+	  time, about 1.75k cycles (27 us at 64 MHz) per block on a
+	  Cortex-M33 (estimate).
+
+endchoice
+
+endif # ONRP_MAC_SEC
 
 config ONRP_MAC_ZEPHYR
 	bool "MAC core on Zephyr (shell)"

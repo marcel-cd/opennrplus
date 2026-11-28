@@ -19,6 +19,13 @@ file(GLOB test_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
 target_sources(app PRIVATE ${ONRP_MAC_PDU_SOURCES} ${ONRP_MAC_SEC_SOURCES} ${test_sources})
 target_include_directories(app PRIVATE
   ${ONRP_STACK}/include
-  ${ONRP_STACK}/src/mac/sec  # crypto.h: the backend is tested on its own too
+  ${ONRP_STACK}/src/mac/sec  # crypto.h, aes.h: the backends are tested on their own too
   src
 )
+
+# Scenario onrp.mac.oberon: the nrf_oberon AES backend next to the portable one.
+if(CONFIG_ONRP_MAC_SEC_AES_OBERON)
+  include(${ONRP_STACK}/src/mac/sec/oberon.cmake)
+  target_sources(app PRIVATE ${ONRP_MAC_SEC_OBERON_SOURCES})
+  onrp_link_oberon(app)
+endif()

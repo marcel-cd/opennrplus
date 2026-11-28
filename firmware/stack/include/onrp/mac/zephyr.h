@@ -10,7 +10,9 @@
  *    thread, where radio-timed work belongs).
  *  - Timers: a delayable work item on a work queue (the system one by
  *    default), converted from stack time to kernel time.
- *  - now(): onrp_phy_time_get() (nrf91: a blocking modem call).
+ *  - now(): the PHY clock extrapolated from the kernel clock
+ *    (mac_zephyr_clock.c): one onrp_phy_time_get() (nrf91: a blocking
+ *    modem call) per second at most; error bound there.
  *  - random(): sys_rand, or PSA when there is no entropy driver.
  *  - Logs: the onrp_mac log module; indications: the callback below.
  *
@@ -60,6 +62,10 @@ struct onrp_mac_zephyr {
 	bool timer_armed;
 	onrp_mac_zephyr_ind_cb_t indicate;
 	void *user;
+	/* now(): PHY time `phy_t` was read at kernel tick `sys_t` or later. */
+	bool clk_valid;
+	uint64_t clk_phy_t;
+	int64_t clk_sys_t;
 };
 
 /* Set up the shell and its core for `phy` (not initialised yet). */
@@ -73,6 +79,13 @@ void onrp_mac_zephyr_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *ev
 int onrp_mac_zephyr_start(struct onrp_mac_zephyr *z);
 int onrp_mac_zephyr_stop(struct onrp_mac_zephyr *z);
 int onrp_mac_zephyr_config_set(struct onrp_mac_zephyr *z, const struct onrp_mac_cfg *cfg);
+
+/* While stopped: a new role, Long RD ID and configuration (NULL = the
+ * defaults) for the next start (onrp_mac_init()). -EBUSY if running. */
+int onrp_mac_zephyr_reset(struct onrp_mac_zephyr *z, enum onrp_mac_role role, uint32_t long_id,
+			  const struct onrp_mac_cfg *cfg);
+/* onrp_mac_status_get() under the lock. */
+int onrp_mac_zephyr_status(struct onrp_mac_zephyr *z, struct onrp_mac_status *st);
 
 #ifdef __cplusplus
 }

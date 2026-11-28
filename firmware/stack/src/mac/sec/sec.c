@@ -150,7 +150,7 @@ static int cipher(const struct onrp_sec_keys *k, const struct onrp_sec_iv *iv,
 	uint8_t block[ONRP_SEC_IV_LEN];
 
 	onrp_sec_iv_build(iv, block);
-	return onrp_sec_crypto_ctr(k->cipher, block, p, len);
+	return onrp_sec_crypto_ctr(k, block, p, len);
 }
 
 int onrp_sec_seal(const struct onrp_sec_keys *k, const struct onrp_sec_iv *iv,
@@ -177,7 +177,7 @@ int onrp_sec_seal(const struct onrp_sec_keys *k, const struct onrp_sec_iv *iv,
 	}
 	/* cl. 5.9.1.2: MIC over the complete PDU, truncated to 5 octets,
 	 * appended; then cl. 5.9.1.3 ciphers it together with the rest. */
-	err = onrp_sec_crypto_cmac(k->integrity, pdu, len, mac);
+	err = onrp_sec_crypto_cmac(k, pdu, len, mac);
 	if (err) {
 		return err;
 	}
@@ -214,7 +214,7 @@ int onrp_sec_open(const struct onrp_sec_keys *k, const struct onrp_sec_iv *iv,
 		return err;
 	}
 	plain = len - ONRP_SEC_MIC_LEN;
-	err = onrp_sec_crypto_cmac(k->integrity, pdu, plain, mac);
+	err = onrp_sec_crypto_cmac(k, pdu, plain, mac);
 	if (err) {
 		return err;
 	}

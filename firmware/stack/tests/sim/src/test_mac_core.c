@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * MAC core and its configuration (C2): defaults and validation, a new
- * configuration applied at runtime, stop, and the checks of init.
+ * MAC core and its configuration (C2): defaults and validation, stop and
+ * restart, the checks of init. (A new configuration at runtime:
+ * test_beacon.c.)
  */
 
 #include <errno.h>
@@ -31,8 +32,14 @@ ZTEST(mac_core, test_cfg_defaults_valid)
 	/* doc/stack/mac.md, Configuration: 2000 ms = code 6, 4000 ms =
 	 * code 6, 10 dBm = PLCF code 10, MCS1. */
 	zassert_equal(p.cluster_period_frames, 200);
+	zassert_equal(p.network_period_frames, 400);
 	zassert_equal(p.cb_period_code, ONRP_MAC_CB_PERIOD_2000MS);
 	zassert_equal(p.nb_period_code, ONRP_MAC_NB_PERIOD_4000MS);
+	/* Table 6.4.2.3-1: 4 times = code 3, 3 dB = code 1. */
+	zassert_equal(p.count_to_trigger_code, 3);
+	zassert_equal(p.rel_quality_code, 1);
+	zassert_equal(p.min_quality_code, 1);
+	zassert_equal(p.carrier, 0, "radio.channel 0 = scan");
 	zassert_equal(p.tx_power_code, 10);
 	zassert_equal(p.mcs, 1);
 	zassert_equal(c.security.mode, 1);
@@ -62,16 +69,49 @@ ZTEST(mac_core, test_cfg_invalid)
 	zassert_equal(onrp_mac_cfg_validate(&c, NULL), -EINVAL);
 
 	onrp_mac_cfg_defaults(&c);
+	c.beacon.min_quality_db = 4; /* 0, 3, 6, 9 only */
+	zassert_equal(onrp_mac_cfg_validate(&c, NULL), -EINVAL);
+
+	onrp_mac_cfg_defaults(&c);
+	c.beacon.count_to_trigger = 9; /* 1..8, 16, 24, … */
+	zassert_equal(onrp_mac_cfg_validate(&c, NULL), -EINVAL);
+
+	onrp_mac_cfg_defaults(&c);
 	c.format = ONRP_MAC_CFG_FORMAT + 1;
 	zassert_equal(onrp_mac_cfg_validate(&c, NULL), -EINVAL);
 	zassert_equal(onrp_mac_cfg_validate(NULL, NULL), -EINVAL);
 }
 
+ZTEST(mac_core, test_cfg_keys)
+{
+	struct onrp_mac_cfg c;
+	int32_t v = 0;
+	unsigned int n = 0;
+
+	onrp_mac_cfg_defaults(&c);
+	/* The names of doc/stack/mac.md, Configuration. */
+	zassert_ok(onrp_mac_cfg_key_set(&c, "beacon.cluster_period_ms", 500));
+	zassert_equal(c.beacon.cluster_period_ms, 500);
+	zassert_ok(onrp_mac_cfg_key_set(&c, "radio.tx_power_dbm", -12));
+	zassert_ok(onrp_mac_cfg_key_get(&c, "radio.tx_power_dbm", &v));
+	zassert_equal(v, -12);
+	zassert_ok(onrp_mac_cfg_key_get(&c, "alloc.repeat_frames.battery", &v));
+	zassert_equal(v, 250);
+	zassert_equal(onrp_mac_cfg_key_set(&c, "radio.mcs", 256), -ERANGE);
+	zassert_equal(onrp_mac_cfg_key_set(&c, "radio.channel", -1), -ERANGE);
+	zassert_equal(onrp_mac_cfg_key_set(&c, "radio.colour", 1), -ENOENT);
+	zassert_ok(onrp_mac_cfg_validate(&c, NULL));
+	while (onrp_mac_cfg_key_name(n) != NULL) {
+		zassert_ok(onrp_mac_cfg_key_get(&c, onrp_mac_cfg_key_name(n), &v));
+		n++;
+	}
+	zassert_equal(n, 22);
+}
+
 static void two_nodes(uint16_t period_ms)
 {
-	struct onrp_mac_cfg cfg;
+	struct onrp_mac_cfg cfg = cfg_on_carrier();
 
-	onrp_mac_cfg_defaults(&cfg);
 	cfg.beacon.cluster_period_ms = period_ms;
 	world_init(&w, 5, 0);
 	int a = node_at(&w, 0, 0);
@@ -81,46 +121,33 @@ static void two_nodes(uint16_t period_ms)
 	mac_node(&w, a, &ft, ONRP_MAC_ROLE_FT, 0x101, &cfg, &ft_log);
 }
 
-ZTEST(mac_core, test_config_at_runtime)
-{
-	struct onrp_mac_cfg cfg;
-
-	two_nodes(100);
-	onrp_sim_run_for(&w, MS(1000));
-	zassert_equal(pt_log.rx, 10);
-
-	/* C2: a new configuration applies without a restart. */
-	onrp_mac_cfg_defaults(&cfg);
-	cfg.version = 2;
-	cfg.beacon.cluster_period_ms = 500;
-	zassert_ok(onrp_mac_config_set(&ft, &cfg));
-	cfg.beacon.cluster_period_ms = 777;
-	zassert_equal(onrp_mac_config_set(&ft, &cfg), -EINVAL);
-
-	onrp_sim_run_for(&w, MS(3000));
-	/* One more at the old period (already planned), then every 500 ms. */
-	zassert_within(pt_log.rx, 10 + 6, 1, "got %d", pt_log.rx);
-	zassert_equal(pt_log.rx_pdu[12].stf_time - pt_log.rx_pdu[11].stf_time,
-		      50ULL * ONRP_PHY_FRAME_TICKS);
-}
-
 ZTEST(mac_core, test_stop)
 {
+	struct onrp_mac_status st;
+
 	two_nodes(100);
 	onrp_sim_run_for(&w, MS(505));
+	zassert_equal(pt_log.locked, 1);
 	zassert_ok(onrp_mac_stop(&ft));
 	zassert_equal(onrp_mac_stop(&ft), -EALREADY);
+	zassert_ok(onrp_mac_status_get(&ft, &st));
+	zassert_equal(st.state, ONRP_MAC_STATE_IDLE);
 
+	int sent = ft_log.tx_done;
 	int got = pt_log.rx;
 
 	onrp_sim_run_for(&w, MS(1000));
-	zassert_equal(pt_log.rx, got, "broadcasts after stop");
+	zassert_equal(ft_log.tx_done, sent, "beacons after stop");
+	zassert_equal(pt_log.rx, got);
+	/* loss.max_missed (3) Cluster Beacons missed: searching again. */
+	zassert_equal(pt_log.lost, 1);
 	zassert_ok(onrp_mac_stop(&pt));
-	/* Restart: a new grid, broadcasts again. */
+	/* Restart: a new grid, beacons again, the PT syncs again. */
 	zassert_ok(onrp_mac_start(&ft));
 	zassert_ok(onrp_mac_start(&pt));
 	onrp_sim_run_for(&w, MS(1000));
-	zassert_true(pt_log.rx >= got + 9, "got %d", pt_log.rx);
+	zassert_true(ft_log.tx_done >= sent + 10, "sent %d", ft_log.tx_done);
+	zassert_equal(pt_log.locked, 2);
 	zassert_equal(onrp_mac_start(&ft), -EALREADY);
 }
 

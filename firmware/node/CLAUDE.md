@@ -43,6 +43,9 @@ app/src/
 ├── app/events.{h,c}        cross-module tybus events (APP_EVENT_PHY_UP, …)
 ├── modules/radio/          `radio on|off|shutdown`: PHY power states
 │                           (onrp_phy_power_set) for floor measurements
+├── modules/mac/            the stack's MAC core + `mac` shell commands
+│                           (PT search / sync, FT beacons for tests);
+│                           shares the radio with ping-pong, one at a time
 └── modules/pingpong/       measurement tool + `pp` shell commands
     ├── pingpong.c          shared state, tybus, start / stop
     ├── pingpong_cfg|stats|msg|run.c

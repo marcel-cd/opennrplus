@@ -53,8 +53,9 @@ integers are little-endian.
   (-4 5.1).
 
 With all-zero keys or a zero ID the radio keeps the MAC down (PHY up,
-no beacons). A change of `network_id` or `sink_long_rd_id` restarts
-the MAC. Idempotent.
+no beacons). A change of `network_id`, `sink_long_rd_id` or `channel`
+restarts the MAC (the FT: scan or the given channel, then beacons;
+heartbeat state 2 while it runs). Idempotent.
 
 **Supervision:** if the host misses 3 heartbeats (6 s), or the link
 versions don't match, it pulses the nRF reset line (GPIO13) and reports

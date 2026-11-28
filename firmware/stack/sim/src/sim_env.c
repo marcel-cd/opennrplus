@@ -3,9 +3,10 @@
 
 /*
  * The environment of MAC core instances in the simulator (struct
- * onrp_mac_env): now() is the virtual clock, the timer an event in the
- * queue, random() the node's seeded stream; logs and indications go to
- * the scenario's hooks. The shell adds no delay (margin 0).
+ * onrp_mac_env): now() is the node's clock (sim_clock.c), the timer an
+ * event in the queue at the world time that clock reaches the expiry,
+ * random() the node's seeded stream; logs and indications go to the
+ * scenario's hooks. The shell adds no delay (margin 0).
  */
 
 #include <errno.h>
@@ -16,7 +17,7 @@ static uint64_t env_now(void *ctx)
 {
 	const struct sim_node *n = ctx;
 
-	return n->w->now;
+	return sim_now_local(n);
 }
 
 static void ev_timer(struct onrp_sim *w, struct sim_node *n, uint32_t gen, uint32_t unused)
@@ -37,7 +38,7 @@ static void env_timer_start(void *ctx, uint64_t at)
 	/* One timer: a new start makes the pending event stale. */
 	n->timer_gen++;
 	n->timer_armed = true;
-	sim_sched(n->w, at, ev_timer, n, n->timer_gen, 0);
+	sim_sched(n->w, sim_world(n, at), ev_timer, n, n->timer_gen, 0);
 }
 
 static void env_timer_stop(void *ctx)

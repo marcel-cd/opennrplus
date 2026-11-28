@@ -27,6 +27,7 @@ static const struct onrp_phy_ops nrf91_ops = {
 	.short_id = nrf91_op_short_id,
 	.short_id_set = nrf91_op_short_id_set,
 	.network_id = nrf91_op_network_id,
+	.network_id_set = nrf91_op_network_id_set,
 	.carrier = nrf91_op_carrier,
 	.carrier_set = nrf91_op_carrier_set,
 	.caps = nrf91_op_caps,

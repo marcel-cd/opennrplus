@@ -50,6 +50,10 @@ int onrp_sim_node_add(struct onrp_sim *w, const struct onrp_sim_node_cfg *nc)
 	if (w->n_nodes >= ONRP_SIM_MAX_NODES) {
 		return -ENOMEM;
 	}
+	if (nc != NULL && (nc->clock_ppb < -ONRP_SIM_CLOCK_PPB_MAX ||
+			   nc->clock_ppb > ONRP_SIM_CLOCK_PPB_MAX)) {
+		return -EINVAL;
+	}
 
 	struct sim_node *n = &w->node[w->n_nodes];
 
@@ -59,6 +63,8 @@ int onrp_sim_node_add(struct onrp_sim *w, const struct onrp_sim_node_cfg *nc)
 	if (nc != NULL) {
 		n->x_mm = nc->x_mm;
 		n->y_mm = nc->y_mm;
+		n->clk_off = nc->clock_offset;
+		n->clk_ppb = nc->clock_ppb;
 	}
 	sim_radio_reset(n);
 	if (nc != NULL && nc->caps != NULL) {

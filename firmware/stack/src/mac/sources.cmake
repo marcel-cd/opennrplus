@@ -22,21 +22,35 @@ set(ONRP_MAC_PDU_SOURCES
 set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_defaults.c
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_derive.c
+  ${CMAKE_CURRENT_LIST_DIR}/config/cfg_keys.c
   ${CMAKE_CURRENT_LIST_DIR}/core/core.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/status.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/chan.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_scan.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_beacon.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/beacon_rx.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt.c
-  ${CMAKE_CURRENT_LIST_DIR}/core/test_pdu.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_select.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_grid.c
 )
 
-# MAC security mode 1; needs a PSA Crypto provider (CONFIG_ONRP_MAC_SEC).
+# MAC security mode 1 (CONFIG_ONRP_MAC_SEC): plain C, with the portable
+# AES backend (aes_soft.c, always built: the default and the reference).
 set(ONRP_MAC_SEC_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/sec/sec.c
   ${CMAKE_CURRENT_LIST_DIR}/sec/sec_ctr.c
-  ${CMAKE_CURRENT_LIST_DIR}/sec/crypto_psa.c
+  ${CMAKE_CURRENT_LIST_DIR}/sec/crypto.c
+  ${CMAKE_CURRENT_LIST_DIR}/sec/aes_soft.c
+)
+# The nrf_oberon AES backend (CONFIG_ONRP_MAC_SEC_AES_OBERON, sec/oberon.cmake).
+set(ONRP_MAC_SEC_OBERON_SOURCES
+  ${CMAKE_CURRENT_LIST_DIR}/sec/aes_oberon.c
 )
 
 # The core's Zephyr shell (CONFIG_ONRP_MAC_ZEPHYR).
 set(ONRP_MAC_ZEPHYR_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/zephyr/mac_zephyr.c
   ${CMAKE_CURRENT_LIST_DIR}/zephyr/mac_zephyr_env.c
+  ${CMAKE_CURRENT_LIST_DIR}/zephyr/mac_zephyr_clock.c
 )

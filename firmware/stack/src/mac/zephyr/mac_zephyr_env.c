@@ -30,18 +30,13 @@ LOG_MODULE_REGISTER(onrp_mac, CONFIG_ONRP_MAC_LOG_LEVEL);
 
 /* How late an input may run after the time it stands for: PHY events
  * pass the backend's thread, timers the work queue (impl.; the same
- * margin the ping-pong tool's default lead leaves). */
+ * margin the ping-pong tool's default lead leaves). It also covers the
+ * error of now() (mac_zephyr_clock.c). */
 #define ENV_MARGIN_TICKS ((uint32_t)ONRP_PHY_US_TO_TICKS(2000))
 
 static uint64_t env_now(void *ctx)
 {
-	struct onrp_mac_zephyr *z = ctx;
-	uint64_t now = 0;
-
-	if (onrp_phy_time_get(z->env.phy, &now) != 0) {
-		LOG_WRN("no radio time");
-	}
-	return now;
+	return mac_zephyr_now(ctx);
 }
 
 static void env_timer_start(void *ctx, uint64_t at)

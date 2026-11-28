@@ -3,6 +3,7 @@
   (uuid 091f9e29-d21c-4de3-81c5-fd4684de8496)
 
   (paper "A4")
+	(title_block (title "OpenNR+ Gateway") (date "2026-11-28") (rev "A") (company "OpenNR+") (comment 1 "SPDX-License-Identifier: Apache-2.0") (comment 2 "SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>") (comment 3 "Design notes: doc/gateway/hardware.md"))
 
   (lib_symbols
   )
@@ -107,10 +108,10 @@
     (stroke (width 0.0006) (type default))
     (fill (color 0 0 0 0.0000))
     (uuid "8502e154-9a88-416d-9ab8-03b6eccf9ae7")
-    (property "Sheetname" "LTE add-on" (at 129.54 90.17 0)
+    (property "Sheetname" "mikroBUS add-on" (at 129.54 90.17 0)
       (effects (font (size 1.27 1.27)) (justify left bottom))
     )
-    (property "Sheetfile" "lte.kicad_sch" (at 129.54 118.11 0)
+    (property "Sheetfile" "mikrobus.kicad_sch" (at 129.54 118.11 0)
       (effects (font (size 1.27 1.27)) (justify left top))
     )
     (instances

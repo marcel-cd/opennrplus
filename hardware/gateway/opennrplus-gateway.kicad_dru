@@ -1,0 +1,7 @@
+(version 1)
+# OpenNR+ gateway rev A — custom rules (doc/gateway/hardware.md, "Layout")
+
+# 50 ohm antenna line: keep copper pours away so it stays a microstrip
+(rule "RF_50 to pour gap"
+	(condition "A.NetClass == 'RF_50' && B.Type == 'Zone'")
+	(constraint clearance (min 0.4)))

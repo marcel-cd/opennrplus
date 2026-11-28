@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+#
+# The stack's options, so a scenario can select the AES backend
+# (CONFIG_ONRP_MAC_SEC_AES_*, testcase.yaml). The sources are compiled in
+# directly (CMakeLists.txt), not through the stack module.
+
+rsource "../../Kconfig"
+
+source "Kconfig.zephyr"

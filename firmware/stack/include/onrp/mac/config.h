@@ -22,7 +22,7 @@ extern "C" {
 #endif
 
 /* Layout of struct onrp_mac_cfg; bumped whenever a field changes. */
-#define ONRP_MAC_CFG_FORMAT 1U
+#define ONRP_MAC_CFG_FORMAT 2U
 
 struct onrp_mac_cfg {
 	uint16_t format;   /* ONRP_MAC_CFG_FORMAT */
@@ -30,6 +30,13 @@ struct onrp_mac_cfg {
 	struct {
 		uint16_t cluster_period_ms; /* Cluster Beacon period (6.4.2.3, Table 6.4.2.2-1) */
 		uint16_t network_period_ms; /* Network Beacon period (6.4.2.2, Table 6.4.2.2-1) */
+		/* Cluster Beacon mobility / selection fields (6.4.2.3,
+		 * Table 6.4.2.3-1): countToTrigger (times), RelQuality and
+		 * MinQuality (dB; MIN_QUALITY gates the PT's FT choice,
+		 * 5.1.4). */
+		uint16_t count_to_trigger;
+		uint8_t rel_quality_db;
+		uint8_t min_quality_db;
 	} beacon;
 	struct {
 		uint8_t every_frames;  /* RACH IE Repeat 01 + Repetition (6.4.3.4) */
@@ -66,12 +73,16 @@ struct onrp_mac_cfg {
 /* What the MAC runs on, derived from a valid configuration. */
 struct onrp_mac_params {
 	uint32_t cluster_period_frames; /* 10 ms frames between Cluster Beacons */
+	uint32_t network_period_frames; /* ... between Network Beacons */
 	uint8_t cb_period_code;         /* Table 6.4.2.2-1 codes */
 	uint8_t nb_period_code;
+	uint8_t count_to_trigger_code;  /* Table 6.4.2.3-1 codes */
+	uint8_t rel_quality_code;
+	uint8_t min_quality_code;
 	uint8_t tx_power_code;          /* Table 6.2.1-3a */
 	uint8_t mcs;
-	/* Carrier for operations; 0 = the PHY's configured one (until the
-	 * scan picks one, 4.2d). */
+	/* Cluster channel; 0 = select by scan (FT, 5.1.2) / search every
+	 * candidate channel (PT, 5.1.4). */
 	uint16_t carrier;
 };
 
@@ -84,6 +95,14 @@ int onrp_mac_cfg_validate(const struct onrp_mac_cfg *c, const char **why);
 /* Validate and derive the run-time parameters; 0 or -EINVAL. */
 int onrp_mac_cfg_derive(const struct onrp_mac_cfg *c, struct onrp_mac_params *p,
 			const char **why);
+
+/* The keys by name, as in doc/stack/mac.md ("beacon.cluster_period_ms",
+ * "radio.channel", …). set: -ENOENT unknown key, -ERANGE the value does
+ * not fit the field (the whole configuration is checked only by
+ * onrp_mac_cfg_validate()). name: the i-th key, NULL past the last. */
+int onrp_mac_cfg_key_set(struct onrp_mac_cfg *c, const char *key, int32_t value);
+int onrp_mac_cfg_key_get(const struct onrp_mac_cfg *c, const char *key, int32_t *value);
+const char *onrp_mac_cfg_key_name(unsigned int i);
 
 #ifdef __cplusplus
 }

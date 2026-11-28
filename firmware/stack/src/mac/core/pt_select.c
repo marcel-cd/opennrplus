@@ -1,0 +1,125 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * MAC core, PT: the FTs heard during a search pass and the choice
+ * (TS 103 636-4 5.1.4, rule A1 in doc/architecture.md):
+ *
+ *  1. Only Cluster Beacons give the grid; a Network Beacon gives the
+ *     channel and time of the next one (5.1.4 step 5).
+ *  2. RSSI-2 >= MIN_SENSITIVITY_LEVEL + MIN_QUALITY (step 2);
+ *     MIN_QUALITY from the FT's Cluster Beacon.
+ *  3. Of those: the lowest route cost (Route Info IE), then the highest
+ *     RSSI-2 (step 3, A1: no Load Info). An FT without a Route Info IE
+ *     ranks behind every one with it (impl.).
+ *  4. None passes 2: the highest RSSI-2 (step 4, "may").
+ */
+
+#include <onrp/mac/codes.h>
+#include <onrp/mac/core.h>
+
+#include "core_priv.h"
+
+/* MIN_SENSITIVITY_LEVEL (TS 103 636-4 5.1.4): the reference sensitivity
+ * of TS 103 636-2 Table 7.2-1, bands 1-12/22-24 at 1.728 MHz: -99.7 dBm.
+ * In 0.1 dB, so RSSI-2 (0.5 dB steps) compares exactly. */
+#define MIN_SENSITIVITY_DDB (-997)
+
+static struct onrp_mac_ft_seen *slot_for(struct onrp_mac *mac, uint32_t long_id)
+{
+	struct onrp_mac_pt_state *pt = &mac->pt;
+
+	for (int i = 0; i < pt->n_cand; i++) {
+		if (pt->cand[i].long_id == long_id) {
+			return &pt->cand[i];
+		}
+	}
+	if (pt->n_cand >= ONRP_MAC_CAND_MAX) {
+		return NULL;
+	}
+
+	struct onrp_mac_ft_seen *c = &pt->cand[pt->n_cand++];
+
+	*c = (struct onrp_mac_ft_seen){.long_id = long_id, .min_quality = mac->par.min_quality_code};
+	return c;
+}
+
+void mac_pt_seen(struct onrp_mac *mac, const struct mac_beacon *b,
+		 const struct onrp_phy_rx_info *rx, uint16_t carrier)
+{
+	struct onrp_mac_ft_seen *c = slot_for(mac, b->ft_long_id);
+
+	if (c == NULL) {
+		mac_log(mac, ONRP_MAC_LOG_DBG, "PT: FT 0x%08x not noted (table full)",
+			(unsigned int)b->ft_long_id);
+		return;
+	}
+	c->short_id = rx->plcf.transmitter_id;
+	c->rssi_2 = rx->rssi_2;
+	c->route_cost = b->has_route ? b->route.route_cost : ONRP_MAC_ROUTE_COST_NONE;
+	if (b->kind == ONRP_MAC_BEACON_CLUSTER) {
+		c->carrier = carrier;
+		c->has_cb = true;
+		c->cb_stf = rx->stf_time;
+		c->sfn = b->cb.sfn;
+		c->cb_period = b->cb.cb_period;
+		c->min_quality = b->cb.min_quality;
+		return;
+	}
+	/* Network Beacon: where and when its next Cluster Beacon is. */
+	c->has_next = true;
+	c->next_cb = rx->stf_time + ONRP_PHY_US_TO_TICKS(b->nb.time_to_next_us);
+	c->next_age = b->nb.time_to_next_us / 10000U;
+	if (!c->has_cb) {
+		c->carrier = b->nb.next_cluster_channel != 0 ? b->nb.next_cluster_channel : carrier;
+		c->cb_period = b->nb.cb_period;
+	}
+}
+
+static bool quality_ok(const struct onrp_mac_ft_seen *c)
+{
+	int32_t q = 0;
+
+	(void)onrp_mac_code_value(ONRP_MAC_CODE_QUALITY_DB, c->min_quality, &q);
+	return 5 * (int32_t)c->rssi_2 >= MIN_SENSITIVITY_DDB + 10 * (int32_t)q;
+}
+
+/* a before b among FTs that pass the quality check (A1). */
+static bool preferred(const struct onrp_mac_ft_seen *a, const struct onrp_mac_ft_seen *b)
+{
+	if (a->route_cost != b->route_cost) {
+		return a->route_cost < b->route_cost;
+	}
+	return a->rssi_2 > b->rssi_2;
+}
+
+int mac_pt_choose(const struct onrp_mac *mac)
+{
+	const struct onrp_mac_pt_state *pt = &mac->pt;
+	int best = -1;
+	bool best_ok = false;
+
+	for (int i = 0; i < pt->n_cand; i++) {
+		const struct onrp_mac_ft_seen *c = &pt->cand[i];
+		bool ok = quality_ok(c);
+
+		if (!c->has_cb && !c->has_next) {
+			continue;
+		}
+		if (best < 0 || (ok && !best_ok) ||
+		    (ok == best_ok && (ok ? preferred(c, &pt->cand[best])
+					  : c->rssi_2 > pt->cand[best].rssi_2))) {
+			best = i;
+			best_ok = ok;
+		}
+	}
+	if (best >= 0) {
+		const struct onrp_mac_ft_seen *c = &pt->cand[best];
+
+		mac_log(mac, ONRP_MAC_LOG_INF,
+			"PT: %u FT(s) heard, chose 0x%08x on channel %u (cost %u, RSSI %d dBm%s)",
+			pt->n_cand, (unsigned int)c->long_id, c->carrier, c->route_cost,
+			c->rssi_2 / 2, best_ok ? "" : ", below MIN_QUALITY");
+	}
+	return best;
+}

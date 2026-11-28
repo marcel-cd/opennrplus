@@ -23,10 +23,19 @@
 
 LOG_MODULE_DECLARE(onrp_phy, CONFIG_ONRP_PHY_LOG_LEVEL);
 
-/* Highest TX power code of TS 103 636-4 Table 6.2.1-3a; the modem
- * refuses more than it can (TX_POWER_OVER_MAX_LIMIT). The power class
- * -> dBm table is in TS 103 636-2 (not in the local spec set). */
+/* Maximum output power per RD power class, TS 103 636-2 Table 6.2.1-1
+ * (class IV is 10 dBm, out of order in the table). Index = the power
+ * class as the RD Capability IE encodes it (TS 103 636-4 6.4.3.5:
+ * 0 = class I … 7 = class VIII); the modem header does not state its
+ * encoding — assumed the same, logged at boot to confirm (impl.). */
+static const int8_t class_max_dbm[8] = { 23, 21, 19, 10, 16, 13, 7, 0 };
+/* Unknown class: the highest code of TS 103 636-4 Table 6.2.1-3a. */
 #define NRF91_TX_POWER_MAX_DBM    23
+
+static int8_t power_class_dbm(uint8_t power_class)
+{
+	return power_class < 8U ? class_max_dbm[power_class] : NRF91_TX_POWER_MAX_DBM;
+}
 /* What the HARQ responder may take in the modem ISR (impl.: "a few tens
  * of µs", onrp/phy/harq.h; the modem states no figure). */
 #define NRF91_HARQ_BUDGET_TICKS   ONRP_PHY_US_TO_TICKS(50)
@@ -113,7 +122,7 @@ void nrf91_bands_copy(const struct nrf_modem_dect_phy_band_get_event *b)
 			.carrier_min = b->band[i].min_carrier,
 			.carrier_max = b->band[i].max_carrier,
 			.power_class = b->band[i].power_class,
-			.tx_power_max_dbm = NRF91_TX_POWER_MAX_DBM,
+			.tx_power_max_dbm = power_class_dbm(b->band[i].power_class),
 			.rx_gain_db = b->band[i].rx_gain,
 		};
 	}
@@ -186,9 +195,10 @@ static void caps_log(void)
 			c->variant[i].harq_feedback_delay);
 	}
 	for (int i = 0; i < c->band_count; i++) {
-		LOG_INF("band %u (group %u): carriers %u..%u, power class %u, RX gain %d dB",
-			c->band[i].number, c->band[i].group, c->band[i].carrier_min,
-			c->band[i].carrier_max, c->band[i].power_class, c->band[i].rx_gain_db);
+		LOG_INF("band %u (group %u): carriers %u..%u, power class %u (raw) -> max %d dBm, "
+			"RX gain %d dB", c->band[i].number, c->band[i].group, c->band[i].carrier_min,
+			c->band[i].carrier_max, c->band[i].power_class, c->band[i].tx_power_max_dbm,
+			c->band[i].rx_gain_db);
 	}
 }
 

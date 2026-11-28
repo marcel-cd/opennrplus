@@ -25,4 +25,5 @@ target_include_directories(app PRIVATE
   src
   src/app
   src/modules/pingpong
+  src/modules/mac
 )

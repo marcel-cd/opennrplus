@@ -4,6 +4,15 @@
 	(generator_version "10.0")
 	(uuid 7487929f-ea7d-4132-9363-0fb8c0445c41)
 	(paper "A3")
+	(title_block
+		(title "USB-C and USB-UART (CP2105)")
+		(date "2026-11-28")
+		(rev "A")
+		(company "OpenNR+")
+		(comment 1 "SPDX-License-Identifier: Apache-2.0")
+		(comment 2 "SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>")
+		(comment 3 "Design notes: doc/gateway/hardware.md")
+	)
 	(lib_symbols
 		(symbol "Connector:USB_C_Receptacle_USB2.0_16P"
 			(pin_names
@@ -3714,16 +3723,6 @@
 		)
 		(uuid "a9782dd7-3ce3-488c-a5b9-7bc2bd0d9314")
 	)
-	(global_label "+3V3"
-		(at 205.73999999999998 81.28 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "6b14655f-39b5-4057-8f01-8137547b78ba")
-	)
 	(global_label "VBUS"
 		(at 200.66 81.28 90)
 		(effects
@@ -3814,16 +3813,6 @@
 		)
 		(uuid "dd3713a9-8077-4327-a2d0-9d863229948f")
 	)
-	(global_label "+3V3"
-		(at 170.18 72.39 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "229fda09-d819-49e6-a935-82d78f7b4521")
-	)
 	(global_label "VBUS"
 		(at 160.02 46.989999999999995 90)
 		(effects
@@ -3884,16 +3873,6 @@
 		)
 		(uuid "91f750dc-eb34-4243-bc88-78d1fb749dc6")
 	)
-	(global_label "+3V3"
-		(at 223.52 46.989999999999995 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "0acab6a7-e608-48eb-a1cf-82e5a8ea5037")
-	)
 	(global_label "GND"
 		(at 223.52 54.61 270)
 		(effects
@@ -3919,10 +3898,6 @@
 	(no_connect
 		(at 215.89999999999998 99.06)
 		(uuid "76a9d2df-fcfa-4228-9ccd-4e3baa74b7ca")
-	)
-	(no_connect
-		(at 215.89999999999998 104.14)
-		(uuid "9a8a1f9b-03b8-4c6f-a26a-0dde9578abee")
 	)
 	(no_connect
 		(at 215.89999999999998 106.67999999999999)
@@ -3951,6 +3926,158 @@
 	(no_connect
 		(at 215.89999999999998 129.54)
 		(uuid "0c42c399-2e4a-48b2-8307-8a32a81e4bd6")
+	)
+	(label "CP_VDD"
+		(at 205.73999999999998 81.28 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "a5856bac-3abc-4caf-889b-04afbc3e3df9")
+	)
+	(label "CP_VPP"
+		(at 215.89999999999998 104.14 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "3a51f8e2-6d28-43ef-949e-bdccb52d9ba5")
+	)
+	(label "CP_VDD"
+		(at 170.18 72.39 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "c228ae24-9987-44fd-9ca6-3d5eb98af749")
+	)
+	(label "CP_VDD"
+		(at 223.52 46.989999999999995 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "98fa7713-db20-40d9-8ff4-6f84a94e0576")
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 241.3 109.22 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "9f1e26db-051d-41be-8bd6-e9c0cc7337ff")
+		(property "Reference" "C207"
+			(at 238.76 109.22 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "4.7uF"
+			(at 243.84 109.22 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 242.265 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 241.3 109.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 241.3 109.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "26867ed0-0367-4a40-83ea-0afa79009358")
+		)
+		(pin "2"
+			(uuid "548c78d3-1a17-4df3-b0c4-97a18d41d7c0")
+		)
+		(instances
+			(project "opennrplus-gateway"
+				(path "/091f9e29-d21c-4de3-81c5-fd4684de8496/87b3bcd9-42dd-4244-ada2-0188d428433b"
+					(reference "C207")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(label "CP_VPP"
+		(at 241.3 105.41 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "43082aa2-c1d5-4cd2-b78b-76b608adbf10")
+	)
+	(global_label "GND"
+		(at 241.3 113.03 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "71d8efb6-7e32-40dd-a744-c8259e66a597")
+	)
+	(text "CP2105 (Silicon Labs CP2105 data sheet rev 1.4, Figure 9 bus-powered)\n- ECI (COM port 1) -> ESP32-S3 UART0 + auto-flash (DTR/RTS). SCI (COM port 2) -> nRF9151 console.\n- A new CP2105 has both interfaces in GPIO mode: pin 15 is GPIO.0_ECI, not DTR. Program the ECI to\n  modem mode ONCE at bring-up over USB (one-time PROM; C207 4.7 uF on VPP, VIO >= 3.3 V).\n- VIO tied to the CP2105 regulator output (VDD, 3.45 V typ, 3.3 V min) so programming always sees >= 3.3 V.\n- RST pull-up optional (noise immunity). USB ESD: U201."
+		(exclude_from_sim no)
+		(at 35.56 210.82 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "ce388a31-294f-4479-b04f-fe9cba253b71")
 	)
 	(sheet_instances
 		(path "/"

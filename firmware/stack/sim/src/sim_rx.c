@@ -44,14 +44,15 @@ static void finish_if_closing(struct sim_node *r, uint8_t op, uint32_t gen, bool
 	}
 }
 
+/* Times in r's own clock: when it reports, where it saw the STF. */
 static void rx_evt_init(struct onrp_phy_evt *e, enum onrp_phy_evt_type type, uint32_t handle,
-			uint64_t now, const struct sim_tx *t, const struct sim_quality *q)
+			const struct sim_node *r, const struct sim_tx *t, const struct sim_quality *q)
 {
 	memset(e, 0, offsetof(struct onrp_phy_evt, rx) + offsetof(struct onrp_phy_rx_info, data));
 	e->type = type;
 	e->handle = handle;
-	e->time = now;
-	e->rx.stf_time = t->start;
+	e->time = sim_now_local(r);
+	e->rx.stf_time = sim_local(r, t->start);
 	e->rx.rssi_2 = q->rssi_q1;
 	e->rx.snr = q->snr_q2;
 }
@@ -83,7 +84,7 @@ static void ev_pcc(struct onrp_sim *w, struct sim_node *r, uint32_t slot, uint32
 		struct onrp_phy_evt e;
 
 		/* 5.5.2 step 1: an undecodable header gets no feedback. */
-		rx_evt_init(&e, ONRP_PHY_EVT_RX_ERR, o->handle, w->now, t, &q);
+		rx_evt_init(&e, ONRP_PHY_EVT_RX_ERR, o->handle, r, t, &q);
 		e.rx_err = ONRP_PHY_RX_ERR_HEADER;
 		sim_rx_abort(r);
 		sim_deliver(r, &e);
@@ -129,8 +130,7 @@ static void ev_end(struct onrp_sim *w, struct sim_node *r, uint32_t slot, uint32
 
 	bool ok = sim_payload_ok(&q, h.mcs);
 
-	rx_evt_init(&e, ok ? ONRP_PHY_EVT_RX : ONRP_PHY_EVT_RX_ERR, r->ops[op].handle, w->now, t,
-		    &q);
+	rx_evt_init(&e, ok ? ONRP_PHY_EVT_RX : ONRP_PHY_EVT_RX_ERR, r->ops[op].handle, r, t, &q);
 	e.rx.plcf = h;
 	if (ok) {
 		e.rx.len = (uint16_t)ONRP_MIN((size_t)t->len, sizeof(e.rx.data));

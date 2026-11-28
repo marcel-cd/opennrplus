@@ -7,8 +7,10 @@
  * Order matters: every module subscribes to tybus first, then the radio
  * comes up and APP_EVENT_PHY_UP tells them it's usable.
  *
- * Today the ping-pong module owns the PHY event callback. When the MAC
- * exists, the MAC owns it and the apps sit on the OpenNR+ API.
+ * Two modules use the radio, one at a time: the ping-pong tool and the
+ * MAC (4.2d bench test, `mac …`). Both get every PHY event and ignore it
+ * unless they run. Later the MAC owns the radio and the apps sit on the
+ * OpenNR+ API.
  */
 
 #include <zephyr/kernel.h>
@@ -19,6 +21,7 @@
 
 #include "app.h"
 #include "events.h"
+#include "node_mac.h"
 #include "pingpong.h"
 
 LOG_MODULE_DECLARE(app, CONFIG_APP_LOG_LEVEL);
@@ -37,11 +40,21 @@ struct onrp_phy *app_phy(void)
 	return onrp_phy_nrf91();
 }
 
+/* The PHY event callback (the backend's event thread). */
+static void on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, void *user)
+{
+	pingpong_on_phy_evt(phy, evt, user);
+	node_mac_on_phy_evt(phy, evt, user);
+}
+
 int app_init(void)
 {
 	struct onrp_phy *phy = app_phy();
 
 	pingpong_init(phy);
+	if (node_mac_init(phy) != 0) {
+		LOG_ERR("MAC init failed");
+	}
 
 	const struct onrp_phy_cfg cfg = {
 		.network_id = CONFIG_ONRP_NODE_NETWORK_ID,
@@ -49,7 +62,7 @@ int app_init(void)
 		.profile = BOOT_PROFILE,
 	};
 
-	int err = onrp_phy_init(phy, &cfg, pingpong_on_phy_evt, NULL);
+	int err = onrp_phy_init(phy, &cfg, on_phy_evt, NULL);
 
 	if (err) {
 		LOG_ERR("DECT PHY failed to start (%d)", err);
@@ -58,6 +71,6 @@ int app_init(void)
 	}
 
 	tyBusPublish(APP_EVENT_PHY_UP, NULL, 0);
-	LOG_INF("ready — 'pp ping' on one board, 'pp pong' on the other");
+	LOG_INF("ready — 'pp ping' on one board, 'pp pong' on the other; 'mac pt start' for the MAC");
 	return 0;
 }

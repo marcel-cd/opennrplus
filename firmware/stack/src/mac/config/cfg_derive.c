@@ -26,13 +26,20 @@ int onrp_mac_cfg_derive(const struct onrp_mac_cfg *c, struct onrp_mac_params *p,
 	/* A frame is 10 ms (μ = 1, TS 103 636-3 4.3); every coded beacon
 	 * period is a whole number of frames. */
 	p->cluster_period_frames = c->beacon.cluster_period_ms / 10U;
+	p->network_period_frames = c->beacon.network_period_ms / 10U;
 	p->cb_period_code = (uint8_t)onrp_mac_cb_period_code(c->beacon.cluster_period_ms);
 	p->nb_period_code = (uint8_t)onrp_mac_nb_period_code(c->beacon.network_period_ms);
+	p->count_to_trigger_code =
+		(uint8_t)onrp_mac_code_find(ONRP_MAC_CODE_COUNT_TO_TRIGGER, c->beacon.count_to_trigger);
+	p->rel_quality_code =
+		(uint8_t)onrp_mac_code_find(ONRP_MAC_CODE_QUALITY_DB, c->beacon.rel_quality_db);
+	p->min_quality_code =
+		(uint8_t)onrp_mac_code_find(ONRP_MAC_CODE_QUALITY_DB, c->beacon.min_quality_db);
 	/* PLCF TX power: the highest code at or below the configured dBm
 	 * (Table 6.2.1-3a). */
 	p->tx_power_code = onrp_phy_tx_power_code(c->radio.tx_power_dbm);
 	p->mcs = c->radio.mcs;
-	/* 0 = scan; until the scan exists (4.2d) the PHY's carrier. */
+	/* 0 = scan (FT) / search (PT); else it overrides both. */
 	p->carrier = c->radio.channel;
 	return 0;
 }

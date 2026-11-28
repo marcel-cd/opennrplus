@@ -10,7 +10,9 @@ set(ONRP_SIM_INCLUDE ${CMAKE_CURRENT_LIST_DIR}/include)
 set(ONRP_SIM_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/src/sim_queue.c
   ${CMAKE_CURRENT_LIST_DIR}/src/sim_world.c
+  ${CMAKE_CURRENT_LIST_DIR}/src/sim_clock.c
   ${CMAKE_CURRENT_LIST_DIR}/src/sim_channel.c
+  ${CMAKE_CURRENT_LIST_DIR}/src/sim_interf.c
   ${CMAKE_CURRENT_LIST_DIR}/src/sim_medium.c
   ${CMAKE_CURRENT_LIST_DIR}/src/sim_radio.c
   ${CMAKE_CURRENT_LIST_DIR}/src/sim_req.c

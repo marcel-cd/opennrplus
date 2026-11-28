@@ -42,6 +42,7 @@ int onrp_mac_zephyr_init(struct onrp_mac_zephyr *z, struct onrp_phy *phy,
 	z->timer_armed = false;
 	z->indicate = cfg->indicate;
 	z->user = cfg->user;
+	z->clk_valid = false;
 	mac_zephyr_env_fill(z, phy);
 	return onrp_mac_init(&z->mac, &z->env, cfg->role, cfg->long_id, cfg->mac_cfg);
 }
@@ -55,6 +56,7 @@ void onrp_mac_zephyr_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *ev
 		return;
 	}
 	k_mutex_lock(&z->lock, K_FOREVER);
+	mac_zephyr_clock_seen(z, evt->time);
 	onrp_mac_on_phy_evt(&z->mac, evt);
 	k_mutex_unlock(&z->lock);
 }
@@ -84,6 +86,27 @@ int onrp_mac_zephyr_config_set(struct onrp_mac_zephyr *z, const struct onrp_mac_
 	k_mutex_lock(&z->lock, K_FOREVER);
 
 	int err = onrp_mac_config_set(&z->mac, cfg);
+
+	k_mutex_unlock(&z->lock);
+	return err;
+}
+
+int onrp_mac_zephyr_reset(struct onrp_mac_zephyr *z, enum onrp_mac_role role, uint32_t long_id,
+			  const struct onrp_mac_cfg *cfg)
+{
+	k_mutex_lock(&z->lock, K_FOREVER);
+
+	int err = z->mac.running ? -EBUSY : onrp_mac_init(&z->mac, &z->env, role, long_id, cfg);
+
+	k_mutex_unlock(&z->lock);
+	return err;
+}
+
+int onrp_mac_zephyr_status(struct onrp_mac_zephyr *z, struct onrp_mac_status *st)
+{
+	k_mutex_lock(&z->lock, K_FOREVER);
+
+	int err = onrp_mac_status_get(&z->mac, st);
 
 	k_mutex_unlock(&z->lock);
 	return err;

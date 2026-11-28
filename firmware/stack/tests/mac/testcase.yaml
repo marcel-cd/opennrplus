@@ -10,3 +10,16 @@ tests:
     tags:
       - onrp
       - mac
+  # Both AES backends on the nRF91 (test_aes.c compares them). Not in
+  # `make test` (native_sim only); build with twister -p nrf9151dk/nrf9151/ns
+  # -s onrp.mac.oberon, run on a DK with --device-testing.
+  onrp.mac.oberon:
+    platform_allow:
+      - nrf9151dk/nrf9151/ns
+    extra_configs:
+      - CONFIG_ONRP_STACK=y
+      - CONFIG_ONRP_MAC_SEC=y
+      - CONFIG_ONRP_MAC_SEC_AES_OBERON=y
+    tags:
+      - onrp
+      - mac

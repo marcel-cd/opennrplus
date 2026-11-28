@@ -10,15 +10,16 @@ config ONRP_GW_NETWORK_ID
 	default 0x00DECE01
 	help
 	  32-bit DECT NR+ Network ID (TS 103 636-4 4.2.3.1) the PHY starts
-	  with. The host's `!F` (doc/gateway/host-link.md) replaces it once
-	  the MAC exists. Neither the 24 MSB nor the 8 LSB may be zero.
+	  with. The host's `!F` (doc/gateway/host-link.md) replaces it when
+	  the MAC starts. Neither the 24 MSB nor the 8 LSB may be zero.
 
 config ONRP_GW_CARRIER
 	int "Carrier until a channel is configured"
 	default 1677
 	help
 	  Absolute carrier number (TS 103 636-2 5.4.2); 1677 is in EU band 1
-	  (1880–1900 MHz). Check the regulations where you operate.
+	  (1880–1900 MHz). Check the regulations where you operate. The MAC
+	  then uses the `!F` channel, or scans band 1 if that is 0.
 
 config ONRP_GW_LINK_HEARTBEAT_MS
 	int "Heartbeat period towards the host (ms)"

@@ -21,6 +21,9 @@ void onrp_mac_cfg_defaults(struct onrp_mac_cfg *c)
 	c->version = 0;
 	c->beacon.cluster_period_ms = 2000;
 	c->beacon.network_period_ms = 4000;
+	c->beacon.count_to_trigger = 4;
+	c->beacon.rel_quality_db = 3;
+	c->beacon.min_quality_db = 3;
 	c->rach.every_frames = 10;
 	c->rach.length_slots = 2;
 	c->rach.cw_min_sig = 1;
@@ -51,6 +54,15 @@ static const char *check(const struct onrp_mac_cfg *c)
 	}
 	if (onrp_mac_nb_period_code(c->beacon.network_period_ms) < 0) {
 		return "beacon.network_period_ms has no Network Beacon period code";
+	}
+	/* Table 6.4.2.3-1: countToTrigger 1..8, 16, … 256 times; RelQuality
+	 * and MinQuality 0, 3, 6, 9 dB. */
+	if (onrp_mac_code_find(ONRP_MAC_CODE_COUNT_TO_TRIGGER, c->beacon.count_to_trigger) < 0) {
+		return "beacon.count_to_trigger has no countToTrigger code";
+	}
+	if (onrp_mac_code_find(ONRP_MAC_CODE_QUALITY_DB, c->beacon.rel_quality_db) < 0 ||
+	    onrp_mac_code_find(ONRP_MAC_CODE_QUALITY_DB, c->beacon.min_quality_db) < 0) {
+		return "beacon.rel_quality_db / min_quality_db must be 0, 3, 6 or 9";
 	}
 	/* RACH IE (6.4.3.4): repetition 1..255 frames, length 1..127
 	 * slots, CW codes 0..7 with min <= max. */

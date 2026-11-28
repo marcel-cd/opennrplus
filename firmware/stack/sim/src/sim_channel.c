@@ -8,8 +8,9 @@
  *   path loss   PL(d) = PL(1 m) + 10 n log10(d / 1 m), or set per pair
  *   RSSI-2      TX power (PLCF code, Table 6.2.1-3a) - PL ± fading
  *   SNR         RSSI-2 - max(noise floor, strongest interferer)
- *   capture     a reception survives an overlapping transmission on its
- *               carrier only if it is at least capture_db above it
+ *   capture     a reception survives an overlapping transmission (or a
+ *               background interferer) on its carrier only if it is at
+ *               least capture_db above it; other carriers do not count
  *   thresholds  STF detection, header, payload per MCS (below; rough
  *               AWGN figures of the modulation and code rate — model
  *               choices, not from the standard)
@@ -152,6 +153,15 @@ void sim_quality(const struct onrp_sim *w, const struct sim_tx *t, int r, uint64
 		}
 	}
 
+	int32_t bg = sim_interf_q1(w, t->carrier, t0, t1);
+
+	if (bg != POWER_NONE) {
+		worst = ONRP_MAX(worst, bg);
+		if (p - bg < w->cfg.capture_db_q1) {
+			clean = false;
+		}
+	}
+
 	int32_t floor = ONRP_MAX((int32_t)w->cfg.noise_dbm_q1, worst);
 
 	q->rssi_q1 = (int16_t)p;
@@ -162,7 +172,8 @@ void sim_quality(const struct onrp_sim *w, const struct sim_tx *t, int r, uint64
 int16_t sim_energy_q1(const struct onrp_sim *w, int r, uint16_t carrier, uint64_t t0,
 		      uint64_t t1)
 {
-	int32_t e = w->cfg.noise_dbm_q1;
+	int32_t e = ONRP_MAX((int32_t)w->cfg.noise_dbm_q1,
+			     (int32_t)sim_interf_q1(w, carrier, t0, t1));
 
 	for (int i = 0; i < SIM_MAX_TX; i++) {
 		const struct sim_tx *u = &w->tx[i];

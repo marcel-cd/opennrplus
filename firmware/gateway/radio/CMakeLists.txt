@@ -24,4 +24,5 @@ target_include_directories(app PRIVATE
   src
   src/app
   src/modules/link
+  src/modules/mac
 )

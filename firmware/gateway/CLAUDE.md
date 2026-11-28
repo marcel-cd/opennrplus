@@ -20,7 +20,8 @@ make help
 
 The DK's J-Link serial goes into `.makelocal` (`RADIO_JLINK_SERIAL`,
 gitignored). The radio's shell is on VCOM0 (`make radio-monitor`):
-`link stats | cfg | fleet | test`. The host's dev shell has
+`link stats | cfg | fleet | test`, `mac status | cfg | set` (the FT,
+started by a complete `!F`). The host's dev shell has
 `radio-link`, `radio-net`, `radio-supervise`, `radio-reset`.
 
 ## Hardware

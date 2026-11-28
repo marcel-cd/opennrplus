@@ -28,7 +28,8 @@ static void ev_done(struct onrp_sim *w, struct sim_node *n, uint32_t handle, uin
 	memset(&e, 0, offsetof(struct onrp_phy_evt, rx));
 	e.type = ONRP_PHY_EVT_OP_DONE;
 	e.handle = handle;
-	e.time = w->now;
+	(void)w;
+	e.time = sim_now_local(n);
 	e.result = (uint8_t)result;
 	sim_deliver(n, &e);
 }
@@ -108,9 +109,11 @@ static void ev_end(struct onrp_sim *w, struct sim_node *n, uint32_t ix, uint32_t
 		return;
 	}
 	if (o->kind == SIM_OP_RX && n->lock.active && n->lock.op == ix && n->lock.op_gen == gen) {
-		/* A packet that began in the window is received to its end. */
-		o->closing = true;
-		return;
+		/* A packet still arriving when the window ends is lost: the
+		 * modem's documentation does not promise to finish it, and on
+		 * the nRF9151 board a beacon longer than the window was not
+		 * received (4.2d bench test). Conservative on purpose. */
+		sim_rx_abort(n);
 	}
 	sim_op_finish(n, (int)ix, ONRP_PHY_OK);
 }

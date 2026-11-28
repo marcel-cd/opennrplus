@@ -6,7 +6,9 @@
  *
  *   sim_queue.c     event queue, the run loop
  *   sim_world.c     world, nodes, randomness, trace, log
+ *   sim_clock.c     node clocks: offset and drift, local <-> world time
  *   sim_channel.c   path loss, received power, reception quality, energy
+ *   sim_interf.c    background interferers per carrier
  *   sim_medium.c    transmissions on air, receivers locking on
  *   sim_radio.c     sim backend: operations table, control calls
  *   sim_req.c       sim backend: TX / RX / RSSI requests, cancel
@@ -16,8 +18,10 @@
  *   sim_rssi.c      sim backend: RSSI-1 measurement
  *   sim_env.c       environment of hosted MAC instances
  *
- * Rule: a radio's callback runs from the event loop only, never inside
- * one of its own operations (onrp/phy/port.h).
+ * Rules: a radio's callback runs from the event loop only, never inside
+ * one of its own operations (onrp/phy/port.h). Inside the simulator
+ * (queue, medium, ops) times are world times; the backend converts at
+ * its edges to the node's own clock (requests in, events out).
  */
 
 #ifndef ONRP_SIM_PRIV_H_
@@ -51,6 +55,18 @@ void sim_logf(struct onrp_sim *w, int node, const char *fmt, ...)
 	__attribute__((format(printf, 3, 4)))
 #endif
 	;
+
+/* ---- sim_clock.c, sim_interf.c ------------------------------------------- */
+
+/* World time -> the node's clock, and back (earliest world time at which
+ * the node's clock reads >= local). */
+uint64_t sim_local(const struct sim_node *n, uint64_t world);
+uint64_t sim_world(const struct sim_node *n, uint64_t local);
+/* The node's clock now. */
+uint64_t sim_now_local(const struct sim_node *n);
+/* Strongest interferer on `carrier` during [t0, t1), 0.5 dBm, or
+ * INT16_MIN if none is on. */
+int16_t sim_interf_q1(const struct onrp_sim *w, uint16_t carrier, uint64_t t0, uint64_t t1);
 
 /* ---- sim_channel.c -------------------------------------------------------- */
 

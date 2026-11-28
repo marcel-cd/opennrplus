@@ -1,8 +1,9 @@
 # Architecture
 
 Status: design agreed 2026-11-27. Built: the PHY port with the nrf91
-and sim backends, the MAC PDU codec, the MAC core skeleton, the
-simulator and the ping-pong test app. Decisions here are binding until
+and sim backends, the MAC PDU codec, the MAC core (4.2d: FT channel
+scan and beacons, PT search and frame sync), the simulator and the
+ping-pong test app. Decisions here are binding until
 changed in this file.
 
 ## Goals
@@ -55,7 +56,8 @@ exchangeable):
   upper-layer requests, outputs are PHY operations, timer requests and
   indications. The OS glue is a thin shell: Zephyr (work queue,
   timers, settings, logging) in the firmware, a discrete-event loop in
-  the simulator. Crypto goes through PSA. As built (4.2c): the core
+  the simulator. MAC crypto is software AES in the application image
+  (portable C by default, `doc/stack/mac.md`). As built (4.2c): the core
   `onrp/mac/core.h` (`src/mac/core/`), its configuration (C2)
   `onrp/mac/config.h`, the Zephyr shell `onrp/mac/zephyr.h`
   (`CONFIG_ONRP_MAC_ZEPHYR`); the simulator is the other shell.
@@ -115,7 +117,10 @@ on the PC, many nodes in one process, in virtual time:
 - a channel model: node positions with a log-distance path loss, or a
   loss set per pair; TX power → RSSI-2, noise floor → SNR; an overlap
   on the carrier within the capture margin breaks a reception; SNR
-  thresholds per MCS; half duplex; optional seeded fading;
+  thresholds per MCS; half duplex; optional seeded fading; background
+  interferers per carrier;
+- a clock per node (offset and drift, set per scenario): a radio and
+  its MAC live in their own time;
 - the `sim` PHY backend per node: TX / RX windows, LBT against the
   medium, RSSI-1, the HARQ responder at header time with the response
   at n + D + 1;

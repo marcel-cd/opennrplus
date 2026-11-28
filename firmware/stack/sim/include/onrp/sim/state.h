@@ -21,6 +21,7 @@
 #define SIM_MAX_TX         48   /* transmissions the medium remembers */
 #define SIM_MAX_EVENTS     512  /* pending events */
 #define SIM_PAYLOAD_MAX    700  /* largest transport block (MCS4, 4 slots) */
+#define SIM_MAX_INTERF     16   /* background interferers */
 
 struct onrp_sim;
 struct sim_node;
@@ -28,6 +29,17 @@ struct sim_node;
 typedef void (*onrp_sim_ind_cb_t)(struct onrp_sim *w, int node, const struct onrp_mac_ind *ind,
 				  void *user);
 typedef void (*onrp_sim_log_cb_t)(void *user, int node, const char *fmt, va_list ap);
+
+/* A background interferer on one carrier (not a node): heard at every
+ * node with the same level, on for `on` ticks of every `period` from
+ * `phase` (period 0: always on). World time. */
+struct onrp_sim_interferer {
+	uint16_t carrier;
+	int16_t power_q1;       /* received level, 0.5 dBm */
+	uint32_t period;        /* ticks, 0 = continuous */
+	uint32_t on;            /* ticks on per period */
+	uint64_t phase;         /* start of an on-time */
+};
 
 struct onrp_sim_cfg {
 	uint64_t seed;          /* all randomness (MAC random(), fading) */
@@ -107,6 +119,9 @@ struct sim_node {
 	uint8_t ix;
 	struct onrp_phy phy;    /* the sim backend instance, ctx = this node */
 	int32_t x_mm, y_mm;
+	/* Clock: local = clk_off + world × (1 + clk_ppb / 1e9) (sim_clock.c). */
+	uint64_t clk_off;
+	int32_t clk_ppb;
 	/* Radio */
 	bool inited;
 	enum onrp_phy_power power;
@@ -144,6 +159,8 @@ struct onrp_sim {
 	uint8_t n_nodes;
 	struct sim_tx tx[SIM_MAX_TX];
 	uint32_t tx_id;
+	struct onrp_sim_interferer interf[SIM_MAX_INTERF];
+	uint8_t n_interf;
 	int16_t loss_q1[ONRP_SIM_MAX_NODES][ONRP_SIM_MAX_NODES];
 	bool loss_set[ONRP_SIM_MAX_NODES][ONRP_SIM_MAX_NODES];
 	uint32_t trace_hash;

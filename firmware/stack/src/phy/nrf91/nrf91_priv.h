@@ -91,6 +91,7 @@ int nrf91_op_cancel(struct onrp_phy *phy, uint32_t handle);
 uint16_t nrf91_op_short_id(const struct onrp_phy *phy);
 int nrf91_op_short_id_set(struct onrp_phy *phy, uint16_t id);
 uint32_t nrf91_op_network_id(const struct onrp_phy *phy);
+int nrf91_op_network_id_set(struct onrp_phy *phy, uint32_t id);
 uint16_t nrf91_op_carrier(const struct onrp_phy *phy);
 int nrf91_op_carrier_set(struct onrp_phy *phy, uint16_t carrier);
 const struct onrp_phy_caps *nrf91_op_caps(const struct onrp_phy *phy);

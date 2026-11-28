@@ -4,6 +4,7 @@
 	(generator_version "10.0")
 	(uuid ea9ec252-d44c-4bd0-a45a-e8fc18a33c41)
 	(paper "A3")
+	(title_block (title "Radio nRF9151 (DECT NR+)") (date "2026-11-28") (rev "A") (company "OpenNR+") (comment 1 "SPDX-License-Identifier: Apache-2.0") (comment 2 "SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>") (comment 3 "Design notes: doc/gateway/hardware.md"))
 	(lib_symbols
 		(symbol "MCU_Nordic:nRF9151-LAxx"
 			(exclude_from_sim no)
@@ -5973,7 +5974,7 @@
 				)
 			)
 		)
-		(property "Value" "330R"
+		(property "Value" "1k"
 			(at 299.72 172.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6131,7 +6132,7 @@
 				)
 			)
 		)
-		(property "Value" "330R"
+		(property "Value" "1k"
 			(at 299.72 193.04 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6210,7 +6211,7 @@
 				)
 			)
 		)
-		(property "Value" "330R"
+		(property "Value" "1k"
 			(at 299.72 203.2 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6447,7 +6448,7 @@
 				)
 			)
 		)
-		(property "Value" "330R"
+		(property "Value" "1k"
 			(at 299.72 238.76 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6911,8 +6912,7 @@
 		)
 		(uuid "b188771e-e385-47d4-9421-c892c924c00d")
 	)
-	(label "NRF_LED1"
-		(at 228.6 93.97999999999999 0)
+	(label "NRF_HL_RTS" (at 228.6 93.98 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6921,8 +6921,7 @@
 		)
 		(uuid "d0f62c27-aa57-4722-ad23-e937849a440e")
 	)
-	(label "NRF_LED2"
-		(at 228.6 96.51999999999998 0)
+	(label "NRF_HL_CTS" (at 228.6 96.52 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6941,8 +6940,7 @@
 		)
 		(uuid "3695679f-569c-4864-9538-6707da47efc1")
 	)
-	(label "NRF_HL_CTS"
-		(at 228.6 101.6 0)
+	(label "NRF_HL_RX" (at 228.6 101.6 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6951,8 +6949,7 @@
 		)
 		(uuid "a82931b2-43a7-47be-9009-74d2ca7e9788")
 	)
-	(label "NRF_HL_RTS"
-		(at 228.6 109.21999999999998 0)
+	(label "NRF_LED1" (at 228.6 104.14 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6961,8 +6958,7 @@
 		)
 		(uuid "668629cd-ffe2-4729-96b8-22ec1f11b2a4")
 	)
-	(label "NRF_HL_RX"
-		(at 228.6 111.75999999999999 0)
+	(label "NRF_LED2" (at 228.6 106.68 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6971,8 +6967,7 @@
 		)
 		(uuid "adcc19e7-68cf-4ba7-b689-d5f16b084400")
 	)
-	(label "NRF_BOOT_IN"
-		(at 228.6 114.29999999999998 0)
+	(label "NRF_BOOT_IN" (at 228.6 165.1 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -7685,12 +7680,10 @@
 		(at 71.12 182.88000000000002)
 		(uuid "add8889b-d7c6-4306-ab1d-86eb5974234a")
 	)
-	(no_connect
-		(at 228.6 104.13999999999999)
+	(no_connect (at 228.6 109.22)
 		(uuid "f086a7d0-ac0e-4f67-86ab-01d554d84abb")
 	)
-	(no_connect
-		(at 228.6 106.67999999999998)
+	(no_connect (at 228.6 111.76)
 		(uuid "6be1f25e-5946-4294-a295-f3a100e673cd")
 	)
 	(no_connect
@@ -7761,8 +7754,7 @@
 		(at 228.6 157.48)
 		(uuid "b90f649e-0d28-4854-836b-0ed6c13e7fc3")
 	)
-	(no_connect
-		(at 228.6 165.1)
+	(no_connect (at 228.6 114.3)
 		(uuid "2fa5fb40-8e20-45cb-b486-56528945a94e")
 	)
 	(no_connect

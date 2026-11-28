@@ -58,6 +58,8 @@ struct onrp_phy_ops {
 	uint16_t (*short_id)(const struct onrp_phy *phy);
 	int (*short_id_set)(struct onrp_phy *phy, uint16_t id);
 	uint32_t (*network_id)(const struct onrp_phy *phy);
+	/* Takes effect for operations scheduled afterwards. */
+	int (*network_id_set)(struct onrp_phy *phy, uint32_t id);
 	uint16_t (*carrier)(const struct onrp_phy *phy);
 	int (*carrier_set)(struct onrp_phy *phy, uint16_t carrier);
 	/* Read at init (and every power-up from OFF). Never NULL. */

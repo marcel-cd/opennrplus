@@ -8,11 +8,15 @@
  *  - Clock and queue: virtual stack time (1 / 69.12 MHz ticks), a
  *    discrete-event queue; equal times run in the order they were
  *    queued, so a run is a function of the seed.
+ *  - Clocks: every node has its own, with an offset and a drift (ppb)
+ *    against the world's; a radio and its MAC see only their own
+ *    (scheduling, timestamps, timers).
  *  - Channel: per-node positions with a log-distance path loss, or a
  *    path loss set per pair; TX power -> RSSI-2, noise floor -> SNR;
- *    a reception fails when another transmission on the carrier
- *    overlaps it with less than the capture margin below it, or the
- *    SNR is below what the MCS needs; half duplex.
+ *    a reception fails when another transmission on the same carrier
+ *    (or a background interferer there) overlaps it with less than the
+ *    capture margin below it, or the SNR is below what the MCS needs;
+ *    other carriers do not interfere; half duplex.
  *  - sim PHY backend: one struct onrp_phy per node implementing the
  *    port (<onrp/phy/port.h>): TX / RX windows, LBT against the medium,
  *    RSSI-1 measurement, the HARQ responder at header time with the
@@ -20,7 +24,7 @@
  *  - MAC hosting: an environment for MAC core instances (timers in the
  *    queue, now() = virtual time, a seeded random(), logs, indications).
  *
- * Not modelled: clock offset / drift between nodes, multipath and
+ * Not modelled: clock jitter, propagation delay, multipath and
  * frequency selectivity, adjacent-channel leakage, partial overlaps
  * weighted by time, AGC, real decoding (a reception is a threshold
  * test), RSSI reporting during RX, the radio's CPU time.
@@ -58,10 +62,27 @@ struct onrp_sim_node_cfg {
 	int32_t x_mm;                      /* position */
 	int32_t y_mm;
 	const struct onrp_phy_caps *caps;  /* NULL = the sim defaults */
+	uint64_t clock_offset;             /* the node's clock at world time 0, ticks */
+	int32_t clock_ppb;                 /* its rate error, ±ONRP_SIM_CLOCK_PPB_MAX */
 };
 
-/* Add a node; returns its index or -ENOMEM. */
+/* Add a node; returns its index or -ENOMEM (-EINVAL: clock_ppb). */
 int onrp_sim_node_add(struct onrp_sim *w, const struct onrp_sim_node_cfg *nc);
+
+/* ---- Clocks ------------------------------------------------------------------ */
+
+/* A node's clock runs (1 + ppb / 1e9) times as fast as the world's:
+ *   local = offset + world + world × ppb / 1e9   (integer, monotonic)
+ * Its radio and MAC live in local time: onrp_phy_time_get(), every
+ * start_time, stf_time, event time and MAC timer. Deterministic (set,
+ * not drawn). 20 ppm = ONRP_SIM_PPM(20). Set before the node runs. */
+#define ONRP_SIM_PPM(ppm)        ((int32_t)(ppm) * 1000)
+#define ONRP_SIM_CLOCK_PPB_MAX   ONRP_SIM_PPM(1000)
+int onrp_sim_node_clock_set(struct onrp_sim *w, int node, uint64_t offset, int32_t ppb);
+/* World time -> the node's time, and back (the earliest world time at
+ * which the node's clock reads >= local). */
+uint64_t onrp_sim_local_time(const struct onrp_sim *w, int node, uint64_t world);
+uint64_t onrp_sim_global_time(const struct onrp_sim *w, int node, uint64_t local);
 
 /* The node's radio (sim backend). Initialise it with onrp_phy_init(),
  * or let onrp_sim_mac_attach() do it. */
@@ -72,6 +93,11 @@ struct onrp_phy *onrp_sim_phy(struct onrp_sim *w, int node);
 #define ONRP_SIM_LOSS_BLOCKED INT16_MAX
 void onrp_sim_link_loss_set(struct onrp_sim *w, int a, int b, int16_t loss_q1);
 int16_t onrp_sim_link_loss(const struct onrp_sim *w, int a, int b);
+
+/* A background interferer (struct onrp_sim_interferer, in
+ * <onrp/sim/state.h>): RSSI-1, LBT and receptions on its carrier see
+ * it; up to SIM_MAX_INTERF. Returns its index, -ENOMEM or -EINVAL. */
+int onrp_sim_interferer_add(struct onrp_sim *w, const struct onrp_sim_interferer *i);
 
 /* What node `rx` receives from a TX at `tx_power_dbm` by node `tx`,
  * 0.5 dBm steps (without fading). */

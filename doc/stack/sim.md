@@ -13,7 +13,8 @@ make -C firmware/stack test TESTS=tests/sim    # the simulator suites only
 ```
 
 A scenario is a ztest file in `firmware/stack/tests/sim/src/`; helpers
-for worlds, raw radios and MAC nodes are in `scenario.h`.
+for worlds, interferers, raw radios and MAC nodes (indications
+collected: beacons, sync, channel, TX) are in `scenario.h`.
 
 ## Write a scenario
 
@@ -28,21 +29,37 @@ ZTEST(my_suite, test_ft_and_pt)
 	int a = node_at(&w, 0, 0);          /* metres */
 	int b = node_at(&w, 25, 0);
 
+	onrp_sim_node_clock_set(&w, b, 0, ONRP_SIM_PPM(-20)); /* PT 20 ppm slow */
+	interferer(&w, 1657, -60);                            /* channel 1657 busy */
 	mac_node(&w, b, &pt, ONRP_MAC_ROLE_PT, 0x201, NULL, &pt_log);
 	mac_node(&w, a, &ft, ONRP_MAC_ROLE_FT, 0x101, NULL, &ft_log);
-	onrp_sim_run_for(&w, ONRP_PHY_MS_TO_TICKS(5000));
+	onrp_sim_run_for(&w, ONRP_PHY_MS_TO_TICKS(30000));
 
-	zassert_true(pt_log.rx > 0);
+	zassert_equal(pt_log.locked, 1);  /* FT scanned, beaconed; PT found it */
 }
 ```
 
 - **Nodes:** `onrp_sim_node_add()` with a position (mm) and optional
-  capabilities (`struct onrp_phy_caps`; default: band 1, D = 2, 50 µs
-  lead immediate / 500 µs from standby).
+  capabilities (`struct onrp_phy_caps`; default: band 1 = carriers
+  1657…1677, D = 2, 50 µs lead immediate / 500 µs from standby).
+- **Clocks:** every node has its own: `clock_offset` (ticks at world
+  time 0) and `clock_ppb` in the node config, or
+  `onrp_sim_node_clock_set(w, n, offset, ONRP_SIM_PPM(20))`. local =
+  offset + world × (1 + ppb / 10⁹), integer and monotonic, set not drawn.
+  The node's radio and MAC see only their own clock (time_get, every
+  start_time, stf_time, event time, MAC timer);
+  `onrp_sim_local_time()` / `onrp_sim_global_time()` convert, so a test
+  can compare an FT's grid with a PT's copy of it.
 - **Channel:** log-distance path loss (38 dB at 1 m, exponent 3) or
   `onrp_sim_link_loss_set()` per pair (`ONRP_SIM_LOSS_BLOCKED`); noise
   floor -105 dBm, capture margin 6 dB, fading off — all in
-  `struct onrp_sim_cfg`.
+  `struct onrp_sim_cfg`. Transmissions on different carriers do not
+  interfere.
+- **Interferers:** `onrp_sim_interferer_add()` puts a background
+  signal on one carrier (another system, a busy channel): the same level
+  at every node, always on or `on` ticks of every `period` from `phase`
+  (world time; up to 16). RSSI-1, LBT and receptions on that carrier
+  see it — so a channel scan has something to find.
 - **MAC nodes:** `onrp_sim_mac_attach()` initialises the node's radio
   with its events going to the MAC; `onrp_mac_start()` starts it.
   Indications go to the callback, logs to `onrp_sim_log_set()`.
@@ -62,10 +79,14 @@ header or the payload), MCS thresholds, half duplex, RSSI-1 per
 subslot, the HARQ responder at header time (STF + 2 symbols) with the
 response at n + D + 1 and ACK only if the payload passed.
 
-Not modelled: clock offset and drift between nodes, propagation delay,
-multipath, adjacent channels, AGC, RSSI reporting during RX, real
-decoding, the radio's CPU time. Thresholds are rough AWGN figures, not
-measured.
+Also modelled (4.2d): clock offset and drift per node, background
+interferers per carrier (a reception survives one only with the capture
+margin, like a transmission).
+
+Not modelled: clock jitter (a node's clock is exact in its own terms,
+so STF timestamps carry no noise), propagation delay, multipath,
+adjacent channels, AGC, RSSI reporting during RX, real decoding, the
+radio's CPU time. Thresholds are rough AWGN figures, not measured.
 
 ## Determinism
 
@@ -74,4 +95,7 @@ Every transmission and every radio event goes into a hash
 hash. Equal times run in the order they were queued. Each node draws
 its randomness (Short RD ID, …) from its own seeded stream.
 `onrp_sim_overflows()` must stay 0 (fixed tables: 16 nodes, 8
-operations per radio, 48 transmissions on the medium, 512 events).
+operations per radio, 48 transmissions on the medium, 512 events, 16
+interferers). Clocks and interferers are set, not drawn: with offset 0
+and no drift a node's time is the world's, and old traces stay the
+same.

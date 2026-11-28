@@ -38,6 +38,11 @@ void mac_indicate(const struct onrp_mac *mac, const struct onrp_mac_ind *ind)
 	}
 }
 
+uint64_t mac_now(const struct onrp_mac *mac)
+{
+	return mac->env->now(mac->env->ctx);
+}
+
 uint64_t mac_earliest(const struct onrp_mac *mac, uint64_t now, enum onrp_phy_op op)
 {
 	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
@@ -49,6 +54,13 @@ uint64_t mac_earliest(const struct onrp_mac *mac, uint64_t now, enum onrp_phy_op
 		lead = ONRP_MAX(t->lead[op], t->gap);
 	}
 	return now + lead + mac->env->margin;
+}
+
+/* The radio's lead plus the shell's margin twice: the timer may fire
+ * late, and the call that schedules takes time too. */
+uint64_t mac_wake_ahead(const struct onrp_mac *mac, enum onrp_phy_op op)
+{
+	return mac_earliest(mac, 0, op) + mac->env->margin;
 }
 
 /* TS 103 636-4 4.2.3.3: a random Short RD ID, neither 0x0000 (reserved)
@@ -89,13 +101,16 @@ int onrp_mac_init(struct onrp_mac *mac, const struct onrp_mac_env *env,
 
 	memset(mac, 0, sizeof(*mac));
 	mac->env = env;
-	mac->role = role;
+	mac->role = (uint8_t)role;
 	mac->long_id = long_id;
 	if (onrp_mac_cfg_derive(cfg, &mac->par, &why) != 0) {
 		mac->env = NULL;
 		return -EINVAL;
 	}
 	mac->cfg = *cfg;
+	/* The gateway is the sink: Route Info names itself, cost 0. */
+	mac->ft.route_sink = long_id;
+	mac->ft.route_cost = 0;
 	return 0;
 }
 
@@ -114,7 +129,7 @@ int onrp_mac_start(struct onrp_mac *mac)
 		return err;
 	}
 
-	uint64_t now = mac->env->now(mac->env->ctx);
+	uint64_t now = mac_now(mac);
 
 	mac->gen++;
 	mac->running = true;
@@ -135,6 +150,7 @@ int onrp_mac_stop(struct onrp_mac *mac)
 		return -EALREADY;
 	}
 	mac->running = false;
+	mac->state = ONRP_MAC_STATE_IDLE;
 	mac->gen++; /* events of the operations below are ignored */
 	mac->ft.tx_busy = false;
 	mac->env->timer_stop(mac->env->ctx);
@@ -156,10 +172,22 @@ int onrp_mac_config_set(struct onrp_mac *mac, const struct onrp_mac_cfg *cfg)
 			(unsigned int)(cfg != NULL ? cfg->version : 0U), why ? why : "?");
 		return -EINVAL;
 	}
-	/* C2: applies from the next operation on; the FT keeps its grid. */
+	/* C2: applies from the next operation on. The FT keeps its grid,
+	 * its channel and the beacon times it already announced. */
 	mac->cfg = *cfg;
 	mac->par = p;
 	mac_log(mac, ONRP_MAC_LOG_INF, "configuration %u applied", (unsigned int)cfg->version);
+	return 0;
+}
+
+int onrp_mac_ft_route_set(struct onrp_mac *mac, uint32_t sink, uint8_t cost)
+{
+	if (mac == NULL || mac->env == NULL || sink == ONRP_MAC_LONG_ID_NONE ||
+	    sink == ONRP_MAC_LONG_ID_BROADCAST) {
+		return -EINVAL;
+	}
+	mac->ft.route_sink = sink;
+	mac->ft.route_cost = cost;
 	return 0;
 }
 

@@ -240,9 +240,23 @@ static void on_phy_failed(const TyBusEvent *e)
 	atomic_set(&hb_state, HB_PHY_DOWN);
 }
 
+static void on_mac_up(const TyBusEvent *e)
+{
+	ARG_UNUSED(e);
+	atomic_set(&hb_state, HB_MAC_RUNNING);
+}
+
+static void on_mac_down(const TyBusEvent *e)
+{
+	ARG_UNUSED(e);
+	atomic_set(&hb_state, HB_PHY_UP);
+}
+
 static const TyBusStateTableRow link_table[] = {
 	{NULL, APP_EVENT_PHY_UP, NULL, on_phy_up, NULL, NULL, false},
 	{NULL, APP_EVENT_PHY_FAILED, NULL, on_phy_failed, NULL, NULL, false},
+	{NULL, APP_EVENT_MAC_UP, NULL, on_mac_up, NULL, NULL, false},
+	{NULL, APP_EVENT_MAC_DOWN, NULL, on_mac_down, NULL, NULL, false},
 };
 
 static TyBusSubscriber link_sub =

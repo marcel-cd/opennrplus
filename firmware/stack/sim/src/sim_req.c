@@ -6,6 +6,7 @@
  * modem, a request that is wrong in itself returns an errno; one that
  * cannot run as asked (late, conflicting, outside the bands) is
  * accepted and ends in an OP_DONE with the reason (sim_ops.c runs it).
+ * Requests are in the node's clock; the ops keep world times.
  */
 
 #include <errno.h>
@@ -62,7 +63,7 @@ static int submit(struct sim_node *n, int ix, enum onrp_phy_op op)
 
 	if (!sim_carrier_ok(n, o->carrier)) {
 		sim_op_finish(n, ix, ONRP_PHY_ERR_INVALID);
-	} else if (busy_from(o) < n->w->now + sim_lead(n, op)) {
+	} else if (busy_from(o) < sim_world(n, sim_now_local(n) + sim_lead(n, op))) {
 		sim_op_finish(n, ix, ONRP_PHY_ERR_LATE);
 	} else if (conflicts(n, ix)) {
 		sim_op_finish(n, ix, ONRP_PHY_ERR_CONFLICT);
@@ -81,14 +82,22 @@ static struct sim_node *ready_node(struct onrp_phy *phy)
 	return (n->inited && n->power == ONRP_PHY_POWER_ON) ? n : NULL;
 }
 
-/* start_time 0 = immediately: only with the radio ready (IMMEDIATE). */
+/* start_time 0 = immediately: only with the radio ready (IMMEDIATE).
+ * *start is in the node's clock. */
 static int start_of(struct sim_node *n, uint64_t want, enum onrp_phy_op op, uint64_t *start)
 {
 	if (want == 0 && n->profile != ONRP_PHY_PROFILE_IMMEDIATE) {
 		return -ENOTSUP;
 	}
-	*start = want != 0 ? want : n->w->now + sim_lead(n, op);
+	*start = want != 0 ? want : sim_now_local(n) + sim_lead(n, op);
 	return 0;
+}
+
+/* An op from local start to local start + d, in world time. */
+static void span_set(const struct sim_node *n, struct sim_op *o, uint64_t start, uint64_t d)
+{
+	o->start = sim_world(n, start);
+	o->end = sim_world(n, start + d);
 }
 
 int sim_op_tx(struct onrp_phy *phy, const struct onrp_phy_tx *tx)
@@ -138,8 +147,7 @@ int sim_op_tx(struct onrp_phy *phy, const struct onrp_phy_tx *tx)
 	o->kind = SIM_OP_TX;
 	o->handle = tx->handle;
 	o->carrier = tx->carrier != 0 ? tx->carrier : n->carrier;
-	o->start = start;
-	o->end = start + (uint64_t)h.subslots * ONRP_PHY_SUBSLOT_TICKS;
+	span_set(n, o, start, (uint64_t)h.subslots * ONRP_PHY_SUBSLOT_TICKS);
 	o->tx.plcf = h;
 	o->tx.lbt_period = tx->lbt_period;
 	o->tx.lbt_threshold_dbm = tx->lbt_threshold_dbm;
@@ -176,8 +184,7 @@ int sim_op_rx(struct onrp_phy *phy, const struct onrp_phy_rx *rx)
 	o->kind = SIM_OP_RX;
 	o->handle = rx->handle;
 	o->carrier = rx->carrier != 0 ? rx->carrier : n->carrier;
-	o->start = start;
-	o->end = start + rx->duration;
+	span_set(n, o, start, rx->duration);
 	o->rx.mode = (uint8_t)rx->mode;
 	o->rx.filter = rx->receiver_filter;
 	return submit(n, ix, ONRP_PHY_OP_RX);
@@ -212,8 +219,7 @@ int sim_op_rssi(struct onrp_phy *phy, const struct onrp_phy_rssi *rssi)
 	o->kind = SIM_OP_RSSI;
 	o->handle = rssi->handle;
 	o->carrier = rssi->carrier != 0 ? rssi->carrier : n->carrier;
-	o->start = start;
-	o->end = start + (uint64_t)rssi->subslots * ONRP_PHY_SUBSLOT_TICKS;
+	span_set(n, o, start, (uint64_t)rssi->subslots * ONRP_PHY_SUBSLOT_TICKS);
 	o->rssi.subslots = rssi->subslots;
 	o->rssi.per_report = (uint8_t)(2U * per);
 	return submit(n, ix, ONRP_PHY_OP_RSSI);

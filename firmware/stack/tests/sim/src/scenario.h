@@ -21,12 +21,18 @@
 #define MS(ms) ONRP_PHY_MS_TO_TICKS(ms)
 #define M(m)   ((int32_t)(m) * 1000) /* metres -> position units (mm) */
 
+/* Band 1 as the sim radio has it (carriers 1657..1677): 11 channels. */
+#define TEST_CHANNELS   11
+#define TEST_CHANNEL(i) ((uint16_t)(1657U + 2U * (i)))
+
 /* ---- World ------------------------------------------------------------------- */
 
 /* Defaults with this seed (fading as given, 0 = off). */
 void world_init(struct onrp_sim *w, uint64_t seed, uint8_t fading_db);
 /* A node at (x, y) metres; asserts it fits. */
 int node_at(struct onrp_sim *w, int32_t x_m, int32_t y_m);
+/* A continuous background interferer at `dbm` on `carrier`. */
+void interferer(struct onrp_sim *w, uint16_t carrier, int dbm);
 
 static inline struct onrp_phy_cfg test_phy_cfg(void)
 {
@@ -57,16 +63,31 @@ const struct onrp_phy_evt *rec_done(const struct rec *r, uint32_t handle);
 
 /* ---- MAC nodes: indications collected --------------------------------------------- */
 
-#define IND_MAX 16
+#define IND_MAX 40
 
 struct ind_log {
 	int rx;              /* RX_PDU indications */
+	struct onrp_mac_rx_pdu rx_pdu[IND_MAX]; /* the first ones (pdu pointer not kept) */
 	int tx_done;         /* TX_DONE indications */
 	int tx_ok;           /* ... with ONRP_PHY_OK */
-	struct onrp_mac_rx_pdu rx_pdu[IND_MAX]; /* the first ones (pdu pointer not kept) */
+	struct onrp_mac_tx_done tx[IND_MAX];
+	int channel;         /* CHANNEL indications; the last one: */
+	struct onrp_mac_channel_sel chan;
+	int beacons;         /* BEACON indications */
+	struct onrp_mac_beacon_rx beacon[IND_MAX];
+	int sync;            /* SYNC indications */
+	struct onrp_mac_sync syncs[IND_MAX];
+	int locked, lost;
+	uint64_t locked_at;  /* world time of the first LOCKED */
 };
 
-/* Attach a MAC to the node (indications into log) and start it. */
+/* The defaults with radio.channel = TEST_CARRIER (no scan, no search). */
+struct onrp_mac_cfg cfg_on_carrier(void);
+
+/* Attach a MAC to the node (indications into log), don't start it. */
+void mac_attach(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_mac_role role,
+		uint32_t long_id, const struct onrp_mac_cfg *cfg, struct ind_log *log);
+/* ... and start it. */
 void mac_node(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_mac_role role,
 	      uint32_t long_id, const struct onrp_mac_cfg *cfg, struct ind_log *log);
 

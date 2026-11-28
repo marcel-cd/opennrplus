@@ -128,6 +128,17 @@ uint32_t nrf91_op_network_id(const struct onrp_phy *inst)
 	return nrf91_phy.network_id;
 }
 
+int nrf91_op_network_id_set(struct onrp_phy *inst, uint32_t id)
+{
+	ARG_UNUSED(inst);
+	if (!network_id_valid(id)) {
+		return -EINVAL;
+	}
+	/* One word: the HARQ responder (modem ISR) reads it atomically. */
+	nrf91_phy.network_id = id;
+	return 0;
+}
+
 uint16_t nrf91_op_carrier(const struct onrp_phy *inst)
 {
 	ARG_UNUSED(inst);

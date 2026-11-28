@@ -40,13 +40,13 @@ ZTEST(mac_sec, test_cmac_rfc4493)
 			       0xfc, 0x49, 0x74, 0x17, 0x79, 0x36, 0x3c, 0xfe};
 	uint8_t mac[16];
 
-	zassert_ok(onrp_sec_crypto_cmac(same.integrity, msg, 0, mac));
+	zassert_ok(onrp_sec_crypto_cmac(&same, msg, 0, mac));
 	zassert_mem_equal(mac, t0, 16);
-	zassert_ok(onrp_sec_crypto_cmac(same.integrity, msg, 16, mac));
+	zassert_ok(onrp_sec_crypto_cmac(&same, msg, 16, mac));
 	zassert_mem_equal(mac, t16, 16);
-	zassert_ok(onrp_sec_crypto_cmac(same.integrity, msg, 40, mac));
+	zassert_ok(onrp_sec_crypto_cmac(&same, msg, 40, mac));
 	zassert_mem_equal(mac, t40, 16);
-	zassert_ok(onrp_sec_crypto_cmac(same.integrity, msg, 64, mac));
+	zassert_ok(onrp_sec_crypto_cmac(&same, msg, 64, mac));
 	zassert_mem_equal(mac, t64, 16);
 }
 
@@ -63,10 +63,10 @@ ZTEST(mac_sec, test_ctr_sp800_38a)
 	uint8_t buf[64];
 
 	memcpy(buf, msg, sizeof(buf));
-	zassert_ok(onrp_sec_crypto_ctr(same.cipher, ctr0, buf, sizeof(buf)));
+	zassert_ok(onrp_sec_crypto_ctr(&same, ctr0, buf, sizeof(buf)));
 	zassert_mem_equal(buf, ct, sizeof(ct));
-	memcpy(buf, msg, 37); /* partial block, more than one bounce chunk */
-	zassert_ok(onrp_sec_crypto_ctr(same.cipher, ctr0, buf, 37));
+	memcpy(buf, msg, 37); /* ends in a partial block */
+	zassert_ok(onrp_sec_crypto_ctr(&same, ctr0, buf, 37));
 	zassert_mem_equal(buf, ct, 37);
 }
 
@@ -140,10 +140,10 @@ ZTEST(mac_sec, test_seal_composition)
 	 * (cl. 5.9.1.2), 5 octets appended, CTR from cipher_off through the
 	 * MIC (cl. 5.9.1.3) with the Table 5.9.1.3-1 IV. */
 	memcpy(want, plain, n);
-	zassert_ok(onrp_sec_crypto_cmac(keys.integrity, plain, n, mac));
+	zassert_ok(onrp_sec_crypto_cmac(&keys, plain, n, mac));
 	memcpy(want + n, mac, ONRP_SEC_MIC_LEN);
 	onrp_sec_iv_build(&iv, ivb);
-	zassert_ok(onrp_sec_crypto_ctr(keys.cipher, ivb, want + off, n + 5 - off));
+	zassert_ok(onrp_sec_crypto_ctr(&keys, ivb, want + off, n + 5 - off));
 
 	zassert_equal(onrp_sec_seal(&keys, &iv, pdu, n, sizeof(pdu)), (int)n + 5);
 	zassert_mem_equal(pdu, want, n + 5);

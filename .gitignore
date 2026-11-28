@@ -47,3 +47,11 @@ cloud/infra/ca/*.ext
 
 # Local-only documents (not for the public repository)
 doc/private/
+
+# KiCad (hardware/): per-user state, caches, backups
+*.kicad_prl
+*-backups/
+fp-info-cache
+\#auto_saved_files\#
+_autosave-*
+*.lck

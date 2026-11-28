@@ -24,9 +24,8 @@ struct outcome {
 
 static struct outcome scenario(uint64_t seed)
 {
-	struct onrp_mac_cfg cfg;
+	struct onrp_mac_cfg cfg = cfg_on_carrier();
 
-	onrp_mac_cfg_defaults(&cfg);
 	cfg.beacon.cluster_period_ms = 100;
 
 	/* 4 dB fading: PT2 at the edge loses some broadcasts. */
@@ -38,7 +37,8 @@ static struct outcome scenario(uint64_t seed)
 	mac_node(&w, n1, &pt1, ONRP_MAC_ROLE_PT, 0x201, &cfg, &pt1_log);
 	mac_node(&w, n2, &pt2, ONRP_MAC_ROLE_PT, 0x202, &cfg, &pt2_log);
 	mac_node(&w, n_ft, &ft, ONRP_MAC_ROLE_FT, 0x101, &cfg, &ft_log);
-	/* 12 s: the PTs' 10 s listen windows roll over once. */
+	/* 12 s: ~120 Cluster Beacons; PT2 misses some, may lose the FT
+	 * and search again. */
 	onrp_sim_run_for(&w, MS(12000));
 
 	zassert_equal(onrp_sim_overflows(&w), 0);

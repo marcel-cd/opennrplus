@@ -21,8 +21,13 @@ TB_EVENT_GLOBAL(APP, PHY_UP);
 TB_EVENT_GLOBAL(APP, PHY_FAILED);
 
 /* The host pushed a new network configuration (`!F`). Published by
- * link/ctrl.c; the MAC will consume it (plan task 4.2). Read the values with
+ * link/ctrl.c; consumed by mac/gw_mac.c. Read the values with
  * link_net_cfg_get(). No payload. */
 TB_EVENT_GLOBAL(LINK, NET_CFG);
+
+/* The MAC FT started (beacons) / stopped. Published by mac/gw_mac.c;
+ * consumed by link/ctrl.c (heartbeat state "MAC running"). No payload. */
+TB_EVENT_GLOBAL(APP, MAC_UP);
+TB_EVENT_GLOBAL(APP, MAC_DOWN);
 
 #endif /* APP_EVENTS_H_ */

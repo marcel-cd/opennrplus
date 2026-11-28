@@ -107,6 +107,14 @@ static inline uint32_t onrp_phy_network_id(const struct onrp_phy *phy)
 	return phy->ops->network_id(phy);
 }
 
+/* Change the Network ID (TS 103 636-4 4.2.3.1: neither the 24 MSB nor
+ * the 8 LSB may be zero, else -EINVAL) for the operations scheduled
+ * after the call — e.g. when the network configuration arrives (C1). */
+static inline int onrp_phy_network_id_set(struct onrp_phy *phy, uint32_t id)
+{
+	return phy->ops->network_id_set(phy, id);
+}
+
 static inline uint16_t onrp_phy_carrier(const struct onrp_phy *phy)
 {
 	return phy->ops->carrier(phy);

@@ -1,0 +1,186 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * OpenNR+ MAC core — what the upper layer sees: roles, states,
+ * indications, status and counters. Part of <onrp/mac/core.h>; include
+ * that. Times are stack ticks of the instance's own PHY clock.
+ */
+
+#ifndef ONRP_MAC_IND_H_
+#define ONRP_MAC_IND_H_
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include <onrp/mac/hdr.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+enum onrp_mac_role {
+	ONRP_MAC_ROLE_FT, /* fixed termination point: owns the frame grid */
+	ONRP_MAC_ROLE_PT, /* portable termination point */
+};
+
+enum onrp_mac_state {
+	ONRP_MAC_STATE_IDLE,    /* stopped */
+	ONRP_MAC_STATE_SCAN,    /* FT: background scan, channel selection (TS 103 636-4 5.1.2) */
+	ONRP_MAC_STATE_BEACON,  /* FT: Network and Cluster Beacons on its channel (5.2) */
+	ONRP_MAC_STATE_SEARCH,  /* PT: looking for beacons of its network (5.1.4) */
+	ONRP_MAC_STATE_ACQUIRE, /* PT: FT chosen from a Network Beacon, waiting for its Cluster Beacon */
+	ONRP_MAC_STATE_SYNCED,  /* PT: on the FT's frame grid, tracking its Cluster Beacons */
+};
+
+/* Name for logs; "?" out of range. */
+const char *onrp_mac_state_str(uint8_t state);
+
+enum onrp_mac_beacon_kind {
+	ONRP_MAC_BEACON_NETWORK = 1, /* Network Beacon message (6.4.2.2) */
+	ONRP_MAC_BEACON_CLUSTER = 2, /* Cluster Beacon message (6.4.2.3) */
+};
+
+/* No Route Info IE in the beacon. */
+#define ONRP_MAC_ROUTE_COST_NONE 0x100U
+
+/* ---- Indications ------------------------------------------------------------ */
+
+enum onrp_mac_ind_type {
+	ONRP_MAC_IND_RX_PDU,  /* PT: a decoded MAC PDU (any) */
+	ONRP_MAC_IND_TX_DONE, /* FT: a beacon went out (or failed) */
+	ONRP_MAC_IND_CHANNEL, /* FT: cluster channel selected (scan or radio.channel) */
+	ONRP_MAC_IND_BEACON,  /* PT: a beacon of its network decoded */
+	ONRP_MAC_IND_SYNC,    /* PT: synced to an FT, a Cluster Beacon tracked, sync lost */
+};
+
+struct onrp_mac_rx_pdu {
+	uint64_t stf_time;     /* the packet's STF */
+	int16_t rssi_2;        /* RSSI-2, 0.5 dBm steps */
+	int16_t snr;           /* SNR, 0.25 dB steps */
+	uint16_t tx_short_id;  /* PLCF Transmitter Identity */
+	uint16_t carrier;
+	uint8_t plcf_type;     /* ONRP_PHY_PLCF_TYPE_* */
+	struct onrp_mac_hdr hdr;
+	/* The whole MAC PDU; valid during the indication only. */
+	const uint8_t *pdu;
+	uint16_t len;
+};
+
+struct onrp_mac_tx_done {
+	uint8_t kind;          /* enum onrp_mac_beacon_kind */
+	uint32_t frame;        /* FT frame number (SFN = its 8 LSB) */
+	uint64_t start_time;   /* planned start on air = start of that frame */
+	uint8_t result;        /* enum onrp_phy_result */
+};
+
+struct onrp_mac_channel_sel {
+	uint16_t carrier;      /* the cluster channel */
+	bool scanned;          /* false: radio.channel set it */
+	uint8_t channels;      /* channels measured */
+	/* Subslots of the chosen channel's frame (5.1.2 step 3). */
+	uint8_t free, possible, busy;
+};
+
+struct onrp_mac_beacon_rx {
+	uint8_t kind;          /* enum onrp_mac_beacon_kind */
+	uint32_t ft_long_id;   /* Beacon header Transmitter Address */
+	uint16_t ft_short_id;  /* PLCF Transmitter Identity */
+	uint16_t carrier;
+	uint64_t stf_time;
+	int16_t rssi_2;        /* 0.5 dBm */
+	int16_t snr;           /* 0.25 dB */
+	uint8_t sfn;           /* Cluster Beacon */
+	uint8_t cb_period;     /* codes, Table 6.4.2.2-1 */
+	uint8_t nb_period;
+	uint16_t route_cost;   /* Route Info IE; ONRP_MAC_ROUTE_COST_NONE */
+	uint32_t sink;
+	uint32_t nonce;        /* Access Token IE (Beacon Nonce), 0 if none */
+	uint32_t time_to_next_us; /* Network Beacon: to the next Cluster Beacon */
+	uint16_t next_channel;    /* Network Beacon: Next Cluster Channel */
+};
+
+enum onrp_mac_sync_event {
+	ONRP_MAC_SYNC_LOCKED,  /* first Cluster Beacon of the chosen FT: grid known */
+	ONRP_MAC_SYNC_TRACKED, /* a further Cluster Beacon, grid corrected */
+	ONRP_MAC_SYNC_LOST,    /* loss.max_missed Cluster Beacons missed: searching again */
+};
+
+struct onrp_mac_sync {
+	uint8_t event;         /* enum onrp_mac_sync_event */
+	uint32_t ft_long_id;
+	uint16_t ft_short_id;
+	uint16_t carrier;
+	uint8_t sfn;           /* SFN of the frame below */
+	uint64_t frame_start;  /* our time of that frame's start (= its Cluster Beacon STF) */
+	int32_t offset;        /* measured minus predicted STF, ticks (0 at LOCKED) */
+	int32_t drift_ppb;     /* FT's frame rate against our clock */
+	bool drift_valid;
+	int16_t rssi_2;
+	uint16_t route_cost;
+	uint8_t missed;        /* LOST: beacons missed in a row */
+};
+
+struct onrp_mac_ind {
+	enum onrp_mac_ind_type type;
+	union {
+		struct onrp_mac_rx_pdu rx;
+		struct onrp_mac_tx_done tx;
+		struct onrp_mac_channel_sel channel;
+		struct onrp_mac_beacon_rx beacon;
+		struct onrp_mac_sync sync;
+	};
+};
+
+/* One log line for an indication (no newline); returns the length
+ * snprintf would write. */
+int onrp_mac_ind_format(const struct onrp_mac_ind *ind, char *buf, size_t cap);
+
+/* ---- Counters and status ------------------------------------------------------- */
+
+struct onrp_mac_stats {
+	uint32_t tx;       /* FT: beacons sent */
+	uint32_t tx_err;   /* TX operations that failed */
+	uint32_t rx;       /* MAC PDUs decoded */
+	uint32_t rx_err;   /* packets with header or payload CRC errors */
+	uint32_t rx_bad;   /* received, but not a decodable MAC PDU */
+	uint32_t late;     /* operations skipped because the core ran late */
+	uint32_t scans;    /* FT: channel scans run */
+	uint32_t beacons;  /* PT: beacons of its network decoded */
+	uint32_t missed;   /* PT: expected Cluster Beacons not received */
+	uint32_t syncs;    /* PT: times it locked to an FT */
+	uint32_t lost;     /* PT: times it lost the FT */
+};
+
+struct onrp_mac_status {
+	uint8_t role;          /* enum onrp_mac_role */
+	uint8_t state;         /* enum onrp_mac_state */
+	uint32_t long_id;
+	uint16_t short_id;
+	uint16_t carrier;      /* FT: cluster channel; PT: the FT's (0 = none) */
+	/* FT */
+	uint32_t frame;        /* frame of the next beacon */
+	uint64_t frame0;       /* start of frame 0 of its grid */
+	bool scan_valid;       /* scanStatusValid running (5.1.2 step 6) */
+	/* PT */
+	uint32_t ft_long_id;
+	uint16_t ft_short_id;
+	uint64_t anchor;       /* STF of the last Cluster Beacon received */
+	uint8_t anchor_sfn;
+	int32_t drift_ppb;
+	bool drift_valid;
+	int16_t rssi_2;
+	uint16_t route_cost;
+	uint8_t candidates;    /* FTs seen in the last search pass */
+	struct onrp_mac_stats stats;
+};
+
+/* Up to two lines (newline between) describing a status. */
+int onrp_mac_status_format(const struct onrp_mac_status *st, char *buf, size_t cap);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* ONRP_MAC_IND_H_ */

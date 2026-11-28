@@ -28,6 +28,13 @@ int node_at(struct onrp_sim *w, int32_t x_m, int32_t y_m)
 	return n;
 }
 
+void interferer(struct onrp_sim *w, uint16_t carrier, int dbm)
+{
+	const struct onrp_sim_interferer i = {.carrier = carrier, .power_q1 = (int16_t)(2 * dbm)};
+
+	zassert_true(onrp_sim_interferer_add(w, &i) >= 0, "interferer table full");
+}
+
 /* ---- Raw radios ------------------------------------------------------------------- */
 
 static void rec_cb(struct onrp_phy *phy, const struct onrp_phy_evt *evt, void *user)
@@ -89,22 +96,58 @@ static void ind_cb(struct onrp_sim *w, int node, const struct onrp_mac_ind *ind,
 {
 	struct ind_log *log = user;
 
-	ARG_UNUSED(w);
 	ARG_UNUSED(node);
-	if (ind->type == ONRP_MAC_IND_RX_PDU) {
+	switch (ind->type) {
+	case ONRP_MAC_IND_RX_PDU:
 		if (log->rx < IND_MAX) {
 			log->rx_pdu[log->rx] = ind->rx;
 			log->rx_pdu[log->rx].pdu = NULL;
 		}
 		log->rx++;
-	} else if (ind->type == ONRP_MAC_IND_TX_DONE) {
+		break;
+	case ONRP_MAC_IND_TX_DONE:
+		if (log->tx_done < IND_MAX) {
+			log->tx[log->tx_done] = ind->tx;
+		}
 		log->tx_done++;
 		log->tx_ok += ind->tx.result == ONRP_PHY_OK;
+		break;
+	case ONRP_MAC_IND_CHANNEL:
+		log->channel++;
+		log->chan = ind->channel;
+		break;
+	case ONRP_MAC_IND_BEACON:
+		if (log->beacons < IND_MAX) {
+			log->beacon[log->beacons] = ind->beacon;
+		}
+		log->beacons++;
+		break;
+	case ONRP_MAC_IND_SYNC:
+		if (log->sync < IND_MAX) {
+			log->syncs[log->sync] = ind->sync;
+		}
+		log->sync++;
+		if (ind->sync.event == ONRP_MAC_SYNC_LOCKED && log->locked++ == 0) {
+			log->locked_at = onrp_sim_now(w);
+		}
+		log->lost += ind->sync.event == ONRP_MAC_SYNC_LOST;
+		break;
+	default:
+		break;
 	}
 }
 
-void mac_node(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_mac_role role,
-	      uint32_t long_id, const struct onrp_mac_cfg *cfg, struct ind_log *log)
+struct onrp_mac_cfg cfg_on_carrier(void)
+{
+	struct onrp_mac_cfg c;
+
+	onrp_mac_cfg_defaults(&c);
+	c.radio.channel = TEST_CARRIER;
+	return c;
+}
+
+void mac_attach(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_mac_role role,
+		uint32_t long_id, const struct onrp_mac_cfg *cfg, struct ind_log *log)
 {
 	const struct onrp_sim_mac_cfg mc = {
 		.role = role,
@@ -117,5 +160,11 @@ void mac_node(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_mac_
 
 	memset(log, 0, sizeof(*log));
 	zassert_ok(onrp_sim_mac_attach(w, node, mac, &mc));
+}
+
+void mac_node(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_mac_role role,
+	      uint32_t long_id, const struct onrp_mac_cfg *cfg, struct ind_log *log)
+{
+	mac_attach(w, node, mac, role, long_id, cfg, log);
 	zassert_ok(onrp_mac_start(mac));
 }

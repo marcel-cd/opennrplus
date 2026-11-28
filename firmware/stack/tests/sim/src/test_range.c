@@ -4,7 +4,7 @@
 /*
  * Channel model, range: a PT out of range (or behind a blocked link)
  * receives nothing — no packet, no CRC error — while one in range gets
- * every broadcast.
+ * every Cluster Beacon.
  */
 
 #include <zephyr/ztest.h>
@@ -17,10 +17,9 @@ static struct ind_log ft_log, near_log, far_log, blocked_log;
 
 ZTEST(sim_range, test_out_of_range_hears_nothing)
 {
-	struct onrp_mac_cfg cfg;
+	struct onrp_mac_cfg cfg = cfg_on_carrier();
 
-	onrp_mac_cfg_defaults(&cfg);
-	cfg.beacon.cluster_period_ms = 100; /* 10 frames, more broadcasts */
+	cfg.beacon.cluster_period_ms = 100; /* 10 frames, more beacons */
 
 	world_init(&w, 1, 0);
 	int n_ft = node_at(&w, 0, 0);
@@ -38,8 +37,12 @@ ZTEST(sim_range, test_out_of_range_hears_nothing)
 
 	onrp_sim_run_for(&w, MS(1000));
 
-	zassert_true(ft_log.tx_ok >= 9, "FT sent %d", ft_log.tx_ok);
-	zassert_equal(near_log.rx, ft_log.tx_ok);
+	zassert_true(ft_log.tx_ok >= 10, "FT sent %d", ft_log.tx_ok);
+	/* Searching (12 frames), then every Cluster Beacon, none missed. */
+	zassert_equal(near_log.locked, 1);
+	zassert_true(near_log.beacons >= 9, "near got %d", near_log.beacons);
+	zassert_equal(onrp_mac_stats(&near)->missed, 0);
+	zassert_equal(onrp_mac_stats(&near)->rx_err, 0);
 	zassert_equal(far_log.rx, 0);
 	zassert_equal(onrp_mac_stats(&far)->rx_err, 0);
 	zassert_equal(blocked_log.rx, 0);

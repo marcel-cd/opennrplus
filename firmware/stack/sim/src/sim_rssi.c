@@ -28,8 +28,8 @@ static void ev_rssi(struct onrp_sim *w, struct sim_node *n, uint32_t ix, uint32_
 	memset(&e, 0, sizeof(e));
 	e.type = ONRP_PHY_EVT_RSSI;
 	e.handle = o->handle;
-	e.time = w->now;
-	e.rssi.start_time = s0;
+	e.time = sim_now_local(n);
+	e.rssi.start_time = sim_local(n, s0);
 	e.rssi.carrier = o->carrier;
 	e.rssi.n = (uint8_t)cnt;
 	for (uint32_t i = 0; i < cnt; i++) {

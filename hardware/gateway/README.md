@@ -72,17 +72,9 @@ for everything the Olimex powers itself, ESP32 and Ethernet included.
 Measured: *to do* (Olimex with Ethernet up; DK as FT, RX on, TX bursts).
 Chosen: *to do*.
 
-## Custom board (later)
+## Custom board
 
-First sketch (see `doc/architecture.md`):
-
-- nRF9151 SiP (DECT NR+ radio, mesh root) + 1.9 GHz antenna (u.FL/SMA)
-- ESP32-S3-WROOM (16 MB flash / 2 MB PSRAM)
-- W5500 Ethernet + RJ45 + 802.3af PoE
-- Wi-Fi via the ESP32-S3
-- LTE as an add-on module on a connector (the nRF9151 runs either LTE
-  or DECT NR+ firmware, never both)
-- UART with RTS/CTS between ESP32-S3 and nRF9151, nRF reset and boot
-  lines on ESP32 GPIOs
-- SWD header for the nRF9151, UART console header for the ESP32-S3,
-  USB-C for power and flashing
+KiCad 10 project `opennrplus-gateway.kicad_pro` in this folder (rev A,
+schematic in progress): ESP32-S3 + nRF9151 + W5500 + CP2105 + microSD,
+USB-C powered, LTE on a mikroBUS click. Design notes, decisions and pin maps:
+`doc/gateway/hardware.md`.

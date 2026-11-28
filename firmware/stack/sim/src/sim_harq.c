@@ -24,15 +24,17 @@ void sim_harq_respond(struct sim_node *r, const struct sim_tx *t, const struct o
 		return;
 	}
 
-	uint64_t grid = r->harq_grid_set ? r->harq_grid : t->start;
+	/* In r's clock: its grid, its view of the STF. */
+	uint64_t stf = sim_local(r, t->start);
+	uint64_t grid = r->harq_grid_set ? r->harq_grid : stf;
 	struct onrp_phy_harq_req req = {
 		.handle = r->ops[r->lock.op].handle,
-		.stf_time = t->start,
+		.stf_time = stf,
 		.plcf = *h,
 		.rssi_2 = q->rssi_q1,
 		.snr = q->snr_q2,
 		/* 5.5.1: subslot n + D + 1, n = where the reception ends. */
-		.resp_time = onrp_phy_harq_resp_time(t->start, h->subslots, grid, r->harq_delay),
+		.resp_time = onrp_phy_harq_resp_time(stf, h->subslots, grid, r->harq_delay),
 	};
 	struct onrp_phy_tx resp = {
 		.receiver_id = h->transmitter_id,
@@ -73,13 +75,13 @@ void sim_harq_respond(struct sim_node *r, const struct sim_tx *t, const struct o
 	o->kind = SIM_OP_TX;
 	o->handle = resp.handle;
 	o->carrier = resp.carrier != 0 ? resp.carrier : r->carrier;
-	o->start = resp.start_time;
-	o->end = o->start + (uint64_t)rh.subslots * ONRP_PHY_SUBSLOT_TICKS;
+	o->start = sim_world(r, resp.start_time);
+	o->end = sim_world(r, resp.start_time + (uint64_t)rh.subslots * ONRP_PHY_SUBSLOT_TICKS);
 	o->tx.plcf = rh;
 	o->tx.harq_for = t->id;
 	o->tx.len = (uint16_t)ONRP_MIN((size_t)resp.len, sizeof(o->tx.data));
 	memcpy(o->tx.data, resp.data, o->tx.len);
-	if (o->start < r->w->now + sim_lead(r, ONRP_PHY_OP_TX)) {
+	if (o->start < sim_world(r, sim_now_local(r) + sim_lead(r, ONRP_PHY_OP_TX))) {
 		sim_op_finish(r, ix, ONRP_PHY_ERR_LATE);
 		return;
 	}

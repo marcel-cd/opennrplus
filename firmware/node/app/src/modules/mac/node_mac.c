@@ -1,0 +1,191 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * node_mac — see node_mac.h. The MAC core runs in its Zephyr shell
+ * (onrp/mac/zephyr.h): PHY events in the PHY event thread, timers on
+ * the system work queue. Indications become log lines; while it
+ * searches every beacon heard is logged, once synced the tracked Cluster
+ * Beacons (SFN, offset, drift).
+ */
+
+#include <errno.h>
+
+#include <zephyr/drivers/hwinfo.h>
+#include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/sys/atomic.h>
+#include <zephyr/sys/crc.h>
+
+#include <onrp/mac/zephyr.h>
+#include <tybus/tybus.h>
+
+#include "events.h"
+#include "node_mac.h"
+#include "pingpong.h"
+
+LOG_MODULE_REGISTER(node_mac, CONFIG_APP_LOG_LEVEL);
+
+static struct onrp_mac_zephyr z;
+static struct onrp_mac_cfg cfg;
+static struct onrp_phy *mac_phy;
+static uint32_t long_id;
+static atomic_t running;
+static atomic_t synced;
+
+/* TS 103 636-4 4.2.3.2: until the JRC assigns one, an application
+ * defined value — here a CRC-32 of the device ID, never one of the
+ * reserved values (doc/stack/mac.md, "PT temporary Long RD ID"). */
+static uint32_t long_id_from_hw(void)
+{
+	uint8_t id[16];
+	ssize_t n = hwinfo_get_device_id(id, sizeof(id));
+	uint32_t v = n > 0 ? crc32_ieee(id, (size_t)n) : 1U;
+
+	return (v == ONRP_MAC_LONG_ID_NONE || v >= ONRP_MAC_LONG_ID_BACKEND) ? 1U : v;
+}
+
+/* Under the shell's lock, in the PHY event thread or the work queue. */
+static void on_ind(struct onrp_mac_zephyr *zz, const struct onrp_mac_ind *ind, void *user)
+{
+	char line[200];
+
+	ARG_UNUSED(zz);
+	ARG_UNUSED(user);
+	if (ind->type == ONRP_MAC_IND_SYNC) {
+		atomic_set(&synced, ind->sync.event != ONRP_MAC_SYNC_LOST);
+	}
+	(void)onrp_mac_ind_format(ind, line, sizeof(line));
+	switch (ind->type) {
+	case ONRP_MAC_IND_RX_PDU:
+	case ONRP_MAC_IND_TX_DONE:
+		LOG_DBG("%s", line);
+		break;
+	case ONRP_MAC_IND_BEACON:
+		/* Once synced the SYNC line says it. */
+		if (atomic_get(&synced)) {
+			LOG_DBG("%s", line);
+		} else {
+			LOG_INF("%s", line);
+		}
+		break;
+	default:
+		LOG_INF("%s", line);
+		break;
+	}
+}
+
+static void on_phy_down(const TyBusEvent *e)
+{
+	ARG_UNUSED(e);
+	(void)node_mac_stop();
+}
+
+static const TyBusStateTableRow table[] = {
+	{NULL, APP_EVENT_PHY_DOWN, NULL, on_phy_down, NULL, NULL, false},
+};
+
+static TyBusSubscriber sub = TB_SUBSCRIBER("node_mac", table, TB_ROW_COUNT(table), NULL);
+
+int node_mac_init(struct onrp_phy *phy)
+{
+	mac_phy = phy;
+	long_id = long_id_from_hw();
+	onrp_mac_cfg_defaults(&cfg);
+
+	const struct onrp_mac_zephyr_cfg zc = {
+		.role = ONRP_MAC_ROLE_PT,
+		.long_id = long_id,
+		.mac_cfg = &cfg,
+		.indicate = on_ind,
+	};
+
+	tyBusSubscribe(&sub);
+	return onrp_mac_zephyr_init(&z, phy, &zc);
+}
+
+void node_mac_on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, void *user)
+{
+	ARG_UNUSED(user);
+	if (atomic_get(&running)) {
+		onrp_mac_zephyr_phy_evt(phy, evt, &z);
+	}
+}
+
+int node_mac_start(enum onrp_mac_role role)
+{
+	if (pingpong_role() != PINGPONG_IDLE) {
+		return -EBUSY;
+	}
+	if (onrp_phy_power(mac_phy) != ONRP_PHY_POWER_ON) {
+		return -EAGAIN;
+	}
+	if (atomic_get(&running)) {
+		return -EALREADY;
+	}
+
+	/* doc/stack/mac.md, fixed choices: FT immediate, PT standby with
+	 * LBT (random access from 4.2e). Set while nothing is scheduled. */
+	int err = onrp_phy_profile_set(mac_phy, role == ONRP_MAC_ROLE_FT
+							 ? ONRP_PHY_PROFILE_IMMEDIATE
+							 : ONRP_PHY_PROFILE_STANDBY_LBT);
+
+	if (err == 0) {
+		err = onrp_mac_zephyr_reset(&z, role, long_id, &cfg);
+	}
+	if (err == 0) {
+		atomic_set(&synced, 0);
+		atomic_set(&running, 1);
+		err = onrp_mac_zephyr_start(&z);
+		if (err) {
+			atomic_set(&running, 0);
+		}
+	}
+	if (err) {
+		LOG_ERR("MAC start failed (%d)", err);
+	}
+	return err;
+}
+
+int node_mac_stop(void)
+{
+	if (!atomic_get(&running)) {
+		return -EALREADY;
+	}
+
+	int err = onrp_mac_zephyr_stop(&z);
+
+	atomic_set(&running, 0);
+	atomic_set(&synced, 0);
+	return err;
+}
+
+bool node_mac_running(void)
+{
+	return atomic_get(&running) != 0;
+}
+
+int node_mac_status(struct onrp_mac_status *st)
+{
+	return onrp_mac_zephyr_status(&z, st);
+}
+
+struct onrp_mac_cfg *node_mac_cfg(void)
+{
+	return &cfg;
+}
+
+int node_mac_cfg_apply(const char **why)
+{
+	int err = onrp_mac_cfg_validate(&cfg, why);
+
+	if (err == 0 && atomic_get(&running)) {
+		err = onrp_mac_zephyr_config_set(&z, &cfg);
+	}
+	return err;
+}
+
+uint32_t node_mac_long_id(void)
+{
+	return long_id;
+}

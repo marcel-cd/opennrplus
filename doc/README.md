@@ -9,6 +9,7 @@ doc/
 ├── README.md               this index
 ├── architecture.md         design and decisions
 ├── gateway/                gateway (host + radio)
+│   ├── hardware.md
 │   └── host-link.md
 ├── node/                   node firmware (nRF9151): tools, measurements
 │   ├── pingpong.md
@@ -26,6 +27,7 @@ doc/
 | Document | Content |
 |---|---|
 | [architecture.md](architecture.md) | Goals, decisions, layers, Orchestra / RPL-lite mapped onto ETSI Release 2, physical numbers, open items |
+| [gateway/hardware.md](gateway/hardware.md) | Gateway board rev A (KiCad): blocks, decisions, power, ESP32-S3 and nRF9151 pin maps, nRF update path, mikroBUS LTE add-on, checks before layout |
 | [gateway/host-link.md](gateway/host-link.md) | UART link host ↔ radio: SLIP framing, CRC, versions, heartbeat, the `!F` network configuration |
 | [node/pingpong.md](node/pingpong.md) | The `pp` tool: ping-pong and beacon mode (time sync with the correction in the ACK) — timing, commands, packet format, results |
 | [node/power.md](node/power.md) | Power measurements: setup, measurement builds (`MEAS=…`), results, conclusion on the DECT NR+ current of the nRF9151 |

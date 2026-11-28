@@ -1,0 +1,130 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * MAC network configuration (C2): the keys by name, so shells and the
+ * delivery of a configuration (C1) name values as doc/stack/mac.md does.
+ * One table: name, field offset and width; plain C.
+ */
+
+#include <errno.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include <onrp/mac/config.h>
+
+struct key {
+	const char *name;
+	uint16_t off;
+	uint8_t size;   /* 1, 2 or 4 octets */
+	bool is_signed;
+};
+
+#define F(field)        offsetof(struct onrp_mac_cfg, field)
+#define W(field)        sizeof(((struct onrp_mac_cfg *)0)->field)
+#define KEY(name, field) {name, F(field), W(field), false}
+
+static const struct key keys[] = {
+	KEY("version", version),
+	KEY("beacon.cluster_period_ms", beacon.cluster_period_ms),
+	KEY("beacon.network_period_ms", beacon.network_period_ms),
+	KEY("beacon.count_to_trigger", beacon.count_to_trigger),
+	KEY("beacon.rel_quality_db", beacon.rel_quality_db),
+	KEY("beacon.min_quality_db", beacon.min_quality_db),
+	KEY("rach.every_frames", rach.every_frames),
+	KEY("rach.length_slots", rach.length_slots),
+	KEY("rach.cw_min_sig", rach.cw_min_sig),
+	KEY("rach.cw_max_sig", rach.cw_max_sig),
+	KEY("alloc.repeat_frames.battery", alloc.repeat_frames_battery),
+	KEY("alloc.listen_every.battery", alloc.listen_every_battery),
+	KEY("alloc.repeat_frames.mains", alloc.repeat_frames_mains),
+	KEY("alloc.repeat_frames.router_parent", alloc.repeat_frames_router_parent),
+	KEY("keepalive.ul_period_s", keepalive.ul_period_s),
+	KEY("keepalive.forget_after", keepalive.forget_after),
+	{"radio.tx_power_dbm", F(radio.tx_power_dbm), W(radio.tx_power_dbm), true},
+	KEY("radio.mcs", radio.mcs),
+	KEY("radio.channel", radio.channel),
+	KEY("harq.max_retx", harq.max_retx),
+	KEY("loss.max_missed", loss.max_missed),
+	KEY("security.mode", security.mode),
+};
+
+static const struct key *find(const char *name)
+{
+	if (name == NULL) {
+		return NULL;
+	}
+	for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++) {
+		if (strcmp(keys[i].name, name) == 0) {
+			return &keys[i];
+		}
+	}
+	return NULL;
+}
+
+int onrp_mac_cfg_key_set(struct onrp_mac_cfg *c, const char *key, int32_t value)
+{
+	const struct key *k = find(key);
+
+	if (c == NULL || k == NULL) {
+		return -ENOENT;
+	}
+
+	uint8_t *p = (uint8_t *)c + k->off;
+	int64_t lo = k->is_signed ? -(1LL << (8 * k->size - 1)) : 0;
+	int64_t hi = k->is_signed ? (1LL << (8 * k->size - 1)) - 1 : (1LL << (8 * k->size)) - 1;
+
+	if (value < lo || value > hi) {
+		return -ERANGE;
+	}
+	if (k->size == 1) {
+		uint8_t v = (uint8_t)value;
+
+		memcpy(p, &v, 1);
+	} else if (k->size == 2) {
+		uint16_t v = (uint16_t)value;
+
+		memcpy(p, &v, 2);
+	} else {
+		uint32_t v = (uint32_t)value;
+
+		memcpy(p, &v, 4);
+	}
+	return 0;
+}
+
+int onrp_mac_cfg_key_get(const struct onrp_mac_cfg *c, const char *key, int32_t *value)
+{
+	const struct key *k = find(key);
+
+	if (c == NULL || k == NULL || value == NULL) {
+		return -ENOENT;
+	}
+
+	const uint8_t *p = (const uint8_t *)c + k->off;
+
+	if (k->size == 1) {
+		uint8_t v;
+
+		memcpy(&v, p, 1);
+		*value = k->is_signed ? (int32_t)(int8_t)v : (int32_t)v;
+	} else if (k->size == 2) {
+		uint16_t v;
+
+		memcpy(&v, p, 2);
+		*value = (int32_t)v;
+	} else {
+		uint32_t v;
+
+		memcpy(&v, p, 4);
+		*value = (int32_t)v;
+	}
+	return 0;
+}
+
+const char *onrp_mac_cfg_key_name(unsigned int i)
+{
+	return i < sizeof(keys) / sizeof(keys[0]) ? keys[i].name : NULL;
+}
