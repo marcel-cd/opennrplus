@@ -11,11 +11,13 @@
  *   ft_scan.c     FT: the background scan (RSSI-1 per channel), its result
  *   ft_beacon.c   FT: Network / Cluster Beacon PDUs
  *   beacon_rx.c   decoding received MAC PDUs and beacons
- *   pt.c          PT: search, windows, events
+ *   pt.c          PT: search, events, the timer
+ *   pt_cb.c       PT: Cluster Beacon windows while synced, sync lost
  *   pt_select.c   PT: FTs seen, the choice (A1)
  *   pt_grid.c     PT: the FT's frame grid (anchor, drift, prediction)
  *   tb.c          every PDU sent fills its transport block (padding)
- * Association, random access, frame map (4.2e): assoc_priv.h.
+ * Association, random access, frame map (4.2e): assoc_priv.h; data on
+ * the allocation (4.2f): data_priv.h.
  */
 
 #ifndef ONRP_MAC_CORE_PRIV_H_
@@ -40,7 +42,11 @@ enum mac_handle_kind {
 	MAC_H_FT_UTX = 6,    /* unicast TX: response, release (seq: counter << 1 | slot) */
 	MAC_H_PT_RA = 7,     /* random access TX */
 	MAC_H_PT_RESP = 8,   /* RA response window */
-	MAC_H_PT_LISTEN = 9, /* DL part of a listen occurrence */
+	MAC_H_PT_DL = 9,     /* DL window of an occurrence (answer, listen) */
+	MAC_H_PT_UL = 10,    /* UL of an occurrence */
+	MAC_H_FT_UL = 11,    /* UL window of a child's occurrence (seq: counter << 5 | child) */
+	MAC_H_FT_RESP = 12,  /* HARQ response (seq: counter << 6 | child << 1 | buffer) */
+	MAC_H_FT_DLO = 13,   /* DL occurrence TX (seq: counter << 5 | child) */
 };
 
 #define MAC_HANDLE(mac, kind, seq)                                                 \
@@ -88,6 +94,10 @@ uint64_t mac_now(const struct onrp_mac *mac);
  * needs. Returns that packet length in subslots, or a negative errno
  * (-EMSGSIZE: no packet holds it, -ENOBUFS: no room in b). */
 int mac_tb_fill(struct onrp_mac_pdu_builder *b, uint8_t mcs, size_t tail);
+/* The same to the TBS of `subslots` (data on the allocation fills its
+ * part, impl.: the answer then always lands in the DL part); -EMSGSIZE
+ * if it does not fit. */
+int mac_tb_fill_to(struct onrp_mac_pdu_builder *b, uint8_t mcs, size_t tail, uint8_t subslots);
 
 /* ---- chan.c ------------------------------------------------------------------- */
 
@@ -172,6 +182,14 @@ void mac_pt_on_timer(struct onrp_mac *mac);
  * time, with the radio's gap on both sides; false if none is planned. */
 bool mac_pt_cb_window(const struct onrp_mac *mac, uint64_t *lo, uint64_t *hi);
 void mac_pt_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
+/* A continuous RX on the search / FT channel (search, Cluster Beacon). */
+void mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur);
+/* pt_cb.c: plan / open the next Cluster Beacon window, synced (again),
+ * a window closed. */
+void mac_pt_cb_plan(struct onrp_mac *mac, uint64_t now);
+void mac_pt_cb_open(struct onrp_mac *mac);
+void mac_pt_cb_synced(struct onrp_mac *mac, uint64_t now);
+void mac_pt_cb_done(struct onrp_mac *mac, uint64_t now);
 
 /* Remember the FT behind a beacon heard while searching. */
 void mac_pt_seen(struct onrp_mac *mac, const struct mac_beacon *b,

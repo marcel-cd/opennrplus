@@ -188,8 +188,15 @@ void onrp_sec_rx_sync(struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn);
  * 5.9.1.3). -ENOENT: no HPC known yet; -EALREADY: replay or older than
  * the window. */
 int onrp_sec_rx_hpc(const struct onrp_sec_rx_ctr *c, uint16_t psn, uint32_t *hpc);
-/* Record a PDU whose MIC verified with that HPC. Not for a PDU deciphered
- * with a One time HPC from its own Security Info IE. */
+/* A PDU that carries its HPC (Security Info IE): 0 if (hpc, psn) is
+ * newer than the highest accepted, or inside the window and not seen;
+ * -EALREADY for a replay or one older than the window. Without a
+ * reference (nothing accepted yet) everything is new; after
+ * onrp_sec_rx_expect() only (hpc, 0) and later. */
+int onrp_sec_rx_check(const struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn);
+/* Record a PDU whose MIC verified with that HPC (on the link's counter,
+ * or with the HPC of its own Security Info IE once onrp_sec_rx_check()
+ * passed). */
 void onrp_sec_rx_accept(struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn);
 
 #ifdef __cplusplus

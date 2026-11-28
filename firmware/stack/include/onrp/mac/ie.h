@@ -189,13 +189,23 @@ struct onrp_mac_assoc_ctrl {
  * the parent's slot grid, > 0 = the child is late (impl.). On air (impl.):
  *   short  ONRP_MAC_IE_SHORT1_ESCAPE (0xFE) + 1 octet: int8 ticks;
  *   normal ONRP_MAC_IE_ESCAPE (0x7E, length 5): sub-type octet
- *          ONRP_MAC_PROP_TIME_CORR, then int32 big endian.
+ *          ONRP_MAC_PROP_TIME_CORR, then int32 big endian;
+ *   tagged ONRP_MAC_IE_ESCAPE (0x7E, length 5): sub-type octet
+ *          ONRP_MAC_PROP_TIME_CORR_REF, then the uplink it was measured
+ *          on — RV (2 bits) | reserved (2) | MAC sequence number (12) —
+ *          then int16 big endian (4.2f: the DL PDU is sealed before the
+ *          uplink it answers, so it carries the correction of an
+ *          earlier one, doc/stack/mac.md "T2 implementation").
  * The sub-type octet keeps 111110 open for further OpenNR+ IEs; another
  * sub-type decodes as -ENOTSUP. */
-#define ONRP_MAC_PROP_TIME_CORR 0x01U
+#define ONRP_MAC_PROP_TIME_CORR     0x01U
+#define ONRP_MAC_PROP_TIME_CORR_REF 0x02U
 
 struct onrp_mac_time_corr {
-	int32_t ticks;
+	int32_t ticks;       /* tagged form: -32768..32767 */
+	bool has_ref;        /* the tagged form (normal escape only) */
+	uint16_t ref_sn;     /* the uplink's MAC sequence number, 12 bit */
+	uint8_t ref_rv;      /* its DF Redundancy Version, 0..3 */
 };
 
 #ifdef __cplusplus

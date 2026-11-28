@@ -109,7 +109,42 @@ ZTEST(mac_ie_control, test_time_corr)
 	x.time_corr.ticks = -1;
 	check_ie(&x, (const uint8_t[]){0x01, 0xFF, 0xFF, 0xFF, 0xFF}, 5);
 	/* Another vendor's proprietary IE: not ours to interpret. */
-	RX_ERR(ONRP_MAC_IE_ESCAPE, -ENOTSUP, 0x02, 0, 0, 0, 0);
+	RX_ERR(ONRP_MAC_IE_ESCAPE, -ENOTSUP, 0x55, 0, 0, 0, 0);
+}
+
+ZTEST(mac_ie_control, test_time_corr_ref)
+{
+	/* 4.2f tagged form (impl.): sub-type 0x02, RV (2) | res (2) | SN
+	 * (12), int16 big endian. */
+	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_ESCAPE);
+	struct onrp_mac_pdu_builder b;
+	struct onrp_mac_ie_val got;
+	uint8_t buf[16];
+
+	x.time_corr = (struct onrp_mac_time_corr){.ticks = -300, .has_ref = true,
+						  .ref_sn = 0xABC, .ref_rv = 2};
+	check_ie(&x, (const uint8_t[]){0x02, 0x8A, 0xBC, 0xFE, 0xD4}, 5);
+	x.time_corr.ticks = 40000; /* does not fit int16 */
+	zassert_equal(onrp_mac_ie_payload_encode(&x, buf, sizeof(buf)), -EINVAL);
+	x.time_corr = (struct onrp_mac_time_corr){.has_ref = true, .ref_sn = 0x1000};
+	zassert_equal(onrp_mac_ie_payload_encode(&x, buf, sizeof(buf)), -EINVAL);
+	/* Reserved bits 2-3 of the tag are ignored. */
+	zassert_equal(onrp_mac_ie_payload_decode(ONRP_MAC_IE_ESCAPE,
+						 (const uint8_t[]){0x02, 0x7F, 0xFF, 0x00, 0x05}, 5,
+						 &got), 5);
+	zassert_true(got.time_corr.has_ref);
+	zassert_equal(got.time_corr.ref_rv, 1);
+	zassert_equal(got.time_corr.ref_sn, 0xFFF);
+	zassert_equal(got.time_corr.ticks, 5);
+	RX_ERR(ONRP_MAC_IE_ESCAPE, -EMSGSIZE, 0x02, 0x00, 0x01, 0x00);
+
+	/* The builder clamps to int16 and uses MAC_Ext 01: 7E 05 + payload. */
+	zassert_ok(onrp_mac_pdu_begin(&b, buf, sizeof(buf),
+				      &(struct onrp_mac_hdr){.type = ONRP_MAC_HDR_DATA}));
+	zassert_ok(onrp_mac_pdu_add_time_corr_ref(&b, 7, 3, -100000));
+	zassert_equal(b.len, 3 + 7);
+	zassert_mem_equal(&buf[3], ((const uint8_t[]){0x7E, 0x05, 0x02, 0xC0, 0x07, 0x80, 0x00}),
+			  7);
 }
 
 ZTEST_SUITE(mac_ie_control, NULL, NULL, NULL, NULL, NULL);

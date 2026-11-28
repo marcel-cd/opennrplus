@@ -15,6 +15,7 @@
 #define NODE_MAC_H_
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include <onrp/mac/core.h>
@@ -45,6 +46,12 @@ uint32_t node_mac_long_id(void);
  * and at every start; RAM only. */
 int node_mac_keys_set(const uint8_t cipher[16], const uint8_t integrity[16]);
 bool node_mac_have_keys(void);
+
+/* PT: an SDU to the FT on the allocation (4.2f, user plane flow 1):
+ * the handle (>= 1) or a negative errno (onrp_mac_data_send()). */
+int node_mac_send(const uint8_t *data, size_t len);
+/* The largest SDU now (0: not running). */
+size_t node_mac_send_max(void);
 
 /* PT: associate once synced (default) or release and stay out (5.8.6). */
 int node_mac_assoc_set(bool on);

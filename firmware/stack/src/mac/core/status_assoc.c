@@ -84,11 +84,20 @@ int onrp_mac_child_format(const struct onrp_mac_child_info *c, char *buf, size_t
 {
 	size_t n = mac_fmt(buf, cap, 0, "0x%08x (0x%04x) %s, %s, block %u: ", (unsigned int)c->long_id,
 			   c->short_id, onrp_mac_dev_class_str(c->dev_class),
-			   c->sec == ONRP_MAC_LINK_MODE1 ? "mode 1" : "plain", c->alloc.block);
+			   c->sec != ONRP_MAC_LINK_PLAIN ? "mode 1" : "plain", c->alloc.block);
 
 	n += alloc_fmt(&c->alloc, buf, cap, n);
 	n += mac_fmt(buf, cap, n, "; seen %u ms ago, RSSI %d dBm%s", (unsigned int)c->last_seen_ms,
 		     c->rssi_2 / 2, c->release_pending ? ", release pending" : "");
+	if (c->sec == ONRP_MAC_LINK_HPC) {
+		n += mac_fmt(buf, cap, n, ", link HPC");
+	}
+	if (c->t2_valid) {
+		n += mac_fmt(buf, cap, n, ", T2 %d ticks", (int)c->t2_corr);
+	}
+	if (c->queued != 0) {
+		n += mac_fmt(buf, cap, n, ", %u DL queued", c->queued);
+	}
 	return (int)n;
 }
 
@@ -115,7 +124,9 @@ int mac_assoc_ind_format(const struct onrp_mac_assoc_ind *a, char *buf, size_t c
 				    (unsigned int)a->peer_long_id, a->by_peer ? "the peer" : "us",
 				    a->cause);
 	default:
-		return (int)mac_fmt(buf, cap, 0, "association with FT 0x%08x lost",
-				    (unsigned int)a->peer_long_id);
+		return (int)mac_fmt(buf, cap, 0,
+				    ft ? "child 0x%08x (0x%04x) lost: silent too long"
+				       : "association with FT 0x%08x (0x%04x) lost",
+				    (unsigned int)a->peer_long_id, a->peer_short_id);
 	}
 }

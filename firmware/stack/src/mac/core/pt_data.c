@@ -1,0 +1,281 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * MAC core, PT: its occurrences once associated (TS 103 636-4 5.4.3;
+ * doc/stack/mac.md "Data on the allocation").
+ *
+ *  - Each occurrence of the allocation: if it has something to send
+ *    (an SDU, a retransmission, feedback for a DL TB, its Resynchronizing
+ *    HPC, the keep-alive) a UL in its UL part — PLCF type 2 format 000,
+ *    process 0 (pt_harq.c) — and the window for the answer at n + D + 1
+ *    (D: the FT's HARQ feedback delay), opened t2.guard_us early as far
+ *    as the radio's gap after the UL allows. Else it skips the occurrence
+ *    (5.4.3 "should skip"), unless it is a listen occurrence (battery:
+ *    every alloc.listen_every.battery-th, impl.): then only the DL window
+ *    (t2.guard_us on both sides), where the FT can reach it.
+ *  - Occurrences whose UL or DL would touch a planned Cluster Beacon
+ *    window are skipped (impl.; only while it follows beacons).
+ *  - The first UL after the association carries the Resynchronizing HPC
+ *    (S1: the link HPC is set up by the first unicast PDUs after it).
+ *  - No occurrence before the grid has a rate: the drift from two
+ *    Cluster Beacons, or T2 (impl.).
+ */
+
+#include <onrp/mac/core.h>
+#include <onrp/util.h>
+
+#include "data_priv.h"
+
+#define S ((uint64_t)ONRP_PHY_SUBSLOT_TICKS)
+
+static void plan(struct onrp_mac *mac, uint64_t now);
+
+/* Associated, or releasing on the allocation. */
+static bool active(const struct onrp_mac *mac)
+{
+	uint8_t st = mac->pt.as.state;
+
+	return st == ONRP_MAC_ASSOC_DONE || (st == ONRP_MAC_ASSOC_RELEASING && mac->pt.d.release);
+}
+
+void mac_pt_data_begin(struct onrp_mac *mac, uint64_t now, uint32_t ft_hpc, uint16_t ft_sn,
+		       uint16_t ul_period_s)
+{
+	struct onrp_mac_pt_data *d = &mac->pt.d;
+
+	*d = (struct onrp_mac_pt_data){.tb_q = MAC_NO_IX, .ul_period_s = ul_period_s,
+				       .anchor_t2 = d->anchor_t2, .ul_seq = d->ul_seq,
+				       .dl_seq = d->dl_seq};
+	onrp_sec_rx_init(&d->rx);
+	if (mac_sec_on(mac)) {
+		/* The response's (HPC, SN): the FT's later PDUs are newer. */
+		onrp_sec_rx_sync(&d->rx, ft_hpc, ft_sn);
+		d->resync = true;
+	}
+	d->ka_frame = mac_pt_frame_of(mac, now) + mac_ul_period_frames(mac);
+	/* CB_M = 1 (6.4.3.18): the grid by T2 once the first correction
+	 * came (pt_t2.c); the beacons until then. */
+	d->t2_at = now;
+	plan(mac, now);
+}
+
+void mac_pt_data_end(struct onrp_mac *mac)
+{
+	struct onrp_mac_pt_data *d = &mac->pt.d;
+
+	if (d->occ_ul) {
+		(void)onrp_phy_cancel(mac->env->phy, MAC_HANDLE(mac, MAC_H_PT_UL, d->ul_seq));
+	}
+	if (d->occ_rx) {
+		(void)onrp_phy_cancel(mac->env->phy, MAC_HANDLE(mac, MAC_H_PT_DL, d->dl_seq));
+	}
+	d->ul_seq++; /* their OP_DONEs are ignored */
+	d->dl_seq++;
+	d->occ_ul = d->occ_rx = false;
+	d->occ_wake = 0;
+	/* 5.8.6: buffers go with the association. */
+	for (unsigned int i = 0; i < ONRP_MAC_UL_QUEUE; i++) {
+		if (d->q[i].used) {
+			d->q[i].used = false;
+			mac_data_ind_tx(mac, d->q[i].peer, d->q[i].handle, false,
+					i == d->tb_q ? d->rv_ix : 0U);
+		}
+	}
+	d->tb = false;
+	d->tb_q = MAC_NO_IX;
+	d->tb_rel = d->release = false;
+	d->t2_only = false;
+	mac_pt_cb_resume(mac, mac_now(mac)); /* still synced: beacons again */
+}
+
+uint64_t mac_pt_data_wake(const struct onrp_mac *mac)
+{
+	const struct onrp_mac_pt_data *d = &mac->pt.d;
+
+	return active(mac) && !d->occ_ul && !d->occ_rx ? d->occ_wake : 0;
+}
+
+/* The next occurrence the radio can still make, clear of a planned
+ * Cluster Beacon window. */
+static void plan(struct onrp_mac *mac, uint64_t now)
+{
+	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	struct onrp_mac_pt_data *d = &mac->pt.d;
+	uint64_t earliest = mac_earliest(mac, now, ONRP_PHY_OP_TX) + mac->env->margin;
+	uint32_t g = mac_t2_guard(mac);
+	uint32_t f = mac_alloc_next(&as->alloc, mac_pt_frame_of(mac, earliest) + 1U);
+	uint64_t clo, chi;
+	bool cb = mac_pt_cb_window(mac, &clo, &chi);
+
+	d->occ_wake = 0;
+	/* Not before the grid has a rate (two Cluster Beacons, or T2): at
+	 * 40 ppm a 1-s-old single-beacon anchor is 40 µs off, an answer then
+	 * lands a subslot later (5.5.1, n where the reception ended). */
+	if (!mac->pt.drift_valid && !d->t2_valid) {
+		return;
+	}
+	for (int i = 0; i < 64; i++, f = mac_alloc_next(&as->alloc, f + 1U)) {
+		uint64_t fs = mac_pt_frame_start(mac, f);
+		uint64_t lo = fs + as->ul_start * S - g;
+		uint64_t hi = fs + (as->dl_start + as->len) * S + g;
+
+		if (lo > earliest && (!cb || hi < clo || lo > chi)) {
+			d->occ_frame = f;
+			d->occ_wake = lo - mac_wake_ahead(mac, ONRP_PHY_OP_TX);
+			return;
+		}
+	}
+}
+
+static bool ul_send(struct onrp_mac *mac, uint64_t now, uint64_t t)
+{
+	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_phy_harq h;
+	int len = mac_pt_ul_tb(mac, d->occ_frame, &h);
+
+	if (len < 0 || t < mac_earliest(mac, now, ONRP_PHY_OP_TX)) {
+		return false;
+	}
+
+	const struct onrp_phy_tx tx = {
+		.start_time = t,
+		.handle = MAC_HANDLE(mac, MAC_H_PT_UL, ++d->ul_seq),
+		.carrier = mac->pt.ft.carrier,
+		.receiver_id = mac->pt.ft.short_id,
+		.mcs = mac->par.mcs,
+		.tx_power = mac->par.tx_power_code,
+		.hdr = ONRP_PHY_HDR_T2_HARQ,
+		.harq = h,
+		/* 5.5.1: feedback for the FT's DL TB "in the next packet". */
+		.fb = d->fb_pending ? (struct onrp_phy_fb){.format = ONRP_PHY_FB_FORMAT_1,
+							   .info = onrp_phy_fb1_info(d->fb_process,
+										     d->fb_ack, 0, 0)}
+				    : (struct onrp_phy_fb){0},
+		.data = d->tb_buf,
+		.len = (uint16_t)len,
+	};
+
+	if (onrp_phy_tx(mac->env->phy, &tx) != 0) {
+		return false;
+	}
+	d->fb_pending = false;
+	if (d->rv_ix == 0) {
+		mac->stats.data.tbs++;
+	} else {
+		mac->stats.data.retx++;
+	}
+	mac->stats.data.keepalive += d->tb_ka && d->rv_ix == 0;
+	mac_pt_t2_record(mac, d->tb_sn, h.rv, d->occ_frame, t);
+	return true;
+}
+
+static void run(struct onrp_mac *mac, uint64_t now)
+{
+	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	struct onrp_mac_pt_data *d = &mac->pt.d;
+	uint32_t f = d->occ_frame;
+	uint64_t fs = mac_pt_frame_start(mac, f);
+	uint64_t t = fs + as->ul_start * S;
+	bool listen = mac_alloc_listen(&as->alloc, f);
+
+	d->occ_wake = 0;
+	d->occ_t = t;
+	d->occ_heard = d->occ_fb = false;
+	d->occ_ul = mac_pt_ul_wanted(mac, f) && ul_send(mac, now, t);
+	if (d->occ_ul || listen) {
+		/* The answer at n + D + 1 (5.5.1), or the DL part. */
+		uint64_t at = d->occ_ul ? onrp_phy_harq_resp_time(t, as->len, fs, mac->pt.ra.ft_delay)
+					: fs + as->dl_start * S;
+		uint32_t early = d->occ_ul ? mac_t2_early(mac, (uint32_t)(at - t - as->len * S))
+					   : mac_t2_guard(mac);
+		const struct onrp_phy_rx rx = {
+			.start_time = at - early,
+			.handle = MAC_HANDLE(mac, MAC_H_PT_DL, ++d->dl_seq),
+			.duration = early + as->len * ONRP_PHY_SUBSLOT_TICKS + mac_t2_guard(mac),
+			.carrier = mac->pt.ft.carrier,
+			.mode = ONRP_PHY_RX_SEMICONTINUOUS,
+			.receiver_filter = onrp_phy_short_id(mac->env->phy),
+		};
+
+		d->occ_rx = onrp_phy_rx(mac->env->phy, &rx) == 0;
+	}
+	if (!d->occ_ul && !d->occ_rx) {
+		plan(mac, now);
+	}
+}
+
+void mac_pt_data_tick(struct onrp_mac *mac, uint64_t now)
+{
+	struct onrp_mac_pt_data *d = &mac->pt.d;
+
+	if (!active(mac)) {
+		return;
+	}
+	mac_pt_t2_tick(mac, now);
+	if (d->occ_ul || d->occ_rx) {
+		return;
+	}
+	if (d->occ_wake == 0) {
+		plan(mac, now);
+	}
+	if (mac_due(mac, d->occ_wake, now)) {
+		run(mac, now);
+	}
+}
+
+/* The UL of an occurrence is done. */
+static void ul_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
+{
+	struct onrp_mac_pt_data *d = &mac->pt.d;
+
+	if (evt->type != ONRP_PHY_EVT_OP_DONE || MAC_H_SEQ(evt->handle) != (d->ul_seq & 0xFFFFFFU)) {
+		return;
+	}
+	if (evt->result != ONRP_PHY_OK) {
+		mac->stats.tx_err++;
+		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: UL %s", onrp_phy_result_str(evt->result));
+		d->occ_ul = false; /* not on air: no answer to wait for */
+	} else if (d->tb_rel) {
+		/* 5.8.6: released once the PHY confirms the TX. */
+		mac->stats.releases++;
+		mac_pt_assoc_drop(mac, ONRP_MAC_ASSOC_RELEASED, d->rel_cause, false);
+	}
+}
+
+/* The DL window of an occurrence: what came, its end. */
+static void dl_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
+{
+	struct onrp_mac_pt_data *d = &mac->pt.d;
+
+	if (MAC_H_SEQ(evt->handle) != (d->dl_seq & 0xFFFFFFU)) {
+		return;
+	}
+	if (evt->type == ONRP_PHY_EVT_RX || evt->type == ONRP_PHY_EVT_RX_ERR) {
+		mac_pt_dl_rx(mac, evt);
+		return;
+	}
+	if (evt->type != ONRP_PHY_EVT_OP_DONE) {
+		return;
+	}
+	d->occ_rx = false;
+	mac->stats.data.win_err += !mac_ran(evt->result) && evt->result != ONRP_PHY_ERR_CANCELED;
+	if (d->occ_ul) {
+		d->occ_ul = false;
+		mac_pt_ul_done(mac, evt->time); /* may end the association */
+	}
+	if (active(mac)) {
+		plan(mac, evt->time);
+	}
+}
+
+void mac_pt_data_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
+{
+	if (MAC_H_KIND(evt->handle) == MAC_H_PT_UL) {
+		ul_evt(mac, evt);
+	} else {
+		dl_evt(mac, evt);
+	}
+	/* Whatever changed (a release, a lost FT, the next occurrence). */
+	mac_pt_timer_arm(mac);
+}

@@ -17,6 +17,8 @@
 #define GW_MAC_H_
 
 #include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 
 #include <onrp/mac/core.h>
 #include <onrp/phy.h>
@@ -34,6 +36,11 @@ int gw_mac_status(struct onrp_mac_status *st);
 int gw_mac_child_get(unsigned int i, struct onrp_mac_child_info *c);
 /* Release a child (5.8.6): -ENOENT unknown, -EAGAIN MAC down. */
 int gw_mac_release(uint32_t long_id);
+/* An SDU to a child (4.2f): in the answer to its next uplink or its
+ * next listen occurrence. The handle or a negative errno
+ * (onrp_mac_data_send(): -EAGAIN no such child / MAC down, -EMSGSIZE
+ * longer than *max, the largest SDU at this MCS). */
+int gw_mac_send(uint32_t long_id, const uint8_t *data, size_t len, size_t *max);
 
 /* The MAC configuration (C2) on top of `!F`; gw_mac_cfg_apply()
  * validates it and applies it to the running FT at once. */

@@ -6,10 +6,11 @@
  * (onrp/mac/zephyr.h): PHY events in the PHY event thread, timers on the
  * system work queue. Start / stop follow tybus (the tybus thread):
  * LINK_EVENT_NET_CFG (`!F`) and APP_EVENT_PHY_UP. A child that joins or
- * leaves (ONRP_MAC_IND_ASSOC) is queued in the PHY event thread and
- * reported to the host as an `E` frame from the tybus thread
+ * leaves (ONRP_MAC_IND_ASSOC; also when it is forgotten after
+ * keepalive.forget_after UL periods, 4.2f) is queued in the PHY event
+ * thread and reported to the host as an `E` frame from the tybus thread
  * (doc/gateway/host-link.md) — link_send() blocks, the radio thread
- * must not.
+ * must not. Data from children is logged (4.2f; `M` frames: 4.3).
  */
 
 #include <errno.h>
@@ -96,6 +97,8 @@ static void on_ind(struct onrp_mac_zephyr *zz, const struct onrp_mac_ind *ind, v
 	if (ind->type == ONRP_MAC_IND_ASSOC) {
 		child_queue(&ind->assoc);
 	}
+	/* TODO(4.3): uplink SDUs (ONRP_MAC_IND_DATA) to the host as `M`
+	 * frames, with the DLC / CVG headers; logged until then. */
 	if (ind->type == ONRP_MAC_IND_TX_DONE && ind->tx.result == 0) {
 		LOG_DBG("%s", line); /* one per beacon: `mac status` counts them */
 	} else {
@@ -266,6 +269,16 @@ int gw_mac_release(uint32_t long_id)
 
 	onrp_mac_zephyr_unlock(&z);
 	return err;
+}
+
+int gw_mac_send(uint32_t long_id, const uint8_t *data, size_t len, size_t *max)
+{
+	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
+	int h = atomic_get(&running) ? onrp_mac_data_send(m, long_id, data, len) : -EAGAIN;
+
+	*max = onrp_mac_data_max(m);
+	onrp_mac_zephyr_unlock(&z);
+	return h;
 }
 
 int gw_mac_cfg_apply(const char **why)

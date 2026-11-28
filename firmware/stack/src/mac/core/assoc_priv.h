@@ -17,7 +17,7 @@
  *   pt_ra_plan.c  PT: the door, start positions, fit, the window's place
  *   pt_assoc.c    PT: association requests (5.8.4), release (5.8.6)
  *   pt_resp.c     PT: the FT's responses and releases (5.8.5, 5.8.6)
- *   pt_listen.c   PT: DL listen occurrences, rejectTime, the timer
+ *   pt_listen.c   PT: the association's tick (rejectTime, data), the timer
  *   assoc_api.c   the public calls (keys, release, children, status)
  */
 
@@ -210,9 +210,8 @@ void mac_pt_assoc_drop(struct onrp_mac *mac, uint8_t event, uint8_t cause, bool 
 /* No request for `secs` (rejectTime, 5.8.5); and when that is over. */
 void mac_pt_assoc_hold(struct onrp_mac *mac, uint16_t secs, uint64_t now);
 void mac_pt_assoc_hold_over(struct onrp_mac *mac, uint64_t now);
-/* A PDU for us in the response window or a listen window. */
+/* A PDU for us in the RA response window (in_window) or later. */
 void mac_pt_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, bool in_window);
-void mac_pt_listen_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
 /* Re-arm the PT's timer for the earliest of its deadlines. */
 void mac_pt_timer_arm(struct onrp_mac *mac);
 void mac_pt_alloc_info(const struct onrp_mac *mac, struct onrp_mac_alloc_info *out);

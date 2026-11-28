@@ -15,6 +15,7 @@
 #include <stdint.h>
 
 #include <onrp/mac/assoc.h>
+#include <onrp/mac/data.h>
 #include <onrp/mac/hdr.h>
 
 #ifdef __cplusplus
@@ -55,6 +56,8 @@ enum onrp_mac_ind_type {
 	ONRP_MAC_IND_BEACON,  /* PT: a beacon of its network decoded */
 	ONRP_MAC_IND_SYNC,    /* PT: synced to an FT, a Cluster Beacon tracked, sync lost */
 	ONRP_MAC_IND_ASSOC,   /* both: association accepted, rejected, released, lost (5.8) */
+	ONRP_MAC_IND_DATA,    /* both: a MAC SDU arrived (<onrp/mac/data.h>) */
+	ONRP_MAC_IND_DATA_TX, /* both: an SDU sent was delivered or given up */
 };
 
 struct onrp_mac_rx_pdu {
@@ -133,6 +136,8 @@ struct onrp_mac_ind {
 		struct onrp_mac_beacon_rx beacon;
 		struct onrp_mac_sync sync;
 		struct onrp_mac_assoc_ind assoc;
+		struct onrp_mac_data_rx data;
+		struct onrp_mac_data_tx data_tx;
 	};
 };
 
@@ -164,6 +169,7 @@ struct onrp_mac_stats {
 	uint32_t releases; /* both: Association Releases sent or received */
 	uint32_t sec_err;  /* secured PDUs dropped: MIC wrong, foreign key, no keys (5.9.1.2) */
 	uint32_t replay;   /* secured PDUs dropped as replays */
+	struct onrp_mac_data_stats data; /* data on the allocation (4.2f) */
 };
 
 struct onrp_mac_status {
@@ -179,7 +185,7 @@ struct onrp_mac_status {
 	/* PT */
 	uint32_t ft_long_id;
 	uint16_t ft_short_id;
-	uint64_t anchor;       /* STF of the last Cluster Beacon received */
+	uint64_t anchor;       /* the grid's anchor: last Cluster Beacon STF or T2 anchor */
 	uint8_t anchor_sfn;
 	int32_t drift_ppb;
 	bool drift_valid;
@@ -194,10 +200,11 @@ struct onrp_mac_status {
 	uint8_t children;
 	uint8_t children_max;
 	struct onrp_mac_fmap_info fmap;
+	struct onrp_mac_data_status data; /* both (4.2f) */
 	struct onrp_mac_stats stats;
 };
 
-/* Up to three lines (newline between) describing a status. */
+/* Up to four lines (newline between) describing a status. */
 int onrp_mac_status_format(const struct onrp_mac_status *st, char *buf, size_t cap);
 
 #ifdef __cplusplus

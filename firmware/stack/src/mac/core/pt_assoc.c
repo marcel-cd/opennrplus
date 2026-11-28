@@ -11,8 +11,9 @@
  *           error; Power const = battery class, impl.; one flow), RD
  *           Capability (Release 2), Association Control (CB_M 1,
  *           ULPeriod), Access Token = the latest Beacon Nonce (5.8.4).
- *  Release  ours over random access, released once the PHY sent it
- *           (5.8.6).
+ *  Release  ours in the next occurrence of the allocation (4.2f), or
+ *           over random access without one; released once the PHY sent
+ *           it (5.8.6).
  * The answers: pt_resp.c; listening and the timer: pt_listen.c.
  */
 
@@ -22,7 +23,7 @@
 #include <onrp/mac/codes.h>
 #include <onrp/util.h>
 
-#include "assoc_priv.h"
+#include "data_priv.h"
 
 #define S ((uint64_t)ONRP_PHY_SUBSLOT_TICKS)
 
@@ -105,13 +106,25 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 void mac_pt_assoc_release(struct onrp_mac *mac, uint64_t now)
 {
 	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+
+	mac_pt_ra_stop(mac);
+	/* 4.2f: in the next occurrence of the allocation — no beacon, no
+	 * RACH IE needed (5.8.6: "on a RACH or scheduled resource"). */
+	if (mac->pt.as.state == ONRP_MAC_ASSOC_DONE &&
+	    mac_pt_data_release(mac, ONRP_MAC_RELEASE_TERMINATION)) {
+		mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_RELEASING);
+		return;
+	}
+
 	int len = mac_release_build(mac, link_tx(mac), mac->pt.ft.long_id,
 				    ONRP_MAC_RELEASE_TERMINATION, ra->pdu, sizeof(ra->pdu));
 
-	mac_pt_ra_stop(mac);
 	if (len < 0) {
 		return;
 	}
+	/* Random access needs a fresh RACH IE: beacons again. */
+	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_RELEASING);
+	mac_pt_data_end(mac);
 	ra->len = (uint16_t)len;
 	ra->subslots = (uint8_t)onrp_phy_subslots_for(mac->par.mcs, ra->len);
 	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_RELEASING);
@@ -140,14 +153,9 @@ void mac_pt_assoc_drop(struct onrp_mac *mac, uint8_t event, uint8_t cause, bool 
 		.by_peer = by_peer,
 	};
 
-	if (as->listen_open) {
-		(void)onrp_phy_cancel(mac->env->phy, MAC_HANDLE(mac, MAC_H_PT_LISTEN, as->listen_seq));
-		as->listen_seq++;
-	}
-	as->listen_open = false;
-	as->listen_wake = 0;
 	as->alloc.valid = false;
 	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_NONE);
+	mac_pt_data_end(mac); /* operations, queue; beacons again if synced */
 	if (was) {
 		mac_assoc_indicate(mac, &a);
 	}

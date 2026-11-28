@@ -31,7 +31,7 @@
 #include <onrp/mac.h>
 #include <onrp/util.h>
 
-#include "assoc_priv.h"
+#include "data_priv.h"
 
 struct verdict {
 	bool ok;
@@ -215,6 +215,7 @@ static void request(struct onrp_mac *mac, const struct mac_updu *u,
 		struct onrp_mac_child_info ci;
 
 		take(mac, c, u, rx, &vd);
+		mac_ft_data_begin(mac, c, f); /* 4.2f: its occurrences, the first answer */
 		mac->stats.assoc_ok++;
 		mac_ft_child_info(mac, c, &ci);
 		a.alloc = ci.alloc;

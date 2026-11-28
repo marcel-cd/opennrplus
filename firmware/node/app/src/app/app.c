@@ -7,8 +7,8 @@
  * Order matters: every module subscribes to tybus first, then the radio
  * comes up and APP_EVENT_PHY_UP tells them it's usable.
  *
- * Two modules use the radio, one at a time: the ping-pong tool and the
- * MAC (4.2d bench test, `mac …`). Both get every PHY event and ignore it
+ * Three modules use the radio, one at a time: the ping-pong tool, the
+ * MAC (bench tests, `mac …`) and the guard experiment (`radio gap`). Both get every PHY event and ignore it
  * unless they run. Later the MAC owns the radio and the apps sit on the
  * OpenNR+ API.
  */
@@ -23,6 +23,7 @@
 #include "events.h"
 #include "node_mac.h"
 #include "pingpong.h"
+#include "radio_gap.h"
 
 LOG_MODULE_DECLARE(app, CONFIG_APP_LOG_LEVEL);
 
@@ -45,6 +46,7 @@ static void on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, voi
 {
 	pingpong_on_phy_evt(phy, evt, user);
 	node_mac_on_phy_evt(phy, evt, user);
+	radio_gap_on_phy_evt(evt); /* `radio gap`, bench test 4.2f */
 }
 
 int app_init(void)

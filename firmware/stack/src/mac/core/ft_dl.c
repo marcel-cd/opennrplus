@@ -1,0 +1,230 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * MAC core, FT: data to a child (TS 103 636-4 5.4.3, 5.5; doc/stack/
+ * mac.md "Data on the allocation").
+ *
+ *  - Queue: SDUs of all children in one table (ONRP_MAC_DL_QUEUE), FIFO
+ *    per child by handle. The head becomes the child's TB: one DL HARQ
+ *    process per child (impl.), NDI toggled per TB, RV 0, 2, 3, 1
+ *    (5.5.1), at most harq.max_retx retransmissions.
+ *  - Where it goes: in the answer to the child's next uplink (ft_resp.c)
+ *    or, if the child sends none, in its next listen occurrence (battery:
+ *    every alloc.listen_every.battery-th, impl.): a TX in the block's DL
+ *    part, PLCF type 2 format 000 — the FT does not receive the UL part
+ *    of that occurrence (the radio cannot turn from the UL window to a
+ *    TX two subslots later: its gap is 26 956 of 28 800 ticks).
+ *  - Feedback: in the child's next uplink (5.5.1 "or in the next packet
+ *    sent after that"); none there counts as NACK. A TB sealed in an
+ *    older link security state is sealed again as a new TB (new NDI):
+ *    the child would refuse its HPC.
+ */
+
+#include <onrp/mac/core.h>
+#include <onrp/util.h>
+
+#include "data_priv.h"
+
+#define S ((uint64_t)ONRP_PHY_SUBSLOT_TICKS)
+
+static struct onrp_mac_sdu_q *head(struct onrp_mac *mac, uint32_t peer)
+{
+	struct onrp_mac_sdu_q *best = NULL;
+
+	for (unsigned int i = 0; i < ONRP_MAC_DL_QUEUE; i++) {
+		struct onrp_mac_sdu_q *e = &mac->ft.dlq[i];
+
+		if (e->used && e->peer == peer &&
+		    (best == NULL || (int32_t)(e->handle - best->handle) < 0)) {
+			best = e;
+		}
+	}
+	return best;
+}
+
+uint8_t mac_ft_dl_queued(const struct onrp_mac *mac, uint32_t peer)
+{
+	uint8_t n = 0;
+
+	for (unsigned int i = 0; i < ONRP_MAC_DL_QUEUE; i++) {
+		n += mac->ft.dlq[i].used && mac->ft.dlq[i].peer == peer;
+	}
+	return n;
+}
+
+void mac_ft_dl_next(struct onrp_mac *mac, struct onrp_mac_child *c)
+{
+	struct onrp_mac_sdu_q *e = head(mac, c->long_id);
+
+	c->d.dl_tx = 0;
+	if (e == NULL) {
+		c->d.dl_ix = MAC_NO_IX;
+		c->d.dl_state = MAC_DL_NONE;
+		return;
+	}
+	c->d.dl_ix = (uint8_t)(e - mac->ft.dlq);
+	c->d.dl_state = MAC_DL_READY;
+	c->d.dl_ndi ^= 1U; /* a new TB on the process (5.5.1) */
+	e->built = false;
+	mac_ft_resp_prepare(mac, c);
+}
+
+int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_mac_sdu_q *e)
+{
+	if (e->built && e->epoch == c->d.epoch) {
+		return e->tb_len;
+	}
+	if (e->built) {
+		/* The bits change: no HARQ retransmission, a new TB. */
+		c->d.dl_ndi ^= 1U;
+		c->d.dl_tx = 0;
+	}
+
+	const struct onrp_mac_child_data *d = &c->d;
+	const struct mac_dpdu_tx in = {
+		.hdr = !mac_sec_on(mac) || d->link ? MAC_DH_DATA : MAC_DH_ONE_TIME,
+		.peer = c->long_id,
+		.t2 = d->t2_valid,
+		.t2_sn = d->t2_sn,
+		.t2_rv = d->t2_rv,
+		.t2_ticks = d->t2_corr,
+		.sdu = e->sdu,
+		.sdu_len = e->len,
+		.subslots = mac->ft.fm.dl_len,
+	};
+	uint16_t sn;
+	uint32_t hpc;
+	int len = mac_dpdu_build(mac, &c->tx, &in, e->tb, sizeof(e->tb), &sn, &hpc);
+
+	if (len > 0) {
+		e->built = true;
+		e->epoch = d->epoch;
+		e->tb_len = (uint16_t)len;
+	}
+	return len;
+}
+
+void mac_ft_dl_sent(struct onrp_mac *mac, struct onrp_mac_child *c)
+{
+	if (c->d.dl_tx == 0) {
+		mac->stats.data.tbs++;
+	} else {
+		mac->stats.data.retx++;
+	}
+	c->d.dl_tx++;
+	c->d.dl_state = MAC_DL_SENT;
+}
+
+void mac_ft_dl_unsent(struct onrp_mac *mac, struct onrp_mac_child *c)
+{
+	if (c->d.dl_tx > 0) {
+		c->d.dl_tx--;
+		if (c->d.dl_tx == 0) {
+			mac->stats.data.tbs--;
+		} else {
+			mac->stats.data.retx--;
+		}
+	}
+	c->d.dl_state = MAC_DL_READY;
+}
+
+/* The TB is done: delivered or given up; the next one. */
+static void finish(struct onrp_mac *mac, struct onrp_mac_child *c, bool delivered)
+{
+	struct onrp_mac_sdu_q *e = &mac->ft.dlq[c->d.dl_ix];
+
+	e->used = false;
+	mac_data_ind_tx(mac, c->long_id, e->handle, delivered, c->d.dl_tx);
+	mac_ft_dl_next(mac, c);
+}
+
+void mac_ft_dl_feedback(struct onrp_mac *mac, struct onrp_mac_child *c, bool has, bool ack)
+{
+	if (c->d.dl_state != MAC_DL_SENT || c->d.dl_ix == MAC_NO_IX) {
+		return;
+	}
+	if (has && ack) {
+		mac->stats.data.acked++;
+		finish(mac, c, true);
+		return;
+	}
+	mac->stats.data.nacked++;
+	if (c->d.dl_tx > mac->cfg.harq.max_retx) {
+		mac->stats.data.failed++;
+		mac_log(mac, ONRP_MAC_LOG_WRN, "DL to 0x%08x: lost after %u transmissions",
+			(unsigned int)c->long_id, c->d.dl_tx);
+		finish(mac, c, false);
+		return;
+	}
+	c->d.dl_state = MAC_DL_READY; /* again, with the next RV */
+}
+
+bool mac_ft_dl_occasion(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f)
+{
+	struct onrp_mac_child_data *d = &c->d;
+	struct onrp_mac_sdu_q *e = &mac->ft.dlq[d->dl_ix];
+	int len = mac_ft_dl_build(mac, c, e);
+	int ix = mac_ft_child_ix(mac, c);
+
+	if (len < 0) {
+		return false;
+	}
+
+	const struct onrp_phy_tx tx = {
+		.start_time = mac_ft_frame_time(mac, f) + mac_fmap_dl(&mac->ft.fm, c->alloc.block) * S,
+		.handle = MAC_HANDLE(mac, MAC_H_FT_DLO, ((++d->dlo_seq & 0x7FFFFU) << 5) | (uint32_t)ix),
+		.carrier = mac->ft.carrier,
+		.receiver_id = c->short_id,
+		.mcs = mac->par.mcs,
+		.tx_power = mac->par.tx_power_code,
+		.hdr = ONRP_PHY_HDR_T2_HARQ, /* the child answers in its next UL */
+		.harq = {.process = MAC_DL_PROCESS, .ndi = d->dl_ndi, .rv = mac_rv(d->dl_tx)},
+		.data = e->tb,
+		.len = (uint16_t)len,
+	};
+
+	if (onrp_phy_tx(mac->env->phy, &tx) != 0) {
+		return false;
+	}
+	d->dlo_open = true;
+	mac_ft_dl_sent(mac, c);
+	mac_ft_resp_prepare(mac, c); /* the answer must not carry it again */
+	return true;
+}
+
+void mac_ft_dl_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
+{
+	uint32_t seq = MAC_H_SEQ(evt->handle);
+	struct onrp_mac_child *c = &mac->ft.child[seq & 0x1FU];
+
+	if (evt->type != ONRP_PHY_EVT_OP_DONE || !c->used || !c->d.dlo_open ||
+	    (seq >> 5) != (c->d.dlo_seq & 0x7FFFFU)) {
+		return;
+	}
+	c->d.dlo_open = false;
+	if (evt->result != ONRP_PHY_OK) {
+		mac->stats.tx_err++;
+		mac_log(mac, ONRP_MAC_LOG_WRN, "DL occurrence to 0x%08x: %s", (unsigned int)c->long_id,
+			onrp_phy_result_str(evt->result));
+		if (c->d.dl_state == MAC_DL_SENT) {
+			mac_ft_dl_unsent(mac, c);
+			mac_ft_resp_prepare(mac, c);
+		}
+	}
+}
+
+void mac_ft_dl_flush(struct onrp_mac *mac, struct onrp_mac_child *c)
+{
+	for (unsigned int i = 0; i < ONRP_MAC_DL_QUEUE; i++) {
+		struct onrp_mac_sdu_q *e = &mac->ft.dlq[i];
+
+		if (e->used && e->peer == c->long_id) {
+			e->used = false;
+			mac_data_ind_tx(mac, c->long_id, e->handle, false,
+					i == c->d.dl_ix ? c->d.dl_tx : 0U);
+		}
+	}
+	c->d.dl_ix = MAC_NO_IX;
+	c->d.dl_state = MAC_DL_NONE;
+}

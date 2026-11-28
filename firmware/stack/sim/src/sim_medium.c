@@ -63,6 +63,10 @@ int sim_medium_put(struct onrp_sim *w, struct sim_node *n, const struct sim_op *
 	t->end = op->end;
 	t->power_q1 = (int16_t)(2 * onrp_phy_tx_power_dbm(op->tx.plcf.tx_power));
 	t->plcf_type = op->tx.plcf.type;
+	if (n->drop_payloads > 0) {
+		n->drop_payloads--;
+		t->corrupt = true;
+	}
 
 	int tbs = onrp_phy_tbs_bytes(op->tx.plcf.mcs, op->tx.plcf.subslots);
 	size_t tb = tbs > (int)op->tx.len ? ONRP_MIN((size_t)tbs, sizeof(t->data)) : op->tx.len;
@@ -86,6 +90,13 @@ int sim_medium_put(struct onrp_sim *w, struct sim_node *n, const struct sim_op *
 		}
 	}
 	return s;
+}
+
+void onrp_sim_payload_drop(struct onrp_sim *w, int node, uint8_t n)
+{
+	if (node >= 0 && node < w->n_nodes) {
+		w->node[node].drop_payloads = n;
+	}
 }
 
 const struct sim_tx *sim_medium_get(const struct onrp_sim *w, uint16_t slot, uint32_t id)

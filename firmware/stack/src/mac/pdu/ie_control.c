@@ -9,6 +9,9 @@
  * Request (6.4.3.11) have no payload: pdu.c handles them.
  */
 
+#include <onrp/mac/pdu.h>
+#include <onrp/util.h>
+
 #include "codec.h"
 
 int mac_enc_route_info(const struct onrp_mac_route_info *x, struct mac_wr *w)
@@ -91,12 +94,21 @@ int mac_dec_access_token(struct mac_rd *r, struct onrp_mac_access_token *x)
 }
 
 /* OpenNR+ layout (impl.), see onrp/mac/ie.h: short form int8; normal
- * form sub-type octet + int32. */
+ * form sub-type octet + int32; tagged form sub-type octet + RV | SN +
+ * int16. */
 int mac_enc_time_corr(const struct onrp_mac_time_corr *x, bool is_short, struct mac_wr *w)
 {
 	if (is_short) {
-		TX_CHECK(x->ticks >= INT8_MIN && x->ticks <= INT8_MAX);
+		TX_CHECK(x->ticks >= INT8_MIN && x->ticks <= INT8_MAX && !x->has_ref);
 		w8(w, (uint8_t)(int8_t)x->ticks);
+		return 0;
+	}
+	if (x->has_ref) {
+		TX_CHECK(x->ticks >= INT16_MIN && x->ticks <= INT16_MAX && x->ref_rv <= 3 &&
+			 x->ref_sn <= 0x0FFF);
+		w8(w, ONRP_MAC_PROP_TIME_CORR_REF);
+		w16(w, ((uint32_t)x->ref_rv << 14) | x->ref_sn);
+		w16(w, (uint16_t)(int16_t)x->ticks);
 		return 0;
 	}
 	w8(w, ONRP_MAC_PROP_TIME_CORR);
@@ -106,15 +118,53 @@ int mac_enc_time_corr(const struct onrp_mac_time_corr *x, bool is_short, struct 
 
 int mac_dec_time_corr(struct mac_rd *r, bool is_short, struct onrp_mac_time_corr *x)
 {
+	uint8_t sub;
+
+	/* x is zeroed by the caller (onrp_mac_ie_payload_decode). */
 	if (is_short) {
 		x->ticks = (int8_t)r8(r);
 		return 0;
 	}
-	if (r8(r) != ONRP_MAC_PROP_TIME_CORR) {
-		/* Someone else's proprietary IE (or truncated: the caller
-		 * reports that first). */
-		return rd_short(r) ? 0 : -ENOTSUP;
+	sub = r8(r);
+	if (sub == ONRP_MAC_PROP_TIME_CORR) {
+		x->ticks = (int32_t)r32(r);
+		return 0;
 	}
-	x->ticks = (int32_t)r32(r);
-	return 0;
+	if (sub == ONRP_MAC_PROP_TIME_CORR_REF) {
+		uint16_t tag = r16(r);
+
+		x->has_ref = true;
+		x->ref_rv = (uint8_t)(tag >> 14);
+		x->ref_sn = tag & 0x0FFFU; /* bits 2-3 reserved: ignored (6.4.1) */
+		x->ticks = (int16_t)r16(r);
+		return 0;
+	}
+	/* Someone else's proprietary IE (or truncated: the caller reports
+	 * that first). */
+	return rd_short(r) ? 0 : -ENOTSUP;
+}
+
+/* ---- Builder helpers (onrp/mac/pdu.h) ------------------------------------------- */
+
+int onrp_mac_pdu_add_time_corr(struct onrp_mac_pdu_builder *b, int32_t ticks)
+{
+	struct onrp_mac_ie_val v = {
+		.type = (ticks >= INT8_MIN && ticks <= INT8_MAX) ? ONRP_MAC_IE_SHORT1_ESCAPE
+								  : ONRP_MAC_IE_ESCAPE,
+		.time_corr.ticks = ticks,
+	};
+
+	return onrp_mac_pdu_add(b, &v);
+}
+
+int onrp_mac_pdu_add_time_corr_ref(struct onrp_mac_pdu_builder *b, uint16_t sn, uint8_t rv,
+				    int32_t ticks)
+{
+	struct onrp_mac_ie_val v = {
+		.type = ONRP_MAC_IE_ESCAPE,
+		.time_corr = {.ticks = ONRP_CLAMP(ticks, INT16_MIN, INT16_MAX), .has_ref = true,
+			      .ref_sn = sn & 0x0FFFU, .ref_rv = rv & 3U},
+	};
+
+	return onrp_mac_pdu_add(b, &v);
 }

@@ -10,6 +10,8 @@
  *   mac pt start           search the network's beacons, sync, associate
  *   mac pt release         Association Release, then stay out
  *   mac pt assoc           associate again
+ *   mac send <text>        an SDU to the FT on the allocation (4.2f); what
+ *                          comes back (DL) is logged
  *   mac ft start           scan (or radio.channel), beacons, children
  *   mac ft children        the FT's children
  *   mac stop               either role
@@ -25,6 +27,7 @@
 #include <zephyr/shell/shell.h>
 
 #include <onrp/mac/core.h>
+#include <onrp/mac/data.h>
 
 #include "node_mac.h"
 
@@ -81,7 +84,7 @@ static int cmd_stop(const struct shell *sh, size_t argc, char **argv)
 static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 {
 	struct onrp_mac_status st;
-	char text[640];
+	char text[1024];
 
 	ARG_UNUSED(argc);
 	ARG_UNUSED(argv);
@@ -154,6 +157,49 @@ static int cmd_pt_assoc(const struct shell *sh, size_t argc, char **argv)
 		shell_warn(sh, "no keys yet ('mac keys'): security.mode 1 needs them");
 	}
 	return report(sh, node_mac_assoc_set(true));
+}
+
+/* The words joined by single spaces: the SDU. */
+static size_t join(size_t argc, char **argv, uint8_t *out, size_t cap)
+{
+	size_t n = 0;
+
+	for (size_t i = 1; i < argc; i++) {
+		size_t l = strlen(argv[i]);
+
+		if (i > 1 && n < cap) {
+			out[n++] = ' ';
+		}
+		l = l < cap - n ? l : cap - n;
+		memcpy(&out[n], argv[i], l);
+		n += l;
+	}
+	return n;
+}
+
+static int cmd_send(const struct shell *sh, size_t argc, char **argv)
+{
+	uint8_t sdu[ONRP_MAC_SDU_MAX + 1];
+	size_t max = node_mac_send_max();
+	size_t n = join(argc, argv, sdu, sizeof(sdu));
+
+	if (n > max) {
+		shell_error(sh, "%u octets, at most %u at this MCS (radio.mcs)", (unsigned int)n,
+			    (unsigned int)max);
+		return -EMSGSIZE;
+	}
+
+	int h = node_mac_send(sdu, n);
+
+	if (h == -EAGAIN) {
+		shell_error(sh, "not associated ('mac status')");
+		return h;
+	}
+	if (h < 0) {
+		return report(sh, h);
+	}
+	shell_print(sh, "data %d: %u octets queued for the next UL occurrence", h, (unsigned int)n);
+	return 0;
 }
 
 static int cmd_children(const struct shell *sh, size_t argc, char **argv)
@@ -241,6 +287,7 @@ SHELL_STATIC_SUBCMD_SET_CREATE(mac_cmds,
 			       SHELL_CMD(pt, &mac_pt_cmds, "PT role", NULL),
 			       SHELL_CMD(ft, &mac_ft_cmds, "FT role (tests without a gateway)", NULL),
 			       SHELL_CMD_ARG(keys, NULL, "<cipher hex> <integrity hex>: MAC keys", cmd_keys, 3, 0),
+			       SHELL_CMD_ARG(send, NULL, "<text>: an SDU to the FT (PT, associated)", cmd_send, 2, 9),
 			       SHELL_CMD(stop, NULL, "stop the MAC", cmd_stop),
 			       SHELL_CMD(status, NULL, "MAC state and counters", cmd_status),
 			       SHELL_CMD(cfg, NULL, "the configuration (C2) by key", cmd_cfg),

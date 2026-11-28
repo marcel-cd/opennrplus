@@ -12,6 +12,7 @@
  *   last-minute scan   one frame two before every Cluster Beacon, and at
  *                      least every 800 ms (ft_lms.c, 5.1.3)
  *   release            in a child's DL listen occurrence (ft_utx.c)
+ *   occurrences        every child's: UL window or DL occurrence (ft_data.c)
  *
  * plus the re-scan once scanStatusValid ran out (5.1.2 step 6).
  */
@@ -19,7 +20,7 @@
 #include <onrp/mac/core.h>
 #include <onrp/util.h>
 
-#include "assoc_priv.h"
+#include "data_priv.h"
 
 bool mac_ft_door_frame(const struct onrp_mac *mac, uint32_t f)
 {
@@ -58,6 +59,7 @@ static uint32_t next_work(const struct onrp_mac *mac)
 
 	f = ONRP_MIN(f, mac->ft.next_door);
 	f = ONRP_MIN(f, mac->ft.next_lms);
+	f = ONRP_MIN(f, mac_ft_data_next(mac));
 	return ONRP_MIN(f, mac_ft_release_next(mac));
 }
 
@@ -122,6 +124,8 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 		ft->next_lms = mac_ft_lms_next(mac, ft->next_lms + 1U);
 	}
 	mac_ft_release_due(mac, f);
+	mac_ft_data_due(mac, now, f);
+	mac_ft_child_forget(mac, now);
 	/* 5.1.2 step 6: re-measure once scanStatusValid has run out. */
 	if (ft->scanned && !ft->rescan && now >= ft->scan_valid_until) {
 		mac_ft_scan_start(mac, now, true);

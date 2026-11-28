@@ -77,6 +77,10 @@ int onrp_mac_pdu_add_sdu(struct onrp_mac_pdu_builder *b, uint8_t type,
 			  const uint8_t *data, size_t len);
 /* Time correction (T2): short form if it fits an int8, else normal. */
 int onrp_mac_pdu_add_time_corr(struct onrp_mac_pdu_builder *b, int32_t ticks);
+/* Tagged time correction (T2): measured on the uplink with MAC sequence
+ * number sn and redundancy version rv; ticks clamped to int16. */
+int onrp_mac_pdu_add_time_corr_ref(struct onrp_mac_pdu_builder *b, uint16_t sn, uint8_t rv,
+				    int32_t ticks);
 /* Padding IE of n octets in total (cl. 6.4.3.8); goes last. */
 int onrp_mac_pdu_add_padding(struct onrp_mac_pdu_builder *b, size_t n);
 

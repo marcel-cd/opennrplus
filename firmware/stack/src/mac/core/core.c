@@ -158,6 +158,7 @@ int onrp_mac_stop(struct onrp_mac *mac)
 	mac->state = ONRP_MAC_STATE_IDLE;
 	mac->gen++; /* events of the operations below are ignored */
 	mac->ft.tx_busy = false;
+	(void)onrp_phy_harq_responder_set(mac->env->phy, NULL, NULL);
 	mac->env->timer_stop(mac->env->ctx);
 	(void)onrp_phy_cancel(mac->env->phy, ONRP_PHY_HANDLE_ALL);
 	mac_log(mac, ONRP_MAC_LOG_INF, "stopped");

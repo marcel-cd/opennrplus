@@ -22,7 +22,7 @@ extern "C" {
 #endif
 
 /* Layout of struct onrp_mac_cfg; bumped whenever a field changes. */
-#define ONRP_MAC_CFG_FORMAT 3U
+#define ONRP_MAC_CFG_FORMAT 4U
 
 struct onrp_mac_cfg {
 	uint16_t format;   /* ONRP_MAC_CFG_FORMAT */
@@ -70,6 +70,15 @@ struct onrp_mac_cfg {
 	struct {
 		uint8_t max_retx;      /* HARQ retransmissions per TB */
 	} harq;
+	struct {
+		/* T2 (time sync through the ACK): the fixed guard of the
+		 * windows on the allocation, sized from measured jitter
+		 * (doc/architecture.md T2; capped by the radio's gap). */
+		uint16_t guard_us;
+		/* PT: UL periods without a correction until it follows the
+		 * Cluster Beacons again (impl.). */
+		uint8_t fallback_after;
+	} t2;
 	struct {
 		uint8_t max_missed;    /* appointments missed in a row = link lost */
 	} loss;

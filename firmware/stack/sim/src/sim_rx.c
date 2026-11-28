@@ -128,7 +128,7 @@ static void ev_end(struct onrp_sim *w, struct sim_node *r, uint32_t slot, uint32
 	}
 	sim_quality(w, t, r->ix, t->start, t->end, &q);
 
-	bool ok = sim_payload_ok(&q, h.mcs);
+	bool ok = sim_payload_ok(&q, h.mcs) && !t->corrupt;
 
 	rx_evt_init(&e, ok ? ONRP_PHY_EVT_RX : ONRP_PHY_EVT_RX_ERR, r->ops[op].handle, r, t, &q);
 	e.rx.plcf = h;

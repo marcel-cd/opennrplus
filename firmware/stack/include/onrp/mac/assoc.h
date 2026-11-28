@@ -87,7 +87,8 @@ struct onrp_mac_assoc_ind {
 /* Security state of a link (S1). */
 enum onrp_mac_link_sec {
 	ONRP_MAC_LINK_PLAIN,     /* security.mode 0 */
-	ONRP_MAC_LINK_MODE1,     /* association sealed, link HPC not initiated yet (4.2f) */
+	ONRP_MAC_LINK_MODE1,     /* association sealed, link HPC not set up yet */
+	ONRP_MAC_LINK_HPC,       /* link HPC set up by the child's Resynchronizing HPC (4.2f) */
 };
 
 /* An FT's child (onrp_mac_child_get()). */
@@ -101,6 +102,9 @@ struct onrp_mac_child_info {
 	uint32_t last_seen_ms;  /* since its last PDU */
 	int16_t rssi_2;         /* 0.5 dBm */
 	int16_t snr;            /* 0.25 dB */
+	bool t2_valid;          /* a correction measured on its uplink */
+	int32_t t2_corr;        /* the last one, ticks (> 0: the child was late) */
+	uint8_t queued;         /* DL SDUs waiting for it */
 };
 
 /* The frame map as built (doc/stack/mac.md), in subslots of a frame. */

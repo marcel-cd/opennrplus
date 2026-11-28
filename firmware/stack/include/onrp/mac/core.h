@@ -15,7 +15,7 @@
  * The shell calls the inputs one at a time (never concurrently, never
  * from inside an env callback) and owns the PHY's event callback.
  *
- * Behaviour as of 4.2e (doc/stack/mac.md):
+ * Behaviour as of 4.2f (doc/stack/mac.md):
  *  - FT: channel selection by background scan (TS 103 636-4 5.1.2), or
  *    radio.channel; then Cluster Beacons (with the Random Access
  *    Resource IE) and Network Beacons at slot 0 of its frame grid,
@@ -27,7 +27,12 @@
  *    (5.1.4), picks the FT (A1), takes its frame grid from the Cluster
  *    Beacon and keeps it while it receives them; then associates over
  *    random access (5.3, 5.8.4), MAC security mode 1 (S1).
- * Indications and status: <onrp/mac/ind.h>, <onrp/mac/assoc.h>.
+ *  - Both, associated (4.2f): data on the allocation with HARQ (5.4.3,
+ *    5.5), the FT's answer sealed in advance with the time correction
+ *    (T2), the link HPC (S1), keep-alive and loss (5.8.7); the PT keeps
+ *    its grid by T2 and follows no beacons (CB_M = 1).
+ * Indications and status: <onrp/mac/ind.h>, <onrp/mac/assoc.h>,
+ * <onrp/mac/data.h>.
  */
 
 #ifndef ONRP_MAC_CORE_H_
@@ -133,9 +138,9 @@ int onrp_mac_ft_release(struct onrp_mac *mac, uint32_t child_long_id, uint8_t ca
 int onrp_mac_child_get(const struct onrp_mac *mac, unsigned int i,
 		       struct onrp_mac_child_info *out);
 
-/* PT: our time of the frame start `frames` frames after the last
- * Cluster Beacon received (its STF), on the drift-corrected grid.
- * -EAGAIN if not synced. */
+/* PT: our time of the frame start `frames` frames after the grid's
+ * anchor (the last Cluster Beacon received, its STF, or the last T2
+ * anchor), on the drift-corrected grid. -EAGAIN if not synced. */
 int onrp_mac_pt_frame_time(const struct onrp_mac *mac, uint32_t frames, uint64_t *t);
 
 /* Inputs from the shell. */

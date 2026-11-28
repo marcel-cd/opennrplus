@@ -14,10 +14,11 @@ make -C firmware/stack test TESTS=tests/sim    # the simulator suites only
 
 A scenario is a ztest file in `firmware/stack/tests/sim/src/`; helpers
 for worlds, interferers, raw radios and MAC nodes (indications
-collected: beacons, sync, channel, TX, association) are in
+collected: beacons, sync, channel, TX, association, data) are in
 `scenario.h`: `mac_node_keyed()` starts a node with the tests' MAC keys
-(security mode 1), `world_log()` prints every node's MAC log with the
-world time.
+(security mode 1), `until_link()` runs until a PT's link HPC is set up
+(4.2f: its first uplink after the association), `world_log()` prints
+every node's MAC log with the world time.
 
 ## Write a scenario
 
@@ -76,6 +77,13 @@ ZTEST(my_suite, test_ft_and_pt)
   with your own callback, then schedule TX / RX / RSSI as on a board.
 - **Time:** `onrp_sim_run_until()` / `_run_for()` run every event up
   to that time. Nothing happens between calls.
+- **Faults:** `onrp_sim_payload_drop(w, node, n)` — the payload of the
+  node's next n transmissions fails at every receiver while the header
+  still decodes, so a HARQ answer says NACK (4.2f, `test_data.c`). Not
+  traced. A raw radio can play a sniffer (semi-continuous RX with the
+  receiver filter of the node it listens for: HARQ packets are not
+  received in continuous RX) or a rogue that replays captured PDUs
+  (`test_link_hpc.c`).
 - **An FT's grid** starts two frames after it is started (the
   last-minute scan of frame −2): a PT started at the same instant ends
   its first search dwell (one Cluster Beacon period + 2 frames) right on
@@ -104,6 +112,12 @@ the sim delivered exactly the length sent, so a sealed PDU without
 padding opened in the sim and failed its MIC on the boards.
 `tests/sim/src/test_tb.c` sends one both ways and checks that every PDU
 the MAC sends fills its block.
+
+MAC timer (4.2f): one per node like a delayable work item — a new
+start queues an event only if none is queued at or before its expiry,
+an early event queues the next one (`sim_env.c`). Before, every start
+queued an event and a PT that re-armed at each occurrence (repeat 1)
+filled the queue with stale far-future ones.
 
 Not modelled: clock jitter (a node's clock is exact in its own terms,
 so STF timestamps carry no noise), propagation delay, multipath,

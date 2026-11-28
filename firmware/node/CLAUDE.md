@@ -42,11 +42,14 @@ app/src/
 ├── app/app.c               composition root: modules first, then the radio
 ├── app/events.{h,c}        cross-module tybus events (APP_EVENT_PHY_UP, …)
 ├── modules/radio/          `radio on|off|shutdown`: PHY power states
-│                           (onrp_phy_power_set) for floor measurements
+│                           (onrp_phy_power_set) for floor measurements;
+│                           `radio gap`: TX → RX turnaround (radio_gap.c,
+│                           the frame-map guard, bench test 4.2f)
 ├── modules/mac/            the stack's MAC core + `mac` shell commands
 │                           (`mac keys`, PT search / sync / association,
-│                           FT beacons and children for tests); shares
-│                           the radio with ping-pong, one at a time
+│                           `mac send` data on the allocation, FT beacons
+│                           and children for tests); shares the radio
+│                           with ping-pong, one at a time
 └── modules/pingpong/       measurement tool + `pp` shell commands
     ├── pingpong.c          shared state, tybus, start / stop
     ├── pingpong_cfg|stats|msg|run.c

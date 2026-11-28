@@ -14,7 +14,7 @@
 #include <onrp/mac/core.h>
 #include <onrp/util.h>
 
-#include "assoc_priv.h"
+#include "data_priv.h"
 
 const char *onrp_mac_state_str(uint8_t state)
 {
@@ -46,9 +46,11 @@ int onrp_mac_status_get(const struct onrp_mac *mac, struct onrp_mac_status *st)
 		st->frame0 = mac->ft.frame0;
 		st->scan_valid = mac->ft.scanned && mac_now(mac) < mac->ft.scan_valid_until;
 		mac_status_assoc(mac, st);
+		mac_status_data(mac, st);
 		return 0;
 	}
 	mac_status_assoc(mac, st);
+	mac_status_data(mac, st);
 	st->candidates = pt->n_cand;
 	if (synced) {
 		st->carrier = pt->ft.carrier;
@@ -137,6 +139,9 @@ int onrp_mac_ind_format(const struct onrp_mac_ind *ind, char *buf, size_t cap)
 	}
 	case ONRP_MAC_IND_ASSOC:
 		return mac_assoc_ind_format(&ind->assoc, buf, cap);
+	case ONRP_MAC_IND_DATA:
+	case ONRP_MAC_IND_DATA_TX:
+		return mac_data_ind_format(ind, buf, cap);
 	default:
 		return snprintf(buf, cap, "indication %d", (int)ind->type);
 	}
@@ -171,6 +176,8 @@ int onrp_mac_status_format(const struct onrp_mac_status *st, char *buf, size_t c
 			     (unsigned int)x->beacons, (unsigned int)x->missed, (unsigned int)x->syncs,
 			     (unsigned int)x->lost, st->candidates, (unsigned int)x->rx_err);
 	}
-	return (int)(n + (size_t)mac_status_assoc_format(st, buf + ONRP_MIN(n, cap),
-							   cap > n ? cap - n : 0));
+	n += (size_t)mac_status_assoc_format(st, buf + ONRP_MIN(n, cap), cap > n ? cap - n : 0);
+	n += mac_fmt(buf, cap, n, "\n");
+	return (int)(n + (size_t)mac_status_data_format(st, buf + ONRP_MIN(n, cap),
+							  cap > n ? cap - n : 0));
 }

@@ -29,7 +29,7 @@
 #include <onrp/mac/core.h>
 #include <onrp/util.h>
 
-#include "assoc_priv.h"
+#include "data_priv.h"
 
 uint64_t mac_ft_frame_time(const struct onrp_mac *mac, uint32_t n)
 {
@@ -135,6 +135,8 @@ void mac_ft_begin(struct onrp_mac *mac, uint64_t now)
 	 * subslot grid; the FT's grid starts at its frame 0. */
 	(void)onrp_phy_harq_timing_set(mac->env->phy, ft->frame0,
 				       onrp_phy_caps(mac->env->phy)->harq_delay);
+	/* 4.2f: children's uplinks are answered by the fast path. */
+	(void)onrp_phy_harq_responder_set(mac->env->phy, mac_ft_harq_responder, mac);
 
 	mac_log(mac, ONRP_MAC_LOG_INF,
 		"FT 0x%08x (short 0x%04x) on channel %u: Cluster Beacon every %u frames, "
@@ -166,8 +168,11 @@ void mac_ft_start(struct onrp_mac *mac, uint64_t now)
 	ft->rescan = false;
 	ft->scanned = false;
 	ft->seq = 0;
+	(void)onrp_phy_harq_responder_set(mac->env->phy, NULL, NULL);
 	memset(ft->utx, 0, sizeof(ft->utx));
 	memset(ft->child, 0, sizeof(ft->child));
+	memset(ft->dlq, 0, sizeof(ft->dlq));
+	ft->t2_valid = false;
 	ft->fm = (struct onrp_mac_fmap_info){0};
 	/* 5.9.1.1: a true random start for the counter of the rejects. */
 	onrp_sec_tx_init(&ft->anon_tx, mac->env->random(mac->env->ctx),
@@ -248,6 +253,11 @@ void mac_ft_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 		break;
 	case MAC_H_FT_UTX:
 		mac_ft_utx_on_evt(mac, evt);
+		break;
+	case MAC_H_FT_UL:
+	case MAC_H_FT_RESP:
+	case MAC_H_FT_DLO:
+		mac_ft_data_on_evt(mac, evt);
 		break;
 	case MAC_H_FT_TX:
 		if (evt->type == ONRP_PHY_EVT_OP_DONE &&

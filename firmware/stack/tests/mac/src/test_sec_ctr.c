@@ -114,4 +114,29 @@ ZTEST(mac_sec_ctr, test_rx_reorder_window)
 	rx_replay(&c, 4093);
 }
 
+ZTEST(mac_sec_ctr, test_rx_check)
+{
+	/* PDUs with their own HPC (Security Info IE): newer than the highest
+	 * accepted, or a hole in the window (impl.); replays refused. */
+	struct onrp_sec_rx_ctr c;
+
+	onrp_sec_rx_init(&c);
+	zassert_ok(onrp_sec_rx_check(&c, 1, 1), "no reference yet");
+	onrp_sec_rx_sync(&c, 10, 100);
+	zassert_equal(onrp_sec_rx_check(&c, 10, 100), -EALREADY);
+	zassert_ok(onrp_sec_rx_check(&c, 10, 101));
+	zassert_ok(onrp_sec_rx_check(&c, 11, 3));    /* a higher HPC */
+	zassert_ok(onrp_sec_rx_check(&c, 10, 90));   /* a hole in the window */
+	zassert_equal(onrp_sec_rx_check(&c, 10, 60), -EALREADY); /* behind it */
+	zassert_equal(onrp_sec_rx_check(&c, 9, 4000), -EALREADY);
+	onrp_sec_rx_accept(&c, 10, 90);
+	zassert_equal(onrp_sec_rx_check(&c, 10, 90), -EALREADY);
+	onrp_sec_rx_accept(&c, 12, 5);
+	zassert_equal(onrp_sec_rx_check(&c, 11, 3), -EALREADY, "older than the window now");
+	/* After our Resynchronizing HPC only that HPC onwards. */
+	onrp_sec_rx_expect(&c, 500);
+	zassert_ok(onrp_sec_rx_check(&c, 500, 0));
+	zassert_equal(onrp_sec_rx_check(&c, 499, 4095), -EALREADY);
+}
+
 ZTEST_SUITE(mac_sec_ctr, NULL, NULL, NULL, NULL, NULL);

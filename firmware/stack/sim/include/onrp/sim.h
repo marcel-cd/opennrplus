@@ -99,6 +99,11 @@ int16_t onrp_sim_link_loss(const struct onrp_sim *w, int a, int b);
  * it; up to SIM_MAX_INTERF. Returns its index, -ENOMEM or -EINVAL. */
 int onrp_sim_interferer_add(struct onrp_sim *w, const struct onrp_sim_interferer *i);
 
+/* Fault injection: the payload of the next n transmissions of `node`
+ * fails at every receiver (CRC error, the header still decodes): a HARQ
+ * response says NACK (TS 103 636-4 5.5.2). Not traced. */
+void onrp_sim_payload_drop(struct onrp_sim *w, int node, uint8_t n);
+
 /* What node `rx` receives from a TX at `tx_power_dbm` by node `tx`,
  * 0.5 dBm steps (without fading). */
 int16_t onrp_sim_rx_power_q1(const struct onrp_sim *w, int tx, int rx, int tx_power_dbm);

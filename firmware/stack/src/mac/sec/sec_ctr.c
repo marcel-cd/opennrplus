@@ -116,6 +116,29 @@ int onrp_sec_rx_hpc(const struct onrp_sec_rx_ctr *c, uint16_t psn, uint32_t *hpc
 	return 0;
 }
 
+int onrp_sec_rx_check(const struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn)
+{
+	uint64_t cand = ((uint64_t)hpc << 12) | (psn & ONRP_MAC_SN_MAX);
+	uint64_t high = ((uint64_t)c->hpc << 12) | c->psn;
+
+	switch (c->state) {
+	case RX_KNOWN:
+		return cand >= ((uint64_t)c->hpc << 12) ? 0 : -EALREADY;
+	case RX_SYNCED:
+		break;
+	default:
+		return 0;
+	}
+	if (cand > high) {
+		return 0;
+	}
+	/* Behind: inside the window and not seen yet (impl., as rx_hpc). */
+	if (high - cand >= ONRP_SEC_RX_WINDOW || ((c->window >> (high - cand)) & 1U) != 0) {
+		return -EALREADY;
+	}
+	return 0;
+}
+
 void onrp_sec_rx_accept(struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn)
 {
 	uint64_t cand = ((uint64_t)hpc << 12) | (psn & ONRP_MAC_SN_MAX);

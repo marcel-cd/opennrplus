@@ -66,6 +66,7 @@ const struct onrp_phy_evt *rec_done(const struct rec *r, uint32_t handle);
 /* ---- MAC nodes: indications collected --------------------------------------------- */
 
 #define IND_MAX 40
+#define DATA_MAX 8
 
 struct ind_log {
 	int rx;              /* RX_PDU indications */
@@ -85,6 +86,17 @@ struct ind_log {
 	int assoc[4];
 	struct onrp_mac_assoc_ind assoc_last[4];
 	uint64_t assoc_at[4]; /* world time of the last one */
+	/* ONRP_MAC_IND_DATA (the first DATA_MAX kept) and _DATA_TX (4.2f) */
+	int data_rx;
+	struct {
+		uint32_t peer;
+		uint16_t len;
+		uint8_t sdu[32];
+		uint64_t at;   /* world time */
+	} data[DATA_MAX];
+	int data_tx, data_ok;
+	struct onrp_mac_data_tx dtx_last;
+	uint64_t dtx_at;
 };
 
 /* The defaults with radio.channel = TEST_CARRIER (no scan, no search). */
@@ -96,6 +108,10 @@ extern const uint8_t test_integrity_key[16];
 /* mac_node() with the test keys set before the start. */
 void mac_node_keyed(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_mac_role role,
 		    uint32_t long_id, const struct onrp_mac_cfg *cfg, struct ind_log *log);
+
+/* Run in 100 ms steps until the PT's link HPC is set up (4.2f: its
+ * first uplink after the association); asserts it happens in time. */
+void until_link(struct onrp_sim *w, const struct onrp_mac *pt, uint32_t max_ms);
 
 /* Attach a MAC to the node (indications into log), don't start it. */
 void mac_attach(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_mac_role role,

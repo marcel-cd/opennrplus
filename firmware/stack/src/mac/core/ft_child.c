@@ -16,6 +16,7 @@
  *     (decision c: skipped only in those frames — with periodic beacons
  *     and doors that is a property of the phase);
  *   - no other child's block meets it in any frame.
+ * A child silent for keepalive.forget_after UL periods is lost (5.8.7).
  */
 
 #include <errno.h>
@@ -23,7 +24,7 @@
 
 #include <onrp/mac/core.h>
 
-#include "assoc_priv.h"
+#include "data_priv.h"
 
 struct onrp_mac_child *mac_ft_child_find(struct onrp_mac *mac, uint32_t long_id)
 {
@@ -78,7 +79,9 @@ struct onrp_mac_child *mac_ft_child_new(struct onrp_mac *mac)
 
 void mac_ft_child_free(struct onrp_mac *mac, struct onrp_mac_child *c)
 {
-	(void)mac;
+	/* First out of the HARQ responder's reach, then its DL SDUs. */
+	mac_ft_resp_withdraw(c);
+	mac_ft_dl_flush(mac, c);
 	memset(c, 0, sizeof(*c));
 }
 
@@ -184,6 +187,9 @@ void mac_ft_child_info(const struct onrp_mac *mac, const struct onrp_mac_child *
 		.last_seen_ms = (uint32_t)((now - c->last_seen) / ONRP_PHY_TICKS_PER_MS),
 		.rssi_2 = c->rssi_2,
 		.snr = c->snr,
+		.t2_valid = c->d.t2_valid,
+		.t2_corr = c->d.t2_corr,
+		.queued = mac_ft_dl_queued(mac, c->long_id),
 		.alloc = {
 			.valid = c->alloc.valid,
 			.block = c->alloc.block,
@@ -199,4 +205,32 @@ void mac_ft_child_info(const struct onrp_mac *mac, const struct onrp_mac_child *
 				     (uint64_t)mac_fmap_ul(fm, c->alloc.block) * ONRP_PHY_SUBSLOT_TICKS,
 		},
 	};
+}
+
+/* 5.8.7: the FT "may consider the association lost" after UL_PERIOD and
+ * a margin without any UL: keepalive.forget_after UL periods (impl.). */
+void mac_ft_child_forget(struct onrp_mac *mac, uint64_t now)
+{
+	uint64_t limit = (uint64_t)mac->cfg.keepalive.forget_after * mac_ul_period_ticks(mac);
+
+	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
+		struct onrp_mac_child *c = &mac->ft.child[i];
+
+		if (!c->used || c->release_pending || now <= c->last_seen + limit) {
+			continue;
+		}
+
+		const struct onrp_mac_assoc_ind a = {
+			.event = ONRP_MAC_ASSOC_LOST,
+			.peer_long_id = c->long_id,
+			.peer_short_id = c->short_id,
+			.dev_class = c->dev_class,
+		};
+
+		mac->stats.data.forgotten++;
+		mac_log(mac, ONRP_MAC_LOG_INF, "child 0x%08x silent for %u UL periods: lost",
+			(unsigned int)c->long_id, mac->cfg.keepalive.forget_after);
+		mac_ft_child_free(mac, c);
+		mac_assoc_indicate(mac, &a);
+	}
 }

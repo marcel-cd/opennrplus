@@ -7,9 +7,16 @@
  * event in the queue at the world time that clock reaches the expiry,
  * random() the node's seeded stream; logs and indications go to the
  * scenario's hooks. The shell adds no delay (margin 0).
+ *
+ * One timer per node, like a delayable work item: a start queues an
+ * event only if none is queued at or before its expiry; an event that
+ * comes before the expiry queues the next one then. So re-arming at
+ * every operation does not fill the queue with stale events.
  */
 
 #include <errno.h>
+
+#include <onrp/util.h>
 
 #include "sim_priv.h"
 
@@ -20,11 +27,41 @@ static uint64_t env_now(void *ctx)
 	return sim_now_local(n);
 }
 
-static void ev_timer(struct onrp_sim *w, struct sim_node *n, uint32_t gen, uint32_t unused)
+static void ev_timer(struct onrp_sim *w, struct sim_node *n, uint32_t unused_a, uint32_t unused_b);
+
+static void timer_queue(struct sim_node *n, uint64_t t)
 {
-	(void)w;
-	(void)unused;
-	if (!n->timer_armed || gen != n->timer_gen) {
+	for (uint8_t i = 0; i < n->timer_n; i++) {
+		if (n->timer_q[i] <= t) {
+			return; /* that one comes first and queues the next */
+		}
+	}
+	sim_sched(n->w, t, ev_timer, n, 0, 0);
+	if (n->timer_n < ONRP_ARRAY_SIZE(n->timer_q)) {
+		n->timer_q[n->timer_n++] = t;
+	}
+}
+
+static void ev_timer(struct onrp_sim *w, struct sim_node *n, uint32_t unused_a, uint32_t unused_b)
+{
+	uint8_t k = n->timer_n;
+
+	(void)unused_a;
+	(void)unused_b;
+	/* Forget the earliest queued (this one). */
+	for (uint8_t i = 0; i < n->timer_n; i++) {
+		if (n->timer_q[i] <= w->now && (k == n->timer_n || n->timer_q[i] < n->timer_q[k])) {
+			k = i;
+		}
+	}
+	if (k < n->timer_n) {
+		n->timer_q[k] = n->timer_q[--n->timer_n];
+	}
+	if (!n->timer_armed) {
+		return;
+	}
+	if (w->now < n->timer_at) {
+		timer_queue(n, n->timer_at); /* re-armed later meanwhile */
 		return;
 	}
 	n->timer_armed = false;
@@ -34,18 +71,17 @@ static void ev_timer(struct onrp_sim *w, struct sim_node *n, uint32_t gen, uint3
 static void env_timer_start(void *ctx, uint64_t at)
 {
 	struct sim_node *n = ctx;
+	uint64_t t = sim_world(n, at);
 
-	/* One timer: a new start makes the pending event stale. */
-	n->timer_gen++;
 	n->timer_armed = true;
-	sim_sched(n->w, sim_world(n, at), ev_timer, n, n->timer_gen, 0);
+	n->timer_at = t < n->w->now ? n->w->now : t;
+	timer_queue(n, n->timer_at);
 }
 
 static void env_timer_stop(void *ctx)
 {
 	struct sim_node *n = ctx;
 
-	n->timer_gen++;
 	n->timer_armed = false;
 }
 
@@ -94,6 +130,8 @@ int onrp_sim_mac_attach(struct onrp_sim *w, int node, struct onrp_mac *mac,
 	struct sim_node *n = &w->node[node];
 
 	n->mac = mac;
+	n->timer_armed = false;
+	n->timer_n = 0;
 	n->indicate = mc->indicate;
 	n->ind_user = mc->user;
 	n->env = (struct onrp_mac_env){

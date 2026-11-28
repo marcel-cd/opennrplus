@@ -6,7 +6,8 @@
  * (onrp/mac/zephyr.h): PHY events in the PHY event thread, timers on
  * the system work queue. Indications become log lines; while it
  * searches every beacon heard is logged, once synced the tracked Cluster
- * Beacons (SFN, offset, drift), then the association. The MAC keys (S1,
+ * Beacons (SFN, offset, drift), then the association, then data (4.2f:
+ * SDUs received, sent ones delivered or given up). The MAC keys (S1,
  * pre-shared until CoJP) are kept in RAM and given to the instance at
  * every start — not persisted (`mac keys` after a reset).
  */
@@ -235,6 +236,28 @@ int node_mac_child_get(unsigned int i, struct onrp_mac_child_info *c)
 
 	onrp_mac_zephyr_unlock(&z);
 	return err;
+}
+
+int node_mac_send(const uint8_t *data, size_t len)
+{
+	if (!atomic_get(&running)) {
+		return -EAGAIN;
+	}
+
+	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
+	int h = onrp_mac_data_send(m, 0, data, len);
+
+	onrp_mac_zephyr_unlock(&z);
+	return h;
+}
+
+size_t node_mac_send_max(void)
+{
+	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
+	size_t n = atomic_get(&running) ? onrp_mac_data_max(m) : 0U;
+
+	onrp_mac_zephyr_unlock(&z);
+	return n;
 }
 
 int node_mac_assoc_set(bool on)

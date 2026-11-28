@@ -26,4 +26,5 @@ target_include_directories(app PRIVATE
   src/app
   src/modules/pingpong
   src/modules/mac
+  src/modules/radio
 )

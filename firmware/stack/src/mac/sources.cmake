@@ -32,6 +32,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_beacon.c
   ${CMAKE_CURRENT_LIST_DIR}/core/beacon_rx.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_cb.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_select.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_grid.c
   ${CMAKE_CURRENT_LIST_DIR}/core/fmap.c
@@ -50,6 +51,15 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_assoc.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_resp.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_listen.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/dpdu.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/data_api.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/status_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_resp.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_dl.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_harq.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_t2.c
 )
 
 # MAC security mode 1 (CONFIG_ONRP_MAC_SEC): plain C, with the portable

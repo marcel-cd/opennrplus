@@ -21,6 +21,8 @@
  * the radio.
  */
 
+#include <errno.h>
+
 #include <onrp/phy.h>
 
 #include "core_priv.h"
@@ -41,4 +43,18 @@ int mac_tb_fill(struct onrp_mac_pdu_builder *b, uint8_t mcs, size_t tail)
 	int err = onrp_mac_pdu_add_padding(b, (size_t)tbs - len);
 
 	return err < 0 ? err : ss;
+}
+
+int mac_tb_fill_to(struct onrp_mac_pdu_builder *b, uint8_t mcs, size_t tail, uint8_t subslots)
+{
+	size_t len = onrp_mac_pdu_len(b) + tail;
+	int tbs = onrp_phy_tbs_bytes(mcs, subslots);
+
+	if (tbs < 0 || (size_t)tbs < len) {
+		return -EMSGSIZE;
+	}
+
+	int err = onrp_mac_pdu_add_padding(b, (size_t)tbs - len);
+
+	return err < 0 ? err : subslots;
 }

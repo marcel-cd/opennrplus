@@ -22,7 +22,7 @@
 #include <onrp/mac.h>
 #include <onrp/mac/codes.h>
 
-#include "assoc_priv.h"
+#include "data_priv.h"
 
 /* 4.2.3.3: a new random Short RD ID (the FT knew ours with another
  * Long RD ID). */
@@ -91,7 +91,6 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 	as->first_sfn = r->sfn_value;
 	as->rx_hpc = u->hpc;
 	as->rx_sn = u->hdr.sn;
-	as->listen_wake = 0;
 	as->was_assoc = true;
 	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_DONE);
 	mac->stats.assoc_ok++;
@@ -106,6 +105,14 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 
 	mac_pt_alloc_info(mac, &a.alloc);
 	mac_assoc_indicate(mac, &a);
+
+	/* 4.2f: data on the allocation, T2; the FT's ULPeriod is binding. */
+	int32_t ul_s = 0;
+
+	if (u->has_ctrl) {
+		(void)onrp_mac_code_value(ONRP_MAC_CODE_UL_PERIOD_S, u->ctrl.ul_period, &ul_s);
+	}
+	mac_pt_data_begin(mac, now, u->hpc, u->hdr.sn, (uint16_t)ul_s);
 }
 
 /* The FT's link counter only goes up (S1): an older PDU is a replay. */
@@ -151,9 +158,14 @@ void mac_pt_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx,
 			mac->stats.replay++;
 			return;
 		}
-		mac->stats.releases++;
-		mac_pt_assoc_drop(mac, ONRP_MAC_ASSOC_RELEASED, u.rel.cause, true);
-		mac_pt_assoc_hold(mac, mac->cfg.assoc.reject_time_s, now);
+		mac_pt_assoc_released(mac, u.rel.cause, now);
 	}
+}
+
+void mac_pt_assoc_released(struct onrp_mac *mac, uint8_t cause, uint64_t now)
+{
+	mac->stats.releases++;
+	mac_pt_assoc_drop(mac, ONRP_MAC_ASSOC_RELEASED, cause, true);
+	mac_pt_assoc_hold(mac, mac->cfg.assoc.reject_time_s, now);
 }
 

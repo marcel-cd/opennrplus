@@ -71,6 +71,7 @@ struct sim_tx {
 	uint8_t plcf_type;      /* ONRP_PHY_PLCF_TYPE_* */
 	uint8_t plcf[ONRP_PHY_PLCF_MAX_LEN]; /* on-air octets (6.2.1) */
 	uint16_t len;           /* the whole transport block (sim_medium.c) */
+	bool corrupt;           /* its payload fails at every receiver (onrp_sim_payload_drop) */
 	uint8_t data[SIM_PAYLOAD_MAX];
 };
 
@@ -138,11 +139,14 @@ struct sim_node {
 	struct sim_op ops[SIM_MAX_OPS];
 	uint32_t op_gen;
 	struct sim_rx_lock lock;
+	uint8_t drop_payloads;  /* the next n transmissions: payload fails (tests) */
 	/* MAC hosted on this node (onrp_sim_mac_attach()) */
 	struct onrp_mac *mac;
 	struct onrp_mac_env env;
-	uint32_t timer_gen;
 	bool timer_armed;
+	uint64_t timer_at;      /* world time it expires */
+	uint64_t timer_q[4];    /* times of the timer events queued (sim_env.c) */
+	uint8_t timer_n;
 	uint64_t rng;
 	onrp_sim_ind_cb_t indicate;
 	void *ind_user;

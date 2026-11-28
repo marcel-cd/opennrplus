@@ -177,7 +177,10 @@ ZTEST(mac_assoc_alloc, test_reassociates_after_ft_restart)
 	zassert_equal(pt_log[0].assoc[ONRP_MAC_ASSOC_ACCEPTED], 1);
 
 	zassert_ok(onrp_mac_stop(&ft));
-	onrp_sim_run_for(&w, MS(7000));
+	/* 4.2f: associated, the PT follows no beacons (T2); it misses the
+	 * FT at its next uplink — the keep-alive (10 s) — and after
+	 * loss.max_missed answers in a row (2.5 s apart) it is lost. */
+	onrp_sim_run_for(&w, MS(20000));
 	zassert_equal(pt_log[0].lost, 1, "sync lost");
 	zassert_equal(pt_log[0].assoc[ONRP_MAC_ASSOC_LOST], 1, "association lost with it");
 	/* A new grid, new Short RD ID, an empty child table. */

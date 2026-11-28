@@ -41,6 +41,8 @@ void onrp_mac_cfg_defaults(struct onrp_mac_cfg *c)
 	c->radio.mcs = 1;
 	c->radio.channel = 0;
 	c->harq.max_retx = 3;
+	c->t2.guard_us = 50;
+	c->t2.fallback_after = 3;
 	c->loss.max_missed = 3;
 	c->security.mode = 1;
 }
@@ -110,6 +112,11 @@ static const char *check(const struct onrp_mac_cfg *c)
 	}
 	if (c->harq.max_retx > 15) {
 		return "harq.max_retx out of 0..15";
+	}
+	/* T2 windows: at least 5 µs (the STF timestamp resolution is
+	 * ~0.3 µs), at most 500 µs (impl.). */
+	if (c->t2.guard_us < 5 || c->t2.guard_us > 500 || c->t2.fallback_after == 0) {
+		return "t2.guard_us out of 5..500 or t2.fallback_after 0";
 	}
 	if (c->security.mode > 1) {
 		return "security.mode must be 0 or 1";

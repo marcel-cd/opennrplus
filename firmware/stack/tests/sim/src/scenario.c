@@ -146,6 +146,22 @@ static void ind_cb(struct onrp_sim *w, int node, const struct onrp_mac_ind *ind,
 		}
 		log->lost += ind->sync.event == ONRP_MAC_SYNC_LOST;
 		break;
+	case ONRP_MAC_IND_DATA:
+		if (log->data_rx < DATA_MAX) {
+			log->data[log->data_rx].peer = ind->data.peer_long_id;
+			log->data[log->data_rx].len = ind->data.len;
+			log->data[log->data_rx].at = onrp_sim_now(w);
+			memcpy(log->data[log->data_rx].sdu, ind->data.sdu,
+			       MIN(ind->data.len, sizeof(log->data[0].sdu)));
+		}
+		log->data_rx++;
+		break;
+	case ONRP_MAC_IND_DATA_TX:
+		log->data_tx++;
+		log->data_ok += ind->data_tx.delivered;
+		log->dtx_last = ind->data_tx;
+		log->dtx_at = onrp_sim_now(w);
+		break;
 	case ONRP_MAC_IND_ASSOC:
 		if (ind->assoc.event < 4) {
 			log->assoc[ind->assoc.event]++;
@@ -156,6 +172,20 @@ static void ind_cb(struct onrp_sim *w, int node, const struct onrp_mac_ind *ind,
 	default:
 		break;
 	}
+}
+
+void until_link(struct onrp_sim *w, const struct onrp_mac *pt, uint32_t max_ms)
+{
+	struct onrp_mac_status st;
+
+	for (uint32_t t = 0; t < max_ms; t += 100) {
+		onrp_sim_run_for(w, MS(100));
+		zassert_ok(onrp_mac_status_get(pt, &st));
+		if (st.data.link) {
+			return;
+		}
+	}
+	zassert_unreachable("no link HPC within %u ms", max_ms);
 }
 
 struct onrp_mac_cfg cfg_on_carrier(void)

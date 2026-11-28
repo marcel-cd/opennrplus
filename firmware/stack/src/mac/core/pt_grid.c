@@ -14,7 +14,10 @@
  *    around the prediction — the worst case of both clocks without the
  *    drift estimate, so the first windows after a long search still hit.
  * T2 (time sync through the ACK) replaces the beacons once associated
- * (4.2f); these windows are for (re)joining.
+ * (4.2f, pt_t2.c moves base); these windows are for (re)joining and the
+ * fallback. A beacon after a T2 anchor only re-anchors: a T2 anchor
+ * carries both radios' chain delays, a beacon anchor not (as the pp
+ * beacon mode, doc/node/pingpong.md).
  */
 
 #include <errno.h>
@@ -22,7 +25,7 @@
 #include <onrp/mac/codes.h>
 #include <onrp/mac/core.h>
 
-#include "core_priv.h"
+#include "data_priv.h"
 
 /* FT and PT clock errors together (impl.: 2 × 25 ppm). */
 #define CLOCK_PPM_MAX   50U
@@ -81,6 +84,8 @@ void mac_pt_grid_take(struct onrp_mac *mac, const struct onrp_mac_ft_seen *ft)
 	pt->drift_ppb = 0;
 	pt->drift_valid = false;
 	pt->missed = 0;
+	pt->cb_frame = 0;
+	pt->d.anchor_t2 = false;
 	/* Frame counts start again here: so does the backoff cursor; what
 	 * the search heard for the association (5.3.3). */
 	pt->ra.cur_frame = 0;
@@ -127,7 +132,7 @@ void mac_pt_grid_update(struct onrp_mac *mac, const struct mac_beacon *b,
 	int32_t offset = (int32_t)(int64_t)(rx->stf_time - pt->expect);
 	bool tracked = pt->locked;
 
-	if (tracked && n > 0) {
+	if (tracked && n > 0 && !pt->d.anchor_t2) {
 		/* (measured span - nominal) / nominal, in ppb. */
 		int64_t nominal = (int64_t)n * ONRP_PHY_FRAME_TICKS;
 		int64_t meas = (int64_t)(rx->stf_time - pt->base);
@@ -143,6 +148,8 @@ void mac_pt_grid_update(struct onrp_mac *mac, const struct mac_beacon *b,
 	if (tracked) {
 		pt->base_frame += n;
 	}
+	pt->d.anchor_t2 = false;
+	pt->cb_frame = pt->base_frame;
 	pt->base = rx->stf_time;
 	pt->age = 0;
 	pt->base_sfn = b->cb.sfn;

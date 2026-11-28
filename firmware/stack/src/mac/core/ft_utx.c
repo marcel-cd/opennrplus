@@ -230,7 +230,8 @@ void mac_ft_release_due(struct onrp_mac *mac, uint32_t f)
 			c->release_frame = UINT32_MAX; /* not again */
 			release_done(mac, c->long_id, ONRP_PHY_ERR_NOT_SENT);
 		} else {
-			c->release_frame = UINT32_MAX; /* with the PHY */
+			c->d.dl_busy = c->release_frame; /* no UL window there (4.2f) */
+			c->release_frame = UINT32_MAX;   /* with the PHY */
 		}
 	}
 }

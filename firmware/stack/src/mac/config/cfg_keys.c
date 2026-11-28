@@ -49,6 +49,8 @@ static const struct key keys[] = {
 	KEY("radio.mcs", radio.mcs),
 	KEY("radio.channel", radio.channel),
 	KEY("harq.max_retx", harq.max_retx),
+	KEY("t2.guard_us", t2.guard_us),
+	KEY("t2.fallback_after", t2.fallback_after),
 	KEY("loss.max_missed", loss.max_missed),
 	KEY("security.mode", security.mode),
 };

@@ -20,7 +20,7 @@
 #include <onrp/mac/core.h>
 #include <onrp/util.h>
 
-#include "assoc_priv.h"
+#include "data_priv.h"
 
 #define LMS_VALID_TICKS (2U * MAC_LMS_MAX_FRAMES * (uint64_t)ONRP_PHY_FRAME_TICKS)
 /* Frames a measurement may move to find one without own work. */
@@ -138,7 +138,9 @@ uint32_t mac_ft_lms_next(const struct onrp_mac *mac, uint32_t after)
 	}
 	f = ONRP_MIN(cb - 2U, after + MAC_LMS_MAX_FRAMES);
 	for (uint32_t i = 0; i < LMS_SEARCH; i++, f++) {
-		if (!mac_ft_beacon_in(mac, f) && !mac_ft_door_frame(mac, f)) {
+		/* 4.2f: nor a child's occurrence (its UL would be lost). */
+		if (!mac_ft_beacon_in(mac, f) && !mac_ft_door_frame(mac, f) &&
+		    !mac_ft_data_in(mac, f)) {
 			return f;
 		}
 	}

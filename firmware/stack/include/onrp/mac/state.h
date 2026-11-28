@@ -18,6 +18,7 @@
 #include <onrp/mac/ie.h>
 #include <onrp/mac/ind.h>
 #include <onrp/mac/sec.h>
+#include <onrp/mac/state_data.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -26,10 +27,7 @@ extern "C" {
 #define ONRP_MAC_CHAN_MAX   16U /* candidate channels (band 1: 11) */
 #define ONRP_MAC_CAND_MAX   8U  /* FTs a PT remembers per search pass */
 #define ONRP_MAC_NONCES     3U  /* Beacon Nonces the FT accepts (impl., doc/stack/mac.md) */
-/* A MAC PDU as sent fills its transport block (TS 103 636-4 5.6,
- * 6.4.3.8; src/mac/core/tb.c): the buffers hold the whole block. 128 =
- * ONRP_PHY_RX_MAX_LEN by default, so the peer receives it whole. */
-#define ONRP_MAC_TB_MAX     128U
+/* ONRP_MAC_TB_MAX: <onrp/mac/state_data.h>. */
 /* Largest association-signalling PDU before padding, MIC included (ours:
  * 47 / 54 octets). The slot planning counts with it; 77 keeps its block
  * within ONRP_MAC_TB_MAX at every MCS 0..4 (at MCS3, 78 octets take 3
@@ -96,6 +94,7 @@ struct onrp_mac_child {
 	struct onrp_sec_tx_ctr tx; /* FT -> child: SN and HPC of this link */
 	uint32_t req_hpc;       /* the request accepted last: a replay of it is dropped */
 	uint16_t req_psn;
+	struct onrp_mac_child_data d; /* data on the allocation (4.2f) */
 };
 
 /* A unicast PDU the FT handed to the PHY (RA response, release). */
@@ -145,6 +144,10 @@ struct onrp_mac_ft_state {
 	struct onrp_mac_ft_tx utx[ONRP_MAC_FT_TX_SLOTS];
 	struct onrp_mac_child child[ONRP_MAC_CHILD_MAX];
 	struct onrp_sec_tx_ctr anon_tx; /* rejects: no link yet */
+	/* Data (4.2f): DL SDUs of all children, the last T2 measured */
+	struct onrp_mac_sdu_q dlq[ONRP_MAC_DL_QUEUE];
+	bool t2_valid;
+	int32_t t2_last;
 };
 
 /* PT: random access (5.3) towards its FT. */
@@ -193,10 +196,6 @@ struct onrp_mac_pt_assoc {
 	uint8_t ul_start, dl_start, len, first_sfn;
 	uint32_t rx_hpc;      /* the FT's (HPC, SN) of the response: later PDUs must be newer */
 	uint16_t rx_sn;
-	uint64_t listen_wake; /* DL window of the next listen occurrence; 0 = none */
-	uint32_t listen_frame;
-	uint32_t listen_seq;
-	bool listen_open;
 };
 
 struct onrp_mac_pt_state {
@@ -221,9 +220,12 @@ struct onrp_mac_pt_state {
 	uint8_t missed;
 	uint32_t rx_seq;      /* RX windows opened */
 	uint32_t base_frame;  /* frames from the first lock to base */
+	uint32_t cb_frame;    /* frame count of the last Cluster Beacon received */
 	uint64_t t_cb;        /* wake for the next Cluster Beacon window (or a retry); 0 = none */
+	bool cb_open;         /* a search or Cluster Beacon window is with the PHY */
 	struct onrp_mac_pt_ra ra;
 	struct onrp_mac_pt_assoc as;
+	struct onrp_mac_pt_data d; /* data on the allocation (4.2f) */
 };
 
 /* One MAC instance. Allocated by the caller; the fields are private. */
@@ -240,6 +242,7 @@ struct onrp_mac {
 	struct onrp_sec_keys keys;  /* MAC security mode 1 (S1); keys.ready */
 	bool assoc_off;        /* PT: do not associate (onrp_mac_pt_assoc_set()) */
 	bool power_const;      /* PT: battery powered (onrp_mac_power_constrained_set()) */
+	uint32_t data_seq;     /* handles of onrp_mac_data_send() */
 	struct onrp_mac_ft_state ft;
 	struct onrp_mac_pt_state pt;
 };

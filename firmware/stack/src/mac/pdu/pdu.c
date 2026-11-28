@@ -234,17 +234,6 @@ int onrp_mac_pdu_add_sdu(struct onrp_mac_pdu_builder *b, uint8_t type,
 	return 0;
 }
 
-int onrp_mac_pdu_add_time_corr(struct onrp_mac_pdu_builder *b, int32_t ticks)
-{
-	struct onrp_mac_ie_val v = {
-		.type = (ticks >= INT8_MIN && ticks <= INT8_MAX) ? ONRP_MAC_IE_SHORT1_ESCAPE
-								  : ONRP_MAC_IE_ESCAPE,
-		.time_corr.ticks = ticks,
-	};
-
-	return onrp_mac_pdu_add(b, &v);
-}
-
 int onrp_mac_pdu_add_padding(struct onrp_mac_pdu_builder *b, size_t n)
 {
 	int len;
