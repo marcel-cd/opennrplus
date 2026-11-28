@@ -64,7 +64,7 @@ the console go through the CP2105.
 | GPIO | Net | Use |
 |---|---|---|
 | IO0 | ESP_IO0 | boot strap: BOOT button, auto-flash transistor; user button at runtime |
-| IO43 / IO44 | ESP_TXD0 / ESP_RXD0 | UART0 ↔ CP2105 ECI (console, flashing) |
+| IO43 / IO44 | ESP_TXD0 / ESP_RXD0 | UART0 ↔ CP2105 ECI (console, flashing); R306 499 Ω in series on TXD0 (Espressif: against 80 MHz harmonics) |
 | EN | ESP_EN | 10 kΩ / 1 µF, RESET button, auto-flash transistor (DTR/RTS → EN/IO0, Q301/Q302) |
 | IO4 | RADIO_TXD | → nRF P0.03 (RX) |
 | IO5 | RADIO_RXD | ← nRF P0.02 (TX) |
