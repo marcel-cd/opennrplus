@@ -9,6 +9,7 @@ doc/
 ├── README.md               this index
 ├── architecture.md         design and decisions
 ├── gateway/                gateway (host + radio)
+│   ├── bom-stock.md
 │   ├── hardware.md
 │   ├── host-link.md
 │   └── layout.md
@@ -29,6 +30,7 @@ doc/
 |---|---|
 | [architecture.md](architecture.md) | Goals, decisions, layers, Orchestra / RPL-lite mapped onto ETSI Release 2, physical numbers, open items |
 | [gateway/hardware.md](gateway/hardware.md) | Gateway board rev A (KiCad): blocks, decisions, power, ESP32-S3 and nRF9151 pin maps, nRF update path, mikroBUS LTE add-on, antennas (positions, DECT / LTE isolation, LTE band lock), bill of materials (rules, sources, changed parts), checks before production |
+| [gateway/bom-stock.md](gateway/bom-stock.md) | Gateway board rev A: stock snapshot of the BOM parts at Mouser and DigiKey (dated), parts in stock at neither |
 | [gateway/host-link.md](gateway/host-link.md) | UART link host ↔ radio: SLIP framing, CRC, versions, heartbeat, the `!F` network configuration |
 | [gateway/layout.md](gateway/layout.md) | Gateway board rev A layout: PCBWay stack-up and rules, net classes, placement, routing done (GND planes, 3V3 as tracks, RF, USB, Ethernet per WIZnet guide), what is left for manual routing |
 | [node/pingpong.md](node/pingpong.md) | The `pp` tool: ping-pong and beacon mode (time sync with the correction in the ACK) — timing, commands, packet format, results |

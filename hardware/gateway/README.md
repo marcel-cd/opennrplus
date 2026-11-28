@@ -74,7 +74,8 @@ Chosen: *to do*.
 
 ## Custom board
 
-KiCad 10 project `opennrplus-gateway.kicad_pro` in this folder (rev A,
-schematic in progress): ESP32-S3 + nRF9151 + W5500 + CP2105 + microSD,
-USB-C powered, LTE on a mikroBUS click. Design notes, decisions and pin maps:
-`doc/gateway/hardware.md`, layout: `doc/gateway/layout.md`.
+KiCad 10 project `opennrplus-gateway.kicad_pro` in this folder (rev A):
+ESP32-S3 + nRF9151 + W5500 + CP2105 + microSD, USB-C powered, LTE on a
+mikroBUS click. `opennrplus-gateway-bom.csv` is the bill of materials
+exported from the schematic. Design notes, decisions, pin maps and BOM
+rules: `doc/gateway/hardware.md`, layout: `doc/gateway/layout.md`.

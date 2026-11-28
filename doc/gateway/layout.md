@@ -157,6 +157,9 @@ overlaps only); 117 connections left for manual routing.
   - AGND / DGND are **not** split (the guide suggests it, but also says
     to merge them when the AGND area cannot be large; here: common GND,
     user's decision against islands).
+- **Under the coils:** L101 / L102 (Murata DFE, metal alloy core) have
+  a rule area between their pads on F.Cu: no ground fill, no track, no
+  via there (Murata spec; the core's insulation resistance is low).
 - **Power:** both buck loops (input cap at VIN/GND, SW to the inductor,
   output caps, FB divider above the IC, EN to VIN); +5V from the fuse /
   TVS on a 1 mm B.Cu trunk under the click (U104), down left of

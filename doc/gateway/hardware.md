@@ -14,7 +14,7 @@ sheets are global labels.
 |---|---|---|
 | Host | ESP32-S3-WROOM-1U-N16R8 (16 MB flash, 8 MB octal PSRAM, U.FL on the module) | `esp32` |
 | Radio | nRF9151-LACA SiP, DECT NR+ PHY firmware, edge-mount SMA for the 1.9 GHz antenna | `radio` |
-| Ethernet | WIZnet W5500 on SPI, RJ45 with magnetics (Hanrun HR911105A) | `ethernet` |
+| Ethernet | WIZnet W5500 on SPI, RJ45 with magnetics (Würth 7499010211A) | `ethernet` |
 | USB | USB-C (power + data), CP2105: two serial ports, ECI → ESP32 UART0, SCI → nRF console | `usb_uart` |
 | Storage | microSD (Hirose DM3AT), SDMMC 4-bit + card detect | `storage` |
 | Power | 5 V from USB-C, 3.3 V buck, 3.8 V buck for the nRF, delayed nRF I/O supply, switched 5 V for the add-on | `power` |
@@ -248,8 +248,83 @@ What to do, most effective first:
    pigtail led off the right edge, not across L101. The Wi-Fi pigtail
    leaves over the top edge.
 
+## Bill of materials
+
+Every part carries four fields in the schematic — Manufacturer, MPN,
+Distributor, Link. KiCad's BOM tool (Tools → Generate Bill of
+Materials) shows them as columns; its preset "Order list" gives the
+order list, and `hardware/gateway/opennrplus-gateway-bom.csv` is that
+preset exported (65 lines, 149 parts; J401 and JP101 are copper only
+and excluded). Rules (user,
+2026-11-28): main manufacturers, parts named in the reference kits
+where they fit, everything sold by Mouser or DigiKey.
+
+- **Checked 2026-11-28** with the BOM tools of Mouser and DigiKey
+  (list uploaded by the user): 51 of 58 different parts are in stock
+  at one of them, and the BOM links each to a distributor that had it.
+  Seven were in stock at neither. Three got equivalents that are in
+  stock (47 µF: Samsung CL21A476MQYNNNE, 6.3 V; 4.7 µF: Murata
+  GRM155R60J475ME47D, 6.3 V; inductor: Murata DFE322520FD-2R2M=P2 —
+  its current rating is to be confirmed in the datasheet). The other
+  four were chosen by hand: 22 µF KEMET C0805C226M8PACTU, 1 µF KEMET
+  C0402C105M9PAC (6.3 V; the two positions on 5 V, C202 and C112, get
+  the 10 V C0402C105K8PACTU), 10 µF Yageo CC0603MPX5R5BB106 (6.3 V) and
+  the diode Comchip CDBU0340-HF — all chosen by the user.
+  Numbers and the open parts: `bom-stock.md`.
+- **From Nordic's nRF9151 SMA DK BOM:** the ferrite BLM18SD220SN1D. The
+  kit's 10 µF, 4.7 µF and 1 µF parts were the first choice too, but had
+  no stock at either distributor and were replaced (`bom-stock.md`). The kits name no part for generic resistors and
+  small capacitors; those are Murata GRM and Yageo RC0402.
+- **Parts changed for availability** (the first choices are not sold by
+  Mouser or DigiKey):
+  - RJ45: Würth 7499010211A instead of HanRun HR911105A. Same pinout
+    and pin positions, only the four LED pins sit differently (own
+    footprint).
+  - USB-C: GCT USB4105-GF-A instead of HRO TYPE-C-31-M-12, on KiCad's
+    footprint for the GCT part (pegs and shell slots are where the HRO
+    ones were; the contact pads sit 0.36 mm nearer the body).
+- **Parts changed for other reasons:**
+  - Buck inductors: Murata DFE3225 series, 2.2 µH on a 1210 land (first
+    DFE322520F-2R2M=P2 with Isat 4.4 A and 40 mΩ, then the FD type
+    because of stock) — the earlier value "2.2 µH 3 A" had no real part
+    in its 3 × 3 mm footprint.
+  - Fuse: Littelfuse 1812L300MR (3 A hold, 5 A trip, 6 V).
+  - D102: Comchip CDBU0340-HF, a 40 V Schottky in 0603 (the footprint
+    changed from SOD-323 to a 0603 diode; no SOD-323 Schottky from the
+    usual makers was in stock). Q401: onsemi 2N7002LT1G.
+  - Green LEDs: Würth 150060VS75000 (2.0 V); the first pick needed
+    3.2 V and would have stayed dark on 3.3 V through 1 kΩ.
+  - Blue LED D301 (about 3.2 V): its resistor R305 is 100 Ω instead of
+    1 kΩ (user, 2026-11-28), about 1–4 mA depending on the LED's
+    forward voltage.
+  - Not Murata: C518 1 nF 2 kV (KEMET C1206C102KGRACTU, Murata has no
+    2 kV part in 1206 at the distributors), C701 100 µF (Nichicon
+    UWT1A101MCL1GB, the Panasonic parts of that size are "not for new
+    designs"), R103 536 kΩ (Yageo AC0402FR-07536KL, the automotive
+    version, because only that one had a product page).
+
+- **Footprints checked against the manufacturers' drawings**
+  (2026-11-28) for the parts that changed:
+
+  | Part | Footprint | Result |
+  |---|---|---|
+  | RJ45 Würth 7499010211A | KiCad's footprint for this part | every hole position and drill as in Würth's drawing; pin numbers and LED polarity agree |
+  | USB-C GCT USB4105-GF-A | KiCad's footprint for the USB4105 | pads, pegs and shell slots as in GCT's drawing |
+  | Inductor Murata DFE322520F | generic 1210 | usable: pads 0.125 mm further under the body and 0.175 mm further out than Murata's land (0.95 × 2.8 mm, 3.7 mm span); terminals lie fully on the pads |
+  | Fuse Littelfuse 1812L300MR | generic 1812 | usable: pads 0.66 mm shorter than Littelfuse's (1.78 × 3.15 mm, 7.0 mm span). The 3 A hold figure is for Littelfuse's pads; smaller pads carry less heat away |
+
+  Murata's spec forbids copper of another net and vias under this
+  inductor type on the mounting layer: both coils have a keep-out area
+  between their pads on F.Cu (`layout.md`).
+
 ## To check before production
 
+- ESP32-S3-WROOM-1U-N16R8 is rated −40…65 °C (the 8 MB PSRAM variant).
+- Fuse F101: its 3 A hold derates to about 2.6 A at 40 °C and 2.25 A
+  at 60 °C; 6 V rating has no margin above USB's 5 V.
+- The 1 µF capacitors below 5 V are 6.3 V parts and lose capacitance
+  under bias: the delay R105 / C107 gets shorter than the 30 ms noted
+  above (it must stay above 6 ms) — measure it at bring-up.
 - TLV62569 (U101/U102): inductor, capacitors and feedback values
   against TI's datasheet (feedback resistors are E96 picks for 3.32 V
   and 3.82 V with a 0.6 V reference).
@@ -271,6 +346,8 @@ What to do, most effective first:
 - Nordic nRF9151 SMA DK hardware files 1.1.0 (PCA10201, nordicsemi.com):
   schematic and copper layers of the antenna path — read as reference,
   nothing copied.
+- Nordic nRF9151 SMA DK bill of materials (PCA10201_BOM_Web.xls in the
+  hardware files): named parts for the BOM.
 - nRF9151 Product Specification and Hardware Design Guidelines
   (docs.nordicsemi.com): reference circuit, VDD / ENABLE / VDD_GPIO
   sequencing, nRESET, ANT.
