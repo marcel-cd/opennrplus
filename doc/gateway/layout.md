@@ -85,7 +85,11 @@ project: `hardware/gateway/opennrplus-gateway.kicad_pro`.
   edge; the wall must support it against the antenna's leverage);
   Wi-Fi top.
 - **Under the click:** only parts below about 5 mm (female headers are
-  8.5 mm; some clicks carry parts on their underside).
+  8.5 mm; some clicks carry parts on their underside). Measured on the
+  3D model of an LTE Cat.1 7 Click (L size, on J701 in the board's 3D
+  view): its board underside is 11.0 mm above ours and its lowest
+  bottom-side part 7.8 mm. That click has two U.FL antenna connectors
+  at its top end, at the right board edge, and no SMA.
 - **Long but slow lines, by design:** nRF console ↔ CP2105 (about
   75 mm, 115200 baud); mikroBUS UART / I²C / INT from the ESP32's left
   pins to the socket (about 50 mm; the ESP32 pins cannot move: W5500

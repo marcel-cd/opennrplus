@@ -77,5 +77,9 @@ Chosen: *to do*.
 KiCad 10 project `opennrplus-gateway.kicad_pro` in this folder (rev A):
 ESP32-S3 + nRF9151 + W5500 + CP2105 + microSD, USB-C powered, LTE on a
 mikroBUS click. `opennrplus-gateway-bom.csv` is the bill of materials
-exported from the schematic. Design notes, decisions, pin maps and BOM
+exported from the schematic. `3d/` holds 3D models that KiCad's library
+does not ship (STEP models of the ESP32-S3-WROOM-1U, the nRF9151, the
+RJ45 jack and an LTE Cat.1 7 Click shown plugged into the mikroBUS
+socket); the board refers to
+them relative to the project folder. Design notes, decisions, pin maps and BOM
 rules: `doc/gateway/hardware.md`, layout: `doc/gateway/layout.md`.
