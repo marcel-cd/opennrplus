@@ -10,7 +10,8 @@ project: `hardware/gateway/opennrplus-gateway.kicad_pro`.
   corners (3.5 mm from the edges).
 - **Fab:** PCBWay, standard 4-layer process, 1.6 mm, ENIG (the nRF9151
   LGA and the QFNs want a flat finish). Order with **impedance control**:
-  50 Ω single-ended on F.Cu referenced to In1.
+  50 Ω coplanar line on F.Cu (NRF_ANT), referenced to In2 with In1
+  opened below it — see "Routing", RF.
 - **Layers (4), decided 2026-11-28 (user):** F.Cu signals + RF, In1
   GND plane, In2 GND plane, B.Cu signals. GND pours on F.Cu and B.Cu.
   **No power planes or pours, no analog islands** — islands and split
@@ -34,7 +35,7 @@ project: `hardware/gateway/opennrplus-gateway.kicad_pro`.
 |---|---|---|---|
 | Default | everything else | 0.15 / 0.15 mm | 0.6 / 0.3 mm |
 | Power | 5 V, VBUS, +3V3, nRF supplies, buck SW nodes, GND | 0.5 mm, clearance 0.15 mm | 0.6 / 0.3 mm |
-| RF_50 | NRF_ANT, NRF_ANT_CONN | 0.35 mm (≈ 50 Ω) | — |
+| RF_50 | NRF_ANT | 1.27 mm coplanar, 0.25 mm gaps to the F.Cu ground, In1 opened below (≈ 50 Ω, estimate) | — |
 | ETH_100 | W5500 ↔ magnetics pairs | pair 0.25 / 0.25 mm (≈ 100 Ω) | — |
 | USB_90 | USB D+ / D− | pair 0.25 / 0.2 mm (≈ 95 Ω, full speed) | — |
 - **Floor plan** (reworked 2026-11-28, user: DECT antenna left, Wi-Fi
@@ -45,7 +46,7 @@ project: `hardware/gateway/opennrplus-gateway.kicad_pro`.
 | Area | Parts |
 |---|---|
 | Top edge | nRF supply filter, nRF status LEDs D401 / D402, TC2030 (J401), nRF RESET (left); ESP32 RESET / BOOT + LEDs + power LED (right) |
-| Left | nRF9151 rotated 270° (ANT side to the left edge), π network and U.FL J402 at the left edge; VDD_GPIO switch U103, C405 / C406 and R411 on the side facing the ESP32; console resistors below the SiP |
+| Left | nRF9151 rotated 270° (ANT side to the left edge), edge-mount SMA J402 at the left edge (9.6 mm beyond it); VDD_GPIO switch U103, C405 / C406 and R411 on the side facing the ESP32; console resistors below the SiP |
 | Bottom left | nRF 3.8 V buck with JP101 / J101, 16 mm from the SiP and 18 mm from J402 |
 | Centre | ESP32-S3-WROOM-1U (its U.FL at the top edge), radio-link resistors at its left pins; below its right half the 3.3 V buck (user, 2026-11-28: not under the click), coil 6.4 mm from the module pins and on the side away from them |
 | Bottom, left of centre | W5500 with crystal and decoupling, front end, RJ45 at the bottom edge — moved 17.5 mm left as one block (user, 2026-11-28) so the click does not reach over the jack, and 2 mm down for the enclosure wall |
@@ -80,7 +81,9 @@ project: `hardware/gateway/opennrplus-gateway.kicad_pro`.
   (more would leave too little board around its mounting legs). The
   printed wall needs a pocket around the USB-C opening for the plug's
   grip. Connectors are on all four sides: RJ45 bottom; USB-C, microSD
-  and the click's antenna right; DECT left; Wi-Fi top.
+  and the click's antenna right; the DECT SMA left (9.6 mm beyond the
+  edge; the wall must support it against the antenna's leverage);
+  Wi-Fi top.
 - **Under the click:** only parts below about 5 mm (female headers are
   8.5 mm; some clicks carry parts on their underside).
 - **Long but slow lines, by design:** nRF console ↔ CP2105 (about
@@ -117,10 +120,16 @@ overlaps only); 117 connections left for manual routing.
   from the RF feed, two GND planes in between) → bulk caps C401–C403 →
   FB401 → C404 → pin 14, R401 to ENABLE; VDD_GPIO from U103 on F.Cu to
   pin 65 past C405 / C406 / R411.
-- **RF:** ANT pad → C409 → R405 → C410 → J402 at the left board edge,
-  one straight 0.35 mm line on F.Cu (about 7 mm), GND via fence on both
-  sides; `opennrplus-gateway.kicad_dru`
-  keeps pours 0.4 mm away from RF_50 nets.
+- **RF** (as on Nordic's nRF9151 SMA DK, user's decisions 2026-11-28):
+  ANT pad → 1 mm neck (0.3 mm) between the SiP's ground pads → one
+  straight 1.27 mm line (the SMA centre pad's width) to J402, 9.8 mm in
+  all, no parts in it. Coplanar: F.Cu ground 0.25 mm beside it
+  (`opennrplus-gateway.kicad_dru`), a via row on each side, and **In1
+  opened in a 1.8 mm channel under the line and the pad** (a rule area)
+  so the line refers to In2, 1.3 mm down. In2 stays solid there; the
+  via rows tie the ground layers together on both sides. This is the
+  one opening in In1. The SMA's ground legs connect solid, without
+  thermal spokes.
 - **USB:** D+ pads joined outside the connector pads, D− inside, through
   the USBLC6 (flow-through) and one via pair (D− on B.Cu) to swap the
   pair before the CP2105; CC resistors; VBUS on a short B.Cu spine to
@@ -183,16 +192,17 @@ placement, thermal, OTA, VDD, ANT, stack-up):
 - Footprint: KiCad's footprint has NSMD pads with 0.05 mm mask
   expansion (Nordic: 50 µm, 100 µm resist slivers) and no pad beyond the
   package outline. Stencil 80–100 µm, to be agreed with the assembler.
-- RF: 50 Ω, no vias, π network at the U.FL, about 7 mm. External DECT
+- RF: 50 Ω, no vias, no matching parts (ANT is a 50 Ω interface),
+  9.8 mm to the edge SMA. External DECT
   antenna and the ESP32 Wi-Fi antenna: keep them apart in the enclosure
   (Nordic: two antennas never adjacent).
 - Noisy parts (Nordic: keep the SiP away from bucks and LEDs), courtyard
-  to courtyard: L102 15.8 mm and U102 17.0 mm from the SiP, L102 17.8 mm
+  to courtyard: L102 15.8 mm and U102 17.0 mm from the SiP, L102 16.3 mm
   from J402 (shielded inductor). The status LEDs D401 / D402 are 7 mm
   above the SiP in the top-edge row: static GPIO LEDs — do not PWM
   them. Since the RJ45
   moved, the W5500 is 9.6 mm and its crystal about 10.6 mm from the SiP (on
-  the side away from the RF feed; J402 is 22 mm from the W5500).
+  the side away from the RF feed; J402 is 24 mm from the W5500).
 
 **Decoupling, measured pad to pad (audit 2026-11-28):**
 
@@ -232,6 +242,8 @@ schematic checklist):
 
 ## Sources
 
+- Nordic nRF9151 SMA DK hardware files 1.1.0 (PCA10201): antenna line
+  and ground opening.
 - Nordic nRF9151 Hardware Design Guidelines (docs.nordicsemi.com):
   "PCB stack-up", GND, footprint / solder resist / stencil, component
   placement, OTA performance, thermal design, VDD / VDD_GPIO / nRESET /

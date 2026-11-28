@@ -13,7 +13,7 @@ sheets are global labels.
 | Block | Part | Sheet |
 |---|---|---|
 | Host | ESP32-S3-WROOM-1U-N16R8 (16 MB flash, 8 MB octal PSRAM, U.FL on the module) | `esp32` |
-| Radio | nRF9151-LACA SiP, DECT NR+ PHY firmware, U.FL for the 1.9 GHz antenna | `radio` |
+| Radio | nRF9151-LACA SiP, DECT NR+ PHY firmware, edge-mount SMA for the 1.9 GHz antenna | `radio` |
 | Ethernet | WIZnet W5500 on SPI, RJ45 with magnetics (Hanrun HR911105A) | `ethernet` |
 | USB | USB-C (power + data), CP2105: two serial ports, ECI → ESP32 UART0, SCI → nRF console | `usb_uart` |
 | Storage | microSD (Hirose DM3AT), SDMMC 4-bit + card detect | `storage` |
@@ -36,7 +36,8 @@ sheets are global labels.
 | Click sizes | room for an L-size click (57 mm): RJ45 and W5500 moved left, socket right of the RJ45 | user (2026-11-28) |
 | 3.3 V regulator | between the ESP32 and the socket, not under the click | user (2026-11-28) |
 | Connectors and enclosure | 3D-printed enclosure, 2 mm wall assumed: RJ45 front 1.5 mm, USB-C front 1.0 mm beyond the board edge | user (enclosure), proposal (values) |
-| Antennas / board sides | DECT NR+ U.FL at the left edge, Wi-Fi (ESP32 module U.FL) at the top, LTE click at the right; the two cellular-band radios at opposite ends (DECT NR+ 1.88–1.90 GHz sits between LTE band 3 downlink and band 1 uplink) | user (2026-11-28) |
+| DECT antenna port | edge-mount SMA (not a U.FL with pigtail), no matching parts, antenna line as on Nordic's nRF9151 SMA DK | user (2026-11-28) |
+| Antennas / board sides | DECT NR+ SMA at the left edge, Wi-Fi (ESP32 module U.FL) at the top, LTE click at the right; the two cellular-band radios at opposite ends (DECT NR+ 1.88–1.90 GHz sits between LTE band 3 downlink and band 1 uplink) | user (2026-11-28) |
 
 ## Power
 
@@ -113,7 +114,7 @@ for this board.
 | P0.27 / P0.26 | NRF_CON_TXD / NRF_CON_RXD | console → CP2105 SCI (second COM port) |
 | P0.23 / P0.22 | LED1 green / LED2 yellow | status LEDs in the top-edge LED row (user, 2026-11-28) |
 | nRESET | — | 1 kΩ + 100 nF (Nordic), from TC2030, reset button and Q401 |
-| ANT | NRF_ANT | π network (0 Ω + two DNP shunts) → U.FL |
+| ANT | NRF_ANT | 50 Ω line straight to the SMA J402. No matching network: the pin is a 50 Ω interface (nRF9151 PS), and Nordic's nRF9151 SMA DK (PCA10201) has none either |
 | GPS, AUX, SIM_*, MAGPIO*, COEX*, MIPI | — | unused, open (SIM_DET must float) |
 
 **Series resistors:** Nordic recommends 100 Ω–1 kΩ on GPIO lines. The
@@ -206,12 +207,14 @@ MIKROE-1375, GSM 2 Click, Quectel M95).
 ## Antennas
 
 Three external antennas (user, 2026-11-28): DECT NR+ on the left
-(U.FL J402 at the left board edge), Wi-Fi at the top (U.FL on the ESP32
+(edge-mount SMA J402 at the left board edge, through the wall, about
+19 mm from the top board edge), Wi-Fi at the top (U.FL on the ESP32
 module), LTE on the right (the click's own connector at the right board
-edge). The two U.FL ports go to bulkhead connectors on pigtails, so the
-enclosure decides where those antennas sit; only the click's connector
-is fixed (right wall, about 21 mm from the bottom board edge with an
-L-size click).
+edge, about 21 mm from the bottom board edge with an L-size click).
+Only Wi-Fi is on a pigtail to a bulkhead connector, so only that
+antenna can be placed freely in the enclosure. The SMA saves the
+pigtail's loss (about 0.4–0.5 dB each way, typical values) and is the
+conducted test port.
 
 | Pair | Distance on the board | Frequency gap |
 |---|---|---|
@@ -242,9 +245,8 @@ What to do, most effective first:
 5. **Cable routing:** every antenna cable goes straight to its wall.
    The 3.3 V buck (U101 / L101) and the USB port sit under and next to
    the LTE click: a click with a U.FL instead of an edge SMA gets its
-   pigtail led off the right edge, not across L101. Likewise the DECT
-   pigtail leaves to the left, away from the nRF buck (L102) and the
-   W5500.
+   pigtail led off the right edge, not across L101. The Wi-Fi pigtail
+   leaves over the top edge.
 
 ## To check before production
 
@@ -253,7 +255,9 @@ What to do, most effective first:
   and 3.82 V with a 0.6 V reference).
 - TPS22917 (U103/U104): CT values (rise time) and the ON threshold
   with the R105/C107 delay.
-- nRF antenna π network: values need a VNA and the chosen antenna.
+- nRF antenna line: order with impedance control (50 Ω coplanar on
+  F.Cu referenced to In2, see `layout.md`) and check the return loss
+  at the SMA with a VNA; the printed wall must support the SMA.
 - W5500 TX/RX series resistors are 0 Ω as in WIZnet's reference;
   WIZnet found 33 Ω best for EMI.
 - mikroBUS: the TX/RX naming (socket TX = host output) against the
@@ -264,6 +268,9 @@ What to do, most effective first:
 
 ## Sources
 
+- Nordic nRF9151 SMA DK hardware files 1.1.0 (PCA10201, nordicsemi.com):
+  schematic and copper layers of the antenna path — read as reference,
+  nothing copied.
 - nRF9151 Product Specification and Hardware Design Guidelines
   (docs.nordicsemi.com): reference circuit, VDD / ENABLE / VDD_GPIO
   sequencing, nRESET, ANT.
