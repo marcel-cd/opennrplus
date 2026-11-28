@@ -74,7 +74,7 @@ IDF_RUN = set -e; source $(IDF_PATH)/export.sh >/dev/null; export SDKCONFIG_DEFA
 
 .PHONY: help host-config host-build host-size host-flash host-monitor host-shell \
         host-menuconfig host-clean host-fullclean host-distclean \
-        radio-config radio-build radio-flash radio-recover radio-modem-flash \
+        radio-config radio-build radio-flash radio-reset radio-recover radio-modem-flash \
         radio-monitor radio-clean probes
 
 help:
@@ -88,6 +88,7 @@ help:
 	@echo "make radio-config                       pristine configure + build of the radio (nRF9151 DK)"
 	@echo "make radio-build                        incremental build (configures on first run)"
 	@echo "make radio-flash                        flash the radio (J-Link $(or $(RADIO_JLINK_SERIAL),not set))"
+	@echo "make radio-reset                        reset the radio (open radio-monitor first to see the boot log)"
 	@echo "make radio-recover                      erase everything incl. UICR, unlock (modem firmware stays)"
 	@echo "make radio-modem-flash                  flash the DECT NR+ PHY modem firmware ($(or $(MFW_ZIP),MFW_ZIP not found))"
 	@echo "make radio-monitor                      radio shell on $(or $(RADIO_PORT),<no port found>) (picocom, exit: Ctrl-A Ctrl-X)"
@@ -193,6 +194,12 @@ radio-build:
 radio-flash:
 	$(need-probe)
 	$(WEST) flash --build-dir $(RADIO_BUILD) --dev-id $(RADIO_JLINK_SERIAL)
+
+# Reset over J-Link: start `make radio-monitor` in another terminal first
+# to catch the boot log from the first line.
+radio-reset:
+	$(need-probe)
+	nrfutil device reset --serial-number $(RADIO_JLINK_SERIAL)
 
 # ERASEALL incl. UICR and unlock; the modem firmware stays. Flash after.
 radio-recover:

@@ -24,17 +24,18 @@
 LOG_MODULE_DECLARE(onrp_phy, CONFIG_ONRP_PHY_LOG_LEVEL);
 
 /* Maximum output power per RD power class, TS 103 636-2 Table 6.2.1-1
- * (class IV is 10 dBm, out of order in the table). Index = the power
- * class as the RD Capability IE encodes it (TS 103 636-4 6.4.3.5:
- * 0 = class I … 7 = class VIII); the modem header does not state its
- * encoding — assumed the same, logged at boot to confirm (impl.). */
+ * (class IV is 10 dBm, out of order in the table), index 0 = class I.
+ * The modem reports the class counted from 1 (1 = class I): the nRF9151
+ * says "2" for band 1 and sends at 21 dBm without TX_POWER_OVER_MAX_LIMIT
+ * (bench, 2026-11-28), so 2 = class II = 21 dBm. */
 static const int8_t class_max_dbm[8] = { 23, 21, 19, 10, 16, 13, 7, 0 };
 /* Unknown class: the highest code of TS 103 636-4 Table 6.2.1-3a. */
 #define NRF91_TX_POWER_MAX_DBM    23
 
 static int8_t power_class_dbm(uint8_t power_class)
 {
-	return power_class < 8U ? class_max_dbm[power_class] : NRF91_TX_POWER_MAX_DBM;
+	return power_class >= 1U && power_class <= 8U ? class_max_dbm[power_class - 1U]
+						       : NRF91_TX_POWER_MAX_DBM;
 }
 /* What the HARQ responder may take in the modem ISR (impl.: "a few tens
  * of µs", onrp/phy/harq.h; the modem states no figure). */

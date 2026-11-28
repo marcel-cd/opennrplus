@@ -261,8 +261,10 @@ scan), on the Thingy `mac pt start`. `mac stop` before using `pp` again.
   Table 7.2-1); RSSI_THRESHOLD_MAX = −52 dBm − max TX power (-4 7.2),
   max TX power per power class from -2 Table 6.2.1-1 (class I 23 dBm →
   −75 dBm); GI = 4/9 symbol = 18.52 µs at µ = 1 (-3 5.2.1, Table 4.3-1).
-  Open: the modem's power-class encoding (assumed 0 = class I, the RD
-  Capability IE encoding; the boot log prints raw value and dBm).
+  The modem reports the power class counted from 1: the nRF9151 says
+  "2" for band 1 and sends at 21 dBm without an over-limit error, so
+  class II = 21 dBm (busy threshold −73 dBm); band 4 says "3" = class III
+  = 19 dBm (bench, 2026-11-28).
 - Zephyr shell `now()` (4.2c open point, done in 4.2d): the kernel clock
   (32768 Hz) extrapolated from one modem time read per second; error
   −90 µs … +1.1 ms, inside the 2 ms margin (`mac_zephyr_clock.c`). To

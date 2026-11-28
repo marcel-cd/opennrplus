@@ -84,13 +84,14 @@ endef
 MFW_ZIP ?= $(firstword $(wildcard ../../mfw-nr+-phy_nrf91x1_*.zip) \
                        $(wildcard $(HOME)/Downloads/mfw-nr+-phy_nrf91x1_*.zip))
 
-.PHONY: help config build flash recover modem-flash monitor probes clean compile-commands
+.PHONY: help config build flash reset recover modem-flash monitor probes clean compile-commands
 
 help:
 	@echo "make config      [BOARD=dk|thingy] [MEAS=floor|idle]  pristine configure + build"
 	@echo "                                    (MEAS: no UART; floor = nothing runs, idle = radio on, nothing scheduled)"
 	@echo "make build       [BOARD=dk|thingy]  incremental build"
 	@echo "make flash       [BOARD=dk|thingy]  flash the app (J-Link $(or $(JLINK_SERIAL),not set))"
+	@echo "make reset       [BOARD=dk|thingy]  reset the board (open `make monitor` first to see the boot log)"
 	@echo "make recover     [BOARD=dk|thingy]  erase everything incl. UICR, unlock (modem firmware stays)"
 	@echo "make modem-flash [BOARD=dk|thingy]  flash the DECT NR+ PHY modem firmware"
 	@echo "                                    ($(or $(MFW_ZIP),MFW_ZIP not found))"
@@ -142,6 +143,12 @@ flash:
 # (e.g. over the Thingy's factory image, whose b0 key hashes sit in
 # UICR — flash only erases the image's ranges and can't clear UICR),
 # or when the chip is locked.
+# Reset over J-Link: start `make monitor` in another terminal first to
+# catch the boot log from the first line.
+reset:
+	$(need-probe)
+	nrfutil device reset --serial-number $(JLINK_SERIAL)
+
 recover:
 	$(need-probe)
 	nrfutil device recover --serial-number $(JLINK_SERIAL)
