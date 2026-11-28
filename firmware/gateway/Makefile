@@ -1,0 +1,212 @@
+# ==============================================================================
+# OpenNR+ gateway — host (ESP32, ESP-IDF) and radio (nRF9151 DK, Zephyr).
+#
+# Host now: Olimex ESP32-PoE-ISO (WROOM-32D). Radio: nRF9151 DK.
+#
+#   make host-build                  build (first run configures)
+#   make host-flash                  flash over the board's CH340
+#   make host-monitor                serial log (idf.py monitor)
+#   make host-shell                  dev shell (picocom)
+#   make radio-build                 build the radio (first run configures)
+#   make radio-flash                 flash the DK over its J-Link
+#   make radio-monitor               radio shell on the DK's VCOM0
+# ==============================================================================
+
+SHELL := /bin/bash
+
+# ESP-IDF v6.0.
+IDF_PATH ?= $(HOME)/_dev/_lib/esp-idf_600
+export IDF_PATH
+# ESP-IDF's Python venv — puts esptool on PATH for flashing.
+IDF_PYTHON_ENV_PATH ?= $(HOME)/.espressif/python_env/idf6.0_py3.14_env
+export PATH := $(IDF_PYTHON_ENV_PATH)/bin:$(PATH)
+
+# Per-developer overrides (gitignored), e.g. HOST_PORT := /dev/ttyUSB1.
+# Included before the defaults below so it can override any of them.
+-include .makelocal
+
+# ---------------------------------------------------------------------------
+# Host (ESP-IDF on the classic ESP32)
+# ---------------------------------------------------------------------------
+HOST_TARGET ?= esp32
+
+# Build profile: sdkconfig.defaults.<HOST_MODE>. dev = soft keys, dev
+# shell, plain mqtt:// allowed. release = flash encryption + secure boot:
+# `make MODE=release host-flash` burns eFuses on first flash (one way).
+HOST_MODE ?= dev
+ifdef MODE
+    HOST_MODE := $(MODE)
+endif
+ifeq ($(filter $(HOST_MODE),dev release),)
+    $(error Unsupported HOST_MODE: $(HOST_MODE). Use dev or release)
+endif
+
+# Layered defaults: common → mode → optional sdkconfig.defaults.local
+# (gitignored). Paths are resolved against host/ by idf.py.
+SDKCONFIG_DEFAULTS_LIST := sdkconfig.defaults;sdkconfig.defaults.$(HOST_MODE)
+ifneq ("$(wildcard host/sdkconfig.defaults.local)","")
+    SDKCONFIG_DEFAULTS_LIST := $(SDKCONFIG_DEFAULTS_LIST);sdkconfig.defaults.local
+endif
+
+# Serial port: the Olimex's CH340 (USB VID 1a86). With exactly one CH340
+# attached it is picked automatically; otherwise set HOST_PORT in
+# .makelocal or on the command line.
+BYID := /dev/serial/by-id
+HOST_PORT_CANDIDATES := $(wildcard $(BYID)/usb-1a86_*)
+HOST_PORT ?= $(if $(filter 1,$(words $(HOST_PORT_CANDIDATES))),$(HOST_PORT_CANDIDATES))
+HOST_PORT := $(strip $(HOST_PORT))
+
+define need-port
+	@if [ -z "$(HOST_PORT)" ]; then \
+		echo "No unique host port (CH340, VID 1a86) found."; \
+		echo "Set HOST_PORT := <port> in .makelocal (or pass HOST_PORT=...)."; \
+		echo "Serial ports:"; \
+		ls -1 $(BYID) 2>/dev/null | sed 's/^/  /' || echo "  (none)"; \
+		exit 1; \
+	fi
+endef
+
+HOST_BUILD := host/build
+
+IDF_RUN = set -e; source $(IDF_PATH)/export.sh >/dev/null; export SDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS_LIST)"
+
+.DEFAULT_GOAL := help
+
+.PHONY: help host-config host-build host-size host-flash host-monitor host-shell \
+        host-menuconfig host-clean host-fullclean host-distclean \
+        radio-config radio-build radio-flash radio-recover radio-modem-flash \
+        radio-monitor radio-clean probes
+
+help:
+	@echo "make host-build      [MODE=dev|release]  build the host (first run configures)"
+	@echo "make host-size                           image and memory usage"
+	@echo "make host-flash                          flash over $(or $(HOST_PORT),<no unique CH340 port>)"
+	@echo "make host-monitor                        serial log (idf.py monitor, exit: Ctrl-])"
+	@echo "make host-shell                          dev shell (picocom, exit: Ctrl-A Ctrl-X)"
+	@echo "make host-menuconfig"
+	@echo "make host-clean | host-fullclean | host-distclean (also drops host/sdkconfig)"
+	@echo "make radio-config                       pristine configure + build of the radio (nRF9151 DK)"
+	@echo "make radio-build                        incremental build (configures on first run)"
+	@echo "make radio-flash                        flash the radio (J-Link $(or $(RADIO_JLINK_SERIAL),not set))"
+	@echo "make radio-recover                      erase everything incl. UICR, unlock (modem firmware stays)"
+	@echo "make radio-modem-flash                  flash the DECT NR+ PHY modem firmware ($(or $(MFW_ZIP),MFW_ZIP not found))"
+	@echo "make radio-monitor                      radio shell on $(or $(RADIO_PORT),<no port found>) (picocom, exit: Ctrl-A Ctrl-X)"
+	@echo "make radio-clean"
+	@echo "make probes                             connected J-Links and the chip behind each"
+
+host-config:
+	$(IDF_RUN) && idf.py -C host set-target $(HOST_TARGET)
+
+host-build:
+	@if [ ! -f host/sdkconfig ]; then $(MAKE) --no-print-directory host-config; fi
+	$(IDF_RUN) && idf.py -C host build
+
+host-size:
+	$(IDF_RUN) && idf.py -C host size
+
+host-flash:
+	$(need-port)
+	$(IDF_RUN) && idf.py -C host -p $(HOST_PORT) flash
+
+host-monitor:
+	$(need-port)
+	$(IDF_RUN) && idf.py -C host -p $(HOST_PORT) monitor
+
+# idf.py monitor mangles linenoise's escapes; the dev shell needs a raw TTY.
+host-shell:
+	$(need-port)
+	@command -v picocom >/dev/null || { echo 'picocom not installed'; exit 1; }
+	picocom -b 115200 --imap lfcrlf $(HOST_PORT)
+
+host-menuconfig:
+	$(IDF_RUN) && idf.py -C host menuconfig
+
+host-clean:
+	rm -rf $(HOST_BUILD)
+
+host-fullclean:
+	$(IDF_RUN) && idf.py -C host fullclean
+
+# Also drops host/sdkconfig so the next build regenerates it from the
+# defaults. Needed when switching MODE.
+host-distclean: host-fullclean
+	rm -f host/sdkconfig host/sdkconfig.old
+
+# ---------------------------------------------------------------------------
+# Radio (nRF9151 DK, Zephyr / NCS) — same toolchain setup as firmware/node
+# ---------------------------------------------------------------------------
+NCS_DIR                ?= $(HOME)/_dev/_lib/ncs_3_3_0
+ZEPHYR_SDK_INSTALL_DIR ?= $(HOME)/_bin/zephyr-sdk-0.17.4
+# Pin the Python that has Zephyr's dependencies (sysbuild sub-CMake runs
+# don't inherit -DPython3_EXECUTABLE, so it also goes first in PATH).
+PYTHON3     ?= /usr/bin/python
+PYTHON3_DIR := $(dir $(PYTHON3))
+WEST         = ZEPHYR_TOOLCHAIN_VARIANT=zephyr ZEPHYR_SDK_INSTALL_DIR=$(ZEPHYR_SDK_INSTALL_DIR) \
+               ZEPHYR_BASE=$(NCS_DIR)/zephyr PATH="$(PYTHON3_DIR):$(NCS_DIR)/zephyr/scripts:$$PATH" west
+
+RADIO_BOARD := nrf9151dk/nrf9151/ns
+# Fixed path (not overridable): radio-config / radio-clean delete it.
+RADIO_BUILD := radio/build
+# strip: `X := 123   # comment` in .makelocal keeps the spaces before '#'.
+RADIO_JLINK_SERIAL := $(strip $(RADIO_JLINK_SERIAL))
+RADIO_PORT ?= $(if $(RADIO_JLINK_SERIAL),$(firstword $(wildcard $(BYID)/usb-SEGGER_J-Link_*$(RADIO_JLINK_SERIAL)-if00)))
+RADIO_PORT := $(strip $(RADIO_PORT))
+
+# DECT NR+ PHY modem firmware (from Nordic, never committed).
+MFW_ZIP ?= $(firstword $(wildcard ../../mfw-nr+-phy_nrf91x1_*.zip) \
+                       $(wildcard $(HOME)/Downloads/mfw-nr+-phy_nrf91x1_*.zip))
+
+# Flashing needs an explicit probe: with several J-Links connected,
+# nrfutil and west refuse to guess (and guessing could hit the wrong board).
+define need-probe
+	@if [ -z "$(RADIO_JLINK_SERIAL)" ]; then \
+		echo "No J-Link serial for the radio (nRF9151 DK)."; \
+		echo "Set RADIO_JLINK_SERIAL := <serial> in .makelocal (or pass RADIO_JLINK_SERIAL=...)."; \
+		echo "Connected probes:"; \
+		$(MAKE) --no-print-directory probes; \
+		exit 1; \
+	fi
+endef
+
+# One line per J-Link: serial, product, target chip.
+probes:
+	@nrfutil device list --traits jlink 2>/dev/null \
+	| awk 'NF==1{sn=$$1} /^Product/{$$1=""; sub(/^ +/,""); print sn "|" $$0}' \
+	| while IFS='|' read -r sn prod; do \
+		chip=$$(timeout 20 nrfutil device device-info --serial-number $$sn 2>/dev/null \
+			| awk '/deviceName:/{print $$2}'); \
+		ports=$$(ls $(BYID) 2>/dev/null | grep -c "J-Link_0*$$sn-"); \
+		printf "  %-12s %-13s %-10s %s\n" "$$sn" "$$prod" "$${chip:-no target}" \
+			"$$( [ $$ports -gt 0 ] && echo '(on-board, has VCOM)')"; \
+	done
+
+radio-config:
+	rm -rf radio/build
+	$(WEST) build -b $(RADIO_BOARD) -p always --build-dir $(RADIO_BUILD) radio -- \
+		-DPython3_EXECUTABLE=$(PYTHON3) -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+	@ln -sf radio/compile_commands.json $(RADIO_BUILD)/compile_commands.json
+
+radio-build:
+	@if [ ! -d $(RADIO_BUILD) ]; then $(MAKE) --no-print-directory radio-config; \
+	else $(WEST) build --build-dir $(RADIO_BUILD) radio; fi
+
+radio-flash:
+	$(need-probe)
+	$(WEST) flash --build-dir $(RADIO_BUILD) --dev-id $(RADIO_JLINK_SERIAL)
+
+# ERASEALL incl. UICR and unlock; the modem firmware stays. Flash after.
+radio-recover:
+	$(need-probe)
+	nrfutil device recover --serial-number $(RADIO_JLINK_SERIAL)
+
+radio-modem-flash:
+	@test -n "$(MFW_ZIP)" || (echo "MFW_ZIP not found — pass MFW_ZIP=path/to/mfw-nr+-phy_nrf91x1_x.y.z.zip"; exit 1)
+	$(need-probe)
+	nrfutil device program --firmware "$(MFW_ZIP)" --serial-number $(RADIO_JLINK_SERIAL)
+
+radio-monitor:
+	@test -n "$(RADIO_PORT)" || (echo "No radio port — set RADIO_JLINK_SERIAL (or RADIO_PORT) in .makelocal"; exit 1)
+	picocom -b 115200 "$(RADIO_PORT)"
+
+radio-clean:
+	rm -rf radio/build

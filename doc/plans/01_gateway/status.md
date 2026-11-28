@@ -1,0 +1,39 @@
+# 01 Gateway — status
+
+Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x]` done
+
+## 1 Hardware
+
+- [~] 1.1 Wire DK ↔ Olimex and settle the power path
+
+## 2 Host: the gateway host on the Olimex
+
+- [~] 2.1 Port the gateway host (`firmware/gateway/host`) to the ESP32-PoE-ISO
+- [x] 2.2 Replace the EFR link with the OpenNR+ radio link (incl. CoJP relay)
+- [ ] 2.3 Enrol at the cloud, MQTT over mTLS, status and roster
+- [ ] 2.4 Network configuration (C2): cloud → host → radio, applied at runtime
+
+## 3 Cloud: single-operator cloud
+
+- [~] 3.1 Strip `cloud/` to one operator: drop tenants, master and the product modules
+- [ ] 3.2 JRC for OpenNR+: registry, claim approval, Join Response with OpenNR+ parameters and the network configuration (C2)
+- [ ] 3.3 Operator UI: gateways, pending joins, devices, sensor values, LED command, network configuration
+
+## 4 Radio: gateway firmware on the DK
+
+- [x] 4.1 Radio app `firmware/gateway/radio` with the host link
+- [~] 4.2 Single-hop MAC in the stack (beacons, association, allocation, data + ACK correction), encrypted from the start
+- [ ] 4.3 DLC / CVG minimum, unsecured join path for pledges, MAC keys from CoJP
+- [ ] 4.4 Decide downlink routing (D1)
+- [ ] 4.5 Multi-hop: router role (FT + PT in one device), route cost, parent choice, forwarding up and down, CoJP through a router
+
+## 5 Demo node: Thingy:91 X
+
+- [ ] 5.1 Identity and lab flashing (device ID + PSK, registered in the cloud)
+- [ ] 5.2 CoJP join (`discovery` module)
+- [ ] 5.3 Sensor app: reports, events, LED by downlink
+- [ ] 5.4 Demo messages in `proto/`
+
+## 6 End to end
+
+- [ ] 6.1 Fresh Thingy → join approved → data over two hops, 24 h run, results documented

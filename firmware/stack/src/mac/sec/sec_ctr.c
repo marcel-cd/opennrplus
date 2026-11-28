@@ -1,0 +1,138 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * MAC security mode 1 counters per link — TS 103 636-4 cl. 5.9.1.1
+ * (uniqueness, random start), 5.9.1.3 (HPC + 1 when the sequence
+ * number is 0 / rolls over 0), Table 6.4.3.1-2 (resynchronisation).
+ * Per link and set by unicast only (S1).
+ */
+
+#include <errno.h>
+
+#include <onrp/mac/sec.h>
+
+enum {
+	RX_NONE = 0,  /* no HPC known */
+	RX_KNOWN = 1, /* HPC known (we sent a resync), no PDU yet */
+	RX_SYNCED = 2,
+};
+
+#define SN_MOD 4096U
+
+void onrp_sec_tx_init(struct onrp_sec_tx_ctr *c, uint32_t hpc, uint16_t first_sn)
+{
+	c->hpc = hpc;
+	c->next_sn = first_sn & ONRP_MAC_SN_MAX;
+}
+
+void onrp_sec_tx_next(struct onrp_sec_tx_ctr *c, uint16_t *sn, uint32_t *hpc)
+{
+	uint16_t s = c->next_sn;
+
+	c->next_sn = (uint16_t)((s + 1U) & ONRP_MAC_SN_MAX);
+	/* cl. 5.9.1.3: "if the MAC PDU sequence number is 0 or rolls over
+	 * 0 ...: increment the HPC by one". */
+	if (s == 0) {
+		c->hpc++;
+	}
+	*sn = s;
+	*hpc = c->hpc;
+}
+
+uint32_t onrp_sec_tx_bump_hpc(struct onrp_sec_tx_ctr *c)
+{
+	/* cl. 5.9.1.3: "increase the HPC at least by one from the
+	 * previously used value". */
+	return ++c->hpc;
+}
+
+int onrp_sec_tx_adopt(struct onrp_sec_tx_ctr *c, uint32_t hpc)
+{
+	/* Keeping next_sn, (hpc, SN) pairs from here on are unused as long
+	 * as hpc is not below ours (impl.). */
+	if (hpc < c->hpc) {
+		return -EALREADY;
+	}
+	c->hpc = hpc;
+	return 0;
+}
+
+void onrp_sec_rx_init(struct onrp_sec_rx_ctr *c)
+{
+	c->hpc = 0;
+	c->psn = 0;
+	c->window = 0;
+	c->state = RX_NONE;
+}
+
+void onrp_sec_rx_expect(struct onrp_sec_rx_ctr *c, uint32_t hpc)
+{
+	c->hpc = hpc;
+	c->psn = 0;
+	c->window = 0;
+	c->state = RX_KNOWN;
+}
+
+void onrp_sec_rx_sync(struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn)
+{
+	c->hpc = hpc;
+	c->psn = psn & ONRP_MAC_SN_MAX;
+	c->window = 1;
+	c->state = RX_SYNCED;
+}
+
+int onrp_sec_rx_hpc(const struct onrp_sec_rx_ctr *c, uint16_t psn, uint32_t *hpc)
+{
+	uint16_t diff, back;
+
+	psn &= ONRP_MAC_SN_MAX;
+	switch (c->state) {
+	case RX_KNOWN:
+		/* No previous PSN: the in-order rule's "is 0" part. */
+		*hpc = c->hpc + (psn == 0 ? 1U : 0U);
+		return 0;
+	case RX_SYNCED:
+		break;
+	default:
+		return -ENOENT;
+	}
+	diff = (uint16_t)((psn - c->psn) & ONRP_MAC_SN_MAX);
+	if (diff == 0) {
+		return -EALREADY; /* the highest PDU again */
+	}
+	if (diff < SN_MOD / 2) {
+		/* Ahead: wrapped past 0 → next HPC (cl. 5.9.1.3). */
+		*hpc = c->hpc + (psn < c->psn ? 1U : 0U);
+		return 0;
+	}
+	/* Behind (reordered by parallel HARQ processes): inside the window
+	 * and not seen yet (impl.). */
+	back = (uint16_t)(SN_MOD - diff);
+	if (back >= ONRP_SEC_RX_WINDOW || ((c->window >> back) & 1U) != 0) {
+		return -EALREADY;
+	}
+	*hpc = c->hpc - (psn > c->psn ? 1U : 0U);
+	return 0;
+}
+
+void onrp_sec_rx_accept(struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn)
+{
+	uint64_t cand = ((uint64_t)hpc << 12) | (psn & ONRP_MAC_SN_MAX);
+	uint64_t high = ((uint64_t)c->hpc << 12) | c->psn;
+
+	if (c->state != RX_SYNCED) {
+		onrp_sec_rx_sync(c, hpc, psn);
+		return;
+	}
+	if (cand > high) {
+		uint64_t shift = cand - high;
+
+		c->window = shift >= ONRP_SEC_RX_WINDOW ? 0 : c->window << shift;
+		c->window |= 1U;
+		c->hpc = hpc;
+		c->psn = psn & ONRP_MAC_SN_MAX;
+	} else if (high - cand < ONRP_SEC_RX_WINDOW) {
+		c->window |= 1U << (high - cand);
+	}
+}

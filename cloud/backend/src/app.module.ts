@@ -1,0 +1,42 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+import { Module } from '@nestjs/common';
+import { LoggerModule } from 'nestjs-pino';
+import { AuthModule } from './auth/auth.module.js';
+import { env } from './config/env.js';
+import { DbModule } from './db/db.module.js';
+import { DevicesModule } from './devices/devices.module.js';
+import { GatewayRegistryModule } from './gateway-registry/gateway-registry.module.js';
+import { GatewaysModule } from './gateways/gateways.module.js';
+import { HealthModule } from './health/health.module.js';
+import { MqttIngressModule } from './ingress/mqtt-ingress.module.js';
+import { JrcModule } from './jrc/jrc.module.js';
+import { LabRegistryModule } from './lab-registry/lab-registry.module.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
+
+@Module({
+  imports: [
+    LoggerModule.forRoot({
+      pinoHttp: {
+        level: env.LOG_LEVEL,
+        transport:
+          env.NODE_ENV === 'development'
+            ? { target: 'pino-pretty', options: { singleLine: true } }
+            : undefined,
+        redact: ['req.headers.authorization', 'req.headers.cookie'],
+      },
+    }),
+    DbModule,
+    AuthModule,
+    RealtimeModule,
+    HealthModule,
+    GatewayRegistryModule,
+    GatewaysModule,
+    LabRegistryModule,
+    MqttIngressModule,
+    JrcModule,
+    DevicesModule,
+  ],
+})
+export class AppModule {}

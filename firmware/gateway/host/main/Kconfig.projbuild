@@ -1,0 +1,306 @@
+menu "OpenNR+ Gateway"
+
+    # ---------------------------------------------------------------
+    # Build mode — dev vs release.
+    #
+    # Picks compile-time guards for soft keys, dev shell, plain mqtt://.
+    # Should be set via the layered sdkconfig.defaults.<mode> selected
+    # by `make MODE=dev|release`. Don't toggle here in menuconfig.
+    # ---------------------------------------------------------------
+    choice ONRP_GW_BUILD_MODE
+        prompt "Build mode"
+        default ONRP_GW_DEV
+
+        config ONRP_GW_DEV
+            bool "Development"
+            help
+                Permits soft EC keys, the UART enrol shell, and plain
+                mqtt:// connections. Not CRA-compliant. Picked by
+                `make MODE=dev` (the default).
+
+        config ONRP_GW_RELEASE
+            bool "Release"
+            help
+                Refuses soft keys, dev shell, and plain mqtt://. Pair
+                with flash encryption + signed boot for a CRA-compliant
+                deployment. Picked by `make MODE=release`.
+                See cloud/docs/gateway-firmware-contract.md §7.
+    endchoice
+
+    config ONRP_KEYSTORE_SOFT
+        bool "Software EC keystore (mbedtls + flash encryption)"
+        default y
+        help
+            Stores the gateway's client-auth private key in NVS as a
+            software mbedtls EC P-256 keypair. Production-acceptable
+            for CRA default class via self-assessment (per
+            gateway-firmware-contract §1, §10) when paired with the
+            hardening below — the protection comes from the platform,
+            not from the keystore code:
+
+              - SECURE_FLASH_ENC_ENABLED=y     (flash encryption)
+              - SECURE_BOOT_V2_ENABLED=y       (signed boot images)
+              - NVS_ENCRYPTION=y               (cipher the key partition)
+              - JTAG / debug surfaces eFuse-disabled at provisioning
+
+            All four are armed in sdkconfig.defaults.release but the
+            commit is gated on the manufacturing eFuse-burn policy
+            (one-way, irreversible). The release build refuses to start
+            if it detects flash encryption disabled at runtime.
+
+            Future upgrade path: a discrete SE / TPM 2.0 or the ESP32
+            Digital Signature peripheral would land as keystore_ds.c
+            with EXPORT cleared. Required only for higher CRA classes
+            (Annex III/IV).
+
+    config ONRP_DEV_SHELL
+        bool "Enable dev shell"
+        default n
+        depends on ONRP_GW_DEV
+        help
+            Interactive REPL on the console UART (CH340) with commands
+            for driving enrolment, inspecting identity state, wiping the
+            cert bundle, and restarting — without a re-flash cycle.
+            Disallowed in release builds.
+
+    config ONRP_DEV_AUTO_ENROL_SERIAL
+        string "Auto-enrol serial (DEV ONLY — fires gateway_enrol on first NET_UP)"
+        default ""
+        depends on ONRP_GW_DEV
+        help
+            When non-empty (paired with ONRP_DEV_AUTO_ENROL_TOKEN),
+            the firmware calls gateway_enrol() automatically on the
+            first NET_UP after boot, *unless* identity_is_enrolled()
+            already returned true. Bypasses the dev shell entirely —
+            useful when esp_console can't drive the UART for some
+            reason. Wipe the values from menuconfig once enrolment
+            succeeds (the token is single-use anyway).
+
+    config ONRP_DEV_AUTO_ENROL_TOKEN
+        string "Auto-enrol claim token (16 base32 chars; expires 7 days after issue)"
+        default ""
+        depends on ONRP_GW_DEV
+
+    config ONRP_ENROL_URL
+        string "Cloud enrolment URL"
+        default "http://mosquitto:3000/api/gateways/enrol"
+        help
+            Full URL of the POST /api/gateways/enrol endpoint. Path is
+            fixed by the cloud contract (NestJS global prefix `/api`);
+            only the host + scheme vary between deployments.
+
+            Default uses `http://` because the dev cloud's NestJS
+            server runs plain HTTP on :3000 — connecting `https://`
+            against it would hit a plaintext listener and reset
+            mid-handshake. The `mosquitto` hostname rides on the
+            ONRP_HOSTS_OVERRIDE_* lwIP entry so it resolves to the
+            same LAN IP as the broker.
+
+            Production deployments override this to
+            `https://<cloud-host>/api/gateways/enrol`,
+            terminated by a real TLS reverse proxy. Tunneled dev
+            (cloudflared / ngrok) gets HTTPS via the tunnel host
+            (`https://<random>.trycloudflare.com/api/gateways/enrol`).
+
+    config ONRP_BROKER_HOST_OVERRIDE
+        string "MQTT broker host override (optional)"
+        default "mosquitto"
+        help
+            If non-empty, overrides the brokerHost returned by the
+            enrol endpoint. Useful when developing against a tunnel
+            whose hostname doesn't match what the cloud reports back.
+            Leave empty in production.
+
+            Default "mosquitto" pairs with ONRP_HOSTS_OVERRIDE_HOST
+            below: the cert's SAN includes DNS:mosquitto, so connecting
+            to mqtts://mosquitto:8883 passes hostname validation, and
+            the static hosts entry routes it to the right LAN IP.
+
+    config ONRP_BROKER_PORT_OVERRIDE
+        int "MQTT broker port override (0 = use enrol response)"
+        default 0
+        range 0 65535
+
+    config ONRP_HOSTS_OVERRIDE_HOST
+        string "Static hosts entry: hostname"
+        default "mosquitto"
+        help
+            Maps a hostname to an IP at boot (Linux /etc/hosts equivalent).
+            Useful when the broker's TLS cert SAN doesn't include the
+            actual deployment IP — e.g. dev Mosquitto cert lists
+            CN=mosquitto / SAN=DNS:mosquitto, but the broker is reachable
+            at 192.168.x.y. Setting this to "mosquitto" lets the gateway
+            connect to mqtts://mosquitto:8883 (matching the cert SAN)
+            while DNS resolves to the IP below.
+
+            Leave empty to disable. Wired via lwIP's DNS_LOCAL_HOSTLIST.
+
+    config ONRP_HOSTS_OVERRIDE_IP
+        string "Static hosts entry: IPv4 address"
+        default "192.168.1.10"
+        help
+            IPv4 the ONRP_HOSTS_OVERRIDE_HOST resolves to. Ignored
+            if hostname is empty. Override per-developer in
+            menuconfig if your dev Mosquitto lives elsewhere.
+
+    choice ONRP_GW_TRANSPORT
+        prompt "Network transport"
+        default ONRP_GW_TRANSPORT_ETH
+        help
+            Which transport to bring up. Both selects "Wi-Fi failover from
+            Ethernet" — Ethernet is preferred when its link is up.
+
+        config ONRP_GW_TRANSPORT_WIFI
+            bool "Wi-Fi STA only"
+        config ONRP_GW_TRANSPORT_ETH
+            bool "Ethernet only"
+        config ONRP_GW_TRANSPORT_BOTH
+            bool "Both (Ethernet preferred)"
+    endchoice
+
+    config ONRP_GW_CODE
+        string "Gateway code"
+        default "GW-01"
+        help
+            Gateway identifier. Appears as {gw} in tb/{gw}/... topics.
+
+    config ONRP_GW_HW_MODEL
+        int "Gateway hardware-model code (0..255)"
+        range 0 255
+        default 0
+        help
+            This gateway's hardware-model code, reported in
+            GatewayStatus.hw_model. 0 = unspecified (the cloud derives
+            the model from its registry).
+
+    config ONRP_GW_FIRMWARE_VERSION
+        string "Reported firmware version"
+        default "0.1.0-dev"
+
+    config ONRP_GW_REGION
+        string "Region label (optional)"
+        default "dev"
+
+    menu "Wi-Fi"
+
+        config ONRP_GW_WIFI_SSID
+            string "Wi-Fi SSID"
+            default ""
+        config ONRP_GW_WIFI_PASSWORD
+            string "Wi-Fi password"
+            default ""
+        config ONRP_GW_WIFI_MAX_RETRY
+            int "Reconnect attempts before logging error"
+            default 10
+
+    endmenu
+
+    menu "Ethernet (EMAC + LAN87xx)"
+
+        config ONRP_GW_ETH_PHY_ADDR
+            int "PHY address"
+            range 0 31
+            default 0
+
+        config ONRP_GW_ETH_PIN_MDC
+            int "SMI MDC GPIO"
+            default 23
+
+        config ONRP_GW_ETH_PIN_MDIO
+            int "SMI MDIO GPIO"
+            default 18
+
+        config ONRP_GW_ETH_PIN_RMII_CLK
+            int "RMII 50 MHz clock output GPIO (0, 16 or 17)"
+            default 17
+            help
+                The ESP32 generates the RMII clock and drives it to the
+                PHY. Olimex ESP32-PoE-ISO (WROOM): GPIO17, the 180°
+                output. WROVER boards use GPIO0 (GPIO16/17 go to PSRAM).
+
+        config ONRP_GW_ETH_PIN_PHY_POWER
+            int "PHY power-enable GPIO (-1 = none)"
+            default 12
+            help
+                Driven high before the PHY init. Olimex ESP32-PoE-ISO:
+                GPIO12 switches the PHY (and its oscillator) on.
+
+    endmenu
+
+    menu "Radio link (nRF9151)"
+
+        config ONRP_GW_RADIO_UART_BAUD
+            int "UART baud rate"
+            default 1000000
+
+        config ONRP_GW_RADIO_PIN_TX
+            int "UART TX GPIO (to nRF RX)"
+            default 5
+
+        config ONRP_GW_RADIO_PIN_RX
+            int "UART RX GPIO (from nRF TX)"
+            default 36
+
+        config ONRP_GW_RADIO_PIN_RTS
+            int "UART RTS GPIO (to nRF CTS)"
+            default 4
+
+        config ONRP_GW_RADIO_PIN_CTS
+            int "UART CTS GPIO (from nRF RTS)"
+            default 16
+
+        config ONRP_GW_RADIO_PIN_RESET
+            int "nRF nRESET GPIO (open drain, active low)"
+            default 13
+
+    endmenu
+
+    menu "MQTT"
+
+        config ONRP_GW_MQTT_URI
+            string "Broker URI (pre-enrol fallback)"
+            default "mqtts://mosquitto:8883"
+            help
+                Used only on the pre-enrol dev path (no cert yet, so
+                this connection will fail TLS — that's expected). Once
+                the gateway is enrolled, the URI is built from the
+                cloud-issued brokerHost:brokerPort with the ONRP_
+                BROKER_*_OVERRIDE Kconfigs applied on top.
+        config ONRP_GW_MQTT_USERNAME
+            string "Broker username (optional)"
+            default ""
+        config ONRP_GW_MQTT_PASSWORD
+            string "Broker password (optional)"
+            default ""
+        config ONRP_GW_GATEWAY_STATUS_PERIOD_SEC
+            int "GatewayStatusUplink publish period (sec)"
+            default 60
+            help
+                Per cloud/docs/gateway-firmware-contract.md §3.3: gw/status
+                publishes every 60 s.
+
+    endmenu
+
+    menu "tybus (event bus)"
+
+        config TB_MAX_SUBSCRIBERS
+            int "Max subscribers"
+            default 24
+
+        config TB_MAX_BACKLOG
+            int "Event queue depth"
+            default 32
+
+        config TB_SCHED_STACK
+            int "Scheduler task stack (bytes)"
+            default 8192
+            help
+                Handlers serialise protobuf envelopes on this stack.
+
+        config TB_SCHED_PRIO
+            int "Scheduler task priority"
+            default 5
+
+    endmenu
+
+endmenu

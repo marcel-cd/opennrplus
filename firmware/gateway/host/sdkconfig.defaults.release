@@ -1,0 +1,75 @@
+#
+# Release-mode defaults (MODE=release).
+#
+# CRA default-class profile (per gateway-firmware-contract §1, §2, §10
+# and self-assessment under EN 18031-1). Closes every dev escape hatch
+# (UART enrol shell, plain mqtt://) and arms the platform-side hardening
+# that the soft keystore relies on for production CRA defensibility.
+#
+# Compile-time guards in dev_shell.c / mqtt.c back the dev-hatch
+# closure up — flipping them via menuconfig alone won't bypass them.
+#
+CONFIG_ONRP_GW_RELEASE=y
+CONFIG_ONRP_KEYSTORE_SOFT=y
+# CONFIG_ONRP_DEV_SHELL is not set
+
+# ============================================================================
+# Hardware key-storage hardening — CRA default-class baseline
+# ============================================================================
+#
+# These four toggles together are the substance of our CRA self-assessment
+# for client-key custody. The soft mbedtls keystore (KEYSTORE_SOFT=y above)
+# is the implementation; the bytes only stay confidential because of:
+#
+#   1. Flash encryption                — protects the key blob at rest.
+#                                        AES-XTS with the FLASH_ENCRYPTION
+#                                        eFuse key. Plaintext flash dump is
+#                                        unreadable without the key.
+#   2. Secure Boot V2                  — only ROM-signed bootloader runs;
+#                                        only image-signed app firmware runs.
+#                                        Closes the "flash a custom dump
+#                                        firmware to read NVS" attack.
+#   3. NVS encryption                  — the partition holding CFG_CLOUD_*
+#                                        is wrapped per-entry; key extraction
+#                                        requires both eFuse + nvs_keys.
+#   4. JTAG / debug surfaces eFuse-off — done via espefuse.py at
+#                                        manufacturing flash, not Kconfig.
+#                                        See docs/manufacturing.md.
+#
+# All four are ONE-WAY at first flash (eFuse burns are irreversible).
+# Don't enable on a dev board you want to keep using as a dev board.
+# Coordinate with the manufacturing flashing workflow before merging
+# any change to this block.
+
+# --- Flash encryption -------------------------------------------------
+# RELEASE mode (production): JTAG-disable, OTP-key, no recovery path.
+# Use _DEVELOPMENT mode on the bench instead if you want to keep flashing.
+CONFIG_SECURE_FLASH_ENC_ENABLED=y
+CONFIG_SECURE_FLASH_ENCRYPTION_MODE_RELEASE=y
+
+# --- Secure boot V2 ---------------------------------------------------
+# Needs an offline ECDSA-P256 signing key + signed-image build pipeline.
+# The bootloader verifies the app image's signature on every boot; reset
+# vector and partition table are also signed. Pairs with #27 (OTA
+# verify-before-flash) — the runtime check on OTA payload integrity is
+# the same key.
+CONFIG_SECURE_BOOT=y
+CONFIG_SECURE_BOOT_V2_ENABLED=y
+
+# --- NVS encryption ---------------------------------------------------
+# Encrypts the NVS partition that holds CFG_CLOUD_PRIV_KEY_PEM, the cert
+# bundle, and the cached broker host:port. Requires flash encryption
+# (the per-entry NVS key blob is itself flash-encrypted).
+CONFIG_NVS_ENCRYPTION=y
+
+# --- Anti-rollback (security counter) ---------------------------------
+# Comes back with host OTA (later plan): it needs the commit guard that
+# marks a new image valid.
+
+# --- Debug surfaces ---------------------------------------------------
+# Compile-time stack guard + drop OpenOCD awareness. The actual JTAG
+# eFuse disable (DIS_USB_JTAG, HARD_DIS_JTAG, DIS_DOWNLOAD_*) is burned
+# via espefuse.py at provisioning — not Kconfig. See docs/manufacturing.md
+# for the canonical eFuse list.
+CONFIG_ESP_SYSTEM_HW_STACK_GUARD=y
+# CONFIG_ESP_DEBUG_OCDAWARE is not set

@@ -1,0 +1,68 @@
+# nanopb generation hints for cloud-uplink_001.proto.
+#
+# Wire format and field semantics live in the .proto file; this file
+# only constrains nanopb's C-side struct layout. Bytes / strings without
+# a max_size here become pb_callback_t slots — fine for the cloud's
+# protobufjs path, but the gateway encodes statically so we cap them.
+
+# Keep the package prefix on C symbol names (default M_STRIP_PACKAGE
+# would drop it), symmetric with mesh-messages_001 and ble-messages_001.
+# Required so `onrp_cloud_*` symbols don't collide with the other two
+# Envelope hierarchies linked into the same gateway binary.
+* mangle_names:M_NONE
+
+# ── UplinkEnvelope ──────────────────────────────────────────────────
+# gateway_code mirrors CFG_GW_CODE on the gateway. Format `GW-XXXXX`
+# (≤ 12 chars in identity.h). 17 = 16 chars + NUL with slack for any
+# future format bump.
+onrp.cloud.UplinkEnvelope.gateway_code     max_size:17
+
+# ── GatewayDeviceFrame ──────────────────────────────────────────────
+# `mesh_envelope` carries the verbatim onrp.mesh.Envelope bytes. The
+# worst-case mesh oneof variant today is OnrpOtaResult (~190 B with
+# signature + framing); 512 leaves headroom for future additions and
+# matches cloud-downlink's DeviceCommandFrame.mesh_envelope. Hard
+# upper bound stays TF_MAX_PAYLOAD (1024) since the bytes traversed
+# exactly one TinyFrame on the way in.
+onrp.cloud.GatewayDeviceFrame.mesh_envelope          max_size:512
+
+# EUI-64 is a fixed 8-byte identifier. fixed_length:true keeps it as
+# a flat byte array on the C side, matching every other EUI-64 we
+# carry over the wire.
+onrp.cloud.GatewayDeviceFrame.upstream_neighbor_eui64 max_size:8 fixed_length:true
+
+# ── GatewayStatus ───────────────────────────────────────────────────
+# `firmware` accepts either semver (`1.2.3-rc.1`) or git-describe
+# (`v0.1.0-3-g0e8b1a0-dirty`). 48 fits the longest realistic
+# `git describe --dirty` output for our tag scheme.
+onrp.cloud.GatewayStatus.firmware          max_size:48
+
+# Region label, e.g. "eu-central", "us-east", "dev".
+onrp.cloud.GatewayStatus.region            max_size:32
+
+# EFR firmware version reported by the radio MCU over SLIP `U`0x02.
+# Caps at 24 chars to match KGI_SLICE_VER_LEN and the host's
+# OTA_FIRMWARE_MAX (host/main/ota/orchestrator.c:94).
+onrp.cloud.GatewayStatus.radio_firmware    max_size:24
+
+# ── GatewayEvent ────────────────────────────────────────────────────
+# Opaque payload bytes — structured diagnostic per event type
+# (boot reason, OTA progress, error code). 256 is comfortable for
+# the JSON-shaped payloads the legacy path supported.
+onrp.cloud.GatewayEvent.payload            max_size:256
+
+# ── GatewayMeshOtaStatus ───────────────────────────────────────────
+# image_id is the 16-hex string (8 bytes raw, 2 chars per byte).
+onrp.cloud.GatewayMeshOtaStatus.image_id              max_size:17
+# (hw_model is now a uint32 carrying the 1..255 hw-type code — no
+# string sizing needed; the field is fixed-width on the C side.)
+# Rollout-level error_message, populated on FAILED. 48 fits the
+# common cohort-level failures (wait-timeout, auto-stop reasons,
+# supersede-evict cause).
+onrp.cloud.GatewayMeshOtaStatus.error_message         max_size:48
+# Per-target eui64 — 8 raw bytes, fixed-length array on the C side.
+onrp.cloud.GatewayMeshOtaStatus.Target.eui64          max_size:8   fixed_length:true
+# (No per-target error_message — the leaf's diagnostic string
+# already reaches the cloud verbatim on tb/<gw>/dev/<eui64hex>/event
+# via mesh_relay. No reason to duplicate it on the rollout topic.)
+# (No `targets` cap — `changed_target` is optional/singular now.)

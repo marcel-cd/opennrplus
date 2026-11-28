@@ -1,0 +1,96 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * link — the radio side of the host ↔ radio UART link.
+ *
+ * Spec: doc/gateway/host-link.md (SLIP framing plus CRC-16, versions,
+ * heartbeat, the OpenNR+ `!F` layout, Long RD IDs in `F`).
+ * uart1 at 1 Mbaud with RTS/CTS (see the board overlay), async API (DMA).
+ *
+ * Threads: the UART callback (ISR) only moves bytes into a ring buffer;
+ * deframing, dispatch, the heartbeat and every send run on the link's
+ * own work queue. link_send() may also be called from any thread (shell,
+ * later the MAC), never from an ISR.
+ */
+
+#ifndef LINK_H_
+#define LINK_H_
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#define LINK_VERSION       1U
+#define LINK_EUI64_LEN     8U
+#define LINK_KEY_LEN       16U
+
+/* Network configuration pushed by the host (`!F`). */
+struct link_net_cfg {
+	uint32_t network_id;      /* -4 4.2.3.1 */
+	uint32_t sink_long_rd_id; /* our own Long RD ID, -4 4.2.3.2 */
+	uint8_t key_cipher[LINK_KEY_LEN];    /* MAC security mode 1, -4 5.9 */
+	uint8_t key_integrity[LINK_KEY_LEN];
+	uint16_t channel;         /* 0 = scan (-4 5.1) */
+};
+
+struct link_stats {
+	uint32_t rx_frames;   /* good frames (CRC ok) */
+	uint32_t tx_frames;
+	uint32_t rx_bytes;    /* raw UART bytes */
+	uint32_t tx_bytes;
+	uint32_t crc_errors;
+	uint32_t rx_overflows;   /* ring buffer or frame too long */
+	uint32_t uart_errors;    /* UART_RX_STOPPED (framing, overrun, …) */
+	uint32_t tx_errors;      /* timeouts / refused sends */
+	uint32_t unknown;        /* frames nobody handles */
+	uint32_t dropped_d;      /* `D` downlinks dropped: no MAC yet */
+	uint32_t dropped_p;      /* `P` downlinks dropped: no MAC yet */
+	uint32_t echo_rx;        /* `X` echo replies received */
+	bool cfg_received;
+};
+
+/* Start the UART, the work queue and the heartbeat; announce `?F` and
+ * the fleet SYNC_REQUEST to the host. */
+int link_init(void);
+
+/* Send `!V` (link, firmware and modem firmware versions). Called once at
+ * the end of boot, when the modem version is readable. */
+void link_announce_version(void);
+
+/* Send one frame (unframed; the link adds CRC + SLIP). Blocks until it
+ * is on the wire or times out. Not from ISRs. */
+int link_send(const uint8_t *frame, size_t len);
+
+/* The last `!F`; false if none arrived or it can't run a MAC (zero ID
+ * or all-zero keys — the spec's "keep the MAC down"). */
+bool link_net_cfg_get(struct link_net_cfg *out);
+bool link_net_cfg_received(void);
+
+void link_stats_get(struct link_stats *out);
+
+/* Fleet table (filled by the host's `F` frames). */
+size_t link_fleet_count(void);
+bool link_fleet_eui_for(uint32_t long_rd_id, uint8_t eui64[LINK_EUI64_LEN]);
+/* Visit every entry; return false from the visitor to stop. */
+void link_fleet_foreach(bool (*visit)(const uint8_t eui64[LINK_EUI64_LEN],
+				      uint8_t hw_model, uint32_t long_rd_id,
+				      void *user),
+			void *user);
+
+/* Uplink to the host (`M`) and child events (`E`), for the MAC. */
+int link_uplink(const uint8_t eui64[LINK_EUI64_LEN], const uint8_t *frame,
+		size_t len);
+enum link_child_event {
+	LINK_CHILD_JOINED = 0x01,
+	LINK_CHILD_LOST = 0x02,
+};
+int link_child_event(enum link_child_event ev,
+		     const uint8_t eui64[LINK_EUI64_LEN], uint32_t long_rd_id);
+
+/* Bench test: send `n` echo requests of `len` bytes (`X` frames, the host
+ * answers each) and wait up to 1 s for the replies. */
+int link_echo_test(uint32_t n, uint16_t len, uint32_t *replies,
+		   uint32_t *elapsed_ms);
+
+#endif /* LINK_H_ */

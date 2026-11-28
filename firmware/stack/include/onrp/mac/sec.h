@@ -1,0 +1,181 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * OpenNR+ MAC security mode 1 — ETSI TS 103 636-4 V2.2.1 cl. 5.9.1,
+ * 6.3.1, 6.3.2, 6.4.3.1. Rule S1 (doc/architecture.md).
+ *
+ * Mode 1 uses two AES-128 keys (cl. 5.9.1.1):
+ *  - MIC (cl. 5.9.1.2): AES-CMAC (NIST SP 800-38B) with the integrity
+ *    key over the complete plaintext MAC PDU — MAC Header Type, common
+ *    header, every mux header and SDU — truncated to its first 5 octets
+ *    and appended.
+ *  - Ciphering (cl. 5.9.1.3): AES-CTR with the cipher key over the
+ *    ciphered part *including the MIC* (Fig. 6.3.1-1). It starts right
+ *    after the MAC common header (MAC security 01), or right after the
+ *    MAC Security Info IE (10, Table 6.3.2-1). Cl. 5.9.1.3 says "from the
+ *    MAC Security info IE onwards", but that IE carries the HPC needed to
+ *    decipher: Table 6.3.2-1 ("immediately after") is followed (impl.).
+ *    IEs in front of the Security Info IE stay plain text.
+ *  - IV, the initial counter block (Table 5.9.1.3-1, bit 0 = MSB):
+ *    TX Long RD ID (32) | RX Long RD ID (32) | HPC (32) | PSN (12) |
+ *    block counter (20), the counter 0 for the first 16 ciphered octets
+ *    (impl.: "first 16 byte block of the MAC PDU" read as the first
+ *    block of the ciphered part). Beacons: RX ID = broadcast, PSN = 0;
+ *    DATA / Unicast / RD Broadcasting: PSN = MAC sequence number.
+ *    RD Broadcasting has no receiver: RX ID = broadcast (impl., per
+ *    Table 4.2.3.2-1).
+ *  - HPC: +1 whenever the 12-bit sequence number wraps to 0 (cl.
+ *    5.9.1.3); a beacon's HPC increases by at least one per beacon and
+ *    always travels in its Security Info IE.
+ *
+ * S1: a beacon carries IV type "One time HPC" only — onrp_sec_seal()
+ * refuses anything else in a beacon. A beacon's HPC never changes a
+ * link's counters; links (re)synchronise by unicast only.
+ *
+ * The crypto runs behind a small backend (src/mac/sec/crypto.h); the
+ * one built here uses the PSA Crypto API: TF-M on the nRF91 /ns targets
+ * (not the minimal profile, it has no AES), Mbed TLS on native_sim. Keys
+ * are imported once and referenced by handle (CONFIG_ONRP_MAC_SEC).
+ */
+
+#ifndef ONRP_MAC_SEC_API_H_
+#define ONRP_MAC_SEC_API_H_
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include <onrp/mac/hdr.h>
+#include <onrp/mac/ie.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define ONRP_SEC_KEY_LEN 16U
+#define ONRP_SEC_MIC_LEN 5U  /* cl. 5.9.1.2: CMAC truncated to 5 octets */
+#define ONRP_SEC_IV_LEN  16U
+
+/* ---- Keys ------------------------------------------------------------------------ */
+
+/* One key pair (one Key Index, cl. 6.4.3.1). Handles of the backend. */
+struct onrp_sec_keys {
+	uint32_t integrity;
+	uint32_t cipher;
+};
+
+/* Import the integrity and the cipher key. -EIO: backend failure. */
+int onrp_sec_keys_import(struct onrp_sec_keys *k, const uint8_t integrity_key[16],
+			  const uint8_t cipher_key[16]);
+void onrp_sec_keys_destroy(struct onrp_sec_keys *k);
+
+/* ---- IV (Table 5.9.1.3-1) ----------------------------------------------------------- */
+
+struct onrp_sec_iv {
+	uint32_t tx_id; /* Long RD ID of the transmitter */
+	uint32_t rx_id; /* Long RD ID of the receiver, or broadcast */
+	uint32_t hpc;
+	uint16_t psn;   /* 12 bit */
+};
+
+/* The 16-octet initial counter block (block counter 0). */
+void onrp_sec_iv_build(const struct onrp_sec_iv *iv, uint8_t block[ONRP_SEC_IV_LEN]);
+
+/* IV for a PDU with header h: IDs and PSN from the header (cl. 5.9.1.3).
+ * The DATA MAC PDU header carries no addresses: data_tx_id / data_rx_id
+ * (the link's Long RD IDs) are used for it and ignored otherwise. */
+int onrp_sec_iv_from_hdr(const struct onrp_mac_hdr *h, uint32_t hpc, uint32_t data_tx_id,
+			  uint32_t data_rx_id, struct onrp_sec_iv *iv);
+
+/* ---- PDU protection --------------------------------------------------------------- */
+
+/* The plain-text part of a secured PDU. */
+struct onrp_sec_pdu {
+	struct onrp_mac_hdr hdr;
+	size_t hdr_len;          /* MAC Header Type + common header */
+	size_t cipher_off;       /* first ciphered octet */
+	bool sec_ie;             /* MAC security 10: a Security Info IE ends the plain part */
+	bool sec_ie_hpc;         /* it is the 5-octet form (else payload length 0) */
+	struct onrp_mac_sec_info info; /* valid if sec_ie_hpc */
+};
+
+/* Parse the plain-text part of a PDU with MAC security 01 / 10 (before
+ * sealing, or as received before opening). -EINVAL: MAC security 00.
+ * -EBADMSG: no Security Info IE although signalled, or a beacon without
+ * the HPC form (cl. 5.9.1.3: beacons always carry the HPC). */
+int onrp_sec_pdu_inspect(const uint8_t *pdu, size_t len, struct onrp_sec_pdu *sp);
+
+/* Secure a complete plaintext PDU of len octets in place: append the
+ * MIC and cipher (cl. 5.9.1.2, 5.9.1.3). cap ≥ len + ONRP_SEC_MIC_LEN.
+ * iv must match the PDU (header IDs / PSN, the Security Info IE's HPC),
+ * else -EINVAL; a beacon with an IV type other than One time HPC is
+ * refused (S1). Returns the new length. */
+int onrp_sec_seal(const struct onrp_sec_keys *k, const struct onrp_sec_iv *iv,
+		   uint8_t *pdu, size_t len, size_t cap);
+
+/* Decipher a received PDU in place and verify its MIC. Returns the
+ * plaintext length (len − ONRP_SEC_MIC_LEN), or -EBADMSG if the MIC
+ * is wrong — the PDU is then garbage and must be discarded (cl.
+ * 5.9.1.2). -EINVAL: iv does not match the PDU; -EMSGSIZE: too short.
+ * The HPC: from the Security Info IE (onrp_sec_pdu_inspect) if it
+ * carries one, else from onrp_sec_rx_hpc(). */
+int onrp_sec_open(const struct onrp_sec_keys *k, const struct onrp_sec_iv *iv,
+		   uint8_t *pdu, size_t len);
+
+/* ---- Counters (cl. 5.9.1.1, 5.9.1.3) ------------------------------------------------- */
+
+/* TX side of one link: the MAC sequence number and the HPC. The initial
+ * HPC shall be a true random value (cl. 5.9.1.1). */
+struct onrp_sec_tx_ctr {
+	uint32_t hpc;
+	uint16_t next_sn;
+};
+
+void onrp_sec_tx_init(struct onrp_sec_tx_ctr *c, uint32_t hpc, uint16_t first_sn);
+/* SN and HPC for the next PDU: SN + 1 mod 4096, HPC + 1 when the SN is 0. */
+void onrp_sec_tx_next(struct onrp_sec_tx_ctr *c, uint16_t *sn, uint32_t *hpc);
+/* Initiating / resynchronising (IV type Resynchronizing HPC or One time
+ * HPC with HPC request): "increase the HPC at least by one". Call it
+ * before onrp_sec_tx_next(); a PDU's HPC (and the one its Security Info
+ * IE carries) is always what onrp_sec_tx_next() returns. */
+uint32_t onrp_sec_tx_bump_hpc(struct onrp_sec_tx_ctr *c);
+/* Take over a Resynchronizing HPC the peer sent ("use the obtained HPC
+ * for receiving and transmitting", Table 6.4.3.1-2). Only forward: an
+ * HPC below ours could repeat IVs we already used, -EALREADY (impl.);
+ * the MAC then resynchronises with its own, higher HPC. */
+int onrp_sec_tx_adopt(struct onrp_sec_tx_ctr *c, uint32_t hpc);
+
+/* RX side of one link. Tracks the highest (HPC, PSN) received and a
+ * window behind it, so PDUs reordered by parallel HARQ processes still
+ * get the right HPC and replays are refused (impl.: the spec gives only
+ * the in-order rule). */
+#define ONRP_SEC_RX_WINDOW 32U
+
+struct onrp_sec_rx_ctr {
+	uint32_t hpc;    /* of the highest PDU accepted */
+	uint16_t psn;
+	uint32_t window; /* bit i: highest − i accepted */
+	uint8_t state;   /* internal */
+};
+
+void onrp_sec_rx_init(struct onrp_sec_rx_ctr *c);
+/* We sent a Resynchronizing HPC: the peer uses it from now on (its
+ * first PDU with PSN 0 already counts as wrapped: HPC + 1). */
+void onrp_sec_rx_expect(struct onrp_sec_rx_ctr *c, uint32_t hpc);
+/* A MIC-verified unicast PDU carried a Resynchronizing HPC (S1: never
+ * from a beacon): restart the counter at it. */
+void onrp_sec_rx_sync(struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn);
+/* HPC for a received PSN (in order: +1 when the PSN wrapped, cl.
+ * 5.9.1.3). -ENOENT: no HPC known yet; -EALREADY: replay or older than
+ * the window. */
+int onrp_sec_rx_hpc(const struct onrp_sec_rx_ctr *c, uint16_t psn, uint32_t *hpc);
+/* Record a PDU whose MIC verified with that HPC. Not for a PDU deciphered
+ * with a One time HPC from its own Security Info IE. */
+void onrp_sec_rx_accept(struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* ONRP_MAC_SEC_API_H_ */

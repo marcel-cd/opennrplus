@@ -1,0 +1,216 @@
+# ---------------------------------------------------------------------------
+# Protobuf code generation (nanopb)
+#
+# proto/ at the repository root is shared with the node firmware and the
+# cloud. Schema generations are versioned (`_001`,
+# `_002`, …) and append-only: once a gateway ships in the wild, the
+# proto file is only extended with new oneof variants. Breaking
+# changes get a new generation file that coexists with the old one
+# for the migration window.
+#
+# Schemas linked into the gateway (see proto/README.md):
+#   mesh-messages_<gen>   — mesh Envelope (node → gateway, carried over
+#                           the SLIP transport).
+#   cloud-enrol_<gen>     — enrolment request/response (HTTPS).
+#   cloud-uplink_<gen>    — UplinkEnvelope for MQTT publishes
+#                           (gateway → cloud). Depends on
+#                           google.protobuf.Timestamp; the .proto
+#                           is vendored under proto_thirdparty/.
+#
+# Each schema declares a distinct `package onrp.{mesh,cloud}` so
+# the generated C symbols don't collide.
+#
+# If the schemas are missing, generation is skipped with a warning.
+# ---------------------------------------------------------------------------
+set(PROTO_SRC_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../../proto")
+set(PROTO_WKT_DIR "${CMAKE_CURRENT_LIST_DIR}/proto_thirdparty")
+set(PROTO_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/proto_gen")
+
+# Schemas generated as plain nanopb (no external imports).
+set(PROTO_GENERATIONS
+    mesh-messages_001
+    cloud-enrol_001
+)
+
+# Schemas that pull in google.protobuf.Timestamp from proto_thirdparty/.
+# Generated with both --proto-paths so the import resolves.
+set(PROTO_GENERATIONS_WITH_WKT
+    cloud-uplink_001
+    cloud-downlink_001
+)
+
+# Pre-compute the list of generated source files so idf_component_register
+# can pick them up in SRCS. (The actual add_custom_command setup happens
+# below — it's not legal in IDF's component_get_requirements script-mode
+# pass.)
+set(PROTO_GEN_SRCS "")
+set(PROTO_GEN_INCS "")
+set(_have_proto FALSE)
+foreach(gen ${PROTO_GENERATIONS} ${PROTO_GENERATIONS_WITH_WKT})
+    if(EXISTS "${PROTO_SRC_DIR}/${gen}.proto")
+        list(APPEND PROTO_GEN_SRCS "${PROTO_GEN_DIR}/${gen}.pb.c")
+        set(_have_proto TRUE)
+    endif()
+endforeach()
+# Timestamp is co-generated with any WKT-using schema (cloud-uplink_001
+# transitively pulls it in via `import "google/protobuf/timestamp.proto"`).
+if(_have_proto AND PROTO_GENERATIONS_WITH_WKT)
+    list(APPEND PROTO_GEN_SRCS "${PROTO_GEN_DIR}/google/protobuf/timestamp.pb.c")
+endif()
+if(_have_proto)
+    # The include dir must exist at configure time even though the .pb.h
+    # files are generated later — IDF validates INCLUDE_DIRS in the
+    # script-mode pass.
+    file(MAKE_DIRECTORY ${PROTO_GEN_DIR})
+    file(MAKE_DIRECTORY ${PROTO_GEN_DIR}/google/protobuf)
+    set(PROTO_GEN_INCS "${PROTO_GEN_DIR}")
+endif()
+
+idf_component_register(
+    SRCS
+        "app_main.c"
+        "app/app.c"
+        "bus/tybus.c"
+        "bus/scheduler.c"
+        "bus/events.c"
+        "config/config.c"
+        "framing/tinyframe.c"
+        "framing/jp_relay_cbor.c"
+        "framing/mesh_chunk.c"
+        "keystore/keystore.c"
+        "cloud/identity.c"
+        "cloud/enrol.c"
+        "cloud/fleet.c"
+        "cloud/gw_event.c"
+        "cloud/auto_enrol.c"
+        "cloud/reenrol_guard.c"
+        "dev_shell.c"
+        "hosts_override/hosts_override.c"
+        "time_sync/time_sync.c"
+        "modules/net/net.c"
+        "modules/net/wifi.c"
+        "modules/net/eth.c"
+        "modules/mqtt/mqtt.c"
+        "modules/gw_status/gw_status.c"
+        "modules/boot_event/boot_event.c"
+        "modules/slip_bridge/slip_bridge.c"
+        "modules/slip_bridge/slip_codec.c"
+        "modules/slip_bridge/slip_ctrl.c"
+        "modules/slip_bridge/slip_supervise.c"
+        "modules/slip_bridge/slip_test.c"
+        "modules/slip_bridge/slip_uart.c"
+        # Radio nRESET on one open-drain GPIO (radio_pins.h).
+        "modules/radio_ctrl/radio_ctrl_gpio.c"
+        "modules/fleet_push/fleet_push.c"
+        "modules/mesh_relay/mesh_relay.c"
+        "modules/cojp_relay/cojp_relay.c"
+        "modules/device_roster/device_roster.c"
+        "modules/slip_fleet/slip_fleet.c"
+        ${PROTO_GEN_SRCS}
+    INCLUDE_DIRS
+        "."
+        ${PROTO_GEN_INCS}
+    REQUIRES
+        app_update
+        console
+        espressif__cjson
+        esp_app_format
+        esp_http_client
+        mbedtls
+        esp_driver_gpio
+        esp_driver_uart
+        esp_eth
+        espressif__lan87xx
+        lwip
+        esp_event
+        esp_netif
+        esp_wifi
+        esp_timer
+        esp_system
+        freertos
+        log
+        mqtt
+        nvs_flash
+        nanopb
+)
+
+# add_custom_command(...) cannot run in IDF's early script-mode pass; only
+# attach it once we have a real component target.
+if(_have_proto)
+    # The livekit/nanopb component ships only the runtime (pb_encode/decode);
+    # the generator comes from the `nanopb` pip package in the IDF venv.
+    # Install once with `pip install nanopb` (idempotent).
+    find_program(NANOPB_GENERATOR nanopb_generator REQUIRED)
+
+    foreach(gen ${PROTO_GENERATIONS})
+        if(EXISTS "${PROTO_SRC_DIR}/${gen}.proto")
+            add_custom_command(
+                OUTPUT  ${PROTO_GEN_DIR}/${gen}.pb.c
+                        ${PROTO_GEN_DIR}/${gen}.pb.h
+                COMMAND ${NANOPB_GENERATOR}
+                        --output-dir=${PROTO_GEN_DIR}
+                        --proto-path=${PROTO_SRC_DIR}
+                        ${gen}.proto
+                DEPENDS ${PROTO_SRC_DIR}/${gen}.proto
+                        ${PROTO_SRC_DIR}/${gen}.options
+                COMMENT "nanopb: generating ${gen}.pb.{c,h}"
+                VERBATIM
+            )
+        endif()
+    endforeach()
+
+    # WKT-using schemas need google.protobuf.Timestamp resolved against
+    # proto_thirdparty/. Generate the WKT once (separate rule); each
+    # WKT-using proto declares a DEPENDS on it. Without the split,
+    # ninja saw two rules producing timestamp.pb.c the moment a second
+    # WKT-using proto landed.
+    if(PROTO_GENERATIONS_WITH_WKT)
+        add_custom_command(
+            OUTPUT  ${PROTO_GEN_DIR}/google/protobuf/timestamp.pb.c
+                    ${PROTO_GEN_DIR}/google/protobuf/timestamp.pb.h
+            COMMAND ${NANOPB_GENERATOR}
+                    --output-dir=${PROTO_GEN_DIR}
+                    --proto-path=${PROTO_WKT_DIR}
+                    google/protobuf/timestamp.proto
+            DEPENDS ${PROTO_WKT_DIR}/google/protobuf/timestamp.proto
+            COMMENT "nanopb: generating google.protobuf.Timestamp"
+            VERBATIM
+        )
+    endif()
+
+    foreach(gen ${PROTO_GENERATIONS_WITH_WKT})
+        if(EXISTS "${PROTO_SRC_DIR}/${gen}.proto")
+            add_custom_command(
+                OUTPUT  ${PROTO_GEN_DIR}/${gen}.pb.c
+                        ${PROTO_GEN_DIR}/${gen}.pb.h
+                COMMAND ${NANOPB_GENERATOR}
+                        --output-dir=${PROTO_GEN_DIR}
+                        --proto-path=${PROTO_SRC_DIR}
+                        --proto-path=${PROTO_WKT_DIR}
+                        ${gen}.proto
+                DEPENDS ${PROTO_SRC_DIR}/${gen}.proto
+                        ${PROTO_SRC_DIR}/${gen}.options
+                        ${PROTO_GEN_DIR}/google/protobuf/timestamp.pb.c
+                COMMENT "nanopb: generating ${gen}.pb.{c,h}"
+                VERBATIM
+            )
+        endif()
+    endforeach()
+else()
+    list(GET PROTO_GENERATIONS 0 _proto_first)
+    message(WARNING
+        "${_proto_first}.proto not found at ${PROTO_SRC_DIR}. "
+        "Building without protobuf support — anything that includes "
+        "mesh-messages_<gen>.pb.h will fail to compile.")
+endif()
+
+# Enable lwIP's static hosts list so hosts_override.c can register a
+# hostname → IP mapping at boot (Linux /etc/hosts equivalent). Defines
+# applied on the lwip component target so they're visible during
+# lwIP's own compilation. Must come after idf_component_register —
+# target_compile_definitions isn't allowed in IDF's script-mode pass.
+idf_component_get_property(LWIP_LIB lwip COMPONENT_LIB)
+target_compile_definitions(${LWIP_LIB} PUBLIC
+    DNS_LOCAL_HOSTLIST=1
+    DNS_LOCAL_HOSTLIST_IS_DYNAMIC=1
+)

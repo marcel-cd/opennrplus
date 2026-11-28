@@ -1,0 +1,132 @@
+# nanopb generation hints for cloud-downlink_001.proto.
+#
+# Wire format and field semantics live in the .proto file; this file
+# only constrains nanopb's C-side struct layout. Symmetric with
+# cloud-uplink_001.options.
+
+# Keep the package prefix on C symbol names (default M_STRIP_PACKAGE
+# would drop it), symmetric with cloud-uplink_001 and the other proto
+# generations so the linker doesn't collide `onrp_cloud_*` against
+# `onrp_mesh_*` / `onrp_ble_*` in the gateway binary.
+* mangle_names:M_NONE
+
+# ── DownlinkEnvelope ────────────────────────────────────────────────
+# gateway_code mirrors the topic axis (`tb/<gw>/...`); same shape as
+# UplinkEnvelope.gateway_code.
+onrp.cloud.DownlinkEnvelope.gateway_code   max_size:17
+
+# ── DeviceCommandFrame ──────────────────────────────────────────────
+# 8-byte IEEE EUI-64. fixed_length:true gives a flat byte array on the
+# C side — matches the convention used by
+# GatewayDeviceFrame.upstream_neighbor_eui64.
+onrp.cloud.DeviceCommandFrame.target_eui64  max_size:8 fixed_length:true
+
+# `mesh_envelope` carries verbatim onrp.mesh.Envelope bytes. Worst-
+# case mesh variant for downlinks is OnrpOtaStart (32 B SHA-256 +
+# 16 B fw_version + 64 B cloud_signature + framing ≈ 150 B); the
+# 512 B budget leaves headroom for future Envelope additions and
+# matches cloud-uplink's GatewayDeviceFrame.mesh_envelope. Hard upper
+# bound stays TF_MAX_PAYLOAD on the leaf side regardless.
+onrp.cloud.DeviceCommandFrame.mesh_envelope max_size:512
+
+# ── FlowAssignmentFrame ─────────────────────────────────────────────
+# target_eui64: same FT_STATIC reasoning as DeviceJoined below —
+# callbacks on oneof-variant inner fields are unreliable. (flow_id +
+# version are uint32 → FT_STATIC by default, no hint needed.)
+onrp.cloud.FlowAssignmentFrame.target_eui64 max_size:8 fixed_length:true
+
+# `bundle` is a onrp.mesh.FlowBundle submessage. The gateway forwards
+# the embedded bundle verbatim as TF 0x13 chunks — it never reads
+# inside. Static decode would balloon to ~10 KB (FlowBundle has flat
+# Flow[4] × Screen[12] arrays). Use FT_CALLBACK so the gateway can
+# capture the raw sub-message bytes during decode and stream them
+# straight into the chunk encoder.
+onrp.cloud.FlowAssignmentFrame.bundle      type:FT_CALLBACK
+
+# `flow_assignment` (the DownlinkEnvelope oneof variant): submsg_callback
+# generates `cb_flow_assignment` at the parent (envelope) level. Without
+# it, attaching the bundle callback to the inner union variant fails —
+# nanopb's oneof dispatch initialises the variant (zeroing the union)
+# before reading inner fields, dropping any caller-installed callback.
+# The submsg_callback fires AFTER the variant is initialised but BEFORE
+# the inner-field decode loop runs (pb_decode.c::decode_callback_field
+# §SUBMSG_W_CB), which is the spec'd hook to (re-)install inner-field
+# callbacks. Used by flow_relay to attach decode_bundle_raw safely.
+onrp.cloud.DownlinkEnvelope.flow_assignment submsg_callback:true
+
+# ── ProjectStateSetFrame ─────────────────────────────────────────────────────
+# Same shape as FlowAssignmentFrame: FT_STATIC scalar header fields,
+# FT_CALLBACK on the embedded mesh submessage so the gateway streams
+# it verbatim without a big static decode, and the parent-level
+# submsg_callback so the inner callback survives the oneof zero-init
+# (same nanopb gotcha documented for flow_assignment above).
+onrp.cloud.ProjectStateSetFrame.target_eui64         max_size:8 fixed_length:true
+onrp.cloud.ProjectStateSetFrame.project_state_set              type:FT_CALLBACK
+onrp.cloud.DownlinkEnvelope.project_state_set         submsg_callback:true
+
+# ── ParticipantSetFrame / TeamSetFrame ──────────────────────────────
+# Identical shape to ProjectStateSetFrame: FT_STATIC scalar header (target_eui64
+# fixed 8-byte array, revision uint32 needs no hint), FT_CALLBACK on the
+# embedded mesh submessage so the gateway streams it verbatim without a
+# big static decode, and the parent-level submsg_callback so the inner
+# callback survives the oneof zero-init (same nanopb gotcha documented
+# for flow_assignment / project_state_set above). participant_relay / team_relay
+# attach decode_participantset_raw / decode_teamset_raw.
+onrp.cloud.ParticipantSetFrame.target_eui64    max_size:8 fixed_length:true
+onrp.cloud.ParticipantSetFrame.participant_set type:FT_CALLBACK
+onrp.cloud.DownlinkEnvelope.participant_set    submsg_callback:true
+onrp.cloud.TeamSetFrame.target_eui64           max_size:8 fixed_length:true
+onrp.cloud.TeamSetFrame.team_set               type:FT_CALLBACK
+onrp.cloud.DownlinkEnvelope.team_set           submsg_callback:true
+
+# ── LeafAssignmentFrame ──────────────────────────────────────────────
+# Fully static: the embedded onrp.mesh.OnrpAssignment is two uint32s
+# plus a bounded LocalTime, which the gateway reads (cache drop) and
+# re-encodes into the mesh Envelope it sends.
+onrp.cloud.LeafAssignmentFrame.target_eui64    max_size:8 fixed_length:true
+
+# ── LeafEventAckFrame ────────────────────────────────────────────────
+# Same fixed EUI-64 as LeafAssignmentFrame; the ack itself is scalars only.
+onrp.cloud.LeafEventAckFrame.target_eui64      max_size:8 fixed_length:true
+
+# Same submsg_callback fix for devices_roster: the variant's repeated
+# `devices` field has no max_count, so nanopb keeps it FT_CALLBACK,
+# and a caller-installed decode_devices_array on the union variant
+# gets wiped by the oneof zero-init. apply_roster_proto re-installs
+# it via cb_payload. Symptom prior to this: roster updated cleanly
+# with generated_at but always 0 entries.
+onrp.cloud.DownlinkEnvelope.devices_roster  submsg_callback:true
+
+# Same submsg_callback fix for mesh_ota: every string/bytes field
+# (rollout_id, firmware, url, sha256, signing_key_id, signature) is
+# FT_CALLBACK because none has a max_size hint here — same situation as
+# gateway_ota below. The OTA orchestrator installs decode callbacks per
+# field; without this hook the oneof variant's zero-init wipes them and
+# the gateway sees empty strings while `size_bytes`/`hw_model` (FT_STATIC)
+# still decode, misleadingly suggesting the cloud forgot the fields.
+onrp.cloud.DownlinkEnvelope.mesh_ota        submsg_callback:true
+
+# Same submsg_callback fix for gateway_ota: every string/bytes field
+# (firmware, url, sha256, signing_key_id, signature) is FT_CALLBACK
+# because none of them has a max_size hint here. The OTA orchestrator
+# installs decode callbacks per field; without this hook the oneof
+# variant's zero-init wipes them and the gateway sees an empty
+# payload while `size_bytes` (FT_STATIC uint64) still decodes —
+# misleadingly suggesting the cloud forgot the fields.
+onrp.cloud.DownlinkEnvelope.gateway_ota     submsg_callback:true
+
+# ── DeviceRosterEntry / DeviceJoined ────────────────────────────────
+# Make eui64 + serial + hw_model FT_STATIC. Without these constraints
+# nanopb falls back to FT_CALLBACK, which doesn't compose cleanly with
+# oneof variants (the variant's union is re-initialised at oneof
+# dispatch, dropping any caller-installed callbacks) and forces an
+# extra inner pb_decode per repeated entry. Bounding the strings
+# matches `DeviceCommandFrame.target_eui64` (same 8-byte IEEE EUI-64)
+# and the wire-spec serial shape `KLK-<≤12 alnum>` → 16 char max,
+# rounded up to 32 for headroom. hw_model matches the same 32-byte
+# headroom convention.
+onrp.cloud.DeviceRosterEntry.eui64         max_size:8 fixed_length:true
+onrp.cloud.DeviceRosterEntry.serial        max_size:32
+onrp.cloud.DeviceRosterEntry.hw_model      max_size:32
+onrp.cloud.DeviceJoined.eui64              max_size:8 fixed_length:true
+onrp.cloud.DeviceJoined.serial             max_size:32

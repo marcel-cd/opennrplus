@@ -1,0 +1,88 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * link internals shared by the files of the link module. Not an API.
+ * Spec: doc/gateway/host-link.md.
+ *
+ *   link.c    init, the link work queue, frame dispatch, counters
+ *   uart.c    async UART: DMA buffers, RX ring, link_send()
+ *   slip.c    SLIP + CRC-16 framing (encode, decode)
+ *   ctrl.c    control frames (`?M`/`!M`, `?V`/`!V`, `!F`) and `!H`
+ *   fleet.c   fleet table (`F`)
+ *   frames.c  application frames (`M`, `D`, `P`, `E`, `X`)
+ */
+
+#ifndef LINK_PRIV_H_
+#define LINK_PRIV_H_
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include <zephyr/kernel.h>
+
+#include "link.h"
+
+#define FRAME_MAX    CONFIG_ONRP_GW_LINK_FRAME_MAX
+#define CRC_LEN      2U
+/* Worst case every byte escaped, plus two END delimiters. */
+#define TX_ENC_MAX   (2U * (FRAME_MAX + CRC_LEN) + 2U)
+
+/* Frame types (doc/gateway/host-link.md). */
+#define TAG_CTRL_REPLY '!'
+#define TAG_CTRL_QUERY '?'
+#define TAG_FLEET      'F'
+#define TAG_MESH_UP    'M'
+#define TAG_DOWN       'D'
+#define TAG_PLEDGE     'P'
+#define TAG_EVENT      'E'
+#define TAG_TEST       'X'
+
+/* ---- link.c ------------------------------------------------------------------- */
+
+/* Counters and flags; link_stats_get() hands out a copy. */
+extern struct link_stats link_counters;
+
+/* Deframing, dispatch, the heartbeat and every send run here. */
+extern struct k_work_q link_wq;
+
+/* One good frame (CRC checked, CRC stripped). Link work queue only. */
+void link_dispatch(const uint8_t *f, size_t len);
+
+/* ---- uart.c ------------------------------------------------------------------- */
+
+bool link_uart_ready(void);
+const char *link_uart_name(void);
+void link_uart_work_init(void);
+/* Install the UART callback and start receiving. */
+int link_uart_start(void);
+
+/* ---- slip.c ------------------------------------------------------------------- */
+
+/* CRC + SLIP-encode `frame` into `out` (TX_ENC_MAX bytes). Returns the
+ * encoded length. */
+size_t link_slip_encode(uint8_t *out, const uint8_t *frame, size_t len);
+/* Feed one received byte to the decoder; a complete frame with a good
+ * CRC goes to link_dispatch(). Link work queue only. */
+void link_slip_decode_byte(uint8_t b);
+
+/* ---- ctrl.c ------------------------------------------------------------------- */
+
+void link_ctrl_init(void);
+void link_ctrl_on_query(const uint8_t *f, size_t len);
+void link_ctrl_on_reply(const uint8_t *f, size_t len);
+/* Start the periodic `!H`. */
+void link_hb_start(void);
+
+/* ---- fleet.c ------------------------------------------------------------------ */
+
+/* `F` frame payload (after the tag). */
+void link_fleet_on_frame(const uint8_t *p, size_t len);
+
+/* ---- frames.c ----------------------------------------------------------------- */
+
+void link_frames_on_down(const uint8_t *f, size_t len);
+void link_frames_on_pledge(const uint8_t *f, size_t len);
+void link_frames_on_test(const uint8_t *frame, size_t len);
+
+#endif /* LINK_PRIV_H_ */

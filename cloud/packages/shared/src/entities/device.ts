@@ -1,0 +1,34 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+import { z } from 'zod';
+import { DeviceCode, DeviceId } from './ids.js';
+
+// A node that joined through the JRC. Created on the first commit of its
+// claim; the status fields come from its status reports.
+export const Device = z.object({
+  id: DeviceId,
+  code: DeviceCode,
+  name: z.string().max(120).nullable(),
+  battery: z.number().int().min(0).max(100),
+  signal: z.number().int().min(0).max(4),
+  firmware: z.string(),
+  // Hardware-variant code (hw-models.ts), copied from the node registry.
+  hwModel: z.number().int().min(0).max(255).nullable(),
+  // Cloud-stamped ingress time (drives the online/offline UI).
+  lastSeenAt: z.coerce.date().nullable(),
+  // Node-reported wall-clock from the frame's `ts`, for clock-skew checks.
+  reportedAt: z.coerce.date().nullable(),
+  // Adaptive TX power from the last status report; NULL = no report yet.
+  txPowerToParentDbm: z.number().int().nullable(),
+  parentPathLossDb: z.number().int().nonnegative().nullable(),
+  ackBroadcastTxPowerDbm: z.number().int().nullable(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
+});
+export type Device = z.infer<typeof Device>;
+
+export const UpdateDeviceInput = z.object({
+  name: z.string().max(120).nullable().optional(),
+});
+export type UpdateDeviceInput = z.infer<typeof UpdateDeviceInput>;

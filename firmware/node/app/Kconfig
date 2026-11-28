@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "OpenNR+ node"
+
+menu "OpenNR+ node"
+
+config ONRP_NODE_NETWORK_ID
+	hex "Network ID"
+	default 0x00DECE01
+	help
+	  32-bit DECT NR+ Network ID (TS 103 636-4 4.2.3.1). Both sides of
+	  a ping-pong must use the same value. Neither the 24 MSB nor the
+	  8 LSB may be zero.
+
+config ONRP_NODE_CARRIER
+	int "Carrier"
+	default 1677
+	help
+	  Absolute carrier number (TS 103 636-2 5.4.2). 1677 is in EU band 1
+	  (1880–1900 MHz), the same default as Nordic's samples. Check the
+	  regulations where you operate before transmitting. Changeable at
+	  runtime within the same band group (`pp set carrier`).
+
+choice ONRP_NODE_RADIO_MODE
+	prompt "Radio mode at boot"
+	default ONRP_NODE_RADIO_MODE_NON_LBT_STANDBY
+	help
+	  The mode until the application picks one. Which mode fits is
+	  application logic: the ping-pong roles set their own when they
+	  start (ft / pong: low latency; pt / ping: non-LBT with standby,
+	  or low latency with standby when LBT is on), unless overridden
+	  with `pp set mode`. Default: the lowest idle current.
+
+config ONRP_NODE_RADIO_MODE_LOW_LATENCY
+	bool "Low latency"
+
+config ONRP_NODE_RADIO_MODE_LOW_LATENCY_STANDBY
+	bool "Low latency with standby"
+
+config ONRP_NODE_RADIO_MODE_NON_LBT_STANDBY
+	bool "Non-LBT with standby"
+
+endchoice
+
+config ONRP_NODE_FLOOR
+	bool "Floor build: do nothing"
+	help
+	  Set by floor.conf (`make config MEAS=floor`): main() returns at
+	  once — the modem is never started, no UART, no GPIO. The current
+	  floor of chip and board.
+
+module = APP
+module-str = app
+source "subsys/logging/Kconfig.template.log_config"
+
+endmenu
+
+source "Kconfig.zephyr"

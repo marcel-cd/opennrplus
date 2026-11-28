@@ -1,0 +1,43 @@
+# OpenNR+ documentation
+
+All documentation of the monorepo lives in this folder. Component
+READMEs (`firmware/*/`, `proto/`, `hardware/*/`) only say what their
+folder contains; the CLAUDE.md files hold the working rules.
+
+```
+doc/
+├── README.md               this index
+├── architecture.md         design and decisions
+├── gateway/                gateway (host + radio)
+│   └── host-link.md
+├── node/                   node firmware (nRF9151): tools, measurements
+│   ├── pingpong.md
+│   └── power.md
+├── stack/                  the stack: MAC, later DLC/CVG
+│   └── mac.md
+├── plans/                  numbered plans, one folder each
+│   └── 01_gateway/
+│       ├── status.md       steps and tasks, one line each, with state
+│       └── detail.md       the description of every task
+└── private/                local only, gitignored — not in the repository
+```
+
+| Document | Content |
+|---|---|
+| [architecture.md](architecture.md) | Goals, decisions, layers, Orchestra / RPL-lite mapped onto ETSI Release 2, physical numbers, open items |
+| [gateway/host-link.md](gateway/host-link.md) | UART link host ↔ radio: SLIP framing, CRC, versions, heartbeat, the `!F` network configuration |
+| [node/pingpong.md](node/pingpong.md) | The `pp` tool: ping-pong and beacon mode (time sync with the correction in the ACK) — timing, commands, packet format, results |
+| [node/power.md](node/power.md) | Power measurements: setup, measurement builds (`MEAS=…`), results, conclusion on the DECT NR+ current of the nRF9151 |
+| [stack/mac.md](stack/mac.md) | Single-hop MAC: steps 4.2a–e, frame layout, parameters, HARQ fast path |
+| [plans/01_gateway/](plans/01_gateway/status.md) | Plan: demo gateway (nRF9151 DK + Olimex ESP32-PoE-ISO), single-operator cloud with the CoJP join server, Thingy:91 X nodes and a router; one and two hops, end to end |
+
+Conventions:
+
+- One topic folder per area (`node/`, later `gateway/`, `proto/`,
+  `hardware/`, …). New documents go into the matching folder, and
+  into the table above.
+- Plans: `plans/NN_name/` with `status.md` (steps and one-line tasks
+  with IDs and state) and `detail.md` (one section per task ID: what,
+  how, done when). The state is kept in `status.md` only.
+- File names lowercase with hyphens, no spaces.
+- Measurement and research results carry their date.

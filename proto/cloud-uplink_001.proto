@@ -1,0 +1,377 @@
+/*
+ * cloud-uplink_001.proto — Wire schema for MQTT uplinks from the
+ *                          gateway to the cloud.
+ *
+ * Owned by: the cloud. Imported into the gateway host via the same
+ *           nanopb path as mesh-messages_001.proto /
+ *           ble-messages_001.proto, and consumed by @opennrplus/shared
+ *           on the cloud side via protobufjs codegen.
+ *
+ * Topic axes (unchanged from the JSON era):
+ *   tb/<gw>/gw/status        — gateway-self heartbeat
+ *   tb/<gw>/gw/event         — gateway-self lifecycle (boot/ota/error)
+ *   tb/<gw>/dev/<dev>/status — device status forwarded from the mesh
+ *   tb/<gw>/dev/<dev>/event  — device event forwarded from the mesh
+ *
+ * Format selection at MQTT layer:
+ *   MQTT v5 PUBLISH property `content-type`:
+ *     "application/x-protobuf" → payload is a UplinkEnvelope encoded
+ *                                 per this file.
+ *     "application/json" or absent → payload is the legacy JSON shape
+ *                                 (see packages/shared/src/mqtt/payloads.ts).
+ *   The cloud accepts BOTH formats indefinitely. A gateway that hasn't
+ *   yet updated firmware keeps working unchanged.
+ *
+ * Versioning — "immutable schema generations" (same rule as
+ * mesh-messages_001.proto):
+ *   This file (the `_001` generation) is APPEND-ONLY once a gateway
+ *   ships in the wild. Add fields to existing messages and new
+ *   variants to the UplinkEnvelope.oneof; never remove, rename, or
+ *   re-number what's already shipped.
+ *
+ *   Breaking changes ⇒ create `cloud-uplink_002.proto` with its own
+ *   independent UplinkEnvelope type, signalled via a new content-type
+ *   parameter (e.g. `application/x-protobuf; v=2`).
+ *
+ * Tag groups (UplinkEnvelope oneof):
+ *   10–19  : gateway-forwarded device frames (mesh-originated)
+ *   20–29  : gateway-self variants
+ *   30+    : reserved for future categories (append-only)
+ *
+ * Security:
+ *   The MQTT transport is mTLS-pinned per gateway (see
+ *   docs/security/cra.md and the cert-fingerprint user-property
+ *   checked in MqttIngressService). On top of that, payloads carried
+ *   verbatim inside `mesh_envelope` retain their device-side
+ *   `onrp_signature` (ECDSA-P256 over the canonical encoding of the
+ *   inner message). Cloud-side verification is a Phase N+1 follow-up
+ *   that requires the onrp_registry table; until then the signature
+ *   bytes are persisted on the events row for retroactive verification.
+ */
+
+syntax = "proto3";
+
+/*
+ * package onrp.cloud — keeps generated symbol names from colliding
+ * with `onrp.mesh.Envelope` and `onrp.ble.Envelope` when all three
+ * are linked together in the gateway-efr binary.
+ */
+package onrp.cloud;
+
+import "google/protobuf/timestamp.proto";
+
+// MQTT uplink wrapper. Exactly one of `payload` is set per frame; the
+// topic axis (`gw/status`, `dev/<dev>/event`, etc.) and `payload`
+// kind must be consistent — the cloud rejects mismatches.
+message UplinkEnvelope {
+  // Gateway wall-clock at the moment of publish. Distinct from any
+  // device-side timestamp carried inside `mesh_envelope` (devices
+  // have no RTC); used by the cloud to order frames within a small
+  // window. Drift between gateway clock and cloud is bounded by NTP.
+  google.protobuf.Timestamp ts = 1;
+
+  // Self-describing gateway code (duplicates the topic axis).
+  // Self-description means a frame captured into a log file can be
+  // decoded and dispatched without the topic context — useful for
+  // replay + diagnostics.
+  string gateway_code = 2;
+
+  oneof payload {
+    // ── 10–19: gateway-forwarded device frames ─────────────────────
+    // Wraps a verbatim mesh frame plus gateway-added link-layer
+    // context (RSSI, LQI, hop count, parent neighbor, arrival time).
+    // The mesh frame itself stays byte-identical so the inner
+    // onrp_signature remains valid end-to-end.
+    GatewayDeviceFrame device_frame = 10;
+
+    // ── 20–29: gateway-self ─────────────────────────────────────────
+    // Gateway-originated frames — no corresponding mesh message.
+    // Authenticated only by the MQTT mTLS cert pin (gateway proves
+    // its own identity); no end-to-end onrp_signature applies here.
+    GatewayStatus         gateway_status          = 20;
+    GatewayEvent          gateway_event           = 21;
+    // Deprecated: GatewayMeshOtaStatus re-sent the whole rollout header
+    // on every per-leaf change. Superseded by MeshOtaLeafStatus (one
+    // lean frame per leaf). Kept for the firmware cutover window;
+    // reserve tag 22 once no gateway emits it.
+    GatewayMeshOtaStatus  gateway_mesh_ota_status = 22;
+    MeshOtaLeafStatus     mesh_ota_leaf_status    = 23;
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// 10–19 · gateway-forwarded device frames
+// ════════════════════════════════════════════════════════════════════
+
+// Wrapper for device-originated frames forwarded from the TSCH mesh.
+// Carries the verbatim mesh envelope (signature-preserving) plus
+// gateway-added link-layer context the device cannot know itself:
+// signal at the gateway's radio, hop count, intermediate parent,
+// arrival timing.
+//
+// Append-only growth: add new context fields here with new tag numbers;
+// never remove or renumber what's already shipped.
+message GatewayDeviceFrame {
+  // Verbatim onrp.mesh.Envelope bytes. Cloud dispatches on
+  // onrp.mesh.Envelope.which_payload (onrp_status_report,
+  // onrp_flow_event, onrp_ota_result, etc.). The inner message's
+  // onrp_signature is verifiable byte-for-byte because no re-encode
+  // happens on the gateway hop.
+  bytes mesh_envelope = 1;
+
+  // Device code (matches the tb/<gw>/dev/<device_code>/... axis).
+  // Duplicates the topic for self-description: a frame captured into
+  // a log file can be decoded + dispatched without topic context.
+  string device_code = 2;
+
+  // Gateway clock when the mesh frame arrived (before MQTT publish).
+  // Distinct from UplinkEnvelope.ts which is publish time — the delta
+  // is the gateway's upstream queueing + transmit latency, useful for
+  // diagnosing congested LTE links.
+  optional google.protobuf.Timestamp received_at = 3;
+
+  // Signal strength at the gateway's 802.15.4 radio for the most
+  // recent hop carrying this frame. Negative dBm; typical -90 to -30.
+  // Use sint32 (zig-zag) for compact encoding of small negatives.
+  optional sint32 mesh_rssi_dbm = 4;
+
+  // 802.15.4 link quality indicator for the most recent hop. 0–255;
+  // higher is better. Vendor interpretation varies — the cloud should
+  // treat this as opaque and only compare values from the same chip.
+  optional uint32 mesh_lqi = 5;
+
+  // Hop count from device to gateway. 1 = direct child of the
+  // coordinator; >1 means the frame traversed N-1 relays.
+  optional uint32 hop_count = 6;
+
+  // EUI-64 of the upstream neighbor in a multi-hop path (or the
+  // device itself when hop_count == 1). 8 bytes raw, big-endian.
+  // Powers the Mesh tab's parent/child tree visualisation once
+  // multi-hop mesh ships.
+  optional bytes upstream_neighbor_eui64 = 7;
+
+  // Fields 8+ reserved for future gateway-side enrichment.
+}
+
+// ════════════════════════════════════════════════════════════════════
+// 20–29 · gateway-self payloads
+// ════════════════════════════════════════════════════════════════════
+
+// Gateway heartbeat, published on tb/<gw>/gw/status at the cadence
+// configured in firmware (~60 s). Replaces the legacy JSON
+// GatewayStatusUplink (packages/shared/src/mqtt/payloads.ts).
+message GatewayStatus {
+  // Build identifier reported by firmware. Accepts release semver
+  // (`0.1.0`, `1.2.3-rc.1`) or git-describe output
+  // (`0e8b1a0-dirty`, `v0.1.0-3-g0e8b1a0-dirty`) — same shape the
+  // JSON path's regex enforces. Cloud only displays + audits.
+  string firmware = 1;
+
+  // Gateway uptime since last boot, in seconds.
+  uint32 uptime_sec = 2;
+
+  // Number of mesh nodes currently joined to this gateway. Powers the
+  // Mesh tab counter on the tenant dashboard.
+  uint32 node_count = 3;
+
+  // Mesh depth from this gateway's perspective. 0 = gateway is root
+  // of a fresh mesh; otherwise the deepest leaf hop count.
+  uint32 mesh_depth = 4;
+
+  // Optional deployment region label (e.g. "eu-central", "dev").
+  // Surfaced for fleet operators; not used in routing.
+  optional string region = 5;
+
+  // EFR32 radio firmware version, as reported over SLIP `U`0x02
+  // (EFR_PUSH_VER_REPLY). Same shape as `firmware` above. The gateway
+  // ships both host and radio binaries in a single gateway image
+  // bundle; this field surfaces the per-MCU running version so
+  // operator dashboards can spot host-only or radio-only rollback
+  // states (e.g. host commit_guard reverted while EFR stayed on the
+  // new image). Empty string until the host has heard a reply from
+  // the EFR.
+  string radio_firmware = 6;
+
+  // Gateway hardware-model code (cloud hwModel taxonomy, kind: gateway).
+  // E.g. 4 = Gateway-ULTIMA3. 0 = unset/unknown (cloud falls back to the
+  // factory serial registry). Lets the cloud confirm the firmware variant
+  // running and target KGI bundles to the right gateway model. Set in
+  // firmware from CONFIG_ONRP_GW_HW_MODEL (board-conditional).
+  uint32 hw_model = 7;
+}
+
+// Gateway-level lifecycle event, published on tb/<gw>/gw/event.
+// Routes into the cloud's gateway_audit table alongside online /
+// offline / claim / release rows.
+message GatewayEvent {
+  enum Type {
+    // proto3 zero-value sentinel. MUST never appear on the wire;
+    // cloud rejects frames where type == TYPE_UNSPECIFIED.
+    TYPE_UNSPECIFIED  = 0;
+
+    // Gateway just booted (post-Wi-Fi-up, post-cert-load).
+    TYPE_BOOT         = 1;
+
+    // Gateway-self OTA flash progress / completion event.
+    TYPE_OTA_PROGRESS = 2;
+
+    // Generic gateway-level error (parse failure, peripheral fault,
+    // mesh coordinator error). Payload bytes carry a structured
+    // diagnostic; cloud parses per `type` like the legacy JSON path.
+    TYPE_ERROR        = 3;
+  }
+  Type type = 1;
+
+  // Opaque payload bytes. Mirrors today's z.record(z.unknown())
+  // shape — firmware is free to ship per-event fields without
+  // requiring a coordinated proto bump. Cloud unpacks per `type`
+  // (boot reason, OTA progress fields, error code).
+  bytes payload = 2;
+}
+
+// Mesh-OTA rollout status, published on tb/<gw>/gw/mesh-ota/status.
+// The gateway emits this on every per-leaf state transition AND on
+// the OTA heartbeat (10 s while a rollout is active). Every frame
+// carries a full snapshot of the rollout + a list of every leaf
+// the gateway has tracked during this rollout; the cloud just reads
+// the latest message to render the live state, no delta replay
+// needed.
+//
+// Lifecycle: published while a rollout is active, then one final
+// snapshot on cohort-complete / evict / wait-timeout (rollout_status
+// will be DONE or FAILED) so the cloud sees the terminal state.
+// After that, no more publishes until the next rollout.
+message GatewayMeshOtaStatus {
+  // 16-hex image_id (first 8 bytes of sha256). Stable identifier
+  // across the rollout's lifetime; matches the image_id surfaced by
+  // OnrpMeshOtaNotify / OnrpOtaResult on the mesh side.
+  string image_id = 1;
+
+  // Hardware-variant uint8 code (1..255) the rollout is targeting.
+  // See packages/shared/src/entities/hw-models.ts. Mirrors the value
+  // the cloud put on `MeshOtaStart.hw_model`.
+  uint32 hw_model = 2;
+
+  // Coarse rollout state machine. Cloud can ignore everything else
+  // and just render `rollout_status` + the targets list for a
+  // working live view.
+  //
+  //   IDLE     — no rollout active (used only on the terminal
+  //              snapshot if the slot was evicted before any
+  //              progress).
+  //   STARTED  — ANNOUNCE received, NOTIFY in flight, bulk push
+  //              hasn't started yet.
+  //   SENDING  — actively pushing BLOCKs to leaves (bulk phase).
+  //   STAGING  — BLOCKs sent, leaves writing to MCUboot pending
+  //              + verifying. At least one target reports RECEIVED;
+  //              waiting for the cohort barrier to commit.
+  //   REBOOT   — gateway has unicast OnrpMeshOtaCommit; leaves are
+  //              rebooting into the new image; awaiting STATUS_OK.
+  //   FAILED   — terminal: at least one target reported FAILED and
+  //              no cohort path forward (auto-stop / wait-timeout /
+  //              all targets terminal with at least one failure).
+  //   DONE     — terminal: every engaged target reported DONE.
+  enum RolloutStatus {
+    ROLLOUT_STATUS_UNSPECIFIED = 0;
+    ROLLOUT_STATUS_IDLE        = 1;
+    ROLLOUT_STATUS_STARTED     = 2;
+    ROLLOUT_STATUS_SENDING     = 3;
+    ROLLOUT_STATUS_STAGING     = 4;
+    ROLLOUT_STATUS_REBOOT      = 5;
+    ROLLOUT_STATUS_FAILED      = 6;
+    ROLLOUT_STATUS_DONE        = 7;
+  }
+  RolloutStatus rollout_status = 3;
+
+  // tag 4 was a per-leaf distribution `Mode` (ALL vs SELECTED). Removed
+  // when leaf rollouts became hw_model-wide only — a mesh-OTA always
+  // covers the whole hw_model group, so the gateway has nothing to
+  // report here. Never reuse the tag/name (append-only rule).
+  reserved 4;
+  reserved "mode";
+
+  // Bulk progress. blocks_done == "blocks already enqueued";
+  // total_blocks is the image size in 64 B blocks.
+  // blocks_done <= total_blocks; equal at BULK_END.
+  uint32 blocks_done   = 5;
+  uint32 total_blocks  = 6;
+
+  // Delta-only per-target state. Each frame carries AT MOST the one
+  // target whose status just changed; cloud keeps its own per-leaf
+  // table and applies deltas as they arrive. This replaces the
+  // earlier full-snapshot-per-frame design — at production scale
+  // (hundreds of leaves per gateway) the inline snapshot ballooned
+  // past sensible SLIP/MQTT frame sizes.
+  //
+  //   IDLE       — known to the gateway (NOTIFY sent / ack received)
+  //                but not yet receiving BLOCKs (covers the EFR-side
+  //                INVITED/READY substates).
+  //   RECEIVING  — actively receiving BLOCKs / repair REQUESTs.
+  //   RECEIVED   — image written + verified locally + in MCUboot
+  //                pending slot; awaiting OnrpMeshOtaCommit. (The
+  //                EFR-side state is STAGED; renamed here to read
+  //                better from the cloud's perspective.)
+  //   REBOOT     — OnrpMeshOtaCommit unicast sent; leaf rebooting
+  //                into the new image.
+  //   FAILED     — terminal failure: hash mismatch, signature bad,
+  //                flash write error, size mismatch, mesh-OTA
+  //                timeout, or commit-phase timeout.
+  //   DONE       — terminal success: leaf came back on the new
+  //                firmware and emitted OnrpOtaResult{STATUS_OK}.
+  //
+  // Per-target diagnostic strings (the leaf's
+  // OnrpOtaResult.error_message) are NOT carried here — the cloud
+  // already receives them verbatim on the per-device event topic
+  // (tb/<gw>/dev/<eui64hex>/event) via mesh_relay. Cloud correlates
+  // by eui64 + timestamp.
+  message Target {
+    bytes eui64 = 1;        // 8 bytes
+    enum Status {
+      TARGET_STATUS_UNSPECIFIED = 0;
+      TARGET_STATUS_IDLE        = 1;
+      TARGET_STATUS_RECEIVING   = 2;
+      TARGET_STATUS_RECEIVED    = 3;
+      TARGET_STATUS_REBOOT      = 4;
+      TARGET_STATUS_FAILED      = 5;
+      TARGET_STATUS_DONE        = 6;
+    }
+    Status status = 2;
+  }
+  // Set when this frame is a per-target transition; absent on
+  // periodic heartbeats / startup / terminal frames where no
+  // specific target changed.
+  optional Target changed_target = 7;
+
+  // Optional rollout-level error message — populated when
+  // rollout_status == FAILED. Captures the top-level failure mode
+  // ("wait-timeout", "no-leaves-attached", "host-lost-image",
+  // "no-engaged-leaves", "cohort-complete done=N failed=M", etc.).
+  optional string error_message = 8;
+}
+
+// One leaf's mesh-OTA status, published on tb/<gw>/gw/mesh-ota/status.
+// Emit when a single leaf changes state; one lean frame per leaf, never
+// batched. The cloud keys the matching ota_targets row by
+// (image_id, eui64) and applies the status — and derives the overall
+// rollout state by aggregating those rows. Replaces the deprecated
+// GatewayMeshOtaStatus, which re-sent the whole rollout header on every
+// per-leaf change.
+//
+// Bulk-push progress (blocks pushed / total) is a gateway-wide metric,
+// not per-leaf — it rides the gateway heartbeat (GatewayStatus), not
+// this message.
+//
+// Reuses GatewayMeshOtaStatus.Target.Status so the per-leaf state names
+// stay single-source.
+message MeshOtaLeafStatus {
+  // 16-hex image_id (first 8 bytes of sha256). Stable across the
+  // rollout's lifetime; correlates the leaf to its rollout cloud-side.
+  string image_id = 1;
+  bytes  eui64    = 2;    // 8 bytes, big-endian
+  GatewayMeshOtaStatus.Target.Status status = 3;
+  // Set when status == TARGET_STATUS_FAILED — short failure reason
+  // (hash mismatch, signature bad, flash error, timeout, …). Diagnostic
+  // only; the leaf's OnrpOtaResult.error_message also reaches the cloud
+  // on tb/<gw>/dev/<eui64hex>/event.
+  optional string error_message = 4;
+}

@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+/**
+ * @file events.c
+ * @brief Storage for the const char* event identifiers declared in
+ *        events.h. Each symbol must be defined exactly once; this file
+ *        is the single source.
+ */
+#include "events.h"
+
+TB_EVENT_NAME(NET, UP);
+TB_EVENT_NAME(NET, DOWN);
+TB_EVENT_NAME(BROKER, CONNECTED);
+TB_EVENT_NAME(BROKER, DISCONNECTED);
+TB_EVENT_NAME(GW, TICK);
+TB_EVENT_NAME(GW, MESH_UPDATE);
+TB_EVENT_NAME(CONFIG, COMMITTED);
+TB_EVENT_NAME(BLE, LINK_UP);
+TB_EVENT_NAME(BLE, LINK_DOWN);
+TB_EVENT_NAME(COMMISSION, WINDOW_OPEN);
+TB_EVENT_NAME(COMMISSION, WINDOW_CLOSED);
+TB_EVENT_NAME(CLOUD, ENROLLED);
+TB_EVENT_NAME(CLOUD, ENROL_FAILED);
+TB_EVENT_NAME(TIME, SYNCED);
+TB_EVENT_NAME(OTA, PROGRESS);
+TB_EVENT_NAME(MESH_OTA, LEAF_RESULT);
+TB_EVENT_NAME(FLEET, UPDATED);
+TB_EVENT_NAME(SLIP, LINK_ALIVE);
+TB_EVENT_NAME(SLIP, FLEET_REQUESTED);
+TB_EVENT_NAME(SLIP, RADIO_RESET);

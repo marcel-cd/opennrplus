@@ -1,0 +1,199 @@
+{
+  "shell": {
+    "sidebar": {
+      "expand": "Expand sidebar",
+      "collapse": "Collapse sidebar",
+      "toggle": "Toggle sidebar"
+    },
+    "footer": {
+      "noGateways": "No gateways claimed",
+      "singleOnline": "{{name}} · online",
+      "singleOffline": "{{name}} · offline",
+      "multi": "{{online}}/{{total}} gateways online",
+      "mesh": "{{nodes}} nodes · mesh depth {{depth}}",
+      "mixed": "mixed",
+      "gw": "gw {{version}}",
+      "cloud": "cloud {{version}}"
+    },
+    "operator": "Operator",
+    "signOut": "Sign out"
+  },
+  "nav": {
+    "devices": "Devices",
+    "pendingClaims": "Pending joins",
+    "gateways": "Gateways"
+  },
+  "pendingClaims": {
+    "title": "Pending joins",
+    "subtitle": "Nodes waiting for your approval to join the network",
+    "empty": "No node is waiting for you right now.",
+    "state": {
+      "pending_admin": "Awaiting approval",
+      "blocked": "Blocked"
+    },
+    "col": {
+      "serial": "Serial",
+      "eui64": "EUI-64",
+      "state": "State",
+      "since": "Since"
+    },
+    "actions": {
+      "approve": "Approve",
+      "approvedAwaitingPoll": "Approved · waiting for the node",
+      "reject": "Reject",
+      "confirmReject": "Confirm reject",
+      "cancel": "Cancel",
+      "reasonPlaceholder": "Reason (sent to the node)"
+    }
+  },
+  "common": {
+    "loading": "Loading…",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "form": {
+    "create": "Create",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "close": "Close"
+  },
+  "draft": {
+    "draft": "DRAFT",
+    "edited": "EDITED",
+    "revert": "Revert",
+    "discard": "Discard draft"
+  },
+  "devices": {
+    "empty": "No node has joined yet. Approve one under Pending joins.",
+    "title": "Devices",
+    "subtitle": "{{count}} nodes joined",
+    "search": "Search serial or name",
+    "noMatch": "No device matches the search.",
+    "noName": "add name",
+    "rename": "Rename",
+    "col": {
+      "serial": "Serial",
+      "name": "Name",
+      "hwModel": "Hardware",
+      "firmware": "Firmware",
+      "battery": "Battery",
+      "signal": "Signal",
+      "txPower": "TX power",
+      "lastSeen": "Last seen"
+    },
+    "release": {
+      "title": "Release device",
+      "action": "Release",
+      "confirm": "Release {{code}}? The node is told to drop its network keys and has to join again and be approved."
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in",
+      "subtitle": "Sign in to the OpenNR+ cloud",
+      "emailLabel": "Email",
+      "passwordLabel": "Password",
+      "submit": "Sign in",
+      "error": "Incorrect email or password."
+    }
+  },
+  "phoneNotice": {
+    "title": "Desktop or tablet required",
+    "body": "The OpenNR+ operator UI is made for larger screens. Please use a desktop or tablet."
+  },
+  "gateways": {
+    "title": "Gateways",
+    "claimGateway": "Claim a gateway",
+    "nameLabel": "Name",
+    "namePlaceholder": "e.g. Berlin HQ rooftop",
+    "summary": "{{gateways}} gateways · {{devices}} devices",
+    "empty": "No gateways yet.",
+    "pickOne": "Pick a gateway",
+    "pickHint": "Select a gateway on the left to see its status and audit log.",
+    "online": "online",
+    "offline": "offline",
+    "neverSeen": "never seen",
+    "tabs": {
+      "overview": "Overview",
+      "security": "Security",
+      "settings": "Settings"
+    },
+    "statusChip": {
+      "claimed": "claimed",
+      "revoked": "revoked"
+    },
+    "claim": {
+      "intro": "Enter the gateway's serial and claim token (from its sticker or the factory registry).",
+      "serialLabel": "Serial",
+      "tokenInputLabel": "Claim token",
+      "tokenInputHint": "Printed under the QR. The token does not expire; the gateway keeps using it when it enrols again.",
+      "errorUnregistered": "This serial isn't in the gateway registry. Register it with the factory CLI first.",
+      "errorInvalidToken": "Wrong claim token. Check the second line on the sticker.",
+      "errorDisabled": "This gateway is disabled in the registry.",
+      "errorAlreadyYours": "This gateway is already claimed.",
+      "errorGeneric": "Couldn't claim the gateway — try again."
+    },
+    "security": {
+      "identity": "Cryptographic identity",
+      "status": "Status",
+      "statusValue": {
+        "claimed": "Claimed",
+        "active": "Active",
+        "revoked": "Revoked",
+        "expired": "Expired"
+      },
+      "serial": "Serial",
+      "fingerprint": "Cert fingerprint",
+      "certSerial": "Cert serial",
+      "certExpires": "Cert expires",
+      "claimedAt": "Claimed at",
+      "enrolledAt": "Enrolled at",
+      "auditLog": "Audit log",
+      "noAudit": "No security events recorded yet.",
+      "event": "Event",
+      "detail": "Detail",
+      "when": "When"
+    },
+    "overview": {
+      "status": "STATUS",
+      "code": "CODE",
+      "lastSeen": "LAST SEEN",
+      "firmware": "FIRMWARE",
+      "uptime": "UPTIME",
+      "nodes": "NODES",
+      "depth": "MESH DEPTH",
+      "region": "REGION",
+      "noStatus": "No status frames received yet — the gateway hasn't connected to MQTT.",
+      "activity": {
+        "title": "Recent activity",
+        "empty": "No frames received from this gateway yet.",
+        "colEvent": "Event",
+        "colDetail": "Detail",
+        "colWhen": "When",
+        "online": "online",
+        "offline": "offline",
+        "ota_progress": "ota progress",
+        "boot": "boot",
+        "error": "error",
+        "gapAfter": "{{seconds}}s gap",
+        "firstSeen": "first frame",
+        "staleSince": "no heartbeat — last seen {{when}}"
+      }
+    },
+    "settings": {
+      "basics": "Basics",
+      "name": "Name",
+      "description": "Description",
+      "descriptionPlaceholder": "Notes about this gateway (location, ISP, hardware revision…)",
+      "color": "Color",
+      "dangerZone": "Danger zone",
+      "release": "Release this gateway",
+      "releaseHint": "The gateway's certificate is revoked and it stops talking to the cloud. Its registry entry stays, so it can be claimed again with the same token.",
+      "confirmRelease": "Release gateway \"{{code}}\"? Its certificate is revoked and the gateway falls back to first-boot enrolment.",
+      "dirtySummary": "Unsaved changes — apply or discard."
+    },
+    "newShort": "Claim"
+  }
+}

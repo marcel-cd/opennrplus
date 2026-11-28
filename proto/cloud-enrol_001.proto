@@ -1,0 +1,108 @@
+/*
+ * cloud-enrol_001.proto — Wire schema for the gateway enrolment
+ *                         handshake (HTTPS, not MQTT).
+ *
+ * Owned by: the cloud. Imported into the gateway host via the same
+ *           nanopb path as the other proto files, and consumed by
+ *           @opennrplus/shared on the cloud side via protobufjs codegen.
+ *
+ * Wire surface:
+ *   POST /api/gateways/enrol
+ *     Content-Type: application/x-protobuf
+ *     Body:  EnrolRequest
+ *     Reply: EnrolResponse  (same Content-Type)
+ *
+ * Why Protobuf (and not JSON like every other REST endpoint):
+ *   Enrol is the *only* HTTPS payload the gateway speaks — the rest of
+ *   its life is MQTT + protobuf (cloud-uplink_001 / cloud-downlink_001).
+ *   Keeping the JSON parser linked for one boot-time call costs 3–15 KB
+ *   of gateway flash + heap; carrying enrol on the same protobuf codec
+ *   the MQTT path already needs gets that back. The cert + chain also
+ *   travel as DER bytes here (not PEM) which roughly halves the
+ *   response size — meaningful on LTE bring-up.
+ *
+ * Versioning — same "immutable schema generations" rule as the other
+ * proto files:
+ *   This file (the `_001` generation) is APPEND-ONLY once a gateway
+ *   ships in the wild. Add fields to existing messages; never remove,
+ *   rename, or re-number. Breaking changes ⇒ create
+ *   `cloud-enrol_002.proto` with its own message types, signalled via
+ *   a new content-type parameter (`application/x-protobuf; v=2`).
+ *
+ * Security:
+ *   Plain TLS (server cert verified against a CA root baked into the
+ *   firmware). No client cert yet — the (serial, claim_token) tuple is
+ *   the bootstrap credential. Once enrolment succeeds the gateway has
+ *   an mTLS client cert and every subsequent connection (MQTT and any
+ *   future HTTPS) authenticates with that.
+ */
+
+syntax = "proto3";
+
+package onrp.cloud;
+
+option go_package = "opennrplus/proto/cloud";
+
+message EnrolRequest {
+  // Device identity printed on the QR sticker.
+  // Format `GW-XXXXX` today (≤ 12 chars in identity.h); 24 leaves slack
+  // for any future format bump. Matches the gateway_code sizing on the
+  // MQTT uplink envelope.
+  string serial = 1;
+
+  // Shared secret printed alongside the serial on the QR sticker. The
+  // factory line generates this as a 16-char base32 string (custom
+  // alphabet skipping 0/O/1/I/L); the cloud stores only the SHA-256
+  // hash of its UTF-8 bytes in `gateway_registry.claim_token_hash`.
+  // Kept as `string` (not `bytes`) so the hash domain matches the
+  // existing claim path — switching to raw bytes would force a change
+  // to QR semantics + the /api/gateways/claim contract.
+  string claim_token = 2;
+
+  // CSR carrying the gateway's just-generated ECDSA-P256 public key.
+  // DER, not PEM — the gateway's mbedTLS / wolfSSL build emits DER
+  // natively, and the cloud's @peculiar/x509 parser takes DER directly.
+  // Subject CN must equal `serial`; backend rejects mismatches.
+  bytes csr_der = 3;
+}
+
+message EnrolResponse {
+  // Signed leaf certificate, DER.
+  bytes cert_der = 1;
+
+  // Trust chain leading from the leaf's signer up to (and including)
+  // the root. One DER-encoded certificate per entry. The gateway can
+  // typically ignore this — its firmware already carries the root +
+  // issuing CA in a static trust store — but the chain is here so a
+  // gateway with no baked-in chain can still establish trust without
+  // a separate fetch.
+  repeated bytes chain_certs_der = 2;
+
+  // MQTT broker bootstrap for the next connect.
+  string broker_host = 3;
+  uint32 broker_port = 4;
+
+  // Cert expiry as Unix epoch seconds. int64 is 2106-proof.
+  int64 valid_until_unix = 5;
+
+  // Per-tenant TSCH mesh fleet binding. Absent when the tenant has no
+  // fleet allocated yet (e.g. first-claim race lost to a concurrent
+  // enrol). The gateway only commits the binding when the sub-message
+  // is present AND all four sub-fields are populated; otherwise it
+  // falls back to its Kconfig default PAN.
+  Fleet fleet = 6;
+
+  message Fleet {
+    uint32 fleet_id  = 1;
+    // 802.15.4 PAN ID on the wire is u16. Field is uint32 because
+    // protobuf has no u16 — the cloud validates the 1..0xfffd range
+    // (excluding 0xCAFE which is reserved). Gateway-side check happens
+    // post-decode in the same way.
+    uint32 fleet_pan = 2;
+    bytes  fleet_k1_key = 3;  // 16 bytes (AES-128). EB MIC key, per-fleet.
+    bytes  fleet_k2_key = 4;  // 16 bytes (AES-128). Application key.
+    // This gateway's 802.15.4 short address in the fleet's PAN, from the
+    // tenant's counter (0x0001..0xEFFF, never reused). u16 on the wire.
+    uint32 gateway_short_addr = 5;
+  }
+}

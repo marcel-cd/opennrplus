@@ -1,0 +1,66 @@
+# CLAUDE.md — OpenNR+ gateway
+
+Gateway firmware: `host/` (ESP-IDF 6.0, classic ESP32) bridges the
+mesh to the cloud's MQTT broker; `radio/` (Zephyr / NCS 3.3.0, nRF9151
+DK) runs the PHY and the link to the host, later the MAC (mesh root).
+The link between them: `doc/gateway/host-link.md` — change code and
+spec together. The monorepo rules in `../../CLAUDE.md` apply.
+
+**Trust the code over any doc** — `host/main/app/app.c` is the
+authoritative wiring of what's compiled in.
+
+## Build
+
+```bash
+cd firmware/gateway
+make host-build             # first run configures (target esp32)
+make radio-build            # first run configures (nrf9151dk/nrf9151/ns)
+make help
+```
+
+The DK's J-Link serial goes into `.makelocal` (`RADIO_JLINK_SERIAL`,
+gitignored). The radio's shell is on VCOM0 (`make radio-monitor`):
+`link stats | cfg | fleet | test`. The host's dev shell has
+`radio-link`, `radio-net`, `radio-supervise`, `radio-reset`.
+
+## Hardware
+
+| Board | Notes |
+|---|---|
+| Olimex ESP32-PoE-ISO, WROOM-32D (now) | 4 MB flash, no PSRAM. Ethernet: internal EMAC + LAN8710A. Radio UART + nRF reset on UEXT. |
+| Olimex ESP32-POE2 (next) | WROVER-E, 8 MB PSRAM; GPIO16/17 are PSRAM — the radio pin plan changes. |
+| nRF9151 DK | Radio. uart1 on Arduino D2/D3/D6/D7, VDD_GPIO 3.3 V. |
+
+Wiring and power: `hardware/gateway/README.md`. Pins in code:
+`host/main/radio_pins.h` (Kconfig defaults) and the Ethernet menu in
+`host/main/Kconfig.projbuild`.
+
+## Rules
+
+- **Never commit, never flash** without an explicit per-action
+  instruction in the immediately preceding user message
+  (`make host-flash`, radio flashing). The user flashes.
+- **Never `make MODE=release host-flash` on a dev board** — the first
+  flash burns eFuses (flash encryption, secure boot), one way.
+- **Switching MODE needs a fresh sdkconfig**: `make host-distclean`
+  first (idf.py fullclean keeps `host/sdkconfig`).
+- **Dev shell: `make host-shell` (picocom), not `host-monitor`** —
+  idf.py monitor mangles linenoise. Exit picocom with Ctrl-A Ctrl-X.
+- **Cloud wire is the `_001` generation**: MQTT topic root `tb/`, the
+  `proto/*_001` envelopes (protobuf `onrp.*`, append-only). The radio
+  link is SLIP framing as specified in `doc/gateway/host-link.md`
+  (CRC, versions, heartbeat, `!F`, Long RD IDs); both sides follow
+  that spec.
+- **Supervision resets the radio** after 3 missed heartbeats. While
+  debugging the radio (halted in a debugger), run `radio-supervise off`
+  in the host shell first.
+- **The modem firmware (`mfw-nr+*`) never goes into the tree**;
+  `make radio-modem-flash` takes it from the repo root or ~/Downloads.
+- **Without PSRAM, RAM is tight**: Wi-Fi and BLE stay off; no new
+  large static buffers without checking `make host-size`.
+- Licence header on every source file: `SPDX-License-Identifier:
+  Apache-2.0` plus the copyright line `SPDX-FileCopyrightText:
+  Copyright 2026 Marcel Graber <marcel@clever.design>`. Docs only in
+  `doc/`.
+- tybus pattern as in the node: `static const` tables, cross-module
+  events in `host/main/bus/events.h`.

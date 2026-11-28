@@ -1,0 +1,8 @@
+OpenNR+
+Copyright 2026 Marcel Graber <marcel@clever.design>
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It links against binary-only libraries that are not part of this product
+and keep their own licences: the Nordic Semiconductor nRF Modem library and
+modem firmware, and the Espressif ESP-IDF binary libraries.

@@ -1,0 +1,4 @@
+name: onrp-stack
+build:
+  cmake: .
+  kconfig: Kconfig

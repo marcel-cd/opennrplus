@@ -1,0 +1,330 @@
+/*
+ * cloud-downlink_001.proto — Wire schema for MQTT downlinks from the
+ *                             cloud to the gateway.
+ *
+ * Owned by: the cloud. Companion to cloud-uplink_001.proto;
+ *           consumed by gateway-efr (subscriber) and emitted by the
+ *           cloud's MqttPublisherService.
+ *
+ * Topic axes covered by this generation:
+ *   tb/<gw>/dev/<dev>/provisioning_cmd  — Phase B2 mesh-bonding
+ *                                          Challenge / Blob delivery
+ *
+ * Phase B2 carries Challenge + Blob (cloud → leaf) via this envelope.
+ * Other downlink categories (screen, flow, OTA) remain JSON for now;
+ * they can migrate to this envelope in a follow-up phase by adding new
+ * variants under the reserved tag ranges below.
+ *
+ * Format selection at MQTT layer:
+ *   MQTT v5 PUBLISH property `content-type`:
+ *     "application/x-protobuf" → payload is a DownlinkEnvelope encoded
+ *                                 per this file.
+ *   The gateway dispatches on content-type symmetrically to the uplink
+ *   path. Legacy JSON downlinks (screen / flow / OTA) ride a different
+ *   topic axis, so the two formats never collide on the wire.
+ *
+ * Versioning — "immutable schema generations" (same rule as
+ * cloud-uplink_001.proto):
+ *   APPEND-ONLY once shipped. New variants get new tag numbers in the
+ *   reserved ranges; never remove, rename, or re-number what's already
+ *   in the wild. Breaking changes ⇒ create cloud-downlink_002.proto.
+ *
+ * Tag groups (DownlinkEnvelope oneof):
+ *   10–19  : cloud → leaf (gateway forwards over TSCH unicast)
+ *   20–29  : reserved for future gateway-self downlinks (OTA-via-proto,
+ *            fleet rotation, runtime PAN switch). Not in scope for B2.
+ */
+
+syntax = "proto3";
+
+package onrp.cloud;
+
+import "google/protobuf/timestamp.proto";
+import "mesh-messages_001.proto";
+
+// MQTT downlink wrapper. Symmetric with UplinkEnvelope on the uplink
+// side. Exactly one of `payload` is set per frame; the topic axis and
+// payload variant must agree — the gateway rejects mismatches.
+message DownlinkEnvelope {
+  // Cloud wall-clock at publish. Lets the gateway measure
+  // cloud→gateway propagation latency by diffing against its own RX
+  // clock — useful in field diagnostics.
+  google.protobuf.Timestamp ts = 1;
+
+  // Self-describing gateway code (duplicates the topic axis), so a
+  // frame captured into a log file can be replayed without topic
+  // context.
+  string gateway_code = 2;
+
+  oneof payload {
+    // ── 10–19: cloud → leaf via gateway TSCH unicast ────────────────
+    // The gateway is a verbatim forwarder of the mesh bytes carried
+    // inside these frames; it never decodes / re-encodes the inner
+    // onrp.mesh.* payload. Only the leaf reads it.
+    //
+    // Small leaf-destined messages (OnrpOtaStart, …) wrap inside
+    // DeviceCommandFrame's `mesh_envelope` field.
+    DeviceCommandFrame  device_command  = 10;
+
+    // tag 11 reserved (was a JSON-era ScreenDownlink draft, never shipped)
+    //
+    // FlowAssignmentFrame is its own variant — `onrp.mesh.FlowBundle`
+    // is deliberately excluded from `onrp.mesh.Envelope.oneof` (too
+    // large, would balloon nanopb's static Envelope size). The gateway
+    // extracts the embedded FlowBundle and pushes it to the leaf over
+    // the TF TYPE 0x13 chunk-stream transport.
+    FlowAssignmentFrame flow_assignment = 12;
+
+    // OTA for a specific node. Gateway-consumed (downloads + verifies
+    // signature, then chunks the image to the leaf over TF 0x12). NOT
+    // wrapped in DeviceCommandFrame because the cloud→leaf path is
+    // chunk-based, not envelope-based; the gateway translates.
+    DeviceOtaStart      device_ota      = 13;
+
+    // Active-tag resolution table for a leaf. Like FlowAssignmentFrame,
+    // the embedded onrp.mesh.ProjectStateSet is excluded from the mesh Envelope
+    // oneof and chunk-streamed by the gateway. Its own frame, not bundled
+    // into the flow; pushed with a flow deploy or a project change.
+    ProjectStateSetFrame         project_state_set         = 14;
+
+    // Active participant / team tables for a leaf — like ProjectStateSetFrame, the
+    // embedded set is excluded from the mesh Envelope oneof and chunk-streamed
+    // by the gateway. Pushed standalone when the project's set changes.
+    ParticipantSetFrame participant_set = 15;
+    TeamSetFrame        team_set        = 16;
+
+    // The node's project + flow assignment. Unlike device_command the
+    // gateway reads it: it drops the cached flow / project-state set the
+    // assignment no longer covers (so status-driven redelivery can't
+    // bring them back), then builds the onrp.mesh.Envelope
+    // {onrp_assignment} itself and sends it exactly-once (mesh QoS 1).
+    // Topic tb/<gw>/dev/<eui64>/assignment.
+    LeafAssignmentFrame leaf_assignment = 17;
+
+    // Confirms one stored OnrpFlowEvent. The gateway builds the
+    // onrp.mesh.Envelope {onrp_event_ack} and sends it to the leaf; a lost
+    // one only costs a resend, which the cloud confirms again.
+    // Topic tb/<gw>/dev/<eui64>/eventack.
+    LeafEventAckFrame   leaf_event_ack  = 18;
+
+    // tag 19 reserved for future cloud → leaf variants.
+
+    // ── 20–29: cloud → gateway (gateway is the consumer) ────────────
+    // Gateway-only payloads. Never forwarded to a leaf.
+    GatewayOtaStart     gateway_ota     = 20;
+    DevicesRoster       devices_roster  = 21;
+    DeviceJoined        device_joined   = 22;
+
+    // Mesh-device OTA for one hardware variant. Gateway-consumed: the
+    // gateway fetches + verifies the image, then distributes it to the
+    // leafs in its mesh whose hw_model matches. One message carries one
+    // image — a rollout spanning N hardware types sends N messages.
+    MeshOtaStart        mesh_ota        = 23;
+  }
+}
+
+// Cloud → gateway → leaf frame. Carries the verbatim mesh envelope
+// (already cloud-signed where appropriate) and the addressing context
+// the gateway needs to deliver it over TSCH.
+//
+// The gateway forwards `mesh_envelope` to the EFR over the SLIP
+// downlink app-frame (`'D'` tag with EUI-64 prefix); the EFR then
+// performs `tsch_send_unicast` to the target leaf. The cloud never
+// signs anything *about* the wrapper — only the inner mesh-message's
+// cloud_signature field is cryptographically meaningful.
+message DeviceCommandFrame {
+  // The 8-byte IEEE EUI-64 of the target leaf. Wire-level address the
+  // gateway uses for TSCH unicast — the topic's device_code is a
+  // 24-bit hash and isn't sufficient to disambiguate.
+  bytes target_eui64 = 1;
+
+  // Verbatim onrp.mesh.Envelope bytes — typically a cloud-signed OTA
+  // control message (OnrpOtaStart) or a flow update. The gateway
+  // forwards as-is and never re-encodes; cryptographic integrity lives
+  // entirely on the inner message's `cloud_signature` field.
+  //
+  // CoJP provisioning traffic does NOT ride this envelope — it flows
+  // opaquely over TF_TYPE_COJP (0x43) as OSCORE-wrapped CBOR
+  // (RFC 9031).
+  bytes mesh_envelope = 2;
+}
+
+// Cloud → leaf flow deploy, via gateway TF TYPE 0x13 chunked transport.
+// FlowBundle does not fit `onrp.mesh.Envelope.oneof` (proto comment
+// in mesh-messages_001.proto) so this frame is delivered as its own
+// DownlinkEnvelope variant. Gateway behaviour:
+//   1. Read `target_eui64` to address the unicast.
+//   2. Serialize the embedded `onrp.mesh.FlowBundle` to bytes (or
+//      cache the raw `DownlinkEnvelope` bytes and re-extract — either
+//      works; nanopb decode is cheap).
+//   3. Chunk-stream the FlowBundle bytes to the leaf as TF 0x13.
+//
+// `flow_id` + `version` mirror what the cloud already publishes today
+// on the JSON `…/flow` topic. Logged by both gateway and leaf for
+// traceability — version is monotonic-per-fleet (cloud-issued).
+message FlowAssignmentFrame {
+  bytes                 target_eui64 = 1;
+  uint32                flow_id      = 2;   // fnv1a32(uuid) — matches FlowBundle.flows[].id
+  uint32                version      = 3;   // monotonic
+  onrp.mesh.FlowBundle bundle       = 4;
+}
+
+// Cloud → leaf project + flow assignment (see onrp.mesh.OnrpAssignment
+// for the leaf's side). Gateway behaviour:
+//   1. Drop its cached FlowBundle for `target_eui64` unless that bundle's
+//      flow is `assignment.flow_id`, and its cached ProjectStateSet
+//      unless that set's project is `assignment.project_id`.
+//      Participant / team sets are tenant data and stay cached.
+//   2. Send onrp.mesh.Envelope{onrp_assignment = assignment} to the
+//      leaf as TF 0x10, mesh QoS 1.
+// Sent before the flow / project-state pushes of a new assignment; a
+// lost frame is repaired by the cloud from the leaf's next status report
+// (OnrpStatusReport.project_id / flow_id).
+message LeafAssignmentFrame {
+  bytes                      target_eui64 = 1;   // 8-byte IEEE EUI-64
+  onrp.mesh.OnrpAssignment assignment   = 2;
+}
+
+// Cloud → leaf confirmation of a stored flow event (see OnrpEventAck).
+message LeafEventAckFrame {
+  bytes                    target_eui64 = 1;     // 8-byte IEEE EUI-64
+  onrp.mesh.OnrpEventAck ack          = 2;
+}
+
+// Cloud → leaf active-tag table, delivered like FlowAssignmentFrame
+// (gateway extracts the embedded onrp.mesh.ProjectStateSet and chunk-streams
+// it to the leaf; never reads inside). Not bundled into the flow, but
+// pushed alongside it: on a flow deploy or a manual push when the leaf's
+// set is stale, and after a project change (with the assignment).
+// Editing tags alone pushes nothing.
+//
+// `revision` is monotonic per project (cloud-issued); the leaf keeps
+// the highest seen and drops older frames (idempotent replay). The
+// inner ProjectStateSet carries the same revision for leaf-side logging.
+message ProjectStateSetFrame {
+  bytes             target_eui64 = 1;   // 8-byte IEEE EUI-64
+  uint32            revision     = 2;   // monotonic per project
+  onrp.mesh.ProjectStateSet project_state_set      = 3;
+}
+
+// Cloud → leaf participant table, delivered like ProjectStateSetFrame (gateway extracts
+// the embedded onrp.mesh.ParticipantSet and chunk-streams it; never reads
+// inside). `revision` is monotonic per tenant (the participants are tenant
+// data, the same on every project); the leaf keeps the highest seen.
+message ParticipantSetFrame {
+  bytes                     target_eui64    = 1;
+  uint32                    revision        = 2;
+  onrp.mesh.ParticipantSet participant_set = 3;
+}
+
+// Cloud → leaf team table, delivered like ProjectStateSetFrame. `revision`
+// is monotonic per tenant, like ParticipantSetFrame's.
+message TeamSetFrame {
+  bytes              target_eui64 = 1;
+  uint32             revision     = 2;
+  onrp.mesh.TeamSet team_set     = 3;
+}
+
+// Cloud → gateway OTA. Gateway flashes itself; never forwarded to a
+// leaf. Symmetric with onrp.mesh.OnrpOtaStart (which is the leaf
+// equivalent), but expressed as gateway-side metadata: the gateway
+// downloads the image from `url`, verifies sha256, then verifies
+// `signature` over the canonical `${sha256}|${size_bytes}|${firmware}`
+// string with the embedded cloud root pubkey.
+message GatewayOtaStart {
+  string firmware       = 1;   // semver, e.g. "1.4.2"
+  string url            = 2;   // S3 / MinIO presigned URL
+  string sha256         = 3;   // hex
+  uint64 size_bytes     = 4;
+  bytes  signature      = 5;   // ECDSA-P256, raw r||s (64 bytes)
+  string signing_key_id = 6;   // KID — gateway's trust store maps to a pubkey
+}
+
+// Cloud → gateway: instructs the gateway to fetch the firmware, verify
+// the signature, then push to the named leaf via TF 0x12 chunks. The
+// gateway constructs the leaf-side `onrp.mesh.OnrpOtaStart` locally
+// (with its own `message_id`) and forwards. Same fields as
+// GatewayOtaStart plus `target_eui64`.
+message DeviceOtaStart {
+  bytes  target_eui64   = 1;   // 8 raw bytes, big-endian
+  string firmware       = 2;
+  string url            = 3;
+  string sha256         = 4;
+  uint64 size_bytes     = 5;
+  bytes  signature      = 6;
+  string signing_key_id = 7;
+}
+
+// Cloud → gateway mesh OTA for a single hardware variant. The gateway
+// fetches the image from `url`, verifies sha256, then verifies
+// `signature` over the canonical `${sha256}|${size_bytes}|${firmware}`
+// string (same scheme as GatewayOtaStart) before distributing it over
+// 802.15.4 to the leafs whose hw_model matches. A gateway holds at most
+// MAX_MESH_OTA_IMAGES (4) distinct hw_model images in NVS.
+//
+// Distribution is always "all of this hw_model": the image becomes the
+// current firmware for `hw_model`. The gateway persists it in NVS,
+// pushes it to every matching leaf in its mesh, and auto-serves it to
+// future joiners of this variant. There is no per-leaf targeting — a
+// rollout selects a hardware variant, not individual devices.
+message MeshOtaStart {
+  // tags 9, 10 were a per-leaf distribution policy (mode + a
+  // target_eui64 list). Removed when leaf rollouts became
+  // hw_model-wide only; never reuse these numbers (append-only rule).
+  reserved 9, 10;
+  reserved "mode", "target_eui64";
+
+  string      rollout_id     = 1;   // UUID — cloud-side rollout id
+  uint32      hw_model       = 2;   // hardware-variant uint8 code (see
+                                    // packages/shared/src/entities/hw-models.ts).
+                                    // Also the mesh multicast group key.
+  string      firmware       = 3;   // semver
+  string      url            = 4;
+  string      sha256         = 5;   // hex
+  uint64      size_bytes     = 6;
+  bytes       signature      = 7;   // ECDSA-P256, raw r||s (64 bytes)
+  string      signing_key_id = 8;
+  google.protobuf.Timestamp generated_at = 11;
+}
+
+// Cloud → gateway EUI-64 ↔ node-serial table snapshot. Published on
+// the retained `tb/<gw>/devices/roster` topic so a freshly-rebooted
+// gateway rebuilds its NVS lookup from one message. See
+// docs/gateway-firmware-contract.md §3.3a for the consumption rules.
+message DeviceRosterEntry {
+  reserved 4;              // formerly radio_eui64 (bytes). Production
+                           // nodes are single-chip, so the radio MAC
+                           // and identity EUI are the same value; for
+                           // lab split-chip boards the gateway tracks
+                           // the mapping itself from mesh observations.
+  bytes  eui64    = 1;     // identity EUI-64 (8 raw bytes). Matches the
+                           // `<eui64>` segment of every leaf-axis MQTT
+                           // topic the cloud publishes
+                           // (`tb/<gw>/dev/<eui64>/{screen|flow|ota|state}`)
+                           // and the leaf's OSCORE Sender ID.
+  string serial   = 2;     // matches ^KLK-[A-Z0-9]{1,12}$
+  uint32 hw_model = 3;     // hardware-variant uint8 code (see
+                           // packages/shared/src/entities/hw-models.ts).
+                           // Gateway picks the matching cached mesh-OTA
+                           // image for this leaf.
+  uint32 short_addr = 5;   // 802.15.4 short address the cloud allocated
+                           // (0x0001..0xEFFF; 0 = none yet). The gateway
+                           // maps it to eui64 for everything on the mesh.
+}
+message DevicesRoster {
+  string                     tenant_id    = 1;   // UUID string
+  repeated DeviceRosterEntry devices      = 2;
+  // Wall-clock at the moment the cloud rebuilt the snapshot. Gateway
+  // compares against its last-applied stamp to detect stale retained
+  // messages after a broker swap.
+  google.protobuf.Timestamp  generated_at = 3;
+}
+
+// Cloud → gateway cache-warming hint emitted alongside every JRC
+// commit (fire-and-forget; the retained roster is the source of
+// truth).
+message DeviceJoined {
+  bytes                     eui64     = 1;
+  string                    serial    = 2;
+  google.protobuf.Timestamp joined_at = 3;
+}

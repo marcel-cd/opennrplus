@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig ONRP_STACK
+	bool "OpenNR+ DECT NR+ mesh stack"
+	depends on NRF_MODEM_LIB
+	select HWINFO
+	select CRC
+	help
+	  The OpenNR+ stack: PHY layer on Nordic's DECT NR+ PHY modem firmware
+	  (nrf_modem_dect_phy). The application must link the DECT PHY
+	  binary (CONFIG_NRF_MODEM_LINK_BINARY_DECT_PHY=y).
+
+if ONRP_STACK
+
+menu "PHY layer"
+
+config ONRP_PHY_RX_MAX_LEN
+	int "Largest received payload copied into an event (bytes)"
+	default 128
+	range 16 700
+	help
+	  The modem's PDC buffer is only valid inside its callback, so the
+	  PHY layer copies it into the event. Longer payloads are truncated
+	  and flagged. 700 bytes is the largest transport block (MCS4,
+	  4 slots).
+
+config ONRP_PHY_EVT_QUEUE_LEN
+	int "PHY event queue depth"
+	default 8
+
+config ONRP_PHY_THREAD_STACK_SIZE
+	int "PHY event thread stack size"
+	default 2048
+	help
+	  The registered event callback runs on this stack.
+
+config ONRP_PHY_THREAD_PRIORITY
+	int "PHY event thread priority"
+	default -4
+	help
+	  Radio-timed work (scheduling the next operation after an RX) runs
+	  in this thread. Cooperative (negative) by default so a callback is
+	  never preempted half-way through scheduling.
+
+config ONRP_PHY_HARQ_RX_PROCESSES
+	int "HARQ RX processes"
+	default 4
+	help
+	  1, 2, 4 or 8. The modem divides its HARQ soft buffer between them.
+
+module = ONRP_PHY
+module-str = OpenNR+ PHY layer
+source "subsys/logging/Kconfig.template.log_config"
+
+endmenu
+
+config ONRP_MAC_SEC
+	bool "MAC security mode 1"
+	# The minimal TF-M profile has a fixed crypto set without AES:
+	# psa_mac_compute() / psa_cipher_*() would fail at run time.
+	depends on !TFM_PROFILE_TYPE_MINIMAL
+	select PSA_WANT_KEY_TYPE_AES
+	select PSA_WANT_ALG_CMAC
+	select PSA_WANT_ALG_CTR
+	# Oberon (nrf_security) builds CMAC on ECB.
+	select PSA_WANT_ALG_ECB_NO_PADDING
+	help
+	  TS 103 636-4 cl. 5.9.1: AES-128 CMAC (5-octet MIC) and AES-128
+	  CTR ciphering of MAC PDUs (src/mac/sec). Uses the PSA Crypto API,
+	  so the build needs a PSA provider with AES: on the nRF91 /ns
+	  targets a TF-M profile other than minimal.
+
+endif # ONRP_STACK

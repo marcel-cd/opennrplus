@@ -1,0 +1,14 @@
+#
+# Dev-mode defaults (MODE=dev — the Makefile default).
+#
+# Permits the UART enrol shell and plain mqtt://. Not CRA-compliant
+# (no flash encryption / secure boot); not suitable for shipping. See
+# sdkconfig.defaults.release for the production-ready knob set. The
+# soft keystore (KEYSTORE_SOFT=y) is the same in both modes — the
+# production guarantee comes from the platform hardening below in
+# release, not from a different keystore implementation.
+#
+CONFIG_ONRP_GW_DEV=y
+CONFIG_ONRP_KEYSTORE_SOFT=y
+CONFIG_ONRP_DEV_SHELL=y
+# The dev shell runs on the console UART (UART0, CH340).

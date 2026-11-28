@@ -1,0 +1,171 @@
+# nanopb generation hints for mesh-messages_001.proto.
+#
+# Static fields with max_size become fixed-size arrays in the
+# generated C structs. Fields tagged FT_CALLBACK become pb_callback_t
+# slots that the application fills in with encode/decode functions.
+#
+# Keep in sync with mesh-messages_001.proto.
+
+# Keep nanopb's package prefix on C symbol names (default is
+# M_STRIP_PACKAGE which would drop it). Required so the mesh-side
+# `Envelope` doesn't collide at link time with ble-messages_001's
+# `Envelope` in the gateway binary — see mesh-messages_001.proto
+# header comment.
+* mangle_names:M_NONE
+
+# ── 20–29 · OnrpStatusReport ───────────────────────────────────────
+onrp.mesh.OnrpStatusReport.firmware_version          max_size:16
+
+# ── OnrpAssignment.local_time ──────────────────────────────────────
+onrp.mesh.LocalTime.changes                           max_count:8
+
+# ── 30–39 · Reserved (Phase D removed, CoJP+OSCORE rides TF 0x43) ──
+# The OnrpProvisioning{Hello,Challenge,Response,Blob,Ack} family and
+# ProvisioningCredentialsBlob lived here until 2026-05-14. Provisioning
+# now flows as opaque OSCORE bytes over TF_TYPE_COJP, transparent to the
+# Envelope dispatcher (RFC 9031 CoJP over OSCORE).
+
+# ── 60–69 · OTA control envelopes ───────────────────────────────────
+onrp.mesh.OnrpOtaStart.sha256                        max_size:32  fixed_length:true
+onrp.mesh.OnrpOtaStart.fw_version                    max_size:16
+onrp.mesh.OnrpOtaStart.cloud_signature               max_size:64  fixed_length:true
+
+onrp.mesh.OnrpOtaResult.error_message                max_size:48
+
+onrp.mesh.OnrpMeshOtaNotify.image_id                 max_size:8   fixed_length:true
+onrp.mesh.OnrpMeshOtaNotify.sha256                   max_size:32  fixed_length:true
+onrp.mesh.OnrpMeshOtaNotify.firmware                 max_size:16
+onrp.mesh.OnrpMeshOtaNotify.signature                max_size:64  fixed_length:true
+onrp.mesh.OnrpMeshOtaNotify.signing_key_id           max_size:32
+
+onrp.mesh.OnrpMeshOtaNotifyAck.image_id              max_size:8   fixed_length:true
+
+onrp.mesh.OnrpMeshOtaCommit.image_id                 max_size:8   fixed_length:true
+
+# ── 40–49 · Node flow events ────────────────────────────────────────
+# Slimmed (proto-slimming pass): kind/nfc_uid/*_uid_len/selected_context_*
+# dropped. flow_id/revision/transition_id/emitted_at_s are scalars — no
+# .options needed. The participant badge + every pick ride captured[].
+# captured is a STATIC repeated message (max_count → array on the C side).
+# 9 = participant badge (1) + flow_tokens MAX_SLOTS (8), so a full run never
+# drops the last slot. OnrpFlowEvent_size stays < CANONICAL_BUF_SIZE (640).
+onrp.mesh.OnrpFlowEvent.captured                     max_count:9
+onrp.mesh.OnrpFlowEvent.onrp_mac                    max_size:8   fixed_length:true
+
+# captured[] entry. tag_uid is variable bytes (no separate _len — `bytes`
+# is self-delimiting): a 4-7 B raw NFC chip UID for the PARTICIPANT badge,
+# or the ≤8-char "onrp://" value (UTF-8) for a context tag. 9 covers both.
+onrp.mesh.CapturedSelection.label                     max_size:17
+
+# ── 50–59 · FlowBundle / Flow / Screen / Transition ─────────────────
+
+# Lazy-decode shape (leaf-node consumer; gateways relay the
+# bundle as opaque bytes and never touch these structs).
+#
+# `FlowBundle.flows` and `Flow.screens` are FT_CALLBACK so the leaf
+# never materialises the full bundle in RAM. Instead flow_loader.c:
+#   1. nanopb walks the wire (which lives in XIP-mapped flow_partition);
+#   2. the per-Flow callback records (flow_id, byte_offset, byte_len)
+#      into a tiny in-RAM flow index;
+#   3. for the active flow, the per-Screen callback captures
+#      (screen_id, body_offset, body_len, body_kind) + decodes the
+#      transitions into a per-screen nav node;
+#   4. at render time the active screen's body bytes are decoded into a
+#      single static union sized for the largest body variant.
+# Net resident RAM tracks navigation graph size, not summed string caps:
+# ~80-100 B per screen + ~400 B fixed scratch, vs ~700 B per screen when
+# every screen was sized for the largest body variant.
+#
+# `Screen.transitions` stays FT_POINTER but is unused by the leaf
+# (onrp_mesh_Screen is no longer decoded at all — transitions are
+# read via onrp_mesh_Transition_fields inside the per-Screen
+# callback, then converted to nav_transition). Setting kept to avoid
+# disturbing any other consumer that might decode onrp_mesh_Screen.
+onrp.mesh.FlowBundle.flows                            type:FT_CALLBACK
+onrp.mesh.Flow.screens                                type:FT_CALLBACK
+onrp.mesh.Screen.transitions                          type:FT_POINTER
+
+# max_count on FT_CALLBACK fields is documentation only — nanopb does
+# not enforce it (no allocation to bound). flow_loader.c enforces its
+# own per-array caps (NAV_MAX_FLOWS=16, NAV_MAX_SCREENS_PER_FLOW=32)
+# and rejects bundles that exceed them with -E2BIG. Raised here to
+# match those caps so authoring tooling sees the same numbers.
+onrp.mesh.FlowBundle.flows                            max_count:16
+
+onrp.mesh.Flow.screens                                max_count:32
+
+onrp.mesh.Screen.transitions                          max_count:6
+
+# Transition.emit is a bool (replaces the old emit_event_kind string) —
+# no .options needed.
+# Transition.timers rides the per-Screen nav_transition decode (a real RAM
+# bound, not FT_CALLBACK docs). 4 covers any realistic stop-A + start-B edge.
+onrp.mesh.Transition.timers                           max_count:4
+# Transition.clear_slots: capture-slot names the edge resets (max_size mirrors
+# CapturedSelection.slot / *Screen.capture_slot). 4 covers a realistic edge.
+onrp.mesh.Transition.clear_slots                      max_size:17  max_count:4
+
+onrp.mesh.IdleScreen.group                            max_size:24
+
+onrp.mesh.NfcScreen.headline                          max_size:32
+onrp.mesh.NfcScreen.subline                           max_size:48
+
+onrp.mesh.TagScanScreen.headline                      max_size:32
+onrp.mesh.TagScanScreen.subline                       max_size:48
+# state_ref + slot_ref are uint32 (fnv1a32) — no .options. capture_slot dropped.
+
+onrp.mesh.YesNoScreen.title                           max_size:64
+onrp.mesh.YesNoScreen.label_yes                       max_size:16
+onrp.mesh.YesNoScreen.label_no                        max_size:16
+onrp.mesh.YesNoScreen.label_skip                      max_size:16
+# 33 (32 usable): eyebrows commonly carry a capture token
+# ("{{<slot>.label}}" is 18 B literal) — 16 was too tight for any token.
+onrp.mesh.YesNoScreen.eyebrow                         max_size:33
+onrp.mesh.YesNoScreen.text                            max_size:65
+
+onrp.mesh.ThanksScreen.headline                       max_size:24
+onrp.mesh.ThanksScreen.sub                            max_size:32
+
+# Same 33 as YesNoScreen.eyebrow — both render the same eyebrow line.
+onrp.mesh.AnnouncementScreen.eyebrow                  max_size:33
+onrp.mesh.AnnouncementScreen.headline                 max_size:48
+
+onrp.mesh.ListSelectScreen.title                      max_size:24
+onrp.mesh.ListSelectScreen.items                      max_size:24
+onrp.mesh.ListSelectScreen.items                      max_count:8
+# source_kind (enum) + state_ref + slot_ref (uint32) need no .options.
+
+onrp.mesh.ErrorScreen.kind                            max_size:16
+onrp.mesh.ErrorScreen.code                            max_size:8
+onrp.mesh.ErrorScreen.message                         max_size:64
+
+# Cloud → leaf tag-resolution table. tag_uid is the operator-entered
+# NFC content (≤8 chars cloud-side; +1 NUL → 9). label/state_label
+# render on the e-ink at ≤16 chars; the cloud truncates above that and
+# warns. state_ref is a uint32 (fnv1a32) filter — no .options.
+onrp.mesh.ProjectStateEntry.tag_uid                            max_size:9
+onrp.mesh.ProjectStateEntry.label                              max_size:17
+# FT_CALLBACK so the leaf's tag_store never materialises the whole
+# table — it walks the ProjectStateSet wire in XIP flash on each scan and copies
+# out only the matched entry (same lazy pattern as FlowBundle.flows).
+# Transparent to the gateway, which forwards ProjectStateSet verbatim and never
+# iterates tags. max_count is documentation only for FT_CALLBACK; the
+# leaf enforces its own ceiling.
+onrp.mesh.ProjectStateSet.tags                                 type:FT_CALLBACK
+onrp.mesh.ProjectStateSet.tags                                 max_count:32
+# state_options: same in-place-walk pattern (tag_store enumerates them
+# for TEAM/LOCATION list_select rendering). Each entry decodes into a
+# stack onrp_mesh_StateOption, so its `label` needs a static cap.
+onrp.mesh.ProjectStateSet.state_options                      type:FT_CALLBACK
+onrp.mesh.ProjectStateSet.state_options                      max_count:64
+onrp.mesh.StateOption.label                         max_size:24
+
+# Cloud → leaf participant / team tables (same lazy FT_CALLBACK walk as ProjectStateSet.tags).
+# name caps at 16 chars + NUL = 17; nfc_uid is the raw 4-7 B badge chip UID (+slack).
+onrp.mesh.ParticipantEntry.name                       max_size:17
+onrp.mesh.ParticipantEntry.nfc_uid                    max_size:8
+onrp.mesh.ParticipantSet.participants                 type:FT_CALLBACK
+onrp.mesh.ParticipantSet.participants                 max_count:64
+onrp.mesh.TeamEntry.name                              max_size:17
+onrp.mesh.TeamSet.teams                               type:FT_CALLBACK
+onrp.mesh.TeamSet.teams                               max_count:32

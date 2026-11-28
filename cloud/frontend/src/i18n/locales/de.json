@@ -1,0 +1,199 @@
+{
+  "shell": {
+    "sidebar": {
+      "expand": "Seitenleiste ausklappen",
+      "collapse": "Seitenleiste einklappen",
+      "toggle": "Seitenleiste umschalten"
+    },
+    "footer": {
+      "noGateways": "Keine Gateways registriert",
+      "singleOnline": "{{name}} · online",
+      "singleOffline": "{{name}} · offline",
+      "multi": "{{online}}/{{total}} Gateways online",
+      "mesh": "{{nodes}} Knoten · Mesh-Tiefe {{depth}}",
+      "mixed": "gemischt",
+      "gw": "GW {{version}}",
+      "cloud": "Cloud {{version}}"
+    },
+    "operator": "Betrieb",
+    "signOut": "Abmelden"
+  },
+  "nav": {
+    "devices": "Geräte",
+    "pendingClaims": "Wartende Beitritte",
+    "gateways": "Gateways"
+  },
+  "pendingClaims": {
+    "title": "Wartende Beitritte",
+    "subtitle": "Knoten, die auf deine Freigabe warten, um dem Netz beizutreten",
+    "empty": "Aktuell wartet kein Knoten auf dich.",
+    "state": {
+      "pending_admin": "Wartet auf Freigabe",
+      "blocked": "Blockiert"
+    },
+    "col": {
+      "serial": "Seriennummer",
+      "eui64": "EUI-64",
+      "state": "Status",
+      "since": "Seit"
+    },
+    "actions": {
+      "approve": "Freigeben",
+      "approvedAwaitingPoll": "Freigegeben · wartet auf den Knoten",
+      "reject": "Ablehnen",
+      "confirmReject": "Ablehnung bestätigen",
+      "cancel": "Abbrechen",
+      "reasonPlaceholder": "Grund (geht an den Knoten)"
+    }
+  },
+  "common": {
+    "loading": "Wird geladen…",
+    "confirm": "Bestätigen",
+    "cancel": "Abbrechen",
+    "save": "Speichern"
+  },
+  "form": {
+    "create": "Erstellen",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "saving": "Speichert…",
+    "close": "Schließen"
+  },
+  "draft": {
+    "draft": "ENTWURF",
+    "edited": "GEÄNDERT",
+    "revert": "Verwerfen",
+    "discard": "Entwurf verwerfen"
+  },
+  "devices": {
+    "empty": "Noch kein Knoten beigetreten. Gib einen unter „Wartende Beitritte“ frei.",
+    "title": "Geräte",
+    "subtitle": "{{count}} Knoten beigetreten",
+    "search": "Seriennummer oder Name suchen",
+    "noMatch": "Kein Gerät passt zur Suche.",
+    "noName": "Name vergeben",
+    "rename": "Umbenennen",
+    "col": {
+      "serial": "Seriennummer",
+      "name": "Name",
+      "hwModel": "Hardware",
+      "firmware": "Firmware",
+      "battery": "Batterie",
+      "signal": "Signal",
+      "txPower": "Sendeleistung",
+      "lastSeen": "Zuletzt gesehen"
+    },
+    "release": {
+      "title": "Gerät freigeben",
+      "action": "Freigeben",
+      "confirm": "{{code}} freigeben? Der Knoten verwirft seine Netzschlüssel und muss erneut beitreten und freigegeben werden."
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Anmelden",
+      "subtitle": "Anmeldung an der OpenNR+-Cloud",
+      "emailLabel": "E-Mail",
+      "passwordLabel": "Passwort",
+      "submit": "Anmelden",
+      "error": "E-Mail oder Passwort ist falsch."
+    }
+  },
+  "phoneNotice": {
+    "title": "Desktop oder Tablet erforderlich",
+    "body": "Die OpenNR+-Oberfläche ist für größere Bildschirme gemacht. Bitte verwende einen Computer oder ein Tablet."
+  },
+  "gateways": {
+    "title": "Gateways",
+    "claimGateway": "Gateway in Betrieb nehmen",
+    "nameLabel": "Name",
+    "namePlaceholder": "z. B. Berlin HQ Dach",
+    "summary": "{{gateways}} Gateways · {{devices}} Geräte",
+    "empty": "Noch keine Gateways.",
+    "pickOne": "Gateway wählen",
+    "pickHint": "Wähle links ein Gateway, um Status und Audit-Log zu sehen.",
+    "online": "online",
+    "offline": "offline",
+    "neverSeen": "noch nie gesehen",
+    "tabs": {
+      "overview": "Übersicht",
+      "security": "Sicherheit",
+      "settings": "Einstellungen"
+    },
+    "statusChip": {
+      "claimed": "beansprucht",
+      "revoked": "widerrufen"
+    },
+    "claim": {
+      "intro": "Gib Seriennummer und Claim-Token des Gateways ein (vom Aufkleber oder aus der Registry).",
+      "serialLabel": "Seriennummer",
+      "tokenInputLabel": "Claim-Token",
+      "tokenInputHint": "Unter dem QR-Code aufgedruckt. Der Token läuft nicht ab; das Gateway nutzt ihn auch bei einem erneuten Enrolment.",
+      "errorUnregistered": "Diese Seriennummer ist nicht in der Gateway-Registry. Trage sie zuerst mit dem Factory-CLI ein.",
+      "errorInvalidToken": "Falscher Claim-Token. Prüfe die zweite Zeile auf dem Aufkleber.",
+      "errorDisabled": "Dieses Gateway ist in der Registry gesperrt.",
+      "errorAlreadyYours": "Dieses Gateway ist bereits übernommen.",
+      "errorGeneric": "Übernahme fehlgeschlagen — bitte erneut versuchen."
+    },
+    "security": {
+      "identity": "Kryptografische Identität",
+      "status": "Status",
+      "statusValue": {
+        "claimed": "Beansprucht",
+        "active": "Aktiv",
+        "revoked": "Widerrufen",
+        "expired": "Abgelaufen"
+      },
+      "serial": "Seriennummer",
+      "fingerprint": "Cert-Fingerprint",
+      "certSerial": "Cert-Seriennummer",
+      "certExpires": "Cert läuft ab",
+      "claimedAt": "Beansprucht am",
+      "enrolledAt": "Enrolment am",
+      "auditLog": "Audit-Log",
+      "noAudit": "Noch keine Sicherheitsereignisse aufgezeichnet.",
+      "event": "Ereignis",
+      "detail": "Detail",
+      "when": "Wann"
+    },
+    "overview": {
+      "status": "STATUS",
+      "code": "CODE",
+      "lastSeen": "ZULETZT GESEHEN",
+      "firmware": "FIRMWARE",
+      "uptime": "UPTIME",
+      "nodes": "KNOTEN",
+      "depth": "MESH-TIEFE",
+      "region": "REGION",
+      "noStatus": "Noch keine Status-Frames empfangen — das Gateway hat sich nicht mit MQTT verbunden.",
+      "activity": {
+        "title": "Aktuelle Aktivität",
+        "empty": "Noch keine Frames von diesem Gateway empfangen.",
+        "colEvent": "Ereignis",
+        "colDetail": "Detail",
+        "colWhen": "Wann",
+        "online": "online",
+        "offline": "offline",
+        "ota_progress": "ota-fortschritt",
+        "boot": "boot",
+        "error": "fehler",
+        "gapAfter": "{{seconds}}s Lücke",
+        "firstSeen": "erster Frame",
+        "staleSince": "kein Heartbeat — zuletzt {{when}}"
+      }
+    },
+    "settings": {
+      "basics": "Allgemein",
+      "name": "Name",
+      "description": "Beschreibung",
+      "descriptionPlaceholder": "Notizen zu diesem Gateway (Standort, ISP, Hardware-Revision…)",
+      "color": "Farbe",
+      "dangerZone": "Gefahrenzone",
+      "release": "Dieses Gateway freigeben",
+      "releaseHint": "Das Zertifikat des Gateways wird widerrufen, es spricht nicht mehr mit der Cloud. Sein Registry-Eintrag bleibt, es kann mit demselben Token wieder übernommen werden.",
+      "confirmRelease": "Gateway „{{code}}“ freigeben? Das Zertifikat wird widerrufen und das Gateway fällt auf das Erst-Enrolment zurück.",
+      "dirtySummary": "Ungespeicherte Änderungen — übernehmen oder verwerfen."
+    },
+    "newShort": "Übernehmen"
+  }
+}

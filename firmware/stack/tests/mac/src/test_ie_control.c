@@ -1,0 +1,115 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/* Route Info, Association Control, Access Token, Radio Device Status,
+ * Keep alive, Configuration Request, MAC Security Info and the OpenNR+
+ * time correction — TS 103 636-4 cl. 6.4.3.x, 6.3.4. */
+
+#include "util.h"
+
+ZTEST(mac_ie_control, test_route_info)
+{
+	const uint8_t v[] = {0x11, 0x22, 0x33, 0x44, 0x03, 0x7F};
+	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_ROUTE_INFO);
+
+	x.route_info = (struct onrp_mac_route_info){0x11223344, 3, 0x7F};
+	check_ie(&x, v, sizeof(v));
+	RX_ERR(ONRP_MAC_IE_ROUTE_INFO, -EBADMSG, 0, 0, 0, 0, 1, 1); /* sink 0 reserved */
+}
+
+ZTEST(mac_ie_control, test_assoc_ctrl)
+{
+	/* OpenNR+: CB_M 1, DLdataReception 0 ms, ULPeriod 10 s (code 0). */
+	const uint8_t v[] = {0x80};
+	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_ASSOC_CTRL);
+	uint8_t buf[2];
+
+	x.assoc_ctrl.cb_m = true;
+	check_ie(&x, v, sizeof(v));
+	x.assoc_ctrl = (struct onrp_mac_assoc_ctrl){false, 5, 11}; /* 80 ms, 48 h */
+	check_ie(&x, (const uint8_t[]){0x5B}, 1);
+	RX_ERR(ONRP_MAC_IE_ASSOC_CTRL, -EBADMSG, 0x60); /* DLdataReception 110 */
+	RX_ERR(ONRP_MAC_IE_ASSOC_CTRL, -EBADMSG, 0x0C); /* ULPeriod 1100 */
+	x.assoc_ctrl.ul_period = 12;
+	zassert_equal(onrp_mac_ie_payload_encode(&x, buf, sizeof(buf)), -EINVAL);
+}
+
+ZTEST(mac_ie_control, test_access_token)
+{
+	const uint8_t v[] = {0xDE, 0xAD, 0xBE, 0xEF};
+	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_ACCESS_TOKEN);
+
+	x.access_token.nonce = 0xDEADBEEF;
+	check_ie(&x, v, sizeof(v));
+}
+
+ZTEST(mac_ie_control, test_rd_status)
+{
+	/* Reserved, Association, Status flag 10 (normal), Duration unknown. */
+	const uint8_t v[] = {0x6B};
+	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_RD_STATUS);
+	uint8_t buf[2];
+
+	x.rd_status = (struct onrp_mac_rd_status){true, ONRP_MAC_RD_STATUS_NORMAL, 11};
+	check_ie(&x, v, sizeof(v));
+	x.rd_status = (struct onrp_mac_rd_status){false, ONRP_MAC_RD_STATUS_MEMORY_FULL, 0};
+	check_ie(&x, (const uint8_t[]){0x10}, 1);
+	check_rx(ONRP_MAC_IE_RD_STATUS, (const uint8_t[]){0x90}, 1, &x); /* reserved bit */
+	RX_ERR(ONRP_MAC_IE_RD_STATUS, -EBADMSG, 0x00); /* status 00 */
+	RX_ERR(ONRP_MAC_IE_RD_STATUS, -EBADMSG, 0x30); /* status 11 */
+	RX_ERR(ONRP_MAC_IE_RD_STATUS, -EBADMSG, 0x1C); /* duration 1100 */
+	x.rd_status.status = 0;
+	zassert_equal(onrp_mac_ie_payload_encode(&x, buf, sizeof(buf)), -EINVAL);
+}
+
+ZTEST(mac_ie_control, test_zero_length)
+{
+	/* cl. 6.4.3.11, 6.4.3.14 and the Security Info "payload length 0"
+	 * option: no payload. */
+	const uint8_t none[1] = {0};
+	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_KEEP_ALIVE);
+
+	check_ie(&x, none, 0);
+	x = ie_val(ONRP_MAC_IE_CONFIG_REQ);
+	check_ie(&x, none, 0);
+	x = ie_val(ONRP_MAC_IE_SEC_INFO_SHORT);
+	check_ie(&x, none, 0);
+}
+
+ZTEST(mac_ie_control, test_sec_info)
+{
+	/* Version 00, Key Index 2, IV type 0001 (resync); HPC. */
+	const uint8_t v[] = {0x21, 0x01, 0x02, 0x03, 0x04};
+	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_SEC_INFO);
+	uint8_t buf[8];
+
+	x.sec_info = (struct onrp_mac_sec_info){0, 2, ONRP_MAC_IV_RESYNC_HPC, 0x01020304};
+	check_ie(&x, v, sizeof(v));
+	RX_ERR(ONRP_MAC_IE_SEC_INFO, -EBADMSG, 0x40, 0, 0, 0, 0); /* Version 01 */
+	RX_ERR(ONRP_MAC_IE_SEC_INFO, -EBADMSG, 0x03, 0, 0, 0, 0); /* IV type 0011 */
+	x.sec_info.iv_type = 3;
+	zassert_equal(onrp_mac_ie_payload_encode(&x, buf, sizeof(buf)), -EINVAL);
+}
+
+ZTEST(mac_ie_control, test_time_corr)
+{
+	/* OpenNR+ proprietary IE (impl.): short int8; normal sub-type 0x01 +
+	 * int32 big endian. */
+	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_SHORT1_ESCAPE);
+	uint8_t buf[8];
+
+	x.time_corr.ticks = -3;
+	check_ie(&x, (const uint8_t[]){0xFD}, 1);
+	x.time_corr.ticks = 128; /* does not fit the short form */
+	zassert_equal(onrp_mac_ie_payload_encode(&x, buf, sizeof(buf)), -EINVAL);
+
+	x = ie_val(ONRP_MAC_IE_ESCAPE);
+	x.time_corr.ticks = 100000;
+	check_ie(&x, (const uint8_t[]){0x01, 0x00, 0x01, 0x86, 0xA0}, 5);
+	x.time_corr.ticks = -1;
+	check_ie(&x, (const uint8_t[]){0x01, 0xFF, 0xFF, 0xFF, 0xFF}, 5);
+	/* Another vendor's proprietary IE: not ours to interpret. */
+	RX_ERR(ONRP_MAC_IE_ESCAPE, -ENOTSUP, 0x02, 0, 0, 0, 0);
+}
+
+ZTEST_SUITE(mac_ie_control, NULL, NULL, NULL, NULL, NULL);

@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: Copyright 2025-2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig TYBUS
+	bool "tybus event bus and state-table dispatcher"
+	help
+	  Small in-process event bus: modules subscribe with a static state
+	  table, events are pointer-compared string constants, one scheduler
+	  thread dispatches.
+
+if TYBUS
+
+config TYBUS_MAX_SUBSCRIBERS
+	int "Maximum number of subscribers"
+	default 16
+
+config TYBUS_MAX_BACKLOG
+	int "Event queue depth"
+	default 32
+	help
+	  Events published while the scheduler is busy wait here. A full
+	  queue drops the event with a warning.
+
+config TYBUS_SCHEDULER_STACK_SIZE
+	int "Scheduler thread stack size"
+	default 2048
+	help
+	  State-table actions run on this stack. Keep actions short and
+	  hand long work to a work queue.
+
+module = TYBUS
+module-str = tybus
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # TYBUS

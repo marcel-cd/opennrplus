@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+import { sql } from 'drizzle-orm';
+import {
+  integer,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+// A node that joined. Inserted by the JRC on the commit of its claim
+// (`code` = registry serial); the status columns follow its status reports.
+export const devices = pgTable(
+  'devices',
+  {
+    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    code: text('code').notNull(),
+    // Operator-chosen display name; `code` stays the identifier.
+    name: text('name'),
+    battery: integer('battery').notNull().default(0),
+    signal: integer('signal').notNull().default(0),
+    firmware: text('firmware').notNull().default('0.0.0'),
+    // Copied from `node_registry` on commit.
+    hwModel: smallint('hw_model'),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+    // Node-reported `ts`; diverges from last_seen_at without a synced clock.
+    reportedAt: timestamp('reported_at', { withTimezone: true }),
+    // Adaptive TX power from the last status report (time series in
+    // device_telemetry). NULL = never reported.
+    txPowerToParentDbm: integer('tx_power_to_parent_dbm'),
+    parentPathLossDb: integer('parent_path_loss_db'),
+    ackBroadcastTxPowerDbm: integer('ack_broadcast_tx_power_dbm'),
+    // The operator released the node. The row stays (its telemetry keeps
+    // its device); a rejoin revives it.
+    releasedAt: timestamp('released_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    codeUnique: uniqueIndex('devices_code').on(t.code),
+  }),
+);
+
+export type DeviceRow = typeof devices.$inferSelect;

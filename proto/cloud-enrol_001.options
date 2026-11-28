@@ -1,0 +1,52 @@
+# nanopb generation hints for cloud-enrol_001.proto.
+#
+# Wire format and field semantics live in the .proto file; this file
+# only constrains nanopb's C-side struct layout. Bytes / strings without
+# a max_size here become pb_callback_t slots, which is fine for the
+# cloud's protobufjs path but the gateway encodes/decodes statically so
+# we cap them.
+#
+# Keep the package prefix on C symbol names (default M_STRIP_PACKAGE
+# would drop it), symmetric with cloud-uplink_001 / cloud-downlink_001.
+# Required so `onrp_cloud_*` symbols don't collide.
+* mangle_names:M_NONE
+
+# ── EnrolRequest ────────────────────────────────────────────────────
+# Mirrors UplinkEnvelope.gateway_code sizing. 17 = 16 chars + NUL with
+# slack for any future format bump.
+onrp.cloud.EnrolRequest.serial         max_size:17
+
+# Factory line generates a 16-char base32 string. 17 = chars + NUL.
+onrp.cloud.EnrolRequest.claim_token    max_size:17
+
+# An EC P-256 CSR with a single CN extension is ~110-120 bytes DER.
+# 256 gives generous headroom for future extensions (e.g. a SAN field
+# the gateway might want to assert) while staying well under any LTE
+# MTU concerns.
+onrp.cloud.EnrolRequest.csr_der        max_size:256
+
+# ── EnrolResponse ───────────────────────────────────────────────────
+# An EC P-256 leaf cert with BasicConstraints + KeyUsage + EKU + SAN
+# extensions is ~420-450 bytes DER. 768 covers it with margin for any
+# future extension additions (the original 512 was measured pre-prod
+# and ran tight — bumped after observing leaf-side decode "bytes
+# overflow" on a production enrol response).
+onrp.cloud.EnrolResponse.cert_der                max_size:768
+
+# Chain entries are typically 1 (the issuing CA) or 2 (issuing + root).
+# Hard-cap at 4 so a misconfigured cloud can't blow the gateway's
+# response buffer. Per-entry size 1024 — a root CA with a full DN
+# (C, O, OU, CN) + EC P-256 SPKI + standard extensions comes in around
+# 600-700 bytes DER; 1024 leaves slack for richer extensions.
+onrp.cloud.EnrolResponse.chain_certs_der         max_size:1024 max_count:4
+
+# Region label, e.g. "mqtt.example.org". 64 fits any reasonable DNS
+# name plus a `:port` if a deployment ever inlines it (port stays a
+# separate field today).
+onrp.cloud.EnrolResponse.broker_host             max_size:64
+
+# AES-128 keys are exactly 16 bytes; fixed_length keeps them as flat
+# byte arrays on the C side (same treatment as EUI-64 on the uplink
+# proto).
+onrp.cloud.EnrolResponse.Fleet.fleet_k1_key      max_size:16  fixed_length:true
+onrp.cloud.EnrolResponse.Fleet.fleet_k2_key      max_size:16  fixed_length:true

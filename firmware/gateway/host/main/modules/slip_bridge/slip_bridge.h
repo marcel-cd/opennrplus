@@ -1,0 +1,123 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/**
+ * @file slip_bridge.h
+ * @brief Host ↔ radio link (nRF9151 DK, firmware/gateway/radio).
+ *
+ * Spec: doc/gateway/host-link.md — SLIP framing with these additions:
+ * 1 Mbaud with RTS/CTS, a CRC-16/CCITT-FALSE per frame, `?V`/`!V`
+ * versions, `!H` heartbeats with supervision (3 missed → radio reset),
+ * the 44-byte `!F` network config, Long RD IDs in `F`, `X` echo test
+ * frames. At boot the host probes with `?M` until the radio answers.
+ */
+
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "esp_err.h"
+
+/**
+ * @brief Initialise the radio UART, spawn the SLIP RX task, start the
+ *        boot `?M` probe and the heartbeat supervision.
+ *
+ * Idempotent. Returns ESP_OK once the UART driver is installed and
+ * the RX task is running. Does NOT wait for the `?M` reply.
+ */
+esp_err_t slip_bridge_init(void);
+
+/**
+ * @brief SLIP-encode @p data and write it to UART2. Blocks until the
+ *        UART TX buffer accepts the encoded bytes.
+ *
+ * The caller passes the *unframed* payload — the function adds the
+ * leading + trailing END markers and escapes any embedded END/ESC
+ * bytes. Safe to call from any task; serialised internally.
+ */
+esp_err_t slip_bridge_send(const uint8_t *data, size_t len);
+
+#define SLIP_LINK_VERSION       1u
+#define SLIP_NET_KEY_LEN        16u
+#define SLIP_RADIO_FW_MAX       24u   /* = GatewayStatus.radio_firmware */
+
+/**
+ * @brief Push the network configuration (`!F`, 44 bytes) to the radio.
+ *
+ * Layout in doc/gateway/host-link.md: network_id, sink_long_rd_id (our
+ * own Long RD ID), the MAC security mode 1 cipher and integrity keys,
+ * channel (0 = scan). NULL keys go out as 16 zero bytes; with a zero ID
+ * or zero keys the radio keeps its MAC down. Idempotent on the radio.
+ */
+esp_err_t slip_bridge_send_net_config(uint32_t network_id,
+                                      uint32_t sink_long_rd_id,
+                                      const uint8_t *key_cipher,
+                                      const uint8_t *key_integrity,
+                                      uint16_t channel);
+
+/** Snapshot of the link and the radio's last `!V` / `!H`. */
+typedef struct {
+    bool     link_alive;          /* any `!` reply seen */
+    bool     version_known;       /* `!V` received */
+    uint8_t  link_version;
+    char     radio_fw[SLIP_RADIO_FW_MAX + 1];
+    char     modem_fw[48];
+    bool     hb_seen;             /* at least one `!H` */
+    uint32_t hb_age_ms;           /* since the last `!H` */
+    uint32_t radio_uptime_s;      /* from the last `!H` */
+    uint32_t radio_rx_frames;
+    uint32_t radio_tx_frames;
+    uint16_t radio_crc_errors;
+    uint16_t radio_children;
+    uint8_t  radio_state;         /* 0 PHY down, 1 PHY up, 2 MAC running */
+    uint32_t crc_errors;          /* host side, since boot */
+    uint32_t rx_frames_total;     /* host side, CRC ok, since boot */
+    uint32_t radio_resets;        /* supervision resets, since boot */
+    uint32_t echo_replies;        /* `X` echo replies received */
+    /* The last frame that failed its CRC (diagnostics). */
+    uint16_t bad_len;             /* unescaped length incl. CRC, 0 = none */
+    uint8_t  bad_head[8];
+    uint8_t  bad_tail[4];         /* last 4 bytes, CRC included */
+    uint16_t bad_crc_got;         /* computed over the frame */
+    uint16_t bad_crc_want;        /* carried in the frame */
+} slip_bridge_link_info_t;
+
+void slip_bridge_link_info(slip_bridge_link_info_t *out);
+
+/**
+ * @brief Radio firmware version from its last `!V` ("" until known and
+ *        after a supervision reset, until the radio announces again).
+ */
+void slip_bridge_radio_fw_version(char *out, size_t out_size);
+
+/** Supervision on/off (dev shell, e.g. while debugging the radio). */
+void slip_bridge_supervision_enable(bool on);
+
+/**
+ * @brief Callback for an inbound SLIP application frame.
+ *
+ * @p payload points at the bytes AFTER the dispatch tag — the tag
+ * itself is the registration key. Memory is owned by the SLIP RX task
+ * and is reused on return; copy out anything you need to keep.
+ *
+ * Runs in the slip_rx task context (priority above lwIP's tcpip).
+ * Keep work short or hand off to another task.
+ */
+typedef void (*slip_bridge_app_handler_t)(const uint8_t *payload,
+                                          size_t len, void *user);
+
+/**
+ * @brief Register a handler for an inbound application-frame tag.
+ *
+ * The SLIP transport carries framed application messages — no IPv6
+ * traversing the wire (see slip_bridge.c header). Single byte tag
+ * (e.g. 'M' for forwarded mesh frames). One handler per tag; last
+ * registration wins. NULL clears.
+ *
+ * Tags `!` and `?` are reserved for control frames and cannot be
+ * registered through this path.
+ */
+esp_err_t slip_bridge_register_app_handler(uint8_t tag,
+                                           slip_bridge_app_handler_t cb,
+                                           void *user);
