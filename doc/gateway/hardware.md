@@ -2,9 +2,9 @@
 
 The custom gateway board: ESP32-S3 host + nRF9151 DECT NR+ radio on
 one PCB. KiCad project: `hardware/gateway/opennrplus-gateway.kicad_pro`
-(KiCad 10, one sheet per block). Status 2026-11-28: schematic complete,
-ERC clean; placed on 4 layers, critical nets routed, the rest is manual
-routing — layout and routing: `layout.md`. The sheets are drawn as
+(KiCad 10, one sheet per block). Status 2026-11-29: schematic complete,
+ERC clean; board on 4 layers fully routed, DRC without errors — layout
+and routing: `layout.md`. The sheets are drawn as
 framed functional blocks with wires and power symbols; nets that cross
 sheets are global labels.
 
