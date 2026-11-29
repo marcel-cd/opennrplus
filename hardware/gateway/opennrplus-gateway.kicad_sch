@@ -1,126 +1,345 @@
-(kicad_sch (version 20260101) (generator "eeschema") (generator_version "10.0")
-
-  (uuid 091f9e29-d21c-4de3-81c5-fd4684de8496)
-
-  (paper "A4")
-	(title_block (title "OpenNR+ Gateway") (date "2026-11-28") (rev "A") (company "OpenNR+") (comment 1 "SPDX-License-Identifier: Apache-2.0") (comment 2 "SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>") (comment 3 "Design notes: doc/gateway/hardware.md"))
-
-  (lib_symbols
-  )
-
-  (sheet (at 25.4 30.48) (size 40.64 25.4) (fields_autoplaced yes)
-    (stroke (width 0.0006) (type default))
-    (fill (color 0 0 0 0.0000))
-    (uuid "2c1f35bb-c1c9-433e-8c4b-66958a7c8638")
-    (property "Sheetname" "Power" (at 27.94 29.21 0)
-      (effects (font (size 1.27 1.27)) (justify left bottom))
-    )
-    (property "Sheetfile" "power.kicad_sch" (at 27.94 57.15 0)
-      (effects (font (size 1.27 1.27)) (justify left top))
-    )
-    (instances
-      (project "opennrplus-gateway"
-        (path "/091f9e29-d21c-4de3-81c5-fd4684de8496" (page "2"))
-      )
-    )
-  )
-  (sheet (at 76.2 30.48) (size 40.64 25.4) (fields_autoplaced yes)
-    (stroke (width 0.0006) (type default))
-    (fill (color 0 0 0 0.0000))
-    (uuid "87b3bcd9-42dd-4244-ada2-0188d428433b")
-    (property "Sheetname" "USB-UART" (at 78.74 29.21 0)
-      (effects (font (size 1.27 1.27)) (justify left bottom))
-    )
-    (property "Sheetfile" "usb_uart.kicad_sch" (at 78.74 57.15 0)
-      (effects (font (size 1.27 1.27)) (justify left top))
-    )
-    (instances
-      (project "opennrplus-gateway"
-        (path "/091f9e29-d21c-4de3-81c5-fd4684de8496" (page "3"))
-      )
-    )
-  )
-  (sheet (at 127.0 30.48) (size 40.64 25.4) (fields_autoplaced yes)
-    (stroke (width 0.0006) (type default))
-    (fill (color 0 0 0 0.0000))
-    (uuid "475d5457-f6b8-4638-859d-4b869709706c")
-    (property "Sheetname" "ESP32-S3" (at 129.54 29.21 0)
-      (effects (font (size 1.27 1.27)) (justify left bottom))
-    )
-    (property "Sheetfile" "esp32.kicad_sch" (at 129.54 57.15 0)
-      (effects (font (size 1.27 1.27)) (justify left top))
-    )
-    (instances
-      (project "opennrplus-gateway"
-        (path "/091f9e29-d21c-4de3-81c5-fd4684de8496" (page "4"))
-      )
-    )
-  )
-  (sheet (at 177.8 30.48) (size 40.64 25.4) (fields_autoplaced yes)
-    (stroke (width 0.0006) (type default))
-    (fill (color 0 0 0 0.0000))
-    (uuid "ee7317fd-a908-4d1e-b682-91e403c2ed82")
-    (property "Sheetname" "Radio nRF9151" (at 180.34 29.21 0)
-      (effects (font (size 1.27 1.27)) (justify left bottom))
-    )
-    (property "Sheetfile" "radio.kicad_sch" (at 180.34 57.15 0)
-      (effects (font (size 1.27 1.27)) (justify left top))
-    )
-    (instances
-      (project "opennrplus-gateway"
-        (path "/091f9e29-d21c-4de3-81c5-fd4684de8496" (page "5"))
-      )
-    )
-  )
-  (sheet (at 25.4 91.44) (size 40.64 25.4) (fields_autoplaced yes)
-    (stroke (width 0.0006) (type default))
-    (fill (color 0 0 0 0.0000))
-    (uuid "a49c9241-13fa-4cee-95bf-232e49b3d385")
-    (property "Sheetname" "Ethernet" (at 27.94 90.17 0)
-      (effects (font (size 1.27 1.27)) (justify left bottom))
-    )
-    (property "Sheetfile" "ethernet.kicad_sch" (at 27.94 118.11 0)
-      (effects (font (size 1.27 1.27)) (justify left top))
-    )
-    (instances
-      (project "opennrplus-gateway"
-        (path "/091f9e29-d21c-4de3-81c5-fd4684de8496" (page "6"))
-      )
-    )
-  )
-  (sheet (at 76.2 91.44) (size 40.64 25.4) (fields_autoplaced yes)
-    (stroke (width 0.0006) (type default))
-    (fill (color 0 0 0 0.0000))
-    (uuid "d7e59e74-93d4-4ec9-80ff-af6b14fc62e7")
-    (property "Sheetname" "Storage" (at 78.74 90.17 0)
-      (effects (font (size 1.27 1.27)) (justify left bottom))
-    )
-    (property "Sheetfile" "storage.kicad_sch" (at 78.74 118.11 0)
-      (effects (font (size 1.27 1.27)) (justify left top))
-    )
-    (instances
-      (project "opennrplus-gateway"
-        (path "/091f9e29-d21c-4de3-81c5-fd4684de8496" (page "7"))
-      )
-    )
-  )
-  (sheet (at 127.0 91.44) (size 40.64 25.4) (fields_autoplaced yes)
-    (stroke (width 0.0006) (type default))
-    (fill (color 0 0 0 0.0000))
-    (uuid "8502e154-9a88-416d-9ab8-03b6eccf9ae7")
-    (property "Sheetname" "mikroBUS add-on" (at 129.54 90.17 0)
-      (effects (font (size 1.27 1.27)) (justify left bottom))
-    )
-    (property "Sheetfile" "mikrobus.kicad_sch" (at 129.54 118.11 0)
-      (effects (font (size 1.27 1.27)) (justify left top))
-    )
-    (instances
-      (project "opennrplus-gateway"
-        (path "/091f9e29-d21c-4de3-81c5-fd4684de8496" (page "8"))
-      )
-    )
-  )
-  (sheet_instances
-    (path "/" (page "1"))
-  )
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "091f9e29-d21c-4de3-81c5-fd4684de8496")
+	(paper "A4")
+	(title_block
+		(title "OpenNR+ Gateway")
+		(date "2026-11-28")
+		(rev "A")
+		(company "OpenNR+")
+		(comment 1 "SPDX-License-Identifier: Apache-2.0")
+		(comment 2 "SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>")
+		(comment 3 "Design notes: doc/gateway/hardware.md")
+	)
+	(lib_symbols)
+	(sheet
+		(at 25.4 30.48)
+		(size 40.64 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.0006)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "2c1f35bb-c1c9-433e-8c4b-66958a7c8638")
+		(property "Sheetname" "Power"
+			(at 27.94 29.21 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "power.kicad_sch"
+			(at 27.94 57.15 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "opennrplus-gateway"
+				(path "/091f9e29-d21c-4de3-81c5-fd4684de8496"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 127 30.48)
+		(size 40.64 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.0006)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "475d5457-f6b8-4638-859d-4b869709706c")
+		(property "Sheetname" "ESP32-S3"
+			(at 129.54 29.21 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "esp32.kicad_sch"
+			(at 129.54 57.15 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "opennrplus-gateway"
+				(path "/091f9e29-d21c-4de3-81c5-fd4684de8496"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 127 91.44)
+		(size 40.64 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.0006)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "8502e154-9a88-416d-9ab8-03b6eccf9ae7")
+		(property "Sheetname" "mikroBUS add-on"
+			(at 129.54 90.17 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "mikrobus.kicad_sch"
+			(at 129.54 118.11 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "opennrplus-gateway"
+				(path "/091f9e29-d21c-4de3-81c5-fd4684de8496"
+					(page "8")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 76.2 30.48)
+		(size 40.64 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.0006)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "87b3bcd9-42dd-4244-ada2-0188d428433b")
+		(property "Sheetname" "USB-UART"
+			(at 78.74 29.21 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "usb_uart.kicad_sch"
+			(at 78.74 57.15 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "opennrplus-gateway"
+				(path "/091f9e29-d21c-4de3-81c5-fd4684de8496"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.4 91.44)
+		(size 40.64 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.0006)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "a49c9241-13fa-4cee-95bf-232e49b3d385")
+		(property "Sheetname" "Ethernet"
+			(at 27.94 90.17 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "ethernet.kicad_sch"
+			(at 27.94 118.11 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "opennrplus-gateway"
+				(path "/091f9e29-d21c-4de3-81c5-fd4684de8496"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 76.2 91.44)
+		(size 40.64 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.0006)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "d7e59e74-93d4-4ec9-80ff-af6b14fc62e7")
+		(property "Sheetname" "Storage"
+			(at 78.74 90.17 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "storage.kicad_sch"
+			(at 78.74 118.11 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "opennrplus-gateway"
+				(path "/091f9e29-d21c-4de3-81c5-fd4684de8496"
+					(page "7")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 177.8 30.48)
+		(size 40.64 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.0006)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "ee7317fd-a908-4d1e-b682-91e403c2ed82")
+		(property "Sheetname" "Radio nRF9151"
+			(at 180.34 29.21 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "radio.kicad_sch"
+			(at 180.34 57.15 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "opennrplus-gateway"
+				(path "/091f9e29-d21c-4de3-81c5-fd4684de8496"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
 )
