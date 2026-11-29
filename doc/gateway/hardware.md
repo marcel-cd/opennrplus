@@ -41,7 +41,17 @@ sheets are global labels.
 
 ## Power
 
-- **5 V** from USB-C through a 3 A polyfuse (F101) and a TVS (D101).
+- **5 V** from USB-C through a 3 A polyfuse (F101) and an overvoltage
+  switch (U105, TPS25200; added 2026-11-29, user's decision). The
+  switch takes up to 20 V at its input, holds its output at 5.4 V and
+  switches off above 7.6 V in; the regulators and load switches behind
+  it allow 6 V at most. Current limit 2.4 A typical (R111 40.2 kΩ),
+  below the fuse's 3 A hold current. EN is tied to the input through
+  R110 (300 kΩ, as the datasheet asks); FAULT is not used. The TVS
+  D101 and the 22 µF C101 sit on the protected side; the input side
+  has only C113 (100 nF, 50 V). The CP2105 and the USB ESD part take
+  their 5 V behind the switch as well, so a wrong voltage on the cable
+  reaches only the connector, the fuse and U105.
   The board sinks USB-C with 5.1 kΩ on CC1/CC2.
 - **+3V3** (U101, TLV62569, 2 A): ESP32-S3, W5500, microSD, CP2105 I/O.
   Peaks: ESP32-S3 Wi-Fi TX about 350 mA, W5500 about 130 mA.

@@ -19,9 +19,14 @@ project: `hardware/gateway/opennrplus-gateway.kicad_pro`.
   +3V3 and the W5500's +3V3A are routed as tracks. Every signal layer
   has a GND plane next to it (Nordic nRF9151 HW design guidelines, "PCB
   stack-up"). All parts on F.Cu.
-- **Stack-up** (in the board file; PCBWay does not publish one, this is
-  the usual 1.6 mm build — confirm with PCBWay): 35 µm / prepreg 7628
-  0.2 mm / 17.5 µm / core 1.065 mm / 17.5 µm / prepreg 0.2 mm / 35 µm.
+- **Stack-up** (in the board file; PCBWay's 4-layer 1.6 mm build for
+  inner layers with more than 60 % copper, from their stack-up page,
+  2026-11-29): 35 µm / prepreg 7628 0.1855 mm (εr 4.74) / 35 µm /
+  core 1.03 mm (εr 4.6) / 35 µm / prepreg 0.1855 mm / 35 µm.
+  With these numbers the antenna line (1.27 mm wide, 0.25 mm gaps,
+  In2 1.25 mm below) comes out at 50 Ω and its 0.3 mm neck over In1
+  at 50 Ω too (closed-form estimates; copper thickness and the edges
+  of the In1 opening pull the line a few ohms lower).
 - **Rules** (`.kicad_pro`, PCBWay standard process: 0.1 mm track and
   space minimum, holes ≥ 0.2 mm without surcharge, 0.15 mm annular
   ring, 0.15 mm hole to copper): minimum track / clearance 0.1 mm,

@@ -81,5 +81,7 @@ exported from the schematic. `3d/` holds 3D models that KiCad's library
 does not ship (STEP models of the ESP32-S3-WROOM-1U, the nRF9151, the
 RJ45 jack and an LTE Cat.1 7 Click shown plugged into the mikroBUS
 socket); the board refers to
-them relative to the project folder. Design notes, decisions, pin maps and BOM
+them relative to the project folder. `gateway.kicad_sym` (listed in
+`sym-lib-table`) holds the one schematic symbol KiCad's library lacks,
+the TPS25200. Design notes, decisions, pin maps and BOM
 rules: `doc/gateway/hardware.md`, layout: `doc/gateway/layout.md`.

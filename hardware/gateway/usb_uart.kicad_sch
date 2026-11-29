@@ -2041,6 +2041,145 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "power:+5V"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#PWR"
+				(at 0 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "+5V"
+				(at 0 3.556 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Power symbol creates a global label with name \"+5V\""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "global power"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "+5V_0_1"
+				(polyline
+					(pts
+						(xy -0.762 1.27) (xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 2.54) (xy 0.762 1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 0) (xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "+5V_1_1"
+				(pin power_in line
+					(at 0 0 90)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "power:GND"
 			(power global)
 			(pin_numbers
@@ -2458,7 +2597,7 @@
 		)
 		(uuid "1219f917-253e-4d3d-91d0-5da603fc83a1")
 	)
-	(text "CP2105 (Silicon Labs CP2105 data sheet rev 1.4, Figure 9 bus-powered)\n- ECI (COM port 1) -> ESP32-S3 UART0 + auto-flash (DTR/RTS). SCI (COM port 2) -> nRF9151 console.\n- A new CP2105 has both interfaces in GPIO mode: pin 15 is GPIO.0_ECI, not DTR. Program the ECI to\n  modem mode ONCE at bring-up over USB (one-time PROM; C207 4.7 uF on VPP, VIO >= 3.3 V).\n- VIO tied to the CP2105 regulator output (VDD, 3.45 V typ, 3.3 V min) so programming always sees >= 3.3 V.\n- RST pull-up optional (noise immunity). USB ESD: U201."
+	(text "CP2105 (Silicon Labs CP2105 data sheet rev 1.4, Figure 9 bus-powered)\n- ECI (COM port 1) -> ESP32-S3 UART0 + auto-flash (DTR/RTS). SCI (COM port 2) -> nRF9151 console.\n- A new CP2105 has both interfaces in GPIO mode: pin 15 is GPIO.0_ECI, not DTR. Program the ECI to\n  modem mode ONCE at bring-up over USB (one-time PROM; C207 4.7 uF on VPP, VIO >= 3.3 V).\n- VIO tied to the CP2105 regulator output (VDD, 3.45 V typ, 3.3 V min) so programming always sees >= 3.3 V.\n- RST pull-up optional (noise immunity). USB ESD: U201.\n- U201 and U202 take their 5 V behind the overvoltage switch U105 (+5V), not straight from the connector."
 		(exclude_from_sim no)
 		(at 63.5 180.34 0)
 		(effects
@@ -2518,12 +2657,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "01b5a9fc-e697-4a32-9d96-1624ffe8c2df")
-	)
-	(junction
-		(at 124.46 96.52)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "130ad7bb-863b-46bf-865d-526eecfe6081")
 	)
 	(junction
 		(at 190.5 121.92)
@@ -2743,7 +2876,7 @@
 	)
 	(wire
 		(pts
-			(xy 124.46 96.52) (xy 124.46 91.44)
+			(xy 124.46 91.44) (xy 124.46 106.68)
 		)
 		(stroke
 			(width 0)
@@ -2813,16 +2946,6 @@
 	)
 	(wire
 		(pts
-			(xy 124.46 106.68) (xy 124.46 96.52)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "522ef239-0f5c-4f32-871c-752dbe3ce675")
-	)
-	(wire
-		(pts
 			(xy 215.9 107.95) (xy 215.9 111.76)
 		)
 		(stroke
@@ -2843,16 +2966,6 @@
 	)
 	(wire
 		(pts
-			(xy 124.46 96.52) (xy 243.84 96.52)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5e2488d2-fcb7-486d-9eb3-64b516fc0d39")
-	)
-	(wire
-		(pts
 			(xy 307.34 92.71) (xy 307.34 96.52)
 		)
 		(stroke
@@ -2860,6 +2973,16 @@
 			(type default)
 		)
 		(uuid "5e607ace-1823-445c-b8e3-0db540892aba")
+	)
+	(wire
+		(pts
+			(xy 170.18 96.52) (xy 243.84 96.52)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5f5e8dce-a3a9-41cf-a307-bd3ed44cd778")
 	)
 	(wire
 		(pts
@@ -3000,6 +3123,16 @@
 			(type default)
 		)
 		(uuid "9914e0eb-9dad-4ff9-92cf-1d1b1f4298ae")
+	)
+	(wire
+		(pts
+			(xy 170.18 91.44) (xy 170.18 96.52)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9a3d66d7-d15b-4a77-8883-ffd649f9d946")
 	)
 	(wire
 		(pts
@@ -4329,6 +4462,83 @@
 			(project "opennrplus-gateway"
 				(path "/091f9e29-d21c-4de3-81c5-fd4684de8496/87b3bcd9-42dd-4244-ada2-0188d428433b"
 					(reference "C202")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 170.18 91.44 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "604296bb-4558-46d6-adec-b51d7c31bb7f")
+		(property "Reference" "#PWR214"
+			(at 170.18 95.25 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+5V"
+			(at 170.18 87.884 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 170.18 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 170.18 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+5V\""
+			(at 170.18 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "e8423216-1b0c-4ba2-a165-ffc0c34ff44b")
+		)
+		(instances
+			(project "opennrplus-gateway"
+				(path "/091f9e29-d21c-4de3-81c5-fd4684de8496/87b3bcd9-42dd-4244-ada2-0188d428433b"
+					(reference "#PWR214")
 					(unit 1)
 				)
 			)
@@ -5834,83 +6044,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:VBUS")
-		(at 271.78 96.52 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "b3a5266a-4e8c-4f77-b190-bfd6993299ea")
-		(property "Reference" "#PWR208"
-			(at 271.78 100.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "VBUS"
-			(at 271.78 92.964 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 271.78 96.52 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 271.78 96.52 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"VBUS\""
-			(at 271.78 96.52 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "188d8dc9-8cca-4398-b5e7-e21f6f40299c")
-		)
-		(instances
-			(project "opennrplus-gateway"
-				(path "/091f9e29-d21c-4de3-81c5-fd4684de8496/87b3bcd9-42dd-4244-ada2-0188d428433b"
-					(reference "#PWR208")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Device:R")
 		(at 251.46 93.98 0)
 		(unit 1)
@@ -6307,6 +6440,83 @@
 			(project "opennrplus-gateway"
 				(path "/091f9e29-d21c-4de3-81c5-fd4684de8496/87b3bcd9-42dd-4244-ada2-0188d428433b"
 					(reference "#PWR201")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 271.78 96.52 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "f03d552b-fe85-4291-811d-09874c137a79")
+		(property "Reference" "#PWR215"
+			(at 271.78 100.33 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+5V"
+			(at 271.78 92.964 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 271.78 96.52 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 271.78 96.52 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+5V\""
+			(at 271.78 96.52 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "5a3521b1-82fd-4954-a949-0f4888451300")
+		)
+		(instances
+			(project "opennrplus-gateway"
+				(path "/091f9e29-d21c-4de3-81c5-fd4684de8496/87b3bcd9-42dd-4244-ada2-0188d428433b"
+					(reference "#PWR215")
 					(unit 1)
 				)
 			)
