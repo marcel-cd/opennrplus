@@ -3,10 +3,11 @@
 
 /*
  * CVG flows of the data service (<onrp/net.h>): the 12-bit sequence
- * number of CVG service type 1 (TS 103 636-5 6.2.2.3, 6.2.7: "one higher
- * than the previous using the same CVG flow") and the Duplicate Removal
- * procedure (6.2.5). A flow is the far end (routing source / destination)
- * and the endpoint.
+ * number of the CVG SDUs (TS 103 636-5 6.2.7: "one higher than the
+ * previous using the same CVG flow") and the Duplicate Removal procedure
+ * (6.2.5) for complete SDUs — a segment's offset is checked by the
+ * reassembly (net_seg.c). A flow is the far end (routing source /
+ * destination) and the endpoint.
  *
  * "Already received within the current cycle of the sequence number" is
  * read as (impl.): within the last NET_DUP_WINDOW numbers below the
@@ -14,8 +15,8 @@
  * the window moves. Further behind than the window: the sender started
  * again (a reboot with a new random first number), taken and the window
  * restarts there — a duplicate that late is not caught. Single hop, a
- * duplicate is a MAC retransmission after a lost HARQ ACK: the next
- * occurrence, one number back.
+ * duplicate is a PDU sent again after a lost HARQ ACK (by the MAC, or
+ * by the DLC, 5.2.6): the next occurrence, one number back.
  */
 
 #include <string.h>
@@ -73,6 +74,13 @@ bool net_flow_rx_dup(struct onrp_net_flow *f, uint16_t sn)
 	return false;
 }
 
+bool net_flow_rx_seen(const struct onrp_net_flow *f, uint16_t sn)
+{
+	uint16_t back = (uint16_t)((f->rx_top - sn) & ONRP_CVG_SN_MASK);
+
+	return f->rx_valid && back < NET_DUP_WINDOW && (f->rx_seen & (1UL << back)) != 0;
+}
+
 void onrp_net_sn_seed(struct onrp_net *n, uint32_t seed)
 {
 	n->sn_seed = (uint16_t)(seed & ONRP_CVG_SN_MASK);
@@ -94,7 +102,7 @@ void onrp_net_peer_reset(struct onrp_net *n, uint32_t peer)
 		}
 	}
 	for (unsigned int i = 0; i < ONRP_NET_RX_BUFS; i++) {
-		if (n->rx[i].used && (all || n->rx[i].peer == peer)) {
+		if (n->rx[i].used && (all || n->rx[i].src == peer)) {
 			n->rx[i].used = false;
 		}
 	}

@@ -3,21 +3,20 @@
 
 /*
  * OpenNR+ CVG PDU codec — ETSI TS 103 636-5 V2.2.1 cl. 6.3 (Release 2),
- * as built in 4.3a (doc/stack/dlc.md):
+ * as built in 4.3c (doc/stack/dlc.md):
  *
- *   TX   endpoint multiplexing (6.2.4.2) with one of
- *         - service type 1, sequence numbering (6.2.2.3, 6.2.7): one Data
- *           EP IE (6.3.5) for a complete SDU (SI 00, SLI 0) with the
- *           flow's 12-bit sequence number;
- *         - the transparent procedure (6.2.3): an EP Mux IE (6.3.3), then
- *           one Data Transparent IE (6.3.6).
- *        Neither has a length field: the one IE runs to the end of the CVG
- *        PDU, whose end the MAC SDU length gives (6.2.4.2 asks for a
- *        length only with more than one data IE). No segmentation, flow
- *        control, ARQ or security.
- *   RX   the IEs of header format 1 and 2 (6.3.2); the first SDU of a
- *        CVG PDU and the endpoint it belongs to: a Data Transparent IE, or
- *        a complete (SI 00) Data IE / Data EP IE (6.3.4, 6.3.5).
+ *   TX   service type 2, segmentation and reassembly (6.2.2.4, 6.2.7),
+ *        with endpoint multiplexing (6.2.4.2): one Data EP IE (6.3.5)
+ *        per CVG PDU — a complete SDU (SI 00) or a segment (SI 01 first,
+ *        11 middle, 10 last, the last two with the Segmentation offset),
+ *        the flow's 12-bit sequence number, SLI 0 (no SDU length), and a
+ *        length field (CVG Ext 01 / 10) as the access profile
+ *        TS 103 874-2 9.3.4 sets it. The transparent procedure (6.2.3:
+ *        EP Mux IE + Data Transparent IE) is kept in the codec, OpenNR+
+ *        does not send it. No flow control, ARQ or security.
+ *   RX   the IEs of header format 1 and 2 (6.3.2); the first SDU or
+ *        segment of a CVG PDU and the endpoint it belongs to: a Data
+ *        Transparent IE, a Data IE or a Data EP IE (6.3.4, 6.3.5).
  *
  * Plain C, no state. Conventions and errors as in <onrp/dlc.h>.
  */
@@ -59,20 +58,35 @@ enum onrp_cvg_ie_type {
 #define ONRP_CVG_EP_MUX_IE_LEN 3U /* header + Endpoint mux (16), fixed (6.3.3) */
 /* What onrp_cvg_ep_encode() puts in front of the payload. */
 #define ONRP_CVG_EP_OVERHEAD   (ONRP_CVG_EP_MUX_IE_LEN + 1U)
-/* What onrp_cvg_data_ep_encode() puts in front: header, Endpoint mux,
- * SI / SLI / Resv / Sequence number (6.3.5). */
-#define ONRP_CVG_DATA_EP_OVERHEAD 5U
+/* What onrp_cvg_data_ep_encode() puts in front of a complete SDU or a
+ * first segment with an 8-bit length: header, length, Endpoint mux,
+ * SI / SLI / Resv / Sequence number (6.3.5); 2 more with the
+ * Segmentation offset, 1 more with a 16-bit length. */
+#define ONRP_CVG_DATA_EP_OVERHEAD 6U
 #define ONRP_CVG_SN_MASK          0x0FFFU /* 12-bit sequence number (6.3.4) */
+
+/* Segmentation Indication (Table 6.3.4-1). */
+enum onrp_cvg_si {
+	ONRP_CVG_SI_COMPLETE = 0, /* a complete SDU */
+	ONRP_CVG_SI_FIRST = 1,
+	ONRP_CVG_SI_LAST = 2,
+	ONRP_CVG_SI_MIDDLE = 3,
+};
 
 /* EP Mux IE + Data Transparent IE (header octets 0x00, ep, 0x03), then
  * the payload. Octets written (4 + len), -ENOBUFS, -EINVAL. */
 int onrp_cvg_ep_encode(uint16_t ep, const uint8_t *payload, size_t len, uint8_t *buf,
 		       size_t cap);
-/* One Data EP IE, complete SDU with sequence number sn (octets 0x02, ep,
- * SI 00 | SLI 0 | Resv | SN), then the payload. Octets written (5 + len),
- * -ENOBUFS, -EINVAL. */
-int onrp_cvg_data_ep_encode(uint16_t ep, uint16_t sn, const uint8_t *payload, size_t len,
-			    uint8_t *buf, size_t cap);
+/* One Data EP IE with a length field (6.3.5; CVG Ext 01 while the octets
+ * after the length fit 8 bits, else 10): Endpoint mux, SI, SLI 0, the
+ * sequence number sn, for SI 10 / 11 the Segmentation offset, then the
+ * payload (a complete SDU or the segment). Octets written, -ENOBUFS,
+ * -EINVAL (sn past 12 bits, a reserved SI, an offset with SI 00 / 01). */
+int onrp_cvg_data_ep_encode(uint16_t ep, uint8_t si, uint16_t sn, uint16_t offset,
+			    const uint8_t *payload, size_t len, uint8_t *buf, size_t cap);
+/* The largest payload a Data EP IE of `cap` octets in all carries, with
+ * the Segmentation offset or without; 0 if not even its header fits. */
+size_t onrp_cvg_data_ep_room(size_t cap, bool with_offset);
 
 /* One IE of a received CVG PDU. */
 struct onrp_cvg_ie {
@@ -96,20 +110,24 @@ void onrp_cvg_iter_init(struct onrp_cvg_iter *it, const uint8_t *buf, size_t len
  * derive (it cannot be skipped). */
 int onrp_cvg_ie_next(struct onrp_cvg_iter *it, struct onrp_cvg_ie *ie);
 
-/* The SDU of a received CVG PDU. */
+/* The SDU, or the segment of one, of a received CVG PDU. */
 struct onrp_cvg_sdu {
 	bool has_ep;           /* an endpoint applies (EP Mux IE or Data EP IE) */
 	uint16_t ep;
 	bool has_sn;           /* a Data IE / Data EP IE: service types 1-4 */
 	uint16_t sn;           /* its sequence number (12 bits) */
+	uint8_t si;            /* enum onrp_cvg_si (0 without has_sn) */
+	uint16_t offset;       /* SI 10 / 11: the segment's first octet in the SDU */
+	bool has_total;        /* SLI 1: the length of the full SDU */
+	uint16_t total;
 	uint8_t ie_type;       /* the IE that carried it */
 	const uint8_t *data;   /* into the input */
 	size_t len;
 };
 
-/* The first SDU and its endpoint. 0, -ENOENT no data IE, -ENOTSUP a
- * Security IE before it (CVG security: not built) or a segment,
- * otherwise as onrp_cvg_ie_next(). */
+/* The first SDU (or segment) and its endpoint. 0, -ENOENT no data IE,
+ * -ENOTSUP a Security IE before it (CVG security: not built), otherwise
+ * as onrp_cvg_ie_next(). */
 int onrp_cvg_decode(const uint8_t *buf, size_t len, struct onrp_cvg_sdu *out);
 
 /* "application", "CoJP", …, or "?" for one OpenNR+ does not know. */

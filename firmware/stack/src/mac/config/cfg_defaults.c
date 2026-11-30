@@ -38,7 +38,7 @@ void onrp_mac_cfg_defaults(struct onrp_mac_cfg *c)
 	c->keepalive.ul_period_s = 10;
 	c->keepalive.forget_after = 3;
 	c->radio.tx_power_dbm = 10;
-	c->radio.mcs = 1;
+	c->radio.mcs = 2;
 	c->radio.channel = 0;
 	c->harq.max_retx = 3;
 	c->t2.guard_us = 50;

@@ -2,20 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * DLC service type 1 (TS 103 636-5 4.3.1.3, 5.2.2): segmentation (5.2.4)
- * and reassembly (5.2.5) with the RX_PDU_discard_timer (5.2.7.3).
+ * CVG service type 2 (TS 103 636-5 6.2.2.4): transmission and
+ * segmentation (6.2.7) into complete DLC SDUs of service type 2
+ * (5.2.3.1), and reception and reassembly (6.2.8).
  *
- *   SI 00  the SDU fits with the 2-octet header: complete
- *   SI 01  the first segment, 2-octet header (its offset is 0)
- *   SI 11  a middle segment, 4-octet header with the Segmentation offset
- *   SI 10  the last segment, 4-octet header
- * The IE Type of every segment says whether the SDU (not the segment)
- * starts with a routing header (Table 5.3.1-1; impl. reading for the
- * segments after the first). Reassembly per link and DLC sequence
+ *   SI 00  the SDU fits the PDU: complete
+ *   SI 01  the first segment (its offset is 0, not sent)
+ *   SI 11  a middle segment, with the Segmentation offset
+ *   SI 10  the last segment, with the Segmentation offset
+ * Every segment of an SDU carries its CVG sequence number and is a DLC
+ * SDU of its own, with its own routing header: a router forwards it as
+ * it is. Reassembly per flow (routing source, endpoint) and sequence
  * number: each octet marked as it arrives, so duplicates and any order
  * are fine; complete once the last segment gave the length and every
- * octet up to it is there. The timer runs from an SDU's first segment
- * (not restarted, 5.2.7.3) and is checked when a segment arrives.
+ * octet up to it is there. An incomplete SDU is dropped
+ * cvg.rx_discard_ms after its first segment (impl.), checked when a
+ * segment arrives.
  */
 
 #include <errno.h>
@@ -23,34 +25,60 @@
 
 #include "net_priv.h"
 
-int onrp_net_segment(const uint8_t *sdu, size_t len, size_t off, uint16_t dlc_sn, bool routed,
-		     size_t mac_max, uint8_t *out, size_t cap, size_t *taken)
+int onrp_net_pdu_build(const struct onrp_net *n, uint32_t dst, uint16_t ep, uint16_t cvg_sn,
+		       uint16_t dlc_sn, uint32_t delay_us, const uint8_t *sdu, size_t len,
+		       size_t off, size_t mac_max, uint8_t *out, size_t cap, size_t *taken)
 {
-	size_t rest, h, n;
+	struct onrp_dlc_route r;
+	size_t rest, fit, k, h;
 	uint8_t si;
+	int err, b, c;
 
-	if (sdu == NULL || out == NULL || off >= len || len > ONRP_NET_SDU_MAX) {
+	if (n == NULL || out == NULL || taken == NULL || (sdu == NULL && len != 0) ||
+	    off > len || (off == len && len != 0) || len > ONRP_NET_SDU_MAX) {
 		return -EINVAL;
 	}
-	rest = len - off;
-	if (off == 0) {
-		h = ONRP_DLC_HDR1_LEN;
-		si = rest + h <= mac_max ? ONRP_DLC_SI_COMPLETE : ONRP_DLC_SI_FIRST;
-	} else {
-		h = ONRP_DLC_HDR1_SEG_LEN;
-		si = rest + h <= mac_max ? ONRP_DLC_SI_LAST : ONRP_DLC_SI_MIDDLE;
+	if (onrp_net_ep_find(n, ep) == NULL) {
+		return -ENOENT;
+	}
+	err = net_route_for(n, dst, ep, &r);
+	if (err) {
+		return err;
+	}
+	r.delay_us = delay_us;
+	h = ONRP_DLC_HDR1_LEN + (size_t)onrp_dlc_route_len(&r);
+	if (mac_max > cap) {
+		mac_max = cap; /* the buffer is the limit then */
 	}
 	if (mac_max <= h) {
 		return -EMSGSIZE;
 	}
-	n = (si == ONRP_DLC_SI_COMPLETE || si == ONRP_DLC_SI_LAST) ? rest : mac_max - h;
-	if (cap < h + n) {
-		return -ENOBUFS;
+	rest = len - off;
+	fit = onrp_cvg_data_ep_room(mac_max - h, off != 0);
+	if (off == 0) {
+		si = rest <= fit ? ONRP_CVG_SI_COMPLETE : ONRP_CVG_SI_FIRST;
+	} else {
+		si = rest <= fit ? ONRP_CVG_SI_LAST : ONRP_CVG_SI_MIDDLE;
 	}
-	(void)onrp_dlc_hdr1_encode(routed, si, dlc_sn, (uint16_t)off, out, cap);
-	memcpy(&out[h], &sdu[off], n);
-	*taken = n;
-	return (int)(h + n);
+	k = rest <= fit ? rest : fit;
+	if (k == 0 && rest != 0) {
+		return -EMSGSIZE;
+	}
+	/* 5.2.3.1: service type 2, SI 00, the DLC SDU complete; 5.3.1: the
+	 * routing header at its beginning, the CVG PDU after it (5.3.4). */
+	(void)onrp_dlc_hdr1_encode(true, ONRP_DLC_SI_COMPLETE, dlc_sn, 0, out, cap);
+	b = onrp_dlc_route_encode(&r, &out[ONRP_DLC_HDR1_LEN], cap - ONRP_DLC_HDR1_LEN);
+	if (b < 0) {
+		return b;
+	}
+	c = onrp_cvg_data_ep_encode(ep, si, cvg_sn & ONRP_CVG_SN_MASK,
+				    off != 0 ? (uint16_t)off : 0U, sdu != NULL ? &sdu[off] : NULL,
+				    k, &out[h], cap - h);
+	if (c < 0) {
+		return c;
+	}
+	*taken = k;
+	return (int)h + c;
 }
 
 static void expire(struct onrp_net *n, uint32_t now_ms)
@@ -65,14 +93,14 @@ static void expire(struct onrp_net *n, uint32_t now_ms)
 	}
 }
 
-static struct onrp_net_rxq *entry(struct onrp_net *n, uint32_t peer, uint16_t sn)
+static struct onrp_net_rxq *entry(struct onrp_net *n, uint32_t src, uint16_t ep, uint16_t sn)
 {
 	struct onrp_net_rxq *free_e = NULL;
 
 	for (unsigned int i = 0; i < ONRP_NET_RX_BUFS; i++) {
 		struct onrp_net_rxq *e = &n->rx[i];
 
-		if (e->used && e->peer == peer && e->sn == sn) {
+		if (e->used && e->src == src && e->ep == ep && e->sn == sn) {
 			return e;
 		}
 		if (!e->used && free_e == NULL) {
@@ -87,42 +115,45 @@ static bool seen(const struct onrp_net_rxq *e, size_t i)
 	return (e->seen[i / 8U] >> (i % 8U)) & 1U;
 }
 
-int net_reasm(struct onrp_net *n, uint32_t peer, const struct onrp_dlc_pdu *p, uint32_t now_ms,
+int net_reasm(struct onrp_net *n, uint32_t src, const struct onrp_cvg_sdu *c, uint32_t now_ms,
 	      const uint8_t **sdu, size_t *len, uint8_t *segs)
 {
-	size_t off = p->offset;
+	size_t off = c->offset;
 	struct onrp_net_rxq *e;
+	uint16_t fresh = 0;
 
 	expire(n, now_ms);
-	if (p->sdu_len == 0 || off + p->sdu_len > ONRP_NET_SDU_MAX) {
+	if (c->len == 0 || off + c->len > ONRP_NET_SDU_MAX ||
+	    (c->has_total && c->total > ONRP_NET_SDU_MAX)) {
 		n->stats.too_long++;
 		return -EMSGSIZE;
 	}
-	e = entry(n, peer, p->sn);
+	e = entry(n, src, c->ep, c->sn);
 	if (e == NULL) {
 		n->stats.discarded++; /* every buffer in use: this SDU is lost */
 		return -ENOBUFS;
 	}
-	/* A first segment where the old first one sits: the number came
-	 * round again, a new SDU. */
-	if (!e->used || (p->si == ONRP_DLC_SI_FIRST && seen(e, 0))) {
+	if (!e->used) {
 		*e = (struct onrp_net_rxq){
-			.used = true, .peer = peer, .sn = p->sn, .routed = p->routed,
-			.since_ms = now_ms,
+			.used = true, .src = src, .ep = c->ep, .sn = c->sn, .since_ms = now_ms,
 		};
 	}
-	for (size_t i = 0; i < p->sdu_len; i++) {
+	for (size_t i = 0; i < c->len; i++) {
 		size_t k = off + i;
 
 		if (!seen(e, k)) {
 			e->seen[k / 8U] |= (uint8_t)(1U << (k % 8U));
-			e->sdu[k] = p->sdu[i];
-			e->got++;
+			e->sdu[k] = c->data[i];
+			fresh++;
 		}
 	}
+	if (fresh == 0) {
+		return -EALREADY; /* 6.2.5: this sequence number and offset again */
+	}
+	e->got += fresh;
 	e->segs++;
-	if (p->si == ONRP_DLC_SI_LAST) {
-		e->total = (uint16_t)(off + p->sdu_len);
+	if (c->si == ONRP_CVG_SI_LAST) {
+		e->total = (uint16_t)(off + c->len);
 	}
 	if (e->total != 0 && e->got >= e->total) {
 		e->used = false;

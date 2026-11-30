@@ -135,7 +135,8 @@ static void finish(struct onrp_mac *mac, struct onrp_mac_child *c, bool delivere
 	struct onrp_mac_sdu_q *e = &mac->ft.dlq[c->d.dl_ix];
 
 	e->used = false;
-	mac_data_ind_tx(mac, c->long_id, e->handle, delivered, c->d.dl_tx);
+	mac_data_ind_tx(mac, c->long_id, e->handle,
+			delivered ? MAC_DATA_DELIVERED : MAC_DATA_GIVEN_UP, c->d.dl_tx);
 	mac_ft_dl_next(mac, c);
 }
 
@@ -221,7 +222,7 @@ void mac_ft_dl_flush(struct onrp_mac *mac, struct onrp_mac_child *c)
 
 		if (e->used && e->peer == c->long_id) {
 			e->used = false;
-			mac_data_ind_tx(mac, c->long_id, e->handle, false,
+			mac_data_ind_tx(mac, c->long_id, e->handle, MAC_DATA_FLUSHED,
 					i == c->d.dl_ix ? c->d.dl_tx : 0U);
 		}
 	}

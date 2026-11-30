@@ -78,7 +78,7 @@ void mac_pt_data_end(struct onrp_mac *mac)
 	for (unsigned int i = 0; i < ONRP_MAC_UL_QUEUE; i++) {
 		if (d->q[i].used) {
 			d->q[i].used = false;
-			mac_data_ind_tx(mac, d->q[i].peer, d->q[i].handle, false,
+			mac_data_ind_tx(mac, d->q[i].peer, d->q[i].handle, MAC_DATA_FLUSHED,
 					i == d->tb_q ? d->rv_ix : 0U);
 		}
 	}

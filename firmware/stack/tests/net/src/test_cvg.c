@@ -59,30 +59,99 @@ ZTEST(cvg, test_encode_ep_transparent)
 
 ZTEST(cvg, test_encode_data_ep)
 {
-	/* Data EP IE: Ext 00, MT 0, type 00010; Endpoint mux 0x1C6E; SI 00,
-	 * SLI 0, Resv 0, SN 0xABC; payload. */
-	const uint8_t v[] = {0x02, 0x1C, 0x6E, 0x0A, 0xBC, 'h', 'i'};
+	/* Data EP IE: Ext 01 (8-bit length), MT 0, type 00010; length 6
+	 * (the octets after it); Endpoint mux 0x1C6E; SI 00, SLI 0, Resv 0,
+	 * SN 0xABC; payload. */
+	const uint8_t v[] = {0x42, 0x06, 0x1C, 0x6E, 0x0A, 0xBC, 'h', 'i'};
 	struct onrp_cvg_sdu s;
 	uint8_t buf[16];
 
-	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, 0xABC, (const uint8_t *)"hi", 2,
-					      buf, sizeof(buf)), 7);
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, ONRP_CVG_SI_COMPLETE, 0xABC, 0,
+					      (const uint8_t *)"hi", 2, buf, sizeof(buf)), 8);
 	zassert_mem_equal(buf, v, sizeof(v));
-	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, 1, (const uint8_t *)"hi", 2, NULL, 0),
-		      7);
-	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, 1, (const uint8_t *)"hi", 2, buf, 6),
-		      -ENOBUFS);
-	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, 0x1000, buf, 0, buf, sizeof(buf)),
-		      -EINVAL, "13 bits");
-	zassert_equal(ONRP_CVG_DATA_EP_OVERHEAD, 5);
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, 0, 1, 0, (const uint8_t *)"hi", 2,
+					      NULL, 0), 8);
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, 0, 1, 0, (const uint8_t *)"hi", 2,
+					      buf, 7), -ENOBUFS);
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, 0, 0x1000, 0, buf, 0, buf,
+					      sizeof(buf)), -EINVAL, "13 bits");
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, ONRP_CVG_SI_FIRST, 1, 5, buf, 1, buf,
+					      sizeof(buf)), -EINVAL, "no offset on a first segment");
+	zassert_equal(ONRP_CVG_DATA_EP_OVERHEAD, 6);
 	zassert_ok(onrp_cvg_decode(v, sizeof(v), &s));
 	zassert_true(s.has_sn);
 	zassert_equal(s.sn, 0xABC);
+	zassert_equal(s.si, ONRP_CVG_SI_COMPLETE);
 	zassert_equal(s.ep, ONRP_CVG_EP_APP);
+	zassert_equal(s.len, 2);
 	zassert_mem_equal(s.data, "hi", 2);
 	/* The transparent IE has no sequence number. */
 	zassert_ok(onrp_cvg_decode((const uint8_t *)"\x00\x1c\x6e\x03x", 5, &s));
 	zassert_false(s.has_sn);
+}
+
+ZTEST(cvg, test_encode_segments)
+{
+	/* 6.2.7 / Table 6.3.4-1: first (SI 01, no offset), middle (SI 11)
+	 * and last (SI 10) with the 16-bit Segmentation offset, one SN. */
+	const uint8_t first[] = {0x42, 0x06, 0x1C, 0x6E, 0x40, 0x07, 'a', 'b'};
+	const uint8_t middle[] = {0x42, 0x08, 0x1C, 0x6E, 0xC0, 0x07, 0x00, 0x02, 'c', 'd'};
+	const uint8_t last[] = {0x42, 0x07, 0x1C, 0x6E, 0x80, 0x07, 0x01, 0x04, 'e'};
+	struct onrp_cvg_sdu s;
+	uint8_t buf[16];
+
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, ONRP_CVG_SI_FIRST, 7, 0,
+					      (const uint8_t *)"ab", 2, buf, sizeof(buf)), 8);
+	zassert_mem_equal(buf, first, sizeof(first));
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, ONRP_CVG_SI_MIDDLE, 7, 2,
+					      (const uint8_t *)"cd", 2, buf, sizeof(buf)), 10);
+	zassert_mem_equal(buf, middle, sizeof(middle));
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, ONRP_CVG_SI_LAST, 7, 0x104,
+					      (const uint8_t *)"e", 1, buf, sizeof(buf)), 9);
+	zassert_mem_equal(buf, last, sizeof(last));
+
+	zassert_ok(onrp_cvg_decode(first, sizeof(first), &s));
+	zassert_equal(s.si, ONRP_CVG_SI_FIRST);
+	zassert_equal(s.offset, 0);
+	zassert_equal(s.len, 2);
+	zassert_ok(onrp_cvg_decode(middle, sizeof(middle), &s));
+	zassert_equal(s.si, ONRP_CVG_SI_MIDDLE);
+	zassert_equal(s.offset, 2);
+	zassert_mem_equal(s.data, "cd", 2);
+	zassert_ok(onrp_cvg_decode(last, sizeof(last), &s));
+	zassert_equal(s.si, ONRP_CVG_SI_LAST);
+	zassert_equal(s.offset, 0x104);
+	zassert_equal(s.sn, 7);
+	zassert_equal(s.len, 1);
+	/* The offset cut short. */
+	zassert_equal(onrp_cvg_decode(last, 6, &s), -EMSGSIZE);
+}
+
+ZTEST(cvg, test_length_field_width)
+{
+	static uint8_t pay[300], buf[320];
+	struct onrp_cvg_sdu s;
+
+	/* 6.3.4: the length covers the octets after it: EP + SI/SN (4) +
+	 * payload. Up to 255 the 8-bit field (Ext 01), then 16 bits (Ext 10). */
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, 0, 1, 0, pay, 251, buf, sizeof(buf)),
+		      2 + 4 + 251);
+	zassert_equal(buf[0], 0x42);
+	zassert_equal(buf[1], 255);
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, 0, 1, 0, pay, 252, buf, sizeof(buf)),
+		      3 + 4 + 252);
+	zassert_equal(buf[0], 0x82);
+	zassert_equal((buf[1] << 8) | buf[2], 256);
+	zassert_ok(onrp_cvg_decode(buf, 3 + 4 + 252, &s));
+	zassert_equal(s.len, 252);
+	/* The room for a payload in an IE of `cap` octets. */
+	zassert_equal(onrp_cvg_data_ep_room(5, false), 0, "header only");
+	zassert_equal(onrp_cvg_data_ep_room(6, false), 0);
+	zassert_equal(onrp_cvg_data_ep_room(7, false), 1);
+	zassert_equal(onrp_cvg_data_ep_room(9, true), 1, "2 more for the offset");
+	zassert_equal(onrp_cvg_data_ep_room(257, false), 251, "8-bit length full");
+	zassert_equal(onrp_cvg_data_ep_room(258, false), 251, "a 16-bit length gains nothing yet");
+	zassert_equal(onrp_cvg_data_ep_room(259, false), 252);
 }
 
 ZTEST(cvg, test_decode_length_fields)
@@ -106,8 +175,8 @@ ZTEST(cvg, test_decode_data_ep_ie)
 	/* ... SLI 1: the 16-bit SDU length follows the SN. */
 	DECODES(0x1C6F, ONRP_CVG_IE_DATA_EP, "xy", 0x02, 0x1C, 0x6F, 0x20, 0x07, 0x00, 0x02, 'x',
 		'y');
-	/* SI 01 (first segment): no reassembly. */
-	FAILS(-ENOTSUP, 0x02, 0x1C, 0x6F, 0x40, 0x07, 'x', 'y');
+	/* SI 01 (first segment) without a length: to the end of the PDU. */
+	DECODES(0x1C6F, ONRP_CVG_IE_DATA_EP, "xy", 0x02, 0x1C, 0x6F, 0x40, 0x07, 'x', 'y');
 	/* A Data IE (type 00001) under an EP Mux IE. */
 	DECODES(0x1C6E, ONRP_CVG_IE_DATA, "z", 0x00, 0x1C, 0x6E, 0x01, 0x00, 0x01, 'z');
 }

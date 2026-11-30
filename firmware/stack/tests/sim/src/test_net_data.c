@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Application data through DLC + CVG on the MAC (4.3a, onrp/net.h,
+ * Application data through DLC + CVG on the MAC (4.3c, onrp/net.h,
  * doc/stack/dlc.md): a PT and the sink FT exchange payloads both ways on
- * the application endpoint (numbered, duplicates removed) and the CoJP
- * endpoint (transparent); longer ones in DLC segments, one per
- * occurrence, for a mains and a battery PT (the times are printed:
- * doc/stack/dlc.md, "Timing"); the limits.
+ * the application and the CoJP endpoint (numbered, duplicates removed);
+ * longer ones in CVG segments, one per occurrence, for a mains and a
+ * battery PT (the times are printed: doc/stack/dlc.md, "Timing"); the
+ * limits. The DLC sending a PDU again: test_net_arq.c.
  */
 
 #include <string.h>
@@ -42,8 +42,8 @@ static struct ind_log ft_log, pt_log;
 static struct side fs, ps;
 
 static const struct onrp_net_ep eps[] = {
-	{ONRP_CVG_EP_APP, ONRP_NET_CVG_SEQ},
-	{ONRP_CVG_EP_COJP, ONRP_NET_CVG_TRANSPARENT},
+	{ONRP_CVG_EP_APP},
+	{ONRP_CVG_EP_COJP},
 };
 
 /* The indication: data up through the service, segments pumped. */
@@ -71,8 +71,10 @@ static void hook(struct ind_log *log, const struct onrp_mac_ind *ind)
 
 static void world(uint64_t seed, bool battery)
 {
-	struct onrp_mac_cfg cfg = cfg_on_carrier();
+	struct onrp_mac_cfg cfg = cfg_on_carrier(), def;
 
+	onrp_mac_cfg_defaults(&def);
+	cfg.radio.mcs = def.radio.mcs; /* as the firmware runs: MCS2 */
 	world_init(&w, seed, 0);
 	memset(&fs, 0, sizeof(fs));
 	memset(&ps, 0, sizeof(ps));
@@ -107,12 +109,13 @@ static int down(uint16_t ep, const void *p, size_t len)
 ZTEST(net_data, test_both_ways)
 {
 	world(51, false);
-	zassert_equal(onrp_net_send_one_max(&ps.net, &pt, BACKEND, ONRP_CVG_EP_APP), 14, "27-13");
-	zassert_equal(onrp_net_send_one_max(&fs.net, &ft, PT_ID, ONRP_CVG_EP_APP), 7, "20-13");
+	/* MCS2, 2 subslots: MAC SDU 47 up, 40 down; DLC 2 + routing 11 + CVG 6. */
+	zassert_equal(onrp_net_send_one_max(&ps.net, &pt, BACKEND, ONRP_CVG_EP_APP), 28, "47-19");
+	zassert_equal(onrp_net_send_one_max(&fs.net, &ft, PT_ID, ONRP_CVG_EP_APP), 21, "40-19");
 	zassert_true(up(ONRP_CVG_EP_APP, "hello", 5) > 0);
 	onrp_sim_run_for(&w, MS(2000));
 	zassert_equal(ft_log.data_rx, 1);
-	zassert_equal(ft_log.data[0].len, 18, "MAC SDU: DLC 2 + routing 6 + CVG 5 + 5");
+	zassert_equal(ft_log.data[0].len, 24, "MAC SDU: DLC 2 + routing 11 + CVG 6 + 5");
 	zassert_equal(fs.n, 1);
 	zassert_equal(fs.rx[0].src, PT_ID);
 	zassert_equal(fs.rx[0].ep, ONRP_CVG_EP_APP);
@@ -127,9 +130,9 @@ ZTEST(net_data, test_both_ways)
 		      -EALREADY);
 	zassert_equal(fs.net.stats.dup, 1);
 
-	/* 8 octets down: one more than one PDU holds, two segments. Up: the
-	 * next number (across the wrap) and CoJP, transparent. */
-	zassert_true(down(ONRP_CVG_EP_APP, "hi there", 8) > 0);
+	/* 22 octets down: one more than one PDU holds, two segments. Up: the
+	 * next number (across the wrap) and CoJP, a flow of its own. */
+	zassert_true(down(ONRP_CVG_EP_APP, "hi there, how are you?", 22) > 0);
 	zassert_true(up(ONRP_CVG_EP_APP, "again", 5) > 0);
 	zassert_true(up(ONRP_CVG_EP_COJP, "join", 4) > 0);
 	onrp_sim_run_for(&w, MS(4000));
@@ -138,18 +141,22 @@ ZTEST(net_data, test_both_ways)
 	zassert_equal(ps.rx[0].peer, FT_ID);
 	zassert_equal(ps.rx[0].sn, 4000);
 	zassert_equal(ps.rx[0].segs, 2);
-	zassert_mem_equal(ps.rx[0].data, "hi there", 8);
+	zassert_equal(ps.rx[0].len, 22);
+	zassert_mem_equal(ps.rx[0].data, "hi there, how are you?", 22);
 	zassert_equal(fs.n, 3);
 	zassert_equal(fs.rx[1].sn, 0, "one higher, across the wrap");
 	zassert_mem_equal(fs.rx[1].data, "again", 5);
 	zassert_equal(fs.rx[2].ep, ONRP_CVG_EP_COJP);
-	zassert_false(fs.rx[2].has_sn);
+	zassert_equal(fs.rx[2].sn, 4095, "the CoJP flow starts at the seed too");
+	zassert_true(fs.rx[2].route.has_delay);
+	zassert_equal(fs.rx[2].route.hop_count, 1);
 	zassert_equal(fs.rx[2].route.qos, ONRP_DLC_QOS_SIGNALLING);
 	zassert_mem_equal(fs.rx[2].data, "join", 4);
 	zassert_equal(fs.delivered, 1);
 	zassert_equal(fs.last.segs, 2);
 	zassert_equal(ps.net.stats.out, 3);
-	zassert_equal(fs.net.stats.seg_out, 2);
+	zassert_equal(fs.net.stats.pdu_out, 2);
+	zassert_equal(fs.net.stats.retx + ps.net.stats.retx, 0);
 	zassert_equal(onrp_sim_overflows(&w), 0);
 }
 
@@ -172,8 +179,8 @@ static uint32_t hundred(bool battery, bool up_dir)
 	zassert_equal(rx_side->n, 1, "delivered %d", rx_side->n);
 	zassert_equal(rx_side->rx[0].len, 100);
 	zassert_mem_equal(rx_side->data[0], msg, 100);
-	/* 111 octets (routing 6, CVG 5): in 27-octet PDUs 5, in 20-octet 7. */
-	zassert_equal(rx_side->rx[0].segs, up_dir ? 5 : 7);
+	/* MCS2: 28 + 26 + 26 + 20 up (47-octet PDUs), 21 + 4 x 19 + 3 down (40). */
+	zassert_equal(rx_side->rx[0].segs, up_dir ? 4 : 6);
 	zassert_equal(tx_side->delivered, 1);
 	zassert_equal(rx_side->net.stats.discarded, 0);
 
@@ -200,14 +207,14 @@ ZTEST(net_data, test_hundred_octets)
 
 ZTEST(net_data, test_limits_refused)
 {
-	uint8_t big[ONRP_NET_SDU_MAX];
+	uint8_t big[ONRP_NET_SDU_MAX + 1];
 
 	memset(big, 'x', sizeof(big));
 	world(52, false);
 	/* Past the reassembly buffer: refused before the MAC, counted. */
-	zassert_equal(onrp_net_payload_max(&ps.net, BACKEND, ONRP_CVG_EP_APP), 245);
-	zassert_equal(up(ONRP_CVG_EP_APP, big, 246), -EMSGSIZE);
-	zassert_equal(down(ONRP_CVG_EP_APP, big, 246), -EMSGSIZE);
+	zassert_equal(onrp_net_payload_max(&ps.net, BACKEND, ONRP_CVG_EP_APP), ONRP_NET_SDU_MAX);
+	zassert_equal(up(ONRP_CVG_EP_APP, big, sizeof(big)), -EMSGSIZE);
+	zassert_equal(down(ONRP_CVG_EP_APP, big, sizeof(big)), -EMSGSIZE);
 	zassert_equal(ps.net.stats.too_long, 1);
 	/* The TX buffers: ONRP_NET_TX_BUFS SDUs waiting at most. */
 	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {

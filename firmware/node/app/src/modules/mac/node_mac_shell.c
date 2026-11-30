@@ -12,8 +12,8 @@
  *   mac pt release         Association Release, then stay out
  *   mac pt assoc           associate again
  *   mac send <text>        the text to the backend on the application
- *                          endpoint, through DLC + CVG (4.3a; up to 245
- *                          octets, in DLC segments); what comes back (DL)
+ *                          endpoint, through DLC + CVG (4.3a; up to 256
+ *                          octets, in CVG segments); what comes back (DL)
  *                          is logged
  *   mac send-len <n>       n generated octets the same way (bench)
  *   mac report             an OnrpStatusReport Envelope the same way

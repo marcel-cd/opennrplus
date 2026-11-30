@@ -197,6 +197,9 @@ struct onrp_mac_cfg cfg_on_carrier(void)
 
 	onrp_mac_cfg_defaults(&c);
 	c.radio.channel = TEST_CARRIER;
+	/* The octets, sizes and times the MAC tests check are MCS1's; the
+	 * default (MCS2 since 4.3c) runs in test_net_data.c / test_net_arq.c. */
+	c.radio.mcs = 1;
 	return c;
 }
 

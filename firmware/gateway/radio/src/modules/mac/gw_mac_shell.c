@@ -10,7 +10,7 @@
  *   mac release <long_id>  release a child (Association Release, 5.8.6)
  *   mac send <long_id|eui64> <text>  the text to a child on the
  *                          application endpoint through DLC + CVG (4.3a;
- *                          up to 245 octets, DLC segments): in the answer
+ *                          up to 256 octets, CVG segments): in the answer
  *                          to its next uplink or its next listen occurrence
  *   mac send-len <long_id|eui64> <n>  n generated octets the same way
  *   mac cfg                the MAC configuration (C2) by key
@@ -144,7 +144,7 @@ static int send_to(const struct shell *sh, const char *who, const uint8_t *data,
 		return h;
 	}
 	shell_print(sh, "data %d: %u octets for 0x%08x on the application endpoint (its next "
-			"uplink or listen occurrence; longer ones in DLC segments)", h,
+			"uplink or listen occurrence; longer ones in CVG segments)", h,
 		    (unsigned int)n, id);
 	return 0;
 }

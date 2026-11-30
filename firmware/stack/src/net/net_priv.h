@@ -6,9 +6,10 @@
  * Not an API.
  *
  *   net.c       routing service, CVG by endpoint, what comes in
- *   net_seg.c   DLC service type 1: segmentation, reassembly, discard timer
+ *   net_seg.c   CVG service type 2: one DLC PDU out, reassembly in
  *   net_flow.c  CVG flows: sequence numbers out, duplicate removal in
- *   net_mac.c   on the MAC core: the SDUs going out, segment by segment
+ *   net_mac.c   on the MAC core: DLC service type 2, PDU by PDU, again
+ *               when the MAC gave one up
  *   net_fmt.c   text
  */
 
@@ -32,12 +33,20 @@ struct onrp_net_flow *net_flow(struct onrp_net *n, uint32_t peer, uint16_t ep);
  * if not. */
 bool net_flow_rx_dup(struct onrp_net_flow *f, uint16_t sn);
 
-/* 5.2.5: a received segment from link `peer` into its reassembly buffer
- * (5.2.7.3: buffers older than dlc.rx_discard_ms dropped first). 0 and
+/* ... without recording: was sn (a complete SDU) received already? */
+bool net_flow_rx_seen(const struct onrp_net_flow *f, uint16_t sn);
+
+/* The routing header for an SDU to dst on ep (5.2.8.2 / 5.2.8.3), the
+ * Delay field set by the caller. 0, -EINVAL not reachable from here. */
+int net_route_for(const struct onrp_net *n, uint32_t dst, uint16_t ep, struct onrp_dlc_route *r);
+
+/* 6.2.8: a received segment of the flow (src, c->ep) into its reassembly
+ * buffer (buffers older than cvg.rx_discard_ms dropped first). 0 and
  * *sdu / *len / *segs: the SDU is complete (in the buffer, valid until
- * the next call); -EINPROGRESS taken, not complete; -ENOBUFS no buffer
- * free; -EMSGSIZE past ONRP_NET_SDU_MAX; -EBADMSG inconsistent. */
-int net_reasm(struct onrp_net *n, uint32_t peer, const struct onrp_dlc_pdu *p, uint32_t now_ms,
+ * the next call); -EINPROGRESS taken, not complete; -EALREADY every
+ * octet of it was there (6.2.5); -ENOBUFS no buffer free; -EMSGSIZE past
+ * ONRP_NET_SDU_MAX; -EBADMSG inconsistent. */
+int net_reasm(struct onrp_net *n, uint32_t src, const struct onrp_cvg_sdu *c, uint32_t now_ms,
 	      const uint8_t **sdu, size_t *len, uint8_t *segs);
 
 #endif /* ONRP_NET_PRIV_H_ */

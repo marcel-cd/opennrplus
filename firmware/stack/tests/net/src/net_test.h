@@ -3,7 +3,7 @@
 
 /*
  * Shared by the data service tests: a PT and the sink, the endpoints the
- * OpenNR+ firmwares serve (application numbered, CoJP transparent).
+ * OpenNR+ firmwares serve.
  */
 
 #ifndef ONRP_TEST_NET_H_
@@ -18,19 +18,20 @@
 #define BACKEND 0xFFFFFFFEU
 
 static const struct onrp_net_ep net_test_eps[] = {
-	{ONRP_CVG_EP_APP, ONRP_NET_CVG_SEQ},
-	{ONRP_CVG_EP_COJP, ONRP_NET_CVG_TRANSPARENT},
+	{ONRP_CVG_EP_APP},
+	{ONRP_CVG_EP_COJP},
 };
 #define NET_TEST_EPS 2U
 
 extern struct onrp_net pt, sink;
 /* "hello" from PT_ID to the backend, application endpoint, CVG SN 0, one
  * DLC PDU (DLC SN 0). */
-extern const uint8_t net_hello_up[18];
+extern const uint8_t net_hello_up[24];
 
 /* Both instances fresh (the suites' before). */
 void net_test_setup(void *f);
-/* The SDU to dst on ep (CVG SN sn) in one complete DLC PDU (DLC SN 0). */
+/* The payload to dst on ep (CVG SN sn) in one DLC PDU (DLC SN 0, Delay
+ * 0), complete. */
 int net_test_pdu(const struct onrp_net *n, uint32_t dst, uint16_t ep, uint16_t sn,
 		 const char *payload, size_t len, uint8_t *out, size_t cap);
 

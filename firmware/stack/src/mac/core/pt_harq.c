@@ -61,7 +61,7 @@ bool mac_pt_ul_wanted(const struct onrp_mac *mac, uint32_t f)
 	return d->tb || queued || d->fb_pending || d->resync || d->release || ka_due(d, f);
 }
 
-static void tb_end(struct onrp_mac *mac, bool delivered);
+static void tb_end(struct onrp_mac *mac, enum mac_data_end end);
 
 bool mac_pt_data_release(struct onrp_mac *mac, uint8_t cause)
 {
@@ -72,7 +72,7 @@ bool mac_pt_data_release(struct onrp_mac *mac, uint8_t cause)
 		return false;
 	}
 	if (d->tb && !d->tb_rel) {
-		tb_end(mac, false); /* 5.8.6: the buffers go with it */
+		tb_end(mac, MAC_DATA_FLUSHED); /* 5.8.6: the buffers go with it */
 	}
 	d->release = true;
 	d->rel_cause = cause;
@@ -139,8 +139,8 @@ int mac_pt_ul_tb(struct onrp_mac *mac, uint32_t f, struct onrp_phy_harq *h)
 	return d->tb_len;
 }
 
-/* The TB is done; its SDU delivered or given up. */
-static void tb_end(struct onrp_mac *mac, bool delivered)
+/* The TB is done; its SDU delivered, given up or flushed. */
+static void tb_end(struct onrp_mac *mac, enum mac_data_end end)
 {
 	struct onrp_mac_pt_data *d = &mac->pt.d;
 
@@ -148,7 +148,7 @@ static void tb_end(struct onrp_mac *mac, bool delivered)
 		struct onrp_mac_sdu_q *e = &d->q[d->tb_q];
 
 		e->used = false;
-		mac_data_ind_tx(mac, e->peer, e->handle, delivered, (uint8_t)(d->rv_ix + 1U));
+		mac_data_ind_tx(mac, e->peer, e->handle, end, (uint8_t)(d->rv_ix + 1U));
 	}
 	d->tb = false;
 	d->tb_q = MAC_NO_IX;
@@ -167,7 +167,7 @@ static void ul_ack(struct onrp_mac *mac)
 		mac_log(mac, ONRP_MAC_LOG_INF, "PT: link HPC with 0x%08x set up (HPC %u)",
 			(unsigned int)mac->pt.ft.long_id, (unsigned int)d->tb_hpc);
 	}
-	tb_end(mac, true);
+	tb_end(mac, MAC_DATA_DELIVERED);
 	d->ka_frame = d->occ_frame + mac_ul_period_frames(mac); /* answered (5.8.7) */
 }
 
@@ -181,7 +181,7 @@ static void ul_nack(struct onrp_mac *mac, bool rv0)
 	if (d->rv_ix > mac->cfg.harq.max_retx) {
 		mac->stats.data.failed++;
 		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: UL TB lost after %u transmissions", d->rv_ix);
-		tb_end(mac, false);
+		tb_end(mac, MAC_DATA_GIVEN_UP);
 	}
 }
 

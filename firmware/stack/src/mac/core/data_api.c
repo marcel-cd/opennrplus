@@ -72,12 +72,13 @@ void mac_data_ind_rx(const struct onrp_mac *mac, uint32_t peer, uint16_t peer_sh
 }
 
 void mac_data_ind_tx(const struct onrp_mac *mac, uint32_t peer, uint32_t handle,
-		     bool delivered, uint8_t transmissions)
+		     enum mac_data_end end, uint8_t transmissions)
 {
 	const struct onrp_mac_ind ind = {
 		.type = ONRP_MAC_IND_DATA_TX,
-		.data_tx = {.peer_long_id = peer, .handle = handle, .delivered = delivered,
-			    .transmissions = transmissions},
+		.data_tx = {.peer_long_id = peer, .handle = handle,
+			    .delivered = end == MAC_DATA_DELIVERED,
+			    .flushed = end == MAC_DATA_FLUSHED, .transmissions = transmissions},
 	};
 
 	mac_indicate(mac, &ind);

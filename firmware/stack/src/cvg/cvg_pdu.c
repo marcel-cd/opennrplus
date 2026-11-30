@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * CVG PDU codec (TS 103 636-5 6.3). See <onrp/cvg.h>.
+ * CVG PDU codec (TS 103 636-5 6.3), reception: the IEs of a CVG PDU and
+ * its first SDU or segment. See <onrp/cvg.h>; the encoders: cvg_enc.c.
  *
  *   header format 1 (6.3.2, Figures 6.3.2-1/-2): CVG Ext (bits 0-1) |
  *       MT = 0 (2) | CVG IE Type (3-7), then the 8 / 16-bit length
@@ -17,7 +18,6 @@
  */
 
 #include <errno.h>
-#include <string.h>
 
 #include <onrp/cvg.h>
 
@@ -25,59 +25,6 @@
 #define F2C_ARQ_FB   1U
 #define F2C_IE_TYPE  2U
 #define SECURITY_LEN 5U /* Resv | Key Index | Security IV Type, HPC (6.3.7) */
-
-int onrp_cvg_ep_encode(uint16_t ep, const uint8_t *payload, size_t len, uint8_t *buf,
-		       size_t cap)
-{
-	size_t n = ONRP_CVG_EP_OVERHEAD + len;
-
-	if (payload == NULL && len != 0) {
-		return -EINVAL;
-	}
-	if (buf == NULL) {
-		return (int)n;
-	}
-	if (cap < n) {
-		return -ENOBUFS;
-	}
-	/* 6.2.4.2: format 1 (MT 0); the EP Mux IE has no length field (6.3.3).
-	 * 6.2.3: one Data Transparent IE, so no length either (CVG Ext 00). */
-	buf[0] = (uint8_t)((ONRP_CVG_EXT_NONE << 6) | ONRP_CVG_IE_EP_MUX);
-	buf[1] = (uint8_t)(ep >> 8);
-	buf[2] = (uint8_t)ep;
-	buf[3] = (uint8_t)((ONRP_CVG_EXT_NONE << 6) | ONRP_CVG_IE_DATA_TRANSPARENT);
-	if (len != 0) {
-		memmove(&buf[ONRP_CVG_EP_OVERHEAD], payload, len);
-	}
-	return (int)n;
-}
-
-int onrp_cvg_data_ep_encode(uint16_t ep, uint16_t sn, const uint8_t *payload, size_t len,
-			    uint8_t *buf, size_t cap)
-{
-	size_t n = ONRP_CVG_DATA_EP_OVERHEAD + len;
-
-	if ((payload == NULL && len != 0) || sn > ONRP_CVG_SN_MASK) {
-		return -EINVAL;
-	}
-	if (buf == NULL) {
-		return (int)n;
-	}
-	if (cap < n) {
-		return -ENOBUFS;
-	}
-	/* 6.3.5: format 1, CVG Ext 00 (one data IE, 6.2.4.2), Endpoint mux;
-	 * 6.2.7: SI 00 (complete), SLI 0 (no SDU length), Resv 0, SN. */
-	buf[0] = (uint8_t)((ONRP_CVG_EXT_NONE << 6) | ONRP_CVG_IE_DATA_EP);
-	buf[1] = (uint8_t)(ep >> 8);
-	buf[2] = (uint8_t)ep;
-	buf[3] = (uint8_t)(sn >> 8);
-	buf[4] = (uint8_t)sn;
-	if (len != 0) {
-		memmove(&buf[ONRP_CVG_DATA_EP_OVERHEAD], payload, len);
-	}
-	return (int)n;
-}
 
 void onrp_cvg_iter_init(struct onrp_cvg_iter *it, const uint8_t *buf, size_t len)
 {
@@ -162,8 +109,9 @@ int onrp_cvg_ie_next(struct onrp_cvg_iter *it, struct onrp_cvg_ie *ie)
 	return 1;
 }
 
-/* Data IE / Data EP IE after the Endpoint mux (6.3.4): SI (0-1) | SLI (2)
- * | Resv (3) | SN (12), [SDU length], [Segmentation offset], payload. */
+/* Data IE / Data EP IE after the Endpoint mux (6.3.4, Figure 6.3.4-1):
+ * SI (0-1) | SLI (2) | Resv (3) | SN (12), [SDU length (16): SLI 1],
+ * [Segmentation offset (16): SI 10 / 11], payload. */
 static int data_ie(const uint8_t *b, size_t len, struct onrp_cvg_sdu *out)
 {
 	size_t i = 2;
@@ -172,13 +120,22 @@ static int data_ie(const uint8_t *b, size_t len, struct onrp_cvg_sdu *out)
 		return -EMSGSIZE;
 	}
 	out->has_sn = true;
+	out->si = b[0] >> 6;
 	out->sn = (uint16_t)(((b[0] & 0x0FU) << 8) | b[1]);
-	if ((b[0] >> 6) != 0) {
-		return -ENOTSUP; /* a segment: no reassembly in 4.3a */
+	out->has_total = (b[0] & 0x20U) != 0;
+	if (out->has_total) {
+		if (len < i + 2U) {
+			return -EMSGSIZE;
+		}
+		out->total = (uint16_t)((b[i] << 8) | b[i + 1U]);
+		i += 2U;
 	}
-	i += (b[0] & 0x20U) ? 2U : 0U; /* SLI: the SDU length (redundant here) */
-	if (len < i) {
-		return -EMSGSIZE;
+	if (out->si == ONRP_CVG_SI_LAST || out->si == ONRP_CVG_SI_MIDDLE) {
+		if (len < i + 2U) {
+			return -EMSGSIZE;
+		}
+		out->offset = (uint16_t)((b[i] << 8) | b[i + 1U]);
+		i += 2U;
 	}
 	out->data = &b[i];
 	out->len = len - i;
@@ -219,32 +176,8 @@ int onrp_cvg_decode(const uint8_t *buf, size_t len, struct onrp_cvg_sdu *out)
 			out->ep = (uint16_t)((ie.body[0] << 8) | ie.body[1]);
 			return data_ie(&ie.body[2], ie.len - 2U, out);
 		default:
-			break; /* ARQ, flow status, …: not used in 4.3a */
+			break; /* ARQ, flow status, …: not used */
 		}
 	}
 	return r < 0 ? r : -ENOENT;
-}
-
-const char *onrp_cvg_ep_name(uint16_t ep)
-{
-	switch (ep) {
-	case ONRP_CVG_EP_APP:
-		return "application";
-	case ONRP_CVG_EP_COJP:
-		return "CoJP";
-	case ONRP_CVG_EP_COJP_MGMT:
-		return "CoJP management";
-	case ONRP_CVG_EP_COJP_RELAY:
-		return "CoJP relay";
-	case ONRP_CVG_EP_IPV6:
-		return "IPv6";
-	case ONRP_CVG_EP_IPV6_HC:
-		return "IPv6 HC";
-	case ONRP_CVG_EP_CDD_REQ:
-		return "CDD request";
-	case ONRP_CVG_EP_CDD_RESP:
-		return "CDD response";
-	default:
-		return "?";
-	}
 }

@@ -102,7 +102,8 @@ struct ind_log {
 	void *hook_user;
 };
 
-/* The defaults with radio.channel = TEST_CARRIER (no scan, no search). */
+/* The defaults with radio.channel = TEST_CARRIER (no scan, no search)
+ * and radio.mcs = 1 (the MAC tests' numbers). */
 struct onrp_mac_cfg cfg_on_carrier(void);
 
 /* The network's pre-shared MAC keys of the tests (S1, mode 1). */

@@ -54,6 +54,8 @@ struct onrp_mac_data_tx {
 	uint32_t peer_long_id;
 	uint32_t handle;        /* as returned by onrp_mac_data_send() */
 	bool delivered;         /* HARQ ACK; false: given up (harq.max_retx, link gone) */
+	bool flushed;           /* not delivered because the association ended (5.8.6):
+				 * sending it again has no use */
 	uint8_t transmissions;  /* 1 + retransmissions */
 };
 

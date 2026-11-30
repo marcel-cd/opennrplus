@@ -25,14 +25,13 @@
 
 LOG_MODULE_REGISTER(gw_data, CONFIG_APP_LOG_LEVEL);
 
-/* The endpoints the host handles (doc/gateway/host-link.md): the
- * application numbered with duplicate removal (TS 103 636-5 6.2.2.3,
- * 6.2.5), the CoJP ones transparent (CoAP / OSCORE number their own). */
+/* The endpoints the host handles (doc/gateway/host-link.md), all with
+ * CVG service type 2 and duplicate removal (TS 103 636-5 6.2.2.4, 6.2.5). */
 static const struct onrp_net_ep eps[] = {
-	{ONRP_CVG_EP_APP, ONRP_NET_CVG_SEQ},
-	{ONRP_CVG_EP_COJP, ONRP_NET_CVG_TRANSPARENT},
-	{ONRP_CVG_EP_COJP_MGMT, ONRP_NET_CVG_TRANSPARENT},
-	{ONRP_CVG_EP_COJP_RELAY, ONRP_NET_CVG_TRANSPARENT},
+	{ONRP_CVG_EP_APP},
+	{ONRP_CVG_EP_COJP},
+	{ONRP_CVG_EP_COJP_MGMT},
+	{ONRP_CVG_EP_COJP_RELAY},
 };
 
 static struct onrp_net net; /* under the MAC lock, like the MAC */
@@ -108,8 +107,12 @@ void gw_data_on_mac_tx(struct onrp_mac *mac, const struct onrp_mac_data_tx *t)
 	struct onrp_net_tx done;
 
 	if (onrp_net_on_mac_tx(&net, mac, t, &done) == 1) {
-		LOG_INF("data %u to 0x%08x: %s, %u segment(s)", (unsigned int)done.handle, done.dst,
-			done.delivered ? "delivered" : "lost (a segment not delivered)", done.segs);
+		LOG_INF("data %u to 0x%08x: %s, %u segment(s), %u sent again",
+			(unsigned int)done.handle, done.dst,
+			done.delivered ? "delivered"
+			: done.expired ? "lost (dlc.tx_discard_ms over)"
+				       : "lost (the association ended)",
+			done.segs, done.retx);
 	}
 }
 
@@ -203,7 +206,7 @@ void gw_data_start(struct onrp_mac *mac, uint32_t sink_long_id)
 	 * look like duplicates to a child that kept its flow. */
 	onrp_net_sn_seed(&net, mac->env->random(mac->env->ctx));
 	LOG_INF("data: up to %u octets of application payload to a child, %u of them in one "
-		"DL (MAC SDU %u - DLC 2 - routing/CVG %u); longer in DLC segments",
+		"DL (MAC SDU %u - DLC 2 - routing/CVG %u); longer in CVG segments",
 		(unsigned int)onrp_net_payload_max(&net, 1, ONRP_CVG_EP_APP),
 		(unsigned int)onrp_net_send_one_max(&net, mac, 1, ONRP_CVG_EP_APP),
 		(unsigned int)onrp_mac_data_max(mac),

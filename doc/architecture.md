@@ -5,8 +5,8 @@ and sim backends, the MAC PDU codec, the MAC core (4.2d: FT channel
 scan and beacons, PT search and frame sync; 4.2e: last-minute scan,
 random access, association with MAC security mode 1, child table and
 allocations; 4.2f: data on the allocation with HARQ, the time
-correction T2, the link HPC, keep-alive and loss; 4.3a: the DLC and
-CVG data path, `doc/stack/dlc.md`), the simulator and
+correction T2, the link HPC, keep-alive and loss; 4.3a / 4.3c: the DLC
+and CVG data path, `doc/stack/dlc.md`), the simulator and
 the ping-pong test app. Decided, not built: the access profiles as
 optional modules ("Profiles", 2026-11-30). Decisions here are binding
 until changed in this file.
@@ -30,7 +30,7 @@ until changed in this file.
 | Radio | nRF91x1 with Nordic's PHY-only firmware (`mfw-nr+-phy`, 2.0.0 supports Release 2), `nrf_modem_dect_phy` API. Nordic's MAC firmware is not used. |
 | Nodes | nRF9151, battery and mains powered. Demo nodes: Thingy:91 X (BME688, ADXL367, nPM1300, button, RGB LED). |
 | Gateway | ESP32 host + nRF9151 radio: Ethernet + PoE + Wi-Fi, LTE as add-on module. First gateway (2026-11-27): nRF9151 DK as radio + Olimex ESP32-PoE-ISO as host (classic ESP32, Ethernet on its EMAC, isolated 802.3af PoE), both CE-marked, in a 3D-printed enclosure — plan `doc/plans/01_gateway/`. A custom board (ESP32-S3 + nRF9151 SiP, `hardware/gateway/`) comes later. |
-| Messages | The `_001` envelopes (`proto/`), nanopb-encoded, directly as the CVG payload on an OpenNR+ endpoint (W1); the TinyFrame types became CVG endpoints, the chunking DLC segmentation (4.3a). |
+| Messages | The `_001` envelopes (`proto/`), nanopb-encoded, directly as the CVG payload on an OpenNR+ endpoint (W1); the TinyFrame types became CVG endpoints, the chunking CVG segmentation (4.3a / 4.3c). |
 | Backend / join server | Single-operator cloud in `cloud/` (decided 2026-11-27): one operator, no tenants, no master view. Runs the CoJP join server (JRC, RFC 9031 over OSCORE), which hands out the MAC keys, Long RD ID and configuration (C1). Hosting location and trust model still open. |
 | Licence | Apache-2.0 (`LICENSE`, `NOTICE`). |
 
@@ -40,8 +40,8 @@ until changed in this file.
 App (tybus modules)
  └─ OpenNR+ API    unicast (QoS), to-root, broadcast, group, sleep, callbacks
      ├─ CVG        TS 103 636-5 cl. 6: endpoint mux (was the TinyFrame types), sequence numbers +
-     │             duplicate removal (4.3a), ARQ (= QoS 1, later)
-     ├─ DLC        TS 103 636-5 cl. 5: segmentation (4.3a), routing header, uplink to sink, downlink (D1),
+     │             duplicate removal, segmentation (4.3c), ARQ (= QoS 1, later)
+     ├─ DLC        TS 103 636-5 cl. 5: service type 2 (sent again after a failed HARQ, 4.3c), routing header, uplink to sink, downlink (D1),
      │             group / broadcast by selective and hop-limited flooding (M1); as built: doc/stack/dlc.md
      ├─ MAC        TS 103 636-4: pdu (codec) | sec (mode 1) | ft | pt | sched (timetable) | config (C2)
      └─ PHY port   interface in the standard's terms only
@@ -189,7 +189,7 @@ it needs may arrive only in a beacon or broadcast.
 | T1 | **Router beacon timing reported once.** A router tells its parent its own beacon timing in the Association Request ("Time to next"), and again only when it changes (Reconfiguration) — never periodically. | -4 6.4.2.4 | The timing is fixed per cluster; periodic reports cost airtime |
 | T2 | **Time sync through the ACK.** The parent measures the child's uplink STF against its slot grid and returns the error in the ACK (proprietary IE, -4 6.3.4 type 111110 / short 11110), sent at the received STF + a fixed delay. The child re-anchors on it and refines its drift estimate; it needs beacons only to (re)join. The ACK receive window uses a fixed, configured guard sized from measured jitter — not adapted per neighbour from observed ACK timing. As built (4.2f, design given for the step, 2026-11-28): the ACK is sealed before the uplink it answers (no AES in the HARQ interrupt), so it carries the error of the child's previous uplink, tagged with that uplink's SN and RV; the guard is `t2.guard_us` (doc/stack/mac.md, "T2 implementation"). | -4 6.3.4 (proprietary IE) | Measured: ±0.4 µs after 1 s sleep, no extra wake-up for sync (doc/node/pingpong.md); fixed guard = predictable power budget |
 | D1 | **Downlink routing: not fixed yet.** Selective Source Routing (-5 5.2.8 / 5.2.9, Route Register IE) vs. routes kept per router is decided before the DLC routing is implemented. Uplink (route cost towards the sink) comes first. Group and broadcast traffic is covered by M1. | -5 5.2.8, 5.2.9 | Open on purpose |
-| W1 | **On-air application format: DLC + CVG, the Envelope directly.** Application data is a TS 103 636-5 DLC SDU — routing header (uplink to the backend: Dest_Add 010, type 000; downlink from the sink: Dest_Add 011, type 011 until D1) + CVG PDU with endpoint multiplexing — carrying the nanopb `onrp.mesh.Envelope` (or CoJP bytes) as it is; no `mesh_frame` / TinyFrame wrapper. DLC service type 1 for every PDU, segmented per link to the MAC SDU of the occurrence, reassembled per (link, SN) with RX_PDU_discard_timer (configuration, C2); no DLC ARQ (the MAC HARQ confirms each hop). CVG: the application endpoint with sequence numbers and Duplicate Removal, the CoJP endpoints transparent; no CVG ARQ / security yet. Endpoints from one random block of the Annex A Free use range: 0x1C6E application, 0x1C6F CoJP, 0x1C70 CoJP management, 0x1C71 CoJP relay. Decided 2026-11-28 by the coordinator of 4.3a (revisable); segmentation and the CVG sequence numbers added the same day at the user's request. | -5 4.3.1.3, 5.2.2, 5.2.4, 5.2.5, 5.2.7.3, 5.2.8.2, 5.2.8.3, 5.3.3.1, 5.3.4, 6.2.2.3, 6.2.3, 6.2.4.2, 6.2.5, 6.3.3–6.3.6, Annex A; RD Capability IE DLC service type 1 (-4 6.4.3.5) | The standard's layers in place of a private wrapper: the endpoint says what the payload is, the MAC MIC protects it, the MAC SDU length gives its length; 13 octets in front of a payload instead of 16. Details, field layouts, limits: `doc/stack/dlc.md` |
+| W1 | **On-air application format: DLC + CVG as the access profile sets them, the Envelope directly.** Application data is a TS 103 636-5 DLC SDU — routing header with Hop-count and Delay (uplink to the backend: Dest_Add 010, type 000; downlink from the sink: Dest_Add 011, type 011 until D1) + CVG PDU with one Data EP IE — carrying the nanopb `onrp.mesh.Envelope` (or CoJP bytes) as it is; no `mesh_frame` / TinyFrame wrapper. DLC service type 2 for every PDU: a complete SDU, sent again when the MAC gave it up, until `dlc.tx_discard_ms` (C2). CVG service type 2 on every endpoint: segmentation end to end (a segment per DLC SDU, so a router forwards it as it is), reassembly per (source, endpoint, sequence number), Duplicate Removal; no CVG ARQ / security yet. Endpoints from one random block of the Annex A Free use range: 0x1C6E application, 0x1C6F CoJP, 0x1C70 CoJP management, 0x1C71 CoJP relay. History: 4.3a (2026-11-28) had DLC service type 1 with segmentation per link and CVG service type 1; the user chose the profile's data plane on 2026-11-29 (4.3c, built 2026-11-30). | -5 4.3.1.4, 5.2.3, 5.2.6, 5.2.7.2, 5.2.8.2, 5.2.8.3, 5.3.3.1, 5.3.4, 6.2.2.4, 6.2.4.2, 6.2.5, 6.2.7, 6.2.8, 6.3.5, Annex A; TS 103 874-2 clauses 8 and 9; RD Capability IE DLC service type 2 (-4 6.4.3.5) | The standard's layers in place of a private wrapper, in the form the profile and the conformance tests (TS 104 047-2) use, and the same for both profiles (P1): 19 octets in front of a payload (4.3a: 13, the old wrapper: 16). Details, field layouts, limits: `doc/stack/dlc.md` |
 | O1 | **OTA commit without a time.** Mesh OTA: bulk per hop (R2, M1), unicast repair, local verify, then a two-phase commit. The commit message carries only the image ID; a node installs when it receives it — no switch time, no countdown. A node that misses the commit drops the staged image after a timeout. | — (application, above CVG) | Same contract as `OnrpMeshOtaCommit` (`proto/mesh-messages_001.proto`); install-on-receipt needs no network-wide clock |
 | P1 | **Two profiles, one stack.** The **OpenNR+ profile** (the rules of this table; how a node gets its airtime is configuration — airtime rules per device class, in the manner of Contiki-NG's Orchestra; configuration by unicast, our OTA, our messages) is the default and is in every build. The **smart-city profile** (ETSI TS 103 874-2, with Configuration Data Distribution and optionally the ETSI OTA of TS 103 874-4) is a set of build modules, off by default; a network runs one profile, named in its network configuration (C2). The core offers fixed extension points and never depends on a module; a module spans stack, gateway host and cloud. Details: "Profiles". Decided 2026-11-30, nothing built. | TS 103 874-1 4.1 (a device may support several profiles, together or separately); TS 104 047-2 4.1 (without a profile the vendor declares a configuration from the core specifications) | The user of the stack decides how his network works — battery nodes on rare dedicated slots, mains nodes that always listen, anything between; a product that must work with other makers' devices needs the ETSI profile. One stack serves both, and a build carries only what its product uses |
 
@@ -217,7 +217,7 @@ plugs in, so that code written before it does not close the door.
 | Software update | OpenNR+ OTA (O1, M1, R2; later plan) | OpenNR+ OTA, or the ETSI one (`etsi-ota`, TS 103 874-4) |
 | Join | CoJP on our endpoints (4.3b) | the same; the profile only says how it is carried (its 10.3) |
 | Application data | our messages on our endpoints (W1) | the same (the profile leaves the format open) |
-| DLC / CVG | one data plane for both: the access profile's (plan 4.3c) | |
+| DLC / CVG | one data plane for both: the access profile's (W1, built in 4.3c) | |
 
 ### Airtime rules (OpenNR+ profile)
 
@@ -293,7 +293,7 @@ Extension points — new code keeps to them:
 | PDU composition | The codec (`src/mac/pdu/`) encodes and decodes every header and IE of -4 6.3 / 6.4, whatever the profile. Which header and IEs go into a PDU, and what the ACK carries, belongs to the profile's MAC | as built | TS 103 874-2 clause 11 |
 | Beacon content | The FT builds a beacon from a list of IE sources within a size budget | RACH, Route Info | + Load Info, Neighbouring; `cdd`: the version in Route Info |
 | CVG endpoints | A user of the CVG registers its endpoints and the service it needs | application, CoJP (`onrp/cvg/ep.h`) | + 0x8004 / 0x8005, 0x8007 |
-| Data plane | DLC service type 2 with the Delay and Hop-count fields in the routing header, CVG service type 2 (Data EP IE, segmentation in the CVG). Decided 2026-11-29, plan 4.3c; W1 is rewritten when it is built. The largest SDU is build configuration | 245 octets | 1 500 (`etsi-ota`: 1 280) |
+| Data plane | DLC service type 2 with the Delay and Hop-count fields in the routing header, CVG service type 2 (Data EP IE, segmentation in the CVG): W1, built in 4.3c. The largest SDU is build configuration (`ONRP_NET_SDU_MAX`) | 256 octets | 1 500 (`etsi-ota`: 1 280) |
 | Gateway | The host link (`M` / `D`) and MQTT carry the CVG endpoint through. The host has one handler per endpoint it knows; an SDU on any other endpoint is published as it is on a generic topic, not dropped | application, CoJP | + the modules' handlers; another maker's endpoints reach the cloud raw |
 
 **IPv6 (TS 103 874-3) is not designed.** Its endpoints 0x8002 / 0x8003
@@ -366,7 +366,7 @@ access. The cost of a profile switch is one of the measurements.
 - Modem firmware updates over the mesh (delta DFU) next to app OTA.
 - Interop test against Nordic's MAC firmware once our MAC runs.
 - Downlink routing (D1).
-- DLC / CVG (4.3a, `doc/stack/dlc.md`): sending the remaining segments
+- DLC / CVG (`doc/stack/dlc.md`): sending the remaining segments
   of a long DL sooner (one per listen occurrence today; Buffer Status +
   DLdataReception, -4 6.2.2 / 6.4.3.18); CVG ARQ for "exactly once";
   an ETSI company block for the endpoint numbers.

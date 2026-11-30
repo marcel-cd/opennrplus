@@ -11,9 +11,9 @@
  *    pseudo EUI-64), endpoint, payload (doc/gateway/host-link.md).
  *    Anything else is dropped and counted (`mac status`).
  *  - Downlink: a `D` frame from the host, or `mac send` on the shell,
- *    goes to the child by Long RD ID through DLC + CVG, in DLC segments
- *    when longer than one DL carries (7 octets of application payload at
- *    MCS1); up to 245 octets.
+ *    goes to the child by Long RD ID through DLC + CVG, in CVG segments
+ *    when longer than one DL carries (21 octets of application payload
+ *    at MCS2); up to 256 octets.
  * The MAC side (PHY event thread, MAC lock held) only queues; the host
  * link is served from the tybus thread and the system work queue.
  */
@@ -41,7 +41,7 @@ void gw_data_child(uint32_t long_id);
 void gw_data_on_mac_data(struct onrp_mac *mac, const struct onrp_mac_data_rx *d);
 void gw_data_on_mac_tx(struct onrp_mac *mac, const struct onrp_mac_data_tx *t);
 
-/* A payload to a child on endpoint `ep`, in DLC segments if longer than
+/* A payload to a child on endpoint `ep`, in CVG segments if longer than
  * one DL: our handle (>= 1), or -EAGAIN MAC down / no such child,
  * -EMSGSIZE longer than *max (the reassembly limit), -ENOBUFS too many
  * waiting, or another negative errno. */

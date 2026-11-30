@@ -41,7 +41,7 @@ ZTEST(mac_core, test_cfg_defaults_valid)
 	zassert_equal(p.min_quality_code, 1);
 	zassert_equal(p.carrier, 0, "radio.channel 0 = scan");
 	zassert_equal(p.tx_power_code, 10);
-	zassert_equal(p.mcs, 1);
+	zassert_equal(p.mcs, 2, "MCS2 since 4.3c");
 	zassert_equal(c.security.mode, 1);
 	zassert_equal(c.alloc.repeat_frames_battery, 250);
 }

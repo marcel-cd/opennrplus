@@ -4,8 +4,8 @@
 /*
  * `mac send`, `mac send-len`, `mac report` — application data to the
  * backend through DLC + CVG (node_data.h, 4.3a; the command tree is in
- * node_mac_shell.c). Up to 245 octets of payload, longer than one uplink
- * in DLC segments, one per UL occurrence.
+ * node_mac_shell.c). Up to 256 octets of payload, longer than one uplink
+ * in CVG segments, one per UL occurrence.
  */
 
 #include <errno.h>

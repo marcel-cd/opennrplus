@@ -71,7 +71,7 @@ it in the gateway status.
 | Direction | Tag | Payload | Meaning |
 |---|---|---|---|
 | radio → host | `M` | `eui64[8]` `cvg_endpoint(2)` payload | Data from a node for the backend, after the radio removed the DLC and CVG headers (`doc/stack/dlc.md`): the node's EUI-64 (Identity, below), the CVG endpoint, the payload as the node's application sent it (reassembled, duplicates removed). Only the four endpoints below |
-| host → radio | `D` | `eui64[8]` `cvg_endpoint(2)` payload | To a node, MAC-secured, through DLC + CVG on that endpoint (in DLC segments if longer than one DL; up to 245 octets of application payload, 246 on the CoJP endpoints). Dropped and logged by the radio: an EUI-64 it cannot map, an endpoint it does not serve, too long, MAC down |
+| host → radio | `D` | `eui64[8]` `cvg_endpoint(2)` payload | To a node, MAC-secured, through DLC + CVG on that endpoint (in CVG segments if longer than one DL; up to 256 octets of payload on every endpoint). Dropped and logged by the radio: an EUI-64 it cannot map, an endpoint it does not serve, too long, MAC down |
 | host → radio | `P` | `eui64[8]` `cvg_endpoint(2)` payload | To a pledge without MAC security (CoJP Join Response), single hop. Dropped and counted until 4.3b builds the join path |
 | both | `F` | `sub_type(1)` + … | Fleet table: 0x01 HW_MODEL (host → radio) `eui64[8]` `hw_model(1)` `long_rd_id(4)`; 0x02 SYNC_REQUEST (radio → host), no payload; 0x03 REMOVE (host → radio) `eui64[8]` |
 | radio → host | `E` | `sub_type(1)` `eui64[8]` `long_rd_id(4)` | 0x01 child joined (associated), 0x02 child lost (released, or lost by timeout). Every child; one not in the fleet table under its pseudo EUI-64 (since 4.3a) |

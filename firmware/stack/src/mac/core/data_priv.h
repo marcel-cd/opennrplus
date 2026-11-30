@@ -133,8 +133,14 @@ uint32_t mac_t2_guard(const struct onrp_mac *mac);
 uint32_t mac_t2_early(const struct onrp_mac *mac, uint32_t room);
 void mac_data_ind_rx(const struct onrp_mac *mac, uint32_t peer, uint16_t peer_short,
 		     const struct onrp_phy_rx_info *rx, const struct mac_dpdu_rx *d);
+/* What became of a queued SDU (ONRP_MAC_IND_DATA_TX). */
+enum mac_data_end {
+	MAC_DATA_DELIVERED, /* HARQ ACK */
+	MAC_DATA_GIVEN_UP,  /* harq.max_retx without one */
+	MAC_DATA_FLUSHED,   /* the association ended with it in the queue (5.8.6) */
+};
 void mac_data_ind_tx(const struct onrp_mac *mac, uint32_t peer, uint32_t handle,
-		     bool delivered, uint8_t transmissions);
+		     enum mac_data_end end, uint8_t transmissions);
 
 /* ---- ft_resp.c, ft_dl.c, ft_data.c ------------------------------------------------- */
 

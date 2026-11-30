@@ -2,17 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * OpenNR+ data service on the MAC core (<onrp/net.h>): the SDUs going
- * out, segment by segment, into the user plane flow 1 on the allocation
- * (<onrp/mac/data.h>). TS 103 636-5 4.3.3: the MAC transfers DLC PDUs,
- * says how much space there is (onrp_mac_data_max(), cut there: 5.2.4)
- * and whether a transmission succeeded (ONRP_MAC_IND_DATA_TX, HARQ).
+ * OpenNR+ data service on the MAC core (<onrp/net.h>): DLC service type
+ * 2 (TS 103 636-5 4.3.1.4, 5.2.3.1) — the CVG SDUs going out, a DLC PDU
+ * at a time, into the user plane flow 1 (<onrp/mac/data.h>). 4.3.3: the
+ * MAC transfers DLC PDUs, says how much space there is
+ * (onrp_mac_data_max(); the CVG cuts its segment to it, 6.2.7) and
+ * whether a transmission succeeded (ONRP_MAC_IND_DATA_TX, HARQ).
  *
- * Per link one segment in the MAC at a time (impl.): the MAC has one HARQ
+ * Per link one PDU in the MAC at a time (impl.): the MAC has one HARQ
  * process per link and sends one TB per occurrence anyway, and its
- * queues stay free for the other links. The next segment goes in when
- * the MAC reports the last one delivered; one it gave up loses the SDU
- * (service type 1 has no DLC ARQ, 5.2.6 is types 2 / 3).
+ * queues stay free for the other links. Delivered: the next segment.
+ * Given up by the MAC: the same DLC SDU again, before anything new
+ * (5.2.6), with its sequence number, until dlc.tx_discard_ms after it
+ * was formed (5.2.7.2; checked when the MAC reports, the NOTE there) —
+ * then the CVG SDU is lost. Flushed (the association ended): lost.
+ *
+ * The Delay field (5.3.4) carries the time from the SDU's arrival here
+ * to the moment its PDU goes to the MAC; the MAC's wait for the
+ * occurrence is not in it yet (open point, doc/stack/dlc.md).
  */
 
 #include <errno.h>
@@ -23,7 +30,12 @@
 
 #include "net_priv.h"
 
-/* The link's SDU with a segment in the MAC, or its oldest waiting one. */
+static uint64_t now_us(const struct onrp_mac *mac)
+{
+	return mac->env->now(mac->env->ctx) * 1000U / ONRP_PHY_TICKS_PER_MS;
+}
+
+/* The link's SDU with a PDU in the MAC, or its oldest waiting one. */
 static struct onrp_net_txq *link_head(struct onrp_net *n, uint32_t peer, bool *busy)
 {
 	struct onrp_net_txq *best = NULL;
@@ -46,13 +58,18 @@ static struct onrp_net_txq *link_head(struct onrp_net *n, uint32_t peer, bool *b
 	return best;
 }
 
-/* The next segment of q into the MAC: 0, or the MAC's error. */
+/* The DLC PDU of q that is due — its next segment as a new DLC SDU, or
+ * the live one again — into the MAC: 0, or the MAC's error. */
 static int push(struct onrp_net *n, struct onrp_mac *mac, struct onrp_net_txq *q)
 {
 	uint8_t pdu[ONRP_MAC_SDU_MAX];
+	uint64_t now = now_us(mac);
+	uint64_t waited = now - q->in_us;
+	uint16_t sn = q->pdu_live ? q->dlc_sn : n->dlc_sn;
 	size_t taken;
-	int k = onrp_net_segment(q->sdu, q->len, q->off, q->sn, q->routed, onrp_mac_data_max(mac),
-				 pdu, sizeof(pdu), &taken);
+	int k = onrp_net_pdu_build(n, q->dst, q->ep, q->cvg_sn, sn,
+				   waited > UINT32_MAX ? UINT32_MAX : (uint32_t)waited, q->sdu,
+				   q->len, q->off, onrp_mac_data_max(mac), pdu, sizeof(pdu), &taken);
 
 	if (k < 0) {
 		return k;
@@ -65,12 +82,23 @@ static int push(struct onrp_net *n, struct onrp_mac *mac, struct onrp_net_txq *q
 	}
 	q->mac_handle = (uint32_t)h;
 	q->next = (uint16_t)(q->off + taken);
+	if (q->pdu_live) {
+		q->retx++;
+		n->stats.retx++;
+		return 0;
+	}
+	/* 5.2.3.1: a sequence number per DLC SDU (one counter for all links,
+	 * impl.); 5.2.7.2: its lifetime starts. */
+	q->pdu_live = true;
+	q->dlc_sn = sn;
+	q->pdu_since_us = now;
 	q->segs++;
-	n->stats.seg_out++;
+	n->dlc_sn = (uint16_t)((n->dlc_sn + 1U) & ONRP_DLC_SN_MASK);
+	n->stats.pdu_out++;
 	return 0;
 }
 
-/* Every link without a segment in the MAC: its next one. An SDU the MAC
+/* Every link without a PDU in the MAC: its next one. An SDU the MAC
  * refuses for good (no such child, not associated) is dropped; one it
  * has no room for now waits for the next indication. */
 static void pump(struct onrp_net *n, struct onrp_mac *mac)
@@ -99,22 +127,24 @@ static void pump(struct onrp_net *n, struct onrp_mac *mac)
 int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,
 		  const uint8_t *payload, size_t len)
 {
-	const struct onrp_net_ep *e;
 	struct onrp_net_txq *q = NULL;
-	struct onrp_net_flow *f = NULL;
+	struct onrp_net_flow *f;
 	bool busy;
 
 	if (n == NULL || mac == NULL || (payload == NULL && len != 0)) {
 		return -EINVAL;
 	}
-	e = onrp_net_ep_find(n, ep);
-	if (e == NULL) {
+	if (onrp_net_ep_find(n, ep) == NULL) {
 		return -ENOENT;
 	}
 	if (onrp_net_overhead(n, dst, ep) == 0) {
 		return -EINVAL;
 	}
-	if (len > onrp_net_payload_max(n, dst, ep)) {
+	/* Past the reassembly buffer, or more than one PDU where the MAC SDU
+	 * leaves no room for a later segment (MCS1 down, 2 subslots). */
+	if (len > ONRP_NET_SDU_MAX ||
+	    (len > onrp_net_send_one_max(n, mac, dst, ep) &&
+	     onrp_net_seg_max(n, dst, ep, onrp_mac_data_max(mac)) == 0)) {
 		n->stats.too_long++;
 		return -EMSGSIZE;
 	}
@@ -124,30 +154,26 @@ int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16
 	if (q == NULL) {
 		return -ENOBUFS;
 	}
-	if (e->cvg == ONRP_NET_CVG_SEQ) {
-		f = net_flow(n, dst, ep);
-	}
-
-	int k = onrp_net_sdu_build(n, dst, ep, f != NULL ? f->tx_sn : 0U, payload, len, q->sdu,
-				   sizeof(q->sdu));
-
-	if (k < 0) {
-		return k;
-	}
+	f = net_flow(n, dst, ep);
 	n->tx_seq = n->tx_seq >= 0x7FFFFFFFU ? 1U : n->tx_seq + 1U;
 	/* Single hop: the link is the destination's (PT: its FT, which the
 	 * MAC knows). 4.5 picks the next hop by route. */
-	/* Field by field: q->sdu holds the SDU already. */
+	/* Field by field: no 256-octet temporary on the stack. */
 	q->used = true;
-	q->routed = true;
+	q->pdu_live = false;
 	q->peer = n->sink ? dst : 0U;
 	q->dst = dst;
 	q->handle = n->tx_seq;
 	q->mac_handle = 0;
-	q->sn = n->dlc_sn;
-	q->len = (uint16_t)k;
+	q->ep = ep;
+	q->cvg_sn = f->tx_sn;
+	q->len = (uint16_t)len;
 	q->off = q->next = 0;
-	q->segs = 0;
+	q->segs = q->retx = 0;
+	q->in_us = now_us(mac);
+	if (len != 0) {
+		memcpy(q->sdu, payload, len);
+	}
 	if (link_head(n, q->peer, &busy) == q) {
 		int err = push(n, mac, q);
 
@@ -156,13 +182,44 @@ int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16
 			return err; /* -EAGAIN: not associated / no such child */
 		}
 	}
-	/* 5.2.2.1: a sequence number per SDU (one counter for all links, impl.);
-	 * 6.2.7: the CVG one, one higher on the same flow. */
-	n->dlc_sn = (uint16_t)((n->dlc_sn + 1U) & ONRP_DLC_SN_MASK);
-	if (f != NULL) {
-		f->tx_sn = (uint16_t)((f->tx_sn + 1U) & ONRP_CVG_SN_MASK);
-	}
+	/* 6.2.7: the next SDU of the flow one higher. */
+	f->tx_sn = (uint16_t)((f->tx_sn + 1U) & ONRP_CVG_SN_MASK);
 	return (int)q->handle;
+}
+
+/* The PDU of q the MAC had is done. True: the SDU is finished (*done). */
+static bool pdu_done(struct onrp_net *n, struct onrp_mac *mac, struct onrp_net_txq *q,
+		     const struct onrp_mac_data_tx *t, struct onrp_net_tx *done)
+{
+	bool expired = false;
+
+	q->mac_handle = 0;
+	if (t->delivered) {
+		q->pdu_live = false;
+		q->off = q->next;
+		if (q->off < q->len) {
+			return false; /* the next segment: pump() */
+		}
+	} else if (!t->flushed) {
+		/* 5.2.6: back to the transmission buffer, unless its lifetime is
+		 * over (5.2.7.2). */
+		expired = now_us(mac) - q->pdu_since_us >= (uint64_t)n->cfg.tx_discard_ms * 1000U;
+		if (!expired) {
+			return false;
+		}
+		n->stats.expired++;
+	}
+	*done = (struct onrp_net_tx){
+		.handle = q->handle, .dst = q->dst, .delivered = t->delivered,
+		.expired = expired, .segs = q->segs, .retx = q->retx,
+	};
+	q->used = false;
+	if (t->delivered) {
+		n->stats.out++;
+	} else {
+		n->stats.lost++;
+	}
+	return true;
 }
 
 int onrp_net_on_mac_tx(struct onrp_net *n, struct onrp_mac *mac,
@@ -173,29 +230,13 @@ int onrp_net_on_mac_tx(struct onrp_net *n, struct onrp_mac *mac,
 	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
 		struct onrp_net_txq *q = &n->tx[i];
 
-		if (!q->used || q->mac_handle == 0 || q->mac_handle != t->handle) {
-			continue;
+		if (q->used && q->mac_handle != 0 && q->mac_handle == t->handle) {
+			r = pdu_done(n, mac, q, t, done) ? 1 : 0;
+			break;
 		}
-		q->mac_handle = 0;
-		if (t->delivered && q->next < q->len) {
-			q->off = q->next;
-			break; /* more to send: pump() below */
-		}
-		*done = (struct onrp_net_tx){
-			.handle = q->handle, .dst = q->dst, .delivered = t->delivered,
-			.segs = q->segs,
-		};
-		q->used = false;
-		if (t->delivered) {
-			n->stats.out++;
-		} else {
-			n->stats.lost++;
-		}
-		r = 1;
-		break;
 	}
 	/* Not from a flush (association gone): nothing to send there now. */
-	if (t->delivered) {
+	if (!t->flushed) {
 		pump(n, mac);
 	}
 	return r;
@@ -204,9 +245,8 @@ int onrp_net_on_mac_tx(struct onrp_net *n, struct onrp_mac *mac,
 int onrp_net_on_mac_data(struct onrp_net *n, struct onrp_mac *mac,
 			 const struct onrp_mac_data_rx *d, struct onrp_net_rx *out)
 {
-	uint64_t now = mac->env->now(mac->env->ctx);
 	int err = onrp_net_rx(n, d->peer_long_id, d->sdu, d->len,
-			      (uint32_t)(now / ONRP_PHY_TICKS_PER_MS), out);
+			      (uint32_t)(now_us(mac) / 1000U), out);
 
 	out->rssi_2 = d->rssi_2;
 	return err;

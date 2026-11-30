@@ -22,13 +22,12 @@ LOG_MODULE_REGISTER(node_data, CONFIG_APP_LOG_LEVEL);
 
 static struct onrp_net net;
 /* The endpoints served (TS 103 636-5 6.2.4.2), others are dropped and
- * counted: the application with CVG sequence numbers and duplicate
- * removal (6.2.2.3, 6.2.5), CoJP and CoJP management transparent (CoAP /
- * OSCORE number their own messages; logged until 4.3b handles them). */
+ * counted; all with CVG service type 2 and duplicate removal (6.2.2.4,
+ * 6.2.5). CoJP and CoJP management are logged until 4.3b handles them. */
 static const struct onrp_net_ep eps[] = {
-	{ONRP_CVG_EP_APP, ONRP_NET_CVG_SEQ},
-	{ONRP_CVG_EP_COJP, ONRP_NET_CVG_TRANSPARENT},
-	{ONRP_CVG_EP_COJP_MGMT, ONRP_NET_CVG_TRANSPARENT},
+	{ONRP_CVG_EP_APP},
+	{ONRP_CVG_EP_COJP},
+	{ONRP_CVG_EP_COJP_MGMT},
 };
 
 void node_data_init(uint32_t long_id)
@@ -74,8 +73,12 @@ static void on_tx(struct onrp_mac *mac, const struct onrp_mac_data_tx *t)
 	struct onrp_net_tx done;
 
 	if (onrp_net_on_mac_tx(&net, mac, t, &done) == 1) {
-		LOG_INF("data %u to the backend: %s, %u segment(s)", (unsigned int)done.handle,
-			done.delivered ? "delivered" : "lost (a segment not delivered)", done.segs);
+		LOG_INF("data %u to the backend: %s, %u segment(s), %u sent again",
+			(unsigned int)done.handle,
+			done.delivered ? "delivered"
+			: done.expired ? "lost (dlc.tx_discard_ms over)"
+				       : "lost (the association ended)",
+			done.segs, done.retx);
 	}
 }
 
@@ -91,7 +94,7 @@ void node_data_on_ind(struct onrp_mac *mac, const struct onrp_mac_ind *ind)
 		 * older flow of ours). */
 		onrp_net_sn_seed(&net, mac->env->random(mac->env->ctx));
 		onrp_net_peer_reset(&net, ONRP_MAC_LONG_ID_BACKEND);
-		/* Longer payloads go in DLC segments, one per occurrence. */
+		/* Longer payloads go in CVG segments, one per occurrence. */
 		LOG_INF("data: up to %u octets of application payload, %u of them in one "
 			"uplink (MAC SDU %u - DLC 2 - routing/CVG %u)",
 			(unsigned int)onrp_net_payload_max(&net, ONRP_MAC_LONG_ID_BACKEND,

@@ -57,7 +57,7 @@ from it at runtime. "decided" = confirmed 2026-11-28; "default, tune in
 | `keepalive.ul_period` | 10 s | decided | Association Control ULPeriod code 0 (4.2f: the PT's KeepAlivePeriod, counted in the FT's frames; the FT's value in the response is binding) |
 | `keepalive.forget_after` | 3 × UL period | decided | — (4.2f: the FT drops a child without an uplink for that long) |
 | `radio.tx_power_dbm` | 10 | decided | PLCF TX power, Clusters Max TX Power |
-| `radio.mcs` | 1 | default, tune in 6.1 | PLCF MCS |
+| `radio.mcs` | 2 | decided 2026-11-29 (4.3c), measured in plan 4.6 | PLCF MCS of everything the MAC sends (beacons, association, data). MCS1 leaves the DLC / CVG of 4.3c 8 octets of payload up and 1 down per PDU (`doc/stack/dlc.md`, Payload limits) |
 | `radio.channel` | 0 = scan band 1 | default, tune in 6.1 | Cluster channel. ≠ 0: the FT uses it without scanning, the PT searches only there |
 | `harq.max_retx` | 3 | default, tune in 6.1 | — (4.2f: per TB, both directions; then the TB is given up) |
 | `loss.max_missed` | 3 | default, tune in 6.1 | — (PT: Cluster Beacons missed in a row while it follows them; associated, answers missing in a row) |
@@ -359,8 +359,8 @@ FT        UL window| D = 2    | answer at n + D + 1 | guard G = 2
   alive; the SDU as user plane data flow 1 (Table 6.3.4-2); Padding IE
   to the part's TBS; MIC. Reset bit 0 (no reordering, impl.).
 - **Sizes** (2-subslot parts): MCS1 (TBS 37) UL SDU ≤ 27 octets, DL ≤ 20
-  (the T2 IE takes 7), 12 in the Resync PDU; MCS4 107 / 100 (queue
-  entries hold 100). MCS0 (17) cannot carry the Resync PDU: data needs
+  (the T2 IE takes 7), 12 in the Resync PDU; MCS2, the default since
+  4.3c (TBS 57): 47 / 40; MCS4 107 / 100 (queue entries hold 100). MCS0 (17) cannot carry the Resync PDU: data needs
   `radio.mcs` ≥ 1. Queues: PT 4 SDUs, FT 8 for all children; one TB per
   direction and child in flight.
 - **Not before the grid has a rate:** no occurrence until the drift is
@@ -809,15 +809,16 @@ Cluster Beacons not followed`. `mac status`, fourth line, on the Thingy:
 on the radio `mac children`: `link HPC, T2 x ticks`.
 
 **2. Uplink data.** On the Thingy `mac send hello world`. Since 4.3a the
-text goes through DLC + CVG (`doc/stack/dlc.md`: 14 octets in one
-uplink at MCS1, longer in segments; the lines are those of Bench test
-4.3a). Within one occurrence (≤ 2.5 s) the radio logs `data from
+text goes through DLC + CVG (`doc/stack/dlc.md`: 28 octets in one
+uplink at MCS2, longer in segments; the lines are those of Bench test
+4.3c). Within one occurrence (≤ 2.5 s) the radio logs `data from
 0x<Thingy> on endpoint 0x1c6e (application) #…, 11 octets, RSSI … dBm:
 "hello world"` and the Thingy `data 1 to the backend: delivered, 1
 segment(s)`; the MAC's own data lines are at debug level.
 
-**3. Downlink data.** On the radio `mac send 0x<Thingy> hi there` (7
-octets fit one DL at MCS1, this one takes 2 segments). It arrives in the
+**3. Downlink data.** On the radio `mac send 0x<Thingy> hi there` (21
+octets fit one DL at MCS2; as run in 4.3a at MCS1 this took 2 segments,
+the lines below). It arrives in the
 Thingy's listen occurrences (≤ 10 s each) or in the answer to its next
 uplink — the Thingy logs `data from the backend on endpoint 0x1c6e
 (application) #… in 2 segments, 8 octets …: "hi there"`; the radio `data
