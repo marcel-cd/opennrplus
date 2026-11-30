@@ -47,5 +47,7 @@ void gw_mac_unlock(void);
  * validates it and applies it to the running FT at once. */
 struct onrp_mac_cfg *gw_mac_cfg(void);
 int gw_mac_cfg_apply(const char **why);
+/* Take the host's `!C` (gw_mac_cfg.c). */
+void gw_mac_cfg_init(void);
 
 #endif /* GW_MAC_H_ */

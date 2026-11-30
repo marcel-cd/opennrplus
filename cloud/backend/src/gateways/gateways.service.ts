@@ -30,10 +30,20 @@ import { GatewayAuditService } from './audit.service.js';
 import { type NetworkParams, NetworkService } from './network.service.js';
 import { PkiService } from './pki.service.js';
 
+/**
+ * What happens to a gateway that others act on (the network configuration
+ * is published at both, plan 2.4). Set by the module that acts; one.
+ */
+export interface GatewayLifecycleListener {
+  enrolled(gatewayId: string): Promise<void> | void;
+  online(gatewayId: string): Promise<void> | void;
+}
+
 @Injectable()
 export class GatewaysService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('GatewaysService');
   private livenessTimer: NodeJS.Timeout | null = null;
+  private lifecycle: GatewayLifecycleListener | null = null;
 
   constructor(
     @Inject(DB) private readonly db: Db,
@@ -43,6 +53,19 @@ export class GatewaysService implements OnModuleInit, OnModuleDestroy {
     @Inject(GatewayRegistryService) private readonly registry: GatewayRegistryService,
     @Inject(NetworkService) private readonly network: NetworkService,
   ) {}
+
+  setLifecycleListener(l: GatewayLifecycleListener): void {
+    this.lifecycle = l;
+  }
+
+  /** A listener's failure is logged, never the caller's. */
+  private async tell(event: keyof GatewayLifecycleListener, gatewayId: string): Promise<void> {
+    try {
+      await this.lifecycle?.[event](gatewayId);
+    } catch (err) {
+      this.log.error(`${event} listener for gateway=${gatewayId}: ${(err as Error).message}`);
+    }
+  }
 
   private broadcastUpdate(row: GatewayRow): void {
     // Drizzle returns Dates; the shared schema coerces them, same over JSON.
@@ -219,6 +242,7 @@ export class GatewaysService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
+    if (net && gatewayLongRdId != null) await this.tell('enrolled', row.id);
     return { gateway: updated, cert, network: net && { ...net, gatewayLongRdId } };
   }
 
@@ -335,6 +359,7 @@ export class GatewaysService implements OnModuleInit, OnModuleDestroy {
         event: 'online',
         detail: gapMs != null ? { gapMs } : { firstSeen: true },
       });
+      await this.tell('online', input.id);
     }
 
     const reported = input.hwModel ?? 0;

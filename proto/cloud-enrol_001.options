@@ -45,8 +45,3 @@ onrp.cloud.EnrolResponse.chain_certs_der         max_size:1024 max_count:4
 # separate field today).
 onrp.cloud.EnrolResponse.broker_host             max_size:64
 
-# AES-128 keys are exactly 16 bytes; fixed_length keeps them as flat
-# byte arrays on the C side (same treatment as EUI-64 on the uplink
-# proto).
-onrp.cloud.EnrolResponse.Fleet.fleet_k1_key      max_size:16  fixed_length:true
-onrp.cloud.EnrolResponse.Fleet.fleet_k2_key      max_size:16  fixed_length:true

@@ -199,6 +199,8 @@ void link_ctrl_on_reply(const uint8_t *f, size_t len)
 {
 	if (len >= 2 && f[1] == 'F') {
 		handle_net_cfg(f, len);
+	} else if (len >= 2 && f[1] == 'C') {
+		link_mac_cfg_on_frame(f, len);
 	} else {
 		link_counters.unknown++;
 	}

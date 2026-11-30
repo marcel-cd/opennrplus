@@ -1,0 +1,178 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/**
+ * @file net_config.c
+ * @brief See net_config.h: the NVS copy and the push to the radio.
+ *
+ * Triggers: SLIP_EVENT_LINK_ALIVE (first answer of the radio after host
+ * boot), SLIP_EVENT_FLEET_REQUESTED (`?F`: the radio rebooted), and
+ * every set. The radio applies `!F` and `!C` idempotently.
+ */
+
+#include "net_config.h"
+#include "net_config_priv.h"
+
+#include <string.h>
+
+#include "esp_log.h"
+#include "nvs.h"
+
+#include "bus/events.h"
+#include "bus/tybus.h"
+#include "config/config.h"
+#include "modules/slip_bridge/slip_bridge.h"
+
+static const char *TAG = "net_config";
+
+/* NVS layout of CFG_RADIO_NET: the `!F` body without the tag (42 B). */
+#define NET_BLOB_LEN (4 + 4 + NET_CONFIG_KEY_LEN + NET_CONFIG_KEY_LEN + 2)
+
+static void unpack(const uint8_t *b, net_config_net_t *n)
+{
+	n->network_id = b[0] | b[1] << 8 | b[2] << 16 | (uint32_t)b[3] << 24;
+	n->sink_long_rd_id = b[4] | b[5] << 8 | b[6] << 16 | (uint32_t)b[7] << 24;
+	memcpy(n->key_cipher, &b[8], NET_CONFIG_KEY_LEN);
+	memcpy(n->key_integrity, &b[24], NET_CONFIG_KEY_LEN);
+	n->channel = (uint16_t)(b[40] | b[41] << 8);
+}
+
+static void pack(const net_config_net_t *n, uint8_t *b)
+{
+	for (int i = 0; i < 4; i++) {
+		b[i] = (uint8_t)(n->network_id >> (8 * i));
+		b[4 + i] = (uint8_t)(n->sink_long_rd_id >> (8 * i));
+	}
+	memcpy(&b[8], n->key_cipher, NET_CONFIG_KEY_LEN);
+	memcpy(&b[24], n->key_integrity, NET_CONFIG_KEY_LEN);
+	b[40] = (uint8_t)(n->channel & 0xFFu);
+	b[41] = (uint8_t)(n->channel >> 8);
+}
+
+bool net_config_net_get(net_config_net_t *out)
+{
+	uint8_t blob[NET_BLOB_LEN];
+	size_t len = 0;
+
+	memset(out, 0, sizeof(*out));
+	if (config_get_blob(CFG_RADIO_NET, blob, sizeof(blob), &len) != ESP_OK ||
+	    len != NET_BLOB_LEN) {
+		return false;
+	}
+	unpack(blob, out);
+	return true;
+}
+
+bool net_config_mac_get(net_config_mac_t *out)
+{
+	size_t len = 0;
+
+	memset(out, 0, sizeof(*out));
+	if (config_get_blob(CFG_RADIO_MAC, out, sizeof(*out), &len) != ESP_OK ||
+	    len != sizeof(*out) || out->count > NET_CONFIG_MAC_MAX) {
+		memset(out, 0, sizeof(*out));
+		return false;
+	}
+	return true;
+}
+
+static void push_net(void)
+{
+	net_config_net_t n;
+	bool stored = net_config_net_get(&n);
+
+	/* Never log the keys. */
+	ESP_LOGI(TAG, "network to the radio: %s id=0x%08x sink=0x%08x channel=%u",
+	         stored ? "stored" : "none (all zero, MAC stays down)",
+	         (unsigned)n.network_id, (unsigned)n.sink_long_rd_id,
+	         (unsigned)n.channel);
+	(void)slip_bridge_send_net_config(n.network_id, n.sink_long_rd_id,
+	                                  n.key_cipher, n.key_integrity,
+	                                  n.channel);
+}
+
+static void push_mac(void)
+{
+	static net_config_mac_t m; /* tybus / mqtt task: one at a time */
+
+	if (!net_config_mac_get(&m)) {
+		return; /* never from the cloud: the radio keeps its own */
+	}
+	const char *keys[NET_CONFIG_MAC_MAX];
+	int32_t values[NET_CONFIG_MAC_MAX];
+
+	for (unsigned i = 0; i < m.count; i++) {
+		keys[i] = m.kv[i].key;
+		values[i] = m.kv[i].value;
+	}
+	ESP_LOGI(TAG, "MAC configuration v%u to the radio: %u key(s) set",
+	         (unsigned)m.version, (unsigned)m.count);
+	(void)slip_bridge_send_mac_config(m.version, keys, values, m.count);
+}
+
+static void push_all(void)
+{
+	push_net();
+	push_mac();
+}
+
+esp_err_t net_config_net_set(const net_config_net_t *net)
+{
+	esp_err_t err;
+
+	if (net == NULL) {
+		err = config_erase(CFG_RADIO_NET);
+		if (err == ESP_ERR_NVS_NOT_FOUND) {
+			err = ESP_OK;
+		}
+	} else {
+		uint8_t blob[NET_BLOB_LEN];
+		pack(net, blob);
+		err = config_set_blob(CFG_RADIO_NET, blob, sizeof(blob));
+	}
+	if (err == ESP_OK) {
+		push_net();
+	}
+	return err;
+}
+
+esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *mac)
+{
+	uint8_t blob[NET_BLOB_LEN];
+	esp_err_t err;
+
+	pack(net, blob);
+	err = config_set_blob(CFG_RADIO_NET, blob, sizeof(blob));
+	if (err == ESP_OK) {
+		err = config_set_blob(CFG_RADIO_MAC, mac, sizeof(*mac));
+	}
+	if (err != ESP_OK) {
+		ESP_LOGE(TAG, "storing the network configuration failed: %s",
+		         esp_err_to_name(err));
+		return err;
+	}
+	push_all();
+	return ESP_OK;
+}
+
+static void on_event(const TyBusEvent *e)
+{
+	(void)e;
+	push_all();
+}
+
+static const TyBusStateTableRow kTable[] = {
+	{ NULL, SLIP_EVENT_LINK_ALIVE,      NULL, on_event, NULL, NULL, false },
+	{ NULL, SLIP_EVENT_FLEET_REQUESTED, NULL, on_event, NULL, NULL, false },
+};
+
+static TyBusSubscriber s_sub = TB_SUBSCRIBER(
+	"net_config", kTable, TB_TABLE_ROW_COUNT(kTable), NULL);
+
+esp_err_t net_config_init(void)
+{
+	tyBusSubscribe(&s_sub);
+	net_config_mqtt_init();
+	ESP_LOGI(TAG, "armed (radio link up / ?F / cloud NetworkConfig)");
+	return ESP_OK;
+}

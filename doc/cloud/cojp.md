@@ -95,19 +95,12 @@ nor its 8 LSB zero, TS 103 636-4 4.2.3.1), `mac_integrity_key`,
 `gateways`, `node_registry` and `node_mgmt_commands` (renamed from the
 `_001` names in migration `0001_long_rd_id`, 2026-11-30).
 
-The gateway gets the same Network ID and keys in its enrol response,
-with its own Long RD ID (the sink's). That protobuf still has its `_001`
-field names — `fleet_id`, `fleet_k1_key` (integrity), `fleet_k2_key`
-(cipher), `gateway_short_addr`, and `fleet_pan`, sent as 0 — and so has
-the roster's `short_addr`; they change with plan 2.4, which takes them
-to the radio.
+The gateway gets the same Network ID and keys, with its own Long RD ID
+(the sink's), in the retained `NetworkConfig` on `tb/<gw>/network`
+(`doc/cloud/network-config.md`); the roster names a node's Long RD ID
+`long_rd_id`.
 
 ## Open points
 
-- The gateway host does not hand these values to the radio yet: the
-  radio runs on the bench's `!F` values (2.4). Until then a joined node
-  could not talk to it with the keys from its Join Response.
 - The node side: identity and PSK (5.1), the join client (5.2).
-- The enrol and roster protobufs' `_001` field names (2.4, with the
-  host).
 - Key change (rekeying) and a node's keys expiring: not designed.

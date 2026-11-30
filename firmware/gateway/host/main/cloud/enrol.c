@@ -8,7 +8,8 @@
  * Request:  onrp.cloud.EnrolRequest  { serial, claim_token, csr_der }
  * Response: onrp.cloud.EnrolResponse { cert_der, chain_certs_der[],
  *                                       broker_host, broker_port,
- *                                       valid_until_unix, fleet }
+ *                                       valid_until_unix }
+ *           (the network comes as the retained NetworkConfig, plan 2.4)
  *
  * Why protobuf instead of JSON like the rest of the REST endpoints
  * we used to speak: enrol is the *only* HTTPS payload the gateway
@@ -31,7 +32,6 @@
 #include "esp_crt_bundle.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
-#include "fleet.h"
 #include "identity.h"
 #include "keystore/keystore.h"
 #include "mbedtls/error.h"
@@ -56,7 +56,6 @@ static const char *TAG = "cloud.enrol";
  *   cert_der            512
  *   chain_certs_der  4 × 512  = 2048
  *   broker_host         64
- *   fleet (id+pan+k1+k2)  ~50
  *   per-field overhead  ~64
  * Round up to 4096 — matches the previous JSON budget exactly so the
  * heap allocator doesn't see a new fragmentation class. */
@@ -113,17 +112,6 @@ static int der_to_pem_cert(const uint8_t *der, size_t der_len,
 	 * trailing NUL — strip it so concatenation lands cleanly. */
 	*out_len = (olen > 0) ? olen - 1 : 0;
 	return 0;
-}
-
-/* Apply the cloud's per-tenant mesh fleet allocation. The mesh refuses
- * to come up on the EFR side unless both keys are delivered — the
- * gateway must be enrolled into a tenant fleet before any 6TiSCH
- * traffic flows. */
-static esp_err_t
-enrol_apply_fleet_allocation(uint32_t id, uint16_t pan, uint16_t short_addr,
-                             const uint8_t *k1, const uint8_t *k2)
-{
-	return fleet_set(id, pan, short_addr, k1, FLEET_K1_KEY_LEN, k2);
 }
 
 typedef struct {
@@ -375,34 +363,9 @@ int gateway_enrol(const char *serial, const char *claim_token)
 		valid_until,
 		fp_hex);
 
-	if (err == ESP_OK && resp.has_fleet) {
-		const onrp_cloud_EnrolResponse_Fleet *f = &resp.fleet;
-		/* Cloud emits the fleet block atomically — both AES-128 keys
-		 * are present (fixed_length:true) when has_fleet is set. PAN
-		 * must be in 1..0xfffd (excluding 0xCAFE reserved); enforced
-		 * cloud-side, but a sanity-check here keeps a bug on the
-		 * cloud from poisoning the EFR. */
-		if (f->fleet_pan == 0 || f->fleet_pan > 0xfffd ||
-		    f->fleet_pan == 0xCAFE) {
-			ESP_LOGE(TAG, "rejecting fleet allocation: bad PAN 0x%04x",
-			         (unsigned)f->fleet_pan);
-		} else if (f->gateway_short_addr > FLEET_SHORT_ADDR_MAX) {
-			ESP_LOGE(TAG, "rejecting fleet allocation: bad short "
-			              "address 0x%x",
-			         (unsigned)f->gateway_short_addr);
-		} else {
-			if (f->gateway_short_addr == 0) {
-				/* Stored as-is: the EFR keeps the mesh down
-				 * until a re-enrol delivers one. */
-				ESP_LOGW(TAG, "fleet allocation has no short "
-				              "address — mesh stays down");
-			}
-			err = enrol_apply_fleet_allocation(
-				f->fleet_id, (uint16_t)f->fleet_pan,
-				(uint16_t)f->gateway_short_addr,
-				f->fleet_k1_key, f->fleet_k2_key);
-		}
-	}
+	/* The network (Network ID, keys, our Long RD ID, the MAC
+	 * configuration) is not in the enrol response: the cloud's retained
+	 * NetworkConfig on tb/<gw>/network brings it (net_config, plan 2.4). */
 	if (err != ESP_OK) {
 		rc = GATEWAY_ENROL_INTERNAL;
 		goto fail;

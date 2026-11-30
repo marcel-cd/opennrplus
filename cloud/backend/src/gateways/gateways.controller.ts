@@ -80,28 +80,15 @@ export class GatewaysController {
 
     const result = await this.gateways.enrol(parsed);
 
-    // Fleet stays absent without network keys: the gateway commits the
-    // binding only when every field is present.
+    // The network (ID, keys, its Long RD ID, the configuration) is not in
+    // the enrol response: the retained NetworkConfig on tb/<gw>/network
+    // carries it (plan 2.4), published at the enrol (GatewaysService).
     const response = onrp.cloud.EnrolResponse.create({
       certDer: result.cert.certDer,
       chainCertsDer: result.cert.chainCertsDer,
       brokerHost: env.MQTT_HOST,
       brokerPort: env.MQTT_TLS_PORT,
       validUntilUnix: Math.floor(result.cert.validUntil.getTime() / 1000),
-      // The enrol protobuf keeps its `_001` field names until the gateway
-      // host takes the network parameters to the radio (plan 2.4):
-      // fleet_id = Network ID, fleet_k1_key / fleet_k2_key = MAC integrity /
-      // cipher key, gateway_short_addr = its Long RD ID; fleet_pan has no
-      // meaning in OpenNR+ (0).
-      fleet: result.network
-        ? onrp.cloud.EnrolResponse.Fleet.create({
-            fleetId: result.network.networkId,
-            fleetPan: 0,
-            fleetK1Key: result.network.macIntegrityKey,
-            fleetK2Key: result.network.macCipherKey,
-            gatewayShortAddr: result.network.gatewayLongRdId ?? 0,
-          })
-        : null,
     });
     const encoded = onrp.cloud.EnrolResponse.encode(response).finish();
     const responseBuf = Buffer.from(encoded);

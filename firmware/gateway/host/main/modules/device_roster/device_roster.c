@@ -14,7 +14,7 @@
  *     tb/<gw>/devices/joined          DownlinkEnvelope.device_joined
  *                                     QoS 1, not retained (cache hint)
  *
- *     DevicesRoster { string tenant_id; repeated DeviceRosterEntry
+ *     DevicesRoster { string network_uuid; repeated DeviceRosterEntry
  *                     devices; Timestamp generated_at; }
  *     DeviceRosterEntry { bytes eui64; string serial; }
  *     DeviceJoined { bytes eui64; string serial; Timestamp joined_at; }
@@ -47,9 +47,8 @@
  * whose fleet table must learn a new node's Long RD ID before the node
  * uses it (the cloud publishes the roster before the Join_Response).
  *
- * The on-air address is the 32-bit Long RD ID (TS 103 636-4 4.2.3.2).
- * It arrives in the roster entry's `short_addr` field (uint32 on the
- * wire; the proto is append-only, so the field keeps its name).
+ * The on-air address is the 32-bit Long RD ID (TS 103 636-4 4.2.3.2),
+ * the roster entry's `long_rd_id`.
  */
 
 #include "device_roster.h"
@@ -227,14 +226,13 @@ static bool decode_devices_array(pb_istream_t *stream,
      * direct to the cloud. */
     memcpy(ctx->next->entries[ctx->count].eui64, entry.eui64, 8);
     ctx->next->entries[ctx->count].hw_model = (uint8_t)entry.hw_model;
-    if (entry.short_addr > ROSTER_LONG_RD_ID_MAX) {
+    if (entry.long_rd_id > ROSTER_LONG_RD_ID_MAX) {
         ESP_LOGW(TAG, "roster entry %u: Long RD ID 0x%08x reserved "
                       "— treated as none",
-                 ctx->count, (unsigned)entry.short_addr);
-        entry.short_addr = 0;
+                 ctx->count, (unsigned)entry.long_rd_id);
+        entry.long_rd_id = 0;
     }
-    /* `short_addr` on the wire carries the Long RD ID (see top). */
-    ctx->next->entries[ctx->count].long_rd_id = entry.short_addr;
+    ctx->next->entries[ctx->count].long_rd_id = entry.long_rd_id;
 
     ctx->count++;
     return true;

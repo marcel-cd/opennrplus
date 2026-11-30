@@ -2,7 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { sql } from 'drizzle-orm';
-import { bigint, check, customType, integer, pgTable, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  check,
+  customType,
+  integer,
+  jsonb,
+  pgTable,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 // Drizzle has no stock bytea; surface Uint8Array, take the driver's Buffer.
 export const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
@@ -33,6 +42,13 @@ export const network = pgTable(
     // counts up: a released one is retired, so the MAC security IV (Long
     // RD ID + counter, 5.9.1.3) never repeats under the same key.
     nextLongRdId: integer('next_long_rd_id').notNull().default(1),
+    // The network configuration (rule C2, plan 2.4): its version, counted
+    // up on every change; the operating channel (0 = the radio scans); the
+    // MAC configuration keys that differ from the firmware defaults
+    // (doc/stack/mac.md, Configuration), by name.
+    configVersion: integer('config_version').notNull().default(1),
+    channel: integer('channel').notNull().default(0),
+    macConfig: jsonb('mac_config').$type<Record<string, number>>().notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

@@ -16,10 +16,9 @@ CoJP / OSCORE payloads, the enrol protobuf, the cert profile. The
 Join_Response carries the OpenNR+ parameters (MAC keys, Network ID, Long
 RD ID: `../doc/cloud/cojp.md`), and the database and the code name them
 so (`network_id`, `mac_integrity_key`, `mac_cipher_key`, `long_rd_id`).
-Only the protobufs to the gateway host keep their `_001` field names until
-the host takes the parameters to the radio (plan 2.4): `Fleet.fleet_id`,
-`fleet_k1_key`, `fleet_k2_key`, `gateway_short_addr`, roster
-`short_addr`.
+A gateway gets its network and the MAC configuration in the retained
+`NetworkConfig` on `tb/<gw>/network` (`../doc/cloud/network-config.md`;
+admin API `/api/admin/network`), not in the enrol response.
 
 ## Workspace layout
 

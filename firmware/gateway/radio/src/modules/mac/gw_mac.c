@@ -190,6 +190,7 @@ int gw_mac_init(struct onrp_phy *phy)
 	};
 
 	tyBusSubscribe(&sub);
+	gw_mac_cfg_init();
 	gw_child_init();
 	gw_data_init();
 	return onrp_mac_zephyr_init(&z, phy, &zc);

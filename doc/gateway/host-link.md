@@ -38,6 +38,7 @@ integers are little-endian.
 | radio → host | `!V` | `link_version(1)` `fw_len(1)` `fw[fw_len]` `mfw_len(1)` `mfw[mfw_len]` | Link version, radio firmware version, modem firmware version. Also sent unsolicited at radio boot |
 | radio → host | `!H` | `uptime_s(4)` `rx_frames(4)` `tx_frames(4)` `crc_errors(2)` `children(2)` `state(1)` | Heartbeat every 2 s. `children`: associated children of the FT (since 4.2e). `state`: 0 PHY down, 1 PHY up, 2 MAC running |
 | host → radio | `!F` | see below | Network configuration |
+| host → radio | `!C` | see below | MAC configuration keys (rule C2, plan 2.4) |
 | radio → host | `?F` | — | Radio booted: push `!F` and the fleet table (`F` HW_MODEL entries). Sent once at boot; the host treats it as "link up" too |
 
 `!F` (44 bytes including the tag):
@@ -61,6 +62,35 @@ With all-zero keys or a zero ID the radio keeps the MAC down (PHY up,
 no beacons). A change of `network_id`, `sink_long_rd_id` or `channel`
 restarts the MAC (the FT: scan or the given channel, then beacons;
 heartbeat state 2 while it runs). Idempotent.
+
+Where the host has the values: the cloud's retained `NetworkConfig` on
+`tb/<gw>/network` (`doc/cloud/network-config.md`), kept in NVS; or, on
+a bench without cloud, the dev shell `radio-net set` — the next
+`NetworkConfig` replaces that.
+
+`!C`, the MAC configuration keys that differ from the firmware defaults
+(`doc/stack/mac.md`, Configuration), by name, in one or more frames:
+
+```
+ 0   1   2      3..6     7      then count × { key_len(1)  key[key_len]  value(4) }
+'!' 'C'  flags  version  count
+```
+
+- `flags`: bit 0 the first frame of a set — the radio starts from its
+  firmware defaults; bit 1 the last — the set is complete. The host
+  keeps a frame under 400 bytes.
+- `version`: the cloud's configuration version; every frame of a set
+  has the same.
+- `value`: signed, little-endian; `key`: ASCII, at most 40 characters.
+
+The radio applies a complete set at runtime (`onrp_mac_config_set()`:
+new beacon periods from the next Cluster Beacon on) or, with the MAC
+down, at its next start. Refused as a whole when a value is out of
+range or the set does not validate (the running configuration stays);
+an unknown key is skipped with a warning; `radio.channel` (comes with
+`!F`), `security.mode` and `version` are not taken. The host sends the
+stored set after every `!F`; none stored (no `NetworkConfig` yet): no
+`!C`, the radio keeps its own (`mac set` on its shell).
 
 **Supervision:** if the host misses 3 heartbeats (6 s), or the link
 versions don't match, it pulses the nRF reset line (GPIO13) and reports

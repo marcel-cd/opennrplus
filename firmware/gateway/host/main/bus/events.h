@@ -67,15 +67,10 @@ TB_EVENT_GLOBAL(OTA, PROGRESS);
  * mesh_ota_leaf_result_evt_t. */
 TB_EVENT_GLOBAL(MESH_OTA, LEAF_RESULT);
 
-/* FLEET_* — emitted by cloud/fleet.c after a successful fleet_set or
- * fleet_clear. The slip_bridge fleet-config pusher (Phase A4)
- * subscribes and ferries the new {pan, k2} down to the EFR. No
- * payload — subscribers re-read via fleet_get_*. */
-TB_EVENT_GLOBAL(FLEET, UPDATED);
 
 /* SLIP_* — emitted by slip_bridge.c the first time the radio answers
  * (any `!` reply or `?F`). Indicates the radio is up and the UART is
- * talking. fleet_push / slip_fleet use it as the "push the network
+ * talking. net_config / slip_fleet use it as the "push the network
  * config and the fleet table now" trigger, so the radio gets them on
  * every gateway boot without its own persistence. */
 TB_EVENT_GLOBAL(SLIP, LINK_ALIVE);

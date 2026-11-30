@@ -29,7 +29,11 @@ doc/gateway/host-link.md, link version 2: flash radio and host
 together; a pledge — a child without MAC security, "Join path" in
 doc/stack/mac.md — gets `P` frames and the CoJP endpoint only, and
 `mac send` to it uses that). The host's dev shell has
-`radio-link`, `radio-net`, `radio-supervise`, `radio-reset`.
+`radio-link`, `radio-net`, `radio-supervise`, `radio-reset`. The
+radio's network (`!F`) and MAC configuration (`!C`) come from the
+cloud's retained `NetworkConfig` (`modules/net_config`,
+doc/cloud/network-config.md); `radio-net set` is for a bench without
+cloud and is replaced by the next `NetworkConfig`.
 
 ## Hardware
 

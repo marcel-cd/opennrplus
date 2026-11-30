@@ -32,7 +32,9 @@ a reset ("Bench setup").
 
 Every value below is a **default** of the network configuration
 (`doc/architecture.md`, C2): versioned, held by the cloud, delivered to
-the gateway over the host link and to every other node by unicast (C1).
+the gateway over the host link (built 2.4: `doc/cloud/network-config.md`,
+the radio applies it at runtime) and to every other node by unicast (C1;
+not built yet).
 The FT computes its frame map and the values it signals over the air
 (beacon periods, RACH IE, Resource Allocation, Association Control)
 from it at runtime. "decided" = confirmed 2026-11-28; "default, tune in

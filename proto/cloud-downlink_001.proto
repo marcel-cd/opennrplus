@@ -120,7 +120,40 @@ message DownlinkEnvelope {
     // leafs in its mesh whose hw_model matches. One message carries one
     // image — a rollout spanning N hardware types sends N messages.
     MeshOtaStart        mesh_ota        = 23;
+
+    // The network this gateway runs (plan 2.4). Retained on
+    // tb/<gw>/network; the gateway stores it and hands it to its radio.
+    NetworkConfig       network_config  = 24;
   }
+}
+
+// Cloud → gateway: the OpenNR+ network (doc/cloud/cojp.md, rule C2 in
+// doc/architecture.md). Retained on tb/<gw>/network and published again
+// on every change and when the gateway comes online; the gateway keeps
+// the last one in NVS and gives it to its radio (`!F`, `!C`,
+// doc/gateway/host-link.md), which applies it at runtime.
+message NetworkConfig {
+  // Counts up with every change of the network's configuration.
+  uint32 version           = 1;
+  // The 32-bit DECT NR+ Network ID (TS 103 636-4 4.2.3.1).
+  uint32 network_id        = 2;
+  // MAC security mode 1 keys (TS 103 636-4 5.9.1), 16 bytes each.
+  bytes  mac_integrity_key = 3;
+  bytes  mac_cipher_key    = 4;
+  // This gateway's Long RD ID (TS 103 636-4 4.2.3.2): the sink's.
+  uint32 sink_long_rd_id   = 5;
+  // The operating channel (absolute carrier, TS 103 636-2); 0 = scan.
+  uint32 channel           = 6;
+  // MAC configuration keys (doc/stack/mac.md, Configuration) that differ
+  // from the firmware defaults; every key not listed has its default.
+  repeated ConfigValue mac = 7;
+  google.protobuf.Timestamp generated_at = 8;
+}
+
+// One configuration key by its name ("beacon.cluster_period_ms").
+message ConfigValue {
+  string key   = 1;
+  sint32 value = 2;
 }
 
 // Cloud → gateway → leaf frame. Carries the verbatim mesh envelope
@@ -307,12 +340,13 @@ message DeviceRosterEntry {
                            // packages/shared/src/entities/hw-models.ts).
                            // Gateway picks the matching cached mesh-OTA
                            // image for this leaf.
-  uint32 short_addr = 5;   // 802.15.4 short address the cloud allocated
-                           // (0x0001..0xEFFF; 0 = none yet). The gateway
-                           // maps it to eui64 for everything on the mesh.
+  uint32 long_rd_id = 5;   // the node's Long RD ID (TS 103 636-4
+                           // 4.2.3.2) the cloud allocated (0x0001..0xEFFF;
+                           // 0 = none yet). The gateway maps it to eui64
+                           // for everything on the mesh.
 }
 message DevicesRoster {
-  string                     tenant_id    = 1;   // UUID string
+  string                     network_uuid = 1;   // the cloud's UUID of the network
   repeated DeviceRosterEntry devices      = 2;
   // Wall-clock at the moment the cloud rebuilt the snapshot. Gateway
   // compares against its last-applied stamp to detect stale retained

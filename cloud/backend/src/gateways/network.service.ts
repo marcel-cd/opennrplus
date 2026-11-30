@@ -11,6 +11,15 @@ import { type NetworkRow, network } from '../db/schema/network.js';
 import { allocateLongRdId, longRdIdHex } from './long-rd-id.js';
 import { randomNetworkId } from './network-id.js';
 
+/** The network's configuration (rule C2, plan 2.4); no keys. */
+export interface NetworkConfigRow {
+  networkId: number | null;
+  version: number;
+  channel: number;
+  /** MAC configuration keys that differ from the firmware defaults. */
+  mac: Record<string, number>;
+}
+
 /** The network's parameters (doc/cloud/cojp.md). */
 export interface NetworkParams {
   /** The row's UUID (the roster names the network by it). */
@@ -77,6 +86,69 @@ export class NetworkService {
       );
     }
     return keys;
+  }
+
+  /** The configuration as stored. */
+  async config(): Promise<NetworkConfigRow> {
+    const row = await this.ensureRow();
+    return {
+      networkId: row.networkId,
+      version: row.configVersion,
+      channel: row.channel,
+      mac: row.macConfig,
+    };
+  }
+
+  /**
+   * Change the configuration: a key to a value, `null` back to the
+   * default. The version counts up, also when nothing changed (the
+   * operator asked for a push).
+   */
+  async changeConfig(change: {
+    channel?: number;
+    mac?: Record<string, number | null>;
+  }): Promise<NetworkConfigRow> {
+    const row = await this.ensureRow();
+    const mac = { ...row.macConfig };
+    for (const [k, v] of Object.entries(change.mac ?? {})) {
+      if (v == null) delete mac[k];
+      else mac[k] = v;
+    }
+    await this.db
+      .update(network)
+      .set({
+        channel: change.channel ?? row.channel,
+        macConfig: mac,
+        configVersion: sql`${network.configVersion} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(eq(network.singleton, 1));
+    return this.config();
+  }
+
+  /**
+   * Replace the Network ID and the keys (an import, e.g. of a bench
+   * network's values). Every node with the old ones loses the network.
+   */
+  async importParams(p: {
+    networkId: number;
+    macIntegrityKey: Uint8Array;
+    macCipherKey: Uint8Array;
+  }): Promise<void> {
+    await this.ensureRow();
+    await this.db
+      .update(network)
+      .set({
+        networkId: p.networkId,
+        macIntegrityKey: p.macIntegrityKey,
+        macCipherKey: p.macCipherKey,
+        configVersion: sql`${network.configVersion} + 1`,
+        updatedAt: new Date(),
+      })
+      .where(eq(network.singleton, 1));
+    this.log.warn(
+      `network ID and keys replaced: Network ID 0x${p.networkId.toString(16).padStart(8, '0')}`,
+    );
   }
 
   /**

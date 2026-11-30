@@ -21,7 +21,7 @@
 #include "modules/mesh_relay/mesh_relay.h"
 #include "modules/cojp_relay/cojp_relay.h"
 #include "modules/device_roster/device_roster.h"
-#include "modules/fleet_push/fleet_push.h"
+#include "modules/net_config/net_config.h"
 #include "modules/slip_fleet/slip_fleet.h"
 
 #include "esp_err.h"
@@ -105,11 +105,12 @@ esp_err_t app_init(void)
 	 * EUI-64) in step with device_roster. */
 	ESP_ERROR_CHECK(slip_fleet_init());
 
-	/* fleet_push sends the OpenNR+ network config (`!F`: Network ID, our
-	 * Long RD ID, MAC keys, channel) to the radio on SLIP_LINK_ALIVE,
-	 * `?F` and FLEET_UPDATED. Source until the cloud provides it: NVS,
-	 * set with the dev shell `radio-net`. */
-	ESP_ERROR_CHECK(fleet_push_init());
+	/* net_config: the cloud's NetworkConfig (tb/<gw>/network) in NVS, to
+	 * the radio as `!F` (Network ID, our Long RD ID, MAC keys, channel)
+	 * and `!C` (MAC configuration keys) on SLIP_LINK_ALIVE, `?F` and
+	 * every change. The dev shell `radio-net set` sets the network part
+	 * by hand. */
+	ESP_ERROR_CHECK(net_config_init());
 
 	ESP_ERROR_CHECK(net_init());   /* last: starts transport(s); fires events. */
 

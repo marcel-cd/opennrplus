@@ -1,0 +1,108 @@
+# Network configuration (cloud → gateway → radio)
+
+Status: built 2026-11-30 (plan 01, task 2.4; cloud unit tests, firmware
+builds); bench test below. Rule C2 in `doc/architecture.md`: the
+network's values and its MAC timings and options live in the cloud and
+reach the radio at runtime.
+
+## The path
+
+```
+cloud (network table)
+  └─ NetworkConfig, retained on tb/<gw>/network  (proto/cloud-downlink_001.proto)
+      └─ gateway host: checks, stores in NVS     (firmware/gateway/host/main/modules/net_config)
+          ├─ `!F`  Network ID, its Long RD ID, MAC keys, channel
+          └─ `!C`  the MAC configuration keys set      (doc/gateway/host-link.md)
+              └─ radio: onrp_mac_config_set() while it runs (gw_mac_cfg.c)
+```
+
+`NetworkConfig` carries:
+
+| Field | Meaning |
+|---|---|
+| `version` | counts up with every change |
+| `network_id` | the 32-bit DECT NR+ Network ID (TS 103 636-4 4.2.3.1) |
+| `mac_integrity_key`, `mac_cipher_key` | MAC security mode 1 keys (5.9.1), 16 octets each |
+| `sink_long_rd_id` | this gateway's Long RD ID (4.2.3.2) |
+| `channel` | the operating channel, 0 = the radio scans |
+| `mac` | `{key, value}` for every MAC configuration key that differs from the firmware default (names in `doc/stack/mac.md`, Configuration) |
+
+The cloud publishes it at a gateway's enrol, when a gateway comes online
+after a gap, and to every gateway on a change. Retained, so a gateway
+gets the latest at every (re-)connect; it keeps the last one in NVS and
+gives it to the radio at every radio start. The enrol response no longer
+carries a network block (its field 6 is reserved).
+
+The other nodes get their configuration by unicast (C1): today only what
+the Join Response carries (`doc/cloud/cojp.md`); the rest of C2 for nodes
+comes with a management message (open point).
+
+## Changing it
+
+Until the operator UI has it (3.3), through the admin API with the
+bearer `PLATFORM_ADMIN_TOKEN` (`cloud/.env`):
+
+```
+T=$(grep '^PLATFORM_ADMIN_TOKEN=' cloud/.env | cut -d= -f2-)
+curl -s -H "Authorization: Bearer $T" localhost:3000/api/admin/network
+curl -s -X PUT -H "Authorization: Bearer $T" -H 'content-type: application/json' \
+     -d '{"mac": {"beacon.cluster_period_ms": 1000}}' localhost:3000/api/admin/network
+```
+
+- `PUT /api/admin/network` `{"channel"?: n, "mac"?: {"<key>": value | null}}`
+  — `null` puts a key back to its default; the answer says how many
+  gateways got it. Keys allowed: the list in
+  `cloud/packages/shared/src/entities/network-config.ts`; not
+  `radio.channel` (use `channel`), `security.mode`, `version`. The cloud
+  checks names and the 32-bit range, the radio the ranges of each key.
+- `PUT /api/admin/network/keys` `{"networkId": n, "macIntegrityKey": "<32
+  hex>", "macCipherKey": "<32 hex>"}` — replaces the Network ID and the
+  keys (for example to take over the values a bench network already runs
+  on). Every node with the old ones loses the network until it gets the
+  new ones.
+- `GET /api/admin/network` — Network ID, version, channel, the keys set;
+  never the MAC keys.
+
+## Bench test 2.4 (boards)
+
+Flash the host and the radio (new `!C` frame; the host also reads the
+roster's renamed fields). Cloud: `pnpm --filter @opennrplus/backend
+db:migrate` (migration `0002_network_config`) and `pnpm dev`.
+
+1. **The cloud's keys.** The radio and the Thingy run on Network ID
+   `0x00dece01` (the Thingy's `CONFIG_ONRP_NODE_NETWORK_ID`). Give the
+   cloud that Network ID with its keys (`PUT /api/admin/network/keys`;
+   never in a log). Host: `NetworkConfig v2 from the cloud: Network ID
+   0x00dece01, sink 0x00000001, channel 0, 0 MAC key(s)`; radio: `MAC
+   keys from `!F` replaced` — the FT keeps running. The Thingy loses the
+   link until it has the same keys (`mac keys <cipher> <integrity>`,
+   until CoJP brings them, 5.2); its key check values (`mac keys`) match
+   AES-128(key, 0^128)[0..2] of the cloud's keys, and it associates
+   again.
+2. **A key at runtime.** `PUT /api/admin/network` with
+   `{"mac": {"beacon.cluster_period_ms": 1000}}`. Host: `NetworkConfig
+   v… 1 MAC key(s)`, `MAC configuration v… to the radio: 1 key(s) set`;
+   radio: `MAC configuration v…: 1 key(s) set, applied`, `mac cfg` shows
+   `beacon.cluster_period_ms 1000`. On air: the Thingy, synced but not
+   associated (`mac pt release`, `mac pt start`; `mac pt assoc` takes it
+   back in), logs `tracking FT …` every 1 s, the SFN 100 frames on,
+   instead of every 2 s — without a reboot. (Associated, a battery PT
+   runs on its own grid, "grid by T2", and does not log Cluster Beacons.)
+3. **Back.** `{"mac": {"beacon.cluster_period_ms": null}}`: `0 key(s)`,
+   the radio back at 2000 ms.
+4. **Refused.** `{"mac": {"beacon.cluster_period_ms": 1234}}` (not a
+   Cluster Beacon period of TS 103 636-4): the cloud takes it, the radio
+   logs `MAC configuration v… refused: beacon.cluster_period_ms has no
+   Cluster Beacon period code — kept the running one`. Put it back with
+   `null`, or every reconnect brings the refused set again.
+5. **After a host reboot** the host logs the stored NetworkConfig going
+   to the radio at link-up, and the broker replays the retained one.
+
+## Open points
+
+- The operator UI (3.3) for these values.
+- The configuration of the other nodes (C1: a management message).
+- The data service's options (`routing.*`, `dlc.tx_discard_ms`,
+  `cvg.rx_discard_ms`, `doc/stack/dlc.md`) are not keys of it yet.
+- A key the radio refuses is only in the radio's log; the cloud does not
+  learn it (a report in the gateway status would).

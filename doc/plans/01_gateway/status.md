@@ -11,7 +11,7 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 - [~] 2.1 Port the gateway host (`firmware/gateway/host`) to the ESP32-PoE-ISO
 - [x] 2.2 Replace the EFR link with the OpenNR+ radio link (incl. CoJP relay)
 - [x] 2.3 Enrol at the cloud, MQTT over mTLS, status and roster
-- [ ] 2.4 Network configuration (C2): cloud → host → radio, applied at runtime
+- [x] 2.4 Network configuration (C2): cloud → host → radio, applied at runtime (bench 2026-11-30: cloud keys taken by the running FT, cluster period 1000 ms on air without a reboot, back to the default, an invalid period refused by the radio; the nodes' part with C1 later)
 
 ## 3 Cloud: single-operator cloud
 

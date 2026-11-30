@@ -35,22 +35,6 @@ typedef enum {
 	CFG_CLOUD_CERT_FINGERPRINT,/* str  64 hex chars */
 	CFG_CLOUD_CERT_VALID_UNTIL,/* str  ISO-8601 */
 
-	/* Per-tenant mesh fleet identity (cloud-assigned, post-enrol).
-	 *
-	 * The fleet PAN and K2 link key separate this gateway's mesh from
-	 * any co-located deployment — see compiled-mixing-patterson.md
-	 * Phase A. All three are unset on a fresh gateway; the cloud
-	 * populates them on enrolment success (when the gateway's tenant
-	 * has a fleet allocation) or via a downlink fleet-update message
-	 * if the tenant's fleet rotates. Pre-population, the EFR runs on
-	 * the well-known discovery PAN + K1 key so fresh leaves can find
-	 * the gateway during the provisioning ceremony. */
-	CFG_FLEET_ID,              /* u32   (0 = unset; cloud-assigned otherwise) */
-	CFG_FLEET_PAN,             /* u32   (low 16 bits = IEEE 802.15.4 PAN ID) */
-	CFG_FLEET_K1_KEY,          /* blob  16 bytes — TSCH EB MIC key (AES-128) */
-	CFG_FLEET_K2_KEY,          /* blob  16 bytes — TSCH data ENC+MIC key (AES-128) */
-	CFG_FLEET_SHORT_ADDR,      /* u32   (low 16 bits = our 802.15.4 short address; 0 = unset) */
-
 	/* Cloud-pushed roster of EUI-64 → device_code mappings, retained
 	 * on `tb/<gw>/devices/roster`. Binary packing (header + entries)
 	 * lives in modules/device_roster — JSON is parsed on receive
@@ -63,11 +47,14 @@ typedef enum {
 	 * manifest is persisted in NVS. See modules/mesh_ota_store/. */
 	CFG_MESH_OTA_MANIFEST,     /* blob  ~1 KB — see modules/mesh_ota_store */
 
-	/* OpenNR+ network config pushed to the radio as `!F`
+	/* The OpenNR+ network pushed to the radio as `!F`
 	 * (doc/gateway/host-link.md): Network ID, sink Long RD ID, MAC
-	 * keys, channel. Set by hand with the dev shell `radio-net` until
-	 * the cloud hands them out (plan task 3.2). */
-	CFG_RADIO_NET,             /* blob  42 bytes — see modules/fleet_push */
+	 * keys, channel — from the cloud's NetworkConfig (plan 2.4), or by
+	 * hand with the dev shell `radio-net`. */
+	CFG_RADIO_NET,             /* blob  42 bytes — see modules/net_config */
+	/* The MAC configuration keys of the cloud's NetworkConfig, pushed to
+	 * the radio as `!C` (net_config_mac_t). */
+	CFG_RADIO_MAC,             /* blob  — see modules/net_config */
 	CFG__COUNT
 } config_key_t;
 

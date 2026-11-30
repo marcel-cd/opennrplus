@@ -79,8 +79,7 @@ export const DeviceRosterEntry = z.object({
 export type DeviceRosterEntry = z.infer<typeof DeviceRosterEntry>;
 
 export const DevicesRosterPayload = z.object({
-  // DevicesRoster.tenant_id on the wire; carries the network id (one
-  // network, no tenants).
+  // DevicesRoster.network_uuid: the cloud's UUID of the network.
   networkId: z.string().uuid(),
   // The complete set, so a freshly subscribed gateway rebuilds from one message.
   devices: z.array(DeviceRosterEntry),

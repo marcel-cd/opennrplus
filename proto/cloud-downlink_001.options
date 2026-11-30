@@ -115,6 +115,18 @@ onrp.cloud.DownlinkEnvelope.mesh_ota        submsg_callback:true
 # misleadingly suggesting the cloud forgot the fields.
 onrp.cloud.DownlinkEnvelope.gateway_ota     submsg_callback:true
 
+# ── NetworkConfig ───────────────────────────────────────────────────
+# The keys as flat 16-byte arrays. `mac` stays FT_CALLBACK (a static
+# array would put ~1.5 KB into the DownlinkEnvelope union, on the stack
+# of every decoder of it); the host installs its decoder through the
+# submsg_callback hook, as for devices_roster, and takes each ConfigValue
+# with a static key of up to 40 characters (the longest today,
+# "alloc.repeat_frames.router_parent", has 33).
+onrp.cloud.DownlinkEnvelope.network_config  submsg_callback:true
+onrp.cloud.NetworkConfig.mac_integrity_key  max_size:16 fixed_length:true
+onrp.cloud.NetworkConfig.mac_cipher_key     max_size:16 fixed_length:true
+onrp.cloud.ConfigValue.key                  max_size:41
+
 # ── DeviceRosterEntry / DeviceJoined ────────────────────────────────
 # Make eui64 + serial + hw_model FT_STATIC. Without these constraints
 # nanopb falls back to FT_CALLBACK, which doesn't compose cleanly with

@@ -15,7 +15,7 @@
 
 #include "dev_shell_priv.h"
 
-#include "modules/fleet_push/fleet_push.h"
+#include "modules/net_config/net_config.h"
 #include "modules/radio_ctrl/radio_ctrl.h"
 #include "modules/slip_bridge/slip_bridge.h"
 
@@ -81,16 +81,16 @@ static int cmd_radio_link(int argc, char **argv)
 	return 0;
 }
 
-static bool parse_hex_key(const char *s, uint8_t out[FLEET_PUSH_KEY_LEN])
+static bool parse_hex_key(const char *s, uint8_t out[NET_CONFIG_KEY_LEN])
 {
 	/* Accept an optional 0x prefix, as for the IDs. */
 	if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) {
 		s += 2;
 	}
-	if (strlen(s) != 2 * FLEET_PUSH_KEY_LEN) {
+	if (strlen(s) != 2 * NET_CONFIG_KEY_LEN) {
 		return false;
 	}
-	for (int i = 0; i < FLEET_PUSH_KEY_LEN; i++) {
+	for (int i = 0; i < NET_CONFIG_KEY_LEN; i++) {
 		char byte[3] = { s[2 * i], s[2 * i + 1], '\0' };
 		char *end = NULL;
 		unsigned long v = strtoul(byte, &end, 16);
@@ -102,9 +102,9 @@ static bool parse_hex_key(const char *s, uint8_t out[FLEET_PUSH_KEY_LEN])
 	return true;
 }
 
-static bool key_set(const uint8_t k[FLEET_PUSH_KEY_LEN])
+static bool key_set(const uint8_t k[NET_CONFIG_KEY_LEN])
 {
-	for (int i = 0; i < FLEET_PUSH_KEY_LEN; i++) {
+	for (int i = 0; i < NET_CONFIG_KEY_LEN; i++) {
 		if (k[i] != 0) {
 			return true;
 		}
@@ -119,7 +119,7 @@ static int radio_net_set(int argc, char **argv)
 		       "<cipher_key 32 hex> <integrity_key 32 hex> [channel]\n");
 		return 1;
 	}
-	fleet_push_net_t n = {
+	net_config_net_t n = {
 		.network_id = (uint32_t)strtoul(argv[2], NULL, 0),
 		.sink_long_rd_id = (uint32_t)strtoul(argv[3], NULL, 0),
 		.channel = argc > 6 ? (uint16_t)strtoul(argv[6], NULL, 0) : 0,
@@ -129,7 +129,7 @@ static int radio_net_set(int argc, char **argv)
 		printf("keys must be 32 hex characters each\n");
 		return 1;
 	}
-	esp_err_t err = fleet_push_net_set(&n);
+	esp_err_t err = net_config_net_set(&n);
 	printf("radio-net set: %s (pushed to the radio)\n", esp_err_to_name(err));
 	return err == ESP_OK ? 0 : 1;
 }
@@ -137,7 +137,7 @@ static int radio_net_set(int argc, char **argv)
 static int cmd_radio_net(int argc, char **argv)
 {
 	if (argc >= 2 && strcmp(argv[1], "clear") == 0) {
-		esp_err_t err = fleet_push_net_set(NULL);
+		esp_err_t err = net_config_net_set(NULL);
 		printf("radio-net clear: %s\n", esp_err_to_name(err));
 		return err == ESP_OK ? 0 : 1;
 	}
@@ -145,8 +145,8 @@ static int cmd_radio_net(int argc, char **argv)
 		return radio_net_set(argc, argv);
 	}
 
-	fleet_push_net_t n;
-	if (!fleet_push_net_get(&n)) {
+	net_config_net_t n;
+	if (!net_config_net_get(&n)) {
 		printf("no network config stored — the radio gets an all-zero !F\n");
 		return 0;
 	}

@@ -9,7 +9,7 @@ describe('DownlinkEnvelope variants', () => {
     const roster = onrp.cloud.DownlinkEnvelope.decode(
       onrp.cloud.DownlinkEnvelope.encode({
         devicesRoster: {
-          tenantId: '7a1e59c6-a5ee-41f5-a950-cd6678471596',
+          networkUuid: '7a1e59c6-a5ee-41f5-a950-cd6678471596',
           generatedAt: { seconds: 1_747_000_000, nanos: 0 },
           devices: [{ eui64: new Uint8Array(8).fill(1), serial: 'DNR-DK2515', hwModel: 64 }],
         },
@@ -74,9 +74,8 @@ describe('MqttPublisherService — roster', () => {
       properties: { contentType: 'application/x-protobuf' },
     });
     const roster = sent[0]!.env.devicesRoster!;
-    expect(roster.tenantId).toBe('7a1e59c6-a5ee-41f5-a950-cd6678471596');
-    // The protobuf's `_001` field name for the Long RD ID (until 2.4).
-    expect(roster.devices!.map((d) => d.shortAddr ?? 0)).toEqual([0xefff, 0]);
+    expect(roster.networkUuid).toBe('7a1e59c6-a5ee-41f5-a950-cd6678471596');
+    expect(roster.devices!.map((d) => d.longRdId ?? 0)).toEqual([0xefff, 0]);
     expect(Buffer.from(roster.devices![0]!.eui64!).toString('hex')).toBe('02ce36fffee26999');
   });
 });

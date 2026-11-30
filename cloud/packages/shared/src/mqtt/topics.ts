@@ -32,6 +32,8 @@ export const topics = {
   // fire-and-forget hint per commit.
   devicesRoster: (gw: string) => `${TopicRoot}/${gw}/devices/roster` as const,
   devicesJoined: (gw: string) => `${TopicRoot}/${gw}/devices/joined` as const,
+  // The network the gateway runs (cloud → gateway, retained; plan 2.4).
+  network: (gw: string) => `${TopicRoot}/${gw}/network` as const,
 
   allUplinks: (gw: string) => `${TopicRoot}/${gw}/#` as const,
   allDeviceEvents: () => `${TopicRoot}/+/dev/+/event` as const,

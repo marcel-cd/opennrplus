@@ -139,6 +139,61 @@ slip_bridge_send_net_config(uint32_t       network_id,
     return slip_bridge_send(buf, sizeof(buf));
 }
 
+/* `!C`: flags(1) version(4 LE) count(1), then per key key_len(1) key
+ * value(4 LE, signed). Kept well under the radio's link frame limit. */
+#define MAC_CFG_FIRST    0x01u
+#define MAC_CFG_LAST     0x02u
+#define MAC_CFG_HDR      (2 + 1 + 4 + 1)
+#define MAC_CFG_FRAME    400u
+
+esp_err_t
+slip_bridge_send_mac_config(uint32_t version, const char *const keys[],
+                            const int32_t values[], unsigned n)
+{
+    uint8_t buf[MAC_CFG_FRAME];
+    unsigned i = 0;
+    bool first = true;
+
+    do {
+        size_t len = MAC_CFG_HDR;
+        uint8_t count = 0;
+
+        while (i < n) {
+            size_t kl = strnlen(keys[i], SLIP_MAC_KEY_MAX + 1);
+            if (kl > SLIP_MAC_KEY_MAX) {
+                ESP_LOGW(TAG, "MAC key name too long, skipped");
+                i++;
+                continue;
+            }
+            if (len + 1 + kl + 4 > sizeof(buf)) {
+                break;
+            }
+            buf[len++] = (uint8_t)kl;
+            memcpy(&buf[len], keys[i], kl);
+            len += kl;
+            for (int b = 0; b < 4; b++) {
+                buf[len++] = (uint8_t)((uint32_t)values[i] >> (8 * b));
+            }
+            count++;
+            i++;
+        }
+        buf[0] = '!';
+        buf[1] = 'C';
+        buf[2] = (uint8_t)((first ? MAC_CFG_FIRST : 0) | (i >= n ? MAC_CFG_LAST : 0));
+        for (int b = 0; b < 4; b++) {
+            buf[3 + b] = (uint8_t)(version >> (8 * b));
+        }
+        buf[7] = count;
+
+        esp_err_t err = slip_bridge_send(buf, len);
+        if (err != ESP_OK) {
+            return err;
+        }
+        first = false;
+    } while (i < n);
+    return ESP_OK;
+}
+
 /* ------------------------------------------------------------------ */
 /* Boot probe                                                          */
 /* ------------------------------------------------------------------ */

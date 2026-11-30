@@ -50,6 +50,15 @@ esp_err_t slip_bridge_send(const uint8_t *data, size_t len);
  * channel (0 = scan). NULL keys go out as 16 zero bytes; with a zero ID
  * or zero keys the radio keeps its MAC down. Idempotent on the radio.
  */
+/* `!C` frames: the MAC configuration keys that differ from the radio's
+ * defaults (doc/gateway/host-link.md), as many per frame as fit; the
+ * first frame tells the radio to start from its defaults, the last one
+ * to apply. n = 0: one frame, back to the defaults. Key names of up to
+ * SLIP_MAC_KEY_MAX characters. */
+#define SLIP_MAC_KEY_MAX 40u
+esp_err_t slip_bridge_send_mac_config(uint32_t version, const char *const keys[],
+                                      const int32_t values[], unsigned n);
+
 esp_err_t slip_bridge_send_net_config(uint32_t network_id,
                                       uint32_t sink_long_rd_id,
                                       const uint8_t *key_cipher,

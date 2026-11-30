@@ -49,21 +49,27 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
       topics.devicesRoster(gatewayCode),
       {
         devicesRoster: {
-          // The `_001` tenant_id field; one network here.
-          tenantId: payload.networkId,
+          networkUuid: payload.networkId,
           generatedAt: dateToTimestamp(payload.generatedAt),
           devices: payload.devices.map((d) => ({
             eui64: hexToBytes(d.eui64Hex),
             serial: d.serial,
             // 0 = unspecified / none yet.
             hwModel: d.hwModel ?? 0,
-            // The roster protobuf's `_001` name for the Long RD ID (until 2.4).
-            shortAddr: d.longRdId ?? 0,
+            longRdId: d.longRdId ?? 0,
           })),
         },
       },
       { retain: true },
     );
+  }
+
+  /**
+   * The network a gateway runs (plan 2.4). Retained: the gateway gets the
+   * latest at every (re-)subscription.
+   */
+  publishNetworkConfig(gatewayCode: string, config: onrp.cloud.INetworkConfig): void {
+    this.publishProto(topics.network(gatewayCode), { networkConfig: config }, { retain: true });
   }
 
   /** Per-join cache-warming hint next to the retained roster. */

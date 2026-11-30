@@ -1,0 +1,90 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+import { NetworkConfigChange, NetworkParamsImport } from '@opennrplus/shared';
+import { onrp } from '@opennrplus/shared/proto';
+import { describe, expect, it } from 'vitest';
+import { buildNetworkConfig } from './network-config.build.js';
+
+const params = {
+  rowId: '7a1e59c6-a5ee-41f5-a950-cd6678471596',
+  networkId: 0xb65f445c,
+  macIntegrityKey: new Uint8Array(16).fill(0x11),
+  macCipherKey: new Uint8Array(16).fill(0x22),
+};
+const config = {
+  networkId: 0xb65f445c,
+  version: 7,
+  channel: 1665,
+  mac: { 'radio.mcs': 3, 'beacon.cluster_period_ms': 1000 },
+};
+
+describe('NetworkConfig for a gateway', () => {
+  it('carries the network, its Long RD ID and the MAC keys set, sorted', () => {
+    const c = buildNetworkConfig(params, config, 1, new Date(1_796_000_000_000));
+    const bytes = onrp.cloud.DownlinkEnvelope.encode({ networkConfig: c }).finish();
+    const back = onrp.cloud.DownlinkEnvelope.decode(bytes).networkConfig!;
+    expect(back.version).toBe(7);
+    expect(back.networkId).toBe(0xb65f445c);
+    expect(back.sinkLongRdId).toBe(1);
+    expect(back.channel).toBe(1665);
+    expect(Buffer.from(back.macIntegrityKey!).toString('hex')).toBe('11'.repeat(16));
+    expect(Buffer.from(back.macCipherKey!).toString('hex')).toBe('22'.repeat(16));
+    expect(back.mac!.map((m) => [m.key, m.value])).toEqual([
+      ['beacon.cluster_period_ms', 1000],
+      ['radio.mcs', 3],
+    ]);
+  });
+
+  it('keeps negative values (sint32)', () => {
+    const c = buildNetworkConfig(
+      params,
+      { ...config, mac: { 'radio.tx_power_dbm': -12 } },
+      1,
+      new Date(),
+    );
+    const back = onrp.cloud.NetworkConfig.decode(onrp.cloud.NetworkConfig.encode(c).finish());
+    expect(back.mac![0]!.value).toBe(-12);
+  });
+});
+
+describe('what the operator may change', () => {
+  it('takes known keys, null for the default, a channel', () => {
+    expect(
+      NetworkConfigChange.safeParse({
+        channel: 1667,
+        mac: { 'beacon.cluster_period_ms': 1000, 'radio.mcs': null },
+      }).success,
+    ).toBe(true);
+  });
+
+  it('refuses keys the network does not set this way', () => {
+    for (const key of ['radio.channel', 'security.mode', 'version', 'no.such_key']) {
+      expect(NetworkConfigChange.safeParse({ mac: { [key]: 1 } }).success, key).toBe(false);
+    }
+    expect(NetworkConfigChange.safeParse({ colour: 'red' }).success).toBe(false);
+  });
+
+  it('checks an import of the Network ID and keys', () => {
+    const k = '00112233445566778899aabbccddeeff';
+    expect(
+      NetworkParamsImport.safeParse({ networkId: 0x00dece01, macIntegrityKey: k, macCipherKey: k })
+        .success,
+    ).toBe(true);
+    expect(
+      NetworkParamsImport.safeParse({ networkId: 0x00dece00, macIntegrityKey: k, macCipherKey: k })
+        .success,
+    ).toBe(false);
+    expect(
+      NetworkParamsImport.safeParse({ networkId: 0x01, macIntegrityKey: k, macCipherKey: k })
+        .success,
+    ).toBe(false);
+    expect(
+      NetworkParamsImport.safeParse({
+        networkId: 0x00dece01,
+        macIntegrityKey: 'abc',
+        macCipherKey: k,
+      }).success,
+    ).toBe(false);
+  });
+});

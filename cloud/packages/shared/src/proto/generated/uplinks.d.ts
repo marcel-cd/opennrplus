@@ -6470,8 +6470,11 @@ export namespace onrp {
             /** DownlinkEnvelope meshOta. */
             meshOta?: (onrp.cloud.MeshOtaStart.$Properties|null);
 
+            /** DownlinkEnvelope networkConfig. */
+            networkConfig?: (onrp.cloud.NetworkConfig.$Properties|null);
+
             /** DownlinkEnvelope payload. */
-            payload?: ("deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta");
+            payload?: ("deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig");
 
             /**
              * Creates a new DownlinkEnvelope instance using the specified properties.
@@ -6599,8 +6602,11 @@ export namespace onrp {
                 /** DownlinkEnvelope meshOta */
                 meshOta?: (onrp.cloud.MeshOtaStart.$Properties|null);
 
+                /** DownlinkEnvelope networkConfig */
+                networkConfig?: (onrp.cloud.NetworkConfig.$Properties|null);
+
                 /** DownlinkEnvelope payload */
-                payload?: ("deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta");
+                payload?: ("deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig");
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -6622,10 +6628,293 @@ export namespace onrp {
               devicesRoster?: onrp.cloud.DevicesRoster.$Shape|null;
               deviceJoined?: onrp.cloud.DeviceJoined.$Shape|null;
               meshOta?: onrp.cloud.MeshOtaStart.$Shape|null;
+              networkConfig?: onrp.cloud.NetworkConfig.$Shape|null;
               $unknowns?: Uint8Array[];
             } & (
-              ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape })
+              ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null; networkConfig?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape; networkConfig?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape })
             );
+        }
+
+        /**
+         * Properties of a NetworkConfig.
+         * @deprecated Use onrp.cloud.NetworkConfig.$Properties instead.
+         */
+        interface INetworkConfig extends onrp.cloud.NetworkConfig.$Properties {
+        }
+
+        /** Represents a NetworkConfig. */
+        class NetworkConfig {
+
+            /**
+             * Constructs a new NetworkConfig.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cloud.NetworkConfig.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** NetworkConfig version. */
+            version: number;
+
+            /** NetworkConfig networkId. */
+            networkId: number;
+
+            /** NetworkConfig macIntegrityKey. */
+            macIntegrityKey: Uint8Array;
+
+            /** NetworkConfig macCipherKey. */
+            macCipherKey: Uint8Array;
+
+            /** NetworkConfig sinkLongRdId. */
+            sinkLongRdId: number;
+
+            /** NetworkConfig channel. */
+            channel: number;
+
+            /** NetworkConfig mac. */
+            mac: onrp.cloud.ConfigValue.$Properties[];
+
+            /** NetworkConfig generatedAt. */
+            generatedAt?: (google.protobuf.Timestamp.$Properties|null);
+
+            /**
+             * Creates a new NetworkConfig instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns NetworkConfig instance
+             */
+            static create(properties: onrp.cloud.NetworkConfig.$Shape): onrp.cloud.NetworkConfig & onrp.cloud.NetworkConfig.$Shape;
+            static create(properties?: onrp.cloud.NetworkConfig.$Properties): onrp.cloud.NetworkConfig;
+
+            /**
+             * Encodes the specified NetworkConfig message. Does not implicitly {@link onrp.cloud.NetworkConfig.verify|verify} messages.
+             * @param message NetworkConfig message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cloud.NetworkConfig.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified NetworkConfig message, length delimited. Does not implicitly {@link onrp.cloud.NetworkConfig.verify|verify} messages.
+             * @param message NetworkConfig message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cloud.NetworkConfig.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a NetworkConfig message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cloud.NetworkConfig & onrp.cloud.NetworkConfig.$Shape} NetworkConfig
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.NetworkConfig & onrp.cloud.NetworkConfig.$Shape;
+
+            /**
+             * Decodes a NetworkConfig message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cloud.NetworkConfig & onrp.cloud.NetworkConfig.$Shape} NetworkConfig
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.NetworkConfig & onrp.cloud.NetworkConfig.$Shape;
+
+            /**
+             * Verifies a NetworkConfig message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a NetworkConfig message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns NetworkConfig
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cloud.NetworkConfig;
+
+            /**
+             * Creates a plain object from a NetworkConfig message. Also converts values to other types if specified.
+             * @param message NetworkConfig
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cloud.NetworkConfig, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this NetworkConfig to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for NetworkConfig
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace NetworkConfig {
+
+            /** Properties of a NetworkConfig. */
+            interface $Properties {
+
+                /** NetworkConfig version */
+                version?: (number|null);
+
+                /** NetworkConfig networkId */
+                networkId?: (number|null);
+
+                /** NetworkConfig macIntegrityKey */
+                macIntegrityKey?: (Uint8Array|null);
+
+                /** NetworkConfig macCipherKey */
+                macCipherKey?: (Uint8Array|null);
+
+                /** NetworkConfig sinkLongRdId */
+                sinkLongRdId?: (number|null);
+
+                /** NetworkConfig channel */
+                channel?: (number|null);
+
+                /** NetworkConfig mac */
+                mac?: (onrp.cloud.ConfigValue.$Properties[]|null);
+
+                /** NetworkConfig generatedAt */
+                generatedAt?: (google.protobuf.Timestamp.$Properties|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a NetworkConfig. */
+            type $Shape = onrp.cloud.NetworkConfig.$Properties;
+        }
+
+        /**
+         * Properties of a ConfigValue.
+         * @deprecated Use onrp.cloud.ConfigValue.$Properties instead.
+         */
+        interface IConfigValue extends onrp.cloud.ConfigValue.$Properties {
+        }
+
+        /** Represents a ConfigValue. */
+        class ConfigValue {
+
+            /**
+             * Constructs a new ConfigValue.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cloud.ConfigValue.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** ConfigValue key. */
+            key: string;
+
+            /** ConfigValue value. */
+            value: number;
+
+            /**
+             * Creates a new ConfigValue instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns ConfigValue instance
+             */
+            static create(properties: onrp.cloud.ConfigValue.$Shape): onrp.cloud.ConfigValue & onrp.cloud.ConfigValue.$Shape;
+            static create(properties?: onrp.cloud.ConfigValue.$Properties): onrp.cloud.ConfigValue;
+
+            /**
+             * Encodes the specified ConfigValue message. Does not implicitly {@link onrp.cloud.ConfigValue.verify|verify} messages.
+             * @param message ConfigValue message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cloud.ConfigValue.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified ConfigValue message, length delimited. Does not implicitly {@link onrp.cloud.ConfigValue.verify|verify} messages.
+             * @param message ConfigValue message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cloud.ConfigValue.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a ConfigValue message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cloud.ConfigValue & onrp.cloud.ConfigValue.$Shape} ConfigValue
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.ConfigValue & onrp.cloud.ConfigValue.$Shape;
+
+            /**
+             * Decodes a ConfigValue message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cloud.ConfigValue & onrp.cloud.ConfigValue.$Shape} ConfigValue
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.ConfigValue & onrp.cloud.ConfigValue.$Shape;
+
+            /**
+             * Verifies a ConfigValue message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a ConfigValue message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns ConfigValue
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cloud.ConfigValue;
+
+            /**
+             * Creates a plain object from a ConfigValue message. Also converts values to other types if specified.
+             * @param message ConfigValue
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cloud.ConfigValue, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this ConfigValue to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for ConfigValue
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace ConfigValue {
+
+            /** Properties of a ConfigValue. */
+            interface $Properties {
+
+                /** ConfigValue key */
+                key?: (string|null);
+
+                /** ConfigValue value */
+                value?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a ConfigValue. */
+            type $Shape = onrp.cloud.ConfigValue.$Properties;
         }
 
         /**
@@ -8018,8 +8307,8 @@ export namespace onrp {
             /** DeviceRosterEntry hwModel. */
             hwModel: number;
 
-            /** DeviceRosterEntry shortAddr. */
-            shortAddr: number;
+            /** DeviceRosterEntry longRdId. */
+            longRdId: number;
 
             /**
              * Creates a new DeviceRosterEntry instance using the specified properties.
@@ -8114,8 +8403,8 @@ export namespace onrp {
                 /** DeviceRosterEntry hwModel */
                 hwModel?: (number|null);
 
-                /** DeviceRosterEntry shortAddr */
-                shortAddr?: (number|null);
+                /** DeviceRosterEntry longRdId */
+                longRdId?: (number|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -8144,8 +8433,8 @@ export namespace onrp {
             /** Unknown fields preserved while decoding when enabled */
             $unknowns?: Uint8Array[];
 
-            /** DevicesRoster tenantId. */
-            tenantId: string;
+            /** DevicesRoster networkUuid. */
+            networkUuid: string;
 
             /** DevicesRoster devices. */
             devices: onrp.cloud.DeviceRosterEntry.$Properties[];
@@ -8237,8 +8526,8 @@ export namespace onrp {
             /** Properties of a DevicesRoster. */
             interface $Properties {
 
-                /** DevicesRoster tenantId */
-                tenantId?: (string|null);
+                /** DevicesRoster networkUuid */
+                networkUuid?: (string|null);
 
                 /** DevicesRoster devices */
                 devices?: (onrp.cloud.DeviceRosterEntry.$Properties[]|null);
@@ -8546,9 +8835,6 @@ export namespace onrp {
             /** EnrolResponse validUntilUnix. */
             validUntilUnix: (number|Long);
 
-            /** EnrolResponse fleet. */
-            fleet?: (onrp.cloud.EnrolResponse.Fleet.$Properties|null);
-
             /**
              * Creates a new EnrolResponse instance using the specified properties.
              * @param [properties] Properties to set
@@ -8648,156 +8934,12 @@ export namespace onrp {
                 /** EnrolResponse validUntilUnix */
                 validUntilUnix?: (number|Long|null);
 
-                /** EnrolResponse fleet */
-                fleet?: (onrp.cloud.EnrolResponse.Fleet.$Properties|null);
-
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
             }
 
             /** Shape of an EnrolResponse. */
             type $Shape = onrp.cloud.EnrolResponse.$Properties;
-
-            /**
-             * Properties of a Fleet.
-             * @deprecated Use onrp.cloud.EnrolResponse.Fleet.$Properties instead.
-             */
-            interface IFleet extends onrp.cloud.EnrolResponse.Fleet.$Properties {
-            }
-
-            /** Represents a Fleet. */
-            class Fleet {
-
-                /**
-                 * Constructs a new Fleet.
-                 * @param [properties] Properties to set
-                 */
-                constructor(properties?: onrp.cloud.EnrolResponse.Fleet.$Properties);
-
-                /** Unknown fields preserved while decoding when enabled */
-                $unknowns?: Uint8Array[];
-
-                /** Fleet fleetId. */
-                fleetId: number;
-
-                /** Fleet fleetPan. */
-                fleetPan: number;
-
-                /** Fleet fleetK1Key. */
-                fleetK1Key: Uint8Array;
-
-                /** Fleet fleetK2Key. */
-                fleetK2Key: Uint8Array;
-
-                /** Fleet gatewayShortAddr. */
-                gatewayShortAddr: number;
-
-                /**
-                 * Creates a new Fleet instance using the specified properties.
-                 * @param [properties] Properties to set
-                 * @returns Fleet instance
-                 */
-                static create(properties: onrp.cloud.EnrolResponse.Fleet.$Shape): onrp.cloud.EnrolResponse.Fleet & onrp.cloud.EnrolResponse.Fleet.$Shape;
-                static create(properties?: onrp.cloud.EnrolResponse.Fleet.$Properties): onrp.cloud.EnrolResponse.Fleet;
-
-                /**
-                 * Encodes the specified Fleet message. Does not implicitly {@link onrp.cloud.EnrolResponse.Fleet.verify|verify} messages.
-                 * @param message Fleet message or plain object to encode
-                 * @param [writer] Writer to encode to
-                 * @returns Writer
-                 */
-                static encode(message: onrp.cloud.EnrolResponse.Fleet.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-                /**
-                 * Encodes the specified Fleet message, length delimited. Does not implicitly {@link onrp.cloud.EnrolResponse.Fleet.verify|verify} messages.
-                 * @param message Fleet message or plain object to encode
-                 * @param [writer] Writer to encode to
-                 * @returns Writer
-                 */
-                static encodeDelimited(message: onrp.cloud.EnrolResponse.Fleet.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-                /**
-                 * Decodes a Fleet message from the specified reader or buffer.
-                 * @param reader Reader or buffer to decode from
-                 * @param [length] Message length if known beforehand
-                 * @returns {onrp.cloud.EnrolResponse.Fleet & onrp.cloud.EnrolResponse.Fleet.$Shape} Fleet
-                 * @throws {Error} If the payload is not a reader or valid buffer
-                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
-                 */
-                static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.EnrolResponse.Fleet & onrp.cloud.EnrolResponse.Fleet.$Shape;
-
-                /**
-                 * Decodes a Fleet message from the specified reader or buffer, length delimited.
-                 * @param reader Reader or buffer to decode from
-                 * @returns {onrp.cloud.EnrolResponse.Fleet & onrp.cloud.EnrolResponse.Fleet.$Shape} Fleet
-                 * @throws {Error} If the payload is not a reader or valid buffer
-                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
-                 */
-                static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.EnrolResponse.Fleet & onrp.cloud.EnrolResponse.Fleet.$Shape;
-
-                /**
-                 * Verifies a Fleet message.
-                 * @param message Plain object to verify
-                 * @returns `null` if valid, otherwise the reason why it is not
-                 */
-                static verify(message: { [k: string]: any }): (string|null);
-
-                /**
-                 * Creates a Fleet message from a plain object. Also converts values to their respective internal types.
-                 * @param object Plain object
-                 * @returns Fleet
-                 */
-                static fromObject(object: { [k: string]: any }): onrp.cloud.EnrolResponse.Fleet;
-
-                /**
-                 * Creates a plain object from a Fleet message. Also converts values to other types if specified.
-                 * @param message Fleet
-                 * @param [options] Conversion options
-                 * @returns Plain object
-                 */
-                static toObject(message: onrp.cloud.EnrolResponse.Fleet, options?: $protobuf.IConversionOptions): { [k: string]: any };
-
-                /**
-                 * Converts this Fleet to JSON.
-                 * @returns JSON object
-                 */
-                toJSON(): { [k: string]: any };
-
-                /**
-                 * Gets the type url for Fleet
-                 * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-                 * @returns The type url
-                 */
-                static getTypeUrl(prefix?: string): string;
-            }
-
-            namespace Fleet {
-
-                /** Properties of a Fleet. */
-                interface $Properties {
-
-                    /** Fleet fleetId */
-                    fleetId?: (number|null);
-
-                    /** Fleet fleetPan */
-                    fleetPan?: (number|null);
-
-                    /** Fleet fleetK1Key */
-                    fleetK1Key?: (Uint8Array|null);
-
-                    /** Fleet fleetK2Key */
-                    fleetK2Key?: (Uint8Array|null);
-
-                    /** Fleet gatewayShortAddr */
-                    gatewayShortAddr?: (number|null);
-
-                    /** Unknown fields preserved while decoding when enabled */
-                    $unknowns?: Uint8Array[];
-                }
-
-                /** Shape of a Fleet. */
-                type $Shape = onrp.cloud.EnrolResponse.Fleet.$Properties;
-            }
         }
     }
 }

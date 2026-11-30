@@ -1,0 +1,176 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/**
+ * @file net_config_mqtt.c
+ * @brief The cloud's NetworkConfig (retained, tb/<gw>/network) into
+ *        net_config (plan 2.4, proto/cloud-downlink_001.proto).
+ *
+ * Checked before it is taken: a Network ID with neither its 24 MSB nor
+ * its 8 LSB zero (TS 103 636-4 4.2.3.1), a Long RD ID of the sink that is
+ * not reserved (4.2.3.2), both keys set. A message that fails keeps the
+ * stored configuration. The MAC configuration keys go to the radio as
+ * they are; the radio checks names and ranges.
+ */
+
+#include <string.h>
+
+#include "esp_log.h"
+
+#include "pb_decode.h"
+#include "cloud-downlink_001.pb.h"
+
+#include "bus/events.h"
+#include "bus/tybus.h"
+#include "cloud/identity.h"
+#include "modules/mqtt/mqtt.h"
+#include "net_config.h"
+#include "net_config_priv.h"
+
+static const char *TAG = "net_config";
+
+#define NETWORK_TOPIC     "network"  /* below tb/<gw>/ */
+#define LONG_RD_ID_MAX    0xFFFFFFFDu
+
+static bool s_subscribed;
+
+/* One ConfigValue of the repeated `mac` field into the scratch config. */
+static bool decode_kv(pb_istream_t *stream, const pb_field_t *field, void **arg)
+{
+	net_config_mac_t *m = *arg;
+	onrp_cloud_ConfigValue v = onrp_cloud_ConfigValue_init_zero;
+
+	(void)field;
+	if (!pb_decode(stream, onrp_cloud_ConfigValue_fields, &v)) {
+		return false;
+	}
+	if (m->count >= NET_CONFIG_MAC_MAX) {
+		ESP_LOGW(TAG, "more than %u MAC keys: %s dropped", NET_CONFIG_MAC_MAX, v.key);
+		return true;
+	}
+	strncpy(m->kv[m->count].key, v.key, NET_CONFIG_MAC_KEY_MAX);
+	m->kv[m->count].key[NET_CONFIG_MAC_KEY_MAX] = '\0';
+	m->kv[m->count].value = v.value;
+	m->count++;
+	return true;
+}
+
+/* nanopb chose the network_config variant and cleared it: attach the
+ * `mac` decoder (the pattern of device_roster.c). */
+static bool setup_cb(pb_istream_t *s, const pb_field_t *field, void **arg)
+{
+	(void)s;
+	if (field->tag != onrp_cloud_DownlinkEnvelope_network_config_tag) {
+		return true;
+	}
+	onrp_cloud_NetworkConfig *nc = field->pData;
+	nc->mac.funcs.decode = decode_kv;
+	nc->mac.arg = *arg;
+	return true;
+}
+
+static bool id_ok(uint32_t id)
+{
+	return (id & 0xFFu) != 0 && (id >> 8) != 0;
+}
+
+static bool zero(const uint8_t *p, size_t n)
+{
+	for (size_t i = 0; i < n; i++) {
+		if (p[i] != 0) {
+			return false;
+		}
+	}
+	return true;
+}
+
+static void on_network(const char *topic, size_t topic_len, const void *data,
+                       size_t data_len, void *user)
+{
+	/* esp-mqtt task, one message at a time. */
+	static onrp_cloud_DownlinkEnvelope env;
+	static net_config_mac_t mac;
+	net_config_net_t net;
+
+	(void)topic;
+	(void)topic_len;
+	(void)user;
+	memset(&env, 0, sizeof(env));
+	memset(&mac, 0, sizeof(mac));
+	env.cb_payload.funcs.decode = setup_cb;
+	env.cb_payload.arg = &mac;
+
+	pb_istream_t stream = pb_istream_from_buffer(data, data_len);
+
+	if (!pb_decode(&stream, onrp_cloud_DownlinkEnvelope_fields, &env)) {
+		ESP_LOGW(TAG, "NetworkConfig decode failed: %s — kept the stored one",
+		         PB_GET_ERROR(&stream));
+		return;
+	}
+	if (env.which_payload != onrp_cloud_DownlinkEnvelope_network_config_tag) {
+		ESP_LOGW(TAG, "unexpected variant %u on network — ignored",
+		         (unsigned)env.which_payload);
+		return;
+	}
+
+	const onrp_cloud_NetworkConfig *nc = &env.payload.network_config;
+
+	if (!id_ok(nc->network_id) || nc->sink_long_rd_id == 0 ||
+	    nc->sink_long_rd_id > LONG_RD_ID_MAX || nc->channel > 0xFFFFu ||
+	    zero(nc->mac_integrity_key, NET_CONFIG_KEY_LEN) ||
+	    zero(nc->mac_cipher_key, NET_CONFIG_KEY_LEN)) {
+		ESP_LOGW(TAG, "NetworkConfig v%u refused: Network ID 0x%08x, sink 0x%08x, "
+		              "channel %u, keys %s — kept the stored one",
+		         (unsigned)nc->version, (unsigned)nc->network_id,
+		         (unsigned)nc->sink_long_rd_id, (unsigned)nc->channel,
+		         zero(nc->mac_integrity_key, NET_CONFIG_KEY_LEN) ? "missing" : "set");
+		return;
+	}
+	net = (net_config_net_t){
+		.network_id = nc->network_id,
+		.sink_long_rd_id = nc->sink_long_rd_id,
+		.channel = (uint16_t)nc->channel,
+	};
+	memcpy(net.key_cipher, nc->mac_cipher_key, NET_CONFIG_KEY_LEN);
+	memcpy(net.key_integrity, nc->mac_integrity_key, NET_CONFIG_KEY_LEN);
+	mac.version = nc->version;
+	/* Never log the keys. */
+	ESP_LOGI(TAG, "NetworkConfig v%u from the cloud: Network ID 0x%08x, sink 0x%08x, "
+	              "channel %u, %u MAC key(s)",
+	         (unsigned)nc->version, (unsigned)net.network_id,
+	         (unsigned)net.sink_long_rd_id, (unsigned)net.channel, (unsigned)mac.count);
+	(void)net_config_set(&net, &mac);
+}
+
+static void subscribe(void)
+{
+	if (s_subscribed) {
+		return;
+	}
+	/* mqtt prefixes tb/<serial>/ on every connect. Retained: the broker
+	 * replays the latest at every (re-)subscription. */
+	if (mqtt_subscribe_tb(NETWORK_TOPIC, /*qos=*/1, on_network, NULL) == ESP_OK) {
+		s_subscribed = true;
+	}
+}
+
+static void on_enrolled(const TyBusEvent *e)
+{
+	(void)e;
+	subscribe();
+}
+
+static const TyBusStateTableRow kTable[] = {
+	{ NULL, CLOUD_EVENT_ENROLLED, NULL, on_enrolled, NULL, NULL, false },
+};
+
+static TyBusSubscriber s_sub = TB_SUBSCRIBER(
+	"net_config_mqtt", kTable, TB_TABLE_ROW_COUNT(kTable), NULL);
+
+void net_config_mqtt_init(void)
+{
+	tyBusSubscribe(&s_sub);
+	if (identity_is_enrolled()) {
+		subscribe(); /* enrolled before this boot: no ENROLLED event */
+	}
+}

@@ -17904,7 +17904,8 @@ export const onrp = $root.onrp = (() => {
              * @property {onrp.cloud.DevicesRoster.$Properties|null} [devicesRoster] DownlinkEnvelope devicesRoster
              * @property {onrp.cloud.DeviceJoined.$Properties|null} [deviceJoined] DownlinkEnvelope deviceJoined
              * @property {onrp.cloud.MeshOtaStart.$Properties|null} [meshOta] DownlinkEnvelope meshOta
-             * @property {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"} [payload] DownlinkEnvelope payload
+             * @property {onrp.cloud.NetworkConfig.$Properties|null} [networkConfig] DownlinkEnvelope networkConfig
+             * @property {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"} [payload] DownlinkEnvelope payload
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -17933,9 +17934,10 @@ export const onrp = $root.onrp = (() => {
              *   devicesRoster?: onrp.cloud.DevicesRoster.$Shape|null;
              *   deviceJoined?: onrp.cloud.DeviceJoined.$Shape|null;
              *   meshOta?: onrp.cloud.MeshOtaStart.$Shape|null;
+             *   networkConfig?: onrp.cloud.NetworkConfig.$Shape|null;
              *   $unknowns?: Array.<Uint8Array>;
              * } & (
-             *   ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape })
+             *   ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null; networkConfig?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape; networkConfig?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape })
              * )} onrp.cloud.DownlinkEnvelope.$Shape
              */
 
@@ -18066,17 +18068,25 @@ export const onrp = $root.onrp = (() => {
              */
             DownlinkEnvelope.prototype.meshOta = null;
 
+            /**
+             * DownlinkEnvelope networkConfig.
+             * @member {onrp.cloud.NetworkConfig.$Properties|null|undefined} networkConfig
+             * @memberof onrp.cloud.DownlinkEnvelope
+             * @instance
+             */
+            DownlinkEnvelope.prototype.networkConfig = null;
+
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
             /**
              * DownlinkEnvelope payload.
-             * @member {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|undefined} payload
+             * @member {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|undefined} payload
              * @memberof onrp.cloud.DownlinkEnvelope
              * @instance
              */
             $Object.defineProperty(DownlinkEnvelope.prototype, "payload", {
-                get: $util.oneOfGetter($oneOfFields = ["deviceCommand", "flowAssignment", "deviceOta", "projectStateSet", "participantSet", "teamSet", "leafAssignment", "leafEventAck", "gatewayOta", "devicesRoster", "deviceJoined", "meshOta"]),
+                get: $util.oneOfGetter($oneOfFields = ["deviceCommand", "flowAssignment", "deviceOta", "projectStateSet", "participantSet", "teamSet", "leafAssignment", "leafEventAck", "gatewayOta", "devicesRoster", "deviceJoined", "meshOta", "networkConfig"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -18140,6 +18150,8 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.cloud.DeviceJoined.encode(message.deviceJoined, writer.uint32(/* id 22, wireType 2 =*/178).fork(), _depth + 1).ldelim();
                 if (message.meshOta != null && $Object.hasOwnProperty.call(message, "meshOta"))
                     $root.onrp.cloud.MeshOtaStart.encode(message.meshOta, writer.uint32(/* id 23, wireType 2 =*/186).fork(), _depth + 1).ldelim();
+                if (message.networkConfig != null && $Object.hasOwnProperty.call(message, "networkConfig"))
+                    $root.onrp.cloud.NetworkConfig.encode(message.networkConfig, writer.uint32(/* id 24, wireType 2 =*/194).fork(), _depth + 1).ldelim();
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -18294,6 +18306,13 @@ export const onrp = $root.onrp = (() => {
                                 break;
                             message.meshOta = $root.onrp.cloud.MeshOtaStart.decode(reader, reader.size(), $undefined, _depth + 1, message.meshOta);
                             message.payload = "meshOta";
+                            continue;
+                        }
+                    case 24: {
+                            if (wireType !== 2)
+                                break;
+                            message.networkConfig = $root.onrp.cloud.NetworkConfig.decode(reader, reader.size(), $undefined, _depth + 1, message.networkConfig);
+                            message.payload = "networkConfig";
                             continue;
                         }
                     }
@@ -18471,6 +18490,16 @@ export const onrp = $root.onrp = (() => {
                             return "meshOta." + error;
                     }
                 }
+                if (message.networkConfig != null && $Object.hasOwnProperty.call(message, "networkConfig")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.cloud.NetworkConfig.verify(message.networkConfig, _depth + 1);
+                        if (error)
+                            return "networkConfig." + error;
+                    }
+                }
                 return null;
             };
 
@@ -18560,6 +18589,11 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.cloud.DownlinkEnvelope.meshOta: object expected");
                     message.meshOta = $root.onrp.cloud.MeshOtaStart.fromObject(object.meshOta, _depth + 1);
                 }
+                if (object.networkConfig != null) {
+                    if (!$util.isObject(object.networkConfig))
+                        throw $TypeError(".onrp.cloud.DownlinkEnvelope.networkConfig: object expected");
+                    message.networkConfig = $root.onrp.cloud.NetworkConfig.fromObject(object.networkConfig, _depth + 1);
+                }
                 return message;
             };
 
@@ -18648,6 +18682,11 @@ export const onrp = $root.onrp = (() => {
                     if (options.oneofs)
                         object.payload = "meshOta";
                 }
+                if (message.networkConfig != null && $Object.hasOwnProperty.call(message, "networkConfig")) {
+                    object.networkConfig = $root.onrp.cloud.NetworkConfig.toObject(message.networkConfig, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "networkConfig";
+                }
                 return object;
             };
 
@@ -18677,6 +18716,827 @@ export const onrp = $root.onrp = (() => {
             };
 
             return DownlinkEnvelope;
+        })();
+
+        cloud.NetworkConfig = (function() {
+
+            /**
+             * Properties of a NetworkConfig.
+             * @typedef {Object} onrp.cloud.NetworkConfig.$Properties
+             * @property {number|null} [version] NetworkConfig version
+             * @property {number|null} [networkId] NetworkConfig networkId
+             * @property {Uint8Array|null} [macIntegrityKey] NetworkConfig macIntegrityKey
+             * @property {Uint8Array|null} [macCipherKey] NetworkConfig macCipherKey
+             * @property {number|null} [sinkLongRdId] NetworkConfig sinkLongRdId
+             * @property {number|null} [channel] NetworkConfig channel
+             * @property {Array.<onrp.cloud.ConfigValue.$Properties>|null} [mac] NetworkConfig mac
+             * @property {google.protobuf.Timestamp.$Properties|null} [generatedAt] NetworkConfig generatedAt
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a NetworkConfig.
+             * @memberof onrp.cloud
+             * @interface INetworkConfig
+             * @augments onrp.cloud.NetworkConfig.$Properties
+             * @deprecated Use onrp.cloud.NetworkConfig.$Properties instead.
+             */
+
+            /**
+             * Shape of a NetworkConfig.
+             * @typedef {onrp.cloud.NetworkConfig.$Properties} onrp.cloud.NetworkConfig.$Shape
+             */
+
+            /**
+             * Constructs a new NetworkConfig.
+             * @memberof onrp.cloud
+             * @classdesc Represents a NetworkConfig.
+             * @constructor
+             * @param {onrp.cloud.NetworkConfig.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const NetworkConfig = function (properties) {
+                this.mac = [];
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * NetworkConfig version.
+             * @member {number} version
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             */
+            NetworkConfig.prototype.version = 0;
+
+            /**
+             * NetworkConfig networkId.
+             * @member {number} networkId
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             */
+            NetworkConfig.prototype.networkId = 0;
+
+            /**
+             * NetworkConfig macIntegrityKey.
+             * @member {Uint8Array} macIntegrityKey
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             */
+            NetworkConfig.prototype.macIntegrityKey = $util.newBuffer([]);
+
+            /**
+             * NetworkConfig macCipherKey.
+             * @member {Uint8Array} macCipherKey
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             */
+            NetworkConfig.prototype.macCipherKey = $util.newBuffer([]);
+
+            /**
+             * NetworkConfig sinkLongRdId.
+             * @member {number} sinkLongRdId
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             */
+            NetworkConfig.prototype.sinkLongRdId = 0;
+
+            /**
+             * NetworkConfig channel.
+             * @member {number} channel
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             */
+            NetworkConfig.prototype.channel = 0;
+
+            /**
+             * NetworkConfig mac.
+             * @member {Array.<onrp.cloud.ConfigValue.$Properties>} mac
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             */
+            NetworkConfig.prototype.mac = $util.emptyArray;
+
+            /**
+             * NetworkConfig generatedAt.
+             * @member {google.protobuf.Timestamp.$Properties|null|undefined} generatedAt
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             */
+            NetworkConfig.prototype.generatedAt = null;
+
+            /**
+             * Creates a new NetworkConfig instance using the specified properties.
+             * @function create
+             * @memberof onrp.cloud.NetworkConfig
+             * @static
+             * @param {onrp.cloud.NetworkConfig.$Properties=} [properties] Properties to set
+             * @returns {onrp.cloud.NetworkConfig} NetworkConfig instance
+             * @type {{
+             *   (properties: onrp.cloud.NetworkConfig.$Shape): onrp.cloud.NetworkConfig & onrp.cloud.NetworkConfig.$Shape;
+             *   (properties?: onrp.cloud.NetworkConfig.$Properties): onrp.cloud.NetworkConfig;
+             * }}
+             */
+            NetworkConfig.create = function(properties) {
+                return new NetworkConfig(properties);
+            };
+
+            /**
+             * Encodes the specified NetworkConfig message. Does not implicitly {@link onrp.cloud.NetworkConfig.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.cloud.NetworkConfig
+             * @static
+             * @param {onrp.cloud.NetworkConfig.$Properties} message NetworkConfig message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            NetworkConfig.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.version != null && $Object.hasOwnProperty.call(message, "version") && message.version !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.version);
+                if (message.networkId != null && $Object.hasOwnProperty.call(message, "networkId") && message.networkId !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.networkId);
+                if (message.macIntegrityKey != null && $Object.hasOwnProperty.call(message, "macIntegrityKey") && message.macIntegrityKey.length)
+                    writer.uint32(/* id 3, wireType 2 =*/26).bytes(message.macIntegrityKey);
+                if (message.macCipherKey != null && $Object.hasOwnProperty.call(message, "macCipherKey") && message.macCipherKey.length)
+                    writer.uint32(/* id 4, wireType 2 =*/34).bytes(message.macCipherKey);
+                if (message.sinkLongRdId != null && $Object.hasOwnProperty.call(message, "sinkLongRdId") && message.sinkLongRdId !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.sinkLongRdId);
+                if (message.channel != null && $Object.hasOwnProperty.call(message, "channel") && message.channel !== 0)
+                    writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.channel);
+                if (message.mac != null && message.mac.length)
+                    for (let i = 0; i < message.mac.length; ++i)
+                        $root.onrp.cloud.ConfigValue.encode(message.mac[i], writer.uint32(/* id 7, wireType 2 =*/58).fork(), _depth + 1).ldelim();
+                if (message.generatedAt != null && $Object.hasOwnProperty.call(message, "generatedAt"))
+                    $root.google.protobuf.Timestamp.encode(message.generatedAt, writer.uint32(/* id 8, wireType 2 =*/66).fork(), _depth + 1).ldelim();
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified NetworkConfig message, length delimited. Does not implicitly {@link onrp.cloud.NetworkConfig.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.cloud.NetworkConfig
+             * @static
+             * @param {onrp.cloud.NetworkConfig.$Properties} message NetworkConfig message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            NetworkConfig.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a NetworkConfig message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.cloud.NetworkConfig
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.cloud.NetworkConfig & onrp.cloud.NetworkConfig.$Shape} NetworkConfig
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            NetworkConfig.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.cloud.NetworkConfig();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.version = value;
+                            else
+                                delete message.version;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.networkId = value;
+                            else
+                                delete message.networkId;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.bytes()).length)
+                                message.macIntegrityKey = value;
+                            else
+                                delete message.macIntegrityKey;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.bytes()).length)
+                                message.macCipherKey = value;
+                            else
+                                delete message.macCipherKey;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.sinkLongRdId = value;
+                            else
+                                delete message.sinkLongRdId;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.channel = value;
+                            else
+                                delete message.channel;
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 2)
+                                break;
+                            if (!(message.mac && message.mac.length))
+                                message.mac = [];
+                            message.mac.push($root.onrp.cloud.ConfigValue.decode(reader, reader.size(), $undefined, _depth + 1));
+                            continue;
+                        }
+                    case 8: {
+                            if (wireType !== 2)
+                                break;
+                            message.generatedAt = $root.google.protobuf.Timestamp.decode(reader, reader.size(), $undefined, _depth + 1, message.generatedAt);
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a NetworkConfig message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.cloud.NetworkConfig
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.cloud.NetworkConfig & onrp.cloud.NetworkConfig.$Shape} NetworkConfig
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            NetworkConfig.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a NetworkConfig message.
+             * @function verify
+             * @memberof onrp.cloud.NetworkConfig
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            NetworkConfig.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.version != null && $Object.hasOwnProperty.call(message, "version"))
+                    if (!$util.isInteger(message.version))
+                        return "version: integer expected";
+                if (message.networkId != null && $Object.hasOwnProperty.call(message, "networkId"))
+                    if (!$util.isInteger(message.networkId))
+                        return "networkId: integer expected";
+                if (message.macIntegrityKey != null && $Object.hasOwnProperty.call(message, "macIntegrityKey"))
+                    if (!(message.macIntegrityKey && typeof message.macIntegrityKey.length === "number" || $util.isString(message.macIntegrityKey)))
+                        return "macIntegrityKey: buffer expected";
+                if (message.macCipherKey != null && $Object.hasOwnProperty.call(message, "macCipherKey"))
+                    if (!(message.macCipherKey && typeof message.macCipherKey.length === "number" || $util.isString(message.macCipherKey)))
+                        return "macCipherKey: buffer expected";
+                if (message.sinkLongRdId != null && $Object.hasOwnProperty.call(message, "sinkLongRdId"))
+                    if (!$util.isInteger(message.sinkLongRdId))
+                        return "sinkLongRdId: integer expected";
+                if (message.channel != null && $Object.hasOwnProperty.call(message, "channel"))
+                    if (!$util.isInteger(message.channel))
+                        return "channel: integer expected";
+                if (message.mac != null && $Object.hasOwnProperty.call(message, "mac")) {
+                    if (!$Array.isArray(message.mac))
+                        return "mac: array expected";
+                    for (let i = 0; i < message.mac.length; ++i) {
+                        let error = $root.onrp.cloud.ConfigValue.verify(message.mac[i], _depth + 1);
+                        if (error)
+                            return "mac." + error;
+                    }
+                }
+                if (message.generatedAt != null && $Object.hasOwnProperty.call(message, "generatedAt")) {
+                    let error = $root.google.protobuf.Timestamp.verify(message.generatedAt, _depth + 1);
+                    if (error)
+                        return "generatedAt." + error;
+                }
+                return null;
+            };
+
+            /**
+             * Creates a NetworkConfig message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.cloud.NetworkConfig
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.cloud.NetworkConfig} NetworkConfig
+             */
+            NetworkConfig.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.cloud.NetworkConfig)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.cloud.NetworkConfig: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.cloud.NetworkConfig();
+                if (object.version != null)
+                    if ($Number(object.version) !== 0)
+                        message.version = object.version >>> 0;
+                if (object.networkId != null)
+                    if ($Number(object.networkId) !== 0)
+                        message.networkId = object.networkId >>> 0;
+                if (object.macIntegrityKey != null)
+                    if (object.macIntegrityKey.length)
+                        if (typeof object.macIntegrityKey === "string")
+                            $util.base64.decode(object.macIntegrityKey, message.macIntegrityKey = $util.newBuffer($util.base64.length(object.macIntegrityKey)), 0);
+                        else if (object.macIntegrityKey.length >= 0)
+                            message.macIntegrityKey = object.macIntegrityKey;
+                if (object.macCipherKey != null)
+                    if (object.macCipherKey.length)
+                        if (typeof object.macCipherKey === "string")
+                            $util.base64.decode(object.macCipherKey, message.macCipherKey = $util.newBuffer($util.base64.length(object.macCipherKey)), 0);
+                        else if (object.macCipherKey.length >= 0)
+                            message.macCipherKey = object.macCipherKey;
+                if (object.sinkLongRdId != null)
+                    if ($Number(object.sinkLongRdId) !== 0)
+                        message.sinkLongRdId = object.sinkLongRdId >>> 0;
+                if (object.channel != null)
+                    if ($Number(object.channel) !== 0)
+                        message.channel = object.channel >>> 0;
+                if (object.mac) {
+                    if (!$Array.isArray(object.mac))
+                        throw $TypeError(".onrp.cloud.NetworkConfig.mac: array expected");
+                    message.mac = $Array(object.mac.length);
+                    for (let i = 0; i < object.mac.length; ++i) {
+                        if (!$util.isObject(object.mac[i]))
+                            throw $TypeError(".onrp.cloud.NetworkConfig.mac: object expected");
+                        message.mac[i] = $root.onrp.cloud.ConfigValue.fromObject(object.mac[i], _depth + 1);
+                    }
+                }
+                if (object.generatedAt != null) {
+                    if (!$util.isObject(object.generatedAt))
+                        throw $TypeError(".onrp.cloud.NetworkConfig.generatedAt: object expected");
+                    message.generatedAt = $root.google.protobuf.Timestamp.fromObject(object.generatedAt, _depth + 1);
+                }
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a NetworkConfig message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.cloud.NetworkConfig
+             * @static
+             * @param {onrp.cloud.NetworkConfig} message NetworkConfig
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            NetworkConfig.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.arrays || options.defaults)
+                    object.mac = [];
+                if (options.defaults) {
+                    object.version = 0;
+                    object.networkId = 0;
+                    if (options.bytes === $String)
+                        object.macIntegrityKey = "";
+                    else {
+                        object.macIntegrityKey = [];
+                        if (options.bytes !== $Array)
+                            object.macIntegrityKey = $util.newBuffer(object.macIntegrityKey);
+                    }
+                    if (options.bytes === $String)
+                        object.macCipherKey = "";
+                    else {
+                        object.macCipherKey = [];
+                        if (options.bytes !== $Array)
+                            object.macCipherKey = $util.newBuffer(object.macCipherKey);
+                    }
+                    object.sinkLongRdId = 0;
+                    object.channel = 0;
+                    object.generatedAt = null;
+                }
+                if (message.version != null && $Object.hasOwnProperty.call(message, "version"))
+                    object.version = message.version;
+                if (message.networkId != null && $Object.hasOwnProperty.call(message, "networkId"))
+                    object.networkId = message.networkId;
+                if (message.macIntegrityKey != null && $Object.hasOwnProperty.call(message, "macIntegrityKey"))
+                    object.macIntegrityKey = options.bytes === $String ? $util.base64.encode(message.macIntegrityKey, 0, message.macIntegrityKey.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.macIntegrityKey) : message.macIntegrityKey;
+                if (message.macCipherKey != null && $Object.hasOwnProperty.call(message, "macCipherKey"))
+                    object.macCipherKey = options.bytes === $String ? $util.base64.encode(message.macCipherKey, 0, message.macCipherKey.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.macCipherKey) : message.macCipherKey;
+                if (message.sinkLongRdId != null && $Object.hasOwnProperty.call(message, "sinkLongRdId"))
+                    object.sinkLongRdId = message.sinkLongRdId;
+                if (message.channel != null && $Object.hasOwnProperty.call(message, "channel"))
+                    object.channel = message.channel;
+                if (message.mac && message.mac.length) {
+                    object.mac = $Array(message.mac.length);
+                    for (let j = 0; j < message.mac.length; ++j)
+                        object.mac[j] = $root.onrp.cloud.ConfigValue.toObject(message.mac[j], options, _depth + 1);
+                }
+                if (message.generatedAt != null && $Object.hasOwnProperty.call(message, "generatedAt"))
+                    object.generatedAt = $root.google.protobuf.Timestamp.toObject(message.generatedAt, options, _depth + 1);
+                return object;
+            };
+
+            /**
+             * Converts this NetworkConfig to JSON.
+             * @function toJSON
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            NetworkConfig.prototype.toJSON = function() {
+                return NetworkConfig.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for NetworkConfig
+             * @function getTypeUrl
+             * @memberof onrp.cloud.NetworkConfig
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            NetworkConfig.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.cloud.NetworkConfig";
+            };
+
+            return NetworkConfig;
+        })();
+
+        cloud.ConfigValue = (function() {
+
+            /**
+             * Properties of a ConfigValue.
+             * @typedef {Object} onrp.cloud.ConfigValue.$Properties
+             * @property {string|null} [key] ConfigValue key
+             * @property {number|null} [value] ConfigValue value
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a ConfigValue.
+             * @memberof onrp.cloud
+             * @interface IConfigValue
+             * @augments onrp.cloud.ConfigValue.$Properties
+             * @deprecated Use onrp.cloud.ConfigValue.$Properties instead.
+             */
+
+            /**
+             * Shape of a ConfigValue.
+             * @typedef {onrp.cloud.ConfigValue.$Properties} onrp.cloud.ConfigValue.$Shape
+             */
+
+            /**
+             * Constructs a new ConfigValue.
+             * @memberof onrp.cloud
+             * @classdesc Represents a ConfigValue.
+             * @constructor
+             * @param {onrp.cloud.ConfigValue.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const ConfigValue = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * ConfigValue key.
+             * @member {string} key
+             * @memberof onrp.cloud.ConfigValue
+             * @instance
+             */
+            ConfigValue.prototype.key = "";
+
+            /**
+             * ConfigValue value.
+             * @member {number} value
+             * @memberof onrp.cloud.ConfigValue
+             * @instance
+             */
+            ConfigValue.prototype.value = 0;
+
+            /**
+             * Creates a new ConfigValue instance using the specified properties.
+             * @function create
+             * @memberof onrp.cloud.ConfigValue
+             * @static
+             * @param {onrp.cloud.ConfigValue.$Properties=} [properties] Properties to set
+             * @returns {onrp.cloud.ConfigValue} ConfigValue instance
+             * @type {{
+             *   (properties: onrp.cloud.ConfigValue.$Shape): onrp.cloud.ConfigValue & onrp.cloud.ConfigValue.$Shape;
+             *   (properties?: onrp.cloud.ConfigValue.$Properties): onrp.cloud.ConfigValue;
+             * }}
+             */
+            ConfigValue.create = function(properties) {
+                return new ConfigValue(properties);
+            };
+
+            /**
+             * Encodes the specified ConfigValue message. Does not implicitly {@link onrp.cloud.ConfigValue.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.cloud.ConfigValue
+             * @static
+             * @param {onrp.cloud.ConfigValue.$Properties} message ConfigValue message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            ConfigValue.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.key != null && $Object.hasOwnProperty.call(message, "key") && message.key !== "")
+                    writer.uint32(/* id 1, wireType 2 =*/10).string(message.key);
+                if (message.value != null && $Object.hasOwnProperty.call(message, "value") && message.value !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).sint32(message.value);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified ConfigValue message, length delimited. Does not implicitly {@link onrp.cloud.ConfigValue.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.cloud.ConfigValue
+             * @static
+             * @param {onrp.cloud.ConfigValue.$Properties} message ConfigValue message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            ConfigValue.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a ConfigValue message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.cloud.ConfigValue
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.cloud.ConfigValue & onrp.cloud.ConfigValue.$Shape} ConfigValue
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            ConfigValue.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.cloud.ConfigValue();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.key = value;
+                            else
+                                delete message.key;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.value = value;
+                            else
+                                delete message.value;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a ConfigValue message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.cloud.ConfigValue
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.cloud.ConfigValue & onrp.cloud.ConfigValue.$Shape} ConfigValue
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            ConfigValue.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a ConfigValue message.
+             * @function verify
+             * @memberof onrp.cloud.ConfigValue
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            ConfigValue.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.key != null && $Object.hasOwnProperty.call(message, "key"))
+                    if (!$util.isString(message.key))
+                        return "key: string expected";
+                if (message.value != null && $Object.hasOwnProperty.call(message, "value"))
+                    if (!$util.isInteger(message.value))
+                        return "value: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates a ConfigValue message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.cloud.ConfigValue
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.cloud.ConfigValue} ConfigValue
+             */
+            ConfigValue.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.cloud.ConfigValue)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.cloud.ConfigValue: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.cloud.ConfigValue();
+                if (object.key != null)
+                    if (typeof object.key !== "string" || object.key.length)
+                        message.key = $String(object.key);
+                if (object.value != null)
+                    if ($Number(object.value) !== 0)
+                        message.value = object.value | 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a ConfigValue message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.cloud.ConfigValue
+             * @static
+             * @param {onrp.cloud.ConfigValue} message ConfigValue
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            ConfigValue.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.key = "";
+                    object.value = 0;
+                }
+                if (message.key != null && $Object.hasOwnProperty.call(message, "key"))
+                    object.key = message.key;
+                if (message.value != null && $Object.hasOwnProperty.call(message, "value"))
+                    object.value = message.value;
+                return object;
+            };
+
+            /**
+             * Converts this ConfigValue to JSON.
+             * @function toJSON
+             * @memberof onrp.cloud.ConfigValue
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            ConfigValue.prototype.toJSON = function() {
+                return ConfigValue.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for ConfigValue
+             * @function getTypeUrl
+             * @memberof onrp.cloud.ConfigValue
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            ConfigValue.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.cloud.ConfigValue";
+            };
+
+            return ConfigValue;
         })();
 
         cloud.DeviceCommandFrame = (function() {
@@ -22515,7 +23375,7 @@ export const onrp = $root.onrp = (() => {
              * @property {Uint8Array|null} [eui64] DeviceRosterEntry eui64
              * @property {string|null} [serial] DeviceRosterEntry serial
              * @property {number|null} [hwModel] DeviceRosterEntry hwModel
-             * @property {number|null} [shortAddr] DeviceRosterEntry shortAddr
+             * @property {number|null} [longRdId] DeviceRosterEntry longRdId
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -22572,12 +23432,12 @@ export const onrp = $root.onrp = (() => {
             DeviceRosterEntry.prototype.hwModel = 0;
 
             /**
-             * DeviceRosterEntry shortAddr.
-             * @member {number} shortAddr
+             * DeviceRosterEntry longRdId.
+             * @member {number} longRdId
              * @memberof onrp.cloud.DeviceRosterEntry
              * @instance
              */
-            DeviceRosterEntry.prototype.shortAddr = 0;
+            DeviceRosterEntry.prototype.longRdId = 0;
 
             /**
              * Creates a new DeviceRosterEntry instance using the specified properties.
@@ -22617,8 +23477,8 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 2, wireType 2 =*/18).string(message.serial);
                 if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel") && message.hwModel !== 0)
                     writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.hwModel);
-                if (message.shortAddr != null && $Object.hasOwnProperty.call(message, "shortAddr") && message.shortAddr !== 0)
-                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.shortAddr);
+                if (message.longRdId != null && $Object.hasOwnProperty.call(message, "longRdId") && message.longRdId !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.longRdId);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -22707,9 +23567,9 @@ export const onrp = $root.onrp = (() => {
                             if (wireType !== 0)
                                 break;
                             if (value = reader.uint32())
-                                message.shortAddr = value;
+                                message.longRdId = value;
                             else
-                                delete message.shortAddr;
+                                delete message.longRdId;
                             continue;
                         }
                     }
@@ -22769,9 +23629,9 @@ export const onrp = $root.onrp = (() => {
                 if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel"))
                     if (!$util.isInteger(message.hwModel))
                         return "hwModel: integer expected";
-                if (message.shortAddr != null && $Object.hasOwnProperty.call(message, "shortAddr"))
-                    if (!$util.isInteger(message.shortAddr))
-                        return "shortAddr: integer expected";
+                if (message.longRdId != null && $Object.hasOwnProperty.call(message, "longRdId"))
+                    if (!$util.isInteger(message.longRdId))
+                        return "longRdId: integer expected";
                 return null;
             };
 
@@ -22805,9 +23665,9 @@ export const onrp = $root.onrp = (() => {
                 if (object.hwModel != null)
                     if ($Number(object.hwModel) !== 0)
                         message.hwModel = object.hwModel >>> 0;
-                if (object.shortAddr != null)
-                    if ($Number(object.shortAddr) !== 0)
-                        message.shortAddr = object.shortAddr >>> 0;
+                if (object.longRdId != null)
+                    if ($Number(object.longRdId) !== 0)
+                        message.longRdId = object.longRdId >>> 0;
                 return message;
             };
 
@@ -22838,7 +23698,7 @@ export const onrp = $root.onrp = (() => {
                     }
                     object.serial = "";
                     object.hwModel = 0;
-                    object.shortAddr = 0;
+                    object.longRdId = 0;
                 }
                 if (message.eui64 != null && $Object.hasOwnProperty.call(message, "eui64"))
                     object.eui64 = options.bytes === $String ? $util.base64.encode(message.eui64, 0, message.eui64.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.eui64) : message.eui64;
@@ -22846,8 +23706,8 @@ export const onrp = $root.onrp = (() => {
                     object.serial = message.serial;
                 if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel"))
                     object.hwModel = message.hwModel;
-                if (message.shortAddr != null && $Object.hasOwnProperty.call(message, "shortAddr"))
-                    object.shortAddr = message.shortAddr;
+                if (message.longRdId != null && $Object.hasOwnProperty.call(message, "longRdId"))
+                    object.longRdId = message.longRdId;
                 return object;
             };
 
@@ -22884,7 +23744,7 @@ export const onrp = $root.onrp = (() => {
             /**
              * Properties of a DevicesRoster.
              * @typedef {Object} onrp.cloud.DevicesRoster.$Properties
-             * @property {string|null} [tenantId] DevicesRoster tenantId
+             * @property {string|null} [networkUuid] DevicesRoster networkUuid
              * @property {Array.<onrp.cloud.DeviceRosterEntry.$Properties>|null} [devices] DevicesRoster devices
              * @property {google.protobuf.Timestamp.$Properties|null} [generatedAt] DevicesRoster generatedAt
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
@@ -22920,12 +23780,12 @@ export const onrp = $root.onrp = (() => {
             };
 
             /**
-             * DevicesRoster tenantId.
-             * @member {string} tenantId
+             * DevicesRoster networkUuid.
+             * @member {string} networkUuid
              * @memberof onrp.cloud.DevicesRoster
              * @instance
              */
-            DevicesRoster.prototype.tenantId = "";
+            DevicesRoster.prototype.networkUuid = "";
 
             /**
              * DevicesRoster devices.
@@ -22975,8 +23835,8 @@ export const onrp = $root.onrp = (() => {
                     _depth = 0;
                 if (_depth > $util.recursionLimit)
                     throw $Error("max depth exceeded");
-                if (message.tenantId != null && $Object.hasOwnProperty.call(message, "tenantId") && message.tenantId !== "")
-                    writer.uint32(/* id 1, wireType 2 =*/10).string(message.tenantId);
+                if (message.networkUuid != null && $Object.hasOwnProperty.call(message, "networkUuid") && message.networkUuid !== "")
+                    writer.uint32(/* id 1, wireType 2 =*/10).string(message.networkUuid);
                 if (message.devices != null && message.devices.length)
                     for (let i = 0; i < message.devices.length; ++i)
                         $root.onrp.cloud.DeviceRosterEntry.encode(message.devices[i], writer.uint32(/* id 2, wireType 2 =*/18).fork(), _depth + 1).ldelim();
@@ -23043,9 +23903,9 @@ export const onrp = $root.onrp = (() => {
                             if (wireType !== 2)
                                 break;
                             if ((value = reader.stringVerify()).length)
-                                message.tenantId = value;
+                                message.networkUuid = value;
                             else
-                                delete message.tenantId;
+                                delete message.networkUuid;
                             continue;
                         }
                     case 2: {
@@ -23110,9 +23970,9 @@ export const onrp = $root.onrp = (() => {
                     _depth = 0;
                 if (_depth > $util.recursionLimit)
                     return "max depth exceeded";
-                if (message.tenantId != null && $Object.hasOwnProperty.call(message, "tenantId"))
-                    if (!$util.isString(message.tenantId))
-                        return "tenantId: string expected";
+                if (message.networkUuid != null && $Object.hasOwnProperty.call(message, "networkUuid"))
+                    if (!$util.isString(message.networkUuid))
+                        return "networkUuid: string expected";
                 if (message.devices != null && $Object.hasOwnProperty.call(message, "devices")) {
                     if (!$Array.isArray(message.devices))
                         return "devices: array expected";
@@ -23148,9 +24008,9 @@ export const onrp = $root.onrp = (() => {
                 if (_depth > $util.recursionLimit)
                     throw $Error("max depth exceeded");
                 let message = new $root.onrp.cloud.DevicesRoster();
-                if (object.tenantId != null)
-                    if (typeof object.tenantId !== "string" || object.tenantId.length)
-                        message.tenantId = $String(object.tenantId);
+                if (object.networkUuid != null)
+                    if (typeof object.networkUuid !== "string" || object.networkUuid.length)
+                        message.networkUuid = $String(object.networkUuid);
                 if (object.devices) {
                     if (!$Array.isArray(object.devices))
                         throw $TypeError(".onrp.cloud.DevicesRoster.devices: array expected");
@@ -23189,11 +24049,11 @@ export const onrp = $root.onrp = (() => {
                 if (options.arrays || options.defaults)
                     object.devices = [];
                 if (options.defaults) {
-                    object.tenantId = "";
+                    object.networkUuid = "";
                     object.generatedAt = null;
                 }
-                if (message.tenantId != null && $Object.hasOwnProperty.call(message, "tenantId"))
-                    object.tenantId = message.tenantId;
+                if (message.networkUuid != null && $Object.hasOwnProperty.call(message, "networkUuid"))
+                    object.networkUuid = message.networkUuid;
                 if (message.devices && message.devices.length) {
                     object.devices = $Array(message.devices.length);
                     for (let j = 0; j < message.devices.length; ++j)
@@ -23929,7 +24789,6 @@ export const onrp = $root.onrp = (() => {
              * @property {string|null} [brokerHost] EnrolResponse brokerHost
              * @property {number|null} [brokerPort] EnrolResponse brokerPort
              * @property {number|Long|null} [validUntilUnix] EnrolResponse validUntilUnix
-             * @property {onrp.cloud.EnrolResponse.Fleet.$Properties|null} [fleet] EnrolResponse fleet
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -24003,14 +24862,6 @@ export const onrp = $root.onrp = (() => {
             EnrolResponse.prototype.validUntilUnix = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
 
             /**
-             * EnrolResponse fleet.
-             * @member {onrp.cloud.EnrolResponse.Fleet.$Properties|null|undefined} fleet
-             * @memberof onrp.cloud.EnrolResponse
-             * @instance
-             */
-            EnrolResponse.prototype.fleet = null;
-
-            /**
              * Creates a new EnrolResponse instance using the specified properties.
              * @function create
              * @memberof onrp.cloud.EnrolResponse
@@ -24053,8 +24904,6 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.brokerPort);
                 if (message.validUntilUnix != null && $Object.hasOwnProperty.call(message, "validUntilUnix") && (typeof message.validUntilUnix === "object" ? message.validUntilUnix.low || message.validUntilUnix.high : message.validUntilUnix !== 0))
                     writer.uint32(/* id 5, wireType 0 =*/40).int64(message.validUntilUnix);
-                if (message.fleet != null && $Object.hasOwnProperty.call(message, "fleet"))
-                    $root.onrp.cloud.EnrolResponse.Fleet.encode(message.fleet, writer.uint32(/* id 6, wireType 2 =*/50).fork(), _depth + 1).ldelim();
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -24156,12 +25005,6 @@ export const onrp = $root.onrp = (() => {
                                 delete message.validUntilUnix;
                             continue;
                         }
-                    case 6: {
-                            if (wireType !== 2)
-                                break;
-                            message.fleet = $root.onrp.cloud.EnrolResponse.Fleet.decode(reader, reader.size(), $undefined, _depth + 1, message.fleet);
-                            continue;
-                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -24229,11 +25072,6 @@ export const onrp = $root.onrp = (() => {
                 if (message.validUntilUnix != null && $Object.hasOwnProperty.call(message, "validUntilUnix"))
                     if (!$util.isInteger(message.validUntilUnix) && !(message.validUntilUnix && $util.isInteger(message.validUntilUnix.low) && $util.isInteger(message.validUntilUnix.high)))
                         return "validUntilUnix: integer|Long expected";
-                if (message.fleet != null && $Object.hasOwnProperty.call(message, "fleet")) {
-                    let error = $root.onrp.cloud.EnrolResponse.Fleet.verify(message.fleet, _depth + 1);
-                    if (error)
-                        return "fleet." + error;
-                }
                 return null;
             };
 
@@ -24287,11 +25125,6 @@ export const onrp = $root.onrp = (() => {
                             message.validUntilUnix = object.validUntilUnix;
                         else if (typeof object.validUntilUnix === "object")
                             message.validUntilUnix = new $util.LongBits(object.validUntilUnix.low >>> 0, object.validUntilUnix.high >>> 0).toNumber();
-                if (object.fleet != null) {
-                    if (!$util.isObject(object.fleet))
-                        throw $TypeError(".onrp.cloud.EnrolResponse.fleet: object expected");
-                    message.fleet = $root.onrp.cloud.EnrolResponse.Fleet.fromObject(object.fleet, _depth + 1);
-                }
                 return message;
             };
 
@@ -24329,7 +25162,6 @@ export const onrp = $root.onrp = (() => {
                         object.validUntilUnix = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
                     } else
                         object.validUntilUnix = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
-                    object.fleet = null;
                 }
                 if (message.certDer != null && $Object.hasOwnProperty.call(message, "certDer"))
                     object.certDer = options.bytes === $String ? $util.base64.encode(message.certDer, 0, message.certDer.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.certDer) : message.certDer;
@@ -24349,8 +25181,6 @@ export const onrp = $root.onrp = (() => {
                         object.validUntilUnix = options.longs === $String ? $String(message.validUntilUnix) : message.validUntilUnix;
                     else
                         object.validUntilUnix = options.longs === $String ? $util.Long.prototype.toString.call(message.validUntilUnix) : options.longs === $Number ? new $util.LongBits(message.validUntilUnix.low >>> 0, message.validUntilUnix.high >>> 0).toNumber() : message.validUntilUnix;
-                if (message.fleet != null && $Object.hasOwnProperty.call(message, "fleet"))
-                    object.fleet = $root.onrp.cloud.EnrolResponse.Fleet.toObject(message.fleet, options, _depth + 1);
                 return object;
             };
 
@@ -24378,416 +25208,6 @@ export const onrp = $root.onrp = (() => {
                     prefix = "type.googleapis.com";
                 return prefix + "/onrp.cloud.EnrolResponse";
             };
-
-            EnrolResponse.Fleet = (function() {
-
-                /**
-                 * Properties of a Fleet.
-                 * @typedef {Object} onrp.cloud.EnrolResponse.Fleet.$Properties
-                 * @property {number|null} [fleetId] Fleet fleetId
-                 * @property {number|null} [fleetPan] Fleet fleetPan
-                 * @property {Uint8Array|null} [fleetK1Key] Fleet fleetK1Key
-                 * @property {Uint8Array|null} [fleetK2Key] Fleet fleetK2Key
-                 * @property {number|null} [gatewayShortAddr] Fleet gatewayShortAddr
-                 * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-                 */
-
-                /**
-                 * Properties of a Fleet.
-                 * @memberof onrp.cloud.EnrolResponse
-                 * @interface IFleet
-                 * @augments onrp.cloud.EnrolResponse.Fleet.$Properties
-                 * @deprecated Use onrp.cloud.EnrolResponse.Fleet.$Properties instead.
-                 */
-
-                /**
-                 * Shape of a Fleet.
-                 * @typedef {onrp.cloud.EnrolResponse.Fleet.$Properties} onrp.cloud.EnrolResponse.Fleet.$Shape
-                 */
-
-                /**
-                 * Constructs a new Fleet.
-                 * @memberof onrp.cloud.EnrolResponse
-                 * @classdesc Represents a Fleet.
-                 * @constructor
-                 * @param {onrp.cloud.EnrolResponse.Fleet.$Properties=} [properties] Properties to set
-                 * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-                 */
-                const Fleet = function (properties) {
-                    if (properties)
-                        for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
-                            if (properties[keys[i]] != null && keys[i] !== "__proto__")
-                                this[keys[i]] = properties[keys[i]];
-                };
-
-                /**
-                 * Fleet fleetId.
-                 * @member {number} fleetId
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @instance
-                 */
-                Fleet.prototype.fleetId = 0;
-
-                /**
-                 * Fleet fleetPan.
-                 * @member {number} fleetPan
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @instance
-                 */
-                Fleet.prototype.fleetPan = 0;
-
-                /**
-                 * Fleet fleetK1Key.
-                 * @member {Uint8Array} fleetK1Key
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @instance
-                 */
-                Fleet.prototype.fleetK1Key = $util.newBuffer([]);
-
-                /**
-                 * Fleet fleetK2Key.
-                 * @member {Uint8Array} fleetK2Key
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @instance
-                 */
-                Fleet.prototype.fleetK2Key = $util.newBuffer([]);
-
-                /**
-                 * Fleet gatewayShortAddr.
-                 * @member {number} gatewayShortAddr
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @instance
-                 */
-                Fleet.prototype.gatewayShortAddr = 0;
-
-                /**
-                 * Creates a new Fleet instance using the specified properties.
-                 * @function create
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @static
-                 * @param {onrp.cloud.EnrolResponse.Fleet.$Properties=} [properties] Properties to set
-                 * @returns {onrp.cloud.EnrolResponse.Fleet} Fleet instance
-                 * @type {{
-                 *   (properties: onrp.cloud.EnrolResponse.Fleet.$Shape): onrp.cloud.EnrolResponse.Fleet & onrp.cloud.EnrolResponse.Fleet.$Shape;
-                 *   (properties?: onrp.cloud.EnrolResponse.Fleet.$Properties): onrp.cloud.EnrolResponse.Fleet;
-                 * }}
-                 */
-                Fleet.create = function(properties) {
-                    return new Fleet(properties);
-                };
-
-                /**
-                 * Encodes the specified Fleet message. Does not implicitly {@link onrp.cloud.EnrolResponse.Fleet.verify|verify} messages.
-                 * @function encode
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @static
-                 * @param {onrp.cloud.EnrolResponse.Fleet.$Properties} message Fleet message or plain object to encode
-                 * @param {$protobuf.Writer} [writer] Writer to encode to
-                 * @returns {$protobuf.Writer} Writer
-                 */
-                Fleet.encode = function (message, writer, _depth) {
-                    if (!writer)
-                        writer = $Writer.create();
-                    if (_depth === $undefined)
-                        _depth = 0;
-                    if (_depth > $util.recursionLimit)
-                        throw $Error("max depth exceeded");
-                    if (message.fleetId != null && $Object.hasOwnProperty.call(message, "fleetId") && message.fleetId !== 0)
-                        writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.fleetId);
-                    if (message.fleetPan != null && $Object.hasOwnProperty.call(message, "fleetPan") && message.fleetPan !== 0)
-                        writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.fleetPan);
-                    if (message.fleetK1Key != null && $Object.hasOwnProperty.call(message, "fleetK1Key") && message.fleetK1Key.length)
-                        writer.uint32(/* id 3, wireType 2 =*/26).bytes(message.fleetK1Key);
-                    if (message.fleetK2Key != null && $Object.hasOwnProperty.call(message, "fleetK2Key") && message.fleetK2Key.length)
-                        writer.uint32(/* id 4, wireType 2 =*/34).bytes(message.fleetK2Key);
-                    if (message.gatewayShortAddr != null && $Object.hasOwnProperty.call(message, "gatewayShortAddr") && message.gatewayShortAddr !== 0)
-                        writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.gatewayShortAddr);
-                    if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
-                        for (let i = 0; i < message.$unknowns.length; ++i)
-                            writer.raw(message.$unknowns[i]);
-                    return writer;
-                };
-
-                /**
-                 * Encodes the specified Fleet message, length delimited. Does not implicitly {@link onrp.cloud.EnrolResponse.Fleet.verify|verify} messages.
-                 * @function encodeDelimited
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @static
-                 * @param {onrp.cloud.EnrolResponse.Fleet.$Properties} message Fleet message or plain object to encode
-                 * @param {$protobuf.Writer} [writer] Writer to encode to
-                 * @returns {$protobuf.Writer} Writer
-                 */
-                Fleet.encodeDelimited = function(message, writer) {
-                    return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
-                };
-
-                /**
-                 * Decodes a Fleet message from the specified reader or buffer.
-                 * @function decode
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @static
-                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-                 * @param {number} [length] Message length if known beforehand
-                 * @returns {onrp.cloud.EnrolResponse.Fleet & onrp.cloud.EnrolResponse.Fleet.$Shape} Fleet
-                 * @throws {Error} If the payload is not a reader or valid buffer
-                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
-                 */
-                Fleet.decode = function (reader, length, _end, _depth, _target) {
-                    if (!(reader instanceof $Reader))
-                        reader = $Reader.create(reader);
-                    if (_depth === $undefined)
-                        _depth = 0;
-                    if (_depth > $Reader.recursionLimit)
-                        throw $Error("max depth exceeded");
-                    let end, message, value;
-                    if (length === $undefined)
-                        end = reader.len;
-                    else {
-                        end = reader.pos + length;
-                        if (end > reader.len)
-                            throw $RangeError("index out of range");
-                        length = reader.len;
-                        reader.len = end;
-                    }
-                    message = _target || new $root.onrp.cloud.EnrolResponse.Fleet();
-                    while (reader.pos < end) {
-                        let start = reader.pos;
-                        let tag = reader.tag();
-                        if (tag === _end) {
-                            _end = $undefined;
-                            break;
-                        }
-                        let wireType = tag & 7;
-                        switch (tag >>>= 3) {
-                        case 1: {
-                                if (wireType !== 0)
-                                    break;
-                                if (value = reader.uint32())
-                                    message.fleetId = value;
-                                else
-                                    delete message.fleetId;
-                                continue;
-                            }
-                        case 2: {
-                                if (wireType !== 0)
-                                    break;
-                                if (value = reader.uint32())
-                                    message.fleetPan = value;
-                                else
-                                    delete message.fleetPan;
-                                continue;
-                            }
-                        case 3: {
-                                if (wireType !== 2)
-                                    break;
-                                if ((value = reader.bytes()).length)
-                                    message.fleetK1Key = value;
-                                else
-                                    delete message.fleetK1Key;
-                                continue;
-                            }
-                        case 4: {
-                                if (wireType !== 2)
-                                    break;
-                                if ((value = reader.bytes()).length)
-                                    message.fleetK2Key = value;
-                                else
-                                    delete message.fleetK2Key;
-                                continue;
-                            }
-                        case 5: {
-                                if (wireType !== 0)
-                                    break;
-                                if (value = reader.uint32())
-                                    message.gatewayShortAddr = value;
-                                else
-                                    delete message.gatewayShortAddr;
-                                continue;
-                            }
-                        }
-                        reader.skipType(wireType, _depth, tag);
-                        if (!reader.discardUnknown) {
-                            $util.makeProp(message, "$unknowns", false);
-                            (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
-                        }
-                    }
-                    if (length !== $undefined) {
-                        if (reader.pos !== end)
-                            throw $RangeError("index out of range");
-                        reader.len = length;
-                    }
-                    if (_end !== $undefined)
-                        throw $Error("missing end group");
-                    return message;
-                };
-
-                /**
-                 * Decodes a Fleet message from the specified reader or buffer, length delimited.
-                 * @function decodeDelimited
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @static
-                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-                 * @returns {onrp.cloud.EnrolResponse.Fleet & onrp.cloud.EnrolResponse.Fleet.$Shape} Fleet
-                 * @throws {Error} If the payload is not a reader or valid buffer
-                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
-                 */
-                Fleet.decodeDelimited = function(reader) {
-                    if (!(reader instanceof $Reader))
-                        reader = new $Reader(reader);
-                    return this.decode(reader, reader.size());
-                };
-
-                /**
-                 * Verifies a Fleet message.
-                 * @function verify
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @static
-                 * @param {Object.<string,*>} message Plain object to verify
-                 * @returns {string|null} `null` if valid, otherwise the reason why it is not
-                 */
-                Fleet.verify = function (message, _depth) {
-                    if (typeof message !== "object" || message === null)
-                        return "object expected";
-                    if (_depth === $undefined)
-                        _depth = 0;
-                    if (_depth > $util.recursionLimit)
-                        return "max depth exceeded";
-                    if (message.fleetId != null && $Object.hasOwnProperty.call(message, "fleetId"))
-                        if (!$util.isInteger(message.fleetId))
-                            return "fleetId: integer expected";
-                    if (message.fleetPan != null && $Object.hasOwnProperty.call(message, "fleetPan"))
-                        if (!$util.isInteger(message.fleetPan))
-                            return "fleetPan: integer expected";
-                    if (message.fleetK1Key != null && $Object.hasOwnProperty.call(message, "fleetK1Key"))
-                        if (!(message.fleetK1Key && typeof message.fleetK1Key.length === "number" || $util.isString(message.fleetK1Key)))
-                            return "fleetK1Key: buffer expected";
-                    if (message.fleetK2Key != null && $Object.hasOwnProperty.call(message, "fleetK2Key"))
-                        if (!(message.fleetK2Key && typeof message.fleetK2Key.length === "number" || $util.isString(message.fleetK2Key)))
-                            return "fleetK2Key: buffer expected";
-                    if (message.gatewayShortAddr != null && $Object.hasOwnProperty.call(message, "gatewayShortAddr"))
-                        if (!$util.isInteger(message.gatewayShortAddr))
-                            return "gatewayShortAddr: integer expected";
-                    return null;
-                };
-
-                /**
-                 * Creates a Fleet message from a plain object. Also converts values to their respective internal types.
-                 * @function fromObject
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @static
-                 * @param {Object.<string,*>} object Plain object
-                 * @returns {onrp.cloud.EnrolResponse.Fleet} Fleet
-                 */
-                Fleet.fromObject = function (object, _depth) {
-                    if (object instanceof $root.onrp.cloud.EnrolResponse.Fleet)
-                        return object;
-                    if (!$util.isObject(object))
-                        throw $TypeError(".onrp.cloud.EnrolResponse.Fleet: object expected");
-                    if (_depth === $undefined)
-                        _depth = 0;
-                    if (_depth > $util.recursionLimit)
-                        throw $Error("max depth exceeded");
-                    let message = new $root.onrp.cloud.EnrolResponse.Fleet();
-                    if (object.fleetId != null)
-                        if ($Number(object.fleetId) !== 0)
-                            message.fleetId = object.fleetId >>> 0;
-                    if (object.fleetPan != null)
-                        if ($Number(object.fleetPan) !== 0)
-                            message.fleetPan = object.fleetPan >>> 0;
-                    if (object.fleetK1Key != null)
-                        if (object.fleetK1Key.length)
-                            if (typeof object.fleetK1Key === "string")
-                                $util.base64.decode(object.fleetK1Key, message.fleetK1Key = $util.newBuffer($util.base64.length(object.fleetK1Key)), 0);
-                            else if (object.fleetK1Key.length >= 0)
-                                message.fleetK1Key = object.fleetK1Key;
-                    if (object.fleetK2Key != null)
-                        if (object.fleetK2Key.length)
-                            if (typeof object.fleetK2Key === "string")
-                                $util.base64.decode(object.fleetK2Key, message.fleetK2Key = $util.newBuffer($util.base64.length(object.fleetK2Key)), 0);
-                            else if (object.fleetK2Key.length >= 0)
-                                message.fleetK2Key = object.fleetK2Key;
-                    if (object.gatewayShortAddr != null)
-                        if ($Number(object.gatewayShortAddr) !== 0)
-                            message.gatewayShortAddr = object.gatewayShortAddr >>> 0;
-                    return message;
-                };
-
-                /**
-                 * Creates a plain object from a Fleet message. Also converts values to other types if specified.
-                 * @function toObject
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @static
-                 * @param {onrp.cloud.EnrolResponse.Fleet} message Fleet
-                 * @param {$protobuf.IConversionOptions} [options] Conversion options
-                 * @returns {Object.<string,*>} Plain object
-                 */
-                Fleet.toObject = function (message, options, _depth) {
-                    if (!options)
-                        options = {};
-                    if (_depth === $undefined)
-                        _depth = 0;
-                    if (_depth > $util.recursionLimit)
-                        throw $Error("max depth exceeded");
-                    let object = {};
-                    if (options.defaults) {
-                        object.fleetId = 0;
-                        object.fleetPan = 0;
-                        if (options.bytes === $String)
-                            object.fleetK1Key = "";
-                        else {
-                            object.fleetK1Key = [];
-                            if (options.bytes !== $Array)
-                                object.fleetK1Key = $util.newBuffer(object.fleetK1Key);
-                        }
-                        if (options.bytes === $String)
-                            object.fleetK2Key = "";
-                        else {
-                            object.fleetK2Key = [];
-                            if (options.bytes !== $Array)
-                                object.fleetK2Key = $util.newBuffer(object.fleetK2Key);
-                        }
-                        object.gatewayShortAddr = 0;
-                    }
-                    if (message.fleetId != null && $Object.hasOwnProperty.call(message, "fleetId"))
-                        object.fleetId = message.fleetId;
-                    if (message.fleetPan != null && $Object.hasOwnProperty.call(message, "fleetPan"))
-                        object.fleetPan = message.fleetPan;
-                    if (message.fleetK1Key != null && $Object.hasOwnProperty.call(message, "fleetK1Key"))
-                        object.fleetK1Key = options.bytes === $String ? $util.base64.encode(message.fleetK1Key, 0, message.fleetK1Key.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.fleetK1Key) : message.fleetK1Key;
-                    if (message.fleetK2Key != null && $Object.hasOwnProperty.call(message, "fleetK2Key"))
-                        object.fleetK2Key = options.bytes === $String ? $util.base64.encode(message.fleetK2Key, 0, message.fleetK2Key.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.fleetK2Key) : message.fleetK2Key;
-                    if (message.gatewayShortAddr != null && $Object.hasOwnProperty.call(message, "gatewayShortAddr"))
-                        object.gatewayShortAddr = message.gatewayShortAddr;
-                    return object;
-                };
-
-                /**
-                 * Converts this Fleet to JSON.
-                 * @function toJSON
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @instance
-                 * @returns {Object.<string,*>} JSON object
-                 */
-                Fleet.prototype.toJSON = function() {
-                    return Fleet.toObject(this, $protobuf.util.toJSONOptions);
-                };
-
-                /**
-                 * Gets the type url for Fleet
-                 * @function getTypeUrl
-                 * @memberof onrp.cloud.EnrolResponse.Fleet
-                 * @static
-                 * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-                 * @returns {string} The type url
-                 */
-                Fleet.getTypeUrl = function(prefix) {
-                    if (prefix === $undefined)
-                        prefix = "type.googleapis.com";
-                    return prefix + "/onrp.cloud.EnrolResponse.Fleet";
-                };
-
-                return Fleet;
-            })();
 
             return EnrolResponse;
         })();

@@ -74,6 +74,11 @@ void link_ctrl_on_reply(const uint8_t *f, size_t len);
 /* Start the periodic `!H`. */
 void link_hb_start(void);
 
+/* ---- mac_cfg.c ---------------------------------------------------------------- */
+
+/* A `!C` frame (whole, tag included). Link work queue only. */
+void link_mac_cfg_on_frame(const uint8_t *f, size_t len);
+
 /* ---- fleet.c ------------------------------------------------------------------ */
 
 /* `F` frame payload (after the tag). */

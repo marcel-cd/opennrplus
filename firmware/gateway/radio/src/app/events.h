@@ -25,6 +25,11 @@ TB_EVENT_GLOBAL(APP, PHY_FAILED);
  * link_net_cfg_get(). No payload. */
 TB_EVENT_GLOBAL(LINK, NET_CFG);
 
+/* The host pushed a complete MAC configuration (`!C`, plan 2.4).
+ * Published by link/mac_cfg.c; consumed by mac/gw_mac_cfg.c. Read the
+ * keys with link_mac_cfg_get(). No payload. */
+TB_EVENT_GLOBAL(LINK, MAC_CFG);
+
 /* The MAC FT started (beacons) / stopped. Published by mac/gw_mac.c;
  * consumed by link/ctrl.c (heartbeat state "MAC running"). No payload. */
 TB_EVENT_GLOBAL(APP, MAC_UP);

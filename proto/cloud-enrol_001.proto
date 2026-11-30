@@ -85,24 +85,10 @@ message EnrolResponse {
   // Cert expiry as Unix epoch seconds. int64 is 2106-proof.
   int64 valid_until_unix = 5;
 
-  // Per-tenant TSCH mesh fleet binding. Absent when the tenant has no
-  // fleet allocated yet (e.g. first-claim race lost to a concurrent
-  // enrol). The gateway only commits the binding when the sub-message
-  // is present AND all four sub-fields are populated; otherwise it
-  // falls back to its Kconfig default PAN.
-  Fleet fleet = 6;
-
-  message Fleet {
-    uint32 fleet_id  = 1;
-    // 802.15.4 PAN ID on the wire is u16. Field is uint32 because
-    // protobuf has no u16 — the cloud validates the 1..0xfffd range
-    // (excluding 0xCAFE which is reserved). Gateway-side check happens
-    // post-decode in the same way.
-    uint32 fleet_pan = 2;
-    bytes  fleet_k1_key = 3;  // 16 bytes (AES-128). EB MIC key, per-fleet.
-    bytes  fleet_k2_key = 4;  // 16 bytes (AES-128). Application key.
-    // This gateway's 802.15.4 short address in the fleet's PAN, from the
-    // tenant's counter (0x0001..0xEFFF, never reused). u16 on the wire.
-    uint32 gateway_short_addr = 5;
-  }
+  // 6 reserved: the `_001` mesh fleet binding (802.15.4 PAN, keys, short
+  // address). OpenNR+ gives the gateway its network — Network ID, MAC
+  // keys, its Long RD ID, the MAC configuration — in the retained
+  // NetworkConfig on tb/<gw>/network instead (cloud-downlink_001.proto,
+  // plan 2.4), so a change reaches it without a re-enrol.
+  reserved 6;
 }

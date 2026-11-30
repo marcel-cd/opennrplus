@@ -34,6 +34,19 @@ struct link_net_cfg {
 	uint16_t channel;         /* 0 = scan (-4 5.1) */
 };
 
+/* One MAC configuration key from the host (`!C`, plan 2.4). */
+#define LINK_MAC_CFG_MAX     32U
+#define LINK_MAC_KEY_MAX     40U
+struct link_mac_kv {
+	char key[LINK_MAC_KEY_MAX + 1];
+	int32_t value;
+};
+
+/* The last complete `!C` set: up to `cap` keys into out, *version the
+ * cloud's configuration version. Returns the number of keys, or -1 if
+ * none came yet. */
+int link_mac_cfg_get(struct link_mac_kv *out, size_t cap, uint32_t *version);
+
 struct link_stats {
 	uint32_t rx_frames;   /* good frames (CRC ok) */
 	uint32_t tx_frames;
