@@ -34,7 +34,7 @@ touches several of them is one commit.
 | `firmware/gateway/` | Gateway firmware: `host/` (ESP-IDF, ESP32) + `radio/` (Zephyr, nRF9151 DK: PHY + host link; MAC / mesh root to come) |
 | `cloud/` | Cloud (Node.js / TypeScript): gateway enrolment, CoJP join server, MQTT ingress, operator UI; single operator, one network |
 | `proto/` | Protobuf schema (nanopb) shared by node, gateway and backend — not started |
-| `hardware/gateway/` | Gateway PCB (KiCad) — not started |
+| `hardware/gateway/` | Gateway hardware: wiring of the first gateway (nRF9151 DK + Olimex) and the custom board (KiCad), one folder per revision (`revA/`) |
 | `doc/` | All documentation — architecture, node tools and measurements; index in `doc/README.md` |
 
 No submodules. Each firmware builds from its own directory with

@@ -3,7 +3,7 @@
 PCB layout of the gateway board described in `hardware.md`: board,
 fab, stack-up, rules, placement and routing of the finished board
 (2026-11-29: fully routed, DRC without errors, board and schematic
-match). KiCad project: `hardware/gateway/opennrplus-gateway.kicad_pro`.
+match). KiCad project: `hardware/gateway/revA/opennrplus-gateway.kicad_pro`.
 
 ## Board, rules and placement
 
@@ -274,6 +274,17 @@ schematic checklist):
   in series on U0TXD at the module pin against 80 MHz harmonics
   (Espressif's checklist; user's decision 2a, 2026-11-28).
 - Module antenna placement rules do not apply (WROOM-1U has a U.FL).
+
+## Rev B (in work, `hardware/gateway/revB/`)
+
+Starts as a copy of rev A; this page describes rev A. Changes so far:
+
+- U101, U102 (SOT-563): pads 0.30 mm wide instead of 0.35 mm, the land
+  pattern of TI's drawing DRL0006A. The gap between pads grows from
+  0.15 to 0.20 mm, so the fab (PCBWay: at least 0.19 mm) can put solder
+  mask between the pins; on rev A these pins share one mask opening.
+  Changed on the board only, so KiCad reports both parts as different
+  from their library copy.
 
 ## Sources
 

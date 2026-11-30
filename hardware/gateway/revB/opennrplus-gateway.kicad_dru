@@ -1,0 +1,8 @@
+(version 1)
+# OpenNR+ gateway rev A - custom rules (doc/gateway/hardware.md, "Layout")
+
+# 50 ohm antenna line: coplanar with ground, 1.27 mm wide with 0.25 mm gaps, In1 opened under it
+# (as on Nordic's nRF9151 SMA DK); the pour gap is part of the impedance
+(rule "RF_50 to pour gap"
+	(condition "A.NetClass == 'RF_50' && B.Type == 'Zone'")
+	(constraint clearance (min 0.25mm)))

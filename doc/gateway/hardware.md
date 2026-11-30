@@ -1,7 +1,7 @@
 # Gateway board (rev A)
 
 The custom gateway board: ESP32-S3 host + nRF9151 DECT NR+ radio on
-one PCB. KiCad project: `hardware/gateway/opennrplus-gateway.kicad_pro`
+one PCB. KiCad project: `hardware/gateway/revA/opennrplus-gateway.kicad_pro`
 (KiCad 10, one sheet per block). Status 2026-11-29: schematic complete,
 ERC clean; board on 4 layers fully routed, DRC without errors — layout
 and routing: `layout.md`. The sheets are drawn as
@@ -263,7 +263,7 @@ What to do, most effective first:
 Every part carries four fields in the schematic — Manufacturer, MPN,
 Distributor, Link. KiCad's BOM tool (Tools → Generate Bill of
 Materials) shows them as columns; its preset "Order list" gives the
-order list, and `hardware/gateway/opennrplus-gateway-bom.csv` is that
+order list, and `hardware/gateway/revA/opennrplus-gateway-bom.csv` is that
 preset exported (65 lines, 149 parts; J401 and JP101 are copper only
 and excluded). Rules (user,
 2026-11-28): main manufacturers, parts named in the reference kits

@@ -74,14 +74,17 @@ Chosen: *to do*.
 
 ## Custom board
 
-KiCad 10 project `opennrplus-gateway.kicad_pro` in this folder (rev A):
+One folder per board revision. `revA/` holds rev A (ordered
+2026-11-30): KiCad 10 project `revA/opennrplus-gateway.kicad_pro`,
 ESP32-S3 + nRF9151 + W5500 + CP2105 + microSD, USB-C powered, LTE on a
-mikroBUS click. `opennrplus-gateway-bom.csv` is the bill of materials
-exported from the schematic. `3d/` holds 3D models that KiCad's library
-does not ship (STEP models of the ESP32-S3-WROOM-1U, the nRF9151, the
-RJ45 jack and an LTE Cat.1 7 Click shown plugged into the mikroBUS
-socket); the board refers to
-them relative to the project folder. `gateway.kicad_sym` (listed in
-`sym-lib-table`) holds the one schematic symbol KiCad's library lacks,
-the TPS25200. Design notes, decisions, pin maps and BOM
+mikroBUS click. In that folder: `opennrplus-gateway-bom.csv` is the
+bill of materials exported from the schematic; `out/` holds the
+schematic as PDF; `3d/` holds 3D models that KiCad's library does not
+ship (STEP models of the ESP32-S3-WROOM-1U, the nRF9151, the RJ45 jack
+and an LTE Cat.1 7 Click shown plugged into the mikroBUS socket), which
+the board refers to relative to the project folder; `gateway.kicad_sym`
+(listed in `sym-lib-table`) holds the one schematic symbol KiCad's
+library lacks, the TPS25200. Design notes, decisions, pin maps and BOM
 rules: `doc/gateway/hardware.md`, layout: `doc/gateway/layout.md`.
+`revB/` is the next revision in work; it starts as a copy of rev A, and
+its changes are listed in `doc/gateway/layout.md`.

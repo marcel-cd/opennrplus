@@ -1,6 +1,6 @@
 # Gateway board (rev A) — BOM stock check
 
-Stock snapshot of the parts in `hardware/gateway/opennrplus-gateway-bom.csv`,
+Stock snapshot of the parts in `hardware/gateway/revA/opennrplus-gateway-bom.csv`,
 taken **2026-11-28** from the BOM tools of Mouser and DigiKey (the user
 uploaded the list to both; the exports give stock per line). Stock changes
 daily: repeat the upload before ordering. BOM rules and the parts
