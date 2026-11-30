@@ -97,6 +97,9 @@ struct ind_log {
 	int data_tx, data_ok;
 	struct onrp_mac_data_tx dtx_last;
 	uint64_t dtx_at;
+	/* Called after each indication is logged (set after mac_attach()). */
+	void (*hook)(struct ind_log *log, const struct onrp_mac_ind *ind);
+	void *hook_user;
 };
 
 /* The defaults with radio.channel = TEST_CARRIER (no scan, no search). */

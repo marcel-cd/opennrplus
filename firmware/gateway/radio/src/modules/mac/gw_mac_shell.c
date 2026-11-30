@@ -4,11 +4,15 @@
 /*
  * `mac` shell commands on the gateway radio (uart0 console):
  *
- *   mac status             state, channel, next beacon, counters, children
+ *   mac status             state, channel, next beacon, counters, children;
+ *                          DLC / CVG counters
  *   mac children           the children: IDs, class, allocation, last seen
  *   mac release <long_id>  release a child (Association Release, 5.8.6)
- *   mac send <long_id> <text>  an SDU to a child (4.2f): in the answer to
- *                          its next uplink or its next listen occurrence
+ *   mac send <long_id|eui64> <text>  the text to a child on the
+ *                          application endpoint through DLC + CVG (4.3a;
+ *                          up to 245 octets, DLC segments): in the answer
+ *                          to its next uplink or its next listen occurrence
+ *   mac send-len <long_id|eui64> <n>  n generated octets the same way
  *   mac cfg                the MAC configuration (C2) by key
  *   mac set <key> <value>  change one key; applies at once (C2). The
  *                          channel comes from `!F` (radio.channel is
@@ -20,11 +24,15 @@
 #include <string.h>
 
 #include <zephyr/shell/shell.h>
+#include <zephyr/sys/util.h>
 
 #include <onrp/mac/core.h>
 #include <onrp/mac/data.h>
+#include <onrp/net.h>
 
+#include "gw_data.h"
 #include "gw_mac.h"
+#include "link.h"
 
 static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 {
@@ -40,6 +48,12 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 		return -ENODEV;
 	}
 	(void)onrp_mac_status_format(&st, text, sizeof(text));
+	shell_print(sh, "%s", text);
+
+	struct onrp_net_stats ns;
+
+	gw_data_stats(&ns);
+	(void)onrp_net_stats_format(&ns, text, sizeof(text));
 	shell_print(sh, "%s", text);
 	return 0;
 }
@@ -82,17 +96,64 @@ static int cmd_release(const struct shell *sh, size_t argc, char **argv)
 	return 0;
 }
 
-static int cmd_send(const struct shell *sh, size_t argc, char **argv)
+/* A Long RD ID (0x… or decimal), or an EUI-64 (16 hex digits, ':' / '-'
+ * allowed): the fleet table's or a pseudo one (doc/gateway/host-link.md). */
+static bool child_id(const char *arg, uint32_t *id)
 {
-	uint8_t sdu[ONRP_MAC_SDU_MAX + 1];
+	char hex[2U * LINK_EUI64_LEN + 1U];
+	uint8_t eui[LINK_EUI64_LEN];
 	size_t n = 0;
 	char *end;
-	unsigned long id = strtoul(argv[1], &end, 0);
 
-	if (*argv[1] == '\0' || *end != '\0') {
-		shell_error(sh, "not a Long RD ID: %s", argv[1]);
+	for (const char *p = arg; *p != '\0' && n < sizeof(hex); p++) {
+		if (*p != ':' && *p != '-') {
+			hex[n++] = *p;
+		}
+	}
+	if (n == 2U * LINK_EUI64_LEN && strncmp(arg, "0x", 2) != 0 &&
+	    hex2bin(hex, n, eui, sizeof(eui)) == sizeof(eui)) {
+		return link_long_id_of(eui, id);
+	}
+
+	unsigned long v = strtoul(arg, &end, 0);
+
+	*id = (uint32_t)v;
+	return *arg != '\0' && *end == '\0';
+}
+
+static int send_to(const struct shell *sh, const char *who, const uint8_t *data, size_t n)
+{
+	uint32_t id;
+	size_t max;
+
+	if (!child_id(who, &id)) {
+		shell_error(sh, "not a Long RD ID, or an EUI-64 the radio knows: %s", who);
 		return -EINVAL;
 	}
+
+	int h = gw_data_send(id, ONRP_CVG_EP_APP, data, n, &max);
+
+	if (h == -EMSGSIZE) {
+		shell_error(sh, "%u octets, at most %u (the reassembly buffer)", (unsigned int)n,
+			    (unsigned int)max);
+		return h;
+	}
+	if (h < 0) {
+		shell_error(sh, "%s (%d)", h == -EAGAIN ? "no such child, or MAC down"
+				 : h == -ENOBUFS ? "too many messages waiting" : "refused", h);
+		return h;
+	}
+	shell_print(sh, "data %d: %u octets for 0x%08x on the application endpoint (its next "
+			"uplink or listen occurrence; longer ones in DLC segments)", h,
+		    (unsigned int)n, id);
+	return 0;
+}
+
+static int cmd_send(const struct shell *sh, size_t argc, char **argv)
+{
+	static uint8_t sdu[ONRP_NET_SDU_MAX + 1];
+	size_t n = 0;
+
 	for (size_t i = 2; i < argc; i++) { /* the words joined by spaces */
 		size_t l = strlen(argv[i]);
 
@@ -103,21 +164,25 @@ static int cmd_send(const struct shell *sh, size_t argc, char **argv)
 		memcpy(&sdu[n], argv[i], l);
 		n += l;
 	}
-	size_t max;
-	int h = gw_mac_send((uint32_t)id, sdu, n, &max);
+	return send_to(sh, argv[1], sdu, n);
+}
 
-	if (h == -EMSGSIZE) {
-		shell_error(sh, "%u octets, at most %u at this MCS (radio.mcs)", (unsigned int)n,
-			    (unsigned int)max);
-		return h;
+static int cmd_send_len(const struct shell *sh, size_t argc, char **argv)
+{
+	static uint8_t sdu[ONRP_NET_SDU_MAX + 1];
+	char *end;
+	unsigned long n = strtoul(argv[2], &end, 0);
+
+	ARG_UNUSED(argc);
+	if (*argv[2] == '\0' || *end != '\0' || n == 0 || n > sizeof(sdu)) {
+		shell_error(sh, "1 .. %u octets", ONRP_NET_SDU_MAX);
+		return -EINVAL;
 	}
-	if (h < 0) {
-		shell_error(sh, "%s (%d)", h == -EAGAIN ? "no such child, or MAC down" : "refused", h);
-		return h;
+	/* "0123456789abcdef…": the receiver sees where a segment went missing. */
+	for (unsigned long i = 0; i < n; i++) {
+		sdu[i] = (uint8_t)"0123456789abcdef"[i % 16U];
 	}
-	shell_print(sh, "data %d: %u octets for 0x%08lx (its next uplink or listen occurrence)", h,
-		    (unsigned int)n, id);
-	return 0;
+	return send_to(sh, argv[1], sdu, n);
 }
 
 static int cmd_cfg(const struct shell *sh, size_t argc, char **argv)
@@ -172,7 +237,10 @@ SHELL_STATIC_SUBCMD_SET_CREATE(mac_cmds,
 			       SHELL_CMD(status, NULL, "FT state, channel, counters", cmd_status),
 			       SHELL_CMD(children, NULL, "children and their allocations", cmd_children),
 			       SHELL_CMD_ARG(release, NULL, "<long_id>: release a child", cmd_release, 2, 0),
-			       SHELL_CMD_ARG(send, NULL, "<long_id> <text>: an SDU to a child", cmd_send, 3, 9),
+			       SHELL_CMD_ARG(send, NULL, "<long_id|eui64> <text>: to a child", cmd_send,
+					     3, 17),
+			       SHELL_CMD_ARG(send-len, NULL, "<long_id|eui64> <n>: n generated octets",
+					     cmd_send_len, 3, 0),
 			       SHELL_CMD(cfg, NULL, "the configuration (C2) by key", cmd_cfg),
 			       SHELL_CMD_ARG(set, NULL, "<key> <value>: change one key", cmd_set, 3, 0),
 			       SHELL_SUBCMD_SET_END);

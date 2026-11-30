@@ -2,36 +2,30 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * cojp_relay — opaque MQTT relay for the 6TiSCH CoJP+OSCORE
- * provisioning flow (RFC 9031).
+ * cojp_relay — opaque MQTT relay for the CoJP + OSCORE join and
+ * management flow (RFC 9031).
  *
- * Bridges the mesh-side TinyFrame stream and the cloud MQTT broker.
- * OSCORE payloads are end-to-end-protected between leaf (pledge) and
- * cloud (JRC); this module routes opaque bytes — no security
- * awareness, no protocol parsing.
+ * Bridges the radio's CoJP endpoints (CVG, onrp/cvg/ep.h; mesh_relay
+ * dispatches them) and the cloud's MQTT broker. The OSCORE payloads are
+ * protected end to end between the node and the cloud (JRC); this module
+ * routes opaque bytes — no security awareness, no protocol parsing.
  *
- * Two inbound paths:
+ *   1. Direct pledge → gateway (single hop), CoJP endpoint. The EUI-64 the
+ *      radio names is the pledge's. Downlink back without MAC security
+ *      (`P` frame; the radio takes it from 4.3b on).
+ *   2. Pledge → joined node as Join Proxy → gateway (multi-hop, 4.5),
+ *      CoJP relay endpoint. The EUI-64 is the Join Proxy's; the pledge's
+ *      is inside the envelope: CBOR {pledge_eui64, oscore}
+ *      (framing/jp_relay_cbor.h). Downlink back through the Join Proxy
+ *      (`D` frame, MAC-secured, the same envelope).
+ *   3. Cloud-initiated management to a bonded node
+ *      (proto/docs/cojp-mgmt.md), CoJP management endpoint: a `cojp_cmd`
+ *      carrying a CoAP *request* goes out as a `D` frame straight to the
+ *      topic's EUI-64, bypassing the pending-table; the answer comes
+ *      back on the same `cojp` topic as Join_Requests.
  *
- *   1. Direct pledge → gateway (single-hop). TinyFrame type 0x43.
- *      Source EUI-64 from the TSCH frame == pledge EUI-64.
- *      Downlink goes back unsecured (SLIP 'P' tag).
- *
- *   2. Pledge → joined-leaf JP-N → gateway (multi-hop). TinyFrame
- *      type 0x44 (TF_TYPE_JP_RELAY). Source EUI-64 from the TSCH
- *      frame == JP-N's EUI-64. The pledge's actual EUI-64 lives
- *      in the envelope prefix:
- *          [pledge_eui64 8 B][oscore_bytes ...]
- *      Downlink goes back via JP-N (SLIP 'D' tag, secured-K2,
- *      same envelope wrapping).
- *
- * Pending-table remembers which way each pledge came in so the
- * downlink can be routed back through the right path.
- *
- * Third path — cloud-initiated management to a bonded node
- * (proto/docs/cojp-mgmt.md): a `cojp_cmd` carrying a CoAP *request*
- * goes out as TinyFrame 0x45 over SLIP 'D' (secured K2) straight to
- * the topic EUI, bypassing the pending-table; the node's 0x45 answer
- * comes back on the same `cojp` topic as Join_Requests.
+ * A pending-table remembers which way each pledge came in so the
+ * downlink can go back the same way.
  */
 
 #pragma once
@@ -45,73 +39,55 @@
 extern "C" {
 #endif
 
-/** TinyFrame type byte for direct pledge ↔ JP traffic (RFC 9031
- *  Join Request/Response carrying opaque OSCORE bytes). ASCII 'C'. */
-#define COJP_TF_TYPE  0x43u
-
-/** TinyFrame type byte for JP-N ↔ gateway relay (RFC 9031 §6
- *  Stateless Encapsulation). Payload format:
- *      [pledge_eui64 8 B][oscore_bytes ...]
- *  ASCII 'D' — 0x43+1. */
-#define COJP_TF_TYPE_JP_RELAY  0x44u
-
 /**
  * @brief Initialize the CoJP relay.
  *
  * Subscribes to the downlink MQTT topic `tb/<gw>/dev/+/cojp_cmd`
  * once the broker session is up (gated on CLOUD_EVENT_ENROLLED).
- * Provides the public uplink APIs for mesh_relay to call when it
- * sees a CoJP-typed TinyFrame.
+ * Provides the uplink calls mesh_relay makes for the CoJP endpoints.
  *
  * @return ESP_OK on success.
  */
 esp_err_t cojp_relay_init(void);
 
 /**
- * @brief Direct-from-pledge uplink (gateway-as-JP single-hop).
+ * @brief Direct-from-pledge uplink (gateway as Join Proxy, single hop),
+ *        CoJP endpoint.
  *
- * Called by mesh_relay when a TinyFrame type=COJP_TF_TYPE arrives.
- * @p eui64 is both the link-layer source and the pledge's EUI-64.
- * Publishes the opaque OSCORE payload on
- * `tb/<gw>/dev/<eui64-hex>/cojp` and records a direct-route entry
- * in the pending-table so the matching `cojp_cmd` response goes
- * out unsecured via SLIP 'P'.
+ * @p eui64 is the pledge's (as the radio names it: fleet table or pseudo
+ * EUI-64). Publishes the opaque OSCORE payload on
+ * `tb/<gw>/dev/<eui64-hex>/cojp` and records a direct route in the
+ * pending-table, so the matching `cojp_cmd` response goes out as a `P`
+ * frame (no MAC security).
  */
 void cojp_relay_handle_uplink(const uint8_t eui64[8],
                               const uint8_t *payload, size_t len);
 
 /**
- * @brief JP-relay-envelope uplink from a joined-leaf JP (multi-hop).
+ * @brief Relayed uplink from a joined node acting as Join Proxy
+ *        (multi-hop, 4.5), CoJP relay endpoint.
  *
- * Called by mesh_relay when a TinyFrame
- * type=COJP_TF_TYPE_JP_RELAY arrives over the secured mesh.
- * The TF payload is `[pledge_eui64 8 B][oscore_bytes ...]`.
+ * The payload is the CBOR envelope {pledge_eui64, oscore}
+ * (framing/jp_relay_cbor.h). Publishes the OSCORE bytes on
+ * `tb/<gw>/dev/<pledge_eui64-hex>/cojp` and records
+ * `(pledge_eui64 → jp_n_eui64)`, so the matching `cojp_cmd` response is
+ * wrapped the same way and goes back through @p jp_n_eui64 (`D` frame,
+ * MAC-secured).
  *
- * Extracts the inner pledge EUI-64, publishes the OSCORE bytes on
- * `tb/<gw>/dev/<pledge_eui64-hex>/cojp`, and records
- * `(pledge_eui64 → jp_n_eui64)` in the pending-table so the
- * matching `cojp_cmd` response gets re-wrapped in the same
- * envelope and shipped back through @p jp_n_eui64 (secured K2,
- * SLIP 'D').
- *
- * @param jp_n_eui64  the JP-N's EUI-64 (link-layer source of
- *                    the inbound secured frame).
- * @param payload     TF payload (envelope).
- * @param len         total envelope length including the 8-byte
- *                    pledge_eui64 prefix.
+ * @param jp_n_eui64  the Join Proxy's EUI-64 (the node the radio heard).
+ * @param payload     the CBOR envelope.
+ * @param len         its length.
  */
 void cojp_relay_handle_jp_relay_uplink(const uint8_t jp_n_eui64[8],
                                        const uint8_t *payload,
                                        size_t len);
 
 /**
- * @brief Management response from a bonded node (TinyFrame 0x45).
+ * @brief Management response from a bonded node, CoJP management
+ *        endpoint.
  *
- * Called by mesh_relay when a TinyFrame type=TF_TYPE_COJP_MGMT
- * arrives over the secured mesh. @p eui64 is the originating node
- * (IPv6 source, so correct across multiple hops). Publishes the
- * opaque OSCORE bytes on `tb/<gw>/dev/<eui64-hex>/cojp`; records no
- * pending route.
+ * @p eui64 is the originating node. Publishes the opaque OSCORE bytes on
+ * `tb/<gw>/dev/<eui64-hex>/cojp`; records no pending route.
  */
 void cojp_relay_handle_mgmt_uplink(const uint8_t eui64[8],
                                    const uint8_t *payload, size_t len);

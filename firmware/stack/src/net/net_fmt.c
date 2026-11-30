@@ -1,0 +1,81 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * OpenNR+ data service: text for logs and shells (<onrp/net.h>).
+ */
+
+#include <stdarg.h>
+#include <stdio.h>
+
+#include <onrp/net.h>
+
+static size_t fmt(char *buf, size_t cap, size_t at, const char *f, ...)
+#if defined(__GNUC__)
+	__attribute__((format(printf, 4, 5)))
+#endif
+	;
+
+static size_t fmt(char *buf, size_t cap, size_t at, const char *f, ...)
+{
+	va_list ap;
+	int n;
+
+	va_start(ap, f);
+	n = vsnprintf(at < cap ? buf + at : NULL, at < cap ? cap - at : 0, f, ap);
+	va_end(ap);
+	return n > 0 ? (size_t)n : 0;
+}
+
+static bool printable(const uint8_t *p, size_t len)
+{
+	for (size_t i = 0; i < len; i++) {
+		if (p[i] < 0x20 || p[i] >= 0x7F) {
+			return false;
+		}
+	}
+	return len > 0;
+}
+
+int onrp_net_rx_format(const struct onrp_net_rx *rx, char *buf, size_t cap)
+{
+	size_t n;
+
+	if (rx->src == 0xFFFFFFFEU) {
+		n = fmt(buf, cap, 0, "from the backend");
+	} else {
+		n = fmt(buf, cap, 0, "from 0x%08x", (unsigned int)rx->src);
+	}
+	if (rx->peer != rx->src) {
+		n += fmt(buf, cap, n, " via 0x%08x", (unsigned int)rx->peer);
+	}
+	n += fmt(buf, cap, n, " on endpoint 0x%04x (%s)", rx->ep, onrp_cvg_ep_name(rx->ep));
+	if (rx->has_sn) {
+		n += fmt(buf, cap, n, " #%u", rx->sn);
+	}
+	if (rx->segs > 1) {
+		n += fmt(buf, cap, n, " in %u segments", rx->segs);
+	}
+	n += fmt(buf, cap, n, ", %u octets, RSSI %d dBm: ", (unsigned int)rx->len,
+		 rx->rssi_2 / 2);
+	if (printable(rx->data, rx->len)) {
+		return (int)(n + fmt(buf, cap, n, "\"%.*s\"", (int)rx->len, (const char *)rx->data));
+	}
+	for (size_t i = 0; i < rx->len && n + 3U < cap; i++) {
+		n += fmt(buf, cap, n, "%02x", rx->data[i]);
+	}
+	return (int)n;
+}
+
+int onrp_net_stats_format(const struct onrp_net_stats *s, char *buf, size_t cap)
+{
+	return (int)fmt(buf, cap, 0,
+			"DLC/CVG: in %u, out %u, segments out %u / in %u, unknown endpoint %u, "
+			"too long %u, bad header %u, not ours %u, duplicates %u, discarded %u, "
+			"lost %u",
+			(unsigned int)s->in, (unsigned int)s->out, (unsigned int)s->seg_out,
+			(unsigned int)s->seg_in, (unsigned int)s->unknown_ep,
+			(unsigned int)s->too_long, (unsigned int)s->bad_hdr,
+			(unsigned int)s->not_ours, (unsigned int)s->dup,
+			(unsigned int)s->discarded, (unsigned int)s->lost);
+}

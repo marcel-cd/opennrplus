@@ -172,6 +172,9 @@ static void ind_cb(struct onrp_sim *w, int node, const struct onrp_mac_ind *ind,
 	default:
 		break;
 	}
+	if (log->hook != NULL) {
+		log->hook(log, ind);
+	}
 }
 
 void until_link(struct onrp_sim *w, const struct onrp_mac *pt, uint32_t max_ms)

@@ -74,9 +74,7 @@ idf_component_register(
         "bus/scheduler.c"
         "bus/events.c"
         "config/config.c"
-        "framing/tinyframe.c"
         "framing/jp_relay_cbor.c"
-        "framing/mesh_chunk.c"
         "keystore/keystore.c"
         "cloud/identity.c"
         "cloud/enrol.c"
@@ -107,12 +105,18 @@ idf_component_register(
         "modules/fleet_push/fleet_push.c"
         "modules/mesh_relay/mesh_relay.c"
         "modules/cojp_relay/cojp_relay.c"
+        "modules/cojp_relay/cojp_downlink.c"
+        "modules/cojp_relay/cojp_pending.c"
         "modules/device_roster/device_roster.c"
         "modules/slip_fleet/slip_fleet.c"
         ${PROTO_GEN_SRCS}
     INCLUDE_DIRS
         "."
         ${PROTO_GEN_INCS}
+    # The stack's plain-C headers shared with the radio and the node; the
+    # host uses <onrp/cvg/ep.h> (the CVG endpoint numbers) only.
+    PRIV_INCLUDE_DIRS
+        "../../../stack/include"
     REQUIRES
         app_update
         console

@@ -474,7 +474,8 @@ interrupt budget; open if the bench shows the delay matters.
 - **FT:** a child without a decoded uplink for `keepalive.forget_after`
   UL periods (30 s) is dropped (5.8.7 "may consider the association
   lost"): `ONRP_MAC_IND_ASSOC` LOST, its DL SDUs given up; the gateway
-  sends the host an `E` "child lost" (children in the fleet table).
+  sends the host an `E` "child lost" (since 4.3a every child; one not in
+  the fleet table under its pseudo EUI-64).
 - **PT loss:** `loss.max_missed` (3) uplinks in a row without any answer
   → SYNC_LOST and association LOST → search, then associate again
   ("re-association after error"). With the FT gone: the next keep-alive
@@ -716,7 +717,8 @@ and on the radio `child 0x… (0x…) joined, battery: UL subslot u, …`
 MIC errors 0`; on the radio `mac status` (`children 1/32, requests 1
 (accepted 1, rejected 0) …`) and `mac children` (class battery, mode 1,
 block, next SFN, seen … ms ago, RSSI). The host gets an `E` "child
-joined" if the Thingy is in its fleet table, and `!H` children = 1.
+joined" (since 4.3a also when the Thingy is not in its fleet table,
+under its pseudo EUI-64), and `!H` children = 1.
 
 To note here: time from "synced to" to "associated", RA attempts and LBT
 busy counts, RSSI.
@@ -806,17 +808,20 @@ Cluster Beacons not followed`. `mac status`, fourth line, on the Thingy:
 `link HPC set up; T2 only (no beacons), n applied, grid error x ticks …`;
 on the radio `mac children`: `link HPC, T2 x ticks`.
 
-**2. Uplink data.** On the Thingy `mac send hello world` (MCS1: up to 27
-octets). Within one occurrence (≤ 2.5 s) the radio logs `data from
-0x<Thingy> (0x…), 11 octets, RSSI … dBm: "hello world"` and the Thingy
-`data 1 to 0x00000001: delivered after 1 transmission(s)`. (`M` frames
-to the host: 4.3, TODO in `gw_mac.c`.)
+**2. Uplink data.** On the Thingy `mac send hello world`. Since 4.3a the
+text goes through DLC + CVG (`doc/stack/dlc.md`: 14 octets in one
+uplink at MCS1, longer in segments; the lines are those of Bench test
+4.3a). Within one occurrence (≤ 2.5 s) the radio logs `data from
+0x<Thingy> on endpoint 0x1c6e (application) #…, 11 octets, RSSI … dBm:
+"hello world"` and the Thingy `data 1 to the backend: delivered, 1
+segment(s)`; the MAC's own data lines are at debug level.
 
-**3. Downlink data.** On the radio `mac send 0x<Thingy> hi there` (up to
-20 octets). It arrives in the Thingy's next listen occurrence (≤ 10 s) or
-in the answer to its next uplink — the Thingy logs `data from
-0x00000001 …: "hi there"`; ~2.5 s later the radio `data 1 to 0x<Thingy>:
-delivered`.
+**3. Downlink data.** On the radio `mac send 0x<Thingy> hi there` (7
+octets fit one DL at MCS1, this one takes 2 segments). It arrives in the
+Thingy's listen occurrences (≤ 10 s each) or in the answer to its next
+uplink — the Thingy logs `data from the backend on endpoint 0x1c6e
+(application) #… in 2 segments, 8 octets …: "hi there"`; the radio `data
+1 to 0x<Thingy>: delivered, 2 segment(s)`.
 
 **4. T2 on the board.** Leave it idle for 30 min, `mac status` every few
 minutes on both. To note: the PT's grid error (the last correction) and
@@ -829,8 +834,8 @@ anywhere: the window in front of the answer is 27 µs.
 **5. Keep-alive, loss, return.** Idle: `TBs sent` on the Thingy grows by
 one per 10 s (`keep-alives` too), `HARQ responses` alike on the radio.
 Switch the Thingy off: after ~30 s the radio logs `child 0x… silent for 3
-UL periods: lost` (and the host gets an `E` "child lost" if the Thingy
-is in the fleet table). Switch it on again: with the stored keys it
+UL periods: lost` (and the host gets an `E` "child lost", under the
+Thingy's pseudo EUI-64 if it is not in the fleet table). Switch it on again: with the stored keys it
 starts the PT by itself and is associated again. FT gone: `radio-reset`
 in the host shell → the Thingy logs `PT: 3 responses of 0x00000001
 missing: lost` within ~15 s (`sync
@@ -925,8 +930,9 @@ frame instead of 6. Two steps, the default map unchanged until both pass:
   allocations; one that then meets a beacon or door frame needs a
   Reconfiguration (5.10), not built.
 - Children are dropped after `keepalive.forget_after` UL periods
-  without an uplink (4.2f). `E` frames go only for children in the
-  fleet table.
+  without an uplink (4.2f). `E` frames: since 4.3a for every child, one
+  not in the fleet table under its pseudo EUI-64
+  (`doc/gateway/host-link.md`).
 - Interop: Power const as "battery" for a PT-only RD, listen occurrences
   and the response block are OpenNR+ choices; a foreign PT gets the mains
   class and must listen through the whole response window (it does,

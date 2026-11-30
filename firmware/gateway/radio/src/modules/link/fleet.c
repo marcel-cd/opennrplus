@@ -3,7 +3,8 @@
 
 /*
  * fleet.c — the fleet table (EUI-64 ↔ hardware model ↔ Long RD ID),
- * filled by the host's `F` frames (doc/gateway/host-link.md).
+ * filled by the host's `F` frames, and the node identity on top of it:
+ * fleet entry, else the pseudo EUI-64 (doc/gateway/host-link.md).
  */
 
 #include <string.h>
@@ -11,6 +12,8 @@
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/byteorder.h>
+
+#include <onrp/id.h>
 
 #include "link_priv.h"
 
@@ -21,6 +24,8 @@ LOG_MODULE_DECLARE(link, CONFIG_LINK_LOG_LEVEL);
 #define FLEET_REMOVE       0x03U
 #define FLEET_HW_MODEL_LEN (1U + LINK_EUI64_LEN + 1U + 4U)
 #define FLEET_REMOVE_LEN   (1U + LINK_EUI64_LEN)
+
+BUILD_ASSERT(LINK_EUI64_LEN == ONRP_ID_EUI64_LEN, "one EUI-64 length");
 
 struct fleet_entry {
 	uint8_t eui64[LINK_EUI64_LEN];
@@ -147,4 +152,31 @@ void link_fleet_foreach(bool (*visit)(const uint8_t eui64[LINK_EUI64_LEN],
 		}
 	}
 	k_mutex_unlock(&fleet_mutex);
+}
+
+static bool long_id_in_fleet(const uint8_t eui64[LINK_EUI64_LEN], uint32_t *long_rd_id)
+{
+	bool found = false;
+
+	k_mutex_lock(&fleet_mutex, K_FOREVER);
+	const struct fleet_entry *e = fleet_find(eui64);
+
+	if (e != NULL) {
+		*long_rd_id = e->long_rd_id;
+		found = true;
+	}
+	k_mutex_unlock(&fleet_mutex);
+	return found;
+}
+
+void link_eui_of(uint32_t long_rd_id, uint8_t eui64[LINK_EUI64_LEN])
+{
+	if (!link_fleet_eui_for(long_rd_id, eui64)) {
+		onrp_id_pseudo_eui(long_rd_id, eui64);
+	}
+}
+
+bool link_long_id_of(const uint8_t eui64[LINK_EUI64_LEN], uint32_t *long_rd_id)
+{
+	return onrp_id_pseudo_long_id(eui64, long_rd_id) || long_id_in_fleet(eui64, long_rd_id);
 }

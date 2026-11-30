@@ -10,7 +10,8 @@
  * configuration (link_net_cfg_get()); a changed `!F` restarts it (new
  * keys alone are taken over at once), an incomplete one stops it.
  * Publishes APP_EVENT_MAC_UP / _DOWN; children joining / leaving go to
- * the host as `E` frames, their number into the heartbeat.
+ * the host as `E` frames, their number into the heartbeat; their data
+ * through DLC + CVG to and from the host (gw_data.h).
  */
 
 #ifndef GW_MAC_H_
@@ -36,11 +37,11 @@ int gw_mac_status(struct onrp_mac_status *st);
 int gw_mac_child_get(unsigned int i, struct onrp_mac_child_info *c);
 /* Release a child (5.8.6): -ENOENT unknown, -EAGAIN MAC down. */
 int gw_mac_release(uint32_t long_id);
-/* An SDU to a child (4.2f): in the answer to its next uplink or its
- * next listen occurrence. The handle or a negative errno
- * (onrp_mac_data_send(): -EAGAIN no such child / MAC down, -EMSGSIZE
- * longer than *max, the largest SDU at this MCS). */
-int gw_mac_send(uint32_t long_id, const uint8_t *data, size_t len, size_t *max);
+/* The instance with the shell's lock held, for the data service
+ * (gw_data.c); NULL (and nothing to unlock) while the MAC is down. Not
+ * from an indication (the lock is held there already). */
+struct onrp_mac *gw_mac_lock(void);
+void gw_mac_unlock(void);
 
 /* The MAC configuration (C2) on top of `!F`; gw_mac_cfg_apply()
  * validates it and applies it to the running FT at once. */

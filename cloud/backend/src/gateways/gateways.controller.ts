@@ -2,13 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  ClaimGatewayInput,
-  EnrolGatewayInput,
-  ReorderGatewaysInput,
-  UpdateGatewayInput,
-} from '@opennrplus/shared';
-import { onrp } from '@opennrplus/shared/proto';
-import {
   BadRequestException,
   Body,
   Controller,
@@ -26,6 +19,13 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ClaimGatewayInput,
+  EnrolGatewayInput,
+  ReorderGatewaysInput,
+  UpdateGatewayInput,
+} from '@opennrplus/shared';
+import { onrp } from '@opennrplus/shared/proto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { OperatorGuard, OperatorId } from '../common/operator.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';

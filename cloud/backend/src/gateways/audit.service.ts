@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { GatewayAudit, GatewayAuditEvent } from '@opennrplus/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { GatewayAudit, GatewayAuditEvent } from '@opennrplus/shared';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';

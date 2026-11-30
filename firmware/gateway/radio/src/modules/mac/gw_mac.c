@@ -10,7 +10,8 @@
  * keepalive.forget_after UL periods, 4.2f) is queued in the PHY event
  * thread and reported to the host as an `E` frame from the tybus thread
  * (doc/gateway/host-link.md) — link_send() blocks, the radio thread
- * must not. Data from children is logged (4.2f; `M` frames: 4.3).
+ * must not; a child not in the fleet table under its pseudo EUI-64.
+ * Data from and to children goes through DLC + CVG (gw_data.c, 4.3a).
  */
 
 #include <errno.h>
@@ -25,6 +26,8 @@
 #include <tybus/tybus.h>
 
 #include "events.h"
+#include "gw_child.h"
+#include "gw_data.h"
 #include "gw_mac.h"
 #include "link.h"
 
@@ -40,67 +43,26 @@ static uint32_t run_network_id, run_sink;
 static uint16_t run_channel;
 static uint8_t run_keys[2 * LINK_KEY_LEN];
 
-struct child_evt {
-	uint8_t ev;           /* enum link_child_event */
-	uint32_t long_id;
-};
-
-K_MSGQ_DEFINE(child_q, sizeof(struct child_evt), 8, 4);
-TB_EVENT_NAME(GWMAC, CHILD);
-
-/* PHY event thread, MAC lock held: queue it, the tybus thread sends it. */
-static void child_queue(const struct onrp_mac_assoc_ind *a)
-{
-	struct child_evt e = {.long_id = a->peer_long_id};
-
-	if (a->event == ONRP_MAC_ASSOC_ACCEPTED) {
-		e.ev = LINK_CHILD_JOINED;
-	} else if (a->event == ONRP_MAC_ASSOC_RELEASED || a->event == ONRP_MAC_ASSOC_LOST) {
-		e.ev = LINK_CHILD_LOST;
-	} else {
-		return;
-	}
-	if (k_msgq_put(&child_q, &e, K_NO_WAIT) == 0) {
-		(void)tyBusPublish(GWMAC_EVENT_CHILD, NULL, 0);
-	}
-}
-
-/* tybus thread: `E` for children the host knows (fleet table: EUI-64). */
-static void on_child(const TyBusEvent *ev)
-{
-	struct child_evt e;
-	struct onrp_mac_status st;
-
-	ARG_UNUSED(ev);
-	while (k_msgq_get(&child_q, &e, K_NO_WAIT) == 0) {
-		uint8_t eui[LINK_EUI64_LEN];
-
-		if (!link_fleet_eui_for(e.long_id, eui)) {
-			LOG_INF("child 0x%08x not in the fleet table: no E frame", e.long_id);
-			continue;
-		}
-		(void)link_child_event((enum link_child_event)e.ev, eui, e.long_id);
-	}
-	if (onrp_mac_zephyr_status(&z, &st) == 0) {
-		link_children_set(st.children);
-	}
-}
-
 /* Under the shell's lock (PHY event thread or work queue). */
 static void on_ind(struct onrp_mac_zephyr *zz, const struct onrp_mac_ind *ind, void *user)
 {
 	char line[200];
 
-	ARG_UNUSED(zz);
 	ARG_UNUSED(user);
-	(void)onrp_mac_ind_format(ind, line, sizeof(line));
 	if (ind->type == ONRP_MAC_IND_ASSOC) {
-		child_queue(&ind->assoc);
+		gw_child_on_assoc(&ind->assoc);
+		/* Joined or gone: its DLC / CVG state starts anew (TS 103 636-5 6.1). */
+		gw_data_child(ind->assoc.peer_long_id);
+	} else if (ind->type == ONRP_MAC_IND_DATA) {
+		gw_data_on_mac_data(&zz->mac, &ind->data);
+	} else if (ind->type == ONRP_MAC_IND_DATA_TX) {
+		gw_data_on_mac_tx(&zz->mac, &ind->data_tx);
 	}
-	/* TODO(4.3): uplink SDUs (ONRP_MAC_IND_DATA) to the host as `M`
-	 * frames, with the DLC / CVG headers; logged until then. */
-	if (ind->type == ONRP_MAC_IND_TX_DONE && ind->tx.result == 0) {
-		LOG_DBG("%s", line); /* one per beacon: `mac status` counts them */
+	(void)onrp_mac_ind_format(ind, line, sizeof(line));
+	if ((ind->type == ONRP_MAC_IND_TX_DONE && ind->tx.result == 0) ||
+	    ind->type == ONRP_MAC_IND_DATA || ind->type == ONRP_MAC_IND_DATA_TX) {
+		/* One per beacon (`mac status` counts them); data: gw_data.c logs it. */
+		LOG_DBG("%s", line);
 	} else {
 		LOG_INF("%s", line);
 	}
@@ -165,6 +127,10 @@ static void apply_net_cfg(void)
 		err = onrp_mac_zephyr_reset(&z, ONRP_MAC_ROLE_FT, c.sink_long_rd_id, &cfg);
 	}
 	if (err == 0) {
+		struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
+
+		gw_data_start(m, c.sink_long_rd_id);
+		onrp_mac_zephyr_unlock(&z);
 		err = keys_apply(&c);
 	}
 	if (err == 0) {
@@ -206,7 +172,6 @@ static void on_phy_up(const TyBusEvent *e)
 static const TyBusStateTableRow table[] = {
 	{NULL, LINK_EVENT_NET_CFG, NULL, on_net_cfg, NULL, NULL, false},
 	{NULL, APP_EVENT_PHY_UP, NULL, on_phy_up, NULL, NULL, false},
-	{NULL, GWMAC_EVENT_CHILD, NULL, on_child, NULL, NULL, false},
 };
 
 static TyBusSubscriber sub = TB_SUBSCRIBER("gw_mac", table, TB_ROW_COUNT(table), NULL);
@@ -225,6 +190,8 @@ int gw_mac_init(struct onrp_phy *phy)
 	};
 
 	tyBusSubscribe(&sub);
+	gw_child_init();
+	gw_data_init();
 	return onrp_mac_zephyr_init(&z, phy, &zc);
 }
 
@@ -271,14 +238,17 @@ int gw_mac_release(uint32_t long_id)
 	return err;
 }
 
-int gw_mac_send(uint32_t long_id, const uint8_t *data, size_t len, size_t *max)
+struct onrp_mac *gw_mac_lock(void)
 {
-	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
-	int h = atomic_get(&running) ? onrp_mac_data_send(m, long_id, data, len) : -EAGAIN;
+	if (!atomic_get(&running)) {
+		return NULL;
+	}
+	return onrp_mac_zephyr_lock(&z);
+}
 
-	*max = onrp_mac_data_max(m);
+void gw_mac_unlock(void)
+{
 	onrp_mac_zephyr_unlock(&z);
-	return h;
 }
 
 int gw_mac_cfg_apply(const char **why)

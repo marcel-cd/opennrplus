@@ -5,9 +5,11 @@ and sim backends, the MAC PDU codec, the MAC core (4.2d: FT channel
 scan and beacons, PT search and frame sync; 4.2e: last-minute scan,
 random access, association with MAC security mode 1, child table and
 allocations; 4.2f: data on the allocation with HARQ, the time
-correction T2, the link HPC, keep-alive and loss), the simulator and
-the ping-pong test app. Decisions here are binding until
-changed in this file.
+correction T2, the link HPC, keep-alive and loss; 4.3a: the DLC and
+CVG data path, `doc/stack/dlc.md`), the simulator and
+the ping-pong test app. Decided, not built: the access profiles as
+optional modules ("Profiles", 2026-11-30). Decisions here are binding
+until changed in this file.
 
 ## Goals
 
@@ -23,12 +25,12 @@ changed in this file.
 | Topic | Decision |
 |---|---|
 | Implementation | Own stack, Zephyr-native. No Contiki-NG code. Orchestra and RPL-lite are reimplemented as algorithms. |
-| Standard | MAC TS 103 636-4 V2.x and DLC/CVG TS 103 636-5 V2.x, formats bit-exact. Subset first, the rest added later. |
-| IP | None over the mesh. Applications use framed messages (nanopb envelopes) through the OpenNR+ API. |
+| Standard | MAC TS 103 636-4 V2.x and DLC/CVG TS 103 636-5 V2.x, formats bit-exact. Subset first, the rest added later. Two profiles: the OpenNR+ profile (default, what this document describes; its airtime is configuration) and, as optional modules that are not built yet, the ETSI access profile TS 103 874-2 with its companions (P1, "Profiles"). |
+| IP | None over the mesh. Applications use framed messages (nanopb envelopes) through the OpenNR+ API. The IPv6 endpoints of TS 103 874-3 stay reserved; IPv6 is not designed ("Profiles"). |
 | Radio | nRF91x1 with Nordic's PHY-only firmware (`mfw-nr+-phy`, 2.0.0 supports Release 2), `nrf_modem_dect_phy` API. Nordic's MAC firmware is not used. |
 | Nodes | nRF9151, battery and mains powered. Demo nodes: Thingy:91 X (BME688, ADXL367, nPM1300, button, RGB LED). |
 | Gateway | ESP32 host + nRF9151 radio: Ethernet + PoE + Wi-Fi, LTE as add-on module. First gateway (2026-11-27): nRF9151 DK as radio + Olimex ESP32-PoE-ISO as host (classic ESP32, Ethernet on its EMAC, isolated 802.3af PoE), both CE-marked, in a 3D-printed enclosure — plan `doc/plans/01_gateway/`. A custom board (ESP32-S3 + nRF9151 SiP, `hardware/gateway/`) comes later. |
-| Messages | The `_001` envelopes (`proto/`), TinyFrame types and chunking, carried as convergence-layer payload. |
+| Messages | The `_001` envelopes (`proto/`), nanopb-encoded, directly as the CVG payload on an OpenNR+ endpoint (W1); the TinyFrame types became CVG endpoints, the chunking DLC segmentation (4.3a). |
 | Backend / join server | Single-operator cloud in `cloud/` (decided 2026-11-27): one operator, no tenants, no master view. Runs the CoJP join server (JRC, RFC 9031 over OSCORE), which hands out the MAC keys, Long RD ID and configuration (C1). Hosting location and trust model still open. |
 | Licence | Apache-2.0 (`LICENSE`, `NOTICE`). |
 
@@ -37,9 +39,10 @@ changed in this file.
 ```
 App (tybus modules)
  └─ OpenNR+ API    unicast (QoS), to-root, broadcast, group, sleep, callbacks
-     ├─ CVG        TS 103 636-5 cl. 6: endpoint mux (= TinyFrame types), ARQ + duplicate removal (= QoS 1)
-     ├─ DLC        TS 103 636-5 cl. 5: segmentation, routing header, uplink to sink, downlink (D1),
-     │             group / broadcast by selective and hop-limited flooding (M1)
+     ├─ CVG        TS 103 636-5 cl. 6: endpoint mux (was the TinyFrame types), sequence numbers +
+     │             duplicate removal (4.3a), ARQ (= QoS 1, later)
+     ├─ DLC        TS 103 636-5 cl. 5: segmentation (4.3a), routing header, uplink to sink, downlink (D1),
+     │             group / broadcast by selective and hop-limited flooding (M1); as built: doc/stack/dlc.md
      ├─ MAC        TS 103 636-4: pdu (codec) | sec (mode 1) | ft | pt | sched (timetable) | config (C2)
      └─ PHY port   interface in the standard's terms only
           ├─ nrf91   Nordic nRF91x1 modem with mfw-nr+-phy
@@ -169,7 +172,8 @@ Differences we accept:
 
 Where the spec leaves a choice, OpenNR+ takes these. All of them stay
 within TS 103 636 Release 2. Changing one needs an explicit decision,
-recorded here. Common thread: a battery node does not listen to
+recorded here. They are the OpenNR+ profile; the smart-city profile
+may differ where TS 103 874-2 requires it (P1). Common thread: a battery node does not listen to
 beacons once it is synced (it syncs through the ACK, T2), so nothing
 it needs may arrive only in a beacon or broadcast.
 
@@ -180,16 +184,136 @@ it needs may arrive only in a beacon or broadcast.
 | R2 | **No Group Assignment.** The Group Assignment IE is not used. Bulk OTA: the router gives each child the OTA window by unicast Resource Allocation (R1) — the same window for all, each child told separately — and sends each block once into it with the RD Broadcasting header (M1). Alternatives: per-child unicast, or the cluster's random-access resources. | -4 5.11 is optional ("may"); -4 5.2, 6.3.3.4 | Group state would have to reach every member by beacon; an OTA campaign is rare, one unicast per child is cheap, and a broadcast into a unicast-allocated window needs no group state |
 | M1 | **Multicast and broadcast through the standard routing, forwarded deterministically.** Group addresses come from the multicast range of the Long RD ID space (range by configuration, C1). Downlink to a group or to all: routing type 011 (selective flooding down the tree); local: routing type 101 (hop-limited flooding). Each router forwards a packet once — per child, or as one RD Broadcasting transmission into a window its children got by unicast (R1, R2) — drops duplicates by source + sequence number and stops at the hop limit. Whether to forward never depends on probability, neighbour counts or load. A node that missed a broadcast fetches the data by unicast. | -4 4.2.3.2, 5.2, 6.3.3.4; -5 5.2.8.3, 5.2.8.4.1 | Predictable airtime and power; Trickle-style suppression (MPL) needs nodes that listen all the time, battery nodes don't |
 | A1 | **Parent choice without Load Info.** No Load Info IE. A node picks its parent by route cost (Route Info IE) and link quality (RSSI / SNR). A full router rejects the association with the standard reject cause. | -4 6.4.3.10 is optional | Route cost + link quality is what RPL-lite uses; fewer beacon bytes |
-| C1 | **Configuration by unicast.** Network configuration reaches each node by unicast, from the join server (end-to-end secured, the CoJP model of RFC 9031) or by Reconfiguration. No broadcast of configuration descriptions / versions for on-request download. Before the DLC is implemented: check whether TS 103 636-5 Annex C is mandatory — if so, revisit. | -4 5.10; -5 Annex C to check | Configuration comes from the join server, not from neighbours |
+| C1 | **Configuration by unicast.** Network configuration reaches each node by unicast, from the join server (end-to-end secured, the CoJP model of RFC 9031) or by Reconfiguration. No broadcast of configuration descriptions / versions for on-request download. Before the DLC is implemented: check whether TS 103 636-5 Annex C is mandatory — if so, revisit. | -4 5.10; -5 Annex C, checked 2026-11-28 (4.3a): normative, but it acts only once an FT holds Configuration Data Content — none here, so nothing is announced or answered; the access profile TS 103 874-2 (cl. 12) requires it (open, `doc/stack/dlc.md`) | Configuration comes from the join server, not from neighbours |
 | C2 | **All timings and options are dynamic configuration.** Every MAC / mesh timing and option (beacon periods, RACH layout and contention window, allocation cycles per device class, keep-alive and loss limits, TX power, MCS, channel policy, HARQ retransmissions, …) lives in a versioned network configuration held by the cloud. Firmware only carries defaults. The configuration reaches the gateway over the host link and every other node by unicast (C1: Join Response, later management messages); values the standard signals over the air (beacon periods, RACH IE, Resource Allocation, Association Control) are taken from it by the FT. Changes apply at runtime, without reflashing. | -4 6.4.2.3, 6.4.3.3, 6.4.3.4, 6.4.3.18 carry most of these per FT / per link; the values themselves are implementation choices | One firmware for many installations; tuning airtime and latency without a firmware update |
 | T1 | **Router beacon timing reported once.** A router tells its parent its own beacon timing in the Association Request ("Time to next"), and again only when it changes (Reconfiguration) — never periodically. | -4 6.4.2.4 | The timing is fixed per cluster; periodic reports cost airtime |
 | T2 | **Time sync through the ACK.** The parent measures the child's uplink STF against its slot grid and returns the error in the ACK (proprietary IE, -4 6.3.4 type 111110 / short 11110), sent at the received STF + a fixed delay. The child re-anchors on it and refines its drift estimate; it needs beacons only to (re)join. The ACK receive window uses a fixed, configured guard sized from measured jitter — not adapted per neighbour from observed ACK timing. As built (4.2f, design given for the step, 2026-11-28): the ACK is sealed before the uplink it answers (no AES in the HARQ interrupt), so it carries the error of the child's previous uplink, tagged with that uplink's SN and RV; the guard is `t2.guard_us` (doc/stack/mac.md, "T2 implementation"). | -4 6.3.4 (proprietary IE) | Measured: ±0.4 µs after 1 s sleep, no extra wake-up for sync (doc/node/pingpong.md); fixed guard = predictable power budget |
 | D1 | **Downlink routing: not fixed yet.** Selective Source Routing (-5 5.2.8 / 5.2.9, Route Register IE) vs. routes kept per router is decided before the DLC routing is implemented. Uplink (route cost towards the sink) comes first. Group and broadcast traffic is covered by M1. | -5 5.2.8, 5.2.9 | Open on purpose |
+| W1 | **On-air application format: DLC + CVG, the Envelope directly.** Application data is a TS 103 636-5 DLC SDU — routing header (uplink to the backend: Dest_Add 010, type 000; downlink from the sink: Dest_Add 011, type 011 until D1) + CVG PDU with endpoint multiplexing — carrying the nanopb `onrp.mesh.Envelope` (or CoJP bytes) as it is; no `mesh_frame` / TinyFrame wrapper. DLC service type 1 for every PDU, segmented per link to the MAC SDU of the occurrence, reassembled per (link, SN) with RX_PDU_discard_timer (configuration, C2); no DLC ARQ (the MAC HARQ confirms each hop). CVG: the application endpoint with sequence numbers and Duplicate Removal, the CoJP endpoints transparent; no CVG ARQ / security yet. Endpoints from one random block of the Annex A Free use range: 0x1C6E application, 0x1C6F CoJP, 0x1C70 CoJP management, 0x1C71 CoJP relay. Decided 2026-11-28 by the coordinator of 4.3a (revisable); segmentation and the CVG sequence numbers added the same day at the user's request. | -5 4.3.1.3, 5.2.2, 5.2.4, 5.2.5, 5.2.7.3, 5.2.8.2, 5.2.8.3, 5.3.3.1, 5.3.4, 6.2.2.3, 6.2.3, 6.2.4.2, 6.2.5, 6.3.3–6.3.6, Annex A; RD Capability IE DLC service type 1 (-4 6.4.3.5) | The standard's layers in place of a private wrapper: the endpoint says what the payload is, the MAC MIC protects it, the MAC SDU length gives its length; 13 octets in front of a payload instead of 16. Details, field layouts, limits: `doc/stack/dlc.md` |
 | O1 | **OTA commit without a time.** Mesh OTA: bulk per hop (R2, M1), unicast repair, local verify, then a two-phase commit. The commit message carries only the image ID; a node installs when it receives it — no switch time, no countdown. A node that misses the commit drops the staged image after a timeout. | — (application, above CVG) | Same contract as `OnrpMeshOtaCommit` (`proto/mesh-messages_001.proto`); install-on-receipt needs no network-wide clock |
+| P1 | **Two profiles, one stack.** The **OpenNR+ profile** (the rules of this table; how a node gets its airtime is configuration — airtime rules per device class, in the manner of Contiki-NG's Orchestra; configuration by unicast, our OTA, our messages) is the default and is in every build. The **smart-city profile** (ETSI TS 103 874-2, with Configuration Data Distribution and optionally the ETSI OTA of TS 103 874-4) is a set of build modules, off by default; a network runs one profile, named in its network configuration (C2). The core offers fixed extension points and never depends on a module; a module spans stack, gateway host and cloud. Details: "Profiles". Decided 2026-11-30, nothing built. | TS 103 874-1 4.1 (a device may support several profiles, together or separately); TS 104 047-2 4.1 (without a profile the vendor declares a configuration from the core specifications) | The user of the stack decides how his network works — battery nodes on rare dedicated slots, mains nodes that always listen, anything between; a product that must work with other makers' devices needs the ETSI profile. One stack serves both, and a build carries only what its product uses |
 
 Mandatory and therefore not a choice: random Short RD ID plus Long RD
 ID (-4 4.2.3), the 8 LSB of the Network ID in the physical header
 (-4 4.2.3.1).
+
+## Profiles (decided 2026-11-30, not built)
+
+A **profile** is a complete, coherent way to run a network: how a node
+gets airtime, how configuration reaches it, how it is updated. OpenNR+
+has two. Only the first is built; this section fixes where the second
+plugs in, so that code written before it does not close the door.
+
+| | **OpenNR+ profile** (`onrp`, default) | **Smart-city profile** (`smcb`) |
+|---|---|---|
+| Defined by | this document ("Implementation choices") | ETSI TS 103 874-2 (Smart Metering, City, Buildings) |
+| Made for | whatever its user configures: battery buttons and sensors, mains-powered nodes, routers — one network may hold all of them | mains-powered lights and meters, devices of several makers in one network |
+| MAC access | airtime rules chosen per device class by configuration (below): dedicated slots (R1), random access, always listening, … | fixed: random access into the receiver's RACH resources, both directions; no scheduled access |
+| PHY | MCS and length by configuration (C2) | MCS1, 1–8 subslots |
+| Data PDU | DATA MAC PDU header, link HPC (S1), T2 in the ACK | Unicast header, Security Info (One-time HPC) and Measurement Report in every PDU; plain ACK at MCS0 |
+| Association | kept by the data and keep-alive (4.2f), periods by configuration | renewed within 48 s; Keep Alive and Configuration Request / Response PDUs |
+| Beacons | RACH, Route Info | + Load Info, Neighbouring IE, the beacon timing rules, power control to −88 dBm |
+| Configuration | by unicast from the join server (C1) | Configuration Data Distribution (`cdd`, -5 Annex C) — required by the profile |
+| Software update | OpenNR+ OTA (O1, M1, R2; later plan) | OpenNR+ OTA, or the ETSI one (`etsi-ota`, TS 103 874-4) |
+| Join | CoJP on our endpoints (4.3b) | the same; the profile only says how it is carried (its 10.3) |
+| Application data | our messages on our endpoints (W1) | the same (the profile leaves the format open) |
+| DLC / CVG | one data plane for both: the access profile's (plan 4.3c) | |
+
+### Airtime rules (OpenNR+ profile)
+
+How a node gets airtime is not built into the OpenNR+ profile; its user
+decides, as with the rules of Contiki-NG's Orchestra. An **airtime
+rule** is a small unit that puts entries into the node's timetable
+(`sched`); a **device class** is a named list of rules with their
+parameters, held in the network configuration (C2) and given to a node
+when it joins. The classes "battery", "mains" and "router" are defaults,
+not code.
+
+| Rule | What it puts into the timetable | Standard | State |
+|---|---|---|---|
+| Beacons | the FT's Cluster and Network Beacons; a PT's beacon windows while it is not synced | -4 5.1.5 | built |
+| Random access | windows anyone may send into, with LBT and backoff (the standard's RACH): the FT's, announced in its beacons, for the association and — by configuration — for uplink data; a PT's own, announced in its Association Request, for downlink data to it | -4 5.3, 6.4.3.4 | built for the association; data: plan 4.7 |
+| Dedicated slots | a link's own UL and DL resources (scheduled access): length in subslots, repetition, "listen every n-th" | -4 5.4, R1 | built with 2 subslots and three fixed classes |
+| Always listening | a mains node keeps its receiver on between its other entries — its random access window is "always": data at any time, no waiting | -4 5.3 | plan 4.7 |
+| More while there is data | further slots at once while a queue is not empty (the remaining segments of a long message) | -4 5.4, 6.4.3.18 | open |
+| Broadcast window | a window for group / OTA blocks, given by unicast | R2, M1 | open |
+| Parent link | a router's slots towards its parent; they win over its own cluster's | T1 | 4.5 |
+| Own rule | code of the product, through the same interface | — | open |
+
+What stays fixed whatever the rules: the binding choices above (who may
+tell whom what, and how: R1, S1, C1, …), the regulatory limits, and one
+radio per node — the timetable settles conflicts by priority. A class
+without regular uplinks cannot keep its clock through the ACK (T2); it
+follows the beacons before it sends, and pays for that in listening.
+
+The smart-city profile, seen from here, is one fixed class (random
+access in both directions, nothing else) plus what TS 103 874-2
+prescribes around it. Its module reuses these rules; it is not a second
+timetable.
+
+**Build modules** (each off by default, each with its own folder
+`firmware/stack/src/profile/<name>/`):
+
+| Module | Standard | Needs | Parts |
+|---|---|---|---|
+| `smcb` | TS 103 874-2 | `cdd` | stack (a second MAC mode); host: reads the radio's module list; cloud: the profile in the network configuration |
+| `cdd` | TS 103 636-5 Annex C | the core only | stack (endpoints 0x8004 / 0x8005; the version rides in the Route Info IE of the beacons, the content goes by unicast); host: passes the content to the radio; cloud: makes the content |
+| `etsi-ota` | TS 103 874-4 | `cdd`; CVG SDUs of 1 280 octets | stack (endpoint 0x8007); host: fetches image blocks from the cloud on demand, so the radio needs no image store; cloud: image store |
+
+Dependencies point one way: `smcb` → `cdd` → core, `etsi-ota` → `cdd`.
+`cdd` and `etsi-ota` belong to the smart-city profile: in an OpenNR+
+network they would break C1 and O1.
+
+Rules:
+
+1. **One profile per network**, named in the network configuration
+   (C2). A profile's values (MCS1, 48 s, −88 dBm, …) are a preset of
+   that configuration, not constants.
+2. **A module depends on the core; the core never includes a module's
+   header.** A default build holds the OpenNR+ profile only.
+3. **The rules of "Implementation choices" are the OpenNR+ profile.**
+   A module follows TS 103 874 where that requires something else,
+   inside the module only, and lists these points in its document.
+4. **A module is a vertical slice**: its stack part, its handler on the
+   gateway host, its part in the cloud, and its messages. The radio
+   reports its modules to the host, the gateway to the cloud, a node in
+   its join; the join server refuses a node that lacks a module its
+   network uses.
+5. **A build declares what it holds** — the PICS pro forma of
+   TS 104 047-2 Annex B is the list — and the test cases of
+   TS 104 047-2 that apply run in the simulator. For the OpenNR+
+   profile the tested configuration is the one we declare from the core
+   specifications (its clause 4.1).
+
+Extension points — new code keeps to them:
+
+| Point | Contract | OpenNR+ | Smart-city |
+|---|---|---|---|
+| MAC data service | `onrp_mac_data_send()`, `onrp_mac_data_max()` and the TX / RX indications (`onrp/mac/data.h`) are the only way the DLC reaches the MAC. How a PDU gets its airtime stays below this line | the airtime rules of the link's class | the peer's RACH resources (the random access rule) |
+| PDU composition | The codec (`src/mac/pdu/`) encodes and decodes every header and IE of -4 6.3 / 6.4, whatever the profile. Which header and IEs go into a PDU, and what the ACK carries, belongs to the profile's MAC | as built | TS 103 874-2 clause 11 |
+| Beacon content | The FT builds a beacon from a list of IE sources within a size budget | RACH, Route Info | + Load Info, Neighbouring; `cdd`: the version in Route Info |
+| CVG endpoints | A user of the CVG registers its endpoints and the service it needs | application, CoJP (`onrp/cvg/ep.h`) | + 0x8004 / 0x8005, 0x8007 |
+| Data plane | DLC service type 2 with the Delay and Hop-count fields in the routing header, CVG service type 2 (Data EP IE, segmentation in the CVG). Decided 2026-11-29, plan 4.3c; W1 is rewritten when it is built. The largest SDU is build configuration | 245 octets | 1 500 (`etsi-ota`: 1 280) |
+| Gateway | The host link (`M` / `D`) and MQTT carry the CVG endpoint through. The host has one handler per endpoint it knows; an SDU on any other endpoint is published as it is on a generic topic, not dropped | application, CoJP | + the modules' handlers; another maker's endpoints reach the cloud raw |
+
+**IPv6 (TS 103 874-3) is not designed.** Its endpoints 0x8002 / 0x8003
+stay reserved and nothing above blocks it, but it is more than a module:
+the gateway would route instead of translating to MQTT, and nodes get
+addresses made of the sink's and their own Long RD ID. If it is wanted:
+as a second framing of the same application messages (6LoWPAN-compressed
+IPv6 / UDP header in front of the Envelope, built by the stack without
+Zephyr's network stack), so that there is still one application path and
+the host may end it or forward it as real UDP. A plan of its own decides.
+
+Limits: a profile fixes the radio layers only — the endpoints for
+application data, their format and the authentication protocol stay
+system specific, so "profile conformant" does not mean that another
+maker's application understands ours. Networks that mix both profiles
+are not planned. The existing MAC (`src/mac/core/`) has the OpenNR+
+profile's first rules built in for three fixed classes; it moves to
+rules and classes from the configuration in plan 4.7 (before the
+router of 4.5), and behind the other extension points when
+the smart-city module is built, not before.
 
 ## Physical numbers (μ = 1, β = 1)
 
@@ -242,6 +366,16 @@ access. The cost of a profile switch is one of the measurements.
 - Modem firmware updates over the mesh (delta DFU) next to app OTA.
 - Interop test against Nordic's MAC firmware once our MAC runs.
 - Downlink routing (D1).
+- DLC / CVG (4.3a, `doc/stack/dlc.md`): sending the remaining segments
+  of a long DL sooner (one per listen occurrence today; Buffer Status +
+  DLdataReception, -4 6.2.2 / 6.4.3.18); CVG ARQ for "exactly once";
+  an ETSI company block for the endpoint numbers.
+- Airtime rules as configuration ("Profiles"): today three fixed
+  classes with one 2-subslot allocation each (`alloc.*`); classes and
+  rules from the network configuration: plan 4.7.
+- Profiles (P1): nothing built. First step when one is wanted: a plan
+  of its own with the module's document (what it requires, where it
+  leaves the OpenNR+ rules).
 - Time sync across hops — decided: through the ACK (T2). Each node
   follows its parent (gateway = root), never its children; routers
   correct drift as a rate, not in steps, so their subtree sees a

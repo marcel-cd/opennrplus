@@ -4,15 +4,8 @@
 import { DeviceStatusUplink } from '@opennrplus/shared';
 import { decodeProtobufUplink } from '@opennrplus/shared/mqtt/encoding';
 import { onrp } from '@opennrplus/shared/proto';
-import { beforeAll, describe, expect, it } from 'vitest';
-
-// The service imports `config/env.ts`, which exits on missing vars.
-let decodedToRaw: typeof import('./mqtt-ingress.service.js').decodedToRaw;
-beforeAll(async () => {
-  process.env.DATABASE_URL ??= 'postgres://test:test@localhost:5432/test';
-  process.env.AUTH_SECRET ??= 'test-secret-test-secret-test-secret';
-  ({ decodedToRaw } = await import('./mqtt-ingress.service.js'));
-});
+import { describe, expect, it } from 'vitest';
+import { decodedToRaw } from './uplink-raw.js';
 
 // Adaptive TX power of a node near the coverage edge.
 const LINK = { txPowerToParentDbm: 18, parentPathLossDb: 112, ackBroadcastTxPowerDbm: 20 };
@@ -54,6 +47,16 @@ describe('dev/status protobuf → DeviceStatusUplink', () => {
     const decoded = decodeProtobufUplink(topic('status'), statusFrame(LINK));
     const parsed = DeviceStatusUplink.parse(decodedToRaw(decoded));
     expect(parsed).toMatchObject(LINK);
+  });
+
+  it('takes a report without firmware (the node leaves it out to fit one uplink)', () => {
+    const decoded = decodeProtobufUplink(
+      topic('status'),
+      uplink({ requestId: 0, onrpStatusReport: { uptimeS: 1, rssiDbm: -38, meshDepth: 1 } }),
+    );
+    const v = DeviceStatusUplink.safeParse(decodedToRaw(decoded));
+    expect(v.success).toBe(true);
+    expect(v.data?.firmware).toBeUndefined();
   });
 
   it('reads absent TX powers as 0 dBm', () => {

@@ -51,7 +51,9 @@ export const DeviceStatusUplink = z.object({
   deviceCode: z.string().optional(),
   battery: z.number().int().min(0).max(100),
   signal: z.number().int().min(0).max(4),
-  firmware: FirmwareString,
+  // Missing = not reported (proto3 empty string): a node whose report
+  // fills one uplink leaves it out; the device keeps the last known one.
+  firmware: FirmwareString.optional(),
   meshDepth: z.number().int().min(0).max(16).optional(),
   // Adaptive TX power toward the parent and of ACKs / broadcasts (dBm),
   // path loss to the parent (dB). proto3 sends 0 as nothing, so absent = 0.

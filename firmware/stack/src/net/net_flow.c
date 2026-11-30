@@ -1,0 +1,101 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * CVG flows of the data service (<onrp/net.h>): the 12-bit sequence
+ * number of CVG service type 1 (TS 103 636-5 6.2.2.3, 6.2.7: "one higher
+ * than the previous using the same CVG flow") and the Duplicate Removal
+ * procedure (6.2.5). A flow is the far end (routing source / destination)
+ * and the endpoint.
+ *
+ * "Already received within the current cycle of the sequence number" is
+ * read as (impl.): within the last NET_DUP_WINDOW numbers below the
+ * highest one received. Ahead by less than half the cycle (2048): new,
+ * the window moves. Further behind than the window: the sender started
+ * again (a reboot with a new random first number), taken and the window
+ * restarts there — a duplicate that late is not caught. Single hop, a
+ * duplicate is a MAC retransmission after a lost HARQ ACK: the next
+ * occurrence, one number back.
+ */
+
+#include <string.h>
+
+#include "net_priv.h"
+
+#define NET_DUP_WINDOW 32U   /* bits of rx_seen */
+#define SN_HALF        2048U /* half the 12-bit cycle */
+
+struct onrp_net_flow *net_flow(struct onrp_net *n, uint32_t peer, uint16_t ep)
+{
+	struct onrp_net_flow *lru = &n->flow[0];
+
+	n->clock++;
+	for (unsigned int i = 0; i < ONRP_NET_FLOW_MAX; i++) {
+		struct onrp_net_flow *f = &n->flow[i];
+
+		if (f->used && f->peer == peer && f->ep == ep) {
+			f->used_at = n->clock;
+			return f;
+		}
+		/* The first free slot, else the oldest. */
+		if (lru->used && (!f->used || f->used_at < lru->used_at)) {
+			lru = f;
+		}
+	}
+	*lru = (struct onrp_net_flow){
+		.used = true, .peer = peer, .ep = ep, .used_at = n->clock,
+		.tx_sn = (uint16_t)(n->sn_seed & ONRP_CVG_SN_MASK),
+	};
+	return lru;
+}
+
+bool net_flow_rx_dup(struct onrp_net_flow *f, uint16_t sn)
+{
+	uint16_t ahead = (uint16_t)((sn - f->rx_top) & ONRP_CVG_SN_MASK);
+	uint16_t back = (uint16_t)((f->rx_top - sn) & ONRP_CVG_SN_MASK);
+
+	if (!f->rx_valid || (ahead >= SN_HALF && back >= NET_DUP_WINDOW)) {
+		f->rx_valid = true;
+		f->rx_top = sn;
+		f->rx_seen = 1;
+		return false;
+	}
+	if (ahead != 0 && ahead < SN_HALF) {
+		f->rx_seen = ahead >= NET_DUP_WINDOW ? 0 : f->rx_seen << ahead;
+		f->rx_seen |= 1;
+		f->rx_top = sn;
+		return false;
+	}
+	if (f->rx_seen & (1UL << back)) {
+		return true;
+	}
+	f->rx_seen |= 1UL << back;
+	return false;
+}
+
+void onrp_net_sn_seed(struct onrp_net *n, uint32_t seed)
+{
+	n->sn_seed = (uint16_t)(seed & ONRP_CVG_SN_MASK);
+}
+
+void onrp_net_peer_reset(struct onrp_net *n, uint32_t peer)
+{
+	/* A PT has one link, and its flows are with the backend: all of it. */
+	bool all = !n->sink;
+
+	for (unsigned int i = 0; i < ONRP_NET_FLOW_MAX; i++) {
+		if (n->flow[i].used && (all || n->flow[i].peer == peer)) {
+			memset(&n->flow[i], 0, sizeof(n->flow[i]));
+		}
+	}
+	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
+		if (n->tx[i].used && (all || n->tx[i].peer == peer)) {
+			n->tx[i].used = false; /* the MAC drops its queue too (5.8.6) */
+		}
+	}
+	for (unsigned int i = 0; i < ONRP_NET_RX_BUFS; i++) {
+		if (n->rx[i].used && (all || n->rx[i].peer == peer)) {
+			n->rx[i].used = false;
+		}
+	}
+}

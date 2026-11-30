@@ -11,7 +11,7 @@
  * Threads: the UART callback (ISR) only moves bytes into a ring buffer;
  * deframing, dispatch, the heartbeat and every send run on the link's
  * own work queue. link_send() may also be called from any thread (shell,
- * later the MAC), never from an ISR.
+ * the MAC side's tybus handlers), never from an ISR.
  */
 
 #ifndef LINK_H_
@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define LINK_VERSION       1U
+#define LINK_VERSION       2U /* 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define LINK_EUI64_LEN     8U
 #define LINK_KEY_LEN       16U
 
@@ -44,8 +44,8 @@ struct link_stats {
 	uint32_t uart_errors;    /* UART_RX_STOPPED (framing, overrun, …) */
 	uint32_t tx_errors;      /* timeouts / refused sends */
 	uint32_t unknown;        /* frames nobody handles */
-	uint32_t dropped_d;      /* `D` downlinks dropped: no MAC yet */
-	uint32_t dropped_p;      /* `P` downlinks dropped: no MAC yet */
+	uint32_t dropped_d;      /* `D` downlinks dropped: too short, no MAC */
+	uint32_t dropped_p;      /* `P` downlinks dropped: no unsecured join yet (4.3b) */
 	uint32_t echo_rx;        /* `X` echo replies received */
 	bool cfg_received;
 };
@@ -78,9 +78,22 @@ void link_fleet_foreach(bool (*visit)(const uint8_t eui64[LINK_EUI64_LEN],
 				      void *user),
 			void *user);
 
-/* Uplink to the host (`M`) and child events (`E`), for the MAC. */
-int link_uplink(const uint8_t eui64[LINK_EUI64_LEN], const uint8_t *frame,
+/* Identity (doc/gateway/host-link.md): a node's EUI-64 from the fleet
+ * table, else its pseudo EUI-64 (onrp/id.h); and back — a pseudo EUI-64
+ * stands for its Long RD ID, any other is looked up in the fleet table
+ * (false: unknown). */
+void link_eui_of(uint32_t long_rd_id, uint8_t eui64[LINK_EUI64_LEN]);
+bool link_long_id_of(const uint8_t eui64[LINK_EUI64_LEN], uint32_t *long_rd_id);
+
+/* Uplink to the host (`M`: EUI-64, CVG endpoint, payload) and child
+ * events (`E`), for the MAC side. */
+int link_uplink(const uint8_t eui64[LINK_EUI64_LEN], uint16_t ep, const uint8_t *payload,
 		size_t len);
+/* A `D` frame from the host (link work queue; payload valid during the
+ * call only). Without a handler `D` frames are dropped and counted. */
+typedef void (*link_down_cb_t)(const uint8_t eui64[LINK_EUI64_LEN], uint16_t ep,
+			       const uint8_t *payload, size_t len);
+void link_down_handler_set(link_down_cb_t cb);
 enum link_child_event {
 	LINK_CHILD_JOINED = 0x01,
 	LINK_CHILD_LOST = 0x02,

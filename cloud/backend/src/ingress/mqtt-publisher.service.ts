@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
+import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { type DeviceJoinedPayload, type DevicesRosterPayload, topics } from '@opennrplus/shared';
 import { PROTOBUF_CONTENT_TYPE } from '@opennrplus/shared/mqtt/encoding';
 import { onrp } from '@opennrplus/shared/proto';
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import mqtt, { type MqttClient } from 'mqtt';
 import { env } from '../config/env.js';
 

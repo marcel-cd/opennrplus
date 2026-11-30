@@ -7,16 +7,22 @@
  *
  *   mac keys …, mac auto … the MAC keys and the start at boot
  *                          (node_mac_keys_shell.c)
+ *   mac send …, send-len …, report  data (node_data_shell.c)
  *   mac pt start           search the network's beacons, sync, associate
  *   mac pt release         Association Release, then stay out
  *   mac pt assoc           associate again
- *   mac send <text>        an SDU to the FT on the allocation (4.2f); what
- *                          comes back (DL) is logged
+ *   mac send <text>        the text to the backend on the application
+ *                          endpoint, through DLC + CVG (4.3a; up to 245
+ *                          octets, in DLC segments); what comes back (DL)
+ *                          is logged
+ *   mac send-len <n>       n generated octets the same way (bench)
+ *   mac report             an OnrpStatusReport Envelope the same way
  *   mac ft start           scan (or radio.channel), beacons, children
  *   mac ft children        the FT's children
  *   mac stop               either role
  *   mac status             state, channel, FT, SFN, drift, association;
- *                          keys (check values) and autostart
+ *                          DLC / CVG counters; keys (check values) and
+ *                          autostart
  *   mac cfg                the configuration (C2) by key
  *   mac set <key> <value>  change one key; applies at once if running
  */
@@ -29,7 +35,9 @@
 
 #include <onrp/mac/core.h>
 #include <onrp/mac/data.h>
+#include <onrp/net.h>
 
+#include "node_data.h"
 #include "node_mac.h"
 #include "node_mac_shell.h"
 
@@ -86,6 +94,7 @@ static int cmd_stop(const struct shell *sh, size_t argc, char **argv)
 static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 {
 	struct onrp_mac_status st;
+	struct onrp_net_stats ns;
 	char text[1024];
 
 	ARG_UNUSED(argc);
@@ -95,6 +104,9 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 		return -ENODEV;
 	}
 	(void)onrp_mac_status_format(&st, text, sizeof(text));
+	shell_print(sh, "%s", text);
+	node_data_stats(&ns);
+	(void)onrp_net_stats_format(&ns, text, sizeof(text));
 	shell_print(sh, "%s", text);
 	node_mac_sh_keys_status(sh);
 	return 0;
@@ -116,49 +128,6 @@ static int cmd_pt_assoc(const struct shell *sh, size_t argc, char **argv)
 		shell_warn(sh, "no keys yet ('mac keys'): security.mode 1 needs them");
 	}
 	return report(sh, node_mac_assoc_set(true));
-}
-
-/* The words joined by single spaces: the SDU. */
-static size_t join(size_t argc, char **argv, uint8_t *out, size_t cap)
-{
-	size_t n = 0;
-
-	for (size_t i = 1; i < argc; i++) {
-		size_t l = strlen(argv[i]);
-
-		if (i > 1 && n < cap) {
-			out[n++] = ' ';
-		}
-		l = l < cap - n ? l : cap - n;
-		memcpy(&out[n], argv[i], l);
-		n += l;
-	}
-	return n;
-}
-
-static int cmd_send(const struct shell *sh, size_t argc, char **argv)
-{
-	uint8_t sdu[ONRP_MAC_SDU_MAX + 1];
-	size_t max = node_mac_send_max();
-	size_t n = join(argc, argv, sdu, sizeof(sdu));
-
-	if (n > max) {
-		shell_error(sh, "%u octets, at most %u at this MCS (radio.mcs)", (unsigned int)n,
-			    (unsigned int)max);
-		return -EMSGSIZE;
-	}
-
-	int h = node_mac_send(sdu, n);
-
-	if (h == -EAGAIN) {
-		shell_error(sh, "not associated ('mac status')");
-		return h;
-	}
-	if (h < 0) {
-		return report(sh, h);
-	}
-	shell_print(sh, "data %d: %u octets queued for the next UL occurrence", h, (unsigned int)n);
-	return 0;
 }
 
 static int cmd_children(const struct shell *sh, size_t argc, char **argv)
@@ -250,7 +219,12 @@ SHELL_STATIC_SUBCMD_SET_CREATE(mac_cmds,
 					     node_mac_cmd_keys, 1, 2),
 			       SHELL_CMD_ARG(auto, NULL, "[on|off]: the PT at boot with the stored keys",
 					     node_mac_cmd_auto, 1, 1),
-			       SHELL_CMD_ARG(send, NULL, "<text>: an SDU to the FT (PT, associated)", cmd_send, 2, 9),
+			       SHELL_CMD_ARG(send, NULL, "<text>: to the backend (PT, associated)",
+					     node_mac_cmd_send, 2, 18),
+			       SHELL_CMD_ARG(send-len, NULL, "<n>: n generated octets to the backend",
+					     node_mac_cmd_send_len, 2, 0),
+			       SHELL_CMD(report, NULL, "a status report Envelope to the backend",
+					 node_mac_cmd_report),
 			       SHELL_CMD(stop, NULL, "stop the MAC", cmd_stop),
 			       SHELL_CMD(status, NULL, "MAC state and counters", cmd_status),
 			       SHELL_CMD(cfg, NULL, "the configuration (C2) by key", cmd_cfg),

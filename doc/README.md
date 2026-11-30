@@ -16,7 +16,8 @@ doc/
 ├── node/                   node firmware (nRF9151): tools, measurements
 │   ├── pingpong.md
 │   └── power.md
-├── stack/                  the stack: MAC, later DLC/CVG
+├── stack/                  the stack: MAC, DLC/CVG, simulator
+│   ├── dlc.md
 │   ├── mac.md
 │   └── sim.md
 ├── plans/                  numbered plans, one folder each
@@ -31,10 +32,11 @@ doc/
 | [architecture.md](architecture.md) | Goals, decisions, layers, Orchestra / RPL-lite mapped onto ETSI Release 2, physical numbers, open items |
 | [gateway/hardware.md](gateway/hardware.md) | Gateway board rev A (KiCad): blocks, decisions, power, ESP32-S3 and nRF9151 pin maps, nRF update path, mikroBUS LTE add-on, antennas (positions, DECT / LTE isolation, LTE band lock), bill of materials (rules, sources, changed parts), checks before production |
 | [gateway/bom-stock.md](gateway/bom-stock.md) | Gateway board rev A: stock snapshot of the BOM parts at Mouser and DigiKey (dated), parts in stock at neither |
-| [gateway/host-link.md](gateway/host-link.md) | UART link host ↔ radio: SLIP framing, CRC, versions, heartbeat, the `!F` network configuration |
+| [gateway/host-link.md](gateway/host-link.md) | UART link host ↔ radio: SLIP framing, CRC, versions, heartbeat, the `!F` network configuration, `M` / `D` with the CVG endpoint, node identity (fleet table, pseudo EUI-64) |
 | [gateway/layout.md](gateway/layout.md) | Gateway board rev A layout: PCBWay stack-up and rules, net classes, placement, routing done (GND planes, 3V3 as tracks, RF, USB, Ethernet per WIZnet guide), what is left for manual routing |
 | [node/pingpong.md](node/pingpong.md) | The `pp` tool: ping-pong and beacon mode (time sync with the correction in the ACK) — timing, commands, packet format, results |
 | [node/power.md](node/power.md) | Power measurements: setup, measurement builds (`MEAS=…`), results, conclusion on the DECT NR+ current of the nRF9151 |
+| [stack/dlc.md](stack/dlc.md) | DLC / CVG (4.3a): what goes over the air per layer, field layouts as built, the choices with their clauses, endpoint numbers, payload limits, segmentation and its timing, the old wrapper's fields, counters, bench test 4.3a |
 | [stack/mac.md](stack/mac.md) | Single-hop MAC: steps 4.2a–f, frame layout, parameters, association, data on the allocation with HARQ, T2 implementation, link HPC, keep-alive, HARQ fast path, bench tests |
 | [stack/sim.md](stack/sim.md) | The simulator: run it, write a scenario, what the channel model does and does not |
 | [plans/01_gateway/](plans/01_gateway/status.md) | Plan: demo gateway (nRF9151 DK + Olimex ESP32-PoE-ISO), single-operator cloud with the CoJP join server, Thingy:91 X nodes and a router; one and two hops, end to end |

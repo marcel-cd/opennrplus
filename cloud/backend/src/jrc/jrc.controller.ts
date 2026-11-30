@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Eui64Hex, type PendingClaim, RejectClaimInput } from '@opennrplus/shared';
 import {
   BadRequestException,
   Body,
@@ -14,6 +13,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { Eui64Hex, type PendingClaim, RejectClaimInput } from '@opennrplus/shared';
 import { OperatorGuard } from '../common/operator.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { JrcService } from './jrc.service.js';

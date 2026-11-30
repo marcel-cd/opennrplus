@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+#
+# DLC / CVG source lists (4.3a, doc/stack/dlc.md), shared by the module
+# (../../CMakeLists.txt), the PC tests (../../tests/net, ../../tests/sim)
+# and the plain-C check (../../Makefile). Plain C, no OS.
+
+# The codecs: DLC header and routing header (TS 103 636-5 5.3), CVG IEs (6.3).
+set(ONRP_DLC_CVG_SOURCES
+  ${CMAKE_CURRENT_LIST_DIR}/../dlc/dlc_pdu.c
+  ${CMAKE_CURRENT_LIST_DIR}/../dlc/dlc_route.c
+  ${CMAKE_CURRENT_LIST_DIR}/../cvg/cvg_pdu.c
+)
+
+# The data service on top (onrp/net.h, onrp/id.h); net_mac.c needs the MAC core.
+set(ONRP_NET_SOURCES
+  ${CMAKE_CURRENT_LIST_DIR}/net.c
+  ${CMAKE_CURRENT_LIST_DIR}/net_flow.c
+  ${CMAKE_CURRENT_LIST_DIR}/net_seg.c
+  ${CMAKE_CURRENT_LIST_DIR}/net_fmt.c
+  ${CMAKE_CURRENT_LIST_DIR}/id.c
+)
+set(ONRP_NET_MAC_SOURCES
+  ${CMAKE_CURRENT_LIST_DIR}/net_mac.c
+)

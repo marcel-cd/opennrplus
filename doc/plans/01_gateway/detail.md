@@ -10,7 +10,7 @@ Progress: [status.md](status.md).
 
 Reused and adapted:
 - the gateway host firmware (`firmware/gateway/host`);
-- the host ↔ radio framing (SLIP / TinyFrame);
+- the host ↔ radio framing (SLIP; the TinyFrame wrapper went in 4.3a);
 - the cloud (`cloud/`) with the JRC;
 - the leaf side of CoJP (discovery / identity);
 - the message envelopes (`proto/*_001`).
@@ -194,22 +194,76 @@ In `firmware/stack`, used by gateway and node:
   logic from `pingpong_pt.c` / `pingpong_anchor.c`);
 - a child table with loss detection and re-association.
 - MAC security mode 1 from the start (S1), with pre-shared keys until
-  CoJP delivers them (4.3); design and parameters: `doc/stack/mac.md`.
+  CoJP delivers them (4.3b); design and parameters: `doc/stack/mac.md`.
 
 Done when: two Thingys associate, send for 24 h, stay in sync without
 beacons, and re-join after a power cycle.
 
-### 4.3 DLC / CVG, join path, security
+### 4.3a DLC / CVG data path
 
-- DLC routing header to the backend address (-5 5.2.8.2, 5.3.4) and
-  CVG endpoints (-5 6.2.4.2).
+Application data node → radio → host → MQTT → cloud and back through the
+standard layers (W1 in `doc/architecture.md`; as built:
+`doc/stack/dlc.md`):
+- DLC (-5 5): service type 1 with segmentation and reassembly per link,
+  the routing header to the backend address (5.2.8.2) and from it to a
+  node by Long RD ID (5.2.8.3); the form 4.5 forwards.
+- CVG (-5 6): endpoint multiplexing (6.2.4.2) — application, CoJP, CoJP
+  management, CoJP relay — sequence numbers and duplicate removal on the
+  application endpoint; the nanopb Envelope directly as payload, no
+  TinyFrame / `mesh_frame`.
+- Host link `M` / `D` with the CVG endpoint; nodes not in the fleet table
+  under a pseudo EUI-64 (`doc/gateway/host-link.md`); the cloud sheds
+  frames of unjoined nodes and notes them once a minute.
+- Node: `mac send`, `mac send-len`, `mac report` (OnrpStatusReport);
+  radio: `mac send` / `send-len` to a Long RD ID or EUI-64; counters in
+  `mac status`.
+
+Done when: `mac report` on a Thingy shows up in the cloud backend log
+with the gateway and the node's EUI-64, a 100-octet message goes up and
+down in segments, and a downlink from the radio shell and from MQTT
+reaches the Thingy (Bench test 4.3a).
+
+### 4.3c The access profile's data plane
+
+Decided 2026-11-29, built after 4.3a and before 4.3b (CoJP needs the
+segmentation). The DLC and CVG become the ones TS 103 874-2 (clauses 8
+and 9) and the conformance tests TS 104 047-2 use; the MAC stays the
+OpenNR+ profile's (`doc/architecture.md`, "Profiles").
+- **DLC service type 2** (-5 5.2.3, 5.2.6, 5.2.7): one complete SDU per
+  PDU, sent again when the MAC reports a failed HARQ, given up at the
+  SDU lifetime (configuration, C2). The per-link segmentation of 4.3a
+  (service type 1) goes.
+- **Routing header** with the Delay and the Hop-count fields (-5 5.3.4).
+- **CVG service type 2** (-5 6.2.2.3, 6.2.7, 6.2.8): Data EP IE,
+  segmentation and reassembly end to end, so a router forwards a
+  segment without reassembling it (4.5). The largest SDU is build
+  configuration (245 octets today; the profile asks for 1 500).
+- **Cost:** 19 octets in front of the payload of every PDU and 2 more
+  on a segment, instead of 13 and then 4. At MCS2 with 2 subslots: 26
+  octets up and 19 down per segment, 100 octets in 4 PDUs up and 6 down.
+- **MCS2** becomes the default (`radio.mcs`, C2) until 4.6 measures it.
+- Rule W1 in `doc/architecture.md` and `doc/stack/dlc.md` are rewritten
+  with it.
+
+Done when: the DLC retransmission, routing, duplicate removal and CVG
+segmentation cases of TS 104 047-2 pass in the simulator, and the bench
+test of 4.3a passes again with the new formats.
+
+### 4.3b Join path, keys from CoJP
+
 - **Join path:** a PT without keys may associate without MAC security.
   The FT accepts its data only on the CoJP endpoint, like the
   unsecured join traffic in 6TiSCH (RFC 9031). Until it has a Long RD ID from the JRC, it uses
-  a temporary one derived from its device ID.
+  a temporary one derived from its device ID; host and cloud name it by
+  its pseudo EUI-64 until then (4.3a).
+- **Join as a mains node:** a pledge associates with the mains
+  allocation (listen every frame), so the Join Response (60–100 octets,
+  several DL PDUs) arrives in well under a second instead of one PDU per
+  battery listen occurrence (~10 s each) (decided 2026-11-29).
 - **After the join:** the PT re-associates with its Long RD ID and MAC
   security mode 1 (-4 5.9), with the keys from the Join Response and
-  per-link counters (S1).
+  per-link counters (S1), and from then on as the device class it is
+  (battery for the Thingy).
 
 Done when: an unjoined Thingy gets only the CoJP endpoint through, and
 after the join every PDU is encrypted.
@@ -224,9 +278,42 @@ Route Register IE) or routes kept per router. Record the decision in
 
 Done when: D1 is decided and recorded.
 
+### 4.7 Airtime rules and device classes
+
+Decided 2026-11-30 (`doc/architecture.md`, "Profiles", Airtime rules):
+how a node gets its airtime is configuration, as with the rules of
+Contiki-NG's Orchestra. Built before 4.5, which adds the parent link as
+one more rule. Today: three classes in the code (battery, mains, router
+parent), one allocation of 2 subslots each (`alloc.*`).
+- **Rule interface:** an airtime rule is one unit (a file) that puts
+  its entries into the node's timetable and handles their events; the
+  timetable settles conflicts by priority. Beacons, random access for
+  the association and dedicated slots move under it unchanged.
+- **Device classes in the network configuration (C2):** a class is a
+  named list of rules with their parameters; a node gets its class in
+  the Join Response (a pledge uses the join class, 4.3b). "battery",
+  "mains" and "router" become defaults of the configuration and behave
+  as before, bit for bit on the air.
+- **Dedicated slots:** length (2 / 4 / 8 subslots), repetition and
+  "listen every n-th" per class (the length is what 4.6 measures).
+- **Random access for data** (-4 5.3): uplink into the FT's windows;
+  downlink into windows the PT announces in its Association Request
+  (-4 6.4.3.4). A class may use it alone (no dedicated slots) or beside
+  them.
+- **Always listening:** a mains node keeps its receiver on between its
+  other entries, so a downlink does not wait.
+- Without regular uplinks a class cannot keep its clock through the ACK
+  (T2): it follows the beacons before it sends. The class says which.
+
+Done when: the default classes pass the tests and the bench test
+unchanged, and a class written only in the configuration — a mains node
+on random access that always listens — works in the simulator and on the
+boards without a new firmware.
+
 ### 4.5 Multi-hop
 
-Builds on 4.2 and 4.3; design notes in `doc/stack/mac.md` (Mesh).
+Builds on 4.2 and 4.3a / 4.3b; design notes in `doc/stack/mac.md` (Mesh),
+the DLC's per-link segmentation and routing service in `doc/stack/dlc.md`.
 - **Router role:** one device is a PT towards its parent and an FT for
   its own children: own channel by scan, own beacons with Route Info
   IE (route cost = parent's + ≥ 1), own RACH and allocations. One
@@ -244,6 +331,25 @@ Builds on 4.2 and 4.3; design notes in `doc/stack/mac.md` (Mesh).
 
 Done when: a Thingy joins through a router, sends data over two hops
 and gets downlink; it survives a router restart (re-join).
+
+### 4.6 MCS and packet length
+
+MCS1 with 2 subslots leaves 14 octets of application payload up and 7
+down per PDU (4.3a, `doc/stack/dlc.md`); MCS2 is the default from 4.3c
+on (decided 2026-11-29) until this task replaces it with measured values.
+- **Measure:** packet loss over distance / attenuation per MCS (1–4) and
+  per length (2, 4, 8 subslots), DK and Thingy, at the same TX power.
+  TS 103 636-2 Table 7.2-1 gives one reference sensitivity
+  (−99.7 dBm), not one per MCS.
+- **Choose:** default MCS and length per device class from it (C2);
+  same airtime and TX energy per PDU at any MCS, so a higher MCS costs
+  only range.
+- **Adapt per link:** each link picks its MCS / length from its measured
+  RSSI / SNR and HARQ results, with a margin (link adaptation), told to
+  the peer by unicast (R1).
+
+Done when: the default is set from the measurement and a link at the
+coverage edge falls back to a lower MCS by itself.
 
 ## 5 Demo node: Thingy:91 X
 
@@ -264,7 +370,7 @@ A `discovery` module on the node (`join_request.c`, `oscore_ctx.c`,
   CoJP endpoint to the backend address;
 - retry every 30 s while the claim is pending;
 - store the Join Response (like `onrp_provisioning`) and re-associate
-  secured (4.3).
+  secured (4.3b).
 
 Done when: a fresh Thingy joins after approval in the UI and keeps its
 membership across reboots.

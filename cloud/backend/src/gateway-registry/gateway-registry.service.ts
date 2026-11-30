@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { GatewayRegistry, RegisterGatewayInput } from '@opennrplus/shared';
 import {
   ConflictException,
   ForbiddenException,
@@ -10,6 +9,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import type { GatewayRegistry, RegisterGatewayInput } from '@opennrplus/shared';
 import { asc, desc, eq } from 'drizzle-orm';
 import { hasPgCode } from '../common/pg-error.js';
 import type { Db } from '../db/client.js';

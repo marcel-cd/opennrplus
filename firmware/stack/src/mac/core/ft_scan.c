@@ -39,6 +39,17 @@ void mac_ft_channel_indicate(struct onrp_mac *mac, const struct onrp_mac_chan *c
 	mac_indicate(mac, &ind);
 }
 
+/* The scan's measurement of a carrier, or NULL. */
+static const struct onrp_mac_chan *measured(const struct onrp_mac_ft_state *ft, uint16_t carrier)
+{
+	for (int i = 0; i < ft->n_chan; i++) {
+		if (ft->chan[i].done && ft->chan[i].carrier == carrier) {
+			return &ft->chan[i];
+		}
+	}
+	return NULL;
+}
+
 void mac_ft_scan_done(struct onrp_mac *mac, int ix, uint64_t now)
 {
 	struct onrp_mac_ft_state *ft = &mac->ft;
@@ -47,10 +58,15 @@ void mac_ft_scan_done(struct onrp_mac *mac, int ix, uint64_t now)
 	/* 5.1.2 step 6: the result is valid for scanStatusValid. */
 	ft->scan_valid_until = now + ONRP_PHY_MS_TO_TICKS(MAC_SCAN_STATUS_VALID_MS);
 	if (ft->rescan) {
+		const struct onrp_mac_chan *cur = measured(ft, ft->carrier);
+
 		ft->rescan = false;
-		if (ch != NULL && ch->carrier != ft->carrier) {
-			/* Moving the cluster needs Next Cluster Channel in the
-			 * beacons first (6.4.2.2 / 6.4.2.3): not implemented. */
+		/* Only a strictly better class counts, not a quieter level
+		 * among equals (all free on a quiet bench). Moving the cluster
+		 * needs Next Cluster Channel in the beacons first (6.4.2.2 /
+		 * 6.4.2.3): not implemented. */
+		if (ch != NULL && ch->carrier != ft->carrier &&
+		    (cur == NULL || mac_chan_better(ch, cur))) {
 			mac_log(mac, ONRP_MAC_LOG_INF,
 				"re-scan: channel %u now looks better than %u (staying)",
 				ch->carrier, ft->carrier);

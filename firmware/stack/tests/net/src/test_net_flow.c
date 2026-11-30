@@ -1,0 +1,105 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * CVG flows of the data service (net_flow.c): Duplicate Removal (TS 103
+ * 636-5 6.2.5) on the 12-bit sequence numbers of service type 1 (6.2.2.3)
+ * per source and endpoint, with the window read of "the current cycle"
+ * (doc/stack/dlc.md); the first number from the seed; a new association
+ * forgets the flow; the least recently used flow gives way.
+ */
+
+#include <errno.h>
+
+#include <zephyr/ztest.h>
+
+#include "net_priv.h"
+#include "net_test.h"
+
+/* One "x" from `src` to the backend with sequence number sn, at the sink. */
+static int rx_at_sink(uint32_t src, uint16_t sn)
+{
+	struct onrp_net p;
+	struct onrp_net_rx rx;
+	uint8_t b[32];
+	int n;
+
+	onrp_net_init(&p, src, false, net_test_eps, NET_TEST_EPS, NULL);
+	n = net_test_pdu(&p, BACKEND, ONRP_CVG_EP_APP, sn, "x", 1, b, sizeof(b));
+	zassert_true(n > 0);
+	return onrp_net_rx(&sink, src, b, (size_t)n, 0, &rx);
+}
+
+ZTEST(net_flow, test_duplicates)
+{
+	zassert_ok(rx_at_sink(PT_ID, 0));
+	zassert_equal(rx_at_sink(PT_ID, 0), -EALREADY, "the same SDU again");
+	zassert_ok(rx_at_sink(PT_ID, 1));
+	zassert_ok(rx_at_sink(PT_ID, 2));
+	zassert_equal(rx_at_sink(PT_ID, 1), -EALREADY);
+	/* Out of order within the window: taken once. */
+	zassert_ok(rx_at_sink(PT_ID, 5));
+	zassert_ok(rx_at_sink(PT_ID, 4));
+	zassert_equal(rx_at_sink(PT_ID, 4), -EALREADY);
+	zassert_equal(sink.stats.dup, 3);
+	zassert_equal(sink.stats.in, 5);
+}
+
+ZTEST(net_flow, test_cycle)
+{
+	/* Across the 12-bit wrap. */
+	zassert_ok(rx_at_sink(PT_ID, 4094));
+	zassert_ok(rx_at_sink(PT_ID, 4095));
+	zassert_ok(rx_at_sink(PT_ID, 0));
+	zassert_equal(rx_at_sink(PT_ID, 4095), -EALREADY);
+	/* A jump ahead (< half the cycle) is new; 32 back is out of the
+	 * window: the sender started again, taken (impl.). */
+	zassert_ok(rx_at_sink(PT_ID, 100));
+	zassert_ok(rx_at_sink(PT_ID, 69), "31 back: in the window, not seen");
+	zassert_equal(rx_at_sink(PT_ID, 69), -EALREADY);
+	zassert_ok(rx_at_sink(PT_ID, 68), "32 back: outside the window");
+	zassert_ok(rx_at_sink(PT_ID, 70));
+	zassert_equal(rx_at_sink(PT_ID, 68), -EALREADY, "the window restarted at 68");
+}
+
+ZTEST(net_flow, test_per_source_and_endpoint)
+{
+	struct onrp_net_rx rx;
+	uint8_t b[32];
+	int n;
+
+	/* Two sources, the same number: two flows. */
+	zassert_ok(rx_at_sink(PT_ID, 7));
+	zassert_ok(rx_at_sink(PT_ID + 1, 7));
+	/* CoJP is transparent: no number, no duplicate removal. */
+	n = net_test_pdu(&pt, BACKEND, ONRP_CVG_EP_COJP, 0, "j", 1, b, sizeof(b));
+	zassert_ok(onrp_net_rx(&sink, PT_ID, b, (size_t)n, 0, &rx));
+	zassert_ok(onrp_net_rx(&sink, PT_ID, b, (size_t)n, 0, &rx));
+	zassert_equal(sink.stats.dup, 0);
+	/* A new association: a new CVG entity, the number may start anew. */
+	onrp_net_peer_reset(&sink, PT_ID);
+	zassert_ok(rx_at_sink(PT_ID, 7));
+	zassert_equal(rx_at_sink(PT_ID + 1, 7), -EALREADY, "the other flow kept");
+}
+
+ZTEST(net_flow, test_tx_seed_and_eviction)
+{
+	struct onrp_net_flow *f;
+
+	onrp_net_sn_seed(&pt, 0x12345);
+	f = net_flow(&pt, BACKEND, ONRP_CVG_EP_APP);
+	zassert_equal(f->tx_sn, 0x345, "12 bits of the seed");
+	zassert_equal(net_flow(&pt, BACKEND, ONRP_CVG_EP_APP), f, "found again");
+	/* Full: the least recently used flow gives way. */
+	for (uint32_t i = 1; i <= ONRP_NET_FLOW_MAX; i++) {
+		(void)net_flow(&sink, i, ONRP_CVG_EP_APP);
+	}
+	(void)net_flow(&sink, 1, ONRP_CVG_EP_APP); /* used again: 2 is the oldest */
+	(void)net_flow(&sink, 1000, ONRP_CVG_EP_APP);
+	for (unsigned int i = 0; i < ONRP_NET_FLOW_MAX; i++) {
+		zassert_false(sink.flow[i].used && sink.flow[i].peer == 2, "2 gave way");
+	}
+	zassert_true(sink.flow[0].used && sink.flow[0].peer == 1, "1 stayed");
+}
+
+ZTEST_SUITE(net_flow, NULL, NULL, net_test_setup, NULL, NULL);

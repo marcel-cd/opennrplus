@@ -4,8 +4,9 @@
 /*
  * frames.c — application frames of the host link
  * (doc/gateway/host-link.md): `M` uplinks and `E` child events to the
- * host, `D` / `P` downlinks from it (dropped until the MAC exists), and
- * the `X` echo test.
+ * host; `D` downlinks from it to the handler the MAC side registers
+ * (4.3a), `P` (to a pledge without MAC security) dropped until 4.3b; the
+ * `X` echo test. `M` / `D`: eui64[8] + CVG endpoint (2, LE) + payload.
  */
 
 #include <string.h>
@@ -22,22 +23,26 @@ LOG_MODULE_DECLARE(link, CONFIG_LINK_LOG_LEVEL);
 #define TEST_ECHO_REQ 0x01U
 #define TEST_ECHO_REP 0x02U
 
+#define APP_HDR (1U + LINK_EUI64_LEN + 2U) /* tag, EUI-64, endpoint */
+
 static atomic_t echo_replies;
+static link_down_cb_t down_cb;
 
 /* ---- Radio → host: `M`, `E` ------------------------------------------------------ */
 
-int link_uplink(const uint8_t eui64[LINK_EUI64_LEN], const uint8_t *frame,
+int link_uplink(const uint8_t eui64[LINK_EUI64_LEN], uint16_t ep, const uint8_t *payload,
 		size_t len)
 {
 	uint8_t out[FRAME_MAX];
 
-	if (len + 1 + LINK_EUI64_LEN > sizeof(out)) {
+	if (len + APP_HDR > sizeof(out)) {
 		return -EMSGSIZE;
 	}
 	out[0] = TAG_MESH_UP;
 	memcpy(&out[1], eui64, LINK_EUI64_LEN);
-	memcpy(&out[1 + LINK_EUI64_LEN], frame, len);
-	return link_send(out, 1 + LINK_EUI64_LEN + len);
+	sys_put_le16(ep, &out[1 + LINK_EUI64_LEN]);
+	memcpy(&out[APP_HDR], payload, len);
+	return link_send(out, APP_HDR + len);
 }
 
 int link_child_event(enum link_child_event ev,
@@ -54,19 +59,28 @@ int link_child_event(enum link_child_event ev,
 
 /* ---- Host → radio: `D`, `P` (link work queue) --------------------------------------- */
 
+void link_down_handler_set(link_down_cb_t cb)
+{
+	down_cb = cb;
+}
+
 void link_frames_on_down(const uint8_t *f, size_t len)
 {
-	ARG_UNUSED(f);
-	/* No MAC yet (plan task 4.2). */
-	link_counters.dropped_d++;
-	LOG_DBG("D frame (%u B) dropped: no MAC", (unsigned)len);
+	if (len < APP_HDR || down_cb == NULL) {
+		link_counters.dropped_d++;
+		LOG_WRN("D frame (%u B) dropped: %s", (unsigned)len,
+			len < APP_HDR ? "too short" : "no MAC");
+		return;
+	}
+	down_cb(&f[1], sys_get_le16(&f[1 + LINK_EUI64_LEN]), &f[APP_HDR], len - APP_HDR);
 }
 
 void link_frames_on_pledge(const uint8_t *f, size_t len)
 {
 	ARG_UNUSED(f);
+	/* No association without MAC security before 4.3b. */
 	link_counters.dropped_p++;
-	LOG_DBG("P frame (%u B) dropped: no MAC", (unsigned)len);
+	LOG_INF("P frame (%u B) dropped: no unsecured join path yet (4.3b)", (unsigned)len);
 }
 
 /* ---- `X` echo test -------------------------------------------------------------------- */

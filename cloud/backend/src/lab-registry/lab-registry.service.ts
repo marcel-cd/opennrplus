@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { NodeRegistryEntry, RegisterNodeInput } from '@opennrplus/shared';
 import { BadRequestException, ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
+import type { NodeRegistryEntry, RegisterNodeInput } from '@opennrplus/shared';
 import { asc } from 'drizzle-orm';
 import { hasPgCode } from '../common/pg-error.js';
 import type { Db } from '../db/client.js';

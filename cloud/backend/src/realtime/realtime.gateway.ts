@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Device, Gateway, GatewayAudit } from '@opennrplus/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   type OnGatewayConnection,
@@ -9,6 +8,7 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
+import type { Device, Gateway, GatewayAudit } from '@opennrplus/shared';
 import type { Server, Socket } from 'socket.io';
 import type { AuthInstance } from '../auth/auth.instance.js';
 import { AUTH } from '../auth/auth.module.js';

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { RegisterNodeInput } from '@opennrplus/shared';
 import { Body, Controller, Get, Inject, Post, UseGuards } from '@nestjs/common';
+import { RegisterNodeInput } from '@opennrplus/shared';
 import { PlatformAdminGuard } from '../common/platform-admin.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { LabRegistryService } from './lab-registry.service.js';

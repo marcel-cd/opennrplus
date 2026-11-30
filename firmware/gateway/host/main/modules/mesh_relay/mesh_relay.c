@@ -3,27 +3,18 @@
 
 /**
  * @file mesh_relay.c
- * @brief Forward EFR-relayed mesh frames to the cloud as protobuf
- *        UplinkEnvelopes (cloud-uplink_001).
+ * @brief Uplink `M` frames from the radio to the cloud (see mesh_relay.h).
  *
- * The EFR ships each leaf-originated mesh payload to us as a SLIP
- * application frame tagged 'M', payload:
+ * Frame payload after the tag (doc/gateway/host-link.md):
  *
- *   bytes 0..7  : sender EUI-64
- *   bytes 8..   : mesh_frame (the leaf's app-side wrapper)
+ *   bytes 0..7   the node's EUI-64 (fleet table, else its pseudo EUI-64)
+ *   bytes 8..9   CVG endpoint, little-endian (TS 103 636-5 6.2.4.2)
+ *   bytes 10..   the payload, as the node's application sent it
  *
- * The mesh's IPv6 prefix lives entirely on the EFR; nothing crosses
- * the SLIP transport as a routable packet (see slip_bridge.c). We
- * register an app-frame handler on the SLIP module and run all
- * processing on the slip_rx task — the work is bounded by one mesh
- * envelope (decode + verbatim re-pack + mqtt enqueue, all
- * non-blocking).
- *
- * The mesh_frame's TinyFrame payload IS the nanopb-encoded
- * `onrp.mesh.Envelope`. We decode just enough (`which_payload`) to
- * pick the cloud's topic axis — the verbatim envelope bytes are
- * forwarded into `GatewayDeviceFrame.mesh_envelope` so the device's
- * event tag (onrp_mac) stays intact end-to-end.
+ * The radio has removed the DLC and CVG headers (routing, sequence
+ * numbers, segments) and passes only the endpoints below. All work runs
+ * on the slip_rx task and is bounded by one payload (decode, re-pack,
+ * mqtt enqueue; all non-blocking).
  */
 
 #include "mesh_relay.h"
@@ -40,52 +31,23 @@
 #include "cloud-uplink_001.pb.h"
 #include "mesh-messages_001.pb.h"
 
-#include "framing/tinyframe.h"
-#include "bus/events.h"
-#include "bus/tybus.h"
+#include <onrp/cvg/ep.h>
+
 #include "cloud/identity.h"
 #include "config/config.h"
 #include "modules/cojp_relay/cojp_relay.h"
-#include "modules/device_roster/device_roster.h"
 #include "modules/mqtt/mqtt.h"
 #include "modules/slip_bridge/slip_bridge.h"
 
 static const char *TAG = "mesh_relay";
 
-/* Wire-format tag identifying a mesh-forwarded application frame.
- * Must match efr-br/src/modules/mesh/mesh_forward.c. */
-#define MESH_FORWARD_TAG 'M'
-
-/* mesh_frame wire format (8-byte header), reproduced here so we can
- * decode without pulling in the leaf's full mesh_frame module.
- *
- *   offset  size  field
- *     0      1    version (= MESH_FRAME_VERSION)
- *     1      1    type    (16 = TINYFRAME → payload is a TF frame)
- *     2      1    group   (0 for unicast)
- *     3      1    flags   (qos + ack bits — we don't act on these)
- *     4      2    seq     (LE)
- *     6      2    payload_len (LE)
- *     8     ...   payload
- */
-#define MESH_FRAME_HDR_SIZE       8
-#define MESH_FRAME_VERSION        0x01u
-#define MESH_FRAME_TYPE_TINYFRAME 16u
-
-/* Sender EUI-64 prefix added by mesh_forward.c. */
-#define FWD_HDR_SIZE              8
+#define MESH_UP_TAG  'M'
+#define M_HDR_SIZE   10u  /* EUI-64 + endpoint */
 
 static atomic_uint_fast32_t s_pkt_count;
 static atomic_uint_fast32_t s_envelope_count;
 static atomic_uint_fast32_t s_decode_errors;
 static atomic_uint_fast32_t s_publish_errors;
-
-/* Shared between the SLIP app-frame handler and the TF callback.
- * Synchronous call chain on a single task — no locking needed. */
-static struct {
-    const uint8_t *eui64;
-    time_t         received_at;
-} s_current;
 
 /* Hex-encode an 8-byte EUI-64 into a 17-char buffer (16 hex chars +
  * NUL). MSB-first byte order, matching the topic axis tb/<gw>/dev/
@@ -114,14 +76,8 @@ resolve_gateway_code(char *out, size_t out_sz)
     (void)config_get_str(CFG_GW_CODE, out, out_sz, NULL);
 }
 
-/* Inspect the inner mesh Envelope's `which_payload` to pick the topic
- * axis (status / event). Cloud rejects topic↔payload-axis mismatches.
- *
- * The OnrpProvisioning* Envelope tags that used to route to the
- * `provisioning` axis were removed from mesh-messages_001.proto when
- * the CoJP+OSCORE migration landed — provisioning traffic is now
- * opaque OSCORE bytes carried in TinyFrame type 0x43/0x44, dispatched
- * by `cojp_relay` (RFC 9031 CoJP over OSCORE). */
+/* The Envelope's `which_payload` picks the topic axis (status / event);
+ * the cloud rejects topic↔payload-axis mismatches. */
 static const char *
 topic_axis_for_payload(uint32_t which_payload)
 {
@@ -142,9 +98,8 @@ forward_device_frame(const uint8_t eui64[8],
                      const char    *axis_suffix,
                      time_t         received_at)
 {
-    /* Topic axis is the leaf's EUI-64 in hex (16 chars), matching the
-     * cloud-side migration off deviceCode. The proto's deviceCode
-     * field is gone; cloud reads the EUI from the topic. */
+    /* The topic carries the node's EUI-64 (16 hex chars); the proto has
+     * no device code. */
     char eui_hex[17];
     eui64_to_hex(eui64, eui_hex);
 
@@ -175,8 +130,8 @@ forward_device_frame(const uint8_t eui64[8],
     df->received_at.nanos   = 0;
 
     /* mesh_rssi_dbm / mesh_lqi / hop_count / upstream_neighbor_eui64
-     * left unset until mesh_forward.c on the EFR side ships packetbuf
-     * attributes alongside each forwarded frame. */
+     * stay unset: the `M` frame does not carry the radio's link values
+     * yet (4.5). */
 
     static uint8_t buf[768];
     pb_ostream_t stream = pb_ostream_from_buffer(buf, sizeof(buf));
@@ -205,147 +160,89 @@ forward_device_frame(const uint8_t eui64[8],
     }
 }
 
+/* Application endpoint: the payload IS the nanopb onrp.mesh.Envelope.
+ * Decoded only for `which_payload`; forwarded verbatim. */
 static void
-on_tf_frame(uint8_t type, uint16_t id,
-            const uint8_t *payload, size_t payload_len, void *user)
+on_application(const uint8_t eui64[8], const char *eui_hex,
+               const uint8_t *payload, size_t len)
 {
-    (void)id;
-    (void)user;
-
-    /* TinyFrame type byte is the dispatch discriminator on the
-     * mesh→cloud uplink path. 0x10 is the long-standing proto
-     * Envelope path; 0x43 / 0x44 / 0x45 are CoJP (RFC 9031):
-     *   0x43 = direct from pledge (gateway-as-JP, single-hop) —
-     *          link-layer source EUI is the pledge.
-     *   0x44 = JP-Stateless-Encapsulation from a joined-leaf JP-N
-     *          (multi-hop) — link-layer source EUI is the JP-N,
-     *          pledge EUI is the first 8 bytes of the TF payload.
-     *   0x45 = management response from a bonded node
-     *          (proto/docs/cojp-mgmt.md).
-     * The EUI here is the IPv6 source's IID (tsch_api udp_rx_cb), i.e.
-     * the originating node even across RPL hops, not the last hop.
-     * Anything else is a leaf-side bug — log and drop. */
-    if (type == TF_TYPE_OSCORE) {
-        cojp_relay_handle_uplink(
-            s_current.eui64 ? s_current.eui64 : (const uint8_t[8]){0},
-            payload, payload_len);
-        return;
-    }
-    if (type == TF_TYPE_JP_RELAY) {
-        cojp_relay_handle_jp_relay_uplink(
-            s_current.eui64 ? s_current.eui64 : (const uint8_t[8]){0},
-            payload, payload_len);
-        return;
-    }
-    if (type == TF_TYPE_COJP_MGMT) {
-        cojp_relay_handle_mgmt_uplink(
-            s_current.eui64 ? s_current.eui64 : (const uint8_t[8]){0},
-            payload, payload_len);
-        return;
-    }
-
-    if (type != TF_TYPE_PROTO_ENVELOPE) {
-        ESP_LOGW(TAG, "drop TF: unexpected type=0x%02x payload_len=%u",
-                 type, (unsigned)payload_len);
-        return;
-    }
-
-    /* Routing decode. The struct fields are NOT used downstream —
-     * cloud receives the verbatim TF payload as `mesh_envelope`. We
-     * only consult `which_payload` to pick status vs event. */
     onrp_mesh_Envelope env_view = onrp_mesh_Envelope_init_zero;
-    pb_istream_t stream = pb_istream_from_buffer(payload, payload_len);
+    pb_istream_t stream = pb_istream_from_buffer(payload, len);
+
     if (!pb_decode(&stream, onrp_mesh_Envelope_fields, &env_view)) {
+        /* E.g. the bench's `mac send <text>`: no cloud topic for raw
+         * bytes. */
         atomic_fetch_add(&s_decode_errors, 1);
-        ESP_LOGW(TAG, "mesh Envelope decode failed: %s",
-                 PB_GET_ERROR(&stream));
+        ESP_LOGI(TAG, "%s application, %u B: not an Envelope (%s) — dropped, "
+                      "head %02x %02x %02x %02x", eui_hex, (unsigned)len,
+                 PB_GET_ERROR(&stream), len > 0 ? payload[0] : 0,
+                 len > 1 ? payload[1] : 0, len > 2 ? payload[2] : 0,
+                 len > 3 ? payload[3] : 0);
         return;
     }
     atomic_fetch_add(&s_envelope_count, 1);
 
     const char *axis = topic_axis_for_payload(env_view.which_payload);
     if (!axis) {
-        ESP_LOGI(TAG,
-                 "envelope: req=%u  payload_tag=%u (no cloud axis — dropping)",
-                 (unsigned)env_view.request_id,
+        ESP_LOGI(TAG, "%s envelope: req=%u payload_tag=%u (no cloud axis — dropped)",
+                 eui_hex, (unsigned)env_view.request_id,
                  (unsigned)env_view.which_payload);
         return;
     }
-
-    ESP_LOGD(TAG, "leaf frame: payload_tag=%u",
-             (unsigned)env_view.which_payload);
-
-    forward_device_frame(s_current.eui64 ? s_current.eui64
-                                         : (const uint8_t[8]){0},
-                         payload, payload_len,
-                         axis, s_current.received_at);
+    time_t now = 0;
+    time(&now);
+    forward_device_frame(eui64, payload, len, axis, now);
 }
 
-/* Decoded application frame from the SLIP transport (tag 'M').
- * Layout matches mesh_forward.c's wire:
- *   bytes  0..7  : sender EUI-64
- *   bytes  8..   : mesh_frame */
+/* Decoded application frame from the SLIP transport (tag 'M'). */
 static void
 on_mesh_app_frame(const uint8_t *buf, size_t len, void *user)
 {
     (void)user;
     atomic_fetch_add(&s_pkt_count, 1);
 
-    if (len < FWD_HDR_SIZE + MESH_FRAME_HDR_SIZE) {
-        ESP_LOGW(TAG, "drop runt frame: len=%u", (unsigned)len);
+    if (len < M_HDR_SIZE) {
+        ESP_LOGW(TAG, "drop runt M frame: len=%u", (unsigned)len);
         return;
     }
-    const uint8_t *eui64 = &buf[0];
-    const uint8_t *mf    = &buf[FWD_HDR_SIZE];
-    size_t         mflen = len - FWD_HDR_SIZE;
+    const uint8_t *eui64   = &buf[0];
+    uint16_t       ep      = (uint16_t)buf[8] | ((uint16_t)buf[9] << 8);
+    const uint8_t *payload = &buf[M_HDR_SIZE];
+    size_t         plen    = len - M_HDR_SIZE;
+    char           eui_hex[17];
 
-    if (mf[0] != MESH_FRAME_VERSION) {
-        ESP_LOGW(TAG, "drop: mesh_frame version=0x%02x (expect 0x%02x)",
-                 mf[0], MESH_FRAME_VERSION);
-        return;
+    eui64_to_hex(eui64, eui_hex);
+    ESP_LOGI(TAG, "M from %s, endpoint 0x%04x, %u B", eui_hex, ep, (unsigned)plen);
+
+    switch (ep) {
+    case ONRP_CVG_EP_APP:
+        on_application(eui64, eui_hex, payload, plen);
+        break;
+    case ONRP_CVG_EP_COJP:
+        cojp_relay_handle_uplink(eui64, payload, plen);
+        break;
+    case ONRP_CVG_EP_COJP_MGMT:
+        cojp_relay_handle_mgmt_uplink(eui64, payload, plen);
+        break;
+    case ONRP_CVG_EP_COJP_RELAY:
+        cojp_relay_handle_jp_relay_uplink(eui64, payload, plen);
+        break;
+    default:
+        ESP_LOGW(TAG, "%s: endpoint 0x%04x unknown — dropped", eui_hex, ep);
+        break;
     }
-    uint8_t  type           = mf[1];
-    uint16_t mf_payload_len = (uint16_t)mf[6] | ((uint16_t)mf[7] << 8);
-    if (mf_payload_len + MESH_FRAME_HDR_SIZE > mflen) {
-        ESP_LOGW(TAG, "drop: mesh_frame payload_len=%u > available=%u",
-                 (unsigned)mf_payload_len,
-                 (unsigned)(mflen - MESH_FRAME_HDR_SIZE));
-        return;
-    }
-
-    if (type != MESH_FRAME_TYPE_TINYFRAME) {
-        ESP_LOGI(TAG,
-                 "rx mesh_frame: eui=%02x%02x…  type=%u  payload_len=%u (unhandled)",
-                 eui64[0], eui64[1], type, (unsigned)mf_payload_len);
-        return;
-    }
-
-    time_t now = 0;
-    time(&now);
-    s_current.eui64       = eui64;
-    s_current.received_at = now;
-
-    /* Fresh decoder per frame: each forwarded packet is exactly one
-     * TinyFrame, so we don't carry state across calls. */
-    static uint8_t  tf_buf[TF_MAX_PAYLOAD];
-    tf_decoder_t    dec;
-    tf_decoder_init(&dec, tf_buf, sizeof(tf_buf), on_tf_frame, NULL);
-    tf_decoder_feed(&dec, &mf[MESH_FRAME_HDR_SIZE], mf_payload_len);
-
-    s_current.eui64 = NULL;
 }
 
 esp_err_t
 mesh_relay_init(void)
 {
     esp_err_t err = slip_bridge_register_app_handler(
-        MESH_FORWARD_TAG, on_mesh_app_frame, NULL);
+        MESH_UP_TAG, on_mesh_app_frame, NULL);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "register app handler '%c' failed: %s",
-                 MESH_FORWARD_TAG, esp_err_to_name(err));
+                 MESH_UP_TAG, esp_err_to_name(err));
         return err;
     }
-    ESP_LOGI(TAG, "listening for SLIP app-frame tag '%c'",
-             MESH_FORWARD_TAG);
+    ESP_LOGI(TAG, "listening for SLIP app-frame tag '%c'", MESH_UP_TAG);
     return ESP_OK;
 }

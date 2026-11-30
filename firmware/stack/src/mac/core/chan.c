@@ -104,18 +104,24 @@ static bool all_free(const struct onrp_mac_chan *c)
 	return c->busy == 0 && c->possible == 0;
 }
 
-/* a better than b (5.1.2 step 5): every subslot free first, else fewest
- * busy, then fewest possible; then the quieter one (impl.). */
-static bool better(const struct onrp_mac_chan *a, const struct onrp_mac_chan *b)
+bool mac_chan_better(const struct onrp_mac_chan *a, const struct onrp_mac_chan *b)
 {
+	/* 5.1.2 step 5: every subslot free first, else fewest busy, then
+	 * fewest possible. */
 	if (all_free(a) != all_free(b)) {
 		return all_free(a);
 	}
 	if (a->busy != b->busy) {
 		return a->busy < b->busy;
 	}
-	if (a->possible != b->possible) {
-		return a->possible < b->possible;
+	return a->possible < b->possible;
+}
+
+/* a picked before b: mac_chan_better(), then the quieter one (impl.). */
+static bool better(const struct onrp_mac_chan *a, const struct onrp_mac_chan *b)
+{
+	if (mac_chan_better(a, b) || mac_chan_better(b, a)) {
+		return mac_chan_better(a, b);
 	}
 	return a->max_dbm < b->max_dbm;
 }

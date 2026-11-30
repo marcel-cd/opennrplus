@@ -3,7 +3,9 @@
 The UART link between the gateway host (ESP32, `firmware/gateway/host`)
 and the gateway radio (nRF9151, `firmware/gateway/radio`): SLIP
 frames with a CRC-16, each starting with a one-byte frame type. This
-document lists every frame type. Link version: **1**.
+document lists every frame type. Link version: **2** (since 4.3a: `M`,
+`D` and `P` carry the CVG endpoint; version 1 had the old mesh-frame
+payload).
 
 ## Layer 1 — UART
 
@@ -68,16 +70,54 @@ it in the gateway status.
 
 | Direction | Tag | Payload | Meaning |
 |---|---|---|---|
-| radio → host | `M` | `eui64[8]` + mesh frame | The node's mesh frame (mesh-frame header + TinyFrame) as received in the CVG payload |
-| host → radio | `D` | `eui64[8]` + mesh frame | Sent MAC-secured to a joined node |
-| host → radio | `P` | `eui64[8]` + mesh frame | Sent without MAC security to a pledge (CoJP Join Response), single hop |
+| radio → host | `M` | `eui64[8]` `cvg_endpoint(2)` payload | Data from a node for the backend, after the radio removed the DLC and CVG headers (`doc/stack/dlc.md`): the node's EUI-64 (Identity, below), the CVG endpoint, the payload as the node's application sent it (reassembled, duplicates removed). Only the four endpoints below |
+| host → radio | `D` | `eui64[8]` `cvg_endpoint(2)` payload | To a node, MAC-secured, through DLC + CVG on that endpoint (in DLC segments if longer than one DL; up to 245 octets of application payload, 246 on the CoJP endpoints). Dropped and logged by the radio: an EUI-64 it cannot map, an endpoint it does not serve, too long, MAC down |
+| host → radio | `P` | `eui64[8]` `cvg_endpoint(2)` payload | To a pledge without MAC security (CoJP Join Response), single hop. Dropped and counted until 4.3b builds the join path |
 | both | `F` | `sub_type(1)` + … | Fleet table: 0x01 HW_MODEL (host → radio) `eui64[8]` `hw_model(1)` `long_rd_id(4)`; 0x02 SYNC_REQUEST (radio → host), no payload; 0x03 REMOVE (host → radio) `eui64[8]` |
-| radio → host | `E` | `sub_type(1)` `eui64[8]` `long_rd_id(4)` | 0x01 child joined (associated), 0x02 child lost (released; 4.2f: also lost by timeout). Since 4.2e, for children in the fleet table only (the pseudo-EUI of a pledge is still to be defined, 4.3) |
+| radio → host | `E` | `sub_type(1)` `eui64[8]` `long_rd_id(4)` | 0x01 child joined (associated), 0x02 child lost (released, or lost by timeout). Every child; one not in the fleet table under its pseudo EUI-64 (since 4.3a) |
 | both | `X` | `sub_type(1)` + opaque bytes | Bench test: 0x01 echo request (the receiver sends the same frame back with 0x02), 0x02 echo reply (counted). Radio shell `link test` |
 | — | `O`, `G` | — | Not used (mesh OTA and group downlink come later, M1 / O1) |
 
-Identity: the host and cloud name a node by its EUI-64 (device ID).
-On air, nodes use their Long RD ID. The radio maps between
-them with the fleet table (`F`). A pledge not in the table appears
-under a pseudo-EUI derived from its temporary Long RD ID, and replies
-go back to that same value.
+`cvg_endpoint` is little-endian like every integer on this link (on air
+it is big-endian, TS 103 636-5 6.3.3). The values (`<onrp/cvg/ep.h>`,
+shared by radio, host and node; `doc/stack/dlc.md`, "Endpoints"):
+
+| Endpoint | Value | Payload | Host |
+|---|---|---|---|
+| application | 0x1C6E | nanopb `onrp.mesh.Envelope` (`proto/mesh-messages_001.proto`), or bench text | `mesh_relay`: by `which_payload` to `tb/<gw>/dev/<eui64>/status` or `/event` in a `GatewayDeviceFrame`; not an Envelope: logged, dropped |
+| CoJP | 0x1C6F | OSCORE (RFC 9031 Join Request / Response) | `cojp_relay`: `…/cojp`; the answer from `…/cojp_cmd` as `P` |
+| CoJP management | 0x1C70 | OSCORE (management request / answer) | `cojp_relay`: `…/cojp`; a CoAP request on `…/cojp_cmd` as `D` |
+| CoJP relay | 0x1C71 | CBOR {pledge EUI-64, OSCORE} (RFC 9031 6, 4.5) | `cojp_relay`: `…/cojp` of the pledge; the answer as `D` to the Join Proxy |
+
+Each replaces a TinyFrame type of the old wire (0x10, 0x43, 0x45,
+0x44); the `mesh_frame` and TinyFrame wrappers are gone.
+
+### Identity
+
+The host and cloud name a node by its EUI-64 (device ID); on air it has
+a Long RD ID (TS 103 636-4 4.2.3.2). The radio maps between them:
+
+- **Radio → host (`M`, `E`):** the EUI-64 of the fleet table entry with
+  that Long RD ID (`F` HW_MODEL); a node not in the table gets its
+  **pseudo EUI-64**:
+
+  ```
+  02 4f 4e 52 <Long RD ID, 4 octets big-endian>      e.g. 024f4e5212345678
+  ```
+
+  0x02: U/L bit 1, I/G bit 0 — a locally administered unicast address,
+  so it cannot collide with an EUI-64 from an IEEE-assigned block;
+  `4f 4e 52` ("ONR") marks it as OpenNR+. Node EUI-64s handed out by the
+  lab tool (plan task 5.1) must not start with these four octets.
+- **Host → radio (`D`, `P`):** a pseudo EUI-64 stands for the Long RD ID
+  in its low four octets (0, 0xFFFFFFFE and 0xFFFFFFFF excepted),
+  whether the fleet table knows the node or not; any other EUI-64 is
+  looked up in the fleet table. Unknown: dropped, logged.
+- The cloud sees the pseudo EUI-64 in the topic (`tb/<gw>/dev/<eui64>/…`)
+  and has no joined device for it: the frame is shed and noted once a
+  minute per node (`[MqttIngress] drop: gateway …, node … (pseudo EUI-64
+  of Long RD ID 0x…) has no joined device …`). The join (CoJP, 4.3b)
+  gives the node its registered EUI-64 and fleet entry.
+
+Code: `<onrp/id.h>` (`firmware/stack/src/net/id.c`), the radio's
+`link_eui_of()` / `link_long_id_of()` (`radio/src/modules/link/fleet.c`).

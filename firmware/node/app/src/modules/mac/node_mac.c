@@ -26,6 +26,7 @@
 #include <tybus/tybus.h>
 
 #include "events.h"
+#include "node_data.h"
 #include "node_mac.h"
 #include "pingpong.h"
 
@@ -58,15 +59,17 @@ static void on_ind(struct onrp_mac_zephyr *zz, const struct onrp_mac_ind *ind, v
 {
 	char line[200];
 
-	ARG_UNUSED(zz);
 	ARG_UNUSED(user);
 	if (ind->type == ONRP_MAC_IND_SYNC) {
 		atomic_set(&synced, ind->sync.event != ONRP_MAC_SYNC_LOST);
 	}
+	node_data_on_ind(&zz->mac, ind);
 	(void)onrp_mac_ind_format(ind, line, sizeof(line));
 	switch (ind->type) {
 	case ONRP_MAC_IND_RX_PDU:
 	case ONRP_MAC_IND_TX_DONE:
+	case ONRP_MAC_IND_DATA: /* node_data.c logs what they carried */
+	case ONRP_MAC_IND_DATA_TX:
 		LOG_DBG("%s", line);
 		break;
 	case ONRP_MAC_IND_BEACON:
@@ -100,6 +103,7 @@ int node_mac_init(struct onrp_phy *phy)
 	mac_phy = phy;
 	long_id = long_id_from_hw();
 	onrp_mac_cfg_defaults(&cfg);
+	node_data_init(long_id);
 
 	const struct onrp_mac_zephyr_cfg zc = {
 		.role = ONRP_MAC_ROLE_PT,
@@ -261,26 +265,17 @@ int node_mac_child_get(unsigned int i, struct onrp_mac_child_info *c)
 	return err;
 }
 
-int node_mac_send(const uint8_t *data, size_t len)
+struct onrp_mac *node_mac_lock(void)
 {
 	if (!atomic_get(&running)) {
-		return -EAGAIN;
+		return NULL;
 	}
-
-	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
-	int h = onrp_mac_data_send(m, 0, data, len);
-
-	onrp_mac_zephyr_unlock(&z);
-	return h;
+	return onrp_mac_zephyr_lock(&z);
 }
 
-size_t node_mac_send_max(void)
+void node_mac_unlock(void)
 {
-	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
-	size_t n = atomic_get(&running) ? onrp_mac_data_max(m) : 0U;
-
 	onrp_mac_zephyr_unlock(&z);
-	return n;
 }
 
 int node_mac_assoc_set(bool on)

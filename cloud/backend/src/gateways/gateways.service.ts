@@ -2,14 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  type ClaimGatewayInput,
-  GATEWAY_ONLINE_THRESHOLD_MS,
-  type Gateway,
-  hwModelMismatch,
-  type ReorderGatewaysInput,
-  type UpdateGatewayInput,
-} from '@opennrplus/shared';
-import {
   BadRequestException,
   ConflictException,
   Inject,
@@ -19,6 +11,14 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
+import {
+  type ClaimGatewayInput,
+  GATEWAY_ONLINE_THRESHOLD_MS,
+  type Gateway,
+  hwModelMismatch,
+  type ReorderGatewaysInput,
+  type UpdateGatewayInput,
+} from '@opennrplus/shared';
 import { and, asc, eq, isNotNull, lt } from 'drizzle-orm';
 import { hasPgCode } from '../common/pg-error.js';
 import type { Db } from '../db/client.js';

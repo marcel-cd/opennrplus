@@ -71,7 +71,12 @@ app/src/
 │                           ping-pong, one at a time
 │   ├── node_mac_store.c    keys + autostart flag in flash (settings),
 │                           the PT start at boot
-│   └── node_mac_keys_shell.c  `mac keys`, `mac auto` (node_mac_shell.h)
+│   ├── node_mac_keys_shell.c  `mac keys`, `mac auto` (node_mac_shell.h)
+│   ├── node_data.c         application data through the stack's DLC + CVG
+│                           (doc/stack/dlc.md); node_data_shell.c: `mac
+│                           send`, `send-len`
+│   └── node_report.c       `mac report`: an Envelope with an
+│                           OnrpStatusReport (nanopb)
 └── modules/pingpong/       measurement tool + `pp` shell commands
     ├── pingpong.c          shared state, tybus, start / stop
     ├── pingpong_cfg|stats|msg|run.c

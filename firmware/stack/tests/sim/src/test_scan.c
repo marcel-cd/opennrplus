@@ -10,6 +10,9 @@
  * the beacons.
  */
 
+#include <stdio.h>
+#include <string.h>
+
 #include <zephyr/ztest.h>
 
 #include "scenario.h"
@@ -151,6 +154,51 @@ ZTEST(mac_scan, test_rescan_keeps_beacons)
 	zassert_equal(pt_log.locked, 1);
 	zassert_equal(pt_log.lost, 0);
 	zassert_equal(onrp_mac_stats(&pt)->missed, 0);
+}
+
+/* Re-scan lines "now looks better" in the MAC log. */
+static int better_lines;
+
+static void count_better(void *user, int node, const char *fmt, va_list ap)
+{
+	char line[160];
+
+	ARG_UNUSED(user);
+	ARG_UNUSED(node);
+	(void)vsnprintf(line, sizeof(line), fmt, ap);
+	better_lines += strstr(line, "now looks better") != NULL;
+}
+
+ZTEST(mac_scan, test_rescan_tie_quiet)
+{
+	/* Every channel all free at the same level (the quiet bench): the
+	 * first pick among equals is the rotation's, the re-scan finds no
+	 * better class and says nothing. */
+	world_init(&w, 5, 0);
+	better_lines = 0;
+	onrp_sim_log_set(&w, count_better, NULL);
+	mac_node(&w, node_at(&w, 0, 0), &ft, ONRP_MAC_ROLE_FT, FT_ID, NULL, &ft_log);
+	onrp_sim_run_for(&w, MS(310000));
+	zassert_equal(onrp_mac_stats(&ft)->scans, 2);
+	zassert_equal(ft_log.chan.free, 48);
+	zassert_equal(better_lines, 0, "a tie is not better");
+}
+
+ZTEST(mac_scan, test_rescan_own_channel_busy)
+{
+	uint16_t own;
+
+	/* The own channel turns busy after the first scan: the re-scan says
+	 * so (and stays, no channel move). */
+	world_init(&w, 6, 0);
+	better_lines = 0;
+	onrp_sim_log_set(&w, count_better, NULL);
+	own = run_ft();
+	interferer(&w, own, -60);
+	onrp_sim_run_for(&w, MS(310000));
+	zassert_equal(onrp_mac_stats(&ft)->scans, 2);
+	zassert_equal(better_lines, 1);
+	zassert_equal(ft_log.chan.carrier, own, "staying");
 }
 
 ZTEST_SUITE(mac_scan, NULL, NULL, NULL, NULL, NULL);

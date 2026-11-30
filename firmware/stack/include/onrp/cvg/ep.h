@@ -1,0 +1,46 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * CVG endpoint numbers of OpenNR+ (TS 103 636-5 V2.2.1 6.2.4.2, Annex A;
+ * doc/stack/dlc.md, "Endpoints"; implementation choice W1 in
+ * doc/architecture.md). Defines only, no code: the gateway host includes
+ * this header too.
+ *
+ * Annex A leaves no value for an application of ours: the public range
+ * (0x8000-0x84FF) holds only specifications ETSI registered, the company
+ * range (0xA000-0xBFFF) needs an ETSI allocation. So OpenNR+ uses the
+ * Free use range 0x0100-0x40FF ("recommended ... in closed systems and
+ * during development", "the value selection ... should be randomized"):
+ * one block drawn at random (2026-11-28), 0x1C6E-0x1C71. Each value
+ * replaces a TinyFrame type of the old wire. A registered company block
+ * would replace these before a public release (open point).
+ */
+
+#ifndef ONRP_CVG_EP_H_
+#define ONRP_CVG_EP_H_
+
+/* OpenNR+ application: a nanopb-encoded onrp.mesh.Envelope
+ * (proto/mesh-messages_001.proto), or opaque test bytes (`mac send`).
+ * Was TinyFrame type 0x10. */
+#define ONRP_CVG_EP_APP        0x1C6EU
+/* CoJP (RFC 9031): Join Request / Join Response between a pledge and the
+ * JRC, opaque OSCORE bytes. Was TinyFrame type 0x43. Used from 4.3b. */
+#define ONRP_CVG_EP_COJP       0x1C6FU
+/* CoJP management (cloud-initiated OSCORE requests to a bonded node and
+ * their answers). Was TinyFrame type 0x45. */
+#define ONRP_CVG_EP_COJP_MGMT  0x1C70U
+/* CoJP relay: RFC 9031 6 stateless encapsulation between a joined node
+ * acting as Join Proxy and the gateway (CBOR {pledge EUI-64, OSCORE}).
+ * Was TinyFrame type 0x44; reserved for 4.5, which decides whether the
+ * DLC routing makes it unnecessary. */
+#define ONRP_CVG_EP_COJP_RELAY 0x1C71U
+
+/* ETSI-registered values (portal "DECT-2020 NR Endpoint Multiplexing
+ * Addresses", read 2026-11-28), for reference: not handled in 4.3a. */
+#define ONRP_CVG_EP_IPV6       0x8002U /* IPv6 datagrams (RFC 8200) */
+#define ONRP_CVG_EP_IPV6_HC    0x8003U /* IPv6 with header compression (RFC 6282) */
+#define ONRP_CVG_EP_CDD_REQ    0x8004U /* -5 Annex C Configuration Data Request */
+#define ONRP_CVG_EP_CDD_RESP   0x8005U /* -5 Annex C Configuration Data Response */
+
+#endif /* ONRP_CVG_EP_H_ */

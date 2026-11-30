@@ -21,4 +21,9 @@ if(CONFIG_ONRP_STACK)
     onrp_link_oberon(${ZEPHYR_CURRENT_LIBRARY})
   endif()
   zephyr_library_sources_ifdef(CONFIG_ONRP_MAC_ZEPHYR ${ONRP_MAC_ZEPHYR_SOURCES})
+
+  # DLC / CVG codecs and the data service on the MAC (plain C,
+  # src/net/sources.cmake; 4.3a, doc/stack/dlc.md).
+  include(${CMAKE_CURRENT_LIST_DIR}/src/net/sources.cmake)
+  zephyr_library_sources(${ONRP_DLC_CVG_SOURCES} ${ONRP_NET_SOURCES} ${ONRP_NET_MAC_SOURCES})
 endif()

@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Simulator tests (ztest, native_sim): the sim PHY backend, the channel
-# model and the MAC core on simulated radios. Run: make -C firmware/stack test
+# model, the MAC core and the DLC / CVG data service on simulated radios.
+# Run: make -C firmware/stack test
 
 cmake_minimum_required(VERSION 3.20.0)
 
@@ -15,6 +16,7 @@ project(onrp_sim_test)
 set(ONRP_STACK ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 include(${ONRP_STACK}/src/phy/sources.cmake)
 include(${ONRP_STACK}/src/mac/sources.cmake)
+include(${ONRP_STACK}/src/net/sources.cmake)
 include(${ONRP_STACK}/sim/sources.cmake)
 
 file(GLOB test_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
@@ -23,6 +25,9 @@ target_sources(app PRIVATE
   ${ONRP_MAC_PDU_SOURCES}
   ${ONRP_MAC_CORE_SOURCES}
   ${ONRP_MAC_SEC_SOURCES}
+  ${ONRP_DLC_CVG_SOURCES}
+  ${ONRP_NET_SOURCES}
+  ${ONRP_NET_MAC_SOURCES}
   ${ONRP_SIM_SOURCES}
   ${test_sources}
 )

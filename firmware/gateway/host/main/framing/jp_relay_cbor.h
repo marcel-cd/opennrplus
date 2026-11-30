@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * @file   framing/jp_relay_cbor.h
- * @brief  CBOR envelope for 6TiSCH CoJP JP-Stateless-Encapsulation
- *         (RFC 9031 §6) carried in TinyFrame type 0x44 between a
- *         joined-leaf JP-N and the gateway.
+ * @brief  CBOR envelope for the CoJP Join Proxy stateless
+ *         encapsulation (RFC 9031 §6), carried on the CVG CoJP relay
+ *         endpoint (onrp/cvg/ep.h) between a joined node acting as Join
+ *         Proxy and the gateway (multi-hop, 4.5).
  *
  * Wire format — CBOR map with two integer-keyed entries:
  *

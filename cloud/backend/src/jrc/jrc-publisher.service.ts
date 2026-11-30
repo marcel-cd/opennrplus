@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { topics } from '@opennrplus/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { topics } from '@opennrplus/shared';
 import { MqttPublisherService } from '../ingress/mqtt-publisher.service.js';
 
 /**

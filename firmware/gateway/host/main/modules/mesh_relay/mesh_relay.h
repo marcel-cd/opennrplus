@@ -3,20 +3,19 @@
 
 /**
  * @file mesh_relay.h
- * @brief Receives forwarded mesh payloads from the EFR over SLIP.
+ * @brief Uplink data from the radio (`M` frames) to the cloud.
  *
- * Counterpart to efr-br/src/modules/mesh/mesh_forward.c. Registers a
- * SLIP app-frame handler for tag 'M'. Each frame's payload carries:
+ * Registers a SLIP app-frame handler for tag 'M' (doc/gateway/host-link.md):
+ * the node's EUI-64, the CVG endpoint (onrp/cvg/ep.h), the payload. By
+ * endpoint:
  *
- *   bytes  0..7  : sender EUI-64
- *   bytes  8..N  : raw payload as the leaf emitted it (mesh_frame
- *                  with a TinyFrame envelope inside, eventually
- *                  reaching a nanopb `Envelope`)
- *
- * The mesh's fd00::/64 prefix stays a private EFR-local concept —
- * nothing IPv6-routable touches the host stack. We decode just enough
- * to pick the cloud topic axis (status vs event) and forward the
- * verbatim envelope bytes inside a cloud-uplink GatewayDeviceFrame.
+ *   application       a nanopb onrp.mesh.Envelope: decoded just enough to
+ *                     pick the topic axis (status / event), forwarded
+ *                     verbatim in a cloud-uplink GatewayDeviceFrame on
+ *                     tb/<gw>/dev/<eui64>/<axis>; anything that is not an
+ *                     Envelope is logged and dropped
+ *   CoJP, CoJP management, CoJP relay
+ *                     opaque bytes to cojp_relay
  */
 
 #pragma once

@@ -26,6 +26,16 @@ if(NOT CONFIG_ONRP_NODE_MAC_STORE)
 endif()
 target_sources(app PRIVATE ${app_sources})
 
+# The mesh Envelope (proto/ at the repository root, shared with the
+# gateway host and the cloud), generated with nanopb at build time:
+# `mac report` (modules/mac/node_report.c). The .options file next to
+# the .proto sets the sizes.
+set(ONRP_PROTO_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../proto)
+list(APPEND CMAKE_MODULE_PATH ${ZEPHYR_BASE}/modules/nanopb)
+include(nanopb)
+set(NANOPB_IMPORT_DIRS ${ONRP_PROTO_DIR})
+zephyr_nanopb_sources(app ${ONRP_PROTO_DIR}/mesh-messages_001.proto)
+
 target_include_directories(app PRIVATE
   src
   src/app

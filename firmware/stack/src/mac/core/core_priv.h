@@ -113,6 +113,10 @@ int8_t mac_chan_thr_max(const struct onrp_phy_caps *caps, uint16_t carrier);
 void mac_chan_classify(struct onrp_mac_chan *ch, const int8_t *v, int n, int8_t thr_max);
 /* The channel to pick (5.1.2 step 5), or -1 if none was measured. */
 int mac_chan_select(const struct onrp_mac_chan *ch, int n);
+/* a is better than b by the counts of 5.1.2 step 5 alone (all free, then
+ * fewer busy, then fewer possible); the level that breaks a tie in
+ * mac_chan_select() does not count. */
+bool mac_chan_better(const struct onrp_mac_chan *a, const struct onrp_mac_chan *b);
 
 /* ---- ft.c, ft_scan.c, ft_beacon.c ------------------------------------------------- */
 

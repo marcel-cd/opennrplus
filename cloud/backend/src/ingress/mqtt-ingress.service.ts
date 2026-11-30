@@ -2,6 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
+  forwardRef,
+  Inject,
+  Injectable,
+  Logger,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from '@nestjs/common';
+import {
   type Device,
   DeviceStatusUplink,
   GatewayEventUplink,
@@ -12,17 +20,8 @@ import {
 import {
   type DecodedUplink,
   decodeProtobufUplink,
-  type GatewayLinkContext,
   isProtobufContentType,
 } from '@opennrplus/shared/mqtt/encoding';
-import {
-  forwardRef,
-  Inject,
-  Injectable,
-  Logger,
-  type OnModuleDestroy,
-  type OnModuleInit,
-} from '@nestjs/common';
 import { and, eq, isNull } from 'drizzle-orm';
 import mqtt, { type MqttClient } from 'mqtt';
 import { env } from '../config/env.js';
@@ -30,7 +29,6 @@ import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { deviceTelemetry } from '../db/schema/device-telemetry.js';
 import { devices } from '../db/schema/devices.js';
-import { gateways } from '../db/schema/gateways.js';
 import { nodeRegistry } from '../db/schema/node-registry.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { GatewaysService } from '../gateways/gateways.service.js';
@@ -39,6 +37,9 @@ import { JrcMgmtService } from '../jrc/jrc-mgmt.service.js';
 import { JrcPublisherService } from '../jrc/jrc-publisher.service.js';
 import { peekCoapHeader } from '../jrc/oscore-codec.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
+import { DropLog, describeEui } from './drop-log.js';
+import { GatewayCheckService } from './gateway-check.service.js';
+import { decodedToRaw, meshFromContext } from './uplink-raw.js';
 
 interface DeviceCacheEntry {
   id: string;
@@ -54,8 +55,10 @@ const COAP_ACK = 2;
  *   tb/{gw}/dev/{eui64}/status    node status report
  *   tb/{gw}/dev/{eui64}/cojp      CoJP Join_Request / management response
  *
- * The `{eui64}` segment is the node's identity EUI; a frame whose EUI has
- * no joined device is shed (no auto-provisioning). Node events
+ * The `{eui64}` segment is the node's identity EUI (or the gateway's
+ * pseudo EUI-64 of a node it knows only by Long RD ID, host-link.md); a
+ * frame whose EUI has no joined device is shed (no auto-provisioning) and
+ * noted once per node and minute (DropLog). Node events
  * (`dev/+/event`) are not subscribed: no OpenNR+ event message exists yet
  * (tasks 3.3 / 5.4).
  */
@@ -64,12 +67,14 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('MqttIngress');
   private client: MqttClient | null = null;
   private deviceByEui = new Map<string, DeviceCacheEntry>();
+  private readonly dropped = new DropLog(60_000);
 
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
     @Inject(GatewaysService) private readonly gateways: GatewaysService,
     @Inject(GatewayAuditService) private readonly gatewayAudit: GatewayAuditService,
+    @Inject(GatewayCheckService) private readonly gatewayCheck: GatewayCheckService,
     @Inject(forwardRef(() => JrcService)) private readonly jrc: JrcService,
     @Inject(forwardRef(() => JrcPublisherService))
     private readonly jrcPublisher: JrcPublisherService,
@@ -154,7 +159,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    const gatewayId = await this.checkGateway(parsed, topic, certFingerprint);
+    const gatewayId = await this.gatewayCheck.check(parsed, topic, certFingerprint);
     if (!gatewayId) return;
 
     if (isCojp) {
@@ -208,90 +213,35 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     }
 
     if (decoded.kind === 'dev/status' && parsed.eui64Hex) {
-      await this.handleDeviceStatus(parsed.eui64Hex, gatewayId, decoded);
+      await this.handleDeviceStatus(parsed, topic, payload.length, gatewayId, decoded);
     }
-  }
-
-  /**
-   * Who may mutate state. Two paths:
-   *  - the broker forwards a cert fingerprint (EMQX): look up that exact
-   *    gateway and check CN against the topic;
-   *  - Mosquitto: on the mTLS listener `use_identity_as_username` + the
-   *    `tb/%u/#` ACL already pin the cert CN to the topic, so the topic
-   *    is trusted and only the row's status is checked.
-   * Without MQTT_REQUIRE_MTLS any known gateway code passes (dev).
-   * Returns the gateway id, or null when the frame is dropped.
-   */
-  private async checkGateway(
-    parsed: ParsedTopic,
-    topic: string,
-    certFingerprint: string | null,
-  ): Promise<string | null> {
-    if (env.MQTT_REQUIRE_MTLS && certFingerprint) {
-      const gateway = await this.gateways.byFingerprint(certFingerprint);
-      if (gateway?.status !== 'active') {
-        await this.gatewayAudit.record({
-          event: 'spoof_attempt',
-          certFp: certFingerprint,
-          detail: { reason: 'unknown-or-inactive-gateway', topic },
-        });
-        this.log.warn(`drop ${topic}: fingerprint not active`);
-        return null;
-      }
-      if (gateway.serial !== parsed.gatewayCode) {
-        await this.gatewayAudit.record({
-          gatewayId: gateway.id,
-          event: 'spoof_attempt',
-          certFp: certFingerprint,
-          detail: {
-            reason: 'cn-topic-mismatch',
-            expected: gateway.serial,
-            got: parsed.gatewayCode,
-          },
-        });
-        this.log.warn(
-          `drop ${topic}: cert serial ${gateway.serial} != topic ${parsed.gatewayCode}`,
-        );
-        return null;
-      }
-      return gateway.id;
-    }
-
-    if (env.MQTT_REQUIRE_MTLS) {
-      const [row] = await this.db
-        .select({ id: gateways.id, status: gateways.status })
-        .from(gateways)
-        .where(eq(gateways.code, parsed.gatewayCode))
-        .limit(1);
-      if (row?.status !== 'active') {
-        await this.gatewayAudit.record({
-          gatewayId: row?.id ?? null,
-          event: 'spoof_attempt',
-          detail: { reason: 'unknown-or-inactive-gateway', topic },
-        });
-        this.log.warn(`drop ${topic}: gateway ${parsed.gatewayCode} not active`);
-        return null;
-      }
-      return row.id;
-    }
-
-    const id = await this.resolveGatewayId(parsed.gatewayCode);
-    if (!id) this.log.warn(`drop ${topic}: unknown gateway code ${parsed.gatewayCode}`);
-    return id;
   }
 
   private async handleDeviceStatus(
-    eui64Hex: string,
+    parsed: ParsedTopic,
+    topic: string,
+    bytes: number,
     gatewayId: string,
     decoded: Extract<DecodedUplink, { kind: 'dev/status' }>,
   ): Promise<void> {
+    const eui64Hex = parsed.eui64Hex ?? '';
     const v = DeviceStatusUplink.safeParse(decodedToRaw(decoded));
     if (!v.success) {
       this.log.warn(`invalid dev/status payload: ${v.error.message}`);
       return;
     }
     const device = await this.deviceByEuiHex(eui64Hex);
-    if (!device) return;
+    if (!device) {
+      // Shed: the join (CoJP) makes the device. Noted so the data path is
+      // visible before it exists.
+      if (this.dropped.shouldLog(eui64Hex)) {
+        this.log.log(
+          `drop: gateway ${parsed.gatewayCode}, node ${describeEui(eui64Hex)} has no joined ` +
+            `device — ${topic}, ${bytes} B (next note for it in 60 s)`,
+        );
+      }
+      return;
+    }
 
     const [updated] = await this.db
       .update(devices)
@@ -319,7 +269,9 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
         gatewayId,
         battery: v.data.battery,
         signal: v.data.signal,
-        firmware: v.data.firmware,
+        // Not reported: the device's last known firmware (the update above
+        // leaves an undefined field as it is).
+        firmware: v.data.firmware ?? updated?.firmware ?? '0.0.0',
         meshDepth: v.data.meshDepth ?? null,
         txPowerToParentDbm: v.data.txPowerToParentDbm,
         parentPathLossDb: v.data.parentPathLossDb,
@@ -353,16 +305,6 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     this.jrcPublisher.publish(parsed.gatewayCode, eui64, result.oscoreResponse);
   }
 
-  // Not cached: a released gateway must stop resolving at once.
-  private async resolveGatewayId(gatewayCode: string): Promise<string | null> {
-    const [row] = await this.db
-      .select({ id: gateways.id })
-      .from(gateways)
-      .where(eq(gateways.code, gatewayCode))
-      .limit(1);
-    return row?.id ?? null;
-  }
-
   /** The live `devices` row behind an identity EUI, via the registry; null = shed. */
   private async deviceByEuiHex(eui64Hex: string): Promise<DeviceCacheEntry | null> {
     const cached = this.deviceByEui.get(eui64Hex);
@@ -373,10 +315,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
       .innerJoin(devices, and(eq(devices.code, nodeRegistry.serial), isNull(devices.releasedAt)))
       .where(eq(nodeRegistry.eui64, Buffer.from(eui64Hex, 'hex')))
       .limit(1);
-    if (!row) {
-      this.log.warn(`drop dev frame: eui64 ${eui64Hex} has no joined device`);
-      return null;
-    }
+    if (!row) return null; // the caller notes it (DropLog)
     this.deviceByEui.set(eui64Hex, row);
     return row;
   }
@@ -385,58 +324,4 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
   forgetDevice(eui64Hex: string): void {
     this.deviceByEui.delete(eui64Hex);
   }
-}
-
-/**
- * Flatten a decoded uplink to the JSON shape the Zod validators take
- * (dates as ISO strings, link context threaded separately). Exported for
- * the spec.
- */
-export function decodedToRaw(decoded: DecodedUplink): Record<string, unknown> {
-  const { ts } = decoded.data;
-  if (decoded.kind === 'gw/status') {
-    const d = decoded.data;
-    return {
-      ts: ts.toISOString(),
-      gatewayCode: d.gatewayCode,
-      firmware: d.firmware,
-      uptimeSec: d.uptimeSec,
-      nodeCount: d.nodeCount,
-      meshDepth: d.meshDepth,
-      hwModel: d.hwModel,
-      ...(d.region != null ? { region: d.region } : {}),
-    };
-  }
-  if (decoded.kind === 'gw/event') {
-    return { ts: ts.toISOString(), type: decoded.data.type, payload: decoded.data.payload };
-  }
-  const d = decoded.data;
-  return {
-    ts: ts.toISOString(),
-    ...(d.deviceCode ? { deviceCode: d.deviceCode } : {}),
-    battery: d.battery,
-    signal: d.signal,
-    firmware: d.firmware,
-    ...(d.meshDepth != null ? { meshDepth: d.meshDepth } : {}),
-    txPowerToParentDbm: d.txPowerToParentDbm,
-    parentPathLossDb: d.parentPathLossDb,
-    ackBroadcastTxPowerDbm: d.ackBroadcastTxPowerDbm,
-  };
-}
-
-// Gateway-added link quality as typed telemetry columns; NULL when omitted.
-function meshFromContext(ctx: GatewayLinkContext): {
-  rssiDbm: number | null;
-  lqi: number | null;
-  hopCount: number | null;
-  parentEui64: string | null;
-} {
-  return {
-    rssiDbm: ctx.meshRssiDbm ?? null,
-    lqi: ctx.meshLqi ?? null,
-    hopCount: ctx.hopCount ?? null,
-    parentEui64: ctx.upstreamNeighborEui64
-      ? Array.from(ctx.upstreamNeighborEui64, (b) => b.toString(16).padStart(2, '0')).join(':')
-      : null,
-  };
 }

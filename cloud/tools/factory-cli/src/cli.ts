@@ -294,7 +294,9 @@ async function main(): Promise<void> {
 
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
-    console.error('DATABASE_URL not set (try `pnpm --filter @opennrplus/factory-cli start -- ...`)');
+    console.error(
+      'DATABASE_URL not set (try `pnpm --filter @opennrplus/factory-cli start -- ...`)',
+    );
     process.exit(2);
   }
 

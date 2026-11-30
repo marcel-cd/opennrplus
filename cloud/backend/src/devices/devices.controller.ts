@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { UpdateDeviceInput } from '@opennrplus/shared';
 import {
   Body,
   Controller,
@@ -14,6 +13,7 @@ import {
   Patch,
   UseGuards,
 } from '@nestjs/common';
+import { UpdateDeviceInput } from '@opennrplus/shared';
 import { OperatorGuard, OperatorId } from '../common/operator.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { DevicesService } from './devices.service.js';

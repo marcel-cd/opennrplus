@@ -7,7 +7,8 @@
  * (search, frame sync, association) or, for tests without a gateway, as
  * FT (scan, beacons, children).
  * Started and stopped from the shell (`mac …`, node_mac_shell.c) or at
- * boot with stored keys (node_mac_store.h); logs every indication.
+ * boot with stored keys (node_mac_store.h); logs every indication. Data
+ * goes through DLC + CVG (node_data.h, 4.3a).
  * Shares the radio with the ping-pong tool: only one of them runs at a
  * time (`pp stop` / `mac stop`).
  */
@@ -57,11 +58,11 @@ bool node_mac_have_keys(void);
 #define NODE_MAC_KCV_STR_LEN (4U * ONRP_SEC_KCV_LEN + 2U)
 bool node_mac_keys_kcv(char out[NODE_MAC_KCV_STR_LEN]);
 
-/* PT: an SDU to the FT on the allocation (4.2f, user plane flow 1):
- * the handle (>= 1) or a negative errno (onrp_mac_data_send()). */
-int node_mac_send(const uint8_t *data, size_t len);
-/* The largest SDU now (0: not running). */
-size_t node_mac_send_max(void);
+/* The instance with the shell's lock held, for the data service
+ * (node_data.c); NULL (and nothing to unlock) while the MAC is not
+ * running. Not from an indication (the lock is held there already). */
+struct onrp_mac *node_mac_lock(void);
+void node_mac_unlock(void);
 
 /* PT: associate once synced (default) or release and stay out (5.8.6). */
 int node_mac_assoc_set(bool on);

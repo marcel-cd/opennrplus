@@ -231,12 +231,15 @@ void mac_rd_cap_fill(const struct onrp_mac *mac, struct onrp_mac_ie_val *v)
 	/* A.2.0: Release 2 — the release of this MAC, not the modem's
 	 * version number. No Group Assignment (R2), no paging; the FT
 	 * (gateway, sink) runs the mesh beacons; scheduled access; DLC
-	 * service type 0 until the DLC exists (impl., revisit in 4.3). */
+	 * service type 1, the one the data service sends (TS 103 636-5
+	 * B.1.2: one type alone is allowed; code 1, Table 6.4.3.5-1;
+	 * 4.3a, doc/stack/dlc.md). */
 	v->rd_cap.release = 2;
 	v->rd_cap.op_modes = ft ? ONRP_MAC_OP_FT : ONRP_MAC_OP_PT;
 	v->rd_cap.mesh = ft;
 	v->rd_cap.scheduled = true;
 	v->rd_cap.mac_security = mac_sec_on(mac) ? 1U : 0U;
+	v->rd_cap.dlc_service = 1;
 	/* The modem counts power classes from 1 (class II = "2",
 	 * doc/stack/mac.md); the IE from 0 (6.4.3.5). */
 	v->rd_cap.phy.power_class =
