@@ -98,8 +98,12 @@ struct mac_updu {
 	uint8_t buf[ONRP_PHY_RX_MAX_LEN]; /* the PDU, deciphered in place */
 };
 
-/* The link uses MAC security mode 1 (security.mode 1). */
+/* This RD uses MAC security mode 1 (security.mode 1; not a pledge PT). */
 bool mac_sec_on(const struct onrp_mac *mac);
+/* FT: the link to child c does — not a pledge's join link (4.3b). */
+bool mac_link_sec(const struct onrp_mac *mac, const struct onrp_mac_child *c);
+/* FT: release child c in its next listen occurrence (5.8.6). */
+void mac_ft_release_start(struct onrp_mac *mac, struct onrp_mac_child *c, uint8_t cause);
 /* Unicast header to rx_long with sn; with sec the Security Info IE
  * (One time HPC = hpc) right after it (5.9.1.3, S1). */
 int mac_updu_begin(const struct onrp_mac *mac, struct onrp_mac_pdu_builder *b, uint8_t *buf,
@@ -118,9 +122,9 @@ int mac_updu_open(const struct onrp_mac *mac, const uint8_t *pdu, size_t len,
 		  struct mac_updu *u);
 /* RD Capability IE (6.4.3.5) of this radio, Release 2 (A.2.0). */
 void mac_rd_cap_fill(const struct onrp_mac *mac, struct onrp_mac_ie_val *v);
-/* An Association Release PDU (6.4.2.6) to rx_long. */
+/* An Association Release PDU (6.4.2.6) to rx_long, sealed or plain. */
 int mac_release_build(const struct onrp_mac *mac, struct onrp_sec_tx_ctr *tx, uint32_t rx_long,
-		      uint8_t cause, uint8_t *buf, size_t cap);
+		      uint8_t cause, bool sec, uint8_t *buf, size_t cap);
 void mac_assoc_indicate(const struct onrp_mac *mac, const struct onrp_mac_assoc_ind *a);
 
 /* ---- ft_work.c, ft_lms.c, ft_utx.c ------------------------------------------------- */

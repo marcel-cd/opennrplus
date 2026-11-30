@@ -72,11 +72,12 @@ int onrp_net_stats_format(const struct onrp_net_stats *s, char *buf, size_t cap)
 	return (int)fmt(buf, cap, 0,
 			"DLC/CVG: in %u, out %u, PDUs out %u (+%u again), segments in %u, "
 			"unknown endpoint %u, too long %u, bad header %u, not ours %u, "
-			"duplicates %u, discarded %u, expired %u, lost %u",
+			"duplicates %u, discarded %u, not join %u, expired %u, lost %u",
 			(unsigned int)s->in, (unsigned int)s->out, (unsigned int)s->pdu_out,
 			(unsigned int)s->retx, (unsigned int)s->seg_in,
 			(unsigned int)s->unknown_ep, (unsigned int)s->too_long,
 			(unsigned int)s->bad_hdr, (unsigned int)s->not_ours, (unsigned int)s->dup,
-			(unsigned int)s->discarded, (unsigned int)s->expired,
+			(unsigned int)s->discarded, (unsigned int)s->join_only,
+			(unsigned int)s->expired,
 			(unsigned int)s->lost);
 }

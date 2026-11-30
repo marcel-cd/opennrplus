@@ -209,7 +209,8 @@ static int dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 {
 	struct onrp_mac_pt_data *d = &mac->pt.d;
 	struct mac_dpdu_rx dp;
-	int err = mac_dpdu_open(mac, &d->rx, mac->pt.ft.long_id, rx->data, rx->len, &dp);
+	int err = mac_dpdu_open(mac, &d->rx, mac->pt.ft.long_id, !mac_sec_on(mac), rx->data,
+				rx->len, &dp);
 
 	if (mac_harq_dup(&d->dl_rx, &rx->plcf, err, &dp)) {
 		mac->stats.data.dup++;
@@ -238,7 +239,7 @@ static int dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	}
 	if (dp.sdu != NULL) {
 		mac->stats.data.rx++;
-		mac_data_ind_rx(mac, mac->pt.ft.long_id, mac->pt.ft.short_id, rx, &dp);
+		mac_data_ind_rx(mac, mac->pt.ft.long_id, mac->pt.ft.short_id, mac->pledge, rx, &dp);
 	}
 	if (dp.has_rel) {
 		mac_pt_assoc_released(mac, dp.rel_cause, now);

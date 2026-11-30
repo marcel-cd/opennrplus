@@ -218,8 +218,8 @@ void mac_ft_release_due(struct onrp_mac *mac, uint32_t f)
 			continue;
 		}
 
-		int len = mac_release_build(mac, &c->tx, c->long_id, c->release_cause, pdu,
-					    sizeof(pdu));
+		int len = mac_release_build(mac, &c->tx, c->long_id, c->release_cause,
+					    mac_link_sec(mac, c), pdu, sizeof(pdu));
 		uint8_t blk = c->alloc.block;
 		int err = len < 0 ? len
 				  : mac_ft_utx_send(mac, MAC_UTX_RELEASE, c->long_id, c->short_id, pdu,

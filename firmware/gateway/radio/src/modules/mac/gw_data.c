@@ -40,6 +40,7 @@ struct data_msg {
 	uint32_t long_id; /* uplink: the source; downlink: the destination */
 	uint16_t ep;
 	uint16_t len;
+	bool pledge;      /* downlink: a `P` frame, for a join link (4.3b) */
 	uint8_t eui64[LINK_EUI64_LEN]; /* downlink: as the host named it */
 	uint8_t data[ONRP_NET_SDU_MAX];
 };
@@ -66,13 +67,18 @@ void gw_data_on_mac_data(struct onrp_mac *mac, const struct onrp_mac_data_rx *d)
 		LOG_DBG("data from 0x%08x: a segment, %u octets", d->peer_long_id, d->len);
 		return;
 	}
+	if (err == -EPERM) {
+		LOG_WRN("pledge 0x%08x: endpoint 0x%04x (%s) is not the join's, dropped",
+			d->peer_long_id, rx.ep, onrp_cvg_ep_name(rx.ep));
+		return;
+	}
 	if (err) {
 		LOG_WRN("data from 0x%08x, %u octets, endpoint 0x%04x: dropped (%d)",
 			d->peer_long_id, d->len, rx.ep, err);
 		return;
 	}
 	(void)onrp_net_rx_format(&rx, line, sizeof(line));
-	LOG_INF("data %s", line);
+	LOG_INF("data %s%s", line, d->pledge ? " (pledge, no MAC security)" : "");
 	m = (struct data_msg){.long_id = rx.src, .ep = rx.ep, .len = (uint16_t)rx.len};
 	memcpy(m.data, rx.data, rx.len);
 	if (k_msgq_put(&up_q, &m, K_NO_WAIT) != 0) {
@@ -116,13 +122,26 @@ void gw_data_on_mac_tx(struct onrp_mac *mac, const struct onrp_mac_data_tx *t)
 	}
 }
 
-int gw_data_send(uint32_t long_id, uint16_t ep, const uint8_t *data, size_t len, size_t *max)
+int gw_data_send(uint32_t long_id, uint16_t ep, const uint8_t *data, size_t len, bool pledge,
+		 size_t *max)
 {
 	struct onrp_mac *m = gw_mac_lock();
+	struct onrp_mac_child_info ci;
+	bool known = false;
 
 	*max = 0;
 	if (m == NULL) {
 		return -EAGAIN;
+	}
+	for (unsigned int i = 0; !known && onrp_mac_child_get(m, i, &ci) == 0; i++) {
+		known = ci.long_id == long_id;
+	}
+	/* `P` only over a join link, `D` only over a secured one: a Join
+	 * Response must not go out as if it were authenticated, nor data
+	 * for a joined node in the clear (4.3b). */
+	if (known && onrp_mac_link_pledge(m, long_id) != pledge) {
+		gw_mac_unlock();
+		return -EPERM;
 	}
 
 	int h = onrp_net_send(&net, m, long_id, ep, data, len);
@@ -132,16 +151,29 @@ int gw_data_send(uint32_t long_id, uint16_t ep, const uint8_t *data, size_t len,
 	return h;
 }
 
-/* Link work queue: a `D` frame. */
+bool gw_data_is_pledge(uint32_t long_id)
+{
+	struct onrp_mac *m = gw_mac_lock();
+	bool p = m != NULL && onrp_mac_link_pledge(m, long_id);
+
+	if (m != NULL) {
+		gw_mac_unlock();
+	}
+	return p;
+}
+
+/* Link work queue: a `D` frame, or a `P` frame (pledge). */
 static void on_down(const uint8_t eui64[LINK_EUI64_LEN], uint16_t ep, const uint8_t *payload,
-		    size_t len)
+		    size_t len, bool pledge)
 {
 	static struct data_msg m; /* link work queue only */
 
 	m.ep = ep;
 	m.len = (uint16_t)len;
+	m.pledge = pledge;
 	if (len > sizeof(m.data)) {
-		LOG_WRN("D frame, %u octets: longer than any MAC SDU, dropped", (unsigned)len);
+		LOG_WRN("%c frame, %u octets: longer than the reassembly buffer, dropped",
+			pledge ? 'P' : 'D', (unsigned)len);
 		return;
 	}
 	memcpy(m.eui64, eui64, LINK_EUI64_LEN);
@@ -170,16 +202,20 @@ static void down_work_fn(struct k_work *w)
 			continue;
 		}
 
-		int h = gw_data_send(id, m.ep, m.data, m.len, &max);
+		char tag = m.pledge ? 'P' : 'D';
+		int h = gw_data_send(id, m.ep, m.data, m.len, m.pledge, &max);
 
 		if (h > 0) {
-			LOG_INF("D to 0x%08x, endpoint 0x%04x, %u octets: data %d queued", id, m.ep,
-				m.len, h);
+			LOG_INF("%c to 0x%08x, endpoint 0x%04x, %u octets: data %d queued", tag, id,
+				m.ep, m.len, h);
 		} else if (h == -EMSGSIZE) {
-			LOG_WRN("D to 0x%08x: %u octets, at most %u (the reassembly buffer)", id,
-				m.len, (unsigned)max);
+			LOG_WRN("%c to 0x%08x: %u octets, at most %u (the reassembly buffer)", tag,
+				id, m.len, (unsigned)max);
+		} else if (h == -EPERM) {
+			LOG_WRN("%c to 0x%08x, endpoint 0x%04x: refused — P goes to a pledge on "
+				"the CoJP endpoint only, D to a joined node only", tag, id, m.ep);
 		} else {
-			LOG_WRN("D to 0x%08x, endpoint 0x%04x: refused (%d)", id, m.ep, h);
+			LOG_WRN("%c to 0x%08x, endpoint 0x%04x: refused (%d)", tag, id, m.ep, h);
 		}
 	}
 }

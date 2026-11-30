@@ -131,7 +131,11 @@ static int send_to(const struct shell *sh, const char *who, const uint8_t *data,
 		return -EINVAL;
 	}
 
-	int h = gw_data_send(id, ONRP_CVG_EP_APP, data, n, &max);
+	/* A pledge (4.3b) gets it over its join link, on the CoJP endpoint —
+	 * the only one that passes there. */
+	bool pledge = gw_data_is_pledge(id);
+	uint16_t ep = pledge ? ONRP_CVG_EP_COJP : ONRP_CVG_EP_APP;
+	int h = gw_data_send(id, ep, data, n, pledge, &max);
 
 	if (h == -EMSGSIZE) {
 		shell_error(sh, "%u octets, at most %u (the reassembly buffer)", (unsigned int)n,
@@ -143,9 +147,9 @@ static int send_to(const struct shell *sh, const char *who, const uint8_t *data,
 				 : h == -ENOBUFS ? "too many messages waiting" : "refused", h);
 		return h;
 	}
-	shell_print(sh, "data %d: %u octets for 0x%08x on the application endpoint (its next "
-			"uplink or listen occurrence; longer ones in CVG segments)", h,
-		    (unsigned int)n, id);
+	shell_print(sh, "data %d: %u octets for 0x%08x on the %s endpoint (its next uplink or "
+			"listen occurrence; longer ones in CVG segments)", h, (unsigned int)n, id,
+		    pledge ? "CoJP (pledge, no MAC security)" : "application");
 	return 0;
 }
 

@@ -140,6 +140,11 @@ int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16
 	if (onrp_net_overhead(n, dst, ep) == 0) {
 		return -EINVAL;
 	}
+	/* 4.3b: over a join link only the join. */
+	if (ep != ONRP_CVG_EP_COJP && onrp_mac_link_pledge(mac, dst)) {
+		n->stats.join_only++;
+		return -EPERM;
+	}
 	/* Past the reassembly buffer, or more than one PDU where the MAC SDU
 	 * leaves no room for a later segment (MCS1 down, 2 subslots). */
 	if (len > ONRP_NET_SDU_MAX ||
@@ -245,8 +250,9 @@ int onrp_net_on_mac_tx(struct onrp_net *n, struct onrp_mac *mac,
 int onrp_net_on_mac_data(struct onrp_net *n, struct onrp_mac *mac,
 			 const struct onrp_mac_data_rx *d, struct onrp_net_rx *out)
 {
-	int err = onrp_net_rx(n, d->peer_long_id, d->sdu, d->len,
-			      (uint32_t)(now_us(mac) / 1000U), out);
+	uint32_t now_ms = (uint32_t)(now_us(mac) / 1000U);
+	int err = d->pledge ? onrp_net_rx_join(n, d->peer_long_id, d->sdu, d->len, now_ms, out)
+			    : onrp_net_rx(n, d->peer_long_id, d->sdu, d->len, now_ms, out);
 
 	out->rssi_2 = d->rssi_2;
 	return err;

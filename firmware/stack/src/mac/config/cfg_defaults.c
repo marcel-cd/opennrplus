@@ -35,6 +35,8 @@ void onrp_mac_cfg_defaults(struct onrp_mac_cfg *c)
 	c->alloc.repeat_frames_router_parent = 10;
 	c->assoc.max_children = (uint8_t)ONRP_MAC_CHILD_MAX;
 	c->assoc.reject_time_s = 60;
+	c->join.max_pledges = 2;
+	c->join.pledge_time_s = 120;
 	c->keepalive.ul_period_s = 10;
 	c->keepalive.forget_after = 3;
 	c->radio.tx_power_dbm = 10;
@@ -91,6 +93,9 @@ static const char *check(const struct onrp_mac_cfg *c)
 	}
 	if (onrp_mac_code_find(ONRP_MAC_CODE_REJECT_TIMER_S, c->assoc.reject_time_s) < 0) {
 		return "assoc.reject_time_s has no Reject Timer code";
+	}
+	if (c->join.max_pledges != 0 && c->join.pledge_time_s == 0) {
+		return "join.pledge_time_s must be at least 1 with join.max_pledges";
 	}
 	/* ULPeriod must have a code (Table 6.4.3.18-1). */
 	if (onrp_mac_code_find(ONRP_MAC_CODE_UL_PERIOD_S, c->keepalive.ul_period_s) < 0) {

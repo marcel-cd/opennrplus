@@ -90,6 +90,7 @@ struct onrp_mac_child {
 	struct onrp_mac_alloc alloc;
 	uint32_t release_frame; /* the occurrence the release goes in */
 	uint64_t last_seen;
+	uint64_t since;         /* associated with this security state (join.pledge_time_s) */
 	int16_t rssi_2, snr;
 	struct onrp_sec_tx_ctr tx; /* FT -> child: SN and HPC of this link */
 	uint32_t req_hpc;       /* the request accepted last: a replay of it is dropped */
@@ -242,6 +243,7 @@ struct onrp_mac {
 	struct onrp_sec_keys keys;  /* MAC security mode 1 (S1); keys.ready */
 	bool assoc_off;        /* PT: do not associate (onrp_mac_pt_assoc_set()) */
 	bool power_const;      /* PT: battery powered (onrp_mac_power_constrained_set()) */
+	bool pledge;           /* PT: joins without MAC security (onrp_mac_pledge_set()) */
 	uint32_t data_seq;     /* handles of onrp_mac_data_send() */
 	struct onrp_mac_ft_state ft;
 	struct onrp_mac_pt_state pt;

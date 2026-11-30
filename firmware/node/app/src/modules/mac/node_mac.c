@@ -124,7 +124,26 @@ void node_mac_on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, v
 	}
 }
 
+static bool pledge; /* the running (or last) start was a pledge's */
+
+static int start(enum onrp_mac_role role, bool as_pledge);
+
 int node_mac_start(enum onrp_mac_role role)
+{
+	return start(role, false);
+}
+
+int node_mac_start_pledge(void)
+{
+	return start(ONRP_MAC_ROLE_PT, true);
+}
+
+bool node_mac_pledge(void)
+{
+	return pledge && atomic_get(&running) != 0;
+}
+
+static int start(enum onrp_mac_role role, bool as_pledge)
 {
 	if (pingpong_role() != PINGPONG_IDLE) {
 		return -EBUSY;
@@ -148,14 +167,18 @@ int node_mac_start(enum onrp_mac_role role)
 	if (err == 0) {
 		struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
 
-		/* The instance is new: keys (S1), class, the switch again. */
-		if (have_keys) {
+		/* The instance is new: keys (S1), class, the switch again. A
+		 * pledge (4.3b) has no keys and joins as a mains node. */
+		if (have_keys && !as_pledge) {
 			err = onrp_mac_keys_set(m, key_cipher, key_integrity);
 		}
-		(void)onrp_mac_power_constrained_set(m, IS_ENABLED(CONFIG_ONRP_NODE_BATTERY));
+		(void)onrp_mac_power_constrained_set(m, IS_ENABLED(CONFIG_ONRP_NODE_BATTERY) &&
+							!as_pledge);
 		if (role == ONRP_MAC_ROLE_PT) {
+			(void)onrp_mac_pledge_set(m, as_pledge);
 			(void)onrp_mac_pt_assoc_set(m, assoc_on);
 		}
+		pledge = as_pledge;
 		onrp_mac_zephyr_unlock(&z);
 	}
 	if (err == 0) {

@@ -30,7 +30,12 @@
 
 bool mac_sec_on(const struct onrp_mac *mac)
 {
-	return mac->cfg.security.mode == 1U;
+	return mac->cfg.security.mode == 1U && !mac->pledge;
+}
+
+bool mac_link_sec(const struct onrp_mac *mac, const struct onrp_mac_child *c)
+{
+	return mac_sec_on(mac) && c->sec != ONRP_MAC_LINK_PLAIN;
 }
 
 int mac_updu_begin(const struct onrp_mac *mac, struct onrp_mac_pdu_builder *b, uint8_t *buf,
@@ -253,7 +258,7 @@ void mac_rd_cap_fill(const struct onrp_mac *mac, struct onrp_mac_ie_val *v)
 }
 
 int mac_release_build(const struct onrp_mac *mac, struct onrp_sec_tx_ctr *tx, uint32_t rx_long,
-		      uint8_t cause, uint8_t *buf, size_t cap)
+		      uint8_t cause, bool sec, uint8_t *buf, size_t cap)
 {
 	struct onrp_mac_pdu_builder b;
 	uint16_t sn;
@@ -264,7 +269,6 @@ int mac_release_build(const struct onrp_mac *mac, struct onrp_sec_tx_ctr *tx, ui
 	const struct onrp_mac_ie_val v = {
 		.type = ONRP_MAC_IE_ASSOC_RELEASE, .assoc_rel = {.cause = cause},
 	};
-	bool sec = mac_sec_on(mac);
 	int err = mac_updu_begin(mac, &b, buf, cap, rx_long, sn, hpc, sec);
 
 	if (err == 0) {
@@ -278,5 +282,8 @@ void mac_assoc_indicate(const struct onrp_mac *mac, const struct onrp_mac_assoc_
 	struct onrp_mac_ind ind = {.type = ONRP_MAC_IND_ASSOC, .assoc = *a};
 
 	ind.assoc.role = mac->role;
+	if (mac->role == ONRP_MAC_ROLE_PT) {
+		ind.assoc.pledge = mac->pledge;
+	}
 	mac_indicate(mac, &ind);
 }

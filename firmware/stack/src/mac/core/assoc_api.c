@@ -52,6 +52,29 @@ int onrp_mac_power_constrained_set(struct onrp_mac *mac, bool on)
 	return 0;
 }
 
+int onrp_mac_pledge_set(struct onrp_mac *mac, bool on)
+{
+	if (!ok(mac) || mac->role != ONRP_MAC_ROLE_PT || mac->running) {
+		return -EINVAL;
+	}
+	mac->pledge = on;
+	return 0;
+}
+
+bool onrp_mac_link_pledge(const struct onrp_mac *mac, uint32_t peer)
+{
+	const struct onrp_mac_child *c;
+
+	if (!ok(mac)) {
+		return false;
+	}
+	if (mac->role == ONRP_MAC_ROLE_PT) {
+		return mac->pledge;
+	}
+	c = mac_ft_child_find((struct onrp_mac *)mac, peer);
+	return c != NULL && mac_sec_on(mac) && c->sec == ONRP_MAC_LINK_PLAIN;
+}
+
 int onrp_mac_pt_assoc_set(struct onrp_mac *mac, bool on)
 {
 	if (!ok(mac) || mac->role != ONRP_MAC_ROLE_PT) {
@@ -89,7 +112,12 @@ int onrp_mac_ft_release(struct onrp_mac *mac, uint32_t child_long_id, uint8_t ca
 	if (c == NULL) {
 		return -ENOENT;
 	}
+	mac_ft_release_start(mac, c, cause);
+	return 0;
+}
 
+void mac_ft_release_start(struct onrp_mac *mac, struct onrp_mac_child *c, uint8_t cause)
+{
 	uint64_t ready = mac_now(mac) + 2U * mac_wake_ahead(mac, ONRP_PHY_OP_TX);
 	uint32_t f = mac_alloc_next(&c->alloc, mac_ft_frame_of(mac, ready) + 1U);
 
@@ -101,7 +129,6 @@ int onrp_mac_ft_release(struct onrp_mac *mac, uint32_t child_long_id, uint8_t ca
 	c->release_cause = cause;
 	c->release_frame = f;
 	mac_ft_arm(mac);
-	return 0;
 }
 
 int onrp_mac_child_get(const struct onrp_mac *mac, unsigned int i,

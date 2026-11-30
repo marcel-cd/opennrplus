@@ -6,10 +6,14 @@
  * (TS 103 636-4 5.8.5; doc/stack/mac.md "Association response").
  *
  *  1. Opened (updu.c): MIC wrong, foreign key, no keys -> dropped
- *     (5.9.1.2). A plain request while security.mode is 1 -> a plain
- *     reject "non-secured association requests not accepted" (S1). The
- *     exact (HPC, SN) of the last request accepted from that Long RD ID
- *     again -> a replay, dropped.
+ *     (5.9.1.2). A plain request while security.mode is 1 is a pledge's
+ *     (4.3b): taken as a join link — no MAC security, only the join
+ *     traffic passes (the data service), released after
+ *     join.pledge_time_s — while fewer than join.max_pledges are there;
+ *     else, and always for the Long RD ID of a secured child (nobody
+ *     downgrades it), a plain reject "non-secured association requests
+ *     not accepted" (S1). The exact (HPC, SN) of the last request
+ *     accepted from that Long RD ID again -> a replay, dropped.
  *  2. Checks, first failing one is the reject cause (Table 6.4.2.5-2):
  *     no RD Capability IE -> other; Beacon Nonce not one of the last
  *     ONRP_MAC_NONCES -> security error (5.8.5); its Short RD ID with
@@ -55,6 +59,20 @@ static bool nonce_ok(const struct onrp_mac *mac, const struct mac_updu *u)
 	return false;
 }
 
+/* A plain request in a secured network: is there room for a pledge? */
+static bool pledge_ok(const struct onrp_mac *mac, const struct onrp_mac_child *c)
+{
+	unsigned int n = 0;
+
+	if (c != NULL) {
+		return c->sec == ONRP_MAC_LINK_PLAIN; /* it is one already */
+	}
+	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
+		n += mac->ft.child[i].used && mac->ft.child[i].sec == ONRP_MAC_LINK_PLAIN;
+	}
+	return n < mac->cfg.join.max_pledges;
+}
+
 static void reject(struct verdict *v, uint8_t cause, uint8_t timer)
 {
 	v->ok = false;
@@ -73,7 +91,7 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 	v->cls = u->req.ft_mode     ? ONRP_MAC_CLASS_ROUTER
 		 : u->req.power_const ? ONRP_MAC_CLASS_BATTERY
 				      : ONRP_MAC_CLASS_MAINS;
-	if (mac_sec_on(mac) && !u->secured) {
+	if (mac_sec_on(mac) && !u->secured && !pledge_ok(mac, c)) {
 		reject(v, ONRP_MAC_REJECT_NON_SECURED, t);
 	} else if (!u->has_cap) {
 		reject(v, ONRP_MAC_REJECT_OTHER, t); /* 6.4.2.4: it must follow */
@@ -142,12 +160,19 @@ static int build(struct onrp_mac *mac, const struct mac_updu *u, const struct ve
 static void take(struct onrp_mac *mac, struct onrp_mac_child *c, const struct mac_updu *u,
 		 const struct onrp_phy_rx_info *rx, const struct verdict *vd)
 {
+	uint8_t sec = u->secured ? ONRP_MAC_LINK_MODE1 : ONRP_MAC_LINK_PLAIN;
+
+	/* join.pledge_time_s runs from the first association as a pledge:
+	 * asking again does not extend it. */
+	if (!c->used || (c->sec == ONRP_MAC_LINK_PLAIN) != (sec == ONRP_MAC_LINK_PLAIN)) {
+		c->since = rx->stf_time;
+	}
 	c->used = true;
 	c->long_id = u->hdr.tx_addr;
 	c->short_id = rx->plcf.transmitter_id;
 	c->dev_class = vd->cls;
 	c->alloc = vd->alloc;
-	c->sec = u->secured ? ONRP_MAC_LINK_MODE1 : ONRP_MAC_LINK_PLAIN;
+	c->sec = sec;
 	c->last_seen = rx->stf_time;
 	c->rssi_2 = rx->rssi_2;
 	c->snr = rx->snr;
@@ -219,6 +244,7 @@ static void request(struct onrp_mac *mac, const struct mac_updu *u,
 		mac->stats.assoc_ok++;
 		mac_ft_child_info(mac, c, &ci);
 		a.alloc = ci.alloc;
+		a.pledge = !mac_link_sec(mac, c) && mac_sec_on(mac);
 	} else {
 		int32_t s = 0;
 
@@ -239,6 +265,11 @@ static void release(struct onrp_mac *mac, const struct mac_updu *u)
 	if (c == NULL || (u->secured && (((uint64_t)u->hpc << 12) | u->hdr.sn) <=
 						(((uint64_t)c->req_hpc << 12) | c->req_psn))) {
 		mac->stats.replay += c != NULL;
+		return;
+	}
+	/* A plain release ends a join link only, never a secured one. */
+	if (!u->secured && mac_link_sec(mac, c)) {
+		mac->stats.sec_err++;
 		return;
 	}
 
@@ -266,9 +297,13 @@ void mac_ft_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 		return;
 	}
 	err = mac_updu_open(mac, rx->data, rx->len, &u);
-	if (err == -EACCES && u.hdr.sec == ONRP_MAC_SEC_NONE && u.has_req) {
+	if (err == -EACCES && u.hdr.sec == ONRP_MAC_SEC_NONE && (u.has_req || u.has_rel)) {
 		mac->stats.rx++;
-		request(mac, &u, rx); /* rejected: non-secured (S1) */
+		if (u.has_rel) {
+			release(mac, &u); /* a pledge's (4.3b) */
+		} else {
+			request(mac, &u, rx); /* a pledge, or rejected: non-secured (S1) */
+		}
 		return;
 	}
 	if (err == -EBADMSG || err == -EACCES) {

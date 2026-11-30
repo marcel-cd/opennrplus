@@ -80,13 +80,14 @@ struct onrp_mac_assoc_ind {
 	uint16_t reject_time_s; /* REJECTED */
 	bool by_peer;           /* RELEASED: the peer sent it */
 	uint8_t dev_class;      /* enum onrp_mac_dev_class */
+	bool pledge;            /* a join link without MAC security (4.3b) */
 	int16_t rssi_2;         /* of the PDU that caused it, 0.5 dBm */
 	struct onrp_mac_alloc_info alloc; /* ACCEPTED */
 };
 
 /* Security state of a link (S1). */
 enum onrp_mac_link_sec {
-	ONRP_MAC_LINK_PLAIN,     /* security.mode 0 */
+	ONRP_MAC_LINK_PLAIN,     /* security.mode 0, or a pledge's join link (4.3b) */
 	ONRP_MAC_LINK_MODE1,     /* association sealed, link HPC not set up yet */
 	ONRP_MAC_LINK_HPC,       /* link HPC set up by the child's Resynchronizing HPC (4.2f) */
 };
@@ -97,6 +98,7 @@ struct onrp_mac_child_info {
 	uint16_t short_id;
 	uint8_t dev_class;      /* enum onrp_mac_dev_class */
 	uint8_t sec;            /* enum onrp_mac_link_sec */
+	bool pledge;            /* a join link: plain in a secured network (4.3b) */
 	bool release_pending;   /* an Association Release waits for its DL occurrence */
 	struct onrp_mac_alloc_info alloc;
 	uint32_t last_seen_ms;  /* since its last PDU */

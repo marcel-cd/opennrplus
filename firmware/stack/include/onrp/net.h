@@ -37,6 +37,10 @@
  *  - Received: delivered when it is for us — the backend at the sink, our
  *    own Long RD ID elsewhere — on an endpoint we serve. No forwarding
  *    yet (4.5).
+ *  - A join link (a pledge without MAC security, 4.3b;
+ *    onrp_mac_link_pledge()) carries the CoJP endpoint only, both ways:
+ *    nothing on it is authenticated by the MAC, the join protocol
+ *    protects itself (OSCORE).
  *
  * Plain C, one instance per MAC, not thread-safe: call it where the MAC
  * is called (the Zephyr shell's lock; the MAC indications).
@@ -112,6 +116,7 @@ struct onrp_net_stats {
 	uint32_t not_ours;   /* dropped: not for us, or a source the link cannot have */
 	uint32_t dup;        /* dropped: an SDU or segment already received (6.2.5) */
 	uint32_t discarded;  /* incomplete SDUs dropped: discard timer, no RX buffer */
+	uint32_t join_only;  /* dropped / refused: not the CoJP endpoint on a join link */
 	uint32_t expired;    /* SDUs given up: dlc.tx_discard_ms over */
 	uint32_t lost;       /* SDUs given up in all (expired, link gone, refused) */
 };
@@ -257,19 +262,25 @@ int onrp_net_pdu_build(const struct onrp_net *n, uint32_t dst, uint16_t ep, uint
  * source other than the peer; -ENOBUFS no reassembly buffer. Counted. */
 int onrp_net_rx(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len,
 		uint32_t now_ms, struct onrp_net_rx *out);
+/* The same for a MAC SDU that came over a join link: -EPERM (counted)
+ * unless it is on the CoJP endpoint. */
+int onrp_net_rx_join(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len,
+		     uint32_t now_ms, struct onrp_net_rx *out);
 
 /* ---- On the MAC core (net_mac.c) ------------------------------------------------- */
 
 /* Queue a payload to `dst` on `ep` (the flow's next CVG sequence number),
  * the first DLC PDU into the MAC now if the link is free. Our handle
- * (>= 1, in onrp_net_on_mac_tx()), or -EMSGSIZE longer than
+ * (>= 1, in onrp_net_on_mac_tx()), or -EPERM not the CoJP endpoint over a
+ * join link, -EMSGSIZE longer than
  * onrp_net_payload_max() or than one PDU where the MAC SDU has no room
  * for a later segment (onrp_net_seg_max() 0), -ENOBUFS no TX buffer, -EAGAIN the MAC refuses
  * (not associated / no such child), -EINVAL dst not reachable from here,
  * -ENOENT an endpoint not served. PT: dst must be the backend. */
 int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,
 		  const uint8_t *payload, size_t len);
-/* onrp_net_rx() on an ONRP_MAC_IND_DATA (from the indication). */
+/* onrp_net_rx() — over a join link onrp_net_rx_join() — on an
+ * ONRP_MAC_IND_DATA (from the indication). */
 int onrp_net_on_mac_data(struct onrp_net *n, struct onrp_mac *mac,
 			 const struct onrp_mac_data_rx *d, struct onrp_net_rx *out);
 /* An ONRP_MAC_IND_DATA_TX (from the indication): the next segment, or

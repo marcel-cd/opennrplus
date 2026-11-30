@@ -165,7 +165,7 @@ static bool ours(const struct onrp_net *n, const struct onrp_net_rx *rx)
 /* A complete DLC SDU from the link: the routing service (5.2.8), then the
  * CVG (6.2.4.2, 6.2.5, 6.2.8). */
 static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool routed,
-		   uint32_t now_ms, struct onrp_net_rx *out)
+		   uint32_t now_ms, bool join, struct onrp_net_rx *out)
 {
 	struct onrp_net_flow *f = NULL;
 	struct onrp_cvg_sdu c;
@@ -201,6 +201,12 @@ static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool rout
 		n->stats.unknown_ep++;
 		return -ENOENT;
 	}
+	/* 4.3b: a join link carries the join and nothing else — before any
+	 * state is spent on it. */
+	if (join && c.ep != ONRP_CVG_EP_COJP) {
+		n->stats.join_only++;
+		return -EPERM;
+	}
 	out->data = c.data;
 	out->len = c.len;
 	/* 6.2.5 on every numbered SDU; the flow is the end-to-end source
@@ -230,8 +236,8 @@ static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool rout
 	return 0;
 }
 
-int onrp_net_rx(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len,
-		uint32_t now_ms, struct onrp_net_rx *out)
+static int rx(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len, uint32_t now_ms,
+	      bool join, struct onrp_net_rx *out)
 {
 	struct onrp_dlc_pdu p;
 
@@ -254,5 +260,17 @@ int onrp_net_rx(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t le
 		n->stats.bad_hdr++;
 		return -ENOTSUP;
 	}
-	return deliver(n, p.sdu, p.sdu_len, p.routed, now_ms, out);
+	return deliver(n, p.sdu, p.sdu_len, p.routed, now_ms, join, out);
+}
+
+int onrp_net_rx(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len,
+		uint32_t now_ms, struct onrp_net_rx *out)
+{
+	return rx(n, peer, pdu, len, now_ms, false, out);
+}
+
+int onrp_net_rx_join(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len,
+		     uint32_t now_ms, struct onrp_net_rx *out)
+{
+	return rx(n, peer, pdu, len, now_ms, true, out);
 }

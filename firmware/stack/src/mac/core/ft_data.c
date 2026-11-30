@@ -178,7 +178,8 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	struct onrp_mac_child_data *d = &c->d;
 	const struct onrp_phy_harq *h = &rx->plcf.harq;
 	struct mac_dpdu_rx dp;
-	int err = mac_dpdu_open(mac, &d->rx, c->long_id, rx->data, rx->len, &dp);
+	int err = mac_dpdu_open(mac, &d->rx, c->long_id, !mac_link_sec(mac, c), rx->data, rx->len,
+				&dp);
 
 	if (mac_harq_dup(&d->ul_rx, &rx->plcf, err, &dp)) {
 		mac->stats.data.dup++; /* 5.5.2: our ACK got lost, it sent again */
@@ -190,7 +191,7 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	}
 	if (err == -EBADMSG || err == -ENOENT || err == -EACCES) {
 		mac->stats.sec_err++;
-		d->hpc_req = mac_sec_on(mac); /* 5.9.1.3: ask for a resync */
+		d->hpc_req = mac_link_sec(mac, c); /* 5.9.1.3: ask for a resync */
 		return;
 	}
 	if (err) {
@@ -219,7 +220,8 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	mac->stats.data.keepalive += dp.keepalive;
 	if (dp.sdu != NULL) {
 		mac->stats.data.rx++;
-		mac_data_ind_rx(mac, c->long_id, c->short_id, rx, &dp);
+		mac_data_ind_rx(mac, c->long_id, c->short_id, onrp_mac_link_pledge(mac, c->long_id),
+				rx, &dp);
 	}
 	if (dp.has_rel) {
 		released(mac, c, dp.rel_cause);

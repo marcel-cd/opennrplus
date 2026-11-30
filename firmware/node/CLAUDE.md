@@ -43,6 +43,11 @@ echo or log the keys. Storage: Zephyr settings on NVS in the
 `settings_storage` partition (DK internal flash, Thingy external flash),
 `CONFIG_ONRP_NODE_MAC_STORE`. Details: doc/stack/mac.md, "Bench setup".
 
+`mac pt pledge` starts the PT without keys instead (4.3b): a join link
+without MAC security that carries the CoJP endpoint only (`mac send`
+uses it then). Never let anything but the join client trust what comes
+over it. doc/stack/mac.md, "Join path".
+
 ## Boards
 
 | BOARD | Zephyr board | Notes |

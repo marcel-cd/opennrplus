@@ -42,10 +42,16 @@ void gw_data_on_mac_data(struct onrp_mac *mac, const struct onrp_mac_data_rx *d)
 void gw_data_on_mac_tx(struct onrp_mac *mac, const struct onrp_mac_data_tx *t);
 
 /* A payload to a child on endpoint `ep`, in CVG segments if longer than
- * one DL: our handle (>= 1), or -EAGAIN MAC down / no such child,
- * -EMSGSIZE longer than *max (the reassembly limit), -ENOBUFS too many
- * waiting, or another negative errno. */
-int gw_data_send(uint32_t long_id, uint16_t ep, const uint8_t *data, size_t len, size_t *max);
+ * one DL. pledge: it is meant for a join link without MAC security (a
+ * `P` frame, 4.3b), else for a secured one (`D`). Our handle (>= 1), or
+ * -EAGAIN MAC down / no such child, -EPERM the child's link is not of
+ * that kind, or not the CoJP endpoint over a join link, -EMSGSIZE longer
+ * than *max (the reassembly limit), -ENOBUFS too many waiting, or
+ * another negative errno. */
+int gw_data_send(uint32_t long_id, uint16_t ep, const uint8_t *data, size_t len, bool pledge,
+		 size_t *max);
+/* The child is a pledge on a join link (4.3b). */
+bool gw_data_is_pledge(uint32_t long_id);
 
 /* The DLC / CVG counters. */
 void gw_data_stats(struct onrp_net_stats *out);

@@ -59,6 +59,14 @@ struct onrp_mac_cfg {
 		uint16_t reject_time_s;
 	} assoc;
 	struct {
+		/* FT, security.mode 1: children it accepts without MAC
+		 * security at a time, for the join only (pledges, 4.3b);
+		 * 0: none, a plain request is rejected (cause 3). */
+		uint8_t max_pledges;
+		/* ... and how long one may stay before the FT releases it. */
+		uint16_t pledge_time_s;
+	} join;
+	struct {
 		uint16_t ul_period_s;  /* Association Control ULPeriod (6.4.3.18) */
 		uint8_t forget_after;  /* UL periods without a frame until a child is dropped */
 	} keepalive;

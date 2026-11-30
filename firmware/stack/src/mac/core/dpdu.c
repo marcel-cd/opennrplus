@@ -90,7 +90,7 @@ int mac_dpdu_build(const struct onrp_mac *mac, struct onrp_sec_tx_ctr *tx,
 		   const struct mac_dpdu_tx *in, uint8_t *buf, size_t cap, uint16_t *sn,
 		   uint32_t *hpc)
 {
-	bool sec = mac_sec_on(mac);
+	bool sec = mac_sec_on(mac) && !in->plain;
 	bool uni = sec && in->hdr != MAC_DH_DATA;
 	size_t mic = sec ? ONRP_SEC_MIC_LEN : 0U;
 	struct onrp_mac_pdu_builder b;
@@ -208,7 +208,7 @@ static void take(struct mac_dpdu_rx *d, const struct onrp_mac_ie *ie)
 }
 
 int mac_dpdu_open(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx, uint32_t peer,
-		  const uint8_t *pdu, size_t len, struct mac_dpdu_rx *d)
+		  bool plain_ok, const uint8_t *pdu, size_t len, struct mac_dpdu_rx *d)
 {
 	struct onrp_mac_ie_iter it;
 	struct onrp_mac_ie ie;
@@ -230,9 +230,11 @@ int mac_dpdu_open(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx, 
 		return -ENOMSG;
 	}
 	if (d->hdr.sec == ONRP_MAC_SEC_NONE) {
-		if (mac_sec_on(mac)) {
+		if (!plain_ok) {
 			return -EACCES; /* S1: not acted on */
 		}
+	} else if (plain_ok && mac_sec_on(mac)) {
+		return -EACCES; /* a pledge has no keys: not its PDU (4.3b) */
 	} else {
 		int err = open_sec(mac, rx, peer, d, len, &plain);
 

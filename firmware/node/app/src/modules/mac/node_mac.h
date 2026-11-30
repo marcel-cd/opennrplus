@@ -33,6 +33,12 @@ void node_mac_on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, v
 /* Start in a role with node_mac_cfg(): -EBUSY ping-pong runs, -EAGAIN
  * radio not on, -EALREADY running. */
 int node_mac_start(enum onrp_mac_role role);
+/* Start the PT as a pledge (4.3b): without keys, over a join link
+ * without MAC security that carries the CoJP endpoint only, as a mains
+ * node (the Join Response comes sooner). The same errors. */
+int node_mac_start_pledge(void);
+/* The MAC runs as a pledge. */
+bool node_mac_pledge(void);
 int node_mac_stop(void);
 bool node_mac_running(void);
 int node_mac_status(struct onrp_mac_status *st);

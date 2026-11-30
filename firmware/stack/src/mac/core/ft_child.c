@@ -183,6 +183,7 @@ void mac_ft_child_info(const struct onrp_mac *mac, const struct onrp_mac_child *
 		.short_id = c->short_id,
 		.dev_class = c->dev_class,
 		.sec = c->sec,
+		.pledge = mac_sec_on(mac) && c->sec == ONRP_MAC_LINK_PLAIN,
 		.release_pending = c->release_pending,
 		.last_seen_ms = (uint32_t)((now - c->last_seen) / ONRP_PHY_TICKS_PER_MS),
 		.rssi_2 = c->rssi_2,
@@ -212,11 +213,23 @@ void mac_ft_child_info(const struct onrp_mac *mac, const struct onrp_mac_child *
 void mac_ft_child_forget(struct onrp_mac *mac, uint64_t now)
 {
 	uint64_t limit = (uint64_t)mac->cfg.keepalive.forget_after * mac_ul_period_ticks(mac);
+	uint64_t join = ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.join.pledge_time_s * 1000U);
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
 		struct onrp_mac_child *c = &mac->ft.child[i];
 
-		if (!c->used || c->release_pending || now <= c->last_seen + limit) {
+		if (!c->used || c->release_pending) {
+			continue;
+		}
+		/* 4.3b: a join link is for the join; a pledge that is still
+		 * there after join.pledge_time_s makes room (5.8.6). */
+		if (mac_sec_on(mac) && !mac_link_sec(mac, c) && now > c->since + join) {
+			mac_log(mac, ONRP_MAC_LOG_INF, "pledge 0x%08x here for %u s: released",
+				(unsigned int)c->long_id, mac->cfg.join.pledge_time_s);
+			mac_ft_release_start(mac, c, ONRP_MAC_RELEASE_TERMINATION);
+			continue;
+		}
+		if (now <= c->last_seen + limit) {
 			continue;
 		}
 

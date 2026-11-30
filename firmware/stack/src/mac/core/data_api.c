@@ -53,7 +53,7 @@ uint32_t mac_t2_early(const struct onrp_mac *mac, uint32_t room)
 }
 
 void mac_data_ind_rx(const struct onrp_mac *mac, uint32_t peer, uint16_t peer_short,
-		     const struct onrp_phy_rx_info *rx, const struct mac_dpdu_rx *d)
+		     bool pledge, const struct onrp_phy_rx_info *rx, const struct mac_dpdu_rx *d)
 {
 	const struct onrp_mac_ind ind = {
 		.type = ONRP_MAC_IND_DATA,
@@ -63,6 +63,7 @@ void mac_data_ind_rx(const struct onrp_mac *mac, uint32_t peer, uint16_t peer_sh
 			.flow = ONRP_MAC_IE_UP_FLOW1,
 			.rssi_2 = rx->rssi_2,
 			.snr = rx->snr,
+			.pledge = pledge,
 			.sdu = d->sdu,
 			.len = d->sdu_len,
 		},

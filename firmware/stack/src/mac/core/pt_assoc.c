@@ -117,7 +117,8 @@ void mac_pt_assoc_release(struct onrp_mac *mac, uint64_t now)
 	}
 
 	int len = mac_release_build(mac, link_tx(mac), mac->pt.ft.long_id,
-				    ONRP_MAC_RELEASE_TERMINATION, ra->pdu, sizeof(ra->pdu));
+				    ONRP_MAC_RELEASE_TERMINATION, mac_sec_on(mac), ra->pdu,
+				    sizeof(ra->pdu));
 
 	if (len < 0) {
 		return;

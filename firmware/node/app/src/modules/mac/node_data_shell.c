@@ -17,6 +17,7 @@
 #include <onrp/net.h>
 
 #include "node_data.h"
+#include "node_mac.h"
 #include "node_mac_shell.h"
 
 /* The words joined by single spaces: the SDU. */
@@ -37,6 +38,13 @@ static size_t join(size_t argc, char **argv, uint8_t *out, size_t cap)
 	return n;
 }
 
+/* Where `mac send` / `send-len` go: a pledge has the CoJP endpoint only
+ * (4.3b; the join client of 5.2 will be its user). */
+static uint16_t text_ep(void)
+{
+	return node_mac_pledge() ? ONRP_CVG_EP_COJP : ONRP_CVG_EP_APP;
+}
+
 /* The outcome of a node_data_send(). */
 static int sent(const struct shell *sh, int h, size_t n, const char *what)
 {
@@ -53,12 +61,17 @@ static int sent(const struct shell *sh, int h, size_t n, const char *what)
 		shell_error(sh, "%u messages waiting already — later", ONRP_NET_TX_BUFS);
 		return h;
 	}
+	if (h == -EPERM) {
+		shell_error(sh, "a pledge sends on the CoJP endpoint only (join link)");
+		return h;
+	}
 	if (h < 0) {
 		shell_error(sh, "error %d", h);
 		return h;
 	}
-	shell_print(sh, "data %d: %s, %u octets, application endpoint 0x%04x, from the next UL "
-			"occurrence on", h, what, (unsigned int)n, ONRP_CVG_EP_APP);
+	shell_print(sh, "data %d: %s, %u octets, %s endpoint 0x%04x, from the next UL "
+			"occurrence on", h, what, (unsigned int)n,
+		    node_mac_pledge() ? "CoJP (pledge)" : "application", text_ep());
 	return 0;
 }
 
@@ -67,7 +80,7 @@ int node_mac_cmd_send(const struct shell *sh, size_t argc, char **argv)
 	static uint8_t sdu[ONRP_NET_SDU_MAX + 1];
 	size_t n = join(argc, argv, sdu, sizeof(sdu));
 
-	return sent(sh, node_data_send(ONRP_CVG_EP_APP, sdu, n), n, "text");
+	return sent(sh, node_data_send(text_ep(), sdu, n), n, "text");
 }
 
 int node_mac_cmd_send_len(const struct shell *sh, size_t argc, char **argv)
@@ -85,7 +98,7 @@ int node_mac_cmd_send_len(const struct shell *sh, size_t argc, char **argv)
 	for (unsigned long i = 0; i < n; i++) {
 		sdu[i] = (uint8_t)"0123456789abcdef"[i % 16U];
 	}
-	return sent(sh, node_data_send(ONRP_CVG_EP_APP, sdu, n), n, "generated");
+	return sent(sh, node_data_send(text_ep(), sdu, n), n, "generated");
 }
 
 int node_mac_cmd_report(const struct shell *sh, size_t argc, char **argv)

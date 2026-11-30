@@ -257,9 +257,14 @@ test of 4.3a passes again with the new formats.
   a temporary one derived from its device ID; host and cloud name it by
   its pseudo EUI-64 until then (4.3a).
 - **Join as a mains node:** a pledge associates with the mains
-  allocation (listen every frame), so the Join Response (60–100 octets,
-  several DL PDUs) arrives in well under a second instead of one PDU per
-  battery listen occurrence (~10 s each) (decided 2026-11-29).
+  allocation (an occurrence every second), so a Join Response of 60–100
+  octets (4–6 DL PDUs) arrives in about 9–11 s instead of 40–60 s over
+  the battery's listen occurrences (decided 2026-11-29; measured in the
+  simulator 2026-11-30: 80 octets in 8.9 s — not "well under a second"
+  as first written: the mains class repeats every 100 frames, and a DL
+  PDU takes two occurrences).
+- **Limits (J1):** `join.max_pledges` at a time, `join.pledge_time_s`
+  each; a plain PDU never touches a secured child.
 - **After the join:** the PT re-associates with its Long RD ID and MAC
   security mode 1 (-4 5.9), with the keys from the Join Response and
   per-link counters (S1), and from then on as the device class it is

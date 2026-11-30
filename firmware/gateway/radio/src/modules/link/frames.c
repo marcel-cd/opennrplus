@@ -4,9 +4,9 @@
 /*
  * frames.c — application frames of the host link
  * (doc/gateway/host-link.md): `M` uplinks and `E` child events to the
- * host; `D` downlinks from it to the handler the MAC side registers
- * (4.3a), `P` (to a pledge without MAC security) dropped until 4.3b; the
- * `X` echo test. `M` / `D`: eui64[8] + CVG endpoint (2, LE) + payload.
+ * host; `D` downlinks and `P` (to a pledge over its join link, 4.3b)
+ * from it to the handler the MAC side registers; the `X` echo test.
+ * `M` / `D` / `P`: eui64[8] + CVG endpoint (2, LE) + payload.
  */
 
 #include <string.h>
@@ -72,15 +72,18 @@ void link_frames_on_down(const uint8_t *f, size_t len)
 			len < APP_HDR ? "too short" : "no MAC");
 		return;
 	}
-	down_cb(&f[1], sys_get_le16(&f[1 + LINK_EUI64_LEN]), &f[APP_HDR], len - APP_HDR);
+	down_cb(&f[1], sys_get_le16(&f[1 + LINK_EUI64_LEN]), &f[APP_HDR], len - APP_HDR, false);
 }
 
 void link_frames_on_pledge(const uint8_t *f, size_t len)
 {
-	ARG_UNUSED(f);
-	/* No association without MAC security before 4.3b. */
-	link_counters.dropped_p++;
-	LOG_INF("P frame (%u B) dropped: no unsecured join path yet (4.3b)", (unsigned)len);
+	if (len < APP_HDR || down_cb == NULL) {
+		link_counters.dropped_p++;
+		LOG_WRN("P frame (%u B) dropped: %s", (unsigned)len,
+			len < APP_HDR ? "too short" : "no MAC");
+		return;
+	}
+	down_cb(&f[1], sys_get_le16(&f[1 + LINK_EUI64_LEN]), &f[APP_HDR], len - APP_HDR, true);
 }
 
 /* ---- `X` echo test -------------------------------------------------------------------- */

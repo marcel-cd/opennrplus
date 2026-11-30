@@ -9,6 +9,8 @@
  *                          (node_mac_keys_shell.c)
  *   mac send …, send-len …, report  data (node_data_shell.c)
  *   mac pt start           search the network's beacons, sync, associate
+ *   mac pt pledge          the same without keys: a join link without MAC
+ *                          security, the CoJP endpoint only (4.3b)
  *   mac pt release         Association Release, then stay out
  *   mac pt assoc           associate again
  *   mac send <text>        the text to the backend on the application
@@ -73,6 +75,15 @@ static int cmd_pt_start(const struct shell *sh, size_t argc, char **argv)
 		shell_warn(sh, "no keys yet ('mac keys'): it syncs but does not associate");
 	}
 	return report(sh, node_mac_start(ONRP_MAC_ROLE_PT));
+}
+
+static int cmd_pt_pledge(const struct shell *sh, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+	ARG_UNUSED(argv);
+	shell_print(sh, "PT 0x%08x as a pledge: no keys, join link without MAC security, "
+			"only the CoJP endpoint passes ('mac send' uses it)", node_mac_long_id());
+	return report(sh, node_mac_start_pledge());
 }
 
 static int cmd_ft_start(const struct shell *sh, size_t argc, char **argv)
@@ -198,6 +209,8 @@ static int cmd_set(const struct shell *sh, size_t argc, char **argv)
 
 SHELL_STATIC_SUBCMD_SET_CREATE(mac_pt_cmds,
 			       SHELL_CMD(start, NULL, "search the network, sync, associate", cmd_pt_start),
+			       SHELL_CMD(pledge, NULL, "start without keys, over a join link (4.3b)",
+					 cmd_pt_pledge),
 			       SHELL_CMD(release, NULL, "Association Release, stay out", cmd_pt_release),
 			       SHELL_CMD(assoc, NULL, "associate (again)", cmd_pt_assoc),
 			       SHELL_CMD(stop, NULL, "stop", cmd_stop),

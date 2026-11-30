@@ -84,7 +84,8 @@ int onrp_mac_child_format(const struct onrp_mac_child_info *c, char *buf, size_t
 {
 	size_t n = mac_fmt(buf, cap, 0, "0x%08x (0x%04x) %s, %s, block %u: ", (unsigned int)c->long_id,
 			   c->short_id, onrp_mac_dev_class_str(c->dev_class),
-			   c->sec != ONRP_MAC_LINK_PLAIN ? "mode 1" : "plain", c->alloc.block);
+			   c->sec != ONRP_MAC_LINK_PLAIN ? "mode 1" : c->pledge ? "pledge, plain" : "plain",
+			   c->alloc.block);
 
 	n += alloc_fmt(&c->alloc, buf, cap, n);
 	n += mac_fmt(buf, cap, n, "; seen %u ms ago, RSSI %d dBm%s", (unsigned int)c->last_seen_ms,
@@ -108,10 +109,11 @@ int mac_assoc_ind_format(const struct onrp_mac_assoc_ind *a, char *buf, size_t c
 
 	switch (a->event) {
 	case ONRP_MAC_ASSOC_ACCEPTED:
-		n = mac_fmt(buf, cap, 0, ft ? "child 0x%08x (0x%04x) joined, %s: "
-					    : "associated to FT 0x%08x (0x%04x), %s: ",
+		n = mac_fmt(buf, cap, 0, ft ? "child 0x%08x (0x%04x) joined, %s%s: "
+					    : "associated to FT 0x%08x (0x%04x), %s%s: ",
 			    (unsigned int)a->peer_long_id, a->peer_short_id,
-			    onrp_mac_dev_class_str(a->dev_class));
+			    onrp_mac_dev_class_str(a->dev_class),
+			    a->pledge ? ", as a pledge (no MAC security, join only)" : "");
 		return (int)(n + alloc_fmt(&a->alloc, buf, cap, n));
 	case ONRP_MAC_ASSOC_REJECTED:
 		return (int)mac_fmt(buf, cap, 0,

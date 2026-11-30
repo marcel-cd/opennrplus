@@ -76,10 +76,11 @@ static int craft(uint8_t *buf, size_t cap, const struct onrp_sec_keys *k, uint32
 
 static struct onrp_phy *rogue;
 
-static void setup(uint64_t seed)
+static void setup_pledges(uint64_t seed, uint8_t max_pledges)
 {
 	struct onrp_mac_cfg cfg = cfg_on_carrier();
 
+	cfg.join.max_pledges = max_pledges;
 	world_init(&w, seed, 0);
 	world_log(&w);
 	mac_node_keyed(&w, node_at(&w, 0, 0), &ft, ONRP_MAC_ROLE_FT, FT_ID, &cfg, &ft_log);
@@ -87,6 +88,11 @@ static void setup(uint64_t seed)
 	zassert_ok(onrp_sec_keys_import(&keys, test_integrity_key, test_cipher_key));
 	zassert_ok(onrp_sec_keys_import(&other, test_cipher_key, test_integrity_key));
 	onrp_sim_run_for(&w, MS(500));
+}
+
+static void setup(uint64_t seed)
+{
+	setup_pledges(seed, 2);
 }
 
 /* Send pdu into the next door and listen for the answer (one frame). */
@@ -210,11 +216,33 @@ ZTEST(mac_assoc_checks, test_plain_rejected)
 	uint8_t pdu[ONRP_MAC_TB_MAX];
 	uint32_t token;
 
-	setup(23);
+	/* join.max_pledges 0: no join links, S1 without exception. */
+	setup_pledges(23, 0);
 	door_send(pdu, craft(pdu, sizeof(pdu), NULL, ft.ft.nonce[0], 0, 3));
 	answer(NULL, &r, &token);
 	zassert_false(r.accepted);
 	zassert_equal(r.reject_cause, ONRP_MAC_REJECT_NON_SECURED, "S1: security required");
+}
+
+ZTEST(mac_assoc_checks, test_plain_is_a_pledge)
+{
+	struct onrp_mac_assoc_resp r = {0};
+	struct onrp_mac_child_info ci;
+	uint8_t pdu[ONRP_MAC_TB_MAX];
+	uint32_t token;
+
+	/* 4.3b: with room for a pledge the plain request gets a plain
+	 * accept, and the child is a join link. */
+	setup(26);
+	door_send(pdu, craft(pdu, sizeof(pdu), NULL, ft.ft.nonce[0], 0, 3));
+	answer(NULL, &r, &token);
+	zassert_true(r.accepted);
+	zassert_ok(onrp_mac_child_get(&ft, 0, &ci));
+	zassert_equal(ci.long_id, ROGUE_ID);
+	zassert_equal(ci.sec, ONRP_MAC_LINK_PLAIN);
+	zassert_true(ci.pledge);
+	zassert_true(onrp_mac_link_pledge(&ft, ROGUE_ID));
+	zassert_false(onrp_mac_link_pledge(&ft, ROGUE_ID + 1));
 }
 
 ZTEST(mac_assoc_checks, test_replay_dropped)

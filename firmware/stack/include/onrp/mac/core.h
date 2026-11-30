@@ -125,6 +125,16 @@ int onrp_mac_keys_set(struct onrp_mac *mac, const uint8_t cipher_key[16],
  * the FT uses the battery allocation class (impl., doc/stack/mac.md). */
 int onrp_mac_power_constrained_set(struct onrp_mac *mac, bool on);
 
+/* PT: a pledge (4.3b) — it has no keys yet and associates without MAC
+ * security, whatever security.mode says; the FT takes it if it has room
+ * for one (join.max_pledges) and lets only the join traffic through. Set
+ * before the start; off again (with keys) for the secured start after
+ * the join. */
+int onrp_mac_pledge_set(struct onrp_mac *mac, bool on);
+/* The link to `peer` (FT: a child's Long RD ID; PT: ignored) is such a
+ * join link: no MAC security although the network uses it. */
+bool onrp_mac_link_pledge(const struct onrp_mac *mac, uint32_t peer);
+
 /* PT: associate once synced (on, the default) or not. Off while
  * associated sends an Association Release over random access (5.8.6). */
 int onrp_mac_pt_assoc_set(struct onrp_mac *mac, bool on);

@@ -134,6 +134,7 @@ Data EP IE, complete or segments, SLI 1; CVG Ext 11 discarded (6.3.2
 | At the sink a child speaks only for itself: source ≠ MAC peer is dropped (impl.) | — | MAC security authenticates the link, not the routing header; 4.5 allows a router's subtree. |
 | A PDU without routing header at the sink goes to the host as if for the backend (impl.) | -5 5.2.1.2 | The radio has no application of its own. |
 | An endpoint we do not serve: discarded, no Flow Status IE (impl.) | -5 6.2.4.2 "may" | |
+| Over a join link (a pledge without MAC security, J1) the CoJP endpoint only, both ways: refused when sent (`-EPERM`), dropped when received before the duplicate and reassembly state (impl.) | TS 103 874-2 10.3.4 ("shall discard any other data") | Nothing on that link is authenticated by the MAC; the join protocol is (OSCORE). Counted "not join" (`doc/stack/mac.md`, "Join path"). |
 | Configuration Data Distribution not built | -5 Annex C | Normative, but it acts only once an FT holds Configuration Data Content; we hold none (configuration by unicast, C1). A CDD-capable PT would ask on 0x8004 and get no answer. A module of the smart-city profile (`doc/architecture.md`, "Profiles"). |
 
 **Access profile.** Of TS 103 874-2 V2.1.1 (Smart Metering, City and
@@ -275,7 +276,7 @@ CON retransmission end to end.
 `mac status` on node and radio, the line after the MAC's:
 
 ```
-DLC/CVG: in 3, out 2, PDUs out 7 (+0 again), segments in 5, unknown endpoint 0, too long 0, bad header 0, not ours 0, duplicates 0, discarded 0, expired 0, lost 0
+DLC/CVG: in 3, out 2, PDUs out 7 (+0 again), segments in 5, unknown endpoint 0, too long 0, bad header 0, not ours 0, duplicates 0, discarded 0, not join 0, expired 0, lost 0
 ```
 
 in / out: SDUs delivered / sent completely; PDUs out: DLC PDUs to the
@@ -283,7 +284,8 @@ MAC, and how many of them again (5.2.6); segments in: CVG segments
 received; unknown endpoint (6.2.4.2); too long (over the reassembly
 buffer); bad header (DLC, routing, CVG; a DLC segment); not ours
 (another destination, or a source the link cannot have); duplicates
-(6.2.5); discarded (incomplete: the timer, no buffer); expired
+(6.2.5); discarded (incomplete: the timer, no buffer); not join (not the
+CoJP endpoint over a join link, 4.3b); expired
 (`dlc.tx_discard_ms` over); lost (SDUs given up in all: expired, the
 association ended, refused by the MAC).
 

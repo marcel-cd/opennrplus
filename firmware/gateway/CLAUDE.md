@@ -26,7 +26,9 @@ send | cfg | set` (the FT, started by a complete `!F`, keys from it;
 through DLC + CVG; data from children goes to the host as `M` frames,
 `D` frames from the host go down — layouts in doc/stack/dlc.md and
 doc/gateway/host-link.md, link version 2: flash radio and host
-together). The host's dev shell has
+together; a pledge — a child without MAC security, "Join path" in
+doc/stack/mac.md — gets `P` frames and the CoJP endpoint only, and
+`mac send` to it uses that). The host's dev shell has
 `radio-link`, `radio-net`, `radio-supervise`, `radio-reset`.
 
 ## Hardware

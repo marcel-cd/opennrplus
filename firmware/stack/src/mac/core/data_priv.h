@@ -69,6 +69,7 @@ enum mac_dhdr {
 
 struct mac_dpdu_tx {
 	uint8_t hdr;           /* enum mac_dhdr (security.mode 0: plain DATA header) */
+	bool plain;            /* FT: to a pledge, no MAC security (4.3b) */
 	uint32_t peer;         /* receiver's Long RD ID */
 	bool t2;               /* the tagged time correction (FT) */
 	uint16_t t2_sn;
@@ -109,11 +110,13 @@ struct mac_dpdu_rx {
 };
 
 /* Open a PDU from `peer` against its counter rx (not updated: the
- * caller accepts). 0; -ENOMSG not a data PDU for us; -EACCES plain
- * while security.mode 1, or no keys; -ENOENT no HPC known for a DATA
- * header; -EALREADY replay; -EBADMSG MIC wrong (5.9.1.2). */
+ * caller accepts). plain_ok: the link has no MAC security (security.mode
+ * 0, or a join link, 4.3b). 0; -ENOMSG not a data PDU for us; -EACCES
+ * plain on a secured link, sealed on a join link, or no keys; -ENOENT no
+ * HPC known for a DATA header; -EALREADY replay; -EBADMSG MIC wrong
+ * (5.9.1.2). */
 int mac_dpdu_open(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx, uint32_t peer,
-		  const uint8_t *pdu, size_t len, struct mac_dpdu_rx *d);
+		  bool plain_ok, const uint8_t *pdu, size_t len, struct mac_dpdu_rx *d);
 
 /* A HARQ duplicate of the TB accepted last on its process (5.5.2: our
  * ACK got lost): the same NDI and the same MAC SN — the 1-bit NDI alone
@@ -132,7 +135,7 @@ uint64_t mac_ul_period_ticks(const struct onrp_mac *mac);
 uint32_t mac_t2_guard(const struct onrp_mac *mac);
 uint32_t mac_t2_early(const struct onrp_mac *mac, uint32_t room);
 void mac_data_ind_rx(const struct onrp_mac *mac, uint32_t peer, uint16_t peer_short,
-		     const struct onrp_phy_rx_info *rx, const struct mac_dpdu_rx *d);
+		     bool pledge, const struct onrp_phy_rx_info *rx, const struct mac_dpdu_rx *d);
 /* What became of a queued SDU (ONRP_MAC_IND_DATA_TX). */
 enum mac_data_end {
 	MAC_DATA_DELIVERED, /* HARQ ACK */

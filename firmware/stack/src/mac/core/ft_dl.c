@@ -83,7 +83,8 @@ int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_
 
 	const struct onrp_mac_child_data *d = &c->d;
 	const struct mac_dpdu_tx in = {
-		.hdr = !mac_sec_on(mac) || d->link ? MAC_DH_DATA : MAC_DH_ONE_TIME,
+		.hdr = !mac_link_sec(mac, c) || d->link ? MAC_DH_DATA : MAC_DH_ONE_TIME,
+		.plain = !mac_link_sec(mac, c),
 		.peer = c->long_id,
 		.t2 = d->t2_valid,
 		.t2_sn = d->t2_sn,

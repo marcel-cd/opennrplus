@@ -73,7 +73,7 @@ bool mac_ft_harq_responder(struct onrp_phy *phy, const struct onrp_phy_harq_req 
 /* Which header the child's next PDU gets (S1, dpdu.c). */
 static uint8_t hdr_kind(const struct onrp_mac *mac, const struct onrp_mac_child *c)
 {
-	if (!mac_sec_on(mac)) {
+	if (!mac_link_sec(mac, c)) {
 		return MAC_DH_DATA;
 	}
 	if (c->d.hpc_req) {
@@ -87,6 +87,7 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 	const struct onrp_mac_child_data *d = &c->d;
 	const struct mac_dpdu_tx in = {
 		.hdr = hdr_kind(mac, c),
+		.plain = !mac_link_sec(mac, c),
 		.peer = c->long_id,
 		.t2 = d->t2_valid,
 		.t2_sn = d->t2_sn,

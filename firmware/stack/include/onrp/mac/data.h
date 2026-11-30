@@ -45,6 +45,8 @@ struct onrp_mac_data_rx {
 	uint8_t flow;           /* IE type, ONRP_MAC_IE_UP_FLOW1 */
 	int16_t rssi_2;         /* 0.5 dBm */
 	int16_t snr;            /* 0.25 dB */
+	bool pledge;            /* over a join link: no MAC security, nothing in it
+				 * is authenticated (onrp_mac_link_pledge()) */
 	const uint8_t *sdu;     /* valid during the indication only */
 	uint16_t len;
 };

@@ -45,7 +45,7 @@ struct link_stats {
 	uint32_t tx_errors;      /* timeouts / refused sends */
 	uint32_t unknown;        /* frames nobody handles */
 	uint32_t dropped_d;      /* `D` downlinks dropped: too short, no MAC */
-	uint32_t dropped_p;      /* `P` downlinks dropped: no unsecured join yet (4.3b) */
+	uint32_t dropped_p;      /* `P` downlinks dropped: too short, no MAC */
 	uint32_t echo_rx;        /* `X` echo replies received */
 	bool cfg_received;
 };
@@ -89,10 +89,11 @@ bool link_long_id_of(const uint8_t eui64[LINK_EUI64_LEN], uint32_t *long_rd_id);
  * events (`E`), for the MAC side. */
 int link_uplink(const uint8_t eui64[LINK_EUI64_LEN], uint16_t ep, const uint8_t *payload,
 		size_t len);
-/* A `D` frame from the host (link work queue; payload valid during the
- * call only). Without a handler `D` frames are dropped and counted. */
+/* A `D` frame from the host, or a `P` frame (pledge: for a join link
+ * without MAC security, 4.3b) (link work queue; payload valid during the
+ * call only). Without a handler they are dropped and counted. */
 typedef void (*link_down_cb_t)(const uint8_t eui64[LINK_EUI64_LEN], uint16_t ep,
-			       const uint8_t *payload, size_t len);
+			       const uint8_t *payload, size_t len, bool pledge);
 void link_down_handler_set(link_down_cb_t cb);
 enum link_child_event {
 	LINK_CHILD_JOINED = 0x01,

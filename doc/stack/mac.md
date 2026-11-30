@@ -53,6 +53,8 @@ from it at runtime. "decided" = confirmed 2026-11-28; "default, tune in
 | `alloc.repeat_frames.mains` | 100 (1 s) | default, tune in 6.1 | Resource Allocation Repetition |
 | `alloc.repeat_frames.router_parent` | 10 (100 ms) | default, tune in 6.1 (4.5) | Resource Allocation Repetition |
 | `assoc.max_children` | 32 (= `ONRP_MAC_CHILD_MAX`, the table) | default (impl.) | more get reject cause "no sufficient HW capacity" |
+| `join.max_pledges` | 2 | default (4.3b) | — (impl.): children the FT takes without MAC security at a time, for the join only ("Join path"); 0: none, a plain request gets reject cause 3 |
+| `join.pledge_time_s` | 120 | default (4.3b) | — (impl.): after that the FT releases a pledge (Association Release, cause 0) |
 | `assoc.reject_time_s` | 60 | default, tune in 6.1 | Association Response rejectTime (code 4); also the PT's pause after the FT released it (impl.). A Short RD ID conflict is rejected with 0 s |
 | `keepalive.ul_period` | 10 s | decided | Association Control ULPeriod code 0 (4.2f: the PT's KeepAlivePeriod, counted in the FT's frames; the FT's value in the response is binding) |
 | `keepalive.forget_after` | 3 × UL period | decided | — (4.2f: the FT drops a child without an uplink for that long) |
@@ -241,8 +243,9 @@ retransmission comes an occurrence later — open points).
 
 **FT** (`ft_assoc.c`, `ft_child.c`, `ft_utx.c`): opens it; MIC wrong,
 foreign key, no keys → dropped, no answer (5.9.1.2); a plain request while
-security.mode is 1 → a plain reject "non-secured association requests
-not accepted" (cause 3); the exact (HPC, SN) it accepted last from that
+security.mode is 1 → a pledge's ("Join path" below) while there is room
+for one, else a plain reject "non-secured association requests not
+accepted" (cause 3); the exact (HPC, SN) it accepted last from that
 Long RD ID → a replay, dropped. Then the first failing check is the
 reject cause (Table 6.4.2.5-2): no RD Capability IE → other (4); Beacon
 Nonce not one of its last 3 → security error (5, 5.8.5); its Short RD ID
@@ -297,6 +300,53 @@ the association — a One time HPC is valid for its PDU only; the first
 unicast PDU on the link after it initiates it with Resynchronizing HPC,
 by unicast and never in a beacon (S1, wording of 2026-11-28; as built in
 4.2f: "Link HPC" below).
+
+## Join path (4.3b, as built)
+
+A node that has no MAC keys yet — a **pledge** — reaches the join server
+(JRC) through an FT of the secured network (security.mode 1), like the
+unsecured join traffic of 6TiSCH (RFC 9031) and the Secure Joining of
+TS 103 874-2 10.3 (unsecured association, only the authentication
+endpoint forwarded). Rule J1 in `doc/architecture.md`.
+
+- **The pledge** (`onrp_mac_pledge_set()`; node: `mac pt pledge`): a PT
+  that sends its Association Request plain, whatever security.mode
+  says, and takes plain PDUs. It asks as a mains node (no Power const),
+  so the Join Response comes in its 1 s occurrences instead of the
+  battery's 10 s listen occurrences. Its Long RD ID is a temporary one
+  (today: the one made from the hardware ID; the JRC allocates the real
+  one, 3.2).
+- **The FT** takes a plain request as a **join link** while fewer than
+  `join.max_pledges` pledges are there, else rejects it with cause 3 and
+  `assoc.reject_time_s` (as with `join.max_pledges` 0). The answer and
+  every PDU on that link are plain: DATA header without MIC, no link
+  HPC; the secured children beside it are not touched. `mac children`
+  shows it as `pledge, plain`, the log as `joined, …, as a pledge`.
+- **Never a downgrade:** a plain request with the Long RD ID of a
+  secured child is rejected (cause 3) and the child stays as it is; a
+  plain Association Release ends a join link only; a sealed PDU on a
+  join link is dropped (`MIC errors`).
+- **Only the join passes** (the data service, `doc/stack/dlc.md`): over
+  a join link the CoJP endpoint alone, both ways — anything else is
+  refused when sent and dropped when received, before any reassembly
+  state is spent (`not join` in `mac status`). The MAC marks it:
+  `onrp_mac_data_rx.pledge`, `onrp_mac_link_pledge()`. What the pledge
+  sends is not authenticated by anybody but the JRC (OSCORE).
+- **For a while:** `join.pledge_time_s` after its first association as a
+  pledge the FT releases it (asking again does not extend the time);
+  silent pledges go like every child (`keepalive.forget_after`).
+- **After the join** the node ends the join link (Association Release,
+  plain) and starts again with its keys and its Long RD ID: a sealed
+  request, the link HPC, its own device class. A sealed request from the
+  Long RD ID of a pledge turns that child into a secured one.
+
+Cost of a join on the air (simulator, MCS2): an 80-octet Join Response
+down to a mains pledge takes 8.9 s (5 segments, one per 2 s:
+`doc/stack/dlc.md`, Timing); to a battery PT it would take about 50 s.
+Not built: the join protocol itself (5.2 on the node, 3.2 in the cloud),
+the pledge at boot (today by `mac pt pledge`), a pledge through a router
+(4.5), the Joining Information IE in the beacons (-4 6.4.3.17: not sent;
+a pledge finds the network by its ID, C1).
 
 ## Data on the allocation (4.2f, as built)
 
@@ -873,6 +923,71 @@ frame instead of 6. Two steps, the default map unchanged until both pass:
   frame then: open point). Trying G < 2 needs a frame-map override that
   is not built: only if the first step shows the modem accepts an RX
   within ~1 subslot of a TX end. Record the `radio gap` table here.
+
+## Bench test 4.3b (boards)
+
+The join link on the real radios; the join protocol itself comes with
+5.2 / 3.2, so text stands in for the Join Request and Response. Flash
+the radio and the Thingy (the host and the cloud are unchanged). The
+Thingy keeps its stored keys and starts secured as before: `mac stop`
+first.
+
+Run 2026-11-30 (DK radio, Thingy:91 X, −38 dBm): steps 1–4, 6 and 7 as
+written — the release came 120 s after the association to the second;
+step 5 (the `P` frame from MQTT) not run yet.
+
+**1. A pledge.** Thingy: `mac stop`, `mac pt pledge`.
+
+```
+Thingy:  associated to FT 0x00000001 (0x…), mains, as a pledge (no MAC security, join only): UL subslot …, every 100 frames, listen every 1, …
+radio:   child 0x<id> (0x…) joined, mains, as a pledge (no MAC security, join only): …
+radio:   mac children  →  0x<id> (0x…) mains, pledge, plain, block …
+```
+
+No `link HPC` line: there is none on a join link.
+
+**2. The join traffic passes.** Thingy: `mac send join request` — the
+shell says `CoJP (pledge) endpoint 0x1c6f`.
+
+```
+radio:   data from 0x<id> on endpoint 0x1c6f (CoJP) #…, 12 octets, RSSI … dBm: "join request" (pledge, no MAC security)
+radio:   M to the host: 024f4e52<id>, endpoint 0x1c6f, 12 octets
+host:    cojp_relay publishes it on tb/<gw>/dev/024f4e52<id>/cojp
+cloud:   a warning: not an OSCORE message (the text is none) — expected
+```
+
+**3. Nothing else does.** Thingy: `mac report` → `a pledge sends on the
+CoJP endpoint only (join link)`; `mac status`: `not join 1`.
+
+**4. Down, from the radio shell.** `mac send 0x<id> join response`: the
+radio says `on the CoJP (pledge, no MAC security) endpoint`; the Thingy
+logs `data from the backend … on endpoint 0x1c6f (CoJP) #…: "join
+response" (not handled yet)` within about 2 s.
+
+**5. Down, from MQTT (a `P` frame).** Within 5 minutes of step 2 (the
+host remembers which way the pledge came), a CoAP response — code 2.04,
+as a Join Response has it:
+
+```
+printf '\x60\x44\x12\x34join-response' | mosquitto_pub -h localhost -p 1884 -t tb/GW-01/dev/024f4e52<id>/cojp_cmd -s
+host:    → radio 'P' 024f4e52<id> endpoint 0x1c6f, 17 B
+radio:   P to 0x<id>, endpoint 0x1c6f, 17 octets: data <n> queued
+Thingy:  data from the backend … on endpoint 0x1c6f (CoJP) #…, 17 octets, …
+```
+
+The same with a CoAP request (`\x40\x01…`) is a management request, a
+`D` frame: the radio refuses it for a pledge (`D to a joined node
+only`).
+
+**6. For a while.** 120 s (`join.pledge_time_s`) after step 1 the radio
+logs `pledge 0x<id> here for 120 s: released`, the Thingy `association
+with 0x00000001 released by the peer`; it asks again after 60 s
+(`assoc.reject_time_s`).
+
+**7. After the join.** Thingy: `mac stop`, `mac pt start` (its stored
+keys): `child 0x<id> … joined, battery: …` without "pledge", `link HPC
+… set up`; `mac send hello` goes on the application endpoint again, and
+`mac children` shows `mode 1`.
 
 ## Open points
 
