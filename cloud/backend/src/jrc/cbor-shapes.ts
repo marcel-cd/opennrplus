@@ -8,31 +8,33 @@ import {
 } from 'cbor2';
 
 /**
- * CBOR plaintexts inside the OSCORE payloads on `cojp` / `cojp_cmd`. Task
- * 3.2 replaces the Join_Response's interim fields (k1 / k2 / pan_id /
- * fleet_id / short_addr) with the OpenNR+ parameters; until then the map
- * stays as below.
+ * CBOR plaintexts inside the OSCORE payloads on `cojp` / `cojp_cmd`
+ * (`doc/cloud/cojp.md`).
  *
  * Join_Request keeps text keys (it's tolerated as `{}` per RFC 9031
  * §8.4.1 — fields are diagnostic only).
  *
- * Join_Response uses integer keys per the leaf-team wire contract —
- * compact on the wire and natural for zcbor-generated decoders. The
- * key-number → field-name map is canonical and never re-numbered:
+ * Join_Response uses integer keys — compact on the wire (every octet
+ * rides in DECT NR+ segments to a pledge) and natural for zcbor-generated
+ * decoders. The OpenNR+ map (task 3.2); a key number keeps its meaning
+ * for good, the ones of the `_001` generation that fell away stay
+ * reserved:
  *
- *   1  status        tstr  (always)
- *   2  k1            bstr(16)  ok
- *   3  k2            bstr(16)  ok
- *   4  pan_id        uint  ok
- *   5  fleet_id      uint  ok
- *   6  serial        tstr  ok   — registry serial of the node
- *   7  tenant_id     bstr(16, UUID raw)  ok   — OpenNR+: the network id
- *   8  issued_at     int  ok (unix seconds)
- *   9  expires_at    int  ok (unix seconds, 0 = never)
- *   10 retry_after_s uint  pending
- *   11 short_addr    uint  ok
- *   12 slotframe     —     (deferred to v2; key reserved)
- *   13 reason        tstr  optional, error responses only
+ *   1  status            tstr  (always)
+ *   2  mac_integrity_key bstr(16)  ok — MAC security mode 1 (TS 103 636-4 5.9.1)
+ *   3  mac_cipher_key    bstr(16)  ok
+ *   4  network_id        uint  ok — the 32-bit Network ID (-4 4.2.3.1)
+ *   5  —                 reserved (was fleet_id)
+ *   6  —                 reserved (was serial)
+ *   7  —                 reserved (was tenant_id)
+ *   8  issued_at         int   ok (unix seconds)
+ *   9  —                 reserved (was expires_at; the keys do not expire)
+ *   10 retry_after_s     uint  pending
+ *   11 long_rd_id        uint  ok — the node's Long RD ID (-4 4.2.3.2)
+ *   12 —                 reserved
+ *   13 reason            tstr  optional, error responses only
+ *   14 cfg               map   ok — configuration by unicast (C1):
+ *                              { 1: report_interval_s uint }
  */
 
 export interface JoinRequest {
@@ -42,26 +44,25 @@ export interface JoinRequest {
   retryCount?: number;
 }
 
+/** What a joined node runs on (C1): more keys come with the network configuration (2.4). */
+export interface JoinConfig {
+  /** Seconds between its status reports. */
+  reportIntervalS: number;
+}
+
 export interface JoinResponseOk {
   status: 'ok';
-  /** Per-fleet EB MIC key. 16 bytes. */
-  k1: Uint8Array;
-  /** Per-fleet data ENC+MIC key. 16 bytes. */
-  k2: Uint8Array;
-  /** IEEE 802.15.4 PAN ID. */
-  panId: number;
-  /** Surrogate u32 fleet id. */
-  fleetId: number;
-  /** The node's registry serial (the wire identifier, no cloud-allocated code). */
-  serial: string;
-  /** Key 7: 16 raw UUID bytes; the network id (wire name tenant_id). */
-  tenantId: Uint8Array;
+  /** MAC security mode 1 integrity key (TS 103 636-4 5.9.1.2). 16 bytes. */
+  macIntegrityKey: Uint8Array;
+  /** MAC security mode 1 cipher key (TS 103 636-4 5.9.1.3). 16 bytes. */
+  macCipherKey: Uint8Array;
+  /** The 32-bit DECT NR+ Network ID (TS 103 636-4 4.2.3.1). */
+  networkId: number;
+  /** The node's Long RD ID, unique in the network (TS 103 636-4 4.2.3.2). */
+  longRdId: number;
   /** Unix seconds at issue. */
   issuedAt: number;
-  /** Unix seconds at expiry; 0 = never. */
-  expiresAt: number;
-  /** Allocated IEEE short address. */
-  shortAddr: number;
+  cfg: JoinConfig;
 }
 
 export interface JoinResponsePending {
@@ -79,23 +80,19 @@ export interface JoinResponseError {
 
 export type JoinResponse = JoinResponseOk | JoinResponsePending | JoinResponseError;
 
-// Canonical CBOR key numbers — wire contract, never renumber.
+// Canonical CBOR key numbers — wire contract, never renumber. 5, 6, 7,
+// 9 and 12 are reserved (see the map above).
 const K_STATUS = 1;
-const K_K1 = 2;
-const K_K2 = 3;
-const K_PAN_ID = 4;
-const K_FLEET_ID = 5;
-// Integer key 6 carries the leaf's factory-printed serial (was named
-// device_code in earlier drafts; renamed in the architecture cleanup
-// that dropped the separate cloud-allocated code).
-const K_SERIAL = 6;
-const K_TENANT_ID = 7;
+const K_MAC_INTEGRITY_KEY = 2;
+const K_MAC_CIPHER_KEY = 3;
+const K_NETWORK_ID = 4;
 const K_ISSUED_AT = 8;
-const K_EXPIRES_AT = 9;
 const K_RETRY_AFTER_S = 10;
-const K_SHORT_ADDR = 11;
-// K=12 reserved for slotframe (v2).
+const K_LONG_RD_ID = 11;
 const K_REASON = 13;
+const K_CFG = 14;
+// Inside cfg.
+const KC_REPORT_INTERVAL_S = 1;
 
 /**
  * Decode a `JoinRequest` plaintext. Tolerant to:
@@ -134,16 +131,12 @@ export function encodeJoinResponse(resp: JoinResponse): Uint8Array {
   const m = new Map<number, unknown>();
   m.set(K_STATUS, resp.status);
   if (resp.status === 'ok') {
-    m.set(K_K1, toPlainBytes(resp.k1));
-    m.set(K_K2, toPlainBytes(resp.k2));
-    m.set(K_PAN_ID, resp.panId);
-    m.set(K_FLEET_ID, resp.fleetId);
-    m.set(K_SERIAL, resp.serial);
-    m.set(K_TENANT_ID, toPlainBytes(resp.tenantId));
+    m.set(K_MAC_INTEGRITY_KEY, toPlainBytes(resp.macIntegrityKey));
+    m.set(K_MAC_CIPHER_KEY, toPlainBytes(resp.macCipherKey));
+    m.set(K_NETWORK_ID, resp.networkId);
     m.set(K_ISSUED_AT, resp.issuedAt);
-    m.set(K_EXPIRES_AT, resp.expiresAt);
-    m.set(K_SHORT_ADDR, resp.shortAddr);
-    // K_SLOTFRAME (12) reserved — deferred to v2.
+    m.set(K_LONG_RD_ID, resp.longRdId);
+    m.set(K_CFG, new Map<number, unknown>([[KC_REPORT_INTERVAL_S, resp.cfg.reportIntervalS]]));
   } else if (resp.status === 'pending') {
     m.set(K_RETRY_AFTER_S, resp.retryAfterS);
   } else if (resp.reason) {
@@ -163,17 +156,18 @@ export function decodeJoinResponse(bytes: Uint8Array): JoinResponse {
   const get = mapGetter(raw);
   const status = get(K_STATUS);
   if (status === 'ok') {
-    return {
-      status: 'ok',
-      k1: asBytes(get(K_K1), 'k1'),
-      k2: asBytes(get(K_K2), 'k2'),
-      panId: asUint(get(K_PAN_ID), 'panId'),
-      fleetId: asUint(get(K_FLEET_ID), 'fleetId'),
-      serial: asString(get(K_SERIAL), 'serial'),
-      tenantId: asBytes(get(K_TENANT_ID), 'tenantId'),
+    const ok = {
+      status: 'ok' as const,
+      macIntegrityKey: asBytes(get(K_MAC_INTEGRITY_KEY), 'macIntegrityKey'),
+      macCipherKey: asBytes(get(K_MAC_CIPHER_KEY), 'macCipherKey'),
+      networkId: asUint(get(K_NETWORK_ID), 'networkId'),
+      longRdId: asUint(get(K_LONG_RD_ID), 'longRdId'),
       issuedAt: asUint(get(K_ISSUED_AT), 'issuedAt'),
-      expiresAt: asUint(get(K_EXPIRES_AT), 'expiresAt'),
-      shortAddr: asUint(get(K_SHORT_ADDR), 'shortAddr'),
+    };
+    const cfg = mapGetter(get(K_CFG));
+    return {
+      ...ok,
+      cfg: { reportIntervalS: asUint(cfg(KC_REPORT_INTERVAL_S), 'cfg.reportIntervalS') },
     };
   }
   if (status === 'pending') {
@@ -203,7 +197,7 @@ function mapGetter(raw: unknown): (key: number) => unknown {
     const obj = raw as Record<string, unknown>;
     return (k) => obj[String(k)];
   }
-  throw new Error('JoinResponse must be a CBOR map');
+  throw new Error('expected a CBOR map');
 }
 
 function asBytes(v: unknown, name: string): Uint8Array {
@@ -214,11 +208,6 @@ function asBytes(v: unknown, name: string): Uint8Array {
 function asUint(v: unknown, name: string): number {
   if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return v;
   throw new Error(`${name}: expected non-negative integer`);
-}
-
-function asString(v: unknown, name: string): string {
-  if (typeof v === 'string') return v;
-  throw new Error(`${name}: expected string`);
 }
 
 /** Same Buffer-vs-Uint8Array hazard as in oscore-codec — strip before encode. */

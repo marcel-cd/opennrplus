@@ -58,13 +58,13 @@ function publisher() {
 }
 
 describe('MqttPublisherService — roster', () => {
-  it('retains the roster and carries each short address, 0 where none yet', async () => {
+  it('retains the roster and carries each Long RD ID, 0 where none yet', async () => {
     const { svc, sent } = publisher();
     await svc.publishDevicesRoster('GW-01', {
       networkId: '7a1e59c6-a5ee-41f5-a950-cd6678471596',
       generatedAt: new Date(1_794_400_000_000),
       devices: [
-        { eui64Hex: '02ce36fffee26999', serial: 'DNR-LAB001', shortAddr: 0xefff },
+        { eui64Hex: '02ce36fffee26999', serial: 'DNR-LAB001', longRdId: 0xefff },
         { eui64Hex: '02ce36fffee2699a', serial: 'DNR-LAB002' },
       ],
     });
@@ -75,6 +75,7 @@ describe('MqttPublisherService — roster', () => {
     });
     const roster = sent[0]!.env.devicesRoster!;
     expect(roster.tenantId).toBe('7a1e59c6-a5ee-41f5-a950-cd6678471596');
+    // The protobuf's `_001` field name for the Long RD ID (until 2.4).
     expect(roster.devices!.map((d) => d.shortAddr ?? 0)).toEqual([0xefff, 0]);
     expect(Buffer.from(roster.devices![0]!.eui64!).toString('hex')).toBe('02ce36fffee26999');
   });

@@ -88,13 +88,18 @@ export class GatewaysController {
       brokerHost: env.MQTT_HOST,
       brokerPort: env.MQTT_TLS_PORT,
       validUntilUnix: Math.floor(result.cert.validUntil.getTime() / 1000),
-      fleet: result.fleet
+      // The enrol protobuf keeps its `_001` field names until the gateway
+      // host takes the network parameters to the radio (plan 2.4):
+      // fleet_id = Network ID, fleet_k1_key / fleet_k2_key = MAC integrity /
+      // cipher key, gateway_short_addr = its Long RD ID; fleet_pan has no
+      // meaning in OpenNR+ (0).
+      fleet: result.network
         ? onrp.cloud.EnrolResponse.Fleet.create({
-            fleetId: result.fleet.fleetId,
-            fleetPan: result.fleet.fleetPan,
-            fleetK1Key: result.fleet.fleetK1Key,
-            fleetK2Key: result.fleet.fleetK2Key,
-            gatewayShortAddr: result.fleet.gatewayShortAddr ?? 0,
+            fleetId: result.network.networkId,
+            fleetPan: 0,
+            fleetK1Key: result.network.macIntegrityKey,
+            fleetK2Key: result.network.macCipherKey,
+            gatewayShortAddr: result.network.gatewayLongRdId ?? 0,
           })
         : null,
     });

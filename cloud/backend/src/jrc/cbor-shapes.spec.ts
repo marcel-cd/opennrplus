@@ -33,21 +33,23 @@ describe('JoinRequest decode', () => {
 describe('JoinResponse round-trip (integer-keyed CBOR)', () => {
   const fixtureOk: JoinResponseOk = {
     status: 'ok',
-    k1: new Uint8Array(16).fill(0x11),
-    k2: new Uint8Array(16).fill(0x22),
-    panId: 0x1000,
-    fleetId: 0x12345678,
-    serial: 'DNR-DK2515',
-    tenantId: new Uint8Array(16).fill(0xab),
+    macIntegrityKey: new Uint8Array(16).fill(0x11),
+    macCipherKey: new Uint8Array(16).fill(0x22),
+    networkId: 0xb65f445c,
+    longRdId: 0x0002,
     issuedAt: 1715692800,
-    expiresAt: 0,
-    shortAddr: 0xabcd,
+    cfg: { reportIntervalS: 300 },
   };
 
   it('round-trips an `ok` response', () => {
     const bytes = encodeJoinResponse(fixtureOk);
     const decoded = decodeJoinResponse(bytes);
     expect(decoded).toEqual(fixtureOk);
+  });
+
+  it('keeps the `ok` response small: it rides to the pledge in DECT NR+ segments', () => {
+    // {1:"ok", 2:h(16), 3:h(16), 4:u32, 8:u32, 11:uint, 14:{1:uint}}
+    expect(encodeJoinResponse(fixtureOk).length).toBe(61);
   });
 
   it('encodes with integer keys (wire contract)', () => {
@@ -86,19 +88,16 @@ describe('JoinResponse round-trip (integer-keyed CBOR)', () => {
   });
 
   it('rejects a malformed `ok` response (missing required field)', () => {
-    // Drop k1 (key 2) — decoder must complain.
+    // Drop the integrity key (key 2) — decoder must complain.
     const m = new Map<number, unknown>([
       [1, 'ok'],
       [3, new Uint8Array(16)],
-      [4, 0x1000],
-      [5, 1],
-      [6, 'DNR-000001'],
-      [7, new Uint8Array(16)],
+      [4, 0xb65f445c],
       [8, 0],
-      [9, 0],
-      [11, 1],
+      [11, 2],
+      [14, new Map<number, unknown>([[1, 300]])],
     ]);
     const bytes = cborEncode(m);
-    expect(() => decodeJoinResponse(bytes)).toThrow(/k1/);
+    expect(() => decodeJoinResponse(bytes)).toThrow(/macIntegrityKey/);
   });
 });

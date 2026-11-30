@@ -57,7 +57,8 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
             serial: d.serial,
             // 0 = unspecified / none yet.
             hwModel: d.hwModel ?? 0,
-            shortAddr: d.shortAddr ?? 0,
+            // The roster protobuf's `_001` name for the Long RD ID (until 2.4).
+            shortAddr: d.longRdId ?? 0,
           })),
         },
       },

@@ -104,8 +104,8 @@ export class JrcMgmtService implements OnModuleInit, OnModuleDestroy {
     actorUserId: string;
     // Logged by the node; the wire caps it at 32 bytes.
     reason: string;
-    // Its retired short address: the roster keeps mapping it until the command closes.
-    shortAddr: number | null;
+    // Its retired Long RD ID: the roster keeps mapping it until the command closes.
+    longRdId: number | null;
     fallbackGatewayCode?: string | null;
   }): Promise<void> {
     const cmd = await this.store.insertPending({
@@ -113,7 +113,7 @@ export class JrcMgmtService implements OnModuleInit, OnModuleDestroy {
       eui64: args.eui64,
       type: NODE_MGMT_UNPROVISION,
       reason: args.reason,
-      shortAddr: args.shortAddr,
+      longRdId: args.longRdId,
       createdByUserId: args.actorUserId,
     });
     const eui = hex(args.eui64);

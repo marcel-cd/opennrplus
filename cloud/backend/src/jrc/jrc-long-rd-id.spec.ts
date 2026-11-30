@@ -13,9 +13,9 @@ import type { ReplayState } from './oscore-codec.js';
 
 // The network counter, in memory. The real UPDATE is checked against Postgres.
 const counter = vi.hoisted(() => ({ next: 1 }));
-vi.mock('../gateways/short-addr.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../gateways/short-addr.js')>()),
-  allocateShortAddr: vi.fn(async () => {
+vi.mock('../gateways/long-rd-id.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../gateways/long-rd-id.js')>()),
+  allocateLongRdId: vi.fn(async () => {
     const next = counter.next;
     if (next > 0xefff) return null;
     counter.next = next + 1;
@@ -26,19 +26,19 @@ vi.mock('../gateways/short-addr.js', async (importOriginal) => ({
 // `JrcService` transitively imports `config/env.ts`, which exits the
 // process on missing vars — set them, then load it in `beforeAll`.
 let JrcService: typeof import('./jrc.service.js').JrcService;
-let allocateShortAddr: typeof import('../gateways/short-addr.js').allocateShortAddr;
+let allocateLongRdId: typeof import('../gateways/long-rd-id.js').allocateLongRdId;
 beforeAll(async () => {
   process.env.DATABASE_URL ??= 'postgres://test:test@localhost:5432/test';
   process.env.AUTH_SECRET ??= 'test-secret-test-secret-test-secret';
   ({ JrcService } = await import('./jrc.service.js'));
-  ({ allocateShortAddr } = await import('../gateways/short-addr.js'));
+  ({ allocateLongRdId } = await import('../gateways/long-rd-id.js'));
 });
 
 const NETWORK = '7a1e59c6-a5ee-41f5-a950-cd6678471596';
 const EUI = Buffer.from('02ce36fffee26999', 'hex');
 const REPLAY: ReplayState = { highWater: 42, bitmap: 0n };
 
-type Reg = Pick<NodeRegistryRow, 'claimState' | 'adminApproved' | 'shortAddr'> &
+type Reg = Pick<NodeRegistryRow, 'claimState' | 'adminApproved' | 'longRdId'> &
   Record<string, unknown>;
 
 /**
@@ -97,11 +97,10 @@ function setup(reg: Reg) {
   };
   const network = {
     getOrAllocate: async () => ({
-      networkId: NETWORK,
-      fleetId: 7,
-      fleetPan: 0x1000,
-      fleetK1Key: new Uint8Array(16),
-      fleetK2Key: new Uint8Array(16),
+      rowId: NETWORK,
+      networkId: 0xb65f445c,
+      macIntegrityKey: new Uint8Array(16),
+      macCipherKey: new Uint8Array(16),
     }),
     ensureRow: async () => ({ id: NETWORK }),
   } as unknown as NetworkService;
@@ -121,7 +120,7 @@ function setup(reg: Reg) {
           row: NodeRegistryRow,
           gw: string,
           replay: ReplayState,
-        ): Promise<{ status: string; shortAddr?: number; reason?: string }>;
+        ): Promise<{ status: string; longRdId?: number; reason?: string }>;
       }
     ).runStateMachine(
       { ...reg, eui64: EUI, serial: 'DNR-LAB001' } as unknown as NodeRegistryRow,
@@ -134,23 +133,23 @@ function setup(reg: Reg) {
 const approved = (): Reg => ({
   claimState: 'pending_admin',
   adminApproved: true,
-  shortAddr: null,
+  longRdId: null,
 });
 
-describe('JrcService — short addresses', () => {
+describe('JrcService — Long RD IDs', () => {
   it('gives a node the next address at commit and the same one on every re-poll', async () => {
     counter.next = 5;
-    vi.mocked(allocateShortAddr).mockClear();
+    vi.mocked(allocateLongRdId).mockClear();
     const t = setup(approved());
 
     const first = await t.poll();
-    expect(first).toMatchObject({ status: 'ok', shortAddr: 5 });
-    expect(t.reg).toMatchObject({ claimState: 'committed', shortAddr: 5 });
+    expect(first).toMatchObject({ status: 'ok', longRdId: 5 });
+    expect(t.reg).toMatchObject({ claimState: 'committed', longRdId: 5 });
 
     for (let i = 0; i < 3; i++) {
-      expect(await t.poll()).toMatchObject({ status: 'ok', shortAddr: 5 });
+      expect(await t.poll()).toMatchObject({ status: 'ok', longRdId: 5 });
     }
-    expect(allocateShortAddr).toHaveBeenCalledTimes(1);
+    expect(allocateLongRdId).toHaveBeenCalledTimes(1);
     expect(counter.next).toBe(6);
   });
 
@@ -166,7 +165,7 @@ describe('JrcService — short addresses', () => {
       'GW-01',
       expect.objectContaining({
         devices: [
-          { eui64Hex: '02ce36fffee26999', serial: 'DNR-LAB001', hwModel: undefined, shortAddr: 9 },
+          { eui64Hex: '02ce36fffee26999', serial: 'DNR-LAB001', hwModel: undefined, longRdId: 9 },
         ],
       }),
     );
@@ -175,10 +174,10 @@ describe('JrcService — short addresses', () => {
   it('gives a released node a new address when it rejoins', async () => {
     counter.next = 20;
     const t = setup(approved());
-    expect(await t.poll()).toMatchObject({ shortAddr: 20 });
+    expect(await t.poll()).toMatchObject({ longRdId: 20 });
     // What DevicesService.remove writes, then the operator approves the new claim.
     Object.assign(t.reg, approved());
-    expect(await t.poll()).toMatchObject({ status: 'ok', shortAddr: 21 });
+    expect(await t.poll()).toMatchObject({ status: 'ok', longRdId: 21 });
   });
 
   it('refuses the join once the counter is used up, and stores nothing', async () => {
@@ -187,10 +186,10 @@ describe('JrcService — short addresses', () => {
     const res = await t.poll();
     expect(res).toMatchObject({
       status: 'blocked',
-      reason: expect.stringMatching(/short address/),
+      reason: expect.stringMatching(/Long RD ID/),
     });
     // Still waiting, no address, but the replay window moved on.
-    expect(t.reg).toMatchObject({ claimState: 'pending_admin', shortAddr: null });
+    expect(t.reg).toMatchObject({ claimState: 'pending_admin', longRdId: null });
     expect(t.reg.oscoreReplayHighWater).toBe(42);
     expect(t.publisher.publishDevicesRoster).not.toHaveBeenCalled();
     expect(counter.next).toBe(0xf000);

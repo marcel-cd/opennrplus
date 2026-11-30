@@ -27,7 +27,7 @@ import { type GatewayRow, gateways } from '../db/schema/gateways.js';
 import { GatewayRegistryService } from '../gateway-registry/gateway-registry.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { GatewayAuditService } from './audit.service.js';
-import { type NetworkKeys, NetworkService } from './network.service.js';
+import { type NetworkParams, NetworkService } from './network.service.js';
 import { PkiService } from './pki.service.js';
 
 @Injectable()
@@ -198,28 +198,28 @@ export class GatewaysService implements OnModuleInit, OnModuleDestroy {
 
     // A failure here must not undo the enrolment: the gateway runs on its
     // Kconfig defaults and the next enrol retries.
-    let fleet: NetworkKeys | null = null;
+    let net: NetworkParams | null = null;
     try {
-      fleet = await this.network.getOrAllocate();
+      net = await this.network.getOrAllocate();
     } catch (err) {
       this.log.error(`network keys unavailable for gateway=${row.id}: ${(err as Error).message}`);
     }
     // 0 on the wire = none.
-    let gatewayShortAddr: number | null = null;
-    if (fleet) {
+    let gatewayLongRdId: number | null = null;
+    if (net) {
       try {
-        gatewayShortAddr = await this.network.gatewayShortAddr(row.id);
-        if (gatewayShortAddr == null) {
-          this.log.error(`no short address left for gateway=${row.id}; enrolled without one`);
+        gatewayLongRdId = await this.network.gatewayLongRdId(row.id);
+        if (gatewayLongRdId == null) {
+          this.log.error(`no Long RD ID left for gateway=${row.id}; enrolled without one`);
         }
       } catch (err) {
         this.log.error(
-          `short address allocation failed for gateway=${row.id}: ${(err as Error).message}`,
+          `Long RD ID allocation failed for gateway=${row.id}: ${(err as Error).message}`,
         );
       }
     }
 
-    return { gateway: updated, cert, fleet: fleet && { ...fleet, gatewayShortAddr } };
+    return { gateway: updated, cert, network: net && { ...net, gatewayLongRdId } };
   }
 
   /** Lookup by cert fingerprint, for the ingress identity check. */

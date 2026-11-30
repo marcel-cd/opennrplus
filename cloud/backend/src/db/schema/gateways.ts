@@ -37,9 +37,9 @@ export const gateways = pgTable(
     meshDepth: integer('mesh_depth'),
     region: text('region'),
     sortOrder: integer('sort_order').notNull().default(0),
-    // Short address from the network counter, allocated at the first enrol
-    // and sent in EnrolResponse.Fleet.
-    shortAddr: integer('short_addr'),
+    // Its Long RD ID (the sink's) from the network counter, allocated at the
+    // first enrol and sent in the enrol response.
+    longRdId: integer('long_rd_id'),
     serial: text('serial'),
     status: text('status').notNull().default('claimed'),
     claimedAt: timestamp('claimed_at', { withTimezone: true }),
@@ -55,10 +55,10 @@ export const gateways = pgTable(
   (t) => ({
     codeUnique: uniqueIndex('gateways_code').on(t.code),
     serialUnique: uniqueIndex('gateways_serial').on(t.serial).where(sql`${t.serial} IS NOT NULL`),
-    shortAddrUnique: uniqueIndex('gateways_short_addr')
-      .on(t.shortAddr)
-      .where(sql`${t.shortAddr} IS NOT NULL`),
-    shortAddrRange: check('gateways_short_addr_range', sql`${t.shortAddr} BETWEEN 1 AND 61439`),
+    longRdIdUnique: uniqueIndex('gateways_long_rd_id')
+      .on(t.longRdId)
+      .where(sql`${t.longRdId} IS NOT NULL`),
+    longRdIdRange: check('gateways_long_rd_id_range', sql`${t.longRdId} BETWEEN 1 AND 61439`),
   }),
 );
 

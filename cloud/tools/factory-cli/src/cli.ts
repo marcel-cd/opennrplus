@@ -216,10 +216,10 @@ async function cmdNodeList(client: pg.Client): Promise<void> {
     hw_model: number | null;
     claim_state: string;
     admin_approved: boolean;
-    short_addr: number | null;
+    long_rd_id: number | null;
     created_at: Date;
   }>(
-    `SELECT serial, eui64, hw_model, claim_state, admin_approved, short_addr, created_at
+    `SELECT serial, eui64, hw_model, claim_state, admin_approved, long_rd_id, created_at
        FROM node_registry
    ORDER BY created_at DESC, serial ASC`,
   );
@@ -229,10 +229,10 @@ async function cmdNodeList(client: pg.Client): Promise<void> {
   }
   for (const r of res.rows) {
     const approved = r.admin_approved ? 'yes' : 'no ';
-    const addr = r.short_addr != null ? `0x${r.short_addr.toString(16).padStart(4, '0')}` : '—';
+    const addr = r.long_rd_id != null ? `0x${r.long_rd_id.toString(16).padStart(4, '0')}` : '—';
     console.log(
       `  ${r.serial}  eui=${r.eui64.toString('hex')}  ${r.claim_state.padEnd(13)} ` +
-        `approved=${approved}  short=${addr}  hw=${hwModelLabel(r.hw_model)}  ${r.created_at.toISOString()}`,
+        `approved=${approved}  long_rd_id=${addr}  hw=${hwModelLabel(r.hw_model)}  ${r.created_at.toISOString()}`,
     );
   }
 }

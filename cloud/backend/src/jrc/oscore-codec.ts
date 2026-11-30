@@ -329,8 +329,9 @@ export interface MgmtRequestArgs {
 /**
  * Encrypt a management request: CON, outer 0.02 POST, inner POST
  * `/mgmt` with Content-Format CBOR (+ Echo on the challenge retry).
- * Must stay a CoAP request — the gateway routes requests over the
- * K2-secured path and responses over the pledge path.
+ * Must stay a CoAP request — the gateway host sends a request to a joined
+ * node as a `D` frame (MAC-secured link) and a response to a pledge as a
+ * `P` frame (its join link).
  */
 export function encryptRequest(
   ctx: OscoreContext,

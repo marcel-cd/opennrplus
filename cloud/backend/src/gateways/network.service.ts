@@ -8,24 +8,25 @@ import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { gateways } from '../db/schema/gateways.js';
 import { type NetworkRow, network } from '../db/schema/network.js';
-import { pickNextPan } from './fleet-pan.js';
-import { allocateShortAddr, shortAddrHex } from './short-addr.js';
+import { allocateLongRdId, longRdIdHex } from './long-rd-id.js';
+import { randomNetworkId } from './network-id.js';
 
-export interface NetworkKeys {
-  networkId: string;
-  fleetId: number;
-  fleetPan: number;
-  /** Beacon MIC key (16 bytes), the interim K1. */
-  fleetK1Key: Uint8Array;
-  /** Data ENC+MIC key (16 bytes), the interim K2. */
-  fleetK2Key: Uint8Array;
+/** The network's parameters (doc/cloud/cojp.md). */
+export interface NetworkParams {
+  /** The row's UUID (the roster names the network by it). */
+  rowId: string;
+  /** The 32-bit DECT NR+ Network ID (TS 103 636-4 4.2.3.1). */
+  networkId: number;
+  /** MAC security mode 1 integrity key (16 bytes; -4 5.9.1.2). */
+  macIntegrityKey: Uint8Array;
+  /** MAC security mode 1 cipher key (16 bytes; -4 5.9.1.3). */
+  macCipherKey: Uint8Array;
 }
 
 /**
  * The single network row: created and keyed on the first gateway enrol,
  * read by every later enrol and by the JRC's Join_Response. One network,
- * no per-tenant allocator. The key material is the interim `_001` set
- * (K1 / K2 / PAN); task 3.2 swaps in the OpenNR+ parameters.
+ * no per-tenant allocator: the Network ID and the MAC security keys.
  */
 @Injectable()
 export class NetworkService {
@@ -42,80 +43,73 @@ export class NetworkService {
   }
 
   /** The keys if allocated, else null. Never allocates. */
-  async read(): Promise<NetworkKeys | null> {
+  async read(): Promise<NetworkParams | null> {
     const [row] = await this.db.select().from(network).where(eq(network.singleton, 1)).limit(1);
-    return row ? toKeys(row) : null;
+    return row ? toParams(row) : null;
   }
 
   /**
    * Idempotent: the existing keys, or freshly allocated ones. The UPDATE is
-   * guarded by `fleet_pan IS NULL`, so two concurrent first enrols race
+   * guarded by `network_id IS NULL`, so two concurrent first enrols race
    * harmlessly — the loser re-reads.
    */
-  async getOrAllocate(): Promise<NetworkKeys> {
+  async getOrAllocate(): Promise<NetworkParams> {
     const row = await this.ensureRow();
-    const existing = toKeys(row);
+    const existing = toParams(row);
     if (existing) return existing;
 
     const [updated] = await this.db
       .update(network)
       .set({
-        // Random, so ids in logs say nothing about allocation order.
-        fleetId: randomBytes(4).readUInt32BE(0),
-        fleetPan: pickNextPan(null),
-        fleetK1Key: randomBytes(16),
-        fleetK2Key: randomBytes(16),
+        // Random: two installations in radio range must not share it.
+        networkId: randomNetworkId(),
+        macIntegrityKey: randomBytes(16),
+        macCipherKey: randomBytes(16),
         updatedAt: new Date(),
       })
-      .where(sql`${network.singleton} = 1 AND ${network.fleetPan} IS NULL`)
+      .where(sql`${network.singleton} = 1 AND ${network.networkId} IS NULL`)
       .returning();
-    const keys = updated ? toKeys(updated) : await this.read();
+    const keys = updated ? toParams(updated) : await this.read();
     if (!keys) throw new Error('network key allocation failed');
     if (updated) {
       this.log.log(
-        `allocated network keys id=${keys.fleetId} pan=0x${keys.fleetPan.toString(16).padStart(4, '0')}`,
+        `allocated network keys, Network ID 0x${keys.networkId.toString(16).padStart(8, '0')}`,
       );
     }
     return keys;
   }
 
   /**
-   * The gateway's short address: allocated at the first enrol, the stored
+   * The gateway's Long RD ID: allocated at the first enrol, the stored
    * one afterwards. Null once the counter is used up or the row is gone.
    */
-  async gatewayShortAddr(gatewayId: string): Promise<number | null> {
+  async gatewayLongRdId(gatewayId: string): Promise<number | null> {
     return this.db.transaction(async (tx) => {
       // Locked, so two concurrent enrols of one gateway can't both allocate.
       const [gw] = await tx
-        .select({ shortAddr: gateways.shortAddr })
+        .select({ longRdId: gateways.longRdId })
         .from(gateways)
         .where(eq(gateways.id, gatewayId))
         .for('update');
       if (!gw) return null;
-      if (gw.shortAddr != null) return gw.shortAddr;
-      const addr = await allocateShortAddr(tx);
+      if (gw.longRdId != null) return gw.longRdId;
+      const addr = await allocateLongRdId(tx);
       if (addr == null) return null;
-      await tx.update(gateways).set({ shortAddr: addr }).where(eq(gateways.id, gatewayId));
-      this.log.log(`gateway ${gatewayId} short address ${shortAddrHex(addr)}`);
+      await tx.update(gateways).set({ longRdId: addr }).where(eq(gateways.id, gatewayId));
+      this.log.log(`gateway ${gatewayId} Long RD ID ${longRdIdHex(addr)}`);
       return addr;
     });
   }
 }
 
-function toKeys(row: NetworkRow): NetworkKeys | null {
-  if (
-    row.fleetId == null ||
-    row.fleetPan == null ||
-    row.fleetK1Key == null ||
-    row.fleetK2Key == null
-  ) {
+function toParams(row: NetworkRow): NetworkParams | null {
+  if (row.networkId == null || row.macIntegrityKey == null || row.macCipherKey == null) {
     return null;
   }
   return {
-    networkId: row.id,
-    fleetId: row.fleetId,
-    fleetPan: row.fleetPan,
-    fleetK1Key: new Uint8Array(row.fleetK1Key),
-    fleetK2Key: new Uint8Array(row.fleetK2Key),
+    rowId: row.id,
+    networkId: row.networkId,
+    macIntegrityKey: new Uint8Array(row.macIntegrityKey),
+    macCipherKey: new Uint8Array(row.macCipherKey),
   };
 }

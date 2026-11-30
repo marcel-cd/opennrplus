@@ -30,6 +30,7 @@ doc/
 | Document | Content |
 |---|---|
 | [architecture.md](architecture.md) | Goals, decisions, layers, Orchestra / RPL-lite mapped onto ETSI Release 2, physical numbers, open items |
+| [cloud/cojp.md](cloud/cojp.md) | The CoJP join, cloud side: the way of a Join Request, OSCORE keys and identities, claim states, the Join Response with the OpenNR+ parameters (keys, Network ID, Long RD ID) |
 | [gateway/hardware.md](gateway/hardware.md) | Gateway board rev A (KiCad): blocks, decisions, power, ESP32-S3 and nRF9151 pin maps, nRF update path, mikroBUS LTE add-on, antennas (positions, DECT / LTE isolation, LTE band lock), bill of materials (rules, sources, changed parts), checks before production |
 | [gateway/bom-stock.md](gateway/bom-stock.md) | Gateway board rev A: stock snapshot of the BOM parts at Mouser and DigiKey (dated), parts in stock at neither |
 | [gateway/host-link.md](gateway/host-link.md) | UART link host ↔ radio: SLIP framing, CRC, versions, heartbeat, the `!F` network configuration, `M` / `D` with the CVG endpoint, node identity (fleet table, pseudo EUI-64) |

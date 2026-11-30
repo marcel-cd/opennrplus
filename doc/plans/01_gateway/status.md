@@ -16,7 +16,7 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 ## 3 Cloud: single-operator cloud
 
 - [x] 3.1 Strip `cloud/` to one operator: drop tenants, master and the product modules
-- [ ] 3.2 JRC for OpenNR+: registry, claim approval, Join Response with OpenNR+ parameters and the network configuration (C2)
+- [x] 3.2 JRC for OpenNR+: registry, claim approval, Join Response with OpenNR+ parameters (MAC keys, Network ID, Long RD ID; unit tests 2026-11-30; the network configuration beyond the report interval comes with 2.4)
 - [ ] 3.3 Operator UI: gateways, pending joins, devices, sensor values, LED command, network configuration
 
 ## 4 Radio: gateway firmware on the DK

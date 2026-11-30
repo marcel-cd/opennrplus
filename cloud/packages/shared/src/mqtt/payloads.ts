@@ -66,15 +66,15 @@ export type DeviceStatusUplink = z.infer<typeof DeviceStatusUplink>;
 // === EUI-64 → serial roster (cloud -> gateway) ===
 //
 // `tb/<gw>/devices/roster` (retained) + `tb/<gw>/devices/joined`. The
-// gateway maps mesh peers to serials and short addresses with it.
+// gateway maps mesh peers to serials and Long RD IDs with it.
 
 export const DeviceRosterEntry = z.object({
   eui64Hex: Eui64Hex,
   serial: DeviceCode,
   // Missing = unknown variant.
   hwModel: KnownHwModelCode.optional(),
-  // Short address the cloud allocated (0x0001..0xEFFF); missing = none yet.
-  shortAddr: z.number().int().min(0x0001).max(0xefff).optional(),
+  // Long RD ID the cloud allocated (0x0001..0xEFFF); missing = none yet.
+  longRdId: z.number().int().min(0x0001).max(0xefff).optional(),
 });
 export type DeviceRosterEntry = z.infer<typeof DeviceRosterEntry>;
 

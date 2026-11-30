@@ -33,9 +33,9 @@ export const nodeMgmtCommands = pgTable(
       .references(() => nodeRegistry.serial, { onDelete: 'cascade' }),
     type: smallint('type').notNull(),
     reason: text('reason'),
-    // The node's short address when released. Retired, but the node uses it
+    // The node's Long RD ID when released. Retired, but the node uses it
     // until it unprovisions, so the roster keeps mapping it.
-    shortAddr: integer('short_addr'),
+    longRdId: integer('long_rd_id'),
     status: nodeMgmtStatus('status').notNull().default('pending'),
     attempts: integer('attempts').notNull().default(0),
     // Inner CoAP code of the final answer; NULL when closed by a rejoin.

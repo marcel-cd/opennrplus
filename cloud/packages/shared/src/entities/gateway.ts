@@ -59,23 +59,24 @@ export const EnrolGatewayResult = z.object({
   brokerHost: z.string(),
   brokerPort: z.number().int().positive(),
   validUntilUnix: z.number().int().nonnegative(),
-  // Network binding (EnrolResponse.Fleet, `_001` wire). Absent until the
+  // The network the gateway joins (doc/cloud/cojp.md). Absent until the
   // network keys exist; every sub-field set when present.
-  fleet: z
+  network: z
     .object({
-      fleetId: z.number().int().nonnegative().max(0xffffffff),
-      fleetPan: z
+      // The 32-bit DECT NR+ Network ID: neither 24 MSB nor 8 LSB zero.
+      networkId: z
         .number()
         .int()
-        .min(1)
-        .max(0xfffd)
-        .refine((n) => n !== 0xcafe, { message: 'fleet_pan must not be 0xCAFE' }),
-      fleetK1Key: z.instanceof(Uint8Array).refine((b) => b.length === 16, {
-        message: 'fleet_k1_key must be 16 bytes',
+        .min(0x100)
+        .max(0xffffffff)
+        .refine((n) => (n & 0xff) !== 0, { message: 'Network ID: 8 LSB must not be 0' }),
+      macIntegrityKey: z.instanceof(Uint8Array).refine((b) => b.length === 16, {
+        message: 'MAC integrity key must be 16 bytes',
       }),
-      fleetK2Key: z.instanceof(Uint8Array).refine((b) => b.length === 16, {
-        message: 'fleet_k2_key must be 16 bytes',
+      macCipherKey: z.instanceof(Uint8Array).refine((b) => b.length === 16, {
+        message: 'MAC cipher key must be 16 bytes',
       }),
+      gatewayLongRdId: z.number().int().min(1).max(0xefff).nullable(),
     })
     .optional(),
 });

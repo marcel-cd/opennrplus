@@ -65,10 +65,10 @@ export const nodeRegistry = pgTable(
     // Set by the operator's approve; read by the next Join_Request.
     adminApproved: boolean('admin_approved').notNull().default(false),
     blockedReason: text('blocked_reason'),
-    // Short address from the network counter (0x0001..0xEFFF), sent in the
+    // Long RD ID from the network counter (0x0001..0xEFFF), sent in the
     // Join_Response. NULL until the first commit; NULL again (retired) on
     // release.
-    shortAddr: integer('short_addr'),
+    longRdId: integer('long_rd_id'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -76,13 +76,10 @@ export const nodeRegistry = pgTable(
     eui64Unique: uniqueIndex('node_registry_eui64_unique').on(t.eui64),
     byState: index('node_registry_state').on(t.claimState),
     byHwModel: index('node_registry_hw_model').on(t.hwModel),
-    shortAddrUnique: uniqueIndex('node_registry_short_addr')
-      .on(t.shortAddr)
-      .where(sql`${t.shortAddr} IS NOT NULL`),
-    shortAddrRange: check(
-      'node_registry_short_addr_range',
-      sql`${t.shortAddr} BETWEEN 1 AND 61439`,
-    ),
+    longRdIdUnique: uniqueIndex('node_registry_long_rd_id')
+      .on(t.longRdId)
+      .where(sql`${t.longRdId} IS NOT NULL`),
+    longRdIdRange: check('node_registry_long_rd_id_range', sql`${t.longRdId} BETWEEN 1 AND 61439`),
     hwModelRange: check('node_registry_hw_model_range', sql`${t.hwModel} BETWEEN 0 AND 255`),
   }),
 );

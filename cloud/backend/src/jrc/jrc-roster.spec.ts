@@ -49,7 +49,7 @@ describe('JrcService.publishNetworkRoster', () => {
               eui64: Buffer.from('0011223344556677', 'hex'),
               serial: 'DNR-0001',
               hwModel: null,
-              shortAddr: 0x0102,
+              longRdId: 0x0102,
             },
           ],
         ],
@@ -74,7 +74,7 @@ describe('JrcService.publishNetworkRoster', () => {
       networkId: NETWORK,
       generatedAt: expect.any(Date),
       devices: [
-        { eui64Hex: '0011223344556677', serial: 'DNR-0001', hwModel: undefined, shortAddr: 0x0102 },
+        { eui64Hex: '0011223344556677', serial: 'DNR-0001', hwModel: undefined, longRdId: 0x0102 },
       ],
     });
   });
@@ -101,7 +101,7 @@ describe('JrcService.publishNetworkRoster', () => {
       eui64: Buffer.from('0011223344556677', 'hex'),
       serial: 'DNR-0001',
       hwModel: 65,
-      shortAddr: 0x0005,
+      longRdId: 0x0005,
     };
     const db = stubDb(
       new Map<unknown, unknown[]>([
@@ -114,10 +114,10 @@ describe('JrcService.publishNetworkRoster', () => {
               eui64: Buffer.from('f4ce36e991e26999', 'hex'),
               serial: 'DNR-0002',
               hwModel: 65,
-              shortAddr: 0x0004,
+              longRdId: 0x0004,
             },
             // Re-committed meanwhile: the registry row wins.
-            { ...live, shortAddr: 0x0002 },
+            { ...live, longRdId: 0x0002 },
           ],
         ],
       ]),
@@ -135,8 +135,8 @@ describe('JrcService.publishNetworkRoster', () => {
       'GW-01',
       expect.objectContaining({
         devices: [
-          { eui64Hex: '0011223344556677', serial: 'DNR-0001', hwModel: 65, shortAddr: 0x0005 },
-          { eui64Hex: 'f4ce36e991e26999', serial: 'DNR-0002', hwModel: 65, shortAddr: 0x0004 },
+          { eui64Hex: '0011223344556677', serial: 'DNR-0001', hwModel: 65, longRdId: 0x0005 },
+          { eui64Hex: 'f4ce36e991e26999', serial: 'DNR-0002', hwModel: 65, longRdId: 0x0004 },
         ],
       }),
     );

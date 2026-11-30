@@ -13,9 +13,13 @@ view, no product modules, no OTA, no HSM. Plan and scope:
 **The wire is the `_001` generation the gateway host speaks**: MQTT
 topic root `tb/`, protobuf `onrp.*` from `../proto/*_001.proto`, the
 CoJP / OSCORE payloads, the enrol protobuf, the cert profile. The
-Join_Response still carries the interim `_001` fields (K1, K2, PAN,
-fleet, short address); task 3.2 replaces them with the OpenNR+
-parameters.
+Join_Response carries the OpenNR+ parameters (MAC keys, Network ID, Long
+RD ID: `../doc/cloud/cojp.md`), and the database and the code name them
+so (`network_id`, `mac_integrity_key`, `mac_cipher_key`, `long_rd_id`).
+Only the protobufs to the gateway host keep their `_001` field names until
+the host takes the parameters to the radio (plan 2.4): `Fleet.fleet_id`,
+`fleet_k1_key`, `fleet_k2_key`, `gateway_short_addr`, roster
+`short_addr`.
 
 ## Workspace layout
 

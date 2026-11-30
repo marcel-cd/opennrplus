@@ -57,7 +57,7 @@ export class DevicesService {
   /**
    * "Delete device": release the node from the network. Its registry row
    * goes back to unclaimed (a rejoin needs the operator's approval again),
-   * its short address is retired, and the node is told end to end to drop
+   * its Long RD ID is retired, and the node is told end to end to drop
    * its keys (UNPROVISION). The devices row stays for its telemetry; the
    * PSK_JRC and OSCORE counters stay, so no PIV is ever reused.
    */
@@ -67,7 +67,7 @@ export class DevicesService {
       .select({
         eui64: nodeRegistry.eui64,
         claimState: nodeRegistry.claimState,
-        shortAddr: nodeRegistry.shortAddr,
+        longRdId: nodeRegistry.longRdId,
       })
       .from(nodeRegistry)
       .where(eq(nodeRegistry.serial, device.code))
@@ -95,7 +95,7 @@ export class DevicesService {
           adminApproved: false,
           blockedReason: null,
           // Retired, never handed out again; a rejoin gets a new one.
-          shortAddr: null,
+          longRdId: null,
           claimStateChangedAt: now,
           updatedAt: now,
         })
@@ -121,7 +121,7 @@ export class DevicesService {
       actorUserId,
       // Logged by the node; the wire caps it at 32 bytes.
       reason: 'released',
-      shortAddr: registry.shortAddr,
+      longRdId: registry.longRdId,
       fallbackGatewayCode: await this.lastGateway(id),
     });
     // After queueing: the roster keeps the node under its old address until

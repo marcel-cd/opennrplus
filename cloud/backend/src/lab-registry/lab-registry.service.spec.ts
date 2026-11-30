@@ -54,7 +54,7 @@ describe('LabRegistryService.register', () => {
       factoryPubkey: Buffer.alloc(64, 0xaa),
       pskJrc: Buffer.alloc(32, 0xbb),
       hwModel: 64,
-      shortAddr: null,
+      longRdId: null,
       cloudOscoreSsn: 0,
       claimState: 'unclaimed' as const,
       claimStateChangedAt: new Date(),

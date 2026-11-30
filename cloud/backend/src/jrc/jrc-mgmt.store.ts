@@ -31,7 +31,7 @@ export interface NodeMgmtStore {
     eui64: Uint8Array;
     type: number;
     reason: string | null;
-    shortAddr: number | null;
+    longRdId: number | null;
     createdByUserId: string;
   }): Promise<OpenCommand>;
   pskJrc(serial: string): Promise<Uint8Array | null>;
@@ -70,7 +70,7 @@ export class DbNodeMgmtStore implements NodeMgmtStore {
         serial: cmd.serial,
         type: cmd.type,
         reason: cmd.reason,
-        shortAddr: cmd.shortAddr,
+        longRdId: cmd.longRdId,
         createdByUserId: cmd.createdByUserId,
       })
       .onConflictDoNothing()

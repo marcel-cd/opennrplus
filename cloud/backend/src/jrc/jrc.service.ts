@@ -2,25 +2,23 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import { and, eq, isNotNull, sql } from 'drizzle-orm';
+import { eq, isNotNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
-import { devices } from '../db/schema/devices.js';
 import { gateways } from '../db/schema/gateways.js';
-import { nodeMgmtCommands } from '../db/schema/node-mgmt.js';
 import { type NodeRegistryRow, nodeRegistry } from '../db/schema/node-registry.js';
+import { longRdIdHex } from '../gateways/long-rd-id.js';
 import { NetworkService } from '../gateways/network.service.js';
-import { allocateShortAddr, shortAddrHex } from '../gateways/short-addr.js';
 import { MqttPublisherService } from '../ingress/mqtt-publisher.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { decodeJoinRequest, encodeJoinResponse, type JoinResponse } from './cbor-shapes.js';
 import { reserveCloudSsn } from './cloud-ssn.js';
+import { JrcStore, LongRdIdExhausted } from './jrc.store.js';
 import { JrcMgmtService } from './jrc-mgmt.service.js';
 import {
   decodeReplayBitmap,
   decrypt0,
   deriveCloudContext,
-  encodeReplayBitmap,
   encrypt0,
   type OscoreContext,
   peekRequestKid,
@@ -45,6 +43,10 @@ export class JrcService implements OnModuleInit {
 
   // Poll interval for a pending node (architecture doc: 30 s).
   private static readonly PENDING_RETRY_S = 30;
+  /** C1: a joined node's status report period until the network configuration (2.4) carries it. */
+  private static readonly REPORT_INTERVAL_S = 300;
+
+  private readonly store: JrcStore;
 
   constructor(
     @Inject(DB) private readonly db: Db,
@@ -52,7 +54,9 @@ export class JrcService implements OnModuleInit {
     @Inject(JrcMgmtService) private readonly mgmt: JrcMgmtService,
     @Inject(NetworkService) private readonly network: NetworkService,
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
-  ) {}
+  ) {
+    this.store = new JrcStore(db);
+  }
 
   onModuleInit(): void {
     this.mgmt.setClosedListener(() => this.publishNetworkRoster());
@@ -82,7 +86,7 @@ export class JrcService implements OnModuleInit {
       );
       return null;
     }
-    const row = await this.readByOscoreKid(peek.kid);
+    const row = await this.store.readByOscoreKid(peek.kid);
     if (!row?.pskJrc) {
       this.log.warn(
         `cojp from unknown kid=${bytesToHex(peek.kid)} (topic eui=${bytesToHex(topicEui64)}) on gw=${gatewayCode}`,
@@ -135,7 +139,7 @@ export class JrcService implements OnModuleInit {
       );
     }
 
-    if (!(await this.gatewayKnown(gatewayCode))) {
+    if (!(await this.store.gatewayKnown(gatewayCode))) {
       this.log.warn(`cojp via unknown gateway code=${gatewayCode}`);
       return this.encryptAndPersist(
         row.serial,
@@ -161,7 +165,7 @@ export class JrcService implements OnModuleInit {
     const responseBytes = encodeJoinResponse(response);
     ctx.senderSequenceNumber = await reserveCloudSsn(this.db, serial);
     const oscoreResponse = encrypt0(ctx, responseBytes, requestMeta);
-    await this.persistReplay(serial, replay);
+    await this.store.persistReplay(serial, replay);
     return { oscoreResponse };
   }
 
@@ -171,12 +175,12 @@ export class JrcService implements OnModuleInit {
     replay: ReplayState,
   ): Promise<JoinResponse> {
     if (row.claimState === 'blocked') {
-      await this.persistReplay(row.serial, replay);
+      await this.store.persistReplay(row.serial, replay);
       return { status: 'blocked', reason: row.blockedReason ?? 'operator blocked this claim' };
     }
 
     if (row.claimState === 'unclaimed') {
-      await this.persistAfterCheck(row.serial, replay, { claimState: 'pending_admin' });
+      await this.store.persistAfterCheck(row.serial, replay, { claimState: 'pending_admin' });
       this.log.log(
         `cojp claim opened: serial=${row.serial} via ${gatewayCode} (awaiting operator)`,
       );
@@ -185,7 +189,7 @@ export class JrcService implements OnModuleInit {
     }
 
     if (row.claimState === 'pending_admin' && !row.adminApproved) {
-      await this.persistReplay(row.serial, replay);
+      await this.store.persistReplay(row.serial, replay);
       return { status: 'pending', retryAfterS: JrcService.PENDING_RETRY_S };
     }
 
@@ -210,17 +214,17 @@ export class JrcService implements OnModuleInit {
     const keys = await this.network.getOrAllocate();
 
     const wasFirstCommit = row.claimState !== 'committed';
-    let shortAddr: number;
+    let longRdId: number;
     try {
-      shortAddr = await this.commitState(row, replay, wasFirstCommit);
+      longRdId = await this.store.commitState(row, replay, wasFirstCommit);
     } catch (err) {
-      if (!(err instanceof ShortAddrExhausted)) throw err;
-      await this.persistReplay(row.serial, replay);
-      this.log.error(`cojp commit refused: no short address left (serial=${row.serial})`);
-      return { status: 'blocked', reason: 'no short address left in this network' };
+      if (!(err instanceof LongRdIdExhausted)) throw err;
+      await this.store.persistReplay(row.serial, replay);
+      this.log.error(`cojp commit refused: no Long RD ID left (serial=${row.serial})`);
+      return { status: 'blocked', reason: 'no Long RD ID left in this network' };
     }
     if (wasFirstCommit) {
-      this.log.log(`cojp committed: serial=${row.serial} short=${shortAddrHex(shortAddr)}`);
+      this.log.log(`cojp committed: serial=${row.serial} short=${longRdIdHex(longRdId)}`);
       this.realtime.publishCacheInvalidate(['pending-claims']);
       this.realtime.publishCacheInvalidate(['devices']);
     }
@@ -228,68 +232,20 @@ export class JrcService implements OnModuleInit {
     // On every commit-path call, so the retained roster heals a failed publish.
     await this.publishRoster(gatewayCode, row.eui64, row.serial);
 
-    // TODO(3.2): OpenNR+ parameters (MAC security keys -4 5.9, Long RD ID,
-    // network ID, C1 configuration) replace the interim k1 / k2 / pan /
-    // fleet / short address. Key 7 (tenant_id) carries the network id.
+    // The OpenNR+ parameters (doc/cloud/cojp.md): the network's MAC
+    // security keys and Network ID — the ones the gateway got at its enrol
+    // — and this node's Long RD ID. The registry's address counter gives
+    // Long RD IDs (0x0001..0xEFFF, never reused); the gateways draw theirs
+    // from the same counter, so they are unique in the network.
     return {
       status: 'ok',
-      k1: keys.fleetK1Key,
-      k2: keys.fleetK2Key,
-      panId: keys.fleetPan,
-      fleetId: keys.fleetId,
-      serial: row.serial,
-      tenantId: uuidToBytes(keys.networkId),
+      macIntegrityKey: keys.macIntegrityKey,
+      macCipherKey: keys.macCipherKey,
+      networkId: keys.networkId,
+      longRdId: longRdId,
       issuedAt: Math.floor(Date.now() / 1000),
-      // 0 = never.
-      expiresAt: 0,
-      shortAddr,
+      cfg: { reportIntervalS: JrcService.REPORT_INTERVAL_S },
     };
-  }
-
-  /**
-   * One transaction: flip to committed (on the first commit only), give the
-   * node its short address (kept on re-polls), persist the replay window,
-   * upsert the `devices` row. Throws `ShortAddrExhausted` (nothing written)
-   * when the counter is used up.
-   */
-  private async commitState(
-    row: NodeRegistryRow,
-    replay: ReplayState,
-    transitionToCommitted: boolean,
-  ): Promise<number> {
-    return this.db.transaction(async (tx) => {
-      const set: Partial<typeof nodeRegistry.$inferInsert> = {
-        oscoreReplayHighWater: replay.highWater,
-        oscoreReplayBitmap: encodeReplayBitmap(replay.bitmap),
-        updatedAt: new Date(),
-      };
-      if (transitionToCommitted) {
-        set.claimState = 'committed';
-        set.claimStateChangedAt = new Date();
-      }
-      // Locked, so two concurrent polls can't both allocate.
-      const [current] = await tx
-        .select({ shortAddr: nodeRegistry.shortAddr })
-        .from(nodeRegistry)
-        .where(eq(nodeRegistry.serial, row.serial))
-        .for('update');
-      let shortAddr = current?.shortAddr ?? null;
-      if (shortAddr == null) {
-        shortAddr = await allocateShortAddr(tx);
-        if (shortAddr == null) throw new ShortAddrExhausted();
-        set.shortAddr = shortAddr;
-      }
-      await tx.update(nodeRegistry).set(set).where(eq(nodeRegistry.serial, row.serial));
-      await tx
-        .insert(devices)
-        .values({ code: row.serial, hwModel: row.hwModel })
-        .onConflictDoUpdate({
-          target: devices.code,
-          // A released node coming back revives its row, history included.
-          set: { hwModel: row.hwModel, releasedAt: null, updatedAt: new Date() },
-        });
-      return shortAddr;
-    });
   }
 
   /** The per-join hint plus the current roster; best-effort (the node has its keys). */
@@ -309,7 +265,7 @@ export class JrcService implements OnModuleInit {
       this.log.warn(`publishDeviceJoined failed: ${(err as Error).message}`);
     }
     try {
-      await this.sendRoster(gatewayCode, await this.rosterDevices(), joinedAt);
+      await this.sendRoster(gatewayCode, await this.store.rosterDevices(), joinedAt);
     } catch (err) {
       this.log.warn(`publishDevicesRoster failed: ${(err as Error).message}`);
     }
@@ -321,7 +277,7 @@ export class JrcService implements OnModuleInit {
     try {
       const [all, roster] = await Promise.all([
         this.db.select({ code: gateways.code }).from(gateways).where(isNotNull(gateways.code)),
-        this.rosterDevices(),
+        this.store.rosterDevices(),
       ]);
       for (const g of all) {
         try {
@@ -335,35 +291,9 @@ export class JrcService implements OnModuleInit {
     }
   }
 
-  /**
-   * Every committed node, plus every released node whose UNPROVISION is
-   * still open: it keeps its retired address until it wipes, and the
-   * gateway can only reach it (and attribute its answer) through that.
-   */
-  private async rosterDevices() {
-    const cols = {
-      eui64: nodeRegistry.eui64,
-      serial: nodeRegistry.serial,
-      hwModel: nodeRegistry.hwModel,
-    };
-    const [committed, releasing] = await Promise.all([
-      this.db
-        .select({ ...cols, shortAddr: nodeRegistry.shortAddr })
-        .from(nodeRegistry)
-        .where(eq(nodeRegistry.claimState, 'committed')),
-      this.db
-        .select({ ...cols, shortAddr: nodeMgmtCommands.shortAddr })
-        .from(nodeMgmtCommands)
-        .innerJoin(nodeRegistry, eq(nodeRegistry.serial, nodeMgmtCommands.serial))
-        .where(and(eq(nodeMgmtCommands.status, 'pending'), isNotNull(nodeMgmtCommands.shortAddr))),
-    ]);
-    const live = new Set(committed.map((r) => r.serial));
-    return [...committed, ...releasing.filter((r) => !live.has(r.serial))];
-  }
-
   private async sendRoster(
     gatewayCode: string,
-    roster: Awaited<ReturnType<JrcService['rosterDevices']>>,
+    roster: Awaited<ReturnType<JrcStore['rosterDevices']>>,
     generatedAt: Date,
   ): Promise<void> {
     const net = await this.network.ensureRow();
@@ -374,7 +304,7 @@ export class JrcService implements OnModuleInit {
         eui64Hex: bytesToHex(r.eui64),
         serial: r.serial,
         hwModel: r.hwModel ?? undefined,
-        shortAddr: r.shortAddr ?? undefined,
+        longRdId: r.longRdId ?? undefined,
       })),
     });
   }
@@ -396,7 +326,7 @@ export class JrcService implements OnModuleInit {
   ): Promise<
     { ok: true; row: NodeRegistryRow } | { ok: false; reason: 'not_found' | 'wrong_state' }
   > {
-    const row = await this.readByEui64(eui64);
+    const row = await this.store.readByEui64(eui64);
     if (!row) return { ok: false, reason: 'not_found' };
     if (row.claimState !== 'pending_admin') return { ok: false, reason: 'wrong_state' };
     await this.db
@@ -412,7 +342,7 @@ export class JrcService implements OnModuleInit {
     eui64: Uint8Array,
     reason: string,
   ): Promise<{ ok: true; row: NodeRegistryRow } | { ok: false; reason: 'not_found' }> {
-    const row = await this.readByEui64(eui64);
+    const row = await this.store.readByEui64(eui64);
     if (!row) return { ok: false, reason: 'not_found' };
     await this.db
       .update(nodeRegistry)
@@ -426,67 +356,7 @@ export class JrcService implements OnModuleInit {
     this.realtime.publishCacheInvalidate(['pending-claims']);
     return { ok: true, row: { ...row, claimState: 'blocked', blockedReason: reason } };
   }
-
-  // ── Persistence ───────────────────────────────────────────────────
-
-  private async readByEui64(eui64: Uint8Array): Promise<NodeRegistryRow | null> {
-    const [row] = await this.db
-      .select()
-      .from(nodeRegistry)
-      .where(eq(nodeRegistry.eui64, Buffer.from(eui64)))
-      .limit(1);
-    return row ?? null;
-  }
-
-  /**
-   * By OSCORE kid = low 7 bytes of the identity EUI-64 (wire contract).
-   * Collision-free in practice: 56 bits, colliding only across OUIs.
-   */
-  private async readByOscoreKid(kid: Uint8Array): Promise<NodeRegistryRow | null> {
-    const [row] = await this.db
-      .select()
-      .from(nodeRegistry)
-      .where(sql`substring(${nodeRegistry.eui64} from 2 for 7) = ${Buffer.from(kid)}`)
-      .limit(1);
-    return row ?? null;
-  }
-
-  private async gatewayKnown(gatewayCode: string): Promise<boolean> {
-    const [g] = await this.db
-      .select({ id: gateways.id })
-      .from(gateways)
-      .where(eq(gateways.code, gatewayCode))
-      .limit(1);
-    return !!g;
-  }
-
-  /** Replay-window advance only (the usual repeat poll). */
-  private async persistReplay(serial: string, replay: ReplayState): Promise<void> {
-    await this.persistAfterCheck(serial, replay, {});
-  }
-
-  /** Replay-window advance plus a state change, in one UPDATE. */
-  private async persistAfterCheck(
-    serial: string,
-    replay: ReplayState,
-    patch: { claimState?: NodeRegistryRow['claimState']; blockedReason?: string | null },
-  ): Promise<void> {
-    const set: Partial<typeof nodeRegistry.$inferInsert> = {
-      oscoreReplayHighWater: replay.highWater,
-      oscoreReplayBitmap: encodeReplayBitmap(replay.bitmap),
-      updatedAt: new Date(),
-    };
-    if (patch.claimState !== undefined) {
-      set.claimState = patch.claimState;
-      set.claimStateChangedAt = new Date();
-    }
-    if (patch.blockedReason !== undefined) set.blockedReason = patch.blockedReason;
-    await this.db.update(nodeRegistry).set(set).where(eq(nodeRegistry.serial, serial));
-  }
 }
-
-/** The network's short-address counter is used up; the join is refused. */
-class ShortAddrExhausted extends Error {}
 
 function bytesToHex(b: Uint8Array | Buffer): string {
   return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
@@ -496,15 +366,4 @@ function bytesEqual(a: Uint8Array | Buffer, b: Uint8Array | Buffer): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
   return true;
-}
-
-/** Postgres UUID string → 16 raw bytes, for JoinResponseOk key 7. */
-function uuidToBytes(uuid: string): Uint8Array {
-  const hex = uuid.replace(/-/g, '');
-  if (hex.length !== 32) throw new Error(`bad uuid: ${uuid}`);
-  const out = new Uint8Array(16);
-  for (let i = 0; i < 16; i++) {
-    out[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  }
-  return out;
 }

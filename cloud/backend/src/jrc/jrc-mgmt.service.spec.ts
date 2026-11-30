@@ -83,7 +83,7 @@ function setup() {
       eui64,
       actorUserId: ACTOR,
       reason: 'released',
-      shortAddr: 0x0004,
+      longRdId: 0x0004,
     });
   const events = () =>
     audit.record.mock.calls.map((c) => (c as unknown as [{ event: string }])[0].event);
@@ -110,7 +110,7 @@ describe('JrcMgmtService — UNPROVISION', () => {
     expect(t.store.finish).toHaveBeenCalledWith('cmd-1', 'acked', 0x44);
     expect(t.events()).toEqual(['node_unprovision_sent', 'node_unprovision_acked']);
     expect(t.store.insertPending).toHaveBeenCalledWith(
-      expect.objectContaining({ shortAddr: 0x0004 }),
+      expect.objectContaining({ longRdId: 0x0004 }),
     );
     // Only now does the roster drop the node and its address.
     expect(t.rosterRepublished).toHaveBeenCalledTimes(1);
