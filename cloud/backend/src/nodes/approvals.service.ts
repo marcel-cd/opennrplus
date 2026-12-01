@@ -7,17 +7,21 @@ import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { type NodeRegistryRow, nodeRegistry } from '../db/schema/node-registry.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
+import { RosterService } from './roster.service.js';
 
 /**
  * The operator's decisions on joins (doc/architecture.md J2, Remote): a
- * node waiting as `pending_admin` is approved or blocked. The gateways
- * learn them with the roster (plan 3.4d); nothing here talks to a node.
+ * node waiting as `pending_admin` is approved, any node blocked. The
+ * gateways learn them with the roster (plan 3.4d1): an approved node is
+ * admitted with the key it asked with, a blocked one refused and taken out
+ * of their registries. Nothing here talks to a node.
  */
 @Injectable()
 export class ApprovalsService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
+    @Inject(RosterService) private readonly roster: RosterService,
   ) {}
 
   /** Nodes needing the operator: `pending_admin` to act on, `blocked` to look into. */
@@ -41,7 +45,7 @@ export class ApprovalsService {
       .update(nodeRegistry)
       .set({ adminApproved: true, updatedAt: new Date() })
       .where(eq(nodeRegistry.eui64, Buffer.from(eui64)));
-    this.changed();
+    await this.changed();
     return { ok: true, row: { ...row, adminApproved: true } };
   }
 
@@ -61,7 +65,7 @@ export class ApprovalsService {
         updatedAt: now,
       })
       .where(eq(nodeRegistry.eui64, Buffer.from(eui64)));
-    this.changed();
+    await this.changed();
     return { ok: true, row: { ...row, claimState: 'blocked', blockedReason: reason } };
   }
 
@@ -74,9 +78,10 @@ export class ApprovalsService {
     return row ?? null;
   }
 
-  /** The operator's lists of joins and registered nodes. */
-  private changed(): void {
+  /** The operator's lists of joins and registered nodes, the gateways' roster. */
+  private async changed(): Promise<void> {
     this.realtime.publishCacheInvalidate(['pending-claims']);
     this.realtime.publishCacheInvalidate(['registered-nodes']);
+    await this.roster.publishNetworkRoster();
   }
 }

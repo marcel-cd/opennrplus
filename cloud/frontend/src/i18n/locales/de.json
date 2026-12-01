@@ -56,7 +56,10 @@
       "unclaimed": "Noch nicht beigetreten",
       "pending_admin": "Wartet auf Freigabe",
       "committed": "Beigetreten",
-      "blocked": "Blockiert"
+      "blocked": "Blockiert",
+      "known": "Bekannt",
+      "released": "Entfernt",
+      "approved": "Genehmigt, noch nicht beigetreten"
     },
     "col": {
       "serial": "Seriennummer",

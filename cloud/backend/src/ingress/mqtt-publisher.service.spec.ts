@@ -59,8 +59,13 @@ describe('MqttPublisherService — roster', () => {
       networkId: '7a1e59c6-a5ee-41f5-a950-cd6678471596',
       generatedAt: new Date(1_794_400_000_000),
       devices: [
-        { eui64Hex: '02ce36fffee26999', serial: 'DNR-LAB001', longRdId: 0xefff },
-        { eui64Hex: '02ce36fffee2699a', serial: 'DNR-LAB002' },
+        { eui64Hex: '02ce36fffee26999', serial: 'DNR-LAB001', longRdId: 0xefff, state: 'joined' },
+        {
+          eui64Hex: '02ce36fffee2699a',
+          serial: 'DNR-LAB002',
+          state: 'known',
+          keyFpHex: '3263d2d66636fe5e9970b93c9440476d',
+        },
       ],
     });
     expect(sent.map((m) => m.topic)).toEqual(['tb/GW-01/devices/roster']);
@@ -72,5 +77,14 @@ describe('MqttPublisherService — roster', () => {
     expect(roster.networkUuid).toBe('7a1e59c6-a5ee-41f5-a950-cd6678471596');
     expect(roster.devices!.map((d) => d.longRdId ?? 0)).toEqual([0xefff, 0]);
     expect(Buffer.from(roster.devices![0]!.eui64!).toString('hex')).toBe('02ce36fffee26999');
+    // plan 3.4d1: the state, and the key's fingerprint where the gateway needs it
+    expect(roster.devices!.map((d) => d.state ?? 0)).toEqual([
+      onrp.cloud.DeviceRosterEntry.State.STATE_JOINED,
+      onrp.cloud.DeviceRosterEntry.State.STATE_KNOWN,
+    ]);
+    expect(roster.devices![0]!.keyFp?.length ?? 0).toBe(0);
+    expect(Buffer.from(roster.devices![1]!.keyFp!).toString('hex')).toBe(
+      '3263d2d66636fe5e9970b93c9440476d',
+    );
   });
 });

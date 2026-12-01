@@ -431,7 +431,8 @@ message JoinLogEntry {
   Event  event  = 3;
   bytes  eui64  = 4;  // 8 bytes; empty for the window's events
   // admitted: JoinNode.How; refused: the reason's code; window open: its
-  // seconds; EDHOC failed: the error.
+  // seconds; EDHOC failed: the error; removed: 0 at the gateway, 1
+  // released in the cloud, 2 blocked in the cloud (plan 3.4d1).
   sint32 detail = 5;
   string reason = 6;  // refused: the reason in words
 }

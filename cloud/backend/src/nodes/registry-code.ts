@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
+import { createHash } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { nodeRegistry } from '../db/schema/node-registry.js';
 
@@ -14,3 +15,8 @@ export function deviceCodeOf(row: { serial: string | null; eui64: Uint8Array | B
 
 /** The same in SQL, to join `node_registry` to `devices`. */
 export const registryDeviceCode = sql<string>`coalesce(${nodeRegistry.serial}, encode(${nodeRegistry.eui64}, 'hex'))`;
+
+/** The key fingerprint node, join server and UI show: SHA-256(x || y), 16 octets, hex. */
+export function keyFingerprint(publicKey: Uint8Array): string {
+  return createHash('sha256').update(publicKey).digest('hex').slice(0, 32);
+}

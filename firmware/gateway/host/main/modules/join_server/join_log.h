@@ -25,7 +25,7 @@ typedef enum {
 	JOIN_LOG_PENDING,      /* waits for the operator */
 	JOIN_LOG_REFUSED,      /* detail: join_log_why_t */
 	JOIN_LOG_EDHOC_FAILED, /* detail: -errno; eui64: the radio's name for the pledge */
-	JOIN_LOG_REMOVED,
+	JOIN_LOG_REMOVED,      /* detail: join_removed_t */
 	JOIN_LOG_WINDOW_OPEN,  /* detail: seconds */
 	JOIN_LOG_WINDOW_CLOSED,
 } join_log_event_t;
@@ -35,7 +35,15 @@ typedef enum {
 	JOIN_WHY_CLOSED,          /* unknown, and joining is not open */
 	JOIN_WHY_FULL,            /* no room in the registry or no Long RD ID */
 	JOIN_WHY_NO_NETWORK,      /* this gateway has no network yet */
+	JOIN_WHY_BLOCKED,         /* blocked by the operator (plan 3.4d1) */
 } join_log_why_t;
+
+/* Who took a node out of the registry. */
+typedef enum {
+	JOIN_REMOVED_HERE = 0,     /* `join remove` at the gateway */
+	JOIN_REMOVED_RELEASED = 1, /* released in the cloud (plan 3.4d1) */
+	JOIN_REMOVED_BLOCKED = 2,  /* blocked in the cloud */
+} join_removed_t;
 
 typedef struct {
 	uint32_t t;      /* unix seconds; below 1e9: seconds since boot (no time yet) */

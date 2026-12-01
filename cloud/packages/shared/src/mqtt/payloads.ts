@@ -93,10 +93,15 @@ export const JoinLogUplink = z.object({
 });
 export type JoinLogUplink = z.infer<typeof JoinLogUplink>;
 
-// === The joined nodes (cloud -> gateway) ===
+// === The node registry to the gateways (cloud -> gateway) ===
 //
-// `tb/<gw>/devices/roster` (retained). The gateway maps mesh peers to
-// EUI-64s and Long RD IDs with it.
+// `tb/<gw>/devices/roster` (retained). The joined nodes: the gateway maps
+// mesh peers to EUI-64s and Long RD IDs with them. The ones the cloud
+// decided on (plan 3.4d1, J2): Known and approved ones its join server
+// admits when their key matches `keyFpHex`, blocked ones it refuses.
+
+export const DeviceRosterState = z.enum(['joined', 'known', 'approved', 'blocked']);
+export type DeviceRosterState = z.infer<typeof DeviceRosterState>;
 
 export const DeviceRosterEntry = z.object({
   eui64Hex: Eui64Hex,
@@ -106,6 +111,12 @@ export const DeviceRosterEntry = z.object({
   hwModel: KnownHwModelCode.optional(),
   // Long RD ID the cloud allocated (0x0001..0xEFFF); missing = none yet.
   longRdId: z.number().int().min(0x0001).max(0xefff).optional(),
+  state: DeviceRosterState,
+  // Known, approved: the first 16 octets of SHA-256(x || y), hex.
+  keyFpHex: z
+    .string()
+    .regex(/^[0-9a-f]{32}$/)
+    .optional(),
 });
 export type DeviceRosterEntry = z.infer<typeof DeviceRosterEntry>;
 

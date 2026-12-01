@@ -4,9 +4,11 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../db/client.js';
+import type { RosterService } from '../nodes/roster.service.js';
 import type { RealtimeGateway } from '../realtime/realtime.gateway.js';
 
 const realtime = { publishCacheInvalidate: vi.fn() } as unknown as RealtimeGateway;
+const roster = { publishNetworkRoster: vi.fn(async () => {}) } as unknown as RosterService;
 
 // The service imports the realtime gateway, which loads `config/env.ts`;
 // that exits the process on missing vars — set them, then load it.
@@ -66,7 +68,7 @@ const ROW = {
 describe('LabRegistryService.register', () => {
   it('stores the public key and answers with its fingerprint, never a secret', async () => {
     const db = stubDb({ ok: [ROW] });
-    const out = await new LabRegistryService(db, realtime).register(SAMPLE_INPUT);
+    const out = await new LabRegistryService(db, realtime, roster).register(SAMPLE_INPUT);
     const values = (db.insert as unknown as ReturnType<typeof vi.fn>).mock.results[0]?.value
       .values as ReturnType<typeof vi.fn>;
     const inserted = values.mock.calls[0]?.[0];
@@ -81,7 +83,7 @@ describe('LabRegistryService.register', () => {
   });
 
   it('refuses a key that is not a point on P-256', async () => {
-    const svc = new LabRegistryService(stubDb({ ok: [ROW] }), realtime);
+    const svc = new LabRegistryService(stubDb({ ok: [ROW] }), realtime, roster);
     const bad = `${PK.slice(0, 126)}${PK.endsWith('72') ? '73' : '72'}`;
     await expect(svc.register({ ...SAMPLE_INPUT, publicKeyHex: bad })).rejects.toBeInstanceOf(
       BadRequestException,
@@ -92,7 +94,7 @@ describe('LabRegistryService.register', () => {
     const pgErr = Object.assign(new Error('duplicate key value violates unique constraint'), {
       code: '23505',
     });
-    const svc = new LabRegistryService(stubDb({ throws: pgErr }), realtime);
+    const svc = new LabRegistryService(stubDb({ throws: pgErr }), realtime, roster);
     await expect(svc.register(SAMPLE_INPUT)).rejects.toBeInstanceOf(ConflictException);
   });
 
@@ -105,7 +107,7 @@ describe('LabRegistryService.register', () => {
       name: 'DrizzleQueryError',
       cause: pgErr,
     });
-    const svc = new LabRegistryService(stubDb({ throws: wrapped }), realtime);
+    const svc = new LabRegistryService(stubDb({ throws: wrapped }), realtime, roster);
     await expect(svc.register(SAMPLE_INPUT)).rejects.toBeInstanceOf(ConflictException);
   });
 
@@ -113,6 +115,7 @@ describe('LabRegistryService.register', () => {
     const svc = new LabRegistryService(
       stubDb({ throws: new Error('connection refused') }),
       realtime,
+      roster,
     );
     await expect(svc.register(SAMPLE_INPUT)).rejects.toThrow('connection refused');
   });

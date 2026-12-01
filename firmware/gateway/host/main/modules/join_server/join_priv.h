@@ -14,6 +14,8 @@
 #include <onrp/join/jrc.h>
 #include <onrp/mac/config.h>
 
+#include "join_log.h"
+
 /* The network's join key pair and its credential (join_key.c). */
 typedef struct {
 	uint8_t sk[32], x[32], y[32];
@@ -28,17 +30,38 @@ esp_err_t join_key_load(join_key_t *k);
 /* The admission (J2) for onrp_jrc (join_admit.c). */
 void join_admit(void *user, const struct onrp_jrc_node *node, struct onrp_cojp_resp *resp);
 
-/* The Local window (join_admit.c): open for one node. */
+/* The Local window (join_window.c): open for one unknown node. */
 void join_window_open(uint32_t seconds);
 void join_window_close(void);
 uint32_t join_window_left_s(void);
+bool join_window_is_open(void);
+/* An unknown node uses it up: true if it was open (then closed). */
+bool join_window_take(void);
 /* The join task: closes a window whose time is over. */
 void join_window_tick(void);
 
+/* The cloud's roster at the join server (join_roster.c, plan 3.4d1):
+ * nodes released or blocked in the cloud leave the registry. Init after
+ * the registry; sync on the join task after each roster. */
+void join_roster_init(void);
+void join_roster_sync(void);
+/* A node out of the registry: logged, reported; `join remove` also tells
+ * the radio. ESP_ERR_NOT_FOUND if not registered. */
+esp_err_t join_remove(const uint8_t eui64[8], join_removed_t who);
+
 /* What the join task's queue carries (join_server.c): a pledge's
  * message, a child lost, a wake-up for the window's timer, the button,
- * a new join part of the NetworkConfig (plan 3.4c). */
-enum { JOIN_ITEM_MSG, JOIN_ITEM_LOST, JOIN_ITEM_WAKE, JOIN_ITEM_BUTTON, JOIN_ITEM_NETWORK };
+ * a new join part of the NetworkConfig (plan 3.4c), a new roster (plan
+ * 3.4d1). */
+enum {
+	JOIN_ITEM_MSG,
+	JOIN_ITEM_LOST,
+	JOIN_ITEM_WAKE,
+	JOIN_ITEM_BUTTON,
+	JOIN_ITEM_NETWORK,
+	JOIN_ITEM_ROSTER,
+	JOIN_ITEM_LAST = JOIN_ITEM_ROSTER
+};
 /* Wake the join task with one of the kinds without data: any task, or
  * the button's interrupt. */
 void join_server_post(uint8_t kind);
@@ -51,7 +74,7 @@ esp_err_t join_button_init(void);
 bool join_button_pressed(void);
 
 /* The bus events the join server follows (join_events.c): the radio's
- * boot, the NetworkConfig's join part. */
+ * boot, the NetworkConfig's join part, the roster. */
 void join_events_init(void);
 
 /* The join.* configuration keys: the defaults and the cloud's

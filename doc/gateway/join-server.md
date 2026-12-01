@@ -2,9 +2,10 @@
 
 Status: built and bench-tested 2026-12-01 (plan 01, 2.5b): Local
 admission, the node registry, the join log (the bench:
-`doc/node/join.md`); its reports to the cloud (3.4b, below). Remote (the
-operator's approval) and Known (registered beforehand) come with the
-cloud as policy (3.4d). The protocol: `doc/join/protocol.md`.
+`doc/node/join.md`); its reports to the cloud (3.4b, below); the cloud's
+decisions — Known, approved, blocked, released — from its roster (3.4d1,
+below). Remote (the operator opens joining, an unknown node waits as
+pending) comes with 3.4d2. The protocol: `doc/join/protocol.md`.
 
 The gateway host is the join server (`doc/architecture.md` J3): a
 pledge that reaches this gateway's radio directly sends its CoJP
@@ -21,23 +22,34 @@ mbedTLS).
 | The node registry | NVS `join/n000`… one record per node, an index in RAM | EUI-64, public key, Long RD ID, hardware model, how it came in (Local / Remote / Known); up to 128 nodes |
 | The next Long RD ID | NVS `join/next` | in this gateway's block from the NetworkConfig (3.4c; GW-01: 0x0100..0x01FF), else 0x0100..0xEFFF; never one in use (registry, the cloud's roster, the sink's) |
 | The join log | NVS `join/log` | the last 32 decisions (`doc/security.md` (l)) |
+| The cloud's roster | NVS `fleet/dev_roster`, `fleet/roster_dec` (`modules/device_roster`) | the joined nodes (for the radio's fleet table) and up to 64 the cloud decided on: Known and approved with their key's fingerprint, blocked (3.4d1) |
 
 The Network ID and MAC keys it hands out are the network's (`!F`,
 `modules/net_config`).
 
 ## Admission (J2)
 
-After EDHOC proved the node's key:
+After EDHOC proved the node's key, in this order (`join_admit.c`):
 
+- blocked by the operator (the cloud's roster): refused ("blocked");
 - in the registry with this key: ok (a rejoin; Long RD ID as before;
   an open window stays open);
 - in the registry with another key: refused ("another key"), logged —
   `join remove` first;
+- Known (registered by the lab tool, not joined since; the roster) with
+  this key: admitted while joining is open, how "Known"; the Local
+  window stays open for the node it was opened for;
+- approved by the operator (Remote; the roster) with this key: admitted,
+  how "Remote" — the approval is the decision, an open window is not
+  needed;
+- Known or approved with another key: refused ("another key");
 - unknown, joining open (Local window): admitted, the window closes —
   one node per window, and the radio stops announcing joining (the
   pledge keeps its join link);
 - unknown otherwise: refused ("joining closed", `unknown_eui64`),
   logged.
+
+Each decision is a log entry; each admission a `JoinNode` to the cloud.
 
 An admitted node goes into the radio's fleet table at once (Long RD ID
 → EUI-64), so it is named by its EUI-64 when it comes back secured.
@@ -88,6 +100,25 @@ node's data is no longer shed; the log goes into its `join_log` (once
 per gateway and `seq`), the UI's "Join log". A sync never undoes the
 operator: a node released or blocked in the cloud stays so there.
 Offline nothing is sent; the next connect sends it all again.
+
+**From the cloud (plan 3.4d1):** the retained roster
+(`tb/<gw>/devices/roster`, `doc/cloud/cojp.md`) lists the joined nodes
+and the ones the cloud decided on. A node the operator released or
+blocked leaves the registry (`join_roster.c`): released means the cloud
+listed it as joined and does not any more — a node admitted while the
+cloud was away is not listed yet and stays until the cloud has it. The
+log says who removed a node (detail 0 at the gateway, 1 released, 2
+blocked in the cloud); the node keeps the network keys until they change
+(5.5).
+
+Bench 2026-12-01 (3.4d1): "Delete device" in the UI took the Thingy
+out of the gateway's registry 1 s later (log: removed, released). The
+lab tool registered it again: the roster brought it as Known, and after
+`join forget`, `join open` and `join start` it was admitted as Known
+(0x0105), the Local window still open after it (57 s left at the host
+and the radio); the cloud committed it "known". Blocked in the UI, it
+left the registry 1 s later (removed, blocked); its next join in an open
+window was refused "blocked", and the node excluded the network.
 
 Bench 2026-12-01 (3.4c): the host loads the cloud's join key (92c92a75…)
 and its block 0x0100..0x01FF from the NetworkConfig; a Thingy that still

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { createHash, createPublicKey } from 'node:crypto';
+import { createPublicKey } from 'node:crypto';
 import { BadRequestException, ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 import type { NodeRegistryEntry, RegisterNodeInput } from '@opennrplus/shared';
 import { asc, eq } from 'drizzle-orm';
@@ -10,13 +10,17 @@ import type { Db } from '../db/client.js';
 import { DB } from '../db/db.token.js';
 import { gateways } from '../db/schema/gateways.js';
 import { type NodeRegistryRow, nodeRegistry } from '../db/schema/node-registry.js';
+import { keyFingerprint } from '../nodes/registry-code.js';
+import { RosterService } from '../nodes/roster.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 
 /**
- * The lab registers a Known node (J2): its serial, EUI-64 and public key.
- * Registering a known serial or EUI again is a 409 by design: keep the row,
- * or delete it (factory-cli) first. Nodes the gateways admitted without a
- * registration are rows too (plan 3.4b); the list shows them all.
+ * The lab registers a Known node (J2): its serial, EUI-64 and public key;
+ * the gateways get it with the roster and admit it whenever joining is open
+ * (plan 3.4d1). Registering a known serial or EUI again is a 409 by design:
+ * keep the row, or delete it (factory-cli) first. Nodes the gateways
+ * admitted without a registration are rows too (plan 3.4b); the list shows
+ * them all.
  */
 @Injectable()
 export class LabRegistryService {
@@ -25,6 +29,7 @@ export class LabRegistryService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
+    @Inject(RosterService) private readonly roster: RosterService,
   ) {}
 
   async register(input: RegisterNodeInput): Promise<NodeRegistryEntry> {
@@ -45,6 +50,7 @@ export class LabRegistryService {
       if (!row) throw new Error('insert returned no row');
       this.log.log(`registered node serial=${input.serial} eui64=${input.eui64}`);
       this.realtime.publishCacheInvalidate(['registered-nodes']);
+      await this.roster.publishNetworkRoster();
       return toEntry(row);
     } catch (err) {
       // Serial PK (same node) or EUI unique index (same hardware, new serial).
@@ -81,11 +87,6 @@ function toEntry(row: NodeRegistryRow, admittedBy: string | null = null): NodeRe
     admittedAt: row.admittedAt,
     createdAt: row.createdAt,
   };
-}
-
-/** The fingerprint node, join server and UI show: SHA-256(x || y), 16 octets. */
-export function keyFingerprint(publicKey: Uint8Array): string {
-  return createHash('sha256').update(publicKey).digest('hex').slice(0, 32);
 }
 
 /** x || y is a point on P-256 (OpenSSL checks it on import). */

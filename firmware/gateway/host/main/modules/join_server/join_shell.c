@@ -25,9 +25,7 @@
 #include "join_log.h"
 #include "join_priv.h"
 #include "join_registry.h"
-#include "join_report.h"
 #include "join_server.h"
-#include "modules/slip_fleet/slip_fleet.h"
 
 static const char *const HOW[] = {"?", "Local", "Remote", "Known"};
 
@@ -107,26 +105,19 @@ static int status(void)
 
 static int remove_node(const char *arg)
 {
-	join_registry_entry_t e;
 	uint8_t eui[8];
 
 	if (!parse_eui64(arg, eui)) {
 		printf("usage: join remove <eui64, 16 hex digits>\n");
 		return 1;
 	}
-	if (!join_registry_find(eui, &e)) {
-		printf("join remove: not registered\n");
-		return 1;
-	}
-	esp_err_t err = join_registry_remove(eui);
+	esp_err_t err = join_remove(eui, JOIN_REMOVED_HERE);
 
 	if (err != ESP_OK) {
-		printf("join remove: %s\n", esp_err_to_name(err));
+		printf("join remove: %s\n", err == ESP_ERR_NOT_FOUND ? "not registered"
+								     : esp_err_to_name(err));
 		return 1;
 	}
-	(void)slip_fleet_send_remove(eui);
-	join_log_add(JOIN_LOG_REMOVED, eui, 0);
-	join_report_node(JOIN_REPORT_REMOVED, &e);
 	printf("%s removed (it keeps the network keys until they change, plan 5.5)\n", arg);
 	return 0;
 }

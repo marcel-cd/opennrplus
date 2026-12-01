@@ -91,6 +91,12 @@ TB_EVENT_GLOBAL(SLIP, RADIO_RESET);
  * plan 3.4c). The join server takes the new key. No payload. */
 TB_EVENT_GLOBAL(NETCFG, JOIN);
 
+/* ROSTER_CHANGED — emitted by device_roster after it took a roster from
+ * the cloud (the joined nodes, the ones the cloud decided on; plan
+ * 3.4d1). The join server drops the nodes the cloud released or blocked.
+ * No payload. */
+TB_EVENT_GLOBAL(ROSTER, CHANGED);
+
 /* Payload shapes for events that carry data. */
 typedef struct {
 	int node_count;

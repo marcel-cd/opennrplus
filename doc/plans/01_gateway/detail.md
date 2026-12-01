@@ -274,14 +274,37 @@ Steps (2026-12-01):
   of Long RD IDs; the host uses them and keeps its own only without a
   cloud (2.6). Bench: after `join forget` the Thingy joins with the
   cloud's key; a second gateway's block does not overlap.
-- **3.4d** Remote and Known (2.5c): the roster carries each node's
-  public key and state (Known, approved, blocked); the operator opens
-  joining at a gateway from the UI (a command on MQTT; Remote: an
-  unknown node waits as pending, `join.retry_after_s`, the host reports
-  it with its key fingerprint); approved in the UI, the roster tells the
-  gateway and the node's next Join Request is admitted. A Known node is
-  admitted whenever joining is open. Bench: a Known Thingy joins
-  without approval; an unknown one after approval in the UI.
+- **3.4d** Remote and Known (2.5c), in two steps (2026-12-01):
+- **3.4d1** Known, and the operator's decisions at the gateway: the
+  roster lists, besides the joined nodes, the ones the cloud decided on
+  — Known (registered by the lab tool, not joined since), approved
+  (3.4d2), blocked — Known and approved with their key's fingerprint
+  (16 octets; the key the node proves in EDHOC must match it). The host
+  keeps them apart from the joined ones the radio's fleet gets (at most
+  64, in NVS). Admission: blocked refused; Known admitted whenever
+  joining is open (how: Known; a Local window stays open for its node);
+  approved admitted (Remote). A node the cloud released or blocked
+  leaves the gateway's registry (listed as joined before, not any more),
+  logged and reported. The cloud sends the roster after a lab
+  registration, an approval and a block too. Bench: a Thingy registered
+  by the lab tool joins while joining is open, reported as Known, the
+  Local window still open after it; released in the UI it leaves the
+  gateway's registry; blocked, it is refused.
+- **3.4d2** Remote: the operator opens joining at a gateway or at every
+  gateway from the UI (a JoinCommand on `tb/<gw>/join/cmd`: for a time,
+  until closed, or closed; apart from the gateway's Local window),
+  audited. An unknown node gets `pending` (`join.retry_after_s`) and the
+  host reports it with its key (JoinNode pending), once per join; the
+  cloud lists it under Pending joins with its fingerprint. Approved, the
+  roster tells the gateway and the node's next Join Request is admitted
+  (Remote), also after the window closed (the approval is the
+  decision). The join log tells a Local window from a Remote one; the
+  gateway's page shows whether joining is open. Bench: an unknown
+  Thingy waits as pending until approved in the UI, then joins.
+- **3.4e** Large downlinks: the host takes an MQTT message only in
+  esp-mqtt's 1 KB buffer, so the roster holds about 60 joined nodes
+  today and a large NetworkConfig would not arrive; the host reassembles
+  a message up to a cap (`mqtt.c` split with it, 772 lines).
 
 ## 4 Radio: gateway firmware on the DK
 

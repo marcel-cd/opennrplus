@@ -137,6 +137,10 @@ static void handle(const item_t *it)
 		rekey();
 		return;
 	}
+	if (it->kind == JOIN_ITEM_ROSTER) {
+		join_roster_sync();
+		return;
+	}
 	if (it->kind == JOIN_ITEM_LOST) {
 		xSemaphoreTake(s_lock, portMAX_DELAY);
 		onrp_jrc_drop(&s_jrc, peer_of(it->eui64));
@@ -227,9 +231,9 @@ void join_server_close(void)
 
 void join_server_post(uint8_t kind)
 {
-	static item_t items[JOIN_ITEM_NETWORK + 1]; /* one per kind: no stack, no lock */
+	static item_t items[JOIN_ITEM_LAST + 1]; /* one per kind: no stack, no lock */
 
-	if (s_q != NULL && kind <= JOIN_ITEM_NETWORK) {
+	if (s_q != NULL && kind <= JOIN_ITEM_LAST) {
 		items[kind].kind = kind;
 		(void)xQueueSend(s_q, &items[kind], 0);
 	}
@@ -273,6 +277,9 @@ esp_err_t join_server_init(void)
 	err = join_report_init();
 	err = err == ESP_OK ? join_log_init() : err;
 	err = err == ESP_OK ? join_registry_init() : err;
+	if (err == ESP_OK) {
+		join_roster_init();
+	}
 	err = err == ESP_OK ? join_key_load(&s_key) : err;
 	if (err != ESP_OK) {
 		return err;

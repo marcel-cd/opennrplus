@@ -11,8 +11,9 @@ The cloud keeps the network's **policy and record**: the node registry,
 the operator's approvals, the roster to the gateways, the gateways'
 reports of their joins and their join logs (3.4b), the network's join
 key and a block of Long RD IDs per gateway (3.4c,
-`doc/cloud/network-config.md`) — and, with the next step, Remote and
-Known admission (3.4d). Code: `cloud/backend/src/nodes/`,
+`doc/cloud/network-config.md`), the decisions the gateways act on —
+Known, approved, blocked (3.4d1) — and, with the next step, joining
+opened from the UI (3.4d2). Code: `cloud/backend/src/nodes/`,
 `lab-registry/`.
 
 ## Node registry
@@ -50,9 +51,26 @@ so. A gateway's Long RD ID wins over a stale one in the registry. Each
 log entry is kept once per gateway and `seq` in `join_log`, listed by
 `GET /api/join-log` (the UI's "Join log").
 
-The roster (`tb/<gw>/devices/roster`, retained, `DevicesRoster`) lists
-the committed nodes — EUI-64, serial (empty if none), hardware model,
-Long RD ID — so the gateway's radio names a node by its EUI-64.
+The roster (`tb/<gw>/devices/roster`, retained, `DevicesRoster`,
+`nodes/roster.service.ts`) lists the committed nodes — EUI-64, serial
+(empty if none), hardware model, Long RD ID — so the gateway's radio
+names a node by its EUI-64; and, with a `state`, the ones the gateways'
+join servers need the cloud's decision on (plan 3.4d1):
+
+| State | Rows | The gateway |
+|---|---|---|
+| joined | committed | names it; a node no longer listed was released: out of its registry |
+| known | unclaimed with a public key and no `admitted_at` (registered by the lab tool, not joined since) | admits it whenever joining is open, if its key matches `key_fp` |
+| approved | pending_admin, `admin_approved` | admits it, if its key matches `key_fp` |
+| blocked | blocked | refuses it, takes it out of its registry |
+
+`key_fp` is the key's fingerprint (the first 16 octets of SHA-256(x‖y)).
+The gateway keeps 64 decided-on nodes; with more, the cloud sends the
+approved, then the blocked, then the newest Known ones. The roster goes
+out after every change: a join report, a release, a lab registration,
+an approval, a block. A node released once is no longer Known: to come
+back it needs a decision (Local at the gateway, or the operator's
+approval).
 
 ## Join Response
 
@@ -97,5 +115,5 @@ dropped the JRC's columns (`psk_jrc`, the OSCORE counters) and table
 
 ## Open points
 
-- Remote and Known admission at the gateway (3.4d, 2.5c).
+- Remote admission: joining opened from the UI, pending nodes (3.4d2).
 - Key change (rekeying, 5.5).

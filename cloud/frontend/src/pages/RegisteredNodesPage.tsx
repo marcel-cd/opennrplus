@@ -6,9 +6,22 @@ import { useTranslation } from 'react-i18next';
 import { useRegisteredNodes } from '../hooks/api/registered-nodes.js';
 import { formatAgo } from '../lib/time-zone.js';
 
-function stateTone(s: NodeRegistryEntry['claimState']): 'ok' | 'warn' | 'err' | 'idle' {
+type ShownState = NodeRegistryEntry['claimState'] | 'known' | 'released' | 'approved';
+
+/** The state as the gateways see it (plan 3.4d1): a node registered by the
+ * lab tool and not joined since is Known, one joined before and released
+ * is not; an approved one waits for its next Join Request. */
+function shownState(n: NodeRegistryEntry): ShownState {
+  if (n.claimState === 'unclaimed' && n.publicKeyHex) {
+    return n.admittedAt == null ? 'known' : 'released';
+  }
+  if (n.claimState === 'pending_admin' && n.adminApproved) return 'approved';
+  return n.claimState;
+}
+
+function stateTone(s: ShownState): 'ok' | 'warn' | 'err' | 'idle' {
   if (s === 'committed') return 'ok';
-  if (s === 'pending_admin') return 'warn';
+  if (s === 'pending_admin' || s === 'approved') return 'warn';
   if (s === 'blocked') return 'err';
   return 'idle';
 }
@@ -86,8 +99,8 @@ export function RegisteredNodesPage() {
                         textTransform: 'uppercase',
                       }}
                     >
-                      <span className={`dot ${stateTone(n.claimState)}`} />
-                      {t(`registeredNodes.state.${n.claimState}`)}
+                      <span className={`dot ${stateTone(shownState(n))}`} />
+                      {t(`registeredNodes.state.${shownState(n)}`)}
                     </span>
                   </td>
                   <td className="mono-tiny" style={cell}>

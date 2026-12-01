@@ -7,7 +7,9 @@
  *     again with the time left (plan 4.9);
  *   - the NetworkConfig's join part changed (plan 3.4c): the join task
  *     takes the network's key (JOIN_ITEM_NETWORK); the Long RD ID block
- *     applies at the next draw by itself.
+ *     applies at the next draw by itself;
+ *   - a roster arrived (plan 3.4d1): the join task drops the nodes the
+ *     cloud released or blocked (JOIN_ITEM_ROSTER).
  */
 
 #include "bus/events.h"
@@ -31,9 +33,16 @@ static void on_join_config(const TyBusEvent *e)
 	join_server_post(JOIN_ITEM_NETWORK);
 }
 
+static void on_roster(const TyBusEvent *e)
+{
+	(void)e;
+	join_server_post(JOIN_ITEM_ROSTER);
+}
+
 static const TyBusStateTableRow kTable[] = {
 	{ NULL, SLIP_EVENT_FLEET_REQUESTED, NULL, on_radio_boot, NULL, NULL, false },
 	{ NULL, NETCFG_EVENT_JOIN, NULL, on_join_config, NULL, NULL, false },
+	{ NULL, ROSTER_EVENT_CHANGED, NULL, on_roster, NULL, NULL, false },
 };
 
 static TyBusSubscriber s_sub = TB_SUBSCRIBER("join_server", kTable, TB_TABLE_ROW_COUNT(kTable),

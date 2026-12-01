@@ -181,9 +181,9 @@ static const config_descriptor_t kDescriptors[CFG__COUNT] = {
 		.ns = NS_FLEET,
 		.nvs_key = "dev_roster",
 		.secret = false,
-		/* Header (20 B) + 500 entries × 11 B (EUI-64, hw_model,
-		 * short address) = 5520 B — see device_roster.c. The cap
-		 * stays at its older, larger value. */
+		/* Header (20 B) + 500 joined nodes × 13 B (EUI-64,
+		 * hw_model, Long RD ID) = 6520 B — device_roster_priv.h.
+		 * The cap stays at its older, larger value. */
 		.max_size = 11500,
 	},
 	[CFG_MESH_OTA_MANIFEST] = {
@@ -226,6 +226,16 @@ static const config_descriptor_t kDescriptors[CFG__COUNT] = {
 		.nvs_key = "join",
 		.secret = true,   /* carries the network's join key */
 		.max_size = 41,
+	},
+	[CFG_ROSTER_DECIDED] = {
+		.key = CFG_ROSTER_DECIDED,
+		.name = "fleet.roster_decided",
+		.type = CFG_TYPE_BLOB,
+		.ns = NS_FLEET,
+		.nvs_key = "roster_dec",
+		.secret = false,
+		/* count (2 B) + 64 entries × 26 B, device_roster_decided.c */
+		.max_size = 1666,
 	},
 };
 

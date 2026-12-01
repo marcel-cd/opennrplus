@@ -2,11 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { type DevicesRosterPayload, topics } from '@opennrplus/shared';
+import { type DeviceRosterState, type DevicesRosterPayload, topics } from '@opennrplus/shared';
 import { PROTOBUF_CONTENT_TYPE } from '@opennrplus/shared/mqtt/encoding';
 import { onrp } from '@opennrplus/shared/proto';
 import mqtt, { type MqttClient } from 'mqtt';
 import { env } from '../config/env.js';
+
+const ROSTER_STATE: Record<DeviceRosterState, onrp.cloud.DeviceRosterEntry.State> = {
+  joined: onrp.cloud.DeviceRosterEntry.State.STATE_JOINED,
+  known: onrp.cloud.DeviceRosterEntry.State.STATE_KNOWN,
+  approved: onrp.cloud.DeviceRosterEntry.State.STATE_APPROVED,
+  blocked: onrp.cloud.DeviceRosterEntry.State.STATE_BLOCKED,
+};
 
 /**
  * Downlink publisher, on its own MQTT client so a backpressured uplink
@@ -40,7 +47,8 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * The joined nodes (EUI-64, serial, Long RD ID). Retained: the broker replays the latest to a
+   * The node registry for the gateways: the joined nodes (EUI-64, serial, Long RD ID), the Known,
+   * approved and blocked ones (plan 3.4d1). Retained: the broker replays the latest to a
    * (re-)subscribing gateway, so a reboot needs no "send me the roster".
    */
   async publishDevicesRoster(gatewayCode: string, payload: DevicesRosterPayload): Promise<void> {
@@ -56,6 +64,8 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
             // 0 = unspecified / none yet.
             hwModel: d.hwModel ?? 0,
             longRdId: d.longRdId ?? 0,
+            state: ROSTER_STATE[d.state],
+            keyFp: d.keyFpHex ? hexToBytes(d.keyFpHex) : new Uint8Array(0),
           })),
         },
       },

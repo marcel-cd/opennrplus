@@ -56,7 +56,10 @@
       "unclaimed": "Not joined yet",
       "pending_admin": "Awaiting approval",
       "committed": "Joined",
-      "blocked": "Blocked"
+      "blocked": "Blocked",
+      "known": "Known",
+      "released": "Released",
+      "approved": "Approved, not joined yet"
     },
     "col": {
       "serial": "Serial",

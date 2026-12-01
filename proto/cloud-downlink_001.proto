@@ -329,11 +329,19 @@ message MeshOtaStart {
   google.protobuf.Timestamp generated_at = 11;
 }
 
-// Cloud → gateway EUI-64 ↔ node-serial table snapshot. Published on
-// the retained `tb/<gw>/devices/roster` topic so a freshly-rebooted
-// gateway rebuilds its NVS lookup from one message. See
-// docs/gateway-firmware-contract.md §3.3a for the consumption rules.
+// The cloud's node registry to the gateway, a snapshot on the retained
+// `tb/<gw>/devices/roster` topic, so a freshly rebooted gateway
+// rebuilds its copy from one message: the joined nodes (the radio names
+// them with it) and the ones the cloud decided on that the join server
+// needs (plan 3.4d1, doc/architecture.md J2).
 message DeviceRosterEntry {
+  enum State {
+    STATE_JOINED   = 0;  // a gateway admitted it (every entry before 3.4d1)
+    STATE_KNOWN    = 1;  // registered by the lab tool, not joined since:
+                         // admitted whenever joining is open
+    STATE_APPROVED = 2;  // approved by the operator (Remote): admitted
+    STATE_BLOCKED  = 3;  // blocked by the operator: refused, by its EUI-64
+  }
   reserved 4;              // formerly radio_eui64 (bytes). Production
                            // nodes are single-chip, so the radio MAC
                            // and identity EUI are the same value; for
@@ -354,6 +362,10 @@ message DeviceRosterEntry {
                            // 4.2.3.2) the cloud allocated (0x0001..0xEFFF;
                            // 0 = none yet). The gateway maps it to eui64
                            // for everything on the mesh.
+  State  state    = 6;
+  bytes  key_fp   = 7;     // Known, approved: the first 16 octets of
+                           // SHA-256(x || y) of its public key (K1); the
+                           // key the node proves in EDHOC must match
 }
 message DevicesRoster {
   string                     network_uuid = 1;   // the cloud's UUID of the network

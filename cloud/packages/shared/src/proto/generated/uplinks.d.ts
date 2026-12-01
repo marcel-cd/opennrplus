@@ -8702,6 +8702,12 @@ export namespace onrp {
             /** DeviceRosterEntry longRdId. */
             longRdId: number;
 
+            /** DeviceRosterEntry state. */
+            state: onrp.cloud.DeviceRosterEntry.State;
+
+            /** DeviceRosterEntry keyFp. */
+            keyFp: Uint8Array;
+
             /**
              * Creates a new DeviceRosterEntry instance using the specified properties.
              * @param [properties] Properties to set
@@ -8798,12 +8804,34 @@ export namespace onrp {
                 /** DeviceRosterEntry longRdId */
                 longRdId?: (number|null);
 
+                /** DeviceRosterEntry state */
+                state?: (onrp.cloud.DeviceRosterEntry.State|null);
+
+                /** DeviceRosterEntry keyFp */
+                keyFp?: (Uint8Array|null);
+
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
             }
 
             /** Shape of a DeviceRosterEntry. */
             type $Shape = onrp.cloud.DeviceRosterEntry.$Properties;
+
+            /** State enum. */
+            enum State {
+
+                /** STATE_JOINED value */
+                STATE_JOINED = 0,
+
+                /** STATE_KNOWN value */
+                STATE_KNOWN = 1,
+
+                /** STATE_APPROVED value */
+                STATE_APPROVED = 2,
+
+                /** STATE_BLOCKED value */
+                STATE_BLOCKED = 3
+            }
         }
 
         /**

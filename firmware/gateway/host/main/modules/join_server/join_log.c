@@ -105,8 +105,8 @@ const char *join_log_event_str(uint8_t event)
 
 const char *join_log_why_str(int why)
 {
-	static const char *const names[] = {"?", "another key", "joining closed",
-					    "registry full", "no network"};
+	static const char *const names[] = {"?",          "another key", "joining closed",
+					    "registry full", "no network", "blocked"};
 
 	return why > 0 && why < (int)(sizeof(names) / sizeof(names[0])) ? names[why] : "?";
 }

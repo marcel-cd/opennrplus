@@ -24566,6 +24566,8 @@ export const onrp = $root.onrp = (() => {
              * @property {string|null} [serial] DeviceRosterEntry serial
              * @property {number|null} [hwModel] DeviceRosterEntry hwModel
              * @property {number|null} [longRdId] DeviceRosterEntry longRdId
+             * @property {onrp.cloud.DeviceRosterEntry.State|null} [state] DeviceRosterEntry state
+             * @property {Uint8Array|null} [keyFp] DeviceRosterEntry keyFp
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -24630,6 +24632,22 @@ export const onrp = $root.onrp = (() => {
             DeviceRosterEntry.prototype.longRdId = 0;
 
             /**
+             * DeviceRosterEntry state.
+             * @member {onrp.cloud.DeviceRosterEntry.State} state
+             * @memberof onrp.cloud.DeviceRosterEntry
+             * @instance
+             */
+            DeviceRosterEntry.prototype.state = 0;
+
+            /**
+             * DeviceRosterEntry keyFp.
+             * @member {Uint8Array} keyFp
+             * @memberof onrp.cloud.DeviceRosterEntry
+             * @instance
+             */
+            DeviceRosterEntry.prototype.keyFp = $util.newBuffer([]);
+
+            /**
              * Creates a new DeviceRosterEntry instance using the specified properties.
              * @function create
              * @memberof onrp.cloud.DeviceRosterEntry
@@ -24669,6 +24687,10 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.hwModel);
                 if (message.longRdId != null && $Object.hasOwnProperty.call(message, "longRdId") && message.longRdId !== 0)
                     writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.longRdId);
+                if (message.state != null && $Object.hasOwnProperty.call(message, "state") && message.state !== 0)
+                    writer.uint32(/* id 6, wireType 0 =*/48).int32(message.state);
+                if (message.keyFp != null && $Object.hasOwnProperty.call(message, "keyFp") && message.keyFp.length)
+                    writer.uint32(/* id 7, wireType 2 =*/58).bytes(message.keyFp);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -24762,6 +24784,24 @@ export const onrp = $root.onrp = (() => {
                                 delete message.longRdId;
                             continue;
                         }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.int32())
+                                message.state = value;
+                            else
+                                delete message.state;
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.bytes()).length)
+                                message.keyFp = value;
+                            else
+                                delete message.keyFp;
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -24822,6 +24862,12 @@ export const onrp = $root.onrp = (() => {
                 if (message.longRdId != null && $Object.hasOwnProperty.call(message, "longRdId"))
                     if (!$util.isInteger(message.longRdId))
                         return "longRdId: integer expected";
+                if (message.state != null && $Object.hasOwnProperty.call(message, "state"))
+                    if (typeof message.state !== "number" || (message.state | 0) !== message.state)
+                        return "state: enum value expected";
+                if (message.keyFp != null && $Object.hasOwnProperty.call(message, "keyFp"))
+                    if (!(message.keyFp && typeof message.keyFp.length === "number" || $util.isString(message.keyFp)))
+                        return "keyFp: buffer expected";
                 return null;
             };
 
@@ -24858,6 +24904,34 @@ export const onrp = $root.onrp = (() => {
                 if (object.longRdId != null)
                     if ($Number(object.longRdId) !== 0)
                         message.longRdId = object.longRdId >>> 0;
+                if (object.state !== 0 && (typeof object.state !== "string" || $root.onrp.cloud.DeviceRosterEntry.State[object.state] !== 0))
+                    switch (object.state) {
+                    case "STATE_JOINED":
+                    case 0:
+                        message.state = 0;
+                        break;
+                    case "STATE_KNOWN":
+                    case 1:
+                        message.state = 1;
+                        break;
+                    case "STATE_APPROVED":
+                    case 2:
+                        message.state = 2;
+                        break;
+                    case "STATE_BLOCKED":
+                    case 3:
+                        message.state = 3;
+                        break;
+                    default:
+                        if (typeof object.state === "number" && (object.state | 0) === object.state)
+                            message.state = object.state;
+                    }
+                if (object.keyFp != null)
+                    if (object.keyFp.length)
+                        if (typeof object.keyFp === "string")
+                            $util.base64.decode(object.keyFp, message.keyFp = $util.newBuffer($util.base64.length(object.keyFp)), 0);
+                        else if (object.keyFp.length >= 0)
+                            message.keyFp = object.keyFp;
                 return message;
             };
 
@@ -24889,6 +24963,14 @@ export const onrp = $root.onrp = (() => {
                     object.serial = "";
                     object.hwModel = 0;
                     object.longRdId = 0;
+                    object.state = options.enums === $String ? "STATE_JOINED" : 0;
+                    if (options.bytes === $String)
+                        object.keyFp = "";
+                    else {
+                        object.keyFp = [];
+                        if (options.bytes !== $Array)
+                            object.keyFp = $util.newBuffer(object.keyFp);
+                    }
                 }
                 if (message.eui64 != null && $Object.hasOwnProperty.call(message, "eui64"))
                     object.eui64 = options.bytes === $String ? $util.base64.encode(message.eui64, 0, message.eui64.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.eui64) : message.eui64;
@@ -24898,6 +24980,10 @@ export const onrp = $root.onrp = (() => {
                     object.hwModel = message.hwModel;
                 if (message.longRdId != null && $Object.hasOwnProperty.call(message, "longRdId"))
                     object.longRdId = message.longRdId;
+                if (message.state != null && $Object.hasOwnProperty.call(message, "state"))
+                    object.state = options.enums === $String ? $root.onrp.cloud.DeviceRosterEntry.State[message.state] === $undefined ? message.state : $root.onrp.cloud.DeviceRosterEntry.State[message.state] : message.state;
+                if (message.keyFp != null && $Object.hasOwnProperty.call(message, "keyFp"))
+                    object.keyFp = options.bytes === $String ? $util.base64.encode(message.keyFp, 0, message.keyFp.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.keyFp) : message.keyFp;
                 return object;
             };
 
@@ -24925,6 +25011,24 @@ export const onrp = $root.onrp = (() => {
                     prefix = "type.googleapis.com";
                 return prefix + "/onrp.cloud.DeviceRosterEntry";
             };
+
+            /**
+             * State enum.
+             * @name onrp.cloud.DeviceRosterEntry.State
+             * @enum {number}
+             * @property {number} STATE_JOINED=0 STATE_JOINED value
+             * @property {number} STATE_KNOWN=1 STATE_KNOWN value
+             * @property {number} STATE_APPROVED=2 STATE_APPROVED value
+             * @property {number} STATE_BLOCKED=3 STATE_BLOCKED value
+             */
+            DeviceRosterEntry.State = (function() {
+                const valuesById = $Object.create(null), values = $Object.create(valuesById);
+                values[valuesById[0] = "STATE_JOINED"] = 0;
+                values[valuesById[1] = "STATE_KNOWN"] = 1;
+                values[valuesById[2] = "STATE_APPROVED"] = 2;
+                values[valuesById[3] = "STATE_BLOCKED"] = 3;
+                return values;
+            })();
 
             return DeviceRosterEntry;
         })();
