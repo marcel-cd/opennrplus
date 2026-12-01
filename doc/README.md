@@ -17,6 +17,8 @@ doc/
 ├── cloud/                  cloud: the join, the network configuration
 │   ├── cojp.md
 │   └── network-config.md
+├── join/                   the join security library (EDHOC, OSCORE)
+│   └── library.md
 ├── node/                   node firmware (nRF9151): identity, tools, measurements
 │   ├── identity.md
 │   ├── pingpong.md
@@ -42,6 +44,7 @@ doc/
 | [gateway/bom-stock.md](gateway/bom-stock.md) | Gateway board rev A: stock snapshot of the BOM parts at Mouser and DigiKey (dated), parts in stock at neither |
 | [gateway/host-link.md](gateway/host-link.md) | UART link host ↔ radio: SLIP framing, CRC, versions, heartbeat, the `!F` network configuration, `M` / `D` with the CVG endpoint, node identity (fleet table, pseudo EUI-64) |
 | [gateway/layout.md](gateway/layout.md) | Gateway board rev A layout: PCBWay stack-up and rules, net classes, placement, routing done (GND planes, 3V3 as tracks, RF, USB, Ethernet per WIZnet guide), what is left for manual routing |
+| [join/library.md](join/library.md) | The join security library shared by node and gateway (`firmware/join/`): EDHOC method 3 / suite 2 with trust on first use, OSCORE, CoAP, CBOR on the PSA crypto API; message driven; tests against RFC 9529 and RFC 8613 |
 | [node/identity.md](node/identity.md) | The node's identity (EUI-64, PSK_JRC, serial): storage, the `id` shell, the lab tool that writes it and registers the node at the cloud, the temporary Long RD ID, bench test 5.1 |
 | [node/pingpong.md](node/pingpong.md) | The `pp` tool: ping-pong and beacon mode (time sync with the correction in the ACK) — timing, commands, packet format, results |
 | [node/power.md](node/power.md) | Power measurements: setup, measurement builds (`MEAS=…`), results, conclusion on the DECT NR+ current of the nRF9151 |

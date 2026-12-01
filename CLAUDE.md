@@ -24,12 +24,13 @@ and so has `cloud/`; they apply when working there.
   module is a folder with its public header(s) and a few focused `.c`
   files. Target ≤ 300 lines, hard limit 400 per `.c` / `.h` (also tests
   and tools). Oversized files are split when they are touched.
-- **No submodules.** `firmware/stack/`, `firmware/tybus/` and
-  `proto/` are plain directories, used by several firmwares.
+- **No submodules.** `firmware/stack/`, `firmware/tybus/`,
+  `firmware/join/` and `proto/` are plain directories, used by several
+  firmwares.
 - **Cross-project changes go in one commit** (e.g. a stack change
   together with the node and gateway code using it). A change in
-  `firmware/stack/` or `firmware/tybus/` affects every firmware —
-  build all of them.
+  `firmware/stack/`, `firmware/tybus/` or `firmware/join/` affects
+  every firmware that uses it — build all of them.
 - **Implementation choices are binding:** `doc/architecture.md`,
   "Implementation choices" (S1, R1, …). Follow them; a change needs an
   explicit decision recorded there. Cite the rule ID in code comments.
