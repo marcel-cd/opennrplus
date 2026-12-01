@@ -37,7 +37,8 @@
       "serial": "Seriennummer",
       "eui64": "EUI-64",
       "state": "Status",
-      "since": "Seit"
+      "since": "Seit",
+      "key": "Schlüssel"
     },
     "actions": {
       "approve": "Freigeben",
@@ -249,6 +250,32 @@
       "local": "Lokal",
       "remote": "Fern",
       "known": "Bekannt"
+    },
+    "untilClosed": "bis geschlossen",
+    "removedBy": {
+      "0": "am Gateway",
+      "1": "in der Cloud entfernt",
+      "2": "in der Cloud blockiert"
     }
+  },
+  "joining": {
+    "title": "Beitritt",
+    "closed": "Geschlossen — kein neuer Knoten kann beitreten",
+    "openRemote": "Offen für deine Freigabe",
+    "openLocal": "Am Gateway offen (lokal, ein Knoten)",
+    "until": "bis {{time}}",
+    "untilClosed": "bis du ihn schliesst",
+    "durationLabel": "Wie lange",
+    "duration": {
+      "10m": "für 10 Minuten",
+      "1h": "für 1 Stunde",
+      "8h": "für 8 Stunden",
+      "untilClosed": "bis ich ihn schliesse"
+    },
+    "open": "Beitritt öffnen",
+    "openEverywhere": "An allen Gateways öffnen",
+    "close": "Beitritt schliessen",
+    "closeEverywhere": "An allen Gateways schliessen",
+    "failed": "Nicht gesendet — nochmals versuchen"
   }
 }

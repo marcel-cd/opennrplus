@@ -9,18 +9,20 @@ import { ApprovalsController } from './approvals.controller.js';
 import { ApprovalsService } from './approvals.service.js';
 import { JoinLogController } from './join-log.controller.js';
 import { JoinReportService } from './join-report.service.js';
+import { JoiningController } from './joining.controller.js';
+import { JoiningService } from './joining.service.js';
 import { RosterService } from './roster.service.js';
 
 /**
  * The cloud's node registry as policy and record (plan 3.4,
- * doc/architecture.md J3): the operator's approvals, the roster to the
- * gateways, the gateways' join reports and join logs. The join runs at
- * the gateways' join servers.
+ * doc/architecture.md J3): the operator's approvals, joining opened at
+ * the gateways (3.4d2), the roster to the gateways, the gateways' join
+ * reports and join logs. The join runs at the gateways' join servers.
  */
 @Module({
   imports: [DbModule, GatewaysModule, MqttPublisherModule],
-  controllers: [ApprovalsController, JoinLogController],
-  providers: [ApprovalsService, RosterService, JoinReportService],
+  controllers: [ApprovalsController, JoinLogController, JoiningController],
+  providers: [ApprovalsService, RosterService, JoinReportService, JoiningService],
   exports: [RosterService, JoinReportService],
 })
 export class NodesModule {}

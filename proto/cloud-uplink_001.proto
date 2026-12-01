@@ -201,6 +201,12 @@ message GatewayStatus {
   // running and target KGI bundles to the right gateway model. Set in
   // firmware from CONFIG_ONRP_GW_HW_MODEL (board-conditional).
   uint32 hw_model = 7;
+
+  // Joining at this gateway (plan 3.4d2): seconds left, 0 closed,
+  // 0xFFFFFFFF until closed; which window — Remote if the operator's is
+  // open, else Local. Sent again at once when it opens or closes.
+  uint32       joining_left_s = 8;
+  JoinNode.How joining_how    = 9;
 }
 
 // Gateway-level lifecycle event, published on tb/<gw>/gw/event.
@@ -394,6 +400,9 @@ message JoinNode {
     CHANGE_REJOINED    = 2;  // joined again with the same key
     CHANGE_REMOVED     = 3;  // removed at the gateway (`join remove`)
     CHANGE_SYNC        = 4;  // in the registry, after a connect
+    CHANGE_PENDING     = 5;  // unknown, asked while joining was open for
+                             // the operator: waits for the approval (with
+                             // its key; no Long RD ID yet, plan 3.4d2)
   }
   // How it was admitted (doc/architecture.md J2).
   enum How {
@@ -431,8 +440,11 @@ message JoinLogEntry {
   Event  event  = 3;
   bytes  eui64  = 4;  // 8 bytes; empty for the window's events
   // admitted: JoinNode.How; refused: the reason's code; window open: its
-  // seconds; EDHOC failed: the error; removed: 0 at the gateway, 1
-  // released in the cloud, 2 blocked in the cloud (plan 3.4d1).
+  // seconds, -1 until closed; EDHOC failed: the error; removed: 0 at the
+  // gateway, 1 released in the cloud, 2 blocked in the cloud (plan 3.4d1).
   sint32 detail = 5;
   string reason = 6;  // refused: the reason in words
+  // window open / closed: which window — Local (the gateway's button or
+  // shell) or Remote (opened by the operator, plan 3.4d2)
+  JoinNode.How how = 7;
 }

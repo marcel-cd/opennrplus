@@ -20,6 +20,8 @@ export function decodedToRaw(decoded: DecodedUplink): Record<string, unknown> {
       nodeCount: d.nodeCount,
       meshDepth: d.meshDepth,
       hwModel: d.hwModel,
+      joiningLeftSec: d.joiningLeftSec,
+      ...(d.joiningHow ? { joiningHow: d.joiningHow } : {}),
       ...(d.region != null ? { region: d.region } : {}),
     };
   }

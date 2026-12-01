@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import type { DeviceRosterEntry, DeviceRosterState } from '@opennrplus/shared';
 import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
@@ -34,11 +34,11 @@ const DECIDED_ORDER: Record<Exclude<DeviceRosterState, 'joined'>, number> = {
  * node by its EUI-64 with them; and the ones its join server needs the
  * cloud's decision on — Known (registered by the lab tool, not joined
  * since: `admitted_at` empty), approved (Remote), blocked — the first two
- * with their key's fingerprint. Published after every change; best-effort
- * per gateway, the next change heals a failed publish.
+ * with their key's fingerprint. Published after every change and at
+ * start; best-effort per gateway, the next change heals a failed publish.
  */
 @Injectable()
-export class RosterService {
+export class RosterService implements OnApplicationBootstrap {
   private readonly log = new Logger('Roster');
 
   constructor(
@@ -46,6 +46,11 @@ export class RosterService {
     @Inject(MqttPublisherService) private readonly publisher: MqttPublisherService,
     @Inject(NetworkService) private readonly network: NetworkService,
   ) {}
+
+  /** Once at start: a change made straight in the database (factory-cli) reaches the gateways. */
+  async onApplicationBootstrap(): Promise<void> {
+    await this.publishNetworkRoster();
+  }
 
   async publishNetworkRoster(): Promise<void> {
     const generatedAt = new Date();

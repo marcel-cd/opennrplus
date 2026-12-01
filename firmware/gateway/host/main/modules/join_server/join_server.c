@@ -170,8 +170,8 @@ static void task(void *arg)
 
 	(void)arg;
 	for (;;) {
-		uint32_t left = join_window_left_s();
-		TickType_t wait = left > 0U ? pdMS_TO_TICKS(left * 1000U) : portMAX_DELAY;
+		uint32_t next = join_window_next_s();
+		TickType_t wait = next > 0U ? pdMS_TO_TICKS(next * 1000U) : portMAX_DELAY;
 
 		if (xQueueReceive(s_q, &it, wait) == pdTRUE) {
 			handle(&it);
@@ -212,23 +212,6 @@ void join_server_handle_uplink(const uint8_t eui64[8], const uint8_t *payload, s
 	}
 }
 
-void join_server_open(uint32_t seconds)
-{
-	struct onrp_mac_cfg c;
-
-	if (seconds == 0U) {
-		join_cfg(&c);
-		seconds = c.join.window_s;
-	}
-	join_window_open(seconds);
-	join_server_post(JOIN_ITEM_WAKE); /* for the window's timer */
-}
-
-void join_server_close(void)
-{
-	join_window_close();
-}
-
 void join_server_post(uint8_t kind)
 {
 	static item_t items[JOIN_ITEM_LAST + 1]; /* one per kind: no stack, no lock */
@@ -253,7 +236,8 @@ void join_server_post_from_isr(uint8_t kind)
 void join_server_status(join_server_status_t *out)
 {
 	memset(out, 0, sizeof(*out));
-	out->window_left_s = join_window_left_s();
+	out->window_left_s = join_window_left_how(JOIN_HOW_LOCAL);
+	out->remote_left_s = join_window_left_how(JOIN_HOW_REMOTE);
 	out->nodes = join_registry_count();
 	if (s_lock != NULL) {
 		xSemaphoreTake(s_lock, portMAX_DELAY);
@@ -301,6 +285,7 @@ esp_err_t join_server_init(void)
 		return ESP_ERR_NO_MEM;
 	}
 	join_events_init();
+	join_cmd_init();
 	err = join_button_init();
 	if (err != ESP_OK) {
 		ESP_LOGW(TAG, "the join button is not available: %s", esp_err_to_name(err));

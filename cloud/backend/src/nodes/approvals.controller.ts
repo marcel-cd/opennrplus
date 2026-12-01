@@ -17,6 +17,7 @@ import { Eui64Hex, type PendingClaim, RejectClaimInput } from '@opennrplus/share
 import { OperatorGuard } from '../common/operator.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { ApprovalsService } from './approvals.service.js';
+import { keyFingerprint } from './registry-code.js';
 
 /** The operator's surface for pending joins (J2 Remote). */
 @Controller()
@@ -34,6 +35,7 @@ export class ApprovalsController {
       adminApproved: r.adminApproved,
       blockedReason: r.blockedReason,
       changedAt: r.claimStateChangedAt,
+      keyFingerprint: r.publicKey ? keyFingerprint(r.publicKey) : null,
     }));
   }
 

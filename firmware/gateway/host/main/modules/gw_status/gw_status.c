@@ -29,6 +29,7 @@
 #include <time.h>
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "modules/join_server/join_server.h"
 #include "modules/mqtt/mqtt.h"
 #include "modules/slip_bridge/slip_bridge.h"
 #include "sdkconfig.h"
@@ -102,6 +103,11 @@ static size_t build_status_proto(uint8_t *buf, size_t buf_sz)
 	 * (before the first `!V` and right after a supervision reset). */
 	slip_bridge_radio_fw_version(st->radio_firmware,
 	                             sizeof(st->radio_firmware));
+
+	/* Joining at this gateway (plan 3.4d2), for the operator's UI. */
+	uint8_t how = 0;
+	join_server_joining(&st->joining_left_s, &how);
+	st->joining_how = (onrp_cloud_JoinNode_How)how;
 
 	pb_ostream_t stream = pb_ostream_from_buffer(buf, buf_sz);
 	if (!pb_encode(&stream, onrp_cloud_UplinkEnvelope_fields, &env)) {
@@ -178,6 +184,7 @@ static const TyBusStateTableRow kTable[] = {
 	{ GW_STATUS_STATE_RUNNING, BROKER_EVENT_DISCONNECTED, NULL, act_stop,         GW_STATUS_STATE_IDLE,    NULL, true  },
 	{ GW_STATUS_STATE_RUNNING, GW_EVENT_TICK,           NULL, act_publish,      NULL,                    NULL, true  },
 	{ GW_STATUS_STATE_RUNNING, SLIP_EVENT_RADIO_RESET,  NULL, act_publish,      NULL,                    NULL, true  },
+	{ GW_STATUS_STATE_RUNNING, JOIN_EVENT_WINDOW,       NULL, act_publish,      NULL,                    NULL, true  },
 	{ NULL,                    GW_EVENT_MESH_UPDATE,    NULL, act_update_mesh,  NULL,                    NULL, false },
 };
 

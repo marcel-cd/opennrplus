@@ -30,13 +30,24 @@ esp_err_t join_server_init(void);
 void join_server_handle_uplink(const uint8_t eui64[8], const uint8_t *payload, size_t len);
 
 /* Local admission (J2): joining open at this gateway for one node, for
- * `seconds` (0: join.window_s). */
+ * `seconds` (0: join.window_s). Close: both windows. */
 void join_server_open(uint32_t seconds);
 void join_server_close(void);
 
+/* Remote (J2, plan 3.4d2): joining opened by the operator for `seconds`
+ * (0xFFFFFFFF until closed), 0 closes it; unknown nodes wait as pending.
+ * Any task. */
+void join_server_remote(uint32_t seconds);
+
+/* For the gateway's status: seconds left (0 closed, 0xFFFFFFFF until
+ * closed) and the window, join_how_t — Remote if the operator's is open,
+ * else Local; 0 when closed. Any task. */
+void join_server_joining(uint32_t *left_s, uint8_t *how);
+
 typedef struct {
 	char key_fp[33];       /* the network's join key */
-	uint32_t window_left_s; /* 0: closed */
+	uint32_t window_left_s; /* Local; 0: closed */
+	uint32_t remote_left_s; /* Remote; 0: closed, 0xFFFFFFFF until closed */
 	unsigned int sessions;  /* pledges in the middle of a join */
 	unsigned int nodes;     /* in the registry */
 	uint32_t answers;       /* messages sent to pledges since boot */

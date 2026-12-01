@@ -5707,6 +5707,12 @@ export namespace onrp {
             /** GatewayStatus hwModel. */
             hwModel: number;
 
+            /** GatewayStatus joiningLeftS. */
+            joiningLeftS: number;
+
+            /** GatewayStatus joiningHow. */
+            joiningHow: onrp.cloud.JoinNode.How;
+
             /**
              * Creates a new GatewayStatus instance using the specified properties.
              * @param [properties] Properties to set
@@ -5811,6 +5817,12 @@ export namespace onrp {
 
                 /** GatewayStatus hwModel */
                 hwModel?: (number|null);
+
+                /** GatewayStatus joiningLeftS */
+                joiningLeftS?: (number|null);
+
+                /** GatewayStatus joiningHow */
+                joiningHow?: (onrp.cloud.JoinNode.How|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -6585,7 +6597,10 @@ export namespace onrp {
                 CHANGE_REMOVED = 3,
 
                 /** CHANGE_SYNC value */
-                CHANGE_SYNC = 4
+                CHANGE_SYNC = 4,
+
+                /** CHANGE_PENDING value */
+                CHANGE_PENDING = 5
             }
 
             /** How enum. */
@@ -6641,6 +6656,9 @@ export namespace onrp {
 
             /** JoinLogEntry reason. */
             reason: string;
+
+            /** JoinLogEntry how. */
+            how: onrp.cloud.JoinNode.How;
 
             /**
              * Creates a new JoinLogEntry instance using the specified properties.
@@ -6743,6 +6761,9 @@ export namespace onrp {
 
                 /** JoinLogEntry reason */
                 reason?: (string|null);
+
+                /** JoinLogEntry how */
+                how?: (onrp.cloud.JoinNode.How|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -6847,8 +6868,11 @@ export namespace onrp {
             /** DownlinkEnvelope networkConfig. */
             networkConfig?: (onrp.cloud.NetworkConfig.$Properties|null);
 
+            /** DownlinkEnvelope joinCommand. */
+            joinCommand?: (onrp.cloud.JoinCommand.$Properties|null);
+
             /** DownlinkEnvelope payload. */
-            payload?: ("deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig");
+            payload?: ("deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand");
 
             /**
              * Creates a new DownlinkEnvelope instance using the specified properties.
@@ -6979,8 +7003,11 @@ export namespace onrp {
                 /** DownlinkEnvelope networkConfig */
                 networkConfig?: (onrp.cloud.NetworkConfig.$Properties|null);
 
+                /** DownlinkEnvelope joinCommand */
+                joinCommand?: (onrp.cloud.JoinCommand.$Properties|null);
+
                 /** DownlinkEnvelope payload */
-                payload?: ("deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig");
+                payload?: ("deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand");
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -7003,9 +7030,10 @@ export namespace onrp {
               deviceJoined?: onrp.cloud.DeviceJoined.$Shape|null;
               meshOta?: onrp.cloud.MeshOtaStart.$Shape|null;
               networkConfig?: onrp.cloud.NetworkConfig.$Shape|null;
+              joinCommand?: onrp.cloud.JoinCommand.$Shape|null;
               $unknowns?: Uint8Array[];
             } & (
-              ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null; networkConfig?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape; networkConfig?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape })
+              ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape; networkConfig?: null; joinCommand?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null }|{ payload?: "joinCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape })
             );
         }
 
@@ -7184,6 +7212,123 @@ export namespace onrp {
 
             /** Shape of a NetworkConfig. */
             type $Shape = onrp.cloud.NetworkConfig.$Properties;
+        }
+
+        /**
+         * Properties of a JoinCommand.
+         * @deprecated Use onrp.cloud.JoinCommand.$Properties instead.
+         */
+        interface IJoinCommand extends onrp.cloud.JoinCommand.$Properties {
+        }
+
+        /** Represents a JoinCommand. */
+        class JoinCommand {
+
+            /**
+             * Constructs a new JoinCommand.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cloud.JoinCommand.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** JoinCommand openS. */
+            openS: number;
+
+            /**
+             * Creates a new JoinCommand instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns JoinCommand instance
+             */
+            static create(properties: onrp.cloud.JoinCommand.$Shape): onrp.cloud.JoinCommand & onrp.cloud.JoinCommand.$Shape;
+            static create(properties?: onrp.cloud.JoinCommand.$Properties): onrp.cloud.JoinCommand;
+
+            /**
+             * Encodes the specified JoinCommand message. Does not implicitly {@link onrp.cloud.JoinCommand.verify|verify} messages.
+             * @param message JoinCommand message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cloud.JoinCommand.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified JoinCommand message, length delimited. Does not implicitly {@link onrp.cloud.JoinCommand.verify|verify} messages.
+             * @param message JoinCommand message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cloud.JoinCommand.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a JoinCommand message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cloud.JoinCommand & onrp.cloud.JoinCommand.$Shape} JoinCommand
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.JoinCommand & onrp.cloud.JoinCommand.$Shape;
+
+            /**
+             * Decodes a JoinCommand message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cloud.JoinCommand & onrp.cloud.JoinCommand.$Shape} JoinCommand
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.JoinCommand & onrp.cloud.JoinCommand.$Shape;
+
+            /**
+             * Verifies a JoinCommand message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a JoinCommand message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns JoinCommand
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cloud.JoinCommand;
+
+            /**
+             * Creates a plain object from a JoinCommand message. Also converts values to other types if specified.
+             * @param message JoinCommand
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cloud.JoinCommand, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this JoinCommand to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for JoinCommand
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace JoinCommand {
+
+            /** Properties of a JoinCommand. */
+            interface $Properties {
+
+                /** JoinCommand openS */
+                openS?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a JoinCommand. */
+            type $Shape = onrp.cloud.JoinCommand.$Properties;
         }
 
         /**

@@ -27,8 +27,10 @@ export interface JoinNodeOutcome {
  * it came in, and gets its device (so its data is no longer shed); one
  * removed at the gateway is released. A sync (after the gateway's connect)
  * fills in what the cloud missed, but never undoes the operator: a node
- * released or blocked here stays so (the gateways learn it with 3.4d).
- * Each join log entry is kept once.
+ * released or blocked here stays so (the gateways drop it, plan 3.4d1). A
+ * node that asked while joining was open for the operator waits as
+ * `pending_admin` with the key it asked with (plan 3.4d2). Each join log
+ * entry is kept once.
  */
 @Injectable()
 export class JoinReportService {
@@ -54,7 +56,9 @@ export class JoinReportService {
     const outcome =
       n.change === 'removed'
         ? await this.removed(row)
-        : await this.admitted(gatewayId, n, eui64, row);
+        : n.change === 'pending'
+          ? await this.pending(n, eui64, row)
+          : await this.admitted(gatewayId, n, eui64, row);
     if (outcome.changed) {
       this.log.log(`gateway ${gatewayCode}: node ${n.eui64Hex} ${n.change}`);
       this.realtime.publishCacheInvalidate(['registered-nodes']);
@@ -75,6 +79,7 @@ export class JoinReportService {
         eui64: l.eui64Hex ? Buffer.from(l.eui64Hex, 'hex') : null,
         detail: l.detail,
         reason: l.reason ?? null,
+        how: l.how ?? null,
       })
       .onConflictDoNothing()
       .returning({ seq: joinLog.seq });
@@ -145,6 +150,45 @@ export class JoinReportService {
       .where(and(eq(devices.code, code), isNotNull(devices.releasedAt)))
       .limit(1);
     return !released;
+  }
+
+  /**
+   * Waits for the operator: a new row, or an unclaimed (released) one, as
+   * `pending_admin` with the key it asked with. Asked again with another
+   * key, an approval no longer holds — the operator approved a key, not an
+   * EUI-64. A committed or blocked node stays as it is (the gateway acts
+   * on the roster).
+   */
+  private async pending(
+    n: JoinNodeUplink,
+    eui64: Buffer,
+    row: NodeRegistryRow | undefined,
+  ): Promise<JoinNodeOutcome> {
+    const key = n.publicKeyHex ? Buffer.from(n.publicKeyHex, 'hex') : null;
+    if (!key) return { changed: false, released: false };
+    if (row?.claimState === 'committed' || row?.claimState === 'blocked') {
+      this.log.warn(`node ${n.eui64Hex} asked to join, but it is ${row.claimState} here`);
+      return { changed: false, released: false };
+    }
+    const sameKey = row?.publicKey != null && Buffer.from(row.publicKey).equals(key);
+    if (row?.claimState === 'pending_admin' && sameKey) {
+      return { changed: false, released: false };
+    }
+    const now = new Date();
+    const fields = {
+      claimState: 'pending_admin' as const,
+      claimStateChangedAt: now,
+      adminApproved: false,
+      publicKey: key,
+      hwModel: n.hwModel || row?.hwModel || null,
+      updatedAt: now,
+    };
+    await this.db
+      .insert(nodeRegistry)
+      .values({ eui64, ...fields })
+      .onConflictDoUpdate({ target: nodeRegistry.eui64, set: fields });
+    this.realtime.publishCacheInvalidate(['pending-claims']);
+    return { changed: true, released: false };
   }
 
   private async removed(row: NodeRegistryRow | undefined): Promise<JoinNodeOutcome> {

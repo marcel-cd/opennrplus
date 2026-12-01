@@ -170,6 +170,8 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
           meshDepth: v.data.meshDepth,
           region: v.data.region,
           hwModel: v.data.hwModel,
+          joiningLeftSec: v.data.joiningLeftSec,
+          joiningHow: v.data.joiningHow ?? null,
           lastSeenAt: new Date(),
           reportedAt: v.data.ts,
         })

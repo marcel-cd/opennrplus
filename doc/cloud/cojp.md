@@ -12,8 +12,8 @@ the operator's approvals, the roster to the gateways, the gateways'
 reports of their joins and their join logs (3.4b), the network's join
 key and a block of Long RD IDs per gateway (3.4c,
 `doc/cloud/network-config.md`), the decisions the gateways act on —
-Known, approved, blocked (3.4d1) — and, with the next step, joining
-opened from the UI (3.4d2). Code: `cloud/backend/src/nodes/`,
+Known, approved, blocked (3.4d1) — and joining opened from the UI
+(Remote, 3.4d2). Code: `cloud/backend/src/nodes/`,
 `lab-registry/`.
 
 ## Node registry
@@ -31,9 +31,23 @@ or the EUI-64 in hex.
 | committed | joined: a gateway admitted it; in the roster |
 | blocked | rejected by the operator, with a reason |
 
+**Joining opened by the operator** (Remote, plan 3.4d2;
+`nodes/joining.service.ts`): `POST /api/gateways/<id>/joining
+{seconds}` (60..28800, or null until closed), `…/joining/close`, and
+`POST /api/joining` / `/api/joining/close` for every gateway — a
+`JoinCommand` on `tb/<gw>/join/cmd` (not retained), audited
+(`joining_opened`, `joining_closed`, with the operator). The gateway's
+status says whether joining is open and which window
+(`gateways.joining_left_sec`, `joining_how`); the gateway page and
+"Pending joins" have the buttons. An unknown node that asks meanwhile is
+reported `pending` with its key: the row becomes `pending_admin` with
+that key (a new one, or one released before); asked again with another
+key, an approval no longer holds. A committed or blocked row stays.
+
 The UI lists every row under "Registered nodes" (`GET
 /api/registered-nodes`, with the key fingerprint), the `pending_admin`
-and `blocked` ones under "Pending joins" (`GET /api/pending-claims`,
+and `blocked` ones under "Pending joins" with the key's fingerprint to
+compare with the node's label (`GET /api/pending-claims`,
 `POST /api/devices/<eui64>/approve | reject`). "Delete device" releases
 the node: back to `unclaimed`, its Long RD ID retired, the roster
 without it to every gateway; it keeps the network keys until they
@@ -67,8 +81,9 @@ join servers need the cloud's decision on (plan 3.4d1):
 `key_fp` is the key's fingerprint (the first 16 octets of SHA-256(x‖y)).
 The gateway keeps 64 decided-on nodes; with more, the cloud sends the
 approved, then the blocked, then the newest Known ones. The roster goes
-out after every change: a join report, a release, a lab registration,
-an approval, a block. A node released once is no longer Known: to come
+out after every change — a join report, a release, a lab registration,
+an approval, a block — and when the backend starts (a change made
+straight in the database reaches the gateways). A node released once is no longer Known: to come
 back it needs a decision (Local at the gateway, or the operator's
 approval).
 
@@ -115,5 +130,4 @@ dropped the JRC's columns (`psk_jrc`, the OSCORE counters) and table
 
 ## Open points
 
-- Remote admission: joining opened from the UI, pending nodes (3.4d2).
 - Key change (rekeying, 5.5).

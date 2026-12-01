@@ -7,7 +7,7 @@
  *
  *   join                   status: the network's join key, the window, sessions
  *   join open [s]          joining open for one node (Local, J2), join.window_s
- *   join close
+ *   join close             both windows, Local and Remote
  *   join nodes             the registry
  *   join remove <eui64>    a node out of the registry (its keys change with 5.5)
  *   join log               what the join server decided
@@ -91,8 +91,16 @@ static int status(void)
 	join_server_status(&st);
 	printf("join server: the network's join key %s\n", st.key_fp);
 	if (st.window_left_s > 0U) {
-		printf("joining open for one node, %u s left\n", (unsigned int)st.window_left_s);
-	} else {
+		printf("joining open for one node (Local), %u s left\n",
+		       (unsigned int)st.window_left_s);
+	}
+	if (st.remote_left_s == 0xFFFFFFFFU) {
+		printf("joining open for the operator's approval (Remote) until closed\n");
+	} else if (st.remote_left_s > 0U) {
+		printf("joining open for the operator's approval (Remote), %u s left\n",
+		       (unsigned int)st.remote_left_s);
+	}
+	if (st.window_left_s == 0U && st.remote_left_s == 0U) {
 		printf("joining closed\n");
 	}
 	printf("%u pledge(s) joining, %u node(s) registered, %u answers since boot\n",

@@ -31,5 +31,9 @@ typedef enum {
 esp_err_t join_report_init(void);
 /* A node (its public key from the registry, none once removed). Any task. */
 void join_report_node(join_report_change_t change, const join_registry_entry_t *e);
+/* An unknown node waits for the operator (plan 3.4d2): with the key it
+ * proved in EDHOC. Any task. */
+void join_report_pending(const uint8_t eui64[8], const uint8_t x[32], const uint8_t y[32],
+			 uint16_t hw_model);
 /* A log entry (join_log.c calls it for each new one). Any task. */
 void join_report_log(const join_log_entry_t *e, uint32_t seq);

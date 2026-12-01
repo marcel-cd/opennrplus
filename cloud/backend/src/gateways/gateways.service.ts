@@ -324,6 +324,9 @@ export class GatewaysService implements OnModuleInit, OnModuleDestroy {
     region?: string;
     // gw/status.hw_model; 0 = unset.
     hwModel?: number;
+    // Joining (plan 3.4d2): seconds left, 0 closed, -1 until closed.
+    joiningLeftSec?: number;
+    joiningHow?: string | null;
     lastSeenAt: Date;
     reportedAt: Date;
   }) {
@@ -343,6 +346,8 @@ export class GatewaysService implements OnModuleInit, OnModuleDestroy {
         nodeCount: input.nodeCount ?? null,
         meshDepth: input.meshDepth ?? null,
         reportedHwModel: input.hwModel ?? null,
+        joiningLeftSec: input.joiningLeftSec ?? null,
+        joiningHow: input.joiningHow ?? null,
         lastSeenAt: input.lastSeenAt,
         reportedAt: input.reportedAt,
         updatedAt: new Date(),

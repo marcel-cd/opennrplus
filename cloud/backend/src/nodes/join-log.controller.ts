@@ -37,6 +37,7 @@ export class JoinLogController {
       eui64: e.eui64 ? Buffer.from(e.eui64).toString('hex') : null,
       detail: e.detail,
       reason: e.reason,
+      how: (e.how as JoinLogItem['how']) ?? null,
       receivedAt: e.receivedAt,
     }));
   }

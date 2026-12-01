@@ -19,7 +19,8 @@ function tone(e: JoinLogItem['event']): 'ok' | 'warn' | 'err' | 'idle' {
 /**
  * What the gateways' join servers decided (doc/architecture.md J3), as they
  * reported it (plan 3.4b): admissions, refusals, failed EDHOC runs,
- * removals, the Local window. Newest first; read only.
+ * removals, pending nodes, the Local and Remote windows. Newest first;
+ * read only.
  */
 export function JoinLogPage() {
   const { t } = useTranslation();
@@ -30,8 +31,15 @@ export function JoinLogPage() {
   const detail = (e: JoinLogItem): string => {
     if (e.event === 'admitted') return t(`joinLog.how.${HOWS[e.detail] || 'local'}`);
     if (e.event === 'refused') return e.reason ?? String(e.detail);
-    if (e.event === 'window_open') return t('joinLog.seconds', { s: e.detail });
+    const how = e.how ? `${t(`joinLog.how.${e.how}`)} · ` : '';
+    if (e.event === 'window_open') {
+      return (
+        how + (e.detail < 0 ? t('joinLog.untilClosed') : t('joinLog.seconds', { s: e.detail }))
+      );
+    }
+    if (e.event === 'window_closed') return how.replace(/ · $/, '');
     if (e.event === 'edhoc_failed') return String(e.detail);
+    if (e.event === 'removed') return t(`joinLog.removedBy.${e.detail}`, { defaultValue: '' });
     return '';
   };
 

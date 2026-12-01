@@ -35,6 +35,8 @@ export const joinLog = pgTable(
     eui64: bytea('eui64'),
     detail: integer('detail').notNull().default(0),
     reason: text('reason'),
+    // The window's events: local / remote (plan 3.4d2).
+    how: text('how'),
     receivedAt: timestamp('received_at', { withTimezone: true }).notNull().default(sql`now()`),
   },
   (t) => ({

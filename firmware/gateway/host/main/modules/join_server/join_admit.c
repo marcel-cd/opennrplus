@@ -14,6 +14,9 @@
  *   - Known or approved with another key: refused;
  *   - unknown, the Local window open: admitted, the window closes (one
  *     node per window);
+ *   - unknown, the operator's window open (Remote, plan 3.4d2): pending —
+ *     it asks again after join.retry_after_s; reported to the cloud with
+ *     its key once per join, the operator approves it there;
  *   - unknown otherwise: refused ("joining closed").
  * Each decision goes to the log (J3) and, as a node, to the cloud.
  */
@@ -135,6 +138,26 @@ static void decided(const struct onrp_jrc_node *node, const uint8_t fp[],
 	}
 }
 
+/* Unknown, the operator's window open (plan 3.4d2). */
+static void pending(const struct onrp_jrc_node *node, const uint8_t fp[],
+		    struct onrp_cojp_resp *resp)
+{
+	struct onrp_mac_cfg c;
+	char eui[17];
+
+	join_cfg(&c);
+	resp->status = ONRP_COJP_PENDING;
+	resp->retry_after_s = c.join.retry_after_s;
+	if (node->again) {
+		return; /* asked again in the same join: said once already */
+	}
+	join_log_add(JOIN_LOG_PENDING, node->eui64, 0);
+	join_report_pending(node->eui64, node->x, node->y, node->hw_model);
+	join_eui64_str(node->eui64, eui);
+	ESP_LOGI(TAG, "%s waits for the operator (Remote), key %02x%02x%02x%02x…, asks again in %u s",
+		 eui, fp[0], fp[1], fp[2], fp[3], (unsigned int)resp->retry_after_s);
+}
+
 void join_admit(void *user, const struct onrp_jrc_node *node, struct onrp_cojp_resp *resp)
 {
 	uint8_t fp[ONRP_EDHOC_FINGERPRINT_LEN];
@@ -158,6 +181,8 @@ void join_admit(void *user, const struct onrp_jrc_node *node, struct onrp_cojp_r
 		decided(node, fp, &d, &net, resp);
 	} else if (join_window_take()) {
 		admit_new(node, fp, JOIN_HOW_LOCAL, &net, resp);
+	} else if (join_window_left_how(JOIN_HOW_REMOTE) != 0U) {
+		pending(node, fp, resp);
 	} else {
 		refuse(resp, node->eui64, JOIN_WHY_CLOSED);
 	}

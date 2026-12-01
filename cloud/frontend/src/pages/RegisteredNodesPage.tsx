@@ -4,6 +4,7 @@
 import { hwModelLabel, type NodeRegistryEntry } from '@opennrplus/shared';
 import { useTranslation } from 'react-i18next';
 import { useRegisteredNodes } from '../hooks/api/registered-nodes.js';
+import { groupHex } from '../lib/hex.js';
 import { formatAgo } from '../lib/time-zone.js';
 
 type ShownState = NodeRegistryEntry['claimState'] | 'known' | 'released' | 'approved';
@@ -27,11 +28,6 @@ function stateTone(s: ShownState): 'ok' | 'warn' | 'err' | 'idle' {
 }
 
 const cell = { padding: '10px 14px' } as const;
-
-/** "3263d2d66636fe5e…" as "3263 d2d6 6636 fe5e …": easier to compare by eye. */
-function groupHex(h: string): string {
-  return h.match(/.{1,4}/g)?.join(' ') ?? h;
-}
 
 /**
  * Every node the cloud knows (doc/cloud/cojp.md): the ones the lab tool

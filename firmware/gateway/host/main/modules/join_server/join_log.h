@@ -26,8 +26,8 @@ typedef enum {
 	JOIN_LOG_REFUSED,      /* detail: join_log_why_t */
 	JOIN_LOG_EDHOC_FAILED, /* detail: -errno; eui64: the radio's name for the pledge */
 	JOIN_LOG_REMOVED,      /* detail: join_removed_t */
-	JOIN_LOG_WINDOW_OPEN,  /* detail: seconds */
-	JOIN_LOG_WINDOW_CLOSED,
+	JOIN_LOG_WINDOW_OPEN,  /* detail: seconds, -1 until closed; how: the window */
+	JOIN_LOG_WINDOW_CLOSED, /* how: the window */
 } join_log_event_t;
 
 typedef enum {
@@ -48,7 +48,7 @@ typedef enum {
 typedef struct {
 	uint32_t t;      /* unix seconds; below 1e9: seconds since boot (no time yet) */
 	uint8_t event;   /* join_log_event_t */
-	uint8_t pad;
+	uint8_t how;     /* the window's events: join_how_t (Local, Remote); else 0 */
 	int16_t detail;
 	uint8_t eui64[8];
 } join_log_entry_t;
@@ -56,6 +56,9 @@ typedef struct {
 esp_err_t join_log_init(void);
 /* eui64 may be NULL. */
 void join_log_add(join_log_event_t ev, const uint8_t eui64[8], int detail);
+/* A window opened (for seconds; 0xFFFFFFFF until closed) or closed; how:
+ * join_how_t, Local or Remote (plan 3.4d2). */
+void join_log_window(bool open, uint8_t how, uint32_t seconds);
 /* Oldest first, until visit returns false. */
 void join_log_iter(bool (*visit)(const join_log_entry_t *e, uint32_t seq, void *user), void *user);
 const char *join_log_event_str(uint8_t event);

@@ -3,6 +3,7 @@
 
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { JoiningControl } from '../components/JoiningControl.js';
 import { useGateways } from '../hooks/api/gateways.js';
 import { GatewayOverviewTab } from './gateways/GatewayOverviewTab.js';
 import { GatewaySecurityTab } from './gateways/GatewaySecurityTab.js';
@@ -60,6 +61,9 @@ export function GatewayDetailPage({ gatewayId }: Props) {
               <span className="chip mono">{g.code}</span>
               {g.firmware && <span className="chip">v{g.firmware}</span>}
               {g.region && <span className="chip">{g.region}</span>}
+            </div>
+            <div style={{ marginTop: 10, maxWidth: 760 }}>
+              <JoiningControl gateway={g} />
             </div>
             {g.description && (
               <p

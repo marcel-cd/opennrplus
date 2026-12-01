@@ -15857,6 +15857,8 @@ export const onrp = $root.onrp = (() => {
              * @property {string|null} [region] GatewayStatus region
              * @property {string|null} [radioFirmware] GatewayStatus radioFirmware
              * @property {number|null} [hwModel] GatewayStatus hwModel
+             * @property {number|null} [joiningLeftS] GatewayStatus joiningLeftS
+             * @property {onrp.cloud.JoinNode.How|null} [joiningHow] GatewayStatus joiningHow
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -15944,6 +15946,22 @@ export const onrp = $root.onrp = (() => {
              */
             GatewayStatus.prototype.hwModel = 0;
 
+            /**
+             * GatewayStatus joiningLeftS.
+             * @member {number} joiningLeftS
+             * @memberof onrp.cloud.GatewayStatus
+             * @instance
+             */
+            GatewayStatus.prototype.joiningLeftS = 0;
+
+            /**
+             * GatewayStatus joiningHow.
+             * @member {onrp.cloud.JoinNode.How} joiningHow
+             * @memberof onrp.cloud.GatewayStatus
+             * @instance
+             */
+            GatewayStatus.prototype.joiningHow = 0;
+
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
@@ -15999,6 +16017,10 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 6, wireType 2 =*/50).string(message.radioFirmware);
                 if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel") && message.hwModel !== 0)
                     writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.hwModel);
+                if (message.joiningLeftS != null && $Object.hasOwnProperty.call(message, "joiningLeftS") && message.joiningLeftS !== 0)
+                    writer.uint32(/* id 8, wireType 0 =*/64).uint32(message.joiningLeftS);
+                if (message.joiningHow != null && $Object.hasOwnProperty.call(message, "joiningHow") && message.joiningHow !== 0)
+                    writer.uint32(/* id 9, wireType 0 =*/72).int32(message.joiningHow);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -16117,6 +16139,24 @@ export const onrp = $root.onrp = (() => {
                                 delete message.hwModel;
                             continue;
                         }
+                    case 8: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.joiningLeftS = value;
+                            else
+                                delete message.joiningLeftS;
+                            continue;
+                        }
+                    case 9: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.int32())
+                                message.joiningHow = value;
+                            else
+                                delete message.joiningHow;
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -16189,6 +16229,12 @@ export const onrp = $root.onrp = (() => {
                 if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel"))
                     if (!$util.isInteger(message.hwModel))
                         return "hwModel: integer expected";
+                if (message.joiningLeftS != null && $Object.hasOwnProperty.call(message, "joiningLeftS"))
+                    if (!$util.isInteger(message.joiningLeftS))
+                        return "joiningLeftS: integer expected";
+                if (message.joiningHow != null && $Object.hasOwnProperty.call(message, "joiningHow"))
+                    if (typeof message.joiningHow !== "number" || (message.joiningHow | 0) !== message.joiningHow)
+                        return "joiningHow: enum value expected";
                 return null;
             };
 
@@ -16230,6 +16276,31 @@ export const onrp = $root.onrp = (() => {
                 if (object.hwModel != null)
                     if ($Number(object.hwModel) !== 0)
                         message.hwModel = object.hwModel >>> 0;
+                if (object.joiningLeftS != null)
+                    if ($Number(object.joiningLeftS) !== 0)
+                        message.joiningLeftS = object.joiningLeftS >>> 0;
+                if (object.joiningHow !== 0 && (typeof object.joiningHow !== "string" || $root.onrp.cloud.JoinNode.How[object.joiningHow] !== 0))
+                    switch (object.joiningHow) {
+                    case "HOW_UNSPECIFIED":
+                    case 0:
+                        message.joiningHow = 0;
+                        break;
+                    case "HOW_LOCAL":
+                    case 1:
+                        message.joiningHow = 1;
+                        break;
+                    case "HOW_REMOTE":
+                    case 2:
+                        message.joiningHow = 2;
+                        break;
+                    case "HOW_KNOWN":
+                    case 3:
+                        message.joiningHow = 3;
+                        break;
+                    default:
+                        if (typeof object.joiningHow === "number" && (object.joiningHow | 0) === object.joiningHow)
+                            message.joiningHow = object.joiningHow;
+                    }
                 return message;
             };
 
@@ -16257,6 +16328,8 @@ export const onrp = $root.onrp = (() => {
                     object.meshDepth = 0;
                     object.radioFirmware = "";
                     object.hwModel = 0;
+                    object.joiningLeftS = 0;
+                    object.joiningHow = options.enums === $String ? "HOW_UNSPECIFIED" : 0;
                 }
                 if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
                     object.firmware = message.firmware;
@@ -16272,6 +16345,10 @@ export const onrp = $root.onrp = (() => {
                     object.radioFirmware = message.radioFirmware;
                 if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel"))
                     object.hwModel = message.hwModel;
+                if (message.joiningLeftS != null && $Object.hasOwnProperty.call(message, "joiningLeftS"))
+                    object.joiningLeftS = message.joiningLeftS;
+                if (message.joiningHow != null && $Object.hasOwnProperty.call(message, "joiningHow"))
+                    object.joiningHow = options.enums === $String ? $root.onrp.cloud.JoinNode.How[message.joiningHow] === $undefined ? message.joiningHow : $root.onrp.cloud.JoinNode.How[message.joiningHow] : message.joiningHow;
                 return object;
             };
 
@@ -18317,6 +18394,10 @@ export const onrp = $root.onrp = (() => {
                     case 4:
                         message.change = 4;
                         break;
+                    case "CHANGE_PENDING":
+                    case 5:
+                        message.change = 5;
+                        break;
                     default:
                         if (typeof object.change === "number" && (object.change | 0) === object.change)
                             message.change = object.change;
@@ -18450,6 +18531,7 @@ export const onrp = $root.onrp = (() => {
              * @property {number} CHANGE_REJOINED=2 CHANGE_REJOINED value
              * @property {number} CHANGE_REMOVED=3 CHANGE_REMOVED value
              * @property {number} CHANGE_SYNC=4 CHANGE_SYNC value
+             * @property {number} CHANGE_PENDING=5 CHANGE_PENDING value
              */
             JoinNode.Change = (function() {
                 const valuesById = $Object.create(null), values = $Object.create(valuesById);
@@ -18458,6 +18540,7 @@ export const onrp = $root.onrp = (() => {
                 values[valuesById[2] = "CHANGE_REJOINED"] = 2;
                 values[valuesById[3] = "CHANGE_REMOVED"] = 3;
                 values[valuesById[4] = "CHANGE_SYNC"] = 4;
+                values[valuesById[5] = "CHANGE_PENDING"] = 5;
                 return values;
             })();
 
@@ -18493,6 +18576,7 @@ export const onrp = $root.onrp = (() => {
              * @property {Uint8Array|null} [eui64] JoinLogEntry eui64
              * @property {number|null} [detail] JoinLogEntry detail
              * @property {string|null} [reason] JoinLogEntry reason
+             * @property {onrp.cloud.JoinNode.How|null} [how] JoinLogEntry how
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -18573,6 +18657,14 @@ export const onrp = $root.onrp = (() => {
             JoinLogEntry.prototype.reason = "";
 
             /**
+             * JoinLogEntry how.
+             * @member {onrp.cloud.JoinNode.How} how
+             * @memberof onrp.cloud.JoinLogEntry
+             * @instance
+             */
+            JoinLogEntry.prototype.how = 0;
+
+            /**
              * Creates a new JoinLogEntry instance using the specified properties.
              * @function create
              * @memberof onrp.cloud.JoinLogEntry
@@ -18616,6 +18708,8 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 5, wireType 0 =*/40).sint32(message.detail);
                 if (message.reason != null && $Object.hasOwnProperty.call(message, "reason") && message.reason !== "")
                     writer.uint32(/* id 6, wireType 2 =*/50).string(message.reason);
+                if (message.how != null && $Object.hasOwnProperty.call(message, "how") && message.how !== 0)
+                    writer.uint32(/* id 7, wireType 0 =*/56).int32(message.how);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -18727,6 +18821,15 @@ export const onrp = $root.onrp = (() => {
                                 delete message.reason;
                             continue;
                         }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.int32())
+                                message.how = value;
+                            else
+                                delete message.how;
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -18793,6 +18896,9 @@ export const onrp = $root.onrp = (() => {
                 if (message.reason != null && $Object.hasOwnProperty.call(message, "reason"))
                     if (!$util.isString(message.reason))
                         return "reason: string expected";
+                if (message.how != null && $Object.hasOwnProperty.call(message, "how"))
+                    if (typeof message.how !== "number" || (message.how | 0) !== message.how)
+                        return "how: enum value expected";
                 return null;
             };
 
@@ -18874,6 +18980,28 @@ export const onrp = $root.onrp = (() => {
                 if (object.reason != null)
                     if (typeof object.reason !== "string" || object.reason.length)
                         message.reason = $String(object.reason);
+                if (object.how !== 0 && (typeof object.how !== "string" || $root.onrp.cloud.JoinNode.How[object.how] !== 0))
+                    switch (object.how) {
+                    case "HOW_UNSPECIFIED":
+                    case 0:
+                        message.how = 0;
+                        break;
+                    case "HOW_LOCAL":
+                    case 1:
+                        message.how = 1;
+                        break;
+                    case "HOW_REMOTE":
+                    case 2:
+                        message.how = 2;
+                        break;
+                    case "HOW_KNOWN":
+                    case 3:
+                        message.how = 3;
+                        break;
+                    default:
+                        if (typeof object.how === "number" && (object.how | 0) === object.how)
+                            message.how = object.how;
+                    }
                 return message;
             };
 
@@ -18907,6 +19035,7 @@ export const onrp = $root.onrp = (() => {
                     }
                     object.detail = 0;
                     object.reason = "";
+                    object.how = options.enums === $String ? "HOW_UNSPECIFIED" : 0;
                 }
                 if (message.seq != null && $Object.hasOwnProperty.call(message, "seq"))
                     object.seq = message.seq;
@@ -18920,6 +19049,8 @@ export const onrp = $root.onrp = (() => {
                     object.detail = message.detail;
                 if (message.reason != null && $Object.hasOwnProperty.call(message, "reason"))
                     object.reason = message.reason;
+                if (message.how != null && $Object.hasOwnProperty.call(message, "how"))
+                    object.how = options.enums === $String ? $root.onrp.cloud.JoinNode.How[message.how] === $undefined ? message.how : $root.onrp.cloud.JoinNode.How[message.how] : message.how;
                 return object;
             };
 
@@ -18999,7 +19130,8 @@ export const onrp = $root.onrp = (() => {
              * @property {onrp.cloud.DeviceJoined.$Properties|null} [deviceJoined] DownlinkEnvelope deviceJoined
              * @property {onrp.cloud.MeshOtaStart.$Properties|null} [meshOta] DownlinkEnvelope meshOta
              * @property {onrp.cloud.NetworkConfig.$Properties|null} [networkConfig] DownlinkEnvelope networkConfig
-             * @property {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"} [payload] DownlinkEnvelope payload
+             * @property {onrp.cloud.JoinCommand.$Properties|null} [joinCommand] DownlinkEnvelope joinCommand
+             * @property {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"} [payload] DownlinkEnvelope payload
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -19029,9 +19161,10 @@ export const onrp = $root.onrp = (() => {
              *   deviceJoined?: onrp.cloud.DeviceJoined.$Shape|null;
              *   meshOta?: onrp.cloud.MeshOtaStart.$Shape|null;
              *   networkConfig?: onrp.cloud.NetworkConfig.$Shape|null;
+             *   joinCommand?: onrp.cloud.JoinCommand.$Shape|null;
              *   $unknowns?: Array.<Uint8Array>;
              * } & (
-             *   ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null; networkConfig?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null; networkConfig?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape; networkConfig?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape })
+             *   ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape; networkConfig?: null; joinCommand?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null }|{ payload?: "joinCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape })
              * )} onrp.cloud.DownlinkEnvelope.$Shape
              */
 
@@ -19170,17 +19303,25 @@ export const onrp = $root.onrp = (() => {
              */
             DownlinkEnvelope.prototype.networkConfig = null;
 
+            /**
+             * DownlinkEnvelope joinCommand.
+             * @member {onrp.cloud.JoinCommand.$Properties|null|undefined} joinCommand
+             * @memberof onrp.cloud.DownlinkEnvelope
+             * @instance
+             */
+            DownlinkEnvelope.prototype.joinCommand = null;
+
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
             /**
              * DownlinkEnvelope payload.
-             * @member {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|undefined} payload
+             * @member {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"|undefined} payload
              * @memberof onrp.cloud.DownlinkEnvelope
              * @instance
              */
             $Object.defineProperty(DownlinkEnvelope.prototype, "payload", {
-                get: $util.oneOfGetter($oneOfFields = ["deviceCommand", "flowAssignment", "deviceOta", "projectStateSet", "participantSet", "teamSet", "leafAssignment", "leafEventAck", "gatewayOta", "devicesRoster", "deviceJoined", "meshOta", "networkConfig"]),
+                get: $util.oneOfGetter($oneOfFields = ["deviceCommand", "flowAssignment", "deviceOta", "projectStateSet", "participantSet", "teamSet", "leafAssignment", "leafEventAck", "gatewayOta", "devicesRoster", "deviceJoined", "meshOta", "networkConfig", "joinCommand"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -19246,6 +19387,8 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.cloud.MeshOtaStart.encode(message.meshOta, writer.uint32(/* id 23, wireType 2 =*/186).fork(), _depth + 1).ldelim();
                 if (message.networkConfig != null && $Object.hasOwnProperty.call(message, "networkConfig"))
                     $root.onrp.cloud.NetworkConfig.encode(message.networkConfig, writer.uint32(/* id 24, wireType 2 =*/194).fork(), _depth + 1).ldelim();
+                if (message.joinCommand != null && $Object.hasOwnProperty.call(message, "joinCommand"))
+                    $root.onrp.cloud.JoinCommand.encode(message.joinCommand, writer.uint32(/* id 25, wireType 2 =*/202).fork(), _depth + 1).ldelim();
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -19407,6 +19550,13 @@ export const onrp = $root.onrp = (() => {
                                 break;
                             message.networkConfig = $root.onrp.cloud.NetworkConfig.decode(reader, reader.size(), $undefined, _depth + 1, message.networkConfig);
                             message.payload = "networkConfig";
+                            continue;
+                        }
+                    case 25: {
+                            if (wireType !== 2)
+                                break;
+                            message.joinCommand = $root.onrp.cloud.JoinCommand.decode(reader, reader.size(), $undefined, _depth + 1, message.joinCommand);
+                            message.payload = "joinCommand";
                             continue;
                         }
                     }
@@ -19594,6 +19744,16 @@ export const onrp = $root.onrp = (() => {
                             return "networkConfig." + error;
                     }
                 }
+                if (message.joinCommand != null && $Object.hasOwnProperty.call(message, "joinCommand")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.cloud.JoinCommand.verify(message.joinCommand, _depth + 1);
+                        if (error)
+                            return "joinCommand." + error;
+                    }
+                }
                 return null;
             };
 
@@ -19688,6 +19848,11 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.cloud.DownlinkEnvelope.networkConfig: object expected");
                     message.networkConfig = $root.onrp.cloud.NetworkConfig.fromObject(object.networkConfig, _depth + 1);
                 }
+                if (object.joinCommand != null) {
+                    if (!$util.isObject(object.joinCommand))
+                        throw $TypeError(".onrp.cloud.DownlinkEnvelope.joinCommand: object expected");
+                    message.joinCommand = $root.onrp.cloud.JoinCommand.fromObject(object.joinCommand, _depth + 1);
+                }
                 return message;
             };
 
@@ -19780,6 +19945,11 @@ export const onrp = $root.onrp = (() => {
                     object.networkConfig = $root.onrp.cloud.NetworkConfig.toObject(message.networkConfig, options, _depth + 1);
                     if (options.oneofs)
                         object.payload = "networkConfig";
+                }
+                if (message.joinCommand != null && $Object.hasOwnProperty.call(message, "joinCommand")) {
+                    object.joinCommand = $root.onrp.cloud.JoinCommand.toObject(message.joinCommand, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "joinCommand";
                 }
                 return object;
             };
@@ -20422,6 +20592,281 @@ export const onrp = $root.onrp = (() => {
             };
 
             return NetworkConfig;
+        })();
+
+        cloud.JoinCommand = (function() {
+
+            /**
+             * Properties of a JoinCommand.
+             * @typedef {Object} onrp.cloud.JoinCommand.$Properties
+             * @property {number|null} [openS] JoinCommand openS
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a JoinCommand.
+             * @memberof onrp.cloud
+             * @interface IJoinCommand
+             * @augments onrp.cloud.JoinCommand.$Properties
+             * @deprecated Use onrp.cloud.JoinCommand.$Properties instead.
+             */
+
+            /**
+             * Shape of a JoinCommand.
+             * @typedef {onrp.cloud.JoinCommand.$Properties} onrp.cloud.JoinCommand.$Shape
+             */
+
+            /**
+             * Constructs a new JoinCommand.
+             * @memberof onrp.cloud
+             * @classdesc Represents a JoinCommand.
+             * @constructor
+             * @param {onrp.cloud.JoinCommand.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const JoinCommand = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * JoinCommand openS.
+             * @member {number} openS
+             * @memberof onrp.cloud.JoinCommand
+             * @instance
+             */
+            JoinCommand.prototype.openS = 0;
+
+            /**
+             * Creates a new JoinCommand instance using the specified properties.
+             * @function create
+             * @memberof onrp.cloud.JoinCommand
+             * @static
+             * @param {onrp.cloud.JoinCommand.$Properties=} [properties] Properties to set
+             * @returns {onrp.cloud.JoinCommand} JoinCommand instance
+             * @type {{
+             *   (properties: onrp.cloud.JoinCommand.$Shape): onrp.cloud.JoinCommand & onrp.cloud.JoinCommand.$Shape;
+             *   (properties?: onrp.cloud.JoinCommand.$Properties): onrp.cloud.JoinCommand;
+             * }}
+             */
+            JoinCommand.create = function(properties) {
+                return new JoinCommand(properties);
+            };
+
+            /**
+             * Encodes the specified JoinCommand message. Does not implicitly {@link onrp.cloud.JoinCommand.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.cloud.JoinCommand
+             * @static
+             * @param {onrp.cloud.JoinCommand.$Properties} message JoinCommand message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            JoinCommand.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.openS != null && $Object.hasOwnProperty.call(message, "openS") && message.openS !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.openS);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified JoinCommand message, length delimited. Does not implicitly {@link onrp.cloud.JoinCommand.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.cloud.JoinCommand
+             * @static
+             * @param {onrp.cloud.JoinCommand.$Properties} message JoinCommand message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            JoinCommand.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a JoinCommand message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.cloud.JoinCommand
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.cloud.JoinCommand & onrp.cloud.JoinCommand.$Shape} JoinCommand
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            JoinCommand.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.cloud.JoinCommand();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.openS = value;
+                            else
+                                delete message.openS;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a JoinCommand message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.cloud.JoinCommand
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.cloud.JoinCommand & onrp.cloud.JoinCommand.$Shape} JoinCommand
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            JoinCommand.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a JoinCommand message.
+             * @function verify
+             * @memberof onrp.cloud.JoinCommand
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            JoinCommand.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.openS != null && $Object.hasOwnProperty.call(message, "openS"))
+                    if (!$util.isInteger(message.openS))
+                        return "openS: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates a JoinCommand message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.cloud.JoinCommand
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.cloud.JoinCommand} JoinCommand
+             */
+            JoinCommand.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.cloud.JoinCommand)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.cloud.JoinCommand: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.cloud.JoinCommand();
+                if (object.openS != null)
+                    if ($Number(object.openS) !== 0)
+                        message.openS = object.openS >>> 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a JoinCommand message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.cloud.JoinCommand
+             * @static
+             * @param {onrp.cloud.JoinCommand} message JoinCommand
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            JoinCommand.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults)
+                    object.openS = 0;
+                if (message.openS != null && $Object.hasOwnProperty.call(message, "openS"))
+                    object.openS = message.openS;
+                return object;
+            };
+
+            /**
+             * Converts this JoinCommand to JSON.
+             * @function toJSON
+             * @memberof onrp.cloud.JoinCommand
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            JoinCommand.prototype.toJSON = function() {
+                return JoinCommand.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for JoinCommand
+             * @function getTypeUrl
+             * @memberof onrp.cloud.JoinCommand
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            JoinCommand.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.cloud.JoinCommand";
+            };
+
+            return JoinCommand;
         })();
 
         cloud.ConfigValue = (function() {

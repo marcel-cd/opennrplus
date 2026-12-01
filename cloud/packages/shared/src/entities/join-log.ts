@@ -32,9 +32,12 @@ export const JoinLogItem = z.object({
   event: JoinLogEvent,
   eui64: Eui64Hex.nullable(),
   // admitted: how (1 local, 2 remote, 3 known); refused: the reason's
-  // code; window open: its seconds; EDHOC failed: the error.
+  // code; window open: its seconds, -1 until closed; EDHOC failed: the
+  // error; removed: 0 at the gateway, 1 released, 2 blocked in the cloud.
   detail: z.number().int(),
   reason: z.string().nullable(),
+  // The window's events: Local or Remote (plan 3.4d2).
+  how: JoinHow.nullable(),
   receivedAt: z.coerce.date(),
 });
 export type JoinLogItem = z.infer<typeof JoinLogItem>;

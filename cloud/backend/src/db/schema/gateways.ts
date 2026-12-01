@@ -35,6 +35,10 @@ export const gateways = pgTable(
     uptimeSec: integer('uptime_sec'),
     nodeCount: integer('node_count'),
     meshDepth: integer('mesh_depth'),
+    // Joining at the gateway from its last gw/status (plan 3.4d2): seconds
+    // left then (0 closed, -1 until closed), which window (local / remote).
+    joiningLeftSec: integer('joining_left_sec'),
+    joiningHow: text('joining_how'),
     region: text('region'),
     sortOrder: integer('sort_order').notNull().default(0),
     // Its Long RD ID (the sink's) from the network counter, allocated at the

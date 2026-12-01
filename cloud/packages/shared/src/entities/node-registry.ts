@@ -57,6 +57,9 @@ export const PendingClaim = z.object({
   adminApproved: z.boolean(),
   blockedReason: z.string().nullable(),
   changedAt: z.coerce.date(),
+  // The key it asked with (plan 3.4d2): compare with the node's label
+  // before approving; null if none is known.
+  keyFingerprint: z.string().nullable(),
 });
 export type PendingClaim = z.infer<typeof PendingClaim>;
 

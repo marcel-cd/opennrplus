@@ -4,8 +4,9 @@ Status: built and bench-tested 2026-12-01 (plan 01, 2.5b): Local
 admission, the node registry, the join log (the bench:
 `doc/node/join.md`); its reports to the cloud (3.4b, below); the cloud's
 decisions — Known, approved, blocked, released — from its roster (3.4d1,
-below). Remote (the operator opens joining, an unknown node waits as
-pending) comes with 3.4d2. The protocol: `doc/join/protocol.md`.
+below); Remote: the operator opens joining from the UI, an unknown node
+waits as pending until approved (3.4d2, below). The protocol:
+`doc/join/protocol.md`.
 
 The gateway host is the join server (`doc/architecture.md` J3): a
 pledge that reaches this gateway's radio directly sends its CoJP
@@ -44,8 +45,13 @@ After EDHOC proved the node's key, in this order (`join_admit.c`):
   needed;
 - Known or approved with another key: refused ("another key");
 - unknown, joining open (Local window): admitted, the window closes —
-  one node per window, and the radio stops announcing joining (the
-  pledge keeps its join link);
+  one node per window, and the radio stops announcing joining unless the
+  Remote window is open too (the pledge keeps its join link);
+- unknown, the operator's window open (Remote): `pending`, asked again
+  after `join.retry_after_s` (30 s); the first Join Request of a join is
+  logged and reported with the node's key (`JoinNode` pending), the
+  cloud lists it under "Pending joins"; approved there, the roster says
+  so and the node's next Join Request is admitted (Remote);
 - unknown otherwise: refused ("joining closed", `unknown_eui64`),
   logged.
 
@@ -101,6 +107,17 @@ per gateway and `seq`), the UI's "Join log". A sync never undoes the
 operator: a node released or blocked in the cloud stays so there.
 Offline nothing is sent; the next connect sends it all again.
 
+**Two windows** (`join_window.c`): Local — the gateway's button BUT1,
+`join open [s]` — for `join.window_s` and one unknown node; Remote — the
+operator's, a `JoinCommand` on `tb/<gw>/join/cmd` (`join_cmd.c`, plan
+3.4d2) for a time or until closed (`open_s` 0xFFFFFFFF), closed by
+`open_s` 0. Each opens and closes apart from the other (`join close`
+closes both); joining is open while either is, and the radio announces
+it for the longer one (`!J`). Each change is a log entry with its window
+(`how`: Local or Remote; detail the seconds, -1 until closed) and goes
+out at once in the gateway's status (`joining_left_s`, `joining_how`), so
+the operator's UI shows it.
+
 **From the cloud (plan 3.4d1):** the retained roster
 (`tb/<gw>/devices/roster`, `doc/cloud/cojp.md`) lists the joined nodes
 and the ones the cloud decided on. A node the operator released or
@@ -110,6 +127,16 @@ cloud was away is not listed yet and stays until the cloud has it. The
 log says who removed a node (detail 0 at the gateway, 1 released, 2
 blocked in the cloud); the node keeps the network keys until they change
 (5.5).
+
+Bench 2026-12-01 (3.4d2): joining opened at GW-01 for 600 s through
+the operator's API reached the host, the radio (`FT: joining open for
+600 s`) and the cloud's gateway status within 1 s. The Thingy, unknown
+to the cloud and the gateway, asked after `join start` and got
+`pending` (44 s, mostly the search); the cloud listed it with its key's
+fingerprint. Approved, the roster reached the gateway the same second;
+the node's next Join Request (21 s later, `join.retry_after_s`) was
+admitted Remote as 0x0106 and the cloud committed it. Closed through the
+API, host and radio closed within 1 s.
 
 Bench 2026-12-01 (3.4d1): "Delete device" in the UI took the Thingy
 out of the gateway's registry 1 s later (log: removed, released). The

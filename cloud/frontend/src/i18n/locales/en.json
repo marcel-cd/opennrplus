@@ -37,7 +37,8 @@
       "serial": "Serial",
       "eui64": "EUI-64",
       "state": "State",
-      "since": "Since"
+      "since": "Since",
+      "key": "Key"
     },
     "actions": {
       "approve": "Approve",
@@ -249,6 +250,32 @@
       "local": "Local",
       "remote": "Remote",
       "known": "Known"
+    },
+    "untilClosed": "until closed",
+    "removedBy": {
+      "0": "at the gateway",
+      "1": "released in the cloud",
+      "2": "blocked in the cloud"
     }
+  },
+  "joining": {
+    "title": "Joining",
+    "closed": "Closed — no new node can join",
+    "openRemote": "Open for your approval",
+    "openLocal": "Open at the gateway (Local, one node)",
+    "until": "until {{time}}",
+    "untilClosed": "until you close it",
+    "durationLabel": "How long",
+    "duration": {
+      "10m": "for 10 minutes",
+      "1h": "for 1 hour",
+      "8h": "for 8 hours",
+      "untilClosed": "until I close it"
+    },
+    "open": "Open joining",
+    "openEverywhere": "Open at every gateway",
+    "close": "Close joining",
+    "closeEverywhere": "Close at every gateway",
+    "failed": "Not sent — try again"
   }
 }

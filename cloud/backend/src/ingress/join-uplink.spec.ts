@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { JoinLogUplink, JoinNodeUplink, parseTopic } from '@opennrplus/shared';
+import { GatewayStatusUplink, JoinLogUplink, JoinNodeUplink, parseTopic } from '@opennrplus/shared';
 import { decodeProtobufUplink } from '@opennrplus/shared/mqtt/encoding';
 import { onrp } from '@opennrplus/shared/proto';
 import { describe, expect, it } from 'vitest';
@@ -102,6 +102,68 @@ describe('tb/<gw>/gw/join (plan 3.4b)', () => {
     );
     expect(open).toMatchObject({ seq: 0, t: 98, event: 'window_open', detail: 120 });
     expect(open.eui64Hex).toBeUndefined();
+  });
+
+  it('decodes a pending node with its key (plan 3.4d2)', () => {
+    const v = JoinNodeUplink.parse(
+      decodedToRaw(
+        decodeProtobufUplink(
+          topic!,
+          encode({
+            joinNode: {
+              change: onrp.cloud.JoinNode.Change.CHANGE_PENDING,
+              eui64,
+              publicKey: key,
+              hwModel: 64,
+            },
+          }),
+        ),
+      ),
+    );
+    expect(v).toMatchObject({ change: 'pending', publicKeyHex: 'ab'.repeat(64), longRdId: 0 });
+  });
+
+  it('tells a Remote window from a Local one, -1 until closed', () => {
+    const open = JoinLogUplink.parse(
+      decodedToRaw(
+        decodeProtobufUplink(
+          topic!,
+          encode({
+            joinLog: {
+              seq: 30,
+              t: 1_796_136_000,
+              event: onrp.cloud.JoinLogEntry.Event.EVENT_WINDOW_OPEN,
+              detail: -1,
+              how: onrp.cloud.JoinNode.How.HOW_REMOTE,
+            },
+          }),
+        ),
+      ),
+    );
+    expect(open).toMatchObject({ event: 'window_open', detail: -1, how: 'remote' });
+  });
+
+  it("decodes the gateway status's joining, 0xFFFFFFFF as -1", () => {
+    const status = (joiningLeftS: number, joiningHow: number) =>
+      GatewayStatusUplink.parse(
+        decodedToRaw(
+          decodeProtobufUplink(
+            parseTopic('tb/GW-01/gw/status')!,
+            onrp.cloud.UplinkEnvelope.encode({
+              ts,
+              gatewayCode: 'GW-01',
+              gatewayStatus: { firmware: '0.1.0', joiningLeftS, joiningHow },
+            }).finish(),
+          ),
+        ),
+      );
+    expect(status(0xffffffff, onrp.cloud.JoinNode.How.HOW_REMOTE)).toMatchObject({
+      joiningLeftSec: -1,
+      joiningHow: 'remote',
+    });
+    const closed = status(0, 0);
+    expect(closed.joiningLeftSec).toBe(0);
+    expect(closed.joiningHow).toBeUndefined();
   });
 
   it('refuses an unknown change and an empty frame', () => {

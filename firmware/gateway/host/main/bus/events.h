@@ -97,6 +97,11 @@ TB_EVENT_GLOBAL(NETCFG, JOIN);
  * No payload. */
 TB_EVENT_GLOBAL(ROSTER, CHANGED);
 
+/* JOIN_WINDOW — emitted by the join server when joining opens or closes
+ * at this gateway (the Local or the Remote window, plan 3.4d2): gw_status
+ * sends the status at once. No payload. */
+TB_EVENT_GLOBAL(JOIN, WINDOW);
+
 /* Payload shapes for events that carry data. */
 typedef struct {
 	int node_count;

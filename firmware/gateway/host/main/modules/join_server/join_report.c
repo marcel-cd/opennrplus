@@ -86,6 +86,25 @@ void join_report_node(join_report_change_t change, const join_registry_entry_t *
 	xSemaphoreGive(s_lock);
 }
 
+void join_report_pending(const uint8_t eui64[8], const uint8_t x[32], const uint8_t y[32],
+			 uint16_t hw_model)
+{
+	if (s_lock == NULL || !mqtt_is_connected()) {
+		return;
+	}
+	xSemaphoreTake(s_lock, portMAX_DELAY);
+	begin(onrp_cloud_UplinkEnvelope_join_node_tag);
+	onrp_cloud_JoinNode *n = &s_env.payload.join_node;
+
+	n->change = onrp_cloud_JoinNode_Change_CHANGE_PENDING;
+	memcpy(n->eui64, eui64, sizeof(n->eui64));
+	memcpy(n->public_key, x, 32);
+	memcpy(&n->public_key[32], y, 32);
+	n->hw_model = hw_model;
+	send();
+	xSemaphoreGive(s_lock);
+}
+
 void join_report_log(const join_log_entry_t *e, uint32_t seq)
 {
 	static const uint8_t zero[8];
@@ -105,6 +124,7 @@ void join_report_log(const join_log_entry_t *e, uint32_t seq)
 		memcpy(l->eui64.bytes, e->eui64, 8);
 	}
 	l->detail = e->detail;
+	l->how = (onrp_cloud_JoinNode_How)e->how;
 	if (e->event == JOIN_LOG_REFUSED) {
 		strncpy(l->reason, join_log_why_str(e->detail), sizeof(l->reason) - 1);
 	}

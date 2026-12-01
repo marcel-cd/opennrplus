@@ -27,6 +27,9 @@ export const topics = {
   devicesRoster: (gw: string) => `${TopicRoot}/${gw}/devices/roster` as const,
   // The network the gateway runs (cloud → gateway, retained; plan 2.4).
   network: (gw: string) => `${TopicRoot}/${gw}/network` as const,
+  // Joining opened or closed by the operator (cloud → gateway, not
+  // retained; plan 3.4d2).
+  joinCommand: (gw: string) => `${TopicRoot}/${gw}/join/cmd` as const,
 
   allUplinks: (gw: string) => `${TopicRoot}/${gw}/#` as const,
   allDeviceEvents: () => `${TopicRoot}/+/dev/+/event` as const,

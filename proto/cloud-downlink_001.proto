@@ -124,6 +124,10 @@ message DownlinkEnvelope {
     // The network this gateway runs (plan 2.4). Retained on
     // tb/<gw>/network; the gateway stores it and hands it to its radio.
     NetworkConfig       network_config  = 24;
+
+    // Joining opened or closed by the operator (plan 3.4d2). Not
+    // retained, on tb/<gw>/join/cmd.
+    JoinCommand         join_command    = 25;
   }
 }
 
@@ -157,6 +161,16 @@ message NetworkConfig {
   // 636-4 4.2.3.2), first and last; 0 and 0: none, its own range.
   uint32 long_rd_first     = 10;
   uint32 long_rd_last      = 11;
+}
+
+// Cloud → gateway: the operator opens joining at this gateway, or closes
+// it (doc/architecture.md J2, Remote; plan 3.4d2). While it is open an
+// unknown node waits as pending until the operator approves it; Known
+// and approved nodes are admitted. Apart from the gateway's own Local
+// window (its button), which this neither opens nor closes.
+message JoinCommand {
+  // How long: seconds; 0 closes it; 0xFFFFFFFF until closed.
+  uint32 open_s = 1;
 }
 
 // One configuration key by its name ("beacon.cluster_period_ms").

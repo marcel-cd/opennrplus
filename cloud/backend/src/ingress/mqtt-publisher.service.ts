@@ -81,6 +81,14 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
     this.publishProto(topics.network(gatewayCode), { networkConfig: config }, { retain: true });
   }
 
+  /**
+   * Joining opened (`openS` seconds, 0xFFFFFFFF until closed) or closed (0) by the operator
+   * (plan 3.4d2). Not retained: a gateway that reconnects must not open again.
+   */
+  publishJoinCommand(gatewayCode: string, openS: number): void {
+    this.publishProto(topics.joinCommand(gatewayCode), { joinCommand: { openS } });
+  }
+
   /** Encode and publish a `DownlinkEnvelope`; stamps `ts` and the content-type. */
   private publishProto(
     topic: string,

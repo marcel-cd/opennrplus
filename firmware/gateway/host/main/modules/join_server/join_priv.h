@@ -15,6 +15,7 @@
 #include <onrp/mac/config.h>
 
 #include "join_log.h"
+#include "join_registry.h"
 
 /* The network's join key pair and its credential (join_key.c). */
 typedef struct {
@@ -30,14 +31,22 @@ esp_err_t join_key_load(join_key_t *k);
 /* The admission (J2) for onrp_jrc (join_admit.c). */
 void join_admit(void *user, const struct onrp_jrc_node *node, struct onrp_cojp_resp *resp);
 
-/* The Local window (join_window.c): open for one unknown node. */
-void join_window_open(uint32_t seconds);
-void join_window_close(void);
+/* The windows (join_window.c): Local, for one unknown node; Remote,
+ * the operator's (plan 3.4d2), unknown nodes wait as pending. seconds
+ * JOIN_WINDOW_UNTIL_CLOSED: until closed. Any task. */
+#define JOIN_WINDOW_UNTIL_CLOSED 0xFFFFFFFFu
+void join_window_open(join_how_t how, uint32_t seconds);
+void join_window_close(join_how_t how);
+/* Seconds left of one window, of the longer one; 0 closed. */
+uint32_t join_window_left_how(join_how_t how);
 uint32_t join_window_left_s(void);
+/* Either window open. */
 bool join_window_is_open(void);
-/* An unknown node uses it up: true if it was open (then closed). */
+/* An unknown node uses up the Local window: true if it was open. */
 bool join_window_take(void);
-/* The join task: closes a window whose time is over. */
+/* The join task: when the next window ends, 0 none; close the ones
+ * whose time is over. */
+uint32_t join_window_next_s(void);
 void join_window_tick(void);
 
 /* The cloud's roster at the join server (join_roster.c, plan 3.4d1):
@@ -76,6 +85,9 @@ bool join_button_pressed(void);
 /* The bus events the join server follows (join_events.c): the radio's
  * boot, the NetworkConfig's join part, the roster. */
 void join_events_init(void);
+
+/* The operator's JoinCommand on tb/<gw>/join/cmd (join_cmd.c, plan 3.4d2). */
+void join_cmd_init(void);
 
 /* The join.* configuration keys: the defaults and the cloud's
  * NetworkConfig (join_cfg.c; init before the first join_cfg()). */

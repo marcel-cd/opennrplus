@@ -11,6 +11,8 @@ import {
   type DecodedJoinNode,
   decodeJoinLog,
   decodeJoinNode,
+  HOWS,
+  type JoinHow,
 } from './join-uplink.js';
 import type { ParsedTopic } from './topics.js';
 
@@ -98,6 +100,9 @@ export interface DecodedGatewayStatus {
   region?: string;
   // Compiled-in hardware-model code; 0 = unset (the registry's model applies).
   hwModel: number;
+  /** Joining (plan 3.4d2): seconds left, 0 closed, -1 until closed. */
+  joiningLeftSec: number;
+  joiningHow?: JoinHow;
 }
 
 export interface DecodedGatewayEvent {
@@ -143,6 +148,11 @@ export type DecodedUplink =
   | { kind: 'gw/join-node'; data: DecodedJoinNode }
   | { kind: 'gw/join-log'; data: DecodedJoinLog };
 
+/** 0xFFFFFFFF on the wire is "until closed". */
+function joiningLeft(s: number): number {
+  return s === 0xffffffff ? -1 : s;
+}
+
 /**
  * Decode an `onrp.cloud.UplinkEnvelope` against its topic. Throws on a
  * shape / topic mismatch. Node events (`dev/<eui>/event`) have no OpenNR+
@@ -166,6 +176,8 @@ export function decodeProtobufUplink(topic: ParsedTopic, payload: Uint8Array): D
         nodeCount: s.nodeCount ?? 0,
         meshDepth: s.meshDepth ?? 0,
         hwModel: s.hwModel ?? 0,
+        joiningLeftSec: joiningLeft(s.joiningLeftS ?? 0),
+        ...(HOWS[s.joiningHow ?? 0] ? { joiningHow: HOWS[s.joiningHow ?? 0] } : {}),
         ...(s.region ? { region: s.region } : {}),
       },
     };

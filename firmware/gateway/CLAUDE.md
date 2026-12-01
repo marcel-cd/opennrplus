@@ -35,7 +35,10 @@ host (`modules/join_server`, plan 2.5, doc/gateway/join-server.md) —
 pledges' CoJP messages go to it, not to the cloud. Its window (`join
 open` or the Olimex button BUT1) reaches the radio as `!J` (plan 4.9,
 link version 3): only then do the beacons announce joining and the FT
-take pledges (`mac status`: `joining open, … s left`). The
+take pledges (`mac status`: `joining open, … s left`). The operator
+opens joining from the UI too (Remote, plan 3.4d2: `tb/<gw>/join/cmd`,
+an unknown node waits as pending until approved); `join close` closes
+both. The
 radio's network (`!F`) and MAC configuration (`!C`) come from the
 cloud's retained `NetworkConfig` (`modules/net_config`,
 doc/cloud/network-config.md); `radio-net set` is for a bench without

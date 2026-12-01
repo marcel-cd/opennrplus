@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { KnownGatewayHwModelCode, KnownHwModelCode } from './hw-models.js';
 import { GatewayCode, GatewayId } from './ids.js';
+import { JoinHow } from './join-log.js';
 
 export const GatewayStatus = z.enum(['claimed', 'active', 'revoked', 'expired']);
 export type GatewayStatus = z.infer<typeof GatewayStatus>;
@@ -25,6 +26,10 @@ export const Gateway = z.object({
   uptimeSec: z.number().int().nonnegative().nullable(),
   nodeCount: z.number().int().nonnegative().nullable(),
   meshDepth: z.number().int().min(0).max(16).nullable(),
+  // Joining at the gateway, from its last gw/status (plan 3.4d2): seconds
+  // left then (0 closed, -1 until closed) and which window.
+  joiningLeftSec: z.number().int().min(-1).nullable(),
+  joiningHow: JoinHow.nullable(),
   region: z.string().nullable(),
   sortOrder: z.number().int().nonnegative().default(0),
   // What the gateway proves with its X.509 cert; `code` is the topic name.
@@ -112,6 +117,10 @@ export const GatewayAuditEvent = z.enum([
   'node_unprovision_sent',
   'node_unprovision_acked',
   'node_unprovision_rejected',
+  // The operator opened joining at the gateway or closed it (plan 3.4d2);
+  // `detail.seconds`: how long, null until closed.
+  'joining_opened',
+  'joining_closed',
 ]);
 export type GatewayAuditEvent = z.infer<typeof GatewayAuditEvent>;
 
@@ -192,3 +201,13 @@ export const ReorderGatewaysInput = z.object({
   ids: z.array(GatewayId).min(1),
 });
 export type ReorderGatewaysInput = z.infer<typeof ReorderGatewaysInput>;
+
+/**
+ * The operator opens joining at a gateway, or at every gateway (plan
+ * 3.4d2, doc/architecture.md J2 Remote): for `seconds`, or until closed
+ * (null). An unknown node then waits as pending until approved.
+ */
+export const OpenJoiningInput = z.object({
+  seconds: z.number().int().min(60).max(28_800).nullable(),
+});
+export type OpenJoiningInput = z.infer<typeof OpenJoiningInput>;

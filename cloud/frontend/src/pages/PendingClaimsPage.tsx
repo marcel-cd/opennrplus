@@ -4,7 +4,9 @@
 import type { PendingClaim } from '@opennrplus/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { JoiningControl } from '../components/JoiningControl.js';
 import { useApproveClaim, usePendingClaims, useRejectClaim } from '../hooks/api/pending-claims.js';
+import { groupHex } from '../lib/hex.js';
 import { formatAgo } from '../lib/time-zone.js';
 
 function stateTone(s: PendingClaim['claimState']): 'warn' | 'err' {
@@ -52,6 +54,7 @@ export function PendingClaimsPage() {
           {t('pendingClaims.subtitle')}
         </span>
       </header>
+      <JoiningControl gateway={null} />
 
       <section className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {claims.isLoading && <div className="loading">{t('common.loading')}</div>}
@@ -69,6 +72,7 @@ export function PendingClaimsPage() {
               <tr>
                 <th>{t('pendingClaims.col.serial')}</th>
                 <th>{t('pendingClaims.col.eui64')}</th>
+                <th>{t('pendingClaims.col.key')}</th>
                 <th>{t('pendingClaims.col.state')}</th>
                 <th>{t('pendingClaims.col.since')}</th>
                 <th />
@@ -82,6 +86,9 @@ export function PendingClaimsPage() {
                   </td>
                   <td className="mono-tiny" style={{ padding: '10px 14px', color: 'var(--ink-2)' }}>
                     {c.eui64}
+                  </td>
+                  <td className="mono-tiny" style={{ padding: '10px 14px' }}>
+                    {c.keyFingerprint ? groupHex(c.keyFingerprint) : '—'}
                   </td>
                   <td style={{ padding: '10px 14px' }}>
                     <span

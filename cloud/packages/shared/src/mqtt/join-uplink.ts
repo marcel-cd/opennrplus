@@ -8,7 +8,7 @@
 
 import { onrp } from '../proto/generated/uplinks.js';
 
-export type JoinNodeChange = 'admitted' | 'rejoined' | 'removed' | 'sync';
+export type JoinNodeChange = 'admitted' | 'rejoined' | 'removed' | 'sync' | 'pending';
 export type JoinHow = 'local' | 'remote' | 'known';
 export type JoinLogEvent =
   | 'admitted'
@@ -40,6 +40,8 @@ export interface DecodedJoinLog {
   eui64Hex?: string;
   detail: number;
   reason?: string;
+  /** The window's events: Local or Remote (plan 3.4d2). */
+  how?: JoinHow;
 }
 
 const CHANGES: Record<number, JoinNodeChange> = {
@@ -47,9 +49,10 @@ const CHANGES: Record<number, JoinNodeChange> = {
   [onrp.cloud.JoinNode.Change.CHANGE_REJOINED]: 'rejoined',
   [onrp.cloud.JoinNode.Change.CHANGE_REMOVED]: 'removed',
   [onrp.cloud.JoinNode.Change.CHANGE_SYNC]: 'sync',
+  [onrp.cloud.JoinNode.Change.CHANGE_PENDING]: 'pending',
 };
 
-const HOWS: Record<number, JoinHow> = {
+export const HOWS: Record<number, JoinHow> = {
   [onrp.cloud.JoinNode.How.HOW_LOCAL]: 'local',
   [onrp.cloud.JoinNode.How.HOW_REMOTE]: 'remote',
   [onrp.cloud.JoinNode.How.HOW_KNOWN]: 'known',
@@ -93,6 +96,7 @@ export function decodeJoinLog(l: onrp.cloud.IJoinLogEntry, ts: Date): DecodedJoi
   const event = EVENTS[l.event ?? 0];
   if (!event) throw new Error(`join_log.event ${l.event} unknown`);
   const eui = hex(l.eui64);
+  const how = HOWS[l.how ?? 0];
   return {
     ts,
     seq: l.seq ?? 0,
@@ -101,5 +105,6 @@ export function decodeJoinLog(l: onrp.cloud.IJoinLogEntry, ts: Date): DecodedJoi
     ...(eui ? { eui64Hex: eui } : {}),
     detail: l.detail ?? 0,
     ...(l.reason ? { reason: l.reason } : {}),
+    ...(how ? { how } : {}),
   };
 }

@@ -29,6 +29,10 @@ export const GatewayStatusUplink = z.object({
   region: z.string().optional(),
   // Compiled-in hardware-model code; 0 = unset.
   hwModel: z.number().int().min(0).max(255).default(0),
+  // Joining at the gateway (plan 3.4d2): seconds left, 0 closed, -1 until
+  // closed; which window (Remote if the operator's is open).
+  joiningLeftSec: z.number().int().min(-1).default(0),
+  joiningHow: JoinHow.optional(),
 });
 export type GatewayStatusUplink = z.infer<typeof GatewayStatusUplink>;
 
@@ -68,7 +72,7 @@ export type DeviceStatusUplink = z.infer<typeof DeviceStatusUplink>;
 // its registry, and one decision of its join log.
 export const JoinNodeUplink = z.object({
   ts: z.coerce.date(),
-  change: z.enum(['admitted', 'rejoined', 'removed', 'sync']),
+  change: z.enum(['admitted', 'rejoined', 'removed', 'sync', 'pending']),
   eui64Hex: Eui64Hex,
   // P-256 x || y (K1); absent for a removal.
   publicKeyHex: z
@@ -90,6 +94,7 @@ export const JoinLogUplink = z.object({
   eui64Hex: Eui64Hex.optional(),
   detail: z.number().int(),
   reason: z.string().max(31).optional(),
+  how: JoinHow.optional(),
 });
 export type JoinLogUplink = z.infer<typeof JoinLogUplink>;
 
