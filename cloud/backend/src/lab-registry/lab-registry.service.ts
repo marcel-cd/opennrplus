@@ -8,6 +8,7 @@ import { hasPgCode } from '../common/pg-error.js';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.token.js';
 import { type NodeRegistryRow, nodeRegistry } from '../db/schema/node-registry.js';
+import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { parsePemPublicKeyToRawXY } from './pem.js';
 
 /**
@@ -19,7 +20,10 @@ import { parsePemPublicKeyToRawXY } from './pem.js';
 export class LabRegistryService {
   private readonly log = new Logger('LabRegistry');
 
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
+  ) {}
 
   async register(input: RegisterNodeInput): Promise<NodeRegistryEntry> {
     let factoryPubkey: Uint8Array | null = null;
@@ -43,6 +47,7 @@ export class LabRegistryService {
         .returning();
       if (!row) throw new Error('insert returned no row');
       this.log.log(`registered node serial=${input.serial} eui64=${input.eui64}`);
+      this.realtime.publishCacheInvalidate(['registered-nodes']);
       return toEntry(row);
     } catch (err) {
       // Serial PK (same node) or EUI unique index (same hardware, new serial).
@@ -68,6 +73,7 @@ function toEntry(row: NodeRegistryRow): NodeRegistryEntry {
     claimState: row.claimState,
     adminApproved: row.adminApproved,
     hwModel: row.hwModel,
+    longRdId: row.longRdId,
     createdAt: row.createdAt,
   };
 }

@@ -184,7 +184,7 @@ export class JrcService implements OnModuleInit {
       this.log.log(
         `cojp claim opened: serial=${row.serial} via ${gatewayCode} (awaiting operator)`,
       );
-      this.realtime.publishCacheInvalidate(['pending-claims']);
+      this.claimsChanged();
       return { status: 'pending', retryAfterS: JrcService.PENDING_RETRY_S };
     }
 
@@ -225,7 +225,7 @@ export class JrcService implements OnModuleInit {
     }
     if (wasFirstCommit) {
       this.log.log(`cojp committed: serial=${row.serial} short=${longRdIdHex(longRdId)}`);
-      this.realtime.publishCacheInvalidate(['pending-claims']);
+      this.claimsChanged();
       this.realtime.publishCacheInvalidate(['devices']);
     }
 
@@ -333,7 +333,7 @@ export class JrcService implements OnModuleInit {
       .update(nodeRegistry)
       .set({ adminApproved: true, updatedAt: new Date() })
       .where(eq(nodeRegistry.serial, row.serial));
-    this.realtime.publishCacheInvalidate(['pending-claims']);
+    this.claimsChanged();
     return { ok: true, row: { ...row, adminApproved: true } };
   }
 
@@ -353,8 +353,14 @@ export class JrcService implements OnModuleInit {
         updatedAt: new Date(),
       })
       .where(eq(nodeRegistry.serial, row.serial));
-    this.realtime.publishCacheInvalidate(['pending-claims']);
+    this.claimsChanged();
     return { ok: true, row: { ...row, claimState: 'blocked', blockedReason: reason } };
+  }
+
+  /** A claim state changed: the operator's lists of joins and registered nodes. */
+  private claimsChanged(): void {
+    this.realtime.publishCacheInvalidate(['pending-claims']);
+    this.realtime.publishCacheInvalidate(['registered-nodes']);
   }
 }
 

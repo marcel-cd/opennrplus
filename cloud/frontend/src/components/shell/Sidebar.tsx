@@ -8,11 +8,12 @@ import { useTranslation } from 'react-i18next';
 import { useDevices } from '../../hooks/api/devices.js';
 import { useGateways } from '../../hooks/api/gateways.js';
 import { usePendingClaims } from '../../hooks/api/pending-claims.js';
+import { useRegisteredNodes } from '../../hooks/api/registered-nodes.js';
 import { useSidebarStore } from '../../stores/ui.js';
-import { IconDevices, IconLog, IconMesh } from './Icons.js';
+import { IconChip, IconDevices, IconLog, IconMesh } from './Icons.js';
 
 type IconType = ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
-type BadgeKey = 'gateways' | 'pending' | 'devices';
+type BadgeKey = 'gateways' | 'registered' | 'pending' | 'devices';
 
 interface NavItem {
   id: string;
@@ -29,6 +30,13 @@ const NAV: NavItem[] = [
     labelKey: 'nav.gateways',
     icon: IconMesh,
     badgeKey: 'gateways',
+  },
+  {
+    id: 'registered-nodes',
+    to: '/registered-nodes',
+    labelKey: 'nav.registeredNodes',
+    icon: IconChip,
+    badgeKey: 'registered',
   },
   {
     id: 'pending-claims',
@@ -54,8 +62,10 @@ export function Sidebar() {
   const gateways = useGateways();
   const devices = useDevices();
   const pending = usePendingClaims();
+  const registered = useRegisteredNodes();
   const badges: Record<BadgeKey, number | undefined> = {
     gateways: gateways.data?.length,
+    registered: registered.data?.length,
     // Only joins the operator can act on; blocked ones are history.
     pending: pending.data?.filter((c) => c.claimState === 'pending_admin').length,
     devices: devices.data?.length,

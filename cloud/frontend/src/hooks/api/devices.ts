@@ -72,6 +72,10 @@ export function useDeleteDevice() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.delete(`/devices/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: key });
+      // A released node is unclaimed again in the registry.
+      qc.invalidateQueries({ queryKey: ['registered-nodes'] });
+    },
   });
 }

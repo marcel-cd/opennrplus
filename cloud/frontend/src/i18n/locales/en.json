@@ -20,6 +20,7 @@
   },
   "nav": {
     "devices": "Devices",
+    "registeredNodes": "Registered nodes",
     "pendingClaims": "Pending joins",
     "gateways": "Gateways"
   },
@@ -44,6 +45,25 @@
       "confirmReject": "Confirm reject",
       "cancel": "Cancel",
       "reasonPlaceholder": "Reason (sent to the node)"
+    }
+  },
+  "registeredNodes": {
+    "title": "Registered nodes",
+    "subtitle": "Nodes from the lab; a node shows under Pending joins once it asks to join",
+    "empty": "No node registered yet. The lab tool registers them (doc/node/identity.md).",
+    "state": {
+      "unclaimed": "Not joined yet",
+      "pending_admin": "Awaiting approval",
+      "committed": "Joined",
+      "blocked": "Blocked"
+    },
+    "col": {
+      "serial": "Serial",
+      "eui64": "EUI-64",
+      "hwModel": "Hardware",
+      "state": "State",
+      "longRdId": "Long RD ID",
+      "registered": "Registered"
     }
   },
   "common": {

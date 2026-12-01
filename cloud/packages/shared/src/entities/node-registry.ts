@@ -38,6 +38,8 @@ export const NodeRegistryEntry = z.object({
   claimState: NodeClaimState,
   adminApproved: z.boolean(),
   hwModel: KnownHwModelCode.nullable(),
+  // Given by the join server at the commit (0x0001-0xEFFF); null before.
+  longRdId: z.number().int().nullable(),
   createdAt: z.coerce.date(),
 });
 export type NodeRegistryEntry = z.infer<typeof NodeRegistryEntry>;

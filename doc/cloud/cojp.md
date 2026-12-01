@@ -55,6 +55,9 @@ pledge                 gateway radio / host            cloud (JRC)
 | approved / committed | `ok` | the same answer on every repeat (a lost answer is asked for again) |
 | blocked | `blocked` + reason | — |
 
+The operator UI lists every registry row with its state under
+"Registered nodes" (`GET /api/registered-nodes`, operator session, never
+the PSK), the ones in `pending_admin` and `blocked` under "Pending joins".
 A node the cloud does not know (no registry row for the kid) gets no
 answer. At the commit the node gets its Long RD ID from the network's
 address counter (0x0001–0xEFFF, never reused; the gateways draw from the

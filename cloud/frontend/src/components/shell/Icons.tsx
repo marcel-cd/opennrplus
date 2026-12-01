@@ -36,6 +36,12 @@ export const IconDevices = (p: Props) => (
     <path d="M6 13h4M8 11v2" />
   </Icon>
 );
+export const IconChip = (p: Props) => (
+  <Icon {...p}>
+    <rect x="4" y="4" width="8" height="8" rx="1" />
+    <path d="M6 2v2M10 2v2M6 12v2M10 12v2M2 6h2M2 10h2M12 6h2M12 10h2" />
+  </Icon>
+);
 export const IconMesh = (p: Props) => (
   <Icon {...p}>
     <circle cx="4" cy="4" r="1.5" />

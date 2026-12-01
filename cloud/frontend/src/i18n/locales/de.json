@@ -20,6 +20,7 @@
   },
   "nav": {
     "devices": "Geräte",
+    "registeredNodes": "Registrierte Knoten",
     "pendingClaims": "Wartende Beitritte",
     "gateways": "Gateways"
   },
@@ -44,6 +45,25 @@
       "confirmReject": "Ablehnung bestätigen",
       "cancel": "Abbrechen",
       "reasonPlaceholder": "Grund (geht an den Knoten)"
+    }
+  },
+  "registeredNodes": {
+    "title": "Registrierte Knoten",
+    "subtitle": "Knoten aus dem Labor; ein Knoten erscheint unter Wartende Beitritte, sobald er beitreten will",
+    "empty": "Noch kein Knoten registriert. Das Labor-Tool registriert sie (doc/node/identity.md).",
+    "state": {
+      "unclaimed": "Noch nicht beigetreten",
+      "pending_admin": "Wartet auf Freigabe",
+      "committed": "Beigetreten",
+      "blocked": "Blockiert"
+    },
+    "col": {
+      "serial": "Seriennummer",
+      "eui64": "EUI-64",
+      "hwModel": "Hardware",
+      "state": "Status",
+      "longRdId": "Long RD ID",
+      "registered": "Registriert"
     }
   },
   "common": {

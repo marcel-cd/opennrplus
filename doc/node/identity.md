@@ -98,8 +98,10 @@ says "already provisioned". A node with an identity the cloud does not
 know needs `--force` (erases and provisions again); a registry row
 without its node is removed with `factory-cli node-delete --serial …`.
 
-Afterwards the node is `unclaimed` in the registry: its first Join
-Request opens the claim (`doc/cloud/cojp.md`, claim states).
+Afterwards the node is `unclaimed` in the registry, listed in the
+operator UI under "Registered nodes". Its first Join Request opens the
+claim and puts it under "Pending joins" (`doc/cloud/cojp.md`, claim
+states).
 
 ## Bench test 5.1
 
@@ -109,8 +111,9 @@ Request opens the claim (`doc/cloud/cojp.md`, claim states).
    64, PSK check …, registry unclaimed`.
 3. `id` on the node shows the same EUI-64, serial and check value;
    after a reset the boot log reads `<inf> identity: EUI-64 …, serial …`.
-4. The registry lists it: `factory-cli node-list` or
-   `GET /api/admin/registry/nodes` (without the PSK).
+4. The registry lists it: in the operator UI under "Registered nodes"
+   (`GET /api/registered-nodes`), `factory-cli node-list` or
+   `GET /api/admin/registry/nodes` — never with the PSK.
 5. The tool again: `already provisioned`.
 
 ## Open points

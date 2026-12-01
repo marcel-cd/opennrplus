@@ -25,7 +25,7 @@ admin API `/api/admin/network`), not in the enrol response.
 | Path | Purpose |
 |---|---|
 | `backend/` | NestJS + Fastify + Drizzle, `/api/*`. |
-| `frontend/` | Vite + React + TanStack Router / Query: login, gateways, pending joins, devices. |
+| `frontend/` | Vite + React + TanStack Router / Query: login, gateways, registered nodes, pending joins, devices. |
 | `packages/shared/` | `@opennrplus/shared` — Zod schemas, MQTT topic builders, protobuf codecs (generated bindings in `src/proto/generated/`). |
 | `tools/factory-cli/` | Gateway / node registry tool (direct Postgres). |
 | `tools/mqtt-tap/` | Decodes the MQTT bus to JSON. |
