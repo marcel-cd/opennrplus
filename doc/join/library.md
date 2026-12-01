@@ -17,7 +17,7 @@ it has not seen before and blocks for a whole exchange (decided
 
 | Part | Files | Scope |
 |---|---|---|
-| Crypto port | `include/onrp/join/crypto.h`, `src/crypto/` | SHA-256, HMAC / HKDF, P-256 key pairs and ECDH, AES-CCM-16-64-128, random — on the PSA crypto API (TF-M on the node, mbedTLS 4 on ESP-IDF 6.0, mbedTLS on native_sim). `p256.c`: y from x, because EDHOC sends only the x of an ephemeral key and PSA takes full points |
+| Crypto port | `include/onrp/join/crypto.h`, `src/crypto/` | SHA-256, HMAC / HKDF, P-256 key pairs and ECDH, AES-CCM-16-64-128, random — two backends: PSA (`crypto_psa.c`: the gateway host on ESP-IDF 6.0's mbedTLS 4, the PC tests on native_sim) and nrf_oberon (`crypto_oberon.c`: the node), see "Crypto backends". `hkdf.c` and `p256.c` (y from x: EDHOC sends only the x of an ephemeral key, both backends take full points) are shared |
 | CBOR | `cbor.h`, `src/cbor/` | integers, byte / text strings, array and map heads, the raw span of an item; definite lengths, shortest form |
 | EDHOC | `edhoc.h`, `src/edhoc/` | method 3 (static DH both sides), cipher suite 2 (P-256, AES-CCM-16-64-128, SHA-256, MAC 8). Credentials: CCS with a P-256 COSE_Key, by value (`kccs`, label 14) or by `kid` (compact in the PLAINTEXT). No message_4, no EAD sent; non-critical EAD received is skipped |
 | CoAP | `coap.h`, `src/coap/` | one message as a struct: header, token, up to 6 options, payload |
@@ -50,10 +50,43 @@ credential only after the exchange succeeded (`onrp_edhoc_peer_cred()`).
 message_2 45 by kid, about 150 with the credential by value; message_3
 19 by kid, about 125 by value.
 
+## Crypto backends (decided 2026-12-01)
+
+`CONFIG_ONRP_JOIN_CRYPTO_OBERON` on TF-M builds (the node), else
+`CONFIG_ONRP_JOIN_CRYPTO_PSA`. Why the node does not go through PSA /
+TF-M (checked 2026-12-01 with Thingy:91 X and DK builds):
+
+- TF-M's minimal profile, which the node uses, serves random numbers
+  and hashing only; its key, MAC, AEAD and key agreement modules are
+  hidden in that profile. The library would build and every key
+  operation would fail at runtime.
+- A fuller profile does not fit: on the Thingy:91 X, Nordic's factory
+  layout fixes TF-M at 32,256 octets of flash and 32 KB of RAM, and the
+  minimal TF-M with SHA-256 alone fills 97.5 % of the flash. The
+  "small" profile (DK build) takes 95 KB of flash and reserves 88 KB of
+  RAM — 56 KB of RAM less for the application.
+- The CryptoCell-310 would not help: it is reachable from the secure
+  side only, and in these builds NCS computes P-256, AES-CCM, HMAC and
+  SHA-256 with Oberon in software inside TF-M too; the CryptoCell makes
+  the random numbers.
+
+So the node computes in the application with nrf_oberon, as the MAC's
+AES does (2026-11-28), and takes its random numbers from TF-M
+(`psa_generate_random()`, the CryptoCell's DRBG). Cost on the nRF9151:
+about 8.3 KB for the library and 7.7 KB for the Oberon code it pulls
+in. Time: four P-256 multiplications per join (tens of ms each, to be
+measured), next to about 30 s of radio exchange — in the join thread,
+never in the PHY event thread or the MAC's work queue. The private key
+sits in the application's flash like the MAC keys; a product locks the
+debug port (`doc/security.md`). Keys inside TF-M (a custom layout with
+a larger TF-M) stay possible later.
+
 ## Tests
 
 `make -C firmware/join test` (plain-C check, then twister on
-native_sim):
+native_sim, PSA backend); `make -C firmware/join test-dk` builds the same
+suites for the nRF9151 DK with the Oberon backend (run them on a board
+with twister `--device-testing`):
 
 | Suite | Checks |
 |---|---|
@@ -65,8 +98,8 @@ native_sim):
 
 ## Open
 
-- The private key comes in as raw octets; protected storage (TF-M
-  internal trusted storage) on the node with the identity rework.
+- The private key comes in as raw octets and is kept in flash (above).
+- The Oberon backend's tests have only been built, not run on a DK yet.
 - EDHOC error messages (ERR_CODE 1 / 2) to the peer: the join protocol
   decides when to send one.
 - The OSCORE Sender Sequence Number is not stored: fine for a context

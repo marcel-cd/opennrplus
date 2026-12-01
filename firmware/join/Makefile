@@ -20,16 +20,17 @@ TWISTER     := PATH="$(PYTHON3_DIR):$(ZEPHYR_BASE)/scripts:$$PATH" $(PYTHON3) $(
 TESTS    ?= tests
 TEST_OUT ?= build-test
 
-# The portable code: everything but the PSA port, compiled with the host
+# The portable code: everything but the two crypto backends, compiled with the host
 # compiler and no platform include path.
-PLAIN_SRC := $(filter-out src/crypto/crypto_psa.c,$(wildcard src/*/*.c))
+PLAIN_SRC := $(filter-out src/crypto/crypto_psa.c src/crypto/crypto_oberon.c,$(wildcard src/*/*.c))
 HOST_CC   ?= cc
 PLAIN_FLAGS := -std=c11 -Wall -Wextra -Wno-unused-parameter -Werror -Iinclude
 
-.PHONY: help test plain-check test-clean
+.PHONY: help test test-dk plain-check test-clean
 
 help:
 	@echo "make test        [TESTS=tests/edhoc]  plain-C check, then the unit tests on native_sim"
+	@echo "make test-dk                          build the suites for the nRF9151 DK (nrf_oberon backend)"
 	@echo "make plain-check                      compile the portable code without a platform"
 	@echo "make test-clean                       remove $(TEST_OUT)/"
 
@@ -41,6 +42,12 @@ plain-check:
 
 test: plain-check
 	$(TWISTER) -T $(TESTS) -p native_sim --outdir $(TEST_OUT) --inline-logs \
+		--no-detailed-test-id -v
+
+# The node's crypto backend on the DK: built here, run on a board with
+# twister --device-testing --device-serial ... (flashes it).
+test-dk:
+	$(TWISTER) -T $(TESTS) -p nrf9151dk/nrf9151/ns --build-only --outdir $(TEST_OUT)-dk \
 		--no-detailed-test-id -v
 
 test-clean:

@@ -74,9 +74,11 @@ node (key pair from first boot)        gateway host (join server, J3)        clo
 
 ## Open
 
-- Protected storage of the node's private key (TF-M internal trusted
-  storage) and of the gateway's keys (flash encryption in the release
-  mode only today).
+- The node's private key: in the application's flash (TF-M's minimal
+  profile has no trusted storage and its partitions on the Thingy:91 X
+  are full, `doc/join/library.md`); a product locks the debug port
+  (APPROTECT) and uses secure boot. The gateway's keys: flash
+  encryption in the release mode only today.
 - Product builds without shell, logs and open debug port.
 - `SECURITY.md`, SBOM per release, support period.
 - OTA with a local path for installations without internet.

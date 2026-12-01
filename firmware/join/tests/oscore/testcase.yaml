@@ -10,3 +10,12 @@ tests:
     tags:
       - onrp
       - join
+  # The node's backend (nrf_oberon, CONFIG_ONRP_JOIN_CRYPTO_OBERON) on the
+  # nRF9151 DK: make test-dk builds it; run on a DK with
+  # twister ... --device-testing (not in make test).
+  onrp.join.oscore.dk:
+    platform_allow:
+      - nrf9151dk/nrf9151/ns
+    tags:
+      - onrp
+      - join

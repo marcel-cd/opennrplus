@@ -3,6 +3,20 @@
 
 menuconfig ONRP_JOIN
 	bool "OpenNR+ join security (EDHOC, OSCORE)"
+	help
+	  EDHOC (RFC 9528, method 3, cipher suite 2) and OSCORE (RFC 8613)
+	  between a node and its join server (doc/architecture.md K1,
+	  doc/join/library.md).
+
+if ONRP_JOIN
+
+choice ONRP_JOIN_CRYPTO
+	prompt "Crypto backend"
+	default ONRP_JOIN_CRYPTO_OBERON if BUILD_WITH_TFM
+	default ONRP_JOIN_CRYPTO_PSA
+
+config ONRP_JOIN_CRYPTO_PSA
+	bool "PSA crypto API"
 	select PSA_CRYPTO
 	select PSA_WANT_ALG_ECDH
 	select PSA_WANT_ECC_SECP_R1_256
@@ -16,6 +30,21 @@ menuconfig ONRP_JOIN
 	select PSA_WANT_ALG_HMAC
 	select PSA_WANT_ALG_SHA_256
 	help
-	  EDHOC (RFC 9528, method 3, cipher suite 2) and OSCORE (RFC 8613)
-	  between a node and its join server (doc/architecture.md K1), on
-	  the PSA crypto API.
+	  Every operation through the PSA crypto API: the PC tests
+	  (mbedTLS on native_sim). Through TF-M it needs a TF-M profile
+	  with the key, MAC, AEAD and key agreement modules — not the
+	  minimal one.
+
+config ONRP_JOIN_CRYPTO_OBERON
+	bool "nrf_oberon in the application"
+	depends on BUILD_WITH_TFM
+	select PSA_WANT_GENERATE_RANDOM
+	help
+	  P-256, HMAC / SHA-256 and AES-CCM by nrf_oberon in the
+	  application image, random numbers from TF-M: works with TF-M's
+	  minimal profile and leaves its fixed partitions alone (the node,
+	  decided 2026-12-01).
+
+endchoice
+
+endif # ONRP_JOIN

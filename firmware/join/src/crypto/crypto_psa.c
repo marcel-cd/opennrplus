@@ -91,32 +91,6 @@ int onrp_join_hmac_sha256(const uint8_t *key, size_t key_len, const struct onrp_
 	return st == PSA_SUCCESS ? 0 : -EIO;
 }
 
-int onrp_join_hkdf_expand(const uint8_t prk[ONRP_JOIN_HASH_LEN], const uint8_t *info,
-			  size_t info_len, uint8_t *out, size_t out_len)
-{
-	uint8_t t[ONRP_JOIN_HASH_LEN];
-	size_t t_len = 0;
-
-	if (out_len > 255U * ONRP_JOIN_HASH_LEN) {
-		return -EINVAL;
-	}
-	for (uint8_t i = 1; out_len > 0U; i++) {
-		const struct onrp_join_part parts[] = {{t, t_len}, {info, info_len}, {&i, 1}};
-		size_t n = out_len < sizeof(t) ? out_len : sizeof(t);
-		int err = onrp_join_hmac_sha256(prk, ONRP_JOIN_HASH_LEN, parts, 3, t);
-
-		if (err) {
-			return err;
-		}
-		memcpy(out, t, n);
-		out += n;
-		out_len -= n;
-		t_len = sizeof(t);
-	}
-	memset(t, 0, sizeof(t));
-	return 0;
-}
-
 static psa_status_t import_p256(const uint8_t sk[ONRP_JOIN_P256_LEN], psa_key_id_t *id)
 {
 	return import(PSA_KEY_TYPE_ECC_KEY_PAIR(PSA_ECC_FAMILY_SECP_R1), 256, PSA_KEY_USAGE_DERIVE,
