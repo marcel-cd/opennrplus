@@ -1,9 +1,10 @@
 # CoJP join (cloud side)
 
 Status: the Join Response with the OpenNR+ parameters built 2026-11-30
-(plan 01, task 3.2; unit tests). Not yet run end to end: the node's join
-client is task 5.2, the device identity 5.1, and the gateway radio still
-runs on bench keys until the network configuration reaches it (2.4).
+(plan 01, task 3.2; unit tests), the node's identity and the lab tool
+2026-12-01 (5.1, `doc/node/identity.md`), the gateway's network from the
+cloud 2026-11-30 (2.4). Not yet run end to end: the node's join client
+is task 5.2.
 
 A node without MAC keys — a pledge — joins through a gateway: it
 associates over a join link without MAC security (`doc/stack/mac.md`,
@@ -36,7 +37,7 @@ pledge                 gateway radio / host            cloud (JRC)
 
 | | Value |
 |---|---|
-| PSK_JRC | 32 octets per device, written by the lab tool (5.1) and registered with the device's EUI-64 and serial in `node_registry` |
+| PSK_JRC | 32 octets per device, written by the lab tool and registered with the device's EUI-64 and serial in `node_registry` (`doc/node/identity.md`) |
 | OSCORE Master Secret | PSK_JRC |
 | Master Salt | ASCII `onrp-cojp-v1`, zero-padded to 16 octets |
 | ID Context | the device's EUI-64 (8 octets), never on the wire |
@@ -91,7 +92,10 @@ address: it ends the join link and associates again, secured (J1).
 
 The `network` table (one row): `network_id` (random, neither its 24 MSB
 nor its 8 LSB zero, TS 103 636-4 4.2.3.1), `mac_integrity_key`,
-`mac_cipher_key`, and the counter `next_long_rd_id`; `long_rd_id` in
+`mac_cipher_key`, and the counter `next_long_rd_id`. `node_registry`
+holds per node the serial, EUI-64, PSK_JRC, hardware model and claim
+state; its factory key is optional (migration `0003`, the PSK join does
+not use it). `long_rd_id` in
 `gateways`, `node_registry` and `node_mgmt_commands` (renamed from the
 `_001` names in migration `0001_long_rd_id`, 2026-11-30).
 
@@ -102,5 +106,6 @@ The gateway gets the same Network ID and keys, with its own Long RD ID
 
 ## Open points
 
-- The node side: identity and PSK (5.1), the join client (5.2).
+- The node side: the join client (5.2), with the pledge's search over
+  every network that takes pledges (J1).
 - Key change (rekeying) and a node's keys expiring: not designed.

@@ -22,6 +22,7 @@
 
 #include "app.h"
 #include "events.h"
+#include "identity.h"
 #include "node_mac.h"
 #include "node_mac_store.h"
 #include "pingpong.h"
@@ -56,6 +57,8 @@ int app_init(void)
 	struct onrp_phy *phy = app_phy();
 
 	pingpong_init(phy);
+	/* The identity first: the MAC's temporary Long RD ID comes from it. */
+	(void)identity_init();
 	if (node_mac_init(phy) != 0) {
 		LOG_ERR("MAC init failed");
 	} else {

@@ -42,9 +42,9 @@ export const nodeRegistry = pgTable(
     // Identity EUI-64: OSCORE ID Context and the MQTT topic segment.
     eui64: bytea('eui64').notNull(),
     hwModel: smallint('hw_model'),
-    // Raw P-256 public key X || Y, 64 bytes. Not used by the join; kept for
-    // image-signature checks later.
-    factoryPubkey: bytea('factory_pubkey').notNull(),
+    // Raw P-256 public key X || Y, 64 bytes, when the lab gives one. Not used
+    // by the PSK join; the node's credential once EDHOC comes.
+    factoryPubkey: bytea('factory_pubkey'),
     // 32-byte OSCORE Master Secret (RFC 8613 §3.1) burned at lab flashing.
     pskJrc: bytea('psk_jrc'),
     // Replay window of the node's requests (RFC 8613 §7.4): highest SSN

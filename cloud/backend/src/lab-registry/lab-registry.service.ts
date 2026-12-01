@@ -22,11 +22,13 @@ export class LabRegistryService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   async register(input: RegisterNodeInput): Promise<NodeRegistryEntry> {
-    let factoryPubkey: Uint8Array;
-    try {
-      factoryPubkey = parsePemPublicKeyToRawXY(input.factoryPubkeyPem);
-    } catch (err) {
-      throw new BadRequestException((err as Error).message);
+    let factoryPubkey: Uint8Array | null = null;
+    if (input.factoryPubkeyPem !== undefined) {
+      try {
+        factoryPubkey = parsePemPublicKeyToRawXY(input.factoryPubkeyPem);
+      } catch (err) {
+        throw new BadRequestException((err as Error).message);
+      }
     }
     try {
       const [row] = await this.db
@@ -62,7 +64,7 @@ function toEntry(row: NodeRegistryRow): NodeRegistryEntry {
   return {
     serial: row.serial,
     eui64: Buffer.from(row.eui64).toString('hex'),
-    factoryPubkeyHex: Buffer.from(row.factoryPubkey).toString('hex'),
+    factoryPubkeyHex: row.factoryPubkey ? Buffer.from(row.factoryPubkey).toString('hex') : null,
     claimState: row.claimState,
     adminApproved: row.adminApproved,
     hwModel: row.hwModel,

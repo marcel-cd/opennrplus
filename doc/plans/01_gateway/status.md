@@ -33,7 +33,7 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 
 ## 5 Demo node: Thingy:91 X
 
-- [ ] 5.1 Identity and lab flashing (device ID + PSK, registered in the cloud)
+- [x] 5.1 Identity and lab flashing (device ID + PSK, registered in the cloud; bench 2026-12-01: Thingy provisioned by the lab tool as DNR-8726F2B2, identity kept across a reset, `unclaimed` in the registry, a second run "already provisioned"; associated again under the temporary Long RD ID from its EUI-64)
 - [ ] 5.2 CoJP join (`discovery` module)
 - [ ] 5.3 Sensor app: reports, events, LED by downlink
 - [ ] 5.4 Demo messages in `proto/`

@@ -69,12 +69,22 @@ describe('LabRegistryService.register', () => {
     const out = await svc.register(SAMPLE_INPUT);
     expect(out.serial).toBe('DNR-LAB001');
     expect(out.eui64).toBe('0102030405060708');
-    expect(out.factoryPubkeyHex.length).toBe(128);
+    expect(out.factoryPubkeyHex?.length).toBe(128);
     expect(out.claimState).toBe('unclaimed');
     expect(out.adminApproved).toBe(false);
     // Critical: psk_jrc must NEVER appear in the response shape.
     expect(out).not.toHaveProperty('pskJrc');
     expect(out).not.toHaveProperty('pskJrcHex');
+  });
+
+  it('registers without a factory key (the PSK join needs none)', async () => {
+    const db = stubDb({ ok: [] });
+    const svc = new LabRegistryService(db);
+    const { factoryPubkeyPem: _omit, ...input } = SAMPLE_INPUT;
+    await svc.register(input).catch(() => undefined); // the stub returns no row
+    const values = (db.insert as unknown as ReturnType<typeof vi.fn>).mock.results[0]?.value
+      .values as ReturnType<typeof vi.fn>;
+    expect(values.mock.calls[0]?.[0]).toMatchObject({ factoryPubkey: null, serial: 'DNR-LAB001' });
   });
 
   it('maps a PG unique_violation (23505) to ConflictException', async () => {

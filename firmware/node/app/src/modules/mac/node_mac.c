@@ -16,16 +16,15 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <zephyr/drivers/hwinfo.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/atomic.h>
-#include <zephyr/sys/crc.h>
 
 #include <onrp/mac/zephyr.h>
 #include <tybus/tybus.h>
 
 #include "events.h"
+#include "identity.h"
 #include "node_data.h"
 #include "node_mac.h"
 #include "pingpong.h"
@@ -41,18 +40,6 @@ static atomic_t synced;
 static uint8_t key_cipher[16], key_integrity[16];
 static bool have_keys;
 static bool assoc_on = true;
-
-/* TS 103 636-4 4.2.3.2: until the JRC assigns one, an application
- * defined value — here a CRC-32 of the device ID, never one of the
- * reserved values (doc/stack/mac.md, "PT temporary Long RD ID"). */
-static uint32_t long_id_from_hw(void)
-{
-	uint8_t id[16];
-	ssize_t n = hwinfo_get_device_id(id, sizeof(id));
-	uint32_t v = n > 0 ? crc32_ieee(id, (size_t)n) : 1U;
-
-	return (v == ONRP_MAC_LONG_ID_NONE || v >= ONRP_MAC_LONG_ID_BACKEND) ? 1U : v;
-}
 
 /* Under the shell's lock, in the PHY event thread or the work queue. */
 static void on_ind(struct onrp_mac_zephyr *zz, const struct onrp_mac_ind *ind, void *user)
@@ -101,7 +88,8 @@ static TyBusSubscriber sub = TB_SUBSCRIBER("node_mac", table, TB_ROW_COUNT(table
 int node_mac_init(struct onrp_phy *phy)
 {
 	mac_phy = phy;
-	long_id = long_id_from_hw();
+	/* TS 103 636-4 4.2.3.2: until the join server gives one (identity.h). */
+	long_id = identity_temp_long_id();
 	onrp_mac_cfg_defaults(&cfg);
 	node_data_init(long_id);
 

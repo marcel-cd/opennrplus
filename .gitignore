@@ -55,3 +55,6 @@ fp-info-cache
 \#auto_saved_files\#
 _autosave-*
 *.lck
+
+# Python (lab tools)
+__pycache__/

@@ -3,7 +3,7 @@
 
 import { z } from 'zod';
 import { KnownHwModelCode, KnownNodeHwModelCode } from './hw-models.js';
-import { Eui64Hex } from './ids.js';
+import { DeviceCode, Eui64Hex } from './ids.js';
 
 /**
  * Lab-line registration of a freshly flashed node, sent by the lab tool to
@@ -12,11 +12,13 @@ import { Eui64Hex } from './ids.js';
  * keeps it so the JRC can derive the node's OSCORE context (RFC 8613 §3.2).
  */
 export const RegisterNodeInput = z.object({
-  serial: z.string().min(3).max(120),
+  // As printed on the node and stored in it (`id set`): the devices code.
+  serial: DeviceCode,
   // Identity EUI-64: OSCORE ID Context and the cojp topic segment.
   eui64: Eui64Hex,
-  // Factory P-256 public key, PEM SubjectPublicKeyInfo.
-  factoryPubkeyPem: z.string().min(80).max(2048),
+  // Factory P-256 public key, PEM SubjectPublicKeyInfo. Optional: the PSK
+  // join does not use it; it is the node's credential once EDHOC comes.
+  factoryPubkeyPem: z.string().min(80).max(2048).optional(),
   // 32-byte OSCORE Master Secret as 64 lowercase hex chars. A secret: only
   // ever sent over the bearer-token admin surface.
   pskJrcHex: z.string().regex(/^[0-9a-f]{64}$/, '64 lowercase hex chars (32 bytes)'),
@@ -31,8 +33,8 @@ export type NodeClaimState = z.infer<typeof NodeClaimState>;
 export const NodeRegistryEntry = z.object({
   serial: z.string(),
   eui64: z.string(),
-  // 64-byte raw X||Y as 128 hex chars.
-  factoryPubkeyHex: z.string(),
+  // 64-byte raw X||Y as 128 hex chars; null when the lab gave none.
+  factoryPubkeyHex: z.string().nullable(),
   claimState: NodeClaimState,
   adminApproved: z.boolean(),
   hwModel: KnownHwModelCode.nullable(),

@@ -179,7 +179,7 @@ powered"), else mains.
 | Frame sync (PT) | grid from the Cluster Beacon, then T2 | As built (4.2d, `pt_grid.c`): frame start = Cluster Beacon STF, SFN from it; drift between two Cluster Beacons, smoothed by 1/4; RX window per Cluster Beacon ± (50 ppm × time since the last + 50 µs); `loss.max_missed` misses in a row: sync lost, search again. 4.2f: associated, it follows the beacons until the first T2 correction, then no more (CB_M = 1) — "T2 implementation" below |
 | Network ID, FT Long RD ID | from the host (`!F`) | PT: configured until CoJP |
 | Short RD ID | random at boot, regenerated on collision (cl. 4.2.3.3) | |
-| PT temporary Long RD ID | from the device ID until the JRC assigns one | |
+| PT temporary Long RD ID | until the JRC assigns one: a CRC-32 of the node's EUI-64, 0x00010000 or above (the JRC hands out 0x0001–0xEFFF) and off 0xFFFFFFFE / 0xFFFFFFFF | As built (5.1): the node's `identity` module, `doc/node/identity.md` |
 | Power profile | FT: IMMEDIATE. PT: STANDBY_LBT (LBT for RA) | As built (4.2e): the PT core switches to STANDBY_LBT before its first random access (the node starts it there anyway). STANDBY_NO_LBT for scheduled slots later |
 | Association request | over RA, PLCF type 2 format 001, so the response window is one frame (cl. 6.4.3.4) | the FT needs the decoded request before it answers. As built: "Random access and association" below |
 | Association response | normal TX in that frame, type 2 format 001; Resource Allocation + Association Control + RD Capability IE | As built: in the door frame's response block (block 5), else the first free block in the window |

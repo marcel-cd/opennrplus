@@ -360,10 +360,16 @@ coverage edge falls back to a lower MCS by itself.
 
 ### 5.1 Identity and lab flashing
 
-An `onrp_identity` module and a lab tool (`lab_flash.sh` /
-`onrp_provision.py`): each Thingy gets a 64-bit device ID and a 32-byte PSK_JRC in a
-partition that survives a factory reset. The lab tool registers
-(ID, PSK, serial) at the cloud's lab registry.
+An `identity` module on the node and a lab tool
+(`firmware/node/tools/lab/onrp_provision.py`): each Thingy gets an
+EUI-64 (the chip's device ID, locally administered), a 32-byte PSK_JRC
+and its serial, written once over the shell and stored apart from the
+MAC keys (settings tree `id`), so `mac keys clear` and a factory reset
+leave them. The lab tool registers (serial, EUI-64, PSK, hardware
+model) at the cloud's lab registry. No Network ID in the identity: the
+pledge searches (5.2; decided 2026-12-01). The temporary Long RD ID
+comes from the EUI-64, above the join server's range.
+`doc/node/identity.md`.
 
 Done when: a Thingy is lab-flashed and appears in the registry.
 
@@ -371,6 +377,9 @@ Done when: a Thingy is lab-flashed and appears in the registry.
 
 A `discovery` module on the node (`join_request.c`, `oscore_ctx.c`,
 `coap_min.c`, uOSCORE from NCS):
+- as a pledge, listen to every network (no Network ID filter) and try
+  the ones that take pledges in turn (J1, decided 2026-12-01); the
+  Network ID in the Join Response binds the node from then on;
 - after the unsecured association, send the Join Request over the
   CoJP endpoint to the backend address;
 - retry every 30 s while the claim is pending;

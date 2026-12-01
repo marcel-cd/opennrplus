@@ -48,12 +48,28 @@ without MAC security that carries the CoJP endpoint only (`mac send`
 uses it then). Never let anything but the join client trust what comes
 over it. doc/stack/mac.md, "Join path".
 
+## Identity and lab tool (5.1)
+
+```
+id                              EUI-64, serial, hardware model, PSK check value
+                                (without one: the chip's EUI-64)
+id set <eui64> <serial> <psk>   once, by the lab tool (shell echo off)
+id erase <eui64>                delete it
+```
+
+`tools/lab/onrp_provision.py` writes the identity (EUI-64, PSK_JRC,
+serial) and registers the node at the cloud's lab registry. The PSK is
+never printed or logged; the `id` lines are parsed by the tool — keep
+their form. Settings tree `id`, apart from the MAC keys
+(`CONFIG_ONRP_NODE_IDENTITY_STORE`, off in the measurement builds). The
+temporary Long RD ID comes from the EUI-64. doc/node/identity.md.
+
 ## Boards
 
 | BOARD | Zephyr board | Notes |
 |---|---|---|
 | `dk` | `nrf9151dk/nrf9151/ns` | Current measurement header for the nRF9151 — the board we measure. Console on the DK's VCOM. |
-| `thingy` | `thingy91x/nrf9151/ns` | Nordic's factory partition layout, so sysbuild adds MCUboot (+ b0). Flash via SWD with an external J-Link on the debug connector: `make flash` (nrfutil erases internal flash + UICR itself, no `recover` needed; the external flash with the MAC keys stays) or `make flash-app` (only the application slot, fastest). Console via the nRF5340 USB bridge. |
+| `thingy` | `thingy91x/nrf9151/ns` | Nordic's factory partition layout, so sysbuild adds MCUboot (+ b0). Flash via SWD with an external J-Link on the debug connector: `make flash` (nrfutil erases internal flash + UICR itself, no `recover` needed; the external flash with the MAC keys and the identity stays) or `make flash-app` (only the application slot, fastest). Console via the nRF5340 USB bridge. |
 
 Both need the DECT NR+ **PHY** modem firmware (`make modem-flash`)
 once. With LTE modem firmware, `onrp_phy_init()` fails at "init".
@@ -69,6 +85,9 @@ app/src/
 │                           (onrp_phy_power_set) for floor measurements;
 │                           `radio gap`: TX → RX turnaround (radio_gap.c,
 │                           the frame-map guard, bench test 4.2f)
+├── modules/identity/       the node's identity (EUI-64, PSK_JRC, serial),
+│                           its flash store and the `id` shell; the
+│                           temporary Long RD ID
 ├── modules/mac/            the stack's MAC core + `mac` shell commands
 │                           (PT search / sync / association, `mac send`
 │                           data on the allocation, FT beacons and
@@ -112,7 +131,8 @@ Shared code: `../stack` (PHY layer, later MAC/DLC) and
   scenario on their own — never with runtime console tricks. Setup and
   results: doc/node/power.md. Don't add always-on peripherals (UART, GPIOTE
   IN channels, timers) to the measured builds. They never start the MAC:
-  meas.conf turns `CONFIG_ONRP_NODE_MAC_STORE` off (no flash driver, no
-  settings, no autostart).
+  meas.conf turns `CONFIG_ONRP_NODE_MAC_STORE` and
+  `CONFIG_ONRP_NODE_IDENTITY_STORE` off (no flash driver, no settings,
+  no autostart).
 - `app/board_sleep.c` puts unused board parts to sleep at boot (DK:
   external SPI flash → deep power-down); every build calls it first.

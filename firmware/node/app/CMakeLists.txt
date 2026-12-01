@@ -24,6 +24,11 @@ endif()
 if(NOT CONFIG_ONRP_NODE_MAC_STORE)
   list(FILTER app_sources EXCLUDE REGEX ".*/node_mac_store\\.c$")
 endif()
+# The identity in flash only with CONFIG_ONRP_NODE_IDENTITY_STORE
+# (identity_store.h has the stubs).
+if(NOT CONFIG_ONRP_NODE_IDENTITY_STORE)
+  list(FILTER app_sources EXCLUDE REGEX ".*/identity_store\\.c$")
+endif()
 target_sources(app PRIVATE ${app_sources})
 
 # The mesh Envelope (proto/ at the repository root, shared with the
@@ -39,6 +44,7 @@ zephyr_nanopb_sources(app ${ONRP_PROTO_DIR}/mesh-messages_001.proto)
 target_include_directories(app PRIVATE
   src
   src/app
+  src/modules/identity
   src/modules/pingpong
   src/modules/mac
   src/modules/radio
