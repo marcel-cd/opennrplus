@@ -99,6 +99,62 @@ Response (3.2) and, on a change, in a management message.
 Done when: changing the cluster beacon period in the cloud changes the
 period on air without a reboot.
 
+### 2.5 Join server on the gateway host
+
+Decided 2026-12-01 (`doc/architecture.md`, J2, J3, K1): the join server
+moves from the cloud to the gateway host and works without internet.
+- **Protocol:** EDHOC responder (RFC 9528, static Diffie-Hellman keys),
+  OSCORE (RFC 8613 / RFC 9668), CoJP Join Request / Response (RFC 9031)
+  with the OpenNR+ parameters of 3.2 (`doc/cloud/cojp.md`); in C on
+  mbedTLS (P-256 or X25519, HKDF-SHA-256, AES-CCM-16-64-128). The same
+  code as the node's where it can be (a shared C library, crypto behind
+  a port).
+- **Node registry on the gateway:** EUI-64, public key (kept at the
+  first join), Long RD ID, state, in NVS; synced with the cloud when
+  there is one. Long RD IDs from the gateway's block (3.4).
+- **Admission (J2):** Local, Remote (the gateway asks the cloud and
+  waits; the node retries every 30 s), Known.
+- **Log (J3, `doc/security.md` (l)):** admissions, refusals, unknown
+  attempts, removals, rekeys in a ring buffer in flash, to the cloud's
+  audit when online.
+- **RAM:** the classic ESP32 has no PSRAM; measure with `make host-size`.
+
+Done when: a node joins through the gateway with the cloud unreachable
+(Local), and with the operator's approval (Remote).
+
+### 2.6 Standalone gateway
+
+A gateway that is not enrolled at a cloud creates its network: Network
+ID (TS 103 636-4 4.2.3.1), MAC keys, the network's join key pair, all
+Long RD IDs its own. Local only (J2). Wiping the gateway (`doc/security.md`
+(m)) removes the network. Admin without a cloud through a Bluetooth app
+comes later, on a gateway with the RAM for Bluetooth (ESP32-POE2 or the
+custom board; the ESP32-PoE-ISO keeps Bluetooth off). Taking a
+standalone network into a cloud later: the cloud gives new keys and the
+network rekeys (5.5).
+
+Done when: a gateway without a cloud runs its own network and a node
+joins it by the buttons.
+
+### 2.7 Adding a gateway to a cloud
+
+Decided 2026-12-01 (G1). The gateway generates its key pair; the
+enrolment protocol stays.
+- **Pairing code:** "Add gateway" in the UI makes a one-time code
+  (15 min) with the cloud's address; the gateway takes it through a
+  setup page in the LAN that opens for a few minutes after its button
+  is pressed (the Bluetooth app on later hardware, 2.6).
+- **Same LAN:** the gateway looks for a cloud by mDNS / DNS-SD and
+  enrols as pending; the UI lists it with its fingerprint, the operator
+  approves.
+- **Known:** the gateway's public key registered beforehand (factory
+  CLI), the address built in; the user scans the label in the UI.
+- The claim token and its sticker go; the setup page is closed except
+  in the button window (`doc/security.md`).
+
+Done when: a gateway joins a self-hosted cloud by a pairing code, and
+in a second run by approval in the LAN, without a factory registration.
+
 ## 3 Cloud: single-operator cloud
 
 ### 3.1 Strip
@@ -128,6 +184,9 @@ Done when: `docker compose up` plus `pnpm dev` run, and the operator
 logs in.
 
 ### 3.2 JRC for OpenNR+
+
+(The join server moves to the gateway, 2.5 / 3.4, decided 2026-12-01;
+the Join Response layout below stays.)
 
 The `jrc` module as it is: RFC 9031 CoJP over OSCORE, PSK_JRC per
 device from the registry, pending claim, operator approves, Join
@@ -160,6 +219,25 @@ The frontend reduced to:
 - the LED command.
 
 Done when: the whole join and data flow can be run from the UI.
+
+### 3.4 Cloud as policy and registry
+
+With the join server on the gateway (2.5, J3) the cloud keeps:
+- the network: Network ID, MAC keys and the network's join key pair, to
+  its gateways in the retained `NetworkConfig` (2.4), and a block of
+  Long RD IDs per gateway;
+- the node registry: public keys (Known nodes registered beforehand,
+  the others learnt from the gateways), states, approvals for Remote;
+  to the gateways with the roster;
+- the audit of every gateway's join log;
+- the commands: open joining at a gateway or everywhere (J2), remove a
+  node (rekey, 5.5).
+
+The PSK columns and the cloud's own OSCORE / CoJP code (3.2) go; the
+Join Response layout of `doc/cloud/cojp.md` stays.
+
+Done when: a node approved in the UI joins through the gateway's join
+server, and the registry and audit show it.
 
 ## 4 Radio: gateway firmware on the DK
 
@@ -299,8 +377,9 @@ parent), one allocation of 2 subslots each (`alloc.*`).
   the Join Response (a pledge uses the join class, 4.3b). "battery",
   "mains" and "router" become defaults of the configuration and behave
   as before, bit for bit on the air.
-- **Dedicated slots:** length (2 / 4 / 8 subslots), repetition and
-  "listen every n-th" per class (the length is what 4.6 measures).
+- **Dedicated slots:** length of the UL and DL part (2–8 subslots),
+  repetition and "listen every n-th" per class (the length is what 4.6
+  measures and makes a key).
 - **Random access for data** (-4 5.3): uplink into the FT's windows;
   downlink into windows the PT announces in its Association Request
   (-4 6.4.3.4). A class may use it alone (no dedicated slots) or beside
@@ -352,9 +431,72 @@ on (decided 2026-11-29) until this task replaces it with measured values.
 - **Adapt per link:** each link picks its MCS / length from its measured
   RSSI / SNR and HARQ results, with a margin (link adaptation), told to
   the peer by unicast (R1).
+- **Packet length as configuration (C2, added 2026-12-01):** today the
+  frame map fixes every data part at 2 subslots in the code and
+  `ONRP_MAC_SDU_MAX` caps a MAC SDU at 100 octets. The length of the UL
+  and DL part becomes a key per device class (4.7), the frame map is
+  built from it, and the SDU cap follows the longest part. Our headers
+  take 29 octets up and 36 down per PDU: half of a 2-subslot packet at
+  MCS2, 14 % of a 5-subslot one. Application payload in one PDU, up /
+  down (TS 103 636-3 transport block sizes, `onrp_phy_tbs_bytes()`):
 
-Done when: the default is set from the measurement and a link at the
-coverage edge falls back to a lower MCS by itself.
+  | Part | Transport block | Payload up / down |
+  |---|---|---|
+  | MCS2, 2 subslots (today) | 57 | 28 / 21 |
+  | MCS2, 5 subslots (1.04 ms) | 205 | 176 / 169 |
+  | MCS3, 4 subslots | 209 | 180 / 173 |
+  | MCS2, 8 subslots | 343 | 314 / 307 |
+
+  A longer part reserves more air for every child of the class, used or
+  not, so battery sensors with short reports keep short parts, routers
+  and mains nodes get long ones.
+
+Done when: the default is set from the measurement, a link at the
+coverage edge falls back to a lower MCS by itself, and the part length
+is a key per class that changes the frame map without a new firmware.
+
+### 4.8 Long messages: up to 1500 octets
+
+Added 2026-12-01. Today a message holds up to `ONRP_NET_SDU_MAX` = 256
+octets after segmentation (`doc/stack/dlc.md`, "Payload limits"). It
+goes up to 1500 octets, so an IPv6 packet fits (IPv6 needs an MTU of at
+least 1280, RFC 8200), still end to end in the CVG (service type 2).
+- **Buffers:** four reassembly buffers of 1500 octets are 6 KiB on the
+  gateway radio; a node needs one TX and one RX message at a time. The
+  buffers become a pool sized by Kconfig per firmware, not a fixed array
+  of the largest size.
+- **Host link and host:** `M` / `D` frames and the host's queues carry
+  1500 octets (today 272-octet queue entries); the ESP32 has no PSRAM,
+  so check `make host-size`.
+- **Time:** 1500 octets are 54 PDUs up at MCS2 with 2-subslot parts, 9
+  with 5-subslot parts (4.6). A battery node sends one PDU every 2.5 s,
+  so a long uplink takes minutes there; `cvg.rx_discard_ms` (180 s) and
+  `dlc.tx_discard_ms` (60 s) become per-class values that cover it.
+- **Flow control:** service type 2 has none; a long message can fill a
+  router's queues. Either CVG service type 3 (flow control, -5 6.2.9,
+  with ARQ feedback) or a limit per source in the router — decided in
+  this task.
+
+Done when: 1500 octets go up and down over one and two hops in the
+simulator and on the bench, and the RAM per firmware is measured and
+documented.
+
+### 4.9 Joining announced
+
+Decided 2026-12-01 (J1, J2): the FT puts the Joining Information IE
+(TS 103 636-4 6.4.3.17, the join endpoint; TS 103 874-2 10.3.2) into its
+beacons only while joining is open, and accepts pledges only then.
+- Opened by the host: the gateway's button (Local, `join.window_s`, one
+  node) or a command from the cloud or the join server (Remote: open
+  until closed).
+- The pledge (5.2) tries only networks that announce joining, the
+  strongest beacon first.
+- Joining Beacons (-4 6.4.2.10, every 500 ms in the access profile):
+  not needed while the Network and Cluster Beacons carry the IE; decided
+  in this task.
+
+Done when: a pledge finds the gateway only while its button window is
+open, and the FT refuses pledges outside it.
 
 ## 5 Demo node: Thingy:91 X
 
@@ -373,21 +515,31 @@ comes from the EUI-64, above the join server's range.
 
 Done when: a Thingy is lab-flashed and appears in the registry.
 
-### 5.2 CoJP join
+**Rework (decided 2026-12-01, K1):** no PSK. The node generates a static
+key pair at first boot (PSA, protected storage) and keeps EUI-64, key
+pair and serial; `id` shows the public key's fingerprint. The lab tool
+becomes optional: it reads the public key and registers the node as
+Known (J2) directly in the cloud — no secret leaves the node. A sticker
+with a QR code (EUI-64 and the key's fingerprint) to scan in the UI,
+for devices whose lab cannot reach the user's cloud: later (decided
+2026-12-01).
 
-A `discovery` module on the node (`join_request.c`, `oscore_ctx.c`,
-`coap_min.c`, uOSCORE from NCS):
-- as a pledge, listen to every network (no Network ID filter) and try
-  the ones that take pledges in turn (J1, decided 2026-12-01); the
-  Network ID in the Join Response binds the node from then on;
-- after the unsecured association, send the Join Request over the
-  CoJP endpoint to the backend address;
-- retry every 30 s while the claim is pending;
-- store the Join Response (like `onrp_provisioning`) and re-associate
-  secured (4.3b).
+### 5.2 Join client (EDHOC, CoJP)
 
-Done when: a fresh Thingy joins after approval in the UI and keeps its
-membership across reboots.
+A join client on the node, the counterpart of 2.5 (K1):
+- **Pledge search (J1, 4.9):** listen to every network (no Network ID
+  filter), try only those that announce joining, the strongest beacon
+  first; Local needs the node's own button press first (join intent).
+- **Join:** EDHOC initiator with the node's key pair, then the CoJP
+  Join Request over OSCORE on the join endpoint; retry every 30 s while
+  pending (Remote).
+- **After the join:** keep the network's join key (trust on first use),
+  the MAC keys, Network ID, Long RD ID and configuration; re-associate
+  secured (4.3b). A joined node joins only its own network again.
+
+Done when: a fresh Thingy joins by the buttons without internet and,
+in a second run, after approval in the UI; it keeps its membership
+across reboots.
 
 ### 5.3 Sensor app
 
@@ -411,6 +563,18 @@ for the sensor report, the motion event and the LED command, in
 `proto/`, with Zod schemas in `@opennrplus/shared`.
 
 Done when: codecs exist for node, host and cloud.
+
+### 5.5 Rekey
+
+Decided 2026-12-01 (K2): the join server sends the new MAC key pair to
+every node by unicast over its OSCORE context, with the time to switch;
+at that time all take the next Key Index (TS 103 636-4 6.4.3.1) into
+use, the old one is accepted until the counters roll over. The stack
+holds two key pairs (today one). A node that missed it joins again
+(known key, no approval). Removing a node triggers it.
+
+Done when: after removing a node, the others run on new keys without a
+reboot, and the removed node no longer reaches the network.
 
 ## 6 End to end
 

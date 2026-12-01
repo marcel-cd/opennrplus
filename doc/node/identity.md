@@ -3,6 +3,12 @@
 Status: built and bench-tested 2026-12-01 (plan 01, task 5.1). The join
 client that uses the identity is task 5.2.
 
+**Changing (decided 2026-12-01, `doc/architecture.md` K1):** the PSK
+goes. The node generates a static key pair at first boot, the join runs
+EDHOC, and the lab tool only registers the public key of Known nodes
+(plan 5.1 rework). The rest of this page describes the PSK version as
+built.
+
 A node joins a network with CoJP (`doc/cloud/cojp.md`). For that it
 needs a name the join server knows and a key it shares with it alone.
 Both are written once in the lab; the network's keys and the node's

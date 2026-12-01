@@ -8,6 +8,7 @@ folder contains; the CLAUDE.md files hold the working rules.
 doc/
 ├── README.md               this index
 ├── architecture.md         design and decisions
+├── security.md             CRA / EN 18031 requirements and how OpenNR+ meets them
 ├── gateway/                gateway (host + radio)
 │   ├── bom-stock.md
 │   ├── hardware.md
@@ -34,6 +35,7 @@ doc/
 | Document | Content |
 |---|---|
 | [architecture.md](architecture.md) | Goals, decisions, layers, Orchestra / RPL-lite mapped onto ETSI Release 2, physical numbers, open items |
+| [security.md](security.md) | Living map of the EU cybersecurity requirements (CRA Annex I, RED / EN 18031) to the OpenNR+ design, with state; the join in one picture (J1–J3, K1, K2) |
 | [cloud/network-config.md](cloud/network-config.md) | The network configuration cloud → gateway → radio (C2): the retained `NetworkConfig`, the admin API to change it, the bench test |
 | [cloud/cojp.md](cloud/cojp.md) | The CoJP join, cloud side: the way of a Join Request, OSCORE keys and identities, claim states, the Join Response with the OpenNR+ parameters (keys, Network ID, Long RD ID) |
 | [gateway/hardware.md](gateway/hardware.md) | Gateway board rev A (KiCad): blocks, decisions, power, ESP32-S3 and nRF9151 pin maps, nRF update path, mikroBUS LTE add-on, antennas (positions, DECT / LTE isolation, LTE band lock), bill of materials (rules, sources, changed parts), checks before production |

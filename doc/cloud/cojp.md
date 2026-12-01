@@ -6,6 +6,12 @@ Status: the Join Response with the OpenNR+ parameters built 2026-11-30
 cloud 2026-11-30 (2.4). Not yet run end to end: the node's join client
 is task 5.2.
 
+**Changing (decided 2026-12-01, `doc/architecture.md` J2, J3, K1):** the
+join server moves to the gateway host and works without internet; the
+join runs EDHOC with a key pair per node instead of the PSK; admission
+is Local, Remote or Known. The Join Response below stays. This page
+describes the cloud JRC as built.
+
 A node without MAC keys — a pledge — joins through a gateway: it
 associates over a join link without MAC security (`doc/stack/mac.md`,
 "Join path", rule J1) and talks to the join server (JRC) in the cloud
