@@ -73,18 +73,20 @@ config ONRP_NODE_MAC_STORE
 	  autostart.
 
 config ONRP_NODE_IDENTITY_STORE
-	bool "Keep the node's identity (EUI-64, PSK_JRC, serial) in flash"
+	bool "Keep the node's identity (EUI-64, key pair, serial) in flash"
 	default y
+	select ONRP_JOIN
 	select FLASH
 	select FLASH_PAGE_LAYOUT
 	select FLASH_MAP
 	select NVS
 	select SETTINGS
 	help
-	  The identity the lab tool writes once (`id set`, plan 01 5.1,
-	  doc/node/identity.md): settings tree "id" in the same
-	  settings_storage partition as the MAC keys, apart from them.
-	  Off in the measurement builds (meas.conf): no identity there.
+	  The identity created at the first start (the chip's EUI-64, a
+	  P-256 key pair from firmware/join; plan 01 5.1, doc/node/identity.md):
+	  settings tree "id" in the same settings_storage partition as the
+	  MAC keys, apart from them. Off in the measurement builds
+	  (meas.conf): no key pair, no join crypto there.
 
 config ONRP_NODE_FLOOR
 	bool "Floor build: do nothing"

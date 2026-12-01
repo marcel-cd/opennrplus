@@ -15,6 +15,11 @@ function stateTone(s: NodeRegistryEntry['claimState']): 'ok' | 'warn' | 'err' | 
 
 const cell = { padding: '10px 14px' } as const;
 
+/** "3263d2d66636fe5e…" as "3263 d2d6 6636 fe5e …": easier to compare by eye. */
+function groupHex(h: string): string {
+  return h.match(/.{1,4}/g)?.join(' ') ?? h;
+}
+
 /**
  * Every node the lab tool registered (doc/node/identity.md), whatever its
  * claim state: `unclaimed` until its first Join Request, then pending,
@@ -51,6 +56,7 @@ export function RegisteredNodesPage() {
                 <th>{t('registeredNodes.col.serial')}</th>
                 <th>{t('registeredNodes.col.eui64')}</th>
                 <th>{t('registeredNodes.col.hwModel')}</th>
+                <th>{t('registeredNodes.col.key')}</th>
                 <th>{t('registeredNodes.col.state')}</th>
                 <th>{t('registeredNodes.col.longRdId')}</th>
                 <th>{t('registeredNodes.col.registered')}</th>
@@ -66,6 +72,9 @@ export function RegisteredNodesPage() {
                     {n.eui64}
                   </td>
                   <td style={{ ...cell, fontSize: 12 }}>{hwModelLabel(n.hwModel)}</td>
+                  <td className="mono-tiny" style={{ ...cell, color: 'var(--ink-2)' }}>
+                    {n.keyFingerprint ? groupHex(n.keyFingerprint) : '—'}
+                  </td>
                   <td style={cell}>
                     <span
                       className="row"

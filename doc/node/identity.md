@@ -1,131 +1,119 @@
-# Node identity and lab provisioning
+# Node identity and lab registration
 
-Status: built and bench-tested 2026-12-01 (plan 01, task 5.1). The join
-client that uses the identity is task 5.2.
-
-**Changing (decided 2026-12-01, `doc/architecture.md` K1):** the PSK
-goes. The node generates a static key pair at first boot, the join runs
-EDHOC, and the lab tool only registers the public key of Known nodes
-(plan 5.1 rework). The rest of this page describes the PSK version as
-built.
-
-A node joins a network with CoJP (`doc/cloud/cojp.md`). For that it
-needs a name the join server knows and a key it shares with it alone.
-Both are written once in the lab; the network's keys and the node's
-Long RD ID come later, in the Join Response.
+Status: plan 01, task 5.1. Built 2026-12-01 with a pre-shared key,
+reworked the same day for `doc/architecture.md` K1: a key pair the node
+makes itself, no secret in the lab; bench-tested 2026-12-01 on the
+Thingy:91 X (steps below). The join client that uses it is task 5.2.
 
 ## What a node holds
 
 | Field | Size | Meaning |
 |---|---|---|
-| EUI-64 | 8 octets | The node's name: OSCORE ID Context, its low 7 octets the OSCORE kid, the cloud's key in `node_registry` and in the node topics |
-| PSK_JRC | 32 octets | The OSCORE Master Secret, shared with the join server only |
-| serial | `DNR-` + 1..12 of `[A-Z0-9]` | As printed on the device; the cloud's device code |
+| EUI-64 | 8 octets | The node's name: to the join server, in `node_registry` and in the node topics |
+| Key pair | P-256 | Made at the first start. The private key never leaves the node; the public key (x ‖ y, 64 octets) is its credential for the join (EDHOC, K1) and is no secret |
+| Serial | `DNR-` + 1..12 of `[A-Z0-9]` | Optional, as printed on the device; the lab tool sets it for Known nodes, a node without one gets its serial from the cloud at the join |
 
 The hardware model (64 Thingy:91 X, 65 nRF9151 DK,
 `cloud/packages/shared/src/entities/hw-models.ts`) comes from the
-firmware build, not from the record.
+firmware build. **No Network ID:** a pledge looks for any network that
+announces joining (J1); the Join Response names the network.
 
-**No Network ID** (decided 2026-12-01, rule J1): a pledge looks for any
-network that takes pledges and tries them in turn; the Join Response
-names the network (key 4), and from then on the node stays on it. That
-search is part of 5.2; until then the node runs on the compiled
-`CONFIG_ONRP_NODE_NETWORK_ID`.
+**The EUI-64** is the chip's: the nRF9151's 64-bit device ID with the
+first octet's low nibble set to `2` — locally administered, unicast, in
+the AAI quadrant of IEEE 802c. No IEEE address block is needed.
 
-### The EUI-64
+**The key fingerprint**, shown wherever a key is compared (the node's
+`id`, the lab tool, the operator UI), is the first 16 octets of
+SHA-256(x ‖ y) (`onrp_edhoc_fingerprint()`), written as 32 hex digits,
+in the UI in groups of four.
 
-By default the chip's: the nRF9151's 64-bit device ID (`hwinfo`) with
-the first octet's low nibble set to `2` — locally administered, unicast,
-in the AAI quadrant of IEEE 802c. No IEEE address block is needed, and
-the value is fixed per chip. The lab tool can write another one.
+**The credential** the node presents in EDHOC is a CCS (RFC 9528 3.5.2)
+with the EUI-64 as subject and as kid, and the public key as COSE_Key
+(`identity_cred()`).
 
-### The temporary Long RD ID
-
-Until the join server assigns one, the node needs a Long RD ID for the
-MAC (TS 103 636-4 4.2.3.2 leaves the value to the application): a
-CRC-32 of the EUI-64, moved to 0x00010000 or above and off 0xFFFFFFFE /
-0xFFFFFFFF. The join server hands out 0x0001–0xEFFF, so a temporary ID
-never names a joined node. The gateway names a pledge by its pseudo
-EUI-64 built from it (`doc/gateway/host-link.md`).
+**The temporary Long RD ID** (TS 103 636-4 4.2.3.2: the value is the
+application's choice), until the join server gives one: a CRC-32 of the
+EUI-64, moved to 0x00010000 or above (the join server hands out
+0x0001–0xEFFF) and off 0xFFFFFFFE / 0xFFFFFFFF.
 
 ## Storage
 
-Zephyr settings on NVS, tree `id` (`id/rec`: version, EUI-64, PSK_JRC,
-serial), in the same `settings_storage` partition as the MAC keys —
-Thingy:91 X external flash, nRF9151 DK internal flash — but apart from
-them: `mac keys clear` leaves the identity, and a factory reset must too.
+Zephyr settings on NVS, tree `id` (`id/rec`: version 2, EUI-64, private
+key, serial), in the `settings_storage` partition of the MAC keys —
+Thingy:91 X external flash, nRF9151 DK internal flash — apart from them:
+`mac keys clear` leaves the identity. A record of version 1 (the PSK of
+the first 5.1) is migrated at boot: EUI-64 and serial kept, the PSK
+dropped, a key pair made.
 
-On the Thingy:91 X it survives `make flash` (that erases the internal
-flash only). On the DK a full flash erases it; run the lab tool again.
-
-Plain flash, readable over the debug port, like the MAC keys. A product
-locks the debug port and moves the PSK to protected storage (open
-points). Code: `firmware/node/app/src/modules/identity/`,
-`CONFIG_ONRP_NODE_IDENTITY_STORE` (off in the measurement builds).
+The key pair is made with the join library's crypto (`firmware/join`,
+nrf_oberon in the application, random numbers from TF-M). Plain flash,
+like the MAC keys: a product locks the debug port (`doc/security.md`).
+On the Thingy it survives `make flash`; on the DK a full flash erases
+it (a new identity at the next start). Code:
+`firmware/node/app/src/modules/identity/`,
+`CONFIG_ONRP_NODE_IDENTITY_STORE` (off in the measurement builds: they
+have the chip's EUI-64 only).
 
 ## Shell
 
 ```
-id                              identity EUI-64 <eui64> serial <serial> hw <n> psk-check <kcv>/<kcv>
-                                or: identity none chip-EUI-64 <eui64> hw <n>
-                                then the temporary Long RD ID
-id set <eui64> <serial> <psk>   write it, once (16 and 64 hex digits); the lab tool
-                                types it with the shell echo off
-id erase <eui64>                delete it; the stored EUI-64 as a check
+id                     identity EUI-64 <eui64> key <fingerprint> serial <serial|-> hw <n>
+                       then the temporary Long RD ID
+id pub                 identity public <x || y, 128 hex digits>
+id serial <DNR-...>    set the serial, once
+id renew <eui64>       a new key pair, the serial cleared: a new device to the
+                       network (the EUI-64 as a check)
 ```
 
-The PSK is never printed. Its check value is the key check value
-(AES-128(k, 0^128), 3 octets, as for the MAC keys) of each 16-octet
-half. The lab tool parses these lines: keep their form.
+The private key is never printed. The lab tool parses these lines: keep
+their form.
 
-## Lab tool
+## Lab tool (Known nodes)
 
-`firmware/node/tools/lab/onrp_provision.py` (Python 3, `pyserial`,
-`cryptography`). The node runs the node firmware; the cloud runs.
+`firmware/node/tools/lab/onrp_provision.py` (Python 3, `pyserial`).
+Optional: only for nodes that should join without the operator's
+approval (Known, J2). No secret passes through it.
 
 ```
 firmware/node/tools/lab/onrp_provision.py [--port PORT] [--serial DNR-…]
-        [--cloud http://localhost:3000] [--env cloud/.env] [--force]
+        [--cloud http://localhost:3000] [--env cloud/.env]
 ```
 
-1. Reads `id` over the node's shell (default port: the Thingy:91 X's
-   first USB serial interface).
-2. Generates the PSK_JRC (32 random octets) and types `id set` with the
-   shell echo off; compares the check value the node prints with its own.
-3. Registers serial, EUI-64, PSK and hardware model at
+1. Reads `id` and `id pub` over the node's shell (default port: the
+   Thingy:91 X's first USB serial interface) and checks the public key
+   against the fingerprint the node shows.
+2. Sets the serial if the node has none (default `DNR-` and the EUI-64's
+   last 8 hex digits).
+3. Registers serial, EUI-64, public key and hardware model at
    `POST /api/admin/registry/nodes` (bearer `PLATFORM_ADMIN_TOKEN` from
-   the environment or `cloud/.env`). If the cloud refuses, it erases the
-   identity on the node again: a node never keeps a PSK the cloud does
-   not know.
+   the environment or `cloud/.env`); the cloud checks the key is a point
+   on P-256.
 
-The serial defaults to `DNR-` and the EUI-64's last 8 hex digits. The
-PSK is never printed and never written to a file. Run it again and it
-says "already provisioned". A node with an identity the cloud does not
-know needs `--force` (erases and provisions again); a registry row
-without its node is removed with `factory-cli node-delete --serial …`.
+Run again it says "already provisioned". A registry row for the same
+EUI-64 with another key (or none, from the PSK version) is removed with
+`factory-cli node-delete --serial …` first.
 
-Afterwards the node is `unclaimed` in the registry, listed in the
-operator UI under "Registered nodes". Its first Join Request opens the
-claim and puts it under "Pending joins" (`doc/cloud/cojp.md`, claim
-states).
+The node then shows in the operator UI under "Registered nodes" with its
+key fingerprint, `unclaimed` until it joins.
 
 ## Bench test 5.1
 
 1. Flash the node firmware on the Thingy (`make flash BOARD=thingy`).
-   Boot log: `no identity yet (lab tool, 'id set'): chip EUI-64 …`.
-2. `onrp_provision.py`: `provisioned DNR-…: EUI-64 …, hardware model
-   64, PSK check …, registry unclaimed`.
-3. `id` on the node shows the same EUI-64, serial and check value;
-   after a reset the boot log reads `<inf> identity: EUI-64 …, serial …`.
-4. The registry lists it: in the operator UI under "Registered nodes"
-   (`GET /api/registered-nodes`), `factory-cli node-list` or
-   `GET /api/admin/registry/nodes` — never with the PSK.
-5. The tool again: `already provisioned`.
+   Boot log: `<inf> identity: created: EUI-64 …, key …, serial -` — or,
+   with the record of the first 5.1, `PSK dropped, key pair created: …`.
+2. After a reset: `<inf> identity: loaded: EUI-64 …, key …` with the same
+   fingerprint.
+3. `onrp_provision.py`: `provisioned DNR-…: … key …, registry unclaimed`;
+   the UI shows the same fingerprint.
+4. The tool again: `already provisioned`.
+5. `id renew <eui64>`: a new fingerprint; the tool then reports a
+   registry row with another key.
 
 ## Open points
 
-- Protected storage for the PSK (TF-M internal trusted storage or the
-  KMU) and a locked debug port: product.
-- The factory key pair for EDHOC (the registry's factory key is
-  optional until then).
-- A factory reset that keeps `id/`.
+- The private key in protected storage and a locked debug port: product
+  (`doc/security.md`).
+- Stickers with a QR code (EUI-64 and fingerprint) for Known nodes whose
+  lab cannot reach the user's cloud: later.
+- A factory reset that wipes the MAC keys and keeps or renews the
+  identity, by choice.

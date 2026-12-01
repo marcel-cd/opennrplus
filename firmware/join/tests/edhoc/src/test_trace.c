@@ -68,6 +68,17 @@ ZTEST(edhoc_trace, test_ccs)
 	zassert_equal(kid[0], KID_I);
 }
 
+ZTEST(edhoc_trace, test_fingerprint)
+{
+	/* SHA-256(x || y) of the Responder's trace key, first 16 octets
+	 * (computed with Python's hashlib). */
+	static const uint8_t want[16] = {0x32, 0x63, 0xd2, 0xd6, 0x66, 0x36, 0xfe, 0x5e, 0x99, 0x70, 0xb9, 0x3c, 0x94, 0x40, 0x47, 0x6d};
+	uint8_t fp[16];
+
+	zassert_ok(onrp_edhoc_fingerprint(T2_PK_R_X, T2_PK_R_Y, fp));
+	zassert_mem_equal(fp, want, 16);
+}
+
 ZTEST(edhoc_trace, test_responder)
 {
 	struct onrp_edhoc e;

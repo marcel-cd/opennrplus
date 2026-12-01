@@ -51,18 +51,19 @@ over it. doc/stack/mac.md, "Join path".
 ## Identity and lab tool (5.1)
 
 ```
-id                              EUI-64, serial, hardware model, PSK check value
-                                (without one: the chip's EUI-64)
-id set <eui64> <serial> <psk>   once, by the lab tool (shell echo off)
-id erase <eui64>                delete it
+id                     EUI-64, key fingerprint, serial, hardware model
+id pub                 the public key (no secret)
+id serial <DNR-...>    set the serial, once
+id renew <eui64>       a new key pair: a new device to the network
 ```
 
-`tools/lab/onrp_provision.py` writes the identity (EUI-64, PSK_JRC,
-serial) and registers the node at the cloud's lab registry. The PSK is
-never printed or logged; the `id` lines are parsed by the tool — keep
+The node makes its P-256 key pair at the first start (`firmware/join`
+crypto, nrf_oberon); the private key is never printed or logged.
+`tools/lab/onrp_provision.py` registers a Known node's public key at the
+cloud (optional, no secret). The `id` lines are parsed by the tool — keep
 their form. Settings tree `id`, apart from the MAC keys
-(`CONFIG_ONRP_NODE_IDENTITY_STORE`, off in the measurement builds). The
-temporary Long RD ID comes from the EUI-64. doc/node/identity.md.
+(`CONFIG_ONRP_NODE_IDENTITY_STORE`, which pulls in `CONFIG_ONRP_JOIN`;
+off in the measurement builds). doc/node/identity.md.
 
 ## Boards
 
@@ -85,9 +86,10 @@ app/src/
 │                           (onrp_phy_power_set) for floor measurements;
 │                           `radio gap`: TX → RX turnaround (radio_gap.c,
 │                           the frame-map guard, bench test 4.2f)
-├── modules/identity/       the node's identity (EUI-64, PSK_JRC, serial),
-│                           its flash store and the `id` shell; the
-│                           temporary Long RD ID
+├── modules/identity/       the node's identity (EUI-64, key pair, serial):
+│                           identity.c (EUI-64, temporary Long RD ID),
+│                           identity_key.c (key pair, serial),
+│                           identity_store.c (flash), the `id` shell
 ├── modules/mac/            the stack's MAC core + `mac` shell commands
 │                           (PT search / sync / association, `mac send`
 │                           data on the allocation, FT beacons and
@@ -113,8 +115,9 @@ app/src/
     └── pingpong_priv.h     internals shared by the files (not an API)
 ```
 
-Shared code: `../stack` (PHY layer, later MAC/DLC) and
-`../tybus`, pulled in as extra Zephyr modules by `app/CMakeLists.txt`.
+Shared code: `../stack` (PHY, MAC, DLC/CVG), `../tybus` and `../join`
+(EDHOC, OSCORE), pulled in as extra Zephyr modules by
+`app/CMakeLists.txt`.
 
 ## Rules
 

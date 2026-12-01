@@ -118,6 +118,17 @@ int onrp_edhoc_ccs_parse(const uint8_t *ccs, size_t len, uint8_t x[ONRP_JOIN_P25
 	return (ec2 && p256 && have_x && have_y) ? 0 : -EBADMSG;
 }
 
+int onrp_edhoc_fingerprint(const uint8_t x[ONRP_JOIN_P256_LEN], const uint8_t y[ONRP_JOIN_P256_LEN],
+			   uint8_t out[ONRP_EDHOC_FINGERPRINT_LEN])
+{
+	const struct onrp_join_part parts[] = {{x, ONRP_JOIN_P256_LEN}, {y, ONRP_JOIN_P256_LEN}};
+	uint8_t h[ONRP_JOIN_HASH_LEN];
+	int err = onrp_join_sha256(parts, 2, h);
+
+	memcpy(out, h, ONRP_EDHOC_FINGERPRINT_LEN);
+	return err;
+}
+
 int edhoc_own_idmap(const struct onrp_edhoc_cfg *cfg, uint8_t *out, size_t cap)
 {
 	struct onrp_cbor_w w;

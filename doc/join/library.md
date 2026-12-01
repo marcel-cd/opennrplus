@@ -46,6 +46,10 @@ by value (a first join: accept it or not, by the admission rules J2).
 It runs before the peer has proven its key; the application pins the
 credential only after the exchange succeeded (`onrp_edhoc_peer_cred()`).
 
+**Key fingerprint.** `onrp_edhoc_fingerprint()`: the first 16 octets of
+SHA-256(x ‖ y) of a public key — what node, join server and operator UI
+show to compare a key (never used as a key).
+
 **Message sizes** (P-256, one-octet identifiers): message_1 37 octets;
 message_2 45 by kid, about 150 with the credential by value; message_3
 19 by kid, about 125 by value.

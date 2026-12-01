@@ -141,4 +141,11 @@ int onrp_edhoc_ccs_build(const char *subject, const uint8_t *kid, size_t kid_len
 int onrp_edhoc_ccs_parse(const uint8_t *ccs, size_t len, uint8_t x[ONRP_JOIN_P256_LEN],
 			 uint8_t y[ONRP_JOIN_P256_LEN], const uint8_t **kid, size_t *kid_len);
 
+/* A public key's fingerprint, the same on node, join server and cloud:
+ * the first 16 octets of SHA-256(x || y). Shown to compare a key (the
+ * operator's approval, a label), never used as a key. */
+#define ONRP_EDHOC_FINGERPRINT_LEN 16U
+int onrp_edhoc_fingerprint(const uint8_t x[ONRP_JOIN_P256_LEN], const uint8_t y[ONRP_JOIN_P256_LEN],
+			   uint8_t out[ONRP_EDHOC_FINGERPRINT_LEN]);
+
 #endif /* ONRP_JOIN_EDHOC_H_ */

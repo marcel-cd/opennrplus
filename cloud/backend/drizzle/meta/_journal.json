@@ -29,6 +29,13 @@
       "when": 1796108317521,
       "tag": "0003_factory_pubkey_optional",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796121886215,
+      "tag": "0004_node_public_key",
+      "breakpoints": true
     }
   ]
 }

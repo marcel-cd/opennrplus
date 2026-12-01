@@ -7,6 +7,7 @@ cmake_minimum_required(VERSION 3.20.0)
 list(APPEND EXTRA_ZEPHYR_MODULES
   ${CMAKE_CURRENT_SOURCE_DIR}/../../stack
   ${CMAKE_CURRENT_SOURCE_DIR}/../../tybus
+  ${CMAKE_CURRENT_SOURCE_DIR}/../../join
 )
 
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
@@ -24,10 +25,10 @@ endif()
 if(NOT CONFIG_ONRP_NODE_MAC_STORE)
   list(FILTER app_sources EXCLUDE REGEX ".*/node_mac_store\\.c$")
 endif()
-# The identity in flash only with CONFIG_ONRP_NODE_IDENTITY_STORE
-# (identity_store.h has the stubs).
+# The key pair and its flash store only with CONFIG_ONRP_NODE_IDENTITY_STORE
+# (identity.h has the stubs).
 if(NOT CONFIG_ONRP_NODE_IDENTITY_STORE)
-  list(FILTER app_sources EXCLUDE REGEX ".*/identity_store\\.c$")
+  list(FILTER app_sources EXCLUDE REGEX ".*/identity_(store|key)\\.c$")
 endif()
 target_sources(app PRIVATE ${app_sources})
 

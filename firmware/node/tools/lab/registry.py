@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The cloud's lab registry: /api/admin/registry/nodes (bearer
-PLATFORM_ADMIN_TOKEN, doc/cloud/cojp.md). The answers never carry a PSK."""
+PLATFORM_ADMIN_TOKEN, doc/cloud/cojp.md): a Known node's public key."""
 
 import json
 import urllib.error
@@ -41,7 +41,8 @@ class Registry:
                 return n
         return None
 
-    def register(self, serial, eui64, psk_hex, hw_model):
+    def register(self, serial, eui64, public_key_hex, hw_model):
         return self._call(
-            "POST", {"serial": serial, "eui64": eui64, "pskJrcHex": psk_hex, "hwModel": hw_model}
+            "POST",
+            {"serial": serial, "eui64": eui64, "publicKeyHex": public_key_hex, "hwModel": hw_model},
         )

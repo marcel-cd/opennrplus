@@ -61,6 +61,7 @@
       "serial": "Seriennummer",
       "eui64": "EUI-64",
       "hwModel": "Hardware",
+      "key": "Schlüssel-Fingerabdruck",
       "state": "Status",
       "longRdId": "Long RD ID",
       "registered": "Registriert"

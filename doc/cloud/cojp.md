@@ -43,7 +43,7 @@ pledge                 gateway radio / host            cloud (JRC)
 
 | | Value |
 |---|---|
-| PSK_JRC | 32 octets per device, written by the lab tool and registered with the device's EUI-64 and serial in `node_registry` (`doc/node/identity.md`) |
+| PSK_JRC | the PSK version as built: 32 octets per device. Replaced by the node's key pair and EDHOC (K1, `doc/node/identity.md`); the lab tool registers public keys now |
 | OSCORE Master Secret | PSK_JRC |
 | Master Salt | ASCII `onrp-cojp-v1`, zero-padded to 16 octets |
 | ID Context | the device's EUI-64 (8 octets), never on the wire |
@@ -102,9 +102,10 @@ address: it ends the join link and associates again, secured (J1).
 The `network` table (one row): `network_id` (random, neither its 24 MSB
 nor its 8 LSB zero, TS 103 636-4 4.2.3.1), `mac_integrity_key`,
 `mac_cipher_key`, and the counter `next_long_rd_id`. `node_registry`
-holds per node the serial, EUI-64, PSK_JRC, hardware model and claim
-state; its factory key is optional (migration `0003`, the PSK join does
-not use it). `long_rd_id` in
+holds per node the serial, EUI-64, the node's public key (`public_key`,
+migration `0004`: the node's EDHOC credential, K1; registered by the
+lab tool for Known nodes), hardware model and claim state; `psk_jrc`
+stays for the cloud JRC as built until it goes (plan 3.4). `long_rd_id` in
 `gateways`, `node_registry` and `node_mgmt_commands` (renamed from the
 `_001` names in migration `0001_long_rd_id`, 2026-11-30).
 

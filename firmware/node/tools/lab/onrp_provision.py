@@ -2,28 +2,25 @@
 # SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 # SPDX-License-Identifier: Apache-2.0
 
-"""Lab provisioning of a node (plan 01, 5.1; doc/node/identity.md).
+"""Register a node as Known at the cloud (plan 01, 5.1; doc/node/identity.md).
 
-Over the node's shell: read its EUI-64 (the chip's), generate its
-PSK_JRC, write the identity once (`id set`, shell echo off), compare the
-check value; then register serial, EUI-64, PSK and hardware model at the
-cloud's lab registry. The PSK is never printed and never written to a
-file; it lives in the node and in the cloud only.
+The node made its key pair at its first start. Over its shell: read its
+EUI-64 and public key (no secret), set its serial if it has none, then
+register serial, EUI-64, public key and hardware model at the cloud's
+lab registry. A Known node joins without the operator's approval
+(doc/architecture.md J2).
 
   onrp_provision.py [--port PORT] [--serial DNR-…] [--cloud URL] [--env FILE]
 
-The node runs the OpenNR+ node firmware (flashed before). Needs pyserial
-and cryptography.
+The node runs the OpenNR+ node firmware (flashed before). Needs pyserial.
 """
 
 import argparse
 import glob
+import hashlib
 import os
 import re
-import secrets
 import sys
-
-from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 # Its own folder, also under `python3 -I`.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -31,24 +28,22 @@ from node_shell import NodeShell, ShellError
 from registry import Registry, RegistryError
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../.."))
-RE_HAVE = re.compile(
-    r"identity EUI-64 ([0-9a-f]{16}) serial (DNR-[A-Z0-9]+) hw (\d+) psk-check ([0-9a-f]{6}/[0-9a-f]{6})"
-)
-RE_NONE = re.compile(r"identity none chip-EUI-64 ([0-9a-f]{16}) hw (\d+)")
-RE_STORED = re.compile(r"identity stored psk-check ([0-9a-f]{6}/[0-9a-f]{6})")
-RE_ERR = re.compile(r"id (set|erase): ([^\r\n]+)")
-RE_ERASED = re.compile(r"identity erased")
+RE_ID = re.compile(
+    r"identity EUI-64 ([0-9a-f]{16}) key ([0-9a-f]{32}) serial (DNR-[A-Z0-9]+|-) hw (\d+)")
+RE_NOKEY = re.compile(r"identity EUI-64 ([0-9a-f]{16}) key none")
+RE_PUB = re.compile(r"identity public ([0-9a-f]{128})")
+RE_SERIAL_OK = re.compile(r"identity serial (DNR-[A-Z0-9]+) stored")
+RE_ERR = re.compile(r"id (serial|pub): ([^\r\n]+)")
 RE_SERIAL = re.compile(r"^DNR-[A-Z0-9]{1,12}$")
 
 
-def kcv(key16):
-    """AES-128(key, 0^128), 3 octets: what the node prints."""
-    enc = Cipher(algorithms.AES(bytes(key16)), modes.ECB()).encryptor()
-    return (enc.update(bytes(16)) + enc.finalize())[:3].hex()
+def fingerprint(pub_hex):
+    """What the node shows: SHA-256(x || y), the first 16 octets."""
+    return hashlib.sha256(bytes.fromhex(pub_hex)).hexdigest()[:32]
 
 
-def psk_check(psk):
-    return kcv(psk[:16]) + "/" + kcv(psk[16:])
+def group(h):
+    return " ".join(h[i:i + 4] for i in range(0, len(h), 4))
 
 
 def find_port():
@@ -71,65 +66,54 @@ def load_token(env_file):
     sys.exit(f"no PLATFORM_ADMIN_TOKEN in the environment or in {env_file}")
 
 
-def read_identity(sh):
-    i, m = sh.command("id", [RE_HAVE, RE_NONE])
-    if i == 0:
-        return {"have": True, "eui64": m[1], "serial": m[2], "hw": int(m[3]), "check": m[4]}
-    return {"have": False, "eui64": m[1], "hw": int(m[2])}
-
-
-def erase(sh, eui64):
-    i, m = sh.command(f"id erase {eui64}", [RE_ERASED, RE_ERR])
+def read_node(sh):
+    i, m = sh.command("id", [RE_ID, RE_NOKEY])
+    if i == 1:
+        raise ShellError("the node has no key pair (a firmware without the identity store?)")
+    node = {"eui64": m[1], "fp": m[2], "serial": None if m[3] == "-" else m[3], "hw": int(m[4])}
+    i, m = sh.command("id pub", [RE_PUB, RE_ERR])
     if i != 0:
-        raise ShellError(f"id erase refused: {m[2]}")
+        raise ShellError(f"id pub refused: {m[2]}")
+    node["pub"] = m[1]
+    if fingerprint(node["pub"]) != node["fp"]:
+        raise ShellError("the public key does not match the fingerprint the node shows")
+    return node
 
 
 def provision(sh, reg, args):
-    node = read_identity(sh)
-    if node["have"]:
-        known = reg.find(eui64=node["eui64"])
-        if known:
-            print(f"already provisioned: {known['serial']}, EUI-64 {known['eui64']}, "
-                  f"PSK check {node['check']}, registry {known['claimState']}")
-            return 0
-        if not args.force:
-            print(f"the node holds identity {node['serial']} / {node['eui64']}, which the cloud "
-                  "does not know; --force erases it on the node and provisions it again")
-            return 2
-        erase(sh, node["eui64"])
-        node = read_identity(sh)
+    node = read_node(sh)
+    eui64, pub, fp = node["eui64"], node["pub"], node["fp"]
 
-    eui64 = node["eui64"]
-    serial = args.serial or "DNR-" + eui64[-8:].upper()
+    known = reg.find(eui64=eui64)
+    if known:
+        if known.get("publicKeyHex") == pub:
+            print(f"already provisioned: {known['serial']}, EUI-64 {eui64}, key {group(fp)}, "
+                  f"registry {known['claimState']}")
+            return 0
+        print(f"the registry has {known['serial']} for EUI-64 {eui64} with "
+              f"{'another key' if known.get('publicKeyHex') else 'no key'}: remove it with "
+              f"factory-cli node-delete --serial {known['serial']}, then run again")
+        return 2
+
+    serial = node["serial"] or args.serial or "DNR-" + eui64[-8:].upper()
+    if args.serial and node["serial"] and args.serial != node["serial"]:
+        sys.exit(f"the node's serial is {node['serial']} already (id renew to start over)")
     if not RE_SERIAL.match(serial):
         sys.exit(f"serial {serial}: DNR- and 1..12 of [A-Z0-9]")
     hw = args.hw_model or node["hw"]
     if not hw:
         sys.exit("the firmware does not know its hardware model: give --hw-model")
-    for clash in (reg.find(eui64=eui64), reg.find(serial=serial)):
-        if clash:
-            sys.exit(f"the registry has {clash['serial']} / {clash['eui64']} already "
-                     "(factory-cli node-delete --serial … to start over)")
+    clash = reg.find(serial=serial)
+    if clash:
+        sys.exit(f"the registry has {serial} already, for EUI-64 {clash['eui64']}")
 
-    psk = bytearray(secrets.token_bytes(32))
-    psk_hex = psk.hex()
-    want = psk_check(psk)
-    try:
-        i, m = sh.secret_command(f"id set {eui64} {serial} {psk_hex}", psk_hex,
-                                 [RE_STORED, RE_ERR])
+    if node["serial"] is None:
+        i, m = sh.command(f"id serial {serial}", [RE_SERIAL_OK, RE_ERR])
         if i != 0:
-            raise ShellError(f"id set refused: {m[2]}")
-        if m[1] != want:
-            erase(sh, eui64)
-            raise ShellError(f"check value {m[1]} from the node, {want} expected: erased again")
-        try:
-            entry = reg.register(serial, eui64, psk_hex, hw)
-        except RegistryError:
-            erase(sh, eui64)  # the node must not keep a PSK the cloud does not know
-            raise
-    finally:
-        psk[:] = bytes(len(psk))
-    print(f"provisioned {serial}: EUI-64 {eui64}, hardware model {hw}, PSK check {want}, "
+            raise ShellError(f"id serial refused: {m[2]}")
+
+    entry = reg.register(serial, eui64, pub, hw)
+    print(f"provisioned {serial}: EUI-64 {eui64}, hardware model {hw}, key {group(fp)}, "
           f"registry {entry['claimState']}")
     return 0
 
@@ -137,13 +121,12 @@ def provision(sh, reg, args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--port", help="the node's shell port (default: the Thingy:91 X's)")
-    ap.add_argument("--serial", help="DNR-… (default: DNR- and the EUI-64's last 8 hex digits)")
+    ap.add_argument("--serial", help="DNR-… for a node without one "
+                                     "(default: DNR- and the EUI-64's last 8 hex digits)")
     ap.add_argument("--hw-model", type=int, help="override the firmware's hardware model code")
     ap.add_argument("--cloud", default="http://localhost:3000")
     ap.add_argument("--env", default=os.path.join(REPO, "cloud/.env"),
                     help="file with PLATFORM_ADMIN_TOKEN (or set it in the environment)")
-    ap.add_argument("--force", action="store_true",
-                    help="erase an identity the cloud does not know and provision again")
     args = ap.parse_args()
 
     reg = Registry(args.cloud, load_token(args.env))

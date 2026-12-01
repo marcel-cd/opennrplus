@@ -39,7 +39,7 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 
 ## 5 Demo node: Thingy:91 X
 
-- [~] 5.1 Identity and lab flashing (device ID + PSK, registered in the cloud; bench 2026-12-01: Thingy provisioned by the lab tool as DNR-8726F2B2, identity kept across a reset, `unclaimed` in the registry, a second run "already provisioned"; associated again under the temporary Long RD ID from its EUI-64; rework decided 2026-12-01: a key pair from first boot instead of the PSK, K1; the shared EDHOC / OSCORE library `firmware/join/` built 2026-12-01, 17 tests against RFC 9529 / 8613; the node identity part next)
+- [x] 5.1 Identity and lab registration: EUI-64, a key pair the node makes at the first start, optional serial; the lab tool registers a Known node's public key (reworked 2026-12-01 for K1 with the shared EDHOC / OSCORE library `firmware/join/`; bench 2026-12-01: PSK record converted with the serial kept, key kept across a reset, registered by the tool, same fingerprint in the UI, `id renew` detected as another key)
 - [ ] 5.2 Join client: pledge search, EDHOC + CoJP, node button for Local, trust on first use (K1)
 - [ ] 5.3 Sensor app: reports, events, LED by downlink
 - [ ] 5.4 Demo messages in `proto/`
