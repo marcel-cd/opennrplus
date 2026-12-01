@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+
+tests:
+  onrp.join.flow:
+    platform_allow:
+      - native_sim
+    integration_platforms:
+      - native_sim
+    tags:
+      - onrp
+      - join
+  # The node's backend (nrf_oberon, CONFIG_ONRP_JOIN_CRYPTO_OBERON) on the
+  # nRF9151 DK: make test-dk builds it; run on a DK with
+  # twister ... --device-testing (not in make test).
+  onrp.join.flow.dk:
+    platform_allow:
+      - nrf9151dk/nrf9151/ns
+    tags:
+      - onrp
+      - join

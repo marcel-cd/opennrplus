@@ -83,16 +83,19 @@ keeps its meaning for good; the ones the `_001` generation used for
 | 2 | mac_integrity_key | bstr(16) | ok | MAC security mode 1 integrity key (TS 103 636-4 5.9.1.2) |
 | 3 | mac_cipher_key | bstr(16) | ok | MAC security mode 1 cipher key (5.9.1.3) |
 | 4 | network_id | uint | ok | the 32-bit Network ID (4.2.3.1) |
-| 8 | issued_at | uint | ok | unix seconds |
+| 8 | issued_at | uint | ok, if the join server knows the time | unix seconds |
 | 10 | retry_after_s | uint | pending | when to ask again |
 | 11 | long_rd_id | uint | ok | the node's Long RD ID (4.2.3.2) |
 | 13 | reason | tstr | errors, optional | for the log |
 | 14 | cfg | map | ok | configuration by unicast (C1): `{1: report_interval_s}` (300 until the network configuration of 2.4 carries it) |
 
 5, 6, 7, 9, 12: reserved (were fleet_id, serial, tenant_id, expires_at,
-slotframe). An `ok` response is 61 octets of CBOR — it reaches the
+slotframe). An `ok` response is about 63 octets of CBOR — it reaches the
 pledge in DECT NR+ segments (about 9 s for 80 octets to a mains pledge,
 `doc/stack/mac.md`), so nothing rides in it that the node does not need.
+
+The **Join Request** is `{15: hw_model}` (RFC 9031 8.4.1 allows `{}`);
+the join on the air: `doc/join/protocol.md`.
 
 With the response the node knows the network's keys and its own
 address: it ends the join link and associates again, secured (J1).

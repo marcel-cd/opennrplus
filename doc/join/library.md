@@ -1,9 +1,10 @@
 # Join security library (`firmware/join/`)
 
-Status: built and unit-tested 2026-12-01 (plan 01, 5.1 rework): 17
-tests on native_sim, against RFC 9529 trace 2 and RFC 8613 Appendix C.
-Not yet in a firmware: the node's join client (5.2) and the gateway's
-join server (2.5) come next.
+Status: built and unit-tested 2026-12-01 (plan 01, 5.1 rework, then
+2.5 / 5.2): 37 tests on native_sim, against RFC 9529 trace 2 and RFC
+8613 Appendix C, and the join end to end. Not yet in a firmware: the
+gateway's join server (2.5) and the node's join client (5.2) come next.
+The protocol on the air: `doc/join/protocol.md`.
 
 The code a node and its join server share (`doc/architecture.md` K1):
 EDHOC to agree on keys without a pre-shared secret, OSCORE to protect
@@ -22,6 +23,9 @@ it has not seen before and blocks for a whole exchange (decided
 | EDHOC | `edhoc.h`, `src/edhoc/` | method 3 (static DH both sides), cipher suite 2 (P-256, AES-CCM-16-64-128, SHA-256, MAC 8). Credentials: CCS with a P-256 COSE_Key, by value (`kccs`, label 14) or by `kid` (compact in the PLAINTEXT). No message_4, no EAD sent; non-critical EAD received is skipped |
 | CoAP | `coap.h`, `src/coap/` | one message as a struct: header, token, up to 6 options, payload |
 | OSCORE | `oscore.h`, `src/oscore/` | one context per peer, no ID Context; client requests with a Partial IV, server responses without (the request's nonce); class U options Uri-Host, Uri-Port, Proxy-Uri, Proxy-Scheme, every other option encrypted; replay window of 32 |
+| CoJP | `cojp.h`, `src/cojp/` | Join Request / Join Response codec (`doc/cloud/cojp.md`); the EDHOC and join resources; the EDHOC + OSCORE request (RFC 9668) built and split |
+| Join server | `jrc.h`, `src/jrc/` | the protocol of `doc/join/protocol.md` for up to 4 pledges at a time; admission and log through callbacks |
+| Pledge | `pledge.h`, `src/pledge/` | the node's side: states, timers, trust on first use |
 
 ## EDHOC, message driven
 
@@ -97,6 +101,7 @@ with twister `--device-testing`):
 | `onrp.join.crypto` | trace 2: y from x, public key from private key, G_XY / G_RX / G_IY both ways, PRK_2e, SALT_3e2m, AES-CCM (CIPHERTEXT_3), a tag that fails; a fresh key pair |
 | `onrp.join.edhoc` | trace 2: Responder and Initiator byte for byte (message_1 .. message_3, PRK_out, OSCORE secret, salt, sender IDs); CCS build / parse; unknown kid refused; a first join by value both ways; refused credential; tampered MAC_2 and message_3; another cipher suite |
 | `onrp.join.oscore` | Appendix C.1 keys and IV; C.4 request and C.7 response byte for byte, opened by the other side; a replay and a tampered request refused |
+| `onrp.join.flow` | the codec (an ok Join Response of 63 octets, decode rules, RFC 9668 build / split); a pledge and a join server in memory: first join with trust on first use both ways, rejoin with the pinned key, another network's key, pending then ok, refused, two pledges; a lost message_2 and Join Response, no answer, all sessions busy, stray and garbled messages, a tampered message_3, a replayed Join Request, another token |
 
 `tests/common/rfc9529_trace2.h` is generated from the RFC text.
 

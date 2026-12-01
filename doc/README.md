@@ -44,6 +44,7 @@ doc/
 | [gateway/bom-stock.md](gateway/bom-stock.md) | Gateway board rev A: stock snapshot of the BOM parts at Mouser and DigiKey (dated), parts in stock at neither |
 | [gateway/host-link.md](gateway/host-link.md) | UART link host ↔ radio: SLIP framing, CRC, versions, heartbeat, the `!F` network configuration, `M` / `D` with the CVG endpoint, node identity (fleet table, pseudo EUI-64) |
 | [gateway/layout.md](gateway/layout.md) | Gateway board rev A layout: PCBWay stack-up and rules, net classes, placement, routing done (GND planes, 3V3 as tracks, RF, USB, Ethernet per WIZnet guide), what is left for manual routing |
+| [join/protocol.md](join/protocol.md) | The join on the air: EDHOC over CoAP, message_3 with the first Join Request (RFC 9668), CoJP over OSCORE; sizes, timers, the join server's sessions and the pledge's states |
 | [join/library.md](join/library.md) | The join security library shared by node and gateway (`firmware/join/`): EDHOC method 3 / suite 2 with trust on first use, OSCORE, CoAP, CBOR on the PSA crypto API; message driven; tests against RFC 9529 and RFC 8613 |
 | [node/identity.md](node/identity.md) | The node's identity (EUI-64, a key pair it makes itself, optional serial): storage, the key fingerprint, the `id` shell, the lab tool that registers Known nodes' public keys, the temporary Long RD ID, bench test 5.1 |
 | [node/pingpong.md](node/pingpong.md) | The `pp` tool: ping-pong and beacon mode (time sync with the correction in the ACK) — timing, commands, packet format, results |

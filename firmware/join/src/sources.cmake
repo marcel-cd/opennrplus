@@ -12,6 +12,9 @@ file(GLOB ONRP_JOIN_SOURCES CONFIGURE_DEPENDS
   ${ONRP_JOIN_DIR}/coap/*.c
   ${ONRP_JOIN_DIR}/edhoc/*.c
   ${ONRP_JOIN_DIR}/oscore/*.c
+  ${ONRP_JOIN_DIR}/cojp/*.c
+  ${ONRP_JOIN_DIR}/jrc/*.c
+  ${ONRP_JOIN_DIR}/pledge/*.c
   ${ONRP_JOIN_DIR}/crypto/hkdf.c
   ${ONRP_JOIN_DIR}/crypto/p256.c
 )
