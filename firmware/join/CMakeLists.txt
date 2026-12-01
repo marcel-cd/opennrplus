@@ -5,6 +5,17 @@
 # (doc/architecture.md K1, doc/join/library.md). Plain C; the crypto
 # backend is PSA (gateway host, PC tests) or nrf_oberon (the node).
 
+# The gateway host (ESP-IDF): a component named after this folder, the
+# PSA backend on ESP-IDF's mbedTLS (host/CMakeLists.txt adds the folder).
+if(ESP_PLATFORM)
+  include(${CMAKE_CURRENT_LIST_DIR}/src/sources.cmake)
+  idf_component_register(
+    SRCS ${ONRP_JOIN_SOURCES} ${ONRP_JOIN_PSA_SOURCES}
+    INCLUDE_DIRS include
+    PRIV_REQUIRES mbedtls)
+  return()
+endif()
+
 if(CONFIG_ONRP_JOIN)
   zephyr_include_directories(include)
   zephyr_library()

@@ -28,6 +28,7 @@
 #include "bus/events.h"
 #include "bus/tybus.h"
 #include "modules/device_roster/device_roster.h"
+#include "modules/join_server/join_registry.h"
 #include "modules/slip_bridge/slip_bridge.h"
 
 #include "freertos/FreeRTOS.h"
@@ -66,6 +67,12 @@ static bool dump_visitor(const uint8_t eui64[8], uint8_t hw_model,
     return true;
 }
 
+/* The nodes the join server here admitted (plan 2.5). */
+static bool dump_join_visitor(const join_registry_entry_t *e, void *user)
+{
+    return dump_visitor(e->eui64, (uint8_t)e->hw_model, e->long_rd_id, user);
+}
+
 static void dump_task(void *arg)
 {
     (void)arg;
@@ -75,6 +82,7 @@ static void dump_task(void *arg)
         (void)ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         unsigned sent = 0;
         device_roster_iter(dump_visitor, &sent);
+        join_registry_iter(dump_join_visitor, &sent);
         ESP_LOGI(TAG, "roster dumped to the radio: %u entries", sent);
     }
 }

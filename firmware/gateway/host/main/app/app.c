@@ -21,6 +21,7 @@
 #include "modules/mesh_relay/mesh_relay.h"
 #include "modules/cojp_relay/cojp_relay.h"
 #include "modules/device_roster/device_roster.h"
+#include "modules/join_server/join_server.h"
 #include "modules/net_config/net_config.h"
 #include "modules/slip_fleet/slip_fleet.h"
 
@@ -111,6 +112,10 @@ esp_err_t app_init(void)
 	 * every change. The dev shell `radio-net set` sets the network part
 	 * by hand. */
 	ESP_ERROR_CHECK(net_config_init());
+
+	/* The join server (plan 2.5): pledges on the CoJP endpoint, without
+	 * the cloud. After slip_bridge, device_roster and net_config. */
+	ESP_ERROR_CHECK(join_server_init());
 
 	ESP_ERROR_CHECK(net_init());   /* last: starts transport(s); fires events. */
 

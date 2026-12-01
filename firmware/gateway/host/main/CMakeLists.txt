@@ -109,13 +109,24 @@ idf_component_register(
         "modules/cojp_relay/cojp_downlink.c"
         "modules/cojp_relay/cojp_pending.c"
         "modules/device_roster/device_roster.c"
+        "modules/join_server/join_server.c"
+        "modules/join_server/join_admit.c"
+        "modules/join_server/join_key.c"
+        "modules/join_server/join_log.c"
+        "modules/join_server/join_registry.c"
+        "modules/join_server/join_shell.c"
+        # The MAC configuration keys (C2), for the join.* ones: the
+        # defaults, names and checks shared with the radio and the node.
+        "../../../stack/src/mac/config/cfg_defaults.c"
+        "../../../stack/src/mac/config/cfg_keys.c"
+        "../../../stack/src/mac/pdu/codes.c"
         "modules/slip_fleet/slip_fleet.c"
         ${PROTO_GEN_SRCS}
     INCLUDE_DIRS
         "."
         ${PROTO_GEN_INCS}
-    # The stack's plain-C headers shared with the radio and the node; the
-    # host uses <onrp/cvg/ep.h> (the CVG endpoint numbers) only.
+    # The stack's plain-C headers shared with the radio and the node: the
+    # CVG endpoint numbers and the MAC configuration.
     PRIV_INCLUDE_DIRS
         "../../../stack/include"
     REQUIRES
@@ -140,6 +151,7 @@ idf_component_register(
         mqtt
         nvs_flash
         nanopb
+        join
 )
 
 # add_custom_command(...) cannot run in IDF's early script-mode pass; only

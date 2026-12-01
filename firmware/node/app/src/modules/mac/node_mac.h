@@ -50,6 +50,11 @@ int node_mac_cfg_apply(const char **why);
 
 /* Our Long RD ID: from the device ID until the JRC assigns one. */
 uint32_t node_mac_long_id(void);
+/* The join server's Long RD ID for us (5.2), 0: the temporary one again.
+ * Before a start: -EBUSY while running. */
+int node_mac_long_id_set(uint32_t id);
+/* The PHY's Network ID (4.2.3.1): the joined network's. Before a start. */
+int node_mac_network_id_set(uint32_t id);
 
 /* MAC security mode 1 keys (S1), pre-shared until CoJP: taken at once
  * and at every start. Held here in RAM; node_mac_store.h keeps them

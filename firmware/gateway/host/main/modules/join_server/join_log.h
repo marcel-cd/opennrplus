@@ -1,0 +1,53 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * join_log — what the join server decided (doc/architecture.md J2, J3;
+ * doc/security.md (l)): admissions, refusals, unknown attempts, failed
+ * EDHOC runs, removals, the Local window. A ring of the last
+ * JOIN_LOG_MAX entries in NVS, kept across a reset; to the cloud's
+ * audit when there is one (plan 3.4).
+ */
+
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "esp_err.h"
+
+#define JOIN_LOG_MAX 32U
+
+typedef enum {
+	JOIN_LOG_ADMITTED = 1, /* detail: join_how_t */
+	JOIN_LOG_REJOINED,     /* the same key again */
+	JOIN_LOG_PENDING,      /* waits for the operator */
+	JOIN_LOG_REFUSED,      /* detail: join_log_why_t */
+	JOIN_LOG_EDHOC_FAILED, /* detail: -errno; eui64: the radio's name for the pledge */
+	JOIN_LOG_REMOVED,
+	JOIN_LOG_WINDOW_OPEN,  /* detail: seconds */
+	JOIN_LOG_WINDOW_CLOSED,
+} join_log_event_t;
+
+typedef enum {
+	JOIN_WHY_ANOTHER_KEY = 1, /* the EUI-64 is registered with another key */
+	JOIN_WHY_CLOSED,          /* unknown, and joining is not open */
+	JOIN_WHY_FULL,            /* no room in the registry or no Long RD ID */
+	JOIN_WHY_NO_NETWORK,      /* this gateway has no network yet */
+} join_log_why_t;
+
+typedef struct {
+	uint32_t t;      /* unix seconds; below 1e9: seconds since boot (no time yet) */
+	uint8_t event;   /* join_log_event_t */
+	uint8_t pad;
+	int16_t detail;
+	uint8_t eui64[8];
+} join_log_entry_t;
+
+esp_err_t join_log_init(void);
+/* eui64 may be NULL. */
+void join_log_add(join_log_event_t ev, const uint8_t eui64[8], int detail);
+/* Oldest first, until visit returns false. */
+void join_log_iter(bool (*visit)(const join_log_entry_t *e, void *user), void *user);
+const char *join_log_event_str(uint8_t event);
+const char *join_log_why_str(int why);

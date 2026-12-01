@@ -1,9 +1,10 @@
 # Join protocol
 
-Status: built and tested on the PC 2026-12-01 (plan 01, 2.5 / 5.2):
+Status: built and tested on the PC 2026-12-01 (plan 01, 2.5a / 5.2a):
 `firmware/join` `jrc.h` (the join server's side) and `pledge.h` (the
-node's), 37 tests with `make -C firmware/join test`. The gateway host and
-the node use it next.
+node's), 37 tests with `make -C firmware/join test`; on the air the same
+day between a Thingy:91 X and the gateway (`doc/node/join.md`: 30 s from
+association to joined).
 
 How a pledge gets the network's keys (`doc/architecture.md` J1, J2, K1):
 EDHOC with the node's own key pair, then the CoJP Join Request and Join
@@ -59,20 +60,26 @@ POST /j, OSCORE (while "pending")           ──────►   admit() agai
 | Join Request again (pending) | 27 | 1 up |
 
 About 30 s of radio time for a mains pledge (13 PDUs down at about two
-occurrences each, 9 up), plus four P-256 multiplications on each side.
+occurrences each, 9 up), plus four P-256 multiplications on each side —
+measured 2026-12-01: 31 s on the air, 0.1 s of crypto on the node, 0.9 s
+on the gateway host.
 Sending the y coordinate compressed in the two credentials would save 64
 octets (open point).
 
 ## Timers and retries
 
-All in the runtime configuration (C2); the defaults:
+All in the runtime configuration (C2, the `join.*` keys of
+`doc/stack/mac.md`, "Configuration", set by the cloud's NetworkConfig
+like the MAC's); the defaults:
 
 | Who | What | Default |
 |---|---|---|
-| pledge | no answer for `join.reply_ms`: EDHOC starts over (new ephemeral key, new identifiers) | 60 s |
+| pledge | no answer for `join.reply_s`: EDHOC starts over (new ephemeral key, new identifiers) | 60 s |
 | pledge | EDHOC runs before it gives up on this network (`join.attempts`) | 3 |
 | pledge | while "pending": the Join Request again after the answer's `retry_after_s` | 30 s |
-| join server | a session unused for `join.session_ms` is free again | 180 s |
+| join server | a session unused for `join.session_s` is free again | 180 s |
+| join server | `retry_after_s` in a pending answer (`join.retry_after_s`) | 30 s |
+| join server | the Local window, one node (`join.window_s`, J2) | 120 s |
 
 Nothing is resent unchanged: the DLC sends a PDU again for up to 60 s
 (`doc/stack/dlc.md`), the CVG drops duplicates, and anything lost beyond
@@ -86,7 +93,7 @@ answers it the same way.
 name for the pledge). Up to 4 sessions at a time (`ONRP_JRC_SESSIONS`,
 about 1 KB each); a fifth pledge gets no answer until one ends (event
 "busy"). A session ends with an ok or refused answer, when the radio
-releases the pledge (`onrp_jrc_drop()`), or after `join.session_ms`;
+releases the pledge (`onrp_jrc_drop()`), or after `join.session_s`;
 while "pending" it keeps the OSCORE context for the next Join Request.
 
 **Admission** is the caller's (`admit()`), after EDHOC, with the node's

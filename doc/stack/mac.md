@@ -57,6 +57,11 @@ from it at runtime. "decided" = confirmed 2026-11-28; "default, tune in
 | `assoc.max_children` | 32 (= `ONRP_MAC_CHILD_MAX`, the table) | default (impl.) | more get reject cause "no sufficient HW capacity" |
 | `join.max_pledges` | 2 | default (4.3b) | — (impl.): children the FT takes without MAC security at a time, for the join only ("Join path"); 0: none, a plain request gets reject cause 3 |
 | `join.pledge_time_s` | 120 | default (4.3b) | — (impl.): after that the FT releases a pledge (Association Release, cause 0) |
+| `join.window_s` | 120 | decided (J2) | — (impl.): the join server's Local window, for one node (`doc/join/protocol.md`; gateway host) |
+| `join.session_s` | 180 | default (2.5) | — (impl.): a join server session unused this long is free again (gateway host) |
+| `join.retry_after_s` | 30 | default (2.5) | — (impl.): the Join Response's `retry_after_s` to a pending pledge (gateway host) |
+| `join.reply_s` | 60 | default (5.2) | — (impl.): the pledge starts EDHOC over when no answer came this long (node) |
+| `join.attempts` | 3 | default (5.2) | — (impl.): EDHOC runs a pledge makes on one network before it gives up there (node) |
 | `assoc.reject_time_s` | 60 | default, tune in 6.1 | Association Response rejectTime (code 4); also the PT's pause after the FT released it (impl.). A Short RD ID conflict is rejected with 0 s |
 | `keepalive.ul_period` | 10 s | decided | Association Control ULPeriod code 0 (4.2f: the PT's KeepAlivePeriod, counted in the FT's frames; the FT's value in the response is binding) |
 | `keepalive.forget_after` | 3 × UL period | decided | — (4.2f: the FT drops a child without an uplink for that long) |

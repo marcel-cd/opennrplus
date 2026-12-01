@@ -122,6 +122,20 @@ moves from the cloud to the gateway host and works without internet.
 Done when: a node joins through the gateway with the cloud unreachable
 (Local), and with the operator's approval (Remote).
 
+Steps (2026-12-01):
+- **2.5a** The protocol for both sides in `firmware/join`, tested on the
+  PC: EDHOC over CoAP, message_3 with the first Join Request (RFC 9668),
+  the CoJP codec, the join server's and the pledge's cores
+  (`doc/join/protocol.md`). Done.
+- **2.5b** The join server on the host: the network's join key, the node
+  registry and Long RD IDs in NVS, Local admission by `join open`, the
+  join log, the dev shell; the `join.*` timers in the configuration (C2)
+  (`doc/gateway/join-server.md`). Bench: a Thingy joins by `join open`
+  and its button without the cloud.
+- **2.5c** Remote and Known: an unknown node waits as pending while the
+  host asks the cloud; the operator approves in the UI; Known nodes'
+  keys come from the cloud. Together with 3.4.
+
 ### 2.6 Standalone gateway
 
 A gateway that is not enrolled at a cloud creates its network: Network
@@ -540,6 +554,16 @@ A join client on the node, the counterpart of 2.5 (K1):
 Done when: a fresh Thingy joins by the buttons without internet and,
 in a second run, after approval in the UI; it keeps its membership
 across reboots.
+
+Steps (2026-12-01):
+- **5.2a** The pledge's side of the protocol (with 2.5a). Done.
+- **5.2b** The join client on the node: the button or `join start`, the
+  join thread, MAC keys / Network ID / Long RD ID stored, the network's
+  key pinned, the PT restarted secured with its Long RD ID
+  (`doc/node/join.md`). Bench together with 2.5b.
+- **5.2c** The pledge search over every network that announces joining,
+  the strongest first (J1); until then a pledge searches on its build's
+  Network ID. With 4.9.
 
 ### 5.3 Sensor app
 

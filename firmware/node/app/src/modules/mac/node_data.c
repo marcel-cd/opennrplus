@@ -15,6 +15,7 @@
 #include <onrp/mac/data.h>
 #include <onrp/mac/hdr.h>
 
+#include "join_client.h"
 #include "node_data.h"
 #include "node_mac.h"
 
@@ -23,7 +24,8 @@ LOG_MODULE_REGISTER(node_data, CONFIG_APP_LOG_LEVEL);
 static struct onrp_net net;
 /* The endpoints served (TS 103 636-5 6.2.4.2), others are dropped and
  * counted; all with CVG service type 2 and duplicate removal (6.2.2.4,
- * 6.2.5). CoJP and CoJP management are logged until 4.3b handles them. */
+ * 6.2.5). CoJP goes to the join client while a pledge (5.2); CoJP
+ * management is logged until a node serves it. */
 static const struct onrp_net_ep eps[] = {
 	{ONRP_CVG_EP_APP},
 	{ONRP_CVG_EP_COJP},
@@ -62,9 +64,11 @@ static void on_data(struct onrp_mac *mac, const struct onrp_mac_data_rx *d)
 	(void)onrp_net_rx_format(&rx, line, sizeof(line));
 	if (rx.ep == ONRP_CVG_EP_APP) {
 		LOG_INF("data %s", line);
+	} else if (rx.ep == ONRP_CVG_EP_COJP && node_mac_pledge()) {
+		LOG_DBG("data %s", line);
+		join_client_on_cojp(rx.data, rx.len); /* queued for the join thread */
 	} else {
-		/* CoJP: the join comes with 4.3b. */
-		LOG_INF("data %s (not handled yet)", line);
+		LOG_INF("data %s (not handled)", line);
 	}
 }
 

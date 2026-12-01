@@ -88,6 +88,25 @@ config ONRP_NODE_IDENTITY_STORE
 	  MAC keys, apart from them. Off in the measurement builds
 	  (meas.conf): no key pair, no join crypto there.
 
+config ONRP_NODE_JOIN
+	bool "Join a network: EDHOC and CoJP over the join link"
+	default y
+	depends on ONRP_NODE_IDENTITY_STORE && ONRP_NODE_MAC_STORE
+	help
+	  The join client (plan 01, 5.2; doc/join/protocol.md): the button
+	  (or `join start`) starts a join as a pledge; the Join Response's
+	  MAC keys, Network ID and Long RD ID are stored, the network's join
+	  key is pinned (doc/architecture.md K1), and the PT starts again,
+	  secured. Off in the measurement builds (no identity store).
+
+config ONRP_NODE_JOIN_STACK_SIZE
+	int "Join thread stack"
+	default 8192
+	depends on ONRP_NODE_JOIN
+	help
+	  P-256 with nrf_oberon and the join's message buffers. `join`
+	  shows how much of it was never used.
+
 config ONRP_NODE_FLOOR
 	bool "Floor build: do nothing"
 	help

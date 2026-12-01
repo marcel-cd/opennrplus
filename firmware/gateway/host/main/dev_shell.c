@@ -26,6 +26,7 @@
 #  endif
 
 #include "dev_shell_priv.h"
+#include "modules/join_server/join_server.h"
 
 #include "esp_console.h"
 #include "esp_log.h"
@@ -54,6 +55,7 @@ esp_err_t dev_shell_init(void)
 	dev_shell_cloud_register();
 	dev_shell_ping_register();
 	dev_shell_radio_register();
+	join_shell_register();
 	esp_console_register_help_command();
 
 	ESP_ERROR_CHECK(esp_console_start_repl(repl));

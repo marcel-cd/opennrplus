@@ -65,6 +65,15 @@ struct onrp_mac_cfg {
 		uint8_t max_pledges;
 		/* ... and how long one may stay before the FT releases it. */
 		uint16_t pledge_time_s;
+		/* The join protocol (doc/join/protocol.md), not the MAC's: the
+		 * join server's Local window (J2) and session lifetime, the
+		 * retry_after_s it gives a pending pledge; the pledge's wait
+		 * for an answer and its EDHOC runs per network. */
+		uint16_t window_s;
+		uint16_t session_s;
+		uint16_t retry_after_s;
+		uint16_t reply_s;
+		uint8_t attempts;
 	} join;
 	struct {
 		uint16_t ul_period_s;  /* Association Control ULPeriod (6.4.3.18) */

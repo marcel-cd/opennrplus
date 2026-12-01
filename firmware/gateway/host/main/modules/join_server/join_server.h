@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * join_server — the join server on the gateway host (plan 2.5;
+ * doc/architecture.md J2, J3, K1; doc/join/protocol.md). Pledges that
+ * reach this gateway directly talk to it on the CoJP endpoint: EDHOC
+ * with the network's join key, then the CoJP Join Request over OSCORE.
+ * It works without the cloud: its own node registry, Long RD IDs and
+ * log (join_registry.h, join_log.h); the Network ID and MAC keys it
+ * hands out are the network's (net_config).
+ *
+ * The protocol work (four P-256 multiplications per join) runs on its
+ * own task, never on the SLIP receive task.
+ */
+
+#pragma once
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "esp_err.h"
+
+/* Call after slip_bridge_init, device_roster_init and net_config_init. */
+esp_err_t join_server_init(void);
+
+/* A pledge's message on the CoJP endpoint, named by the radio's pseudo
+ * EUI-64 (mesh_relay, SLIP receive task): queued for the join task. */
+void join_server_handle_uplink(const uint8_t eui64[8], const uint8_t *payload, size_t len);
+
+/* Local admission (J2): joining open at this gateway for one node, for
+ * `seconds` (0: join.window_s). */
+void join_server_open(uint32_t seconds);
+void join_server_close(void);
+
+typedef struct {
+	char key_fp[33];       /* the network's join key */
+	uint32_t window_left_s; /* 0: closed */
+	unsigned int sessions;  /* pledges in the middle of a join */
+	unsigned int nodes;     /* in the registry */
+	uint32_t answers;       /* messages sent to pledges since boot */
+	uint32_t stack_left;    /* the join task's stack never used, octets */
+	uint32_t heap_free, heap_lowest;
+} join_server_status_t;
+
+void join_server_status(join_server_status_t *out);
+
+/* The dev shell's `join` commands (join_shell.c). */
+void join_shell_register(void);

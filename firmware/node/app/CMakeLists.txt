@@ -27,6 +27,9 @@ if(NOT CONFIG_ONRP_NODE_MAC_STORE)
 endif()
 # The key pair and its flash store only with CONFIG_ONRP_NODE_IDENTITY_STORE
 # (identity.h has the stubs).
+if(NOT CONFIG_ONRP_NODE_JOIN)
+  list(FILTER app_sources EXCLUDE REGEX ".*/modules/join/.*\\.c$")
+endif()
 if(NOT CONFIG_ONRP_NODE_IDENTITY_STORE)
   list(FILTER app_sources EXCLUDE REGEX ".*/identity_(store|key)\\.c$")
 endif()
@@ -46,6 +49,7 @@ target_include_directories(app PRIVATE
   src
   src/app
   src/modules/identity
+  src/modules/join
   src/modules/pingpong
   src/modules/mac
   src/modules/radio

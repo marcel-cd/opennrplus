@@ -36,6 +36,7 @@
 #include "cloud/identity.h"
 #include "config/config.h"
 #include "modules/cojp_relay/cojp_relay.h"
+#include "modules/join_server/join_server.h"
 #include "modules/mqtt/mqtt.h"
 #include "modules/slip_bridge/slip_bridge.h"
 
@@ -219,7 +220,8 @@ on_mesh_app_frame(const uint8_t *buf, size_t len, void *user)
         on_application(eui64, eui_hex, payload, plen);
         break;
     case ONRP_CVG_EP_COJP:
-        cojp_relay_handle_uplink(eui64, payload, plen);
+        /* A pledge: the join server here (plan 2.5, J3), not the cloud. */
+        join_server_handle_uplink(eui64, payload, plen);
         break;
     case ONRP_CVG_EP_COJP_MGMT:
         cojp_relay_handle_mgmt_uplink(eui64, payload, plen);

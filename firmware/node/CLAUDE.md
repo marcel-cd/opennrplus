@@ -65,6 +65,21 @@ their form. Settings tree `id`, apart from the MAC keys
 (`CONFIG_ONRP_NODE_IDENTITY_STORE`, which pulls in `CONFIG_ONRP_JOIN`;
 off in the measurement builds). doc/node/identity.md.
 
+## Join (5.2)
+
+```
+join           the network joined and a running join's state
+join start     join now (as the button sw0): MAC as a pledge, EDHOC + CoJP
+join stop      end the running join
+join forget    leave the network: MAC keys, IDs, pinned network key
+```
+
+Joined: `mac/keys` and `join/net` (Network ID, Long RD ID, the network's
+join key pinned on first use); the PT restarts secured with its Long RD
+ID. The protocol runs on the join thread, never in the PHY event thread
+or the MAC's work queue. `CONFIG_ONRP_NODE_JOIN` (off in the measurement
+builds). doc/node/join.md, doc/join/protocol.md.
+
 ## Boards
 
 | BOARD | Zephyr board | Notes |
@@ -90,6 +105,10 @@ app/src/
 │                           identity.c (EUI-64, temporary Long RD ID),
 │                           identity_key.c (key pair, serial),
 │                           identity_store.c (flash), the `id` shell
+├── modules/join/           the join client (5.2): join_client.c (thread,
+│                           pledge), join_member.c (what a join stores,
+│                           boot), join_store.c (`join/net`), the button,
+│                           the `join` shell
 ├── modules/mac/            the stack's MAC core + `mac` shell commands
 │                           (PT search / sync / association, `mac send`
 │                           data on the allocation, FT beacons and

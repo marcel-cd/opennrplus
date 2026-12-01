@@ -25,6 +25,7 @@
 
 #include "events.h"
 #include "identity.h"
+#include "join_client.h"
 #include "node_data.h"
 #include "node_mac.h"
 #include "pingpong.h"
@@ -49,6 +50,10 @@ static void on_ind(struct onrp_mac_zephyr *zz, const struct onrp_mac_ind *ind, v
 	ARG_UNUSED(user);
 	if (ind->type == ONRP_MAC_IND_SYNC) {
 		atomic_set(&synced, ind->sync.event != ONRP_MAC_SYNC_LOST);
+	}
+	if (ind->type == ONRP_MAC_IND_ASSOC && ind->assoc.role == ONRP_MAC_ROLE_PT) {
+		/* only queued; a join that does not run ignores it */
+		join_client_on_assoc(ind->assoc.event == ONRP_MAC_ASSOC_ACCEPTED);
 	}
 	node_data_on_ind(&zz->mac, ind);
 	(void)onrp_mac_ind_format(ind, line, sizeof(line));
@@ -224,6 +229,24 @@ int node_mac_cfg_apply(const char **why)
 uint32_t node_mac_long_id(void)
 {
 	return long_id;
+}
+
+int node_mac_long_id_set(uint32_t id)
+{
+	if (atomic_get(&running)) {
+		return -EBUSY;
+	}
+	long_id = id != 0U ? id : identity_temp_long_id();
+	node_data_init(long_id); /* the CVG's own address */
+	return 0;
+}
+
+int node_mac_network_id_set(uint32_t id)
+{
+	if (atomic_get(&running)) {
+		return -EBUSY;
+	}
+	return onrp_phy_network_id_set(mac_phy, id);
 }
 
 int node_mac_keys_set(const uint8_t cipher[16], const uint8_t integrity[16])

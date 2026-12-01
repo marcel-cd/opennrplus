@@ -4,6 +4,9 @@
 
 cmake_minimum_required(VERSION 3.16)
 
+# The join library shared with the node (firmware/join, component "join").
+set(EXTRA_COMPONENT_DIRS ${CMAKE_CURRENT_LIST_DIR}/../../join)
+
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
 # Monorepo: version from the newest gateway/<semver> tag only —

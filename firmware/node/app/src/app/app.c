@@ -23,6 +23,7 @@
 #include "app.h"
 #include "events.h"
 #include "identity.h"
+#include "join_client.h"
 #include "node_mac.h"
 #include "node_mac_store.h"
 #include "pingpong.h"
@@ -64,10 +65,13 @@ int app_init(void)
 	} else {
 		/* The stored MAC keys and autostart flag (bench). */
 		(void)node_mac_store_init();
+		/* The network joined (5.2): its Long RD ID to the MAC. */
+		(void)join_client_init();
 	}
 
 	const struct onrp_phy_cfg cfg = {
-		.network_id = CONFIG_ONRP_NODE_NETWORK_ID,
+		/* the joined network's (5.2), else the build's */
+		.network_id = join_client_network_id(CONFIG_ONRP_NODE_NETWORK_ID),
 		.carrier = CONFIG_ONRP_NODE_CARRIER,
 		.profile = BOOT_PROFILE,
 	};

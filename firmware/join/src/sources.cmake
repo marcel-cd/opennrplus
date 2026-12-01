@@ -7,7 +7,13 @@
 # one of the two (crypto.h).
 
 set(ONRP_JOIN_DIR ${CMAKE_CURRENT_LIST_DIR})
-file(GLOB ONRP_JOIN_SOURCES CONFIGURE_DEPENDS
+# CONFIGURE_DEPENDS is refused in CMake's script mode (ESP-IDF's first pass).
+if(CMAKE_SCRIPT_MODE_FILE)
+  set(_onrp_join_dep "")
+else()
+  set(_onrp_join_dep CONFIGURE_DEPENDS)
+endif()
+file(GLOB ONRP_JOIN_SOURCES ${_onrp_join_dep}
   ${ONRP_JOIN_DIR}/cbor/*.c
   ${ONRP_JOIN_DIR}/coap/*.c
   ${ONRP_JOIN_DIR}/edhoc/*.c

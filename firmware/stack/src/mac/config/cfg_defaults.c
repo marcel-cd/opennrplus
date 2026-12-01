@@ -37,6 +37,11 @@ void onrp_mac_cfg_defaults(struct onrp_mac_cfg *c)
 	c->assoc.reject_time_s = 60;
 	c->join.max_pledges = 2;
 	c->join.pledge_time_s = 120;
+	c->join.window_s = 120;
+	c->join.session_s = 180;
+	c->join.retry_after_s = 30;
+	c->join.reply_s = 60;
+	c->join.attempts = 3;
 	c->keepalive.ul_period_s = 10;
 	c->keepalive.forget_after = 3;
 	c->radio.tx_power_dbm = 10;
@@ -96,6 +101,10 @@ static const char *check(const struct onrp_mac_cfg *c)
 	}
 	if (c->join.max_pledges != 0 && c->join.pledge_time_s == 0) {
 		return "join.pledge_time_s must be at least 1 with join.max_pledges";
+	}
+	if (c->join.window_s == 0 || c->join.session_s == 0 || c->join.retry_after_s == 0 ||
+	    c->join.reply_s == 0 || c->join.attempts == 0) {
+		return "join.window_s / session_s / retry_after_s / reply_s / attempts must be at least 1";
 	}
 	/* ULPeriod must have a code (Table 6.4.3.18-1). */
 	if (onrp_mac_code_find(ONRP_MAC_CODE_UL_PERIOD_S, c->keepalive.ul_period_s) < 0) {

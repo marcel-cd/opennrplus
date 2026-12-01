@@ -1,0 +1,63 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * join_registry — the nodes this gateway's join server admitted (plan
+ * 2.5, doc/architecture.md J3): EUI-64, public key (kept at the first
+ * join, K1), Long RD ID, hardware model, how it came in. In NVS
+ * (namespace "join", one record per node), an index in RAM with the
+ * key's fingerprint for the comparison. Synced with the cloud later
+ * (plan 3.4).
+ *
+ * Long RD IDs: from JOIN_REGISTRY_LONG_ID_FIRST up, never one in use
+ * (the registry, the cloud's roster, the sink's), until the cloud gives
+ * each gateway its block (3.4).
+ */
+
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "esp_err.h"
+
+#define JOIN_REGISTRY_MAX           128U
+#define JOIN_REGISTRY_FP_LEN        16U
+#define JOIN_REGISTRY_LONG_ID_FIRST 0x0100U
+#define JOIN_REGISTRY_LONG_ID_LAST  0xEFFFU /* the join server's range, doc/node/identity.md */
+
+typedef enum {
+	JOIN_HOW_LOCAL = 1,  /* the window at the gateway (J2) */
+	JOIN_HOW_REMOTE = 2, /* approved by the operator */
+	JOIN_HOW_KNOWN = 3,  /* registered beforehand */
+} join_how_t;
+
+typedef struct {
+	uint8_t eui64[8];
+	uint8_t fp[JOIN_REGISTRY_FP_LEN]; /* onrp_edhoc_fingerprint() of its key */
+	uint32_t long_rd_id;
+	uint16_t hw_model;
+	uint8_t how; /* join_how_t */
+} join_registry_entry_t;
+
+esp_err_t join_registry_init(void);
+
+/* The entry of eui64 (a copy), false if none. */
+bool join_registry_find(const uint8_t eui64[8], join_registry_entry_t *out);
+
+/* Admit a node: a Long RD ID drawn, the record stored. *out the entry.
+ * ESP_ERR_NO_MEM: the registry is full or no Long RD ID is free. */
+esp_err_t join_registry_add(const uint8_t eui64[8], const uint8_t x[32], const uint8_t y[32],
+			    uint16_t hw_model, join_how_t how, join_registry_entry_t *out);
+
+/* A new hardware model reported by a known node. */
+esp_err_t join_registry_set_hw_model(const uint8_t eui64[8], uint16_t hw_model);
+
+/* ESP_ERR_NOT_FOUND if not there. */
+esp_err_t join_registry_remove(const uint8_t eui64[8]);
+
+/* Every entry (a copy each), until visit returns false. Any task. */
+typedef bool (*join_registry_visit_fn)(const join_registry_entry_t *e, void *user);
+void join_registry_iter(join_registry_visit_fn visit, void *user);
+
+unsigned int join_registry_count(void);

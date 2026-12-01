@@ -108,7 +108,9 @@ with twister `--device-testing`):
 ## Open
 
 - The private key comes in as raw octets and is kept in flash (above).
-- The Oberon backend's tests have only been built, not run on a DK yet.
+- The Oberon backend's test suites have only been built for the DK; the
+  backend itself runs on the Thingy:91 X in the join since 2026-12-01
+  (106 ms from message_2 to message_3, `doc/node/join.md`).
 - EDHOC error messages (ERR_CODE 1 / 2) to the peer: the join protocol
   decides when to send one.
 - The OSCORE Sender Sequence Number is not stored: fine for a context

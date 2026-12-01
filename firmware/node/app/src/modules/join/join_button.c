@@ -1,0 +1,78 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * The button (devicetree alias sw0) is the node's join intent
+ * (doc/architecture.md J2, Local): a press starts a join. Debounced:
+ * the pin must still be pressed 50 ms after the edge. Only in builds
+ * with CONFIG_ONRP_NODE_JOIN — the measurement builds have no GPIO
+ * interrupt.
+ */
+
+#include <errno.h>
+
+#include <zephyr/drivers/gpio.h>
+#include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
+
+#include "join_client.h"
+#include "join_priv.h"
+
+LOG_MODULE_DECLARE(join, CONFIG_APP_LOG_LEVEL);
+
+#define DEBOUNCE_MS 50
+
+#if DT_NODE_EXISTS(DT_ALIAS(sw0))
+
+static const struct gpio_dt_spec button = GPIO_DT_SPEC_GET(DT_ALIAS(sw0), gpios);
+static struct gpio_callback cb;
+
+static void pressed(struct k_work *w)
+{
+	ARG_UNUSED(w);
+	if (gpio_pin_get_dt(&button) != 1) {
+		return;
+	}
+	int err = join_client_start();
+
+	LOG_INF("button: %s", err == 0 ? "join" : "a join runs already");
+}
+
+static K_WORK_DELAYABLE_DEFINE(debounce, pressed);
+
+static void on_edge(const struct device *dev, struct gpio_callback *c, uint32_t pins)
+{
+	ARG_UNUSED(dev);
+	ARG_UNUSED(c);
+	ARG_UNUSED(pins);
+	(void)k_work_reschedule(&debounce, K_MSEC(DEBOUNCE_MS));
+}
+
+int join_button_init(void)
+{
+	int err = gpio_is_ready_dt(&button) ? 0 : -ENODEV;
+
+	if (err == 0) {
+		err = gpio_pin_configure_dt(&button, GPIO_INPUT);
+	}
+	if (err == 0) {
+		err = gpio_pin_interrupt_configure_dt(&button, GPIO_INT_EDGE_TO_ACTIVE);
+	}
+	if (err == 0) {
+		gpio_init_callback(&cb, on_edge, BIT(button.pin));
+		err = gpio_add_callback_dt(&button, &cb);
+	}
+	if (err) {
+		LOG_WRN("button not available (%d): 'join start'", err);
+	}
+	return err;
+}
+
+#else
+
+int join_button_init(void)
+{
+	return -ENODEV;
+}
+
+#endif

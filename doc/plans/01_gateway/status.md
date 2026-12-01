@@ -12,7 +12,9 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 - [x] 2.2 Replace the EFR link with the OpenNR+ radio link (incl. CoJP relay)
 - [x] 2.3 Enrol at the cloud, MQTT over mTLS, status and roster
 - [x] 2.4 Network configuration (C2): cloud → host → radio, applied at runtime (bench 2026-11-30: cloud keys taken by the running FT, cluster period 1000 ms on air without a reboot, back to the default, an invalid period refused by the radio; the nodes' part with C1 later)
-- [ ] 2.5 Join server on the gateway host (J3, K1): EDHOC + OSCORE + CoJP in C, node registry, admission Local / Remote / Known, join log
+- [x] 2.5a Join protocol for both sides in `firmware/join`: EDHOC over CoAP, message_3 with the first Join Request (RFC 9668), CoJP codec, join server and pledge cores (2026-12-01, 37 PC tests; doc/join/protocol.md)
+- [x] 2.5b Join server on the gateway host (J3, K1): node registry and Long RD IDs in NVS, Local admission (`join open`), join log, `join` dev shell; the `join.*` timers in the configuration (C2) (bench 2026-12-01: a Thingy admitted Local by `join open` and `join start` without the cloud, Long RD ID 0x0100, in the radio's fleet table; a rejoin with joining closed admitted, after `join remove` refused "joining closed", the log holds each decision; 0.9 s of crypto on the host, heap 139 KB lowest)
+- [ ] 2.5c Remote and Known at the gateway: the host asks the cloud for unknown nodes, the operator approves; Known keys from the cloud (with 3.4)
 - [ ] 2.6 Standalone gateway: its own network without a cloud (Local only); Bluetooth admin app later
 - [ ] 2.7 Adding a gateway to a cloud (G1): pairing code, approval in the LAN, Known; no claim token on the sticker
 
@@ -40,7 +42,9 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 ## 5 Demo node: Thingy:91 X
 
 - [x] 5.1 Identity and lab registration: EUI-64, a key pair the node makes at the first start, optional serial; the lab tool registers a Known node's public key (reworked 2026-12-01 for K1 with the shared EDHOC / OSCORE library `firmware/join/`; bench 2026-12-01: PSK record converted with the serial kept, key kept across a reset, registered by the tool, same fingerprint in the UI, `id renew` detected as another key)
-- [ ] 5.2 Join client: pledge search, EDHOC + CoJP, node button for Local, trust on first use (K1)
+- [x] 5.2a The pledge's side of the protocol: EDHOC initiator, Join Request, retries, pending, trust on first use (with 2.5a)
+- [x] 5.2b Join client on the node: the button / `join start` as join intent, the join thread, keys / Network ID / Long RD ID stored, the network's key pinned (K1), secured restart with its Long RD ID (bench 2026-12-01 with 2.5b: joined in 30 s from the association, 0.1 s of crypto, back as a secured battery child with its Long RD ID, membership kept across a reset, the network's key pinned)
+- [ ] 5.2c Pledge search over every network that announces joining, the strongest first (J1, with 4.9)
 - [ ] 5.3 Sensor app: reports, events, LED by downlink
 - [ ] 5.4 Demo messages in `proto/`
 - [ ] 5.5 Rekey by Key Index; removing a node changes the network keys (K2)
