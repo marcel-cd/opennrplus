@@ -150,7 +150,7 @@ int nrf91_op_rx(struct onrp_phy *inst, const struct onrp_phy_rx *rx)
 		.duration = rx->duration,
 		.filter = {
 			.short_network_id = phy->network_id & 0xFF,
-			.is_short_network_id_used = 1,
+			.is_short_network_id_used = rx->any_network ? 0 : 1,
 			.receiver_identity = rx->receiver_filter,
 		},
 	};

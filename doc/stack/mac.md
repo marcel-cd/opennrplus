@@ -62,6 +62,7 @@ from it at runtime. "decided" = confirmed 2026-11-28; "default, tune in
 | `join.retry_after_s` | 30 | default (2.5) | — (impl.): the Join Response's `retry_after_s` to a pending pledge (gateway host) |
 | `join.reply_s` | 60 | default (5.2) | — (impl.): the pledge starts EDHOC over when no answer came this long (node) |
 | `join.attempts` | 3 | default (5.2) | — (impl.): EDHOC runs a pledge makes on one network before it gives up there (node) |
+| `join.search_s` | 180 | default (5.2c) | — (impl.): a join that has not associated with a network announcing joining after this long ends; the node goes back to what it was (node, battery) |
 | `assoc.reject_time_s` | 60 | default, tune in 6.1 | Association Response rejectTime (code 4); also the PT's pause after the FT released it (impl.). A Short RD ID conflict is rejected with 0 s |
 | `keepalive.ul_period` | 10 s | decided | Association Control ULPeriod code 0 (4.2f: the PT's KeepAlivePeriod, counted in the FT's frames; the FT's value in the response is binding) |
 | `keepalive.forget_after` | 3 × UL period | decided | — (4.2f: the FT drops a child without an uplink for that long) |
@@ -189,7 +190,7 @@ powered"), else mains.
 | Association request | over RA, PLCF type 2 format 001, so the response window is one frame (cl. 6.4.3.4) | the FT needs the decoded request before it answers. As built: "Random access and association" below |
 | Association response | normal TX in that frame, type 2 format 001; Resource Allocation + Association Control + RD Capability IE | As built: in the door frame's response block (block 5), else the first free block in the window |
 | Access Token | FT puts a random 32-bit Beacon Nonce in every beacon, PT always echoes it, FT checks the last 3 (impl., resolves cl. 5.8.2 / 5.8.4 / 5.8.5) | As built (4.2d): a new nonce per beacon (Network and Cluster), the last 3 kept. 4.2e: checked with and without security; the PT rebuilds a request whose nonce is no longer the latest before sending it |
-| Beacon PDU | plain text (S1), PLCF type 1 (cl. 5.2.3) at `radio.mcs` / `radio.tx_power_dbm` | As built (4.2d, `ft_beacon.c`): Beacon header, Network Beacon or Cluster Beacon + RACH IE (door: Repeat 01 every `rach.every_frames`, CW from config; 4.2e: the door from the frame map without busy subslots, response window value 3 = 4 subslots kept for a HARQ answer — a format 001 request waits one frame anyway, 6.4.3.4), RD capability short IE (CB_MC = 1, D, MCS headroom), Access Token, Route Info (sink = own Long RD ID, cost 0), Padding IE up to the transport block (5.6; 4.2e bench finding); all mux headers with a length (MAC_Ext 01) |
+| Beacon PDU | plain text (S1), PLCF type 1 (cl. 5.2.3) at `radio.mcs` / `radio.tx_power_dbm` | As built (4.2d, `ft_beacon.c`): Beacon header, Network Beacon or Cluster Beacon + RACH IE (door: Repeat 01 every `rach.every_frames`, CW from config; 4.2e: the door from the frame map without busy subslots, response window value 3 = 4 subslots kept for a HARQ answer — a format 001 request waits one frame anyway, 6.4.3.4), RD capability short IE (CB_MC = 1, D, MCS headroom), Access Token, Route Info (sink = own Long RD ID, cost 0), Joining Information (the CoJP endpoint, only while joining is open; 4.9, "Join path"), Padding IE up to the transport block (5.6; 4.2e bench finding); all mux headers with a length (MAC_Ext 01) |
 | Association Control | CB_M = 1 (PT stops receiving beacons, T2), DLdataReception 0 | FT capability CB_MC = 1 |
 | HARQ | UL format 000, FT answers at n + D + 1 via the modem's HARQ response with the DL PDU prepared in advance; DL format 000, PT feedback in its next UL; RV order 0, 2, 3, 1 | As built (4.2f): "Data on the allocation" below. One process per direction (impl.), `harq.max_retx`; then the CVG layer (QoS 1) |
 | Time correction (T2) | proprietary IE (normal 111110), tagged with the uplink it was measured on | As built (4.2f): sub-type 0x02, RV + MAC SN of that uplink, int16 ticks; the DL PDU is sealed in the thread before the uplink it answers, so it carries the correction of the child's previous decoded uplink — "T2 implementation" below. The untagged short (int8) and normal (int32) forms stay in the codec |
@@ -323,9 +324,35 @@ endpoint forwarded). Rule J1 in `doc/architecture.md`.
   battery's 10 s listen occurrences. Its Long RD ID is a temporary one
   (today: the one made from the hardware ID; the JRC allocates the real
   one, 3.2).
-- **The FT** takes a plain request as a **join link** while fewer than
-  `join.max_pledges` pledges are there, else rejects it with cause 3 and
-  `assoc.reject_time_s` (as with `join.max_pledges` 0). The answer and
+- **Joining announced (4.9):** the FT takes pledges only while joining
+  is open (`onrp_mac_join_open()`: seconds, or until closed; the
+  gateway's radio from the host's `!J`). Then its Network and Cluster
+  Beacons carry the Joining Information IE (-4 6.4.3.17, 3 octets + its
+  mux header: one EP, the CoJP endpoint) after the Route Info IE
+  (TS 103 874-2 11.2.1 / 11.2.2); beacons are plain anyway (S1), as -4
+  6.4.2.2 / 6.4.2.3 require with that IE. The window ends by itself;
+  closing it leaves pledges already there on their join link. Joining
+  Beacons (-4 6.4.2.10) are not sent: the access profile allows the IE
+  in Network and Cluster Beacons instead (TS 103 874-2 10.3.2). A pledge
+  chooses only FTs whose last beacon carried the IE with the CoJP
+  endpoint (TS 103 874-2 7.2.1.4); refused with cause 3 it searches
+  again (and keeps `assoc.reject_time_s` for that FT). `mac status`
+  shows `joining open, … s left` / `joining closed`.
+- **The search over every network (5.2c):** `onrp_mac_pledge_search_set()`
+  — `any`: while searching the PHY receives without the Short Network ID
+  filter (`onrp_phy_rx.any_network`; beacons are type 1, descrambled
+  with the 8 LSB they carry, -3 7.6.6), the PT notes FTs by Network ID
+  (24 MSB from the Beacon header, 8 LSB from the physical header) and
+  Long RD ID, chooses as always (route cost, then RSSI-2) among those
+  that announce joining and takes the chosen one's Network ID
+  (`onrp_phy_network_id_set()`); `exclude`: up to 4 Network IDs it skips
+  (-4 5.1.4, networks it failed to authenticate with). The dwell per
+  channel is its own Cluster Beacon period, so a network with a longer
+  one may take more passes.
+- **The FT** takes a plain request as a **join link** while joining is
+  open and fewer than `join.max_pledges` pledges are there, else rejects
+  it with cause 3 and `assoc.reject_time_s` (as with
+  `join.max_pledges` 0). The answer and
   every PDU on that link are plain: DATA header without MIC, no link
   HPC; the secured children beside it are not touched. `mac children`
   shows it as `pledge, plain`, the log as `joined, …, as a pledge`.
@@ -350,10 +377,9 @@ endpoint forwarded). Rule J1 in `doc/architecture.md`.
 Cost of a join on the air (simulator, MCS2): an 80-octet Join Response
 down to a mains pledge takes 8.9 s (5 segments, one per 2 s:
 `doc/stack/dlc.md`, Timing); to a battery PT it would take about 50 s.
-Not built: the join protocol itself (5.2 on the node, 3.2 in the cloud),
-the pledge at boot (today by `mac pt pledge`), a pledge through a router
-(4.5), the Joining Information IE in the beacons (-4 6.4.3.17: not sent;
-a pledge finds the network by its ID, C1).
+Not built: a pledge through a router (4.5). The join protocol itself:
+`doc/join/protocol.md` (the node's join client, the join server on the
+gateway host).
 
 ## Data on the allocation (4.2f, as built)
 

@@ -3,8 +3,8 @@
 
 /*
  * ctrl.c — control frames of the host link (doc/gateway/host-link.md):
- * `?M` → `!M` identity, `?V` → `!V` versions, `!F` network config from
- * the host, and the periodic `!H` heartbeat with its PHY / MAC state
+ * `?M` → `!M` identity, `?V` → `!V` versions, `!F` network config and
+ * `!J` joining open / closed from the host, and the periodic `!H` heartbeat with its PHY / MAC state
  * (from tybus).
  */
 
@@ -182,6 +182,25 @@ bool link_net_cfg_get(struct link_net_cfg *out)
 	return usable;
 }
 
+/* ---- `!J` joining (4.9) ---------------------------------------------------------- */
+
+static link_join_cb_t join_cb;
+
+void link_join_handler_set(link_join_cb_t cb)
+{
+	join_cb = cb;
+}
+
+static void handle_join(const uint8_t *f, size_t len)
+{
+	if (len != 2U + 4U || join_cb == NULL) {
+		LOG_WRN("!J with %u bytes — ignored", (unsigned int)len);
+		link_counters.unknown++;
+		return;
+	}
+	join_cb(sys_get_le32(&f[2]));
+}
+
 /* ---- Dispatch (link work queue) ------------------------------------------------ */
 
 void link_ctrl_on_query(const uint8_t *f, size_t len)
@@ -201,6 +220,8 @@ void link_ctrl_on_reply(const uint8_t *f, size_t len)
 		handle_net_cfg(f, len);
 	} else if (len >= 2 && f[1] == 'C') {
 		link_mac_cfg_on_frame(f, len);
+	} else if (len >= 2 && f[1] == 'J') {
+		handle_join(f, len);
 	} else {
 		link_counters.unknown++;
 	}

@@ -111,6 +111,8 @@ idf_component_register(
         "modules/device_roster/device_roster.c"
         "modules/join_server/join_server.c"
         "modules/join_server/join_admit.c"
+        "modules/join_server/join_button.c"
+        "modules/join_server/join_cfg.c"
         "modules/join_server/join_key.c"
         "modules/join_server/join_log.c"
         "modules/join_server/join_registry.c"

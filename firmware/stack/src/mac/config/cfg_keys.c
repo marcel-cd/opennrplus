@@ -50,6 +50,7 @@ static const struct key keys[] = {
 	KEY("join.retry_after_s", join.retry_after_s),
 	KEY("join.reply_s", join.reply_s),
 	KEY("join.attempts", join.attempts),
+	KEY("join.search_s", join.search_s),
 	KEY("keepalive.ul_period_s", keepalive.ul_period_s),
 	KEY("keepalive.forget_after", keepalive.forget_after),
 	{"radio.tx_power_dbm", F(radio.tx_power_dbm), W(radio.tx_power_dbm), true},

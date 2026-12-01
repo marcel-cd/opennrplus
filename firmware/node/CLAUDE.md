@@ -76,7 +76,11 @@ join forget    leave the network: MAC keys, IDs, pinned network key
 
 Joined: `mac/keys` and `join/net` (Network ID, Long RD ID, the network's
 join key pinned on first use); the PT restarts secured with its Long RD
-ID. The protocol runs on the join thread, never in the PHY event thread
+ID. A pledge takes only a gateway that announces joining (its window
+open, 4.9); one that is no member searches every network and excludes
+the ones that refused it (5.2c), a member only its own; `join.search_s`
+ends a join that found none. `join_client.c` is the thread and queue,
+`join_run.c` one join. The protocol runs on the join thread, never in the PHY event thread
 or the MAC's work queue. `CONFIG_ONRP_NODE_JOIN` (off in the measurement
 builds). doc/node/join.md, doc/join/protocol.md.
 

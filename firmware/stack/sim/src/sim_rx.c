@@ -92,9 +92,9 @@ static void ev_pcc(struct onrp_sim *w, struct sim_node *r, uint32_t slot, uint32
 		return;
 	}
 	/* What the radio drops silently: another network (Short Network ID,
-	 * 4.2.3.1), another receiver, and — like the nrf91 modem — format
-	 * 000 in continuous RX. */
-	if (h.short_network_id != (r->network_id & 0xFFU) ||
+	 * 4.2.3.1; unless any_network), another receiver, and — like the
+	 * nrf91 modem — format 000 in continuous RX. */
+	if ((!o->rx.any_network && h.short_network_id != (r->network_id & 0xFFU)) ||
 	    (o->rx.filter != 0 && h.type == ONRP_PHY_PLCF_TYPE_2 &&
 	     h.receiver_id != o->rx.filter && h.receiver_id != ONRP_PHY_SHORT_ID_BROADCAST) ||
 	    (o->rx.mode == ONRP_PHY_RX_CONTINUOUS && h.type == ONRP_PHY_PLCF_TYPE_2 &&

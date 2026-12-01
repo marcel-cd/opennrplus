@@ -84,6 +84,7 @@ static void setup_pledges(uint64_t seed, uint8_t max_pledges)
 	world_init(&w, seed, 0);
 	world_log(&w);
 	mac_node_keyed(&w, node_at(&w, 0, 0), &ft, ONRP_MAC_ROLE_FT, FT_ID, &cfg, &ft_log);
+	zassert_ok(onrp_mac_join_open(&ft, ONRP_MAC_JOIN_UNTIL_CLOSED)); /* 4.9 */
 	rogue = raw_radio(&w, node_at(&w, 10, 0), &rr);
 	zassert_ok(onrp_sec_keys_import(&keys, test_integrity_key, test_cipher_key));
 	zassert_ok(onrp_sec_keys_import(&other, test_cipher_key, test_integrity_key));

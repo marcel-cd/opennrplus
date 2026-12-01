@@ -28,7 +28,10 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 	} else {
 		shell_print(sh, "join: no network");
 	}
-	if (i.running) {
+	if (i.searching) {
+		shell_print(sh, "join running: searching a network that announces joining, %u s "
+				"left, %u excluded", (unsigned int)i.search_left_s, i.excluded);
+	} else if (i.running) {
 		shell_print(sh, "join running: %s", onrp_pledge_state_str(i.state));
 	} else if (i.state == ONRP_PLEDGE_FAILED || i.state == ONRP_PLEDGE_REFUSED) {
 		shell_print(sh, "last join: %s (%d)", onrp_pledge_state_str(i.state), i.err);

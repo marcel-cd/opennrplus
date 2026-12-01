@@ -164,17 +164,30 @@ struct mac_beacon {
 	uint32_t nonce;
 	bool has_cap;
 	struct onrp_mac_rd_cap_short cap;
+	bool joining;          /* a Joining Information IE with the CoJP endpoint (4.9) */
+	uint32_t network_id;   /* set by the caller: Beacon header + PLCF (4.2.3.1) */
 };
 
 /* Decode a received MAC PDU: the header into *hdr (0 or a negative
- * errno); if it is a plain-text beacon of Network ID `network_id`, its
- * content into *b (b->kind != 0). */
-int mac_rx_decode(const uint8_t *pdu, size_t len, uint32_t network_id, struct onrp_mac_hdr *hdr,
-		  struct mac_beacon *b);
+ * errno); if it is a plain-text beacon of Network ID `network_id` (any:
+ * of every network, a pledge's search, 5.2c), its content into *b
+ * (b->kind != 0). */
+int mac_rx_decode(const uint8_t *pdu, size_t len, uint32_t network_id, bool any,
+		  struct onrp_mac_hdr *hdr, struct mac_beacon *b);
 
 /* ONRP_MAC_IND_BEACON for a beacon of our network. */
 void mac_beacon_indicate(struct onrp_mac *mac, const struct mac_beacon *b,
 			 const struct onrp_phy_rx_info *rx, uint16_t carrier);
+
+/* ---- ft_join.c (4.9) ---------------------------------------------------------- */
+
+/* FT: joining open now (closes it, logged, once its time is up). */
+bool mac_ft_join_on(struct onrp_mac *mac, uint64_t now);
+/* The Joining Information IE of its beacons: the CoJP endpoint. */
+void mac_ft_joining_ie(struct onrp_mac_ie_val *v);
+/* A Joining Information IE that lists the CoJP endpoint (a pledge takes
+ * only such FTs, TS 103 874-2 7.2.1.4). */
+bool mac_joining_cojp(const struct onrp_mac_joining_info *ji);
 
 /* ---- pt.c, pt_select.c, pt_grid.c ---------------------------------------------- */
 
@@ -195,6 +208,9 @@ void mac_pt_cb_open(struct onrp_mac *mac);
 void mac_pt_cb_synced(struct onrp_mac *mac, uint64_t now);
 void mac_pt_cb_done(struct onrp_mac *mac, uint64_t now);
 
+/* A pledge searching every network now (5.2c): the PHY without the
+ * Short Network ID filter, beacons of any Network ID. */
+bool mac_pt_search_any(const struct onrp_mac *mac);
 /* Remember the FT behind a beacon heard while searching. */
 void mac_pt_seen(struct onrp_mac *mac, const struct mac_beacon *b,
 		 const struct onrp_phy_rx_info *rx, uint16_t carrier);

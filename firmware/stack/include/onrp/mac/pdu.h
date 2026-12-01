@@ -41,6 +41,7 @@ struct onrp_mac_ie_val {
 		struct onrp_mac_rach rach;
 		struct onrp_mac_rd_cap rd_cap;
 		struct onrp_mac_access_token access_token;
+		struct onrp_mac_joining_info joining_info;
 		struct onrp_mac_rd_status rd_status;
 		struct onrp_mac_rd_cap_short rd_cap_short;
 		struct onrp_mac_assoc_ctrl assoc_ctrl;

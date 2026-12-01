@@ -8,7 +8,8 @@
  * the CoJP endpoint passes, both ways (the data service); the FT takes
  * join.max_pledges at a time and releases one after join.pledge_time_s;
  * a plain request never touches a secured child; after the join the node
- * comes back with its keys and a new Long RD ID, secured.
+ * comes back with its keys and a new Long RD ID, secured. Joining is
+ * open throughout (4.9: test_join_open.c).
  */
 
 #include <string.h>
@@ -95,6 +96,7 @@ static void world(uint64_t seed, uint8_t max_pledges, uint16_t pledge_time_s)
 	onrp_net_init(&ft.net, FT_ID, true, eps, ARRAY_SIZE(eps), NULL);
 	ft.log.hook = hook;
 	ft.log.hook_user = &ft;
+	zassert_ok(onrp_mac_join_open(&ft.mac, ONRP_MAC_JOIN_UNTIL_CLOSED));
 	onrp_sim_run_for(&w, MS(10));
 }
 

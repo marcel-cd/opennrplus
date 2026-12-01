@@ -187,6 +187,7 @@ int sim_op_rx(struct onrp_phy *phy, const struct onrp_phy_rx *rx)
 	span_set(n, o, start, rx->duration);
 	o->rx.mode = (uint8_t)rx->mode;
 	o->rx.filter = rx->receiver_filter;
+	o->rx.any_network = rx->any_network;
 	return submit(n, ix, ONRP_PHY_OP_RX);
 }
 

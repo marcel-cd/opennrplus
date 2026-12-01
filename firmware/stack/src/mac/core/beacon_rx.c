@@ -5,10 +5,11 @@
  * MAC core: received MAC PDUs through the codec — the header for every
  * PDU, and for a beacon of our network (TS 103 636-4 5.8.2) the message
  * and the IEs the PT acts on: Random Access Resource, Route Info,
- * Access Token, RD capability short. A beacon is ours if its Beacon
- * header carries the 24 MSB of our Network ID (4.2.3.1; the PHY already
- * filtered the 8 LSB). Secured PDUs need the keys (4.2e): S1 beacons
- * are plain text.
+ * Access Token, RD capability short, Joining Information. A beacon is
+ * ours if its Beacon header carries the 24 MSB of our Network ID
+ * (4.2.3.1; the PHY already filtered the 8 LSB) — or any, while a
+ * pledge searches every network (5.2c). Secured PDUs need the keys
+ * (4.2e): S1 beacons are plain text.
  */
 
 #include <string.h>
@@ -48,13 +49,16 @@ static void take(struct mac_beacon *b, const struct onrp_mac_ie_val *v)
 		b->has_cap = true;
 		b->cap = v->rd_cap_short;
 		break;
+	case ONRP_MAC_IE_JOINING_INFO:
+		b->joining = mac_joining_cojp(&v->joining_info);
+		break;
 	default:
 		break; /* not needed to follow a beacon */
 	}
 }
 
-int mac_rx_decode(const uint8_t *pdu, size_t len, uint32_t network_id, struct onrp_mac_hdr *hdr,
-		  struct mac_beacon *b)
+int mac_rx_decode(const uint8_t *pdu, size_t len, uint32_t network_id, bool any,
+		  struct onrp_mac_hdr *hdr, struct mac_beacon *b)
 {
 	struct onrp_mac_ie_iter it;
 	struct onrp_mac_ie ie;
@@ -68,7 +72,7 @@ int mac_rx_decode(const uint8_t *pdu, size_t len, uint32_t network_id, struct on
 		return err;
 	}
 	if (hdr->type != ONRP_MAC_HDR_BEACON || hdr->sec != ONRP_MAC_SEC_NONE ||
-	    hdr->nid_msb24 != (network_id >> 8)) {
+	    (!any && hdr->nid_msb24 != (network_id >> 8))) {
 		return 0;
 	}
 	while (onrp_mac_ie_next(&it, &ie) > 0) {

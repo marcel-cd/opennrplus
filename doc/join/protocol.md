@@ -76,6 +76,7 @@ like the MAC's); the defaults:
 |---|---|---|
 | pledge | no answer for `join.reply_s`: EDHOC starts over (new ephemeral key, new identifiers) | 60 s |
 | pledge | EDHOC runs before it gives up on this network (`join.attempts`) | 3 |
+| pledge | no network that announces joining took it within `join.search_s` of the start: the join ends (node) | 180 s |
 | pledge | while "pending": the Join Request again after the answer's `retry_after_s` | 30 s |
 | join server | a session unused for `join.session_s` is free again | 180 s |
 | join server | `retry_after_s` in a pending answer (`join.retry_after_s`) | 30 s |

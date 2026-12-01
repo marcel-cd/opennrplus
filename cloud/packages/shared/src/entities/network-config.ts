@@ -34,6 +34,7 @@ export const MAC_CONFIG_KEYS = [
   'join.retry_after_s',
   'join.reply_s',
   'join.attempts',
+  'join.search_s',
   'keepalive.ul_period_s',
   'keepalive.forget_after',
   'radio.tx_power_dbm',

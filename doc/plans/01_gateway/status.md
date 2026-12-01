@@ -37,14 +37,15 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 - [ ] 4.5 Multi-hop: router role (FT + PT in one device), route cost, parent choice, forwarding up and down, CoJP through a router
 - [ ] 4.6 MCS and packet length: range per MCS measured, default from the measurement, MCS / length per link (link adaptation); the part length a key per device class, the MAC SDU cap with it
 - [ ] 4.8 Long messages: up to 1500 octets through segmentation (IPv6 MTU), buffer pool, host link, per-class discard timers
-- [ ] 4.9 Joining announced: Joining Information IE in the beacons only while joining is open, opened by the gateway button or a command (J1, J2)
+- [x] 4.9a Joining announced in the stack: the Joining Information IE (CoJP endpoint) in the Network and Cluster Beacons only while joining is open, plain Association Requests refused while closed, a pledge picks only FTs that announce joining (J1; simulator 2026-12-01: closed after init, a pledge does not even ask; open → associated within 5 s; the window ends by itself; pledges kept and secured nodes unaffected when closing; a refused pledge searches again)
+- [x] 4.9b Joining opened at the gateway: `!J` on the host link from the join server's window, the gateway's button (Local, `join.window_s`), `join open`; the radio closes by itself when the time is up (bench 2026-12-01, link version 3: closed after boot, a member still associates; open 1 s after `join open` and after the Olimex button, closed 0.2 s after the admission; a 20 s window closed after 20.0 s; the button's window closed by the radio itself at its end; a radio reset in a 60 s window reopened it for the 55 s left)
 
 ## 5 Demo node: Thingy:91 X
 
 - [x] 5.1 Identity and lab registration: EUI-64, a key pair the node makes at the first start, optional serial; the lab tool registers a Known node's public key (reworked 2026-12-01 for K1 with the shared EDHOC / OSCORE library `firmware/join/`; bench 2026-12-01: PSK record converted with the serial kept, key kept across a reset, registered by the tool, same fingerprint in the UI, `id renew` detected as another key)
 - [x] 5.2a The pledge's side of the protocol: EDHOC initiator, Join Request, retries, pending, trust on first use (with 2.5a)
 - [x] 5.2b Join client on the node: the button / `join start` as join intent, the join thread, keys / Network ID / Long RD ID stored, the network's key pinned (K1), secured restart with its Long RD ID (bench 2026-12-01 with 2.5b: joined in 30 s from the association, 0.1 s of crypto, back as a secured battery child with its Long RD ID, membership kept across a reset, the network's key pinned)
-- [ ] 5.2c Pledge search over every network that announces joining, the strongest first (J1, with 4.9)
+- [x] 5.2c Pledge search over every network that announces joining, the strongest first (J1, with 4.9): the PHY without the Short Network ID filter while searching, the chosen network's ID taken, networks that refused excluded, `join.search_s` (simulator: another network's gateway taken when only it announces joining, the stronger of two, an excluded one skipped; bench 2026-12-01: a Thingy built for network 0x00b0b001 heard the gateway's 0x00dece01 beacons and did not ask while closed, joined it 29 s after `join open` (search pass) + 31 s, Long RD ID 0x0102; as a member its button searched only 0x00dece01 and it was admitted again)
 - [ ] 5.3 Sensor app: reports, events, LED by downlink
 - [ ] 5.4 Demo messages in `proto/`
 - [ ] 5.5 Rekey by Key Index; removing a node changes the network keys (K2)

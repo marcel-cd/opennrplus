@@ -97,6 +97,7 @@ struct sim_op {
 		struct {
 			uint8_t mode;       /* enum onrp_phy_rx_mode */
 			uint16_t filter;
+			bool any_network;   /* no Short Network ID filter (5.2c) */
 		} rx;
 		struct {
 			uint32_t subslots;

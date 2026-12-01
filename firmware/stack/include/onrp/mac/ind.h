@@ -199,6 +199,7 @@ struct onrp_mac_status {
 	/* FT */
 	uint8_t children;
 	uint8_t children_max;
+	uint32_t join_left_s;  /* onrp_mac_join_left_s() (4.9) */
 	struct onrp_mac_fmap_info fmap;
 	struct onrp_mac_data_status data; /* both (4.2f) */
 	struct onrp_mac_stats stats;

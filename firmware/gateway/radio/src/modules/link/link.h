@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define LINK_VERSION       2U /* 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define LINK_VERSION       3U /* 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define LINK_EUI64_LEN     8U
 #define LINK_KEY_LEN       16U
 
@@ -108,6 +108,12 @@ int link_uplink(const uint8_t eui64[LINK_EUI64_LEN], uint16_t ep, const uint8_t 
 typedef void (*link_down_cb_t)(const uint8_t eui64[LINK_EUI64_LEN], uint16_t ep,
 			       const uint8_t *payload, size_t len, bool pledge);
 void link_down_handler_set(link_down_cb_t cb);
+/* `!J` from the host: joining open for `seconds`, 0 closed,
+ * LINK_JOIN_UNTIL_CLOSED until closed (plan 4.9; link work queue).
+ * Without a handler it is counted as unknown. */
+#define LINK_JOIN_UNTIL_CLOSED 0xFFFFFFFFU
+typedef void (*link_join_cb_t)(uint32_t seconds);
+void link_join_handler_set(link_join_cb_t cb);
 enum link_child_event {
 	LINK_CHILD_JOINED = 0x01,
 	LINK_CHILD_LOST = 0x02,

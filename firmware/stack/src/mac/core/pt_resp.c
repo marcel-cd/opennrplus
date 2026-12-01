@@ -11,7 +11,9 @@
  *           cannot use is released. Rejected (the Access Token checked
  *           alike, impl.): no new request to that FT for rejectTime;
  *           "Short RD ID conflict" first picks a new Short RD ID
- *           (4.2.3.3).
+ *           (4.2.3.3). A pledge refused as "non-secured" (joining
+ *           closed, or no room for a pledge) searches again for an FT
+ *           that announces joining (J1, 4.9).
  *  Release  in a DL listen occurrence: only newer than the response on
  *           the FT's link counter (replay, S1); released, then a pause
  *           of assoc.reject_time_s before associating again (impl.).
@@ -58,6 +60,9 @@ static void rejected(struct onrp_mac *mac, const struct onrp_mac_assoc_resp *r, 
 	/* 5.8.5: no new request to that FT until rejectTime is over. */
 	mac_pt_assoc_hold(mac, (uint16_t)secs, now);
 	mac_assoc_indicate(mac, &a);
+	if (mac->pledge && r->reject_cause == ONRP_MAC_REJECT_NON_SECURED) {
+		mac_pt_search(mac, now);
+	}
 }
 
 /* An accepted response: its allocation (6.4.3.3). */

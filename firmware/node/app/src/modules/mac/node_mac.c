@@ -7,9 +7,9 @@
  * the system work queue. Indications become log lines; while it
  * searches every beacon heard is logged, once synced the tracked Cluster
  * Beacons (SFN, offset, drift), then the association, then data (4.2f:
- * SDUs received, sent ones delivered or given up). The MAC keys (S1,
- * pre-shared until CoJP) are kept here in RAM and given to the instance
- * at every start; node_mac_store.c loads them from flash at boot.
+ * SDUs received, sent ones delivered or given up). The MAC keys (S1)
+ * are kept in RAM (node_mac_keys.c) and given to the instance at every
+ * start; node_mac_store.c loads them from flash at boot.
  */
 
 #include <errno.h>
@@ -28,6 +28,7 @@
 #include "join_client.h"
 #include "node_data.h"
 #include "node_mac.h"
+#include "node_mac_priv.h"
 #include "pingpong.h"
 
 LOG_MODULE_REGISTER(node_mac, CONFIG_APP_LOG_LEVEL);
@@ -38,8 +39,6 @@ static struct onrp_phy *mac_phy;
 static uint32_t long_id;
 static atomic_t running;
 static atomic_t synced;
-static uint8_t key_cipher[16], key_integrity[16];
-static bool have_keys;
 static bool assoc_on = true;
 
 /* Under the shell's lock, in the PHY event thread or the work queue. */
@@ -118,6 +117,7 @@ void node_mac_on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, v
 }
 
 static bool pledge; /* the running (or last) start was a pledge's */
+static struct onrp_mac_pledge_search search; /* its networks (5.2c) */
 
 static int start(enum onrp_mac_role role, bool as_pledge);
 
@@ -126,8 +126,9 @@ int node_mac_start(enum onrp_mac_role role)
 	return start(role, false);
 }
 
-int node_mac_start_pledge(void)
+int node_mac_start_pledge(const struct onrp_mac_pledge_search *s)
 {
+	search = s != NULL ? *s : (struct onrp_mac_pledge_search){0};
 	return start(ONRP_MAC_ROLE_PT, true);
 }
 
@@ -162,13 +163,14 @@ static int start(enum onrp_mac_role role, bool as_pledge)
 
 		/* The instance is new: keys (S1), class, the switch again. A
 		 * pledge (4.3b) has no keys and joins as a mains node. */
-		if (have_keys && !as_pledge) {
-			err = onrp_mac_keys_set(m, key_cipher, key_integrity);
+		if (!as_pledge) {
+			err = node_mac_keys_give(m);
 		}
 		(void)onrp_mac_power_constrained_set(m, IS_ENABLED(CONFIG_ONRP_NODE_BATTERY) &&
 							!as_pledge);
 		if (role == ONRP_MAC_ROLE_PT) {
 			(void)onrp_mac_pledge_set(m, as_pledge);
+			(void)onrp_mac_pledge_search_set(m, &search);
 			(void)onrp_mac_pt_assoc_set(m, assoc_on);
 		}
 		pledge = as_pledge;
@@ -241,6 +243,11 @@ int node_mac_long_id_set(uint32_t id)
 	return 0;
 }
 
+uint32_t node_mac_network_id(void)
+{
+	return onrp_phy_network_id(mac_phy);
+}
+
 int node_mac_network_id_set(uint32_t id)
 {
 	if (atomic_get(&running)) {
@@ -249,45 +256,9 @@ int node_mac_network_id_set(uint32_t id)
 	return onrp_phy_network_id_set(mac_phy, id);
 }
 
-int node_mac_keys_set(const uint8_t cipher[16], const uint8_t integrity[16])
+struct onrp_mac_zephyr *node_mac_zephyr(void)
 {
-	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
-	int err = onrp_mac_keys_set(m, cipher, integrity);
-
-	onrp_mac_zephyr_unlock(&z);
-	if (err == 0) {
-		memcpy(key_cipher, cipher, sizeof(key_cipher));
-		memcpy(key_integrity, integrity, sizeof(key_integrity));
-		have_keys = true;
-	}
-	return err;
-}
-
-void node_mac_keys_clear(void)
-{
-	have_keys = false;
-	memset(key_cipher, 0, sizeof(key_cipher));
-	memset(key_integrity, 0, sizeof(key_integrity));
-}
-
-bool node_mac_have_keys(void)
-{
-	return have_keys;
-}
-
-bool node_mac_keys_kcv(char out[NODE_MAC_KCV_STR_LEN])
-{
-	uint8_t c[ONRP_SEC_KCV_LEN], k[ONRP_SEC_KCV_LEN];
-
-	BUILD_ASSERT(ONRP_SEC_KCV_LEN == 3U, "the format below prints 3 octets per key");
-	if (!have_keys) {
-		return false;
-	}
-	onrp_sec_key_check_value(key_cipher, c);
-	onrp_sec_key_check_value(key_integrity, k);
-	(void)snprintf(out, NODE_MAC_KCV_STR_LEN, "%02x%02x%02x/%02x%02x%02x", c[0], c[1], c[2],
-		       k[0], k[1], k[2]);
-	return true;
+	return &z;
 }
 
 int node_mac_child_get(unsigned int i, struct onrp_mac_child_info *c)

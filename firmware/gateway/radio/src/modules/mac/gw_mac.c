@@ -146,6 +146,7 @@ static void apply_net_cfg(void)
 	run_network_id = c.network_id;
 	run_sink = c.sink_long_rd_id;
 	run_channel = c.channel;
+	gw_mac_join_apply(); /* an open window survives the restart (4.9) */
 	if (c.channel != 0) {
 		LOG_INF("MAC FT up: network 0x%08x, sink 0x%08x, channel %u", c.network_id,
 			c.sink_long_rd_id, c.channel);
@@ -191,6 +192,7 @@ int gw_mac_init(struct onrp_phy *phy)
 
 	tyBusSubscribe(&sub);
 	gw_mac_cfg_init();
+	gw_mac_join_init();
 	gw_child_init();
 	gw_data_init();
 	return onrp_mac_zephyr_init(&z, phy, &zc);

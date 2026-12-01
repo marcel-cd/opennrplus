@@ -35,8 +35,10 @@ void node_mac_on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, v
 int node_mac_start(enum onrp_mac_role role);
 /* Start the PT as a pledge (4.3b): without keys, over a join link
  * without MAC security that carries the CoJP endpoint only, as a mains
- * node (the Join Response comes sooner). The same errors. */
-int node_mac_start_pledge(void);
+ * node (the Join Response comes sooner), only to an FT that announces
+ * joining (4.9). s: the networks it searches (5.2c; NULL: the PHY's
+ * Network ID only). The same errors. */
+int node_mac_start_pledge(const struct onrp_mac_pledge_search *s);
 /* The MAC runs as a pledge. */
 bool node_mac_pledge(void);
 int node_mac_stop(void);
@@ -55,6 +57,9 @@ uint32_t node_mac_long_id(void);
 int node_mac_long_id_set(uint32_t id);
 /* The PHY's Network ID (4.2.3.1): the joined network's. Before a start. */
 int node_mac_network_id_set(uint32_t id);
+/* The PHY's Network ID now (a pledge searching every network takes the
+ * chosen one's). */
+uint32_t node_mac_network_id(void);
 
 /* MAC security mode 1 keys (S1), pre-shared until CoJP: taken at once
  * and at every start. Held here in RAM; node_mac_store.h keeps them

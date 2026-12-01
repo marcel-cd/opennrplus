@@ -15,12 +15,15 @@
  *   Access Token        the Beacon Nonce ("if MAC security  6.4.3.19
  *                       is not used", 5.8.2)
  *   Route Info          sink, route cost                    6.4.3.2
+ *   Joining Information the CoJP endpoint, only while       6.4.3.17
+ *                       joining is open (ft_join.c, 4.9)
  *   Padding IE          up to the transport block (tb.c)    5.6, 6.4.3.8
  *
- * Mux headers with a length (MAC_Ext 01, the codec's choice). With the
- * defaults (MCS1) the Network Beacon is 34 octets (1 slot, padded to 37),
- * the Cluster Beacon 39 (3 subslots, padded to 69): both inside the
- * beacon area (2 slots). The door
+ * Mux headers with a length (MAC_Ext 01, the codec's choice). With MCS1
+ * the Network Beacon is 34 octets (1 slot, padded to 37), the Cluster
+ * Beacon 39 (3 subslots, padded to 69); the Joining Information IE adds
+ * 5 (the Network Beacon then takes 3 subslots): all inside the beacon
+ * area (2 slots). The door
  * the RACH IE announces comes from the frame map (fmap.c) without the
  * subslots the last-minute scan found busy (ft_lms.c, 5.3.2).
  */
@@ -143,6 +146,11 @@ static int build(const struct onrp_mac *mac, uint8_t kind, uint32_t f, uint32_t 
 		v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_ROUTE_INFO};
 		v.route_info.sink_addr = mac->ft.route_sink;
 		v.route_info.route_cost = mac->ft.route_cost;
+		err = onrp_mac_pdu_add(&b, &v);
+	}
+	if (err >= 0 && mac->join_until != 0U) {
+		/* ft.c closed it first if its time was up */
+		mac_ft_joining_ie(&v);
 		err = onrp_mac_pdu_add(&b, &v);
 	}
 	if (err >= 0) {

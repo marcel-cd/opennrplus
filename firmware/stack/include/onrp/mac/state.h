@@ -47,6 +47,7 @@ struct onrp_mac_chan {
 
 /* An FT a PT heard (5.1.4). */
 struct onrp_mac_ft_seen {
+	uint32_t network_id;  /* 24 MSB from its Beacon header, 8 LSB from the PLCF (4.2.3.1) */
 	uint32_t long_id;
 	uint16_t short_id;
 	uint16_t carrier;     /* where its Cluster Beacons are */
@@ -66,6 +67,7 @@ struct onrp_mac_ft_seen {
 	struct onrp_mac_rach rach;
 	uint32_t nonce;
 	uint8_t harq_delay;
+	bool joining;         /* its last beacon announced joining (4.9) */
 };
 
 /* An allocation (R1) in frame numbers: occurrences at first + j × repeat
@@ -229,6 +231,15 @@ struct onrp_mac_pt_state {
 	struct onrp_mac_pt_data d; /* data on the allocation (4.2f) */
 };
 
+/* PT, a pledge: the networks it searches (onrp_mac_pledge_search_set(),
+ * plan 5.2c). */
+#define ONRP_MAC_PLEDGE_EXCLUDE_MAX 4U
+struct onrp_mac_pledge_search {
+	bool any;               /* every network that announces joining */
+	uint8_t n_exclude;
+	uint32_t exclude[ONRP_MAC_PLEDGE_EXCLUDE_MAX]; /* Network IDs skipped */
+};
+
 /* One MAC instance. Allocated by the caller; the fields are private. */
 struct onrp_mac {
 	const struct onrp_mac_env *env;
@@ -244,6 +255,9 @@ struct onrp_mac {
 	bool assoc_off;        /* PT: do not associate (onrp_mac_pt_assoc_set()) */
 	bool power_const;      /* PT: battery powered (onrp_mac_power_constrained_set()) */
 	bool pledge;           /* PT: joins without MAC security (onrp_mac_pledge_set()) */
+	uint64_t join_until;   /* FT: joining open until then, 0 closed, UINT64_MAX until
+				* closed (onrp_mac_join_open(), 4.9) */
+	struct onrp_mac_pledge_search pledge_search; /* PT (5.2c) */
 	uint32_t data_seq;     /* handles of onrp_mac_data_send() */
 	struct onrp_mac_ft_state ft;
 	struct onrp_mac_pt_state pt;

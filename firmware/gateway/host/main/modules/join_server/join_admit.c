@@ -10,7 +10,8 @@
  *     node per window);
  *   - unknown otherwise: refused ("joining closed"), logged.
  * Remote (the operator's approval) and Known (registered beforehand)
- * come with the cloud as policy (plan 3.4).
+ * come with the cloud as policy (plan 3.4). The radio announces joining
+ * only while the window is open (`!J`, plan 4.9).
  */
 
 #include <string.h>
@@ -26,6 +27,7 @@
 #include "join_priv.h"
 #include "join_registry.h"
 #include "modules/net_config/net_config.h"
+#include "modules/slip_bridge/slip_bridge.h"
 #include "modules/slip_fleet/slip_fleet.h"
 #include "time_sync/time_sync.h"
 
@@ -56,6 +58,7 @@ void join_window_open(uint32_t seconds)
 	taskEXIT_CRITICAL(&s_mux);
 	join_log_add(JOIN_LOG_WINDOW_OPEN, NULL, (int)seconds);
 	ESP_LOGI(TAG, "joining open for %u s, one node (Local)", (unsigned int)seconds);
+	(void)slip_bridge_send_join(seconds); /* the beacons announce it (4.9) */
 }
 
 /* Close; true if it was open. */
@@ -74,6 +77,7 @@ void join_window_close(void)
 	if (window_shut()) {
 		join_log_add(JOIN_LOG_WINDOW_CLOSED, NULL, 0);
 		ESP_LOGI(TAG, "joining closed");
+		(void)slip_bridge_send_join(0);
 	}
 }
 
@@ -165,6 +169,7 @@ void join_admit(void *user, const struct onrp_jrc_node *node, struct onrp_cojp_r
 		refuse(resp, node->eui64, JOIN_WHY_CLOSED);
 		return;
 	}
+	(void)slip_bridge_send_join(0); /* used up: no more pledges (its join link stays) */
 	if (join_registry_add(node->eui64, node->x, node->y, node->hw_model, JOIN_HOW_LOCAL,
 			      &e) != ESP_OK) {
 		refuse(resp, node->eui64, JOIN_WHY_FULL);

@@ -35,8 +35,16 @@ uint32_t join_window_left_s(void);
 /* The join task: closes a window whose time is over. */
 void join_window_tick(void);
 
+/* The gateway's button (join_button.c, plan 4.9): its interrupt queues
+ * a press for the join task (join_server_button_from_isr()), which opens
+ * the Local window if it is still held. */
+esp_err_t join_button_init(void);
+bool join_button_pressed(void);
+void join_server_button_from_isr(void);
+
 /* The join.* configuration keys: the defaults and the cloud's
- * NetworkConfig (join_server.c). */
+ * NetworkConfig (join_cfg.c; init before the first join_cfg()). */
+esp_err_t join_cfg_init(void);
 void join_cfg(struct onrp_mac_cfg *c);
 
 /* "1285…f2b2"-style hex of an EUI-64, 17 chars with the NUL. */

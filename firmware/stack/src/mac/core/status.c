@@ -45,6 +45,7 @@ int onrp_mac_status_get(const struct onrp_mac *mac, struct onrp_mac_status *st)
 		st->frame = mac->ft.next_cb < mac->ft.next_nb ? mac->ft.next_cb : mac->ft.next_nb;
 		st->frame0 = mac->ft.frame0;
 		st->scan_valid = mac->ft.scanned && mac_now(mac) < mac->ft.scan_valid_until;
+		st->join_left_s = onrp_mac_join_left_s(mac);
 		mac_status_assoc(mac, st);
 		mac_status_data(mac, st);
 		return 0;

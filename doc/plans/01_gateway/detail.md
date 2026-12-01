@@ -512,6 +512,24 @@ beacons only while joining is open, and accepts pledges only then.
 Done when: a pledge finds the gateway only while its button window is
 open, and the FT refuses pledges outside it.
 
+Steps (2026-12-01):
+- **4.9a** The stack: the Joining Information IE (-4 6.4.3.17) with the
+  CoJP endpoint, after the Route Info IE (TS 103 874-2 11.2.1 / 11.2.2),
+  in the Network and Cluster Beacons while joining is open
+  (`onrp_mac_join_open()`, with an end time); beacons are plain anyway
+  (S1, as -4 6.4.2.2 / 6.4.2.3 require with the IE). While closed the FT
+  refuses plain Association Requests ("non-secured"); pledges already on
+  their join link keep it for `join.pledge_time_s`. A pledge (PT) chooses
+  only FTs whose IE lists the CoJP endpoint (TS 103 874-2 7.2.1.4).
+  Joining Beacons (-4 6.4.2.10): not sent — the access profile allows
+  the IE in Network and Cluster Beacons instead (10.3.2). Simulator tests.
+- **4.9b** The gateway: a host-link frame `!J` (open with the seconds
+  left, or closed) from the join server's window, sent again after the
+  radio's `?F`; the radio closes by itself when the time is up (a host
+  that dies does not leave joining open). The gateway's button (Olimex
+  BUT1) opens a Local window of `join.window_s`, like `join open`.
+  Bench: a pledge finds the gateway only in the window.
+
 ## 5 Demo node: Thingy:91 X
 
 ### 5.1 Identity and lab flashing
@@ -563,7 +581,18 @@ Steps (2026-12-01):
   (`doc/node/join.md`). Bench together with 2.5b.
 - **5.2c** The pledge search over every network that announces joining,
   the strongest first (J1); until then a pledge searches on its build's
-  Network ID. With 4.9.
+  Network ID. With 4.9. The PHY receives without the Short Network ID
+  filter while a pledge searches (`onrp_phy_rx.any_network`; beacons
+  are type 1, descrambled with the 8 LSB in their own header, -3
+  7.6.6); the MAC notes FTs of every network that announce joining and
+  takes the chosen one's Network ID (24 MSB from the Beacon header, 8
+  LSB from the physical header) for the association; the join client
+  excludes for this join a network that refused it or answered with
+  another join key (-4 5.1.4) and searches again; a joined node searches
+  only its own Network ID. The dwell per channel is the pledge's own
+  Cluster Beacon period (another network with a longer one may take
+  more passes). Bench: a Thingy built with another Network ID joins the
+  gateway.
 
 ### 5.3 Sensor app
 

@@ -3,8 +3,8 @@
 
 /*
  * Small control IEs — TS 103 636-4: Route Info (cl. 6.4.3.2), Radio
- * Device Status (6.4.3.13), Association Control (6.4.3.18), Access
- * Token (6.4.3.19) — and the OpenNR+ proprietary time correction (T2,
+ * Device Status (6.4.3.13), Joining Information (6.4.3.17), Association
+ * Control (6.4.3.18), Access Token (6.4.3.19) — and the OpenNR+ proprietary time correction (T2,
  * cl. 6.3.4 escape types). Keep alive (6.4.3.14) and Configuration
  * Request (6.4.3.11) have no payload: pdu.c handles them.
  */
@@ -90,6 +90,28 @@ int mac_enc_access_token(const struct onrp_mac_access_token *x, struct mac_wr *w
 int mac_dec_access_token(struct mac_rd *r, struct onrp_mac_access_token *x)
 {
 	x->nonce = r32(r);
+	return 0;
+}
+
+int mac_enc_joining_info(const struct onrp_mac_joining_info *x, struct mac_wr *w)
+{
+	/* Fig. 6.4.3.17-1: Reserved (6 bits) | Number of EPs (2 bits, value
+	 * n − 1), then each EP in 16 bits. */
+	TX_CHECK(x->n_ep >= 1U && x->n_ep <= ONRP_MAC_JOIN_EP_MAX);
+	w8(w, x->n_ep - 1U);
+	for (unsigned int i = 0; i < x->n_ep; i++) {
+		w16(w, x->ep[i]);
+	}
+	return 0;
+}
+
+int mac_dec_joining_info(struct mac_rd *r, struct onrp_mac_joining_info *x)
+{
+	/* The reserved bits are ignored (6.4.1). */
+	x->n_ep = (uint8_t)((r8(r) & 0x03U) + 1U);
+	for (unsigned int i = 0; i < x->n_ep; i++) {
+		x->ep[i] = r16(r);
+	}
 	return 0;
 }
 

@@ -83,7 +83,7 @@ static int cmd_pt_pledge(const struct shell *sh, size_t argc, char **argv)
 	ARG_UNUSED(argv);
 	shell_print(sh, "PT 0x%08x as a pledge: no keys, join link without MAC security, "
 			"only the CoJP endpoint passes ('mac send' uses it)", node_mac_long_id());
-	return report(sh, node_mac_start_pledge());
+	return report(sh, node_mac_start_pledge(NULL));
 }
 
 static int cmd_ft_start(const struct shell *sh, size_t argc, char **argv)

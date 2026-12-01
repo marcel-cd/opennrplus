@@ -8,7 +8,10 @@
  *           period + 2 frames (C1: the PT has the network's
  *           configuration) and note every FT of our network it hears
  *           (pt_select.c); after the last channel pick one (A1). Nothing
- *           heard: the next pass.
+ *           heard: the next pass. A pledge may search every network
+ *           that announces joining (5.2c): it takes the chosen one's
+ *           Network ID (its own Cluster Beacon period sets the dwell, so
+ *           a network with a longer one may take more passes).
  *  ACQUIRE  the pick is known from a Network Beacon only: an RX window
  *           at the Cluster Beacon time it announced.
  *  SYNCED   on the FT's grid (pt_grid.c), its Cluster Beacon windows
@@ -46,6 +49,7 @@ void mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur)
 		/* Beacons (type 1) carry no Receiver ID: no filter, the MAC
 		 * checks the Beacon header (impl.). */
 		.receiver_filter = 0,
+		.any_network = mac_pt_search_any(mac),
 	};
 	int err = onrp_phy_rx(phy, &rx);
 
@@ -82,14 +86,23 @@ static void search_done(struct onrp_mac *mac, uint64_t now)
 	int ix = mac_pt_choose(mac);
 
 	if (ix < 0) {
-		if (pt->passes++ == 0) {
-			mac_log(mac, ONRP_MAC_LOG_INF, "PT: no FT of network 0x%08x heard, searching on",
-				(unsigned int)onrp_phy_network_id(mac->env->phy));
+		if (pt->passes++ != 0) {
+			/* logged once per search */
+		} else if (mac_pt_search_any(mac)) {
+			mac_log(mac, ONRP_MAC_LOG_INF, "PT: no network announces joining, searching on");
+		} else {
+			mac_log(mac, ONRP_MAC_LOG_INF, "PT: no FT of network 0x%08x %s, searching on",
+				(unsigned int)onrp_phy_network_id(mac->env->phy),
+				mac->pledge ? "announces joining" : "heard");
 		}
 		mac_pt_search(mac, now);
 		return;
 	}
 	pt->passes = 0;
+	if (pt->cand[ix].network_id != onrp_phy_network_id(mac->env->phy)) {
+		/* 5.2c: the network that announces joining, from now on */
+		(void)onrp_phy_network_id_set(mac->env->phy, pt->cand[ix].network_id);
+	}
 	mac_pt_grid_take(mac, &pt->cand[ix]);
 	mac_pt_cb_synced(mac, now);
 }
@@ -109,11 +122,20 @@ void mac_pt_start(struct onrp_mac *mac, uint64_t now)
 		pt->n_chan = (uint8_t)mac_chan_candidates(onrp_phy_caps(phy), onrp_phy_carrier(phy), 0,
 							  pt->chan, ONRP_MAC_CHAN_MAX);
 	}
-	mac_log(mac, ONRP_MAC_LOG_INF,
-		"PT 0x%08x (short 0x%04x): searching network 0x%08x on %u channel(s), %u ms each",
-		(unsigned int)mac->long_id, onrp_phy_short_id(phy),
-		(unsigned int)onrp_phy_network_id(phy), pt->n_chan,
-		(unsigned int)((mac->par.cluster_period_frames + SEARCH_EXTRA_FRAMES) * 10U));
+	if (mac->pledge && mac->pledge_search.any) {
+		mac_log(mac, ONRP_MAC_LOG_INF,
+			"PT 0x%08x (short 0x%04x): searching every network that announces joining "
+			"(%u excluded) on %u channel(s), %u ms each",
+			(unsigned int)mac->long_id, onrp_phy_short_id(phy),
+			mac->pledge_search.n_exclude, pt->n_chan,
+			(unsigned int)((mac->par.cluster_period_frames + SEARCH_EXTRA_FRAMES) * 10U));
+	} else {
+		mac_log(mac, ONRP_MAC_LOG_INF,
+			"PT 0x%08x (short 0x%04x): searching network 0x%08x on %u channel(s), %u ms each",
+			(unsigned int)mac->long_id, onrp_phy_short_id(phy),
+			(unsigned int)onrp_phy_network_id(phy), pt->n_chan,
+			(unsigned int)((mac->par.cluster_period_frames + SEARCH_EXTRA_FRAMES) * 10U));
+	}
 	mac_pt_search(mac, now);
 }
 
@@ -143,11 +165,12 @@ static void on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 	struct mac_beacon b;
 	uint16_t carrier = rx_carrier(mac);
 
-	if (rx->truncated ||
-	    mac_rx_decode(rx->data, rx->len, onrp_phy_network_id(mac->env->phy), &ind.rx.hdr, &b) != 0) {
+	if (rx->truncated || mac_rx_decode(rx->data, rx->len, onrp_phy_network_id(mac->env->phy),
+					   mac_pt_search_any(mac), &ind.rx.hdr, &b) != 0) {
 		mac->stats.rx_bad++;
 		return;
 	}
+	b.network_id = (ind.rx.hdr.nid_msb24 << 8) | rx->plcf.short_network_id;
 	ind.rx.stf_time = rx->stf_time;
 	ind.rx.rssi_2 = rx->rssi_2;
 	ind.rx.snr = rx->snr;

@@ -68,12 +68,14 @@ struct onrp_mac_cfg {
 		/* The join protocol (doc/join/protocol.md), not the MAC's: the
 		 * join server's Local window (J2) and session lifetime, the
 		 * retry_after_s it gives a pending pledge; the pledge's wait
-		 * for an answer and its EDHOC runs per network. */
+		 * for an answer, its EDHOC runs per network, and how long it
+		 * searches for a network that announces joining. */
 		uint16_t window_s;
 		uint16_t session_s;
 		uint16_t retry_after_s;
 		uint16_t reply_s;
 		uint8_t attempts;
+		uint16_t search_s;
 	} join;
 	struct {
 		uint16_t ul_period_s;  /* Association Control ULPeriod (6.4.3.18) */

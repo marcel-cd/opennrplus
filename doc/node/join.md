@@ -8,7 +8,9 @@ A node without a network joins one (`doc/architecture.md` J1, J2, K1):
 
 1. **Join intent:** the button (`sw0`) or `join start`. The MAC
    restarts as a pledge with the temporary Long RD ID (join link, no MAC
-   security, the CoJP endpoint only).
+   security, the CoJP endpoint only). It associates only with an FT
+   that announces joining (plan 4.9): a gateway whose button window is
+   open.
 2. **Associated:** the pledge runs EDHOC with the node's key pair and
    the CoJP Join Request over OSCORE; answers and timers on the join
    thread (8 KB stack, `CONFIG_ONRP_NODE_JOIN_STACK_SIZE`), never in the
@@ -18,17 +20,24 @@ A node without a network joins one (`doc/architecture.md` J1, J2, K1):
    `join/net`; the PT starts again, secured, with its Long RD ID and as
    the device class it is.
 4. **Refused, or no answer** after `join.attempts` EDHOC runs of
-   `join.reply_s` each: the MAC goes back to what it ran before (a
-   member's PT, bench keys, or off). Press the button again.
+   `join.reply_s` each: a node that is no member excludes that network
+   for this join and searches on (-4 5.1.4, up to 4 networks); a member,
+   or no time left: the MAC goes back to what it ran before (a member's
+   PT, bench keys, or off). Press the button again.
+5. **No network took it** within `join.search_s` (180 s) of the start:
+   the join ends the same way, so a battery node does not search for
+   ever.
 
 **Trust on first use (K1):** the first join pins the network's join
 key; later joins accept only that key (`-EACCES`: another network's).
 `join forget` drops it with the rest.
 
-**Network ID:** a node searches on its build's Network ID
-(`CONFIG_ONRP_NODE_NETWORK_ID`) until it joined; then on the joined
-network's, from boot. The search over every network that announces
-joining comes with plan 4.9 (J1).
+**Network ID (5.2c):** a node that is no member searches every network
+that announces joining, the strongest first (route cost, then RSSI),
+and takes the chosen one's Network ID; a member searches only its own
+network's, as at boot. Outside a join the PT keeps the joined network's
+ID, or the build's (`CONFIG_ONRP_NODE_NETWORK_ID`) for bench keys.
+`join` shows a running search (`searching …, N s left, M excluded`).
 
 ## Shell
 
@@ -83,4 +92,12 @@ are not reused).
 - The node stops its MAC as soon as the Join Response is complete, so
   the radio logs that response as lost (its last HARQ ACK never came);
   harmless, a short wait would tidy it.
-- The pledge search over every network (5.2c, with 4.9).
+- Bench 2026-12-01 (5.2c, 4.9b): a Thingy built for network 0x00b0b001
+  (`-Dapp_CONFIG_ONRP_NODE_NETWORK_ID`, its own build directory), no
+  member, searched every network: it heard the gateway's 0x00dece01
+  beacons and did not ask while joining was closed (22 s per pass of 11
+  channels); after `join open` it associated 29 s later and joined
+  31 s after that, as Long RD ID 0x0102, then came back secured. As a
+  member its button (`sw0`) searched only 0x00dece01, in the window the
+  Olimex button opened, and it was admitted again with the same ID.
+  Simulator: `tests/sim/src/test_join_open.c`, `test_join_search.c`.

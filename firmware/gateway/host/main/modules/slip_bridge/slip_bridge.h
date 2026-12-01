@@ -38,7 +38,7 @@ esp_err_t slip_bridge_init(void);
  */
 esp_err_t slip_bridge_send(const uint8_t *data, size_t len);
 
-#define SLIP_LINK_VERSION       2u  /* 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define SLIP_LINK_VERSION       3u  /* 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define SLIP_NET_KEY_LEN        16u
 #define SLIP_RADIO_FW_MAX       24u   /* = GatewayStatus.radio_firmware */
 
@@ -58,6 +58,13 @@ esp_err_t slip_bridge_send(const uint8_t *data, size_t len);
 #define SLIP_MAC_KEY_MAX 40u
 esp_err_t slip_bridge_send_mac_config(uint32_t version, const char *const keys[],
                                       const int32_t values[], unsigned n);
+
+/* `!J`: joining open at the radio's FT for `seconds` — the Joining
+ * Information IE in its beacons, pledges taken (plan 4.9, J1) — 0
+ * closed, SLIP_JOIN_UNTIL_CLOSED until closed. The radio closes by
+ * itself when the time is up. */
+#define SLIP_JOIN_UNTIL_CLOSED 0xFFFFFFFFu
+esp_err_t slip_bridge_send_join(uint32_t seconds);
 
 esp_err_t slip_bridge_send_net_config(uint32_t network_id,
                                       uint32_t sink_long_rd_id,

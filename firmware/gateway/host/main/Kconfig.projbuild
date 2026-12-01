@@ -255,6 +255,16 @@ menu "OpenNR+ Gateway"
 
     endmenu
 
+    config ONRP_GW_JOIN_BUTTON_GPIO
+        int "Join button GPIO (-1: none)"
+        range -1 39
+        default 34
+        help
+            The gateway's button opens joining for one node (Local,
+            join.window_s; plan 4.9), as `join open` does. Olimex
+            ESP32-PoE-ISO: BUT1 on GPIO34 (input only, pull-up on the
+            board, low while pressed).
+
     menu "MQTT"
 
         config ONRP_GW_MQTT_URI

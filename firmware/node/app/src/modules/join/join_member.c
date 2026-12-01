@@ -49,6 +49,8 @@ void join_member_resume(void)
 		(void)node_mac_network_id_set(m.network_id);
 	} else {
 		(void)node_mac_long_id_set(0);
+		/* a search may have taken another network's (5.2c) */
+		(void)node_mac_network_id_set(CONFIG_ONRP_NODE_NETWORK_ID);
 	}
 	if (node_mac_have_keys()) {
 		(void)node_mac_start(ONRP_MAC_ROLE_PT);

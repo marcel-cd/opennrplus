@@ -155,6 +155,16 @@ struct onrp_mac_access_token {
 	uint32_t nonce;
 };
 
+/* Joining Information IE (cl. 6.4.3.17): the endpoints (TS 103 636-5
+ * Annex A) of the authentication protocols a network that has joining
+ * open takes, 1..4. OpenNR+: the CoJP endpoint (4.9). */
+#define ONRP_MAC_JOIN_EP_MAX 4U
+
+struct onrp_mac_joining_info {
+	uint8_t n_ep; /* 1..ONRP_MAC_JOIN_EP_MAX */
+	uint16_t ep[ONRP_MAC_JOIN_EP_MAX];
+};
+
 /* Status flag, Table 6.4.3.13-1 (00, 11 reserved). */
 enum onrp_mac_rd_status_flag {
 	ONRP_MAC_RD_STATUS_MEMORY_FULL = 1,

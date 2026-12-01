@@ -61,6 +61,8 @@ int mac_enc_assoc_ctrl(const struct onrp_mac_assoc_ctrl *x, struct mac_wr *w);
 int mac_dec_assoc_ctrl(struct mac_rd *r, struct onrp_mac_assoc_ctrl *x);
 int mac_enc_access_token(const struct onrp_mac_access_token *x, struct mac_wr *w);
 int mac_dec_access_token(struct mac_rd *r, struct onrp_mac_access_token *x);
+int mac_enc_joining_info(const struct onrp_mac_joining_info *x, struct mac_wr *w);
+int mac_dec_joining_info(struct mac_rd *r, struct onrp_mac_joining_info *x);
 int mac_enc_time_corr(const struct onrp_mac_time_corr *x, bool is_short, struct mac_wr *w);
 int mac_dec_time_corr(struct mac_rd *r, bool is_short, struct onrp_mac_time_corr *x);
 

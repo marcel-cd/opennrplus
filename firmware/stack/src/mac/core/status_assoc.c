@@ -65,6 +65,14 @@ int mac_status_assoc_format(const struct onrp_mac_status *st, char *buf, size_t 
 			     (unsigned int)x->releases, (unsigned int)x->sec_err,
 			     (unsigned int)x->replay, f->door_start, f->door_start + f->door_len - 1U,
 			     f->door_ann_len, f->blocks, f->pitch);
+		if (st->join_left_s == ONRP_MAC_JOIN_UNTIL_CLOSED) {
+			n += mac_fmt(buf, cap, n, "; joining open until closed");
+		} else if (st->join_left_s > 0U) {
+			n += mac_fmt(buf, cap, n, "; joining open, %u s left",
+				     (unsigned int)st->join_left_s);
+		} else {
+			n += mac_fmt(buf, cap, n, "; joining closed");
+		}
 		return (int)n;
 	}
 	n += mac_fmt(buf, cap, n, "association %s", onrp_mac_assoc_state_str(st->assoc));

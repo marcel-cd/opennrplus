@@ -43,6 +43,8 @@ static int ie_encode(const struct onrp_mac_ie_val *v, struct mac_wr *w)
 		return mac_enc_rd_cap(&v->rd_cap, w);
 	case ONRP_MAC_IE_ACCESS_TOKEN:
 		return mac_enc_access_token(&v->access_token, w);
+	case ONRP_MAC_IE_JOINING_INFO:
+		return mac_enc_joining_info(&v->joining_info, w);
 	case ONRP_MAC_IE_ESCAPE:
 		return mac_enc_time_corr(&v->time_corr, false, w);
 	case ONRP_MAC_IE_SHORT1_ESCAPE:
@@ -103,6 +105,8 @@ static int ie_decode(uint8_t type, struct mac_rd *r, struct onrp_mac_ie_val *v)
 		return mac_dec_rd_cap(r, &v->rd_cap);
 	case ONRP_MAC_IE_ACCESS_TOKEN:
 		return mac_dec_access_token(r, &v->access_token);
+	case ONRP_MAC_IE_JOINING_INFO:
+		return mac_dec_joining_info(r, &v->joining_info);
 	case ONRP_MAC_IE_ESCAPE:
 		return mac_dec_time_corr(r, false, &v->time_corr);
 	case ONRP_MAC_IE_SHORT1_ESCAPE:

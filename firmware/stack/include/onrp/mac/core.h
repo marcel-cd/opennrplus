@@ -131,9 +131,30 @@ int onrp_mac_power_constrained_set(struct onrp_mac *mac, bool on);
  * before the start; off again (with keys) for the secured start after
  * the join. */
 int onrp_mac_pledge_set(struct onrp_mac *mac, bool on);
+/* PT, a pledge (plan 5.2c, J1): the networks it searches. any: every
+ * network that announces joining, not only the PHY's Network ID — while
+ * searching the PHY receives without the Short Network ID filter, and
+ * the PT takes the chosen FT's Network ID (onrp_phy_network_id_set());
+ * exclude: networks it skips (TS 103 636-4 5.1.4: ones it failed to
+ * authenticate with). Set after onrp_mac_init(), before the start
+ * (struct onrp_mac_pledge_search: onrp/mac/state.h). */
+int onrp_mac_pledge_search_set(struct onrp_mac *mac, const struct onrp_mac_pledge_search *s);
 /* The link to `peer` (FT: a child's Long RD ID; PT: ignored) is such a
  * join link: no MAC security although the network uses it. */
 bool onrp_mac_link_pledge(const struct onrp_mac *mac, uint32_t peer);
+
+/* FT: joining open (rule J1, plan 4.9) for `seconds` from now, or
+ * ONRP_MAC_JOIN_UNTIL_CLOSED; 0 closes. While open its beacons carry the
+ * Joining Information IE (TS 103 636-4 6.4.3.17) with the CoJP endpoint
+ * and a plain Association Request may become a pledge (join.max_pledges);
+ * while closed it is refused ("non-secured"), and pledges already there
+ * keep their join link (join.pledge_time_s). Closed after init; kept
+ * across a stop and start. */
+#define ONRP_MAC_JOIN_UNTIL_CLOSED UINT32_MAX
+int onrp_mac_join_open(struct onrp_mac *mac, uint32_t seconds);
+/* FT: the seconds joining stays open (rounded up), 0 when closed,
+ * ONRP_MAC_JOIN_UNTIL_CLOSED when open until closed. */
+uint32_t onrp_mac_join_left_s(const struct onrp_mac *mac);
 
 /* PT: associate once synced (on, the default) or not. Off while
  * associated sends an Association Release over random access (5.8.6). */

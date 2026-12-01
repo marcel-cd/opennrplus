@@ -29,11 +29,13 @@ The Network ID and MAC keys it hands out are the network's (`!F`,
 
 After EDHOC proved the node's key:
 
-- in the registry with this key: ok (a rejoin; Long RD ID as before);
+- in the registry with this key: ok (a rejoin; Long RD ID as before;
+  an open window stays open);
 - in the registry with another key: refused ("another key"), logged —
   `join remove` first;
 - unknown, joining open (Local window): admitted, the window closes —
-  one node per window;
+  one node per window, and the radio stops announcing joining (the
+  pledge keeps its join link);
 - unknown otherwise: refused ("joining closed", `unknown_eui64`),
   logged.
 
@@ -58,7 +60,16 @@ join remove <eui64>    out of the registry and the radio's fleet table (the
 join log               the decisions, oldest first
 ```
 
-The gateway's button opens the window too (plan 4.9).
+**Joining announced (plan 4.9):** the radio's beacons carry the Joining
+Information IE only while the window is open, and only then does it
+take pledges; the host tells it by `!J` (`doc/gateway/host-link.md`)
+when the window opens, closes or is used up, and again after the
+radio's boot. The radio closes by itself at the window's end.
+
+**The gateway's button** (Olimex BUT1, GPIO34,
+`CONFIG_ONRP_GW_JOIN_BUTTON_GPIO`, -1 for none) opens the window like
+`join open`: the interrupt queues the press, the join task opens the
+window if the button is still held (presses within 300 ms are bounce).
 
 ## Memory
 

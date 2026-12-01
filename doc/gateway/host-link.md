@@ -3,9 +3,9 @@
 The UART link between the gateway host (ESP32, `firmware/gateway/host`)
 and the gateway radio (nRF9151, `firmware/gateway/radio`): SLIP
 frames with a CRC-16, each starting with a one-byte frame type. This
-document lists every frame type. Link version: **2** (since 4.3a: `M`,
-`D` and `P` carry the CVG endpoint; version 1 had the old mesh-frame
-payload).
+document lists every frame type. Link version: **3** (since 4.9: `!J`
+joining open / closed; version 2, since 4.3a: `M`, `D` and `P` carry
+the CVG endpoint; version 1 had the old mesh-frame payload).
 
 ## Layer 1 — UART
 
@@ -39,6 +39,7 @@ integers are little-endian.
 | radio → host | `!H` | `uptime_s(4)` `rx_frames(4)` `tx_frames(4)` `crc_errors(2)` `children(2)` `state(1)` | Heartbeat every 2 s. `children`: associated children of the FT (since 4.2e). `state`: 0 PHY down, 1 PHY up, 2 MAC running |
 | host → radio | `!F` | see below | Network configuration |
 | host → radio | `!C` | see below | MAC configuration keys (rule C2, plan 2.4) |
+| host → radio | `!J` | `seconds(4)` | Joining open for that long (plan 4.9, J1): 0 closed, 0xFFFFFFFF until closed |
 | radio → host | `?F` | — | Radio booted: push `!F` and the fleet table (`F` HW_MODEL entries). Sent once at boot; the host treats it as "link up" too |
 
 `!F` (44 bytes including the tag):
@@ -91,6 +92,18 @@ an unknown key is skipped with a warning; `radio.channel` (comes with
 `!F`), `security.mode` and `version` are not taken. The host sends the
 stored set after every `!F`; none stored (no `NetworkConfig` yet): no
 `!C`, the radio keeps its own (`mac set` on its shell).
+
+`!J` (6 bytes): the join server's window (`doc/gateway/join-server.md`).
+While open, the FT's Network and Cluster Beacons carry the Joining
+Information IE (-4 6.4.3.17) with the CoJP endpoint, and a plain
+Association Request becomes a pledge (`join.max_pledges`); while closed
+it is refused, and pledges already there keep their join link. The
+radio keeps the end in its uptime, so a MAC restart (a new `!F`) opens
+it again for the time left, and it closes by itself at the end — a host
+that goes silent does not leave joining open. The host sends it when
+the window opens or closes (`join open`, the gateway's button, one node
+admitted) and again after the radio's `?F` while a window is open.
+Closed after the radio's boot.
 
 **Supervision:** if the host misses 3 heartbeats (6 s), or the link
 versions don't match, it pulses the nRF reset line (GPIO13) and reports

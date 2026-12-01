@@ -139,6 +139,18 @@ slip_bridge_send_net_config(uint32_t       network_id,
     return slip_bridge_send(buf, sizeof(buf));
 }
 
+/* `!J`: seconds(4 LE), doc/gateway/host-link.md. */
+esp_err_t
+slip_bridge_send_join(uint32_t seconds)
+{
+    uint8_t buf[2 + 4] = { '!', 'J' };
+
+    for (int i = 0; i < 4; i++) {
+        buf[2 + i] = (uint8_t)(seconds >> (8 * i));
+    }
+    return slip_bridge_send(buf, sizeof(buf));
+}
+
 /* `!C`: flags(1) version(4 LE) count(1), then per key key_len(1) key
  * value(4 LE, signed). Kept well under the radio's link frame limit. */
 #define MAC_CFG_FIRST    0x01u

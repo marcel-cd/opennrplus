@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-/* Route Info, Association Control, Access Token, Radio Device Status,
- * Keep alive, Configuration Request, MAC Security Info and the OpenNR+
+/* Route Info, Association Control, Access Token, Joining Information,
+ * Radio Device Status, Keep alive, Configuration Request, MAC Security Info and the OpenNR+
  * time correction — TS 103 636-4 cl. 6.4.3.x, 6.3.4. */
 
 #include "util.h"
@@ -41,6 +41,27 @@ ZTEST(mac_ie_control, test_access_token)
 
 	x.access_token.nonce = 0xDEADBEEF;
 	check_ie(&x, v, sizeof(v));
+}
+
+ZTEST(mac_ie_control, test_joining_info)
+{
+	/* Number of EPs 00 = one, the CoJP endpoint (4.9). */
+	const uint8_t v[] = {0x00, 0x1C, 0x6F};
+	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_JOINING_INFO);
+	uint8_t buf[12];
+
+	x.joining_info = (struct onrp_mac_joining_info){1, {0x1C6F}};
+	check_ie(&x, v, sizeof(v));
+	x.joining_info = (struct onrp_mac_joining_info){4, {0x8002, 0x8004, 0x1C6F, 0x0001}};
+	check_ie(&x, (const uint8_t[]){0x03, 0x80, 0x02, 0x80, 0x04, 0x1C, 0x6F, 0x00, 0x01}, 9);
+	/* The reserved bits are ignored (6.4.1). */
+	x.joining_info = (struct onrp_mac_joining_info){1, {0x1C6F}};
+	check_rx(ONRP_MAC_IE_JOINING_INFO, (const uint8_t[]){0xFC, 0x1C, 0x6F}, 3, &x);
+	RX_ERR(ONRP_MAC_IE_JOINING_INFO, -EMSGSIZE, 0x01, 0x1C, 0x6F); /* two EPs, one there */
+	x.joining_info.n_ep = 0;
+	zassert_equal(onrp_mac_ie_payload_encode(&x, buf, sizeof(buf)), -EINVAL);
+	x.joining_info.n_ep = 5;
+	zassert_equal(onrp_mac_ie_payload_encode(&x, buf, sizeof(buf)), -EINVAL);
 }
 
 ZTEST(mac_ie_control, test_rd_status)

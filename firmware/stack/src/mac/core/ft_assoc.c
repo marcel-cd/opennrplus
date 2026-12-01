@@ -9,8 +9,9 @@
  *     (5.9.1.2). A plain request while security.mode is 1 is a pledge's
  *     (4.3b): taken as a join link — no MAC security, only the join
  *     traffic passes (the data service), released after
- *     join.pledge_time_s — while fewer than join.max_pledges are there;
- *     else, and always for the Long RD ID of a secured child (nobody
+ *     join.pledge_time_s — while joining is open (J1, 4.9, ft_join.c) and
+ *     fewer than join.max_pledges are there (a pledge already there may
+ *     associate again while closed); else, and always for the Long RD ID of a secured child (nobody
  *     downgrades it), a plain reject "non-secured association requests
  *     not accepted" (S1). The exact (HPC, SN) of the last request
  *     accepted from that Long RD ID again -> a replay, dropped.
@@ -59,13 +60,17 @@ static bool nonce_ok(const struct onrp_mac *mac, const struct mac_updu *u)
 	return false;
 }
 
-/* A plain request in a secured network: is there room for a pledge? */
-static bool pledge_ok(const struct onrp_mac *mac, const struct onrp_mac_child *c)
+/* A plain request in a secured network: is joining open, is there room
+ * for a pledge? */
+static bool pledge_ok(struct onrp_mac *mac, const struct onrp_mac_child *c)
 {
 	unsigned int n = 0;
 
 	if (c != NULL) {
 		return c->sec == ONRP_MAC_LINK_PLAIN; /* it is one already */
+	}
+	if (!mac_ft_join_on(mac, mac_now(mac))) {
+		return false;
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
 		n += mac->ft.child[i].used && mac->ft.child[i].sec == ONRP_MAC_LINK_PLAIN;

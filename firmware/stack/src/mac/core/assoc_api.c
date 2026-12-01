@@ -61,6 +61,16 @@ int onrp_mac_pledge_set(struct onrp_mac *mac, bool on)
 	return 0;
 }
 
+int onrp_mac_pledge_search_set(struct onrp_mac *mac, const struct onrp_mac_pledge_search *s)
+{
+	if (!ok(mac) || s == NULL || mac->role != ONRP_MAC_ROLE_PT || mac->running ||
+	    s->n_exclude > ONRP_MAC_PLEDGE_EXCLUDE_MAX) {
+		return -EINVAL;
+	}
+	mac->pledge_search = *s;
+	return 0;
+}
+
 bool onrp_mac_link_pledge(const struct onrp_mac *mac, uint32_t peer)
 {
 	const struct onrp_mac_child *c;

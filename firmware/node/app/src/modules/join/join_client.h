@@ -4,9 +4,11 @@
 /*
  * join_client — the node joins a network (plan 01, 5.2; doc/join/protocol.md;
  * doc/architecture.md J1, J2, K1). The join intent (the button,
- * join_button.c, or `join start`) restarts the MAC as a pledge; once it
- * is associated the pledge (firmware/join pledge.h) runs EDHOC and the
- * CoJP Join Request over the join link. Joined: the MAC keys, Network ID,
+ * join_button.c, or `join start`) restarts the MAC as a pledge — a
+ * member's only to its own network, else to every network that
+ * announces joining (5.2c, join_run.c); once it is associated the pledge
+ * (firmware/join pledge.h) runs EDHOC and the CoJP Join Request over the
+ * join link. Joined: the MAC keys, Network ID,
  * Long RD ID and the network's join key are stored (join_store.h,
  * node_mac_store.h) and the PT starts again, secured, with its own Long
  * RD ID. The protocol runs on the join thread, never in the PHY event
@@ -49,6 +51,9 @@ void join_client_on_cojp(const uint8_t *data, size_t len);
 struct join_client_info {
 	bool joined;
 	bool running;
+	bool searching;         /* not associated yet (5.2c) */
+	uint32_t search_left_s; /* until join.search_s ends the join */
+	uint8_t excluded;       /* networks that refused it, this join */
 	enum onrp_pledge_state state;
 	int err;
 	uint32_t network_id, long_rd_id;

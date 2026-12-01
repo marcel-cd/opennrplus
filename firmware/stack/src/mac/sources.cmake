@@ -30,6 +30,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/ft.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_scan.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_beacon.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_join.c
   ${CMAKE_CURRENT_LIST_DIR}/core/beacon_rx.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_cb.c

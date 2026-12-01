@@ -50,4 +50,10 @@ int gw_mac_cfg_apply(const char **why);
 /* Take the host's `!C` (gw_mac_cfg.c). */
 void gw_mac_cfg_init(void);
 
+/* Joining (plan 4.9, gw_mac_join.c): the host's `!J` window, kept here
+ * across a restart of the FT and applied to it at each start; the FT
+ * closes it by itself when the time is up. */
+void gw_mac_join_init(void);
+void gw_mac_join_apply(void);
+
 #endif /* GW_MAC_H_ */

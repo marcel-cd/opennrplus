@@ -13,6 +13,10 @@
  *     RSSI-2 (step 3, A1: no Load Info). An FT without a Route Info IE
  *     ranks behind every one with it (impl.).
  *  4. None passes 2: the highest RSSI-2 (step 4, "may").
+ *  A pledge (onrp_mac_pledge_set()) takes only FTs whose last beacon
+ *  announced joining with the CoJP endpoint (J1, TS 103 874-2 7.2.1.4);
+ *  searching every network (5.2c) it notes FTs by Network ID and Long
+ *  RD ID and skips the networks it excludes (5.1.4).
  */
 
 #include <onrp/mac/codes.h>
@@ -25,12 +29,30 @@
  * In 0.1 dB, so RSSI-2 (0.5 dB steps) compares exactly. */
 #define MIN_SENSITIVITY_DDB (-997)
 
-static struct onrp_mac_ft_seen *slot_for(struct onrp_mac *mac, uint32_t long_id)
+bool mac_pt_search_any(const struct onrp_mac *mac)
+{
+	return mac->pledge && mac->pledge_search.any && mac->state == ONRP_MAC_STATE_SEARCH;
+}
+
+static bool excluded(const struct onrp_mac *mac, uint32_t network_id)
+{
+	const struct onrp_mac_pledge_search *s = &mac->pledge_search;
+
+	for (unsigned int i = 0; mac->pledge && i < s->n_exclude; i++) {
+		if (s->exclude[i] == network_id) {
+			return true;
+		}
+	}
+	return false;
+}
+
+static struct onrp_mac_ft_seen *slot_for(struct onrp_mac *mac, uint32_t network_id,
+					 uint32_t long_id)
 {
 	struct onrp_mac_pt_state *pt = &mac->pt;
 
 	for (int i = 0; i < pt->n_cand; i++) {
-		if (pt->cand[i].long_id == long_id) {
+		if (pt->cand[i].long_id == long_id && pt->cand[i].network_id == network_id) {
 			return &pt->cand[i];
 		}
 	}
@@ -40,7 +62,8 @@ static struct onrp_mac_ft_seen *slot_for(struct onrp_mac *mac, uint32_t long_id)
 
 	struct onrp_mac_ft_seen *c = &pt->cand[pt->n_cand++];
 
-	*c = (struct onrp_mac_ft_seen){.long_id = long_id, .min_quality = mac->par.min_quality_code,
+	*c = (struct onrp_mac_ft_seen){.network_id = network_id, .long_id = long_id,
+				       .min_quality = mac->par.min_quality_code,
 				       .harq_delay = ONRP_PHY_HARQ_DELAY_DEFAULT};
 	return c;
 }
@@ -48,8 +71,12 @@ static struct onrp_mac_ft_seen *slot_for(struct onrp_mac *mac, uint32_t long_id)
 void mac_pt_seen(struct onrp_mac *mac, const struct mac_beacon *b,
 		 const struct onrp_phy_rx_info *rx, uint16_t carrier)
 {
-	struct onrp_mac_ft_seen *c = slot_for(mac, b->ft_long_id);
+	struct onrp_mac_ft_seen *c;
 
+	if (excluded(mac, b->network_id)) {
+		return;
+	}
+	c = slot_for(mac, b->network_id, b->ft_long_id);
 	if (c == NULL) {
 		mac_log(mac, ONRP_MAC_LOG_DBG, "PT: FT 0x%08x not noted (table full)",
 			(unsigned int)b->ft_long_id);
@@ -65,6 +92,7 @@ void mac_pt_seen(struct onrp_mac *mac, const struct mac_beacon *b,
 	if (b->has_cap) {
 		c->harq_delay = b->cap.harq_fb_delay;
 	}
+	c->joining = b->joining; /* both beacons carry it while open */
 	if (b->kind == ONRP_MAC_BEACON_CLUSTER) {
 		c->has_rach = b->has_rach;
 		c->rach = b->rach;
@@ -113,7 +141,7 @@ int mac_pt_choose(const struct onrp_mac *mac)
 		const struct onrp_mac_ft_seen *c = &pt->cand[i];
 		bool ok = quality_ok(c);
 
-		if (!c->has_cb && !c->has_next) {
+		if ((!c->has_cb && !c->has_next) || (mac->pledge && !c->joining)) {
 			continue;
 		}
 		if (best < 0 || (ok && !best_ok) ||
@@ -127,9 +155,10 @@ int mac_pt_choose(const struct onrp_mac *mac)
 		const struct onrp_mac_ft_seen *c = &pt->cand[best];
 
 		mac_log(mac, ONRP_MAC_LOG_INF,
-			"PT: %u FT(s) heard, chose 0x%08x on channel %u (cost %u, RSSI %d dBm%s)",
-			pt->n_cand, (unsigned int)c->long_id, c->carrier, c->route_cost,
-			c->rssi_2 / 2, best_ok ? "" : ", below MIN_QUALITY");
+			"PT: %u FT(s) heard, chose 0x%08x of network 0x%08x on channel %u (cost %u, "
+			"RSSI %d dBm%s)",
+			pt->n_cand, (unsigned int)c->long_id, (unsigned int)c->network_id, c->carrier,
+			c->route_cost, c->rssi_2 / 2, best_ok ? "" : ", below MIN_QUALITY");
 	}
 	return best;
 }

@@ -18,6 +18,8 @@
 #include <onrp/cvg/ep.h>
 #include <onrp/join/crypto.h>
 
+#include "bus/events.h"
+#include "bus/tybus.h"
 #include "join_log.h"
 #include "join_priv.h"
 #include "join_registry.h"
@@ -32,7 +34,7 @@ static const char *TAG = "join_server";
 #define P_HDR       (1U + 8U + 2U) /* 'P', EUI-64, CVG endpoint (host-link.md) */
 #define E_CHILD_LOST 0x02U
 
-enum { ITEM_MSG, ITEM_LOST, ITEM_WAKE };
+enum { ITEM_MSG, ITEM_LOST, ITEM_WAKE, ITEM_BUTTON };
 
 typedef struct {
 	uint8_t kind;
@@ -48,29 +50,6 @@ static struct onrp_jrc_cfg s_cfg;
 static struct onrp_jrc s_jrc;
 static uint32_t s_answers;
 static TaskHandle_t s_task;
-
-void join_cfg(struct onrp_mac_cfg *c)
-{
-	static net_config_mac_t mac; /* 1.4 KB: not on a stack */
-	static SemaphoreHandle_t lock;
-	const char *why;
-
-	if (lock == NULL) {
-		lock = xSemaphoreCreateMutex();
-	}
-	onrp_mac_cfg_defaults(c);
-	xSemaphoreTake(lock, portMAX_DELAY);
-	if (net_config_mac_get(&mac)) {
-		for (uint8_t i = 0; i < mac.count; i++) {
-			(void)onrp_mac_cfg_key_set(c, mac.kv[i].key, mac.kv[i].value);
-		}
-	}
-	xSemaphoreGive(lock);
-	if (onrp_mac_cfg_validate(c, &why) != 0) {
-		ESP_LOGW(TAG, "the network's configuration: %s — the defaults", why);
-		onrp_mac_cfg_defaults(c);
-	}
-}
 
 static uint64_t peer_of(const uint8_t eui64[8])
 {
@@ -125,6 +104,13 @@ static void handle(const item_t *it)
 	char e[17];
 
 	if (it->kind == ITEM_WAKE) {
+		return;
+	}
+	if (it->kind == ITEM_BUTTON) {
+		if (join_button_pressed()) { /* still: not a glitch */
+			ESP_LOGI(TAG, "the gateway's button");
+			join_server_open(0);
+		}
 		return;
 	}
 	if (it->kind == ITEM_LOST) {
@@ -219,6 +205,36 @@ void join_server_close(void)
 	join_window_close();
 }
 
+/* From the button's interrupt (join_button.c). */
+void join_server_button_from_isr(void)
+{
+	static item_t press = {.kind = ITEM_BUTTON};
+	BaseType_t woken = pdFALSE;
+
+	if (s_q != NULL) {
+		(void)xQueueSendFromISR(s_q, &press, &woken);
+		portYIELD_FROM_ISR(woken);
+	}
+}
+
+/* The radio booted (`?F`): it has forgotten an open window (4.9). */
+static void on_radio_boot(const TyBusEvent *e)
+{
+	uint32_t left = join_window_left_s();
+
+	(void)e;
+	if (left > 0U) {
+		(void)slip_bridge_send_join(left);
+	}
+}
+
+static const TyBusStateTableRow kTable[] = {
+	{ NULL, SLIP_EVENT_FLEET_REQUESTED, NULL, on_radio_boot, NULL, NULL, false },
+};
+
+static TyBusSubscriber s_sub = TB_SUBSCRIBER("join_server", kTable, TB_TABLE_ROW_COUNT(kTable),
+					     NULL);
+
 void join_server_status(join_server_status_t *out)
 {
 	memset(out, 0, sizeof(*out));
@@ -240,7 +256,7 @@ esp_err_t join_server_init(void)
 {
 	esp_err_t err;
 
-	if (onrp_join_crypto_init() != 0) {
+	if (onrp_join_crypto_init() != 0 || join_cfg_init() != ESP_OK) {
 		return ESP_FAIL;
 	}
 	err = join_log_init();
@@ -264,6 +280,11 @@ esp_err_t join_server_init(void)
 	}
 	if (xTaskCreate(task, "join", TASK_STACK, NULL, TASK_PRIO, &s_task) != pdPASS) {
 		return ESP_ERR_NO_MEM;
+	}
+	tyBusSubscribe(&s_sub);
+	err = join_button_init();
+	if (err != ESP_OK) {
+		ESP_LOGW(TAG, "the join button is not available: %s", esp_err_to_name(err));
 	}
 	ESP_LOGI(TAG, "join server up: %u node(s) registered, heap %u B free", join_registry_count(),
 		 (unsigned int)esp_get_free_heap_size());

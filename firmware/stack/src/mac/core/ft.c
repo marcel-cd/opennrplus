@@ -88,6 +88,8 @@ static void ft_send(struct onrp_mac *mac, uint8_t kind, uint32_t f)
 		mac_ft_door_announce(mac, &ft->fm.door_ann_start, &ft->fm.door_ann_len);
 	}
 
+	(void)mac_ft_join_on(mac, mac_now(mac)); /* 4.9: closed once its time is up */
+
 	int len = mac_ft_beacon_build(mac, kind, f, nonce, ft->buf, sizeof(ft->buf));
 
 	if (len < 0) {

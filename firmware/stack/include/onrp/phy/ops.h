@@ -104,6 +104,11 @@ struct onrp_phy_rx {
 	/* Accept only packets for this Short RD ID (or broadcast);
 	 * 0 = accept everything. */
 	uint16_t receiver_filter;
+	/* Accept every Short Network ID, not only the configured one's
+	 * (a pledge searching every network, TS 103 636-4 5.1.4; plan
+	 * 5.2c). For beacons: type 1 headers descramble with the 8 LSB
+	 * they carry themselves (TS 103 636-3 7.6.6). Default off. */
+	bool any_network;
 	/* Expected signal level in dBm; 0 = unknown (radio runs fast AGC). */
 	int8_t expected_rssi_dbm;
 	/* Also measure RSSI-1 while receiving and report it as
