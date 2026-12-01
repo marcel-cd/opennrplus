@@ -141,17 +141,27 @@ static bool id_taken(uint32_t id, uint32_t sink)
 	return h.hit;
 }
 
-/* Under the lock: the next free Long RD ID, 0 if none. */
+/* Under the lock: the next free Long RD ID, 0 if none — from this
+ * gateway's block when the cloud gave one (plan 3.4c), else its own
+ * range. */
 static uint32_t draw_id(void)
 {
-	const uint32_t span = JOIN_REGISTRY_LONG_ID_LAST - JOIN_REGISTRY_LONG_ID_FIRST + 1U;
+	uint32_t first = JOIN_REGISTRY_LONG_ID_FIRST, last = JOIN_REGISTRY_LONG_ID_LAST;
 	net_config_net_t net;
-	uint32_t id = s_next;
+	net_config_join_t join;
 
 	(void)net_config_net_get(&net);
-	for (uint32_t i = 0; i < span; i++, id++) {
-		if (id < JOIN_REGISTRY_LONG_ID_FIRST || id > JOIN_REGISTRY_LONG_ID_LAST) {
-			id = JOIN_REGISTRY_LONG_ID_FIRST;
+	if (net_config_join_get(&join) && join.long_first != 0U) {
+		first = join.long_first;
+		last = join.long_last;
+	}
+	memset(join.key, 0, sizeof(join.key));
+
+	uint32_t id = s_next;
+
+	for (uint32_t i = 0; i < last - first + 1U; i++, id++) {
+		if (id < first || id > last) {
+			id = first;
 		}
 		if (!id_taken(id, net.sink_long_rd_id)) {
 			s_next = id + 1U;

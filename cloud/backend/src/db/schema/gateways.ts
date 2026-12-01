@@ -40,6 +40,9 @@ export const gateways = pgTable(
     // Its Long RD ID (the sink's) from the network counter, allocated at the
     // first enrol and sent in the enrol response.
     longRdId: integer('long_rd_id'),
+    // Its block of Long RD IDs for the nodes it admits (plan 3.4c,
+    // gateways/join-network.ts): block b is b × 0x100 .. b × 0x100 + 0xFF.
+    longRdBlock: integer('long_rd_block'),
     serial: text('serial'),
     status: text('status').notNull().default('claimed'),
     claimedAt: timestamp('claimed_at', { withTimezone: true }),
@@ -59,6 +62,13 @@ export const gateways = pgTable(
       .on(t.longRdId)
       .where(sql`${t.longRdId} IS NOT NULL`),
     longRdIdRange: check('gateways_long_rd_id_range', sql`${t.longRdId} BETWEEN 1 AND 61439`),
+    longRdBlockUnique: uniqueIndex('gateways_long_rd_block')
+      .on(t.longRdBlock)
+      .where(sql`${t.longRdBlock} IS NOT NULL`),
+    longRdBlockRange: check(
+      'gateways_long_rd_block_range',
+      sql`${t.longRdBlock} BETWEEN 1 AND 239`,
+    ),
   }),
 );
 

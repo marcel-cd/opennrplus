@@ -35,12 +35,24 @@ uint32_t join_window_left_s(void);
 /* The join task: closes a window whose time is over. */
 void join_window_tick(void);
 
+/* What the join task's queue carries (join_server.c): a pledge's
+ * message, a child lost, a wake-up for the window's timer, the button,
+ * a new join part of the NetworkConfig (plan 3.4c). */
+enum { JOIN_ITEM_MSG, JOIN_ITEM_LOST, JOIN_ITEM_WAKE, JOIN_ITEM_BUTTON, JOIN_ITEM_NETWORK };
+/* Wake the join task with one of the kinds without data: any task, or
+ * the button's interrupt. */
+void join_server_post(uint8_t kind);
+void join_server_post_from_isr(uint8_t kind);
+
 /* The gateway's button (join_button.c, plan 4.9): its interrupt queues
- * a press for the join task (join_server_button_from_isr()), which opens
- * the Local window if it is still held. */
+ * a press for the join task, which opens the Local window if it is still
+ * held. */
 esp_err_t join_button_init(void);
 bool join_button_pressed(void);
-void join_server_button_from_isr(void);
+
+/* The bus events the join server follows (join_events.c): the radio's
+ * boot, the NetworkConfig's join part. */
+void join_events_init(void);
 
 /* The join.* configuration keys: the defaults and the cloud's
  * NetworkConfig (join_cfg.c; init before the first join_cfg()). */

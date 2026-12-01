@@ -12,8 +12,9 @@ cloud (network table)
   └─ NetworkConfig, retained on tb/<gw>/network  (proto/cloud-downlink_001.proto)
       └─ gateway host: checks, stores in NVS     (firmware/gateway/host/main/modules/net_config)
           ├─ `!F`  Network ID, its Long RD ID, MAC keys, channel
-          └─ `!C`  the MAC configuration keys set      (doc/gateway/host-link.md)
-              └─ radio: onrp_mac_config_set() while it runs (gw_mac_cfg.c)
+          ├─ `!C`  the MAC configuration keys set      (doc/gateway/host-link.md)
+          │   └─ radio: onrp_mac_config_set() while it runs (gw_mac_cfg.c)
+          └─ the join server: the network's join key, the Long RD ID block (3.4c)
 ```
 
 `NetworkConfig` carries:
@@ -26,6 +27,18 @@ cloud (network table)
 | `sink_long_rd_id` | this gateway's Long RD ID (4.2.3.2) |
 | `channel` | the operating channel, 0 = the radio scans |
 | `mac` | `{key, value}` for every MAC configuration key that differs from the firmware default (names in `doc/stack/mac.md`, Configuration) |
+| `join_key` | the network's join key (plan 3.4c, J3): the join servers' P-256 private key, 32 octets, the same at every gateway, so the key a node pinned (K1) holds at all of them; empty: the gateway keeps its own (standalone, 2.6) |
+| `long_rd_first`, `long_rd_last` | this gateway's block of Long RD IDs for the nodes it admits; 0, 0: none (its own range) |
+
+The join key is made when a gateway first needs it (`network.join_key`);
+the admin view (`GET /api/admin/network`) shows its fingerprint
+(`joinKeyFingerprint`, what a node's `join` shows). Like the MAC keys it
+travels only inside the gateway's mTLS session and sits in the broker's
+retained message under the gateway's ACL. **Blocks:** the gateways' own
+Long RD IDs (the sinks') come from the network counter, 0x0001..0x00FF;
+block *b* (1..239, `gateways.long_rd_block`, the lowest free one at the
+first NetworkConfig) is *b* × 0x100 .. *b* × 0x100 + 0xFF, so no two
+gateways hand out the same ID.
 
 The cloud publishes it at a gateway's enrol, when a gateway comes online
 after a gap, and to every gateway on a change. Retained, so a gateway

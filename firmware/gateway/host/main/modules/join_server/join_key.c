@@ -3,10 +3,11 @@
 
 /*
  * The network's join key pair (doc/architecture.md J3, K1): what a
- * pledge pins at its first join. Made here at the first start and kept
- * in NVS (namespace "join", key "sk"); a gateway of a cloud gets the
- * network's from the cloud instead, so all its gateways show the same
- * one (plan 3.4). The private key is never logged.
+ * pledge pins at its first join. A gateway of a cloud uses the network's,
+ * from the NetworkConfig (plan 3.4c), so all its gateways show the same
+ * one; a gateway without a cloud uses its own, made at the first start and
+ * kept in NVS (namespace "join", key "sk"; standalone, 2.6). The private
+ * key is never logged.
  */
 
 #include <string.h>
@@ -18,6 +19,7 @@
 #include <onrp/join/edhoc.h>
 
 #include "join_priv.h"
+#include "modules/net_config/net_config.h"
 
 static const char *TAG = "join_key";
 
@@ -26,19 +28,17 @@ static const char *TAG = "join_key";
 #define SUBJECT "jrc"
 #define KID     0x01U
 
-esp_err_t join_key_load(join_key_t *k)
+/* The gateway's own key: loaded, or made at the first start. */
+static esp_err_t own(join_key_t *k, bool *made)
 {
 	nvs_handle_t h;
 	size_t len = sizeof(k->sk);
-	uint8_t fp[ONRP_EDHOC_FINGERPRINT_LEN];
-	bool made = false;
 	esp_err_t err = nvs_open(NS, NVS_READWRITE, &h);
 	int rc;
 
 	if (err != ESP_OK) {
 		return err;
 	}
-	memset(k, 0, sizeof(*k));
 	err = nvs_get_blob(h, KEY_SK, k->sk, &len);
 	if (err == ESP_OK && len == sizeof(k->sk)) {
 		rc = onrp_join_p256_public(k->sk, k->x, k->y);
@@ -47,14 +47,35 @@ esp_err_t join_key_load(join_key_t *k)
 		if (rc == 0) {
 			err = nvs_set_blob(h, KEY_SK, k->sk, sizeof(k->sk));
 			err = err == ESP_OK ? nvs_commit(h) : err;
-			made = true;
+			*made = true;
 		}
 	}
 	nvs_close(h);
-	if (rc != 0 || err != ESP_OK) {
+	return rc != 0 ? ESP_FAIL : err;
+}
+
+esp_err_t join_key_load(join_key_t *k)
+{
+	uint8_t fp[ONRP_EDHOC_FINGERPRINT_LEN];
+	net_config_join_t net;
+	bool made = false;
+	const char *from = "its own";
+	esp_err_t err = ESP_OK;
+	int rc;
+
+	memset(k, 0, sizeof(*k));
+	if (net_config_join_get(&net) && net.has_key) {
+		memcpy(k->sk, net.key, sizeof(k->sk));
+		err = onrp_join_p256_public(k->sk, k->x, k->y) == 0 ? ESP_OK : ESP_ERR_INVALID_ARG;
+		from = "the cloud's";
+	} else {
+		err = own(k, &made);
+	}
+	memset(&net, 0, sizeof(net));
+	if (err != ESP_OK) {
 		memset(k, 0, sizeof(*k));
-		ESP_LOGE(TAG, "no join key (%d, %s)", rc, esp_err_to_name(err));
-		return err != ESP_OK ? err : ESP_FAIL;
+		ESP_LOGE(TAG, "no join key (%s)", esp_err_to_name(err));
+		return err;
 	}
 	k->kid = KID;
 	rc = onrp_edhoc_ccs_build(SUBJECT, &k->kid, 1, k->x, k->y, k->cred, sizeof(k->cred));
@@ -69,6 +90,7 @@ esp_err_t join_key_load(join_key_t *k)
 		k->fp[2 * i] = hex[fp[i] >> 4];
 		k->fp[2 * i + 1] = hex[fp[i] & 0x0F];
 	}
-	ESP_LOGI(TAG, "%s: the network's join key %s", made ? "created" : "loaded", k->fp);
+	ESP_LOGI(TAG, "%s: the network's join key %s (%s)", made ? "created" : "loaded", k->fp,
+		 from);
 	return ESP_OK;
 }

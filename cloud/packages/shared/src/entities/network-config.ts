@@ -65,6 +65,9 @@ export const NetworkConfigView = z.object({
   version: z.number().int(),
   channel: z.number().int(),
   mac: z.record(z.string(), z.number().int()),
+  // The network's join key as the nodes show it (`join`): SHA-256(x || y),
+  // 16 octets in hex; null until a gateway needed it (plan 3.4c).
+  joinKeyFingerprint: z.string().nullable(),
 });
 export type NetworkConfigView = z.infer<typeof NetworkConfigView>;
 

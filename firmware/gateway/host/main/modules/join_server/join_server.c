@@ -35,7 +35,6 @@ static const char *TAG = "join_server";
 #define P_HDR       (1U + 8U + 2U) /* 'P', EUI-64, CVG endpoint (host-link.md) */
 #define E_CHILD_LOST 0x02U
 
-enum { ITEM_MSG, ITEM_LOST, ITEM_WAKE, ITEM_BUTTON };
 
 typedef struct {
 	uint8_t kind;
@@ -97,6 +96,26 @@ static void on_jrc_event(void *user, uint64_t peer, enum onrp_jrc_event ev, int 
 		 err);
 }
 
+/* A new join part of the NetworkConfig (plan 3.4c): the network's key,
+ * if it changed; joins under way start over. */
+static void rekey(void)
+{
+	static join_key_t k;
+
+	if (join_key_load(&k) == ESP_OK) {
+		xSemaphoreTake(s_lock, portMAX_DELAY);
+		if (memcmp(k.fp, s_key.fp, sizeof(k.fp)) != 0) {
+			onrp_jrc_wipe(&s_jrc);
+			s_key = k;
+			s_cfg.cred_len = s_key.cred_len;
+			(void)onrp_jrc_init(&s_jrc, &s_cfg);
+			ESP_LOGI(TAG, "the network's join key is now %s", s_key.fp);
+		}
+		xSemaphoreGive(s_lock);
+	}
+	memset(&k, 0, sizeof(k));
+}
+
 static void handle(const item_t *it)
 {
 	static uint8_t out[ONRP_COJP_MSG_MAX];
@@ -104,17 +123,21 @@ static void handle(const item_t *it)
 	size_t n = 0;
 	char e[17];
 
-	if (it->kind == ITEM_WAKE) {
+	if (it->kind == JOIN_ITEM_WAKE) {
 		return;
 	}
-	if (it->kind == ITEM_BUTTON) {
+	if (it->kind == JOIN_ITEM_BUTTON) {
 		if (join_button_pressed()) { /* still: not a glitch */
 			ESP_LOGI(TAG, "the gateway's button");
 			join_server_open(0);
 		}
 		return;
 	}
-	if (it->kind == ITEM_LOST) {
+	if (it->kind == JOIN_ITEM_NETWORK) {
+		rekey();
+		return;
+	}
+	if (it->kind == JOIN_ITEM_LOST) {
 		xSemaphoreTake(s_lock, portMAX_DELAY);
 		onrp_jrc_drop(&s_jrc, peer_of(it->eui64));
 		xSemaphoreGive(s_lock);
@@ -160,7 +183,7 @@ static void on_e_frame(const uint8_t *payload, size_t len, void *user)
 
 	(void)user;
 	if (len >= 1U + 8U && payload[0] == E_CHILD_LOST) {
-		it.kind = ITEM_LOST;
+		it.kind = JOIN_ITEM_LOST;
 		it.len = 0;
 		memcpy(it.eui64, &payload[1], 8);
 		(void)xQueueSend(s_q, &it, 0);
@@ -176,7 +199,7 @@ void join_server_handle_uplink(const uint8_t eui64[8], const uint8_t *payload, s
 		ESP_LOGW(TAG, "CoJP message of %u B dropped", (unsigned int)len);
 		return;
 	}
-	it.kind = ITEM_MSG;
+	it.kind = JOIN_ITEM_MSG;
 	it.len = (uint16_t)len;
 	memcpy(it.eui64, eui64, 8);
 	memcpy(it.data, payload, len);
@@ -194,11 +217,7 @@ void join_server_open(uint32_t seconds)
 		seconds = c.join.window_s;
 	}
 	join_window_open(seconds);
-	if (s_q != NULL) {
-		static const item_t wake = {.kind = ITEM_WAKE}; /* for the window's timer */
-
-		(void)xQueueSend(s_q, &wake, 0);
-	}
+	join_server_post(JOIN_ITEM_WAKE); /* for the window's timer */
 }
 
 void join_server_close(void)
@@ -206,44 +225,35 @@ void join_server_close(void)
 	join_window_close();
 }
 
-/* From the button's interrupt (join_button.c). */
-void join_server_button_from_isr(void)
+void join_server_post(uint8_t kind)
 {
-	static item_t press = {.kind = ITEM_BUTTON};
+	static item_t items[JOIN_ITEM_NETWORK + 1]; /* one per kind: no stack, no lock */
+
+	if (s_q != NULL && kind <= JOIN_ITEM_NETWORK) {
+		items[kind].kind = kind;
+		(void)xQueueSend(s_q, &items[kind], 0);
+	}
+}
+
+void join_server_post_from_isr(uint8_t kind)
+{
+	static item_t press = {.kind = JOIN_ITEM_BUTTON};
 	BaseType_t woken = pdFALSE;
 
-	if (s_q != NULL) {
+	if (s_q != NULL && kind == JOIN_ITEM_BUTTON) {
 		(void)xQueueSendFromISR(s_q, &press, &woken);
 		portYIELD_FROM_ISR(woken);
 	}
 }
 
-/* The radio booted (`?F`): it has forgotten an open window (4.9). */
-static void on_radio_boot(const TyBusEvent *e)
-{
-	uint32_t left = join_window_left_s();
-
-	(void)e;
-	if (left > 0U) {
-		(void)slip_bridge_send_join(left);
-	}
-}
-
-static const TyBusStateTableRow kTable[] = {
-	{ NULL, SLIP_EVENT_FLEET_REQUESTED, NULL, on_radio_boot, NULL, NULL, false },
-};
-
-static TyBusSubscriber s_sub = TB_SUBSCRIBER("join_server", kTable, TB_TABLE_ROW_COUNT(kTable),
-					     NULL);
-
 void join_server_status(join_server_status_t *out)
 {
 	memset(out, 0, sizeof(*out));
-	memcpy(out->key_fp, s_key.fp, sizeof(out->key_fp));
 	out->window_left_s = join_window_left_s();
 	out->nodes = join_registry_count();
 	if (s_lock != NULL) {
 		xSemaphoreTake(s_lock, portMAX_DELAY);
+		memcpy(out->key_fp, s_key.fp, sizeof(out->key_fp));
 		out->sessions = onrp_jrc_active(&s_jrc, (uint32_t)(esp_timer_get_time() / 1000));
 		xSemaphoreGive(s_lock);
 	}
@@ -283,7 +293,7 @@ esp_err_t join_server_init(void)
 	if (xTaskCreate(task, "join", TASK_STACK, NULL, TASK_PRIO, &s_task) != pdPASS) {
 		return ESP_ERR_NO_MEM;
 	}
-	tyBusSubscribe(&s_sub);
+	join_events_init();
 	err = join_button_init();
 	if (err != ESP_OK) {
 		ESP_LOGW(TAG, "the join button is not available: %s", esp_err_to_name(err));

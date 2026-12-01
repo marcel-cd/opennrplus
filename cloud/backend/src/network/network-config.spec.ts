@@ -4,6 +4,7 @@
 import { NetworkConfigChange, NetworkParamsImport } from '@opennrplus/shared';
 import { onrp } from '@opennrplus/shared/proto';
 import { describe, expect, it } from 'vitest';
+import { newJoinKey } from '../gateways/join-network.js';
 import { buildNetworkConfig } from './network-config.build.js';
 
 const params = {
@@ -17,6 +18,7 @@ const config = {
   version: 7,
   channel: 1665,
   mac: { 'radio.mcs': 3, 'beacon.cluster_period_ms': 1000 },
+  joinKeyFingerprint: null,
 };
 
 describe('NetworkConfig for a gateway', () => {
@@ -34,6 +36,21 @@ describe('NetworkConfig for a gateway', () => {
       ['beacon.cluster_period_ms', 1000],
       ['radio.mcs', 3],
     ]);
+  });
+
+  it("carries the join servers' part: the join key and the block (3.4c)", () => {
+    const joinKey = newJoinKey();
+    const c = buildNetworkConfig(params, config, 1, new Date(), { joinKey, block: 1 });
+    const back = onrp.cloud.NetworkConfig.decode(onrp.cloud.NetworkConfig.encode(c).finish());
+    expect(Buffer.from(back.joinKey!).equals(joinKey)).toBe(true);
+    expect(back.longRdFirst).toBe(0x0100);
+    expect(back.longRdLast).toBe(0x01ff);
+    // Without one: an empty key and no block, the gateway keeps its own.
+    const none = onrp.cloud.NetworkConfig.decode(
+      onrp.cloud.NetworkConfig.encode(buildNetworkConfig(params, config, 1, new Date())).finish(),
+    );
+    expect(none.joinKey!.length).toBe(0);
+    expect(none.longRdFirst ?? 0).toBe(0);
   });
 
   it('keeps negative values (sint32)', () => {

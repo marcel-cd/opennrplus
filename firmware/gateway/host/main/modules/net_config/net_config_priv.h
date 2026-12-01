@@ -7,3 +7,7 @@
 
 /* Subscribe to tb/<gw>/network once enrolled (net_config_mqtt.c). */
 void net_config_mqtt_init(void);
+
+/* Store the join part; *changed if it differs from the stored one
+ * (net_config_join.c). */
+esp_err_t net_config_join_store(const net_config_join_t *join, bool *changed);

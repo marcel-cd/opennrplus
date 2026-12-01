@@ -136,9 +136,11 @@ esp_err_t net_config_net_set(const net_config_net_t *net)
 	return err;
 }
 
-esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *mac)
+esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *mac,
+                         const net_config_join_t *join)
 {
 	uint8_t blob[NET_BLOB_LEN];
+	bool join_changed = false;
 	esp_err_t err;
 
 	pack(net, blob);
@@ -146,12 +148,18 @@ esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *ma
 	if (err == ESP_OK) {
 		err = config_set_blob(CFG_RADIO_MAC, mac, sizeof(*mac));
 	}
+	if (err == ESP_OK) {
+		err = net_config_join_store(join, &join_changed);
+	}
 	if (err != ESP_OK) {
 		ESP_LOGE(TAG, "storing the network configuration failed: %s",
 		         esp_err_to_name(err));
 		return err;
 	}
 	push_all();
+	if (join_changed) {
+		tyBusPublish(NETCFG_EVENT_JOIN, NULL, 0);
+	}
 	return ESP_OK;
 }
 

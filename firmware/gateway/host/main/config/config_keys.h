@@ -55,6 +55,10 @@ typedef enum {
 	/* The MAC configuration keys of the cloud's NetworkConfig, pushed to
 	 * the radio as `!C` (net_config_mac_t). */
 	CFG_RADIO_MAC,             /* blob  — see modules/net_config */
+	/* The join part of the cloud's NetworkConfig (plan 3.4c): the
+	 * network's join key and this gateway's Long RD ID block
+	 * (net_config_join_t, 41 bytes). */
+	CFG_JOIN_NET,              /* blob  41 bytes — see modules/net_config */
 	CFG__COUNT
 } config_key_t;
 

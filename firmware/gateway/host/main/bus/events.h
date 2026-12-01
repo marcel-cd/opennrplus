@@ -86,6 +86,11 @@ TB_EVENT_GLOBAL(SLIP, FLEET_REQUESTED);
  * announces itself again). No payload. */
 TB_EVENT_GLOBAL(SLIP, RADIO_RESET);
 
+/* NETCFG_JOIN — emitted by net_config when the join part of the cloud's
+ * NetworkConfig changed (the network's join key, the Long RD ID block;
+ * plan 3.4c). The join server takes the new key. No payload. */
+TB_EVENT_GLOBAL(NETCFG, JOIN);
+
 /* Payload shapes for events that carry data. */
 typedef struct {
 	int node_count;

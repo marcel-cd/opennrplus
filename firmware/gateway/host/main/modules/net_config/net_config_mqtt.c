@@ -31,6 +31,7 @@ static const char *TAG = "net_config";
 
 #define NETWORK_TOPIC     "network"  /* below tb/<gw>/ */
 #define LONG_RD_ID_MAX    0xFFFFFFFDu
+#define NODE_ID_LAST      0xEFFFu    /* the join server's IDs (doc/node/identity.md) */
 
 static bool s_subscribed;
 
@@ -90,6 +91,7 @@ static void on_network(const char *topic, size_t topic_len, const void *data,
 	/* esp-mqtt task, one message at a time. */
 	static onrp_cloud_DownlinkEnvelope env;
 	static net_config_mac_t mac;
+	static net_config_join_t join;
 	net_config_net_t net;
 
 	(void)topic;
@@ -115,10 +117,16 @@ static void on_network(const char *topic, size_t topic_len, const void *data,
 
 	const onrp_cloud_NetworkConfig *nc = &env.payload.network_config;
 
+	/* The block: both 0 (none), or first..last within the nodes' IDs. */
+	bool block_ok = (nc->long_rd_first == 0 && nc->long_rd_last == 0) ||
+	                (nc->long_rd_first >= 1 && nc->long_rd_first <= nc->long_rd_last &&
+	                 nc->long_rd_last <= NODE_ID_LAST);
+	bool key_ok = nc->join_key.size == 0 || nc->join_key.size == NET_CONFIG_JOIN_KEY_LEN;
+
 	if (!id_ok(nc->network_id) || nc->sink_long_rd_id == 0 ||
 	    nc->sink_long_rd_id > LONG_RD_ID_MAX || nc->channel > 0xFFFFu ||
 	    zero(nc->mac_integrity_key, NET_CONFIG_KEY_LEN) ||
-	    zero(nc->mac_cipher_key, NET_CONFIG_KEY_LEN)) {
+	    zero(nc->mac_cipher_key, NET_CONFIG_KEY_LEN) || !block_ok || !key_ok) {
 		ESP_LOGW(TAG, "NetworkConfig v%u refused: Network ID 0x%08x, sink 0x%08x, "
 		              "channel %u, keys %s — kept the stored one",
 		         (unsigned)nc->version, (unsigned)nc->network_id,
@@ -134,12 +142,24 @@ static void on_network(const char *topic, size_t topic_len, const void *data,
 	memcpy(net.key_cipher, nc->mac_cipher_key, NET_CONFIG_KEY_LEN);
 	memcpy(net.key_integrity, nc->mac_integrity_key, NET_CONFIG_KEY_LEN);
 	mac.version = nc->version;
+	join = (net_config_join_t){
+		.has_key = nc->join_key.size == NET_CONFIG_JOIN_KEY_LEN,
+		.long_first = nc->long_rd_first,
+		.long_last = nc->long_rd_last,
+	};
+	if (join.has_key) {
+		memcpy(join.key, nc->join_key.bytes, NET_CONFIG_JOIN_KEY_LEN);
+	}
 	/* Never log the keys. */
 	ESP_LOGI(TAG, "NetworkConfig v%u from the cloud: Network ID 0x%08x, sink 0x%08x, "
-	              "channel %u, %u MAC key(s)",
+	              "channel %u, %u MAC key(s), join key %s, Long RD IDs 0x%04x-0x%04x",
 	         (unsigned)nc->version, (unsigned)net.network_id,
-	         (unsigned)net.sink_long_rd_id, (unsigned)net.channel, (unsigned)mac.count);
-	(void)net_config_set(&net, &mac);
+	         (unsigned)net.sink_long_rd_id, (unsigned)net.channel, (unsigned)mac.count,
+	         join.has_key ? "set" : "none", (unsigned)join.long_first,
+	         (unsigned)join.long_last);
+	(void)net_config_set(&net, &mac, &join);
+	memset(&join, 0, sizeof(join));
+	memset(&env, 0, sizeof(env));
 }
 
 static void subscribe(void)

@@ -7052,6 +7052,15 @@ export namespace onrp {
             /** NetworkConfig generatedAt. */
             generatedAt?: (google.protobuf.Timestamp.$Properties|null);
 
+            /** NetworkConfig joinKey. */
+            joinKey: Uint8Array;
+
+            /** NetworkConfig longRdFirst. */
+            longRdFirst: number;
+
+            /** NetworkConfig longRdLast. */
+            longRdLast: number;
+
             /**
              * Creates a new NetworkConfig instance using the specified properties.
              * @param [properties] Properties to set
@@ -7159,6 +7168,15 @@ export namespace onrp {
 
                 /** NetworkConfig generatedAt */
                 generatedAt?: (google.protobuf.Timestamp.$Properties|null);
+
+                /** NetworkConfig joinKey */
+                joinKey?: (Uint8Array|null);
+
+                /** NetworkConfig longRdFirst */
+                longRdFirst?: (number|null);
+
+                /** NetworkConfig longRdLast */
+                longRdLast?: (number|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];

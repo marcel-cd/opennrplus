@@ -4,7 +4,7 @@
 /*
  * The gateway's button (plan 4.9, J2 Local): a press opens joining for
  * one node for join.window_s, as `join open` does. The interrupt only
- * queues the press (join_server_button_from_isr()); the join task checks
+ * queues the press (join_server_post_from_isr()); the join task checks
  * that the button is still held and opens the window. Presses closer
  * than DEBOUNCE_US to the last one are contact bounce.
  * CONFIG_ONRP_GW_JOIN_BUTTON_GPIO (Olimex ESP32-PoE-ISO: BUT1, GPIO34,
@@ -35,7 +35,7 @@ static void on_edge(void *arg)
 	(void)arg;
 	if (now - s_last_us >= DEBOUNCE_US) {
 		s_last_us = now;
-		join_server_button_from_isr();
+		join_server_post_from_isr(JOIN_ITEM_BUTTON);
 	}
 }
 

@@ -38,9 +38,13 @@ export const network = pgTable(
     networkId: bigint('network_id', { mode: 'number' }),
     macIntegrityKey: bytea('mac_integrity_key'),
     macCipherKey: bytea('mac_cipher_key'),
-    // Next Long RD ID for a node or gateway (TS 103 636-4 4.2.3.2). Only
-    // counts up: a released one is retired, so the MAC security IV (Long
-    // RD ID + counter, 5.9.1.3) never repeats under the same key.
+    // The network's join key (plan 3.4c, J3): the join servers' P-256
+    // private key, 32 octets, the same at every gateway; made when a
+    // gateway first needs it.
+    joinKey: bytea('join_key'),
+    // Next Long RD ID for a gateway (the sink's; TS 103 636-4 4.2.3.2),
+    // 0x0001..0x00FF; the nodes' come from each gateway's block
+    // (gateways.long_rd_block, plan 3.4c). Only counts up.
     nextLongRdId: integer('next_long_rd_id').notNull().default(1),
     // The network configuration (rule C2, plan 2.4): its version, counted
     // up on every change; the operating channel (0 = the radio scans); the

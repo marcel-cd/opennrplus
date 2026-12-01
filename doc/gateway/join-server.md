@@ -17,9 +17,9 @@ mbedTLS).
 
 | What | Where | Note |
 |---|---|---|
-| The network's join key pair | NVS `join/sk` | made at the first start; what pledges pin (K1). A gateway of a cloud gets the network's from the cloud later (3.4), so all its gateways show the same one |
+| The network's join key pair | the cloud's in the NetworkConfig (`join.net`, plan 3.4c), else its own in NVS `join/sk` | what pledges pin (K1). A gateway of a cloud uses the network's, so all its gateways show the same one; its own (made at the first start) only without a cloud (2.6). A new one from the cloud is taken at once; joins under way start over |
 | The node registry | NVS `join/n000`… one record per node, an index in RAM | EUI-64, public key, Long RD ID, hardware model, how it came in (Local / Remote / Known); up to 128 nodes |
-| The next Long RD ID | NVS `join/next` | from 0x0100 up to 0xEFFF, never one in use (registry, the cloud's roster, the sink's) — until the cloud gives each gateway a block (3.4) |
+| The next Long RD ID | NVS `join/next` | in this gateway's block from the NetworkConfig (3.4c; GW-01: 0x0100..0x01FF), else 0x0100..0xEFFF; never one in use (registry, the cloud's roster, the sink's) |
 | The join log | NVS `join/log` | the last 32 decisions (`doc/security.md` (l)) |
 
 The Network ID and MAC keys it hands out are the network's (`!F`,
@@ -88,6 +88,13 @@ node's data is no longer shed; the log goes into its `join_log` (once
 per gateway and `seq`), the UI's "Join log". A sync never undoes the
 operator: a node released or blocked in the cloud stays so there.
 Offline nothing is sent; the next connect sends it all again.
+
+Bench 2026-12-01 (3.4c): the host loads the cloud's join key (92c92a75…)
+and its block 0x0100..0x01FF from the NetworkConfig; a Thingy that still
+pinned the gateway's own old key refused the join at message_2 (39 ms,
+"another network's join key") and kept its membership — the join server
+sees no error, the node just stops; after `join forget` it joined (56 s),
+pinned the cloud's key and got 0x0104 from the block.
 
 Bench 2026-12-01: after the host's connect the Thingy (lab-registered,
 admitted Local before) became committed in the cloud with the same key,

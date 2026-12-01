@@ -2,7 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { onrp } from '@opennrplus/shared/proto';
+import { blockRange } from '../gateways/join-network.js';
 import type { NetworkConfigRow, NetworkParams } from '../gateways/network.service.js';
+
+/** The join servers' part (plan 3.4c): the network's join key, the gateway's block. */
+export interface JoinPart {
+  joinKey: Uint8Array;
+  block: number | null;
+}
 
 /** What a gateway gets (onrp.cloud.NetworkConfig), from the network and its own row. */
 export function buildNetworkConfig(
@@ -10,7 +17,9 @@ export function buildNetworkConfig(
   config: NetworkConfigRow,
   sinkLongRdId: number,
   now: Date,
+  join?: JoinPart,
 ): onrp.cloud.INetworkConfig {
+  const range = join?.block != null ? blockRange(join.block) : null;
   return {
     version: config.version,
     networkId: params.networkId,
@@ -23,5 +32,7 @@ export function buildNetworkConfig(
       .sort()
       .map((key) => ({ key, value: config.mac[key] })),
     generatedAt: { seconds: Math.floor(now.getTime() / 1000), nanos: 0 },
+    ...(join ? { joinKey: join.joinKey } : {}),
+    ...(range ? { longRdFirst: range.first, longRdLast: range.last } : {}),
   };
 }

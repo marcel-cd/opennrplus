@@ -9,8 +9,9 @@ requests) went in 3.4a.
 
 The cloud keeps the network's **policy and record**: the node registry,
 the operator's approvals, the roster to the gateways, the gateways'
-reports of their joins and their join logs (3.4b) — and, with the next
-steps, the network's join key and Long RD ID blocks (3.4c), Remote and
+reports of their joins and their join logs (3.4b), the network's join
+key and a block of Long RD IDs per gateway (3.4c,
+`doc/cloud/network-config.md`) — and, with the next step, Remote and
 Known admission (3.4d). Code: `cloud/backend/src/nodes/`,
 `lab-registry/`.
 
@@ -84,7 +85,9 @@ address: it ends the join link and associates again, secured (J1).
 
 The `network` table (one row): `network_id` (random, neither its 24 MSB
 nor its 8 LSB zero, TS 103 636-4 4.2.3.1), `mac_integrity_key`,
-`mac_cipher_key`, the counter `next_long_rd_id`. The gateway gets the
+`mac_cipher_key`, the network's join key `join_key` (3.4c), the counter
+`next_long_rd_id` (now only the gateways' own, 0x0001..0x00FF; the
+nodes' come from each gateway's block, `gateways.long_rd_block`). The gateway gets the
 Network ID and keys, with its own Long RD ID (the sink's), in the
 retained `NetworkConfig` on `tb/<gw>/network`
 (`doc/cloud/network-config.md`). Migration `0005_gateway_join_server`
@@ -94,6 +97,5 @@ dropped the JRC's columns (`psk_jrc`, the OSCORE counters) and table
 
 ## Open points
 
-- The network's join key and the Long RD ID blocks from the cloud (3.4c).
 - Remote and Known admission at the gateway (3.4d, 2.5c).
 - Key change (rekeying, 5.5).

@@ -148,6 +148,15 @@ message NetworkConfig {
   // from the firmware defaults; every key not listed has its default.
   repeated ConfigValue mac = 7;
   google.protobuf.Timestamp generated_at = 8;
+  // The network's join key (doc/architecture.md J3, K1; plan 3.4c): the
+  // P-256 private key (32 bytes) of the join servers, the same at every
+  // gateway of the network, so the key a node pinned holds at all of
+  // them. Empty: the gateway keeps its own (standalone, 2.6).
+  bytes  join_key          = 9;
+  // This gateway's block of Long RD IDs for the nodes it admits (TS 103
+  // 636-4 4.2.3.2), first and last; 0 and 0: none, its own range.
+  uint32 long_rd_first     = 10;
+  uint32 long_rd_last      = 11;
 }
 
 // One configuration key by its name ("beacon.cluster_period_ms").

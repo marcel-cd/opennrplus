@@ -8,6 +8,7 @@ import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { gateways } from '../db/schema/gateways.js';
 import { type NetworkRow, network } from '../db/schema/network.js';
+import { joinKeyFingerprint, LONG_RD_BLOCK_MAX, newJoinKey } from './join-network.js';
 import { allocateLongRdId, longRdIdHex } from './long-rd-id.js';
 import { randomNetworkId } from './network-id.js';
 
@@ -18,6 +19,8 @@ export interface NetworkConfigRow {
   channel: number;
   /** MAC configuration keys that differ from the firmware defaults. */
   mac: Record<string, number>;
+  /** The network's join key as the nodes show it; null before it exists. */
+  joinKeyFingerprint: string | null;
 }
 
 /** The network's parameters (doc/cloud/cojp.md). */
@@ -96,6 +99,7 @@ export class NetworkService {
       version: row.configVersion,
       channel: row.channel,
       mac: row.macConfig,
+      joinKeyFingerprint: row.joinKey ? joinKeyFingerprint(row.joinKey) : null,
     };
   }
 
@@ -149,6 +153,53 @@ export class NetworkService {
     this.log.warn(
       `network ID and keys replaced: Network ID 0x${p.networkId.toString(16).padStart(8, '0')}`,
     );
+  }
+
+  /**
+   * The network's join key (plan 3.4c): made at the first call, the
+   * stored one afterwards. The UPDATE is guarded by `join_key IS NULL`, so
+   * two first calls agree on one key.
+   */
+  async joinKey(): Promise<Uint8Array> {
+    const row = await this.ensureRow();
+    if (row.joinKey) return new Uint8Array(row.joinKey);
+    const [made] = await this.db
+      .update(network)
+      .set({ joinKey: newJoinKey(), updatedAt: new Date() })
+      .where(sql`${network.singleton} = 1 AND ${network.joinKey} IS NULL`)
+      .returning({ joinKey: network.joinKey });
+    if (made?.joinKey) {
+      this.log.log("made the network's join key");
+      return new Uint8Array(made.joinKey);
+    }
+    const again = await this.ensureRow();
+    if (!again.joinKey) throw new Error('join key missing after allocation');
+    return new Uint8Array(again.joinKey);
+  }
+
+  /**
+   * The gateway's block of Long RD IDs for the nodes it admits (plan 3.4c):
+   * the lowest free one at the first call, the stored one afterwards; null
+   * when all are taken or the row is gone.
+   */
+  async gatewayBlock(gatewayId: string): Promise<number | null> {
+    return this.db.transaction(async (tx) => {
+      const [gw] = await tx
+        .select({ block: gateways.longRdBlock })
+        .from(gateways)
+        .where(eq(gateways.id, gatewayId))
+        .for('update');
+      if (!gw) return null;
+      if (gw.block != null) return gw.block;
+      const free = await tx.execute<{ b: number | null }>(sql`
+        SELECT min(b)::int AS b FROM generate_series(1, ${LONG_RD_BLOCK_MAX}) AS b
+        WHERE b NOT IN (SELECT long_rd_block FROM gateways WHERE long_rd_block IS NOT NULL)`);
+      const block = free.rows[0]?.b ?? null;
+      if (block == null) return null;
+      await tx.update(gateways).set({ longRdBlock: block }).where(eq(gateways.id, gatewayId));
+      this.log.log(`gateway ${gatewayId} Long RD ID block ${block}`);
+      return block;
+    });
   }
 
   /**

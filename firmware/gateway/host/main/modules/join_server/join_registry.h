@@ -9,9 +9,9 @@
  * key's fingerprint for the comparison. Reported to the cloud
  * (join_report.h, plan 3.4b).
  *
- * Long RD IDs: from JOIN_REGISTRY_LONG_ID_FIRST up, never one in use
- * (the registry, the cloud's roster, the sink's), until the cloud gives
- * each gateway its block (3.4).
+ * Long RD IDs: from this gateway's block of the NetworkConfig (plan
+ * 3.4c), else from JOIN_REGISTRY_LONG_ID_FIRST up (standalone); never
+ * one in use (the registry, the cloud's roster, the sink's).
  */
 
 #pragma once

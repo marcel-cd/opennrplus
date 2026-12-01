@@ -19825,6 +19825,9 @@ export const onrp = $root.onrp = (() => {
              * @property {number|null} [channel] NetworkConfig channel
              * @property {Array.<onrp.cloud.ConfigValue.$Properties>|null} [mac] NetworkConfig mac
              * @property {google.protobuf.Timestamp.$Properties|null} [generatedAt] NetworkConfig generatedAt
+             * @property {Uint8Array|null} [joinKey] NetworkConfig joinKey
+             * @property {number|null} [longRdFirst] NetworkConfig longRdFirst
+             * @property {number|null} [longRdLast] NetworkConfig longRdLast
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -19922,6 +19925,30 @@ export const onrp = $root.onrp = (() => {
             NetworkConfig.prototype.generatedAt = null;
 
             /**
+             * NetworkConfig joinKey.
+             * @member {Uint8Array} joinKey
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             */
+            NetworkConfig.prototype.joinKey = $util.newBuffer([]);
+
+            /**
+             * NetworkConfig longRdFirst.
+             * @member {number} longRdFirst
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             */
+            NetworkConfig.prototype.longRdFirst = 0;
+
+            /**
+             * NetworkConfig longRdLast.
+             * @member {number} longRdLast
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             */
+            NetworkConfig.prototype.longRdLast = 0;
+
+            /**
              * Creates a new NetworkConfig instance using the specified properties.
              * @function create
              * @memberof onrp.cloud.NetworkConfig
@@ -19970,6 +19997,12 @@ export const onrp = $root.onrp = (() => {
                         $root.onrp.cloud.ConfigValue.encode(message.mac[i], writer.uint32(/* id 7, wireType 2 =*/58).fork(), _depth + 1).ldelim();
                 if (message.generatedAt != null && $Object.hasOwnProperty.call(message, "generatedAt"))
                     $root.google.protobuf.Timestamp.encode(message.generatedAt, writer.uint32(/* id 8, wireType 2 =*/66).fork(), _depth + 1).ldelim();
+                if (message.joinKey != null && $Object.hasOwnProperty.call(message, "joinKey") && message.joinKey.length)
+                    writer.uint32(/* id 9, wireType 2 =*/74).bytes(message.joinKey);
+                if (message.longRdFirst != null && $Object.hasOwnProperty.call(message, "longRdFirst") && message.longRdFirst !== 0)
+                    writer.uint32(/* id 10, wireType 0 =*/80).uint32(message.longRdFirst);
+                if (message.longRdLast != null && $Object.hasOwnProperty.call(message, "longRdLast") && message.longRdLast !== 0)
+                    writer.uint32(/* id 11, wireType 0 =*/88).uint32(message.longRdLast);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -20095,6 +20128,33 @@ export const onrp = $root.onrp = (() => {
                             message.generatedAt = $root.google.protobuf.Timestamp.decode(reader, reader.size(), $undefined, _depth + 1, message.generatedAt);
                             continue;
                         }
+                    case 9: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.bytes()).length)
+                                message.joinKey = value;
+                            else
+                                delete message.joinKey;
+                            continue;
+                        }
+                    case 10: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.longRdFirst = value;
+                            else
+                                delete message.longRdFirst;
+                            continue;
+                        }
+                    case 11: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.longRdLast = value;
+                            else
+                                delete message.longRdLast;
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -20175,6 +20235,15 @@ export const onrp = $root.onrp = (() => {
                     if (error)
                         return "generatedAt." + error;
                 }
+                if (message.joinKey != null && $Object.hasOwnProperty.call(message, "joinKey"))
+                    if (!(message.joinKey && typeof message.joinKey.length === "number" || $util.isString(message.joinKey)))
+                        return "joinKey: buffer expected";
+                if (message.longRdFirst != null && $Object.hasOwnProperty.call(message, "longRdFirst"))
+                    if (!$util.isInteger(message.longRdFirst))
+                        return "longRdFirst: integer expected";
+                if (message.longRdLast != null && $Object.hasOwnProperty.call(message, "longRdLast"))
+                    if (!$util.isInteger(message.longRdLast))
+                        return "longRdLast: integer expected";
                 return null;
             };
 
@@ -20235,6 +20304,18 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.cloud.NetworkConfig.generatedAt: object expected");
                     message.generatedAt = $root.google.protobuf.Timestamp.fromObject(object.generatedAt, _depth + 1);
                 }
+                if (object.joinKey != null)
+                    if (object.joinKey.length)
+                        if (typeof object.joinKey === "string")
+                            $util.base64.decode(object.joinKey, message.joinKey = $util.newBuffer($util.base64.length(object.joinKey)), 0);
+                        else if (object.joinKey.length >= 0)
+                            message.joinKey = object.joinKey;
+                if (object.longRdFirst != null)
+                    if ($Number(object.longRdFirst) !== 0)
+                        message.longRdFirst = object.longRdFirst >>> 0;
+                if (object.longRdLast != null)
+                    if ($Number(object.longRdLast) !== 0)
+                        message.longRdLast = object.longRdLast >>> 0;
                 return message;
             };
 
@@ -20277,6 +20358,15 @@ export const onrp = $root.onrp = (() => {
                     object.sinkLongRdId = 0;
                     object.channel = 0;
                     object.generatedAt = null;
+                    if (options.bytes === $String)
+                        object.joinKey = "";
+                    else {
+                        object.joinKey = [];
+                        if (options.bytes !== $Array)
+                            object.joinKey = $util.newBuffer(object.joinKey);
+                    }
+                    object.longRdFirst = 0;
+                    object.longRdLast = 0;
                 }
                 if (message.version != null && $Object.hasOwnProperty.call(message, "version"))
                     object.version = message.version;
@@ -20297,6 +20387,12 @@ export const onrp = $root.onrp = (() => {
                 }
                 if (message.generatedAt != null && $Object.hasOwnProperty.call(message, "generatedAt"))
                     object.generatedAt = $root.google.protobuf.Timestamp.toObject(message.generatedAt, options, _depth + 1);
+                if (message.joinKey != null && $Object.hasOwnProperty.call(message, "joinKey"))
+                    object.joinKey = options.bytes === $String ? $util.base64.encode(message.joinKey, 0, message.joinKey.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.joinKey) : message.joinKey;
+                if (message.longRdFirst != null && $Object.hasOwnProperty.call(message, "longRdFirst"))
+                    object.longRdFirst = message.longRdFirst;
+                if (message.longRdLast != null && $Object.hasOwnProperty.call(message, "longRdLast"))
+                    object.longRdLast = message.longRdLast;
                 return object;
             };
 

@@ -218,6 +218,15 @@ static const config_descriptor_t kDescriptors[CFG__COUNT] = {
 		/* net_config_mac_t: 32 keys × (41 + 4) + header ≈ 1.5 KB. */
 		.max_size = 1600,
 	},
+	[CFG_JOIN_NET] = {
+		.key = CFG_JOIN_NET,
+		.name = "join.net",
+		.type = CFG_TYPE_BLOB,
+		.ns = NS_RADIO,
+		.nvs_key = "join",
+		.secret = true,   /* carries the network's join key */
+		.max_size = 41,
+	},
 };
 
 const config_descriptor_t *config_descriptor_for(config_key_t key)
