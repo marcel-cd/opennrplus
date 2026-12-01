@@ -5,8 +5,9 @@
  * join_log — what the join server decided (doc/architecture.md J2, J3;
  * doc/security.md (l)): admissions, refusals, unknown attempts, failed
  * EDHOC runs, removals, the Local window. A ring of the last
- * JOIN_LOG_MAX entries in NVS, kept across a reset; to the cloud's
- * audit when there is one (plan 3.4).
+ * JOIN_LOG_MAX entries in NVS, kept across a reset; each one to the
+ * cloud's audit when there is one (join_report.h, plan 3.4b). An entry's
+ * seq is its number among all ever written.
  */
 
 #pragma once
@@ -48,6 +49,6 @@ esp_err_t join_log_init(void);
 /* eui64 may be NULL. */
 void join_log_add(join_log_event_t ev, const uint8_t eui64[8], int detail);
 /* Oldest first, until visit returns false. */
-void join_log_iter(bool (*visit)(const join_log_entry_t *e, void *user), void *user);
+void join_log_iter(bool (*visit)(const join_log_entry_t *e, uint32_t seq, void *user), void *user);
 const char *join_log_event_str(uint8_t event);
 const char *join_log_why_str(int why);

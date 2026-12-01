@@ -1,0 +1,172 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { JoinLogUplink, JoinNodeUplink } from '@opennrplus/shared';
+import { and, eq, isNotNull, isNull, ne } from 'drizzle-orm';
+import type { Db } from '../db/client.js';
+import { DB } from '../db/db.module.js';
+import { devices } from '../db/schema/devices.js';
+import { joinLog } from '../db/schema/join-log.js';
+import { type NodeRegistryRow, nodeRegistry } from '../db/schema/node-registry.js';
+import { RealtimeGateway } from '../realtime/realtime.gateway.js';
+import { deviceCodeOf } from './registry-code.js';
+import { RosterService } from './roster.service.js';
+
+/** What a report changed, for the caller (the ingress's device cache). */
+export interface JoinNodeOutcome {
+  changed: boolean;
+  /** The node's device was released (its cache entry goes). */
+  released: boolean;
+}
+
+/**
+ * The gateways' join reports (plan 3.4b, `tb/<gw>/gw/join`): the gateway's
+ * join server decided, the cloud keeps the record. A node admitted or
+ * joined again becomes `committed` with its public key, Long RD ID and how
+ * it came in, and gets its device (so its data is no longer shed); one
+ * removed at the gateway is released. A sync (after the gateway's connect)
+ * fills in what the cloud missed, but never undoes the operator: a node
+ * released or blocked here stays so (the gateways learn it with 3.4d).
+ * Each join log entry is kept once.
+ */
+@Injectable()
+export class JoinReportService {
+  private readonly log = new Logger('JoinReport');
+
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(RosterService) private readonly roster: RosterService,
+    @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
+  ) {}
+
+  async onNode(
+    gatewayId: string,
+    gatewayCode: string,
+    n: JoinNodeUplink,
+  ): Promise<JoinNodeOutcome> {
+    const eui64 = Buffer.from(n.eui64Hex, 'hex');
+    const [row] = await this.db
+      .select()
+      .from(nodeRegistry)
+      .where(eq(nodeRegistry.eui64, eui64))
+      .limit(1);
+    const outcome =
+      n.change === 'removed'
+        ? await this.removed(row)
+        : await this.admitted(gatewayId, n, eui64, row);
+    if (outcome.changed) {
+      this.log.log(`gateway ${gatewayCode}: node ${n.eui64Hex} ${n.change}`);
+      this.realtime.publishCacheInvalidate(['registered-nodes']);
+      this.realtime.publishCacheInvalidate(['devices']);
+      await this.roster.publishNetworkRoster();
+    }
+    return outcome;
+  }
+
+  async onLog(gatewayId: string, l: JoinLogUplink): Promise<void> {
+    const inserted = await this.db
+      .insert(joinLog)
+      .values({
+        gatewayId,
+        seq: l.seq,
+        t: l.t,
+        event: l.event,
+        eui64: l.eui64Hex ? Buffer.from(l.eui64Hex, 'hex') : null,
+        detail: l.detail,
+        reason: l.reason ?? null,
+      })
+      .onConflictDoNothing()
+      .returning({ seq: joinLog.seq });
+    if (inserted.length > 0) this.realtime.publishCacheInvalidate(['join-log']);
+  }
+
+  private async admitted(
+    gatewayId: string,
+    n: JoinNodeUplink,
+    eui64: Buffer,
+    row: NodeRegistryRow | undefined,
+  ): Promise<JoinNodeOutcome> {
+    const code = deviceCodeOf({ serial: row?.serial ?? null, eui64 });
+    if (n.change === 'sync' && row && !(await this.syncMayCommit(row, code))) {
+      return { changed: false, released: false };
+    }
+    const key = n.publicKeyHex ? Buffer.from(n.publicKeyHex, 'hex') : null;
+    if (row?.publicKey && key && !Buffer.from(row.publicKey).equals(key)) {
+      this.log.warn(`node ${n.eui64Hex}: the gateway admitted it with another key than registered`);
+    }
+    const unchanged =
+      row?.claimState === 'committed' &&
+      row.longRdId === n.longRdId &&
+      (key === null || (row.publicKey !== null && Buffer.from(row.publicKey).equals(key)));
+    const now = new Date();
+
+    await this.db.transaction(async (tx) => {
+      // The gateway's registry is the authority on its Long RD IDs.
+      await tx
+        .update(nodeRegistry)
+        .set({ longRdId: null, updatedAt: now })
+        .where(and(eq(nodeRegistry.longRdId, n.longRdId), ne(nodeRegistry.eui64, eui64)));
+      const fields = {
+        claimState: 'committed' as const,
+        claimStateChangedAt: row?.claimState === 'committed' ? row.claimStateChangedAt : now,
+        blockedReason: null,
+        longRdId: n.longRdId,
+        hwModel: n.hwModel || row?.hwModel || null,
+        ...(key ? { publicKey: key } : {}),
+        ...(n.how ? { admittedHow: n.how } : {}),
+        admittedByGatewayId: gatewayId,
+        ...(n.change === 'admitted' || !row?.admittedAt ? { admittedAt: now } : {}),
+        updatedAt: now,
+      };
+      await tx
+        .insert(nodeRegistry)
+        .values({ eui64, ...fields })
+        .onConflictDoUpdate({ target: nodeRegistry.eui64, set: fields });
+      await tx
+        .insert(devices)
+        .values({ code, hwModel: n.hwModel || null })
+        .onConflictDoUpdate({
+          target: devices.code,
+          set: { releasedAt: null, updatedAt: now },
+        });
+    });
+    return { changed: !unchanged, released: false };
+  }
+
+  /** A sync commits a node the cloud does not have as committed only if the
+   * operator did not release or block it. */
+  private async syncMayCommit(row: NodeRegistryRow, code: string): Promise<boolean> {
+    if (row.claimState === 'committed') return true;
+    if (row.claimState !== 'unclaimed') return false;
+    const [released] = await this.db
+      .select({ id: devices.id })
+      .from(devices)
+      .where(and(eq(devices.code, code), isNotNull(devices.releasedAt)))
+      .limit(1);
+    return !released;
+  }
+
+  private async removed(row: NodeRegistryRow | undefined): Promise<JoinNodeOutcome> {
+    if (row?.claimState !== 'committed') return { changed: false, released: false };
+    const now = new Date();
+    const code = deviceCodeOf(row);
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(nodeRegistry)
+        .set({
+          claimState: 'unclaimed',
+          adminApproved: false,
+          longRdId: null,
+          claimStateChangedAt: now,
+          updatedAt: now,
+        })
+        .where(eq(nodeRegistry.eui64, row.eui64));
+      await tx
+        .update(devices)
+        .set({ releasedAt: now, updatedAt: now })
+        .where(and(eq(devices.code, code), isNull(devices.releasedAt)));
+    });
+    return { changed: true, released: true };
+  }
+}

@@ -16,21 +16,17 @@ import {
 import { Eui64Hex, type PendingClaim, RejectClaimInput } from '@opennrplus/shared';
 import { OperatorGuard } from '../common/operator.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
-import { JrcService } from './jrc.service.js';
+import { ApprovalsService } from './approvals.service.js';
 
-/**
- * Operator surface of the CoJP join. Approve / reject only flip flags on
- * the `node_registry` row; the node's next polled Join_Request reads them.
- */
+/** The operator's surface for pending joins (J2 Remote). */
 @Controller()
 @UseGuards(OperatorGuard)
-export class JrcController {
-  constructor(@Inject(JrcService) private readonly jrc: JrcService) {}
+export class ApprovalsController {
+  constructor(@Inject(ApprovalsService) private readonly approvals: ApprovalsService) {}
 
-  /** Claims not committed: `pending_admin` to act on, `blocked` to look into. */
   @Get('pending-claims')
   async pending(): Promise<PendingClaim[]> {
-    const rows = await this.jrc.listPending();
+    const rows = await this.approvals.listPending();
     return rows.map((r) => ({
       serial: r.serial,
       eui64: Buffer.from(r.eui64).toString('hex'),
@@ -44,14 +40,14 @@ export class JrcController {
   @Post('devices/:eui64/approve')
   @HttpCode(202)
   async approve(@Param('eui64') eui64Hex: string) {
-    const outcome = await this.jrc.approveClaim(parseEui64(eui64Hex));
+    const outcome = await this.approvals.approve(parseEui64(eui64Hex));
     if (!outcome.ok) {
       if (outcome.reason === 'not_found') {
-        throw new NotFoundException(`no pending claim for eui64=${eui64Hex}`);
+        throw new NotFoundException(`no pending join for eui64=${eui64Hex}`);
       }
       throw new BadRequestException(`cannot approve: ${outcome.reason}`);
     }
-    return { ok: true, serial: outcome.row.serial };
+    return { ok: true, eui64: eui64Hex };
   }
 
   @Post('devices/:eui64/reject')
@@ -60,9 +56,9 @@ export class JrcController {
     @Param('eui64') eui64Hex: string,
     @Body(new ZodValidationPipe(RejectClaimInput)) input: RejectClaimInput,
   ) {
-    const outcome = await this.jrc.rejectClaim(parseEui64(eui64Hex), input.reason);
-    if (!outcome.ok) throw new NotFoundException(`no claim for eui64=${eui64Hex}`);
-    return { ok: true, serial: outcome.row.serial };
+    const outcome = await this.approvals.reject(parseEui64(eui64Hex), input.reason);
+    if (!outcome.ok) throw new NotFoundException(`no node with eui64=${eui64Hex}`);
+    return { ok: true, eui64: eui64Hex };
   }
 }
 

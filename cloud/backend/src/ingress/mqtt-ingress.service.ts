@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  forwardRef,
   Inject,
   Injectable,
   Logger,
@@ -14,6 +13,8 @@ import {
   DeviceStatusUplink,
   GatewayEventUplink,
   GatewayStatusUplink,
+  JoinLogUplink,
+  JoinNodeUplink,
   type ParsedTopic,
   parseTopic,
 } from '@opennrplus/shared';
@@ -32,10 +33,8 @@ import { devices } from '../db/schema/devices.js';
 import { nodeRegistry } from '../db/schema/node-registry.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { GatewaysService } from '../gateways/gateways.service.js';
-import { JrcService } from '../jrc/jrc.service.js';
-import { JrcMgmtService } from '../jrc/jrc-mgmt.service.js';
-import { JrcPublisherService } from '../jrc/jrc-publisher.service.js';
-import { peekCoapHeader } from '../jrc/oscore-codec.js';
+import { JoinReportService } from '../nodes/join-report.service.js';
+import { registryDeviceCode } from '../nodes/registry-code.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { DropLog, describeEui } from './drop-log.js';
 import { GatewayCheckService } from './gateway-check.service.js';
@@ -46,14 +45,13 @@ interface DeviceCacheEntry {
   code: string;
 }
 
-const COAP_ACK = 2;
-
 /**
  * Subscribes to the gateways' uplinks (`_001` wire, `@opennrplus/shared/mqtt`):
  *   tb/{gw}/gw/status             gateway heartbeat
  *   tb/{gw}/gw/event              gateway lifecycle frame
+ *   tb/{gw}/gw/join               the gateway's join server: a node in its
+ *                                 registry, a join log entry (plan 3.4b)
  *   tb/{gw}/dev/{eui64}/status    node status report
- *   tb/{gw}/dev/{eui64}/cojp      CoJP Join_Request / management response
  *
  * The `{eui64}` segment is the node's identity EUI (or the gateway's
  * pseudo EUI-64 of a node it knows only by Long RD ID, host-link.md); a
@@ -75,10 +73,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     @Inject(GatewaysService) private readonly gateways: GatewaysService,
     @Inject(GatewayAuditService) private readonly gatewayAudit: GatewayAuditService,
     @Inject(GatewayCheckService) private readonly gatewayCheck: GatewayCheckService,
-    @Inject(forwardRef(() => JrcService)) private readonly jrc: JrcService,
-    @Inject(forwardRef(() => JrcPublisherService))
-    private readonly jrcPublisher: JrcPublisherService,
-    @Inject(forwardRef(() => JrcMgmtService)) private readonly jrcMgmt: JrcMgmtService,
+    @Inject(JoinReportService) private readonly joinReport: JoinReportService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -94,7 +89,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     this.client.on('connect', () => {
       this.log.log(`connected to ${env.MQTT_URL}`);
       this.client?.subscribe(
-        ['tb/+/gw/status', 'tb/+/gw/event', 'tb/+/dev/+/status', 'tb/+/dev/+/cojp'],
+        ['tb/+/gw/status', 'tb/+/gw/event', 'tb/+/gw/join', 'tb/+/dev/+/status'],
         (err) => {
           if (err) this.log.error(`subscribe failed: ${err.message}`);
         },
@@ -142,36 +137,21 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    // Every non-CoJP uplink is a protobuf UplinkEnvelope; CoJP bytes are
-    // opaque OSCORE and go to the JRC after the identity check.
-    const isCojp = parsed.kind === 'dev' && parsed.leaf === 'cojp';
+    // Every uplink is a protobuf UplinkEnvelope.
+    if (!isProtobufContentType(contentType)) {
+      this.log.warn(`drop ${topic}: content-type '${contentType ?? '(none)'}' — protobuf only`);
+      return;
+    }
     let decoded: DecodedUplink | null = null;
-    if (!isCojp) {
-      if (!isProtobufContentType(contentType)) {
-        this.log.warn(`drop ${topic}: content-type '${contentType ?? '(none)'}' — protobuf only`);
-        return;
-      }
-      try {
-        decoded = decodeProtobufUplink(parsed, new Uint8Array(payload));
-      } catch (err) {
-        this.log.warn(`invalid protobuf ${topic}: ${(err as Error).message}`);
-        return;
-      }
+    try {
+      decoded = decodeProtobufUplink(parsed, new Uint8Array(payload));
+    } catch (err) {
+      this.log.warn(`invalid protobuf ${topic}: ${(err as Error).message}`);
+      return;
     }
 
     const gatewayId = await this.gatewayCheck.check(parsed, topic, certFingerprint);
-    if (!gatewayId) return;
-
-    if (isCojp) {
-      await this.handleCojp(parsed, payload);
-      return;
-    }
-    // A queued management command (UNPROVISION after a release) goes out
-    // through whichever gateway the node is heard on.
-    if (parsed.kind === 'dev' && parsed.eui64Hex) {
-      this.jrcMgmt.onLeafSeen(parsed.gatewayCode, parsed.eui64Hex);
-    }
-    if (!decoded) return;
+    if (!gatewayId || !decoded) return;
 
     if (decoded.kind === 'gw/status') {
       const v = GatewayStatusUplink.safeParse(decodedToRaw(decoded));
@@ -212,6 +192,27 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
+    if (decoded.kind === 'gw/join-node') {
+      const v = JoinNodeUplink.safeParse(decodedToRaw(decoded));
+      if (!v.success) {
+        this.log.warn(`invalid gw/join node: ${v.error.message}`);
+        return;
+      }
+      const out = await this.joinReport.onNode(gatewayId, parsed.gatewayCode, v.data);
+      if (out.changed) this.deviceByEui.delete(v.data.eui64Hex);
+      return;
+    }
+
+    if (decoded.kind === 'gw/join-log') {
+      const v = JoinLogUplink.safeParse(decodedToRaw(decoded));
+      if (!v.success) {
+        this.log.warn(`invalid gw/join log entry: ${v.error.message}`);
+        return;
+      }
+      await this.joinReport.onLog(gatewayId, v.data);
+      return;
+    }
+
     if (decoded.kind === 'dev/status' && parsed.eui64Hex) {
       await this.handleDeviceStatus(parsed, topic, payload.length, gatewayId, decoded);
     }
@@ -232,7 +233,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     }
     const device = await this.deviceByEuiHex(eui64Hex);
     if (!device) {
-      // Shed: the join (CoJP) makes the device. Noted so the data path is
+      // Shed: the gateway's report of the join makes the device (3.4b). Noted so the data path is
       // visible before it exists.
       if (this.dropped.shouldLog(eui64Hex)) {
         this.log.log(
@@ -282,29 +283,6 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
       .catch((err) => this.log.warn(`telemetry insert failed: ${(err as Error).message}`));
   }
 
-  /**
-   * CoJP: a CON 0.02 is a Join_Request for the JRC; a piggybacked ACK with
-   * a 2.xx / 4.xx / 5.xx code answers a management request (cojp-mgmt.md).
-   */
-  private async handleCojp(parsed: ParsedTopic, payload: Buffer): Promise<void> {
-    if (!parsed.eui64Hex) return;
-    const bytes = new Uint8Array(payload);
-    const head = peekCoapHeader(bytes);
-    if (head && head.type === COAP_ACK && [2, 4, 5].includes(head.code >> 5)) {
-      const matched = await this.jrcMgmt.handleResponse(parsed.gatewayCode, parsed.eui64Hex, bytes);
-      if (!matched) this.log.debug(`cojp: unmatched management response from ${parsed.eui64Hex}`);
-      return;
-    }
-    const eui64 = new Uint8Array(Buffer.from(parsed.eui64Hex, 'hex'));
-    const result = await this.jrc.handleJoinRequest({
-      gatewayCode: parsed.gatewayCode,
-      eui64,
-      oscoreBytes: bytes,
-    });
-    if (!result) return; // dropped (replay / unknown node / bad shape)
-    this.jrcPublisher.publish(parsed.gatewayCode, eui64, result.oscoreResponse);
-  }
-
   /** The live `devices` row behind an identity EUI, via the registry; null = shed. */
   private async deviceByEuiHex(eui64Hex: string): Promise<DeviceCacheEntry | null> {
     const cached = this.deviceByEui.get(eui64Hex);
@@ -312,7 +290,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     const [row] = await this.db
       .select({ id: devices.id, code: devices.code })
       .from(nodeRegistry)
-      .innerJoin(devices, and(eq(devices.code, nodeRegistry.serial), isNull(devices.releasedAt)))
+      .innerJoin(devices, and(eq(devices.code, registryDeviceCode), isNull(devices.releasedAt)))
       .where(eq(nodeRegistry.eui64, Buffer.from(eui64Hex, 'hex')))
       .limit(1);
     if (!row) return null; // the caller notes it (DropLog)

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { type DeviceJoinedPayload, type DevicesRosterPayload, topics } from '@opennrplus/shared';
+import { type DevicesRosterPayload, topics } from '@opennrplus/shared';
 import { PROTOBUF_CONTENT_TYPE } from '@opennrplus/shared/mqtt/encoding';
 import { onrp } from '@opennrplus/shared/proto';
 import mqtt, { type MqttClient } from 'mqtt';
@@ -10,9 +10,8 @@ import { env } from '../config/env.js';
 
 /**
  * Downlink publisher, on its own MQTT client so a backpressured uplink
- * subscriber can't delay downlinks. Every non-CoJP payload is a
- * `onrp.cloud.DownlinkEnvelope` (`_001` wire); CoJP goes out as opaque
- * OSCORE bytes via `publishOpaque`.
+ * subscriber can't delay downlinks. Every payload is a
+ * `onrp.cloud.DownlinkEnvelope` (`_001` wire).
  */
 @Injectable()
 export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
@@ -41,7 +40,7 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * EUI-64 → serial roster. Retained: the broker replays the latest to a
+   * The joined nodes (EUI-64, serial, Long RD ID). Retained: the broker replays the latest to a
    * (re-)subscribing gateway, so a reboot needs no "send me the roster".
    */
   async publishDevicesRoster(gatewayCode: string, payload: DevicesRosterPayload): Promise<void> {
@@ -53,7 +52,7 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
           generatedAt: dateToTimestamp(payload.generatedAt),
           devices: payload.devices.map((d) => ({
             eui64: hexToBytes(d.eui64Hex),
-            serial: d.serial,
+            serial: d.serial ?? '',
             // 0 = unspecified / none yet.
             hwModel: d.hwModel ?? 0,
             longRdId: d.longRdId ?? 0,
@@ -70,33 +69,6 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
    */
   publishNetworkConfig(gatewayCode: string, config: onrp.cloud.INetworkConfig): void {
     this.publishProto(topics.network(gatewayCode), { networkConfig: config }, { retain: true });
-  }
-
-  /** Per-join cache-warming hint next to the retained roster. */
-  async publishDeviceJoined(gatewayCode: string, payload: DeviceJoinedPayload): Promise<void> {
-    this.publishProto(topics.devicesJoined(gatewayCode), {
-      deviceJoined: {
-        eui64: hexToBytes(payload.eui64Hex),
-        serial: payload.serial,
-        joinedAt: dateToTimestamp(payload.joinedAt),
-      },
-    });
-  }
-
-  /** Opaque bytes with an explicit MQTT v5 content-type (CoJP / OSCORE). */
-  publishOpaque(topic: string, body: Uint8Array, contentType?: string): void {
-    if (!this.client) {
-      this.log.error(`publish ${topic} dropped: client not connected`);
-      return;
-    }
-    this.client.publish(
-      topic,
-      Buffer.from(body),
-      { qos: 1, ...(contentType ? { properties: { contentType } } : {}) },
-      (err) => {
-        if (err) this.log.error(`publish ${topic} failed: ${err.message}`);
-      },
-    );
   }
 
   /** Encode and publish a `DownlinkEnvelope`; stamps `ts` and the content-type. */

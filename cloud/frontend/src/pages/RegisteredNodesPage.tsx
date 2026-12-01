@@ -21,9 +21,9 @@ function groupHex(h: string): string {
 }
 
 /**
- * Every node the lab tool registered (doc/node/identity.md), whatever its
- * claim state: `unclaimed` until its first Join Request, then pending,
- * joined or blocked. Read only; the PSK never reaches the UI.
+ * Every node the cloud knows (doc/cloud/cojp.md): the ones the lab tool
+ * registered (doc/node/identity.md) and the ones a gateway admitted
+ * (plan 3.4b), with how and where they joined. Read only.
  */
 export function RegisteredNodesPage() {
   const { t } = useTranslation();
@@ -59,6 +59,7 @@ export function RegisteredNodesPage() {
                 <th>{t('registeredNodes.col.key')}</th>
                 <th>{t('registeredNodes.col.state')}</th>
                 <th>{t('registeredNodes.col.longRdId')}</th>
+                <th>{t('registeredNodes.col.how')}</th>
                 <th>{t('registeredNodes.col.registered')}</th>
               </tr>
             </thead>
@@ -66,7 +67,7 @@ export function RegisteredNodesPage() {
               {rows.map((n) => (
                 <tr key={n.eui64}>
                   <td className="mono" style={{ ...cell, fontSize: 12 }}>
-                    {n.serial}
+                    {n.serial ?? '—'}
                   </td>
                   <td className="mono-tiny" style={{ ...cell, color: 'var(--ink-2)' }}>
                     {n.eui64}
@@ -91,6 +92,11 @@ export function RegisteredNodesPage() {
                   </td>
                   <td className="mono-tiny" style={cell}>
                     {n.longRdId == null ? '—' : `0x${n.longRdId.toString(16).padStart(4, '0')}`}
+                  </td>
+                  <td className="mono-tiny" style={cell}>
+                    {n.admittedHow
+                      ? `${t(`joinLog.how.${n.admittedHow}`)} · ${n.admittedBy ?? '—'}`
+                      : '—'}
                   </td>
                   <td className="mono-tiny" style={cell}>
                     {formatAgo(n.createdAt)}

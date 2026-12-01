@@ -7,6 +7,6 @@ export * from './devices.js';
 export * from './gateway-audit.js';
 export * from './gateway-registry.js';
 export * from './gateways.js';
+export * from './join-log.js';
 export * from './network.js';
-export * from './node-mgmt.js';
 export * from './node-registry.js';

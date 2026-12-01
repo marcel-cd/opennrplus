@@ -22,7 +22,8 @@
     "devices": "Devices",
     "registeredNodes": "Registered nodes",
     "pendingClaims": "Pending joins",
-    "gateways": "Gateways"
+    "gateways": "Gateways",
+    "joinLog": "Join log"
   },
   "pendingClaims": {
     "title": "Pending joins",
@@ -44,12 +45,12 @@
       "reject": "Reject",
       "confirmReject": "Confirm reject",
       "cancel": "Cancel",
-      "reasonPlaceholder": "Reason (sent to the node)"
+      "reasonPlaceholder": "Reason (logged)"
     }
   },
   "registeredNodes": {
     "title": "Registered nodes",
-    "subtitle": "Nodes from the lab; a node shows under Pending joins once it asks to join",
+    "subtitle": "Nodes from the lab and the ones a gateway admitted",
     "empty": "No node registered yet. The lab tool registers them (doc/node/identity.md).",
     "state": {
       "unclaimed": "Not joined yet",
@@ -64,7 +65,8 @@
       "key": "Key fingerprint",
       "state": "State",
       "longRdId": "Long RD ID",
-      "registered": "Registered"
+      "registered": "Registered",
+      "how": "Joined"
     }
   },
   "common": {
@@ -216,5 +218,34 @@
       "dirtySummary": "Unsaved changes — apply or discard."
     },
     "newShort": "Claim"
+  },
+  "joinLog": {
+    "title": "Join log",
+    "subtitle": "What the gateways decided on joins, newest first",
+    "empty": "No gateway has reported a join decision yet.",
+    "uptime": "{{s}} s after boot",
+    "seconds": "{{s}} s",
+    "col": {
+      "time": "Time",
+      "gateway": "Gateway",
+      "event": "Event",
+      "node": "Node",
+      "detail": "Detail"
+    },
+    "event": {
+      "admitted": "Admitted",
+      "rejoined": "Joined again",
+      "pending": "Pending",
+      "refused": "Refused",
+      "edhoc_failed": "EDHOC failed",
+      "removed": "Removed",
+      "window_open": "Joining open",
+      "window_closed": "Joining closed"
+    },
+    "how": {
+      "local": "Local",
+      "remote": "Remote",
+      "known": "Known"
+    }
   }
 }

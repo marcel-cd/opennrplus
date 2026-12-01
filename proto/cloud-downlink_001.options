@@ -134,7 +134,7 @@ onrp.cloud.ConfigValue.key                  max_size:41
 # dispatch, dropping any caller-installed callbacks) and forces an
 # extra inner pb_decode per repeated entry. Bounding the strings
 # matches `DeviceCommandFrame.target_eui64` (same 8-byte IEEE EUI-64)
-# and the wire-spec serial shape `KLK-<≤12 alnum>` → 16 char max,
+# and the wire-spec serial shape `DNR-<≤12 alnum>` → 16 char max,
 # rounded up to 32 for headroom. hw_model matches the same 32-byte
 # headroom convention.
 onrp.cloud.DeviceRosterEntry.eui64         max_size:8 fixed_length:true

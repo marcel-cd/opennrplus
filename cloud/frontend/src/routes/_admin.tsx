@@ -29,6 +29,8 @@ function sectionLabel(segment: string, t: (k: string) => string): string | null 
       return t('nav.pendingClaims');
     case 'devices':
       return t('nav.devices');
+    case 'join-log':
+      return t('nav.joinLog');
     default:
       return null;
   }

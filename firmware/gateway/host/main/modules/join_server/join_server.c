@@ -23,6 +23,7 @@
 #include "join_log.h"
 #include "join_priv.h"
 #include "join_registry.h"
+#include "join_report.h"
 #include "modules/net_config/net_config.h"
 #include "modules/slip_bridge/slip_bridge.h"
 
@@ -259,7 +260,8 @@ esp_err_t join_server_init(void)
 	if (onrp_join_crypto_init() != 0 || join_cfg_init() != ESP_OK) {
 		return ESP_FAIL;
 	}
-	err = join_log_init();
+	err = join_report_init();
+	err = err == ESP_OK ? join_log_init() : err;
 	err = err == ESP_OK ? join_registry_init() : err;
 	err = err == ESP_OK ? join_key_load(&s_key) : err;
 	if (err != ESP_OK) {

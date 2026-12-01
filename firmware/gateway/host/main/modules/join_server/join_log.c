@@ -14,6 +14,7 @@
 #include "freertos/semphr.h"
 #include "nvs.h"
 
+#include "join_report.h"
 #include "time_sync/time_sync.h"
 
 static const char *TAG = "join_log";
@@ -58,7 +59,9 @@ void join_log_add(join_log_event_t ev, const uint8_t eui64[8], int detail)
 		memcpy(e.eui64, eui64, 8);
 	}
 	xSemaphoreTake(s_lock, portMAX_DELAY);
-	s_log.e[s_log.count % JOIN_LOG_MAX] = e;
+	uint32_t seq = s_log.count;
+
+	s_log.e[seq % JOIN_LOG_MAX] = e;
 	s_log.count++;
 	esp_err_t err = nvs_set_blob(s_nvs, KEY, &s_log, sizeof(s_log));
 
@@ -69,9 +72,10 @@ void join_log_add(join_log_event_t ev, const uint8_t eui64[8], int detail)
 	if (err != ESP_OK) {
 		ESP_LOGW(TAG, "not stored: %s", esp_err_to_name(err));
 	}
+	join_report_log(&e, seq);
 }
 
-void join_log_iter(bool (*visit)(const join_log_entry_t *e, void *user), void *user)
+void join_log_iter(bool (*visit)(const join_log_entry_t *e, uint32_t seq, void *user), void *user)
 {
 	xSemaphoreTake(s_lock, portMAX_DELAY);
 	uint32_t count = s_log.count;
@@ -84,7 +88,7 @@ void join_log_iter(bool (*visit)(const join_log_entry_t *e, void *user), void *u
 		xSemaphoreTake(s_lock, portMAX_DELAY);
 		e = s_log.e[i % JOIN_LOG_MAX];
 		xSemaphoreGive(s_lock);
-		if (!visit(&e, user)) {
+		if (!visit(&e, i, user)) {
 			return;
 		}
 	}

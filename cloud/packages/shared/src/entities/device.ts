@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { z } from 'zod';
-import { DeviceCode, DeviceId } from './ids.js';
+import { DeviceCode, DeviceId, Eui64Hex } from './ids.js';
 
-// A node that joined through the JRC. Created on the first commit of its
-// claim; the status fields come from its status reports.
+// A node that joined, through a gateway's join server (doc/join/protocol.md).
+// `code` is its serial, or its EUI-64 in hex when it has none; the status
+// fields come from its status reports.
 export const Device = z.object({
   id: DeviceId,
-  code: DeviceCode,
+  code: z.union([DeviceCode, Eui64Hex]),
   name: z.string().max(120).nullable(),
   battery: z.number().int().min(0).max(100),
   signal: z.number().int().min(0).max(4),

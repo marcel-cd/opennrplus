@@ -35,7 +35,6 @@
 
 #include "cloud/identity.h"
 #include "config/config.h"
-#include "modules/cojp_relay/cojp_relay.h"
 #include "modules/join_server/join_server.h"
 #include "modules/mqtt/mqtt.h"
 #include "modules/slip_bridge/slip_bridge.h"
@@ -224,10 +223,10 @@ on_mesh_app_frame(const uint8_t *buf, size_t len, void *user)
         join_server_handle_uplink(eui64, payload, plen);
         break;
     case ONRP_CVG_EP_COJP_MGMT:
-        cojp_relay_handle_mgmt_uplink(eui64, payload, plen);
-        break;
     case ONRP_CVG_EP_COJP_RELAY:
-        cojp_relay_handle_jp_relay_uplink(eui64, payload, plen);
+        /* Not served: management goes with the join server's OSCORE
+         * context (C1, plan 5.5), a Join Proxy with multi-hop (4.5). */
+        ESP_LOGW(TAG, "%s: CoJP endpoint 0x%04x not served — dropped", eui_hex, ep);
         break;
     default:
         ESP_LOGW(TAG, "%s: endpoint 0x%04x unknown — dropped", eui_hex, ep);

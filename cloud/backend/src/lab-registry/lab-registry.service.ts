@@ -4,17 +4,19 @@
 import { createHash, createPublicKey } from 'node:crypto';
 import { BadRequestException, ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 import type { NodeRegistryEntry, RegisterNodeInput } from '@opennrplus/shared';
-import { asc } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { hasPgCode } from '../common/pg-error.js';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.token.js';
+import { gateways } from '../db/schema/gateways.js';
 import { type NodeRegistryRow, nodeRegistry } from '../db/schema/node-registry.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 
 /**
- * One `node_registry` row per lab-flashed node. Registering a known serial
- * or EUI again is a 409 by design: the node still holds its PSK, so either
- * keep the row or delete it (factory-cli) before re-flashing.
+ * The lab registers a Known node (J2): its serial, EUI-64 and public key.
+ * Registering a known serial or EUI again is a 409 by design: keep the row,
+ * or delete it (factory-cli) first. Nodes the gateways admitted without a
+ * registration are rows too (plan 3.4b); the list shows them all.
  */
 @Injectable()
 export class LabRegistryService {
@@ -53,14 +55,18 @@ export class LabRegistryService {
     }
   }
 
-  /** Every row, without psk_jrc. */
+  /** Every row, with the code of the gateway that admitted it. */
   async list(): Promise<NodeRegistryEntry[]> {
-    const rows = await this.db.select().from(nodeRegistry).orderBy(asc(nodeRegistry.createdAt));
-    return rows.map(toEntry);
+    const rows = await this.db
+      .select({ row: nodeRegistry, gateway: gateways.code })
+      .from(nodeRegistry)
+      .leftJoin(gateways, eq(gateways.id, nodeRegistry.admittedByGatewayId))
+      .orderBy(asc(nodeRegistry.createdAt));
+    return rows.map((r) => toEntry(r.row, r.gateway));
   }
 }
 
-function toEntry(row: NodeRegistryRow): NodeRegistryEntry {
+function toEntry(row: NodeRegistryRow, admittedBy: string | null = null): NodeRegistryEntry {
   return {
     serial: row.serial,
     eui64: Buffer.from(row.eui64).toString('hex'),
@@ -70,6 +76,9 @@ function toEntry(row: NodeRegistryRow): NodeRegistryEntry {
     adminApproved: row.adminApproved,
     hwModel: row.hwModel,
     longRdId: row.longRdId,
+    admittedHow: (row.admittedHow as NodeRegistryEntry['admittedHow']) ?? null,
+    admittedBy,
+    admittedAt: row.admittedAt,
     createdAt: row.createdAt,
   };
 }

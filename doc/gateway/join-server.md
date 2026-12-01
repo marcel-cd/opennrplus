@@ -2,9 +2,9 @@
 
 Status: built and bench-tested 2026-12-01 (plan 01, 2.5b): Local
 admission, the node registry, the join log (the bench:
-`doc/node/join.md`). Remote (the operator's
-approval) and Known (registered beforehand) come with the cloud as
-policy (3.4). The protocol: `doc/join/protocol.md`.
+`doc/node/join.md`); its reports to the cloud (3.4b, below). Remote (the
+operator's approval) and Known (registered beforehand) come with the
+cloud as policy (3.4d). The protocol: `doc/join/protocol.md`.
 
 The gateway host is the join server (`doc/architecture.md` J3): a
 pledge that reaches this gateway's radio directly sends its CoJP
@@ -70,6 +70,33 @@ radio's boot. The radio closes by itself at the window's end.
 `CONFIG_ONRP_GW_JOIN_BUTTON_GPIO`, -1 for none) opens the window like
 `join open`: the interrupt queues the press, the join task opens the
 window if the button is still held (presses within 300 ms are bounce).
+
+## To the cloud (plan 3.4b)
+
+With a broker the host reports what its join server decided, on
+`tb/<gw>/gw/join` (`proto/cloud-uplink_001.proto`, `join_report.c`):
+
+- **`JoinNode`** for each node admitted (with its public key, Long RD
+  ID, hardware model and how), joined again, or removed (`join
+  remove`), and for every node of the registry after each broker connect
+  (`SYNC`);
+- **`JoinLogEntry`** for each new log entry, with its `seq` (its number
+  among all ever written), and the whole log after each connect.
+
+The cloud keeps the node in its registry and makes its device, so the
+node's data is no longer shed; the log goes into its `join_log` (once
+per gateway and `seq`), the UI's "Join log". A sync never undoes the
+operator: a node released or blocked in the cloud stays so there.
+Offline nothing is sent; the next connect sends it all again.
+
+Bench 2026-12-01: after the host's connect the Thingy (lab-registered,
+admitted Local before) became committed in the cloud with the same key,
+its Long RD ID and "Local", got its device, and the gateway's 17 log
+entries arrived; its next status report was stored (it had been shed
+before). `join remove` released it in the cloud at once; a new Local
+join (`join open`, `join start`, 56 s) committed it again as 0x0103, the
+log entries (removed, joining open, admitted) arriving as they
+happened.
 
 ## Memory
 

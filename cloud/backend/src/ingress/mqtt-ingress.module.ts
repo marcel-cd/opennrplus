@@ -1,18 +1,18 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { GatewaysModule } from '../gateways/gateways.module.js';
-import { JrcModule } from '../jrc/jrc.module.js';
+import { NodesModule } from '../nodes/nodes.module.js';
 import { GatewayCheckService } from './gateway-check.service.js';
 import { MqttIngressService } from './mqtt-ingress.service.js';
-import { MqttPublisherService } from './mqtt-publisher.service.js';
+import { MqttPublisherModule } from './mqtt-publisher.module.js';
 
 @Module({
-  // JrcModule depends back on MqttPublisherService: forward-ref the cycle.
-  imports: [GatewaysModule, forwardRef(() => JrcModule)],
-  providers: [MqttIngressService, MqttPublisherService, GatewayCheckService],
+  // NodesModule: the gateways' join reports (JoinReportService).
+  imports: [GatewaysModule, MqttPublisherModule, NodesModule],
+  providers: [MqttIngressService, GatewayCheckService],
   // MqttIngressService: a device release drops the node from its cache.
-  exports: [MqttPublisherService, MqttIngressService],
+  exports: [MqttPublisherModule, MqttIngressService],
 })
 export class MqttIngressModule {}

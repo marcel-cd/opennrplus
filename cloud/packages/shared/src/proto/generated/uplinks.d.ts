@@ -5370,8 +5370,14 @@ export namespace onrp {
             /** UplinkEnvelope meshOtaLeafStatus. */
             meshOtaLeafStatus?: (onrp.cloud.MeshOtaLeafStatus.$Properties|null);
 
+            /** UplinkEnvelope joinNode. */
+            joinNode?: (onrp.cloud.JoinNode.$Properties|null);
+
+            /** UplinkEnvelope joinLog. */
+            joinLog?: (onrp.cloud.JoinLogEntry.$Properties|null);
+
             /** UplinkEnvelope payload. */
-            payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus");
+            payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog");
 
             /**
              * Creates a new UplinkEnvelope instance using the specified properties.
@@ -5478,8 +5484,14 @@ export namespace onrp {
                 /** UplinkEnvelope meshOtaLeafStatus */
                 meshOtaLeafStatus?: (onrp.cloud.MeshOtaLeafStatus.$Properties|null);
 
+                /** UplinkEnvelope joinNode */
+                joinNode?: (onrp.cloud.JoinNode.$Properties|null);
+
+                /** UplinkEnvelope joinLog */
+                joinLog?: (onrp.cloud.JoinLogEntry.$Properties|null);
+
                 /** UplinkEnvelope payload */
-                payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus");
+                payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog");
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -5494,9 +5506,11 @@ export namespace onrp {
               gatewayEvent?: onrp.cloud.GatewayEvent.$Shape|null;
               gatewayMeshOtaStatus?: onrp.cloud.GatewayMeshOtaStatus.$Shape|null;
               meshOtaLeafStatus?: onrp.cloud.MeshOtaLeafStatus.$Shape|null;
+              joinNode?: onrp.cloud.JoinNode.$Shape|null;
+              joinLog?: onrp.cloud.JoinLogEntry.$Shape|null;
               $unknowns?: Uint8Array[];
             } & (
-              ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null }|{ payload?: "gatewayMeshOtaStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus: onrp.cloud.GatewayMeshOtaStatus.$Shape; meshOtaLeafStatus?: null }|{ payload?: "meshOtaLeafStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus: onrp.cloud.MeshOtaLeafStatus.$Shape })
+              ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "gatewayMeshOtaStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus: onrp.cloud.GatewayMeshOtaStatus.$Shape; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "meshOtaLeafStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus: onrp.cloud.MeshOtaLeafStatus.$Shape; joinNode?: null; joinLog?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape })
             );
         }
 
@@ -6407,6 +6421,366 @@ export namespace onrp {
 
             /** Shape of a MeshOtaLeafStatus. */
             type $Shape = onrp.cloud.MeshOtaLeafStatus.$Properties;
+        }
+
+        /**
+         * Properties of a JoinNode.
+         * @deprecated Use onrp.cloud.JoinNode.$Properties instead.
+         */
+        interface IJoinNode extends onrp.cloud.JoinNode.$Properties {
+        }
+
+        /** Represents a JoinNode. */
+        class JoinNode {
+
+            /**
+             * Constructs a new JoinNode.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cloud.JoinNode.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** JoinNode change. */
+            change: onrp.cloud.JoinNode.Change;
+
+            /** JoinNode eui64. */
+            eui64: Uint8Array;
+
+            /** JoinNode publicKey. */
+            publicKey: Uint8Array;
+
+            /** JoinNode longRdId. */
+            longRdId: number;
+
+            /** JoinNode hwModel. */
+            hwModel: number;
+
+            /** JoinNode how. */
+            how: onrp.cloud.JoinNode.How;
+
+            /**
+             * Creates a new JoinNode instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns JoinNode instance
+             */
+            static create(properties: onrp.cloud.JoinNode.$Shape): onrp.cloud.JoinNode & onrp.cloud.JoinNode.$Shape;
+            static create(properties?: onrp.cloud.JoinNode.$Properties): onrp.cloud.JoinNode;
+
+            /**
+             * Encodes the specified JoinNode message. Does not implicitly {@link onrp.cloud.JoinNode.verify|verify} messages.
+             * @param message JoinNode message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cloud.JoinNode.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified JoinNode message, length delimited. Does not implicitly {@link onrp.cloud.JoinNode.verify|verify} messages.
+             * @param message JoinNode message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cloud.JoinNode.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a JoinNode message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cloud.JoinNode & onrp.cloud.JoinNode.$Shape} JoinNode
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.JoinNode & onrp.cloud.JoinNode.$Shape;
+
+            /**
+             * Decodes a JoinNode message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cloud.JoinNode & onrp.cloud.JoinNode.$Shape} JoinNode
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.JoinNode & onrp.cloud.JoinNode.$Shape;
+
+            /**
+             * Verifies a JoinNode message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a JoinNode message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns JoinNode
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cloud.JoinNode;
+
+            /**
+             * Creates a plain object from a JoinNode message. Also converts values to other types if specified.
+             * @param message JoinNode
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cloud.JoinNode, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this JoinNode to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for JoinNode
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace JoinNode {
+
+            /** Properties of a JoinNode. */
+            interface $Properties {
+
+                /** JoinNode change */
+                change?: (onrp.cloud.JoinNode.Change|null);
+
+                /** JoinNode eui64 */
+                eui64?: (Uint8Array|null);
+
+                /** JoinNode publicKey */
+                publicKey?: (Uint8Array|null);
+
+                /** JoinNode longRdId */
+                longRdId?: (number|null);
+
+                /** JoinNode hwModel */
+                hwModel?: (number|null);
+
+                /** JoinNode how */
+                how?: (onrp.cloud.JoinNode.How|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a JoinNode. */
+            type $Shape = onrp.cloud.JoinNode.$Properties;
+
+            /** Change enum. */
+            enum Change {
+
+                /** CHANGE_UNSPECIFIED value */
+                CHANGE_UNSPECIFIED = 0,
+
+                /** CHANGE_ADMITTED value */
+                CHANGE_ADMITTED = 1,
+
+                /** CHANGE_REJOINED value */
+                CHANGE_REJOINED = 2,
+
+                /** CHANGE_REMOVED value */
+                CHANGE_REMOVED = 3,
+
+                /** CHANGE_SYNC value */
+                CHANGE_SYNC = 4
+            }
+
+            /** How enum. */
+            enum How {
+
+                /** HOW_UNSPECIFIED value */
+                HOW_UNSPECIFIED = 0,
+
+                /** HOW_LOCAL value */
+                HOW_LOCAL = 1,
+
+                /** HOW_REMOTE value */
+                HOW_REMOTE = 2,
+
+                /** HOW_KNOWN value */
+                HOW_KNOWN = 3
+            }
+        }
+
+        /**
+         * Properties of a JoinLogEntry.
+         * @deprecated Use onrp.cloud.JoinLogEntry.$Properties instead.
+         */
+        interface IJoinLogEntry extends onrp.cloud.JoinLogEntry.$Properties {
+        }
+
+        /** Represents a JoinLogEntry. */
+        class JoinLogEntry {
+
+            /**
+             * Constructs a new JoinLogEntry.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cloud.JoinLogEntry.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** JoinLogEntry seq. */
+            seq: number;
+
+            /** JoinLogEntry t. */
+            t: number;
+
+            /** JoinLogEntry event. */
+            event: onrp.cloud.JoinLogEntry.Event;
+
+            /** JoinLogEntry eui64. */
+            eui64: Uint8Array;
+
+            /** JoinLogEntry detail. */
+            detail: number;
+
+            /** JoinLogEntry reason. */
+            reason: string;
+
+            /**
+             * Creates a new JoinLogEntry instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns JoinLogEntry instance
+             */
+            static create(properties: onrp.cloud.JoinLogEntry.$Shape): onrp.cloud.JoinLogEntry & onrp.cloud.JoinLogEntry.$Shape;
+            static create(properties?: onrp.cloud.JoinLogEntry.$Properties): onrp.cloud.JoinLogEntry;
+
+            /**
+             * Encodes the specified JoinLogEntry message. Does not implicitly {@link onrp.cloud.JoinLogEntry.verify|verify} messages.
+             * @param message JoinLogEntry message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cloud.JoinLogEntry.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified JoinLogEntry message, length delimited. Does not implicitly {@link onrp.cloud.JoinLogEntry.verify|verify} messages.
+             * @param message JoinLogEntry message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cloud.JoinLogEntry.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a JoinLogEntry message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cloud.JoinLogEntry & onrp.cloud.JoinLogEntry.$Shape} JoinLogEntry
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.JoinLogEntry & onrp.cloud.JoinLogEntry.$Shape;
+
+            /**
+             * Decodes a JoinLogEntry message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cloud.JoinLogEntry & onrp.cloud.JoinLogEntry.$Shape} JoinLogEntry
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.JoinLogEntry & onrp.cloud.JoinLogEntry.$Shape;
+
+            /**
+             * Verifies a JoinLogEntry message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a JoinLogEntry message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns JoinLogEntry
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cloud.JoinLogEntry;
+
+            /**
+             * Creates a plain object from a JoinLogEntry message. Also converts values to other types if specified.
+             * @param message JoinLogEntry
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cloud.JoinLogEntry, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this JoinLogEntry to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for JoinLogEntry
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace JoinLogEntry {
+
+            /** Properties of a JoinLogEntry. */
+            interface $Properties {
+
+                /** JoinLogEntry seq */
+                seq?: (number|null);
+
+                /** JoinLogEntry t */
+                t?: (number|null);
+
+                /** JoinLogEntry event */
+                event?: (onrp.cloud.JoinLogEntry.Event|null);
+
+                /** JoinLogEntry eui64 */
+                eui64?: (Uint8Array|null);
+
+                /** JoinLogEntry detail */
+                detail?: (number|null);
+
+                /** JoinLogEntry reason */
+                reason?: (string|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a JoinLogEntry. */
+            type $Shape = onrp.cloud.JoinLogEntry.$Properties;
+
+            /** Event enum. */
+            enum Event {
+
+                /** EVENT_UNSPECIFIED value */
+                EVENT_UNSPECIFIED = 0,
+
+                /** EVENT_ADMITTED value */
+                EVENT_ADMITTED = 1,
+
+                /** EVENT_REJOINED value */
+                EVENT_REJOINED = 2,
+
+                /** EVENT_PENDING value */
+                EVENT_PENDING = 3,
+
+                /** EVENT_REFUSED value */
+                EVENT_REFUSED = 4,
+
+                /** EVENT_EDHOC_FAILED value */
+                EVENT_EDHOC_FAILED = 5,
+
+                /** EVENT_REMOVED value */
+                EVENT_REMOVED = 6,
+
+                /** EVENT_WINDOW_OPEN value */
+                EVENT_WINDOW_OPEN = 7,
+
+                /** EVENT_WINDOW_CLOSED value */
+                EVENT_WINDOW_CLOSED = 8
+            }
         }
 
         /**

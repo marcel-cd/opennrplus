@@ -52,6 +52,12 @@ const NAV: NavItem[] = [
     icon: IconDevices,
     badgeKey: 'devices',
   },
+  {
+    id: 'join-log',
+    to: '/join-log',
+    labelKey: 'nav.joinLog',
+    icon: IconLog,
+  },
 ];
 
 export function Sidebar() {

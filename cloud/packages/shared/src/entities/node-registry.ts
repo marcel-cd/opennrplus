@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { KnownHwModelCode, KnownNodeHwModelCode } from './hw-models.js';
 import { DeviceCode, Eui64Hex } from './ids.js';
+import { JoinHow } from './join-log.js';
 
 /**
  * Lab-line registration of a Known node (doc/architecture.md J2), sent by
@@ -25,9 +26,10 @@ export type RegisterNodeInput = z.infer<typeof RegisterNodeInput>;
 export const NodeClaimState = z.enum(['unclaimed', 'pending_admin', 'committed', 'blocked']);
 export type NodeClaimState = z.infer<typeof NodeClaimState>;
 
-/** Public view of a `node_registry` row. PSK_JRC is never included. */
+/** Public view of a `node_registry` row (keyed by EUI-64). */
 export const NodeRegistryEntry = z.object({
-  serial: z.string(),
+  // Null for a node that joined without a lab registration.
+  serial: z.string().nullable(),
   eui64: z.string(),
   // P-256 x || y as 128 hex chars; null for a node registered without one.
   publicKeyHex: z.string().nullable(),
@@ -37,15 +39,19 @@ export const NodeRegistryEntry = z.object({
   claimState: NodeClaimState,
   adminApproved: z.boolean(),
   hwModel: KnownHwModelCode.nullable(),
-  // Given by the join server at the commit (0x0001-0xEFFF); null before.
+  // Given by the gateway's join server (0x0001-0xEFFF); null before.
   longRdId: z.number().int().nullable(),
+  // The gateway's report of the join (plan 3.4b); null before.
+  admittedHow: JoinHow.nullable(),
+  admittedBy: z.string().nullable(), // the gateway's code
+  admittedAt: z.coerce.date().nullable(),
   createdAt: z.coerce.date(),
 });
 export type NodeRegistryEntry = z.infer<typeof NodeRegistryEntry>;
 
 /** A join waiting for the operator (`pending_admin`) or refused (`blocked`). */
 export const PendingClaim = z.object({
-  serial: z.string(),
+  serial: z.string().nullable(),
   eui64: Eui64Hex,
   claimState: NodeClaimState,
   adminApproved: z.boolean(),

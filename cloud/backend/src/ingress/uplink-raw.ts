@@ -26,6 +26,9 @@ export function decodedToRaw(decoded: DecodedUplink): Record<string, unknown> {
   if (decoded.kind === 'gw/event') {
     return { ts: ts.toISOString(), type: decoded.data.type, payload: decoded.data.payload };
   }
+  if (decoded.kind === 'gw/join-node' || decoded.kind === 'gw/join-log') {
+    return { ...decoded.data, ts: ts.toISOString() };
+  }
   const d = decoded.data;
   return {
     ts: ts.toISOString(),

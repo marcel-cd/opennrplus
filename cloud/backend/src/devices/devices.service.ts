@@ -3,17 +3,15 @@
 
 import { ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Device, UpdateDeviceInput } from '@opennrplus/shared';
-import { and, asc, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
-import { deviceTelemetry } from '../db/schema/device-telemetry.js';
 import { type DeviceRow, devices } from '../db/schema/devices.js';
-import { gateways } from '../db/schema/gateways.js';
 import { nodeRegistry } from '../db/schema/node-registry.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { MqttIngressService } from '../ingress/mqtt-ingress.service.js';
-import { JrcService } from '../jrc/jrc.service.js';
-import { JrcMgmtService } from '../jrc/jrc-mgmt.service.js';
+import { registryDeviceCode } from '../nodes/registry-code.js';
+import { RosterService } from '../nodes/roster.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 
 @Injectable()
@@ -24,8 +22,7 @@ export class DevicesService {
     @Inject(DB) private readonly db: Db,
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
     @Inject(GatewayAuditService) private readonly audit: GatewayAuditService,
-    @Inject(JrcService) private readonly jrc: JrcService,
-    @Inject(JrcMgmtService) private readonly jrcMgmt: JrcMgmtService,
+    @Inject(RosterService) private readonly roster: RosterService,
     @Inject(MqttIngressService) private readonly ingress: MqttIngressService,
   ) {}
 
@@ -56,24 +53,20 @@ export class DevicesService {
 
   /**
    * "Delete device": release the node from the network. Its registry row
-   * goes back to unclaimed (a rejoin needs the operator's approval again),
-   * its Long RD ID is retired, and the node is told end to end to drop
-   * its keys (UNPROVISION). The devices row stays for its telemetry; the
-   * PSK_JRC and OSCORE counters stay, so no PIV is ever reused.
+   * goes back to unclaimed (a rejoin needs a decision again), its Long RD
+   * ID is retired, and the roster without it goes to the gateways. The
+   * devices row stays for its telemetry. The node keeps the network keys
+   * until they change (K2, plan 5.5).
    */
   async remove(id: string, actorUserId: string): Promise<void> {
     const device = await this.requireRow(id);
     const [registry] = await this.db
-      .select({
-        eui64: nodeRegistry.eui64,
-        claimState: nodeRegistry.claimState,
-        longRdId: nodeRegistry.longRdId,
-      })
+      .select({ eui64: nodeRegistry.eui64, claimState: nodeRegistry.claimState })
       .from(nodeRegistry)
-      .where(eq(nodeRegistry.serial, device.code))
+      .where(eq(registryDeviceCode, device.code))
       .limit(1);
     if (!registry) {
-      // No registry entry, nothing to unprovision: just drop the row.
+      // No registry entry: just drop the row.
       await this.db.delete(devices).where(eq(devices.id, id));
       this.realtime.publishDeviceRemove(id);
       return;
@@ -99,10 +92,9 @@ export class DevicesService {
           claimStateChangedAt: now,
           updatedAt: now,
         })
-        .where(eq(nodeRegistry.serial, device.code));
+        .where(eq(nodeRegistry.eui64, registry.eui64));
     });
 
-    const euiHex = Buffer.from(registry.eui64).toString('hex');
     await this.audit.record({
       gatewayId: null,
       event: 'node_released',
@@ -114,19 +106,8 @@ export class DevicesService {
       },
     });
     this.realtime.publishDeviceRemove(id);
-    this.ingress.forgetDevice(euiHex);
-    await this.jrcMgmt.requestUnprovision({
-      serial: device.code,
-      eui64: new Uint8Array(registry.eui64),
-      actorUserId,
-      // Logged by the node; the wire caps it at 32 bytes.
-      reason: 'released',
-      longRdId: registry.longRdId,
-      fallbackGatewayCode: await this.lastGateway(id),
-    });
-    // After queueing: the roster keeps the node under its old address until
-    // the UNPROVISION is answered, since the gateway addresses it by that.
-    await this.jrc.publishNetworkRoster();
+    this.ingress.forgetDevice(Buffer.from(registry.eui64).toString('hex'));
+    await this.roster.publishNetworkRoster();
     this.log.log(`released node ${device.code} (device ${id}) by ${actorUserId}`);
   }
 
@@ -138,18 +119,6 @@ export class DevicesService {
       .limit(1);
     if (!row) throw new NotFoundException(`device ${id} not found`);
     return row;
-  }
-
-  /** Gateway of the node's latest status report — a send hint until it is heard again. */
-  private async lastGateway(deviceId: string): Promise<string | null> {
-    const [row] = await this.db
-      .select({ code: gateways.code })
-      .from(deviceTelemetry)
-      .innerJoin(gateways, eq(gateways.id, deviceTelemetry.gatewayId))
-      .where(eq(deviceTelemetry.deviceId, deviceId))
-      .orderBy(desc(deviceTelemetry.ts))
-      .limit(1);
-    return row?.code ?? null;
   }
 }
 

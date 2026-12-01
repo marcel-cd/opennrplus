@@ -36,6 +36,20 @@
       "when": 1796121886215,
       "tag": "0004_node_public_key",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796136735044,
+      "tag": "0005_gateway_join_server",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796137240984,
+      "tag": "0006_join_reports",
+      "breakpoints": true
     }
   ]
 }

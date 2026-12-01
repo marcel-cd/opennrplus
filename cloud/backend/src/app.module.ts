@@ -11,9 +11,9 @@ import { GatewayRegistryModule } from './gateway-registry/gateway-registry.modul
 import { GatewaysModule } from './gateways/gateways.module.js';
 import { HealthModule } from './health/health.module.js';
 import { MqttIngressModule } from './ingress/mqtt-ingress.module.js';
-import { JrcModule } from './jrc/jrc.module.js';
 import { LabRegistryModule } from './lab-registry/lab-registry.module.js';
 import { NetworkModule } from './network/network.module.js';
+import { NodesModule } from './nodes/nodes.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 
 @Module({
@@ -37,7 +37,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     NetworkModule,
     LabRegistryModule,
     MqttIngressModule,
-    JrcModule,
+    NodesModule,
     DevicesModule,
   ],
 })

@@ -25,6 +25,7 @@
 #include "join_log.h"
 #include "join_priv.h"
 #include "join_registry.h"
+#include "join_report.h"
 #include "join_server.h"
 #include "modules/slip_fleet/slip_fleet.h"
 
@@ -62,12 +63,13 @@ static bool print_node(const join_registry_entry_t *e, void *user)
 	return true;
 }
 
-static bool print_log(const join_log_entry_t *e, void *user)
+static bool print_log(const join_log_entry_t *e, uint32_t seq, void *user)
 {
 	static const uint8_t zero[8];
 	char eui[17] = "-";
 
 	(void)user;
+	printf("%4u ", (unsigned int)seq);
 	if (memcmp(e->eui64, zero, 8) != 0) {
 		join_eui64_str(e->eui64, eui);
 	}
@@ -105,10 +107,15 @@ static int status(void)
 
 static int remove_node(const char *arg)
 {
+	join_registry_entry_t e;
 	uint8_t eui[8];
 
 	if (!parse_eui64(arg, eui)) {
 		printf("usage: join remove <eui64, 16 hex digits>\n");
+		return 1;
+	}
+	if (!join_registry_find(eui, &e)) {
+		printf("join remove: not registered\n");
 		return 1;
 	}
 	esp_err_t err = join_registry_remove(eui);
@@ -119,6 +126,7 @@ static int remove_node(const char *arg)
 	}
 	(void)slip_fleet_send_remove(eui);
 	join_log_add(JOIN_LOG_REMOVED, eui, 0);
+	join_report_node(JOIN_REPORT_REMOVED, &e);
 	printf("%s removed (it keeps the network keys until they change, plan 5.5)\n", arg);
 	return 0;
 }

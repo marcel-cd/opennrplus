@@ -22,7 +22,7 @@ export function useApproveClaim() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (eui64Hex: string) =>
-      api.post<{ ok: true; serial: string }>(`/devices/${eui64Hex}/approve`, {}),
+      api.post<{ ok: true; eui64: string }>(`/devices/${eui64Hex}/approve`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: [...pendingClaimsKey] }),
   });
 }
@@ -31,7 +31,7 @@ export function useRejectClaim() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ eui64Hex, reason }: { eui64Hex: string; reason: string }) =>
-      api.post<{ ok: true; serial: string }>(`/devices/${eui64Hex}/reject`, { reason }),
+      api.post<{ ok: true; eui64: string }>(`/devices/${eui64Hex}/reject`, { reason }),
     onSuccess: () => qc.invalidateQueries({ queryKey: [...pendingClaimsKey] }),
   });
 }

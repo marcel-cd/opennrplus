@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { KnownHwModelCode } from '../entities/hw-models.js';
 import { DeviceCode, Eui64Hex, GatewayCode } from '../entities/ids.js';
+import { JoinHow, JoinLogEvent } from '../entities/join-log.js';
 
 // Shapes the ingress validates after `decodeProtobufUplink`. The wire is
 // the protobuf in proto/cloud-uplink_001.proto.
@@ -63,14 +64,44 @@ export const DeviceStatusUplink = z.object({
 });
 export type DeviceStatusUplink = z.infer<typeof DeviceStatusUplink>;
 
-// === EUI-64 → serial roster (cloud -> gateway) ===
+// The gateway's join server (plan 3.4b) on `tb/<gw>/gw/join`: a node in
+// its registry, and one decision of its join log.
+export const JoinNodeUplink = z.object({
+  ts: z.coerce.date(),
+  change: z.enum(['admitted', 'rejoined', 'removed', 'sync']),
+  eui64Hex: Eui64Hex,
+  // P-256 x || y (K1); absent for a removal.
+  publicKeyHex: z
+    .string()
+    .regex(/^[0-9a-f]{128}$/)
+    .optional(),
+  longRdId: z.number().int().min(0).max(0xefff),
+  hwModel: z.number().int().min(0).max(255),
+  how: JoinHow.optional(),
+});
+export type JoinNodeUplink = z.infer<typeof JoinNodeUplink>;
+
+export const JoinLogUplink = z.object({
+  ts: z.coerce.date(),
+  seq: z.number().int().nonnegative(),
+  // Unix seconds, or the gateway's uptime below 10^9 (no time yet).
+  t: z.number().int().nonnegative(),
+  event: JoinLogEvent,
+  eui64Hex: Eui64Hex.optional(),
+  detail: z.number().int(),
+  reason: z.string().max(31).optional(),
+});
+export type JoinLogUplink = z.infer<typeof JoinLogUplink>;
+
+// === The joined nodes (cloud -> gateway) ===
 //
-// `tb/<gw>/devices/roster` (retained) + `tb/<gw>/devices/joined`. The
-// gateway maps mesh peers to serials and Long RD IDs with it.
+// `tb/<gw>/devices/roster` (retained). The gateway maps mesh peers to
+// EUI-64s and Long RD IDs with it.
 
 export const DeviceRosterEntry = z.object({
   eui64Hex: Eui64Hex,
-  serial: DeviceCode,
+  // A node registered by the lab has one; one joined Local has none.
+  serial: DeviceCode.optional(),
   // Missing = unknown variant.
   hwModel: KnownHwModelCode.optional(),
   // Long RD ID the cloud allocated (0x0001..0xEFFF); missing = none yet.
@@ -86,10 +117,3 @@ export const DevicesRosterPayload = z.object({
   generatedAt: z.coerce.date(),
 });
 export type DevicesRosterPayload = z.infer<typeof DevicesRosterPayload>;
-
-export const DeviceJoinedPayload = z.object({
-  eui64Hex: Eui64Hex,
-  serial: DeviceCode,
-  joinedAt: z.coerce.date(),
-});
-export type DeviceJoinedPayload = z.infer<typeof DeviceJoinedPayload>;

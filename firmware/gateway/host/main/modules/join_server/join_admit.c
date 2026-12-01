@@ -26,6 +26,7 @@
 #include "join_log.h"
 #include "join_priv.h"
 #include "join_registry.h"
+#include "join_report.h"
 #include "modules/net_config/net_config.h"
 #include "modules/slip_bridge/slip_bridge.h"
 #include "modules/slip_fleet/slip_fleet.h"
@@ -163,6 +164,7 @@ void join_admit(void *user, const struct onrp_jrc_node *node, struct onrp_cojp_r
 		join_log_add(JOIN_LOG_REJOINED, node->eui64, 0);
 		ESP_LOGI(TAG, "%s joins again, Long RD ID 0x%04x", eui, (unsigned int)e.long_rd_id);
 		ok(resp, &e, &net);
+		join_report_node(JOIN_REPORT_REJOINED, &e);
 		return;
 	}
 	if (!window_take()) {
@@ -180,4 +182,5 @@ void join_admit(void *user, const struct onrp_jrc_node *node, struct onrp_cojp_r
 		 eui, (unsigned int)e.long_rd_id, (unsigned int)e.hw_model, fp[0], fp[1], fp[2],
 		 fp[3]);
 	ok(resp, &e, &net);
+	join_report_node(JOIN_REPORT_ADMITTED, &e);
 }

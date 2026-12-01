@@ -78,7 +78,7 @@ export function PendingClaimsPage() {
               {rows.map((c) => (
                 <tr key={c.eui64}>
                   <td className="mono" style={{ padding: '10px 14px', fontSize: 12 }}>
-                    {c.serial}
+                    {c.serial ?? '—'}
                   </td>
                   <td className="mono-tiny" style={{ padding: '10px 14px', color: 'var(--ink-2)' }}>
                     {c.eui64}

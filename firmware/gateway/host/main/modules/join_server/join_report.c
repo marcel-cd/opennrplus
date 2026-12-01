@@ -1,0 +1,153 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/* join_report — see join_report.h. */
+
+#include "join_report.h"
+
+#include <string.h>
+#include <time.h>
+
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "pb_encode.h"
+
+#include "bus/events.h"
+#include "bus/tybus.h"
+#include "cloud-uplink_001.pb.h"
+#include "cloud/identity.h"
+#include "config/config.h"
+#include "modules/mqtt/mqtt.h"
+
+static const char *TAG = "join_report";
+
+#define TOPIC "gw/join" /* below tb/<gw>/ */
+
+/* One envelope and buffer for every task, under the lock: the envelope's
+ * union is too big for the callers' stacks. */
+static onrp_cloud_UplinkEnvelope s_env;
+static uint8_t s_buf[192];
+static SemaphoreHandle_t s_lock;
+
+/* As gw_status: the enrolled serial, else the pre-enrol code. */
+static void gateway_code(char *out, size_t out_sz)
+{
+	if (identity_is_enrolled() && identity_get_serial(out, out_sz) == ESP_OK && out[0] != '\0') {
+		return;
+	}
+	(void)config_get_str(CFG_GW_CODE, out, out_sz, NULL);
+}
+
+static void begin(pb_size_t tag)
+{
+	time_t now = time(NULL);
+
+	s_env = (onrp_cloud_UplinkEnvelope)onrp_cloud_UplinkEnvelope_init_zero;
+	s_env.has_ts = true;
+	s_env.ts.seconds = (int64_t)now;
+	gateway_code(s_env.gateway_code, sizeof(s_env.gateway_code));
+	s_env.which_payload = tag;
+}
+
+static void send(void)
+{
+	pb_ostream_t st = pb_ostream_from_buffer(s_buf, sizeof(s_buf));
+
+	if (!pb_encode(&st, onrp_cloud_UplinkEnvelope_fields, &s_env)) {
+		ESP_LOGW(TAG, "encode failed: %s", PB_GET_ERROR(&st));
+		return;
+	}
+	(void)mqtt_publish_tb_proto(TOPIC, s_buf, st.bytes_written);
+}
+
+void join_report_node(join_report_change_t change, const join_registry_entry_t *e)
+{
+	uint8_t x[32], y[32];
+	bool key = change != JOIN_REPORT_REMOVED && join_registry_key(e->eui64, x, y) == ESP_OK;
+
+	if (s_lock == NULL || !mqtt_is_connected()) {
+		return;
+	}
+	xSemaphoreTake(s_lock, portMAX_DELAY);
+	begin(onrp_cloud_UplinkEnvelope_join_node_tag);
+	onrp_cloud_JoinNode *n = &s_env.payload.join_node;
+
+	n->change = (onrp_cloud_JoinNode_Change)change;
+	memcpy(n->eui64, e->eui64, sizeof(n->eui64));
+	if (key) {
+		memcpy(n->public_key, x, 32);
+		memcpy(&n->public_key[32], y, 32);
+	}
+	n->long_rd_id = e->long_rd_id;
+	n->hw_model = e->hw_model;
+	n->how = (onrp_cloud_JoinNode_How)e->how;
+	send();
+	xSemaphoreGive(s_lock);
+}
+
+void join_report_log(const join_log_entry_t *e, uint32_t seq)
+{
+	static const uint8_t zero[8];
+
+	if (s_lock == NULL || !mqtt_is_connected()) {
+		return;
+	}
+	xSemaphoreTake(s_lock, portMAX_DELAY);
+	begin(onrp_cloud_UplinkEnvelope_join_log_tag);
+	onrp_cloud_JoinLogEntry *l = &s_env.payload.join_log;
+
+	l->seq = seq;
+	l->t = e->t;
+	l->event = (onrp_cloud_JoinLogEntry_Event)e->event;
+	if (memcmp(e->eui64, zero, 8) != 0) {
+		l->eui64.size = 8;
+		memcpy(l->eui64.bytes, e->eui64, 8);
+	}
+	l->detail = e->detail;
+	if (e->event == JOIN_LOG_REFUSED) {
+		strncpy(l->reason, join_log_why_str(e->detail), sizeof(l->reason) - 1);
+	}
+	send();
+	xSemaphoreGive(s_lock);
+}
+
+static bool sync_node(const join_registry_entry_t *e, void *user)
+{
+	(void)user;
+	join_report_node(JOIN_REPORT_SYNC, e);
+	return true;
+}
+
+static bool sync_log(const join_log_entry_t *e, uint32_t seq, void *user)
+{
+	(void)user;
+	join_report_log(e, seq);
+	return true;
+}
+
+/* A broker session (tybus thread): the registry and the log again. */
+static void on_connected(const TyBusEvent *ev)
+{
+	(void)ev;
+	join_registry_iter(sync_node, NULL);
+	join_log_iter(sync_log, NULL);
+	ESP_LOGI(TAG, "registry (%u nodes) and join log to the cloud", join_registry_count());
+}
+
+static const TyBusStateTableRow kTable[] = {
+	{ NULL, BROKER_EVENT_CONNECTED, NULL, on_connected, NULL, NULL, false },
+};
+
+static TyBusSubscriber s_sub = TB_SUBSCRIBER("join_report", kTable, TB_TABLE_ROW_COUNT(kTable),
+					     NULL);
+
+esp_err_t join_report_init(void)
+{
+	s_lock = xSemaphoreCreateMutex();
+	if (s_lock == NULL) {
+		return ESP_ERR_NO_MEM;
+	}
+	tyBusSubscribe(&s_sub);
+	return ESP_OK;
+}

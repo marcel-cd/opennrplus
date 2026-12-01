@@ -66,3 +66,9 @@ onrp.cloud.GatewayMeshOtaStatus.Target.eui64          max_size:8   fixed_length:
 # already reaches the cloud verbatim on tb/<gw>/dev/<eui64hex>/event
 # via mesh_relay. No reason to duplicate it on the rollout topic.)
 # (No `targets` cap — `changed_target` is optional/singular now.)
+
+# ── JoinNode / JoinLogEntry (plan 3.4b) ─────────────────────────────
+onrp.cloud.JoinNode.eui64            max_size:8 fixed_length:true
+onrp.cloud.JoinNode.public_key       max_size:64 fixed_length:true
+onrp.cloud.JoinLogEntry.eui64        max_size:8
+onrp.cloud.JoinLogEntry.reason       max_size:32

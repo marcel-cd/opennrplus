@@ -335,7 +335,8 @@ message DeviceRosterEntry {
                            // topic the cloud publishes
                            // (`tb/<gw>/dev/<eui64>/{screen|flow|ota|state}`)
                            // and the leaf's OSCORE Sender ID.
-  string serial   = 2;     // matches ^KLK-[A-Z0-9]{1,12}$
+  string serial   = 2;     // the node's serial (^DNR-[A-Z0-9]{1,12}$),
+                           // empty for a node joined without one
   uint32 hw_model = 3;     // hardware-variant uint8 code (see
                            // packages/shared/src/entities/hw-models.ts).
                            // Gateway picks the matching cached mesh-OTA
@@ -354,9 +355,9 @@ message DevicesRoster {
   google.protobuf.Timestamp  generated_at = 3;
 }
 
-// Cloud → gateway cache-warming hint emitted alongside every JRC
-// commit (fire-and-forget; the retained roster is the source of
-// truth).
+// Cloud → gateway hint of the cloud's former JRC; no longer sent (the
+// join runs at the gateway, doc/join/protocol.md). Kept for the wire's
+// append-only rule.
 message DeviceJoined {
   bytes                     eui64     = 1;
   string                    serial    = 2;

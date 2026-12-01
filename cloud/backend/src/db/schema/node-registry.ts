@@ -3,7 +3,6 @@
 
 import { sql } from 'drizzle-orm';
 import {
-  bigint,
   boolean,
   check,
   index,
@@ -14,18 +13,21 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from 'drizzle-orm/pg-core';
+import { gateways } from './gateways.js';
 import { bytea } from './network.js';
 
 /**
- * RFC 9031 CoJP claim state.
+ * A node's state in the network (doc/architecture.md J2). The join runs at
+ * the gateways' join servers; this is the cloud's policy and record.
  *
- * - unclaimed:     registered by the lab tool, no Join_Request seen yet (or
- *                  released).
- * - pending_admin: first Join_Request seen; `admin_approved` flips on the
- *                  operator's approve, the next poll commits.
- * - committed:     the node got its Join_Response; re-polls replay it.
- * - blocked:       rejected by the operator; needs intervention.
+ * - unclaimed:     registered by the lab tool (Known), not joined yet, or
+ *                  released.
+ * - pending_admin: asked to join through a gateway (Remote); the operator's
+ *                  approve sets `admin_approved`, the gateway admits it.
+ * - committed:     joined; a gateway admitted it.
+ * - blocked:       rejected by the operator.
  */
 export const nodeClaimState = pgEnum('node_claim_state', [
   'unclaimed',
@@ -37,43 +39,39 @@ export const nodeClaimState = pgEnum('node_claim_state', [
 export const nodeRegistry = pgTable(
   'node_registry',
   {
-    // Serial as printed on the node; the lab tool is the only writer.
-    serial: text('serial').primaryKey(),
-    // Identity EUI-64: OSCORE ID Context and the MQTT topic segment.
-    eui64: bytea('eui64').notNull(),
+    // Identity EUI-64: the node's name to the join server and in the topics.
+    eui64: bytea('eui64').primaryKey(),
+    // Serial as printed on the node, from the lab tool; none for a node
+    // that joined without a lab registration.
+    serial: text('serial'),
     hwModel: smallint('hw_model'),
     // The node's P-256 public key x || y, 64 bytes (K1): its EDHOC credential,
     // registered by the lab tool for a Known node, else learnt at the join.
     publicKey: bytea('public_key'),
-    // 32-byte OSCORE Master Secret (RFC 8613 §3.1) burned at lab flashing.
-    pskJrc: bytea('psk_jrc'),
-    // Replay window of the node's requests (RFC 8613 §7.4): highest SSN
-    // seen plus a 64-bit bitmap below it, big-endian.
-    oscoreReplayHighWater: bigint('oscore_replay_high_water', { mode: 'number' })
-      .notNull()
-      .default(0),
-    oscoreReplayBitmap: bytea('oscore_replay_bitmap')
-      .notNull()
-      .default(sql`'\\x0000000000000000'::bytea`),
-    // Cloud Sender Sequence Number. Persisted: a PIV reused after a restart
-    // would reuse an AES-CCM nonce.
-    cloudOscoreSsn: bigint('cloud_oscore_ssn', { mode: 'number' }).notNull().default(0),
     claimState: nodeClaimState('claim_state').notNull().default('unclaimed'),
     claimStateChangedAt: timestamp('claim_state_changed_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
-    // Set by the operator's approve; read by the next Join_Request.
+    // Set by the operator's approve; the gateways learn it (plan 3.4d).
     adminApproved: boolean('admin_approved').notNull().default(false),
     blockedReason: text('blocked_reason'),
-    // Long RD ID from the network counter (0x0001..0xEFFF), sent in the
-    // Join_Response. NULL until the first commit; NULL again (retired) on
-    // release.
+    // Long RD ID the admitting gateway gave (0x0001..0xEFFF). NULL until
+    // it joined; NULL again (retired) on release.
     longRdId: integer('long_rd_id'),
+    // The gateway's report of the join (plan 3.4b): how (local / remote /
+    // known), which gateway, when.
+    admittedHow: text('admitted_how'),
+    admittedByGatewayId: uuid('admitted_by_gateway_id').references(() => gateways.id, {
+      onDelete: 'set null',
+    }),
+    admittedAt: timestamp('admitted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
-    eui64Unique: uniqueIndex('node_registry_eui64_unique').on(t.eui64),
+    serialUnique: uniqueIndex('node_registry_serial_unique')
+      .on(t.serial)
+      .where(sql`${t.serial} IS NOT NULL`),
     byState: index('node_registry_state').on(t.claimState),
     byHwModel: index('node_registry_hw_model').on(t.hwModel),
     longRdIdUnique: uniqueIndex('node_registry_long_rd_id')

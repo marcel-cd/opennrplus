@@ -14,8 +14,9 @@
  *                     verbatim in a cloud-uplink GatewayDeviceFrame on
  *                     tb/<gw>/dev/<eui64>/<axis>; anything that is not an
  *                     Envelope is logged and dropped
- *   CoJP, CoJP management, CoJP relay
- *                     opaque bytes to cojp_relay
+ *   CoJP              a pledge's join: to the join server (join_server.h)
+ *   CoJP management, CoJP relay
+ *                     not served (plan 5.5, 4.5): logged and dropped
  */
 
 #pragma once

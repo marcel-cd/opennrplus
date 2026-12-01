@@ -2,11 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Protobuf decode of the uplinks (proto/cloud-uplink_001.proto, the `_001`
-// wire). Every non-CoJP uplink carries the MQTT v5 content-type
-// "application/x-protobuf"; CoJP payloads are opaque OSCORE bytes and never
-// pass through here (backend/src/jrc/).
+// wire). Every uplink carries the MQTT v5 content-type
+// "application/x-protobuf".
 
 import { onrp } from '../proto/generated/uplinks.js';
+import {
+  type DecodedJoinLog,
+  type DecodedJoinNode,
+  decodeJoinLog,
+  decodeJoinNode,
+} from './join-uplink.js';
 import type { ParsedTopic } from './topics.js';
 
 export const PROTOBUF_CONTENT_TYPE = 'application/x-protobuf';
@@ -134,7 +139,9 @@ export interface DecodedDeviceStatus {
 export type DecodedUplink =
   | { kind: 'gw/status'; data: DecodedGatewayStatus }
   | { kind: 'gw/event'; data: DecodedGatewayEvent }
-  | { kind: 'dev/status'; data: DecodedDeviceStatus };
+  | { kind: 'dev/status'; data: DecodedDeviceStatus }
+  | { kind: 'gw/join-node'; data: DecodedJoinNode }
+  | { kind: 'gw/join-log'; data: DecodedJoinLog };
 
 /**
  * Decode an `onrp.cloud.UplinkEnvelope` against its topic. Throws on a
@@ -203,6 +210,12 @@ export function decodeProtobufUplink(topic: ParsedTopic, payload: Uint8Array): D
         gatewayContext: extractGatewayContext(frame),
       },
     };
+  }
+
+  if (topic.kind === 'gw' && topic.leaf === 'join') {
+    if (env.joinNode) return { kind: 'gw/join-node', data: decodeJoinNode(env.joinNode, ts) };
+    if (env.joinLog) return { kind: 'gw/join-log', data: decodeJoinLog(env.joinLog, ts) };
+    throw new Error('expected join_node or join_log payload');
   }
 
   throw new Error(`topic axis ${topic.kind}/${topic.leaf} has no protobuf decoder`);

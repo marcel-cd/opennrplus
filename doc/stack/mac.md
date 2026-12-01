@@ -312,7 +312,7 @@ by unicast and never in a beacon (S1, wording of 2026-11-28; as built in
 ## Join path (4.3b, as built)
 
 A node that has no MAC keys yet — a **pledge** — reaches the join server
-(JRC) through an FT of the secured network (security.mode 1), like the
+(the join server on the gateway host, J3) through an FT of the secured network (security.mode 1), like the
 unsecured join traffic of 6TiSCH (RFC 9031) and the Secure Joining of
 TS 103 874-2 10.3 (unsecured association, only the authentication
 endpoint forwarded). Rule J1 in `doc/architecture.md`.
@@ -322,7 +322,7 @@ endpoint forwarded). Rule J1 in `doc/architecture.md`.
   says, and takes plain PDUs. It asks as a mains node (no Power const),
   so the Join Response comes in its 1 s occurrences instead of the
   battery's 10 s listen occurrences. Its Long RD ID is a temporary one
-  (today: the one made from the hardware ID; the JRC allocates the real
+  (today: the one made from the hardware ID; the join server allocates the real
   one, 3.2).
 - **Joining announced (4.9):** the FT takes pledges only while joining
   is open (`onrp_mac_join_open()`: seconds, or until closed; the
@@ -365,7 +365,7 @@ endpoint forwarded). Rule J1 in `doc/architecture.md`.
   refused when sent and dropped when received, before any reassembly
   state is spent (`not join` in `mac status`). The MAC marks it:
   `onrp_mac_data_rx.pledge`, `onrp_mac_link_pledge()`. What the pledge
-  sends is not authenticated by anybody but the JRC (OSCORE).
+  sends is not authenticated by anybody but the join server (EDHOC, OSCORE).
 - **For a while:** `join.pledge_time_s` after its first association as a
   pledge the FT releases it (asking again does not extend the time);
   silent pledges go like every child (`keepalive.forget_after`).
@@ -997,9 +997,12 @@ radio says `on the CoJP (pledge, no MAC security) endpoint`; the Thingy
 logs `data from the backend … on endpoint 0x1c6f (CoJP) #…: "join
 response" (not handled yet)` within about 2 s.
 
-**5. Down, from MQTT (a `P` frame).** Within 5 minutes of step 2 (the
-host remembers which way the pledge came), a CoAP response — code 2.04,
-as a Join Response has it:
+**5. Down, from MQTT (a `P` frame).** (As run 2026-11-30: the host's
+CoJP relay to the cloud went in 3.4a; a pledge's CoJP goes to the join
+server on the host now, `doc/gateway/join-server.md`, and steps 2 and 5
+see it answer instead.) Within 5 minutes of step 2 (the host remembers
+which way the pledge came), a CoAP response — code 2.04, as a Join
+Response has it:
 
 ```
 printf '\x60\x44\x12\x34join-response' | mosquitto_pub -h localhost -p 1884 -t tb/GW-01/dev/024f4e52<id>/cojp_cmd -s

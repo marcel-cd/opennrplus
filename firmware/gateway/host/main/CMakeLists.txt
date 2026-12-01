@@ -105,9 +105,6 @@ idf_component_register(
         "modules/net_config/net_config.c"
         "modules/net_config/net_config_mqtt.c"
         "modules/mesh_relay/mesh_relay.c"
-        "modules/cojp_relay/cojp_relay.c"
-        "modules/cojp_relay/cojp_downlink.c"
-        "modules/cojp_relay/cojp_pending.c"
         "modules/device_roster/device_roster.c"
         "modules/join_server/join_server.c"
         "modules/join_server/join_admit.c"
@@ -116,6 +113,7 @@ idf_component_register(
         "modules/join_server/join_key.c"
         "modules/join_server/join_log.c"
         "modules/join_server/join_registry.c"
+        "modules/join_server/join_report.c"
         "modules/join_server/join_shell.c"
         # The MAC configuration keys (C2), for the join.* ones: the
         # defaults, names and checks shared with the radio and the node.

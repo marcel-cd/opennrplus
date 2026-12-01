@@ -14,7 +14,7 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 - [x] 2.4 Network configuration (C2): cloud → host → radio, applied at runtime (bench 2026-11-30: cloud keys taken by the running FT, cluster period 1000 ms on air without a reboot, back to the default, an invalid period refused by the radio; the nodes' part with C1 later)
 - [x] 2.5a Join protocol for both sides in `firmware/join`: EDHOC over CoAP, message_3 with the first Join Request (RFC 9668), CoJP codec, join server and pledge cores (2026-12-01, 37 PC tests; doc/join/protocol.md)
 - [x] 2.5b Join server on the gateway host (J3, K1): node registry and Long RD IDs in NVS, Local admission (`join open`), join log, `join` dev shell; the `join.*` timers in the configuration (C2) (bench 2026-12-01: a Thingy admitted Local by `join open` and `join start` without the cloud, Long RD ID 0x0100, in the radio's fleet table; a rejoin with joining closed admitted, after `join remove` refused "joining closed", the log holds each decision; 0.9 s of crypto on the host, heap 139 KB lowest)
-- [ ] 2.5c Remote and Known at the gateway: the host asks the cloud for unknown nodes, the operator approves; Known keys from the cloud (with 3.4)
+- [ ] 2.5c Remote and Known at the gateway: the host asks the cloud for unknown nodes, the operator approves; Known keys from the cloud (with 3.4d)
 - [ ] 2.6 Standalone gateway: its own network without a cloud (Local only); Bluetooth admin app later
 - [ ] 2.7 Adding a gateway to a cloud (G1): pairing code, approval in the LAN, Known; no claim token on the sticker
 
@@ -23,7 +23,10 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 - [x] 3.1 Strip `cloud/` to one operator: drop tenants, master and the product modules
 - [x] 3.2 JRC for OpenNR+: registry, claim approval, Join Response with OpenNR+ parameters (MAC keys, Network ID, Long RD ID; unit tests 2026-11-30; the network configuration beyond the report interval comes with 2.4)
 - [ ] 3.3 Operator UI: gateways, pending joins, devices, sensor values, LED command, network configuration (registered nodes list built 2026-12-01)
-- [ ] 3.4 Cloud as policy and registry: the network and Long RD ID blocks to the gateways, node public keys, Remote approvals, audit; PSK and cloud JRC go
+- [x] 3.4a The cloud's own JRC and the PSK go (OSCORE / CoJP code, management requests, PSK columns, the host's CoJP relay); the node registry keyed by EUI-64, the serial optional; approvals and the roster in a registry module of their own (2026-12-01, migration 0005; the lab-registered Thingy kept)
+- [x] 3.4b Nodes the gateway admitted reach the cloud: the host reports its registry and join log (MQTT), the cloud keeps them in its node registry, makes the devices and audits the decisions; data from a Local-joined node arrives (bench 2026-12-01: after the host's connect the Thingy committed with its key, Long RD ID and "Local", its device made, the 17 log entries in the join log; its status report stored; `join remove` released it at once, a new Local join 56 s later committed it again as 0x0103, the log entries live)
+- [ ] 3.4c The network from the cloud: the network's join key and a block of Long RD IDs per gateway in the NetworkConfig; the host takes them (its own key and IDs only standalone, 2.6)
+- [ ] 3.4d Remote and Known (with 2.5c): the roster carries public keys and approvals; the operator opens joining at a gateway from the UI, an unknown node waits as pending, approved in the UI it is admitted; a Known node whenever joining is open
 
 ## 4 Radio: gateway firmware on the DK
 

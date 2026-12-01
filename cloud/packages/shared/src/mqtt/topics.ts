@@ -13,25 +13,18 @@ export const topics = {
   // Gateway-level lifecycle frames (boot, error, ota_progress of the
   // gateway itself), routed into `gateway_audit`.
   gatewayEvent: (gw: string) => `${TopicRoot}/${gw}/gw/event` as const,
+  // The gateway's join server: its registry and join log (plan 3.4b).
+  gatewayJoin: (gw: string) => `${TopicRoot}/${gw}/gw/join` as const,
   // Node topics; the third segment is the node's identity EUI-64 as 16
   // lowercase hex chars (`node_registry.eui64`).
   deviceStatus: (gw: string, eui64Hex: string) =>
     `${TopicRoot}/${gw}/dev/${eui64Hex}/status` as const,
   deviceEvent: (gw: string, eui64Hex: string) =>
     `${TopicRoot}/${gw}/dev/${eui64Hex}/event` as const,
-  // CoJP (RFC 9031) over OSCORE (RFC 8613). Opaque to the gateway; the
-  // node has no serial on the wire until the JRC commits, hence the EUI.
-  //   cojp      node → cloud: Join_Request, or a management response
-  //   cojp_cmd  cloud → node: Join_Response, or a management request,
-  //             content-type application/cose; cose-type="cose-encrypt0"
-  cojpUplink: (gw: string, eui64Hex: string) => `${TopicRoot}/${gw}/dev/${eui64Hex}/cojp` as const,
-  cojpDownlink: (gw: string, eui64Hex: string) =>
-    `${TopicRoot}/${gw}/dev/${eui64Hex}/cojp_cmd` as const,
-  // EUI-64 → serial mapping (cloud → gateway). `roster` is retained, so a
-  // (re-)subscribing gateway gets the current set; `joined` is a
-  // fire-and-forget hint per commit.
+  // The joined nodes (cloud → gateway), retained, so a (re-)subscribing
+  // gateway gets the current set. The join itself runs at the gateway
+  // (doc/join/protocol.md); nothing of it passes through the cloud.
   devicesRoster: (gw: string) => `${TopicRoot}/${gw}/devices/roster` as const,
-  devicesJoined: (gw: string) => `${TopicRoot}/${gw}/devices/joined` as const,
   // The network the gateway runs (cloud → gateway, retained; plan 2.4).
   network: (gw: string) => `${TopicRoot}/${gw}/network` as const,
 
@@ -40,7 +33,6 @@ export const topics = {
   allDeviceStatus: () => `${TopicRoot}/+/dev/+/status` as const,
   allGatewayStatus: () => `${TopicRoot}/+/gw/status` as const,
   allGatewayEvents: () => `${TopicRoot}/+/gw/event` as const,
-  allCojp: () => `${TopicRoot}/+/dev/+/cojp` as const,
 };
 
 export interface ParsedTopic {
@@ -49,7 +41,7 @@ export interface ParsedTopic {
   kind: 'gw' | 'dev' | 'devices';
   // Set for every `dev/<eui64>/...` topic.
   eui64Hex?: string;
-  leaf: 'status' | 'event' | 'cojp' | 'cojp_cmd' | 'roster' | 'joined';
+  leaf: 'status' | 'event' | 'join' | 'roster';
 }
 
 /** Parse a topic string; null if it is not part of the contract. */
@@ -63,14 +55,14 @@ export function parseTopic(topic: string): ParsedTopic | null {
 
   if (kind === 'gw' && parts.length === 4) {
     const leaf = parts[3];
-    if (leaf === 'status' || leaf === 'event') {
+    if (leaf === 'status' || leaf === 'event' || leaf === 'join') {
       return { root: 'tb', gatewayCode, kind: 'gw', leaf };
     }
   }
 
   if (kind === 'devices' && parts.length === 4) {
     const leaf = parts[3];
-    if (leaf === 'roster' || leaf === 'joined') {
+    if (leaf === 'roster') {
       return { root: 'tb', gatewayCode, kind: 'devices', leaf };
     }
   }
@@ -80,7 +72,7 @@ export function parseTopic(topic: string): ParsedTopic | null {
     const leaf = parts[4];
     // Reject malformed EUIs here so the SQL bind never sees junk.
     if (!eui64Hex || !/^[0-9a-f]{16}$/.test(eui64Hex)) return null;
-    if (leaf === 'status' || leaf === 'event' || leaf === 'cojp' || leaf === 'cojp_cmd') {
+    if (leaf === 'status' || leaf === 'event') {
       return { root: 'tb', gatewayCode, kind: 'dev', eui64Hex, leaf };
     }
   }

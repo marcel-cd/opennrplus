@@ -5,6 +5,7 @@ export * from './device.js';
 export * from './gateway.js';
 export * from './hw-models.js';
 export * from './ids.js';
+export * from './join-log.js';
 export * from './network-config.js';
 export * from './node-registry.js';
 export * from './user.js';

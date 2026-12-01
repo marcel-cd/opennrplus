@@ -19,7 +19,6 @@
 #include "modules/gw_status/gw_status.h"
 #include "modules/slip_bridge/slip_bridge.h"
 #include "modules/mesh_relay/mesh_relay.h"
-#include "modules/cojp_relay/cojp_relay.h"
 #include "modules/device_roster/device_roster.h"
 #include "modules/join_server/join_server.h"
 #include "modules/net_config/net_config.h"
@@ -97,10 +96,6 @@ esp_err_t app_init(void)
 
 	/* Mesh-payload relay: SLIP tag 'M' → cloud-uplink GatewayDeviceFrame. */
 	ESP_ERROR_CHECK(mesh_relay_init());
-
-	/* CoJP + OSCORE join proxy: opaque OSCORE bytes between the mesh and
-	 * tb/<gw>/dev/<id>/cojp / cojp_cmd. */
-	ESP_ERROR_CHECK(cojp_relay_init());
 
 	/* slip_fleet ('F' tag) keeps the radio's fleet table (Long RD ID ↔
 	 * EUI-64) in step with device_roster. */

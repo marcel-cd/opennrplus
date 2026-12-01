@@ -22,7 +22,8 @@
     "devices": "Geräte",
     "registeredNodes": "Registrierte Knoten",
     "pendingClaims": "Wartende Beitritte",
-    "gateways": "Gateways"
+    "gateways": "Gateways",
+    "joinLog": "Beitrittsprotokoll"
   },
   "pendingClaims": {
     "title": "Wartende Beitritte",
@@ -44,12 +45,12 @@
       "reject": "Ablehnen",
       "confirmReject": "Ablehnung bestätigen",
       "cancel": "Abbrechen",
-      "reasonPlaceholder": "Grund (geht an den Knoten)"
+      "reasonPlaceholder": "Grund (protokolliert)"
     }
   },
   "registeredNodes": {
     "title": "Registrierte Knoten",
-    "subtitle": "Knoten aus dem Labor; ein Knoten erscheint unter Wartende Beitritte, sobald er beitreten will",
+    "subtitle": "Knoten aus dem Labor und die, die ein Gateway aufgenommen hat",
     "empty": "Noch kein Knoten registriert. Das Labor-Tool registriert sie (doc/node/identity.md).",
     "state": {
       "unclaimed": "Noch nicht beigetreten",
@@ -64,7 +65,8 @@
       "key": "Schlüssel-Fingerabdruck",
       "state": "Status",
       "longRdId": "Long RD ID",
-      "registered": "Registriert"
+      "registered": "Registriert",
+      "how": "Beigetreten"
     }
   },
   "common": {
@@ -216,5 +218,34 @@
       "dirtySummary": "Ungespeicherte Änderungen — übernehmen oder verwerfen."
     },
     "newShort": "Übernehmen"
+  },
+  "joinLog": {
+    "title": "Beitrittsprotokoll",
+    "subtitle": "Was die Gateways über Beitritte entschieden haben, neueste zuerst",
+    "empty": "Noch kein Gateway hat eine Beitrittsentscheidung gemeldet.",
+    "uptime": "{{s}} s nach dem Start",
+    "seconds": "{{s}} s",
+    "col": {
+      "time": "Zeit",
+      "gateway": "Gateway",
+      "event": "Ereignis",
+      "node": "Knoten",
+      "detail": "Detail"
+    },
+    "event": {
+      "admitted": "Aufgenommen",
+      "rejoined": "Erneut beigetreten",
+      "pending": "Wartet",
+      "refused": "Abgelehnt",
+      "edhoc_failed": "EDHOC fehlgeschlagen",
+      "removed": "Entfernt",
+      "window_open": "Beitritt offen",
+      "window_closed": "Beitritt geschlossen"
+    },
+    "how": {
+      "local": "Lokal",
+      "remote": "Fern",
+      "known": "Bekannt"
+    }
   }
 }

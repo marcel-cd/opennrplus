@@ -198,6 +198,29 @@ esp_err_t join_registry_add(const uint8_t eui64[8], const uint8_t x[32], const u
 	return err;
 }
 
+esp_err_t join_registry_key(const uint8_t eui64[8], uint8_t x[32], uint8_t y[32])
+{
+	esp_err_t err = ESP_ERR_NOT_FOUND;
+	rec_t r;
+	size_t len = sizeof(r);
+	char key[8];
+
+	xSemaphoreTake(s_lock, portMAX_DELAY);
+	int slot = slot_of(eui64);
+
+	if (slot >= 0) {
+		slot_key((unsigned int)slot, key);
+		err = nvs_get_blob(s_nvs, key, &r, &len);
+	}
+	xSemaphoreGive(s_lock);
+	if (err == ESP_OK) {
+		memcpy(x, r.x, 32);
+		memcpy(y, r.y, 32);
+	}
+	memset(&r, 0, sizeof(r));
+	return err;
+}
+
 esp_err_t join_registry_set_hw_model(const uint8_t eui64[8], uint16_t hw_model)
 {
 	esp_err_t err = ESP_ERR_NOT_FOUND;

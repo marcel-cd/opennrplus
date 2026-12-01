@@ -18,7 +18,7 @@
  * orchestrator can target leaves by hardware variant, and the
  * node's 32-bit Long RD ID (on-air address, TS 103 636-4 4.2.3.2),
  * which the radio maps to the EUI-64. The
- * cloud-canonical device serial (`KLK-XXXXXX`) is no longer cached
+ * cloud-canonical device serial (`DNR-XXXXXX`) is no longer cached
  * on the gateway — the leaf sends its own serial to the cloud via
  * CoJP, and MQTT topic axes are eui64-hex-based throughout.
  *
@@ -57,9 +57,9 @@ extern "C" {
  *
  * Loads any roster previously persisted in NVS into RAM (so lookups
  * resolve known EUIs immediately, before the broker session is up).
- * Subscribes to `tb/<serial>/devices/roster` on CLOUD_EVENT_ENROLLED
- * — same gating pattern as cojp_relay. On retained-message replay or
- * a fresh push from the cloud's JRC commit path, parses the payload,
+ * Subscribes to `tb/<serial>/devices/roster` on CLOUD_EVENT_ENROLLED.
+ * On retained-message replay or a fresh push after a change in the
+ * cloud's node registry, parses the payload,
  * validates against the schema, replaces the NVS blob, and refreshes
  * the RAM cache atomically.
  *

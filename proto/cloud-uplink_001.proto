@@ -96,6 +96,9 @@ message UplinkEnvelope {
     // reserve tag 22 once no gateway emits it.
     GatewayMeshOtaStatus  gateway_mesh_ota_status = 22;
     MeshOtaLeafStatus     mesh_ota_leaf_status    = 23;
+    // The gateway's join server (plan 3.4b), on tb/<gw>/gw/join.
+    JoinNode              join_node               = 24;
+    JoinLogEntry          join_log                = 25;
   }
 }
 
@@ -374,4 +377,61 @@ message MeshOtaLeafStatus {
   // only; the leaf's OnrpOtaResult.error_message also reaches the cloud
   // on tb/<gw>/dev/<eui64hex>/event.
   optional string error_message = 4;
+}
+
+// ════════════════════════════════════════════════════════════════════
+// The gateway's join server (doc/gateway/join-server.md, plan 3.4b)
+// ════════════════════════════════════════════════════════════════════
+
+// A node in the join server's registry, on tb/<gw>/gw/join: when the
+// join server admits a node, admits it again or removes it, and every
+// node again after each connect (CHANGE_SYNC). The gateway decided; the
+// cloud keeps the record (node_registry) and makes the device.
+message JoinNode {
+  enum Change {
+    CHANGE_UNSPECIFIED = 0;
+    CHANGE_ADMITTED    = 1;  // its first join at this gateway
+    CHANGE_REJOINED    = 2;  // joined again with the same key
+    CHANGE_REMOVED     = 3;  // removed at the gateway (`join remove`)
+    CHANGE_SYNC        = 4;  // in the registry, after a connect
+  }
+  // How it was admitted (doc/architecture.md J2).
+  enum How {
+    HOW_UNSPECIFIED = 0;
+    HOW_LOCAL       = 1;  // the gateway's button window
+    HOW_REMOTE      = 2;  // approved by the operator
+    HOW_KNOWN       = 3;  // its public key registered beforehand
+  }
+  Change change     = 1;
+  bytes  eui64      = 2;  // 8 bytes, big-endian
+  bytes  public_key = 3;  // P-256 x || y, 64 bytes: its EDHOC credential (K1)
+  uint32 long_rd_id = 4;  // TS 103 636-4 4.2.3.2
+  uint32 hw_model   = 5;
+  How    how        = 6;
+}
+
+// One decision of the join server (its join log, J3), on tb/<gw>/gw/join:
+// as it happens, and the whole log again after each connect — `seq`
+// counts up for good at the gateway, the cloud keeps each one once.
+message JoinLogEntry {
+  enum Event {
+    EVENT_UNSPECIFIED   = 0;
+    EVENT_ADMITTED      = 1;
+    EVENT_REJOINED      = 2;
+    EVENT_PENDING       = 3;
+    EVENT_REFUSED       = 4;
+    EVENT_EDHOC_FAILED  = 5;
+    EVENT_REMOVED       = 6;
+    EVENT_WINDOW_OPEN   = 7;
+    EVENT_WINDOW_CLOSED = 8;
+  }
+  uint32 seq    = 1;
+  // Unix seconds; below 10^9 the gateway's uptime (no time yet).
+  uint32 t      = 2;
+  Event  event  = 3;
+  bytes  eui64  = 4;  // 8 bytes; empty for the window's events
+  // admitted: JoinNode.How; refused: the reason's code; window open: its
+  // seconds; EDHOC failed: the error.
+  sint32 detail = 5;
+  string reason = 6;  // refused: the reason in words
 }

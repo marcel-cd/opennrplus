@@ -262,8 +262,8 @@ Where each field went:
 | TinyFrame ID (2) | none: a second number; request / response pairs use `Envelope.request_id` | gone |
 | chunking (`mesh_chunk`: FIRST/LAST, message_id, offset) | CVG service type 2 segmentation (-5 6.2.7, 6.3.5; in 4.3a: DLC service type 1) | built |
 
-QoS on the downlink path today: only `cojp_relay` set the bit (`P`: QoS
-0, `D` — Join Proxy relay, management: QoS 1); the cloud's
+QoS on the downlink path: only the host's CoJP relay set the bit (`P`: QoS
+0, `D` — Join Proxy relay, management: QoS 1), and it went in plan 3.4a; the cloud's
 `LeafAssignmentFrame` asks for "mesh QoS 1" in `proto/cloud-downlink_001`
 but nothing publishes it now, `LeafEventAckFrame` is QoS 0 by its
 comment. The planned mapping: QoS 1 → CVG service type 4 on that
@@ -373,8 +373,9 @@ endpoint 0x1c6e (application) #…, 2 octets, …: "hi"`, the radio `data 1
 to 0x<id>: delivered, 1 segment(s), 0 sent again`. Long: `mac send-len
 0x<id> 100`: 6 segments, ~60 s for the battery Thingy (Timing).
 
-**6. Down from MQTT.** The host relays `cojp_cmd`; a CoAP request
-there is a management request and goes as a `D` frame on the CoJP
+**6. Down from MQTT.** (As run in 4.3a/4.3c; the host's CoJP relay went
+in 3.4a, so this step no longer applies.) The host relayed `cojp_cmd`; a
+CoAP request there was a management request and goes as a `D` frame on the CoJP
 management endpoint, which the Thingy logs (CoJP comes with 4.3b):
 
 ```

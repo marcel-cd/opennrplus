@@ -5,28 +5,23 @@ import { onrp } from '@opennrplus/shared/proto';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 describe('DownlinkEnvelope variants', () => {
-  it('devices_roster + device_joined round-trip', () => {
+  it('devices_roster round-trip, a node without a serial too', () => {
     const roster = onrp.cloud.DownlinkEnvelope.decode(
       onrp.cloud.DownlinkEnvelope.encode({
         devicesRoster: {
           networkUuid: '7a1e59c6-a5ee-41f5-a950-cd6678471596',
           generatedAt: { seconds: 1_747_000_000, nanos: 0 },
-          devices: [{ eui64: new Uint8Array(8).fill(1), serial: 'DNR-DK2515', hwModel: 64 }],
+          devices: [
+            { eui64: new Uint8Array(8).fill(1), serial: 'DNR-DK2515', hwModel: 64 },
+            { eui64: new Uint8Array(8).fill(2), serial: '', hwModel: 64, longRdId: 0x0102 },
+          ],
         },
       }).finish(),
     );
     expect(roster.devicesRoster!.devices![0]!.serial).toBe('DNR-DK2515');
     expect(roster.devicesRoster!.devices![0]!.hwModel).toBe(64);
-    const joined = onrp.cloud.DownlinkEnvelope.decode(
-      onrp.cloud.DownlinkEnvelope.encode({
-        deviceJoined: {
-          eui64: new Uint8Array(8),
-          serial: 'DNR-DK2516',
-          joinedAt: { seconds: 1, nanos: 0 },
-        },
-      }).finish(),
-    );
-    expect(joined.deviceJoined!.serial).toBe('DNR-DK2516');
+    expect(roster.devicesRoster!.devices![1]!.serial).toBe('');
+    expect(roster.devicesRoster!.devices![1]!.longRdId).toBe(0x0102);
   });
 });
 

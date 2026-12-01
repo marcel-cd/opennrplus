@@ -11,8 +11,9 @@ import { useDeleteDevice, useDevices, useUpdateDevice } from '../hooks/api/devic
 import { formatAgo, useFormatDate } from '../lib/time-zone.js';
 
 /**
- * The nodes that joined through the JRC. Rows appear on the first commit of
- * a join and follow the status reports in realtime. Sensor values come with
+ * The nodes that joined, through a gateway's join server. Rows appear once
+ * a gateway reports the join (plan 3.4b) and follow the status reports in
+ * realtime. Sensor values come with
  * task 3.3.
  */
 export function DevicesPage() {

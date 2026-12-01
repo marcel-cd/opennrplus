@@ -253,6 +253,36 @@ Join Response layout of `doc/cloud/cojp.md` stays.
 Done when: a node approved in the UI joins through the gateway's join
 server, and the registry and audit show it.
 
+Steps (2026-12-01):
+- **3.4a** The cloud's own JRC goes: its OSCORE / CoJP code, the
+  management requests, the PSK columns, the host's CoJP relay to the
+  cloud. The node registry is keyed by EUI-64 (the serial is optional: a
+  node joined Local has none); the approvals (pending joins) and the
+  roster to the gateways move to a registry module of their own.
+  `doc/cloud/cojp.md` keeps the Join Response layout and points to
+  `doc/join/protocol.md`.
+- **3.4b** The gateway reports what its join server decided: each node
+  it admitted, joined again or removed (EUI-64, public key, Long RD ID,
+  hardware model, how: Local / Remote / Known) and its whole registry
+  after each connect; each join log entry. The cloud takes the public
+  key it learnt, makes the device (so its data is no longer shed) and
+  writes the decisions to the audit. Bench: a Thingy joined Local shows
+  up in the UI with its key fingerprint, and its reports arrive.
+- **3.4c** The network from the cloud: the NetworkConfig carries the
+  network's join key pair (J3: every gateway of the network has the same,
+  so a node's pinned key holds at all of them) and this gateway's block
+  of Long RD IDs; the host uses them and keeps its own only without a
+  cloud (2.6). Bench: after `join forget` the Thingy joins with the
+  cloud's key; a second gateway's block does not overlap.
+- **3.4d** Remote and Known (2.5c): the roster carries each node's
+  public key and state (Known, approved, blocked); the operator opens
+  joining at a gateway from the UI (a command on MQTT; Remote: an
+  unknown node waits as pending, `join.retry_after_s`, the host reports
+  it with its key fingerprint); approved in the UI, the roster tells the
+  gateway and the node's next Join Request is admitted. A Known node is
+  admitted whenever joining is open. Bench: a Known Thingy joins
+  without approval; an unknown one after approval in the UI.
+
 ## 4 Radio: gateway firmware on the DK
 
 ### 4.1 Radio app

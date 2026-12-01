@@ -128,9 +128,9 @@ shared by radio, host and node; `doc/stack/dlc.md`, "Endpoints"):
 | Endpoint | Value | Payload | Host |
 |---|---|---|---|
 | application | 0x1C6E | nanopb `onrp.mesh.Envelope` (`proto/mesh-messages_001.proto`), or bench text | `mesh_relay`: by `which_payload` to `tb/<gw>/dev/<eui64>/status` or `/event` in a `GatewayDeviceFrame`; not an Envelope: logged, dropped |
-| CoJP | 0x1C6F | OSCORE (RFC 9031 Join Request / Response) | `cojp_relay`: `…/cojp`; the answer from `…/cojp_cmd` as `P` |
-| CoJP management | 0x1C70 | OSCORE (management request / answer) | `cojp_relay`: `…/cojp`; a CoAP request on `…/cojp_cmd` as `D` |
-| CoJP relay | 0x1C71 | CBOR {pledge EUI-64, OSCORE} (RFC 9031 6, 4.5) | `cojp_relay`: `…/cojp` of the pledge; the answer as `D` to the Join Proxy |
+| CoJP | 0x1C6F | EDHOC, then OSCORE (Join Request / Response, `doc/join/protocol.md`) | `join_server` on the host (plan 2.5); its answers as `P` |
+| CoJP management | 0x1C70 | OSCORE (management request / answer) | not served (plan 5.5): logged, dropped |
+| CoJP relay | 0x1C71 | CBOR {pledge EUI-64, OSCORE} (RFC 9031 6, 4.5) | not served (plan 4.5): logged, dropped |
 
 Each replaces a TinyFrame type of the old wire (0x10, 0x43, 0x45,
 0x44); the `mesh_frame` and TinyFrame wrappers are gone.

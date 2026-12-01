@@ -15,9 +15,6 @@
  *
  *   --broker   MQTT URL. Default: mqtt://localhost:1883 (dev Mosquitto).
  *   --topic    Subscription filter. Default: tb/#  (everything).
- *
- * CoJP topics (`…/cojp`, `…/cojp_cmd`) are opaque OSCORE-CBOR — printed
- * as a byte-length summary, not decoded.
  */
 import { parseTopic } from '@opennrplus/shared';
 import { onrp } from '@opennrplus/shared/proto';
@@ -51,11 +48,6 @@ function parseArgs(argv: string[]): Opts {
 function decode(topic: string, payload: Uint8Array): unknown {
   const parsed = parseTopic(topic);
   if (!parsed) return { error: 'unparseable topic' };
-
-  // CoJP is opaque OSCORE-CBOR — never protobuf.
-  if (parsed.leaf === 'cojp' || parsed.leaf === 'cojp_cmd') {
-    return { opaque: `OSCORE-CBOR, ${payload.byteLength} bytes` };
-  }
 
   // Uplinks (gateway → cloud): gw/* and dev/{status,event}.
   const isUplink =
