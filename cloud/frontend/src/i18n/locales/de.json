@@ -98,8 +98,6 @@
     "subtitle": "{{count}} Knoten beigetreten",
     "search": "Seriennummer oder Name suchen",
     "noMatch": "Kein Gerät passt zur Suche.",
-    "noName": "Name vergeben",
-    "rename": "Umbenennen",
     "col": {
       "serial": "Seriennummer",
       "name": "Name",
@@ -114,6 +112,13 @@
       "title": "Gerät freigeben",
       "action": "Freigeben",
       "confirm": "{{code}} freigeben? Der Knoten verwirft seine Netzschlüssel und muss erneut beitreten und freigegeben werden."
+    },
+    "inspector": {
+      "title": "INSPEKTOR",
+      "copyCode": "Seriennummer kopieren",
+      "close": "Schliessen",
+      "lastSeen": "zuletzt gesehen",
+      "pathLoss": "Pfadverlust"
     }
   },
   "auth": {
@@ -277,5 +282,33 @@
     "close": "Beitritt schliessen",
     "closeEverywhere": "An allen Gateways schliessen",
     "failed": "Nicht gesendet — nochmals versuchen"
+  },
+  "deviceDetail": {
+    "temperature": "Temperatur",
+    "humidity": "Feuchte",
+    "pressure": "Luftdruck",
+    "battery": "Batterie",
+    "temperature24h": "Temperatur, letzte 24 h",
+    "humidity24h": "Feuchte, letzte 24 h",
+    "noReadings": "Noch kein Messwert.",
+    "events": "Ereignisse",
+    "noEvents": "Noch kein Ereignis.",
+    "event": {
+      "button": "Taste gedrückt",
+      "motion": "Bewegt"
+    },
+    "led": {
+      "title": "LED",
+      "off": "Aus",
+      "red": "Rot",
+      "green": "Grün",
+      "blue": "Blau",
+      "white": "Weiss",
+      "sent": "Gesendet — der Knoten übernimmt sie beim nächsten Hören",
+      "failed": "Nicht gesendet — kein Gateway für diesen Knoten"
+    },
+    "latest": "Letzter Messwert",
+    "batteryCharging": "Batterie · lädt",
+    "pressure24h": "Luftdruck, letzte 24 h"
   }
 }

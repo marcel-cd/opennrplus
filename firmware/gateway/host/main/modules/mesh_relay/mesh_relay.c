@@ -83,9 +83,11 @@ topic_axis_for_payload(uint32_t which_payload)
 {
     switch (which_payload) {
     case onrp_mesh_Envelope_onrp_status_report_tag:
+    case onrp_mesh_Envelope_onrp_sensor_report_tag:   /* plan 5.4 */
         return "status";
     case onrp_mesh_Envelope_onrp_flow_event_tag:
     case onrp_mesh_Envelope_onrp_ota_result_tag:
+    case onrp_mesh_Envelope_onrp_node_event_tag:      /* plan 5.4 */
         return "event";
     default:
         return NULL;
@@ -245,5 +247,6 @@ mesh_relay_init(void)
         return err;
     }
     ESP_LOGI(TAG, "listening for SLIP app-frame tag '%c'", MESH_UP_TAG);
+    mesh_down_init();
     return ESP_OK;
 }

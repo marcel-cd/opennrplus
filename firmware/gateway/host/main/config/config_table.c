@@ -225,7 +225,7 @@ static const config_descriptor_t kDescriptors[CFG__COUNT] = {
 		.ns = NS_RADIO,
 		.nvs_key = "join",
 		.secret = true,   /* carries the network's join key */
-		.max_size = 41,
+		.max_size = 45,   /* net_config_join.c */
 	},
 	[CFG_ROSTER_DECIDED] = {
 		.key = CFG_ROSTER_DECIDED,

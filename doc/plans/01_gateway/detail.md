@@ -670,6 +670,49 @@ for the sensor report, the motion event and the LED command, in
 
 Done when: codecs exist for node, host and cloud.
 
+### Block: the Thingy's data in the UI (5.4, 5.3, 3.3)
+
+Planned 2026-12-01 as one block — one build, one flash, one bench, one
+commit — over one hop (multi-hop is 4.5):
+- **Messages (5.4):** in `proto/mesh-messages_001.proto`
+  `OnrpSensorReport` (Envelope 21: temperature 0.01 °C, humidity
+  0.01 %, pressure Pa, gas resistance Ω, battery mV, charging),
+  `OnrpNodeEvent` (43: button, motion) and `OnrpLedSet` (52: red,
+  green, blue 0..255); nanopb on node and host, Zod and protobufjs in
+  the cloud.
+- **Report interval (C1, C2):** `report_interval_s` in the network's
+  configuration (NetworkConfig field, default 60 s); the join server
+  puts it into the Join Response (key 14, `doc/cloud/cojp.md`), the node
+  keeps it with its membership.
+- **Node (5.3):** a sensors module — BME688 (Zephyr `bme680`), nPM1300
+  charger (battery voltage, charging), a sensor report every interval
+  while joined; ADXL367 motion (activity threshold, at most one event
+  per minute) and the button as events — a press while joined is an
+  event, while not joined (or held 3 s) a join. The RGB LED (PWM):
+  joining blue, joined green 1 s, refused red 1 s, else the operator's
+  colour. All of it off in the measurement builds.
+- **Host:** the downlink to a node — `DeviceCommandFrame` on
+  `tb/<gw>/dev/+/cmd` as a `D` frame on the application endpoint (the
+  radio maps the EUI-64); sensor reports up on `…/status`, events on
+  `…/event`.
+- **Cloud (3.3):** sensor readings and node events stored per device;
+  the device page shows the latest values, a 24 h chart, the events,
+  and sets the LED (`POST /api/devices/<id>/led`, a `DeviceCommandFrame`
+  to the gateway that admitted the node).
+
+Bench: the Thingy's values arrive every 60 s and show in the UI with
+the chart; moving it and pressing its button show as events; a colour
+set in the UI lights its LED, the time to it measured.
+
+Done 2026-12-02: reports every 60 s, in the database ~1 s after sending;
+button and motion as events; the LED 1.2 s after the API call. The UI
+is the devices page with an inspector (list left, the node right: LED,
+latest values, 24 h charts of temperature, humidity and pressure,
+events), recharts. Changed on the bench: no gas resistance (Zephyr's
+driver does not run the BME688's gas measurement), the first report
+when the link is up instead of 10 s after the join, the LED shows the
+search for the network. Results: `doc/node/sensor-app.md`.
+
 ### 5.5 Rekey
 
 Decided 2026-12-01 (K2): the join server sends the new MAC key pair to

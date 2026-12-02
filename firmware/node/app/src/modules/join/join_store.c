@@ -15,8 +15,11 @@
 
 LOG_MODULE_DECLARE(join, CONFIG_APP_LOG_LEVEL);
 
-#define REC_VER 1U
-#define REC_LEN (1U + 4U + 4U + 32U + 32U)
+/* v2 (plan 5.3): the report interval appended; a v1 record reads with
+ * none. */
+#define REC_VER    2U
+#define REC_LEN_V1 (1U + 4U + 4U + 32U + 32U)
+#define REC_LEN    (REC_LEN_V1 + 4U)
 
 static struct join_membership mem;
 static bool have;
@@ -29,8 +32,8 @@ static int on_set(const char *name, size_t len, settings_read_cb read_cb, void *
 	if (!settings_name_steq(name, "net", &next) || next != NULL) {
 		return -ENOENT;
 	}
-	if (len != sizeof(v) || read_cb(cb_arg, v, sizeof(v)) != (ssize_t)sizeof(v) ||
-	    v[0] != REC_VER) {
+	if ((len != REC_LEN && len != REC_LEN_V1) || read_cb(cb_arg, v, len) != (ssize_t)len ||
+	    v[0] != (len == REC_LEN ? REC_VER : 1U)) {
 		LOG_WRN("stored membership unreadable: 'join start' again");
 		return -EINVAL;
 	}
@@ -38,6 +41,7 @@ static int on_set(const char *name, size_t len, settings_read_cb read_cb, void *
 	mem.long_rd_id = sys_get_le32(&v[5]);
 	memcpy(mem.x, &v[9], 32);
 	memcpy(mem.y, &v[41], 32);
+	mem.report_interval_s = len == REC_LEN ? sys_get_le32(&v[REC_LEN_V1]) : 0U;
 	have = true;
 	return 0;
 }
@@ -67,6 +71,7 @@ int join_store_save(const struct join_membership *m)
 	sys_put_le32(m->long_rd_id, &v[5]);
 	memcpy(&v[9], m->x, 32);
 	memcpy(&v[41], m->y, 32);
+	sys_put_le32(m->report_interval_s, &v[REC_LEN_V1]);
 	err = settings_save_one("join/net", v, sizeof(v));
 	if (err == 0) {
 		mem = *m;

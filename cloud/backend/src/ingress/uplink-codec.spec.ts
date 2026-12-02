@@ -179,13 +179,60 @@ describe('decodeProtobufUplink — dev/status', () => {
   });
 });
 
-describe('decodeProtobufUplink — dev/event', () => {
-  it('has no decoder until the OpenNR+ node messages exist (task 5.4)', () => {
-    const topic = parseTopic('tb/GW-EFRDEV/dev/170c32fffe9efa6d/event');
-    if (!topic) throw new Error('topic fixture failed to parse');
-    expect(() => decodeProtobufUplink(topic, buildDeviceStatusFrame())).toThrow(
-      /no protobuf decoder/,
+/** A node's Envelope in a GatewayDeviceFrame, as the gateway forwards it. */
+function frameOf(mesh: onrp.mesh.IEnvelope): Uint8Array {
+  return onrp.cloud.UplinkEnvelope.encode({
+    ts: { seconds: 1796136000, nanos: 0 },
+    gatewayCode: 'GW-01',
+    deviceFrame: { meshEnvelope: onrp.mesh.Envelope.encode(mesh).finish() },
+  }).finish();
+}
+
+describe('decodeProtobufUplink — the demo node (plan 5.4)', () => {
+  const status = parseTopic('tb/GW-01/dev/128567378726f2b2/status')!;
+  const event = parseTopic('tb/GW-01/dev/128567378726f2b2/event')!;
+
+  it('decodes a sensor report on the status axis, a value not read left out', () => {
+    const d = decodeProtobufUplink(
+      status,
+      frameOf({
+        onrpSensorReport: {
+          temperatureCc: -125,
+          humidityCpct: 4512,
+          pressurePa: 96500,
+          batteryMv: 3912,
+          charging: false,
+          uptimeS: 77,
+        },
+      }),
     );
+    expect(d.kind).toBe('dev/sensor');
+    expect(d.data).toMatchObject({
+      temperatureCc: -125,
+      humidityCpct: 4512,
+      pressurePa: 96500,
+      batteryMv: 3912,
+      charging: false,
+      uptimeSec: 77,
+    });
+    expect('gasOhm' in d.data).toBe(false);
+  });
+
+  it('decodes a button and a motion event', () => {
+    for (const [kind, name] of [
+      [onrp.mesh.OnrpNodeEvent.Kind.KIND_BUTTON, 'button'],
+      [onrp.mesh.OnrpNodeEvent.Kind.KIND_MOTION, 'motion'],
+    ] as const) {
+      const d = decodeProtobufUplink(event, frameOf({ onrpNodeEvent: { kind, uptimeS: 9 } }));
+      expect(d).toMatchObject({ kind: 'dev/node-event', data: { kind: name, uptimeSec: 9 } });
+    }
+  });
+
+  it('refuses an event of an unknown kind and a status frame on the event axis', () => {
+    expect(() => decodeProtobufUplink(event, frameOf({ onrpNodeEvent: { kind: 0 } }))).toThrow(
+      /kind/,
+    );
+    expect(() => decodeProtobufUplink(event, buildDeviceStatusFrame())).toThrow(/onrp_node_event/);
   });
 });
 

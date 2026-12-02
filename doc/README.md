@@ -49,6 +49,7 @@ doc/
 | [join/library.md](join/library.md) | The join security library shared by node and gateway (`firmware/join/`): EDHOC method 3 / suite 2 with trust on first use, OSCORE, CoAP, CBOR on the PSA crypto API; message driven; tests against RFC 9529 and RFC 8613 |
 | [node/identity.md](node/identity.md) | The node's identity (EUI-64, a key pair it makes itself, optional serial): storage, the key fingerprint, the `id` shell, the lab tool that registers Known nodes' public keys, the temporary Long RD ID, bench test 5.1 |
 | [node/join.md](node/join.md) | The node's join client (plan 5.2): the button as join intent, EDHOC and CoJP over the join link, trust on first use, what a join stores, the `join` shell, bench test 2.5 / 5.2 |
+| [node/sensor-app.md](node/sensor-app.md) | The demo node's application (plan 5.3): sensor reports, button and motion events, the RGB LED, the report interval from the Join Response |
 | [node/pingpong.md](node/pingpong.md) | The `pp` tool: ping-pong and beacon mode (time sync with the correction in the ACK) — timing, commands, packet format, results |
 | [node/power.md](node/power.md) | Power measurements: setup, measurement builds (`MEAS=…`), results, conclusion on the DECT NR+ current of the nRF9151 |
 | [stack/dlc.md](stack/dlc.md) | DLC / CVG (4.3a): what goes over the air per layer, field layouts as built, the choices with their clauses, endpoint numbers, payload limits, segmentation and its timing, the old wrapper's fields, counters, bench test 4.3a |

@@ -24,3 +24,7 @@
 #include "esp_err.h"
 
 esp_err_t mesh_relay_init(void);
+
+/* The cloud's commands to a node, tb/<gw>/dev/+/cmd, as `D` frames
+ * (mesh_down.c, plan 01 5.3). mesh_relay_init() calls it. */
+void mesh_down_init(void);

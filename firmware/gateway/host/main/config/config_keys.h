@@ -56,9 +56,9 @@ typedef enum {
 	 * the radio as `!C` (net_config_mac_t). */
 	CFG_RADIO_MAC,             /* blob  — see modules/net_config */
 	/* The join part of the cloud's NetworkConfig (plan 3.4c): the
-	 * network's join key and this gateway's Long RD ID block
-	 * (net_config_join_t, 41 bytes). */
-	CFG_JOIN_NET,              /* blob  41 bytes — see modules/net_config */
+	 * network's join key, this gateway's Long RD ID block and the
+	 * nodes' report interval (net_config_join_t, 45 bytes). */
+	CFG_JOIN_NET,              /* blob  45 bytes — see modules/net_config */
 	/* The roster's nodes the cloud decided on (Known, approved,
 	 * blocked; plan 3.4d1), apart from the joined ones. */
 	CFG_ROSTER_DECIDED,        /* blob  ≤ 1666 bytes — see modules/device_roster */

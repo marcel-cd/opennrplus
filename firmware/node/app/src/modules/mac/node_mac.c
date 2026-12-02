@@ -40,6 +40,18 @@ static uint32_t long_id;
 static atomic_t running;
 static atomic_t synced;
 static bool assoc_on = true;
+static bool pledge; /* the running (or last) start was a pledge's */
+
+/* The member's link for the LED and the sensor app (APP_EVENT_LINK_*). */
+static void link_event(const struct onrp_mac_ind *ind)
+{
+	if (pledge || ind->type != ONRP_MAC_IND_ASSOC || ind->assoc.role != ONRP_MAC_ROLE_PT) {
+		return;
+	}
+	tyBusPublish(ind->assoc.event == ONRP_MAC_ASSOC_ACCEPTED ? APP_EVENT_LINK_UP
+								 : APP_EVENT_LINK_SEARCH,
+		     NULL, 0);
+}
 
 /* Under the shell's lock, in the PHY event thread or the work queue. */
 static void on_ind(struct onrp_mac_zephyr *zz, const struct onrp_mac_ind *ind, void *user)
@@ -54,6 +66,7 @@ static void on_ind(struct onrp_mac_zephyr *zz, const struct onrp_mac_ind *ind, v
 		/* only queued; a join that does not run ignores it */
 		join_client_on_assoc(ind->assoc.event == ONRP_MAC_ASSOC_ACCEPTED);
 	}
+	link_event(ind);
 	node_data_on_ind(&zz->mac, ind);
 	(void)onrp_mac_ind_format(ind, line, sizeof(line));
 	switch (ind->type) {
@@ -116,7 +129,6 @@ void node_mac_on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, v
 	}
 }
 
-static bool pledge; /* the running (or last) start was a pledge's */
 static struct onrp_mac_pledge_search search; /* its networks (5.2c) */
 
 static int start(enum onrp_mac_role role, bool as_pledge);
@@ -182,6 +194,8 @@ static int start(enum onrp_mac_role role, bool as_pledge)
 		err = onrp_mac_zephyr_start(&z);
 		if (err) {
 			atomic_set(&running, 0);
+		} else if (role == ONRP_MAC_ROLE_PT && !as_pledge) {
+			tyBusPublish(APP_EVENT_LINK_SEARCH, NULL, 0);
 		}
 	}
 	if (err) {
@@ -200,6 +214,7 @@ int node_mac_stop(void)
 
 	atomic_set(&running, 0);
 	atomic_set(&synced, 0);
+	tyBusPublish(APP_EVENT_LINK_OFF, NULL, 0);
 	return err;
 }
 

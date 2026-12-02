@@ -25,6 +25,7 @@
 #include <onrp/cvg/ep.h>
 #include <onrp/mac/core.h>
 
+#include "events.h"
 #include "identity.h"
 #include "join_client.h"
 #include "join_priv.h"
@@ -134,6 +135,7 @@ void join_run_start(void)
 		LOG_INF("join: a pledge now, every network that announces joining, for %u s",
 			node_mac_cfg()->join.search_s);
 	}
+	tyBusPublish(APP_EVENT_JOIN_STARTED, NULL, 0);
 }
 
 /* The join ended: the pledge and the key wiped, the MAC as before. */
@@ -145,6 +147,7 @@ static void end(void)
 	memset(sk, 0, sizeof(sk));
 	(void)node_mac_stop();
 	join_member_resume();
+	tyBusPublish(APP_EVENT_JOIN_ENDED, NULL, 0);
 }
 
 void join_run_stop(void)
@@ -235,6 +238,7 @@ void join_run_check(void)
 		started = false;
 		onrp_pledge_wipe(&pledge);
 		memset(sk, 0, sizeof(sk));
+		tyBusPublish(APP_EVENT_JOINED, NULL, 0);
 		break;
 	case ONRP_PLEDGE_REFUSED:
 		LOG_WRN("refused: %s (%s)",

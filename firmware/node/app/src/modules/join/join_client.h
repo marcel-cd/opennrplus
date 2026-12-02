@@ -34,6 +34,10 @@
 int join_client_init(void);
 /* The Network ID for the PHY: the joined network's, else `fallback`. */
 uint32_t join_client_network_id(uint32_t fallback);
+/* A member of a network (its membership stored). */
+bool join_client_member(void);
+/* The Join Response's report interval (C1, plan 5.3); 0: none given. */
+uint32_t join_client_report_interval_s(void);
 
 /* The join intent: a join as a pledge now. -EALREADY: one runs. */
 int join_client_start(void);

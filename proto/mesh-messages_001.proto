@@ -86,6 +86,10 @@ message Envelope {
     // OnrpAssignment.status_interval_s (default 300 s). Gateway forwards
     // to the cloud (`tb/<gw>/dev/<deviceCode>/status`).
     OnrpStatusReport             onrp_status_report             = 20;
+    // The node's sensor values (plan 01, 5.4), every report interval
+    // (the Join Response's, C1) while joined. Gateway forwards on
+    // `tb/<gw>/dev/<eui64>/status`.
+    OnrpSensorReport             onrp_sensor_report             = 21;
 
     // ── 30–39: Tags reserved at message level below (legacy Phase D)
 
@@ -96,6 +100,9 @@ message Envelope {
     OnrpFlowEvent                onrp_flow_event                = 40;
     // 41 reserved (was OnrpScreenButton — HASS media-player screen, removed)
     OnrpEventAck                 onrp_event_ack                 = 42;
+    // A button press or motion at the node (5.4), on
+    // `tb/<gw>/dev/<eui64>/event`.
+    OnrpNodeEvent                onrp_node_event                = 43;
 
     // ── 50–59: Screen / flow downlink ──────────────────────────────
     // FlowBundle is deliberately NOT a variant here — it's too large
@@ -111,6 +118,10 @@ message Envelope {
     // by the gateway from onrp.cloud.LeafAssignmentFrame and sent
     // exactly-once (mesh QoS 1). Authoritative — see OnrpAssignment.
     OnrpAssignment               onrp_assignment                = 51;
+
+    // Cloud → node: the RGB LED's colour (5.4), from the operator's UI;
+    // through the gateway as a DeviceCommandFrame.
+    OnrpLedSet                   onrp_led_set                   = 52;
 
     // ── 60–69: OTA control envelopes ────────────────────────────────
     // Legacy (dev/<deviceCode>/ota) sequence — cloud → gateway → node:
@@ -137,6 +148,39 @@ message Envelope {
 // ════════════════════════════════════════════════════════════════════
 // 20–29 · Node status / telemetry
 // ════════════════════════════════════════════════════════════════════
+
+// The demo node's sensors (plan 01, 5.3 / 5.4; Thingy:91 X): BME688
+// (temperature, humidity, pressure, gas resistance; no IAQ — Bosch BSEC
+// is closed) and the nPM1300 charger. A value the node could not read is
+// left out (proto3 optional).
+message OnrpSensorReport {
+  optional sint32 temperature_cc = 1;  // 0.01 °C
+  optional uint32 humidity_cpct  = 2;  // 0.01 % relative humidity
+  optional uint32 pressure_pa    = 3;  // Pa
+  optional uint32 gas_ohm        = 4;  // gas resistance, Ω
+  optional uint32 battery_mv     = 5;  // battery voltage, mV
+  optional bool   charging       = 6;  // the charger is charging
+  uint32          uptime_s       = 7;
+}
+
+// A button press or motion at the node (5.3 / 5.4).
+message OnrpNodeEvent {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_BUTTON      = 1;  // a short press while joined
+    KIND_MOTION      = 2;  // the accelerometer's activity threshold
+  }
+  Kind   kind     = 1;
+  uint32 uptime_s = 2;
+}
+
+// Cloud → node: the RGB LED (5.3 / 5.4); 0, 0, 0 is off. The join's own
+// colours (joining, joined, refused) take it over for a moment.
+message OnrpLedSet {
+  uint32 red   = 1;  // 0..255
+  uint32 green = 2;
+  uint32 blue  = 3;
+}
 
 // Periodic device-state report. Sent every OnrpAssignment.status_interval_s
 // (default 300 s), and right after a new assignment or an installed flow /

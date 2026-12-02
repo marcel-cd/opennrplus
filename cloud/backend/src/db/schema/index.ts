@@ -10,3 +10,4 @@ export * from './gateways.js';
 export * from './join-log.js';
 export * from './network.js';
 export * from './node-registry.js';
+export * from './sensor-readings.js';

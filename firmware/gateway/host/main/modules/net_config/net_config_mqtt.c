@@ -146,17 +146,19 @@ static void on_network(const char *topic, size_t topic_len, const void *data,
 		.has_key = nc->join_key.size == NET_CONFIG_JOIN_KEY_LEN,
 		.long_first = nc->long_rd_first,
 		.long_last = nc->long_rd_last,
+		.report_interval_s = nc->report_interval_s,
 	};
 	if (join.has_key) {
 		memcpy(join.key, nc->join_key.bytes, NET_CONFIG_JOIN_KEY_LEN);
 	}
 	/* Never log the keys. */
 	ESP_LOGI(TAG, "NetworkConfig v%u from the cloud: Network ID 0x%08x, sink 0x%08x, "
-	              "channel %u, %u MAC key(s), join key %s, Long RD IDs 0x%04x-0x%04x",
+	              "channel %u, %u MAC key(s), join key %s, Long RD IDs 0x%04x-0x%04x, "
+	              "reports every %u s",
 	         (unsigned)nc->version, (unsigned)net.network_id,
 	         (unsigned)net.sink_long_rd_id, (unsigned)net.channel, (unsigned)mac.count,
 	         join.has_key ? "set" : "none", (unsigned)join.long_first,
-	         (unsigned)join.long_last);
+	         (unsigned)join.long_last, (unsigned)join.report_interval_s);
 	(void)net_config_set(&net, &mac, &join);
 	memset(&join, 0, sizeof(join));
 	memset(&env, 0, sizeof(env));

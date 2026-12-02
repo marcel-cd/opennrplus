@@ -52,6 +52,10 @@ export const network = pgTable(
     // (doc/stack/mac.md, Configuration), by name.
     configVersion: integer('config_version').notNull().default(1),
     channel: integer('channel').notNull().default(0),
+    // How often the nodes report (C1, plan 01 5.3): to the gateways in the
+    // NetworkConfig, from their join servers to each node in the Join
+    // Response.
+    reportIntervalS: integer('report_interval_s').notNull().default(60),
     macConfig: jsonb('mac_config').$type<Record<string, number>>().notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

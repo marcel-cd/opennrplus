@@ -30,6 +30,10 @@ export const topics = {
   // Joining opened or closed by the operator (cloud → gateway, not
   // retained; plan 3.4d2).
   joinCommand: (gw: string) => `${TopicRoot}/${gw}/join/cmd` as const,
+  // A command to one node (cloud → gateway → node, not retained; plan 5.3):
+  // a DeviceCommandFrame, the gateway sends its Envelope down.
+  deviceCommand: (gw: string, eui64Hex: string) =>
+    `${TopicRoot}/${gw}/dev/${eui64Hex}/cmd` as const,
 
   allUplinks: (gw: string) => `${TopicRoot}/${gw}/#` as const,
   allDeviceEvents: () => `${TopicRoot}/+/dev/+/event` as const,

@@ -58,12 +58,14 @@ function view(c: {
   version: number;
   channel: number;
   mac: Record<string, number>;
+  reportIntervalS: number;
   joinKeyFingerprint: string | null;
 }): NetworkConfigView {
   return {
     networkId: c.networkId ?? 0,
     version: c.version,
     channel: c.channel,
+    reportIntervalS: c.reportIntervalS,
     mac: c.mac,
     joinKeyFingerprint: c.joinKeyFingerprint,
   };

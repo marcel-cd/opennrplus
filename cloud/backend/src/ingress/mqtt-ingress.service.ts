@@ -38,6 +38,7 @@ import { registryDeviceCode } from '../nodes/registry-code.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { DropLog, describeEui } from './drop-log.js';
 import { GatewayCheckService } from './gateway-check.service.js';
+import { NodeDataService } from './node-data.service.js';
 import { decodedToRaw, meshFromContext } from './uplink-raw.js';
 
 interface DeviceCacheEntry {
@@ -57,8 +58,8 @@ interface DeviceCacheEntry {
  * pseudo EUI-64 of a node it knows only by Long RD ID, host-link.md); a
  * frame whose EUI has no joined device is shed (no auto-provisioning) and
  * noted once per node and minute (DropLog). Node events
- * (`dev/+/event`) are not subscribed: no OpenNR+ event message exists yet
- * (tasks 3.3 / 5.4).
+ * (`dev/+/event`) carry the demo node's events (OnrpNodeEvent, plan 5.4);
+ * sensor reports come on `dev/+/status` (NodeDataService).
  */
 @Injectable()
 export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
@@ -74,6 +75,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     @Inject(GatewayAuditService) private readonly gatewayAudit: GatewayAuditService,
     @Inject(GatewayCheckService) private readonly gatewayCheck: GatewayCheckService,
     @Inject(JoinReportService) private readonly joinReport: JoinReportService,
+    @Inject(NodeDataService) private readonly nodeData: NodeDataService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -89,7 +91,13 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     this.client.on('connect', () => {
       this.log.log(`connected to ${env.MQTT_URL}`);
       this.client?.subscribe(
-        ['tb/+/gw/status', 'tb/+/gw/event', 'tb/+/gw/join', 'tb/+/dev/+/status'],
+        [
+          'tb/+/gw/status',
+          'tb/+/gw/event',
+          'tb/+/gw/join',
+          'tb/+/dev/+/status',
+          'tb/+/dev/+/event',
+        ],
         (err) => {
           if (err) this.log.error(`subscribe failed: ${err.message}`);
         },
@@ -217,7 +225,35 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
 
     if (decoded.kind === 'dev/status' && parsed.eui64Hex) {
       await this.handleDeviceStatus(parsed, topic, payload.length, gatewayId, decoded);
+      return;
     }
+    if ((decoded.kind === 'dev/sensor' || decoded.kind === 'dev/node-event') && parsed.eui64Hex) {
+      const device = await this.joinedDevice(parsed, topic, payload.length);
+      if (!device) return;
+      if (decoded.kind === 'dev/sensor') {
+        await this.nodeData.onSensor(device.id, gatewayId, decoded.data);
+      } else {
+        await this.nodeData.onEvent(device.id, gatewayId, decoded.data);
+      }
+    }
+  }
+
+  /** The node's device, or null — shed and noted (at most once a minute per node). */
+  private async joinedDevice(
+    parsed: ParsedTopic,
+    topic: string,
+    bytes: number,
+  ): Promise<DeviceCacheEntry | null> {
+    const eui64Hex = parsed.eui64Hex ?? '';
+    const device = await this.deviceByEuiHex(eui64Hex);
+    if (!device && this.dropped.shouldLog(eui64Hex)) {
+      // Shed: the gateway's report of the join makes the device (3.4b).
+      this.log.log(
+        `drop: gateway ${parsed.gatewayCode}, node ${describeEui(eui64Hex)} has no joined ` +
+          `device — ${topic}, ${bytes} B (next note for it in 60 s)`,
+      );
+    }
+    return device;
   }
 
   private async handleDeviceStatus(
@@ -227,24 +263,13 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     gatewayId: string,
     decoded: Extract<DecodedUplink, { kind: 'dev/status' }>,
   ): Promise<void> {
-    const eui64Hex = parsed.eui64Hex ?? '';
     const v = DeviceStatusUplink.safeParse(decodedToRaw(decoded));
     if (!v.success) {
       this.log.warn(`invalid dev/status payload: ${v.error.message}`);
       return;
     }
-    const device = await this.deviceByEuiHex(eui64Hex);
-    if (!device) {
-      // Shed: the gateway's report of the join makes the device (3.4b). Noted so the data path is
-      // visible before it exists.
-      if (this.dropped.shouldLog(eui64Hex)) {
-        this.log.log(
-          `drop: gateway ${parsed.gatewayCode}, node ${describeEui(eui64Hex)} has no joined ` +
-            `device — ${topic}, ${bytes} B (next note for it in 60 s)`,
-        );
-      }
-      return;
-    }
+    const device = await this.joinedDevice(parsed, topic, bytes);
+    if (!device) return;
 
     const [updated] = await this.db
       .update(devices)

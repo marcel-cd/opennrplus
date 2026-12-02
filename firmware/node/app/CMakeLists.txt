@@ -30,6 +30,11 @@ endif()
 if(NOT CONFIG_ONRP_NODE_JOIN)
   list(FILTER app_sources EXCLUDE REGEX ".*/modules/join/.*\\.c$")
 endif()
+# The demo node's sensors and LED only with CONFIG_ONRP_NODE_SENSOR_APP
+# (sensor_app.h and led.h have the stubs).
+if(NOT CONFIG_ONRP_NODE_SENSOR_APP)
+  list(FILTER app_sources EXCLUDE REGEX ".*/modules/(sensor_app|led)/.*\\.c$")
+endif()
 if(NOT CONFIG_ONRP_NODE_IDENTITY_STORE)
   list(FILTER app_sources EXCLUDE REGEX ".*/identity_(store|key)\\.c$")
 endif()
@@ -53,4 +58,6 @@ target_include_directories(app PRIVATE
   src/modules/pingpong
   src/modules/mac
   src/modules/radio
+  src/modules/led
+  src/modules/sensor_app
 )

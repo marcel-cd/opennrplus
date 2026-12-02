@@ -141,10 +141,31 @@ export interface DecodedDeviceStatus {
   gatewayContext: GatewayLinkContext;
 }
 
+/** The demo node's sensors (OnrpSensorReport, plan 5.4); absent: not read. */
+export interface DecodedSensorReport {
+  ts: Date;
+  temperatureCc?: number;
+  humidityCpct?: number;
+  pressurePa?: number;
+  gasOhm?: number;
+  batteryMv?: number;
+  charging?: boolean;
+  uptimeSec: number;
+}
+
+/** A button press or motion at the node (OnrpNodeEvent, plan 5.4). */
+export interface DecodedNodeEvent {
+  ts: Date;
+  kind: 'button' | 'motion';
+  uptimeSec: number;
+}
+
 export type DecodedUplink =
   | { kind: 'gw/status'; data: DecodedGatewayStatus }
   | { kind: 'gw/event'; data: DecodedGatewayEvent }
   | { kind: 'dev/status'; data: DecodedDeviceStatus }
+  | { kind: 'dev/sensor'; data: DecodedSensorReport }
+  | { kind: 'dev/node-event'; data: DecodedNodeEvent }
   | { kind: 'gw/join-node'; data: DecodedJoinNode }
   | { kind: 'gw/join-log'; data: DecodedJoinLog };
 
@@ -204,6 +225,9 @@ export function decodeProtobufUplink(topic: ParsedTopic, payload: Uint8Array): D
     const frame = env.deviceFrame;
     if (!frame) throw new Error('expected device_frame payload');
     const mesh = decodeMeshEnvelope(frame.meshEnvelope);
+    if (mesh.onrpSensorReport) {
+      return { kind: 'dev/sensor', data: decodeSensorReport(mesh.onrpSensorReport, ts) };
+    }
     const report = mesh.onrpStatusReport;
     if (!report) throw new Error('expected onrp_status_report inside mesh envelope');
     const deviceCode = frame.deviceCode || undefined;
@@ -224,6 +248,16 @@ export function decodeProtobufUplink(topic: ParsedTopic, payload: Uint8Array): D
     };
   }
 
+  if (topic.kind === 'dev' && topic.leaf === 'event') {
+    const frame = env.deviceFrame;
+    if (!frame) throw new Error('expected device_frame payload');
+    const ev = decodeMeshEnvelope(frame.meshEnvelope).onrpNodeEvent;
+    if (!ev) throw new Error('expected onrp_node_event inside mesh envelope');
+    const kind = NODE_EVENT_KINDS[ev.kind ?? 0];
+    if (!kind) throw new Error(`onrp_node_event.kind ${ev.kind} unknown`);
+    return { kind: 'dev/node-event', data: { ts, kind, uptimeSec: ev.uptimeS ?? 0 } };
+  }
+
   if (topic.kind === 'gw' && topic.leaf === 'join') {
     if (env.joinNode) return { kind: 'gw/join-node', data: decodeJoinNode(env.joinNode, ts) };
     if (env.joinLog) return { kind: 'gw/join-log', data: decodeJoinLog(env.joinLog, ts) };
@@ -234,6 +268,29 @@ export function decodeProtobufUplink(topic: ParsedTopic, payload: Uint8Array): D
 }
 
 // ── Internal helpers ───────────────────────────────────────────────
+
+const NODE_EVENT_KINDS: Record<number, DecodedNodeEvent['kind']> = {
+  [onrp.mesh.OnrpNodeEvent.Kind.KIND_BUTTON]: 'button',
+  [onrp.mesh.OnrpNodeEvent.Kind.KIND_MOTION]: 'motion',
+};
+
+/** proto3 `optional`: protobufjs leaves an absent field null / undefined. */
+function present<T>(v: T | null | undefined): v is T {
+  return v !== null && v !== undefined;
+}
+
+function decodeSensorReport(r: onrp.mesh.IOnrpSensorReport, ts: Date): DecodedSensorReport {
+  return {
+    ts,
+    ...(present(r.temperatureCc) ? { temperatureCc: r.temperatureCc } : {}),
+    ...(present(r.humidityCpct) ? { humidityCpct: r.humidityCpct } : {}),
+    ...(present(r.pressurePa) ? { pressurePa: r.pressurePa } : {}),
+    ...(present(r.gasOhm) ? { gasOhm: r.gasOhm } : {}),
+    ...(present(r.batteryMv) ? { batteryMv: r.batteryMv } : {}),
+    ...(present(r.charging) ? { charging: r.charging } : {}),
+    uptimeSec: r.uptimeS ?? 0,
+  };
+}
 
 function decodeMeshEnvelope(bytes: unknown): onrp.mesh.Envelope {
   const arr = asUint8Array(bytes);

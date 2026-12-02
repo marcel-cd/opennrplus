@@ -18,6 +18,7 @@ const config = {
   version: 7,
   channel: 1665,
   mac: { 'radio.mcs': 3, 'beacon.cluster_period_ms': 1000 },
+  reportIntervalS: 60,
   joinKeyFingerprint: null,
 };
 
@@ -36,6 +37,8 @@ describe('NetworkConfig for a gateway', () => {
       ['beacon.cluster_period_ms', 1000],
       ['radio.mcs', 3],
     ]);
+    // the nodes' report interval for the Join Response (C1, plan 5.3)
+    expect(back.reportIntervalS).toBe(60);
   });
 
   it("carries the join servers' part: the join key and the block (3.4c)", () => {

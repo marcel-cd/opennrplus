@@ -76,3 +76,9 @@ export const IconClose = (p: Props) => (
     <path d="M3 3l10 10M13 3L3 13" />
   </Icon>
 );
+export const IconCopy = (p: Props) => (
+  <Icon {...p}>
+    <rect x="5" y="5" width="9" height="9" rx="1" />
+    <path d="M3 11V3a1 1 0 0 1 1-1h7" />
+  </Icon>
+);

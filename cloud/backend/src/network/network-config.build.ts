@@ -32,6 +32,7 @@ export function buildNetworkConfig(
       .sort()
       .map((key) => ({ key, value: config.mac[key] })),
     generatedAt: { seconds: Math.floor(now.getTime() / 1000), nanos: 0 },
+    reportIntervalS: config.reportIntervalS,
     ...(join ? { joinKey: join.joinKey } : {}),
     ...(range ? { longRdFirst: range.first, longRdLast: range.last } : {}),
   };

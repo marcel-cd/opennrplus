@@ -7,11 +7,12 @@ import { NodesModule } from '../nodes/nodes.module.js';
 import { GatewayCheckService } from './gateway-check.service.js';
 import { MqttIngressService } from './mqtt-ingress.service.js';
 import { MqttPublisherModule } from './mqtt-publisher.module.js';
+import { NodeDataService } from './node-data.service.js';
 
 @Module({
   // NodesModule: the gateways' join reports (JoinReportService).
   imports: [GatewaysModule, MqttPublisherModule, NodesModule],
-  providers: [MqttIngressService, GatewayCheckService],
+  providers: [MqttIngressService, GatewayCheckService, NodeDataService],
   // MqttIngressService: a device release drops the node from its cache.
   exports: [MqttPublisherModule, MqttIngressService],
 })

@@ -22,7 +22,7 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 
 - [x] 3.1 Strip `cloud/` to one operator: drop tenants, master and the product modules
 - [x] 3.2 JRC for OpenNR+: registry, claim approval, Join Response with OpenNR+ parameters (MAC keys, Network ID, Long RD ID; unit tests 2026-11-30; the network configuration beyond the report interval comes with 2.4)
-- [ ] 3.3 Operator UI: gateways, pending joins, devices, sensor values, LED command, network configuration (registered nodes list built 2026-12-01)
+- [~] 3.3 Operator UI: gateways, pending joins, devices, sensor values, LED command, network configuration (registered nodes list built 2026-12-01; joining controls and pending joins with the key 2026-12-01; devices with the inspector — sensor values, charts, events, LED — 2026-12-02; open: the network configuration)
 - [x] 3.4a The cloud's own JRC and the PSK go (OSCORE / CoJP code, management requests, PSK columns, the host's CoJP relay); the node registry keyed by EUI-64, the serial optional; approvals and the roster in a registry module of their own (2026-12-01, migration 0005; the lab-registered Thingy kept)
 - [x] 3.4b Nodes the gateway admitted reach the cloud: the host reports its registry and join log (MQTT), the cloud keeps them in its node registry, makes the devices and audits the decisions; data from a Local-joined node arrives (bench 2026-12-01: after the host's connect the Thingy committed with its key, Long RD ID and "Local", its device made, the 17 log entries in the join log; its status report stored; `join remove` released it at once, a new Local join 56 s later committed it again as 0x0103, the log entries live)
 - [x] 3.4c The network from the cloud: the network's join key and a block of Long RD IDs per gateway in the NetworkConfig; the host takes them (its own key and IDs only standalone, 2.6) (bench 2026-12-01: the host loads the cloud's key 92c92a75… from NVS at boot, NetworkConfig v8 with block 0x0100-0x01FF; the Thingy still pinning the gateway's old key refused it at message_2 in 39 ms; after `join forget` it joined in 56 s, pinned the cloud's key, Long RD ID 0x0104 from the block; a second gateway row got block 2 against the dev database)
@@ -52,8 +52,8 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 - [x] 5.2a The pledge's side of the protocol: EDHOC initiator, Join Request, retries, pending, trust on first use (with 2.5a)
 - [x] 5.2b Join client on the node: the button / `join start` as join intent, the join thread, keys / Network ID / Long RD ID stored, the network's key pinned (K1), secured restart with its Long RD ID (bench 2026-12-01 with 2.5b: joined in 30 s from the association, 0.1 s of crypto, back as a secured battery child with its Long RD ID, membership kept across a reset, the network's key pinned)
 - [x] 5.2c Pledge search over every network that announces joining, the strongest first (J1, with 4.9): the PHY without the Short Network ID filter while searching, the chosen network's ID taken, networks that refused excluded, `join.search_s` (simulator: another network's gateway taken when only it announces joining, the stronger of two, an excluded one skipped; bench 2026-12-01: a Thingy built for network 0x00b0b001 heard the gateway's 0x00dece01 beacons and did not ask while closed, joined it 29 s after `join open` (search pass) + 31 s, Long RD ID 0x0102; as a member its button searched only 0x00dece01 and it was admitted again)
-- [ ] 5.3 Sensor app: reports, events, LED by downlink
-- [ ] 5.4 Demo messages in `proto/`
+- [x] 5.3 Sensor app: reports, events, LED by downlink (2026-12-02; no gas resistance until a BME688 driver; doc/node/sensor-app.md)
+- [x] 5.4 Demo messages in `proto/` (2026-12-02)
 - [ ] 5.5 Rekey by Key Index; removing a node changes the network keys (K2)
 
 ## 6 End to end

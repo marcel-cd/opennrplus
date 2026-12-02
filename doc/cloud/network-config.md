@@ -29,6 +29,7 @@ cloud (network table)
 | `mac` | `{key, value}` for every MAC configuration key that differs from the firmware default (names in `doc/stack/mac.md`, Configuration) |
 | `join_key` | the network's join key (plan 3.4c, J3): the join servers' P-256 private key, 32 octets, the same at every gateway, so the key a node pinned (K1) holds at all of them; empty: the gateway keeps its own (standalone, 2.6) |
 | `long_rd_first`, `long_rd_last` | this gateway's block of Long RD IDs for the nodes it admits; 0, 0: none (its own range) |
+| `report_interval_s` | how often the nodes report (C1, plan 5.3): the join server puts it into each Join Response (`doc/cloud/cojp.md` key 14); 0: the gateway's 300 s. Admin API: `reportIntervalS` (10..86400), a node takes a new one with its next join |
 
 The join key is made when a gateway first needs it (`network.join_key`);
 the admin view (`GET /api/admin/network`) shows its fingerprint

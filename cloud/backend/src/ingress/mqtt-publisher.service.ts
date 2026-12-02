@@ -89,6 +89,16 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
     this.publishProto(topics.joinCommand(gatewayCode), { joinCommand: { openS } });
   }
 
+  /**
+   * A command to one node (plan 5.3): its mesh Envelope in a DeviceCommandFrame on
+   * `tb/<gw>/dev/<eui64>/cmd`, which the gateway sends down. Not retained.
+   */
+  publishDeviceCommand(gatewayCode: string, eui64Hex: string, meshEnvelope: Uint8Array): void {
+    this.publishProto(topics.deviceCommand(gatewayCode, eui64Hex), {
+      deviceCommand: { targetEui64: hexToBytes(eui64Hex), meshEnvelope },
+    });
+  }
+
   /** Encode and publish a `DownlinkEnvelope`; stamps `ts` and the content-type. */
   private publishProto(
     topic: string,

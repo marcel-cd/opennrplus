@@ -24,10 +24,12 @@
 #include "events.h"
 #include "identity.h"
 #include "join_client.h"
+#include "led.h"
 #include "node_mac.h"
 #include "node_mac_store.h"
 #include "pingpong.h"
 #include "radio_gap.h"
+#include "sensor_app.h"
 
 LOG_MODULE_DECLARE(app, CONFIG_APP_LOG_LEVEL);
 
@@ -67,6 +69,9 @@ int app_init(void)
 		(void)node_mac_store_init();
 		/* The network joined (5.2): its Long RD ID to the MAC. */
 		(void)join_client_init();
+		/* The demo node (5.3): the LED, reports and events. */
+		(void)led_init();
+		(void)sensor_app_init();
 	}
 
 	const struct onrp_phy_cfg cfg = {

@@ -52,13 +52,15 @@ typedef struct {
 	net_config_kv_t kv[NET_CONFIG_MAC_MAX];
 } net_config_mac_t;
 
-/* The join part (plan 3.4c). Without it the join server keeps its own
- * join key and Long RD ID range (standalone, 2.6). */
+/* The join part (plan 3.4c), and what the join server tells each node
+ * (C1, plan 5.3). Without it the join server keeps its own join key and
+ * Long RD ID range (standalone, 2.6). */
 #define NET_CONFIG_JOIN_KEY_LEN 32
 typedef struct {
 	bool     has_key;
 	uint8_t  key[NET_CONFIG_JOIN_KEY_LEN]; /* P-256 private key; never logged */
 	uint32_t long_first, long_last;        /* 0, 0: no block */
+	uint32_t report_interval_s;            /* 0: the join server's default */
 } net_config_join_t;
 
 esp_err_t net_config_init(void);

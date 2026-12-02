@@ -51,6 +51,8 @@ export type MacConfigKey = z.infer<typeof MacConfigKey>;
 export const NetworkConfigChange = z
   .object({
     channel: z.number().int().min(0).max(0xffff).optional(),
+    // How often the nodes report (C1, plan 5.3); to them with their next join.
+    reportIntervalS: z.number().int().min(10).max(86_400).optional(),
     // Partial: z.record with an enum key wants every key (zod 4).
     mac: z
       .partialRecord(MacConfigKey, z.number().int().min(-0x80000000).max(0x7fffffff).nullable())
@@ -65,6 +67,7 @@ export const NetworkConfigView = z.object({
   version: z.number().int(),
   channel: z.number().int(),
   mac: z.record(z.string(), z.number().int()),
+  reportIntervalS: z.number().int(),
   // The network's join key as the nodes show it (`join`): SHA-256(x || y),
   // 16 octets in hex; null until a gateway needed it (plan 3.4c).
   joinKeyFingerprint: z.string().nullable(),

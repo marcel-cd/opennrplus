@@ -1,0 +1,15 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The demo sensors on the nRF9151's I2C (plan 01 5.3, the sensor app):
+ * BME688 and ADXL367 (its INT1 on P0.11, in the board's devicetree).
+ * The measurement builds leave their drivers out (meas.conf).
+ */
+
+&bme680 {
+	status = "okay";
+};
+
+&accelerometer_lp {
+	status = "okay";
+};

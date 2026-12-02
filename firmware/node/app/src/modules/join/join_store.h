@@ -19,6 +19,7 @@ struct join_membership {
 	uint32_t network_id;
 	uint32_t long_rd_id;
 	uint8_t x[32], y[32]; /* the network's join key */
+	uint32_t report_interval_s; /* the Join Response's (C1); 0: none given */
 };
 
 /* Load the "join" settings (after settings_subsys_init()). */

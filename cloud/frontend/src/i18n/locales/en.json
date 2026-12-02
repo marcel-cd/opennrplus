@@ -98,8 +98,6 @@
     "subtitle": "{{count}} nodes joined",
     "search": "Search serial or name",
     "noMatch": "No device matches the search.",
-    "noName": "add name",
-    "rename": "Rename",
     "col": {
       "serial": "Serial",
       "name": "Name",
@@ -114,6 +112,13 @@
       "title": "Release device",
       "action": "Release",
       "confirm": "Release {{code}}? The node is told to drop its network keys and has to join again and be approved."
+    },
+    "inspector": {
+      "title": "INSPECTOR",
+      "copyCode": "Copy serial",
+      "close": "Close",
+      "lastSeen": "last seen",
+      "pathLoss": "Path loss"
     }
   },
   "auth": {
@@ -277,5 +282,33 @@
     "close": "Close joining",
     "closeEverywhere": "Close at every gateway",
     "failed": "Not sent — try again"
+  },
+  "deviceDetail": {
+    "temperature": "Temperature",
+    "humidity": "Humidity",
+    "pressure": "Pressure",
+    "battery": "Battery",
+    "temperature24h": "Temperature, last 24 h",
+    "humidity24h": "Humidity, last 24 h",
+    "noReadings": "No sensor report yet.",
+    "events": "Events",
+    "noEvents": "No event yet.",
+    "event": {
+      "button": "Button pressed",
+      "motion": "Moved"
+    },
+    "led": {
+      "title": "LED",
+      "off": "Off",
+      "red": "Red",
+      "green": "Green",
+      "blue": "Blue",
+      "white": "White",
+      "sent": "Sent — the node takes it at its next listen",
+      "failed": "Not sent — no gateway for this node"
+    },
+    "latest": "Latest report",
+    "batteryCharging": "Battery · charging",
+    "pressure24h": "Pressure, last 24 h"
   }
 }

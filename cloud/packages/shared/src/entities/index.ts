@@ -8,4 +8,5 @@ export * from './ids.js';
 export * from './join-log.js';
 export * from './network-config.js';
 export * from './node-registry.js';
+export * from './sensor.js';
 export * from './user.js';

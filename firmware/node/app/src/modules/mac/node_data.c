@@ -18,6 +18,7 @@
 #include "join_client.h"
 #include "node_data.h"
 #include "node_mac.h"
+#include "sensor_app.h"
 
 LOG_MODULE_REGISTER(node_data, CONFIG_APP_LOG_LEVEL);
 
@@ -64,6 +65,7 @@ static void on_data(struct onrp_mac *mac, const struct onrp_mac_data_rx *d)
 	(void)onrp_net_rx_format(&rx, line, sizeof(line));
 	if (rx.ep == ONRP_CVG_EP_APP) {
 		LOG_INF("data %s", line);
+		sensor_app_on_data(rx.data, rx.len); /* queued for the app's thread */
 	} else if (rx.ep == ONRP_CVG_EP_COJP && node_mac_pledge()) {
 		LOG_DBG("data %s", line);
 		join_client_on_cojp(rx.data, rx.len); /* queued for the join thread */

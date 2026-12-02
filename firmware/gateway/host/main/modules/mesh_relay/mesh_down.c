@@ -1,0 +1,103 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/**
+ * @file mesh_down.c
+ * @brief The cloud's commands to a node (plan 01 5.3): DeviceCommandFrame
+ *        on tb/<gw>/dev/<eui64>/cmd (proto/cloud-downlink_001, not
+ *        retained) as a `D` frame to the radio on the application
+ *        endpoint (doc/gateway/host-link.md):
+ *
+ *          'D'  eui64[8]  cvg_endpoint(2 LE)  the mesh Envelope
+ *
+ * The radio maps the EUI-64 to the node's Long RD ID (its fleet table,
+ * from the roster) and sends it MAC-secured through DLC + CVG; it drops
+ * and logs what it cannot deliver. The gateway never decodes the inner
+ * Envelope: it is the node's.
+ */
+
+#include <string.h>
+
+#include "esp_log.h"
+
+#include "cloud-downlink_001.pb.h"
+#include "pb_decode.h"
+
+#include <onrp/cvg/ep.h>
+
+#include "bus/events.h"
+#include "bus/tybus.h"
+#include "cloud/identity.h"
+#include "mesh_relay.h"
+#include "modules/mqtt/mqtt.h"
+#include "modules/slip_bridge/slip_bridge.h"
+
+static const char *TAG = "mesh_down";
+
+#define CMD_TOPIC "dev/+/cmd" /* below tb/<gw>/ */
+#define D_HDR     (1U + 8U + 2U)
+
+static bool s_subscribed;
+
+static void on_cmd(const char *topic, size_t topic_len, const void *data, size_t data_len,
+		   void *user)
+{
+	/* esp-mqtt task, one message at a time */
+	static onrp_cloud_DownlinkEnvelope env;
+	static uint8_t frame[D_HDR + sizeof(env.payload.device_command.mesh_envelope.bytes)];
+	pb_istream_t stream = pb_istream_from_buffer(data, data_len);
+
+	(void)user;
+	memset(&env, 0, sizeof(env));
+	if (!pb_decode(&stream, onrp_cloud_DownlinkEnvelope_fields, &env) ||
+	    env.which_payload != onrp_cloud_DownlinkEnvelope_device_command_tag) {
+		ESP_LOGW(TAG, "%.*s: not a DeviceCommandFrame", (int)topic_len, topic);
+		return;
+	}
+	const onrp_cloud_DeviceCommandFrame *c = &env.payload.device_command;
+	size_t n = c->mesh_envelope.size;
+
+	if (n == 0U) {
+		ESP_LOGW(TAG, "%.*s: no Envelope", (int)topic_len, topic);
+		return;
+	}
+	frame[0] = 'D';
+	memcpy(&frame[1], c->target_eui64, 8);
+	frame[9] = (uint8_t)(ONRP_CVG_EP_APP & 0xFFU);
+	frame[10] = (uint8_t)(ONRP_CVG_EP_APP >> 8);
+	memcpy(&frame[D_HDR], c->mesh_envelope.bytes, n);
+	esp_err_t err = slip_bridge_send(frame, D_HDR + n);
+
+	ESP_LOGI(TAG, "%02x%02x%02x%02x%02x%02x%02x%02x: %u octets to the radio%s%s",
+		 c->target_eui64[0], c->target_eui64[1], c->target_eui64[2], c->target_eui64[3],
+		 c->target_eui64[4], c->target_eui64[5], c->target_eui64[6], c->target_eui64[7],
+		 (unsigned int)n, err == ESP_OK ? "" : " — not sent: ",
+		 err == ESP_OK ? "" : esp_err_to_name(err));
+}
+
+static void subscribe(void)
+{
+	if (!s_subscribed && mqtt_subscribe_tb(CMD_TOPIC, 1, on_cmd, NULL) == ESP_OK) {
+		s_subscribed = true;
+	}
+}
+
+static void on_enrolled(const TyBusEvent *e)
+{
+	(void)e;
+	subscribe();
+}
+
+static const TyBusStateTableRow kTable[] = {
+	{NULL, CLOUD_EVENT_ENROLLED, NULL, on_enrolled, NULL, NULL, false},
+};
+
+static TyBusSubscriber s_sub = TB_SUBSCRIBER("mesh_down", kTable, TB_TABLE_ROW_COUNT(kTable), NULL);
+
+void mesh_down_init(void)
+{
+	tyBusSubscribe(&s_sub);
+	if (identity_is_enrolled()) {
+		subscribe(); /* enrolled before this boot: no ENROLLED event */
+	}
+}

@@ -39,8 +39,8 @@
 
 static const char *TAG = "join_admit";
 
-/* Configuration by unicast (C1, doc/cloud/cojp.md key 14) until the
- * network configuration carries it. */
+/* Configuration by unicast (C1, doc/cloud/cojp.md key 14): the
+ * network's report interval (the NetworkConfig, plan 5.3), else this. */
 #define REPORT_INTERVAL_S 300U
 
 static const char *const HOW[] = {"?", "Local", "Remote", "Known"};
@@ -76,7 +76,12 @@ static void ok(struct onrp_cojp_resp *resp, const join_registry_entry_t *e,
 	resp->network_id = net->network_id;
 	resp->long_rd_id = e->long_rd_id;
 	resp->issued_at = time_sync_is_synced() ? (uint64_t)time(NULL) : 0U;
-	resp->report_interval_s = REPORT_INTERVAL_S;
+	net_config_join_t j;
+
+	resp->report_interval_s = net_config_join_get(&j) && j.report_interval_s != 0U
+					  ? j.report_interval_s
+					  : REPORT_INTERVAL_S;
+	memset(&j, 0, sizeof(j)); /* it held the network's join key */
 	/* the radio names it by its EUI-64 once it comes back with this ID */
 	(void)slip_fleet_send_hw_model(e->eui64, (uint8_t)e->hw_model, e->long_rd_id);
 }

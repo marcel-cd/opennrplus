@@ -3,7 +3,7 @@ import $protobuf from "protobufjs/minimal.js";
 
 // Common aliases
 const $Reader = $protobuf.Reader, $Writer = $protobuf.Writer, $util = $protobuf.util;
-const $Object = $util.global.Object, $undefined = $util.global.undefined, $Error = $util.global.Error, $RangeError = $util.global.RangeError, $TypeError = $util.global.TypeError, $Number = $util.global.Number, $String = $util.global.String, $Array = $util.global.Array, $Boolean = $util.global.Boolean, $parseInt = $util.global.parseInt, $BigInt = $util.global.BigInt;
+const $Object = $util.global.Object, $undefined = $util.global.undefined, $Error = $util.global.Error, $RangeError = $util.global.RangeError, $TypeError = $util.global.TypeError, $Number = $util.global.Number, $Boolean = $util.global.Boolean, $String = $util.global.String, $Array = $util.global.Array, $parseInt = $util.global.parseInt, $BigInt = $util.global.BigInt;
 
 // Exported root namespace
 const $root = $protobuf.roots["default"] || ($protobuf.roots["default"] = {});
@@ -33,15 +33,18 @@ export const onrp = $root.onrp = (() => {
              * @typedef {Object} onrp.mesh.Envelope.$Properties
              * @property {number|null} [requestId] Envelope requestId
              * @property {onrp.mesh.OnrpStatusReport.$Properties|null} [onrpStatusReport] Envelope onrpStatusReport
+             * @property {onrp.mesh.OnrpSensorReport.$Properties|null} [onrpSensorReport] Envelope onrpSensorReport
              * @property {onrp.mesh.OnrpFlowEvent.$Properties|null} [onrpFlowEvent] Envelope onrpFlowEvent
              * @property {onrp.mesh.OnrpEventAck.$Properties|null} [onrpEventAck] Envelope onrpEventAck
+             * @property {onrp.mesh.OnrpNodeEvent.$Properties|null} [onrpNodeEvent] Envelope onrpNodeEvent
              * @property {onrp.mesh.OnrpAssignment.$Properties|null} [onrpAssignment] Envelope onrpAssignment
+             * @property {onrp.mesh.OnrpLedSet.$Properties|null} [onrpLedSet] Envelope onrpLedSet
              * @property {onrp.mesh.OnrpOtaStart.$Properties|null} [onrpOtaStart] Envelope onrpOtaStart
              * @property {onrp.mesh.OnrpMeshOtaNotify.$Properties|null} [onrpMeshOtaNotify] Envelope onrpMeshOtaNotify
              * @property {onrp.mesh.OnrpOtaResult.$Properties|null} [onrpOtaResult] Envelope onrpOtaResult
              * @property {onrp.mesh.OnrpMeshOtaNotifyAck.$Properties|null} [onrpMeshOtaNotifyAck] Envelope onrpMeshOtaNotifyAck
              * @property {onrp.mesh.OnrpMeshOtaCommit.$Properties|null} [onrpMeshOtaCommit] Envelope onrpMeshOtaCommit
-             * @property {"onrpStatusReport"|"onrpFlowEvent"|"onrpEventAck"|"onrpAssignment"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit"} [payload] Envelope payload
+             * @property {"onrpStatusReport"|"onrpSensorReport"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit"} [payload] Envelope payload
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -58,9 +61,12 @@ export const onrp = $root.onrp = (() => {
              * @typedef {{
              *   requestId?: number|null;
              *   onrpStatusReport?: onrp.mesh.OnrpStatusReport.$Shape|null;
+             *   onrpSensorReport?: onrp.mesh.OnrpSensorReport.$Shape|null;
              *   onrpFlowEvent?: onrp.mesh.OnrpFlowEvent.$Shape|null;
              *   onrpEventAck?: onrp.mesh.OnrpEventAck.$Shape|null;
+             *   onrpNodeEvent?: onrp.mesh.OnrpNodeEvent.$Shape|null;
              *   onrpAssignment?: onrp.mesh.OnrpAssignment.$Shape|null;
+             *   onrpLedSet?: onrp.mesh.OnrpLedSet.$Shape|null;
              *   onrpOtaStart?: onrp.mesh.OnrpOtaStart.$Shape|null;
              *   onrpMeshOtaNotify?: onrp.mesh.OnrpMeshOtaNotify.$Shape|null;
              *   onrpOtaResult?: onrp.mesh.OnrpOtaResult.$Shape|null;
@@ -68,7 +74,7 @@ export const onrp = $root.onrp = (() => {
              *   onrpMeshOtaCommit?: onrp.mesh.OnrpMeshOtaCommit.$Shape|null;
              *   $unknowns?: Array.<Uint8Array>;
              * } & (
-             *   ({ payload?: undefined; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaStart"; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart: onrp.mesh.OnrpOtaStart.$Shape; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotify"; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify: onrp.mesh.OnrpMeshOtaNotify.$Shape; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaResult"; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult: onrp.mesh.OnrpOtaResult.$Shape; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotifyAck"; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaCommit"; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit: onrp.mesh.OnrpMeshOtaCommit.$Shape })
+             *   ({ payload?: undefined; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpSensorReport"; onrpStatusReport?: null; onrpSensorReport: onrp.mesh.OnrpSensorReport.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent: onrp.mesh.OnrpNodeEvent.$Shape; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpLedSet"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet: onrp.mesh.OnrpLedSet.$Shape; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaStart"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart: onrp.mesh.OnrpOtaStart.$Shape; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotify"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify: onrp.mesh.OnrpMeshOtaNotify.$Shape; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaResult"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult: onrp.mesh.OnrpOtaResult.$Shape; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotifyAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaCommit"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit: onrp.mesh.OnrpMeshOtaCommit.$Shape })
              * )} onrp.mesh.Envelope.$Shape
              */
 
@@ -104,6 +110,14 @@ export const onrp = $root.onrp = (() => {
             Envelope.prototype.onrpStatusReport = null;
 
             /**
+             * Envelope onrpSensorReport.
+             * @member {onrp.mesh.OnrpSensorReport.$Properties|null|undefined} onrpSensorReport
+             * @memberof onrp.mesh.Envelope
+             * @instance
+             */
+            Envelope.prototype.onrpSensorReport = null;
+
+            /**
              * Envelope onrpFlowEvent.
              * @member {onrp.mesh.OnrpFlowEvent.$Properties|null|undefined} onrpFlowEvent
              * @memberof onrp.mesh.Envelope
@@ -120,12 +134,28 @@ export const onrp = $root.onrp = (() => {
             Envelope.prototype.onrpEventAck = null;
 
             /**
+             * Envelope onrpNodeEvent.
+             * @member {onrp.mesh.OnrpNodeEvent.$Properties|null|undefined} onrpNodeEvent
+             * @memberof onrp.mesh.Envelope
+             * @instance
+             */
+            Envelope.prototype.onrpNodeEvent = null;
+
+            /**
              * Envelope onrpAssignment.
              * @member {onrp.mesh.OnrpAssignment.$Properties|null|undefined} onrpAssignment
              * @memberof onrp.mesh.Envelope
              * @instance
              */
             Envelope.prototype.onrpAssignment = null;
+
+            /**
+             * Envelope onrpLedSet.
+             * @member {onrp.mesh.OnrpLedSet.$Properties|null|undefined} onrpLedSet
+             * @memberof onrp.mesh.Envelope
+             * @instance
+             */
+            Envelope.prototype.onrpLedSet = null;
 
             /**
              * Envelope onrpOtaStart.
@@ -172,12 +202,12 @@ export const onrp = $root.onrp = (() => {
 
             /**
              * Envelope payload.
-             * @member {"onrpStatusReport"|"onrpFlowEvent"|"onrpEventAck"|"onrpAssignment"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit"|undefined} payload
+             * @member {"onrpStatusReport"|"onrpSensorReport"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit"|undefined} payload
              * @memberof onrp.mesh.Envelope
              * @instance
              */
             $Object.defineProperty(Envelope.prototype, "payload", {
-                get: $util.oneOfGetter($oneOfFields = ["onrpStatusReport", "onrpFlowEvent", "onrpEventAck", "onrpAssignment", "onrpOtaStart", "onrpMeshOtaNotify", "onrpOtaResult", "onrpMeshOtaNotifyAck", "onrpMeshOtaCommit"]),
+                get: $util.oneOfGetter($oneOfFields = ["onrpStatusReport", "onrpSensorReport", "onrpFlowEvent", "onrpEventAck", "onrpNodeEvent", "onrpAssignment", "onrpLedSet", "onrpOtaStart", "onrpMeshOtaNotify", "onrpOtaResult", "onrpMeshOtaNotifyAck", "onrpMeshOtaCommit"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -217,12 +247,18 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.requestId);
                 if (message.onrpStatusReport != null && $Object.hasOwnProperty.call(message, "onrpStatusReport"))
                     $root.onrp.mesh.OnrpStatusReport.encode(message.onrpStatusReport, writer.uint32(/* id 20, wireType 2 =*/162).fork(), _depth + 1).ldelim();
+                if (message.onrpSensorReport != null && $Object.hasOwnProperty.call(message, "onrpSensorReport"))
+                    $root.onrp.mesh.OnrpSensorReport.encode(message.onrpSensorReport, writer.uint32(/* id 21, wireType 2 =*/170).fork(), _depth + 1).ldelim();
                 if (message.onrpFlowEvent != null && $Object.hasOwnProperty.call(message, "onrpFlowEvent"))
                     $root.onrp.mesh.OnrpFlowEvent.encode(message.onrpFlowEvent, writer.uint32(/* id 40, wireType 2 =*/322).fork(), _depth + 1).ldelim();
                 if (message.onrpEventAck != null && $Object.hasOwnProperty.call(message, "onrpEventAck"))
                     $root.onrp.mesh.OnrpEventAck.encode(message.onrpEventAck, writer.uint32(/* id 42, wireType 2 =*/338).fork(), _depth + 1).ldelim();
+                if (message.onrpNodeEvent != null && $Object.hasOwnProperty.call(message, "onrpNodeEvent"))
+                    $root.onrp.mesh.OnrpNodeEvent.encode(message.onrpNodeEvent, writer.uint32(/* id 43, wireType 2 =*/346).fork(), _depth + 1).ldelim();
                 if (message.onrpAssignment != null && $Object.hasOwnProperty.call(message, "onrpAssignment"))
                     $root.onrp.mesh.OnrpAssignment.encode(message.onrpAssignment, writer.uint32(/* id 51, wireType 2 =*/410).fork(), _depth + 1).ldelim();
+                if (message.onrpLedSet != null && $Object.hasOwnProperty.call(message, "onrpLedSet"))
+                    $root.onrp.mesh.OnrpLedSet.encode(message.onrpLedSet, writer.uint32(/* id 52, wireType 2 =*/418).fork(), _depth + 1).ldelim();
                 if (message.onrpOtaStart != null && $Object.hasOwnProperty.call(message, "onrpOtaStart"))
                     $root.onrp.mesh.OnrpOtaStart.encode(message.onrpOtaStart, writer.uint32(/* id 60, wireType 2 =*/482).fork(), _depth + 1).ldelim();
                 if (message.onrpMeshOtaNotify != null && $Object.hasOwnProperty.call(message, "onrpMeshOtaNotify"))
@@ -306,6 +342,13 @@ export const onrp = $root.onrp = (() => {
                             message.payload = "onrpStatusReport";
                             continue;
                         }
+                    case 21: {
+                            if (wireType !== 2)
+                                break;
+                            message.onrpSensorReport = $root.onrp.mesh.OnrpSensorReport.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpSensorReport);
+                            message.payload = "onrpSensorReport";
+                            continue;
+                        }
                     case 40: {
                             if (wireType !== 2)
                                 break;
@@ -320,11 +363,25 @@ export const onrp = $root.onrp = (() => {
                             message.payload = "onrpEventAck";
                             continue;
                         }
+                    case 43: {
+                            if (wireType !== 2)
+                                break;
+                            message.onrpNodeEvent = $root.onrp.mesh.OnrpNodeEvent.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpNodeEvent);
+                            message.payload = "onrpNodeEvent";
+                            continue;
+                        }
                     case 51: {
                             if (wireType !== 2)
                                 break;
                             message.onrpAssignment = $root.onrp.mesh.OnrpAssignment.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpAssignment);
                             message.payload = "onrpAssignment";
+                            continue;
+                        }
+                    case 52: {
+                            if (wireType !== 2)
+                                break;
+                            message.onrpLedSet = $root.onrp.mesh.OnrpLedSet.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpLedSet);
+                            message.payload = "onrpLedSet";
                             continue;
                         }
                     case 60: {
@@ -422,6 +479,16 @@ export const onrp = $root.onrp = (() => {
                             return "onrpStatusReport." + error;
                     }
                 }
+                if (message.onrpSensorReport != null && $Object.hasOwnProperty.call(message, "onrpSensorReport")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.mesh.OnrpSensorReport.verify(message.onrpSensorReport, _depth + 1);
+                        if (error)
+                            return "onrpSensorReport." + error;
+                    }
+                }
                 if (message.onrpFlowEvent != null && $Object.hasOwnProperty.call(message, "onrpFlowEvent")) {
                     if (properties.payload === 1)
                         return "payload: multiple values";
@@ -442,6 +509,16 @@ export const onrp = $root.onrp = (() => {
                             return "onrpEventAck." + error;
                     }
                 }
+                if (message.onrpNodeEvent != null && $Object.hasOwnProperty.call(message, "onrpNodeEvent")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.mesh.OnrpNodeEvent.verify(message.onrpNodeEvent, _depth + 1);
+                        if (error)
+                            return "onrpNodeEvent." + error;
+                    }
+                }
                 if (message.onrpAssignment != null && $Object.hasOwnProperty.call(message, "onrpAssignment")) {
                     if (properties.payload === 1)
                         return "payload: multiple values";
@@ -450,6 +527,16 @@ export const onrp = $root.onrp = (() => {
                         let error = $root.onrp.mesh.OnrpAssignment.verify(message.onrpAssignment, _depth + 1);
                         if (error)
                             return "onrpAssignment." + error;
+                    }
+                }
+                if (message.onrpLedSet != null && $Object.hasOwnProperty.call(message, "onrpLedSet")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.mesh.OnrpLedSet.verify(message.onrpLedSet, _depth + 1);
+                        if (error)
+                            return "onrpLedSet." + error;
                     }
                 }
                 if (message.onrpOtaStart != null && $Object.hasOwnProperty.call(message, "onrpOtaStart")) {
@@ -531,6 +618,11 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.mesh.Envelope.onrpStatusReport: object expected");
                     message.onrpStatusReport = $root.onrp.mesh.OnrpStatusReport.fromObject(object.onrpStatusReport, _depth + 1);
                 }
+                if (object.onrpSensorReport != null) {
+                    if (!$util.isObject(object.onrpSensorReport))
+                        throw $TypeError(".onrp.mesh.Envelope.onrpSensorReport: object expected");
+                    message.onrpSensorReport = $root.onrp.mesh.OnrpSensorReport.fromObject(object.onrpSensorReport, _depth + 1);
+                }
                 if (object.onrpFlowEvent != null) {
                     if (!$util.isObject(object.onrpFlowEvent))
                         throw $TypeError(".onrp.mesh.Envelope.onrpFlowEvent: object expected");
@@ -541,10 +633,20 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.mesh.Envelope.onrpEventAck: object expected");
                     message.onrpEventAck = $root.onrp.mesh.OnrpEventAck.fromObject(object.onrpEventAck, _depth + 1);
                 }
+                if (object.onrpNodeEvent != null) {
+                    if (!$util.isObject(object.onrpNodeEvent))
+                        throw $TypeError(".onrp.mesh.Envelope.onrpNodeEvent: object expected");
+                    message.onrpNodeEvent = $root.onrp.mesh.OnrpNodeEvent.fromObject(object.onrpNodeEvent, _depth + 1);
+                }
                 if (object.onrpAssignment != null) {
                     if (!$util.isObject(object.onrpAssignment))
                         throw $TypeError(".onrp.mesh.Envelope.onrpAssignment: object expected");
                     message.onrpAssignment = $root.onrp.mesh.OnrpAssignment.fromObject(object.onrpAssignment, _depth + 1);
+                }
+                if (object.onrpLedSet != null) {
+                    if (!$util.isObject(object.onrpLedSet))
+                        throw $TypeError(".onrp.mesh.Envelope.onrpLedSet: object expected");
+                    message.onrpLedSet = $root.onrp.mesh.OnrpLedSet.fromObject(object.onrpLedSet, _depth + 1);
                 }
                 if (object.onrpOtaStart != null) {
                     if (!$util.isObject(object.onrpOtaStart))
@@ -600,6 +702,11 @@ export const onrp = $root.onrp = (() => {
                     if (options.oneofs)
                         object.payload = "onrpStatusReport";
                 }
+                if (message.onrpSensorReport != null && $Object.hasOwnProperty.call(message, "onrpSensorReport")) {
+                    object.onrpSensorReport = $root.onrp.mesh.OnrpSensorReport.toObject(message.onrpSensorReport, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "onrpSensorReport";
+                }
                 if (message.onrpFlowEvent != null && $Object.hasOwnProperty.call(message, "onrpFlowEvent")) {
                     object.onrpFlowEvent = $root.onrp.mesh.OnrpFlowEvent.toObject(message.onrpFlowEvent, options, _depth + 1);
                     if (options.oneofs)
@@ -610,10 +717,20 @@ export const onrp = $root.onrp = (() => {
                     if (options.oneofs)
                         object.payload = "onrpEventAck";
                 }
+                if (message.onrpNodeEvent != null && $Object.hasOwnProperty.call(message, "onrpNodeEvent")) {
+                    object.onrpNodeEvent = $root.onrp.mesh.OnrpNodeEvent.toObject(message.onrpNodeEvent, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "onrpNodeEvent";
+                }
                 if (message.onrpAssignment != null && $Object.hasOwnProperty.call(message, "onrpAssignment")) {
                     object.onrpAssignment = $root.onrp.mesh.OnrpAssignment.toObject(message.onrpAssignment, options, _depth + 1);
                     if (options.oneofs)
                         object.payload = "onrpAssignment";
+                }
+                if (message.onrpLedSet != null && $Object.hasOwnProperty.call(message, "onrpLedSet")) {
+                    object.onrpLedSet = $root.onrp.mesh.OnrpLedSet.toObject(message.onrpLedSet, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "onrpLedSet";
                 }
                 if (message.onrpOtaStart != null && $Object.hasOwnProperty.call(message, "onrpOtaStart")) {
                     object.onrpOtaStart = $root.onrp.mesh.OnrpOtaStart.toObject(message.onrpOtaStart, options, _depth + 1);
@@ -669,6 +786,1153 @@ export const onrp = $root.onrp = (() => {
             };
 
             return Envelope;
+        })();
+
+        mesh.OnrpSensorReport = (function() {
+
+            /**
+             * Properties of an OnrpSensorReport.
+             * @typedef {Object} onrp.mesh.OnrpSensorReport.$Properties
+             * @property {number|null} [temperatureCc] OnrpSensorReport temperatureCc
+             * @property {number|null} [humidityCpct] OnrpSensorReport humidityCpct
+             * @property {number|null} [pressurePa] OnrpSensorReport pressurePa
+             * @property {number|null} [gasOhm] OnrpSensorReport gasOhm
+             * @property {number|null} [batteryMv] OnrpSensorReport batteryMv
+             * @property {boolean|null} [charging] OnrpSensorReport charging
+             * @property {number|null} [uptimeS] OnrpSensorReport uptimeS
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of an OnrpSensorReport.
+             * @memberof onrp.mesh
+             * @interface IOnrpSensorReport
+             * @augments onrp.mesh.OnrpSensorReport.$Properties
+             * @deprecated Use onrp.mesh.OnrpSensorReport.$Properties instead.
+             */
+
+            /**
+             * Shape of an OnrpSensorReport.
+             * @typedef {onrp.mesh.OnrpSensorReport.$Properties} onrp.mesh.OnrpSensorReport.$Shape
+             */
+
+            /**
+             * Constructs a new OnrpSensorReport.
+             * @memberof onrp.mesh
+             * @classdesc Represents an OnrpSensorReport.
+             * @constructor
+             * @param {onrp.mesh.OnrpSensorReport.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const OnrpSensorReport = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * OnrpSensorReport temperatureCc.
+             * @member {number|null|undefined} temperatureCc
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @instance
+             */
+            OnrpSensorReport.prototype.temperatureCc = null;
+
+            /**
+             * OnrpSensorReport humidityCpct.
+             * @member {number|null|undefined} humidityCpct
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @instance
+             */
+            OnrpSensorReport.prototype.humidityCpct = null;
+
+            /**
+             * OnrpSensorReport pressurePa.
+             * @member {number|null|undefined} pressurePa
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @instance
+             */
+            OnrpSensorReport.prototype.pressurePa = null;
+
+            /**
+             * OnrpSensorReport gasOhm.
+             * @member {number|null|undefined} gasOhm
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @instance
+             */
+            OnrpSensorReport.prototype.gasOhm = null;
+
+            /**
+             * OnrpSensorReport batteryMv.
+             * @member {number|null|undefined} batteryMv
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @instance
+             */
+            OnrpSensorReport.prototype.batteryMv = null;
+
+            /**
+             * OnrpSensorReport charging.
+             * @member {boolean|null|undefined} charging
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @instance
+             */
+            OnrpSensorReport.prototype.charging = null;
+
+            /**
+             * OnrpSensorReport uptimeS.
+             * @member {number} uptimeS
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @instance
+             */
+            OnrpSensorReport.prototype.uptimeS = 0;
+
+            // OneOf field names bound to virtual getters and setters
+            let $oneOfFields;
+
+            // Virtual OneOf for proto3 optional field
+            $Object.defineProperty(OnrpSensorReport.prototype, "_temperatureCc", {
+                get: $util.oneOfGetter($oneOfFields = ["temperatureCc"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            $Object.defineProperty(OnrpSensorReport.prototype, "_humidityCpct", {
+                get: $util.oneOfGetter($oneOfFields = ["humidityCpct"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            $Object.defineProperty(OnrpSensorReport.prototype, "_pressurePa", {
+                get: $util.oneOfGetter($oneOfFields = ["pressurePa"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            $Object.defineProperty(OnrpSensorReport.prototype, "_gasOhm", {
+                get: $util.oneOfGetter($oneOfFields = ["gasOhm"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            $Object.defineProperty(OnrpSensorReport.prototype, "_batteryMv", {
+                get: $util.oneOfGetter($oneOfFields = ["batteryMv"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            $Object.defineProperty(OnrpSensorReport.prototype, "_charging", {
+                get: $util.oneOfGetter($oneOfFields = ["charging"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            /**
+             * Creates a new OnrpSensorReport instance using the specified properties.
+             * @function create
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @static
+             * @param {onrp.mesh.OnrpSensorReport.$Properties=} [properties] Properties to set
+             * @returns {onrp.mesh.OnrpSensorReport} OnrpSensorReport instance
+             * @type {{
+             *   (properties: onrp.mesh.OnrpSensorReport.$Shape): onrp.mesh.OnrpSensorReport & onrp.mesh.OnrpSensorReport.$Shape;
+             *   (properties?: onrp.mesh.OnrpSensorReport.$Properties): onrp.mesh.OnrpSensorReport;
+             * }}
+             */
+            OnrpSensorReport.create = function(properties) {
+                return new OnrpSensorReport(properties);
+            };
+
+            /**
+             * Encodes the specified OnrpSensorReport message. Does not implicitly {@link onrp.mesh.OnrpSensorReport.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @static
+             * @param {onrp.mesh.OnrpSensorReport.$Properties} message OnrpSensorReport message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            OnrpSensorReport.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.temperatureCc != null && $Object.hasOwnProperty.call(message, "temperatureCc"))
+                    writer.uint32(/* id 1, wireType 0 =*/8).sint32(message.temperatureCc);
+                if (message.humidityCpct != null && $Object.hasOwnProperty.call(message, "humidityCpct"))
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.humidityCpct);
+                if (message.pressurePa != null && $Object.hasOwnProperty.call(message, "pressurePa"))
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.pressurePa);
+                if (message.gasOhm != null && $Object.hasOwnProperty.call(message, "gasOhm"))
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.gasOhm);
+                if (message.batteryMv != null && $Object.hasOwnProperty.call(message, "batteryMv"))
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.batteryMv);
+                if (message.charging != null && $Object.hasOwnProperty.call(message, "charging"))
+                    writer.uint32(/* id 6, wireType 0 =*/48).bool(message.charging);
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS") && message.uptimeS !== 0)
+                    writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.uptimeS);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified OnrpSensorReport message, length delimited. Does not implicitly {@link onrp.mesh.OnrpSensorReport.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @static
+             * @param {onrp.mesh.OnrpSensorReport.$Properties} message OnrpSensorReport message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            OnrpSensorReport.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes an OnrpSensorReport message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.mesh.OnrpSensorReport & onrp.mesh.OnrpSensorReport.$Shape} OnrpSensorReport
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            OnrpSensorReport.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.mesh.OnrpSensorReport();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            message.temperatureCc = reader.sint32();
+                            message._temperatureCc = "temperatureCc";
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            message.humidityCpct = reader.uint32();
+                            message._humidityCpct = "humidityCpct";
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            message.pressurePa = reader.uint32();
+                            message._pressurePa = "pressurePa";
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            message.gasOhm = reader.uint32();
+                            message._gasOhm = "gasOhm";
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            message.batteryMv = reader.uint32();
+                            message._batteryMv = "batteryMv";
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            message.charging = reader.bool();
+                            message._charging = "charging";
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.uptimeS = value;
+                            else
+                                delete message.uptimeS;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes an OnrpSensorReport message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.mesh.OnrpSensorReport & onrp.mesh.OnrpSensorReport.$Shape} OnrpSensorReport
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            OnrpSensorReport.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies an OnrpSensorReport message.
+             * @function verify
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            OnrpSensorReport.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                let properties = {};
+                if (message.temperatureCc != null && $Object.hasOwnProperty.call(message, "temperatureCc")) {
+                    properties._temperatureCc = 1;
+                    if (!$util.isInteger(message.temperatureCc))
+                        return "temperatureCc: integer expected";
+                }
+                if (message.humidityCpct != null && $Object.hasOwnProperty.call(message, "humidityCpct")) {
+                    properties._humidityCpct = 1;
+                    if (!$util.isInteger(message.humidityCpct))
+                        return "humidityCpct: integer expected";
+                }
+                if (message.pressurePa != null && $Object.hasOwnProperty.call(message, "pressurePa")) {
+                    properties._pressurePa = 1;
+                    if (!$util.isInteger(message.pressurePa))
+                        return "pressurePa: integer expected";
+                }
+                if (message.gasOhm != null && $Object.hasOwnProperty.call(message, "gasOhm")) {
+                    properties._gasOhm = 1;
+                    if (!$util.isInteger(message.gasOhm))
+                        return "gasOhm: integer expected";
+                }
+                if (message.batteryMv != null && $Object.hasOwnProperty.call(message, "batteryMv")) {
+                    properties._batteryMv = 1;
+                    if (!$util.isInteger(message.batteryMv))
+                        return "batteryMv: integer expected";
+                }
+                if (message.charging != null && $Object.hasOwnProperty.call(message, "charging")) {
+                    properties._charging = 1;
+                    if (typeof message.charging !== "boolean")
+                        return "charging: boolean expected";
+                }
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS"))
+                    if (!$util.isInteger(message.uptimeS))
+                        return "uptimeS: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates an OnrpSensorReport message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.mesh.OnrpSensorReport} OnrpSensorReport
+             */
+            OnrpSensorReport.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.mesh.OnrpSensorReport)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.mesh.OnrpSensorReport: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.mesh.OnrpSensorReport();
+                if (object.temperatureCc != null)
+                    message.temperatureCc = object.temperatureCc | 0;
+                if (object.humidityCpct != null)
+                    message.humidityCpct = object.humidityCpct >>> 0;
+                if (object.pressurePa != null)
+                    message.pressurePa = object.pressurePa >>> 0;
+                if (object.gasOhm != null)
+                    message.gasOhm = object.gasOhm >>> 0;
+                if (object.batteryMv != null)
+                    message.batteryMv = object.batteryMv >>> 0;
+                if (object.charging != null)
+                    message.charging = $Boolean(object.charging);
+                if (object.uptimeS != null)
+                    if ($Number(object.uptimeS) !== 0)
+                        message.uptimeS = object.uptimeS >>> 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from an OnrpSensorReport message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @static
+             * @param {onrp.mesh.OnrpSensorReport} message OnrpSensorReport
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            OnrpSensorReport.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults)
+                    object.uptimeS = 0;
+                if (message.temperatureCc != null && $Object.hasOwnProperty.call(message, "temperatureCc"))
+                    object.temperatureCc = message.temperatureCc;
+                if (message.humidityCpct != null && $Object.hasOwnProperty.call(message, "humidityCpct"))
+                    object.humidityCpct = message.humidityCpct;
+                if (message.pressurePa != null && $Object.hasOwnProperty.call(message, "pressurePa"))
+                    object.pressurePa = message.pressurePa;
+                if (message.gasOhm != null && $Object.hasOwnProperty.call(message, "gasOhm"))
+                    object.gasOhm = message.gasOhm;
+                if (message.batteryMv != null && $Object.hasOwnProperty.call(message, "batteryMv"))
+                    object.batteryMv = message.batteryMv;
+                if (message.charging != null && $Object.hasOwnProperty.call(message, "charging"))
+                    object.charging = message.charging;
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS"))
+                    object.uptimeS = message.uptimeS;
+                return object;
+            };
+
+            /**
+             * Converts this OnrpSensorReport to JSON.
+             * @function toJSON
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            OnrpSensorReport.prototype.toJSON = function() {
+                return OnrpSensorReport.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for OnrpSensorReport
+             * @function getTypeUrl
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            OnrpSensorReport.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.mesh.OnrpSensorReport";
+            };
+
+            return OnrpSensorReport;
+        })();
+
+        mesh.OnrpNodeEvent = (function() {
+
+            /**
+             * Properties of an OnrpNodeEvent.
+             * @typedef {Object} onrp.mesh.OnrpNodeEvent.$Properties
+             * @property {onrp.mesh.OnrpNodeEvent.Kind|null} [kind] OnrpNodeEvent kind
+             * @property {number|null} [uptimeS] OnrpNodeEvent uptimeS
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of an OnrpNodeEvent.
+             * @memberof onrp.mesh
+             * @interface IOnrpNodeEvent
+             * @augments onrp.mesh.OnrpNodeEvent.$Properties
+             * @deprecated Use onrp.mesh.OnrpNodeEvent.$Properties instead.
+             */
+
+            /**
+             * Shape of an OnrpNodeEvent.
+             * @typedef {onrp.mesh.OnrpNodeEvent.$Properties} onrp.mesh.OnrpNodeEvent.$Shape
+             */
+
+            /**
+             * Constructs a new OnrpNodeEvent.
+             * @memberof onrp.mesh
+             * @classdesc Represents an OnrpNodeEvent.
+             * @constructor
+             * @param {onrp.mesh.OnrpNodeEvent.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const OnrpNodeEvent = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * OnrpNodeEvent kind.
+             * @member {onrp.mesh.OnrpNodeEvent.Kind} kind
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @instance
+             */
+            OnrpNodeEvent.prototype.kind = 0;
+
+            /**
+             * OnrpNodeEvent uptimeS.
+             * @member {number} uptimeS
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @instance
+             */
+            OnrpNodeEvent.prototype.uptimeS = 0;
+
+            /**
+             * Creates a new OnrpNodeEvent instance using the specified properties.
+             * @function create
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @static
+             * @param {onrp.mesh.OnrpNodeEvent.$Properties=} [properties] Properties to set
+             * @returns {onrp.mesh.OnrpNodeEvent} OnrpNodeEvent instance
+             * @type {{
+             *   (properties: onrp.mesh.OnrpNodeEvent.$Shape): onrp.mesh.OnrpNodeEvent & onrp.mesh.OnrpNodeEvent.$Shape;
+             *   (properties?: onrp.mesh.OnrpNodeEvent.$Properties): onrp.mesh.OnrpNodeEvent;
+             * }}
+             */
+            OnrpNodeEvent.create = function(properties) {
+                return new OnrpNodeEvent(properties);
+            };
+
+            /**
+             * Encodes the specified OnrpNodeEvent message. Does not implicitly {@link onrp.mesh.OnrpNodeEvent.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @static
+             * @param {onrp.mesh.OnrpNodeEvent.$Properties} message OnrpNodeEvent message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            OnrpNodeEvent.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.kind != null && $Object.hasOwnProperty.call(message, "kind") && message.kind !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).int32(message.kind);
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS") && message.uptimeS !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.uptimeS);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified OnrpNodeEvent message, length delimited. Does not implicitly {@link onrp.mesh.OnrpNodeEvent.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @static
+             * @param {onrp.mesh.OnrpNodeEvent.$Properties} message OnrpNodeEvent message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            OnrpNodeEvent.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes an OnrpNodeEvent message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.mesh.OnrpNodeEvent & onrp.mesh.OnrpNodeEvent.$Shape} OnrpNodeEvent
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            OnrpNodeEvent.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.mesh.OnrpNodeEvent();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.int32())
+                                message.kind = value;
+                            else
+                                delete message.kind;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.uptimeS = value;
+                            else
+                                delete message.uptimeS;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes an OnrpNodeEvent message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.mesh.OnrpNodeEvent & onrp.mesh.OnrpNodeEvent.$Shape} OnrpNodeEvent
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            OnrpNodeEvent.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies an OnrpNodeEvent message.
+             * @function verify
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            OnrpNodeEvent.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.kind != null && $Object.hasOwnProperty.call(message, "kind"))
+                    if (typeof message.kind !== "number" || (message.kind | 0) !== message.kind)
+                        return "kind: enum value expected";
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS"))
+                    if (!$util.isInteger(message.uptimeS))
+                        return "uptimeS: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates an OnrpNodeEvent message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.mesh.OnrpNodeEvent} OnrpNodeEvent
+             */
+            OnrpNodeEvent.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.mesh.OnrpNodeEvent)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.mesh.OnrpNodeEvent: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.mesh.OnrpNodeEvent();
+                if (object.kind !== 0 && (typeof object.kind !== "string" || $root.onrp.mesh.OnrpNodeEvent.Kind[object.kind] !== 0))
+                    switch (object.kind) {
+                    case "KIND_UNSPECIFIED":
+                    case 0:
+                        message.kind = 0;
+                        break;
+                    case "KIND_BUTTON":
+                    case 1:
+                        message.kind = 1;
+                        break;
+                    case "KIND_MOTION":
+                    case 2:
+                        message.kind = 2;
+                        break;
+                    default:
+                        if (typeof object.kind === "number" && (object.kind | 0) === object.kind)
+                            message.kind = object.kind;
+                    }
+                if (object.uptimeS != null)
+                    if ($Number(object.uptimeS) !== 0)
+                        message.uptimeS = object.uptimeS >>> 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from an OnrpNodeEvent message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @static
+             * @param {onrp.mesh.OnrpNodeEvent} message OnrpNodeEvent
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            OnrpNodeEvent.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.kind = options.enums === $String ? "KIND_UNSPECIFIED" : 0;
+                    object.uptimeS = 0;
+                }
+                if (message.kind != null && $Object.hasOwnProperty.call(message, "kind"))
+                    object.kind = options.enums === $String ? $root.onrp.mesh.OnrpNodeEvent.Kind[message.kind] === $undefined ? message.kind : $root.onrp.mesh.OnrpNodeEvent.Kind[message.kind] : message.kind;
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS"))
+                    object.uptimeS = message.uptimeS;
+                return object;
+            };
+
+            /**
+             * Converts this OnrpNodeEvent to JSON.
+             * @function toJSON
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            OnrpNodeEvent.prototype.toJSON = function() {
+                return OnrpNodeEvent.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for OnrpNodeEvent
+             * @function getTypeUrl
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            OnrpNodeEvent.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.mesh.OnrpNodeEvent";
+            };
+
+            /**
+             * Kind enum.
+             * @name onrp.mesh.OnrpNodeEvent.Kind
+             * @enum {number}
+             * @property {number} KIND_UNSPECIFIED=0 KIND_UNSPECIFIED value
+             * @property {number} KIND_BUTTON=1 KIND_BUTTON value
+             * @property {number} KIND_MOTION=2 KIND_MOTION value
+             */
+            OnrpNodeEvent.Kind = (function() {
+                const valuesById = $Object.create(null), values = $Object.create(valuesById);
+                values[valuesById[0] = "KIND_UNSPECIFIED"] = 0;
+                values[valuesById[1] = "KIND_BUTTON"] = 1;
+                values[valuesById[2] = "KIND_MOTION"] = 2;
+                return values;
+            })();
+
+            return OnrpNodeEvent;
+        })();
+
+        mesh.OnrpLedSet = (function() {
+
+            /**
+             * Properties of an OnrpLedSet.
+             * @typedef {Object} onrp.mesh.OnrpLedSet.$Properties
+             * @property {number|null} [red] OnrpLedSet red
+             * @property {number|null} [green] OnrpLedSet green
+             * @property {number|null} [blue] OnrpLedSet blue
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of an OnrpLedSet.
+             * @memberof onrp.mesh
+             * @interface IOnrpLedSet
+             * @augments onrp.mesh.OnrpLedSet.$Properties
+             * @deprecated Use onrp.mesh.OnrpLedSet.$Properties instead.
+             */
+
+            /**
+             * Shape of an OnrpLedSet.
+             * @typedef {onrp.mesh.OnrpLedSet.$Properties} onrp.mesh.OnrpLedSet.$Shape
+             */
+
+            /**
+             * Constructs a new OnrpLedSet.
+             * @memberof onrp.mesh
+             * @classdesc Represents an OnrpLedSet.
+             * @constructor
+             * @param {onrp.mesh.OnrpLedSet.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const OnrpLedSet = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * OnrpLedSet red.
+             * @member {number} red
+             * @memberof onrp.mesh.OnrpLedSet
+             * @instance
+             */
+            OnrpLedSet.prototype.red = 0;
+
+            /**
+             * OnrpLedSet green.
+             * @member {number} green
+             * @memberof onrp.mesh.OnrpLedSet
+             * @instance
+             */
+            OnrpLedSet.prototype.green = 0;
+
+            /**
+             * OnrpLedSet blue.
+             * @member {number} blue
+             * @memberof onrp.mesh.OnrpLedSet
+             * @instance
+             */
+            OnrpLedSet.prototype.blue = 0;
+
+            /**
+             * Creates a new OnrpLedSet instance using the specified properties.
+             * @function create
+             * @memberof onrp.mesh.OnrpLedSet
+             * @static
+             * @param {onrp.mesh.OnrpLedSet.$Properties=} [properties] Properties to set
+             * @returns {onrp.mesh.OnrpLedSet} OnrpLedSet instance
+             * @type {{
+             *   (properties: onrp.mesh.OnrpLedSet.$Shape): onrp.mesh.OnrpLedSet & onrp.mesh.OnrpLedSet.$Shape;
+             *   (properties?: onrp.mesh.OnrpLedSet.$Properties): onrp.mesh.OnrpLedSet;
+             * }}
+             */
+            OnrpLedSet.create = function(properties) {
+                return new OnrpLedSet(properties);
+            };
+
+            /**
+             * Encodes the specified OnrpLedSet message. Does not implicitly {@link onrp.mesh.OnrpLedSet.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.mesh.OnrpLedSet
+             * @static
+             * @param {onrp.mesh.OnrpLedSet.$Properties} message OnrpLedSet message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            OnrpLedSet.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.red != null && $Object.hasOwnProperty.call(message, "red") && message.red !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.red);
+                if (message.green != null && $Object.hasOwnProperty.call(message, "green") && message.green !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.green);
+                if (message.blue != null && $Object.hasOwnProperty.call(message, "blue") && message.blue !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.blue);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified OnrpLedSet message, length delimited. Does not implicitly {@link onrp.mesh.OnrpLedSet.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.mesh.OnrpLedSet
+             * @static
+             * @param {onrp.mesh.OnrpLedSet.$Properties} message OnrpLedSet message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            OnrpLedSet.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes an OnrpLedSet message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.mesh.OnrpLedSet
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.mesh.OnrpLedSet & onrp.mesh.OnrpLedSet.$Shape} OnrpLedSet
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            OnrpLedSet.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.mesh.OnrpLedSet();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.red = value;
+                            else
+                                delete message.red;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.green = value;
+                            else
+                                delete message.green;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.blue = value;
+                            else
+                                delete message.blue;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes an OnrpLedSet message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.mesh.OnrpLedSet
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.mesh.OnrpLedSet & onrp.mesh.OnrpLedSet.$Shape} OnrpLedSet
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            OnrpLedSet.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies an OnrpLedSet message.
+             * @function verify
+             * @memberof onrp.mesh.OnrpLedSet
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            OnrpLedSet.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.red != null && $Object.hasOwnProperty.call(message, "red"))
+                    if (!$util.isInteger(message.red))
+                        return "red: integer expected";
+                if (message.green != null && $Object.hasOwnProperty.call(message, "green"))
+                    if (!$util.isInteger(message.green))
+                        return "green: integer expected";
+                if (message.blue != null && $Object.hasOwnProperty.call(message, "blue"))
+                    if (!$util.isInteger(message.blue))
+                        return "blue: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates an OnrpLedSet message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.mesh.OnrpLedSet
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.mesh.OnrpLedSet} OnrpLedSet
+             */
+            OnrpLedSet.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.mesh.OnrpLedSet)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.mesh.OnrpLedSet: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.mesh.OnrpLedSet();
+                if (object.red != null)
+                    if ($Number(object.red) !== 0)
+                        message.red = object.red >>> 0;
+                if (object.green != null)
+                    if ($Number(object.green) !== 0)
+                        message.green = object.green >>> 0;
+                if (object.blue != null)
+                    if ($Number(object.blue) !== 0)
+                        message.blue = object.blue >>> 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from an OnrpLedSet message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.mesh.OnrpLedSet
+             * @static
+             * @param {onrp.mesh.OnrpLedSet} message OnrpLedSet
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            OnrpLedSet.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.red = 0;
+                    object.green = 0;
+                    object.blue = 0;
+                }
+                if (message.red != null && $Object.hasOwnProperty.call(message, "red"))
+                    object.red = message.red;
+                if (message.green != null && $Object.hasOwnProperty.call(message, "green"))
+                    object.green = message.green;
+                if (message.blue != null && $Object.hasOwnProperty.call(message, "blue"))
+                    object.blue = message.blue;
+                return object;
+            };
+
+            /**
+             * Converts this OnrpLedSet to JSON.
+             * @function toJSON
+             * @memberof onrp.mesh.OnrpLedSet
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            OnrpLedSet.prototype.toJSON = function() {
+                return OnrpLedSet.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for OnrpLedSet
+             * @function getTypeUrl
+             * @memberof onrp.mesh.OnrpLedSet
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            OnrpLedSet.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.mesh.OnrpLedSet";
+            };
+
+            return OnrpLedSet;
         })();
 
         mesh.OnrpStatusReport = (function() {
@@ -19998,6 +21262,7 @@ export const onrp = $root.onrp = (() => {
              * @property {Uint8Array|null} [joinKey] NetworkConfig joinKey
              * @property {number|null} [longRdFirst] NetworkConfig longRdFirst
              * @property {number|null} [longRdLast] NetworkConfig longRdLast
+             * @property {number|null} [reportIntervalS] NetworkConfig reportIntervalS
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -20119,6 +21384,14 @@ export const onrp = $root.onrp = (() => {
             NetworkConfig.prototype.longRdLast = 0;
 
             /**
+             * NetworkConfig reportIntervalS.
+             * @member {number} reportIntervalS
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             */
+            NetworkConfig.prototype.reportIntervalS = 0;
+
+            /**
              * Creates a new NetworkConfig instance using the specified properties.
              * @function create
              * @memberof onrp.cloud.NetworkConfig
@@ -20173,6 +21446,8 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 10, wireType 0 =*/80).uint32(message.longRdFirst);
                 if (message.longRdLast != null && $Object.hasOwnProperty.call(message, "longRdLast") && message.longRdLast !== 0)
                     writer.uint32(/* id 11, wireType 0 =*/88).uint32(message.longRdLast);
+                if (message.reportIntervalS != null && $Object.hasOwnProperty.call(message, "reportIntervalS") && message.reportIntervalS !== 0)
+                    writer.uint32(/* id 12, wireType 0 =*/96).uint32(message.reportIntervalS);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -20325,6 +21600,15 @@ export const onrp = $root.onrp = (() => {
                                 delete message.longRdLast;
                             continue;
                         }
+                    case 12: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.reportIntervalS = value;
+                            else
+                                delete message.reportIntervalS;
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -20414,6 +21698,9 @@ export const onrp = $root.onrp = (() => {
                 if (message.longRdLast != null && $Object.hasOwnProperty.call(message, "longRdLast"))
                     if (!$util.isInteger(message.longRdLast))
                         return "longRdLast: integer expected";
+                if (message.reportIntervalS != null && $Object.hasOwnProperty.call(message, "reportIntervalS"))
+                    if (!$util.isInteger(message.reportIntervalS))
+                        return "reportIntervalS: integer expected";
                 return null;
             };
 
@@ -20486,6 +21773,9 @@ export const onrp = $root.onrp = (() => {
                 if (object.longRdLast != null)
                     if ($Number(object.longRdLast) !== 0)
                         message.longRdLast = object.longRdLast >>> 0;
+                if (object.reportIntervalS != null)
+                    if ($Number(object.reportIntervalS) !== 0)
+                        message.reportIntervalS = object.reportIntervalS >>> 0;
                 return message;
             };
 
@@ -20537,6 +21827,7 @@ export const onrp = $root.onrp = (() => {
                     }
                     object.longRdFirst = 0;
                     object.longRdLast = 0;
+                    object.reportIntervalS = 0;
                 }
                 if (message.version != null && $Object.hasOwnProperty.call(message, "version"))
                     object.version = message.version;
@@ -20563,6 +21854,8 @@ export const onrp = $root.onrp = (() => {
                     object.longRdFirst = message.longRdFirst;
                 if (message.longRdLast != null && $Object.hasOwnProperty.call(message, "longRdLast"))
                     object.longRdLast = message.longRdLast;
+                if (message.reportIntervalS != null && $Object.hasOwnProperty.call(message, "reportIntervalS"))
+                    object.reportIntervalS = message.reportIntervalS;
                 return object;
             };
 

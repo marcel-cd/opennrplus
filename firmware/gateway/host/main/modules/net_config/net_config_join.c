@@ -4,8 +4,9 @@
 /**
  * @file net_config_join.c
  * @brief The join part of the NetworkConfig (plan 3.4c), in NVS
- *        (CFG_JOIN_NET): the network's join key and this gateway's block
- *        of Long RD IDs. The key is never logged.
+ *        (CFG_JOIN_NET): the network's join key, this gateway's block
+ *        of Long RD IDs and the nodes' report interval (plan 5.3). The key
+ *        is never logged.
  */
 
 #include <string.h>
@@ -14,8 +15,15 @@
 #include "net_config.h"
 #include "net_config_priv.h"
 
-/* has_key(1) key(32) long_first(4 LE) long_last(4 LE) */
-#define JOIN_BLOB_LEN (1 + NET_CONFIG_JOIN_KEY_LEN + 4 + 4)
+/* has_key(1) key(32) long_first(4 LE) long_last(4 LE)
+ * report_interval_s(4 LE); a blob from before 5.3 has no interval. */
+#define JOIN_BLOB_LEN_V1 (1 + NET_CONFIG_JOIN_KEY_LEN + 4 + 4)
+#define JOIN_BLOB_LEN    (JOIN_BLOB_LEN_V1 + 4)
+
+static uint32_t le32(const uint8_t *b)
+{
+	return b[0] | b[1] << 8 | b[2] << 16 | (uint32_t)b[3] << 24;
+}
 
 static void pack(const net_config_join_t *j, uint8_t *b)
 {
@@ -24,6 +32,7 @@ static void pack(const net_config_join_t *j, uint8_t *b)
 	for (int i = 0; i < 4; i++) {
 		b[33 + i] = (uint8_t)(j->long_first >> (8 * i));
 		b[37 + i] = (uint8_t)(j->long_last >> (8 * i));
+		b[41 + i] = (uint8_t)(j->report_interval_s >> (8 * i));
 	}
 }
 
@@ -33,13 +42,15 @@ bool net_config_join_get(net_config_join_t *out)
 	size_t len = 0;
 
 	memset(out, 0, sizeof(*out));
-	if (config_get_blob(CFG_JOIN_NET, b, sizeof(b), &len) != ESP_OK || len != sizeof(b)) {
+	if (config_get_blob(CFG_JOIN_NET, b, sizeof(b), &len) != ESP_OK ||
+	    (len != JOIN_BLOB_LEN && len != JOIN_BLOB_LEN_V1)) {
 		return false;
 	}
 	out->has_key = b[0] != 0U;
 	memcpy(out->key, &b[1], NET_CONFIG_JOIN_KEY_LEN);
-	out->long_first = b[33] | b[34] << 8 | b[35] << 16 | (uint32_t)b[36] << 24;
-	out->long_last = b[37] | b[38] << 8 | b[39] << 16 | (uint32_t)b[40] << 24;
+	out->long_first = le32(&b[33]);
+	out->long_last = le32(&b[37]);
+	out->report_interval_s = len == JOIN_BLOB_LEN ? le32(&b[41]) : 0U;
 	memset(b, 0, sizeof(b));
 	return true;
 }

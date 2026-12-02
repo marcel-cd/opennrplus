@@ -1,0 +1,41 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * The demo node's application (plan 01 5.3, doc/node/sensor-app.md):
+ * while joined, an OnrpSensorReport every report interval (the Join
+ * Response's, C1) — BME688 (no gas yet) and nPM1300 charger; an OnrpNodeEvent for the
+ * button and for motion (ADXL367, at most one per interval); the
+ * operator's OnrpLedSet to the LED. Its own thread; only with
+ * CONFIG_ONRP_NODE_SENSOR_APP, stubs otherwise.
+ */
+
+#ifndef SENSOR_APP_H_
+#define SENSOR_APP_H_
+
+#include <stddef.h>
+#include <stdint.h>
+
+#if defined(CONFIG_ONRP_NODE_SENSOR_APP)
+
+int sensor_app_init(void);
+/* Application data from the backend (node_data, the MAC's context): an
+ * onrp.mesh.Envelope, queued for the app's thread. */
+void sensor_app_on_data(const uint8_t *data, size_t len);
+
+#else
+
+static inline int sensor_app_init(void)
+{
+	return 0;
+}
+
+static inline void sensor_app_on_data(const uint8_t *data, size_t len)
+{
+	(void)data;
+	(void)len;
+}
+
+#endif
+
+#endif /* SENSOR_APP_H_ */

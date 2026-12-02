@@ -19,6 +19,8 @@ export interface NetworkConfigRow {
   channel: number;
   /** MAC configuration keys that differ from the firmware defaults. */
   mac: Record<string, number>;
+  /** How often the nodes report (C1, plan 5.3). */
+  reportIntervalS: number;
   /** The network's join key as the nodes show it; null before it exists. */
   joinKeyFingerprint: string | null;
 }
@@ -99,6 +101,7 @@ export class NetworkService {
       version: row.configVersion,
       channel: row.channel,
       mac: row.macConfig,
+      reportIntervalS: row.reportIntervalS,
       joinKeyFingerprint: row.joinKey ? joinKeyFingerprint(row.joinKey) : null,
     };
   }
@@ -111,6 +114,7 @@ export class NetworkService {
   async changeConfig(change: {
     channel?: number;
     mac?: Record<string, number | null>;
+    reportIntervalS?: number;
   }): Promise<NetworkConfigRow> {
     const row = await this.ensureRow();
     const mac = { ...row.macConfig };
@@ -123,6 +127,7 @@ export class NetworkService {
       .set({
         channel: change.channel ?? row.channel,
         macConfig: mac,
+        reportIntervalS: change.reportIntervalS ?? row.reportIntervalS,
         configVersion: sql`${network.configVersion} + 1`,
         updatedAt: new Date(),
       })

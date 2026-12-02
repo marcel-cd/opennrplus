@@ -121,6 +121,8 @@ export const GatewayAuditEvent = z.enum([
   // `detail.seconds`: how long, null until closed.
   'joining_opened',
   'joining_closed',
+  // The operator sent a node a command (plan 5.3): `detail.command`, e.g. led.
+  'node_command',
 ]);
 export type GatewayAuditEvent = z.infer<typeof GatewayAuditEvent>;
 

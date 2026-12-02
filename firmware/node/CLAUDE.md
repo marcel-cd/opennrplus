@@ -69,7 +69,8 @@ off in the measurement builds). doc/node/identity.md.
 
 ```
 join           the network joined and a running join's state
-join start     join now (as the button sw0): MAC as a pledge, EDHOC + CoJP
+join start     join now (as the button sw0; a member holds it 3 s, its
+               short press is a sensor-app event): MAC as a pledge, EDHOC + CoJP
 join stop      end the running join
 join forget    leave the network: MAC keys, IDs, pinned network key
 ```
@@ -126,6 +127,13 @@ app/src/
 │                           send`, `send-len`
 │   └── node_report.c       `mac report`: an Envelope with an
 │                           OnrpStatusReport (nanopb)
+├── modules/sensor_app/     the demo node (5.3, doc/node/sensor-app.md):
+│                           its thread — sensor reports every interval,
+│                           button and motion events, LED downlinks;
+│                           sensor_read.c (BME688, nPM1300), sensor_motion.c
+│                           (ADXL367); CONFIG_ONRP_NODE_SENSOR_APP
+├── modules/led/            the RGB LED: the join and the link (searching,
+│                           up), a button press, the operator's colour
 └── modules/pingpong/       measurement tool + `pp` shell commands
     ├── pingpong.c          shared state, tybus, start / stop
     ├── pingpong_cfg|stats|msg|run.c

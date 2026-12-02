@@ -32,14 +32,23 @@ export namespace onrp {
             /** Envelope onrpStatusReport. */
             onrpStatusReport?: (onrp.mesh.OnrpStatusReport.$Properties|null);
 
+            /** Envelope onrpSensorReport. */
+            onrpSensorReport?: (onrp.mesh.OnrpSensorReport.$Properties|null);
+
             /** Envelope onrpFlowEvent. */
             onrpFlowEvent?: (onrp.mesh.OnrpFlowEvent.$Properties|null);
 
             /** Envelope onrpEventAck. */
             onrpEventAck?: (onrp.mesh.OnrpEventAck.$Properties|null);
 
+            /** Envelope onrpNodeEvent. */
+            onrpNodeEvent?: (onrp.mesh.OnrpNodeEvent.$Properties|null);
+
             /** Envelope onrpAssignment. */
             onrpAssignment?: (onrp.mesh.OnrpAssignment.$Properties|null);
+
+            /** Envelope onrpLedSet. */
+            onrpLedSet?: (onrp.mesh.OnrpLedSet.$Properties|null);
 
             /** Envelope onrpOtaStart. */
             onrpOtaStart?: (onrp.mesh.OnrpOtaStart.$Properties|null);
@@ -57,7 +66,7 @@ export namespace onrp {
             onrpMeshOtaCommit?: (onrp.mesh.OnrpMeshOtaCommit.$Properties|null);
 
             /** Envelope payload. */
-            payload?: ("onrpStatusReport"|"onrpFlowEvent"|"onrpEventAck"|"onrpAssignment"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit");
+            payload?: ("onrpStatusReport"|"onrpSensorReport"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit");
 
             /**
              * Creates a new Envelope instance using the specified properties.
@@ -149,14 +158,23 @@ export namespace onrp {
                 /** Envelope onrpStatusReport */
                 onrpStatusReport?: (onrp.mesh.OnrpStatusReport.$Properties|null);
 
+                /** Envelope onrpSensorReport */
+                onrpSensorReport?: (onrp.mesh.OnrpSensorReport.$Properties|null);
+
                 /** Envelope onrpFlowEvent */
                 onrpFlowEvent?: (onrp.mesh.OnrpFlowEvent.$Properties|null);
 
                 /** Envelope onrpEventAck */
                 onrpEventAck?: (onrp.mesh.OnrpEventAck.$Properties|null);
 
+                /** Envelope onrpNodeEvent */
+                onrpNodeEvent?: (onrp.mesh.OnrpNodeEvent.$Properties|null);
+
                 /** Envelope onrpAssignment */
                 onrpAssignment?: (onrp.mesh.OnrpAssignment.$Properties|null);
+
+                /** Envelope onrpLedSet */
+                onrpLedSet?: (onrp.mesh.OnrpLedSet.$Properties|null);
 
                 /** Envelope onrpOtaStart */
                 onrpOtaStart?: (onrp.mesh.OnrpOtaStart.$Properties|null);
@@ -174,7 +192,7 @@ export namespace onrp {
                 onrpMeshOtaCommit?: (onrp.mesh.OnrpMeshOtaCommit.$Properties|null);
 
                 /** Envelope payload */
-                payload?: ("onrpStatusReport"|"onrpFlowEvent"|"onrpEventAck"|"onrpAssignment"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit");
+                payload?: ("onrpStatusReport"|"onrpSensorReport"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit");
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -184,9 +202,12 @@ export namespace onrp {
             type $Shape = {
               requestId?: number|null;
               onrpStatusReport?: onrp.mesh.OnrpStatusReport.$Shape|null;
+              onrpSensorReport?: onrp.mesh.OnrpSensorReport.$Shape|null;
               onrpFlowEvent?: onrp.mesh.OnrpFlowEvent.$Shape|null;
               onrpEventAck?: onrp.mesh.OnrpEventAck.$Shape|null;
+              onrpNodeEvent?: onrp.mesh.OnrpNodeEvent.$Shape|null;
               onrpAssignment?: onrp.mesh.OnrpAssignment.$Shape|null;
+              onrpLedSet?: onrp.mesh.OnrpLedSet.$Shape|null;
               onrpOtaStart?: onrp.mesh.OnrpOtaStart.$Shape|null;
               onrpMeshOtaNotify?: onrp.mesh.OnrpMeshOtaNotify.$Shape|null;
               onrpOtaResult?: onrp.mesh.OnrpOtaResult.$Shape|null;
@@ -194,8 +215,426 @@ export namespace onrp {
               onrpMeshOtaCommit?: onrp.mesh.OnrpMeshOtaCommit.$Shape|null;
               $unknowns?: Uint8Array[];
             } & (
-              ({ payload?: undefined; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaStart"; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart: onrp.mesh.OnrpOtaStart.$Shape; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotify"; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify: onrp.mesh.OnrpMeshOtaNotify.$Shape; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaResult"; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult: onrp.mesh.OnrpOtaResult.$Shape; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotifyAck"; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaCommit"; onrpStatusReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpAssignment?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit: onrp.mesh.OnrpMeshOtaCommit.$Shape })
+              ({ payload?: undefined; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpSensorReport"; onrpStatusReport?: null; onrpSensorReport: onrp.mesh.OnrpSensorReport.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent: onrp.mesh.OnrpNodeEvent.$Shape; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpLedSet"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet: onrp.mesh.OnrpLedSet.$Shape; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaStart"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart: onrp.mesh.OnrpOtaStart.$Shape; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotify"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify: onrp.mesh.OnrpMeshOtaNotify.$Shape; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaResult"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult: onrp.mesh.OnrpOtaResult.$Shape; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotifyAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaCommit"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit: onrp.mesh.OnrpMeshOtaCommit.$Shape })
             );
+        }
+
+        /**
+         * Properties of an OnrpSensorReport.
+         * @deprecated Use onrp.mesh.OnrpSensorReport.$Properties instead.
+         */
+        interface IOnrpSensorReport extends onrp.mesh.OnrpSensorReport.$Properties {
+        }
+
+        /** Represents an OnrpSensorReport. */
+        class OnrpSensorReport {
+
+            /**
+             * Constructs a new OnrpSensorReport.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.mesh.OnrpSensorReport.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** OnrpSensorReport temperatureCc. */
+            temperatureCc?: (number|null);
+
+            /** OnrpSensorReport humidityCpct. */
+            humidityCpct?: (number|null);
+
+            /** OnrpSensorReport pressurePa. */
+            pressurePa?: (number|null);
+
+            /** OnrpSensorReport gasOhm. */
+            gasOhm?: (number|null);
+
+            /** OnrpSensorReport batteryMv. */
+            batteryMv?: (number|null);
+
+            /** OnrpSensorReport charging. */
+            charging?: (boolean|null);
+
+            /** OnrpSensorReport uptimeS. */
+            uptimeS: number;
+
+            /**
+             * Creates a new OnrpSensorReport instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns OnrpSensorReport instance
+             */
+            static create(properties: onrp.mesh.OnrpSensorReport.$Shape): onrp.mesh.OnrpSensorReport & onrp.mesh.OnrpSensorReport.$Shape;
+            static create(properties?: onrp.mesh.OnrpSensorReport.$Properties): onrp.mesh.OnrpSensorReport;
+
+            /**
+             * Encodes the specified OnrpSensorReport message. Does not implicitly {@link onrp.mesh.OnrpSensorReport.verify|verify} messages.
+             * @param message OnrpSensorReport message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.mesh.OnrpSensorReport.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified OnrpSensorReport message, length delimited. Does not implicitly {@link onrp.mesh.OnrpSensorReport.verify|verify} messages.
+             * @param message OnrpSensorReport message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.mesh.OnrpSensorReport.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes an OnrpSensorReport message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.mesh.OnrpSensorReport & onrp.mesh.OnrpSensorReport.$Shape} OnrpSensorReport
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.mesh.OnrpSensorReport & onrp.mesh.OnrpSensorReport.$Shape;
+
+            /**
+             * Decodes an OnrpSensorReport message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.mesh.OnrpSensorReport & onrp.mesh.OnrpSensorReport.$Shape} OnrpSensorReport
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.mesh.OnrpSensorReport & onrp.mesh.OnrpSensorReport.$Shape;
+
+            /**
+             * Verifies an OnrpSensorReport message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates an OnrpSensorReport message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns OnrpSensorReport
+             */
+            static fromObject(object: { [k: string]: any }): onrp.mesh.OnrpSensorReport;
+
+            /**
+             * Creates a plain object from an OnrpSensorReport message. Also converts values to other types if specified.
+             * @param message OnrpSensorReport
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.mesh.OnrpSensorReport, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this OnrpSensorReport to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for OnrpSensorReport
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace OnrpSensorReport {
+
+            /** Properties of an OnrpSensorReport. */
+            interface $Properties {
+
+                /** OnrpSensorReport temperatureCc */
+                temperatureCc?: (number|null);
+
+                /** OnrpSensorReport humidityCpct */
+                humidityCpct?: (number|null);
+
+                /** OnrpSensorReport pressurePa */
+                pressurePa?: (number|null);
+
+                /** OnrpSensorReport gasOhm */
+                gasOhm?: (number|null);
+
+                /** OnrpSensorReport batteryMv */
+                batteryMv?: (number|null);
+
+                /** OnrpSensorReport charging */
+                charging?: (boolean|null);
+
+                /** OnrpSensorReport uptimeS */
+                uptimeS?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of an OnrpSensorReport. */
+            type $Shape = onrp.mesh.OnrpSensorReport.$Properties;
+        }
+
+        /**
+         * Properties of an OnrpNodeEvent.
+         * @deprecated Use onrp.mesh.OnrpNodeEvent.$Properties instead.
+         */
+        interface IOnrpNodeEvent extends onrp.mesh.OnrpNodeEvent.$Properties {
+        }
+
+        /** Represents an OnrpNodeEvent. */
+        class OnrpNodeEvent {
+
+            /**
+             * Constructs a new OnrpNodeEvent.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.mesh.OnrpNodeEvent.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** OnrpNodeEvent kind. */
+            kind: onrp.mesh.OnrpNodeEvent.Kind;
+
+            /** OnrpNodeEvent uptimeS. */
+            uptimeS: number;
+
+            /**
+             * Creates a new OnrpNodeEvent instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns OnrpNodeEvent instance
+             */
+            static create(properties: onrp.mesh.OnrpNodeEvent.$Shape): onrp.mesh.OnrpNodeEvent & onrp.mesh.OnrpNodeEvent.$Shape;
+            static create(properties?: onrp.mesh.OnrpNodeEvent.$Properties): onrp.mesh.OnrpNodeEvent;
+
+            /**
+             * Encodes the specified OnrpNodeEvent message. Does not implicitly {@link onrp.mesh.OnrpNodeEvent.verify|verify} messages.
+             * @param message OnrpNodeEvent message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.mesh.OnrpNodeEvent.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified OnrpNodeEvent message, length delimited. Does not implicitly {@link onrp.mesh.OnrpNodeEvent.verify|verify} messages.
+             * @param message OnrpNodeEvent message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.mesh.OnrpNodeEvent.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes an OnrpNodeEvent message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.mesh.OnrpNodeEvent & onrp.mesh.OnrpNodeEvent.$Shape} OnrpNodeEvent
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.mesh.OnrpNodeEvent & onrp.mesh.OnrpNodeEvent.$Shape;
+
+            /**
+             * Decodes an OnrpNodeEvent message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.mesh.OnrpNodeEvent & onrp.mesh.OnrpNodeEvent.$Shape} OnrpNodeEvent
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.mesh.OnrpNodeEvent & onrp.mesh.OnrpNodeEvent.$Shape;
+
+            /**
+             * Verifies an OnrpNodeEvent message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates an OnrpNodeEvent message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns OnrpNodeEvent
+             */
+            static fromObject(object: { [k: string]: any }): onrp.mesh.OnrpNodeEvent;
+
+            /**
+             * Creates a plain object from an OnrpNodeEvent message. Also converts values to other types if specified.
+             * @param message OnrpNodeEvent
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.mesh.OnrpNodeEvent, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this OnrpNodeEvent to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for OnrpNodeEvent
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace OnrpNodeEvent {
+
+            /** Properties of an OnrpNodeEvent. */
+            interface $Properties {
+
+                /** OnrpNodeEvent kind */
+                kind?: (onrp.mesh.OnrpNodeEvent.Kind|null);
+
+                /** OnrpNodeEvent uptimeS */
+                uptimeS?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of an OnrpNodeEvent. */
+            type $Shape = onrp.mesh.OnrpNodeEvent.$Properties;
+
+            /** Kind enum. */
+            enum Kind {
+
+                /** KIND_UNSPECIFIED value */
+                KIND_UNSPECIFIED = 0,
+
+                /** KIND_BUTTON value */
+                KIND_BUTTON = 1,
+
+                /** KIND_MOTION value */
+                KIND_MOTION = 2
+            }
+        }
+
+        /**
+         * Properties of an OnrpLedSet.
+         * @deprecated Use onrp.mesh.OnrpLedSet.$Properties instead.
+         */
+        interface IOnrpLedSet extends onrp.mesh.OnrpLedSet.$Properties {
+        }
+
+        /** Represents an OnrpLedSet. */
+        class OnrpLedSet {
+
+            /**
+             * Constructs a new OnrpLedSet.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.mesh.OnrpLedSet.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** OnrpLedSet red. */
+            red: number;
+
+            /** OnrpLedSet green. */
+            green: number;
+
+            /** OnrpLedSet blue. */
+            blue: number;
+
+            /**
+             * Creates a new OnrpLedSet instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns OnrpLedSet instance
+             */
+            static create(properties: onrp.mesh.OnrpLedSet.$Shape): onrp.mesh.OnrpLedSet & onrp.mesh.OnrpLedSet.$Shape;
+            static create(properties?: onrp.mesh.OnrpLedSet.$Properties): onrp.mesh.OnrpLedSet;
+
+            /**
+             * Encodes the specified OnrpLedSet message. Does not implicitly {@link onrp.mesh.OnrpLedSet.verify|verify} messages.
+             * @param message OnrpLedSet message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.mesh.OnrpLedSet.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified OnrpLedSet message, length delimited. Does not implicitly {@link onrp.mesh.OnrpLedSet.verify|verify} messages.
+             * @param message OnrpLedSet message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.mesh.OnrpLedSet.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes an OnrpLedSet message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.mesh.OnrpLedSet & onrp.mesh.OnrpLedSet.$Shape} OnrpLedSet
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.mesh.OnrpLedSet & onrp.mesh.OnrpLedSet.$Shape;
+
+            /**
+             * Decodes an OnrpLedSet message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.mesh.OnrpLedSet & onrp.mesh.OnrpLedSet.$Shape} OnrpLedSet
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.mesh.OnrpLedSet & onrp.mesh.OnrpLedSet.$Shape;
+
+            /**
+             * Verifies an OnrpLedSet message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates an OnrpLedSet message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns OnrpLedSet
+             */
+            static fromObject(object: { [k: string]: any }): onrp.mesh.OnrpLedSet;
+
+            /**
+             * Creates a plain object from an OnrpLedSet message. Also converts values to other types if specified.
+             * @param message OnrpLedSet
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.mesh.OnrpLedSet, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this OnrpLedSet to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for OnrpLedSet
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace OnrpLedSet {
+
+            /** Properties of an OnrpLedSet. */
+            interface $Properties {
+
+                /** OnrpLedSet red */
+                red?: (number|null);
+
+                /** OnrpLedSet green */
+                green?: (number|null);
+
+                /** OnrpLedSet blue */
+                blue?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of an OnrpLedSet. */
+            type $Shape = onrp.mesh.OnrpLedSet.$Properties;
         }
 
         /**
@@ -7089,6 +7528,9 @@ export namespace onrp {
             /** NetworkConfig longRdLast. */
             longRdLast: number;
 
+            /** NetworkConfig reportIntervalS. */
+            reportIntervalS: number;
+
             /**
              * Creates a new NetworkConfig instance using the specified properties.
              * @param [properties] Properties to set
@@ -7205,6 +7647,9 @@ export namespace onrp {
 
                 /** NetworkConfig longRdLast */
                 longRdLast?: (number|null);
+
+                /** NetworkConfig reportIntervalS */
+                reportIntervalS?: (number|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];

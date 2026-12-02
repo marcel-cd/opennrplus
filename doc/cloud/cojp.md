@@ -103,7 +103,7 @@ the `_001` generation used for 802.15.4 parameters are reserved.
 | 10 | retry_after_s | uint | pending | when to ask again |
 | 11 | long_rd_id | uint | ok | the node's Long RD ID (4.2.3.2) |
 | 13 | reason | tstr | errors, optional | for the log |
-| 14 | cfg | map | ok | configuration by unicast (C1): `{1: report_interval_s}` (300 until the network configuration carries it) |
+| 14 | cfg | map | ok | configuration by unicast (C1): `{1: report_interval_s}` — the network's (`network.report_interval_s`, default 60, in the NetworkConfig since plan 5.3), else the gateway's 300 |
 
 5, 6, 7, 9, 12: reserved (were fleet_id, serial, tenant_id, expires_at,
 slotframe). An `ok` response is about 63 octets of CBOR — it reaches the

@@ -6,7 +6,9 @@ protocol: `doc/join/protocol.md`; the join server: `doc/gateway/join-server.md`.
 
 A node without a network joins one (`doc/architecture.md` J1, J2, K1):
 
-1. **Join intent:** the button (`sw0`) or `join start`. The MAC
+1. **Join intent:** the button (`sw0`; a member holds it 3 s — its short
+   press is an event of the sensor app, `doc/node/sensor-app.md`) or
+   `join start`. The MAC
    restarts as a pledge with the temporary Long RD ID (join link, no MAC
    security, the CoJP endpoint only). It associates only with an FT
    that announces joining (plan 4.9): a gateway whose button window is

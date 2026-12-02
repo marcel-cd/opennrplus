@@ -60,7 +60,9 @@ void join_member_resume(void)
 void join_member_take(const struct onrp_pledge *p)
 {
 	const struct onrp_cojp_resp *r = onrp_pledge_response(p);
-	struct join_membership m = {.network_id = r->network_id, .long_rd_id = r->long_rd_id};
+	struct join_membership m = {.network_id = r->network_id,
+				    .long_rd_id = r->long_rd_id,
+				    .report_interval_s = r->report_interval_s};
 	char fp[33], kcv[NODE_MAC_KCV_STR_LEN] = "-";
 	int err = onrp_pledge_network_key(p, m.x, m.y);
 
@@ -101,6 +103,20 @@ int join_client_init(void)
 	}
 	(void)join_button_init();
 	return err;
+}
+
+uint32_t join_client_report_interval_s(void)
+{
+	struct join_membership m;
+
+	return join_store_get(&m) ? m.report_interval_s : 0U;
+}
+
+bool join_client_member(void)
+{
+	struct join_membership m;
+
+	return join_store_get(&m);
 }
 
 uint32_t join_client_network_id(uint32_t fallback)
