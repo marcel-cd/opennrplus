@@ -101,8 +101,9 @@ int net_route_for(const struct onrp_net *n, uint32_t dst, uint16_t ep, struct on
 		return -EINVAL;
 	}
 	/* 5.2.8.3, unicast with selective flooding: Dest_Add 011 (the source
-	 * is the backend, omitted), routing type 011. Selective Source
-	 * Routing (100) or Cached Downlink Routing are D1's choice. */
+	 * is the backend, omitted), routing type 011. With routers (4.5)
+	 * Selective Source Routing (100) comes first, this stays its
+	 * fallback (D1). */
 	r->dest_add = ONRP_DLC_ADDR_FROM_BACKEND;
 	r->type = ONRP_DLC_ROUTE_DL_FLOOD;
 	r->dst = dst;

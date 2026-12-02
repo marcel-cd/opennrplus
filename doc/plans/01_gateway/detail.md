@@ -19,7 +19,7 @@ What is new: the DK as radio, the MAC, the Thingy app, and the OpenNR+
 parameters in the Join Response.
 
 Not in this plan: the enclosure, installations without a gateway (sink
-election), OTA (M1, O1), LTE,
+election), LTE,
 the custom gateway board, EDHOC instead of PSK, HSM, cloud hosting.
 
 ## 1 Hardware
@@ -428,6 +428,18 @@ Route Register IE) or routes kept per router. Record the decision in
 
 Done when: D1 is decided and recorded.
 
+Decided 2026-12-02 (the user; options and pros / cons discussed in the
+chat, recommended by Claude): **Selective Source Routing, RPL-lite
+style** (D1 in `doc/architecture.md`). Every node registers its parent
+with the gateway (Route Register), the gateway writes the path into each
+downlink to one node (Next Hop Address IEs); unknown destination or a
+Route Error: flooding down the tree (type 011). Not taken: routers
+remembering the way from the uplinks (Cached Downlink Routing — a
+router that moved leaves every node below it unreachable until each
+sends again, nodes that only receive are never learned), flooding every
+downlink (airtime grows with the routers). Groups and broadcast stay
+with M1.
+
 ### 4.7 Airtime rules and device classes
 
 Decided 2026-11-30 (`doc/architecture.md`, "Profiles", Airtime rules):
@@ -473,12 +485,31 @@ the DLC's per-link segmentation and routing service in `doc/stack/dlc.md`.
   children follow only the router (T2). A parent change does not move
   the router's frames.
 - **Parent choice:** lowest route cost, then RSSI / SNR (A1).
-- **Forwarding:** up towards the sink hop by hop (-5 5.2.8.2), down per
-  D1. A router's link to its parent may use a shorter allocation cycle
+- **Route cost (A1, decided 2026-12-02):** the formula is a setting
+  (C2): hop count (as RPL's OF0) or link-quality weighted (as MRHOF: a
+  weak link costs more than a hop). A router on battery adds a penalty
+  that grows as its battery drains; below a threshold (C2) it stops
+  being a router — it takes no new children (the standard reject cause)
+  and its children move to another parent; mains adds nothing. The app
+  tells the stack its power source and battery level.
+- **Forwarding:** up towards the sink hop by hop (-5 5.2.8.2), down by
+  source routing (D1, -5 5.2.8.3): a router takes the first Next Hop
+  Address IE off and passes the packet to that child; a child it does
+  not have → flooding to its routers and a Route Error to the gateway.
+  A router's link to its parent may use a shorter allocation cycle
   (mains powered), so the waiting stays at the battery leaf.
+- **Route registration (D1):** the gateway's Source Routing IE in the
+  beacons (-4 5.13, 6.4.3.16), each router passing it on; a node sends
+  a Route Register (-5 5.2.9.3) after a parent change and when the
+  validity time ends; the gateway keeps the tree (radio or host: here)
+  and builds the Next Hop Address IEs from it. Hop-limit and validity
+  time in the configuration (C2); the hop limit also switches it
+  (decided 2026-12-02): off (no IE, no registrations, every downlink
+  flooded down the tree), N (source routing for the first N hops, the
+  router at hop N floods its branch, -4 5.13.2) or the whole tree.
 - **CoJP through a router:** the join request of a pledge two hops away
   reaches the gateway and back (the Join Proxy of RFC 9031).
-- **Router hardware:** a Thingy:91 X on USB power, or a second DK.
+- **Router hardware:** the second Thingy:91 X (attached 2026-12-02, its own J-Link 823001637), on USB power.
 
 Done when: a Thingy joins through a router, sends data over two hops
 and gets downlink; it survives a router restart (re-join).
@@ -833,3 +864,56 @@ re-joins, and radio and host resets. Results with their date go into
 `doc/gateway/`.
 
 Done when: the report is written.
+
+## 7 Software update
+
+Added 2026-12-02 at the user's request; the split into three tasks is
+Claude's proposal. The design is in `doc/architecture.md`: O1 (commit
+without a time), R2 (one window for all children, given by unicast), M1
+(each block once per hop), and the open point on the modem firmware.
+
+### 7.1 Node OTA over the mesh
+
+- **Image:** signed (MCUboot), app only first; delta images later. The
+  cloud keeps the images and runs a campaign (which nodes, which
+  image) from the UI.
+- **Transport:** the host fetches the blocks from the cloud as it needs
+  them, so the radio keeps no image. The gateway and every router send
+  each block once into the broadcast window of their cell (R2, M1); a
+  node writes the blocks into its second slot.
+- **Repair:** a node reports the blocks it is missing (bitmap) and gets
+  them by unicast (D1).
+- **Commit (O1):** the node checks the image itself, reports it ready;
+  the commit names only the image ID and the node installs when it
+  gets it; a node that misses it drops the staged image after a
+  timeout (C2). After the reboot it reports its new version, a failed
+  boot rolls back.
+- **Needs:** routers (4.5), longer parts (4.6: 290 KB are about 14 000
+  packets at today's 21 B down, 1 700 at 169 B), the broadcast window as
+  an airtime rule (4.7), long messages (4.8).
+
+Done when: two Thingys, one of them two hops away, get a new app image in
+one campaign, install it on the commit and report the new version; a
+node that missed the commit drops the image; an image with a wrong
+signature is refused; a failed boot rolls back.
+
+### 7.2 Gateway update
+
+- **Host:** the ESP32's two app partitions, image from the cloud,
+  verified before the switch, rolled back if the new one does not come
+  up.
+- **Radio:** image from the host over the link into the DK's second
+  slot (MCUboot), then a reset.
+- Both versions in the gateway's status in the UI.
+
+Done when: host and radio are updated from the UI, and a bad image rolls
+back by itself.
+
+### 7.3 Modem firmware
+
+The DECT NR+ modem firmware (`mfw-nr+*`) may not be distributed openly,
+so it is never in the repo or in an image the project ships. Decide how
+an update reaches DK and Thingys (for example: the operator uploads the
+image to their own cloud, which sends it like 7.1; or only by cable).
+
+Done when: decided and recorded in `doc/architecture.md`.

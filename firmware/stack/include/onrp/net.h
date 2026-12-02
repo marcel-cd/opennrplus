@@ -20,9 +20,9 @@
  *  - Uplink (any RD to the backend, 5.2.8.2): Dest_Add 010, routing type
  *    000, the own Long RD ID as source.
  *  - Downlink (the sink to an RD, 5.2.8.3): Dest_Add 011, routing type
- *    011 (selective flooding; the downlink design D1 decides later
- *    whether 100 source routing replaces it), the RD's Long RD ID as
- *    destination.
+ *    011 (selective flooding; with routers, plan 4.5, Selective Source
+ *    Routing 100 comes first and this is its fallback, D1), the RD's
+ *    Long RD ID as destination.
  *  - Segmentation is in the CVG, end to end: a payload of up to
  *    ONRP_NET_SDU_MAX octets is cut to what the link's MAC SDU carries
  *    (onrp_mac_data_max()), a segment per DLC SDU, so a router forwards

@@ -38,7 +38,7 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 - [x] 4.3a Data path node → radio → host → MQTT → cloud and back: DLC (routing header, segmentation) + CVG (endpoints, sequence numbers) in the stack (bench 2026-11-29: uplink text, report and 100 octets in 5 segments up to the host; its formats were replaced by 4.3c, whose bench test covers the cloud log and the downlink)
 - [x] 4.3c The access profile's data plane: DLC service type 2, Delay and Hop-count in the routing header, segmentation in the CVG (service type 2); MCS2 as default (bench 2026-11-30: text, report into the cloud log, 100 octets up in 4 and down in 6 segments)
 - [x] 4.3b Join path for pledges without MAC security (bench 2026-11-30: pledge association, CoJP up and down, other endpoints refused, released after 120 s, secured again with the stored keys; the keys from CoJP come with 5.2 / 3.2)
-- [ ] 4.4 Decide downlink routing (D1)
+- [x] 4.4 Decide downlink routing (D1): Selective Source Routing, RPL-lite style, flooding down the tree as the fallback (decided by the user 2026-12-02)
 - [ ] 4.7 Airtime rules and device classes from the configuration: dedicated slots, random access for data, always listening — before 4.5
 - [ ] 4.5 Multi-hop: router role (FT + PT in one device), route cost, parent choice, forwarding up and down, CoJP through a router
 - [ ] 4.6 MCS and packet length: range per MCS measured, default from the measurement, MCS / length per link (link adaptation); the part length a key per device class, the MAC SDU cap with it
@@ -59,3 +59,9 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 ## 6 End to end
 
 - [ ] 6.1 Fresh Thingy → join approved → data over two hops, 24 h run, results documented
+
+## 7 Software update (added 2026-12-02)
+
+- [ ] 7.1 Node OTA over the mesh (O1, R2, M1): signed image from the cloud, each block once per hop, repair by unicast, two-phase commit — after 4.5, 4.6, 4.7, 4.8
+- [ ] 7.2 Gateway update: host and radio from the cloud, rollback on a failed boot
+- [ ] 7.3 Decide how a modem firmware update reaches the devices (`mfw-nr+` is never in the repo)
