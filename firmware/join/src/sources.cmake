@@ -21,6 +21,7 @@ file(GLOB ONRP_JOIN_SOURCES ${_onrp_join_dep}
   ${ONRP_JOIN_DIR}/cojp/*.c
   ${ONRP_JOIN_DIR}/jrc/*.c
   ${ONRP_JOIN_DIR}/pledge/*.c
+  ${ONRP_JOIN_DIR}/member/*.c
   ${ONRP_JOIN_DIR}/crypto/hkdf.c
   ${ONRP_JOIN_DIR}/crypto/p256.c
 )

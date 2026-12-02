@@ -61,10 +61,34 @@ int node_mac_network_id_set(uint32_t id);
  * chosen one's). */
 uint32_t node_mac_network_id(void);
 
-/* MAC security mode 1 keys (S1), pre-shared until CoJP: taken at once
- * and at every start. Held here in RAM; node_mac_store.h keeps them
- * across a reset. */
+/* MAC security mode 1 keys (S1): up to two pairs by Key Index (TS 103
+ * 636-4 6.4.3.1; K2, plan 5.5), the one the node seals with and a second
+ * one it opens with too. Taken at once and at every start. Held here in
+ * RAM; node_mac_store.h keeps them across a reset. */
+struct node_mac_key {
+	uint8_t index;
+	uint8_t cipher[16];
+	uint8_t integrity[16];
+};
+
+struct node_mac_keyset {
+	uint8_t n;    /* pairs, 0..2 */
+	uint8_t seal; /* the one it seals with */
+	struct node_mac_key k[2];
+};
+
+/* One pair under Key Index 0 (`mac keys`, bench). */
 int node_mac_keys_set(const uint8_t cipher[16], const uint8_t integrity[16]);
+/* One pair under its Key Index (the Join Response). */
+int node_mac_keys_set_index(uint8_t index, const uint8_t cipher[16], const uint8_t integrity[16]);
+/* A second pair (a Parameter Update): the node seals with it from now
+ * on — the gateway opens with it already — and keeps the old one. */
+int node_mac_keys_next(uint8_t index, const uint8_t cipher[16], const uint8_t integrity[16]);
+/* All of them, for the store; -EINVAL: not a valid set. */
+void node_mac_keys_get(struct node_mac_keyset *out);
+int node_mac_keys_put(const struct node_mac_keyset *in);
+/* The Key Index it seals with; -ENOENT: no keys. */
+int node_mac_keys_index(void);
 /* Forget them; a running instance keeps its copy until `mac stop`. */
 void node_mac_keys_clear(void);
 bool node_mac_have_keys(void);

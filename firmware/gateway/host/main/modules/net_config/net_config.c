@@ -13,6 +13,7 @@
 #include "net_config.h"
 #include "net_config_priv.h"
 
+#include <stddef.h>
 #include <string.h>
 
 #include "esp_log.h"
@@ -63,13 +64,19 @@ bool net_config_net_get(net_config_net_t *out)
 	return true;
 }
 
+/* CFG_RADIO_MAC holds the keys set only, not the whole array (NVS). */
+static size_t mac_blob_len(const net_config_mac_t *m)
+{
+	return offsetof(net_config_mac_t, kv) + m->count * sizeof(m->kv[0]);
+}
+
 bool net_config_mac_get(net_config_mac_t *out)
 {
 	size_t len = 0;
 
 	memset(out, 0, sizeof(*out));
 	if (config_get_blob(CFG_RADIO_MAC, out, sizeof(*out), &len) != ESP_OK ||
-	    len != sizeof(*out) || out->count > NET_CONFIG_MAC_MAX) {
+	    out->count > NET_CONFIG_MAC_MAX || len != mac_blob_len(out)) {
 		memset(out, 0, sizeof(*out));
 		return false;
 	}
@@ -89,6 +96,10 @@ static void push_net(void)
 	(void)slip_bridge_send_net_config(n.network_id, n.sink_long_rd_id,
 	                                  n.key_cipher, n.key_integrity,
 	                                  n.channel);
+	if (stored) {
+		net_config_keys_push(&n); /* `!K` right after (plan 5.5) */
+	}
+	memset(&n, 0, sizeof(n));
 }
 
 static void push_mac(void)
@@ -137,16 +148,28 @@ esp_err_t net_config_net_set(const net_config_net_t *net)
 }
 
 esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *mac,
-                         const net_config_join_t *join)
+                         const net_config_join_t *join, const net_config_keys_t *keys)
 {
 	uint8_t blob[NET_BLOB_LEN];
-	bool join_changed = false;
+	net_config_net_t was;
+	bool join_changed = false, keys_changed = false;
+	bool had = net_config_net_get(&was);
 	esp_err_t err;
 
+	keys_changed = !had || memcmp(was.key_cipher, net->key_cipher, NET_CONFIG_KEY_LEN) != 0 ||
+	               memcmp(was.key_integrity, net->key_integrity, NET_CONFIG_KEY_LEN) != 0;
+	memset(&was, 0, sizeof(was));
 	pack(net, blob);
 	err = config_set_blob(CFG_RADIO_NET, blob, sizeof(blob));
+	memset(blob, 0, sizeof(blob));
 	if (err == ESP_OK) {
-		err = config_set_blob(CFG_RADIO_MAC, mac, sizeof(*mac));
+		bool changed = false;
+
+		err = net_config_keys_store(keys, &changed);
+		keys_changed = keys_changed || changed;
+	}
+	if (err == ESP_OK) {
+		err = config_set_blob(CFG_RADIO_MAC, mac, mac_blob_len(mac));
 	}
 	if (err == ESP_OK) {
 		err = net_config_join_store(join, &join_changed);
@@ -159,6 +182,9 @@ esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *ma
 	push_all();
 	if (join_changed) {
 		tyBusPublish(NETCFG_EVENT_JOIN, NULL, 0);
+	}
+	if (keys_changed) {
+		tyBusPublish(NETCFG_EVENT_KEYS, NULL, 0);
 	}
 	return ESP_OK;
 }

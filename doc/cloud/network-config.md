@@ -12,6 +12,7 @@ cloud (network table)
   └─ NetworkConfig, retained on tb/<gw>/network  (proto/cloud-downlink_001.proto)
       └─ gateway host: checks, stores in NVS     (firmware/gateway/host/main/modules/net_config)
           ├─ `!F`  Network ID, its Long RD ID, MAC keys, channel
+          ├─ `!K`  the MAC key pairs by Key Index (5.5)
           ├─ `!C`  the MAC configuration keys set      (doc/gateway/host-link.md)
           │   └─ radio: onrp_mac_config_set() while it runs (gw_mac_cfg.c)
           └─ the join server: the network's join key, the Long RD ID block (3.4c)
@@ -30,6 +31,33 @@ cloud (network table)
 | `join_key` | the network's join key (plan 3.4c, J3): the join servers' P-256 private key, 32 octets, the same at every gateway, so the key a node pinned (K1) holds at all of them; empty: the gateway keeps its own (standalone, 2.6) |
 | `long_rd_first`, `long_rd_last` | this gateway's block of Long RD IDs for the nodes it admits; 0, 0: none (its own range) |
 | `report_interval_s` | how often the nodes report (C1, plan 5.3): the join server puts it into each Join Response (`doc/cloud/cojp.md` key 14); 0: the gateway's 300 s. Admin API: `reportIntervalS` (10..86400), a node takes a new one with its next join |
+| `key_index` | the Key Index (TS 103 636-4 6.4.3.1) of `mac_integrity_key` / `mac_cipher_key`, the pair the radio seals with (plan 5.5) |
+| `other_key` | a second pair `{index, integrity_key, cipher_key}` while a rekey runs: the next one while it is handed out, the previous one in the grace after the switch; absent otherwise |
+
+**Rekey (K2, plan 5.5).** The cloud changes the MAC keys in three
+NetworkConfigs:
+1. *handing out*: the next pair (Key Index + 1 mod 4) as `other_key`; the
+   radio opens with both, each join server hands the next pair to every
+   joined node in a Parameter Update (`doc/cloud/cojp.md`) and again
+   every `rekey.retry_s` until it answers; a node seals with it as soon
+   as it has it;
+2. as soon as every joined node holds it (the gateways report each
+   node's Key Index), at the latest after `rekey.switch_s`: the next pair
+   in fields 3 / 4 with its `key_index`, the old one as `other_key` — the
+   radio seals with the new pair and opens with the old one for
+   `rekey.grace_s`; to a node that still seals with the old pair it seals
+   with that one, so a late node still gets its update (stack: the
+   child's `key_pref`; bench 2026-12-02: without it a battery node whose
+   update was queued 2 s before the switch never got it);
+3. then the old pair goes: a node without the new one — released,
+   blocked, or away — no longer reaches the network.
+
+Started by the operator ("Change network keys", `POST /api/network/rekey`)
+and by every release or block of a joined node; a new start during the
+grace ends it first. The phase is in the `network` row, so a cloud
+restart carries on; each step is audited (`network_rekey`). Each gateway
+reports the Key Index every node holds (JoinNode `CHANGE_KEYS`), the
+devices page shows it.
 
 The join key is made when a gateway first needs it (`network.join_key`);
 the admin view (`GET /api/admin/network`) shows its fingerprint
@@ -53,8 +81,12 @@ comes with a management message (open point).
 
 ## Changing it
 
-Until the operator UI has it (3.3), through the admin API with the
-bearer `PLATFORM_ADMIN_TOKEN` (`cloud/.env`):
+The operator's page "Network" (plan 3.3): the channel, the report
+interval, every MAC configuration key with its default, and the MAC keys
+with their rekey. Its API, with the operator's session: `GET
+/api/network`, `PUT /api/network` (as below, audited as
+`network_config_changed`), `POST /api/network/rekey`. For tools the admin
+API stays, with the bearer `PLATFORM_ADMIN_TOKEN` (`cloud/.env`):
 
 ```
 T=$(grep '^PLATFORM_ADMIN_TOKEN=' cloud/.env | cut -d= -f2-)

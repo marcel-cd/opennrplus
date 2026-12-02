@@ -24,6 +24,17 @@ mbedTLS).
 | The next Long RD ID | NVS `join/next` | in this gateway's block from the NetworkConfig (3.4c; GW-01: 0x0100..0x01FF), else 0x0100..0xEFFF; never one in use (registry, the cloud's roster, the sink's) |
 | The join log | NVS `join/log` | the last 32 decisions (`doc/security.md` (l)) |
 | The cloud's roster | NVS `fleet/dev_roster`, `fleet/roster_dec` (`modules/device_roster`) | the joined nodes (for the radio's fleet table) and up to 64 the cloud decided on: Known and approved with their key's fingerprint, blocked (3.4d1) |
+| Each node's join context | NVS `joinosc/o<Long RD ID>` (`join_osc.c`, plan 5.5) | the OSCORE context of its join and the Key Index of the newest MAC pair it holds; written before each Parameter Update; goes with the node |
+
+**Rekey (plan 5.5, `join_rekey.c`).** When the NetworkConfig's MAC keys
+change, the join task hands the newest pair (the next one while the cloud
+hands it out) to every joined node that does not hold it: a Parameter
+Update over its join context (`doc/cloud/cojp.md`), a `D` frame on the
+CoJP endpoint, up to 4 at a time, again every `rekey.retry_s` until it
+answers. Its 2.04 (an `M` on the CoJP endpoint from a member) is matched
+before the pledges' messages; the node's Key Index is stored and
+reported (JoinNode `CHANGE_KEYS`). The Join Response carries the sealing
+pair's Key Index (key 15).
 
 The Network ID and MAC keys it hands out are the network's (`!F`,
 `modules/net_config`).

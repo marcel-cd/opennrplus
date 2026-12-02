@@ -23,6 +23,9 @@ struct net {
 	unsigned int n_verdict, calls;
 	struct onrp_jrc_node last;
 	unsigned int events[3];
+	/* joined(): the context of the last node that got "ok" */
+	struct onrp_oscore joined_osc;
+	unsigned int joined;
 };
 
 struct node {

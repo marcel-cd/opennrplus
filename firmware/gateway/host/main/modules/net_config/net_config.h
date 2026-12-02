@@ -27,7 +27,7 @@
 #include "esp_err.h"
 
 #define NET_CONFIG_KEY_LEN     16
-#define NET_CONFIG_MAC_MAX     32  /* configuration keys at most */
+#define NET_CONFIG_MAC_MAX     48  /* configuration keys at most (the cloud: 34) */
 #define NET_CONFIG_MAC_KEY_MAX 40  /* characters of a key's name */
 
 /* The network part: `!F`. */
@@ -63,6 +63,17 @@ typedef struct {
 	uint32_t report_interval_s;            /* 0: the join server's default */
 } net_config_join_t;
 
+/* The rekey part (plan 5.5, doc/architecture.md K2): the Key Index of the
+ * `!F` pair and, during a rekey, a second pair — the next one while it is
+ * handed out, the previous one in the grace after the switch. */
+#define NET_CONFIG_KEY_NONE 0xFFu
+typedef struct {
+	uint8_t seal_index;  /* of net_config_net_t's pair */
+	uint8_t other_index; /* NET_CONFIG_KEY_NONE: none */
+	uint8_t other_cipher[NET_CONFIG_KEY_LEN];
+	uint8_t other_integrity[NET_CONFIG_KEY_LEN];
+} net_config_keys_t;
+
 esp_err_t net_config_init(void);
 
 /* The stored network part. false (and *out zeroed) if none is stored. */
@@ -75,8 +86,15 @@ esp_err_t net_config_net_set(const net_config_net_t *net);
 bool net_config_mac_get(net_config_mac_t *out);
 /* The stored join part. false (and *out zeroed) if none. */
 bool net_config_join_get(net_config_join_t *out);
+/* The stored rekey part; none stored: Key Index 0, no second pair. */
+void net_config_keys_get(net_config_keys_t *out);
+/* The newest pair the nodes must hold (plan 5.5): the second one while it
+ * is handed out (its index the sealing one + 1 mod 4), else the sealing
+ * one. false: no keys. */
+bool net_config_keys_newest(uint8_t *index, uint8_t cipher[NET_CONFIG_KEY_LEN],
+                            uint8_t integrity[NET_CONFIG_KEY_LEN]);
 
-/* Store all three parts (from the cloud), push `!F` and `!C`, and
- * publish NETCFG_EVENT_JOIN if the join part changed. */
+/* Store all four parts (from the cloud), push `!F`, `!K` and `!C`, and
+ * publish NETCFG_EVENT_JOIN / NETCFG_EVENT_KEYS if those parts changed. */
 esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *mac,
-                         const net_config_join_t *join);
+                         const net_config_join_t *join, const net_config_keys_t *keys);

@@ -33,6 +33,12 @@ static void on_join_config(const TyBusEvent *e)
 	join_server_post(JOIN_ITEM_NETWORK);
 }
 
+static void on_keys(const TyBusEvent *e)
+{
+	(void)e;
+	join_server_post(JOIN_ITEM_KEYS);
+}
+
 static void on_roster(const TyBusEvent *e)
 {
 	(void)e;
@@ -43,6 +49,7 @@ static const TyBusStateTableRow kTable[] = {
 	{ NULL, SLIP_EVENT_FLEET_REQUESTED, NULL, on_radio_boot, NULL, NULL, false },
 	{ NULL, NETCFG_EVENT_JOIN, NULL, on_join_config, NULL, NULL, false },
 	{ NULL, ROSTER_EVENT_CHANGED, NULL, on_roster, NULL, NULL, false },
+	{ NULL, NETCFG_EVENT_KEYS, NULL, on_keys, NULL, NULL, false },
 };
 
 static TyBusSubscriber s_sub = TB_SUBSCRIBER("join_server", kTable, TB_TABLE_ROW_COUNT(kTable),

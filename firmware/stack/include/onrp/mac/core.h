@@ -121,6 +121,22 @@ int onrp_mac_status_get(const struct onrp_mac *mac, struct onrp_mac_status *st);
 int onrp_mac_keys_set(struct onrp_mac *mac, const uint8_t cipher_key[16],
 		      const uint8_t integrity_key[16]);
 
+/* Rekey (K2, cl. 6.4.3.1: "increase of the key index by one when taking
+ * a new key in use"). The MAC holds two key pairs by Key Index (0..3):
+ * it seals with one, opens with both — by the Key Index a Security Info
+ * IE names, else (data on the link's HPC) the sealing one first.
+ * onrp_mac_keys_set() is Key Index 0 alone. */
+/* A pair under index: replaces the one under it, else the one not
+ * sealing. 0 or -EINVAL. */
+int onrp_mac_keys_add(struct onrp_mac *mac, uint8_t index, const uint8_t cipher_key[16],
+		      const uint8_t integrity_key[16]);
+/* Seal with the pair under index from now on. -ENOENT: none under it. */
+int onrp_mac_keys_use(struct onrp_mac *mac, uint8_t index);
+/* Wipe the pair under index; -EBUSY for the sealing one, -ENOENT none. */
+int onrp_mac_keys_drop(struct onrp_mac *mac, uint8_t index);
+/* The Key Index sealing, or -ENOENT without keys. */
+int onrp_mac_keys_index(const struct onrp_mac *mac);
+
 /* PT: battery powered. Sets Power const in the Association Request, so
  * the FT uses the battery allocation class (impl., doc/stack/mac.md). */
 int onrp_mac_power_constrained_set(struct onrp_mac *mac, bool on);

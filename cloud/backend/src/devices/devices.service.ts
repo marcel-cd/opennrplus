@@ -10,6 +10,7 @@ import { type DeviceRow, devices } from '../db/schema/devices.js';
 import { nodeRegistry } from '../db/schema/node-registry.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { MqttIngressService } from '../ingress/mqtt-ingress.service.js';
+import { RekeyService } from '../network/rekey.service.js';
 import { registryDeviceCode } from '../nodes/registry-code.js';
 import { RosterService } from '../nodes/roster.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
@@ -24,6 +25,7 @@ export class DevicesService {
     @Inject(GatewayAuditService) private readonly audit: GatewayAuditService,
     @Inject(RosterService) private readonly roster: RosterService,
     @Inject(MqttIngressService) private readonly ingress: MqttIngressService,
+    @Inject(RekeyService) private readonly rekey: RekeyService,
   ) {}
 
   async list(): Promise<Device[]> {
@@ -55,8 +57,9 @@ export class DevicesService {
    * "Delete device": release the node from the network. Its registry row
    * goes back to unclaimed (a rejoin needs a decision again), its Long RD
    * ID is retired, and the roster without it goes to the gateways. The
-   * devices row stays for its telemetry. The node keeps the network keys
-   * until they change (K2, plan 5.5).
+   * devices row stays for its telemetry. A joined node took the network's
+   * MAC keys: they change (K2, plan 5.5), and it loses the network at the
+   * switch.
    */
   async remove(id: string, actorUserId: string): Promise<void> {
     const device = await this.requireRow(id);
@@ -109,6 +112,9 @@ export class DevicesService {
     this.ingress.forgetDevice(Buffer.from(registry.eui64).toString('hex'));
     await this.roster.publishNetworkRoster();
     this.log.log(`released node ${device.code} (device ${id}) by ${actorUserId}`);
+    if (registry.claimState === 'committed') {
+      await this.rekey.start(`node ${device.code} released`, actorUserId);
+    }
   }
 
   private async requireRow(id: string): Promise<DeviceRow> {
@@ -136,6 +142,7 @@ function toDevice(r: DeviceRow): Device {
     txPowerToParentDbm: r.txPowerToParentDbm,
     parentPathLossDb: r.parentPathLossDb,
     ackBroadcastTxPowerDbm: r.ackBroadcastTxPowerDbm,
+    keyIndex: r.keyIndex,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
   };

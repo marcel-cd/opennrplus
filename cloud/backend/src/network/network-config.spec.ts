@@ -12,6 +12,8 @@ const params = {
   networkId: 0xb65f445c,
   macIntegrityKey: new Uint8Array(16).fill(0x11),
   macCipherKey: new Uint8Array(16).fill(0x22),
+  keyIndex: 0,
+  other: null,
 };
 const config = {
   networkId: 0xb65f445c,
@@ -20,6 +22,8 @@ const config = {
   mac: { 'radio.mcs': 3, 'beacon.cluster_period_ms': 1000 },
   reportIntervalS: 60,
   joinKeyFingerprint: null,
+  keyIndex: 0,
+  rekey: null,
 };
 
 describe('NetworkConfig for a gateway', () => {
@@ -54,6 +58,25 @@ describe('NetworkConfig for a gateway', () => {
     );
     expect(none.joinKey!.length).toBe(0);
     expect(none.longRdFirst ?? 0).toBe(0);
+  });
+
+  it('carries the Key Index and the second pair of a rekey (5.5)', () => {
+    const other = {
+      index: 2,
+      integrity: new Uint8Array(16).fill(0x33),
+      cipher: new Uint8Array(16).fill(0x44),
+    };
+    const c = buildNetworkConfig({ ...params, keyIndex: 1, other }, config, 1, new Date());
+    const back = onrp.cloud.NetworkConfig.decode(onrp.cloud.NetworkConfig.encode(c).finish());
+    expect(back.keyIndex).toBe(1);
+    expect(back.otherKey!.index).toBe(2);
+    expect(Buffer.from(back.otherKey!.integrityKey!).toString('hex')).toBe('33'.repeat(16));
+    expect(Buffer.from(back.otherKey!.cipherKey!).toString('hex')).toBe('44'.repeat(16));
+    // Without a rekey: no second pair.
+    const none = onrp.cloud.NetworkConfig.decode(
+      onrp.cloud.NetworkConfig.encode(buildNetworkConfig(params, config, 1, new Date())).finish(),
+    );
+    expect(none.otherKey ?? null).toBeNull();
   });
 
   it('keeps negative values (sint32)', () => {

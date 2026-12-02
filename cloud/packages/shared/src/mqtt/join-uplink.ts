@@ -8,7 +8,7 @@
 
 import { onrp } from '../proto/generated/uplinks.js';
 
-export type JoinNodeChange = 'admitted' | 'rejoined' | 'removed' | 'sync' | 'pending';
+export type JoinNodeChange = 'admitted' | 'rejoined' | 'removed' | 'sync' | 'pending' | 'keys';
 export type JoinHow = 'local' | 'remote' | 'known';
 export type JoinLogEvent =
   | 'admitted'
@@ -29,6 +29,8 @@ export interface DecodedJoinNode {
   longRdId: number;
   hwModel: number;
   how?: JoinHow;
+  /** The newest Key Index of the network's MAC keys the node holds (plan 5.5). */
+  keyIndex: number;
 }
 
 export interface DecodedJoinLog {
@@ -50,6 +52,7 @@ const CHANGES: Record<number, JoinNodeChange> = {
   [onrp.cloud.JoinNode.Change.CHANGE_REMOVED]: 'removed',
   [onrp.cloud.JoinNode.Change.CHANGE_SYNC]: 'sync',
   [onrp.cloud.JoinNode.Change.CHANGE_PENDING]: 'pending',
+  [onrp.cloud.JoinNode.Change.CHANGE_KEYS]: 'keys',
 };
 
 export const HOWS: Record<number, JoinHow> = {
@@ -88,6 +91,7 @@ export function decodeJoinNode(n: onrp.cloud.IJoinNode, ts: Date): DecodedJoinNo
     longRdId: n.longRdId ?? 0,
     hwModel: n.hwModel ?? 0,
     ...(how ? { how } : {}),
+    keyIndex: n.keyIndex ?? 0,
   };
 }
 

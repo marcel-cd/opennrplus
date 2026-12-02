@@ -34,7 +34,8 @@ doc/stack/mac.md — gets `P` frames and the CoJP endpoint only, and
 host (`modules/join_server`, plan 2.5, doc/gateway/join-server.md) —
 pledges' CoJP messages go to it, not to the cloud. Its window (`join
 open` or the Olimex button BUT1) reaches the radio as `!J` (plan 4.9,
-link version 3): only then do the beacons announce joining and the FT
+link version 3; version 4 adds `!K`, the MAC key pairs by Key Index of
+a rekey, plan 5.5): only then do the beacons announce joining and the FT
 take pledges (`mac status`: `joining open, … s left`). The operator
 opens joining from the UI too (Remote, plan 3.4d2: `tb/<gw>/join/cmd`,
 an unknown node waits as pending until approved); `join close` closes

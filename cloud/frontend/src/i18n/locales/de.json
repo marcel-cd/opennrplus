@@ -23,7 +23,8 @@
     "registeredNodes": "Registrierte Knoten",
     "pendingClaims": "Wartende Beitritte",
     "gateways": "Gateways",
-    "joinLog": "Beitrittsprotokoll"
+    "joinLog": "Beitrittsprotokoll",
+    "network": "Netz"
   },
   "pendingClaims": {
     "title": "Wartende Beitritte",
@@ -118,7 +119,8 @@
       "copyCode": "Seriennummer kopieren",
       "close": "Schliessen",
       "lastSeen": "zuletzt gesehen",
-      "pathLoss": "Pfadverlust"
+      "pathLoss": "Pfadverlust",
+      "keyIndex": "MAC-Schlüsselindex"
     }
   },
   "auth": {
@@ -310,5 +312,46 @@
     "latest": "Letzter Messwert",
     "batteryCharging": "Batterie · lädt",
     "pressure24h": "Luftdruck, letzte 24 h"
+  },
+  "network": {
+    "title": "Netz",
+    "subtitle": "Netz-ID {{id}} · Konfiguration v{{version}}",
+    "saveFailed": "Nicht gespeichert",
+    "saved": "Gespeichert: v{{version}} an {{gateways}} Gateway(s)",
+    "net": {
+      "title": "Netz",
+      "networkId": "Netz-ID",
+      "joinKey": "Beitrittsschlüssel des Netzes",
+      "channel": "Kanal",
+      "channelHint": "Absoluter Träger; 0: das Radio sucht",
+      "reportInterval": "Meldeintervall (s)",
+      "reportIntervalHint": "Knoten übernehmen es beim nächsten Beitritt; 10 bis 86400"
+    },
+    "keys": {
+      "title": "MAC-Schlüssel",
+      "index": "Schlüsselindex",
+      "idle": "Kein Schlüsselwechsel läuft. Das Freigeben oder Sperren eines beigetretenen Knotens wechselt die Schlüssel von selbst.",
+      "rekey": "Netzschlüssel wechseln",
+      "rekeyTitle": "Netzschlüssel wechseln",
+      "rekeyConfirm": "Jeder beigetretene Knoten bekommt von seinem Gateway das nächste Schlüsselpaar; dann wechseln die Gateways darauf, und nach der Schonfrist fällt das alte Paar weg. Ein Knoten, der es nicht bekommt — ein freigegebener oder ein abwesender — verliert das Netz und muss neu beitreten.",
+      "phase": {
+        "handing_out": "Nächstes Paar wird verteilt",
+        "grace": "Altes Paar in der Schonfrist"
+      },
+      "phaseHint": {
+        "handing_out": "Die Gateways wechseln um {{until}} darauf.",
+        "grace": "Das alte Paar gilt noch bis {{until}}."
+      },
+      "reason": "Ausgelöst durch: {{reason}}"
+    },
+    "mac": {
+      "title": "MAC-Konfiguration",
+      "hint": "Leer: Vorgabe der Firmware",
+      "key": "Schlüssel",
+      "default": "Vorgabe",
+      "value": "Wert",
+      "save_one": "{{count}} Änderung speichern",
+      "save_other": "{{count}} Änderungen speichern"
+    }
   }
 }

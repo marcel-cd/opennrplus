@@ -6,6 +6,7 @@ import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { type NodeRegistryRow, nodeRegistry } from '../db/schema/node-registry.js';
+import { RekeyService } from '../network/rekey.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { RosterService } from './roster.service.js';
 
@@ -22,6 +23,7 @@ export class ApprovalsService {
     @Inject(DB) private readonly db: Db,
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
     @Inject(RosterService) private readonly roster: RosterService,
+    @Inject(RekeyService) private readonly rekey: RekeyService,
   ) {}
 
   /** Nodes needing the operator: `pending_admin` to act on, `blocked` to look into. */
@@ -66,6 +68,13 @@ export class ApprovalsService {
       })
       .where(eq(nodeRegistry.eui64, Buffer.from(eui64)));
     await this.changed();
+    if (row.claimState === 'committed') {
+      // A joined node holds the network's MAC keys (K2, plan 5.5).
+      await this.rekey.start(
+        `node ${row.serial ?? Buffer.from(eui64).toString('hex')} blocked`,
+        null,
+      );
+    }
     return { ok: true, row: { ...row, claimState: 'blocked', blockedReason: reason } };
   }
 

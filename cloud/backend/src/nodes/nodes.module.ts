@@ -5,6 +5,7 @@ import { Module } from '@nestjs/common';
 import { DbModule } from '../db/db.module.js';
 import { GatewaysModule } from '../gateways/gateways.module.js';
 import { MqttPublisherModule } from '../ingress/mqtt-publisher.module.js';
+import { NetworkModule } from '../network/network.module.js';
 import { ApprovalsController } from './approvals.controller.js';
 import { ApprovalsService } from './approvals.service.js';
 import { JoinLogController } from './join-log.controller.js';
@@ -20,7 +21,8 @@ import { RosterService } from './roster.service.js';
  * reports and join logs. The join runs at the gateways' join servers.
  */
 @Module({
-  imports: [DbModule, GatewaysModule, MqttPublisherModule],
+  // NetworkModule: the rekey when a joined node is blocked (plan 5.5).
+  imports: [DbModule, GatewaysModule, MqttPublisherModule, NetworkModule],
   controllers: [ApprovalsController, JoinLogController, JoiningController],
   providers: [ApprovalsService, RosterService, JoinReportService, JoiningService],
   exports: [RosterService, JoinReportService],

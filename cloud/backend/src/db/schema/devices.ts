@@ -34,6 +34,9 @@ export const devices = pgTable(
     txPowerToParentDbm: integer('tx_power_to_parent_dbm'),
     parentPathLossDb: integer('parent_path_loss_db'),
     ackBroadcastTxPowerDbm: integer('ack_broadcast_tx_power_dbm'),
+    // The newest Key Index of the network's MAC keys the node holds, as its
+    // gateway reported it (JoinNode CHANGE_KEYS, plan 5.5).
+    keyIndex: integer('key_index'),
     // The operator released the node. The row stays (its telemetry keeps
     // its device); a rejoin revives it.
     releasedAt: timestamp('released_at', { withTimezone: true }),

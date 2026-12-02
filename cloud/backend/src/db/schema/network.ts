@@ -9,6 +9,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  text,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -38,6 +39,18 @@ export const network = pgTable(
     networkId: bigint('network_id', { mode: 'number' }),
     macIntegrityKey: bytea('mac_integrity_key'),
     macCipherKey: bytea('mac_cipher_key'),
+    // The rekey (K2, plan 5.5): the Key Index of the pair above (TS 103
+    // 636-4 6.4.3.1), the one the gateways seal with; a second pair while
+    // a rekey runs — the next one while it is handed out to the nodes
+    // ('handing_out'), the previous one in the grace after the switch
+    // ('grace') — the phase's start and why the rekey started.
+    keyIndex: integer('key_index').notNull().default(0),
+    otherKeyIndex: integer('other_key_index'),
+    otherIntegrityKey: bytea('other_integrity_key'),
+    otherCipherKey: bytea('other_cipher_key'),
+    rekeyPhase: text('rekey_phase').$type<'handing_out' | 'grace'>(),
+    rekeyPhaseAt: timestamp('rekey_phase_at', { withTimezone: true }),
+    rekeyReason: text('rekey_reason'),
     // The network's join key (plan 3.4c, J3): the join servers' P-256
     // private key, 32 octets, the same at every gateway; made when a
     // gateway first needs it.
@@ -66,6 +79,10 @@ export const network = pgTable(
     nextLongRdIdRange: check(
       'network_next_long_rd_id_range',
       sql`${t.nextLongRdId} BETWEEN 1 AND 61440`,
+    ),
+    keyIndexRange: check(
+      'network_key_index_range',
+      sql`${t.keyIndex} BETWEEN 0 AND 3 AND (${t.otherKeyIndex} IS NULL OR ${t.otherKeyIndex} BETWEEN 0 AND 3)`,
     ),
   }),
 );

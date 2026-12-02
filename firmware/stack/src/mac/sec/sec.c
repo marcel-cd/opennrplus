@@ -226,3 +226,36 @@ int onrp_sec_open(const struct onrp_sec_keys *k, const struct onrp_sec_iv *iv,
 	memset(mac, 0, sizeof(mac));
 	return diff == 0 ? (int)plain : -EBADMSG;
 }
+
+/* CTR (cl. 5.9.1.3): the same keystream once more gives back what a
+ * failed onrp_sec_open() deciphered. */
+static void recipher(const struct onrp_sec_keys *k, const struct onrp_sec_iv *iv, uint8_t *pdu,
+		     size_t len)
+{
+	struct onrp_sec_pdu sp;
+
+	if (onrp_sec_pdu_inspect(pdu, len, &sp) == 0 && len >= sp.cipher_off) {
+		(void)cipher(k, iv, pdu + sp.cipher_off, len - sp.cipher_off);
+	}
+}
+
+int onrp_sec_open_any(const struct onrp_sec_keys *const k[], size_t n,
+		       const struct onrp_sec_iv *iv, uint8_t *pdu, size_t len, size_t *used)
+{
+	for (size_t i = 0; i < n; i++) {
+		if (k[i] == NULL || !k[i]->ready) {
+			continue;
+		}
+
+		int r = onrp_sec_open(k[i], iv, pdu, len);
+
+		if (r != -EBADMSG) {
+			if (r >= 0 && used != NULL) {
+				*used = i;
+			}
+			return r;
+		}
+		recipher(k[i], iv, pdu, len);
+	}
+	return -EBADMSG;
+}

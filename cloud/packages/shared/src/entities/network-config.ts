@@ -35,6 +35,9 @@ export const MAC_CONFIG_KEYS = [
   'join.reply_s',
   'join.attempts',
   'join.search_s',
+  'rekey.retry_s',
+  'rekey.switch_s',
+  'rekey.grace_s',
   'keepalive.ul_period_s',
   'keepalive.forget_after',
   'radio.tx_power_dbm',
@@ -46,6 +49,48 @@ export const MAC_CONFIG_KEYS = [
 ] as const;
 export const MacConfigKey = z.enum(MAC_CONFIG_KEYS);
 export type MacConfigKey = z.infer<typeof MacConfigKey>;
+
+/**
+ * The firmware's default of each key (firmware/stack/src/mac/config/
+ * cfg_defaults.c; doc/stack/mac.md): what a key left unset means. Kept in
+ * step with the firmware by hand.
+ */
+export const MAC_CONFIG_DEFAULTS: Record<MacConfigKey, number> = {
+  'beacon.cluster_period_ms': 2000,
+  'beacon.network_period_ms': 4000,
+  'beacon.count_to_trigger': 4,
+  'beacon.rel_quality_db': 3,
+  'beacon.min_quality_db': 3,
+  'rach.every_frames': 10,
+  'rach.length_slots': 2,
+  'rach.cw_min_sig': 1,
+  'rach.cw_max_sig': 1,
+  'alloc.repeat_frames.battery': 250,
+  'alloc.listen_every.battery': 4,
+  'alloc.repeat_frames.mains': 100,
+  'alloc.repeat_frames.router_parent': 10,
+  'assoc.max_children': 32,
+  'assoc.reject_time_s': 60,
+  'join.max_pledges': 2,
+  'join.pledge_time_s': 120,
+  'join.window_s': 120,
+  'join.session_s': 180,
+  'join.retry_after_s': 30,
+  'join.reply_s': 60,
+  'join.attempts': 3,
+  'join.search_s': 180,
+  'rekey.retry_s': 30,
+  'rekey.switch_s': 300,
+  'rekey.grace_s': 600,
+  'keepalive.ul_period_s': 10,
+  'keepalive.forget_after': 3,
+  'radio.tx_power_dbm': 10,
+  'radio.mcs': 2,
+  'harq.max_retx': 3,
+  't2.guard_us': 50,
+  't2.fallback_after': 3,
+  'loss.max_missed': 3,
+};
 
 /** What the operator changes: a key to a value, or `null` back to the default. */
 export const NetworkConfigChange = z
@@ -71,6 +116,17 @@ export const NetworkConfigView = z.object({
   // The network's join key as the nodes show it (`join`): SHA-256(x || y),
   // 16 octets in hex; null until a gateway needed it (plan 3.4c).
   joinKeyFingerprint: z.string().nullable(),
+  // The MAC keys' Key Index (TS 103 636-4 6.4.3.1) and a running rekey
+  // (K2, plan 5.5): handing the next pair out, or the grace after the
+  // switch; when that phase ends, and why the rekey started.
+  keyIndex: z.number().int().min(0).max(3),
+  rekey: z
+    .object({
+      phase: z.enum(['handing_out', 'grace']),
+      endsAt: z.coerce.date(),
+      reason: z.string(),
+    })
+    .nullable(),
 });
 export type NetworkConfigView = z.infer<typeof NetworkConfigView>;
 

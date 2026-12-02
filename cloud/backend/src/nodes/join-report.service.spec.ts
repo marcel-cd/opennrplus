@@ -53,6 +53,7 @@ const pending: JoinNodeUplink = {
   publicKeyHex: KEY,
   longRdId: 0,
   hwModel: 64,
+  keyIndex: 0,
 };
 
 describe('JoinReportService: a pending node (plan 3.4d2)', () => {

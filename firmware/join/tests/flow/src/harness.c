@@ -31,6 +31,15 @@ static void admit(void *user, const struct onrp_jrc_node *node, struct onrp_cojp
 	}
 }
 
+static void joined(void *user, const struct onrp_jrc_node *node, const struct onrp_oscore *osc)
+{
+	struct net *n = user;
+
+	ARG_UNUSED(node);
+	n->joined_osc = *osc;
+	n->joined++;
+}
+
 static void event(void *user, uint64_t peer, enum onrp_jrc_event ev, int err)
 {
 	struct net *n = user;
@@ -52,7 +61,7 @@ void make_net(struct net *n)
 	n->cred_len = (size_t)len;
 	n->cfg = (struct onrp_jrc_cfg){.sk = n->sk, .cred = n->cred, .cred_len = n->cred_len,
 				       .kid = &n->kid, .kid_len = 1, .admit = admit,
-				       .event = event, .user = n, .session_ms = SESSION_MS};
+				       .event = event, .joined = joined, .user = n, .session_ms = SESSION_MS};
 	zassert_ok(onrp_jrc_init(&n->jrc, &n->cfg));
 }
 

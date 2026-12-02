@@ -403,6 +403,9 @@ message JoinNode {
     CHANGE_PENDING     = 5;  // unknown, asked while joining was open for
                              // the operator: waits for the approval (with
                              // its key; no Long RD ID yet, plan 3.4d2)
+    CHANGE_KEYS        = 6;  // took the network's MAC keys under
+                             // key_index (its join, or a Parameter
+                             // Update, plan 5.5)
   }
   // How it was admitted (doc/architecture.md J2).
   enum How {
@@ -417,6 +420,7 @@ message JoinNode {
   uint32 long_rd_id = 4;  // TS 103 636-4 4.2.3.2
   uint32 hw_model   = 5;
   How    how        = 6;
+  uint32 key_index  = 7;  // the newest Key Index the node holds (K2)
 }
 
 // One decision of the join server (its join log, J3), on tb/<gw>/gw/join:

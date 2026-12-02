@@ -51,6 +51,9 @@ int join_client_forget(void);
 void join_client_on_assoc(bool up);
 /* A message on the CoJP endpoint while a pledge. */
 void join_client_on_cojp(const uint8_t *data, size_t len);
+/* One on the CoJP endpoint while a member: the join server's Parameter
+ * Update (plan 5.5), queued for the join thread. */
+void join_client_on_member_cojp(const uint8_t *data, size_t len);
 
 struct join_client_info {
 	bool joined;
@@ -82,6 +85,12 @@ static inline uint32_t join_client_network_id(uint32_t fallback)
 static inline void join_client_on_assoc(bool up)
 {
 	(void)up;
+}
+
+static inline void join_client_on_member_cojp(const uint8_t *data, size_t len)
+{
+	(void)data;
+	(void)len;
 }
 
 static inline void join_client_on_cojp(const uint8_t *data, size_t len)

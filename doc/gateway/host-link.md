@@ -3,9 +3,10 @@
 The UART link between the gateway host (ESP32, `firmware/gateway/host`)
 and the gateway radio (nRF9151, `firmware/gateway/radio`): SLIP
 frames with a CRC-16, each starting with a one-byte frame type. This
-document lists every frame type. Link version: **3** (since 4.9: `!J`
-joining open / closed; version 2, since 4.3a: `M`, `D` and `P` carry
-the CVG endpoint; version 1 had the old mesh-frame payload).
+document lists every frame type. Link version: **4** (since 5.5: `!K`
+the MAC key pairs by Key Index; version 3, since 4.9: `!J` joining open
+/ closed; version 2, since 4.3a: `M`, `D` and `P` carry the CVG
+endpoint; version 1 had the old mesh-frame payload).
 
 ## Layer 1 — UART
 
@@ -40,6 +41,7 @@ integers are little-endian.
 | host → radio | `!F` | see below | Network configuration |
 | host → radio | `!C` | see below | MAC configuration keys (rule C2, plan 2.4) |
 | host → radio | `!J` | `seconds(4)` | Joining open for that long (plan 4.9, J1): 0 closed, 0xFFFFFFFF until closed |
+| host → radio | `!K` | see below | The MAC key pairs by Key Index (plan 5.5, K2) |
 | radio → host | `?F` | — | Radio booted: push `!F` and the fleet table (`F` HW_MODEL entries). Sent once at boot; the host treats it as "link up" too |
 
 `!F` (44 bytes including the tag):
@@ -92,6 +94,23 @@ an unknown key is skipped with a warning; `radio.channel` (comes with
 `!F`), `security.mode` and `version` are not taken. The host sends the
 stored set after every `!F`; none stored (no `NetworkConfig` yet): no
 `!C`, the radio keeps its own (`mac set` on its shell).
+
+`!K` (68 bytes including the tag), right after every `!F`:
+
+```
+ 0   1   2           3..18        19..34          35           36..51        52..67
+'!' 'K'  seal_index  seal_cipher  seal_integrity  other_index  other_cipher  other_integrity
+```
+
+The pair the FT seals with and a second one it opens with too, each
+under its Key Index (-4 6.4.3.1, 0..3); `other_index` 0xFF: none (its
+octets zero). During a rekey the second pair is the next one while the
+nodes get it, then the previous one in the grace after the switch
+(`doc/cloud/network-config.md`). Once a `!K` came, the FT takes its keys
+from it, not from `!F` (whose pair is the sealing one anyway); without
+one, the `!F` pair under Key Index 0. Taken by the running FT at once,
+kept across its restarts; idempotent. The keys are never logged, the Key
+Indexes are.
 
 `!J` (6 bytes): the join server's window (`doc/gateway/join-server.md`).
 While open, the FT's Network and Cluster Beacons carry the Joining

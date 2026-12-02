@@ -24,6 +24,9 @@ void join_member_take(const struct onrp_pledge *p);
 void join_member_resume(void);
 /* The pinned key's fingerprint, 32 hex digits. */
 void join_member_fp(const struct join_membership *m, char out[33]);
+/* join_update.c: a member's message from the join server (the Parameter
+ * Update, plan 5.5), on the join thread. */
+void join_member_on_cojp(const uint8_t *data, size_t len);
 
 /* join_run.c: one join, on the join thread only. */
 struct join_client_info;

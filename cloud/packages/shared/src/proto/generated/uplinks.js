@@ -19315,6 +19315,7 @@ export const onrp = $root.onrp = (() => {
              * @property {number|null} [longRdId] JoinNode longRdId
              * @property {number|null} [hwModel] JoinNode hwModel
              * @property {onrp.cloud.JoinNode.How|null} [how] JoinNode how
+             * @property {number|null} [keyIndex] JoinNode keyIndex
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -19395,6 +19396,14 @@ export const onrp = $root.onrp = (() => {
             JoinNode.prototype.how = 0;
 
             /**
+             * JoinNode keyIndex.
+             * @member {number} keyIndex
+             * @memberof onrp.cloud.JoinNode
+             * @instance
+             */
+            JoinNode.prototype.keyIndex = 0;
+
+            /**
              * Creates a new JoinNode instance using the specified properties.
              * @function create
              * @memberof onrp.cloud.JoinNode
@@ -19438,6 +19447,8 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.hwModel);
                 if (message.how != null && $Object.hasOwnProperty.call(message, "how") && message.how !== 0)
                     writer.uint32(/* id 6, wireType 0 =*/48).int32(message.how);
+                if (message.keyIndex != null && $Object.hasOwnProperty.call(message, "keyIndex") && message.keyIndex !== 0)
+                    writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.keyIndex);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -19549,6 +19560,15 @@ export const onrp = $root.onrp = (() => {
                                 delete message.how;
                             continue;
                         }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.keyIndex = value;
+                            else
+                                delete message.keyIndex;
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -19615,6 +19635,9 @@ export const onrp = $root.onrp = (() => {
                 if (message.how != null && $Object.hasOwnProperty.call(message, "how"))
                     if (typeof message.how !== "number" || (message.how | 0) !== message.how)
                         return "how: enum value expected";
+                if (message.keyIndex != null && $Object.hasOwnProperty.call(message, "keyIndex"))
+                    if (!$util.isInteger(message.keyIndex))
+                        return "keyIndex: integer expected";
                 return null;
             };
 
@@ -19662,6 +19685,10 @@ export const onrp = $root.onrp = (() => {
                     case 5:
                         message.change = 5;
                         break;
+                    case "CHANGE_KEYS":
+                    case 6:
+                        message.change = 6;
+                        break;
                     default:
                         if (typeof object.change === "number" && (object.change | 0) === object.change)
                             message.change = object.change;
@@ -19706,6 +19733,9 @@ export const onrp = $root.onrp = (() => {
                         if (typeof object.how === "number" && (object.how | 0) === object.how)
                             message.how = object.how;
                     }
+                if (object.keyIndex != null)
+                    if ($Number(object.keyIndex) !== 0)
+                        message.keyIndex = object.keyIndex >>> 0;
                 return message;
             };
 
@@ -19745,6 +19775,7 @@ export const onrp = $root.onrp = (() => {
                     object.longRdId = 0;
                     object.hwModel = 0;
                     object.how = options.enums === $String ? "HOW_UNSPECIFIED" : 0;
+                    object.keyIndex = 0;
                 }
                 if (message.change != null && $Object.hasOwnProperty.call(message, "change"))
                     object.change = options.enums === $String ? $root.onrp.cloud.JoinNode.Change[message.change] === $undefined ? message.change : $root.onrp.cloud.JoinNode.Change[message.change] : message.change;
@@ -19758,6 +19789,8 @@ export const onrp = $root.onrp = (() => {
                     object.hwModel = message.hwModel;
                 if (message.how != null && $Object.hasOwnProperty.call(message, "how"))
                     object.how = options.enums === $String ? $root.onrp.cloud.JoinNode.How[message.how] === $undefined ? message.how : $root.onrp.cloud.JoinNode.How[message.how] : message.how;
+                if (message.keyIndex != null && $Object.hasOwnProperty.call(message, "keyIndex"))
+                    object.keyIndex = message.keyIndex;
                 return object;
             };
 
@@ -19796,6 +19829,7 @@ export const onrp = $root.onrp = (() => {
              * @property {number} CHANGE_REMOVED=3 CHANGE_REMOVED value
              * @property {number} CHANGE_SYNC=4 CHANGE_SYNC value
              * @property {number} CHANGE_PENDING=5 CHANGE_PENDING value
+             * @property {number} CHANGE_KEYS=6 CHANGE_KEYS value
              */
             JoinNode.Change = (function() {
                 const valuesById = $Object.create(null), values = $Object.create(valuesById);
@@ -19805,6 +19839,7 @@ export const onrp = $root.onrp = (() => {
                 values[valuesById[3] = "CHANGE_REMOVED"] = 3;
                 values[valuesById[4] = "CHANGE_SYNC"] = 4;
                 values[valuesById[5] = "CHANGE_PENDING"] = 5;
+                values[valuesById[6] = "CHANGE_KEYS"] = 6;
                 return values;
             })();
 
@@ -21263,6 +21298,8 @@ export const onrp = $root.onrp = (() => {
              * @property {number|null} [longRdFirst] NetworkConfig longRdFirst
              * @property {number|null} [longRdLast] NetworkConfig longRdLast
              * @property {number|null} [reportIntervalS] NetworkConfig reportIntervalS
+             * @property {number|null} [keyIndex] NetworkConfig keyIndex
+             * @property {onrp.cloud.MacKeyPair.$Properties|null} [otherKey] NetworkConfig otherKey
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -21392,6 +21429,22 @@ export const onrp = $root.onrp = (() => {
             NetworkConfig.prototype.reportIntervalS = 0;
 
             /**
+             * NetworkConfig keyIndex.
+             * @member {number} keyIndex
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             */
+            NetworkConfig.prototype.keyIndex = 0;
+
+            /**
+             * NetworkConfig otherKey.
+             * @member {onrp.cloud.MacKeyPair.$Properties|null|undefined} otherKey
+             * @memberof onrp.cloud.NetworkConfig
+             * @instance
+             */
+            NetworkConfig.prototype.otherKey = null;
+
+            /**
              * Creates a new NetworkConfig instance using the specified properties.
              * @function create
              * @memberof onrp.cloud.NetworkConfig
@@ -21448,6 +21501,10 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 11, wireType 0 =*/88).uint32(message.longRdLast);
                 if (message.reportIntervalS != null && $Object.hasOwnProperty.call(message, "reportIntervalS") && message.reportIntervalS !== 0)
                     writer.uint32(/* id 12, wireType 0 =*/96).uint32(message.reportIntervalS);
+                if (message.keyIndex != null && $Object.hasOwnProperty.call(message, "keyIndex") && message.keyIndex !== 0)
+                    writer.uint32(/* id 13, wireType 0 =*/104).uint32(message.keyIndex);
+                if (message.otherKey != null && $Object.hasOwnProperty.call(message, "otherKey"))
+                    $root.onrp.cloud.MacKeyPair.encode(message.otherKey, writer.uint32(/* id 14, wireType 2 =*/114).fork(), _depth + 1).ldelim();
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -21609,6 +21666,21 @@ export const onrp = $root.onrp = (() => {
                                 delete message.reportIntervalS;
                             continue;
                         }
+                    case 13: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.keyIndex = value;
+                            else
+                                delete message.keyIndex;
+                            continue;
+                        }
+                    case 14: {
+                            if (wireType !== 2)
+                                break;
+                            message.otherKey = $root.onrp.cloud.MacKeyPair.decode(reader, reader.size(), $undefined, _depth + 1, message.otherKey);
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -21701,6 +21773,14 @@ export const onrp = $root.onrp = (() => {
                 if (message.reportIntervalS != null && $Object.hasOwnProperty.call(message, "reportIntervalS"))
                     if (!$util.isInteger(message.reportIntervalS))
                         return "reportIntervalS: integer expected";
+                if (message.keyIndex != null && $Object.hasOwnProperty.call(message, "keyIndex"))
+                    if (!$util.isInteger(message.keyIndex))
+                        return "keyIndex: integer expected";
+                if (message.otherKey != null && $Object.hasOwnProperty.call(message, "otherKey")) {
+                    let error = $root.onrp.cloud.MacKeyPair.verify(message.otherKey, _depth + 1);
+                    if (error)
+                        return "otherKey." + error;
+                }
                 return null;
             };
 
@@ -21776,6 +21856,14 @@ export const onrp = $root.onrp = (() => {
                 if (object.reportIntervalS != null)
                     if ($Number(object.reportIntervalS) !== 0)
                         message.reportIntervalS = object.reportIntervalS >>> 0;
+                if (object.keyIndex != null)
+                    if ($Number(object.keyIndex) !== 0)
+                        message.keyIndex = object.keyIndex >>> 0;
+                if (object.otherKey != null) {
+                    if (!$util.isObject(object.otherKey))
+                        throw $TypeError(".onrp.cloud.NetworkConfig.otherKey: object expected");
+                    message.otherKey = $root.onrp.cloud.MacKeyPair.fromObject(object.otherKey, _depth + 1);
+                }
                 return message;
             };
 
@@ -21828,6 +21916,8 @@ export const onrp = $root.onrp = (() => {
                     object.longRdFirst = 0;
                     object.longRdLast = 0;
                     object.reportIntervalS = 0;
+                    object.keyIndex = 0;
+                    object.otherKey = null;
                 }
                 if (message.version != null && $Object.hasOwnProperty.call(message, "version"))
                     object.version = message.version;
@@ -21856,6 +21946,10 @@ export const onrp = $root.onrp = (() => {
                     object.longRdLast = message.longRdLast;
                 if (message.reportIntervalS != null && $Object.hasOwnProperty.call(message, "reportIntervalS"))
                     object.reportIntervalS = message.reportIntervalS;
+                if (message.keyIndex != null && $Object.hasOwnProperty.call(message, "keyIndex"))
+                    object.keyIndex = message.keyIndex;
+                if (message.otherKey != null && $Object.hasOwnProperty.call(message, "otherKey"))
+                    object.otherKey = $root.onrp.cloud.MacKeyPair.toObject(message.otherKey, options, _depth + 1);
                 return object;
             };
 
@@ -21885,6 +21979,358 @@ export const onrp = $root.onrp = (() => {
             };
 
             return NetworkConfig;
+        })();
+
+        cloud.MacKeyPair = (function() {
+
+            /**
+             * Properties of a MacKeyPair.
+             * @typedef {Object} onrp.cloud.MacKeyPair.$Properties
+             * @property {number|null} [index] MacKeyPair index
+             * @property {Uint8Array|null} [integrityKey] MacKeyPair integrityKey
+             * @property {Uint8Array|null} [cipherKey] MacKeyPair cipherKey
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a MacKeyPair.
+             * @memberof onrp.cloud
+             * @interface IMacKeyPair
+             * @augments onrp.cloud.MacKeyPair.$Properties
+             * @deprecated Use onrp.cloud.MacKeyPair.$Properties instead.
+             */
+
+            /**
+             * Shape of a MacKeyPair.
+             * @typedef {onrp.cloud.MacKeyPair.$Properties} onrp.cloud.MacKeyPair.$Shape
+             */
+
+            /**
+             * Constructs a new MacKeyPair.
+             * @memberof onrp.cloud
+             * @classdesc Represents a MacKeyPair.
+             * @constructor
+             * @param {onrp.cloud.MacKeyPair.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const MacKeyPair = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * MacKeyPair index.
+             * @member {number} index
+             * @memberof onrp.cloud.MacKeyPair
+             * @instance
+             */
+            MacKeyPair.prototype.index = 0;
+
+            /**
+             * MacKeyPair integrityKey.
+             * @member {Uint8Array} integrityKey
+             * @memberof onrp.cloud.MacKeyPair
+             * @instance
+             */
+            MacKeyPair.prototype.integrityKey = $util.newBuffer([]);
+
+            /**
+             * MacKeyPair cipherKey.
+             * @member {Uint8Array} cipherKey
+             * @memberof onrp.cloud.MacKeyPair
+             * @instance
+             */
+            MacKeyPair.prototype.cipherKey = $util.newBuffer([]);
+
+            /**
+             * Creates a new MacKeyPair instance using the specified properties.
+             * @function create
+             * @memberof onrp.cloud.MacKeyPair
+             * @static
+             * @param {onrp.cloud.MacKeyPair.$Properties=} [properties] Properties to set
+             * @returns {onrp.cloud.MacKeyPair} MacKeyPair instance
+             * @type {{
+             *   (properties: onrp.cloud.MacKeyPair.$Shape): onrp.cloud.MacKeyPair & onrp.cloud.MacKeyPair.$Shape;
+             *   (properties?: onrp.cloud.MacKeyPair.$Properties): onrp.cloud.MacKeyPair;
+             * }}
+             */
+            MacKeyPair.create = function(properties) {
+                return new MacKeyPair(properties);
+            };
+
+            /**
+             * Encodes the specified MacKeyPair message. Does not implicitly {@link onrp.cloud.MacKeyPair.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.cloud.MacKeyPair
+             * @static
+             * @param {onrp.cloud.MacKeyPair.$Properties} message MacKeyPair message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            MacKeyPair.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.index != null && $Object.hasOwnProperty.call(message, "index") && message.index !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.index);
+                if (message.integrityKey != null && $Object.hasOwnProperty.call(message, "integrityKey") && message.integrityKey.length)
+                    writer.uint32(/* id 2, wireType 2 =*/18).bytes(message.integrityKey);
+                if (message.cipherKey != null && $Object.hasOwnProperty.call(message, "cipherKey") && message.cipherKey.length)
+                    writer.uint32(/* id 3, wireType 2 =*/26).bytes(message.cipherKey);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified MacKeyPair message, length delimited. Does not implicitly {@link onrp.cloud.MacKeyPair.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.cloud.MacKeyPair
+             * @static
+             * @param {onrp.cloud.MacKeyPair.$Properties} message MacKeyPair message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            MacKeyPair.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a MacKeyPair message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.cloud.MacKeyPair
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.cloud.MacKeyPair & onrp.cloud.MacKeyPair.$Shape} MacKeyPair
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            MacKeyPair.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.cloud.MacKeyPair();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.index = value;
+                            else
+                                delete message.index;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.bytes()).length)
+                                message.integrityKey = value;
+                            else
+                                delete message.integrityKey;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.bytes()).length)
+                                message.cipherKey = value;
+                            else
+                                delete message.cipherKey;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a MacKeyPair message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.cloud.MacKeyPair
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.cloud.MacKeyPair & onrp.cloud.MacKeyPair.$Shape} MacKeyPair
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            MacKeyPair.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a MacKeyPair message.
+             * @function verify
+             * @memberof onrp.cloud.MacKeyPair
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            MacKeyPair.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.index != null && $Object.hasOwnProperty.call(message, "index"))
+                    if (!$util.isInteger(message.index))
+                        return "index: integer expected";
+                if (message.integrityKey != null && $Object.hasOwnProperty.call(message, "integrityKey"))
+                    if (!(message.integrityKey && typeof message.integrityKey.length === "number" || $util.isString(message.integrityKey)))
+                        return "integrityKey: buffer expected";
+                if (message.cipherKey != null && $Object.hasOwnProperty.call(message, "cipherKey"))
+                    if (!(message.cipherKey && typeof message.cipherKey.length === "number" || $util.isString(message.cipherKey)))
+                        return "cipherKey: buffer expected";
+                return null;
+            };
+
+            /**
+             * Creates a MacKeyPair message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.cloud.MacKeyPair
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.cloud.MacKeyPair} MacKeyPair
+             */
+            MacKeyPair.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.cloud.MacKeyPair)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.cloud.MacKeyPair: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.cloud.MacKeyPair();
+                if (object.index != null)
+                    if ($Number(object.index) !== 0)
+                        message.index = object.index >>> 0;
+                if (object.integrityKey != null)
+                    if (object.integrityKey.length)
+                        if (typeof object.integrityKey === "string")
+                            $util.base64.decode(object.integrityKey, message.integrityKey = $util.newBuffer($util.base64.length(object.integrityKey)), 0);
+                        else if (object.integrityKey.length >= 0)
+                            message.integrityKey = object.integrityKey;
+                if (object.cipherKey != null)
+                    if (object.cipherKey.length)
+                        if (typeof object.cipherKey === "string")
+                            $util.base64.decode(object.cipherKey, message.cipherKey = $util.newBuffer($util.base64.length(object.cipherKey)), 0);
+                        else if (object.cipherKey.length >= 0)
+                            message.cipherKey = object.cipherKey;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a MacKeyPair message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.cloud.MacKeyPair
+             * @static
+             * @param {onrp.cloud.MacKeyPair} message MacKeyPair
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            MacKeyPair.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.index = 0;
+                    if (options.bytes === $String)
+                        object.integrityKey = "";
+                    else {
+                        object.integrityKey = [];
+                        if (options.bytes !== $Array)
+                            object.integrityKey = $util.newBuffer(object.integrityKey);
+                    }
+                    if (options.bytes === $String)
+                        object.cipherKey = "";
+                    else {
+                        object.cipherKey = [];
+                        if (options.bytes !== $Array)
+                            object.cipherKey = $util.newBuffer(object.cipherKey);
+                    }
+                }
+                if (message.index != null && $Object.hasOwnProperty.call(message, "index"))
+                    object.index = message.index;
+                if (message.integrityKey != null && $Object.hasOwnProperty.call(message, "integrityKey"))
+                    object.integrityKey = options.bytes === $String ? $util.base64.encode(message.integrityKey, 0, message.integrityKey.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.integrityKey) : message.integrityKey;
+                if (message.cipherKey != null && $Object.hasOwnProperty.call(message, "cipherKey"))
+                    object.cipherKey = options.bytes === $String ? $util.base64.encode(message.cipherKey, 0, message.cipherKey.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.cipherKey) : message.cipherKey;
+                return object;
+            };
+
+            /**
+             * Converts this MacKeyPair to JSON.
+             * @function toJSON
+             * @memberof onrp.cloud.MacKeyPair
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            MacKeyPair.prototype.toJSON = function() {
+                return MacKeyPair.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for MacKeyPair
+             * @function getTypeUrl
+             * @memberof onrp.cloud.MacKeyPair
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            MacKeyPair.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.cloud.MacKeyPair";
+            };
+
+            return MacKeyPair;
         })();
 
         cloud.JoinCommand = (function() {

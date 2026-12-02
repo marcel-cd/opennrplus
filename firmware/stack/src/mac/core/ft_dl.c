@@ -93,6 +93,7 @@ int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_
 		.sdu = e->sdu,
 		.sdu_len = e->len,
 		.subslots = mac->ft.fm.dl_len,
+		.key_pref = d->key_pref,
 	};
 	uint16_t sn;
 	uint32_t hpc;

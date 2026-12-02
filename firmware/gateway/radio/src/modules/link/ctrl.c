@@ -201,6 +201,37 @@ static void handle_join(const uint8_t *f, size_t len)
 	join_cb(sys_get_le32(&f[2]));
 }
 
+/* ---- `!K` key pairs (5.5) ------------------------------------------------------- */
+
+#define KEYS_FRAME_LEN (2U + 2U * (1U + 2U * LINK_KEY_LEN))
+
+static link_keys_cb_t keys_cb;
+
+void link_keys_handler_set(link_keys_cb_t cb)
+{
+	keys_cb = cb;
+}
+
+static void handle_keys(const uint8_t *f, size_t len)
+{
+	struct link_keys k;
+
+	if (len != KEYS_FRAME_LEN || keys_cb == NULL || f[2] > 3U ||
+	    (f[35] > 3U && f[35] != LINK_KEY_NONE)) {
+		LOG_WRN("!K with %u bytes — ignored", (unsigned int)len);
+		link_counters.unknown++;
+		return;
+	}
+	k.seal_index = f[2];
+	memcpy(k.seal_cipher, &f[3], LINK_KEY_LEN);
+	memcpy(k.seal_integrity, &f[19], LINK_KEY_LEN);
+	k.other_index = f[35];
+	memcpy(k.other_cipher, &f[36], LINK_KEY_LEN);
+	memcpy(k.other_integrity, &f[52], LINK_KEY_LEN);
+	keys_cb(&k);
+	memset(&k, 0, sizeof(k));
+}
+
 /* ---- Dispatch (link work queue) ------------------------------------------------ */
 
 void link_ctrl_on_query(const uint8_t *f, size_t len)
@@ -222,6 +253,8 @@ void link_ctrl_on_reply(const uint8_t *f, size_t len)
 		link_mac_cfg_on_frame(f, len);
 	} else if (len >= 2 && f[1] == 'J') {
 		handle_join(f, len);
+	} else if (len >= 2 && f[1] == 'K') {
+		handle_keys(f, len);
 	} else {
 		link_counters.unknown++;
 	}

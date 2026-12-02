@@ -25,6 +25,17 @@ export function buildNetworkConfig(
     networkId: params.networkId,
     macIntegrityKey: params.macIntegrityKey,
     macCipherKey: params.macCipherKey,
+    // The rekey (plan 5.5): the pair above under its Key Index, a second one.
+    keyIndex: params.keyIndex,
+    ...(params.other
+      ? {
+          otherKey: {
+            index: params.other.index,
+            integrityKey: params.other.integrity,
+            cipherKey: params.other.cipher,
+          },
+        }
+      : {}),
     sinkLongRdId,
     channel: config.channel,
     // Sorted, so the same configuration gives the same bytes.

@@ -15,6 +15,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include <zephyr/settings/settings.h>
+
 struct join_membership {
 	uint32_t network_id;
 	uint32_t long_rd_id;
@@ -28,5 +30,15 @@ int join_store_init(void);
 bool join_store_get(struct join_membership *out);
 int join_store_save(const struct join_membership *m);
 int join_store_clear(void);
+
+/* join_osc.c: the OSCORE context of the join (plan 5.5), "join/osc" — the
+ * join server's Parameter Update comes over it. Saved after every
+ * message that changed it (the replay window: a context that went back
+ * would take a replayed update, RFC 8613 B.1). */
+struct onrp_oscore;
+int join_osc_load(size_t len, settings_read_cb read_cb, void *cb_arg);
+bool join_osc_get(struct onrp_oscore *out);
+int join_osc_save(const struct onrp_oscore *o);
+int join_osc_clear(void);
 
 #endif /* JOIN_STORE_H_ */

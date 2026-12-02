@@ -203,6 +203,9 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	} else if (dp.secured) {
 		onrp_sec_rx_accept(&d->rx, dp.hpc, dp.hdr.sn);
 	}
+	if (dp.secured) {
+		d->key_pref = (uint8_t)(dp.key_index + 1U); /* its pair, while we hold it (K2) */
+	}
 	mac_harq_took(&d->ul_rx, &rx->plcf, dp.hdr.sn);
 	mac->stats.rx++;
 	c->last_seen = rx->stf_time;

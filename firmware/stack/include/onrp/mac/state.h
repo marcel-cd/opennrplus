@@ -251,7 +251,13 @@ struct onrp_mac {
 	bool running;
 	uint8_t gen;           /* bumped by start / stop, part of every handle */
 	struct onrp_mac_stats stats;
-	struct onrp_sec_keys keys;  /* MAC security mode 1 (S1); keys.ready */
+	/* MAC security mode 1 key pairs (S1), two by Key Index (cl. 6.4.3.1,
+	 * K2): keys[key_seal] seals, the other only opens (src/mac/core/keys.c). */
+	struct {
+		struct onrp_sec_keys k;
+		uint8_t index;      /* Key Index 0..3 */
+	} keys[2];
+	uint8_t key_seal;
 	bool assoc_off;        /* PT: do not associate (onrp_mac_pt_assoc_set()) */
 	bool power_const;      /* PT: battery powered (onrp_mac_power_constrained_set()) */
 	bool pledge;           /* PT: joins without MAC security (onrp_mac_pledge_set()) */

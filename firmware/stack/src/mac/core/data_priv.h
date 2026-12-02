@@ -81,6 +81,7 @@ struct mac_dpdu_tx {
 	const uint8_t *sdu;    /* user plane flow 1 */
 	uint16_t sdu_len;
 	uint8_t subslots;      /* fill the part: TBS of this length at radio.mcs */
+	uint8_t key_pref;      /* 1 + the Key Index to seal with if held; 0: the sealing pair */
 };
 
 /* Build and seal into buf with the next (SN, HPC) of tx; *sn / *hpc
@@ -99,6 +100,7 @@ struct mac_dpdu_rx {
 	bool has_iv;           /* a Security Info IE with HPC */
 	uint8_t iv_type;       /* enum onrp_mac_iv_type */
 	uint32_t hpc;          /* the HPC it was opened with */
+	uint8_t key_index;     /* the Key Index it was opened with (K2) */
 	bool has_t2;
 	struct onrp_mac_time_corr t2;
 	bool keepalive;

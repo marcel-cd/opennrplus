@@ -68,7 +68,7 @@ bool mac_pt_data_release(struct onrp_mac *mac, uint8_t cause)
 	struct onrp_mac_pt_data *d = &mac->pt.d;
 	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
 
-	if (!as->alloc.valid || (mac_sec_on(mac) && !mac->keys.ready)) {
+	if (!as->alloc.valid || (mac_sec_on(mac) && !mac_keys_ready(mac))) {
 		return false;
 	}
 	if (d->tb && !d->tb_rel) {

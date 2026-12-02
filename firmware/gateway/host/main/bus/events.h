@@ -91,6 +91,11 @@ TB_EVENT_GLOBAL(SLIP, RADIO_RESET);
  * plan 3.4c). The join server takes the new key. No payload. */
 TB_EVENT_GLOBAL(NETCFG, JOIN);
 
+/* NETCFG_KEYS — emitted by net_config when the MAC keys of the cloud's
+ * NetworkConfig changed (their Key Index, a second pair: a rekey, plan
+ * 5.5). The join server hands the newest pair to its nodes. No payload. */
+TB_EVENT_GLOBAL(NETCFG, KEYS);
+
 /* ROSTER_CHANGED — emitted by device_roster after it took a roster from
  * the cloud (the joined nodes, the ones the cloud decided on; plan
  * 3.4d1). The join server drops the nodes the cloud released or blocked.

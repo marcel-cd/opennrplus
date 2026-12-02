@@ -22,6 +22,7 @@
 
 #define ONRP_COAP_OPT_EDHOC   21U /* RFC 9668 3.1, empty, class U */
 #define ONRP_COJP_KEY_LEN     16U
+#define ONRP_COJP_KEY_INDEX_MAX 3U /* TS 103 636-4 6.4.3.1: Key Index, 2 bits */
 #define ONRP_COJP_REASON_MAX  31U
 #define ONRP_COJP_REQ_MAX     16U /* the Join Request's CBOR */
 #define ONRP_COJP_RESP_MAX    96U /* the Join Response's CBOR: an ok one is about 61 */
@@ -50,6 +51,7 @@ struct onrp_cojp_resp {
 	uint32_t long_rd_id;
 	uint64_t issued_at;
 	uint32_t report_interval_s;
+	uint8_t key_index; /* of the MAC keys (6.4.3.1, K2); key 15, absent: 0 */
 	/* pending: when to ask again */
 	uint32_t retry_after_s;
 	/* errors, optional */
@@ -64,6 +66,22 @@ int onrp_cojp_resp_encode(const struct onrp_cojp_resp *resp, uint8_t *out, size_
  * without its keys, Network ID or Long RD ID is -EBADMSG. */
 int onrp_cojp_req_decode(const uint8_t *in, size_t len, struct onrp_cojp_req *req);
 int onrp_cojp_resp_decode(const uint8_t *in, size_t len, struct onrp_cojp_resp *resp);
+
+/*
+ * The Parameter Update (plan 5.5, K2; RFC 9031 8.4.2 in our CBOR map):
+ * the join server's POST /j to a member over the OSCORE context of its
+ * join, the next MAC key pair and its Key Index, {2, 3, 15}
+ * (doc/cloud/cojp.md). The member answers 2.04 without a payload.
+ */
+struct onrp_cojp_update {
+	uint8_t mac_integrity_key[ONRP_COJP_KEY_LEN];
+	uint8_t mac_cipher_key[ONRP_COJP_KEY_LEN];
+	uint8_t key_index;
+};
+
+int onrp_cojp_update_encode(const struct onrp_cojp_update *u, uint8_t *out, size_t cap);
+/* -EBADMSG: not a map with all three (u then zeroed). */
+int onrp_cojp_update_decode(const uint8_t *in, size_t len, struct onrp_cojp_update *u);
 
 const char *onrp_cojp_status_str(enum onrp_cojp_status s);
 

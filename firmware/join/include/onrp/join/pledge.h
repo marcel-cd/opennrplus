@@ -93,6 +93,10 @@ enum onrp_pledge_state onrp_pledge_state(const struct onrp_pledge *p);
 int onrp_pledge_error(const struct onrp_pledge *p);
 /* The last Join Response (JOINED, PENDING, REFUSED). */
 const struct onrp_cojp_resp *onrp_pledge_response(const struct onrp_pledge *p);
+/* The OSCORE context of the join (JOINED, until the wipe): to keep for
+ * the Parameter Update (member.h, plan 5.5). */
+const struct onrp_oscore *onrp_pledge_oscore(const struct onrp_pledge *p);
+
 /* The join server's public key (JOINED): to pin. */
 int onrp_pledge_network_key(const struct onrp_pledge *p, uint8_t x[ONRP_JOIN_P256_LEN],
 			    uint8_t y[ONRP_JOIN_P256_LEN]);

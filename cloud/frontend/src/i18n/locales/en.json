@@ -23,7 +23,8 @@
     "registeredNodes": "Registered nodes",
     "pendingClaims": "Pending joins",
     "gateways": "Gateways",
-    "joinLog": "Join log"
+    "joinLog": "Join log",
+    "network": "Network"
   },
   "pendingClaims": {
     "title": "Pending joins",
@@ -118,7 +119,8 @@
       "copyCode": "Copy serial",
       "close": "Close",
       "lastSeen": "last seen",
-      "pathLoss": "Path loss"
+      "pathLoss": "Path loss",
+      "keyIndex": "MAC Key Index"
     }
   },
   "auth": {
@@ -310,5 +312,46 @@
     "latest": "Latest report",
     "batteryCharging": "Battery · charging",
     "pressure24h": "Pressure, last 24 h"
+  },
+  "network": {
+    "title": "Network",
+    "subtitle": "Network ID {{id}} · configuration v{{version}}",
+    "saveFailed": "Not saved",
+    "saved": "Saved: v{{version}} to {{gateways}} gateway(s)",
+    "net": {
+      "title": "Network",
+      "networkId": "Network ID",
+      "joinKey": "The network's join key",
+      "channel": "Channel",
+      "channelHint": "Absolute carrier; 0: the radio scans",
+      "reportInterval": "Report interval (s)",
+      "reportIntervalHint": "Nodes take it at their next join; 10 to 86400"
+    },
+    "keys": {
+      "title": "MAC keys",
+      "index": "Key Index",
+      "idle": "No rekey running. A release or block of a joined node changes the keys by itself.",
+      "rekey": "Change network keys",
+      "rekeyTitle": "Change the network keys",
+      "rekeyConfirm": "Every joined node gets the next key pair from its gateway; then the gateways switch to it, and after the grace the old pair goes. A node that does not get it — a released one, or one that is away — loses the network and has to join again.",
+      "phase": {
+        "handing_out": "Handing out the next pair",
+        "grace": "Old pair in its grace"
+      },
+      "phaseHint": {
+        "handing_out": "The gateways switch to it at {{until}}.",
+        "grace": "The old pair is still accepted until {{until}}."
+      },
+      "reason": "Started by: {{reason}}"
+    },
+    "mac": {
+      "title": "MAC configuration",
+      "hint": "Empty: the firmware default",
+      "key": "Key",
+      "default": "Default",
+      "value": "Value",
+      "save_one": "Save {{count}} change",
+      "save_other": "Save {{count}} changes"
+    }
   }
 }

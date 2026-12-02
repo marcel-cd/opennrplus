@@ -30,6 +30,15 @@ A node without a network joins one (`doc/architecture.md` J1, J2, K1):
    the join ends the same way, so a battery node does not search for
    ever.
 
+**After the join (plan 5.5):** the node keeps the OSCORE context of its
+join (`join/osc`, written after every message) and up to two MAC pairs
+by Key Index (`mac/keys` v2; the Join Response's Key Index, key 15). A
+Parameter Update from the join server (the CoJP endpoint, as a member)
+is opened on the join thread: the context stored, the pair taken — the
+node seals with it at once, the gateway opens with it already — then
+the 2.04 back; the log shows `MAC keys from the join server: Key Index
+n (KCV …)`. `join forget` drops the context too.
+
 **Trust on first use (K1):** the first join pins the network's join
 key; later joins accept only that key (`-EACCES`: another network's).
 `join forget` drops it with the rest.

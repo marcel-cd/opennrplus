@@ -179,6 +179,11 @@ export function DeviceInspector({ device, onClose }: { device: Device; onClose: 
           mono
         />
         <KV
+          label={t('devices.inspector.keyIndex')}
+          value={device.keyIndex == null ? '—' : String(device.keyIndex)}
+          mono
+        />
+        <KV
           label={t('devices.inspector.pathLoss')}
           value={device.parentPathLossDb != null ? `${device.parentPathLossDb} dB` : '—'}
           mono

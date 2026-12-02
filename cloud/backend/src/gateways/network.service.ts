@@ -23,6 +23,16 @@ export interface NetworkConfigRow {
   reportIntervalS: number;
   /** The network's join key as the nodes show it; null before it exists. */
   joinKeyFingerprint: string | null;
+  /** The MAC keys' Key Index and a running rekey (K2, plan 5.5). */
+  keyIndex: number;
+  rekey: { phase: 'handing_out' | 'grace'; phaseAt: Date; reason: string } | null;
+}
+
+/** One MAC key pair under its Key Index (TS 103 636-4 6.4.3.1). */
+export interface MacKeyPair {
+  index: number;
+  integrity: Uint8Array;
+  cipher: Uint8Array;
 }
 
 /** The network's parameters (doc/cloud/cojp.md). */
@@ -35,6 +45,10 @@ export interface NetworkParams {
   macIntegrityKey: Uint8Array;
   /** MAC security mode 1 cipher key (16 bytes; -4 5.9.1.3). */
   macCipherKey: Uint8Array;
+  /** The Key Index of the pair above, the one the gateways seal with (plan 5.5). */
+  keyIndex: number;
+  /** A second pair while a rekey runs: the next one, then the previous one. */
+  other: MacKeyPair | null;
 }
 
 /**
@@ -103,6 +117,11 @@ export class NetworkService {
       mac: row.macConfig,
       reportIntervalS: row.reportIntervalS,
       joinKeyFingerprint: row.joinKey ? joinKeyFingerprint(row.joinKey) : null,
+      keyIndex: row.keyIndex,
+      rekey:
+        row.rekeyPhase && row.rekeyPhaseAt
+          ? { phase: row.rekeyPhase, phaseAt: row.rekeyPhaseAt, reason: row.rekeyReason ?? '' }
+          : null,
     };
   }
 
@@ -234,10 +253,20 @@ function toParams(row: NetworkRow): NetworkParams | null {
   if (row.networkId == null || row.macIntegrityKey == null || row.macCipherKey == null) {
     return null;
   }
+  const other =
+    row.otherKeyIndex != null && row.otherIntegrityKey && row.otherCipherKey
+      ? {
+          index: row.otherKeyIndex,
+          integrity: new Uint8Array(row.otherIntegrityKey),
+          cipher: new Uint8Array(row.otherCipherKey),
+        }
+      : null;
   return {
     rowId: row.id,
     networkId: row.networkId,
     macIntegrityKey: new Uint8Array(row.macIntegrityKey),
     macCipherKey: new Uint8Array(row.macCipherKey),
+    keyIndex: row.keyIndex,
+    other,
   };
 }

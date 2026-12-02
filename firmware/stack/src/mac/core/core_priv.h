@@ -234,4 +234,20 @@ uint32_t mac_pt_grid_guard(const struct onrp_mac *mac, uint32_t frames);
 void mac_pt_grid_update(struct onrp_mac *mac, const struct mac_beacon *b,
 			const struct onrp_phy_rx_info *rx, struct onrp_mac_sync *s);
 
+/* keys.c: the two key pairs by Key Index (K2). */
+struct onrp_sec_iv;
+struct onrp_sec_keys;
+bool mac_keys_ready(const struct onrp_mac *mac);
+/* The pair to seal with, and its Key Index for the Security Info IE.
+ * pref: 1 + a Key Index to take if held (the peer's, K2), 0 the sealing
+ * pair. */
+const struct onrp_sec_keys *mac_keys_seal(const struct onrp_mac *mac, uint8_t *index);
+const struct onrp_sec_keys *mac_keys_seal_pref(const struct onrp_mac *mac, uint8_t pref,
+					       uint8_t *index);
+/* Open with the pair under index (named: a Security Info IE gave it;
+ * -EACCES if we hold none), else the sealing pair, then the other.
+ * *used: the Key Index it opened with. */
+int mac_keys_open(const struct onrp_mac *mac, bool named, uint8_t index,
+		  const struct onrp_sec_iv *iv, uint8_t *pdu, size_t len, uint8_t *used);
+
 #endif /* ONRP_MAC_CORE_PRIV_H_ */

@@ -165,6 +165,20 @@ message NetworkConfig {
   // into the Join Response (doc/cloud/cojp.md key 14). 0: the gateway's
   // default.
   uint32 report_interval_s = 12;
+  // The Key Index (TS 103 636-4 6.4.3.1) of fields 3 / 4, the pair the
+  // radio seals with (doc/architecture.md K2, plan 01 5.5).
+  uint32 key_index         = 13;
+  // A second pair during a rekey: the next one while it is handed out to
+  // the nodes (index key_index + 1 mod 4), the previous one in the grace
+  // after the switch (key_index - 1 mod 4). Absent: only fields 3 / 4.
+  MacKeyPair other_key     = 14;
+}
+
+// One MAC key pair under its Key Index (TS 103 636-4 5.9.1, 6.4.3.1).
+message MacKeyPair {
+  uint32 index         = 1;
+  bytes  integrity_key = 2;  // 16 bytes
+  bytes  cipher_key    = 3;  // 16 bytes
 }
 
 // Cloud → gateway: the operator opens joining at this gateway, or closes

@@ -92,6 +92,7 @@ static void on_network(const char *topic, size_t topic_len, const void *data,
 	static onrp_cloud_DownlinkEnvelope env;
 	static net_config_mac_t mac;
 	static net_config_join_t join;
+	static net_config_keys_t keys;
 	net_config_net_t net;
 
 	(void)topic;
@@ -122,6 +123,13 @@ static void on_network(const char *topic, size_t topic_len, const void *data,
 	                (nc->long_rd_first >= 1 && nc->long_rd_first <= nc->long_rd_last &&
 	                 nc->long_rd_last <= NODE_ID_LAST);
 	bool key_ok = nc->join_key.size == 0 || nc->join_key.size == NET_CONFIG_JOIN_KEY_LEN;
+	/* The rekey part (5.5): Key Indexes 0..3, a second pair complete. */
+	bool other_ok = !nc->has_other_key ||
+	                (nc->other_key.index <= 3u && nc->other_key.index != nc->key_index &&
+	                 !zero(nc->other_key.integrity_key, NET_CONFIG_KEY_LEN) &&
+	                 !zero(nc->other_key.cipher_key, NET_CONFIG_KEY_LEN));
+
+	key_ok = key_ok && nc->key_index <= 3u && other_ok;
 
 	if (!id_ok(nc->network_id) || nc->sink_long_rd_id == 0 ||
 	    nc->sink_long_rd_id > LONG_RD_ID_MAX || nc->channel > 0xFFFFu ||
@@ -151,16 +159,30 @@ static void on_network(const char *topic, size_t topic_len, const void *data,
 	if (join.has_key) {
 		memcpy(join.key, nc->join_key.bytes, NET_CONFIG_JOIN_KEY_LEN);
 	}
+	keys = (net_config_keys_t){
+		.seal_index = (uint8_t)nc->key_index,
+		.other_index = nc->has_other_key ? (uint8_t)nc->other_key.index : NET_CONFIG_KEY_NONE,
+	};
+	if (nc->has_other_key) {
+		memcpy(keys.other_cipher, nc->other_key.cipher_key, NET_CONFIG_KEY_LEN);
+		memcpy(keys.other_integrity, nc->other_key.integrity_key, NET_CONFIG_KEY_LEN);
+	}
 	/* Never log the keys. */
 	ESP_LOGI(TAG, "NetworkConfig v%u from the cloud: Network ID 0x%08x, sink 0x%08x, "
 	              "channel %u, %u MAC key(s), join key %s, Long RD IDs 0x%04x-0x%04x, "
-	              "reports every %u s",
+	              "reports every %u s, MAC keys under Key Index %u%s",
 	         (unsigned)nc->version, (unsigned)net.network_id,
 	         (unsigned)net.sink_long_rd_id, (unsigned)net.channel, (unsigned)mac.count,
 	         join.has_key ? "set" : "none", (unsigned)join.long_first,
-	         (unsigned)join.long_last, (unsigned)join.report_interval_s);
-	(void)net_config_set(&net, &mac, &join);
+	         (unsigned)join.long_last, (unsigned)join.report_interval_s,
+	         (unsigned)keys.seal_index,
+	         keys.other_index == NET_CONFIG_KEY_NONE ? ""
+	         : keys.other_index == ((keys.seal_index + 1u) & 3u) ? ", the next handed out"
+	                                                             : ", the previous still opened");
+	(void)net_config_set(&net, &mac, &join, &keys);
 	memset(&join, 0, sizeof(join));
+	memset(&keys, 0, sizeof(keys));
+	memset(&net, 0, sizeof(net));
 	memset(&env, 0, sizeof(env));
 }
 

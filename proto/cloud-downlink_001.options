@@ -128,6 +128,8 @@ onrp.cloud.NetworkConfig.mac_cipher_key     max_size:16 fixed_length:true
 onrp.cloud.ConfigValue.key                  max_size:41
 # The network's join key (plan 3.4c): 32 bytes or empty.
 onrp.cloud.NetworkConfig.join_key           max_size:32
+onrp.cloud.MacKeyPair.integrity_key         max_size:16 fixed_length:true
+onrp.cloud.MacKeyPair.cipher_key            max_size:16 fixed_length:true
 
 # ── DeviceRosterEntry / DeviceJoined ────────────────────────────────
 # Make eui64 + serial + hw_model FT_STATIC. Without these constraints

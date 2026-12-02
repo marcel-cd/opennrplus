@@ -713,6 +713,99 @@ driver does not run the BME688's gas measurement), the first report
 when the link is up instead of 10 s after the join, the LED shows the
 search for the network. Results: `doc/node/sensor-app.md`.
 
+### Block: network settings, large downlinks, rekey (3.3, 3.4e, 5.5)
+
+Planned 2026-12-02 as one block — one build, one flash, one bench, one
+commit.
+
+- **3.4e Large downlinks (host):** esp-mqtt hands a message over 1 KB
+  in pieces (`current_data_offset`, `total_data_len`); the host joins
+  them in one buffer up to a cap (8 KB, a Kconfig) before the topic's
+  handler runs; a longer one is dropped and logged. `mqtt.c` (772 lines)
+  split: client and state machine, subscriptions with the reassembly,
+  publishing.
+- **3.3 Network settings (cloud, UI):** the operator's page "Network":
+  the report interval, the channel, every MAC configuration key with
+  its default and the value set (empty = default), grouped (beacon,
+  rach, alloc, assoc, join, keepalive, radio, harq, t2, loss, rekey);
+  save sends one change (a new NetworkConfig version to every gateway).
+  The page also shows the Network ID, the configuration version, the
+  join key's fingerprint, the MAC key index and a running rekey, with
+  "Change network keys". The operator's API (`/api/network`, operator
+  session) next to the admin one; each change audited.
+- **5.5 Rekey (K2), as built:**
+  - **Stack:** two key pairs by Key Index (0..3, TS 103 636-4 6.4.3.1):
+    one the MAC seals with, the other only opened. A PDU with a Security
+    Info IE names its key; one without (data on the link's HPC) is
+    opened with the key its link last named. The FT seals with the index
+    it is told; a PT takes its FT's new index into use with the first
+    PDU of its FT under it (impl.: the switch time stays at the gateway,
+    the node follows its FT — no clock on the node), and reports a
+    beacon of its network under an index it does not hold.
+  - **Join:** the Join Response carries the key's index (key 15). After
+    the join both sides keep the OSCORE context (node: settings `join/osc`;
+    host: NVS per registry entry), written at every message (rekeys are
+    rare). The **Parameter Update** (RFC 9031 8.4.2 in our CBOR map):
+    the join server POSTs `/j` over OSCORE to the member, `{2, 3, 15}`
+    (integrity, cipher, index); the node stores the pair as its other
+    key and answers 2.04.
+  - **Gateway:** `NetworkConfig` gets `key_index` (of fields 3 / 4, the
+    key the radio seals with) and `other_key` (index and pair: the next
+    one while it is handed out, the previous one during the grace). The
+    radio gets the second pair in a new `!K` (link version 4). The host
+    hands the newest pair to every joined node that does not hold it,
+    again every `rekey.retry_s` until it answers, on the CoJP endpoint
+    over the secured link (`D` to a member); it reports each node's
+    index to the cloud (JoinNode `CHANGE_KEYS`).
+  - **Cloud:** the network's keys with their index; a rekey runs in
+    phases, each a NetworkConfig: hand out (current + next); switch
+    (seal with next, accept the old) as soon as every joined node holds
+    the next pair, at the latest after `rekey.switch_s`; after
+    `rekey.grace_s` done (only the new one). Started by "Change network
+    keys" and by every release or block of a joined node (K2); audited.
+    The devices show their key index.
+  - **Configuration (C2):** `rekey.retry_s` (host, default 30),
+    `rekey.switch_s` (cloud, 300), `rekey.grace_s` (cloud, 600) in the
+    MAC configuration, as the `join.*` keys are.
+  - **Not in this block:** a node that missed a rekey joins again only
+    while joining is open (J1: a pledge takes only a gateway that
+    announces joining) — K2's "joins again without approval" needs a
+    member's way back in, later. Bench: a node shut out keeps asking to
+    associate (about 50 failed MICs a minute at the radio) — its back-off
+    belongs to the same later item.
+
+Built 2026-12-02: the stack's two pairs (sim: 206 tests,
+4 new — the link through every phase, a late node still hears its FT in
+the grace, a node with only the old pair no longer associates), the join library's update (40 tests, 62 octets),
+node, radio (`!K`, link version 4), host (`mqtt_sub.c` reassembly,
+`join_osc.c`, `join_rekey.c`), cloud (`RekeyService`, migration 0010,
+the Network page; 104 tests).
+
+Bench 2026-12-02. The first run failed: the Thingy's update was queued
+2 s before the switch and sent under the new pair, which it did not
+hold; it was lost after the grace. Fixed with the early switch (cloud),
+the child's `key_pref` (stack: sealing to a late node with its pair)
+and the host's retry timing; second run, switch and grace 60 s:
+- 3.4e: a roster of 2245 octets (1 joined, 45 test nodes) arrived in
+  pieces and was decoded whole; all 34 MAC keys set through the API (the page's `PUT /api/network`) reached
+  the radio (`34 key(s) set, applied`; before, the 32-key limit of host
+  and radio dropped the `t2.*` keys — now 48).
+- 3.3: a cluster period change on the Network page at the radio 1 s
+  after the save, audited.
+- Rekey: the Thingy joined at Key Index 1 (53 s). "Change network keys"
+  (13:02:29): Key Index 2 handed out, the host's update 62 B, the
+  Thingy took it at 13:02:57 (battery, listening every 4th frame), the
+  host reported it 2 s later, the cloud switched at 13:03:03 (34 s, not
+  60), the old pair went at 13:04:03; its reports (data 2–6) delivered
+  throughout, nothing sent again, 0 MIC errors.
+- Release (13:05:19): the gateway's registry dropped it the same
+  second, Key Index 3 handed out, the switch 4 s later (no joined node
+  left); its report in the grace still arrived; the old pair went at
+  13:06:24, the radio lost it at 13:06:47; in the next 90 s it did not
+  associate, its requests failing the MIC.
+- Restored: joined again as Known in an open window, Long RD ID 0x0107,
+  Key Index 3.
+
 ### 5.5 Rekey
 
 Decided 2026-12-01 (K2): the join server sends the new MAC key pair to

@@ -63,6 +63,11 @@ struct onrp_mac_resp {
  * valid, bit 16 which resp[], bits 0-15 the child's Short RD ID;
  * taken = handle of the response it handed out last. */
 struct onrp_mac_child_data {
+	/* FT, rekey (K2, plan 5.5): 1 + the Key Index the child sealed its
+	 * last PDU with, 0 none; the FT seals to it with that pair while it
+	 * holds it, so a node that has not got the next pair yet still hears
+	 * its gateway (its Parameter Update) after the switch (impl.). */
+	uint8_t key_pref;
 	uint32_t pub;
 	uint32_t taken;
 	struct onrp_mac_resp resp[2];

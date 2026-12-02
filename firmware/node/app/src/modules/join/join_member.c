@@ -68,13 +68,17 @@ void join_member_take(const struct onrp_pledge *p)
 
 	(void)node_mac_stop();
 	if (err == 0) {
-		err = node_mac_keys_set(r->mac_cipher_key, r->mac_integrity_key);
+		err = node_mac_keys_set_index(r->key_index, r->mac_cipher_key, r->mac_integrity_key);
 	}
 	if (err == 0) {
-		err = node_mac_store_keys_save(r->mac_cipher_key, r->mac_integrity_key);
+		err = node_mac_store_keys_save();
 	}
 	if (err == 0) {
 		err = join_store_save(&m);
+	}
+	if (err == 0 && onrp_pledge_oscore(p) != NULL) {
+		/* the join server's Parameter Updates come over it (5.5) */
+		err = join_osc_save(onrp_pledge_oscore(p));
 	}
 	if (err) {
 		LOG_ERR("joined, but not stored (%d): 'join start' again", err);
@@ -82,7 +86,7 @@ void join_member_take(const struct onrp_pledge *p)
 	join_member_fp(&m, fp);
 	(void)node_mac_keys_kcv(kcv);
 	LOG_INF("joined network 0x%08x as Long RD ID 0x%04x; the network's key %s pinned, "
-		"MAC keys KCV %s", m.network_id, m.long_rd_id, fp, kcv);
+		"MAC keys Key Index %u, KCV %s", m.network_id, m.long_rd_id, fp, r->key_index, kcv);
 	join_member_resume();
 }
 
@@ -137,6 +141,7 @@ int join_client_forget(void)
 	}
 	(void)node_mac_stop();
 	err = join_store_clear();
+	(void)join_osc_clear();
 	node_mac_keys_clear();
 	if (err == 0 || err == -ENOENT) {
 		err = node_mac_store_keys_clear();

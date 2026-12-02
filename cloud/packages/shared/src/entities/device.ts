@@ -24,6 +24,9 @@ export const Device = z.object({
   txPowerToParentDbm: z.number().int().nullable(),
   parentPathLossDb: z.number().int().nonnegative().nullable(),
   ackBroadcastTxPowerDbm: z.number().int().nullable(),
+  // The newest Key Index of the network's MAC keys it holds (plan 5.5);
+  // null: not reported yet.
+  keyIndex: z.number().int().min(0).max(3).nullable(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 });

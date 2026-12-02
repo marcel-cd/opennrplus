@@ -121,6 +121,16 @@ menu "OpenNR+ Gateway"
         default 0
         range 0 65535
 
+    config ONRP_MQTT_RX_MAX
+        int "Largest MQTT message the host takes (octets)"
+        default 8192
+        range 1024 65536
+        help
+            esp-mqtt hands a message longer than its buffer (1 KB) over
+            in pieces; the host joins them in a heap buffer of the
+            message's size before the topic's handler runs (plan 3.4e).
+            A longer message is dropped and logged.
+
     config ONRP_HOSTS_OVERRIDE_HOST
         string "Static hosts entry: hostname"
         default "mosquitto"

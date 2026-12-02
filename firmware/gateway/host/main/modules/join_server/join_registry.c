@@ -16,6 +16,7 @@
 #include <onrp/join/edhoc.h>
 
 #include "modules/device_roster/device_roster.h"
+#include "join_priv.h"
 #include "modules/net_config/net_config.h"
 
 static const char *TAG = "join_registry";
@@ -269,6 +270,7 @@ esp_err_t join_registry_remove(const uint8_t eui64[8])
 		err = nvs_erase_key(s_nvs, key);
 		if (err == ESP_OK) {
 			err = nvs_commit(s_nvs);
+			join_osc_remove(s_tab[slot].long_rd_id); /* its join's context (5.5) */
 			s_used[slot] = false;
 			memset(&s_tab[slot], 0, sizeof(s_tab[slot]));
 		}

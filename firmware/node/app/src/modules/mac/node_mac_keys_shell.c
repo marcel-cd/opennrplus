@@ -73,7 +73,7 @@ static int keys_set(const struct shell *sh, const char *cipher, const char *inte
 	char kcv[NODE_MAC_KCV_STR_LEN];
 	bool parsed = parse_key(cipher, c) && parse_key(integrity, k);
 	int err = parsed ? node_mac_keys_set(c, k) : -EINVAL;
-	int store_err = err == 0 ? node_mac_store_keys_save(c, k) : 0;
+	int store_err = err == 0 ? node_mac_store_keys_save() : 0;
 
 	memset(c, 0, sizeof(c));
 	memset(k, 0, sizeof(k));

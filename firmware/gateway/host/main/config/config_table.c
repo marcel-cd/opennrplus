@@ -215,8 +215,8 @@ static const config_descriptor_t kDescriptors[CFG__COUNT] = {
 		.ns = NS_RADIO,
 		.nvs_key = "mac",
 		.secret = false,
-		/* net_config_mac_t: 32 keys × (41 + 4) + header ≈ 1.5 KB. */
-		.max_size = 1600,
+		/* net_config_mac_t up to its count: 48 keys × (41 + 4) + header. */
+		.max_size = 2200,
 	},
 	[CFG_JOIN_NET] = {
 		.key = CFG_JOIN_NET,
@@ -226,6 +226,15 @@ static const config_descriptor_t kDescriptors[CFG__COUNT] = {
 		.nvs_key = "join",
 		.secret = true,   /* carries the network's join key */
 		.max_size = 45,   /* net_config_join.c */
+	},
+	[CFG_NET_KEYS] = {
+		.key = CFG_NET_KEYS,
+		.name = "radio.keys",
+		.type = CFG_TYPE_BLOB,
+		.ns = NS_RADIO,
+		.nvs_key = "keys",
+		.secret = true,   /* carries the second MAC key pair */
+		.max_size = 34,   /* net_config.c */
 	},
 	[CFG_ROSTER_DECIDED] = {
 		.key = CFG_ROSTER_DECIDED,

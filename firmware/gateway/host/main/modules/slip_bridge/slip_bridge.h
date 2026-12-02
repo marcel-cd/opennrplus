@@ -38,7 +38,7 @@ esp_err_t slip_bridge_init(void);
  */
 esp_err_t slip_bridge_send(const uint8_t *data, size_t len);
 
-#define SLIP_LINK_VERSION       3u  /* 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define SLIP_LINK_VERSION       4u  /* 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define SLIP_NET_KEY_LEN        16u
 #define SLIP_RADIO_FW_MAX       24u   /* = GatewayStatus.radio_firmware */
 
@@ -65,6 +65,13 @@ esp_err_t slip_bridge_send_mac_config(uint32_t version, const char *const keys[]
  * itself when the time is up. */
 #define SLIP_JOIN_UNTIL_CLOSED 0xFFFFFFFFu
 esp_err_t slip_bridge_send_join(uint32_t seconds);
+
+/* `!K` (link version 4, plan 5.5): the pair the radio seals with and a
+ * second one it opens with too, each under its Key Index; other_index
+ * 0xFF: none. Keys are never logged. */
+esp_err_t slip_bridge_send_keys(uint8_t seal_index, const uint8_t *seal_cipher,
+                                const uint8_t *seal_integrity, uint8_t other_index,
+                                const uint8_t *other_cipher, const uint8_t *other_integrity);
 
 esp_err_t slip_bridge_send_net_config(uint32_t network_id,
                                       uint32_t sink_long_rd_id,

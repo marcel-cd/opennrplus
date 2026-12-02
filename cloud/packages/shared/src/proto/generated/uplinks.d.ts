@@ -6911,6 +6911,9 @@ export namespace onrp {
             /** JoinNode how. */
             how: onrp.cloud.JoinNode.How;
 
+            /** JoinNode keyIndex. */
+            keyIndex: number;
+
             /**
              * Creates a new JoinNode instance using the specified properties.
              * @param [properties] Properties to set
@@ -7013,6 +7016,9 @@ export namespace onrp {
                 /** JoinNode how */
                 how?: (onrp.cloud.JoinNode.How|null);
 
+                /** JoinNode keyIndex */
+                keyIndex?: (number|null);
+
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
             }
@@ -7039,7 +7045,10 @@ export namespace onrp {
                 CHANGE_SYNC = 4,
 
                 /** CHANGE_PENDING value */
-                CHANGE_PENDING = 5
+                CHANGE_PENDING = 5,
+
+                /** CHANGE_KEYS value */
+                CHANGE_KEYS = 6
             }
 
             /** How enum. */
@@ -7531,6 +7540,12 @@ export namespace onrp {
             /** NetworkConfig reportIntervalS. */
             reportIntervalS: number;
 
+            /** NetworkConfig keyIndex. */
+            keyIndex: number;
+
+            /** NetworkConfig otherKey. */
+            otherKey?: (onrp.cloud.MacKeyPair.$Properties|null);
+
             /**
              * Creates a new NetworkConfig instance using the specified properties.
              * @param [properties] Properties to set
@@ -7651,12 +7666,147 @@ export namespace onrp {
                 /** NetworkConfig reportIntervalS */
                 reportIntervalS?: (number|null);
 
+                /** NetworkConfig keyIndex */
+                keyIndex?: (number|null);
+
+                /** NetworkConfig otherKey */
+                otherKey?: (onrp.cloud.MacKeyPair.$Properties|null);
+
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
             }
 
             /** Shape of a NetworkConfig. */
             type $Shape = onrp.cloud.NetworkConfig.$Properties;
+        }
+
+        /**
+         * Properties of a MacKeyPair.
+         * @deprecated Use onrp.cloud.MacKeyPair.$Properties instead.
+         */
+        interface IMacKeyPair extends onrp.cloud.MacKeyPair.$Properties {
+        }
+
+        /** Represents a MacKeyPair. */
+        class MacKeyPair {
+
+            /**
+             * Constructs a new MacKeyPair.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cloud.MacKeyPair.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** MacKeyPair index. */
+            index: number;
+
+            /** MacKeyPair integrityKey. */
+            integrityKey: Uint8Array;
+
+            /** MacKeyPair cipherKey. */
+            cipherKey: Uint8Array;
+
+            /**
+             * Creates a new MacKeyPair instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns MacKeyPair instance
+             */
+            static create(properties: onrp.cloud.MacKeyPair.$Shape): onrp.cloud.MacKeyPair & onrp.cloud.MacKeyPair.$Shape;
+            static create(properties?: onrp.cloud.MacKeyPair.$Properties): onrp.cloud.MacKeyPair;
+
+            /**
+             * Encodes the specified MacKeyPair message. Does not implicitly {@link onrp.cloud.MacKeyPair.verify|verify} messages.
+             * @param message MacKeyPair message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cloud.MacKeyPair.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified MacKeyPair message, length delimited. Does not implicitly {@link onrp.cloud.MacKeyPair.verify|verify} messages.
+             * @param message MacKeyPair message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cloud.MacKeyPair.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a MacKeyPair message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cloud.MacKeyPair & onrp.cloud.MacKeyPair.$Shape} MacKeyPair
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.MacKeyPair & onrp.cloud.MacKeyPair.$Shape;
+
+            /**
+             * Decodes a MacKeyPair message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cloud.MacKeyPair & onrp.cloud.MacKeyPair.$Shape} MacKeyPair
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.MacKeyPair & onrp.cloud.MacKeyPair.$Shape;
+
+            /**
+             * Verifies a MacKeyPair message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a MacKeyPair message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns MacKeyPair
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cloud.MacKeyPair;
+
+            /**
+             * Creates a plain object from a MacKeyPair message. Also converts values to other types if specified.
+             * @param message MacKeyPair
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cloud.MacKeyPair, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this MacKeyPair to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for MacKeyPair
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace MacKeyPair {
+
+            /** Properties of a MacKeyPair. */
+            interface $Properties {
+
+                /** MacKeyPair index */
+                index?: (number|null);
+
+                /** MacKeyPair integrityKey */
+                integrityKey?: (Uint8Array|null);
+
+                /** MacKeyPair cipherKey */
+                cipherKey?: (Uint8Array|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a MacKeyPair. */
+            type $Shape = onrp.cloud.MacKeyPair.$Properties;
         }
 
         /**

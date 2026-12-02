@@ -60,6 +60,12 @@ enum onrp_jrc_event {
 /* Optional: what the log keeps besides admit() (doc/security.md (l)). */
 typedef void (*onrp_jrc_event_cb)(void *user, uint64_t peer, enum onrp_jrc_event ev, int err);
 
+/* Optional: the node got its "ok" — the OSCORE context of its join, as
+ * it is after the answer, to keep for the Parameter Update (member.h,
+ * plan 5.5). The session is wiped after the call. */
+typedef void (*onrp_jrc_joined_cb)(void *user, const struct onrp_jrc_node *node,
+				   const struct onrp_oscore *osc);
+
 struct onrp_jrc_cfg {
 	/* The network's join key pair and credential (a CCS, sent by
 	 * value: a pledge on its first join pins it). */
@@ -70,6 +76,7 @@ struct onrp_jrc_cfg {
 	size_t kid_len;
 	onrp_jrc_admit_cb admit;
 	onrp_jrc_event_cb event; /* or NULL */
+	onrp_jrc_joined_cb joined; /* or NULL */
 	void *user;
 	uint32_t session_ms; /* a session unused this long is free again */
 };

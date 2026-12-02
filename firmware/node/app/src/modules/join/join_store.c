@@ -29,6 +29,9 @@ static int on_set(const char *name, size_t len, settings_read_cb read_cb, void *
 	uint8_t v[REC_LEN];
 	const char *next;
 
+	if (settings_name_steq(name, "osc", &next) && next == NULL) {
+		return join_osc_load(len, read_cb, cb_arg);
+	}
 	if (!settings_name_steq(name, "net", &next) || next != NULL) {
 		return -ENOENT;
 	}

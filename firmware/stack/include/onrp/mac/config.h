@@ -78,6 +78,16 @@ struct onrp_mac_cfg {
 		uint16_t search_s;
 	} join;
 	struct {
+		/* The rekey (K2, plan 5.5), not the MAC's either: the join
+		 * server's wait before it hands a node the next pair again
+		 * (gateway host); how long the cloud hands it out before the
+		 * gateways seal with it, and how long they still open with the
+		 * old one after (the cloud). */
+		uint16_t retry_s;
+		uint16_t switch_s;
+		uint16_t grace_s;
+	} rekey;
+	struct {
 		uint16_t ul_period_s;  /* Association Control ULPeriod (6.4.3.18) */
 		uint8_t forget_after;  /* UL periods without a frame until a child is dropped */
 	} keepalive;

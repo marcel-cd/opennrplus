@@ -63,6 +63,9 @@ from it at runtime. "decided" = confirmed 2026-11-28; "default, tune in
 | `join.reply_s` | 60 | default (5.2) | — (impl.): the pledge starts EDHOC over when no answer came this long (node) |
 | `join.attempts` | 3 | default (5.2) | — (impl.): EDHOC runs a pledge makes on one network before it gives up there (node) |
 | `join.search_s` | 180 | default (5.2c) | — (impl.): a join that has not associated with a network announcing joining after this long ends; the node goes back to what it was (node, battery) |
+| `rekey.retry_s` | 30 | default (5.5) | — (impl.): the join server hands a node that has not answered the next MAC key pair again after this long (gateway host) |
+| `rekey.switch_s` | 300 | default (5.5) | — (impl.): how long the cloud hands the next pair out before the gateways seal with it (cloud) |
+| `rekey.grace_s` | 600 | default (5.5) | — (impl.): how long the gateways still open with the old pair after the switch (cloud) |
 | `assoc.reject_time_s` | 60 | default, tune in 6.1 | Association Response rejectTime (code 4); also the PT's pause after the FT released it (impl.). A Short RD ID conflict is rejected with 0 s |
 | `keepalive.ul_period` | 10 s | decided | Association Control ULPeriod code 0 (4.2f: the PT's KeepAlivePeriod, counted in the FT's frames; the FT's value in the response is binding) |
 | `keepalive.forget_after` | 3 × UL period | decided | — (4.2f: the FT drops a child without an uplink for that long) |

@@ -4,6 +4,7 @@
 /* join_report — see join_report.h. */
 
 #include "join_report.h"
+#include "join_priv.h"
 
 #include <string.h>
 #include <time.h>
@@ -82,6 +83,11 @@ void join_report_node(join_report_change_t change, const join_registry_entry_t *
 	n->long_rd_id = e->long_rd_id;
 	n->hw_model = e->hw_model;
 	n->how = (onrp_cloud_JoinNode_How)e->how;
+	if (change != JOIN_REPORT_REMOVED) {
+		uint8_t k = join_osc_index(e->long_rd_id);
+
+		n->key_index = k == JOIN_OSC_NO_INDEX ? 0U : k;
+	}
 	send();
 	xSemaphoreGive(s_lock);
 }

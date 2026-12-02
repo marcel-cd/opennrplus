@@ -45,7 +45,11 @@ static void end(struct onrp_pledge *p, enum onrp_pledge_state st, int err)
 	p->state = st;
 	p->err = err;
 	onrp_edhoc_wipe(&p->edhoc);
-	onrp_oscore_wipe(&p->osc);
+	/* Joined: the context stays for the caller (onrp_pledge_oscore(),
+	 * the Parameter Update) until onrp_pledge_wipe(). */
+	if (st != ONRP_PLEDGE_JOINED) {
+		onrp_oscore_wipe(&p->osc);
+	}
 }
 
 /* A new EDHOC run (attempt counted by the caller). */
@@ -229,4 +233,9 @@ void onrp_pledge_wipe(struct onrp_pledge *p)
 	onrp_edhoc_wipe(&p->edhoc);
 	onrp_oscore_wipe(&p->osc);
 	memset(p, 0, sizeof(*p));
+}
+
+const struct onrp_oscore *onrp_pledge_oscore(const struct onrp_pledge *p)
+{
+	return p->state == ONRP_PLEDGE_JOINED ? &p->osc : NULL;
 }

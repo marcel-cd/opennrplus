@@ -69,6 +69,10 @@ static void on_data(struct onrp_mac *mac, const struct onrp_mac_data_rx *d)
 	} else if (rx.ep == ONRP_CVG_EP_COJP && node_mac_pledge()) {
 		LOG_DBG("data %s", line);
 		join_client_on_cojp(rx.data, rx.len); /* queued for the join thread */
+	} else if (rx.ep == ONRP_CVG_EP_COJP) {
+		/* a member: the join server's Parameter Update (5.5) */
+		LOG_INF("data %s", line);
+		join_client_on_member_cojp(rx.data, rx.len);
 	} else {
 		LOG_INF("data %s (not handled)", line);
 	}

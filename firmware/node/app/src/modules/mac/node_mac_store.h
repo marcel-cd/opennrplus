@@ -34,9 +34,10 @@
  * autostart flag. After node_mac_init(), before the radio. */
 int node_mac_store_init(void);
 
-/* Store the key pair (given to the MAC with node_mac_keys_set() first),
- * or delete it. 0 or a negative errno of the settings subsystem. */
-int node_mac_store_keys_save(const uint8_t cipher[16], const uint8_t integrity[16]);
+/* Store the keys node_mac holds (node_mac_keys_get(): one or two pairs
+ * by Key Index), or delete them. 0 or a negative errno of the settings
+ * subsystem. */
+int node_mac_store_keys_save(void);
 int node_mac_store_keys_clear(void);
 /* The keys in RAM are the stored ones. */
 bool node_mac_store_have_keys(void);
@@ -56,10 +57,8 @@ static inline int node_mac_store_init(void)
 	return 0;
 }
 
-static inline int node_mac_store_keys_save(const uint8_t cipher[16], const uint8_t integrity[16])
+static inline int node_mac_store_keys_save(void)
 {
-	(void)cipher;
-	(void)integrity;
 	return -ENOTSUP;
 }
 

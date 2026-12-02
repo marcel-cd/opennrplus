@@ -104,11 +104,20 @@ the `_001` generation used for 802.15.4 parameters are reserved.
 | 11 | long_rd_id | uint | ok | the node's Long RD ID (4.2.3.2) |
 | 13 | reason | tstr | errors, optional | for the log |
 | 14 | cfg | map | ok | configuration by unicast (C1): `{1: report_interval_s}` — the network's (`network.report_interval_s`, default 60, in the NetworkConfig since plan 5.3), else the gateway's 300 |
+| 15 | key_index | uint | ok, if not 0 | the Key Index of keys 2 / 3 (TS 103 636-4 6.4.3.1; plan 5.5); absent: 0 |
 
 5, 6, 7, 9, 12: reserved (were fleet_id, serial, tenant_id, expires_at,
 slotframe). An `ok` response is about 63 octets of CBOR — it reaches the
 pledge in DECT NR+ segments (about 9 s for 80 octets to a mains pledge,
 `doc/stack/mac.md`), so nothing rides in it that the node does not need.
+
+The **Parameter Update** (plan 5.5, K2; RFC 9031 8.4.2 in this map):
+after the join both sides keep the OSCORE context of the join; the join
+server POSTs `/j` to the member over it — the roles turned, the join
+server the client — with `{2: mac_integrity_key, 3: mac_cipher_key, 15:
+key_index}`, the next pair; the member stores it, seals with it from then
+on, and answers 2.04 without a payload. 62 octets as OSCORE request
+(`firmware/join` tests), on the CoJP endpoint over the secured link.
 
 The **Join Request** is `{15: hw_model}` (RFC 9031 8.4.1 allows `{}`).
 With the response the node knows the network's keys and its own
@@ -130,4 +139,5 @@ dropped the JRC's columns (`psk_jrc`, the OSCORE counters) and table
 
 ## Open points
 
-- Key change (rekeying, 5.5).
+- A node that missed a rekey joins again only while joining is open (J1):
+  K2's "joins again without approval" needs a member's way back in.

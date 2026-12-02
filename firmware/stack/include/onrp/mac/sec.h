@@ -151,6 +151,14 @@ int onrp_sec_seal(const struct onrp_sec_keys *k, const struct onrp_sec_iv *iv,
 int onrp_sec_open(const struct onrp_sec_keys *k, const struct onrp_sec_iv *iv,
 		   uint8_t *pdu, size_t len);
 
+/* As onrp_sec_open() with the first of n key pairs whose MIC matches
+ * (NULL or not imported: skipped); a wrong one leaves the PDU as it was.
+ * *used: its position. For a PDU that does not name its key (no Security
+ * Info IE with the Key Index) while two pairs are in use (rekey, K2):
+ * each further try is one more chance for a forged MIC (impl.). */
+int onrp_sec_open_any(const struct onrp_sec_keys *const k[], size_t n,
+		       const struct onrp_sec_iv *iv, uint8_t *pdu, size_t len, size_t *used);
+
 /* ---- Counters (cl. 5.9.1.1, 5.9.1.3) ------------------------------------------------- */
 
 /* TX side of one link: the MAC sequence number and the HPC. The initial

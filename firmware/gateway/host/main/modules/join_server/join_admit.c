@@ -76,6 +76,11 @@ static void ok(struct onrp_cojp_resp *resp, const join_registry_entry_t *e,
 	resp->network_id = net->network_id;
 	resp->long_rd_id = e->long_rd_id;
 	resp->issued_at = time_sync_is_synced() ? (uint64_t)time(NULL) : 0U;
+	net_config_keys_t k;
+
+	net_config_keys_get(&k); /* the pair above: the one the radio seals with (5.5) */
+	resp->key_index = k.seal_index;
+	memset(&k, 0, sizeof(k));
 	net_config_join_t j;
 
 	resp->report_interval_s = net_config_join_get(&j) && j.report_interval_s != 0U

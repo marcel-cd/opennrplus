@@ -53,6 +53,9 @@ export class JoinReportService {
       .from(nodeRegistry)
       .where(eq(nodeRegistry.eui64, eui64))
       .limit(1);
+    if (n.change === 'keys') {
+      return this.keys(n, eui64, row);
+    }
     const outcome =
       n.change === 'removed'
         ? await this.removed(row)
@@ -66,6 +69,25 @@ export class JoinReportService {
       await this.roster.publishNetworkRoster();
     }
     return outcome;
+  }
+
+  /** The Key Index of the MAC keys the node holds now (plan 5.5): on its device. */
+  private async keys(
+    n: JoinNodeUplink,
+    eui64: Buffer,
+    row: NodeRegistryRow | undefined,
+  ): Promise<JoinNodeOutcome> {
+    const code = deviceCodeOf({ serial: row?.serial ?? null, eui64 });
+    const updated = await this.db
+      .update(devices)
+      .set({ keyIndex: n.keyIndex, updatedAt: new Date() })
+      .where(eq(devices.code, code))
+      .returning({ id: devices.id });
+    if (updated.length > 0) {
+      this.log.log(`node ${n.eui64Hex}: holds the MAC keys under Key Index ${n.keyIndex}`);
+      this.realtime.publishCacheInvalidate(['devices']);
+    }
+    return { changed: false, released: false };
   }
 
   async onLog(gatewayId: string, l: JoinLogUplink): Promise<void> {

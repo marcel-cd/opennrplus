@@ -82,3 +82,9 @@ export const IconCopy = (p: Props) => (
     <path d="M3 11V3a1 1 0 0 1 1-1h7" />
   </Icon>
 );
+export const IconSettings = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="8" cy="8" r="2" />
+    <path d="M8 2v1.5M8 12.5V14M14 8h-1.5M3.5 8H2M12.2 3.8l-1 1M4.8 11.2l-1 1M12.2 12.2l-1-1M4.8 4.8l-1-1" />
+  </Icon>
+);

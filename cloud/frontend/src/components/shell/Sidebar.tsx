@@ -10,7 +10,7 @@ import { useGateways } from '../../hooks/api/gateways.js';
 import { usePendingClaims } from '../../hooks/api/pending-claims.js';
 import { useRegisteredNodes } from '../../hooks/api/registered-nodes.js';
 import { useSidebarStore } from '../../stores/ui.js';
-import { IconChip, IconDevices, IconLog, IconMesh } from './Icons.js';
+import { IconChip, IconDevices, IconLog, IconMesh, IconSettings } from './Icons.js';
 
 type IconType = ComponentType<SVGProps<SVGSVGElement> & { size?: number }>;
 type BadgeKey = 'gateways' | 'registered' | 'pending' | 'devices';
@@ -57,6 +57,12 @@ const NAV: NavItem[] = [
     to: '/join-log',
     labelKey: 'nav.joinLog',
     icon: IconLog,
+  },
+  {
+    id: 'network',
+    to: '/network',
+    labelKey: 'nav.network',
+    icon: IconSettings,
   },
 ];
 

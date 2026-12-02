@@ -34,15 +34,6 @@ static bool ok(const struct onrp_mac *mac)
 	return mac != NULL && mac->env != NULL;
 }
 
-int onrp_mac_keys_set(struct onrp_mac *mac, const uint8_t cipher_key[16],
-		      const uint8_t integrity_key[16])
-{
-	if (!ok(mac)) {
-		return -EINVAL;
-	}
-	return onrp_sec_keys_import(&mac->keys, integrity_key, cipher_key);
-}
-
 int onrp_mac_power_constrained_set(struct onrp_mac *mac, bool on)
 {
 	if (!ok(mac)) {

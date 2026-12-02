@@ -56,4 +56,12 @@ void gw_mac_cfg_init(void);
 void gw_mac_join_init(void);
 void gw_mac_join_apply(void);
 
+/* The MAC keys (plan 5.5, gw_mac_keys.c): from the host's `!K` once one
+ * came (two pairs by Key Index), else the `!F` pair under Key Index 0.
+ * gw_mac_keys_give() at each start (the lock held); a new `!K` goes to
+ * the running FT at once. */
+struct link_net_cfg;
+void gw_mac_keys_init(void);
+int gw_mac_keys_give(struct onrp_mac *m, const struct link_net_cfg *c);
+
 #endif /* GW_MAC_H_ */

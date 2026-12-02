@@ -62,6 +62,9 @@ typedef enum {
 	/* The roster's nodes the cloud decided on (Known, approved,
 	 * blocked; plan 3.4d1), apart from the joined ones. */
 	CFG_ROSTER_DECIDED,        /* blob  ≤ 1666 bytes — see modules/device_roster */
+	/* The Key Index of the `!F` pair and a second pair during a rekey
+	 * (plan 5.5, net_config_keys_t, 34 bytes), pushed to the radio as `!K`. */
+	CFG_NET_KEYS,              /* blob  34 bytes — see modules/net_config */
 	CFG__COUNT
 } config_key_t;
 

@@ -41,6 +41,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/tb.c
   ${CMAKE_CURRENT_LIST_DIR}/core/updu.c
   ${CMAKE_CURRENT_LIST_DIR}/core/assoc_api.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/keys.c
   ${CMAKE_CURRENT_LIST_DIR}/core/status_assoc.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_work.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_lms.c

@@ -159,6 +159,7 @@ int jrc_join(struct onrp_jrc *j, struct onrp_jrc_session *s, const uint8_t *in, 
 	j->cfg->admit(j->cfg->user, &s->node, &resp);
 
 	bool pending = resp.status == ONRP_COJP_PENDING;
+	bool ok = resp.status == ONRP_COJP_OK;
 
 	n = onrp_cojp_resp_encode(&resp, body, sizeof(body));
 	memset(&resp, 0, sizeof(resp)); /* the MAC keys */
@@ -171,6 +172,9 @@ int jrc_join(struct onrp_jrc *j, struct onrp_jrc_session *s, const uint8_t *in, 
 	resp_msg.payload_len = (size_t)n;
 	err = onrp_oscore_protect_response(&s->osc, &bind, &resp_msg, out, cap, out_len);
 	memset(body, 0, sizeof(body));
+	if (err == 0 && ok && j->cfg->joined != NULL) {
+		j->cfg->joined(j->cfg->user, &s->node, &s->osc);
+	}
 	s->pending = err == 0 && pending;
 	if (err || !s->pending) {
 		jrc_free(s); /* ok, refused: a new join starts with EDHOC again */

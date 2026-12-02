@@ -105,6 +105,20 @@ session or garbled. Not answered: anything that is not one of the three
 requests, a replayed Join Request (OSCORE replay window), a message_3
 for a session that finished EDHOC.
 
+## After the join: the Parameter Update
+
+Both sides keep the OSCORE context of the join (plan 5.5, K2): the join
+server's `joined()` callback hands it over after the "ok", the pledge's
+`onrp_pledge_oscore()` until its wipe. With it the join server sends a
+member the next MAC key pair (`onrp_member_update_request()`, POST `/j`
+`{2, 3, 15}`, `doc/cloud/cojp.md`); the member opens it
+(`onrp_member_update_serve()`), and its 2.04 goes back
+(`onrp_member_update_answer()`). The callers store the context after
+every call that changed it — the sender's sequence number, the
+receiver's replay window — or a context that went back after a reset
+would repeat a nonce or take a replay (RFC 8613 B.1). A replayed update
+is refused.
+
 ## The pledge
 
 `onrp_pledge_start()` → message_1; `onrp_pledge_rx()` with each answer,

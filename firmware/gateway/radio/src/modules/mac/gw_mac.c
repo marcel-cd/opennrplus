@@ -78,11 +78,11 @@ static void ft_stop(void)
 	}
 }
 
-/* MAC security mode 1 keys (S1) from `!F`, pre-shared until CoJP (4.3). */
+/* MAC security mode 1 keys (S1): `!K`'s pairs, else `!F`'s (5.5). */
 static int keys_apply(const struct link_net_cfg *c)
 {
 	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
-	int err = onrp_mac_keys_set(m, c->key_cipher, c->key_integrity);
+	int err = gw_mac_keys_give(m, c);
 
 	onrp_mac_zephyr_unlock(&z);
 	memcpy(run_keys, c->key_cipher, LINK_KEY_LEN);
@@ -193,6 +193,7 @@ int gw_mac_init(struct onrp_phy *phy)
 	tyBusSubscribe(&sub);
 	gw_mac_cfg_init();
 	gw_mac_join_init();
+	gw_mac_keys_init();
 	gw_child_init();
 	gw_data_init();
 	return onrp_mac_zephyr_init(&z, phy, &zc);

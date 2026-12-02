@@ -60,9 +60,13 @@ int mac_updu_begin(const struct onrp_mac *mac, struct onrp_mac_pdu_builder *b, u
 	int err = onrp_mac_pdu_begin(b, buf, sec ? cap - ONRP_SEC_MIC_LEN : cap, &h);
 
 	if (err == 0 && sec) {
+		uint8_t kidx;
+
+		(void)mac_keys_seal(mac, &kidx);
+
 		const struct onrp_mac_ie_val v = {
 			.type = ONRP_MAC_IE_SEC_INFO,
-			.sec_info = {.version = 0, .key_index = 0,
+			.sec_info = {.version = 0, .key_index = kidx,
 				     .iv_type = ONRP_MAC_IV_ONE_TIME_HPC, .hpc = hpc},
 		};
 
@@ -92,7 +96,7 @@ int mac_updu_end(const struct onrp_mac *mac, struct onrp_mac_pdu_builder *b, uin
 		.tx_id = mac->long_id, .rx_id = rx_long, .hpc = hpc, .psn = sn & ONRP_MAC_SN_MAX,
 	};
 
-	return onrp_sec_seal(&mac->keys, &iv, b->buf, onrp_mac_pdu_len(b),
+	return onrp_sec_seal(mac_keys_seal(mac, NULL), &iv, b->buf, onrp_mac_pdu_len(b),
 			     b->cap + ONRP_SEC_MIC_LEN);
 }
 
@@ -143,7 +147,7 @@ static int open_sec(const struct onrp_mac *mac, struct mac_updu *u, size_t len, 
 {
 	struct onrp_sec_pdu sp;
 
-	if (!mac->keys.ready) {
+	if (!mac_keys_ready(mac)) {
 		return -EACCES;
 	}
 	if (onrp_sec_pdu_inspect(u->buf, len, &sp) != 0 || !sp.sec_ie_hpc) {
@@ -153,7 +157,9 @@ static int open_sec(const struct onrp_mac *mac, struct mac_updu *u, size_t len, 
 	const struct onrp_sec_iv iv = {
 		.tx_id = sp.hdr.tx_addr, .rx_id = sp.hdr.rx_addr, .hpc = sp.info.hpc, .psn = sp.hdr.sn,
 	};
-	int n = onrp_sec_open(&mac->keys, &iv, u->buf, len);
+	/* The Key Index the IE names (K2). */
+	uint8_t used;
+	int n = mac_keys_open(mac, true, sp.info.key_index, &iv, u->buf, len, &used);
 
 	if (n < 0) {
 		return n == -EMSGSIZE ? n : -EBADMSG;

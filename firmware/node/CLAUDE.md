@@ -76,8 +76,10 @@ join forget    leave the network: MAC keys, IDs, pinned network key
 ```
 
 Joined: `mac/keys` and `join/net` (Network ID, Long RD ID, the network's
-join key pinned on first use); the PT restarts secured with its Long RD
-ID. A pledge takes only a gateway that announces joining (its window
+join key pinned on first use) and `join/osc` (the OSCORE context of the
+join: the join server's Parameter Update, the next MAC pair of a rekey,
+comes over it, plan 5.5, `join_update.c`); the PT restarts secured with
+its Long RD ID. `mac/keys` holds up to two pairs by Key Index (v2). A pledge takes only a gateway that announces joining (its window
 open, 4.9); one that is no member searches every network and excludes
 the ones that refused it (5.2c), a member only its own; `join.search_s`
 ends a join that found none. `join_client.c` is the thread and queue,

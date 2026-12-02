@@ -94,6 +94,7 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 		.t2_rv = d->t2_rv,
 		.t2_ticks = d->t2_corr,
 		.subslots = mac->ft.fm.dl_len,
+		.key_pref = d->key_pref,
 	};
 	uint16_t sn;
 	uint32_t hpc;

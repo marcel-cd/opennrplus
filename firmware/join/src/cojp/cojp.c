@@ -9,20 +9,7 @@
 #include <onrp/join/cbor.h>
 #include <onrp/join/cojp.h>
 
-/* Join Response keys: a wire contract, never renumbered. */
-enum {
-	K_STATUS = 1,
-	K_MAC_INTEGRITY_KEY = 2,
-	K_MAC_CIPHER_KEY = 3,
-	K_NETWORK_ID = 4,
-	K_ISSUED_AT = 8,
-	K_RETRY_AFTER_S = 10,
-	K_LONG_RD_ID = 11,
-	K_REASON = 13,
-	K_CFG = 14,
-	KC_REPORT_INTERVAL_S = 1, /* inside cfg */
-	KQ_HW_MODEL = 15,         /* Join Request */
-};
+#include "cojp_priv.h"
 
 static const char *const status_str[] = {"ok", "pending", "blocked", "unknown_eui64"};
 
@@ -99,7 +86,8 @@ int onrp_cojp_resp_encode(const struct onrp_cojp_resp *resp, uint8_t *out, size_
 	onrp_cbor_w_init(&w, out, cap);
 	/* status, then for ok: the two keys, Network ID, Long RD ID and the optional two */
 	onrp_cbor_map(&w, 1U +
-				  (ok ? 4U + (resp->issued_at != 0U) + (resp->report_interval_s != 0U)
+				  (ok ? 4U + (resp->issued_at != 0U) + (resp->report_interval_s != 0U) +
+						(resp->key_index != 0U)
 				      : 0U) +
 				  (resp->status == ONRP_COJP_PENDING) + (err && reason > 0U));
 	onrp_cbor_uint(&w, K_STATUS);
@@ -109,6 +97,10 @@ int onrp_cojp_resp_encode(const struct onrp_cojp_resp *resp, uint8_t *out, size_
 		onrp_cbor_bstr(&w, resp->mac_integrity_key, ONRP_COJP_KEY_LEN);
 		onrp_cbor_uint(&w, K_MAC_CIPHER_KEY);
 		onrp_cbor_bstr(&w, resp->mac_cipher_key, ONRP_COJP_KEY_LEN);
+		if (resp->key_index != 0U) { /* absent: 0 */
+			onrp_cbor_uint(&w, K_KEY_INDEX);
+			onrp_cbor_uint(&w, resp->key_index);
+		}
 		onrp_cbor_uint(&w, K_NETWORK_ID);
 		onrp_cbor_uint(&w, resp->network_id);
 		if (resp->issued_at != 0U) {
@@ -153,7 +145,7 @@ static int get_status(struct onrp_cbor_r *r, enum onrp_cojp_status *s)
 	return 0;
 }
 
-static int get_key(struct onrp_cbor_r *r, uint8_t out[ONRP_COJP_KEY_LEN])
+int cojp_get_key(struct onrp_cbor_r *r, uint8_t out[ONRP_COJP_KEY_LEN])
 {
 	const uint8_t *p;
 	size_t n;
@@ -165,7 +157,7 @@ static int get_key(struct onrp_cbor_r *r, uint8_t out[ONRP_COJP_KEY_LEN])
 	return 0;
 }
 
-static int get_u32(struct onrp_cbor_r *r, uint32_t *out)
+int cojp_get_u32(struct onrp_cbor_r *r, uint32_t *out)
 {
 	uint64_t v;
 
@@ -173,6 +165,17 @@ static int get_u32(struct onrp_cbor_r *r, uint32_t *out)
 		return -EBADMSG;
 	}
 	*out = (uint32_t)v;
+	return 0;
+}
+
+int cojp_get_key_index(struct onrp_cbor_r *r, uint8_t *out)
+{
+	uint32_t v;
+
+	if (cojp_get_u32(r, &v) != 0 || v > ONRP_COJP_KEY_INDEX_MAX) {
+		return -EBADMSG;
+	}
+	*out = (uint8_t)v;
 	return 0;
 }
 
@@ -192,7 +195,7 @@ static int get_cfg(struct onrp_cbor_r *r, struct onrp_cojp_resp *resp)
 			return -EBADMSG;
 		}
 		if (k == KC_REPORT_INTERVAL_S) {
-			if (get_u32(r, &resp->report_interval_s) != 0) {
+			if (cojp_get_u32(r, &resp->report_interval_s) != 0) {
 				return -EBADMSG;
 			}
 		} else if (onrp_cbor_get_item(r, &p, &pl) != 0) {
@@ -215,20 +218,22 @@ static int get_field(struct onrp_cbor_r *r, uint64_t k, struct onrp_cojp_resp *r
 		return get_status(r, &resp->status);
 	case K_MAC_INTEGRITY_KEY:
 		*seen |= 2U;
-		return get_key(r, resp->mac_integrity_key);
+		return cojp_get_key(r, resp->mac_integrity_key);
 	case K_MAC_CIPHER_KEY:
 		*seen |= 4U;
-		return get_key(r, resp->mac_cipher_key);
+		return cojp_get_key(r, resp->mac_cipher_key);
+	case K_KEY_INDEX:
+		return cojp_get_key_index(r, &resp->key_index);
 	case K_NETWORK_ID:
 		*seen |= 8U;
-		return get_u32(r, &resp->network_id);
+		return cojp_get_u32(r, &resp->network_id);
 	case K_LONG_RD_ID:
 		*seen |= 16U;
-		return get_u32(r, &resp->long_rd_id);
+		return cojp_get_u32(r, &resp->long_rd_id);
 	case K_ISSUED_AT:
 		return onrp_cbor_get_uint(r, &resp->issued_at);
 	case K_RETRY_AFTER_S:
-		return get_u32(r, &resp->retry_after_s);
+		return cojp_get_u32(r, &resp->retry_after_s);
 	case K_CFG:
 		return get_cfg(r, resp);
 	case K_REASON:

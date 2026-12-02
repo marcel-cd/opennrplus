@@ -151,6 +151,30 @@ slip_bridge_send_join(uint32_t seconds)
     return slip_bridge_send(buf, sizeof(buf));
 }
 
+/* `!K`: seal_index(1) cipher(16) integrity(16) other_index(1) cipher(16)
+ * integrity(16), doc/gateway/host-link.md. */
+esp_err_t
+slip_bridge_send_keys(uint8_t seal_index, const uint8_t *seal_cipher,
+                      const uint8_t *seal_integrity, uint8_t other_index,
+                      const uint8_t *other_cipher, const uint8_t *other_integrity)
+{
+    uint8_t buf[2 + 2 * (1 + 32)] = { '!', 'K' };
+
+    buf[2] = seal_index;
+    memcpy(&buf[3], seal_cipher, 16);
+    memcpy(&buf[19], seal_integrity, 16);
+    buf[35] = other_index;
+    if (other_index != 0xFFu) {
+        memcpy(&buf[36], other_cipher, 16);
+        memcpy(&buf[52], other_integrity, 16);
+    }
+
+    esp_err_t err = slip_bridge_send(buf, sizeof(buf));
+
+    memset(buf, 0, sizeof(buf));
+    return err;
+}
+
 /* `!C`: flags(1) version(4 LE) count(1), then per key key_len(1) key
  * value(4 LE, signed). Kept well under the radio's link frame limit. */
 #define MAC_CFG_FIRST    0x01u

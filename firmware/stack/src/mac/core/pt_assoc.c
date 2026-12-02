@@ -165,7 +165,7 @@ void mac_pt_assoc_drop(struct onrp_mac *mac, uint8_t event, uint8_t cause, bool 
 static bool can_start(const struct onrp_mac *mac)
 {
 	return !mac->assoc_off && mac->pt.ra.rach_ok && mac->pt.ra.has_nonce &&
-	       (!mac_sec_on(mac) || mac->keys.ready);
+	       (!mac_sec_on(mac) || mac_keys_ready(mac));
 }
 
 void mac_pt_assoc_synced(struct onrp_mac *mac, uint64_t now)

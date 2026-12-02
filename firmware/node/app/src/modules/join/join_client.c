@@ -19,7 +19,7 @@
 
 LOG_MODULE_REGISTER(join, CONFIG_APP_LOG_LEVEL);
 
-enum { MSG_START, MSG_STOP, MSG_ASSOC_UP, MSG_ASSOC_DOWN, MSG_COJP };
+enum { MSG_START, MSG_STOP, MSG_ASSOC_UP, MSG_ASSOC_DOWN, MSG_COJP, MSG_MEMBER };
 
 struct msg {
 	uint8_t kind;
@@ -64,6 +64,13 @@ void join_client_on_cojp(const uint8_t *data, size_t len)
 	}
 }
 
+void join_client_on_member_cojp(const uint8_t *data, size_t len)
+{
+	if (!join_run_running() && len <= ONRP_COJP_MSG_MAX) {
+		post(MSG_MEMBER, data, len);
+	}
+}
+
 int join_client_start(void)
 {
 	if (join_run_running()) {
@@ -94,6 +101,9 @@ static void on_msg(const struct msg *m)
 		break;
 	case MSG_COJP:
 		join_run_on_cojp(m->data, m->len);
+		break;
+	case MSG_MEMBER:
+		join_member_on_cojp(m->data, m->len);
 		break;
 	default:
 		break;

@@ -123,6 +123,11 @@ export const GatewayAuditEvent = z.enum([
   'joining_closed',
   // The operator sent a node a command (plan 5.3): `detail.command`, e.g. led.
   'node_command',
+  // The network's MAC keys change (plan 5.5, K2): `detail.phase` handing_out /
+  // grace / done, `detail.keyIndex`, the reason and the operator.
+  'network_rekey',
+  // The operator changed the network configuration (plan 3.3): `detail.change`.
+  'network_config_changed',
 ]);
 export type GatewayAuditEvent = z.infer<typeof GatewayAuditEvent>;
 

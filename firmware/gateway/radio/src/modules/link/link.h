@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define LINK_VERSION       3U /* 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define LINK_VERSION       4U /* 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define LINK_EUI64_LEN     8U
 #define LINK_KEY_LEN       16U
 
@@ -35,7 +35,7 @@ struct link_net_cfg {
 };
 
 /* One MAC configuration key from the host (`!C`, plan 2.4). */
-#define LINK_MAC_CFG_MAX     32U
+#define LINK_MAC_CFG_MAX     48U /* the cloud sends up to 34 today (plan 5.5: rekey.*) */
 #define LINK_MAC_KEY_MAX     40U
 struct link_mac_kv {
 	char key[LINK_MAC_KEY_MAX + 1];
@@ -114,6 +114,24 @@ void link_down_handler_set(link_down_cb_t cb);
 #define LINK_JOIN_UNTIL_CLOSED 0xFFFFFFFFU
 typedef void (*link_join_cb_t)(uint32_t seconds);
 void link_join_handler_set(link_join_cb_t cb);
+
+/* `!K` (plan 5.5, K2): the pair the FT seals with and a second one it
+ * only opens with, each under its Key Index (TS 103 636-4 6.4.3.1);
+ * other_index LINK_KEY_NONE: none. Once one came, the FT takes its keys
+ * from it, not from `!F`. Called on the link work queue. */
+#define LINK_KEY_NONE 0xFFU
+
+struct link_keys {
+	uint8_t seal_index;
+	uint8_t seal_cipher[LINK_KEY_LEN];
+	uint8_t seal_integrity[LINK_KEY_LEN];
+	uint8_t other_index;
+	uint8_t other_cipher[LINK_KEY_LEN];
+	uint8_t other_integrity[LINK_KEY_LEN];
+};
+
+typedef void (*link_keys_cb_t)(const struct link_keys *k);
+void link_keys_handler_set(link_keys_cb_t cb);
 enum link_child_event {
 	LINK_CHILD_JOINED = 0x01,
 	LINK_CHILD_LOST = 0x02,

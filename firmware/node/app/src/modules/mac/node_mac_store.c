@@ -26,17 +26,44 @@
 LOG_MODULE_DECLARE(node_mac, CONFIG_APP_LOG_LEVEL);
 
 #define KEY_LEN 16U
+/* mac/keys: v1 one pair (cipher, integrity), Key Index 0; v2 (plan 5.5)
+ * version, n, seal, then two × {Key Index, cipher, integrity}. */
+#define KEYS_V1_LEN (2U * KEY_LEN)
+#define KEYS_VER    2U
+#define KEYS_LEN    (3U + 2U * (1U + 2U * KEY_LEN))
 
 static bool stored;        /* the keys in RAM are the ones in flash */
 static bool auto_on = true; /* mac/auto absent: on */
 
+static int load_v2(const uint8_t *v)
+{
+	struct node_mac_keyset s = {.n = v[1], .seal = v[2]};
+
+	for (size_t i = 0; i < 2U; i++) {
+		const uint8_t *p = &v[3U + i * (1U + 2U * KEY_LEN)];
+
+		s.k[i].index = p[0];
+		memcpy(s.k[i].cipher, &p[1], KEY_LEN);
+		memcpy(s.k[i].integrity, &p[1 + KEY_LEN], KEY_LEN);
+	}
+
+	int err = node_mac_keys_put(&s);
+
+	memset(&s, 0, sizeof(s));
+	return err;
+}
+
 static int load_keys(size_t len, settings_read_cb read_cb, void *cb_arg)
 {
-	uint8_t v[2 * KEY_LEN];
+	uint8_t v[KEYS_LEN];
 	int err = -EINVAL;
 
-	if (len == sizeof(v) && read_cb(cb_arg, v, sizeof(v)) == (ssize_t)sizeof(v)) {
-		err = node_mac_keys_set(&v[0], &v[KEY_LEN]);
+	if ((len == KEYS_V1_LEN || len == KEYS_LEN) && read_cb(cb_arg, v, len) == (ssize_t)len) {
+		if (len == KEYS_V1_LEN) {
+			err = node_mac_keys_set(&v[0], &v[KEY_LEN]);
+		} else if (v[0] == KEYS_VER) {
+			err = load_v2(v);
+		}
 	}
 	memset(v, 0, sizeof(v));
 	stored = err == 0;
@@ -80,16 +107,27 @@ int node_mac_store_init(void)
 	return err;
 }
 
-int node_mac_store_keys_save(const uint8_t cipher[16], const uint8_t integrity[16])
+int node_mac_store_keys_save(void)
 {
-	uint8_t v[2 * KEY_LEN];
+	struct node_mac_keyset s;
+	uint8_t v[KEYS_LEN];
 
-	memcpy(&v[0], cipher, KEY_LEN);
-	memcpy(&v[KEY_LEN], integrity, KEY_LEN);
+	node_mac_keys_get(&s);
+	v[0] = KEYS_VER;
+	v[1] = s.n;
+	v[2] = s.seal;
+	for (size_t i = 0; i < 2U; i++) {
+		uint8_t *p = &v[3U + i * (1U + 2U * KEY_LEN)];
+
+		p[0] = s.k[i].index;
+		memcpy(&p[1], s.k[i].cipher, KEY_LEN);
+		memcpy(&p[1 + KEY_LEN], s.k[i].integrity, KEY_LEN);
+	}
 
 	int err = settings_save_one("mac/keys", v, sizeof(v));
 
 	memset(v, 0, sizeof(v));
+	memset(&s, 0, sizeof(s));
 	stored = err == 0;
 	return err;
 }

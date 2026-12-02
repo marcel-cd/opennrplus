@@ -52,14 +52,14 @@ int mac_dpdu_room(const struct onrp_mac *mac, uint8_t hdr, bool t2, uint8_t subs
 }
 
 static int content(struct onrp_mac_pdu_builder *b, const struct mac_dpdu_tx *in, bool uni,
-		   uint32_t hpc)
+		   uint32_t hpc, uint8_t kidx)
 {
 	int err = 0;
 
 	if (uni) {
 		const struct onrp_mac_ie_val v = {
 			.type = ONRP_MAC_IE_SEC_INFO,
-			.sec_info = {.iv_type = iv_of[in->hdr], .hpc = hpc},
+			.sec_info = {.key_index = kidx, .iv_type = iv_of[in->hdr], .hpc = hpc},
 		};
 
 		err = onrp_mac_pdu_add(b, &v);
@@ -112,7 +112,10 @@ int mac_dpdu_build(const struct onrp_mac *mac, struct onrp_sec_tx_ctr *tx,
 	int err = onrp_mac_pdu_begin(&b, buf, cap - mic, &hd);
 
 	if (err == 0) {
-		err = content(&b, in, uni, h);
+		uint8_t kidx;
+
+		(void)mac_keys_seal_pref(mac, in->key_pref, &kidx);
+		err = content(&b, in, uni, h, kidx);
 	}
 	if (err == 0) {
 		err = mac_tb_fill_to(&b, mac->par.mcs, mic, in->subslots);
@@ -130,7 +133,8 @@ int mac_dpdu_build(const struct onrp_mac *mac, struct onrp_sec_tx_ctr *tx,
 
 	/* 5.9.1.3: the link's Long RD IDs (a DATA header carries none). */
 	(void)onrp_sec_iv_from_hdr(&hd, h, mac->long_id, in->peer, &iv);
-	return onrp_sec_seal(&mac->keys, &iv, buf, onrp_mac_pdu_len(&b), cap);
+	return onrp_sec_seal(mac_keys_seal_pref(mac, in->key_pref, NULL), &iv, buf,
+			     onrp_mac_pdu_len(&b), cap);
 }
 
 /* Decipher and check the MIC against the link's counter. */
@@ -142,7 +146,7 @@ static int open_sec(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx
 	uint32_t hpc;
 	int err;
 
-	if (!mac->keys.ready) {
+	if (!mac_keys_ready(mac)) {
 		return -EACCES;
 	}
 	if (onrp_sec_pdu_inspect(d->buf, len, &sp) != 0) {
@@ -164,7 +168,9 @@ static int open_sec(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx
 	}
 	(void)onrp_sec_iv_from_hdr(&sp.hdr, hpc, peer, mac->long_id, &iv);
 
-	int n = onrp_sec_open(&mac->keys, &iv, d->buf, len);
+	/* By the Key Index its IE names, else both pairs (K2). */
+	int n = mac_keys_open(mac, sp.sec_ie_hpc, sp.info.key_index, &iv, d->buf, len,
+			      &d->key_index);
 
 	if (n < 0) {
 		return n == -EMSGSIZE ? -ENOMSG : -EBADMSG;

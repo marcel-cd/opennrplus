@@ -25,6 +25,7 @@ typedef enum {
 	JOIN_REPORT_REJOINED = 2,
 	JOIN_REPORT_REMOVED = 3,
 	JOIN_REPORT_SYNC = 4,
+	JOIN_REPORT_KEYS = 6, /* the Key Index it holds (plan 5.5) */
 } join_report_change_t;
 
 /* Subscribes to BROKER_EVENT_CONNECTED for the sync. */
