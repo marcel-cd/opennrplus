@@ -73,7 +73,8 @@ ZTEST(mac_assoc, test_one_pt)
 	TC_PRINT("child %s\n", line);
 	zassert_equal(c.long_id, PT1_ID);
 	zassert_equal(c.short_id, ps.short_id);
-	zassert_equal(c.dev_class, ONRP_MAC_CLASS_BATTERY, "Power const: battery class");
+	zassert_true(c.power_const, "its Power Const");
+	zassert_str_equal(c.policy, "battery", "the tests' app: Power Const -> battery");
 	/* 4.2f (S1): its first uplink after the association sets up the
 	 * link HPC (once the grid has a rate: the second beacon). */
 	zassert_true(c.sec == ONRP_MAC_LINK_MODE1 || c.sec == ONRP_MAC_LINK_HPC);
@@ -111,7 +112,8 @@ ZTEST(mac_assoc, test_two_collide_then_both)
 	child(0, &a);
 	child(1, &b);
 	zassert_not_equal(a.long_id, b.long_id);
-	zassert_equal(a.dev_class, ONRP_MAC_CLASS_MAINS);
+	zassert_false(a.power_const);
+	zassert_str_equal(a.policy, "default");
 	zassert_equal(a.alloc.repeat, 100);
 	zassert_true(a.alloc.block != b.alloc.block || a.alloc.first_frame % 100 !=
 						     b.alloc.first_frame % 100,

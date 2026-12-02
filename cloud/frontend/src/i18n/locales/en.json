@@ -352,6 +352,19 @@
       "value": "Value",
       "save_one": "Save {{count}} change",
       "save_other": "Save {{count}} changes"
+    },
+    "airtime": {
+      "title": "Airtime policies",
+      "hint": "The gateways' policies and their numbers; which node gets which is the gateway firmware's choice; a node gets a change when it associates again",
+      "none": "No gateway has reported its policies yet.",
+      "firmware": "Firmware",
+      "range": "Range",
+      "unreported": "Keys of policies no gateway reports",
+      "raOnly": "random access only",
+      "every": "an allocation every {{n}} frames",
+      "listenEvery": "listens every {{n}}th",
+      "length": "parts of {{n}} subslots",
+      "alwaysListen": "always listening"
     }
   }
 }

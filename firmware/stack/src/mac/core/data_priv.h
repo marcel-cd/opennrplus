@@ -12,6 +12,10 @@
  *   ft_resp.c     FT: the response sealed in advance, the HARQ responder
  *   ft_dl.c       FT: DL HARQ per child, DL occurrences
  *   ft_data.c     FT: occurrences (UL window), uplinks, forgetting
+ *   ft_ra.c       FT: data off the allocation (4.7) — from the door,
+ *                 its answer, DL to a child that listens
+ *   pt_ra_data.c  PT: its uplink by random access (4.7)
+ *   pt_lis.c      PT: always listening between its operations (4.7)
  *   pt_data.c     PT: its occurrences — UL, DL window, the timer
  *   pt_harq.c     PT: UL HARQ, keep-alive, loss; what the FT sent
  *   pt_t2.c       PT: the grid by T2 (anchor + drift), beacon fallback
@@ -183,6 +187,23 @@ uint32_t mac_ft_data_next(const struct onrp_mac *mac);
 /* Occurrences of frame f: UL windows, DL occurrences. */
 void mac_ft_data_due(struct onrp_mac *mac, uint64_t now, uint32_t f);
 void mac_ft_data_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
+/* A Resynchronizing HPC from the child: the link HPC for both directions;
+ * its Association Release (5.8.6). */
+void mac_ft_link_setup(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t hpc, uint16_t sn);
+void mac_ft_released(struct onrp_mac *mac, struct onrp_mac_child *c, uint8_t cause);
+/* The header the child's next PDU gets (S1). */
+uint8_t mac_ft_hdr_kind(const struct onrp_mac *mac, const struct onrp_mac_child *c);
+
+/* ft_ra.c (4.7): what the door received (data from a child, else
+ * association signalling); a DL TB to a child that listens, now; the
+ * feedback deadlines of those; a unicast TX of ours went out. */
+void mac_ft_door_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx);
+void mac_ft_ra_dl(struct onrp_mac *mac, struct onrp_mac_child *c);
+void mac_ft_ra_tick(struct onrp_mac *mac, uint64_t now);
+/* When the FT's timer must run for those (0: nothing). */
+uint64_t mac_ft_ra_wake(const struct onrp_mac *mac);
+void mac_ft_ra_utx_done(struct onrp_mac *mac, uint32_t peer, uint32_t seq, uint8_t result);
+
 /* ft_child.c: children silent for keepalive.forget_after UL periods are
  * lost (5.8.7). */
 void mac_ft_child_forget(struct onrp_mac *mac, uint64_t now);
@@ -209,6 +230,34 @@ bool mac_pt_ul_wanted(const struct onrp_mac *mac, uint32_t f);
 /* The TB for the occurrence of frame f (new or a retransmission) and its
  * HARQ fields; < 0 if none could be built. */
 int mac_pt_ul_tb(struct onrp_mac *mac, uint32_t f, struct onrp_phy_harq *h);
+/* The same for random access (4.7): a TB of n subslots; its length. */
+int mac_pt_ul_tb_ra(struct onrp_mac *mac, uint32_t f, uint8_t n);
+/* The TB was answered (ACK; in frame f) / NACKed or not answered. */
+void mac_pt_ul_acked(struct onrp_mac *mac, uint32_t f);
+void mac_pt_ul_nacked(struct onrp_mac *mac, bool rv0);
+/* Open a PDU from the FT (T2, SDU up, release, HPC request): MAC_DL_*
+ * or 0; *sdu: it carried one. */
+enum { MAC_DL_OPENED = 1, MAC_DL_DUP = 2 };
+int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint64_t now,
+		   bool *sdu);
+/* pt_ra_data.c, pt_lis.c (4.7): the link has no allocation (associated)
+ * / always listens; the uplink by random access when there is something;
+ * the RA job's answer / its window ended without one; the listening RX
+ * (tick, stop before another operation, its events, its deadline). */
+bool mac_pt_ra_ul(const struct onrp_mac *mac);
+uint8_t mac_pt_ra_len(const struct onrp_mac *mac);
+void mac_pt_ra_data_tick(struct onrp_mac *mac, uint64_t now);
+void mac_pt_ra_data_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx);
+void mac_pt_ra_data_noresp(struct onrp_mac *mac, uint64_t now);
+bool mac_pt_lis_wanted(const struct onrp_mac *mac);
+void mac_pt_lis_tick(struct onrp_mac *mac, uint64_t now);
+void mac_pt_lis_stop(struct onrp_mac *mac);
+void mac_pt_lis_before(struct onrp_mac *mac, uint64_t t);
+/* PT: when its timer must run for the uplink by random access (0: no). */
+uint64_t mac_pt_ra_data_wake(const struct onrp_mac *mac);
+void mac_pt_lis_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
+uint64_t mac_pt_lis_wake(struct onrp_mac *mac);
+
 /* KeepAlivePeriod (UL_PERIOD) in frames. */
 uint32_t mac_ul_period_frames(const struct onrp_mac *mac);
 /* The end of an occurrence in which our UL went out. */

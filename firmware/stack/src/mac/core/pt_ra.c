@@ -27,13 +27,15 @@
  *    Expired: RACH invalid, association released, FT selection again.
  *  - An attempt whose LBT, TX or window would touch the next Cluster
  *    Beacon window is moved on (impl.).
+ *  - Data (4.7, pt_ra_data.c): the same, with the feedback for the FT's
+ *    DL TB in the header; its window and its answer go there.
  * Where an attempt goes (door, count, fit, window): pt_ra_plan.c.
  */
 
 #include <onrp/mac/core.h>
 #include <onrp/util.h>
 
-#include "assoc_priv.h"
+#include "data_priv.h"
 
 static uint16_t cw_min(const struct onrp_mac *mac)
 {
@@ -142,6 +144,8 @@ static void send(struct onrp_mac *mac, uint64_t now)
 		(void)mac_pt_assoc_request(mac);
 	}
 
+	struct onrp_mac_pt_data *d = &mac->pt.d;
+	bool fb = ra->job == MAC_RA_DATA && d->fb_pending;
 	const struct onrp_phy_tx tx = {
 		.start_time = ra->tx_time,
 		.handle = MAC_HANDLE(mac, MAC_H_PT_RA, ++ra->tx_seq),
@@ -152,13 +156,23 @@ static void send(struct onrp_mac *mac, uint64_t now)
 		.lbt_period = MAC_STF_GI_TICKS, /* MINIMUM_LBT_PERIOD (7.2) */
 		.lbt_threshold_dbm = mac_chan_thr_max(onrp_phy_caps(phy), mac->pt.ft.carrier),
 		.hdr = ONRP_PHY_HDR_T2_NO_HARQ, /* 5.8.4: answered by a MAC PDU */
+		/* 5.5.1: feedback for the FT's DL TB "in the next packet". */
+		.fb = fb ? (struct onrp_phy_fb){.format = ONRP_PHY_FB_FORMAT_1,
+						.info = onrp_phy_fb1_info(d->fb_process, d->fb_ack, 0,
+									  0)}
+			 : (struct onrp_phy_fb){0},
 		.data = ra->pdu,
 		.len = ra->len,
 	};
-	int err = onrp_phy_tx(phy, &tx);
+	int err;
 
+	mac_pt_lis_before(mac, ra->tx_time - MAC_STF_GI_TICKS); /* the radio for this (4.7) */
+	err = onrp_phy_tx(phy, &tx);
 	ra->wake = 0;
-	if (err == 0 && ra->job == MAC_RA_REQUEST) {
+	if (err == 0 && fb) {
+		d->fb_pending = false;
+	}
+	if (err == 0 && (ra->job == MAC_RA_REQUEST || ra->job == MAC_RA_DATA)) {
 		const struct onrp_phy_rx rx = {
 			.start_time = mac_pt_ra_window_open(mac, ra->tx_frame, ra->tx_time),
 			.handle = MAC_HANDLE(mac, MAC_H_PT_RESP, ++ra->rx_seq),
@@ -214,6 +228,18 @@ static void tx_done(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 		uint8_t job = ra->job;
 
 		mac->stats.ra_tx++;
+		if (job == MAC_RA_DATA) {
+			struct onrp_mac_pt_data *d = &mac->pt.d;
+
+			mac->stats.data.ra_tx++;
+			mac->stats.data.keepalive += d->tb_ka && d->rv_ix == 0;
+			if (d->rv_ix == 0) {
+				mac->stats.data.tbs++;
+			} else {
+				mac->stats.data.retx++;
+			}
+			return; /* its window is open */
+		}
 		if (job == MAC_RA_RELEASE) {
 			ra->job = MAC_RA_NONE;
 		}
@@ -237,7 +263,7 @@ static void window_done(struct onrp_mac *mac, uint64_t now)
 	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
 
 	ra->rx_open = false;
-	if (ra->job != MAC_RA_REQUEST) {
+	if (ra->job != MAC_RA_REQUEST && ra->job != MAC_RA_DATA) {
 		return; /* answered */
 	}
 	/* 5.3.4: a collision. */
@@ -250,6 +276,11 @@ static void window_done(struct onrp_mac *mac, uint64_t now)
 		ra->fail_at = now + ONRP_PHY_MS_TO_TICKS(MAC_RACH_FAIL_MS);
 	}
 	ra->cur_pos++;
+	if (ra->job == MAC_RA_DATA) {
+		ra->job = MAC_RA_NONE;
+		mac_pt_ra_data_noresp(mac, now);
+		return;
+	}
 	mac_pt_assoc_noresp(mac, now);
 }
 
@@ -263,7 +294,9 @@ void mac_pt_ra_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 			tx_done(mac, evt);
 		}
 	} else if (seq == (ra->rx_seq & 0xFFFFFFU)) {
-		if (evt->type == ONRP_PHY_EVT_RX) {
+		if (evt->type == ONRP_PHY_EVT_RX && ra->job == MAC_RA_DATA) {
+			mac_pt_ra_data_rx(mac, &evt->rx);
+		} else if (evt->type == ONRP_PHY_EVT_RX) {
 			mac_pt_assoc_on_rx(mac, &evt->rx, true);
 		} else if (evt->type == ONRP_PHY_EVT_RX_ERR) {
 			mac->stats.rx_err++;

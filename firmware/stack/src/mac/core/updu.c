@@ -131,6 +131,12 @@ static void take(struct mac_updu *u, const struct onrp_mac_ie_val *v)
 		u->has_token = true;
 		u->token = v->access_token.nonce;
 		break;
+	case ONRP_MAC_IE_ESCAPE:
+		if (v->prop == ONRP_MAC_PROP_AIRTIME) {
+			u->has_airtime = true;
+			u->airtime = v->airtime;
+		}
+		break;
 	default:
 		break;
 	}

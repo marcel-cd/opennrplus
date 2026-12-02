@@ -9,6 +9,7 @@
  *   uart.c    async UART: DMA buffers, RX ring, link_send()
  *   slip.c    SLIP + CRC-16 framing (encode, decode)
  *   ctrl.c    control frames (`?M`/`!M`, `?V`/`!V`, `!F`) and `!H`
+ *   airtime.c `!A` the airtime policies (plan 4.7)
  *   fleet.c   fleet table (`F`)
  *   frames.c  application frames (`M`, `D`, `P`, `E`, `X`)
  */
@@ -78,6 +79,8 @@ void link_hb_start(void);
 
 /* A `!C` frame (whole, tag included). Link work queue only. */
 void link_mac_cfg_on_frame(const uint8_t *f, size_t len);
+/* airtime.c: `!A` (after every `!V`). */
+void link_airtime_announce(void);
 
 /* ---- fleet.c ------------------------------------------------------------------ */
 

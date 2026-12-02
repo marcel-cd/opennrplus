@@ -120,7 +120,7 @@ ZTEST(mac_assoc_alloc, test_never_overlap_or_busy)
 				      "children %d and %d meet", i, j);
 		}
 		TC_PRINT("%s block %u, every %u, first frame %u\n",
-			 onrp_mac_dev_class_str(c[i].dev_class), c[i].alloc.block, c[i].alloc.repeat,
+			 c[i].policy, c[i].alloc.block, c[i].alloc.repeat,
 			 c[i].alloc.first_frame);
 	}
 }

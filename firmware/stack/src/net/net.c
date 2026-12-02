@@ -16,11 +16,11 @@
 
 #include "net_priv.h"
 
-/* doc/stack/dlc.md, "Timing": the largest SDU down to a battery PT takes
- * up to ~2.5 min at one segment per listen occurrence (10 s). */
+/* doc/stack/dlc.md, "Timing": the largest SDU down to a PT that listens
+ * every 10 s takes up to ~2.5 min at one segment per listen occurrence. */
 #define RX_DISCARD_MS_DEFAULT 180000U
-/* The longest lifetime Table 5.3.3.2-2 can signal: a battery child's DL
- * occurrences are 10 s apart, so this is a handful of attempts. */
+/* The longest lifetime Table 5.3.3.2-2 can signal: with DL occurrences
+ * 10 s apart this is a handful of attempts. */
 #define TX_DISCARD_MS_DEFAULT 60000U
 
 void onrp_net_cfg_defaults(struct onrp_net_cfg *cfg)

@@ -21,7 +21,6 @@ int onrp_mac_cfg_derive(const struct onrp_mac_cfg *c, struct onrp_mac_params *p,
 	if (err) {
 		return err;
 	}
-
 	memset(p, 0, sizeof(*p));
 	/* A frame is 10 ms (μ = 1, TS 103 636-3 4.3); every coded beacon
 	 * period is a whole number of frames. */

@@ -29,6 +29,7 @@
 #include "node_data.h"
 #include "node_mac.h"
 #include "node_mac_priv.h"
+#include "node_mac_store.h"
 #include "pingpong.h"
 
 LOG_MODULE_REGISTER(node_mac, CONFIG_APP_LOG_LEVEL);
@@ -173,13 +174,12 @@ static int start(enum onrp_mac_role role, bool as_pledge)
 	if (err == 0) {
 		struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
 
-		/* The instance is new: keys (S1), class, the switch again. A
-		 * pledge (4.3b) has no keys and joins as a mains node. */
+		/* The instance is new: keys (S1), Power Const, the switch again. A
+		 * pledge (4.3b) has no keys and joins without Power Const. */
 		if (!as_pledge) {
 			err = node_mac_keys_give(m);
 		}
-		(void)onrp_mac_power_constrained_set(m, IS_ENABLED(CONFIG_ONRP_NODE_BATTERY) &&
-							!as_pledge);
+		(void)onrp_mac_power_constrained_set(m, node_mac_battery() && !as_pledge);
 		if (role == ONRP_MAC_ROLE_PT) {
 			(void)onrp_mac_pledge_set(m, as_pledge);
 			(void)onrp_mac_pledge_search_set(m, &search);
@@ -231,6 +231,14 @@ int node_mac_status(struct onrp_mac_status *st)
 struct onrp_mac_cfg *node_mac_cfg(void)
 {
 	return &cfg;
+}
+
+bool node_mac_battery(void)
+{
+	uint8_t p = node_mac_store_power();
+
+	return p == NODE_MAC_POWER_BATTERY ||
+	       (p == NODE_MAC_POWER_DEFAULT && IS_ENABLED(CONFIG_ONRP_NODE_BATTERY));
 }
 
 int node_mac_cfg_apply(const char **why)

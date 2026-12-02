@@ -50,10 +50,7 @@ from it at runtime. "decided" = confirmed 2026-11-28; "default, tune in
 | `rach.every_frames` | 10 (every 100 ms) | default, tune in 6.1 | RACH IE Repeat 01, Repetition 10 |
 | `rach.length_slots` | 2 | default, tune in 6.1 | RACH IE Length |
 | `rach.cw_min_sig`, `rach.cw_max_sig` | 1, 1 (CW 8 / 256) | default, tune in 6.1 | RACH IE |
-| `alloc.repeat_frames.battery` | 250 (2.5 s) | decided via `listen_every`, see below | Resource Allocation Repetition |
-| `alloc.listen_every.battery` | 4 (→ 10 s) | decided | — (impl.) |
-| `alloc.repeat_frames.mains` | 100 (1 s) | default, tune in 6.1 | Resource Allocation Repetition |
-| `alloc.repeat_frames.router_parent` | 10 (100 ms) | default, tune in 6.1 (4.5) | Resource Allocation Repetition |
+| `airtime.<policy>.<field>` | the policy's own values (the stack's `default`: repetition 100, length 2, listen_every 1, always_listen 0; the gateway's: "Airtime policies") | default, tune in 6.1 | Resource Allocation Repetition and Length; repetition 0: no Resource Allocation IE; the rest in the OpenNR+ airtime IE ("Airtime policies") |
 | `assoc.max_children` | 32 (= `ONRP_MAC_CHILD_MAX`, the table) | default (impl.) | more get reject cause "no sufficient HW capacity" |
 | `join.max_pledges` | 2 | default (4.3b) | — (impl.): children the FT takes without MAC security at a time, for the join only ("Join path"); 0: none, a plain request gets reject cause 3 |
 | `join.pledge_time_s` | 120 | default (4.3b) | — (impl.): after that the FT releases a pledge (Association Release, cause 0) |
@@ -150,17 +147,18 @@ door frames (every 10th):             door 8-11, block 1 not used; block 5 kept 
   step 6).
 
 **Capacity** (defaults): 6 blocks per frame = 600 per second. Positions
-(phase × block) per class and what the rules take away:
+(phase × block) per Repetition, length 2, and what the rules take away
+(the gateway's policies, "Airtime policies"):
 
-| Class | Repeat | Positions | Not given | Usable |
+| Policy | Repetition | Positions | Not given | Usable |
 |---|---|---|---|---|
-| battery | 250 frames (2.5 s) | 1500 | block 0: 5 phases (≡ 0 mod 50 meet a beacon frame); blocks 1 and 5: 25 phases each (door frames) | 1445 |
-| mains | 100 (1 s) | 600 | block 0: 1; blocks 1, 5: 10 each | 579 |
-| router parent | 10 (100 ms) | 60 | block 0: 1; blocks 1, 5: 1 each | 57 |
+| `battery` | 250 frames (2.5 s) | 1500 | block 0: 5 phases (≡ 0 mod 50 meet a beacon frame); blocks 1 and 5: 25 phases each (door frames) | 1445 |
+| `default` | 100 (1 s) | 600 | block 0: 1; blocks 1, 5: 10 each | 579 |
+| `router` | 10 (100 ms) | 60 | block 0: 1; blocks 1, 5: 1 each | 57 |
 
-Across classes an allocation blocks the phases of the other class that
-are congruent modulo the gcd (a mains block takes 5 battery phases of
-its block). Today the child table binds first: 32 per FT
+Across Repetitions an allocation blocks the phases of the other that are
+congruent modulo the gcd (a block every 100 frames takes 5 of the
+250-frame phases of its block). Today the child table binds first: 32 per FT
 (`ONRP_MAC_CHILD_MAX`, `assoc.max_children`). Reserved airtime: block 0
 in the 3 beacon frames per 4 s (0.13 % of the blocks), blocks 1 and 5
 in every 10th frame (3.3 %), the guard 2 of 8 subslots of every block
@@ -168,16 +166,111 @@ in every 10th frame (3.3 %), the guard 2 of 8 subslots of every block
 
 **Allocation per child (R1, as built):** one Resource Allocation IE in
 the Association Response: Allocation Type 11 (DL first, then UL), Add 0,
-ID 0 (unicast), Repeat 001 every `alloc.repeat_frames.<class>` frames,
+ID 0 (unicast), Repeat 001 every Repetition frames of its link,
 SFN 1 = the first occurrence is the next frame with that SFN (at most
 `repeat` frames after the response, so one SFN value names it),
-Validity 0xFF, lengths 2 subslots. Position = hash(Long RD ID)
-(MurmurHash3 finaliser) mod (repeat × blocks), on a clash the next free
-position; a child that associates again keeps its place, named by its
-next occurrence. Class from the Association Request: FT mode → router
-parent (4.5), Power const → battery (impl.: Table 6.4.2.2-1 defines Power
-const for an RD in FT mode only; a PT-only RD sets it for "battery
-powered"), else mains.
+Validity 0xFF, lengths = the policy's part. Position = hash(Long RD ID)
+(MurmurHash3 finaliser) mod (repeat × blocks of that part length's
+grid), on a clash the next free position; a child that associates again
+keeps its place while its link is unchanged, named by its next
+occurrence. The policy: "Airtime policies" below.
+
+## Airtime policies (4.7, as built)
+
+The network decides which airtime a node's link gets, the node follows
+(`doc/architecture.md`, "Airtime rules"; decided by the user 2026-12-02,
+`include/onrp/mac/airtime.h`). The FT allocates (-4 5.8.5), the gateway
+is the network app.
+
+- **A link** (`struct onrp_airtime_link`) in the standard's terms:
+  Repetition (frames between allocations; 0: none, random access only)
+  and Length (subslots of its UL and DL part) of the Resource Allocation
+  (6.4.3.3); and what the standard leaves to the implementation:
+  `listen_every` (the node listens in every n-th allocation) and
+  `always_listen` (its receiver is on between its operations).
+- **A policy** (`struct onrp_airtime_policy`): a name, a label for the
+  UI, its link and which fields are `tunable`. The stack derives the keys
+  `airtime.<name>.<field>` (field: `repetition`, `length`,
+  `listen_every`, `always_listen`), their ranges (0–255, 2–8, 1–255, 0–1)
+  and hashes (FNV-1a, how the configuration keeps them); the network
+  configuration sets them (C2), the radio gets them in `!C`. The stack
+  has one, `default` (repetition 100, length 2, every allocation, all
+  tunable, always registered); the app registers its own at start-up
+  (`onrp_airtime_policy_register()`: a bad name or label, a value out of
+  range or a key hash taken refuse it).
+- **The selection is code** at the FT: the app's function
+  (`onrp_airtime_selector_set()`) from the node's facts — its Association
+  Request's Power Const and FT Mode (6.4.2.4), its Long RD ID, joining
+  (no MAC security) — to a policy; NULL, no selector, or a policy not
+  registered: `default`. The node defines nothing.
+- **The FT tells the node** (`ft_assoc.c`, `pt_resp.c`): the Resource
+  Allocation IE (none for Repetition 0) and in every accepted response
+  the OpenNR+ airtime IE (escape IE, sub-type 3, 3 octets:
+  `include/onrp/mac/ie.h`) with its length, `listen_every` and
+  `always_listen`. A response without it (another FT): every allocation
+  listened to, never always listening (impl.). The link is checked at the
+  FT (`core/airtime.c`): length 2..8 and its transport block within the
+  PDU buffers at radio.mcs, `listen_every` at least 1.
+- **The gateway's policies** (`firmware/gateway/radio/src/modules/mac/
+  gw_airtime.c`): `battery` (Power Const: every 250 frames, listened to
+  every 4th = 10 s), `router` (FT Mode: every 10 frames), `listening` (a
+  Thingy:91 X without Power Const, from the fleet table: no allocation,
+  always listening), else and every pledge `default`. The radio reports
+  them to the host (`!A`, `doc/gateway/host-link.md`), the host to the
+  cloud (`GatewayStatus.airtime`), where the Network page shows them with
+  their tunable fields. On a node, `mac power battery|mains|default` sets
+  its Power Const (stored; default: the board).
+- **Routers** (decided by the user 2026-12-02, built with the mesh
+  routing): a router gets its children's links from the gateway — it
+  admits a new child with `default`, reports its facts upward, the
+  gateway's selection answers, the router changes the link by the
+  standard's Reconfiguration (-4 5.10; proposed by Claude).
+- **Part length.** Parts of L subslots have blocks of their own
+  pitch, UL L | gap D | DL L | guard G (L = 5: 14, three a frame); an
+  allocation is a subslot range every `repeat` frames, a clash an overlap
+  of two ranges (guard included) in a common frame; the beacon area, the
+  door and the response block are ranges too (`fmap.c`, `alloc.c`). The
+  FT's own grid (door, response block, its unicast TX) keeps L = 2. PDU
+  buffers: `CONFIG_ONRP_PHY_RX_MAX_LEN` 256 (L = 5 at MCS2 is 205 octets),
+  `ONRP_MAC_SDU_MAX` 224; a longer length is shortened at the FT to the
+  longest whose transport block fits. The FT's MAC SDU size is per child
+  (`onrp_mac_data_max_to()`).
+- **No allocation** (Repetition 0): no Resource Allocation IE in the
+  response; the node follows the Cluster Beacons (Association Control
+  CB_M 0: T2 needs uplinks on an allocation).
+- **Uplink by random access** (no allocation, -4 5.3; `pt_ra_data.c`): every
+  UL TB — SDU, feedback, Resynchronizing HPC, keep-alive — goes into the
+  FT's door with LBT and backoff, PLCF format 001 with the feedback for
+  the FT's DL TB in its header, as long as half the door (at most the
+  length and MAX RACH Length). The FT (`ft_ra.c`) opens it on the
+  link's counter (a repeat after a lost answer: answered again, not
+  delivered again) and answers in the response window at the first free
+  block, filling the part: its DL TB, or a control PDU with a One time
+  HPC of its own — the answer to the Resynchronizing HPC must open before
+  the PT knows the link HPC. A PDU of the FT in the window is the
+  acknowledgement (5.3.4); none: CW doubles, the same TB again,
+  harq.max_retx.
+- **Always listening** (`always_listen`; `pt_lis.c`): the FT said so in
+  the airtime IE; the PT keeps a continuous RX to its Short RD ID between
+  its other operations (ended the radio's gap before the next; cancelled when
+  one is planned earlier). The FT sends it a DL TB at once, in the first
+  free block of its own frame (format 001: a continuous RX does not
+  receive format 000; impl.: its own resource, no LBT); the feedback
+  comes by random access at the next door, without it within 3 door
+  periods the TB goes again. Simulator: the DL arrives 2 ms after it was
+  queued.
+- **Without listening and without slots** a node gets DL only in the
+  answer to its own uplinks (as LoRaWAN class A).
+- **Bench 2026-12-02** (plan 4.7, first round: fixed classes chosen by
+  both sides, the same mechanisms): a Thingy without slots, on random access, always
+  listening, part 5 — reports by random access, 27 of 27 TBs answered in
+  3.5 min; LED downlinks delivered and acknowledged 42–214 ms after the
+  radio queued them; the battery Thingy unchanged.
+- **Mechanisms.** Each stays in its own files — beacons, random access,
+  dedicated slots, always listening — and a policy's link switches them.
+  A policy's own mechanism (its own entries in the frame) needs the
+  timetable that settles conflicts by priority: with 4.5, where a router
+  first runs both sides at once (proposed by Claude).
 
 ## Fixed choices (not configuration)
 
@@ -269,7 +362,7 @@ Association Control IE (CB_M 1 — T2 replaces beacon monitoring —,
 ULPeriod, DLdataReception 0), Resource Allocation IE (accepted only, R1),
 Access Token IE = the Association Nonce (the request's HPC), One time HPC
 of the child's link counter (rejects: a counter of their own). Child
-table: Long / Short RD ID, class, allocation, last seen, RSSI-2 / SNR,
+table: Long / Short RD ID, Power Const / FT Mode, airtime policy and link, allocation, last seen, RSSI-2 / SNR,
 link security, link counter, the request's (HPC, SN).
 
 **PT on the answer** (`pt_resp.c`): its Access Token must be the
@@ -374,7 +467,7 @@ endpoint forwarded). Rule J1 in `doc/architecture.md`.
   silent pledges go like every child (`keepalive.forget_after`).
 - **After the join** the node ends the join link (Association Release,
   plain) and starts again with its keys and its Long RD ID: a sealed
-  request, the link HPC, its own device class. A sealed request from the
+  request, the link HPC, its own Power Const. A sealed request from the
   Long RD ID of a pledge turns that child into a secured one.
 
 Cost of a join on the air (simulator, MCS2): an 80-octet Join Response
@@ -421,8 +514,8 @@ FT        UL window| D = 2    | answer at n + D + 1 | guard G = 2
   next packet"), else a control PDU (format 001): T2 correction, header
   by link state.
 - **DL when the child sends nothing:** in its next listen occurrence
-  (battery: every `alloc.listen_every.battery`-th = 10 s; mains: every
-  one) as a scheduled TX in the DL part, format 000; the FT does not open
+  (every `listen_every`-th its link has — the gateway's `battery`: 4th =
+  10 s; `default`: every one) as a scheduled TX in the DL part, format 000; the FT does not open
   the UL window of that occurrence (impl.: the radio cannot turn from it
   to a TX 2 subslots later). A UL the PT sends into such an occurrence is
   not received; the PT sees the DL without feedback for its process and
@@ -950,7 +1043,7 @@ frame instead of 6. Two steps, the default map unchanged until both pass:
   the modem turns faster than its reported gap for a scheduled TX.
 - *The HARQ answer → the next block's UL window* (the case that
   matters): needs children in adjacent blocks of the same frame. On the
-  radio `mac set alloc.repeat_frames.mains 1` before the nodes
+  radio `mac set airtime.default.repetition 1` before the nodes
   associate, two or three mains nodes (DKs, `BOARD=dk`) — they get
   blocks 2, 3, 4 every frame (simulator: `test_data_load.c`); each sends
   (`mac send …` repeatedly). With today's G = 2 the radio's `windows

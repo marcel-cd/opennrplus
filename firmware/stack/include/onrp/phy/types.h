@@ -59,7 +59,7 @@ extern "C" {
 #ifdef CONFIG_ONRP_PHY_RX_MAX_LEN
 #define ONRP_PHY_RX_MAX_LEN       CONFIG_ONRP_PHY_RX_MAX_LEN
 #else
-#define ONRP_PHY_RX_MAX_LEN       128
+#define ONRP_PHY_RX_MAX_LEN       256
 #endif
 
 /* ---- Identities -------------------------------------------------------- */

@@ -8,6 +8,9 @@
  *   mac/keys  the MAC security mode 1 key pair (S1, pre-shared until
  *             CoJP): cipher key, then integrity key, 16 octets each
  *   mac/auto  start the PT at boot with them (1 octet; absent: on)
+ *   mac/power battery or mains: Power Const, which the gateway's
+ *             airtime policy sees (plan 4.7; 1 octet NODE_MAC_POWER_*;
+ *             absent: the board's default)
  *
  * Zephyr settings on NVS, in the partition manager's settings_storage
  * partition: on the nRF9151 DK in the internal flash (added by the
@@ -28,6 +31,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* `mac power` (plan 4.7): what the node says it is. */
+enum { NODE_MAC_POWER_DEFAULT = 0, NODE_MAC_POWER_BATTERY = 1, NODE_MAC_POWER_MAINS = 2 };
+
 #if defined(CONFIG_ONRP_NODE_MAC_STORE)
 
 /* Load the stored keys into the MAC (node_mac_keys_set()) and the
@@ -45,6 +51,10 @@ bool node_mac_store_have_keys(void);
 /* Start the PT at boot (default on); stored at once. */
 int node_mac_store_auto_set(bool on);
 bool node_mac_store_auto(void);
+/* Battery or mains (NODE_MAC_POWER_*), stored at once; from the next
+ * start of the PT. */
+int node_mac_store_power_set(uint8_t p);
+uint8_t node_mac_store_power(void);
 
 /* Once at boot, after the radio is up: with stored keys and autostart
  * on, start the PT as `mac pt start` does. Logs one line. */
@@ -81,6 +91,17 @@ static inline int node_mac_store_auto_set(bool on)
 static inline bool node_mac_store_auto(void)
 {
 	return false;
+}
+
+static inline int node_mac_store_power_set(uint8_t p)
+{
+	(void)p;
+	return -ENOTSUP;
+}
+
+static inline uint8_t node_mac_store_power(void)
+{
+	return NODE_MAC_POWER_DEFAULT;
 }
 
 static inline void node_mac_store_autostart(void)

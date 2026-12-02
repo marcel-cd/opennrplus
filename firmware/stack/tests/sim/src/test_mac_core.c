@@ -9,6 +9,8 @@
 
 #include <errno.h>
 
+#include <string.h>
+
 #include <zephyr/ztest.h>
 
 #include <onrp/mac/codes.h>
@@ -43,7 +45,73 @@ ZTEST(mac_core, test_cfg_defaults_valid)
 	zassert_equal(p.tx_power_code, 10);
 	zassert_equal(p.mcs, 2, "MCS2 since 4.3c");
 	zassert_equal(c.security.mode, 1);
-	zassert_equal(c.alloc.repeat_frames_battery, 250);
+	/* No airtime parameter set: every policy at its defaults (4.7). */
+	zassert_equal(c.airtime.n, 0);
+}
+
+ZTEST(mac_core, test_cfg_airtime)
+{
+	static const struct onrp_airtime_policy mine = {
+		.name = "mine",
+		.label = "Mine",
+		.link = {.repetition = 0, .length = 4, .listen_every = 1, .always_listen = true},
+		.tunable = ONRP_AIRTIME_LENGTH | ONRP_AIRTIME_ALWAYS_LISTEN,
+	};
+	struct onrp_airtime_policy bad = mine;
+	struct onrp_mac_cfg c;
+	struct onrp_airtime_link l;
+	char key[ONRP_AIRTIME_KEY_MAX + 1];
+	int32_t v = 0, lo, hi;
+
+	onrp_mac_cfg_defaults(&c);
+	/* default: always there, every field tunable. */
+	zassert_equal_ptr(onrp_airtime_policy_at(0), &onrp_airtime_default);
+	zassert_ok(onrp_mac_cfg_key_get(&c, "airtime.default.repetition", &v));
+	zassert_equal(v, 100);
+	zassert_ok(onrp_mac_cfg_key_get(&c, "airtime.default.always_listen", &v));
+	zassert_equal(v, 0);
+	/* The keys and ranges come from the fields. */
+	zassert_equal(onrp_airtime_key(&mine, ONRP_AIRTIME_LENGTH, key, sizeof(key)), 19);
+	zassert_str_equal(key, "airtime.mine.length");
+	zassert_ok(onrp_airtime_field_range(ONRP_AIRTIME_REPETITION, &lo, &hi));
+	zassert_true(lo == 0 && hi == 255);
+	zassert_ok(onrp_airtime_field_range(ONRP_AIRTIME_LENGTH, &lo, &hi));
+	zassert_true(lo == 2 && hi == 8);
+	zassert_equal(onrp_airtime_field_range(3, &lo, &hi), -EINVAL, "not one field");
+	/* An app's: its tunable fields only, in range. */
+	zassert_ok(onrp_airtime_policy_register(&mine));
+	zassert_ok(onrp_airtime_policy_register(&mine), "again: 0");
+	zassert_ok(onrp_mac_cfg_key_set(&c, "airtime.mine.length", 6));
+	zassert_equal(onrp_mac_cfg_key_set(&c, "airtime.mine.length", 9), -ERANGE);
+	zassert_equal(onrp_mac_cfg_key_set(&c, "airtime.mine.repetition", 5), -ENOENT);
+	zassert_equal(onrp_mac_cfg_key_set(&c, "airtime.nope.length", 3), -ENOENT);
+	zassert_ok(onrp_mac_cfg_key_set(&c, "airtime.default.repetition", 50));
+	zassert_equal(c.airtime.n, 2);
+	onrp_mac_cfg_airtime_link(&c, &mine, &l);
+	zassert_true(l.length == 6 && l.always_listen && l.repetition == 0);
+	onrp_mac_cfg_airtime_link(&c, &onrp_airtime_default, &l);
+	zassert_equal(l.repetition, 50);
+	zassert_ok(onrp_mac_cfg_validate(&c, NULL));
+	zassert_equal_ptr(onrp_airtime_policy_find("mine"), &mine);
+	/* Bad: a name taken, a bad name, a long label, a value out of range. */
+	zassert_equal(onrp_airtime_policy_register(&bad), -EINVAL, "name taken");
+	bad.name = "Mine";
+	zassert_equal(onrp_airtime_policy_register(&bad), -EINVAL, "upper case");
+	bad.name = "mine2";
+	bad.label = "a label longer than thirty-one characters";
+	zassert_equal(onrp_airtime_policy_register(&bad), -EINVAL);
+	bad.label = "Mine 2";
+	bad.link.length = 1;
+	zassert_equal(onrp_airtime_policy_register(&bad), -EINVAL, "length 1");
+	zassert_is_null(onrp_airtime_policy_find("mine2"));
+	/* No selector, or one that gives NULL: default. */
+	struct onrp_airtime_who w = {.power_const = true};
+
+	onrp_airtime_selector_set(NULL);
+	zassert_equal_ptr(onrp_airtime_select(&w), &onrp_airtime_default);
+	onrp_airtime_selector_set(test_airtime_select);
+	w.pledge = true;
+	zassert_equal_ptr(onrp_airtime_select(&w), &onrp_airtime_default, "the app's: a pledge");
 }
 
 ZTEST(mac_core, test_cfg_invalid)
@@ -95,17 +163,25 @@ ZTEST(mac_core, test_cfg_keys)
 	zassert_ok(onrp_mac_cfg_key_set(&c, "radio.tx_power_dbm", -12));
 	zassert_ok(onrp_mac_cfg_key_get(&c, "radio.tx_power_dbm", &v));
 	zassert_equal(v, -12);
-	zassert_ok(onrp_mac_cfg_key_get(&c, "alloc.repeat_frames.battery", &v));
-	zassert_equal(v, 250);
+	zassert_ok(onrp_mac_cfg_key_get(&c, "airtime.default.listen_every", &v));
+	zassert_equal(v, 1);
 	zassert_equal(onrp_mac_cfg_key_set(&c, "radio.mcs", 256), -ERANGE);
 	zassert_equal(onrp_mac_cfg_key_set(&c, "radio.channel", -1), -ERANGE);
 	zassert_equal(onrp_mac_cfg_key_set(&c, "radio.colour", 1), -ENOENT);
 	zassert_ok(onrp_mac_cfg_validate(&c, NULL));
+	unsigned int air = 0;
+
 	while (onrp_mac_cfg_key_name(n) != NULL) {
 		zassert_ok(onrp_mac_cfg_key_get(&c, onrp_mac_cfg_key_name(n), &v));
+		air += strncmp(onrp_mac_cfg_key_name(n), "airtime.", 8) == 0;
 		n++;
 	}
-	zassert_equal(n, 37); /* 2.5 / 5.2: join.window_s .. join.attempts; 5.2c: join.search_s; 5.5: rekey.* */
+	/* 2.5 / 5.2: join.window_s .. join.attempts; 5.2c: join.search_s;
+	 * 5.5: rekey.*; 4.7: the 4 alloc keys went. Then the registered
+	 * policies' tunable fields: default's 4, and those of policies other
+	 * tests registered before. */
+	zassert_equal(n - air, 33);
+	zassert_true(air >= 4, "%u", air);
 }
 
 static void two_nodes(uint16_t period_ms)

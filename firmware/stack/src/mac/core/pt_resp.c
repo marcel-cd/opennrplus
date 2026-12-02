@@ -8,7 +8,9 @@
  *           (Association Nonce), else discarded and FT selection again;
  *           the Resource Allocation (DL + UL, every Repetition frames
  *           from the next frame with the SFN value) is taken; one it
- *           cannot use is released. Rejected (the Access Token checked
+ *           cannot use is released. Its link (4.7, airtime.c): with the
+ *           OpenNR+ airtime IE, how often it listens and whether always;
+ *           no allocation with that IE: random access only. Rejected (the Access Token checked
  *           alike, impl.): no new request to that FT for rejectTime;
  *           "Short RD ID conflict" first picks a new Short RD ID
  *           (4.2.3.3). A pledge refused as "non-secured" (joining
@@ -71,29 +73,41 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 {
 	struct onrp_mac_pt_assoc *as = &mac->pt.as;
 	const struct onrp_mac_res_alloc *r = &u->alloc;
+	const struct onrp_airtime_link *k = &mac->pt.lk;
 	uint32_t f = mac_pt_frame_of(mac, rx->stf_time);
 	uint8_t d;
 
-	if (!u->has_alloc || r->alloc_type != ONRP_MAC_ALLOC_DL_UL ||
+	mac_pt_link_take(mac, u);
+	if (!u->has_alloc && u->has_airtime) {
+		/* No allocation: random access only (4.7). */
+		as->len = k->length;
+		as->alloc = (struct onrp_mac_alloc){.part = as->len};
+		as->dl_start = as->ul_start = 0;
+		as->first_sfn = 0;
+	} else if (!u->has_alloc || r->alloc_type != ONRP_MAC_ALLOC_DL_UL ||
 	    r->repeat != ONRP_MAC_REPEAT_FRAMES || r->repetition == 0 || !r->sfn) {
 		/* 5.8.5: a configuration it cannot work with: release. */
 		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: association without a usable allocation");
 		as->state = ONRP_MAC_ASSOC_DONE;
 		mac_pt_assoc_release(mac, now);
 		return;
+	} else {
+		/* The next frame with that SFN after the one it came in. */
+		d = (uint8_t)(r->sfn_value - mac_pt_frame_sfn(mac, f));
+		as->len = (uint8_t)(r->res[1].len_slots ? 2U * r->res[1].length
+							 : r->res[1].length);
+		as->alloc = (struct onrp_mac_alloc){
+			.valid = true,
+			.part = as->len,
+			.repeat = r->repetition,
+			/* The FT's (plan 4.7): it counts the same. */
+			.listen_every = k->listen_every,
+			.first = f + (d != 0 ? d : 256U),
+		};
+		as->dl_start = r->res[0].start_subslot;
+		as->ul_start = r->res[1].start_subslot;
+		as->first_sfn = r->sfn_value;
 	}
-	/* The next frame with that SFN after the one it came in. */
-	d = (uint8_t)(r->sfn_value - mac_pt_frame_sfn(mac, f));
-	as->alloc = (struct onrp_mac_alloc){
-		.valid = true,
-		.repeat = r->repetition,
-		.listen_every = mac->power_const ? mac->cfg.alloc.listen_every_battery : 1U,
-		.first = f + (d != 0 ? d : 256U),
-	};
-	as->dl_start = r->res[0].start_subslot;
-	as->ul_start = r->res[1].start_subslot;
-	as->len = (uint8_t)(r->res[1].len_slots ? 2U * r->res[1].length : r->res[1].length);
-	as->first_sfn = r->sfn_value;
 	as->rx_hpc = u->hpc;
 	as->rx_sn = u->hdr.sn;
 	as->was_assoc = true;
@@ -104,7 +118,8 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 		.event = ONRP_MAC_ASSOC_ACCEPTED,
 		.peer_long_id = mac->pt.ft.long_id,
 		.peer_short_id = rx->plcf.transmitter_id,
-		.dev_class = mac->power_const ? ONRP_MAC_CLASS_BATTERY : ONRP_MAC_CLASS_MAINS,
+		.power_const = mac->power_const,
+		.link = *k,
 		.rssi_2 = rx->rssi_2,
 	};
 

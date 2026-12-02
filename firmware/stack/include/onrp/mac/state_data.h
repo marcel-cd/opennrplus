@@ -16,15 +16,18 @@
 #include <onrp/mac/data.h>
 #include <onrp/mac/sec.h>
 #include <onrp/phy/plcf.h>
+#include <onrp/phy/types.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* A MAC PDU as sent fills its transport block (TS 103 636-4 5.6,
- * 6.4.3.8; src/mac/core/tb.c): the buffers hold the whole block. 128 =
- * ONRP_PHY_RX_MAX_LEN by default, so the peer receives it whole. */
-#define ONRP_MAC_TB_MAX     128U
+ * 6.4.3.8; src/mac/core/tb.c): the buffers hold the whole block, as
+ * large as the PHY delivers one (ONRP_PHY_RX_MAX_LEN, 256 by default:
+ * a part of 5 subslots at MCS2 is 205 octets, plan 4.6), so the peer
+ * receives it whole. */
+#define ONRP_MAC_TB_MAX     ((unsigned int)ONRP_PHY_RX_MAX_LEN)
 #define ONRP_MAC_UL_HIST    4U   /* PT: uplinks a T2 correction may name */
 
 /* HARQ RX per process (5.5.2): NDI and MAC SN of the TB accepted last. */
@@ -96,6 +99,13 @@ struct onrp_mac_child_data {
 	uint8_t dl_ix;          /* DL queue entry in flight, 0xFF none */
 	uint8_t dl_state;       /* data_priv.h MAC_DL_* */
 	uint8_t dl_ndi, dl_tx;  /* dl_tx: transmissions of the TB so far */
+	/* Off the allocation (4.7): the TB went in a random access response
+	 * or to a child that listens; its feedback is due by dl_at. */
+	bool dl_ra;
+	bool dl_utx;            /* such a TX is with the PHY ... */
+	uint32_t dl_utx_seq;    /* ... this one */
+	uint64_t dl_at;
+	uint64_t dl_try;        /* a child that listens: send its TB then; 0 = nothing */
 };
 
 /* PT: one recent uplink (T2: a correction names it by SN and RV). */
@@ -134,6 +144,8 @@ struct onrp_mac_pt_data {
 	uint16_t tb_sn;
 	uint16_t tb_len;
 	uint8_t ndi, rv_ix;     /* rv_ix: transmissions so far */
+	bool ra_tb;             /* the TB goes by random access (4.7) */
+	uint64_t ra_hold;       /* ... not again before then (a TB failed to build) */
 	uint8_t tb_buf[ONRP_MAC_TB_MAX];
 	bool rv_zero;           /* format 6 feedback: the next one with RV 0 (5.5.2) */
 	/* DL HARQ RX: feedback for the FT's process in our next UL */
@@ -157,6 +169,12 @@ struct onrp_mac_pt_data {
 	uint32_t t2_frame;      /* the uplink whose correction came last */
 	uint64_t t2_at;         /* when (fallback after t2.fallback_after UL periods) */
 	int32_t t2_corr, t2_max;
+	/* Always listening (4.7): the RX between the PT's other operations. */
+	uint64_t occ_lo;        /* the planned occurrence starts then (its guard) */
+	bool lis_open;
+	uint32_t lis_seq;
+	uint64_t lis_end;
+	uint64_t lis_wake;      /* try to open one then; 0 = not needed */
 };
 
 #ifdef __cplusplus

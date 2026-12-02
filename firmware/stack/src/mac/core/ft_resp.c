@@ -71,7 +71,7 @@ bool mac_ft_harq_responder(struct onrp_phy *phy, const struct onrp_phy_harq_req 
 }
 
 /* Which header the child's next PDU gets (S1, dpdu.c). */
-static uint8_t hdr_kind(const struct onrp_mac *mac, const struct onrp_mac_child *c)
+uint8_t mac_ft_hdr_kind(const struct onrp_mac *mac, const struct onrp_mac_child *c)
 {
 	if (!mac_link_sec(mac, c)) {
 		return MAC_DH_DATA;
@@ -86,14 +86,14 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 {
 	const struct onrp_mac_child_data *d = &c->d;
 	const struct mac_dpdu_tx in = {
-		.hdr = hdr_kind(mac, c),
+		.hdr = mac_ft_hdr_kind(mac, c),
 		.plain = !mac_link_sec(mac, c),
 		.peer = c->long_id,
 		.t2 = d->t2_valid,
 		.t2_sn = d->t2_sn,
 		.t2_rv = d->t2_rv,
 		.t2_ticks = d->t2_corr,
-		.subslots = mac->ft.fm.dl_len,
+		.subslots = c->alloc.part,
 		.key_pref = d->key_pref,
 	};
 	uint16_t sn;
@@ -114,8 +114,12 @@ void mac_ft_resp_prepare(struct onrp_mac *mac, struct onrp_mac_child *c)
 	int ix = mac_ft_child_ix(mac, c);
 	int len = -1;
 
+	if (!c->alloc.valid) {
+		return; /* random access only: no uplink on an allocation (4.7) */
+	}
 	r->dl_ix = MAC_NO_IX;
-	if (d->dl_state == MAC_DL_READY && d->dl_ix != MAC_NO_IX) {
+	/* A child that listens gets its DL at once instead (ft_ra.c). */
+	if (d->dl_state == MAC_DL_READY && d->dl_ix != MAC_NO_IX && !c->lk.always_listen) {
 		struct onrp_mac_sdu_q *e = &mac->ft.dlq[d->dl_ix];
 
 		len = mac_ft_dl_build(mac, c, e);

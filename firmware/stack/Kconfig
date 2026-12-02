@@ -13,7 +13,7 @@ menu "PHY port"
 
 config ONRP_PHY_RX_MAX_LEN
 	int "Largest received payload copied into an event (bytes)"
-	default 128
+	default 256
 	range 16 700
 	help
 	  A backend copies the received payload into the event (the nrf91

@@ -23,6 +23,7 @@ export function decodedToRaw(decoded: DecodedUplink): Record<string, unknown> {
       joiningLeftSec: d.joiningLeftSec,
       ...(d.joiningHow ? { joiningHow: d.joiningHow } : {}),
       ...(d.region != null ? { region: d.region } : {}),
+      ...(d.airtime ? { airtime: d.airtime } : {}),
     };
   }
   if (decoded.kind === 'gw/event') {

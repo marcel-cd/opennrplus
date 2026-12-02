@@ -11,8 +11,8 @@
  *    process 0 (pt_harq.c) — and the window for the answer at n + D + 1
  *    (D: the FT's HARQ feedback delay), opened t2.guard_us early as far
  *    as the radio's gap after the UL allows. Else it skips the occurrence
- *    (5.4.3 "should skip"), unless it is a listen occurrence (battery:
- *    every alloc.listen_every.battery-th, impl.): then only the DL window
+ *    (5.4.3 "should skip"), unless it is a listen occurrence (every
+ *    listen_every-th the FT gave, impl., 4.7): then only the DL window
  *    (t2.guard_us on both sides), where the FT can reach it.
  *  - Occurrences whose UL or DL would touch a planned Cluster Beacon
  *    window are skipped (impl.; only while it follows beacons).
@@ -109,6 +109,9 @@ static void plan(struct onrp_mac *mac, uint64_t now)
 	bool cb = mac_pt_cb_window(mac, &clo, &chi);
 
 	d->occ_wake = 0;
+	if (!as->alloc.valid) {
+		return; /* random access only (4.7) */
+	}
 	/* Not before the grid has a rate (two Cluster Beacons, or T2): at
 	 * 40 ppm a 1-s-old single-beacon anchor is 40 µs off, an answer then
 	 * lands a subslot later (5.5.1, n where the reception ended). */
@@ -122,6 +125,7 @@ static void plan(struct onrp_mac *mac, uint64_t now)
 
 		if (lo > earliest && (!cb || hi < clo || lo > chi)) {
 			d->occ_frame = f;
+			d->occ_lo = lo;
 			d->occ_wake = lo - mac_wake_ahead(mac, ONRP_PHY_OP_TX);
 			return;
 		}
@@ -182,7 +186,9 @@ static void run(struct onrp_mac *mac, uint64_t now)
 	d->occ_wake = 0;
 	d->occ_t = t;
 	d->occ_heard = d->occ_fb = false;
-	d->occ_ul = mac_pt_ul_wanted(mac, f) && ul_send(mac, now, t);
+	mac_pt_lis_before(mac, d->occ_lo); /* always listening ends first (4.7) */
+	/* Without an allocation it sends up by random access (4.7). */
+	d->occ_ul = !mac_pt_ra_ul(mac) && mac_pt_ul_wanted(mac, f) && ul_send(mac, now, t);
 	if (d->occ_ul || listen) {
 		/* The answer at n + D + 1 (5.5.1), or the DL part. */
 		uint64_t at = d->occ_ul ? onrp_phy_harq_resp_time(t, as->len, fs, mac->pt.ra.ft_delay)

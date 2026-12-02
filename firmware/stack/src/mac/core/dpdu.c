@@ -197,7 +197,7 @@ static void take(struct mac_dpdu_rx *d, const struct onrp_mac_ie *ie)
 		break;
 	case ONRP_MAC_IE_ESCAPE:
 		/* cl. 6.4.1: an incorrect IE is not acted on. */
-		if (onrp_mac_ie_parse(ie, &v) == 0 && v.time_corr.has_ref) {
+		if (onrp_mac_ie_parse(ie, &v) == 0 && v.prop == 0 && v.time_corr.has_ref) {
 			d->has_t2 = true;
 			d->t2 = v.time_corr;
 		}

@@ -473,6 +473,128 @@ unchanged, and a class written only in the configuration — a mains node
 on random access that always listens — works in the simulator and on the
 boards without a new firmware.
 
+**Block 2026-12-02 (with the part length of 4.6; the user: "yes go").**
+Reworked twice the same day. A first build had a fixed table of four
+classes — the user: "that is hard-coded, for an open stack very bad". A
+second had AirtimePolicies with built-in `battery`, `router_parent`,
+`listening`, `random_access` and the same selection on gateway and node
+— the user: "Battery is not something DECT NR+ has", and "the nodes
+define the policies?". Decided by the user 2026-12-02: **the network
+decides, the node follows; the gateway is the network app; routers get
+the policies from the gateway.**
+- **A link in the standard's terms** (`struct onrp_airtime_link`):
+  Repetition and Length of the Resource Allocation (6.4.3.3; Repetition
+  0: none, random access only), plus what the standard leaves open:
+  listen in every n-th allocation, receiver always on.
+- **A policy is one struct** (`struct onrp_airtime_policy`): name, label
+  for the UI, its link, which fields are `tunable`. The stack derives the
+  keys `airtime.<name>.<field>` (C2), their ranges and hashes. The stack
+  has only `default` (repetition 100, length 2); every other name is the
+  app's.
+- **The selection is code at the FT** (`onrp_airtime_selector_set()`):
+  from the node's facts — Power Const and FT Mode of its Association
+  Request, its Long RD ID, joining — to a policy; NULL: `default`.
+- **The FT tells the node**: Resource Allocation IE and the OpenNR+
+  airtime IE (escape, sub-type 3: length, listen every, always listen)
+  in the Association Response. The node has no policy code; the
+  Join Response carries no airtime keys.
+- **The gateway's policies** (`gw_airtime.c`, P): `battery` (Power
+  Const: 250 frames, listen every 4th), `router` (FT Mode: 10 frames),
+  `listening` (a Thingy:91 X without Power Const, by the fleet table:
+  no allocation, always listening), else `default`.
+- **To the cloud**: the radio's `!A` (link version 5), the host's
+  `GatewayStatus.airtime` (first status after connecting, after a new
+  report), the Network page lists each policy with its gateways and
+  tunable fields (`GET /api/network/airtime`); the hand-kept list in the
+  cloud is gone.
+- **Routers** (the user: "routers should receive the policies from the
+  gateway"; how: proposed by Claude, built with the mesh routing): a
+  router admits a new child with `default`, reports its facts upward, the
+  gateway decides, the router changes the link by Reconfiguration.
+- **Node:** `mac power battery|mains|default` sets its Power Const.
+- **Part length (from 4.6), random access for data, always listening**:
+  the mechanisms of the first round (below), unchanged.
+
+Third round built 2026-12-02: the stack (`airtime.h`,
+`cfg_airtime.c` with `default`, `core/airtime.c`, the airtime IE in
+`ie_control.c`; the device kind enum gone, child info and status show
+Power Const / FT Mode, the policy and the link; simulator and codec:
+213 tests — the older ones with the tests' own network app
+(`airtime_app.c`: Power Const → every 250 frames, FT Mode → 10), part 5
+by `airtime.default.length`, a listening and a random-access-only
+policy known to the node only from the FT's IE, an app's `sensor`
+with its Repetition from the configuration, an unregistered policy →
+`default`, the IE's octets), radio (`gw_airtime.c`, `!A`), host (`!A`
+into the status by nanopb callbacks, the Join Response as before 4.7),
+join library unchanged (40 tests), node (its policy code and the
+membership record v3 gone), cloud (proto, the `airtime_policies` column,
+migration 0011, the card from the reports; 105 tests).
+
+Bench of the third round 2026-12-02 (radio, host, both Thingys flashed):
+- The radio's `!A` reached the cloud with the host's first status (172
+  B): `default`, `battery`, `router`, `listening` with their tunable
+  fields; `airtime.listening.length` 5 set from the API, the radio took
+  it at once (`!C` v26).
+- The battery Thingy (0x0107): "power constrained, policy battery", the
+  allocation of before (UL subslot 24, DL 28, every 250 frames, listen
+  every 4), T2.
+- The second Thingy (0x0108) had lost its membership: its first-round
+  record (with the classes) does not read (P: no migration of a record
+  that never left the bench). Back in with `join start` while joining was
+  open from the cloud — its first pledge request refused ("non-secured
+  not accepted": the gateway still held it as a secured child under the
+  temporary ID, nobody downgrades one), in after that child timed out.
+  As a member: "no power constraints, policy listening, random access
+  only, always listening: no allocation" on both sides — the gateway by
+  the fleet table's hardware model, the node from the airtime IE only.
+- In 4 min: 27 TBs by random access, 27 answered, none again; 28 RA
+  sends, no missing answer; the reports every 60 s; three LED downlinks
+  delivered and acknowledged 149–205 ms after the radio queued them (the
+  acknowledgement by random access at the next door included).
+- The uplink by random access stays at half the door (2 subslots, MAC
+  SDU 47 octets); the length 5 is the downlink's. The radio refused 3
+  listening windows (as in the first round: open point).
+
+First round (fixed classes, replaced the same day): built 2026-12-02 —
+the stack (`classes.c`, `fmap.c` /
+`alloc.c` by part length, `ft_ra.c`, `pt_ra_data.c`, `pt_lis.c`,
+`cfg_classes.c`; simulator: 210 tests, 3 new — part 5 with 150 octets in
+one PDU each way, random access + always listening with the DL 2 ms
+after it was queued and acknowledged, the keep-alive holding the link
+40 s; random access without listening, DL only in the answer; every
+other test unchanged), the join library (cfg key 2, 91 octets, 40
+tests), node (`mac power`, the classes stored with the membership),
+radio and host (64 MAC keys, the classes in the Join Response), cloud
+(the keys, the "Device classes" card; 104 tests). Found on the way:
+`make help` of the node ran `make monitor` (backticks in an echo) —
+fixed.
+
+Bench of the first round 2026-12-02 — its mechanisms are the second
+round's (radio, host, both Thingys flashed; the second one new
+on the bench, J-Link 823001637, its modem already on the DECT NR+
+firmware):
+- Default classes: the first Thingy (battery) associated as "battery,
+  class 0" with the allocation of before (UL subslot 24, DL 28, 2 each,
+  every 250 frames, listen every 4); its reports every 60 s, nothing
+  sent again.
+- Class 3 in the "Device classes" card (the API it uses): no slots,
+  random access, always listening, part 5; `class.mains` 3. The radio
+  took it from `!C` (v25, 5 keys, applied).
+- The second Thingy, `mac power mains`, joined by Remote approval (as a
+  pledge in the join class: "mains, class 1"), 0x0108; its Join Response
+  carried the classes and it associated as "mains, class 3: no
+  allocation"; its link HPC set up and its first report delivered by
+  random access 0.1 s later.
+- Three LED downlinks: delivered — acknowledged by random access — 42,
+  170 and 214 ms after the radio queued them; the time to the Thingy the
+  same for all three (its clock against the radio's within 1 ms), so
+  under 42 ms.
+- 3.5 min: 27 TBs by random access, 27 answered, none missing, 0 MIC
+  errors at both ends; 16 keep-alives; the cloud has the readings of
+  both. Open: the radio refused 2 of the Thingy's listening windows
+  (`windows refused 2`), a downlink then waits for the 3-door
+  retransmission.
+
 ### 4.5 Multi-hop
 
 Builds on 4.2 and 4.3a / 4.3b; design notes in `doc/stack/mac.md` (Mesh),

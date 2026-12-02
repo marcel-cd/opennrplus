@@ -85,6 +85,11 @@ uint64_t mac_pt_ra_window_len(const struct onrp_mac *mac)
 {
 	int n = onrp_phy_subslots_for(mac->par.mcs, ONRP_MAC_PDU_MAX);
 
+	/* Data (4.7): the answer fills the link's length. */
+	if (mac->pt.ra.job == MAC_RA_DATA) {
+		n = ONRP_MAX(n, (int)mac->pt.lk.length);
+	}
+
 	uint64_t tail = n > 0 ? (uint64_t)n + 1U : (uint64_t)ONRP_PHY_MAX_SUBSLOTS;
 
 	return ONRP_PHY_FRAME_TICKS + tail * S;
@@ -96,7 +101,7 @@ static bool clear(const struct onrp_mac *mac, uint32_t f, uint64_t t)
 {
 	uint64_t lo = t - U, hi = t + mac->pt.ra.subslots * S, clo, chi;
 
-	if (mac->pt.ra.job == MAC_RA_REQUEST) {
+	if (mac->pt.ra.job == MAC_RA_REQUEST || mac->pt.ra.job == MAC_RA_DATA) {
 		hi = mac_pt_ra_window_open(mac, f, t) + mac_pt_ra_window_len(mac);
 	}
 	return !mac_pt_cb_window(mac, &clo, &chi) || hi < clo || lo > chi;

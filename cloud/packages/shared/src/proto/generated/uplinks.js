@@ -17123,6 +17123,7 @@ export const onrp = $root.onrp = (() => {
              * @property {number|null} [hwModel] GatewayStatus hwModel
              * @property {number|null} [joiningLeftS] GatewayStatus joiningLeftS
              * @property {onrp.cloud.JoinNode.How|null} [joiningHow] GatewayStatus joiningHow
+             * @property {onrp.cloud.AirtimePolicies.$Properties|null} [airtime] GatewayStatus airtime
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -17226,6 +17227,14 @@ export const onrp = $root.onrp = (() => {
              */
             GatewayStatus.prototype.joiningHow = 0;
 
+            /**
+             * GatewayStatus airtime.
+             * @member {onrp.cloud.AirtimePolicies.$Properties|null|undefined} airtime
+             * @memberof onrp.cloud.GatewayStatus
+             * @instance
+             */
+            GatewayStatus.prototype.airtime = null;
+
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
@@ -17285,6 +17294,8 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 8, wireType 0 =*/64).uint32(message.joiningLeftS);
                 if (message.joiningHow != null && $Object.hasOwnProperty.call(message, "joiningHow") && message.joiningHow !== 0)
                     writer.uint32(/* id 9, wireType 0 =*/72).int32(message.joiningHow);
+                if (message.airtime != null && $Object.hasOwnProperty.call(message, "airtime"))
+                    $root.onrp.cloud.AirtimePolicies.encode(message.airtime, writer.uint32(/* id 10, wireType 2 =*/82).fork(), _depth + 1).ldelim();
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -17421,6 +17432,12 @@ export const onrp = $root.onrp = (() => {
                                 delete message.joiningHow;
                             continue;
                         }
+                    case 10: {
+                            if (wireType !== 2)
+                                break;
+                            message.airtime = $root.onrp.cloud.AirtimePolicies.decode(reader, reader.size(), $undefined, _depth + 1, message.airtime);
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -17499,6 +17516,11 @@ export const onrp = $root.onrp = (() => {
                 if (message.joiningHow != null && $Object.hasOwnProperty.call(message, "joiningHow"))
                     if (typeof message.joiningHow !== "number" || (message.joiningHow | 0) !== message.joiningHow)
                         return "joiningHow: enum value expected";
+                if (message.airtime != null && $Object.hasOwnProperty.call(message, "airtime")) {
+                    let error = $root.onrp.cloud.AirtimePolicies.verify(message.airtime, _depth + 1);
+                    if (error)
+                        return "airtime." + error;
+                }
                 return null;
             };
 
@@ -17565,6 +17587,11 @@ export const onrp = $root.onrp = (() => {
                         if (typeof object.joiningHow === "number" && (object.joiningHow | 0) === object.joiningHow)
                             message.joiningHow = object.joiningHow;
                     }
+                if (object.airtime != null) {
+                    if (!$util.isObject(object.airtime))
+                        throw $TypeError(".onrp.cloud.GatewayStatus.airtime: object expected");
+                    message.airtime = $root.onrp.cloud.AirtimePolicies.fromObject(object.airtime, _depth + 1);
+                }
                 return message;
             };
 
@@ -17594,6 +17621,7 @@ export const onrp = $root.onrp = (() => {
                     object.hwModel = 0;
                     object.joiningLeftS = 0;
                     object.joiningHow = options.enums === $String ? "HOW_UNSPECIFIED" : 0;
+                    object.airtime = null;
                 }
                 if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
                     object.firmware = message.firmware;
@@ -17613,6 +17641,8 @@ export const onrp = $root.onrp = (() => {
                     object.joiningLeftS = message.joiningLeftS;
                 if (message.joiningHow != null && $Object.hasOwnProperty.call(message, "joiningHow"))
                     object.joiningHow = options.enums === $String ? $root.onrp.cloud.JoinNode.How[message.joiningHow] === $undefined ? message.joiningHow : $root.onrp.cloud.JoinNode.How[message.joiningHow] : message.joiningHow;
+                if (message.airtime != null && $Object.hasOwnProperty.call(message, "airtime"))
+                    object.airtime = $root.onrp.cloud.AirtimePolicies.toObject(message.airtime, options, _depth + 1);
                 return object;
             };
 
@@ -17642,6 +17672,748 @@ export const onrp = $root.onrp = (() => {
             };
 
             return GatewayStatus;
+        })();
+
+        cloud.AirtimePolicy = (function() {
+
+            /**
+             * Properties of an AirtimePolicy.
+             * @typedef {Object} onrp.cloud.AirtimePolicy.$Properties
+             * @property {string|null} [name] AirtimePolicy name
+             * @property {string|null} [label] AirtimePolicy label
+             * @property {number|null} [tunable] AirtimePolicy tunable
+             * @property {number|null} [repetition] AirtimePolicy repetition
+             * @property {number|null} [length] AirtimePolicy length
+             * @property {number|null} [listenEvery] AirtimePolicy listenEvery
+             * @property {boolean|null} [alwaysListen] AirtimePolicy alwaysListen
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of an AirtimePolicy.
+             * @memberof onrp.cloud
+             * @interface IAirtimePolicy
+             * @augments onrp.cloud.AirtimePolicy.$Properties
+             * @deprecated Use onrp.cloud.AirtimePolicy.$Properties instead.
+             */
+
+            /**
+             * Shape of an AirtimePolicy.
+             * @typedef {onrp.cloud.AirtimePolicy.$Properties} onrp.cloud.AirtimePolicy.$Shape
+             */
+
+            /**
+             * Constructs a new AirtimePolicy.
+             * @memberof onrp.cloud
+             * @classdesc Represents an AirtimePolicy.
+             * @constructor
+             * @param {onrp.cloud.AirtimePolicy.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const AirtimePolicy = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * AirtimePolicy name.
+             * @member {string} name
+             * @memberof onrp.cloud.AirtimePolicy
+             * @instance
+             */
+            AirtimePolicy.prototype.name = "";
+
+            /**
+             * AirtimePolicy label.
+             * @member {string} label
+             * @memberof onrp.cloud.AirtimePolicy
+             * @instance
+             */
+            AirtimePolicy.prototype.label = "";
+
+            /**
+             * AirtimePolicy tunable.
+             * @member {number} tunable
+             * @memberof onrp.cloud.AirtimePolicy
+             * @instance
+             */
+            AirtimePolicy.prototype.tunable = 0;
+
+            /**
+             * AirtimePolicy repetition.
+             * @member {number} repetition
+             * @memberof onrp.cloud.AirtimePolicy
+             * @instance
+             */
+            AirtimePolicy.prototype.repetition = 0;
+
+            /**
+             * AirtimePolicy length.
+             * @member {number} length
+             * @memberof onrp.cloud.AirtimePolicy
+             * @instance
+             */
+            AirtimePolicy.prototype.length = 0;
+
+            /**
+             * AirtimePolicy listenEvery.
+             * @member {number} listenEvery
+             * @memberof onrp.cloud.AirtimePolicy
+             * @instance
+             */
+            AirtimePolicy.prototype.listenEvery = 0;
+
+            /**
+             * AirtimePolicy alwaysListen.
+             * @member {boolean} alwaysListen
+             * @memberof onrp.cloud.AirtimePolicy
+             * @instance
+             */
+            AirtimePolicy.prototype.alwaysListen = false;
+
+            /**
+             * Creates a new AirtimePolicy instance using the specified properties.
+             * @function create
+             * @memberof onrp.cloud.AirtimePolicy
+             * @static
+             * @param {onrp.cloud.AirtimePolicy.$Properties=} [properties] Properties to set
+             * @returns {onrp.cloud.AirtimePolicy} AirtimePolicy instance
+             * @type {{
+             *   (properties: onrp.cloud.AirtimePolicy.$Shape): onrp.cloud.AirtimePolicy & onrp.cloud.AirtimePolicy.$Shape;
+             *   (properties?: onrp.cloud.AirtimePolicy.$Properties): onrp.cloud.AirtimePolicy;
+             * }}
+             */
+            AirtimePolicy.create = function(properties) {
+                return new AirtimePolicy(properties);
+            };
+
+            /**
+             * Encodes the specified AirtimePolicy message. Does not implicitly {@link onrp.cloud.AirtimePolicy.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.cloud.AirtimePolicy
+             * @static
+             * @param {onrp.cloud.AirtimePolicy.$Properties} message AirtimePolicy message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            AirtimePolicy.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.name != null && $Object.hasOwnProperty.call(message, "name") && message.name !== "")
+                    writer.uint32(/* id 1, wireType 2 =*/10).string(message.name);
+                if (message.label != null && $Object.hasOwnProperty.call(message, "label") && message.label !== "")
+                    writer.uint32(/* id 2, wireType 2 =*/18).string(message.label);
+                if (message.tunable != null && $Object.hasOwnProperty.call(message, "tunable") && message.tunable !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.tunable);
+                if (message.repetition != null && $Object.hasOwnProperty.call(message, "repetition") && message.repetition !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.repetition);
+                if (message.length != null && $Object.hasOwnProperty.call(message, "length") && message.length !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.length);
+                if (message.listenEvery != null && $Object.hasOwnProperty.call(message, "listenEvery") && message.listenEvery !== 0)
+                    writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.listenEvery);
+                if (message.alwaysListen != null && $Object.hasOwnProperty.call(message, "alwaysListen") && message.alwaysListen !== false)
+                    writer.uint32(/* id 7, wireType 0 =*/56).bool(message.alwaysListen);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified AirtimePolicy message, length delimited. Does not implicitly {@link onrp.cloud.AirtimePolicy.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.cloud.AirtimePolicy
+             * @static
+             * @param {onrp.cloud.AirtimePolicy.$Properties} message AirtimePolicy message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            AirtimePolicy.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes an AirtimePolicy message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.cloud.AirtimePolicy
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.cloud.AirtimePolicy & onrp.cloud.AirtimePolicy.$Shape} AirtimePolicy
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            AirtimePolicy.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.cloud.AirtimePolicy();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.name = value;
+                            else
+                                delete message.name;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.label = value;
+                            else
+                                delete message.label;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.tunable = value;
+                            else
+                                delete message.tunable;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.repetition = value;
+                            else
+                                delete message.repetition;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.length = value;
+                            else
+                                delete message.length;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.listenEvery = value;
+                            else
+                                delete message.listenEvery;
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.alwaysListen = value;
+                            else
+                                delete message.alwaysListen;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes an AirtimePolicy message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.cloud.AirtimePolicy
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.cloud.AirtimePolicy & onrp.cloud.AirtimePolicy.$Shape} AirtimePolicy
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            AirtimePolicy.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies an AirtimePolicy message.
+             * @function verify
+             * @memberof onrp.cloud.AirtimePolicy
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            AirtimePolicy.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.name != null && $Object.hasOwnProperty.call(message, "name"))
+                    if (!$util.isString(message.name))
+                        return "name: string expected";
+                if (message.label != null && $Object.hasOwnProperty.call(message, "label"))
+                    if (!$util.isString(message.label))
+                        return "label: string expected";
+                if (message.tunable != null && $Object.hasOwnProperty.call(message, "tunable"))
+                    if (!$util.isInteger(message.tunable))
+                        return "tunable: integer expected";
+                if (message.repetition != null && $Object.hasOwnProperty.call(message, "repetition"))
+                    if (!$util.isInteger(message.repetition))
+                        return "repetition: integer expected";
+                if (message.length != null && $Object.hasOwnProperty.call(message, "length"))
+                    if (!$util.isInteger(message.length))
+                        return "length: integer expected";
+                if (message.listenEvery != null && $Object.hasOwnProperty.call(message, "listenEvery"))
+                    if (!$util.isInteger(message.listenEvery))
+                        return "listenEvery: integer expected";
+                if (message.alwaysListen != null && $Object.hasOwnProperty.call(message, "alwaysListen"))
+                    if (typeof message.alwaysListen !== "boolean")
+                        return "alwaysListen: boolean expected";
+                return null;
+            };
+
+            /**
+             * Creates an AirtimePolicy message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.cloud.AirtimePolicy
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.cloud.AirtimePolicy} AirtimePolicy
+             */
+            AirtimePolicy.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.cloud.AirtimePolicy)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.cloud.AirtimePolicy: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.cloud.AirtimePolicy();
+                if (object.name != null)
+                    if (typeof object.name !== "string" || object.name.length)
+                        message.name = $String(object.name);
+                if (object.label != null)
+                    if (typeof object.label !== "string" || object.label.length)
+                        message.label = $String(object.label);
+                if (object.tunable != null)
+                    if ($Number(object.tunable) !== 0)
+                        message.tunable = object.tunable >>> 0;
+                if (object.repetition != null)
+                    if ($Number(object.repetition) !== 0)
+                        message.repetition = object.repetition >>> 0;
+                if (object.length != null)
+                    if ($Number(object.length) !== 0)
+                        message.length = object.length >>> 0;
+                if (object.listenEvery != null)
+                    if ($Number(object.listenEvery) !== 0)
+                        message.listenEvery = object.listenEvery >>> 0;
+                if (object.alwaysListen != null)
+                    if (object.alwaysListen)
+                        message.alwaysListen = $Boolean(object.alwaysListen);
+                return message;
+            };
+
+            /**
+             * Creates a plain object from an AirtimePolicy message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.cloud.AirtimePolicy
+             * @static
+             * @param {onrp.cloud.AirtimePolicy} message AirtimePolicy
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            AirtimePolicy.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.name = "";
+                    object.label = "";
+                    object.tunable = 0;
+                    object.repetition = 0;
+                    object.length = 0;
+                    object.listenEvery = 0;
+                    object.alwaysListen = false;
+                }
+                if (message.name != null && $Object.hasOwnProperty.call(message, "name"))
+                    object.name = message.name;
+                if (message.label != null && $Object.hasOwnProperty.call(message, "label"))
+                    object.label = message.label;
+                if (message.tunable != null && $Object.hasOwnProperty.call(message, "tunable"))
+                    object.tunable = message.tunable;
+                if (message.repetition != null && $Object.hasOwnProperty.call(message, "repetition"))
+                    object.repetition = message.repetition;
+                if (message.length != null && $Object.hasOwnProperty.call(message, "length"))
+                    object.length = message.length;
+                if (message.listenEvery != null && $Object.hasOwnProperty.call(message, "listenEvery"))
+                    object.listenEvery = message.listenEvery;
+                if (message.alwaysListen != null && $Object.hasOwnProperty.call(message, "alwaysListen"))
+                    object.alwaysListen = message.alwaysListen;
+                return object;
+            };
+
+            /**
+             * Converts this AirtimePolicy to JSON.
+             * @function toJSON
+             * @memberof onrp.cloud.AirtimePolicy
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            AirtimePolicy.prototype.toJSON = function() {
+                return AirtimePolicy.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for AirtimePolicy
+             * @function getTypeUrl
+             * @memberof onrp.cloud.AirtimePolicy
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            AirtimePolicy.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.cloud.AirtimePolicy";
+            };
+
+            return AirtimePolicy;
+        })();
+
+        cloud.AirtimePolicies = (function() {
+
+            /**
+             * Properties of an AirtimePolicies.
+             * @typedef {Object} onrp.cloud.AirtimePolicies.$Properties
+             * @property {Array.<onrp.cloud.AirtimePolicy.$Properties>|null} [policies] AirtimePolicies policies
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of an AirtimePolicies.
+             * @memberof onrp.cloud
+             * @interface IAirtimePolicies
+             * @augments onrp.cloud.AirtimePolicies.$Properties
+             * @deprecated Use onrp.cloud.AirtimePolicies.$Properties instead.
+             */
+
+            /**
+             * Shape of an AirtimePolicies.
+             * @typedef {onrp.cloud.AirtimePolicies.$Properties} onrp.cloud.AirtimePolicies.$Shape
+             */
+
+            /**
+             * Constructs a new AirtimePolicies.
+             * @memberof onrp.cloud
+             * @classdesc Represents an AirtimePolicies.
+             * @constructor
+             * @param {onrp.cloud.AirtimePolicies.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const AirtimePolicies = function (properties) {
+                this.policies = [];
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * AirtimePolicies policies.
+             * @member {Array.<onrp.cloud.AirtimePolicy.$Properties>} policies
+             * @memberof onrp.cloud.AirtimePolicies
+             * @instance
+             */
+            AirtimePolicies.prototype.policies = $util.emptyArray;
+
+            /**
+             * Creates a new AirtimePolicies instance using the specified properties.
+             * @function create
+             * @memberof onrp.cloud.AirtimePolicies
+             * @static
+             * @param {onrp.cloud.AirtimePolicies.$Properties=} [properties] Properties to set
+             * @returns {onrp.cloud.AirtimePolicies} AirtimePolicies instance
+             * @type {{
+             *   (properties: onrp.cloud.AirtimePolicies.$Shape): onrp.cloud.AirtimePolicies & onrp.cloud.AirtimePolicies.$Shape;
+             *   (properties?: onrp.cloud.AirtimePolicies.$Properties): onrp.cloud.AirtimePolicies;
+             * }}
+             */
+            AirtimePolicies.create = function(properties) {
+                return new AirtimePolicies(properties);
+            };
+
+            /**
+             * Encodes the specified AirtimePolicies message. Does not implicitly {@link onrp.cloud.AirtimePolicies.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.cloud.AirtimePolicies
+             * @static
+             * @param {onrp.cloud.AirtimePolicies.$Properties} message AirtimePolicies message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            AirtimePolicies.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.policies != null && message.policies.length)
+                    for (let i = 0; i < message.policies.length; ++i)
+                        $root.onrp.cloud.AirtimePolicy.encode(message.policies[i], writer.uint32(/* id 1, wireType 2 =*/10).fork(), _depth + 1).ldelim();
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified AirtimePolicies message, length delimited. Does not implicitly {@link onrp.cloud.AirtimePolicies.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.cloud.AirtimePolicies
+             * @static
+             * @param {onrp.cloud.AirtimePolicies.$Properties} message AirtimePolicies message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            AirtimePolicies.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes an AirtimePolicies message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.cloud.AirtimePolicies
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.cloud.AirtimePolicies & onrp.cloud.AirtimePolicies.$Shape} AirtimePolicies
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            AirtimePolicies.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.cloud.AirtimePolicies();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 2)
+                                break;
+                            if (!(message.policies && message.policies.length))
+                                message.policies = [];
+                            message.policies.push($root.onrp.cloud.AirtimePolicy.decode(reader, reader.size(), $undefined, _depth + 1));
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes an AirtimePolicies message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.cloud.AirtimePolicies
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.cloud.AirtimePolicies & onrp.cloud.AirtimePolicies.$Shape} AirtimePolicies
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            AirtimePolicies.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies an AirtimePolicies message.
+             * @function verify
+             * @memberof onrp.cloud.AirtimePolicies
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            AirtimePolicies.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.policies != null && $Object.hasOwnProperty.call(message, "policies")) {
+                    if (!$Array.isArray(message.policies))
+                        return "policies: array expected";
+                    for (let i = 0; i < message.policies.length; ++i) {
+                        let error = $root.onrp.cloud.AirtimePolicy.verify(message.policies[i], _depth + 1);
+                        if (error)
+                            return "policies." + error;
+                    }
+                }
+                return null;
+            };
+
+            /**
+             * Creates an AirtimePolicies message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.cloud.AirtimePolicies
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.cloud.AirtimePolicies} AirtimePolicies
+             */
+            AirtimePolicies.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.cloud.AirtimePolicies)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.cloud.AirtimePolicies: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.cloud.AirtimePolicies();
+                if (object.policies) {
+                    if (!$Array.isArray(object.policies))
+                        throw $TypeError(".onrp.cloud.AirtimePolicies.policies: array expected");
+                    message.policies = $Array(object.policies.length);
+                    for (let i = 0; i < object.policies.length; ++i) {
+                        if (!$util.isObject(object.policies[i]))
+                            throw $TypeError(".onrp.cloud.AirtimePolicies.policies: object expected");
+                        message.policies[i] = $root.onrp.cloud.AirtimePolicy.fromObject(object.policies[i], _depth + 1);
+                    }
+                }
+                return message;
+            };
+
+            /**
+             * Creates a plain object from an AirtimePolicies message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.cloud.AirtimePolicies
+             * @static
+             * @param {onrp.cloud.AirtimePolicies} message AirtimePolicies
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            AirtimePolicies.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.arrays || options.defaults)
+                    object.policies = [];
+                if (message.policies && message.policies.length) {
+                    object.policies = $Array(message.policies.length);
+                    for (let j = 0; j < message.policies.length; ++j)
+                        object.policies[j] = $root.onrp.cloud.AirtimePolicy.toObject(message.policies[j], options, _depth + 1);
+                }
+                return object;
+            };
+
+            /**
+             * Converts this AirtimePolicies to JSON.
+             * @function toJSON
+             * @memberof onrp.cloud.AirtimePolicies
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            AirtimePolicies.prototype.toJSON = function() {
+                return AirtimePolicies.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for AirtimePolicies
+             * @function getTypeUrl
+             * @memberof onrp.cloud.AirtimePolicies
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            AirtimePolicies.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.cloud.AirtimePolicies";
+            };
+
+            return AirtimePolicies;
         })();
 
         cloud.GatewayEvent = (function() {

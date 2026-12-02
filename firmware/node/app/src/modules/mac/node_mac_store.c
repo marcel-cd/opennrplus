@@ -34,6 +34,7 @@ LOG_MODULE_DECLARE(node_mac, CONFIG_APP_LOG_LEVEL);
 
 static bool stored;        /* the keys in RAM are the ones in flash */
 static bool auto_on = true; /* mac/auto absent: on */
+static uint8_t power = NODE_MAC_POWER_DEFAULT; /* mac/power absent */
 
 static int load_v2(const uint8_t *v)
 {
@@ -87,6 +88,16 @@ static int on_set(const char *name, size_t len, settings_read_cb read_cb, void *
 			return -EINVAL;
 		}
 		auto_on = v != 0U;
+		return 0;
+	}
+	if (settings_name_steq(name, "power", &next) && next == NULL) {
+		uint8_t v;
+
+		if (len != sizeof(v) || read_cb(cb_arg, &v, sizeof(v)) != (ssize_t)sizeof(v) ||
+		    v > NODE_MAC_POWER_MAINS) {
+			return -EINVAL;
+		}
+		power = v;
 		return 0;
 	}
 	return -ENOENT;
@@ -161,6 +172,21 @@ int node_mac_store_auto_set(bool on)
 bool node_mac_store_auto(void)
 {
 	return auto_on;
+}
+
+int node_mac_store_power_set(uint8_t p)
+{
+	int err = p > NODE_MAC_POWER_MAINS ? -EINVAL : settings_save_one("mac/power", &p, 1);
+
+	if (err == 0) {
+		power = p;
+	}
+	return err;
+}
+
+uint8_t node_mac_store_power(void)
+{
+	return power;
 }
 
 void node_mac_store_autostart(void)

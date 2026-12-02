@@ -47,11 +47,10 @@ config ONRP_NODE_BATTERY
 	bool "Battery powered"
 	default y if BOARD_THINGY91X
 	help
-	  The PT sets Power const in its Association Request, so the FT
-	  gives it the battery allocation class: a block every
-	  alloc.repeat_frames.battery frames, listened to every
-	  alloc.listen_every.battery-th time (doc/stack/mac.md). Default:
-	  the Thingy:91 X yes, the DK (mains) no.
+	  The PT sets Power const in its Association Request; the
+	  gateway's airtime policy decides its link from that (plan 4.7,
+	  doc/architecture.md "Airtime rules"). `mac power` overrides it.
+	  Default: the Thingy:91 X yes, the DK (mains) no.
 
 config ONRP_NODE_MAC_STORE
 	bool "Keep the MAC keys across a reset, start the PT at boot"

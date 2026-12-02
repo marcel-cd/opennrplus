@@ -3,7 +3,7 @@
 
 /*
  * ctrl.c — control frames of the host link (doc/gateway/host-link.md):
- * `?M` → `!M` identity, `?V` → `!V` versions, `!F` network config and
+ * `?M` → `!M` identity, `?V` → `!V` versions (and `!A`, airtime.c), `!F` network config and
  * `!J` joining open / closed from the host, and the periodic `!H` heartbeat with its PHY / MAC state
  * (from tybus).
  */
@@ -106,6 +106,7 @@ static void send_version(void)
 	(void)link_send(out, pos);
 	LOG_INF("versions: link %u, firmware %s, modem %s", LINK_VERSION, fw,
 		mfw_len ? mfw : "(unknown)");
+	link_airtime_announce(); /* the airtime policies (4.7) */
 }
 
 void link_announce_version(void)

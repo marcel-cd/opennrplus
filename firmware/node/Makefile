@@ -92,7 +92,7 @@ help:
 	@echo "make build       [BOARD=dk|thingy]  incremental build"
 	@echo "make flash       [BOARD=dk|thingy]  flash the build (J-Link $(or $(JLINK_SERIAL),not set)); no recover needed"
 	@echo "make flash-app   [BOARD=dk|thingy]  thingy: only the application slot (fast); dk: same as flash"
-	@echo "make reset       [BOARD=dk|thingy]  reset the board (open `make monitor` first to see the boot log)"
+	@echo "make reset       [BOARD=dk|thingy]  reset the board (open 'make monitor' first to see the boot log)"
 	@echo "make recover     [BOARD=dk|thingy]  erase everything incl. UICR, unlock (modem firmware stays)"
 	@echo "make modem-flash [BOARD=dk|thingy]  flash the DECT NR+ PHY modem firmware"
 	@echo "                                    ($(or $(MFW_ZIP),MFW_ZIP not found))"

@@ -5,7 +5,7 @@
  * MAC core, PT: the association's tick — the end of a rejectTime, the
  * occurrences of the allocation once associated (pt_data.c: the UL when
  * there is something to send, the DL part of the listen occurrences,
- * impl.: every alloc.listen_every.battery-th for the battery class,
+ * impl.: every listen_every-th the FT gave, 4.7,
  * doc/stack/mac.md "Appointments longer than 2.55 s") — and the one
  * timer of the PT: the earliest of its deadlines.
  */
@@ -24,6 +24,8 @@ void mac_pt_assoc_tick(struct onrp_mac *mac, uint64_t now)
 		return;
 	}
 	mac_pt_data_tick(mac, now);
+	mac_pt_ra_data_tick(mac, now); /* random access for data (4.7) */
+	mac_pt_lis_tick(mac, now);     /* always listening (4.7) */
 }
 
 void mac_pt_timer_arm(struct onrp_mac *mac)
@@ -40,6 +42,8 @@ void mac_pt_timer_arm(struct onrp_mac *mac)
 		synced && pt->as.state == ONRP_MAC_ASSOC_HOLD ? pt->as.hold_until : 0,
 		synced ? mac_pt_data_wake(mac) : 0,
 		synced ? mac_pt_t2_deadline(mac) : 0,
+		synced ? mac_pt_ra_data_wake(mac) : 0,
+		synced ? mac_pt_lis_wake(mac) : 0,
 	};
 	uint64_t at = 0;
 

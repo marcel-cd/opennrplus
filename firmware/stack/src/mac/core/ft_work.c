@@ -67,8 +67,10 @@ void mac_ft_arm(struct onrp_mac *mac)
 {
 	uint64_t t = mac_ft_frame_time(mac, next_work(mac));
 	uint64_t ahead = mac_wake_ahead(mac, ONRP_PHY_OP_TX);
+	uint64_t ra = mac_ft_ra_wake(mac); /* data off the allocation (4.7) */
 
-	mac->env->timer_start(mac->env->ctx, t > ahead ? t - ahead : 0);
+	t = t > ahead ? t - ahead : 0;
+	mac->env->timer_start(mac->env->ctx, ra != 0 && ra < t ? ra : t);
 }
 
 void mac_ft_work_begin(struct onrp_mac *mac)
@@ -100,8 +102,16 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 
 	uint64_t now = mac_now(mac);
 	uint64_t rx_from = mac_earliest(mac, now, ONRP_PHY_OP_RX);
-	uint32_t f = next_work(mac);
+	uint32_t f;
 
+	mac_ft_ra_tick(mac, now);
+	f = next_work(mac);
+	/* Woken for data off the allocation only: the frame work later. */
+	if (mac_ft_frame_time(mac, f) >
+	    now + mac_wake_ahead(mac, ONRP_PHY_OP_TX) + mac->env->margin) {
+		mac_ft_arm(mac);
+		return;
+	}
 	mac_ft_beacon_due(mac, now, f);
 	/* Door frames the radio can no longer make are skipped. */
 	while (ft->next_door <= f) {

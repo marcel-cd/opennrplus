@@ -24,10 +24,13 @@ extern "C" {
 
 /* Any message or IE; type selects the member. Types without a member
  * (Keep alive, Configuration Request, Security Info short form) have no
- * payload. ONRP_MAC_IE_ESCAPE and ONRP_MAC_IE_SHORT1_ESCAPE use
- * time_corr; both reconfiguration messages use reconfig. */
+ * payload. ONRP_MAC_IE_ESCAPE: prop names the OpenNR+ IE — 0 the time
+ * correction (time_corr, as ONRP_MAC_IE_SHORT1_ESCAPE), or
+ * ONRP_MAC_PROP_AIRTIME (airtime); both reconfiguration messages use
+ * reconfig. */
 struct onrp_mac_ie_val {
 	uint8_t type; /* enum onrp_mac_ie_type */
+	uint8_t prop; /* ONRP_MAC_IE_ESCAPE: 0 or ONRP_MAC_PROP_AIRTIME */
 	union {
 		struct onrp_mac_network_beacon nb;
 		struct onrp_mac_cluster_beacon cb;
@@ -46,6 +49,7 @@ struct onrp_mac_ie_val {
 		struct onrp_mac_rd_cap_short rd_cap_short;
 		struct onrp_mac_assoc_ctrl assoc_ctrl;
 		struct onrp_mac_time_corr time_corr;
+		struct onrp_mac_airtime_ie airtime;
 	};
 };
 

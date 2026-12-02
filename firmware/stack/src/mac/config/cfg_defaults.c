@@ -29,10 +29,6 @@ void onrp_mac_cfg_defaults(struct onrp_mac_cfg *c)
 	c->rach.length_slots = 2;
 	c->rach.cw_min_sig = 1;
 	c->rach.cw_max_sig = 1;
-	c->alloc.repeat_frames_battery = 250;
-	c->alloc.listen_every_battery = 4;
-	c->alloc.repeat_frames_mains = 100;
-	c->alloc.repeat_frames_router_parent = 10;
 	c->assoc.max_children = (uint8_t)ONRP_MAC_CHILD_MAX;
 	c->assoc.reject_time_s = 60;
 	c->join.max_pledges = 2;
@@ -90,10 +86,8 @@ static const char *check(const struct onrp_mac_cfg *c)
 	    c->rach.cw_min_sig > c->rach.cw_max_sig) {
 		return "rach.cw_min_sig / cw_max_sig out of range";
 	}
-	/* Resource Allocation Repetition (6.4.3.3): 1..255 frames. */
-	if (c->alloc.repeat_frames_battery == 0 || c->alloc.repeat_frames_mains == 0 ||
-	    c->alloc.repeat_frames_router_parent == 0 || c->alloc.listen_every_battery == 0) {
-		return "alloc.* must be at least 1";
+	if (c->airtime.n > ONRP_MAC_AIRTIME_KV_MAX) {
+		return "airtime: too many parameters set";
 	}
 	/* The child table; Table 6.4.2.5-2: rejectTime 0, 5, 10, 30, 60,
 	 * 120, 180, 300, 600 s. */

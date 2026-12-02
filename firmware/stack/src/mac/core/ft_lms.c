@@ -55,9 +55,11 @@ static uint64_t own_use(const struct onrp_mac *mac, uint32_t f)
 	if (f == UINT32_MAX) {
 		return 0;
 	}
-	for (uint8_t b = 0; b < mac->ft.fm.blocks; b++) {
-		if (mac_ft_block_used(mac, f, b)) {
-			m |= mac_fmap_mask(&mac->ft.fm, b);
+	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
+		const struct onrp_mac_child *c = &mac->ft.child[i];
+
+		if (c->used && mac_alloc_in(&c->alloc, f)) {
+			m |= mac_alloc_mask(&mac->ft.fm, &c->alloc);
 		}
 	}
 	return m;

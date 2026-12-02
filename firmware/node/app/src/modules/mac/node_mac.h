@@ -45,6 +45,11 @@ int node_mac_stop(void);
 bool node_mac_running(void);
 int node_mac_status(struct onrp_mac_status *st);
 
+/* Power Const in the Association Request (6.4.2.4; the gateway's airtime
+ * policy sees it, plan 4.7): the `mac power` setting, else the board's
+ * default (CONFIG_ONRP_NODE_BATTERY). */
+bool node_mac_battery(void);
+
 /* The configuration (C2) for the next start; node_mac_cfg_apply()
  * validates it and applies it to a running instance at once. */
 struct onrp_mac_cfg *node_mac_cfg(void);

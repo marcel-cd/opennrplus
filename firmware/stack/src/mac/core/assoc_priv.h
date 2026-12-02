@@ -5,6 +5,7 @@
  * Internals of the MAC core for random access, association and the
  * allocation (4.2e), shared by their files. Not an API.
  *
+ *   airtime.c     the airtime policy of a link (plan 4.7)
  *   fmap.c        frame map: blocks, beacon area, door, response block
  *   alloc.c       allocation arithmetic: occurrences, clashes, the IE
  *   updu.c        unicast PDUs of association signalling: build, seal, open
@@ -47,8 +48,19 @@
 /* RX windows open this early / stay this much longer for clock error. */
 #define MAC_RX_GUARD_TICKS  ((uint32_t)ONRP_PHY_US_TO_TICKS(50))
 
-enum mac_utx_kind { MAC_UTX_RESP = 1, MAC_UTX_RELEASE = 2 };
-enum mac_ra_job { MAC_RA_NONE = 0, MAC_RA_REQUEST = 1, MAC_RA_RELEASE = 2 };
+/* RESP: an RA response; DATA: data off the allocation (4.7). */
+enum mac_utx_kind { MAC_UTX_RESP = 1, MAC_UTX_RELEASE = 2, MAC_UTX_DATA = 3 };
+enum mac_ra_job { MAC_RA_NONE = 0, MAC_RA_REQUEST = 1, MAC_RA_RELEASE = 2, MAC_RA_DATA = 3 };
+
+/* ---- airtime.c ---------------------------------------------------------------- */
+
+/* FT: the policy for `who` and what it gives the link, checked. */
+void mac_airtime_link(const struct onrp_mac *mac, const struct onrp_airtime_who *who,
+		      const struct onrp_airtime_policy **pol, struct onrp_airtime_link *lk);
+bool mac_airtime_same(const struct onrp_airtime_link *a, const struct onrp_airtime_link *b);
+/* PT: its link from an accepted Association Response, into mac->pt.lk. */
+struct mac_updu;
+void mac_pt_link_take(struct onrp_mac *mac, const struct mac_updu *u);
 
 /* ---- fmap.c ------------------------------------------------------------------- */
 
@@ -62,14 +74,29 @@ uint64_t mac_fmap_mask(const struct onrp_mac_fmap_info *fm, uint8_t blk);
  * block (not usable in beacon / door frames). */
 bool mac_fmap_hits_beacon(const struct onrp_mac_fmap_info *fm, uint8_t blk);
 bool mac_fmap_hits_door(const struct onrp_mac_fmap_info *fm, uint8_t blk);
+/* Subslots of block blk of the FT's own grid, guard included. */
+uint64_t mac_fmap_span(const struct onrp_mac_fmap_info *fm, uint8_t blk);
+/* The grid of a part length (plan 4.6): block to block, blocks per frame. */
+uint8_t mac_fmap_pitch(const struct onrp_mac_fmap_info *fm, uint8_t part);
+uint8_t mac_fmap_blocks(const struct onrp_mac_fmap_info *fm, uint8_t part);
+/* An allocation's place on its grid: UL / DL start, its UL and DL
+ * subslots, all its subslots (guard included), and the beacon area /
+ * the door area or response block it overlaps. */
+uint8_t mac_alloc_ul(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a);
+uint8_t mac_alloc_dl(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a);
+uint64_t mac_alloc_mask(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a);
+uint64_t mac_alloc_span(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a);
+bool mac_alloc_hits_beacon(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a);
+bool mac_alloc_hits_door(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a);
 
 /* ---- alloc.c ------------------------------------------------------------------- */
 
 uint32_t mac_gcd(uint32_t a, uint32_t b);
 /* a has an occurrence in a frame f with f mod period == phase. */
 bool mac_alloc_meets(const struct onrp_mac_alloc *a, uint32_t phase, uint32_t period);
-/* a and b use the same block in a common frame. */
-bool mac_alloc_clash(const struct onrp_mac_alloc *a, const struct onrp_mac_alloc *b);
+/* a and b use common subslots in a common frame. */
+bool mac_alloc_clash(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a,
+		     const struct onrp_mac_alloc *b);
 /* First occurrence at or after frame f; f itself if a has one there. */
 uint32_t mac_alloc_next(const struct onrp_mac_alloc *a, uint32_t f);
 bool mac_alloc_in(const struct onrp_mac_alloc *a, uint32_t f);
@@ -87,13 +114,14 @@ struct mac_updu {
 	struct onrp_mac_hdr hdr;
 	bool secured;          /* MIC verified (5.9.1.2) */
 	uint32_t hpc;          /* its One time HPC (Security Info IE) */
-	bool has_req, has_resp, has_rel, has_cap, has_ctrl, has_alloc, has_token;
+	bool has_req, has_resp, has_rel, has_cap, has_ctrl, has_alloc, has_token, has_airtime;
 	struct onrp_mac_assoc_req req;
 	struct onrp_mac_assoc_resp resp;
 	struct onrp_mac_assoc_release rel;
 	struct onrp_mac_rd_cap cap;
 	struct onrp_mac_assoc_ctrl ctrl;
 	struct onrp_mac_res_alloc alloc;
+	struct onrp_mac_airtime_ie airtime; /* the FT's link for the PT (4.7) */
 	uint32_t token;        /* Access Token IE */
 	uint8_t buf[ONRP_PHY_RX_MAX_LEN]; /* the PDU, deciphered in place */
 };
@@ -167,10 +195,15 @@ void mac_ft_child_free(struct onrp_mac *mac, struct onrp_mac_child *c);
 int mac_ft_child_count(const struct onrp_mac *mac);
 /* A child's block occurs in frame f. */
 bool mac_ft_block_used(const struct onrp_mac *mac, uint32_t f, uint8_t blk);
-/* An allocation for a child of class cls: hash(Long RD ID) over the
- * positions, next free on a clash; first occurrence after `after`.
- * -ENOSPC if none. `self` is skipped in the clash check. */
-int mac_ft_alloc_pick(const struct onrp_mac *mac, uint32_t long_id, uint8_t cls, uint32_t after,
+/* ... on any of the subslots in span. */
+bool mac_ft_span_used(const struct onrp_mac *mac, uint32_t f, uint64_t span);
+/* An allocation for a child's link lk (the grid of its length, plan
+ * 4.6): hash(Long RD ID) over the positions, next free on a clash; first
+ * occurrence after `after`. -ENOSPC if none; -ENOENT: Repetition 0, no
+ * allocation (random access only). `self` is skipped in the clash
+ * check. */
+int mac_ft_alloc_pick(const struct onrp_mac *mac, uint32_t long_id,
+		      const struct onrp_airtime_link *lk, uint32_t after,
 		      const struct onrp_mac_child *self, struct onrp_mac_alloc *out);
 void mac_ft_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx);
 void mac_ft_child_info(const struct onrp_mac *mac, const struct onrp_mac_child *c,

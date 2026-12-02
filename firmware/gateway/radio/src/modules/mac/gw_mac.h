@@ -62,6 +62,9 @@ void gw_mac_join_apply(void);
  * the running FT at once. */
 struct link_net_cfg;
 void gw_mac_keys_init(void);
+/* The airtime policies and this product's selection (gw_airtime.c, plan
+ * 4.7). */
+void gw_airtime_init(void);
 int gw_mac_keys_give(struct onrp_mac *m, const struct link_net_cfg *c);
 
 #endif /* GW_MAC_H_ */

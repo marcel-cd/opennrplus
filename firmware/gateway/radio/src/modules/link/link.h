@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define LINK_VERSION       4U /* 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define LINK_VERSION       5U /* 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define LINK_EUI64_LEN     8U
 #define LINK_KEY_LEN       16U
 
@@ -35,7 +35,7 @@ struct link_net_cfg {
 };
 
 /* One MAC configuration key from the host (`!C`, plan 2.4). */
-#define LINK_MAC_CFG_MAX     48U /* the cloud sends up to 34 today (plan 5.5: rekey.*) */
+#define LINK_MAC_CFG_MAX     64U /* the fixed keys (34) and airtime policy fields (4.7) */
 #define LINK_MAC_KEY_MAX     40U
 struct link_mac_kv {
 	char key[LINK_MAC_KEY_MAX + 1];
@@ -67,8 +67,9 @@ struct link_stats {
  * the fleet SYNC_REQUEST to the host. */
 int link_init(void);
 
-/* Send `!V` (link, firmware and modem firmware versions). Called once at
- * the end of boot, when the modem version is readable. */
+/* Send `!V` (link, firmware and modem firmware versions), then `!A` (the
+ * airtime policies, airtime.c). Called once at the end of boot, when the
+ * modem version is readable, and on every `?V`. */
 void link_announce_version(void);
 
 /* Send one frame (unframed; the link adds CRC + SLIP). Blocks until it

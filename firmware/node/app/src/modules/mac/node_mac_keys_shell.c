@@ -127,6 +127,34 @@ int node_mac_cmd_keys(const struct shell *sh, size_t argc, char **argv)
 	return keys_set(sh, argv[1], argv[2]);
 }
 
+int node_mac_cmd_power(const struct shell *sh, size_t argc, char **argv)
+{
+	static const char *const names[] = {"default", "battery", "mains"};
+
+	if (argc == 2) {
+		uint8_t p = 0;
+
+		while (p < 3U && strcmp(argv[1], names[p]) != 0) {
+			p++;
+		}
+		if (p == 3U) {
+			shell_error(sh, "mac power battery|mains|default");
+			return -EINVAL;
+		}
+
+		int err = node_mac_store_power_set(p);
+
+		if (err) {
+			shell_error(sh, "not stored (%d)", err);
+			return err;
+		}
+	}
+	shell_print(sh, "power: %s (%s, from the next start: Power Const for the gateway's airtime "
+		    "policy)",
+		    node_mac_battery() ? "battery" : "mains", names[node_mac_store_power()]);
+	return 0;
+}
+
 int node_mac_cmd_auto(const struct shell *sh, size_t argc, char **argv)
 {
 	if (argc == 2) {

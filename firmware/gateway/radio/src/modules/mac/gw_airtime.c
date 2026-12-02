@@ -1,0 +1,94 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * The network app's airtime policies (plan 4.7, <onrp/mac/airtime.h>;
+ * doc/architecture.md "Airtime rules"): the gateway decides which link
+ * each of its children gets, a node only follows (the Association
+ * Response carries the link). Their numbers are the network
+ * configuration's `airtime.<policy>.<field>` keys (`!C`); the host shows
+ * them in the cloud (`!A`, link/airtime.c).
+ *
+ *   battery    a node with Power Const: an allocation every 250 frames
+ *              (2.5 s), listened to in every 4th (10 s)
+ *   router     a node in FT Mode: every 10 frames (0.1 s), its link
+ *              carries its children's traffic
+ *   listening  a Thingy:91 X without Power Const: no allocation, the
+ *              uplink by random access, always listening — DL at once
+ *   default    the others and every pledge (the stack's: 1 s)
+ *
+ * The hardware model of a joined node comes from the fleet table (the
+ * host's `F` frames); a pledge has none yet.
+ */
+
+#include <onrp/mac/airtime.h>
+
+#include "gw_mac.h"
+#include "link.h"
+
+/* cloud/packages/shared/src/entities/hw-models.ts */
+#define HW_THINGY91X 64U
+
+static const struct onrp_airtime_policy battery = {
+	.name = "battery",
+	.label = "Battery nodes",
+	.link = {.repetition = 250, .length = 2, .listen_every = 4},
+	.tunable = ONRP_AIRTIME_REPETITION | ONRP_AIRTIME_LENGTH | ONRP_AIRTIME_LISTEN_EVERY,
+};
+
+static const struct onrp_airtime_policy router = {
+	.name = "router",
+	.label = "Routers",
+	.link = {.repetition = 10, .length = 2, .listen_every = 1},
+	.tunable = ONRP_AIRTIME_REPETITION | ONRP_AIRTIME_LENGTH,
+};
+
+static const struct onrp_airtime_policy listening = {
+	.name = "listening",
+	.label = "Always listening",
+	.link = {.repetition = 0, .length = 2, .listen_every = 1, .always_listen = true},
+	.tunable = ONRP_AIRTIME_LENGTH,
+};
+
+struct find {
+	uint32_t long_id;
+	uint8_t hw_model;
+};
+
+static bool visit(const uint8_t eui64[LINK_EUI64_LEN], uint8_t hw_model, uint32_t long_rd_id,
+		  void *user)
+{
+	struct find *f = user;
+
+	(void)eui64;
+	if (long_rd_id == f->long_id) {
+		f->hw_model = hw_model;
+		return false;
+	}
+	return true;
+}
+
+static const struct onrp_airtime_policy *select_policy(const struct onrp_airtime_who *who)
+{
+	struct find f = {.long_id = who->long_id};
+
+	if (who->pledge) {
+		return NULL;
+	}
+	if (who->ft_mode) {
+		return &router;
+	}
+	if (who->power_const) {
+		return &battery;
+	}
+	link_fleet_foreach(visit, &f);
+	return f.hw_model == HW_THINGY91X ? &listening : NULL;
+}
+
+void gw_airtime_init(void)
+{
+	(void)onrp_airtime_policy_register(&battery);
+	(void)onrp_airtime_policy_register(&router);
+	(void)onrp_airtime_policy_register(&listening);
+	onrp_airtime_selector_set(select_policy);
+}

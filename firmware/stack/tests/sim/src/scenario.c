@@ -31,6 +31,7 @@ void world_init(struct onrp_sim *w, uint64_t seed, uint8_t fading_db)
 	c.seed = seed;
 	c.fading_db = fading_db;
 	onrp_sim_init(w, &c);
+	test_airtime_app();
 }
 
 int node_at(struct onrp_sim *w, int32_t x_m, int32_t y_m)

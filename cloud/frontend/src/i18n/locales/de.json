@@ -352,6 +352,19 @@
       "value": "Wert",
       "save_one": "{{count}} Änderung speichern",
       "save_other": "{{count}} Änderungen speichern"
+    },
+    "airtime": {
+      "title": "Airtime-Policies",
+      "hint": "Die Policies der Gateways und ihre Zahlen; welcher Knoten welche bekommt, entscheidet die Gateway-Firmware; ein Knoten übernimmt eine Änderung bei der nächsten Assoziierung",
+      "none": "Noch kein Gateway hat seine Policies gemeldet.",
+      "firmware": "Firmware",
+      "range": "Bereich",
+      "unreported": "Schlüssel von Policies, die kein Gateway meldet",
+      "raOnly": "nur Random Access",
+      "every": "eine Zuteilung alle {{n}} Frames",
+      "listenEvery": "hört jede {{n}}. ab",
+      "length": "Teile von {{n}} Subslots",
+      "alwaysListen": "hört immer"
     }
   }
 }

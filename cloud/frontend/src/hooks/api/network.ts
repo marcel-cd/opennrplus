@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { NetworkConfigChange, NetworkConfigView } from '@opennrplus/shared';
+import type { AirtimePolicyView, NetworkConfigChange, NetworkConfigView } from '@opennrplus/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api.js';
 
@@ -28,5 +28,13 @@ export function useRekey() {
   return useMutation({
     mutationFn: () => api.post<NetworkConfigView>('/network/rekey', {}),
     onSuccess: (v) => qc.setQueryData(key, v),
+  });
+}
+
+/** The gateways' airtime policies as they report them (plan 4.7). */
+export function useAirtimePolicies() {
+  return useQuery({
+    queryKey: [...key, 'airtime'] as const,
+    queryFn: () => api.get<AirtimePolicyView[]>('/network/airtime'),
   });
 }

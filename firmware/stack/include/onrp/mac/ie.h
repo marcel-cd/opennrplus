@@ -218,6 +218,22 @@ struct onrp_mac_time_corr {
 	uint8_t ref_rv;      /* its DF Redundancy Version, 0..3 */
 };
 
+/* OpenNR+ airtime IE (plan 4.7) — proprietary, in an accepted
+ * Association Response: what the standard leaves to the implementation
+ * of the link the FT chose for the PT (<onrp/mac/airtime.h>); the
+ * Resource Allocation IE carries its Repetition and Length, none: random
+ * access only. On air (impl.): ONRP_MAC_IE_ESCAPE (length 3): sub-type
+ * octet ONRP_MAC_PROP_AIRTIME, then Always listen (1 bit) | reserved (3)
+ * | Length (4: subslots of its part), then Listen every (8: the PT
+ * listens in every n-th allocation, 1..255). */
+#define ONRP_MAC_PROP_AIRTIME 0x03U
+
+struct onrp_mac_airtime_ie {
+	uint8_t length;       /* 1..15 subslots */
+	uint8_t listen_every; /* 1..255 */
+	bool always_listen;   /* its receiver on between its operations */
+};
+
 #ifdef __cplusplus
 }
 #endif

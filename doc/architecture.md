@@ -233,14 +233,33 @@ rule** is a small unit that puts entries into the node's timetable
 (`sched`); a **device class** is a named list of rules with their
 parameters, held in the network configuration (C2) and given to a node
 when it joins. The classes "battery", "mains" and "router" are defaults,
-not code.
+not code. **As built (4.7), decided by the user 2026-12-02: the
+AirtimePolicy, decided by the network.** The airtime belongs to the
+network: the FT allocates (-4 5.8.5), the gateway is the network app,
+the node defines nothing and follows. A link is described in the
+standard's terms — Repetition and Length of its Resource Allocation, or
+none (random access only) — plus what the standard leaves to the
+implementation (listen in every n-th allocation, receiver always on). A
+policy is one struct: a name, a label for the UI, its link and which of
+its fields are configuration (`airtime.<policy>.<field>`, C2; the stack
+derives keys and ranges). The stack has only `default`; names such as
+"battery" are the app's, not the standard's. Which node gets which
+policy is code at the FT: the app's selection from the node's facts
+(Power Const, FT Mode of its Association Request, its Long RD ID,
+joining) and what the network knows of it (its hardware model). The FT
+sends the link in the Association Response (Resource Allocation IE and
+the OpenNR+ airtime IE). The gateway reports its policies to the cloud,
+which shows them; a router gets its children's links from the gateway
+(built with the mesh routing). A policy's own mechanism in the frame
+needs the timetable with priorities: with 4.5 (proposed by Claude).
+`doc/stack/mac.md`, "Airtime policies".
 
 | Rule | What it puts into the timetable | Standard | State |
 |---|---|---|---|
 | Beacons | the FT's Cluster and Network Beacons; a PT's beacon windows while it is not synced | -4 5.1.5 | built |
-| Random access | windows anyone may send into, with LBT and backoff (the standard's RACH): the FT's, announced in its beacons, for the association and — by configuration — for uplink data; a PT's own, announced in its Association Request, for downlink data to it | -4 5.3, 6.4.3.4 | built for the association; data: plan 4.7 |
-| Dedicated slots | a link's own UL and DL resources (scheduled access): length in subslots, repetition, "listen every n-th" | -4 5.4, R1 | built with 2 subslots and three fixed classes |
-| Always listening | a mains node keeps its receiver on between its other entries — its random access window is "always": data at any time, no waiting | -4 5.3 | plan 4.7 |
+| Random access | windows anyone may send into, with LBT and backoff (the standard's RACH): the FT's, announced in its beacons, for the association and the uplink data of a link without allocation | -4 5.3, 6.4.3.4 | built (association; data: 4.7, 2026-12-02) |
+| Dedicated slots | a link's own UL and DL resources (scheduled access): length in subslots, repetition, "listen every n-th" | -4 5.4, R1 | built, per policy: Repetition, Length 2–8 subslots, listen every n-th (4.7) |
+| Always listening | a node the FT told so keeps its receiver on between its other entries: data at any time, no waiting | impl. | built (4.7) |
 | More while there is data | further slots at once while a queue is not empty (the remaining segments of a long message) | -4 5.4, 6.4.3.18 | open |
 | Broadcast window | a window for group / OTA blocks, given by unicast | R2, M1 | open |
 | Parent link | a router's slots towards its parent; they win over its own cluster's | T1 | 4.5 |
@@ -375,9 +394,12 @@ access. The cost of a profile switch is one of the measurements.
   of a long DL sooner (one per listen occurrence today; Buffer Status +
   DLdataReception, -4 6.2.2 / 6.4.3.18); CVG ARQ for "exactly once";
   an ETSI company block for the endpoint numbers.
-- Airtime rules as configuration ("Profiles"): today three fixed
-  classes with one 2-subslot allocation each (`alloc.*`); classes and
-  rules from the network configuration: plan 4.7.
+- Airtime policies: built (4.7, `doc/stack/mac.md` "Airtime
+  policies"); open: the timetable that settles conflicts by priority, for
+  a policy's own entries (with 4.5); a changed link to an associated node
+  without a new association (Reconfiguration, -4 5.10); a router getting
+  its children's links from the gateway (with the mesh routing); each
+  device's policy in the cloud.
 - Profiles (P1): nothing built. First step when one is wanted: a plan
   of its own with the module's document (what it requires, where it
   leaves the OpenNR+ rules).

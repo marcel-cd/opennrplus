@@ -36,9 +36,12 @@ bool mac_alloc_meets(const struct onrp_mac_alloc *a, uint32_t phase, uint32_t pe
 	return a->first % g == phase % g;
 }
 
-bool mac_alloc_clash(const struct onrp_mac_alloc *a, const struct onrp_mac_alloc *b)
+bool mac_alloc_clash(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a,
+		     const struct onrp_mac_alloc *b)
 {
-	return a->valid && b->valid && a->block == b->block &&
+	/* Blocks of two grids (part lengths) clash where their subslots,
+	 * guard included, overlap in a common frame. */
+	return a->valid && b->valid && (mac_alloc_span(fm, a) & mac_alloc_span(fm, b)) != 0 &&
 	       mac_alloc_meets(a, b->first % b->repeat, b->repeat);
 }
 
@@ -93,9 +96,9 @@ void mac_alloc_ie(const struct onrp_mac_alloc *a, const struct onrp_mac_fmap_inf
 	v->res_alloc.sfn = true;
 	v->res_alloc.sfn_value = (uint8_t)a->first;
 	v->res_alloc.res[0] = (struct onrp_mac_resource){
-		.start_subslot = mac_fmap_dl(fm, a->block), .length = fm->dl_len};
+		.start_subslot = mac_alloc_dl(fm, a), .length = a->part};
 	v->res_alloc.res[1] = (struct onrp_mac_resource){
-		.start_subslot = mac_fmap_ul(fm, a->block), .length = fm->ul_len};
+		.start_subslot = mac_alloc_ul(fm, a), .length = a->part};
 	v->res_alloc.repetition = a->repeat;
 	v->res_alloc.validity = 0xFF;
 }

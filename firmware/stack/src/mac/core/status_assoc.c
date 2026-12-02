@@ -36,6 +36,23 @@ static const char *reject_str(uint8_t cause)
 	return cause < sizeof(names) / sizeof(names[0]) ? names[cause] : "reserved";
 }
 
+/* What its Association Request said (6.4.2.4). */
+static const char *facts_str(bool power_const, bool ft_mode)
+{
+	return power_const && ft_mode ? "power constrained, FT mode"
+	       : power_const	      ? "power constrained"
+	       : ft_mode	      ? "FT mode"
+				      : "no power constraints";
+}
+
+/* The link beyond its allocation (plan 4.7). */
+static size_t link_fmt(const struct onrp_airtime_link *l, char *buf, size_t cap, size_t at)
+{
+	return mac_fmt(buf, cap, at, "%s%s",
+		       l->repetition == 0 ? ", random access only" : "",
+		       l->always_listen ? ", always listening" : "");
+}
+
 static size_t alloc_fmt(const struct onrp_mac_alloc_info *a, char *buf, size_t cap, size_t at)
 {
 	if (!a->valid) {
@@ -90,11 +107,15 @@ int mac_status_assoc_format(const struct onrp_mac_status *st, char *buf, size_t 
 
 int onrp_mac_child_format(const struct onrp_mac_child_info *c, char *buf, size_t cap)
 {
-	size_t n = mac_fmt(buf, cap, 0, "0x%08x (0x%04x) %s, %s, block %u: ", (unsigned int)c->long_id,
-			   c->short_id, onrp_mac_dev_class_str(c->dev_class),
-			   c->sec != ONRP_MAC_LINK_PLAIN ? "mode 1" : c->pledge ? "pledge, plain" : "plain",
-			   c->alloc.block);
+	size_t n = mac_fmt(buf, cap, 0, "0x%08x (0x%04x) %s, policy %s",
+			   (unsigned int)c->long_id, c->short_id,
+			   facts_str(c->power_const, c->ft_mode),
+			   c->policy != NULL ? c->policy : "-");
 
+	n += link_fmt(&c->link, buf, cap, n);
+	n += mac_fmt(buf, cap, n, ", %s, block %u: ",
+		     c->sec != ONRP_MAC_LINK_PLAIN ? "mode 1" : c->pledge ? "pledge, plain" : "plain",
+		     c->alloc.block);
 	n += alloc_fmt(&c->alloc, buf, cap, n);
 	n += mac_fmt(buf, cap, n, "; seen %u ms ago, RSSI %d dBm%s", (unsigned int)c->last_seen_ms,
 		     c->rssi_2 / 2, c->release_pending ? ", release pending" : "");
@@ -117,11 +138,15 @@ int mac_assoc_ind_format(const struct onrp_mac_assoc_ind *a, char *buf, size_t c
 
 	switch (a->event) {
 	case ONRP_MAC_ASSOC_ACCEPTED:
-		n = mac_fmt(buf, cap, 0, ft ? "child 0x%08x (0x%04x) joined, %s%s: "
-					    : "associated to FT 0x%08x (0x%04x), %s%s: ",
+		n = mac_fmt(buf, cap, 0,
+			    ft ? "child 0x%08x (0x%04x) joined, %s, policy %s"
+			       : "associated to FT 0x%08x (0x%04x), %s",
 			    (unsigned int)a->peer_long_id, a->peer_short_id,
-			    onrp_mac_dev_class_str(a->dev_class),
-			    a->pledge ? ", as a pledge (no MAC security, join only)" : "");
+			    facts_str(a->power_const, a->ft_mode),
+			    a->policy != NULL ? a->policy : "-");
+		n += link_fmt(&a->link, buf, cap, n);
+		n += mac_fmt(buf, cap, n, "%s: ",
+			     a->pledge ? ", as a pledge (no MAC security, join only)" : "");
 		return (int)(n + alloc_fmt(&a->alloc, buf, cap, n));
 	case ONRP_MAC_ASSOC_REJECTED:
 		return (int)mac_fmt(buf, cap, 0,

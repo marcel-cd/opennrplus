@@ -38,7 +38,7 @@ esp_err_t slip_bridge_init(void);
  */
 esp_err_t slip_bridge_send(const uint8_t *data, size_t len);
 
-#define SLIP_LINK_VERSION       4u  /* 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define SLIP_LINK_VERSION       5u  /* 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define SLIP_NET_KEY_LEN        16u
 #define SLIP_RADIO_FW_MAX       24u   /* = GatewayStatus.radio_firmware */
 
@@ -113,6 +113,24 @@ void slip_bridge_link_info(slip_bridge_link_info_t *out);
  *        after a supervision reset, until the radio announces again).
  */
 void slip_bridge_radio_fw_version(char *out, size_t out_size);
+
+/** One of the radio's airtime policies from its `!A` (plan 4.7). */
+#define SLIP_AIRTIME_MAX 8u
+typedef struct {
+    char    name[16];         /* [a-z0-9_], the keys' `airtime.<name>.<field>` */
+    char    label[32];
+    uint8_t tunable;          /* bit 0 repetition, 1 length, 2 listen_every, 3 always_listen */
+    uint8_t repetition;       /* frames between allocations; 0: random access only */
+    uint8_t length;           /* subslots of its parts */
+    uint8_t listen_every;
+    bool    always_listen;
+} slip_airtime_policy_t;
+
+/**
+ * @brief The radio's airtime policies from its last `!A`: their count
+ *        (0 before the first), *gen bumped with every report.
+ */
+unsigned slip_bridge_airtime(slip_airtime_policy_t out[SLIP_AIRTIME_MAX], uint32_t *gen);
 
 /** Supervision on/off (dev shell, e.g. while debugging the radio). */
 void slip_bridge_supervision_enable(bool on);

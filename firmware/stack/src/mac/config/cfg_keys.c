@@ -4,7 +4,8 @@
 /*
  * MAC network configuration (C2): the keys by name, so shells and the
  * delivery of a configuration (C1) name values as doc/stack/mac.md does.
- * One table: name, field offset and width; plain C.
+ * One table: name, field offset and width; plain C. After it the keys of
+ * the registered airtime policies ("airtime.*", cfg_airtime.c).
  */
 
 #include <errno.h>
@@ -14,6 +15,8 @@
 #include <string.h>
 
 #include <onrp/mac/config.h>
+
+#include "airtime_priv.h"
 
 struct key {
 	const char *name;
@@ -25,7 +28,6 @@ struct key {
 #define F(field)        offsetof(struct onrp_mac_cfg, field)
 #define W(field)        sizeof(((struct onrp_mac_cfg *)0)->field)
 #define KEY(name, field) {name, F(field), W(field), false}
-
 static const struct key keys[] = {
 	KEY("version", version),
 	KEY("beacon.cluster_period_ms", beacon.cluster_period_ms),
@@ -37,10 +39,6 @@ static const struct key keys[] = {
 	KEY("rach.length_slots", rach.length_slots),
 	KEY("rach.cw_min_sig", rach.cw_min_sig),
 	KEY("rach.cw_max_sig", rach.cw_max_sig),
-	KEY("alloc.repeat_frames.battery", alloc.repeat_frames_battery),
-	KEY("alloc.listen_every.battery", alloc.listen_every_battery),
-	KEY("alloc.repeat_frames.mains", alloc.repeat_frames_mains),
-	KEY("alloc.repeat_frames.router_parent", alloc.repeat_frames_router_parent),
 	KEY("assoc.max_children", assoc.max_children),
 	KEY("assoc.reject_time_s", assoc.reject_time_s),
 	KEY("join.max_pledges", join.max_pledges),
@@ -79,10 +77,18 @@ static const struct key *find(const char *name)
 	return NULL;
 }
 
+static bool airtime_key(const char *key)
+{
+	return key != NULL && strncmp(key, "airtime.", 8) == 0;
+}
+
 int onrp_mac_cfg_key_set(struct onrp_mac_cfg *c, const char *key, int32_t value)
 {
 	const struct key *k = find(key);
 
+	if (c != NULL && airtime_key(key)) {
+		return mac_cfg_airtime_key_set(c, key, value);
+	}
 	if (c == NULL || k == NULL) {
 		return -ENOENT;
 	}
@@ -114,6 +120,9 @@ int onrp_mac_cfg_key_get(const struct onrp_mac_cfg *c, const char *key, int32_t 
 {
 	const struct key *k = find(key);
 
+	if (c != NULL && value != NULL && airtime_key(key)) {
+		return mac_cfg_airtime_key_get(c, key, value);
+	}
 	if (c == NULL || k == NULL || value == NULL) {
 		return -ENOENT;
 	}
@@ -141,5 +150,7 @@ int onrp_mac_cfg_key_get(const struct onrp_mac_cfg *c, const char *key, int32_t 
 
 const char *onrp_mac_cfg_key_name(unsigned int i)
 {
-	return i < sizeof(keys) / sizeof(keys[0]) ? keys[i].name : NULL;
+	size_t n = sizeof(keys) / sizeof(keys[0]);
+
+	return i < n ? keys[i].name : mac_cfg_airtime_key_name(i - (unsigned int)n);
 }

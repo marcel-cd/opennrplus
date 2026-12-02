@@ -33,6 +33,7 @@ mac keys <cipher> <integrity>   once per board, as in the gateway's !F (32 hex
 mac keys                        KCVs, stored or not, autostart
 mac keys clear                  delete the keys (flash and RAM)
 mac auto on|off                 start the PT at boot with the stored keys (default on)
+mac power battery|mains|default Power Const in its Association Request; the gateway's airtime policy decides its link from it (plan 4.7)
 mac status                      … last line: keys (KCV) and autostart
 ```
 
@@ -123,7 +124,7 @@ app/src/
 │                           ping-pong, one at a time
 │   ├── node_mac_store.c    keys + autostart flag in flash (settings),
 │                           the PT start at boot
-│   ├── node_mac_keys_shell.c  `mac keys`, `mac auto` (node_mac_shell.h)
+│   ├── node_mac_keys_shell.c  `mac keys`, `mac auto`, `mac power` (node_mac_shell.h)
 │   ├── node_data.c         application data through the stack's DLC + CVG
 │                           (doc/stack/dlc.md); node_data_shell.c: `mac
 │                           send`, `send-len`

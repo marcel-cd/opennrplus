@@ -3,8 +3,8 @@
 
 /*
  * Data on adjacent blocks (4.2f; doc/stack/mac.md "Frame map"): with an
- * allocation every frame (alloc.repeat_frames.mains 1) three mains PTs
- * get the blocks 2, 3, 4 (0 meets beacon frames, 1 and 5 door frames).
+ * allocation every frame (airtime.default.repetition 1: PTs without
+ * Power Const get default) three PTs get the blocks 2, 3, 4 (0 meets beacon frames, 1 and 5 door frames).
  * All of them send in every occurrence: the FT answers a block's UL in
  * its DL and opens the next block's UL window after its guard of 2
  * subslots — the radio's 26 956-tick gap fits, no window is refused,
@@ -32,7 +32,7 @@ ZTEST(mac_data_load, test_adjacent_blocks_every_frame)
 	uint8_t blocks = 0;
 	int sent = 0;
 
-	cfg.alloc.repeat_frames_mains = 1;
+	zassert_ok(onrp_mac_cfg_key_set(&cfg, "airtime.default.repetition", 1));
 	world_init(&w, 81, 0);
 	mac_node_keyed(&w, node_at(&w, 0, 0), &ft, ONRP_MAC_ROLE_FT, FT_ID, &cfg, &ft_log);
 	onrp_sim_run_for(&w, MS(10));

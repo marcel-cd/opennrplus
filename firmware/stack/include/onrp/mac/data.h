@@ -14,7 +14,7 @@
  *    in its physical header, the T2 correction of an earlier uplink,
  *    and DL data if it has some.
  *  - FT -> PT: in that answer, or in the child's next listen occurrence
- *    (battery: every alloc.listen_every.battery-th); the PT returns its
+ *    (every listen_every-th the FT gave, plan 4.7); the PT returns its
  *    feedback in its next UL.
  * Indications: ONRP_MAC_IND_DATA (an SDU arrived), ONRP_MAC_IND_DATA_TX
  * (an SDU was delivered — HARQ ACK — or given up).
@@ -33,7 +33,7 @@ extern "C" {
 
 struct onrp_mac;
 
-#define ONRP_MAC_SDU_MAX  100U /* largest SDU queued (MCS4 fits 107 in a 2-subslot UL) */
+#define ONRP_MAC_SDU_MAX  224U /* largest SDU queued (a part of 5 subslots at MCS2: 176) */
 #define ONRP_MAC_UL_QUEUE 4U   /* PT: SDUs waiting for the allocation */
 #define ONRP_MAC_DL_QUEUE 8U   /* FT: SDUs waiting for their child's DL, all children */
 
@@ -77,6 +77,8 @@ struct onrp_mac_data_stats {
 	uint32_t t2;        /* FT: corrections measured; PT: applied */
 	uint32_t late;      /* occurrences the core could not make in time */
 	uint32_t win_err;   /* windows the radio refused or ended badly (conflict, late) */
+	uint32_t ra_tx;     /* PT: TBs sent by random access (4.7) */
+	uint32_t ra_rx;     /* FT: data PDUs received in the door (4.7) */
 };
 
 /* T2 and link state (struct onrp_mac_status.data). */
@@ -102,6 +104,9 @@ int onrp_mac_data_send(struct onrp_mac *mac, uint32_t peer, const uint8_t *sdu, 
 /* Largest SDU one transport block of the allocation carries at
  * radio.mcs (MCS1: 27 octets UL, 20 DL); 0 if not possible. */
 size_t onrp_mac_data_max(const struct onrp_mac *mac);
+/* FT: the largest SDU for one child — its link's length (plan 4.6); PT:
+ * onrp_mac_data_max(). */
+size_t onrp_mac_data_max_to(const struct onrp_mac *mac, uint32_t peer);
 
 #ifdef __cplusplus
 }

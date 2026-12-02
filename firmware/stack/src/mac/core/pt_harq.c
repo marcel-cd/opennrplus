@@ -79,7 +79,8 @@ bool mac_pt_data_release(struct onrp_mac *mac, uint8_t cause)
 	return true;
 }
 
-static int ul_build(struct onrp_mac *mac, uint32_t f)
+/* A new UL TB filling n subslots: its part, or what the door takes. */
+static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 {
 	struct onrp_mac_pt_assoc *as = &mac->pt.as;
 	struct onrp_mac_pt_data *d = &mac->pt.d;
@@ -94,7 +95,7 @@ static int ul_build(struct onrp_mac *mac, uint32_t f)
 		 * value" — above the FT's too, so it can adopt it. */
 		(void)onrp_sec_tx_adopt(&as->tx, ONRP_MAX(as->tx.hpc, d->rx.hpc) + 1U);
 	}
-	if (e != NULL && e->len > mac_dpdu_room(mac, hdr, false, as->len)) {
+	if (e != NULL && e->len > mac_dpdu_room(mac, hdr, false, n)) {
 		e = NULL; /* in the next TB, on the link HPC */
 	}
 
@@ -106,7 +107,7 @@ static int ul_build(struct onrp_mac *mac, uint32_t f)
 		.keepalive = e == NULL && !d->release && ka_due(d, f),
 		.sdu = e != NULL ? e->sdu : NULL,
 		.sdu_len = e != NULL ? e->len : 0U,
-		.subslots = as->len,
+		.subslots = n,
 	};
 	int len = mac_dpdu_build(mac, &as->tx, &in, d->tb_buf, sizeof(d->tb_buf), &d->tb_sn,
 				 &d->tb_hpc);
@@ -131,11 +132,21 @@ int mac_pt_ul_tb(struct onrp_mac *mac, uint32_t f, struct onrp_phy_harq *h)
 {
 	struct onrp_mac_pt_data *d = &mac->pt.d;
 
-	if (!d->tb && ul_build(mac, f) < 0) {
+	if (!d->tb && ul_build(mac, f, mac->pt.as.len) < 0) {
 		return -EINVAL;
 	}
 	*h = (struct onrp_phy_harq){
 		.process = MAC_UL_PROCESS, .ndi = d->ndi, .rv = d->rv_zero ? 0U : mac_rv(d->rv_ix)};
+	return d->tb_len;
+}
+
+int mac_pt_ul_tb_ra(struct onrp_mac *mac, uint32_t f, uint8_t n)
+{
+	struct onrp_mac_pt_data *d = &mac->pt.d;
+
+	if (!d->tb && ul_build(mac, f, n) < 0) {
+		return -EINVAL;
+	}
 	return d->tb_len;
 }
 
@@ -154,7 +165,7 @@ static void tb_end(struct onrp_mac *mac, enum mac_data_end end)
 	d->tb_q = MAC_NO_IX;
 }
 
-static void ul_ack(struct onrp_mac *mac)
+void mac_pt_ul_acked(struct onrp_mac *mac, uint32_t f)
 {
 	struct onrp_mac_pt_data *d = &mac->pt.d;
 
@@ -168,11 +179,11 @@ static void ul_ack(struct onrp_mac *mac)
 			(unsigned int)mac->pt.ft.long_id, (unsigned int)d->tb_hpc);
 	}
 	tb_end(mac, MAC_DATA_DELIVERED);
-	d->ka_frame = d->occ_frame + mac_ul_period_frames(mac); /* answered (5.8.7) */
+	d->ka_frame = f + mac_ul_period_frames(mac); /* answered (5.8.7) */
 }
 
 /* NACK, or no answer at all: the next RV, or given up. */
-static void ul_nack(struct onrp_mac *mac, bool rv0)
+void mac_pt_ul_nacked(struct onrp_mac *mac, bool rv0)
 {
 	struct onrp_mac_pt_data *d = &mac->pt.d;
 
@@ -194,7 +205,7 @@ void mac_pt_ul_done(struct onrp_mac *mac, uint64_t now)
 	}
 	mac->stats.data.miss++;
 	d->missed++;
-	ul_nack(mac, false);
+	mac_pt_ul_nacked(mac, false);
 	if (d->missed >= mac->cfg.loss.max_missed) {
 		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: %u responses of 0x%08x missing: lost", d->missed,
 			(unsigned int)mac->pt.ft.long_id);
@@ -202,23 +213,24 @@ void mac_pt_ul_done(struct onrp_mac *mac, uint64_t now)
 	}
 }
 
-/* The MAC PDU of a DL: DL_OPENED, DL_DUP (a HARQ duplicate) or 0. */
-enum { DL_OPENED = 1, DL_DUP = 2 };
-
-static int dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint64_t now)
+int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint64_t now,
+		   bool *sdu)
 {
 	struct onrp_mac_pt_data *d = &mac->pt.d;
 	struct mac_dpdu_rx dp;
 	int err = mac_dpdu_open(mac, &d->rx, mac->pt.ft.long_id, !mac_sec_on(mac), rx->data,
 				rx->len, &dp);
 
+	*sdu = false;
 	if (mac_harq_dup(&d->dl_rx, &rx->plcf, err, &dp)) {
 		mac->stats.data.dup++;
-		return DL_DUP;
+		return MAC_DL_DUP;
 	}
 	if (err == -EALREADY) {
 		mac->stats.replay++;
-		return 0;
+		/* Off the allocation (format 001, 4.7): our feedback got lost,
+		 * it sent the TB again; we have it. */
+		return rx->plcf.format == ONRP_PHY_FMT_NO_HARQ ? MAC_DL_DUP : 0;
 	}
 	if (err) {
 		mac->stats.sec_err += err != -ENOMSG;
@@ -239,12 +251,13 @@ static int dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	}
 	if (dp.sdu != NULL) {
 		mac->stats.data.rx++;
+		*sdu = true;
 		mac_data_ind_rx(mac, mac->pt.ft.long_id, mac->pt.ft.short_id, mac->pledge, rx, &dp);
 	}
 	if (dp.has_rel) {
 		mac_pt_assoc_released(mac, dp.rel_cause, now);
 	}
-	return DL_OPENED;
+	return MAC_DL_OPENED;
 }
 
 void mac_pt_dl_rx(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
@@ -273,7 +286,8 @@ void mac_pt_dl_rx(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 		    ONRP_PHY_FB1_PROCESS(fb->info) == MAC_UL_PROCESS;
 	/* Content first: an ACK of our Resynchronizing HPC changes the
 	 * counter this PDU was sealed against. */
-	int got = ok ? dl_open(mac, rx, now) : 0;
+	bool sdu;
+	int got = ok ? mac_pt_dl_open(mac, rx, now, &sdu) : 0;
 
 	if (mac->pt.as.state != ONRP_MAC_ASSOC_DONE) {
 		return; /* released by it */
@@ -290,10 +304,10 @@ void mac_pt_dl_rx(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	d->occ_fb = true;
 	mac->stats.data.resp++;
 	if (fb->format == ONRP_PHY_FB_FORMAT_1 && ONRP_PHY_FB1_ACK(fb->info)) {
-		ul_ack(mac);
+		mac_pt_ul_acked(mac, d->occ_frame);
 		return;
 	}
 	mac->stats.data.nacked++;
 	d->ka_frame = d->occ_frame + mac_ul_period_frames(mac); /* answered (5.8.7) */
-	ul_nack(mac, fb->format == ONRP_PHY_FB_FORMAT_6);
+	mac_pt_ul_nacked(mac, fb->format == ONRP_PHY_FB_FORMAT_6);
 }

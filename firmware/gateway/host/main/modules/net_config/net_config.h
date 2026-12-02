@@ -27,7 +27,7 @@
 #include "esp_err.h"
 
 #define NET_CONFIG_KEY_LEN     16
-#define NET_CONFIG_MAC_MAX     48  /* configuration keys at most (the cloud: 34) */
+#define NET_CONFIG_MAC_MAX     64  /* configuration keys at most: 34 fixed and airtime policy fields (plan 4.7) */
 #define NET_CONFIG_MAC_KEY_MAX 40  /* characters of a key's name */
 
 /* The network part: `!F`. */

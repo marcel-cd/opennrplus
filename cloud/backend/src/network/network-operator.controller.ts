@@ -2,9 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Body, Controller, Get, HttpCode, Inject, Post, Put, UseGuards } from '@nestjs/common';
-import { NetworkConfigChange, type NetworkConfigView } from '@opennrplus/shared';
+import {
+  type AirtimePolicyView,
+  NetworkConfigChange,
+  type NetworkConfigView,
+} from '@opennrplus/shared';
 import { OperatorGuard, OperatorId } from '../common/operator.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
+import { AirtimeService } from '../gateways/airtime.service.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { NetworkService } from '../gateways/network.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
@@ -27,11 +32,18 @@ export class NetworkOperatorController {
     @Inject(RekeyService) private readonly rekey: RekeyService,
     @Inject(GatewayAuditService) private readonly audit: GatewayAuditService,
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
+    @Inject(AirtimeService) private readonly airtime: AirtimeService,
   ) {}
 
   @Get()
   async get(): Promise<NetworkConfigView> {
     return networkView(await this.network.config());
+  }
+
+  /** The gateways' airtime policies (plan 4.7): their numbers are `mac`'s `airtime.*` keys. */
+  @Get('airtime')
+  async airtimePolicies(): Promise<AirtimePolicyView[]> {
+    return this.airtime.policies();
   }
 
   @Put()

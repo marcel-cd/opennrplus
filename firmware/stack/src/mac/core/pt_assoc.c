@@ -8,9 +8,12 @@
  *  Request  Unicast header (FT's / own Long RD ID), MAC security 10 with
  *           One time HPC from the link's counter (S1), Association
  *           Request (setup cause initial, or re-association after an
- *           error; Power const = battery class, impl.; one flow), RD
- *           Capability (Release 2), Association Control (CB_M 1,
- *           ULPeriod), Access Token = the latest Beacon Nonce (5.8.4).
+ *           error; Power const as onrp_mac_power_constrained_set(); one
+ *           flow), RD Capability (Release 2), Association Control (CB_M
+ *           1, ULPeriod), Access Token = the latest Beacon Nonce (5.8.4).
+ *           Its airtime (4.7) is the FT's choice: the request only says
+ *           what the node is (Power Const, FT Mode), the response gives
+ *           the link (pt_resp.c).
  *  Release  ours in the next occurrence of the allocation (4.2f), or
  *           over random access without one; released once the PHY sent
  *           it (5.8.6).
@@ -84,7 +87,9 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 	mac_rd_cap_fill(mac, &v);
 	err = add(&b, &v, err);
 	v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_ASSOC_CTRL};
-	v.assoc_ctrl.cb_m = true; /* T2: no beacon monitoring once associated */
+	/* T2: no beacon monitoring once associated; the FT's answer decides
+	 * (4.7: none without an allocation). */
+	v.assoc_ctrl.cb_m = true;
 	v.assoc_ctrl.ul_period = mac->par.ul_period_code;
 	err = add(&b, &v, err);
 	/* 5.8.4: the Beacon Nonce; sent always (impl., doc/stack/mac.md). */

@@ -46,7 +46,8 @@ static int ie_encode(const struct onrp_mac_ie_val *v, struct mac_wr *w)
 	case ONRP_MAC_IE_JOINING_INFO:
 		return mac_enc_joining_info(&v->joining_info, w);
 	case ONRP_MAC_IE_ESCAPE:
-		return mac_enc_time_corr(&v->time_corr, false, w);
+		return v->prop == ONRP_MAC_PROP_AIRTIME ? mac_enc_airtime(&v->airtime, w)
+							: mac_enc_time_corr(&v->time_corr, false, w);
 	case ONRP_MAC_IE_SHORT1_ESCAPE:
 		return mac_enc_time_corr(&v->time_corr, true, w);
 	case ONRP_MAC_IE_RD_STATUS:
@@ -108,7 +109,7 @@ static int ie_decode(uint8_t type, struct mac_rd *r, struct onrp_mac_ie_val *v)
 	case ONRP_MAC_IE_JOINING_INFO:
 		return mac_dec_joining_info(r, &v->joining_info);
 	case ONRP_MAC_IE_ESCAPE:
-		return mac_dec_time_corr(r, false, &v->time_corr);
+		return mac_dec_escape(r, v);
 	case ONRP_MAC_IE_SHORT1_ESCAPE:
 		return mac_dec_time_corr(r, true, &v->time_corr);
 	case ONRP_MAC_IE_RD_STATUS:

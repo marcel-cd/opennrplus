@@ -13,6 +13,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include <onrp/mac/airtime.h>
 #include <onrp/mac/assoc.h>
 #include <onrp/mac/config.h>
 #include <onrp/mac/ie.h>
@@ -71,10 +72,12 @@ struct onrp_mac_ft_seen {
 };
 
 /* An allocation (R1) in frame numbers: occurrences at first + j × repeat
- * (FT: its frame numbers; PT: its frame count, pt.base_frame). */
+ * (FT: its frame numbers; PT: its frame count, pt.base_frame). A block
+ * of the grid of its part length (fmap.c, plan 4.6). */
 struct onrp_mac_alloc {
 	bool valid;
 	uint8_t block;
+	uint8_t part;          /* UL / DL part, subslots */
 	uint8_t repeat;
 	uint8_t listen_every;
 	uint32_t first;
@@ -85,7 +88,12 @@ struct onrp_mac_child {
 	bool used;
 	bool release_pending;   /* Association Release waits for a DL occurrence */
 	uint8_t release_cause;
-	uint8_t dev_class;      /* enum onrp_mac_dev_class */
+	bool power_const;       /* its Association Request (6.4.2.4) */
+	bool ft_mode;
+	/* Its airtime policy and the link it gave (plan 4.7); always_listen:
+	 * its DL goes at once (ft_ra.c). */
+	const struct onrp_airtime_policy *pol;
+	struct onrp_airtime_link lk;
 	uint8_t sec;            /* enum onrp_mac_link_sec */
 	uint16_t short_id;
 	uint32_t long_id;
@@ -107,6 +115,7 @@ struct onrp_mac_ft_tx {
 	uint32_t seq;
 	uint32_t frame;
 	uint8_t block;
+	uint64_t span;          /* its subslots and the radio's gap after them */
 	uint32_t peer;          /* Long RD ID of the receiver */
 	uint16_t len;
 	uint8_t buf[ONRP_MAC_TB_MAX];
@@ -229,6 +238,8 @@ struct onrp_mac_pt_state {
 	struct onrp_mac_pt_ra ra;
 	struct onrp_mac_pt_assoc as;
 	struct onrp_mac_pt_data d; /* data on the allocation (4.2f) */
+	/* Its link as the FT gave it (plan 4.7; pt_resp.c). */
+	struct onrp_airtime_link lk;
 };
 
 /* PT, a pledge: the networks it searches (onrp_mac_pledge_search_set(),
@@ -259,7 +270,7 @@ struct onrp_mac {
 	} keys[2];
 	uint8_t key_seal;
 	bool assoc_off;        /* PT: do not associate (onrp_mac_pt_assoc_set()) */
-	bool power_const;      /* PT: battery powered (onrp_mac_power_constrained_set()) */
+	bool power_const;      /* PT: Power Const (onrp_mac_power_constrained_set(), 6.4.2.4) */
 	bool pledge;           /* PT: joins without MAC security (onrp_mac_pledge_set()) */
 	uint64_t join_until;   /* FT: joining open until then, 0 closed, UINT64_MAX until
 				* closed (onrp_mac_join_open(), 4.9) */

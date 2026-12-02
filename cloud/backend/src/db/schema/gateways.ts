@@ -5,6 +5,7 @@ import { sql } from 'drizzle-orm';
 import {
   check,
   integer,
+  jsonb,
   pgTable,
   smallint,
   text,
@@ -39,6 +40,9 @@ export const gateways = pgTable(
     // left then (0 closed, -1 until closed), which window (local / remote).
     joiningLeftSec: integer('joining_left_sec'),
     joiningHow: text('joining_how'),
+    // Its airtime policies (plan 4.7) from the last gw/status that carried
+    // them: AirtimePolicyReport[] (@opennrplus/shared); NULL until then.
+    airtimePolicies: jsonb('airtime_policies'),
     region: text('region'),
     sortOrder: integer('sort_order').notNull().default(0),
     // Its Long RD ID (the sink's) from the network counter, allocated at the

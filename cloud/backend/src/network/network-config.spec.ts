@@ -96,13 +96,30 @@ describe('what the operator may change', () => {
     expect(
       NetworkConfigChange.safeParse({
         channel: 1667,
-        mac: { 'beacon.cluster_period_ms': 1000, 'radio.mcs': null },
+        mac: {
+          'beacon.cluster_period_ms': 1000,
+          'radio.mcs': null,
+          // An airtime policy's field, of any policy (plan 4.7).
+          'airtime.listening.length': 5,
+          'airtime.sensor.repetition': 20,
+          'airtime.default.always_listen': 1,
+        },
       }).success,
     ).toBe(true);
   });
 
   it('refuses keys the network does not set this way', () => {
-    for (const key of ['radio.channel', 'security.mode', 'version', 'no.such_key']) {
+    for (const key of [
+      'radio.channel',
+      'security.mode',
+      'version',
+      'no.such_key',
+      'airtime.listening',
+      'airtime.Upper.length',
+      'airtime.a.b.length',
+      'airtime.a_very_long_policy.length',
+      'airtime.default.part_subslots',
+    ]) {
       expect(NetworkConfigChange.safeParse({ mac: { [key]: 1 } }).success, key).toBe(false);
     }
     expect(NetworkConfigChange.safeParse({ colour: 'red' }).success).toBe(false);

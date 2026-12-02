@@ -90,14 +90,32 @@ size_t onrp_mac_data_max(const struct onrp_mac *mac)
 	if (mac == NULL || mac->env == NULL) {
 		return 0;
 	}
-	/* The parts are 2 subslots (frame map); the PT's from its allocation. */
+	/* The PT's part from its allocation (plan 4.6); by random access what
+	 * the door takes (4.7); not associated: the shortest. FT: the
+	 * shortest, a child's own with onrp_mac_data_max_to(). */
 	if (mac->role == ONRP_MAC_ROLE_PT) {
-		uint8_t n = mac->pt.as.alloc.valid ? mac->pt.as.len : 2U;
+		uint8_t n = mac_pt_ra_ul(mac)	      ? mac_pt_ra_len(mac)
+			    : mac->pt.as.alloc.valid ? mac->pt.as.len
+						     : ONRP_MAC_PART_MIN;
 
 		return (size_t)mac_dpdu_room(mac, MAC_DH_DATA, false, n);
 	}
+	return (size_t)mac_dpdu_room(mac, MAC_DH_DATA, true, ONRP_MAC_PART_MIN);
+}
+
+size_t onrp_mac_data_max_to(const struct onrp_mac *mac, uint32_t peer)
+{
+	const struct onrp_mac_child *c;
+
+	if (mac == NULL || mac->env == NULL || mac->role == ONRP_MAC_ROLE_PT) {
+		return onrp_mac_data_max(mac);
+	}
+	c = mac_ft_child_find((struct onrp_mac *)mac, peer);
+	if (c == NULL) {
+		return onrp_mac_data_max(mac);
+	}
 	return (size_t)mac_dpdu_room(mac, MAC_DH_DATA, true,
-				     mac->ft.fm.dl_len != 0 ? mac->ft.fm.dl_len : 2U);
+				     c->lk.length != 0 ? c->lk.length : ONRP_MAC_PART_MIN);
 }
 
 static int enqueue(struct onrp_mac *mac, struct onrp_mac_sdu_q *q, unsigned int n, uint32_t peer,
@@ -128,15 +146,19 @@ int onrp_mac_data_send(struct onrp_mac *mac, uint32_t peer, const uint8_t *sdu, 
 	if (!mac->running) {
 		return -EAGAIN;
 	}
-	if (len > onrp_mac_data_max(mac)) {
+	if (len > onrp_mac_data_max_to(mac, peer)) {
 		return -EMSGSIZE;
 	}
 	if (mac->role == ONRP_MAC_ROLE_PT) {
 		if (mac->pt.as.state != ONRP_MAC_ASSOC_DONE) {
 			return -EAGAIN;
 		}
-		/* Picked up by the next occurrence (pt_data.c). */
-		return enqueue(mac, mac->pt.d.q, ONRP_MAC_UL_QUEUE, mac->pt.ft.long_id, sdu, len);
+		/* Picked up by the next occurrence (pt_data.c), or by random
+		 * access (4.7: pt_ra_data.c, from the PT's timer). */
+		int h = enqueue(mac, mac->pt.d.q, ONRP_MAC_UL_QUEUE, mac->pt.ft.long_id, sdu, len);
+
+		mac_pt_timer_arm(mac);
+		return h;
 	}
 
 	struct onrp_mac_child *c = mac_ft_child_find(mac, peer);
@@ -149,6 +171,9 @@ int onrp_mac_data_send(struct onrp_mac *mac, uint32_t peer, const uint8_t *sdu, 
 
 	if (h > 0 && c->d.dl_state == MAC_DL_NONE) {
 		mac_ft_dl_next(mac, c);
+		if (c->lk.always_listen) {
+			mac_ft_arm(mac); /* it listens: its TB at once (4.7) */
+		}
 	}
 	return h;
 }

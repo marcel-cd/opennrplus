@@ -23,7 +23,7 @@
 #include <onrp/mac/core.h>
 #include <onrp/util.h>
 
-#include "assoc_priv.h"
+#include "data_priv.h"
 
 static uint64_t ss_time(const struct onrp_mac *mac, uint32_t f, uint32_t ss)
 {
@@ -37,8 +37,7 @@ void mac_ft_door_open(struct onrp_mac *mac, uint32_t f)
 	uint32_t gap = c->timing_valid ? c->timing[onrp_phy_profile(mac->env->phy)].gap : 0;
 	/* The block before the door ends with its guard: open early by
 	 * what the guard leaves after the radio's gap, at most the RX guard. */
-	uint32_t guard = (uint32_t)(ft->fm.pitch - ft->fm.ul_len - ft->fm.gap - ft->fm.dl_len) *
-			 ONRP_PHY_SUBSLOT_TICKS;
+	uint32_t guard = (uint32_t)ft->fm.guard * ONRP_PHY_SUBSLOT_TICKS;
 	uint32_t early = guard > gap ? ONRP_MIN(guard - gap, MAC_RX_GUARD_TICKS) : 0;
 	const struct onrp_phy_rx rx = {
 		.start_time = ss_time(mac, f, ft->fm.door_start) - early,
@@ -60,13 +59,21 @@ void mac_ft_door_open(struct onrp_mac *mac, uint32_t f)
 void mac_ft_door_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
 	if (evt->type == ONRP_PHY_EVT_RX) {
-		mac_ft_assoc_on_rx(mac, &evt->rx);
+		mac_ft_door_rx(mac, &evt->rx); /* data (4.7) or association */
 	} else if (evt->type == ONRP_PHY_EVT_RX_ERR) {
 		mac->stats.rx_err++;
 	} else if (evt->type == ONRP_PHY_EVT_OP_DONE && evt->result != ONRP_PHY_OK &&
 		   evt->result != ONRP_PHY_ERR_CANCELED) {
 		mac_log(mac, ONRP_MAC_LOG_DBG, "door RX: %s", onrp_phy_result_str(evt->result));
 	}
+}
+
+/* Subslots [ss, ss + n) and the guard after them (the radio's gap). */
+static uint64_t tx_span(const struct onrp_mac_fmap_info *fm, uint32_t ss, uint32_t n)
+{
+	uint32_t w = ONRP_MIN(n + fm->guard, ONRP_PHY_SUBSLOTS_PER_FRAME - ss);
+
+	return w >= 64U ? ~0ULL : ((1ULL << w) - 1U) << ss;
 }
 
 /* Block blk of frame f is free for an FT transmission. */
@@ -76,6 +83,7 @@ static bool block_free(const struct onrp_mac *mac, uint32_t f, uint8_t blk, uint
 	const struct onrp_mac_fmap_info *fm = &ft->fm;
 	uint32_t lo = mac_fmap_ul(fm, blk);
 	uint64_t span = ((1ULL << subslots) - 1U) << lo;
+	uint64_t with_gap = tx_span(fm, lo, subslots);
 
 	if (subslots > fm->pitch || f == ft->lms_frame ||
 	    (mac_ft_door_frame(mac, f) && blk != fm->resp_block && mac_fmap_hits_door(fm, blk)) ||
@@ -84,7 +92,7 @@ static bool block_free(const struct onrp_mac *mac, uint32_t f, uint8_t blk, uint
 		return false;
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_FT_TX_SLOTS; i++) {
-		if (ft->utx[i].busy && ft->utx[i].frame == f && ft->utx[i].block == blk) {
+		if (ft->utx[i].busy && ft->utx[i].frame == f && (ft->utx[i].span & with_gap) != 0) {
 			return false;
 		}
 	}
@@ -126,6 +134,8 @@ int mac_ft_utx_send(struct onrp_mac *mac, uint8_t kind, uint32_t peer, uint16_t 
 
 	*u = (struct onrp_mac_ft_tx){
 		.kind = kind, .seq = ++ft->utx_seq, .frame = f, .block = blk, .peer = peer, .len = len,
+		.span = tx_span(&ft->fm, ss,
+				(uint32_t)onrp_phy_subslots_for(mac->par.mcs, len)),
 	};
 	memcpy(u->buf, pdu, len);
 
@@ -162,7 +172,8 @@ static void release_done(struct onrp_mac *mac, uint32_t peer, uint8_t result)
 		.peer_long_id = c->long_id,
 		.peer_short_id = c->short_id,
 		.cause = c->release_cause,
-		.dev_class = c->dev_class,
+		.power_const = c->power_const,
+		.ft_mode = c->ft_mode,
 	};
 
 	if (result != ONRP_PHY_OK) {
@@ -186,11 +197,15 @@ void mac_ft_utx_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	if (evt->result != ONRP_PHY_OK) {
 		mac->stats.tx_err++;
 		mac_log(mac, ONRP_MAC_LOG_WRN, "%s to 0x%08x: TX %s",
-			u->kind == MAC_UTX_RESP ? "response" : "release", (unsigned int)u->peer,
-			onrp_phy_result_str(evt->result));
+			u->kind == MAC_UTX_RESP	   ? "response"
+			: u->kind == MAC_UTX_DATA ? "data"
+						  : "release",
+			(unsigned int)u->peer, onrp_phy_result_str(evt->result));
 	}
 	if (u->kind == MAC_UTX_RELEASE) {
 		release_done(mac, u->peer, evt->result);
+	} else if (u->kind == MAC_UTX_DATA) {
+		mac_ft_ra_utx_done(mac, u->peer, u->seq, evt->result);
 	}
 }
 
@@ -224,7 +239,7 @@ void mac_ft_release_due(struct onrp_mac *mac, uint32_t f)
 		int err = len < 0 ? len
 				  : mac_ft_utx_send(mac, MAC_UTX_RELEASE, c->long_id, c->short_id, pdu,
 						    (uint16_t)len, c->release_frame, blk,
-						    mac_fmap_dl(&mac->ft.fm, blk));
+						    mac_alloc_dl(&mac->ft.fm, &c->alloc));
 
 		if (err) {
 			c->release_frame = UINT32_MAX; /* not again */

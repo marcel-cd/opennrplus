@@ -21,10 +21,6 @@ export const MAC_CONFIG_KEYS = [
   'rach.length_slots',
   'rach.cw_min_sig',
   'rach.cw_max_sig',
-  'alloc.repeat_frames.battery',
-  'alloc.listen_every.battery',
-  'alloc.repeat_frames.mains',
-  'alloc.repeat_frames.router_parent',
   'assoc.max_children',
   'assoc.reject_time_s',
   'join.max_pledges',
@@ -51,6 +47,58 @@ export const MacConfigKey = z.enum(MAC_CONFIG_KEYS);
 export type MacConfigKey = z.infer<typeof MacConfigKey>;
 
 /**
+ * Airtime policies (plan 4.7; doc/architecture.md "Airtime rules"): code
+ * in the gateway's radio firmware — the network app — and the stack's
+ * `default`; the gateway reports them in its gw/status. The fields a
+ * policy names tunable are configuration keys `airtime.<policy>.<field>`;
+ * the cloud takes any such key, the radio skips one of a policy it does
+ * not have.
+ */
+export const AIRTIME_FIELDS = [
+  // The stack's ranges (firmware/stack/src/mac/config/cfg_airtime.c).
+  { field: 'repetition', bit: 1, min: 0, max: 255 },
+  { field: 'length', bit: 2, min: 2, max: 8 },
+  { field: 'listen_every', bit: 4, min: 1, max: 255 },
+  { field: 'always_listen', bit: 8, min: 0, max: 1 },
+] as const;
+export type AirtimeField = (typeof AIRTIME_FIELDS)[number]['field'];
+
+export const AIRTIME_KEY_RE =
+  /^airtime\.[a-z0-9_]{1,15}\.(repetition|length|listen_every|always_listen)$/;
+
+export function isAirtimeKey(k: string): boolean {
+  return AIRTIME_KEY_RE.test(k);
+}
+
+/** One policy as a gateway reports it (AirtimePolicy, cloud-uplink_001.proto). */
+export const AirtimePolicyReport = z.object({
+  name: z.string().regex(/^[a-z0-9_]{1,15}$/),
+  label: z.string().max(31),
+  // AIRTIME_FIELDS bits.
+  tunable: z.number().int().min(0).max(15),
+  // Its values in the firmware: what an unset key means.
+  repetition: z.number().int().min(0).max(255),
+  length: z.number().int().min(0).max(15),
+  listenEvery: z.number().int().min(0).max(255),
+  alwaysListen: z.boolean(),
+});
+export type AirtimePolicyReport = z.infer<typeof AirtimePolicyReport>;
+
+/** A policy of the network's gateways, with the codes of those reporting it. */
+export const AirtimePolicyView = AirtimePolicyReport.extend({
+  gateways: z.array(z.string()),
+});
+export type AirtimePolicyView = z.infer<typeof AirtimePolicyView>;
+
+/** A policy's value of a field in the firmware. */
+export function airtimeValue(p: AirtimePolicyReport, f: AirtimeField): number {
+  if (f === 'repetition') return p.repetition;
+  if (f === 'length') return p.length;
+  if (f === 'listen_every') return p.listenEvery;
+  return p.alwaysListen ? 1 : 0;
+}
+
+/**
  * The firmware's default of each key (firmware/stack/src/mac/config/
  * cfg_defaults.c; doc/stack/mac.md): what a key left unset means. Kept in
  * step with the firmware by hand.
@@ -65,10 +113,6 @@ export const MAC_CONFIG_DEFAULTS: Record<MacConfigKey, number> = {
   'rach.length_slots': 2,
   'rach.cw_min_sig': 1,
   'rach.cw_max_sig': 1,
-  'alloc.repeat_frames.battery': 250,
-  'alloc.listen_every.battery': 4,
-  'alloc.repeat_frames.mains': 100,
-  'alloc.repeat_frames.router_parent': 10,
   'assoc.max_children': 32,
   'assoc.reject_time_s': 60,
   'join.max_pledges': 2,
@@ -99,8 +143,14 @@ export const NetworkConfigChange = z
     // How often the nodes report (C1, plan 5.3); to them with their next join.
     reportIntervalS: z.number().int().min(10).max(86_400).optional(),
     // Partial: z.record with an enum key wants every key (zod 4).
+    // The MAC keys above, or an airtime policy's (plan 4.7).
     mac: z
-      .partialRecord(MacConfigKey, z.number().int().min(-0x80000000).max(0x7fffffff).nullable())
+      .record(
+        z.string().refine((k) => MacConfigKey.safeParse(k).success || isAirtimeKey(k), {
+          message: 'not a MAC configuration key',
+        }),
+        z.number().int().min(-0x80000000).max(0x7fffffff).nullable(),
+      )
       .optional(),
   })
   .strict();

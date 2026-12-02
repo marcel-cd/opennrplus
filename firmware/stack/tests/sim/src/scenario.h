@@ -102,6 +102,14 @@ struct ind_log {
 	void *hook_user;
 };
 
+/* The tests' network app (plan 4.7, airtime_app.c): Power Const ->
+ * test_battery (every 250 frames, listened to every 4th), FT Mode ->
+ * test_router (every 10), else and a pledge default. world_init() sets
+ * it. */
+extern const struct onrp_airtime_policy test_battery, test_router;
+const struct onrp_airtime_policy *test_airtime_select(const struct onrp_airtime_who *who);
+void test_airtime_app(void);
+
 /* The defaults with radio.channel = TEST_CARRIER (no scan, no search)
  * and radio.mcs = 1 (the MAC tests' numbers). */
 struct onrp_mac_cfg cfg_on_carrier(void);

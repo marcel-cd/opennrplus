@@ -24,6 +24,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_defaults.c
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_derive.c
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_keys.c
+  ${CMAKE_CURRENT_LIST_DIR}/config/cfg_airtime.c
   ${CMAKE_CURRENT_LIST_DIR}/core/core.c
   ${CMAKE_CURRENT_LIST_DIR}/core/status.c
   ${CMAKE_CURRENT_LIST_DIR}/core/chan.c
@@ -46,9 +47,13 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_work.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_lms.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_utx.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_ra.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/airtime.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_child.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_assoc.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_ra.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_ra_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_lis.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_ra_plan.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_assoc.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_resp.c

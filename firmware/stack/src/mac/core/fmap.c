@@ -19,6 +19,11 @@
  *    the blocks it overlaps are not used in door frames (impl.).
  *  - Response block: the last block, kept free in door frames for the
  *    answers to random access (5.3.2: in the response window).
+ *  - Part length per link (plan 4.6): a link with parts of L subslots
+ *    (its airtime policy's length, 4.7) has blocks of its own pitch, UL L | gap D | DL L | guard G, from
+ *    subslot 0; the beacon area, the door and the response block are
+ *    subslot ranges every grid is checked against. The FT's own grid
+ *    (beacon area, door, response block, its unicast TX) has L = 2.
  */
 
 #include <onrp/mac/core.h>
@@ -43,6 +48,7 @@ void mac_fmap_build(const struct onrp_mac *mac, struct onrp_mac_fmap_info *fm)
 		.gap = d,
 		.dl_len = DL_LEN,
 	};
+	fm->guard = g;
 	fm->pitch = (uint8_t)(UL_LEN + d + DL_LEN + g);
 	fm->blocks = (uint8_t)(ONRP_PHY_SUBSLOTS_PER_FRAME / fm->pitch);
 	fm->resp_block = (uint8_t)(fm->blocks - 1U);
@@ -65,6 +71,67 @@ uint8_t mac_fmap_ul(const struct onrp_mac_fmap_info *fm, uint8_t blk)
 uint8_t mac_fmap_dl(const struct onrp_mac_fmap_info *fm, uint8_t blk)
 {
 	return (uint8_t)(blk * fm->pitch + fm->ul_len + fm->gap);
+}
+
+uint8_t mac_fmap_pitch(const struct onrp_mac_fmap_info *fm, uint8_t part)
+{
+	return (uint8_t)(2U * part + fm->gap + fm->guard);
+}
+
+uint8_t mac_fmap_blocks(const struct onrp_mac_fmap_info *fm, uint8_t part)
+{
+	uint8_t p = mac_fmap_pitch(fm, part);
+
+	return p != 0 ? (uint8_t)(ONRP_PHY_SUBSLOTS_PER_FRAME / p) : 0U;
+}
+
+static uint64_t bits(uint32_t lo, uint32_t n)
+{
+	return n >= 64U ? ~0ULL : ((1ULL << n) - 1U) << lo;
+}
+
+uint8_t mac_alloc_ul(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a)
+{
+	return (uint8_t)(a->block * mac_fmap_pitch(fm, a->part));
+}
+
+uint8_t mac_alloc_dl(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a)
+{
+	return (uint8_t)(mac_alloc_ul(fm, a) + a->part + fm->gap);
+}
+
+uint64_t mac_alloc_mask(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a)
+{
+	return bits(mac_alloc_ul(fm, a), a->part) | bits(mac_alloc_dl(fm, a), a->part);
+}
+
+uint64_t mac_alloc_span(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a)
+{
+	return bits(mac_alloc_ul(fm, a), mac_fmap_pitch(fm, a->part));
+}
+
+uint64_t mac_fmap_span(const struct onrp_mac_fmap_info *fm, uint8_t blk)
+{
+	return bits(mac_fmap_ul(fm, blk), fm->pitch);
+}
+
+/* The door area and the response block (door frames only). */
+static uint64_t door_span(const struct onrp_mac_fmap_info *fm)
+{
+	uint32_t resp = mac_fmap_ul(fm, fm->resp_block);
+
+	return bits(fm->door_start, fm->door_len) |
+	       bits(resp, ONRP_PHY_SUBSLOTS_PER_FRAME - resp);
+}
+
+bool mac_alloc_hits_beacon(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a)
+{
+	return (mac_alloc_span(fm, a) & bits(0, fm->beacon_len)) != 0;
+}
+
+bool mac_alloc_hits_door(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a)
+{
+	return (mac_alloc_span(fm, a) & door_span(fm)) != 0;
 }
 
 uint64_t mac_fmap_mask(const struct onrp_mac_fmap_info *fm, uint8_t blk)

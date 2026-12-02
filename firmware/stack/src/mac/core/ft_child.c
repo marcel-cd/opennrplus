@@ -5,8 +5,9 @@
  * MAC core, FT: the child table and where a child's block goes (R1;
  * TS 103 636-4 5.4.2; doc/stack/mac.md "Allocation per child").
  *
- * A position is a phase (frame mod repeat) and a block: repeat × blocks
- * positions per class (battery: 250 × 6 = 1500). The first one tried is
+ * A position is a phase (frame mod repeat) and a block of the grid of
+ * its link's length (fmap.c): repeat × blocks positions per grid
+ * (repetition 250, length 2: 250 × 6 = 1500). The first one tried is
  * hash(Long RD ID) mod that count; on a clash the next one (impl.). A
  * position is usable when
  *   - its UL and DL subslots are not busy (5.1.2 step 8), all-free
@@ -85,64 +86,67 @@ void mac_ft_child_free(struct onrp_mac *mac, struct onrp_mac_child *c)
 	memset(c, 0, sizeof(*c));
 }
 
-bool mac_ft_block_used(const struct onrp_mac *mac, uint32_t f, uint8_t blk)
+bool mac_ft_span_used(const struct onrp_mac *mac, uint32_t f, uint64_t span)
 {
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
 		const struct onrp_mac_child *c = &mac->ft.child[i];
 
-		if (c->used && c->alloc.block == blk && mac_alloc_in(&c->alloc, f)) {
+		if (c->used && mac_alloc_in(&c->alloc, f) &&
+		    (mac_alloc_span(&mac->ft.fm, &c->alloc) & span) != 0) {
 			return true;
 		}
 	}
 	return false;
 }
 
-static uint8_t repeat_of(const struct onrp_mac *mac, uint8_t cls)
+bool mac_ft_block_used(const struct onrp_mac *mac, uint32_t f, uint8_t blk)
 {
-	switch (cls) {
-	case ONRP_MAC_CLASS_BATTERY:
-		return mac->cfg.alloc.repeat_frames_battery;
-	case ONRP_MAC_CLASS_ROUTER:
-		return mac->cfg.alloc.repeat_frames_router_parent;
-	default:
-		return mac->cfg.alloc.repeat_frames_mains;
-	}
+	return mac_ft_span_used(mac, f, mac_fmap_span(&mac->ft.fm, blk));
 }
 
 static bool usable(const struct onrp_mac *mac, const struct onrp_mac_alloc *a, bool strict,
 		   const struct onrp_mac_child *self)
 {
 	const struct onrp_mac_ft_state *ft = &mac->ft;
-	uint64_t mask = mac_fmap_mask(&ft->fm, a->block);
+	uint64_t mask = mac_alloc_mask(&ft->fm, a);
 
 	if (!mac_ft_lms_free(mac, mask) || (strict && (ft->lms_possible & mask) != 0)) {
 		return false;
 	}
-	if (mac_fmap_hits_beacon(&ft->fm, a->block) &&
+	if (mac_alloc_hits_beacon(&ft->fm, a) &&
 	    (mac_alloc_meets(a, ft->next_cb, mac->par.cluster_period_frames) ||
 	     mac_alloc_meets(a, ft->next_nb, mac->par.network_period_frames))) {
 		return false;
 	}
-	if (mac_fmap_hits_door(&ft->fm, a->block) &&
+	if (mac_alloc_hits_door(&ft->fm, a) &&
 	    mac_alloc_meets(a, 0, mac->cfg.rach.every_frames)) {
 		return false;
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
 		const struct onrp_mac_child *c = &ft->child[i];
 
-		if (c->used && c != self && mac_alloc_clash(a, &c->alloc)) {
+		if (c->used && c != self && mac_alloc_clash(&ft->fm, a, &c->alloc)) {
 			return false;
 		}
 	}
 	return true;
 }
 
-int mac_ft_alloc_pick(const struct onrp_mac *mac, uint32_t long_id, uint8_t cls, uint32_t after,
+int mac_ft_alloc_pick(const struct onrp_mac *mac, uint32_t long_id,
+		      const struct onrp_airtime_link *k, uint32_t after,
 		      const struct onrp_mac_child *self, struct onrp_mac_alloc *out)
 {
-	uint8_t r = repeat_of(mac, cls);
-	uint32_t blocks = mac->ft.fm.blocks;
+	uint8_t r = k->repetition;
+	uint32_t blocks = mac_fmap_blocks(&mac->ft.fm, k->length);
 	uint32_t total = (uint32_t)r * blocks;
+
+	if (r == 0) {
+		return -ENOENT;
+	}
+	if (total == 0) {
+		return -ENOSPC;
+	}
+
 	uint32_t p0 = mac_alloc_hash(long_id) % total;
 
 	for (int strict = 1; strict >= 0; strict--) {
@@ -151,10 +155,9 @@ int mac_ft_alloc_pick(const struct onrp_mac *mac, uint32_t long_id, uint8_t cls,
 			struct onrp_mac_alloc a = {
 				.valid = true,
 				.block = (uint8_t)(p % blocks),
+				.part = k->length,
 				.repeat = r,
-				.listen_every = cls == ONRP_MAC_CLASS_BATTERY
-							? mac->cfg.alloc.listen_every_battery
-							: 1U,
+				.listen_every = k->listen_every,
 				.first = p / blocks, /* the phase */
 			};
 
@@ -181,7 +184,10 @@ void mac_ft_child_info(const struct onrp_mac *mac, const struct onrp_mac_child *
 	*out = (struct onrp_mac_child_info){
 		.long_id = c->long_id,
 		.short_id = c->short_id,
-		.dev_class = c->dev_class,
+		.power_const = c->power_const,
+		.ft_mode = c->ft_mode,
+		.policy = c->pol != NULL ? c->pol->name : NULL,
+		.link = c->lk,
 		.sec = c->sec,
 		.pledge = mac_sec_on(mac) && c->sec == ONRP_MAC_LINK_PLAIN,
 		.release_pending = c->release_pending,
@@ -194,16 +200,16 @@ void mac_ft_child_info(const struct onrp_mac *mac, const struct onrp_mac_child *
 		.alloc = {
 			.valid = c->alloc.valid,
 			.block = c->alloc.block,
-			.ul_start = mac_fmap_ul(fm, c->alloc.block),
-			.dl_start = mac_fmap_dl(fm, c->alloc.block),
-			.len = fm->ul_len,
+			.ul_start = mac_alloc_ul(fm, &c->alloc),
+			.dl_start = mac_alloc_dl(fm, &c->alloc),
+			.len = c->alloc.part,
 			.repeat = c->alloc.repeat,
 			.listen_every = c->alloc.listen_every,
 			.first_frame = c->alloc.first,
 			.first_sfn = (uint8_t)c->alloc.first,
 			.next_sfn = (uint8_t)f,
 			.next_time = mac_ft_frame_time(mac, f) +
-				     (uint64_t)mac_fmap_ul(fm, c->alloc.block) * ONRP_PHY_SUBSLOT_TICKS,
+				     (uint64_t)mac_alloc_ul(fm, &c->alloc) * ONRP_PHY_SUBSLOT_TICKS,
 		},
 	};
 }
@@ -237,7 +243,8 @@ void mac_ft_child_forget(struct onrp_mac *mac, uint64_t now)
 			.event = ONRP_MAC_ASSOC_LOST,
 			.peer_long_id = c->long_id,
 			.peer_short_id = c->short_id,
-			.dev_class = c->dev_class,
+			.power_const = c->power_const,
+			.ft_mode = c->ft_mode,
 		};
 
 		mac->stats.data.forgotten++;

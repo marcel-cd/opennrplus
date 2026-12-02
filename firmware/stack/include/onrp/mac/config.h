@@ -15,6 +15,7 @@
 #ifndef ONRP_MAC_CONFIG_H_
 #define ONRP_MAC_CONFIG_H_
 
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -22,7 +23,14 @@ extern "C" {
 #endif
 
 /* Layout of struct onrp_mac_cfg; bumped whenever a field changes. */
-#define ONRP_MAC_CFG_FORMAT 4U
+#define ONRP_MAC_CFG_FORMAT 5U /* 4.7: airtime policy parameters */
+
+/* Airtime policy fields the configuration sets (plan 4.7,
+ * <onrp/mac/airtime.h>): at most this many; the others keep their
+ * policy's value. */
+#define ONRP_MAC_AIRTIME_KV_MAX 16U
+#define ONRP_MAC_PART_MIN  2U /* UL / DL part of a dedicated slot, subslots */
+#define ONRP_MAC_PART_MAX  8U
 
 struct onrp_mac_cfg {
 	uint16_t format;   /* ONRP_MAC_CFG_FORMAT */
@@ -45,11 +53,14 @@ struct onrp_mac_cfg {
 		uint8_t cw_max_sig;
 	} rach;
 	struct {
-		uint8_t repeat_frames_battery;       /* Resource Allocation Repetition (6.4.3.3) */
-		uint8_t listen_every_battery;        /* use every n-th occurrence (impl.) */
-		uint8_t repeat_frames_mains;
-		uint8_t repeat_frames_router_parent;
-	} alloc;
+		/* The airtime policy fields set (plan 4.7): the hash of
+		 * "airtime.<policy>.<field>" -> value. */
+		uint8_t n;
+		struct {
+			uint32_t key;
+			int32_t value;
+		} kv[ONRP_MAC_AIRTIME_KV_MAX];
+	} airtime;
 	struct {
 		/* FT: children it accepts (<= ONRP_MAC_CHILD_MAX); more get
 		 * reject cause "no sufficient HW capacity" (Table 6.4.2.5-2). */
@@ -134,6 +145,13 @@ struct onrp_mac_params {
 	uint8_t ul_period_code;         /* Table 6.4.3.18-1 */
 };
 
+/* Policy p's link with c's values for its tunable fields (plan 4.7; set
+ * by name: onrp_mac_cfg_key_set(), "airtime.<policy>.<field>"). */
+struct onrp_airtime_policy;
+struct onrp_airtime_link;
+void onrp_mac_cfg_airtime_link(const struct onrp_mac_cfg *c, const struct onrp_airtime_policy *p,
+			       struct onrp_airtime_link *out);
+
 /* The firmware defaults (doc/stack/mac.md, Configuration). */
 void onrp_mac_cfg_defaults(struct onrp_mac_cfg *c);
 
@@ -147,7 +165,9 @@ int onrp_mac_cfg_derive(const struct onrp_mac_cfg *c, struct onrp_mac_params *p,
 /* The keys by name, as in doc/stack/mac.md ("beacon.cluster_period_ms",
  * "radio.channel", …). set: -ENOENT unknown key, -ERANGE the value does
  * not fit the field (the whole configuration is checked only by
- * onrp_mac_cfg_validate()). name: the i-th key, NULL past the last. */
+ * onrp_mac_cfg_validate()). name: the i-th key, NULL past the last; the
+ * registered airtime policies' tunable fields come after the fixed keys,
+ * their names in a buffer the next call overwrites. */
 int onrp_mac_cfg_key_set(struct onrp_mac_cfg *c, const char *key, int32_t value);
 int onrp_mac_cfg_key_get(const struct onrp_mac_cfg *c, const char *key, int32_t *value);
 const char *onrp_mac_cfg_key_name(unsigned int i);

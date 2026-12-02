@@ -4,8 +4,9 @@
 /*
  * Small control IEs — TS 103 636-4: Route Info (cl. 6.4.3.2), Radio
  * Device Status (6.4.3.13), Joining Information (6.4.3.17), Association
- * Control (6.4.3.18), Access Token (6.4.3.19) — and the OpenNR+ proprietary time correction (T2,
- * cl. 6.3.4 escape types). Keep alive (6.4.3.14) and Configuration
+ * Control (6.4.3.18), Access Token (6.4.3.19) — and the OpenNR+
+ * proprietary IEs (cl. 6.3.4 escape types): the time correction (T2) and
+ * the airtime IE (plan 4.7). Keep alive (6.4.3.14) and Configuration
  * Request (6.4.3.11) have no payload: pdu.c handles them.
  */
 
@@ -164,6 +165,32 @@ int mac_dec_time_corr(struct mac_rd *r, bool is_short, struct onrp_mac_time_corr
 	/* Someone else's proprietary IE (or truncated: the caller reports
 	 * that first). */
 	return rd_short(r) ? 0 : -ENOTSUP;
+}
+
+int mac_enc_airtime(const struct onrp_mac_airtime_ie *x, struct mac_wr *w)
+{
+	TX_CHECK(x->length >= 1U && x->length <= 15U && x->listen_every >= 1U);
+	w8(w, ONRP_MAC_PROP_AIRTIME);
+	w8(w, ((uint32_t)x->always_listen << 7) | x->length);
+	w8(w, x->listen_every);
+	return 0;
+}
+
+int mac_dec_escape(struct mac_rd *r, struct onrp_mac_ie_val *v)
+{
+	uint8_t o;
+
+	/* v is zeroed by the caller; the sub-type octet first. */
+	if (r->n >= r->len || r->p[r->n] != ONRP_MAC_PROP_AIRTIME) {
+		return mac_dec_time_corr(r, false, &v->time_corr);
+	}
+	(void)r8(r);
+	o = r8(r);
+	v->prop = ONRP_MAC_PROP_AIRTIME;
+	v->airtime.always_listen = (o >> 7) != 0;
+	v->airtime.length = o & 0x0FU; /* bits 1-3 reserved: ignored (6.4.1) */
+	v->airtime.listen_every = r8(r);
+	return 0; /* truncated: the caller reports it */
 }
 
 /* ---- Builder helpers (onrp/mac/pdu.h) ------------------------------------------- */

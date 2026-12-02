@@ -15,6 +15,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <onrp/mac/airtime.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -36,16 +38,6 @@ enum onrp_mac_assoc_state {
 
 const char *onrp_mac_assoc_state_str(uint8_t state);
 
-/* Allocation class of a child (doc/stack/mac.md, alloc.*): from the
- * Association Request — FT mode = router, Power const = battery (impl.). */
-enum onrp_mac_dev_class {
-	ONRP_MAC_CLASS_MAINS,
-	ONRP_MAC_CLASS_BATTERY,
-	ONRP_MAC_CLASS_ROUTER,
-};
-
-const char *onrp_mac_dev_class_str(uint8_t cls);
-
 /* One allocation (Resource Allocation IE, cl. 6.4.3.3; R1): one block
  * of the frame map every `repeat` frames, UL then DL. */
 struct onrp_mac_alloc_info {
@@ -55,7 +47,7 @@ struct onrp_mac_alloc_info {
 	uint8_t dl_start;      /* first subslot of the DL part (PT receives) */
 	uint8_t len;           /* subslots of each part */
 	uint8_t repeat;        /* frames between occurrences (1..255) */
-	uint8_t listen_every;  /* the PT listens in every n-th occurrence (battery, impl.) */
+	uint8_t listen_every;  /* the PT listens in every n-th occurrence (impl., plan 4.7) */
 	uint32_t first_frame;  /* FT: frame number of the first occurrence; PT: its frame count */
 	uint8_t first_sfn;     /* SFN value of the IE: the first occurrence */
 	/* Status only: the next occurrence from now. */
@@ -79,7 +71,12 @@ struct onrp_mac_assoc_ind {
 	uint8_t cause;          /* REJECTED: reject cause; RELEASED: release cause */
 	uint16_t reject_time_s; /* REJECTED */
 	bool by_peer;           /* RELEASED: the peer sent it */
-	uint8_t dev_class;      /* enum onrp_mac_dev_class */
+	bool power_const;       /* FT: the child's Power Const (6.4.2.4); PT: ours */
+	bool ft_mode;           /* FT: the child's FT Mode */
+	/* ACCEPTED: the link (plan 4.7) — FT: its policy's name and what it
+	 * gave; PT: what the FT sent (policy NULL). */
+	const char *policy;
+	struct onrp_airtime_link link;
 	bool pledge;            /* a join link without MAC security (4.3b) */
 	int16_t rssi_2;         /* of the PDU that caused it, 0.5 dBm */
 	struct onrp_mac_alloc_info alloc; /* ACCEPTED */
@@ -96,7 +93,10 @@ enum onrp_mac_link_sec {
 struct onrp_mac_child_info {
 	uint32_t long_id;
 	uint16_t short_id;
-	uint8_t dev_class;      /* enum onrp_mac_dev_class */
+	bool power_const;       /* its Association Request: Power Const (6.4.2.4) */
+	bool ft_mode;           /* ... and FT Mode */
+	const char *policy;     /* its airtime policy and the link it gave (plan 4.7) */
+	struct onrp_airtime_link link;
 	uint8_t sec;            /* enum onrp_mac_link_sec */
 	bool pledge;            /* a join link: plain in a secured network (4.3b) */
 	bool release_pending;   /* an Association Release waits for its DL occurrence */
@@ -115,6 +115,7 @@ struct onrp_mac_fmap_info {
 	uint8_t pitch;          /* block to block */
 	uint8_t blocks;         /* blocks per frame */
 	uint8_t ul_len, gap, dl_len; /* inside a block: UL, gap D, DL (then the guard) */
+	uint8_t guard;          /* G: the radio's gap after a block (any part length) */
 	uint8_t door_start;     /* door (RACH) area, every rach.every_frames frames */
 	uint8_t door_len;
 	uint8_t door_ann_start; /* what the last Cluster Beacon announced (busy subslots out) */

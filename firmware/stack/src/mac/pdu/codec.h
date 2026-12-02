@@ -52,7 +52,7 @@ int mac_dec_rd_cap(struct mac_rd *r, struct onrp_mac_rd_cap *x);
 int mac_enc_rd_cap_short(const struct onrp_mac_rd_cap_short *x, struct mac_wr *w);
 int mac_dec_rd_cap_short(struct mac_rd *r, struct onrp_mac_rd_cap_short *x);
 
-/* ie_control.c — cl. 6.4.3.2, 6.4.3.13, 6.4.3.18, 6.4.3.19, proprietary (T2) */
+/* ie_control.c — cl. 6.4.3.2, 6.4.3.13, 6.4.3.18, 6.4.3.19, proprietary (T2, 4.7) */
 int mac_enc_route_info(const struct onrp_mac_route_info *x, struct mac_wr *w);
 int mac_dec_route_info(struct mac_rd *r, struct onrp_mac_route_info *x);
 int mac_enc_rd_status(const struct onrp_mac_rd_status *x, struct mac_wr *w);
@@ -65,5 +65,9 @@ int mac_enc_joining_info(const struct onrp_mac_joining_info *x, struct mac_wr *w
 int mac_dec_joining_info(struct mac_rd *r, struct onrp_mac_joining_info *x);
 int mac_enc_time_corr(const struct onrp_mac_time_corr *x, bool is_short, struct mac_wr *w);
 int mac_dec_time_corr(struct mac_rd *r, bool is_short, struct onrp_mac_time_corr *x);
+int mac_enc_airtime(const struct onrp_mac_airtime_ie *x, struct mac_wr *w);
+/* The normal escape: the time correction or the airtime IE (v->prop). */
+struct onrp_mac_ie_val;
+int mac_dec_escape(struct mac_rd *r, struct onrp_mac_ie_val *v);
 
 #endif /* ONRP_MAC_PDU_CODEC_H_ */

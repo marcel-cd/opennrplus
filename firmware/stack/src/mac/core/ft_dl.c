@@ -10,8 +10,8 @@
  *    process per child (impl.), NDI toggled per TB, RV 0, 2, 3, 1
  *    (5.5.1), at most harq.max_retx retransmissions.
  *  - Where it goes: in the answer to the child's next uplink (ft_resp.c)
- *    or, if the child sends none, in its next listen occurrence (battery:
- *    every alloc.listen_every.battery-th, impl.): a TX in the block's DL
+ *    or, if the child sends none, in its next listen occurrence (every
+ *    listen_every-th of its link, impl., 4.7): a TX in the block's DL
  *    part, PLCF type 2 format 000 — the FT does not receive the UL part
  *    of that occurrence (the radio cannot turn from the UL window to a
  *    TX two subslots later: its gap is 26 956 of 28 800 ticks).
@@ -58,6 +58,7 @@ void mac_ft_dl_next(struct onrp_mac *mac, struct onrp_mac_child *c)
 	struct onrp_mac_sdu_q *e = head(mac, c->long_id);
 
 	c->d.dl_tx = 0;
+	c->d.dl_ra = false;
 	if (e == NULL) {
 		c->d.dl_ix = MAC_NO_IX;
 		c->d.dl_state = MAC_DL_NONE;
@@ -68,6 +69,9 @@ void mac_ft_dl_next(struct onrp_mac *mac, struct onrp_mac_child *c)
 	c->d.dl_ndi ^= 1U; /* a new TB on the process (5.5.1) */
 	e->built = false;
 	mac_ft_resp_prepare(mac, c);
+	if (c->lk.always_listen) {
+		c->d.dl_try = mac_now(mac); /* at once, by the FT's timer (ft_ra.c) */
+	}
 }
 
 int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_mac_sdu_q *e)
@@ -92,7 +96,7 @@ int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_
 		.t2_ticks = d->t2_corr,
 		.sdu = e->sdu,
 		.sdu_len = e->len,
-		.subslots = mac->ft.fm.dl_len,
+		.subslots = c->alloc.part,
 		.key_pref = d->key_pref,
 	};
 	uint16_t sn;
@@ -161,6 +165,9 @@ void mac_ft_dl_feedback(struct onrp_mac *mac, struct onrp_mac_child *c, bool has
 		return;
 	}
 	c->d.dl_state = MAC_DL_READY; /* again, with the next RV */
+	if (c->lk.always_listen) {
+		c->d.dl_try = mac_now(mac);
+	}
 }
 
 bool mac_ft_dl_occasion(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f)
@@ -175,7 +182,7 @@ bool mac_ft_dl_occasion(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t
 	}
 
 	const struct onrp_phy_tx tx = {
-		.start_time = mac_ft_frame_time(mac, f) + mac_fmap_dl(&mac->ft.fm, c->alloc.block) * S,
+		.start_time = mac_ft_frame_time(mac, f) + mac_alloc_dl(&mac->ft.fm, &c->alloc) * S,
 		.handle = MAC_HANDLE(mac, MAC_H_FT_DLO, ((++d->dlo_seq & 0x7FFFFU) << 5) | (uint32_t)ix),
 		.carrier = mac->ft.carrier,
 		.receiver_id = c->short_id,

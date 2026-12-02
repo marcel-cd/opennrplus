@@ -99,6 +99,7 @@ idf_component_register(
         "modules/boot_event/boot_event.c"
         "modules/slip_bridge/slip_bridge.c"
         "modules/slip_bridge/slip_codec.c"
+        "modules/slip_bridge/slip_airtime.c"
         "modules/slip_bridge/slip_ctrl.c"
         "modules/slip_bridge/slip_supervise.c"
         "modules/slip_bridge/slip_test.c"
@@ -133,6 +134,7 @@ idf_component_register(
         # defaults, names and checks shared with the radio and the node.
         "../../../stack/src/mac/config/cfg_defaults.c"
         "../../../stack/src/mac/config/cfg_keys.c"
+        "../../../stack/src/mac/config/cfg_airtime.c"
         "../../../stack/src/mac/pdu/codes.c"
         "modules/slip_fleet/slip_fleet.c"
         ${PROTO_GEN_SRCS}

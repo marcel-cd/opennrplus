@@ -215,8 +215,8 @@ static const config_descriptor_t kDescriptors[CFG__COUNT] = {
 		.ns = NS_RADIO,
 		.nvs_key = "mac",
 		.secret = false,
-		/* net_config_mac_t up to its count: 48 keys × (41 + 4) + header. */
-		.max_size = 2200,
+		/* net_config_mac_t up to its count: 64 keys × (41 + 4) + header. */
+		.max_size = 2900,
 	},
 	[CFG_JOIN_NET] = {
 		.key = CFG_JOIN_NET,

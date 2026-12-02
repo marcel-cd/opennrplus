@@ -17,6 +17,10 @@
  * cloud's MqttIngressService routes on content-type and falls back to
  * the legacy JSON shape (GatewayStatusUplink in payloads.ts) when it's
  * absent.
+ *
+ * The radio's airtime policies (plan 4.7, its last `!A`) go in the first
+ * status after connecting and after the radio reported them again;
+ * encoded by nanopb callbacks, one policy at a time.
  */
 #include "gw_status.h"
 #include "bus/events.h"
@@ -46,6 +50,48 @@ static _Atomic int s_node_count = 0;
 static _Atomic int s_mesh_depth = 0;
 static esp_timer_handle_t s_tick_timer;
 
+/* tybus task only: the policies of this status and the report (its gen)
+ * the cloud has from this connection, 0 none. */
+static slip_airtime_policy_t s_pol[SLIP_AIRTIME_MAX];
+static unsigned s_pol_n;
+static uint32_t s_airtime_sent;
+
+/* ------------------------------------------------------------------ */
+/* Airtime policies (plan 4.7)                                         */
+/* ------------------------------------------------------------------ */
+
+static bool enc_policies(pb_ostream_t *s, const pb_field_t *f, void *const *arg)
+{
+	(void)arg;
+	for (unsigned i = 0; i < s_pol_n; i++) {
+		const slip_airtime_policy_t *p = &s_pol[i];
+		onrp_cloud_AirtimePolicy m = onrp_cloud_AirtimePolicy_init_zero;
+
+		strlcpy(m.name, p->name, sizeof(m.name));
+		strlcpy(m.label, p->label, sizeof(m.label));
+		m.tunable = p->tunable;
+		m.repetition = p->repetition;
+		m.length = p->length;
+		m.listen_every = p->listen_every;
+		m.always_listen = p->always_listen;
+		if (!pb_encode_tag_for_field(s, f) ||
+		    !pb_encode_submessage(s, onrp_cloud_AirtimePolicy_fields, &m)) {
+			return false;
+		}
+	}
+	return true;
+}
+
+static bool enc_airtime(pb_ostream_t *s, const pb_field_t *f, void *const *arg)
+{
+	onrp_cloud_AirtimePolicies m = onrp_cloud_AirtimePolicies_init_zero;
+
+	(void)arg;
+	m.policies.funcs.encode = enc_policies;
+	return pb_encode_tag_for_field(s, f) &&
+	       pb_encode_submessage(s, onrp_cloud_AirtimePolicies_fields, &m);
+}
+
 /* ------------------------------------------------------------------ */
 /* Payload builder                                                     */
 /* ------------------------------------------------------------------ */
@@ -65,8 +111,9 @@ static void resolve_gateway_code(char *out, size_t out_sz)
 }
 
 /* Encode a onrp.cloud.UplinkEnvelope carrying a GatewayStatus payload
- * into `buf`. Returns the encoded length, or 0 on failure. */
-static size_t build_status_proto(uint8_t *buf, size_t buf_sz)
+ * into `buf`; *airtime: the report it carries, 0 none. Returns the
+ * encoded length, or 0 on failure. */
+static size_t build_status_proto(uint8_t *buf, size_t buf_sz, uint32_t *airtime)
 {
 	onrp_cloud_UplinkEnvelope env = onrp_cloud_UplinkEnvelope_init_zero;
 
@@ -109,6 +156,16 @@ static size_t build_status_proto(uint8_t *buf, size_t buf_sz)
 	join_server_joining(&st->joining_left_s, &how);
 	st->joining_how = (onrp_cloud_JoinNode_How)how;
 
+	/* The airtime policies: new to the cloud on this connection. */
+	uint32_t gen = 0;
+
+	s_pol_n = slip_bridge_airtime(s_pol, &gen);
+	*airtime = 0;
+	if (s_pol_n > 0 && gen != s_airtime_sent) {
+		st->airtime.funcs.encode = enc_airtime;
+		*airtime = gen;
+	}
+
 	pb_ostream_t stream = pb_ostream_from_buffer(buf, buf_sz);
 	if (!pb_encode(&stream, onrp_cloud_UplinkEnvelope_fields, &env)) {
 		ESP_LOGW(TAG, "UplinkEnvelope encode failed: %s",
@@ -138,6 +195,7 @@ static void act_start(const TyBusEvent *e)
 	uint64_t period_us = (uint64_t)CONFIG_ONRP_GW_GATEWAY_STATUS_PERIOD_SEC * 1000000ULL;
 	esp_timer_start_periodic(s_tick_timer, period_us);
 	ESP_LOGI(TAG, "running (period %d s)", CONFIG_ONRP_GW_GATEWAY_STATUS_PERIOD_SEC);
+	s_airtime_sent = 0; /* the policies again on this connection */
 	/* Send one immediately so the cloud sees us promptly. */
 	tyBusPublish(GW_EVENT_TICK, NULL, 0);
 }
@@ -153,17 +211,22 @@ static void act_publish(const TyBusEvent *e)
 {
 	(void)e;
 	/* UplinkEnvelope{ts, gateway_code, GatewayStatus{...}} fits in
-	 * comfortably under 128 B at typical field lengths. 192 gives
-	 * room for a long git-describe firmware string + region label. */
-	uint8_t buf[192];
-	size_t n = build_status_proto(buf, sizeof(buf));
+	 * comfortably under 128 B at typical field lengths, 192 with a long
+	 * git-describe firmware string + region label; the airtime policies
+	 * add up to 8 × 62 (plan 4.7). Not on the tybus stack. */
+	static uint8_t buf[192 + 8 * 62];
+	uint32_t airtime = 0;
+	size_t n = build_status_proto(buf, sizeof(buf), &airtime);
 	if (n == 0) {
 		return;
 	}
 	int id = mqtt_publish_tb_proto("gw/status", buf, n);
 	if (id >= 0) {
-		ESP_LOGI(TAG, "published gw/status proto (id=%d, %u B)",
-		         id, (unsigned)n);
+		if (airtime != 0) {
+			s_airtime_sent = airtime;
+		}
+		ESP_LOGI(TAG, "published gw/status proto (id=%d, %u B%s)",
+		         id, (unsigned)n, airtime != 0 ? ", airtime policies" : "");
 	} else {
 		ESP_LOGW(TAG, "publish failed");
 	}

@@ -81,9 +81,8 @@ static void ul_window(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f
 {
 	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
 	struct onrp_mac_child_data *d = &c->d;
-	uint32_t guard_ss = (uint32_t)(fm->pitch - fm->ul_len - fm->gap - fm->dl_len);
-	uint32_t early = mac_t2_early(mac, guard_ss * ONRP_PHY_SUBSLOT_TICKS);
-	uint64_t t = mac_ft_frame_time(mac, f) + mac_fmap_ul(fm, c->alloc.block) * S;
+	uint32_t early = mac_t2_early(mac, (uint32_t)fm->guard * ONRP_PHY_SUBSLOT_TICKS);
+	uint64_t t = mac_ft_frame_time(mac, f) + mac_alloc_ul(fm, &c->alloc) * S;
 	int ix = mac_ft_child_ix(mac, c);
 
 	if (d->ul_open || t - early < mac_earliest(mac, now, ONRP_PHY_OP_RX)) {
@@ -94,7 +93,7 @@ static void ul_window(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f
 	const struct onrp_phy_rx rx = {
 		.start_time = t - early,
 		.handle = MAC_HANDLE(mac, MAC_H_FT_UL, ((++d->ul_seq & 0x7FFFFU) << 5) | (uint32_t)ix),
-		.duration = early + fm->ul_len * ONRP_PHY_SUBSLOT_TICKS + mac_t2_guard(mac),
+		.duration = early + c->alloc.part * ONRP_PHY_SUBSLOT_TICKS + mac_t2_guard(mac),
 		.carrier = mac->ft.carrier,
 		.mode = ONRP_PHY_RX_SEMICONTINUOUS,
 		.receiver_filter = onrp_phy_short_id(mac->env->phy),
@@ -113,8 +112,9 @@ static void occurrence(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t 
 	if (d->dl_busy == f || f == mac->ft.lms_frame) {
 		return; /* a release takes the DL part; the radio measures */
 	}
+	/* A child that listens gets its DL at once instead (ft_ra.c). */
 	if (mac_alloc_listen(&c->alloc, f) && d->dl_state == MAC_DL_READY && !d->dlo_open &&
-	    mac_ft_dl_occasion(mac, c, f)) {
+	    !c->lk.always_listen && mac_ft_dl_occasion(mac, c, f)) {
 		return;
 	}
 	ul_window(mac, c, f, now);
@@ -142,7 +142,7 @@ void mac_ft_data_due(struct onrp_mac *mac, uint64_t now, uint32_t f)
 /* Its Resynchronizing HPC: the link HPC, both directions (Table
  * 6.4.3.1-2, 5.9.1.3 "use the obtained HPC for receiving and
  * transmitting"). */
-static void link_setup(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t hpc, uint16_t sn)
+void mac_ft_link_setup(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t hpc, uint16_t sn)
 {
 	struct onrp_mac_child_data *d = &c->d;
 
@@ -156,7 +156,7 @@ static void link_setup(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t 
 }
 
 /* Its Association Release on the allocation (5.8.6). */
-static void released(struct onrp_mac *mac, struct onrp_mac_child *c, uint8_t cause)
+void mac_ft_released(struct onrp_mac *mac, struct onrp_mac_child *c, uint8_t cause)
 {
 	const struct onrp_mac_assoc_ind a = {
 		.event = ONRP_MAC_ASSOC_RELEASED,
@@ -164,7 +164,8 @@ static void released(struct onrp_mac *mac, struct onrp_mac_child *c, uint8_t cau
 		.peer_short_id = c->short_id,
 		.cause = cause,
 		.by_peer = true,
-		.dev_class = c->dev_class,
+		.power_const = c->power_const,
+		.ft_mode = c->ft_mode,
 	};
 
 	mac->stats.releases++;
@@ -199,7 +200,7 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 		return;
 	}
 	if (dp.secured && dp.has_iv && dp.iv_type == ONRP_MAC_IV_RESYNC_HPC) {
-		link_setup(mac, c, dp.hpc, dp.hdr.sn);
+		mac_ft_link_setup(mac, c, dp.hpc, dp.hdr.sn);
 	} else if (dp.secured) {
 		onrp_sec_rx_accept(&d->rx, dp.hpc, dp.hdr.sn);
 	}
@@ -216,7 +217,7 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	d->t2_sn = dp.hdr.sn;
 	d->t2_rv = h->rv;
 	d->t2_corr = (int32_t)(int64_t)(rx->stf_time - (mac_ft_frame_time(mac, d->ul_frame) +
-						      mac_fmap_ul(&mac->ft.fm, c->alloc.block) * S));
+						      mac_alloc_ul(&mac->ft.fm, &c->alloc) * S));
 	mac->ft.t2_valid = true;
 	mac->ft.t2_last = d->t2_corr;
 	mac->stats.data.t2++;
@@ -227,7 +228,7 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 				rx, &dp);
 	}
 	if (dp.has_rel) {
-		released(mac, c, dp.rel_cause);
+		mac_ft_released(mac, c, dp.rel_cause);
 	}
 }
 

@@ -13,9 +13,12 @@ import { useChangeNetwork } from '../../hooks/api/network.js';
 
 type Draft = Partial<Record<MacConfigKey, string>>;
 
+/** The airtime policies' keys have a card of their own (AirtimeCard). */
+const KEYS = MAC_CONFIG_KEYS;
+
 function draftOf(mac: Record<string, number>): Draft {
   const d: Draft = {};
-  for (const k of MAC_CONFIG_KEYS) d[k] = mac[k] == null ? '' : String(mac[k]);
+  for (const k of KEYS) d[k] = mac[k] == null ? '' : String(mac[k]);
   return d;
 }
 
@@ -34,7 +37,7 @@ export function MacConfigCard({ net }: { net: NetworkConfigView }) {
 
   const groups = useMemo(() => {
     const m = new Map<string, MacConfigKey[]>();
-    for (const k of MAC_CONFIG_KEYS) {
+    for (const k of KEYS) {
       const g = k.split('.')[0] ?? k;
       m.set(g, [...(m.get(g) ?? []), k]);
     }
@@ -43,7 +46,7 @@ export function MacConfigCard({ net }: { net: NetworkConfigView }) {
 
   const diff = useMemo(() => {
     const out: Partial<Record<MacConfigKey, number | null>> = {};
-    for (const k of MAC_CONFIG_KEYS) {
+    for (const k of KEYS) {
       const was = net.mac[k] == null ? '' : String(net.mac[k]);
       const now = (draft[k] ?? '').trim();
       if (now !== was) out[k] = now === '' ? null : Number(now);

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { KnownHwModelCode } from '../entities/hw-models.js';
 import { DeviceCode, Eui64Hex, GatewayCode } from '../entities/ids.js';
 import { JoinHow, JoinLogEvent } from '../entities/join-log.js';
+import { AirtimePolicyReport } from '../entities/network-config.js';
 
 // Shapes the ingress validates after `decodeProtobufUplink`. The wire is
 // the protobuf in proto/cloud-uplink_001.proto.
@@ -33,6 +34,9 @@ export const GatewayStatusUplink = z.object({
   // closed; which window (Remote if the operator's is open).
   joiningLeftSec: z.number().int().min(-1).default(0),
   joiningHow: JoinHow.optional(),
+  // Its airtime policies (plan 4.7): in the first status after connecting
+  // and after the radio reported them; absent otherwise.
+  airtime: z.array(AirtimePolicyReport).max(8).optional(),
 });
 export type GatewayStatusUplink = z.infer<typeof GatewayStatusUplink>;
 

@@ -69,7 +69,8 @@ static int push(struct onrp_net *n, struct onrp_mac *mac, struct onrp_net_txq *q
 	size_t taken;
 	int k = onrp_net_pdu_build(n, q->dst, q->ep, q->cvg_sn, sn,
 				   waited > UINT32_MAX ? UINT32_MAX : (uint32_t)waited, q->sdu,
-				   q->len, q->off, onrp_mac_data_max(mac), pdu, sizeof(pdu), &taken);
+				   q->len, q->off, onrp_mac_data_max_to(mac, n->sink ? q->peer : 0U), pdu,
+				   sizeof(pdu), &taken);
 
 	if (k < 0) {
 		return k;
@@ -149,7 +150,7 @@ int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16
 	 * leaves no room for a later segment (MCS1 down, 2 subslots). */
 	if (len > ONRP_NET_SDU_MAX ||
 	    (len > onrp_net_send_one_max(n, mac, dst, ep) &&
-	     onrp_net_seg_max(n, dst, ep, onrp_mac_data_max(mac)) == 0)) {
+	     onrp_net_seg_max(n, dst, ep, onrp_mac_data_max_to(mac, dst)) == 0)) {
 		n->stats.too_long++;
 		return -EMSGSIZE;
 	}
@@ -261,5 +262,6 @@ int onrp_net_on_mac_data(struct onrp_net *n, struct onrp_mac *mac,
 size_t onrp_net_send_one_max(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst,
 			     uint16_t ep)
 {
-	return onrp_net_one_pdu_max(n, dst, ep, onrp_mac_data_max(mac));
+	/* The link's MAC SDU: a child's link length decides it (plan 4.6). */
+	return onrp_net_one_pdu_max(n, dst, ep, onrp_mac_data_max_to(mac, dst));
 }

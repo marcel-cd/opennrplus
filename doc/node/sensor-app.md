@@ -44,8 +44,8 @@ would need Bosch BSEC, which is closed.
 `OnrpLedSet` (52) from the inspector of the cloud's devices page: the gateway gets a
 `DeviceCommandFrame` on `tb/<gw>/dev/<eui64>/cmd` and sends its Envelope
 down as a `D` frame (`doc/gateway/host-link.md`); the radio delivers it
-at the node's next listen (battery class: `alloc.listen_every.battery`,
-`doc/stack/mac.md`).
+at the node's next listen (the gateway's `battery` airtime policy:
+`airtime.battery.listen_every`, `doc/stack/mac.md` "Airtime policies").
 
 ## The LED and the button
 

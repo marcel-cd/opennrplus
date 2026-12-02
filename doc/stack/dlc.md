@@ -242,8 +242,8 @@ Ways to send the remaining segments sooner (not built, open point):
    FT scheduling around the other blocks — not small.
 3. Up: the PT's Buffer Status tells the FT; more UL resources only by a
    new Resource Allocation (-4 5.4.2, Reconfiguration 5.10).
-4. A shorter repeat for a class (`alloc.repeat_frames.*`, C2): more
-   occurrences, more power.
+4. A shorter Repetition for an airtime policy
+   (`airtime.<policy>.repetition`, C2): more occurrences, more power.
 
 ## The old wrapper
 

@@ -22,13 +22,6 @@ const char *onrp_mac_assoc_state_str(uint8_t state)
 	return state < ONRP_ARRAY_SIZE(names) ? names[state] : "?";
 }
 
-const char *onrp_mac_dev_class_str(uint8_t cls)
-{
-	static const char *const names[] = {"mains", "battery", "router"};
-
-	return cls < ONRP_ARRAY_SIZE(names) ? names[cls] : "?";
-}
-
 static bool ok(const struct onrp_mac *mac)
 {
 	return mac != NULL && mac->env != NULL;

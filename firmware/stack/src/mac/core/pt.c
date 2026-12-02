@@ -40,6 +40,9 @@ static uint16_t rx_carrier(const struct onrp_mac *mac)
 void mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur)
 {
 	struct onrp_phy *phy = mac->env->phy;
+
+	mac_pt_lis_before(mac, start); /* always listening ends first (4.7) */
+
 	const struct onrp_phy_rx rx = {
 		.start_time = start,
 		.handle = MAC_HANDLE(mac, MAC_H_PT_RX, ++mac->pt.rx_seq),
@@ -211,6 +214,9 @@ void mac_pt_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	case MAC_H_PT_UL:
 	case MAC_H_PT_DL:
 		mac_pt_data_on_evt(mac, evt);
+		return;
+	case MAC_H_PT_LIS:
+		mac_pt_lis_on_evt(mac, evt); /* always listening (4.7) */
 		return;
 	case MAC_H_PT_RX:
 		break;

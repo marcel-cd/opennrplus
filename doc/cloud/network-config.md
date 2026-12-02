@@ -82,10 +82,19 @@ comes with a management message (open point).
 ## Changing it
 
 The operator's page "Network" (plan 3.3): the channel, the report
-interval, every MAC configuration key with its default, and the MAC keys
-with their rekey. Its API, with the operator's session: `GET
-/api/network`, `PUT /api/network` (as below, audited as
-`network_config_changed`), `POST /api/network/rekey`. For tools the admin
+interval, the MAC keys with their rekey, the airtime policies (plan 4.7)
+and every other MAC configuration key with its default. The policies are
+code in the gateways' radio firmware, which report them in their
+`gw/status` (`GatewayStatus.airtime`: in the first status after
+connecting and after the radio reported them again); the page lists each
+with the gateways that run it and its tunable fields, the
+`airtime.<policy>.<field>` keys, with the firmware's value and range.
+Which node gets which policy is the gateway firmware's choice, not
+configuration. The radio takes a change at once (`!C`); a node gets its
+new link when it associates again. Its API, with the operator's session:
+`GET /api/network`, `GET /api/network/airtime` (the reported policies),
+`PUT /api/network` (as below, audited as `network_config_changed`),
+`POST /api/network/rekey`. For tools the admin
 API stays, with the bearer `PLATFORM_ADMIN_TOKEN` (`cloud/.env`):
 
 ```

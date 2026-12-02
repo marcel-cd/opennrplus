@@ -31,6 +31,7 @@ import { DB } from '../db/db.module.js';
 import { deviceTelemetry } from '../db/schema/device-telemetry.js';
 import { devices } from '../db/schema/devices.js';
 import { nodeRegistry } from '../db/schema/node-registry.js';
+import { AirtimeService } from '../gateways/airtime.service.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { GatewaysService } from '../gateways/gateways.service.js';
 import { JoinReportService } from '../nodes/join-report.service.js';
@@ -72,6 +73,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     @Inject(DB) private readonly db: Db,
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
     @Inject(GatewaysService) private readonly gateways: GatewaysService,
+    @Inject(AirtimeService) private readonly airtime: AirtimeService,
     @Inject(GatewayAuditService) private readonly gatewayAudit: GatewayAuditService,
     @Inject(GatewayCheckService) private readonly gatewayCheck: GatewayCheckService,
     @Inject(JoinReportService) private readonly joinReport: JoinReportService,
@@ -184,6 +186,12 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
           reportedAt: v.data.ts,
         })
         .catch((err) => this.log.warn(`gateway status failed: ${(err as Error).message}`));
+      if (v.data.airtime) {
+        await this.airtime
+          .apply(gatewayId, v.data.airtime)
+          .then(() => this.realtime.publishCacheInvalidate(['network']))
+          .catch((err) => this.log.warn(`airtime policies failed: ${(err as Error).message}`));
+      }
       this.log.debug(`gateway ${parsed.gatewayCode} · ${v.data.nodeCount} nodes`);
       return;
     }
