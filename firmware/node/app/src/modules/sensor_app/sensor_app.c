@@ -28,6 +28,7 @@
 #include "led.h"
 #include "mesh-messages_001.pb.h"
 #include "node_data.h"
+#include "node_diag.h"
 #include "sensor_app.h"
 #include "sensor_priv.h"
 
@@ -50,6 +51,10 @@ K_MSGQ_DEFINE(q, sizeof(struct msg), 8, 4);
 
 static int64_t last_motion_ms = -1;
 static bool owed = true; /* the app thread's only */
+/* The last battery reading, for the diagnostics' thread. */
+static struct k_spinlock bat_lock;
+static uint32_t bat_mv;
+static bool bat_has, bat_charging;
 
 static void post(uint8_t kind)
 {
@@ -105,6 +110,11 @@ static void report(void)
 		return;
 	}
 	sensor_read(&v);
+	K_SPINLOCK(&bat_lock) {
+		bat_has = v.has_battery;
+		bat_mv = v.battery_mv;
+		bat_charging = v.has_charging && v.charging;
+	}
 	memset(&env, 0, sizeof(env));
 	env.which_payload = onrp_mesh_Envelope_onrp_sensor_report_tag;
 	r->uptime_s = (uint32_t)(k_uptime_get() / 1000);
@@ -164,6 +174,11 @@ static void downlink(const uint8_t *data, size_t len)
 		LOG_WRN("downlink, %u octets: not an Envelope", (unsigned int)len);
 		return;
 	}
+	if (env.which_payload == onrp_mesh_Envelope_onrp_diag_cmd_tag) {
+		node_diag_command(env.payload.onrp_diag_cmd.seconds,
+				  env.payload.onrp_diag_cmd.interval_s);
+		return;
+	}
 	if (env.which_payload != onrp_mesh_Envelope_onrp_led_set_tag) {
 		LOG_INF("downlink: variant %u not served", (unsigned int)env.which_payload);
 		return;
@@ -209,6 +224,18 @@ static void run(void *a, void *b, void *c)
 }
 
 K_THREAD_DEFINE(sensor_app_tid, STACK_SIZE, run, NULL, NULL, NULL, PRIO, 0, 0);
+
+bool sensor_app_battery(uint32_t *mv, bool *charging)
+{
+	bool has = false;
+
+	K_SPINLOCK(&bat_lock) {
+		has = bat_has;
+		*mv = bat_mv;
+		*charging = bat_charging;
+	}
+	return has;
+}
 
 void sensor_app_motion(void)
 {

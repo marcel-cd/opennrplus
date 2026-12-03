@@ -135,6 +135,10 @@ app/src/
 │                           button and motion events, LED downlinks;
 │                           sensor_read.c (BME688, nPM1300), sensor_motion.c
 │                           (ADXL367); CONFIG_ONRP_NODE_SENSOR_APP
+├── modules/diag/           diagnostics on command (plan 6.2,
+│                           doc/stack/diagnostics.md): the operator's
+│                           DiagCommand, a round of onrp.diag.Report
+│                           sections every interval; CONFIG_ONRP_NODE_DIAG
 ├── modules/led/            the RGB LED: the join and the link (searching,
 │                           up), a button press, the operator's colour
 └── modules/pingpong/       measurement tool + `pp` shell commands

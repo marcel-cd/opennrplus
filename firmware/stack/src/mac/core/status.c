@@ -53,6 +53,9 @@ int onrp_mac_status_get(const struct onrp_mac *mac, struct onrp_mac_status *st)
 	mac_status_assoc(mac, st);
 	mac_status_data(mac, st);
 	st->candidates = pt->n_cand;
+	if (pt->as.state == ONRP_MAC_ASSOC_DONE) {
+		st->link = pt->lk; /* as the FT gave it (4.7) */
+	}
 	if (synced) {
 		st->carrier = pt->ft.carrier;
 		st->ft_long_id = pt->ft.long_id;

@@ -28,6 +28,7 @@ set(PROTO_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/proto_gen")
 
 # Schemas generated as plain nanopb (no external imports).
 set(PROTO_GENERATIONS
+    diagnostics_001
     mesh-messages_001
     cloud-enrol_001
 )
@@ -96,11 +97,14 @@ idf_component_register(
         "modules/mqtt/mqtt_pub.c"
         "modules/mqtt/mqtt_sub.c"
         "modules/gw_status/gw_status.c"
+        "modules/gw_diag/gw_diag.c"
+        "modules/gw_diag/gw_diag_pub.c"
         "modules/boot_event/boot_event.c"
         "modules/slip_bridge/slip_bridge.c"
         "modules/slip_bridge/slip_codec.c"
         "modules/slip_bridge/slip_airtime.c"
         "modules/slip_bridge/slip_ctrl.c"
+        "modules/slip_bridge/slip_diag.c"
         "modules/slip_bridge/slip_supervise.c"
         "modules/slip_bridge/slip_test.c"
         "modules/slip_bridge/slip_uart.c"

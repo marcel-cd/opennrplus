@@ -30,6 +30,8 @@ export function decodedToRaw(decoded: DecodedUplink): Record<string, unknown> {
     return { ts: ts.toISOString(), type: decoded.data.type, payload: decoded.data.payload };
   }
   if (
+    decoded.kind === 'gw/diag' ||
+    decoded.kind === 'dev/diag' ||
     decoded.kind === 'gw/join-node' ||
     decoded.kind === 'gw/join-log' ||
     decoded.kind === 'dev/sensor' ||

@@ -71,6 +71,8 @@ syntax = "proto3";
  */
 package onrp.mesh;
 
+import "diagnostics_001.proto";
+
 message Envelope {
   // Monotonic per-sender request id. Responder echoes the same value
   // in its reply so the requester can correlate. Notifications
@@ -90,6 +92,10 @@ message Envelope {
     // (the Join Response's, C1) while joined. Gateway forwards on
     // `tb/<gw>/dev/<eui64>/status`.
     OnrpSensorReport             onrp_sensor_report             = 21;
+    // One section of the node's diagnostics round (plan 01, 6.2), every
+    // interval while the operator's command runs; on
+    // `tb/<gw>/dev/<eui64>/status` like the sensor report.
+    onrp.diag.Report             onrp_diag                      = 22;
 
     // ── 30–39: Tags reserved at message level below (legacy Phase D)
 
@@ -122,6 +128,10 @@ message Envelope {
     // Cloud → node: the RGB LED's colour (5.4), from the operator's UI;
     // through the gateway as a DeviceCommandFrame.
     OnrpLedSet                   onrp_led_set                   = 52;
+
+    // Cloud → node: diagnostics on for a time (plan 01, 6.2); through
+    // the gateway as a DeviceCommandFrame.
+    onrp.diag.DiagCommand        onrp_diag_cmd                  = 53;
 
     // ── 60–69: OTA control envelopes ────────────────────────────────
     // Legacy (dev/<deviceCode>/ota) sequence — cloud → gateway → node:

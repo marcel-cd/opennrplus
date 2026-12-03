@@ -10,6 +10,7 @@
  *   slip.c    SLIP + CRC-16 framing (encode, decode)
  *   ctrl.c    control frames (`?M`/`!M`, `?V`/`!V`, `!F`) and `!H`
  *   airtime.c `!A` the airtime policies (plan 4.7)
+ *   diag.c    `?D` / `!D` diagnostics (plan 6.2)
  *   fleet.c   fleet table (`F`)
  *   frames.c  application frames (`M`, `D`, `P`, `E`, `X`)
  */
@@ -81,6 +82,8 @@ void link_hb_start(void);
 void link_mac_cfg_on_frame(const uint8_t *f, size_t len);
 /* airtime.c: `!A` (after every `!V`). */
 void link_airtime_announce(void);
+/* diag.c: `?D` (plan 6.2). */
+void link_diag_on_query(const uint8_t *f, size_t len);
 
 /* ---- fleet.c ------------------------------------------------------------------ */
 

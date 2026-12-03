@@ -70,6 +70,12 @@ export const network = pgTable(
     // Response.
     reportIntervalS: integer('report_interval_s').notNull().default(60),
     macConfig: jsonb('mac_config').$type<Record<string, number>>().notNull().default({}),
+    // Diagnostics on command (plan 01 6.2): until when, how often, since
+    // when; NULL off. Kept so a restart of the backend keeps telling the
+    // nodes that report while it runs.
+    diagUntil: timestamp('diag_until', { withTimezone: true }),
+    diagIntervalS: integer('diag_interval_s'),
+    diagStartedAt: timestamp('diag_started_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

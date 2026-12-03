@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 export * from './device.js';
+export * from './diagnostics.js';
 export * from './gateway.js';
 export * from './hw-models.js';
 export * from './ids.js';

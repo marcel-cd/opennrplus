@@ -68,7 +68,7 @@ static void send_identity(void)
 
 /* Modem firmware version, e.g. "mfw-nr+-phy_nrf91x1_2.0.0". Empty if the
  * modem is down or doesn't answer AT+CGMR. */
-static size_t modem_fw_version(char *buf, size_t cap)
+size_t link_modem_fw_version(char *buf, size_t cap)
 {
 	char resp[64];
 
@@ -88,7 +88,7 @@ static void send_version(void)
 {
 	static const char fw[] = APP_VERSION_STRING;
 	char mfw[48];
-	size_t mfw_len = modem_fw_version(mfw, sizeof(mfw));
+	size_t mfw_len = link_modem_fw_version(mfw, sizeof(mfw));
 	uint8_t out[2 + 1 + 1 + sizeof(fw) + 1 + sizeof(mfw)];
 	size_t fw_len = sizeof(fw) - 1;
 	size_t pos = 0;
@@ -241,6 +241,8 @@ void link_ctrl_on_query(const uint8_t *f, size_t len)
 		send_identity();
 	} else if (len >= 2 && f[1] == 'V') {
 		send_version();
+	} else if (len >= 2 && f[1] == 'D') {
+		link_diag_on_query(f, len);
 	} else {
 		link_counters.unknown++;
 	}

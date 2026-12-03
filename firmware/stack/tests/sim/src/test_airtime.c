@@ -149,9 +149,15 @@ ZTEST(mac_airtime, test_listening)
 	zassert_false(ci.alloc.valid, "no allocation");
 	zassert_true(ci.link.always_listen);
 	zassert_equal(pt_log.assoc[ONRP_MAC_ASSOC_ACCEPTED], 1);
-	/* The node knows it from the FT's airtime IE only. */
+	/* The node knows it from the FT's airtime IE only; its status says so
+	 * (the diagnostics, plan 6.2). */
 	zassert_true(pt.pt.lk.always_listen, "the FT said: always listening");
 	zassert_equal(pt.pt.lk.repetition, 0);
+
+	struct onrp_mac_status st;
+
+	zassert_ok(onrp_mac_status_get(&pt, &st));
+	zassert_true(st.link.always_listen && st.link.repetition == 0);
 
 	/* Up: by random access. */
 	int up = ft_log.data_rx;

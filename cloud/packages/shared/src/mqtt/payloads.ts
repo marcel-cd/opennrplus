@@ -40,6 +40,23 @@ export const GatewayStatusUplink = z.object({
 });
 export type GatewayStatusUplink = z.infer<typeof GatewayStatusUplink>;
 
+// A Report of a device's diagnostics round (plan 6.2), from a node
+// (dev/<eui64>/status) or the gateway's radio or host (gw/diag).
+export const DiagUplink = z.object({
+  ts: z.coerce.date(),
+  source: z.enum(['node', 'radio', 'host']),
+  seq: z.number().int().nonnegative(),
+  // A full round; else only what changed, the counters as their rise.
+  full: z.boolean(),
+  sections: z
+    .array(
+      z.object({ section: z.string().min(1).max(32), data: z.record(z.string(), z.unknown()) }),
+    )
+    .min(1)
+    .max(16),
+});
+export type DiagUplink = z.infer<typeof DiagUplink>;
+
 // Gateway-level lifecycle event on `tb/<gw>/gw/event`, routed into
 // `gateway_audit`.
 export const GatewayEventType = z.enum(['boot', 'ota_progress', 'error']);

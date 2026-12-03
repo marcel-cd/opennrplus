@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define LINK_VERSION       5U /* 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define LINK_VERSION       6U /* 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define LINK_EUI64_LEN     8U
 #define LINK_KEY_LEN       16U
 
@@ -66,6 +66,16 @@ struct link_stats {
 /* Start the UART, the work queue and the heartbeat; announce `?F` and
  * the fleet SYNC_REQUEST to the host. */
 int link_init(void);
+
+/* Diagnostics (plan 6.2, diag.c): the host's `?D` calls cb on the link
+ * work queue with the round's number; each section goes back as one
+ * `!D` (an encoded onrp.diag.Report, at most a frame): 0 or an error. */
+typedef void (*link_diag_cb_t)(uint32_t seq);
+void link_diag_set(link_diag_cb_t cb);
+int link_diag_send(uint32_t seq, const uint8_t *report, size_t len);
+/* The modem firmware's version (AT+CGMR); 0 and "" if the modem does not
+ * answer. */
+size_t link_modem_fw_version(char *buf, size_t cap);
 
 /* Send `!V` (link, firmware and modem firmware versions), then `!A` (the
  * airtime policies, airtime.c). Called once at the end of boot, when the

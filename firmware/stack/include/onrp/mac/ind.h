@@ -196,6 +196,7 @@ struct onrp_mac_status {
 	uint16_t cw;           /* CW_CURRENT (5.3) */
 	uint32_t hold_ms;      /* HOLD: until the next request */
 	struct onrp_mac_alloc_info alloc;
+	struct onrp_airtime_link link; /* associated: as the FT gave it (plan 4.7) */
 	/* FT */
 	uint8_t children;
 	uint8_t children_max;

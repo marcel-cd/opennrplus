@@ -365,6 +365,20 @@
       "listenEvery": "hört jede {{n}}. ab",
       "length": "Teile von {{n}} Subslots",
       "alwaysListen": "hört immer"
+    },
+    "diag": {
+      "title": "Diagnose",
+      "hint": "Jedes Gateway und jeder Knoten sendet alles, was er hat, in jedem Intervall bis zum Ende; {{days}} Tage aufbewahrt",
+      "duration": "Dauer",
+      "interval": "Alle",
+      "start": "Starten",
+      "stop": "Stoppen",
+      "on": "An bis {{until}}, alle {{every}}",
+      "received": "{{node}} Knoten-, {{radio}} Radio- und {{host}} Host-Abschnitte erhalten, von {{devices}} Knoten",
+      "download": "Als JSON herunterladen:",
+      "window": "Dieser Lauf",
+      "day": "Letzte 24 h",
+      "week": "{{days}} Tage"
     }
   }
 }

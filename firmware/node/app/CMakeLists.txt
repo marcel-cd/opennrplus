@@ -38,6 +38,20 @@ endif()
 if(NOT CONFIG_ONRP_NODE_IDENTITY_STORE)
   list(FILTER app_sources EXCLUDE REGEX ".*/identity_(store|key)\\.c$")
 endif()
+# Diagnostics on command (plan 6.2) only with CONFIG_ONRP_NODE_DIAG
+# (node_diag.h has the stub); the stack's state as their messages from
+# firmware/stack/src/diag/, next to our generated diagnostics_001.pb.h.
+if(CONFIG_ONRP_NODE_DIAG)
+  list(APPEND app_sources ${CMAKE_CURRENT_SOURCE_DIR}/../../stack/src/diag/diag_pb.c)
+  # The firmware's version for them: git describe at configure time.
+  execute_process(COMMAND git describe --always --dirty --abbrev=7
+                  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+                  OUTPUT_VARIABLE ONRP_NODE_FW_VERSION
+                  OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  zephyr_compile_definitions(ONRP_NODE_FW_VERSION="${ONRP_NODE_FW_VERSION}")
+else()
+  list(FILTER app_sources EXCLUDE REGEX ".*/modules/diag/.*\\.c$")
+endif()
 target_sources(app PRIVATE ${app_sources})
 
 # The mesh Envelope (proto/ at the repository root, shared with the
@@ -48,7 +62,8 @@ set(ONRP_PROTO_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../proto)
 list(APPEND CMAKE_MODULE_PATH ${ZEPHYR_BASE}/modules/nanopb)
 include(nanopb)
 set(NANOPB_IMPORT_DIRS ${ONRP_PROTO_DIR})
-zephyr_nanopb_sources(app ${ONRP_PROTO_DIR}/mesh-messages_001.proto)
+zephyr_nanopb_sources(app ${ONRP_PROTO_DIR}/mesh-messages_001.proto
+                      ${ONRP_PROTO_DIR}/diagnostics_001.proto)
 
 target_include_directories(app PRIVATE
   src
@@ -57,6 +72,7 @@ target_include_directories(app PRIVATE
   src/modules/join
   src/modules/pingpong
   src/modules/mac
+  src/modules/diag
   src/modules/radio
   src/modules/led
   src/modules/sensor_app

@@ -81,3 +81,9 @@ onrp.cloud.JoinNode.eui64            max_size:8 fixed_length:true
 onrp.cloud.JoinNode.public_key       max_size:64 fixed_length:true
 onrp.cloud.JoinLogEntry.eui64        max_size:8
 onrp.cloud.JoinLogEntry.reason       max_size:32
+
+# ── GatewayDiag (plan 6.2) ──────────────────────────────────────────
+# The report by callback: the radio's bytes verbatim, or the host's own
+# section (gw_diag.c); the UplinkEnvelope every task builds on its stack
+# stays the size it was.
+onrp.cloud.GatewayDiag.report         type:FT_CALLBACK

@@ -49,6 +49,12 @@ static atomic_uint_fast32_t s_envelope_count;
 static atomic_uint_fast32_t s_decode_errors;
 static atomic_uint_fast32_t s_publish_errors;
 
+void mesh_relay_counts(uint32_t *up, uint32_t *errors)
+{
+    *up = (uint32_t)atomic_load(&s_envelope_count);
+    *errors = (uint32_t)(atomic_load(&s_decode_errors) + atomic_load(&s_publish_errors));
+}
+
 /* Hex-encode an 8-byte EUI-64 into a 17-char buffer (16 hex chars +
  * NUL). MSB-first byte order, matching the topic axis tb/<gw>/dev/
  * <eui64hex>/... and every other surface that carries an EUI. */
@@ -84,6 +90,7 @@ topic_axis_for_payload(uint32_t which_payload)
     switch (which_payload) {
     case onrp_mesh_Envelope_onrp_status_report_tag:
     case onrp_mesh_Envelope_onrp_sensor_report_tag:   /* plan 5.4 */
+    case onrp_mesh_Envelope_onrp_diag_tag:            /* plan 6.2 */
         return "status";
     case onrp_mesh_Envelope_onrp_flow_event_tag:
     case onrp_mesh_Envelope_onrp_ota_result_tag:

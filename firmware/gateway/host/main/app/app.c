@@ -16,6 +16,7 @@
 #include "modules/net/net.h"
 #include "modules/mqtt/mqtt.h"
 #include "modules/boot_event/boot_event.h"
+#include "modules/gw_diag/gw_diag.h"
 #include "modules/gw_status/gw_status.h"
 #include "modules/slip_bridge/slip_bridge.h"
 #include "modules/mesh_relay/mesh_relay.h"
@@ -73,6 +74,7 @@ esp_err_t app_init(void)
 	 *   gw_status subscribes to BROKER_*, publishes GatewayStatusUplink */
 	ESP_ERROR_CHECK(mqtt_init());
 	ESP_ERROR_CHECK(gw_status_init());
+	ESP_ERROR_CHECK(gw_diag_init()); /* plan 6.2 */
 	ESP_ERROR_CHECK(boot_event_init());
 	ESP_ERROR_CHECK(time_sync_init());
 

@@ -1,0 +1,22 @@
+# nanopb generation hints for diagnostics_001.proto (plan 01, 6.2).
+# Keep in sync with diagnostics_001.proto.
+
+* mangle_names:M_NONE
+
+onrp.diag.Child.policy          max_size:16
+onrp.diag.System.firmware       max_size:32
+onrp.diag.System.modem_firmware max_size:48
+onrp.diag.HostDiag.firmware     max_size:48
+
+# The sections by callback: each firmware encodes those it has from its
+# own structs, so a Report (and the mesh Envelope that carries one) stays
+# small; nothing in the firmware decodes a Report.
+onrp.diag.Report.mac        type:FT_CALLBACK
+onrp.diag.Report.mac_stats  type:FT_CALLBACK
+onrp.diag.Report.data       type:FT_CALLBACK
+onrp.diag.Report.net        type:FT_CALLBACK
+onrp.diag.Report.system     type:FT_CALLBACK
+onrp.diag.Report.fmap       type:FT_CALLBACK
+onrp.diag.Report.child      type:FT_CALLBACK
+onrp.diag.Report.host       type:FT_CALLBACK
+onrp.diag.Report.sync       type:FT_CALLBACK

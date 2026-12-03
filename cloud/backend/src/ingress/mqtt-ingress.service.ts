@@ -11,6 +11,7 @@ import {
 import {
   type Device,
   DeviceStatusUplink,
+  DiagUplink,
   GatewayEventUplink,
   GatewayStatusUplink,
   JoinLogUplink,
@@ -31,6 +32,8 @@ import { DB } from '../db/db.module.js';
 import { deviceTelemetry } from '../db/schema/device-telemetry.js';
 import { devices } from '../db/schema/devices.js';
 import { nodeRegistry } from '../db/schema/node-registry.js';
+import { DiagnosticsService } from '../diagnostics/diagnostics.service.js';
+import { DiagnosticsStoreService } from '../diagnostics/diagnostics-store.service.js';
 import { AirtimeService } from '../gateways/airtime.service.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { GatewaysService } from '../gateways/gateways.service.js';
@@ -74,6 +77,8 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
     @Inject(GatewaysService) private readonly gateways: GatewaysService,
     @Inject(AirtimeService) private readonly airtime: AirtimeService,
+    @Inject(DiagnosticsService) private readonly diagnostics: DiagnosticsService,
+    @Inject(DiagnosticsStoreService) private readonly diagStore: DiagnosticsStoreService,
     @Inject(GatewayAuditService) private readonly gatewayAudit: GatewayAuditService,
     @Inject(GatewayCheckService) private readonly gatewayCheck: GatewayCheckService,
     @Inject(JoinReportService) private readonly joinReport: JoinReportService,
@@ -97,6 +102,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
           'tb/+/gw/status',
           'tb/+/gw/event',
           'tb/+/gw/join',
+          'tb/+/gw/diag',
           'tb/+/dev/+/status',
           'tb/+/dev/+/event',
         ],
@@ -192,6 +198,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
           .then(() => this.realtime.publishCacheInvalidate(['network']))
           .catch((err) => this.log.warn(`airtime policies failed: ${(err as Error).message}`));
       }
+      this.diagnostics.seenGateway(gatewayId, parsed.gatewayCode);
       this.log.debug(`gateway ${parsed.gatewayCode} · ${v.data.nodeCount} nodes`);
       return;
     }
@@ -207,6 +214,11 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
         event: v.data.type,
         detail: { ts: v.data.ts.toISOString(), ...(v.data.payload ?? {}) },
       });
+      return;
+    }
+
+    if (decoded.kind === 'gw/diag' || decoded.kind === 'dev/diag') {
+      await this.onDiag(parsed, topic, payload.length, gatewayId, decoded);
       return;
     }
 
@@ -254,6 +266,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
   ): Promise<DeviceCacheEntry | null> {
     const eui64Hex = parsed.eui64Hex ?? '';
     const device = await this.deviceByEuiHex(eui64Hex);
+    if (device) this.diagnostics.seenNode(device.id, parsed.gatewayCode, eui64Hex);
     if (!device && this.dropped.shouldLog(eui64Hex)) {
       // Shed: the gateway's report of the join makes the device (3.4b).
       this.log.log(
@@ -262,6 +275,33 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
       );
     }
     return device;
+  }
+
+  /** One section of a diagnostics round (plan 6.2), stored as it came. */
+  private async onDiag(
+    parsed: ParsedTopic,
+    topic: string,
+    bytes: number,
+    gatewayId: string,
+    decoded: Extract<DecodedUplink, { kind: 'gw/diag' | 'dev/diag' }>,
+  ): Promise<void> {
+    const v = DiagUplink.safeParse(decodedToRaw(decoded));
+    if (!v.success) {
+      this.log.warn(`invalid diagnostics section: ${v.error.message}`);
+      return;
+    }
+    let deviceId: string | null = null;
+    if (decoded.kind === 'dev/diag') {
+      const device = await this.joinedDevice(parsed, topic, bytes);
+      if (!device) return;
+      deviceId = device.id;
+      this.diagnostics.heardFrom('dev', device.id);
+    } else if (v.data.source === 'host') {
+      this.diagnostics.heardFrom('gw', gatewayId);
+    }
+    await this.diagStore
+      .store(v.data, gatewayId, deviceId)
+      .catch((err) => this.log.warn(`diagnostics not stored: ${(err as Error).message}`));
   }
 
   private async handleDeviceStatus(

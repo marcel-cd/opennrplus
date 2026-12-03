@@ -18,7 +18,23 @@ file(GLOB_RECURSE app_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src
 if(NOT CONFIG_SHELL)
   list(FILTER app_sources EXCLUDE REGEX ".*_shell\\.c$")
 endif()
+# Diagnostics (plan 6.2): the stack's state as onrp.diag messages
+# (firmware/stack/src/diag/) next to our generated diagnostics_001.pb.h.
+list(APPEND app_sources ${CMAKE_CURRENT_SOURCE_DIR}/../../stack/src/diag/diag_pb.c)
 target_sources(app PRIVATE ${app_sources})
+
+set(ONRP_PROTO_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../proto)
+list(APPEND CMAKE_MODULE_PATH ${ZEPHYR_BASE}/modules/nanopb)
+include(nanopb)
+set(NANOPB_IMPORT_DIRS ${ONRP_PROTO_DIR})
+zephyr_nanopb_sources(app ${ONRP_PROTO_DIR}/diagnostics_001.proto)
+
+# The firmware's version for the diagnostics: git describe at configure time.
+execute_process(COMMAND git describe --always --dirty --abbrev=7
+                WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+                OUTPUT_VARIABLE ONRP_RADIO_FW_VERSION
+                OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+zephyr_compile_definitions(ONRP_RADIO_FW_VERSION="${ONRP_RADIO_FW_VERSION}")
 
 target_include_directories(app PRIVATE
   src

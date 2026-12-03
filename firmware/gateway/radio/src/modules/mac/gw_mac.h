@@ -65,6 +65,8 @@ void gw_mac_keys_init(void);
 /* The airtime policies and this product's selection (gw_airtime.c, plan
  * 4.7). */
 void gw_airtime_init(void);
+/* Diagnostics for the host's `?D` (gw_diag.c, plan 6.2). */
+void gw_diag_init(void);
 int gw_mac_keys_give(struct onrp_mac *m, const struct link_net_cfg *c);
 
 #endif /* GW_MAC_H_ */

@@ -9,6 +9,7 @@
 #include "mqtt.h"
 #include "mqtt_priv.h"
 
+#include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -17,8 +18,27 @@
 static const char *TAG = "mqtt";
 
 /* `content_type` is the MQTT v5 PUBLISH property; NULL omits it. */
+/* For the diagnostics (plan 6.2): enqueued, refused. */
+static atomic_uint_fast32_t s_pub_ok, s_pub_err;
+
+void mqtt_counts(uint32_t *ok, uint32_t *failed)
+{
+	*ok = (uint32_t)atomic_load(&s_pub_ok);
+	*failed = (uint32_t)atomic_load(&s_pub_err);
+}
+
+static int enqueue(const char *suffix, const void *buf, size_t len, const char *content_type);
+
 static int publish_tb_with_content_type(const char *suffix, const void *buf, size_t len,
                                         const char *content_type)
+{
+	int id = enqueue(suffix, buf, len, content_type);
+
+	atomic_fetch_add(id >= 0 ? &s_pub_ok : &s_pub_err, 1);
+	return id;
+}
+
+static int enqueue(const char *suffix, const void *buf, size_t len, const char *content_type)
 {
 	esp_mqtt_client_handle_t c = mqtt_priv_client();
 

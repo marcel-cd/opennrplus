@@ -38,7 +38,7 @@ esp_err_t slip_bridge_init(void);
  */
 esp_err_t slip_bridge_send(const uint8_t *data, size_t len);
 
-#define SLIP_LINK_VERSION       5u  /* 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define SLIP_LINK_VERSION       6u  /* 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define SLIP_NET_KEY_LEN        16u
 #define SLIP_RADIO_FW_MAX       24u   /* = GatewayStatus.radio_firmware */
 
@@ -131,6 +131,16 @@ typedef struct {
  *        (0 before the first), *gen bumped with every report.
  */
 unsigned slip_bridge_airtime(slip_airtime_policy_t out[SLIP_AIRTIME_MAX], uint32_t *gen);
+
+/**
+ * @brief Diagnostics (plan 6.2): `?D` asks the radio for round @p seq;
+ *        each `!D` it answers — one encoded onrp.diag.Report — goes to
+ *        the callback, in the slip_rx task (keep it short, nothing large
+ *        on its stack).
+ */
+typedef void (*slip_bridge_diag_cb_t)(uint32_t seq, const uint8_t *report, size_t len);
+void slip_bridge_on_diag(slip_bridge_diag_cb_t cb);
+esp_err_t slip_bridge_send_diag_query(uint32_t seq);
 
 /** Supervision on/off (dev shell, e.g. while debugging the radio). */
 void slip_bridge_supervision_enable(bool on);

@@ -638,6 +638,15 @@ and gets downlink; it survives a router restart (re-join).
 
 ### 4.6 MCS and packet length
 
+The user 2026-12-02: "our payload is definitely too small". At MCS2
+with a 2-subslot part an uplink transport block of 57 octets carries 26–28
+octets of payload: MAC 10 (header, sequence, multiplexing header, MIC),
+DLC / CVG 19 (`doc/stack/dlc.md`). The levers here: a longer part per
+policy (`airtime.<policy>.length`, 4 subslots: about four times the
+payload per block), a longer random access window for links without an
+allocation (`rach.length_slots`), a higher MCS where the link holds;
+each with its power measured.
+
 MCS1 with 2 subslots leaves 14 octets of application payload up and 7
 down per PDU (4.3a, `doc/stack/dlc.md`); MCS2 is the default from 4.3c
 on (decided 2026-11-29) until this task replaces it with measured values.
@@ -986,6 +995,89 @@ re-joins, and radio and host resets. Results with their date go into
 `doc/gateway/`.
 
 Done when: the report is written.
+
+### 6.2 Diagnostics on command
+
+Decided by the user 2026-12-02: a command with a time lets the network
+and all its nodes send diagnostics, everything we can get; for the
+complete network, periodically, kept 7 days in the cloud with a JSON
+download. Before 6.1 (the 24 h run reads them) and 6.3 (the UI shows
+them). How, proposed by Claude:
+- **The command** (`onrp.diag.DiagCommand`: seconds, 0 stops; interval):
+  the operator starts it in the UI for the whole network. The cloud
+  sends it to every gateway (`tb/<gw>/diag/cmd`) and to every node
+  (`DeviceCommandFrame` with an `onrp.mesh.Envelope`, as the LED); a
+  node that reports while it runs and has not had it gets it then. Each
+  device ends by itself when its time is up; the cloud keeps the window
+  (it survives a restart of the backend).
+- **A round every interval, in sections** (`proto/diagnostics_001.proto`,
+  `onrp.diag.Report`: the round's number and one section): one message
+  per section, so none is longer than a node's 256 octets of payload or
+  a link frame. Node: `mac` (state, sync, association, link, allocation,
+  Key Index), `mac_stats`, `data`, `net` (DLC / CVG), `system` (uptime,
+  versions, reset cause, battery, `mac power`). Radio: `mac`, `fmap` (the
+  frame map, busy subslots), `mac_stats`, `data`, `net`, `system`, one
+  `child` per child (facts, policy, link, allocation, RSSI, SNR, T2,
+  queued). Host: `host` (link counters, radio resets, MQTT, heap,
+  uptime, reset reason, network, time sync, join server). A field more
+  is a proto field and a line in the firmware; the cloud stores what
+  arrives as JSON and needs no change for it.
+- **Paths**: a node's sections go up like its sensor reports
+  (`tb/<gw>/dev/<eui64>/status`); the host asks the radio every interval
+  (`?D`, link version 6), the radio answers one `!D` per section, the
+  host publishes each as `GatewayDiag` on `tb/<gw>/gw/diag` with its own
+  section.
+- **Cloud**: one row per section (`diagnostics`: time, gateway, device,
+  source, round, section, JSON), older than 7 days deleted; `POST
+  /api/diagnostics` (start / stop), `GET /api/diagnostics` (the window,
+  counts), `GET /api/diagnostics/export` (JSON download). The page: a
+  start / stop with duration and interval, what came in, the download —
+  the full view with 6.3.
+- Cost: airtime and battery while it runs. A battery node with an
+  allocation every 2.5 s carries one TB each: a round of 5 sections
+  takes it about a minute, so its round is skipped while the last one is
+  still going (P).
+
+Done when: on the bench a command for 10 min brings every section of
+the radio, the host and both Thingys every interval, and the download
+has them.
+
+Built 2026-12-02, bench pending (`doc/stack/diagnostics.md`): proto
+(`diagnostics_001.proto`, the Envelope's `onrp_diag` / `onrp_diag_cmd`,
+`GatewayDiag`, `diag_command`), stack (`src/diag/diag_pb.c`; the PT's
+link in its status), node (`modules/diag/`), radio (`gw_diag.c`,
+`?D` / `!D`, link version 6), host (`modules/gw_diag/`, MQTT and relay
+counters), cloud (migration 0012, `DiagnosticsService`, API, the card,
+108 tests); simulator 213 tests.
+
+Bench 2026-12-02 (10 min, every 30 s): 20 rounds of every device, every
+section of each — host 20, radio 160 (two children), nodes 200 — and
+each device stopped by itself. But a node's round was about 200 octets
+in 5 messages: 10 transport blocks of 26–28 octets of payload each, 25 s
+of the battery Thingy's allocations. The user: "We need really work on
+payload size" — decided: smaller diagnostics now, the payload per block
+with 4.6. Reworked the same day (proposed by Claude): a node packs its
+round into as few Reports as fit, sends a full round every 10th and in
+between only what changed — `sync` (the moving values), `mac` / `system`
+when changed, counters as their rise; the cloud adds the rises up and
+marks rows `approx` after a missing round (`DiagTotals`, 4 tests).
+Bench of the rework 2026-12-02 (10 min, every 30 s): 20 rounds of every
+device; a node's full round in one message of 165–205 octets, a round
+between in one of 48–52 (2 transport blocks) — 2.6 blocks a round on
+average, was 10; host 20, radio 160, nodes 168 sections; the totals the
+cloud added up meet each full round, no row approximate; `mac` and
+`system` only in the full rounds.
+
+### 6.3 The Network section of the UI
+
+The user 2026-12-02: "the UI is terrible (from the whole network
+section). We will have here a lot of data". Proposed by Claude, with a
+clickable mockup first: tabs Overview (health, airtime used, errors),
+Links (one row per node: parent, policy, link in words, RSSI / SNR, last
+seen, T2, queued), Airtime (the policies, per gateway the frame map),
+Diagnostics (6.2's data over time), Configuration (the keys grouped by
+area, with plain names, units, ranges, a pending-changes bar, the
+versions), Security (Network ID, join key, Key Index, rekey).
 
 ## 7 Software update
 

@@ -21,9 +21,15 @@
 
 #pragma once
 
+#include <stdint.h>
+
 #include "esp_err.h"
 
 esp_err_t mesh_relay_init(void);
+
+/* M frames relayed to the cloud and those that failed (decode, publish)
+ * since boot (the diagnostics, plan 6.2). */
+void mesh_relay_counts(uint32_t *up, uint32_t *errors);
 
 /* The cloud's commands to a node, tb/<gw>/dev/+/cmd, as `D` frames
  * (mesh_down.c, plan 01 5.3). mesh_relay_init() calls it. */

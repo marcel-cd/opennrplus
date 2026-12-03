@@ -106,6 +106,17 @@ config ONRP_NODE_JOIN_STACK_SIZE
 	  P-256 with nrf_oberon and the join's message buffers. `join`
 	  shows how much of it was never used.
 
+config ONRP_NODE_DIAG
+	bool "Diagnostics on command"
+	default y
+	depends on ONRP_NODE_SENSOR_APP
+	help
+	  Plan 01, 6.2 (doc/stack/diagnostics.md): the operator's
+	  DiagCommand turns them on for a time; until then every interval
+	  the MAC's state and counters, the DLC / CVG counters and the
+	  node's own values go to the backend, one onrp.diag.Report per
+	  section. Needs the sensor app (it takes the downlink).
+
 config ONRP_NODE_SENSOR_APP
 	bool "The demo node: sensor reports, events, the RGB LED"
 	default y if BOARD_THINGY91X

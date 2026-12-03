@@ -1,0 +1,273 @@
+/*
+ * diagnostics_001.proto — Diagnostics on command (plan 01, 6.2;
+ *                         doc/stack/diagnostics.md).
+ *
+ * The operator turns diagnostics on for the whole network for a time
+ * (DiagCommand). Until then every device sends a round every interval
+ * in Reports. A node packs its round into as few as fit its 256 octets
+ * of application payload, and sends a full round only every 10th: in
+ * between only what changed (Report.full). The gateway's radio sends one
+ * section per Report (a link frame each), its host one. A node's Reports
+ * go in its onrp.mesh.Envelope (onrp_diag), the gateway's in
+ * onrp.cloud.GatewayDiag. The cloud stores each section as JSON: a field
+ * more here and in the firmware needs no cloud change.
+ *
+ * Used by the node and the gateway (radio, host: nanopb) and the cloud
+ * (protobufjs). Append-only once shipped (proto/README.md). Field names
+ * follow the C structs they come from (firmware/stack/include/onrp/...).
+ */
+
+syntax = "proto3";
+
+package onrp.diag;
+
+// Cloud → gateway (onrp.cloud.DownlinkEnvelope on tb/<gw>/diag/cmd) and
+// cloud → node (onrp.mesh.Envelope in a DeviceCommandFrame).
+message DiagCommand {
+  uint32 seconds    = 1; // from now on; 0 stops
+  uint32 interval_s = 2; // a round every this many seconds
+}
+
+// A link's airtime as the FT gave it (onrp_airtime_link, plan 4.7).
+message Link {
+  uint32 repetition    = 1; // frames between allocations; 0: random access only
+  uint32 length        = 2; // subslots of its parts
+  uint32 listen_every  = 3;
+  bool   always_listen = 4;
+}
+
+// An allocation (onrp_mac_alloc_info).
+message Alloc {
+  bool   valid        = 1;
+  uint32 block        = 2;
+  uint32 ul_start     = 3;
+  uint32 dl_start     = 4;
+  uint32 len          = 5;
+  uint32 repeat       = 6;
+  uint32 listen_every = 7;
+  uint32 first_sfn    = 8;
+  uint32 next_sfn     = 9;
+}
+
+// The MAC's state (onrp_mac_status and its data part), both roles.
+message MacState {
+  uint32 role        = 1;  // enum onrp_mac_role
+  uint32 state       = 2;  // enum onrp_mac_state
+  uint32 long_id     = 3;
+  uint32 short_id    = 4;
+  uint32 carrier     = 5;  // FT: its channel; PT: its FT's
+  // FT
+  uint32 frame       = 6;
+  bool   scan_valid  = 7;
+  uint32 children    = 8;
+  uint32 children_max = 9;
+  uint32 join_left_s = 10;
+  // PT
+  uint32 ft_long_id  = 11;
+  uint32 ft_short_id = 12;
+  sint32 drift_ppb   = 13;
+  bool   drift_valid = 14;
+  sint32 rssi_2      = 15; // 0.5 dBm
+  uint32 route_cost  = 16;
+  uint32 candidates  = 17;
+  uint32 assoc       = 18; // enum onrp_mac_assoc_state
+  uint32 cw          = 19;
+  uint32 hold_ms     = 20;
+  Alloc  alloc       = 21;
+  Link   link        = 22;
+  // data (onrp_mac_data_status)
+  bool   link_hpc    = 23;
+  bool   t2_only     = 24;
+  bool   t2_valid    = 25;
+  sint32 t2_corr     = 26;
+  sint32 t2_max      = 27;
+  uint32 t2_age_ms   = 28;
+  uint32 queued      = 29;
+  uint32 data_missed = 30;
+  uint32 key_index   = 31; // the MAC keys' it seals with (6.4.3.1)
+  bool   power_const = 32; // PT: what its Association Request says
+  bool   pledge      = 33;
+  uint32 mcs         = 34;
+  sint32 tx_power_dbm = 35;
+}
+
+// onrp_mac_stats.
+message MacStats {
+  uint32 tx        = 1;
+  uint32 tx_err    = 2;
+  uint32 rx        = 3;
+  uint32 rx_err    = 4;
+  uint32 rx_bad    = 5;
+  uint32 late      = 6;
+  uint32 scans     = 7;
+  uint32 beacons   = 8;
+  uint32 missed    = 9;
+  uint32 syncs     = 10;
+  uint32 lost      = 11;
+  uint32 ra_tx     = 12;
+  uint32 ra_busy   = 13;
+  uint32 ra_noresp = 14;
+  uint32 assoc_req = 15;
+  uint32 assoc_ok  = 16;
+  uint32 assoc_rej = 17;
+  uint32 releases  = 18;
+  uint32 sec_err   = 19;
+  uint32 replay    = 20;
+}
+
+// onrp_mac_data_stats.
+message DataStats {
+  uint32 tbs       = 1;
+  uint32 acked     = 2;
+  uint32 nacked    = 3;
+  uint32 retx      = 4;
+  uint32 failed    = 5;
+  uint32 rx        = 6;
+  uint32 dup       = 7;
+  uint32 resp      = 8;
+  uint32 miss      = 9;
+  uint32 keepalive = 10;
+  uint32 forgotten = 11;
+  uint32 t2        = 12;
+  uint32 late      = 13;
+  uint32 win_err   = 14;
+  uint32 ra_tx     = 15;
+  uint32 ra_rx     = 16;
+}
+
+// onrp_net_stats (DLC / CVG).
+message NetStats {
+  uint32 in         = 1;
+  uint32 out        = 2;
+  uint32 pdu_out    = 3;
+  uint32 retx       = 4;
+  uint32 seg_in     = 5;
+  uint32 unknown_ep = 6;
+  uint32 too_long   = 7;
+  uint32 bad_hdr    = 8;
+  uint32 not_ours   = 9;
+  uint32 dup        = 10;
+  uint32 discarded  = 11;
+  uint32 join_only  = 12;
+  uint32 expired    = 13;
+  uint32 lost       = 14;
+}
+
+// The FT's frame map (onrp_mac_fmap_info).
+message FrameMap {
+  uint32 beacon_len     = 1;
+  uint32 pitch          = 2;
+  uint32 blocks         = 3;
+  uint32 ul_len         = 4;
+  uint32 gap            = 5;
+  uint32 dl_len         = 6;
+  uint32 guard          = 7;
+  uint32 door_start     = 8;
+  uint32 door_len       = 9;
+  uint32 door_ann_start = 10;
+  uint32 door_ann_len   = 11;
+  uint32 resp_block     = 12;
+  uint64 busy           = 13; // bit s: subslot s measured busy
+  bool   busy_valid     = 14;
+}
+
+// One child of an FT (onrp_mac_child_info).
+message Child {
+  uint32 long_id         = 1;
+  uint32 short_id        = 2;
+  bool   power_const     = 3;
+  bool   ft_mode         = 4;
+  string policy          = 5;
+  Link   link            = 6;
+  uint32 sec             = 7; // enum onrp_mac_link_sec
+  bool   pledge          = 8;
+  bool   release_pending = 9;
+  Alloc  alloc           = 10;
+  uint32 last_seen_ms    = 11;
+  sint32 rssi_2          = 12;
+  sint32 snr             = 13; // 0.25 dB
+  bool   t2_valid        = 14;
+  sint32 t2_corr         = 15;
+  uint32 queued          = 16;
+}
+
+// The device itself.
+message System {
+  uint32 uptime_s       = 1;
+  string firmware       = 2;
+  string modem_firmware = 3;
+  uint32 reset_cause    = 4;  // the platform's bits (Zephyr hwinfo)
+  uint32 battery_mv     = 5;  // 0: none
+  bool   charging       = 6;
+  uint32 power          = 7;  // node `mac power`: 0 default, 1 battery, 2 mains
+  uint32 heap_free      = 8;
+  uint32 heap_min       = 9;
+  sint32 temperature_c  = 10; // the modem's, if it tells
+}
+
+// The gateway host (ESP32).
+message HostDiag {
+  uint32 uptime_s        = 1;
+  string firmware        = 2;
+  uint32 reset_reason    = 3;  // esp_reset_reason_t
+  uint32 heap_free       = 4;
+  uint32 heap_min        = 5;
+  // its link to the radio (doc/gateway/host-link.md)
+  bool   link_alive      = 6;
+  uint32 link_version    = 7;
+  uint32 hb_age_ms       = 8;
+  uint32 crc_errors      = 9;
+  uint32 rx_frames       = 10;
+  uint32 radio_resets    = 11;
+  uint32 radio_uptime_s  = 12;
+  uint32 radio_crc_errors = 13;
+  uint32 radio_rx_frames = 14;
+  uint32 radio_tx_frames = 15;
+  // its network and the cloud
+  bool   time_synced     = 16;
+  uint32 mqtt_publishes  = 17;
+  uint32 mqtt_errors     = 18;
+  uint32 mesh_up         = 19; // M frames relayed to the cloud
+  uint32 mesh_up_errors  = 20;
+  // the join server
+  uint32 joining_left_s  = 21;
+  uint32 nodes_known     = 22;
+}
+
+// What moves all the time on a node: in every round (plan 6.2).
+message Sync {
+  sint32 rssi_2      = 1;  // its FT's, 0.5 dBm
+  sint32 drift_ppb   = 2;
+  sint32 t2_corr     = 3;
+  sint32 t2_max      = 4;
+  uint32 t2_age_ms   = 5;
+  uint32 cw          = 6;
+  uint32 hold_ms     = 7;
+  uint32 queued      = 8;
+  uint32 data_missed = 9;
+  uint32 route_cost  = 10;
+  uint32 candidates  = 11;
+  uint32 uptime_s    = 12;
+  uint32 battery_mv  = 13;
+  bool   charging    = 14;
+}
+
+// Sections of a device's round. A full one (`full`): every section, the
+// counters (mac_stats, data, net) as totals since the device started.
+// Else only what changed: sync always; mac and system when they changed
+// (left out: as in the last); the counters as the increase since the
+// previous round, left out when nothing rose. The cloud adds them up and
+// stores totals.
+message Report {
+  uint32 seq  = 1; // the round since the command: 1, 2, …
+  bool   full = 2;
+  MacState  mac       = 10;
+  MacStats  mac_stats = 11;
+  DataStats data      = 12;
+  NetStats  net       = 13;
+  System    system    = 14;
+  FrameMap  fmap      = 15;
+  Child     child     = 16;
+  HostDiag  host      = 17;
+  Sync      sync      = 18;
+}

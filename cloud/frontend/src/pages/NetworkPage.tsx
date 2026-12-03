@@ -5,6 +5,7 @@ import type { NetworkConfigView } from '@opennrplus/shared';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AirtimeCard } from '../components/network/AirtimeCard.js';
+import { DiagnosticsCard } from '../components/network/DiagnosticsCard.js';
 import { MacConfigCard } from '../components/network/MacConfigCard.js';
 import { NetworkKeysCard } from '../components/network/NetworkKeysCard.js';
 import { useChangeNetwork, useNetwork } from '../hooks/api/network.js';
@@ -121,6 +122,7 @@ export function NetworkPage() {
       {net.data && (
         <>
           <NetworkCard net={net.data} />
+          <DiagnosticsCard />
           <NetworkKeysCard net={net.data} />
           <AirtimeCard net={net.data} />
           <MacConfigCard net={net.data} />

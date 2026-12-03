@@ -15,6 +15,8 @@ export const topics = {
   gatewayEvent: (gw: string) => `${TopicRoot}/${gw}/gw/event` as const,
   // The gateway's join server: its registry and join log (plan 3.4b).
   gatewayJoin: (gw: string) => `${TopicRoot}/${gw}/gw/join` as const,
+  // The gateway's diagnostics, one section per message (plan 6.2).
+  gatewayDiag: (gw: string) => `${TopicRoot}/${gw}/gw/diag` as const,
   // Node topics; the third segment is the node's identity EUI-64 as 16
   // lowercase hex chars (`node_registry.eui64`).
   deviceStatus: (gw: string, eui64Hex: string) =>
@@ -30,6 +32,9 @@ export const topics = {
   // Joining opened or closed by the operator (cloud → gateway, not
   // retained; plan 3.4d2).
   joinCommand: (gw: string) => `${TopicRoot}/${gw}/join/cmd` as const,
+  // Diagnostics on for a time, 0 off (cloud → gateway, not retained;
+  // plan 6.2).
+  diagCommand: (gw: string) => `${TopicRoot}/${gw}/diag/cmd` as const,
   // A command to one node (cloud → gateway → node, not retained; plan 5.3):
   // a DeviceCommandFrame, the gateway sends its Envelope down.
   deviceCommand: (gw: string, eui64Hex: string) =>
@@ -48,7 +53,7 @@ export interface ParsedTopic {
   kind: 'gw' | 'dev' | 'devices';
   // Set for every `dev/<eui64>/...` topic.
   eui64Hex?: string;
-  leaf: 'status' | 'event' | 'join' | 'roster';
+  leaf: 'status' | 'event' | 'join' | 'diag' | 'roster';
 }
 
 /** Parse a topic string; null if it is not part of the contract. */
@@ -62,7 +67,7 @@ export function parseTopic(topic: string): ParsedTopic | null {
 
   if (kind === 'gw' && parts.length === 4) {
     const leaf = parts[3];
-    if (leaf === 'status' || leaf === 'event' || leaf === 'join') {
+    if (leaf === 'status' || leaf === 'event' || leaf === 'join' || leaf === 'diag') {
       return { root: 'tb', gatewayCode, kind: 'gw', leaf };
     }
   }

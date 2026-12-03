@@ -35,6 +35,9 @@ export namespace onrp {
             /** Envelope onrpSensorReport. */
             onrpSensorReport?: (onrp.mesh.OnrpSensorReport.$Properties|null);
 
+            /** Envelope onrpDiag. */
+            onrpDiag?: (onrp.diag.Report.$Properties|null);
+
             /** Envelope onrpFlowEvent. */
             onrpFlowEvent?: (onrp.mesh.OnrpFlowEvent.$Properties|null);
 
@@ -49,6 +52,9 @@ export namespace onrp {
 
             /** Envelope onrpLedSet. */
             onrpLedSet?: (onrp.mesh.OnrpLedSet.$Properties|null);
+
+            /** Envelope onrpDiagCmd. */
+            onrpDiagCmd?: (onrp.diag.DiagCommand.$Properties|null);
 
             /** Envelope onrpOtaStart. */
             onrpOtaStart?: (onrp.mesh.OnrpOtaStart.$Properties|null);
@@ -66,7 +72,7 @@ export namespace onrp {
             onrpMeshOtaCommit?: (onrp.mesh.OnrpMeshOtaCommit.$Properties|null);
 
             /** Envelope payload. */
-            payload?: ("onrpStatusReport"|"onrpSensorReport"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit");
+            payload?: ("onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit");
 
             /**
              * Creates a new Envelope instance using the specified properties.
@@ -161,6 +167,9 @@ export namespace onrp {
                 /** Envelope onrpSensorReport */
                 onrpSensorReport?: (onrp.mesh.OnrpSensorReport.$Properties|null);
 
+                /** Envelope onrpDiag */
+                onrpDiag?: (onrp.diag.Report.$Properties|null);
+
                 /** Envelope onrpFlowEvent */
                 onrpFlowEvent?: (onrp.mesh.OnrpFlowEvent.$Properties|null);
 
@@ -175,6 +184,9 @@ export namespace onrp {
 
                 /** Envelope onrpLedSet */
                 onrpLedSet?: (onrp.mesh.OnrpLedSet.$Properties|null);
+
+                /** Envelope onrpDiagCmd */
+                onrpDiagCmd?: (onrp.diag.DiagCommand.$Properties|null);
 
                 /** Envelope onrpOtaStart */
                 onrpOtaStart?: (onrp.mesh.OnrpOtaStart.$Properties|null);
@@ -192,7 +204,7 @@ export namespace onrp {
                 onrpMeshOtaCommit?: (onrp.mesh.OnrpMeshOtaCommit.$Properties|null);
 
                 /** Envelope payload */
-                payload?: ("onrpStatusReport"|"onrpSensorReport"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit");
+                payload?: ("onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit");
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -203,11 +215,13 @@ export namespace onrp {
               requestId?: number|null;
               onrpStatusReport?: onrp.mesh.OnrpStatusReport.$Shape|null;
               onrpSensorReport?: onrp.mesh.OnrpSensorReport.$Shape|null;
+              onrpDiag?: onrp.diag.Report.$Shape|null;
               onrpFlowEvent?: onrp.mesh.OnrpFlowEvent.$Shape|null;
               onrpEventAck?: onrp.mesh.OnrpEventAck.$Shape|null;
               onrpNodeEvent?: onrp.mesh.OnrpNodeEvent.$Shape|null;
               onrpAssignment?: onrp.mesh.OnrpAssignment.$Shape|null;
               onrpLedSet?: onrp.mesh.OnrpLedSet.$Shape|null;
+              onrpDiagCmd?: onrp.diag.DiagCommand.$Shape|null;
               onrpOtaStart?: onrp.mesh.OnrpOtaStart.$Shape|null;
               onrpMeshOtaNotify?: onrp.mesh.OnrpMeshOtaNotify.$Shape|null;
               onrpOtaResult?: onrp.mesh.OnrpOtaResult.$Shape|null;
@@ -215,7 +229,7 @@ export namespace onrp {
               onrpMeshOtaCommit?: onrp.mesh.OnrpMeshOtaCommit.$Shape|null;
               $unknowns?: Uint8Array[];
             } & (
-              ({ payload?: undefined; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpSensorReport"; onrpStatusReport?: null; onrpSensorReport: onrp.mesh.OnrpSensorReport.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent: onrp.mesh.OnrpNodeEvent.$Shape; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpLedSet"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet: onrp.mesh.OnrpLedSet.$Shape; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaStart"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart: onrp.mesh.OnrpOtaStart.$Shape; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotify"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify: onrp.mesh.OnrpMeshOtaNotify.$Shape; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaResult"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult: onrp.mesh.OnrpOtaResult.$Shape; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotifyAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaCommit"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit: onrp.mesh.OnrpMeshOtaCommit.$Shape })
+              ({ payload?: undefined; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpSensorReport"; onrpStatusReport?: null; onrpSensorReport: onrp.mesh.OnrpSensorReport.$Shape; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiag"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag: onrp.diag.Report.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent: onrp.mesh.OnrpNodeEvent.$Shape; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpLedSet"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet: onrp.mesh.OnrpLedSet.$Shape; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiagCmd"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd: onrp.diag.DiagCommand.$Shape; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaStart"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart: onrp.mesh.OnrpOtaStart.$Shape; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotify"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify: onrp.mesh.OnrpMeshOtaNotify.$Shape; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaResult"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult: onrp.mesh.OnrpOtaResult.$Shape; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotifyAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaCommit"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit: onrp.mesh.OnrpMeshOtaCommit.$Shape })
             );
         }
 
@@ -5766,6 +5780,2575 @@ export namespace onrp {
         }
     }
 
+    /** Namespace diag. */
+    namespace diag {
+
+        /**
+         * Properties of a DiagCommand.
+         * @deprecated Use onrp.diag.DiagCommand.$Properties instead.
+         */
+        interface IDiagCommand extends onrp.diag.DiagCommand.$Properties {
+        }
+
+        /** Represents a DiagCommand. */
+        class DiagCommand {
+
+            /**
+             * Constructs a new DiagCommand.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.diag.DiagCommand.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** DiagCommand seconds. */
+            seconds: number;
+
+            /** DiagCommand intervalS. */
+            intervalS: number;
+
+            /**
+             * Creates a new DiagCommand instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns DiagCommand instance
+             */
+            static create(properties: onrp.diag.DiagCommand.$Shape): onrp.diag.DiagCommand & onrp.diag.DiagCommand.$Shape;
+            static create(properties?: onrp.diag.DiagCommand.$Properties): onrp.diag.DiagCommand;
+
+            /**
+             * Encodes the specified DiagCommand message. Does not implicitly {@link onrp.diag.DiagCommand.verify|verify} messages.
+             * @param message DiagCommand message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.diag.DiagCommand.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified DiagCommand message, length delimited. Does not implicitly {@link onrp.diag.DiagCommand.verify|verify} messages.
+             * @param message DiagCommand message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.diag.DiagCommand.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a DiagCommand message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.diag.DiagCommand & onrp.diag.DiagCommand.$Shape} DiagCommand
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.diag.DiagCommand & onrp.diag.DiagCommand.$Shape;
+
+            /**
+             * Decodes a DiagCommand message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.diag.DiagCommand & onrp.diag.DiagCommand.$Shape} DiagCommand
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.diag.DiagCommand & onrp.diag.DiagCommand.$Shape;
+
+            /**
+             * Verifies a DiagCommand message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a DiagCommand message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns DiagCommand
+             */
+            static fromObject(object: { [k: string]: any }): onrp.diag.DiagCommand;
+
+            /**
+             * Creates a plain object from a DiagCommand message. Also converts values to other types if specified.
+             * @param message DiagCommand
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.diag.DiagCommand, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this DiagCommand to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for DiagCommand
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace DiagCommand {
+
+            /** Properties of a DiagCommand. */
+            interface $Properties {
+
+                /** DiagCommand seconds */
+                seconds?: (number|null);
+
+                /** DiagCommand intervalS */
+                intervalS?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a DiagCommand. */
+            type $Shape = onrp.diag.DiagCommand.$Properties;
+        }
+
+        /**
+         * Properties of a Link.
+         * @deprecated Use onrp.diag.Link.$Properties instead.
+         */
+        interface ILink extends onrp.diag.Link.$Properties {
+        }
+
+        /** Represents a Link. */
+        class Link {
+
+            /**
+             * Constructs a new Link.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.diag.Link.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Link repetition. */
+            repetition: number;
+
+            /** Link length. */
+            length: number;
+
+            /** Link listenEvery. */
+            listenEvery: number;
+
+            /** Link alwaysListen. */
+            alwaysListen: boolean;
+
+            /**
+             * Creates a new Link instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Link instance
+             */
+            static create(properties: onrp.diag.Link.$Shape): onrp.diag.Link & onrp.diag.Link.$Shape;
+            static create(properties?: onrp.diag.Link.$Properties): onrp.diag.Link;
+
+            /**
+             * Encodes the specified Link message. Does not implicitly {@link onrp.diag.Link.verify|verify} messages.
+             * @param message Link message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.diag.Link.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Link message, length delimited. Does not implicitly {@link onrp.diag.Link.verify|verify} messages.
+             * @param message Link message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.diag.Link.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Link message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.diag.Link & onrp.diag.Link.$Shape} Link
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.diag.Link & onrp.diag.Link.$Shape;
+
+            /**
+             * Decodes a Link message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.diag.Link & onrp.diag.Link.$Shape} Link
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.diag.Link & onrp.diag.Link.$Shape;
+
+            /**
+             * Verifies a Link message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Link message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Link
+             */
+            static fromObject(object: { [k: string]: any }): onrp.diag.Link;
+
+            /**
+             * Creates a plain object from a Link message. Also converts values to other types if specified.
+             * @param message Link
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.diag.Link, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Link to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Link
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Link {
+
+            /** Properties of a Link. */
+            interface $Properties {
+
+                /** Link repetition */
+                repetition?: (number|null);
+
+                /** Link length */
+                length?: (number|null);
+
+                /** Link listenEvery */
+                listenEvery?: (number|null);
+
+                /** Link alwaysListen */
+                alwaysListen?: (boolean|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Link. */
+            type $Shape = onrp.diag.Link.$Properties;
+        }
+
+        /**
+         * Properties of an Alloc.
+         * @deprecated Use onrp.diag.Alloc.$Properties instead.
+         */
+        interface IAlloc extends onrp.diag.Alloc.$Properties {
+        }
+
+        /** Represents an Alloc. */
+        class Alloc {
+
+            /**
+             * Constructs a new Alloc.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.diag.Alloc.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Alloc valid. */
+            valid: boolean;
+
+            /** Alloc block. */
+            block: number;
+
+            /** Alloc ulStart. */
+            ulStart: number;
+
+            /** Alloc dlStart. */
+            dlStart: number;
+
+            /** Alloc len. */
+            len: number;
+
+            /** Alloc repeat. */
+            repeat: number;
+
+            /** Alloc listenEvery. */
+            listenEvery: number;
+
+            /** Alloc firstSfn. */
+            firstSfn: number;
+
+            /** Alloc nextSfn. */
+            nextSfn: number;
+
+            /**
+             * Creates a new Alloc instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Alloc instance
+             */
+            static create(properties: onrp.diag.Alloc.$Shape): onrp.diag.Alloc & onrp.diag.Alloc.$Shape;
+            static create(properties?: onrp.diag.Alloc.$Properties): onrp.diag.Alloc;
+
+            /**
+             * Encodes the specified Alloc message. Does not implicitly {@link onrp.diag.Alloc.verify|verify} messages.
+             * @param message Alloc message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.diag.Alloc.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Alloc message, length delimited. Does not implicitly {@link onrp.diag.Alloc.verify|verify} messages.
+             * @param message Alloc message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.diag.Alloc.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes an Alloc message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.diag.Alloc & onrp.diag.Alloc.$Shape} Alloc
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.diag.Alloc & onrp.diag.Alloc.$Shape;
+
+            /**
+             * Decodes an Alloc message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.diag.Alloc & onrp.diag.Alloc.$Shape} Alloc
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.diag.Alloc & onrp.diag.Alloc.$Shape;
+
+            /**
+             * Verifies an Alloc message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates an Alloc message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Alloc
+             */
+            static fromObject(object: { [k: string]: any }): onrp.diag.Alloc;
+
+            /**
+             * Creates a plain object from an Alloc message. Also converts values to other types if specified.
+             * @param message Alloc
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.diag.Alloc, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Alloc to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Alloc
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Alloc {
+
+            /** Properties of an Alloc. */
+            interface $Properties {
+
+                /** Alloc valid */
+                valid?: (boolean|null);
+
+                /** Alloc block */
+                block?: (number|null);
+
+                /** Alloc ulStart */
+                ulStart?: (number|null);
+
+                /** Alloc dlStart */
+                dlStart?: (number|null);
+
+                /** Alloc len */
+                len?: (number|null);
+
+                /** Alloc repeat */
+                repeat?: (number|null);
+
+                /** Alloc listenEvery */
+                listenEvery?: (number|null);
+
+                /** Alloc firstSfn */
+                firstSfn?: (number|null);
+
+                /** Alloc nextSfn */
+                nextSfn?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of an Alloc. */
+            type $Shape = onrp.diag.Alloc.$Properties;
+        }
+
+        /**
+         * Properties of a MacState.
+         * @deprecated Use onrp.diag.MacState.$Properties instead.
+         */
+        interface IMacState extends onrp.diag.MacState.$Properties {
+        }
+
+        /** Represents a MacState. */
+        class MacState {
+
+            /**
+             * Constructs a new MacState.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.diag.MacState.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** MacState role. */
+            role: number;
+
+            /** MacState state. */
+            state: number;
+
+            /** MacState longId. */
+            longId: number;
+
+            /** MacState shortId. */
+            shortId: number;
+
+            /** MacState carrier. */
+            carrier: number;
+
+            /** MacState frame. */
+            frame: number;
+
+            /** MacState scanValid. */
+            scanValid: boolean;
+
+            /** MacState children. */
+            children: number;
+
+            /** MacState childrenMax. */
+            childrenMax: number;
+
+            /** MacState joinLeftS. */
+            joinLeftS: number;
+
+            /** MacState ftLongId. */
+            ftLongId: number;
+
+            /** MacState ftShortId. */
+            ftShortId: number;
+
+            /** MacState driftPpb. */
+            driftPpb: number;
+
+            /** MacState driftValid. */
+            driftValid: boolean;
+
+            /** MacState rssi_2. */
+            rssi_2: number;
+
+            /** MacState routeCost. */
+            routeCost: number;
+
+            /** MacState candidates. */
+            candidates: number;
+
+            /** MacState assoc. */
+            assoc: number;
+
+            /** MacState cw. */
+            cw: number;
+
+            /** MacState holdMs. */
+            holdMs: number;
+
+            /** MacState alloc. */
+            alloc?: (onrp.diag.Alloc.$Properties|null);
+
+            /** MacState link. */
+            link?: (onrp.diag.Link.$Properties|null);
+
+            /** MacState linkHpc. */
+            linkHpc: boolean;
+
+            /** MacState t2Only. */
+            t2Only: boolean;
+
+            /** MacState t2Valid. */
+            t2Valid: boolean;
+
+            /** MacState t2Corr. */
+            t2Corr: number;
+
+            /** MacState t2Max. */
+            t2Max: number;
+
+            /** MacState t2AgeMs. */
+            t2AgeMs: number;
+
+            /** MacState queued. */
+            queued: number;
+
+            /** MacState dataMissed. */
+            dataMissed: number;
+
+            /** MacState keyIndex. */
+            keyIndex: number;
+
+            /** MacState powerConst. */
+            powerConst: boolean;
+
+            /** MacState pledge. */
+            pledge: boolean;
+
+            /** MacState mcs. */
+            mcs: number;
+
+            /** MacState txPowerDbm. */
+            txPowerDbm: number;
+
+            /**
+             * Creates a new MacState instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns MacState instance
+             */
+            static create(properties: onrp.diag.MacState.$Shape): onrp.diag.MacState & onrp.diag.MacState.$Shape;
+            static create(properties?: onrp.diag.MacState.$Properties): onrp.diag.MacState;
+
+            /**
+             * Encodes the specified MacState message. Does not implicitly {@link onrp.diag.MacState.verify|verify} messages.
+             * @param message MacState message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.diag.MacState.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified MacState message, length delimited. Does not implicitly {@link onrp.diag.MacState.verify|verify} messages.
+             * @param message MacState message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.diag.MacState.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a MacState message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.diag.MacState & onrp.diag.MacState.$Shape} MacState
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.diag.MacState & onrp.diag.MacState.$Shape;
+
+            /**
+             * Decodes a MacState message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.diag.MacState & onrp.diag.MacState.$Shape} MacState
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.diag.MacState & onrp.diag.MacState.$Shape;
+
+            /**
+             * Verifies a MacState message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a MacState message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns MacState
+             */
+            static fromObject(object: { [k: string]: any }): onrp.diag.MacState;
+
+            /**
+             * Creates a plain object from a MacState message. Also converts values to other types if specified.
+             * @param message MacState
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.diag.MacState, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this MacState to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for MacState
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace MacState {
+
+            /** Properties of a MacState. */
+            interface $Properties {
+
+                /** MacState role */
+                role?: (number|null);
+
+                /** MacState state */
+                state?: (number|null);
+
+                /** MacState longId */
+                longId?: (number|null);
+
+                /** MacState shortId */
+                shortId?: (number|null);
+
+                /** MacState carrier */
+                carrier?: (number|null);
+
+                /** MacState frame */
+                frame?: (number|null);
+
+                /** MacState scanValid */
+                scanValid?: (boolean|null);
+
+                /** MacState children */
+                children?: (number|null);
+
+                /** MacState childrenMax */
+                childrenMax?: (number|null);
+
+                /** MacState joinLeftS */
+                joinLeftS?: (number|null);
+
+                /** MacState ftLongId */
+                ftLongId?: (number|null);
+
+                /** MacState ftShortId */
+                ftShortId?: (number|null);
+
+                /** MacState driftPpb */
+                driftPpb?: (number|null);
+
+                /** MacState driftValid */
+                driftValid?: (boolean|null);
+
+                /** MacState rssi_2 */
+                rssi_2?: (number|null);
+
+                /** MacState routeCost */
+                routeCost?: (number|null);
+
+                /** MacState candidates */
+                candidates?: (number|null);
+
+                /** MacState assoc */
+                assoc?: (number|null);
+
+                /** MacState cw */
+                cw?: (number|null);
+
+                /** MacState holdMs */
+                holdMs?: (number|null);
+
+                /** MacState alloc */
+                alloc?: (onrp.diag.Alloc.$Properties|null);
+
+                /** MacState link */
+                link?: (onrp.diag.Link.$Properties|null);
+
+                /** MacState linkHpc */
+                linkHpc?: (boolean|null);
+
+                /** MacState t2Only */
+                t2Only?: (boolean|null);
+
+                /** MacState t2Valid */
+                t2Valid?: (boolean|null);
+
+                /** MacState t2Corr */
+                t2Corr?: (number|null);
+
+                /** MacState t2Max */
+                t2Max?: (number|null);
+
+                /** MacState t2AgeMs */
+                t2AgeMs?: (number|null);
+
+                /** MacState queued */
+                queued?: (number|null);
+
+                /** MacState dataMissed */
+                dataMissed?: (number|null);
+
+                /** MacState keyIndex */
+                keyIndex?: (number|null);
+
+                /** MacState powerConst */
+                powerConst?: (boolean|null);
+
+                /** MacState pledge */
+                pledge?: (boolean|null);
+
+                /** MacState mcs */
+                mcs?: (number|null);
+
+                /** MacState txPowerDbm */
+                txPowerDbm?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a MacState. */
+            type $Shape = onrp.diag.MacState.$Properties;
+        }
+
+        /**
+         * Properties of a MacStats.
+         * @deprecated Use onrp.diag.MacStats.$Properties instead.
+         */
+        interface IMacStats extends onrp.diag.MacStats.$Properties {
+        }
+
+        /** Represents a MacStats. */
+        class MacStats {
+
+            /**
+             * Constructs a new MacStats.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.diag.MacStats.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** MacStats tx. */
+            tx: number;
+
+            /** MacStats txErr. */
+            txErr: number;
+
+            /** MacStats rx. */
+            rx: number;
+
+            /** MacStats rxErr. */
+            rxErr: number;
+
+            /** MacStats rxBad. */
+            rxBad: number;
+
+            /** MacStats late. */
+            late: number;
+
+            /** MacStats scans. */
+            scans: number;
+
+            /** MacStats beacons. */
+            beacons: number;
+
+            /** MacStats missed. */
+            missed: number;
+
+            /** MacStats syncs. */
+            syncs: number;
+
+            /** MacStats lost. */
+            lost: number;
+
+            /** MacStats raTx. */
+            raTx: number;
+
+            /** MacStats raBusy. */
+            raBusy: number;
+
+            /** MacStats raNoresp. */
+            raNoresp: number;
+
+            /** MacStats assocReq. */
+            assocReq: number;
+
+            /** MacStats assocOk. */
+            assocOk: number;
+
+            /** MacStats assocRej. */
+            assocRej: number;
+
+            /** MacStats releases. */
+            releases: number;
+
+            /** MacStats secErr. */
+            secErr: number;
+
+            /** MacStats replay. */
+            replay: number;
+
+            /**
+             * Creates a new MacStats instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns MacStats instance
+             */
+            static create(properties: onrp.diag.MacStats.$Shape): onrp.diag.MacStats & onrp.diag.MacStats.$Shape;
+            static create(properties?: onrp.diag.MacStats.$Properties): onrp.diag.MacStats;
+
+            /**
+             * Encodes the specified MacStats message. Does not implicitly {@link onrp.diag.MacStats.verify|verify} messages.
+             * @param message MacStats message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.diag.MacStats.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified MacStats message, length delimited. Does not implicitly {@link onrp.diag.MacStats.verify|verify} messages.
+             * @param message MacStats message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.diag.MacStats.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a MacStats message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.diag.MacStats & onrp.diag.MacStats.$Shape} MacStats
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.diag.MacStats & onrp.diag.MacStats.$Shape;
+
+            /**
+             * Decodes a MacStats message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.diag.MacStats & onrp.diag.MacStats.$Shape} MacStats
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.diag.MacStats & onrp.diag.MacStats.$Shape;
+
+            /**
+             * Verifies a MacStats message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a MacStats message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns MacStats
+             */
+            static fromObject(object: { [k: string]: any }): onrp.diag.MacStats;
+
+            /**
+             * Creates a plain object from a MacStats message. Also converts values to other types if specified.
+             * @param message MacStats
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.diag.MacStats, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this MacStats to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for MacStats
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace MacStats {
+
+            /** Properties of a MacStats. */
+            interface $Properties {
+
+                /** MacStats tx */
+                tx?: (number|null);
+
+                /** MacStats txErr */
+                txErr?: (number|null);
+
+                /** MacStats rx */
+                rx?: (number|null);
+
+                /** MacStats rxErr */
+                rxErr?: (number|null);
+
+                /** MacStats rxBad */
+                rxBad?: (number|null);
+
+                /** MacStats late */
+                late?: (number|null);
+
+                /** MacStats scans */
+                scans?: (number|null);
+
+                /** MacStats beacons */
+                beacons?: (number|null);
+
+                /** MacStats missed */
+                missed?: (number|null);
+
+                /** MacStats syncs */
+                syncs?: (number|null);
+
+                /** MacStats lost */
+                lost?: (number|null);
+
+                /** MacStats raTx */
+                raTx?: (number|null);
+
+                /** MacStats raBusy */
+                raBusy?: (number|null);
+
+                /** MacStats raNoresp */
+                raNoresp?: (number|null);
+
+                /** MacStats assocReq */
+                assocReq?: (number|null);
+
+                /** MacStats assocOk */
+                assocOk?: (number|null);
+
+                /** MacStats assocRej */
+                assocRej?: (number|null);
+
+                /** MacStats releases */
+                releases?: (number|null);
+
+                /** MacStats secErr */
+                secErr?: (number|null);
+
+                /** MacStats replay */
+                replay?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a MacStats. */
+            type $Shape = onrp.diag.MacStats.$Properties;
+        }
+
+        /**
+         * Properties of a DataStats.
+         * @deprecated Use onrp.diag.DataStats.$Properties instead.
+         */
+        interface IDataStats extends onrp.diag.DataStats.$Properties {
+        }
+
+        /** Represents a DataStats. */
+        class DataStats {
+
+            /**
+             * Constructs a new DataStats.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.diag.DataStats.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** DataStats tbs. */
+            tbs: number;
+
+            /** DataStats acked. */
+            acked: number;
+
+            /** DataStats nacked. */
+            nacked: number;
+
+            /** DataStats retx. */
+            retx: number;
+
+            /** DataStats failed. */
+            failed: number;
+
+            /** DataStats rx. */
+            rx: number;
+
+            /** DataStats dup. */
+            dup: number;
+
+            /** DataStats resp. */
+            resp: number;
+
+            /** DataStats miss. */
+            miss: number;
+
+            /** DataStats keepalive. */
+            keepalive: number;
+
+            /** DataStats forgotten. */
+            forgotten: number;
+
+            /** DataStats t2. */
+            t2: number;
+
+            /** DataStats late. */
+            late: number;
+
+            /** DataStats winErr. */
+            winErr: number;
+
+            /** DataStats raTx. */
+            raTx: number;
+
+            /** DataStats raRx. */
+            raRx: number;
+
+            /**
+             * Creates a new DataStats instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns DataStats instance
+             */
+            static create(properties: onrp.diag.DataStats.$Shape): onrp.diag.DataStats & onrp.diag.DataStats.$Shape;
+            static create(properties?: onrp.diag.DataStats.$Properties): onrp.diag.DataStats;
+
+            /**
+             * Encodes the specified DataStats message. Does not implicitly {@link onrp.diag.DataStats.verify|verify} messages.
+             * @param message DataStats message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.diag.DataStats.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified DataStats message, length delimited. Does not implicitly {@link onrp.diag.DataStats.verify|verify} messages.
+             * @param message DataStats message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.diag.DataStats.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a DataStats message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.diag.DataStats & onrp.diag.DataStats.$Shape} DataStats
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.diag.DataStats & onrp.diag.DataStats.$Shape;
+
+            /**
+             * Decodes a DataStats message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.diag.DataStats & onrp.diag.DataStats.$Shape} DataStats
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.diag.DataStats & onrp.diag.DataStats.$Shape;
+
+            /**
+             * Verifies a DataStats message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a DataStats message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns DataStats
+             */
+            static fromObject(object: { [k: string]: any }): onrp.diag.DataStats;
+
+            /**
+             * Creates a plain object from a DataStats message. Also converts values to other types if specified.
+             * @param message DataStats
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.diag.DataStats, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this DataStats to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for DataStats
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace DataStats {
+
+            /** Properties of a DataStats. */
+            interface $Properties {
+
+                /** DataStats tbs */
+                tbs?: (number|null);
+
+                /** DataStats acked */
+                acked?: (number|null);
+
+                /** DataStats nacked */
+                nacked?: (number|null);
+
+                /** DataStats retx */
+                retx?: (number|null);
+
+                /** DataStats failed */
+                failed?: (number|null);
+
+                /** DataStats rx */
+                rx?: (number|null);
+
+                /** DataStats dup */
+                dup?: (number|null);
+
+                /** DataStats resp */
+                resp?: (number|null);
+
+                /** DataStats miss */
+                miss?: (number|null);
+
+                /** DataStats keepalive */
+                keepalive?: (number|null);
+
+                /** DataStats forgotten */
+                forgotten?: (number|null);
+
+                /** DataStats t2 */
+                t2?: (number|null);
+
+                /** DataStats late */
+                late?: (number|null);
+
+                /** DataStats winErr */
+                winErr?: (number|null);
+
+                /** DataStats raTx */
+                raTx?: (number|null);
+
+                /** DataStats raRx */
+                raRx?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a DataStats. */
+            type $Shape = onrp.diag.DataStats.$Properties;
+        }
+
+        /**
+         * Properties of a NetStats.
+         * @deprecated Use onrp.diag.NetStats.$Properties instead.
+         */
+        interface INetStats extends onrp.diag.NetStats.$Properties {
+        }
+
+        /** Represents a NetStats. */
+        class NetStats {
+
+            /**
+             * Constructs a new NetStats.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.diag.NetStats.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** NetStats in. */
+            in: number;
+
+            /** NetStats out. */
+            out: number;
+
+            /** NetStats pduOut. */
+            pduOut: number;
+
+            /** NetStats retx. */
+            retx: number;
+
+            /** NetStats segIn. */
+            segIn: number;
+
+            /** NetStats unknownEp. */
+            unknownEp: number;
+
+            /** NetStats tooLong. */
+            tooLong: number;
+
+            /** NetStats badHdr. */
+            badHdr: number;
+
+            /** NetStats notOurs. */
+            notOurs: number;
+
+            /** NetStats dup. */
+            dup: number;
+
+            /** NetStats discarded. */
+            discarded: number;
+
+            /** NetStats joinOnly. */
+            joinOnly: number;
+
+            /** NetStats expired. */
+            expired: number;
+
+            /** NetStats lost. */
+            lost: number;
+
+            /**
+             * Creates a new NetStats instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns NetStats instance
+             */
+            static create(properties: onrp.diag.NetStats.$Shape): onrp.diag.NetStats & onrp.diag.NetStats.$Shape;
+            static create(properties?: onrp.diag.NetStats.$Properties): onrp.diag.NetStats;
+
+            /**
+             * Encodes the specified NetStats message. Does not implicitly {@link onrp.diag.NetStats.verify|verify} messages.
+             * @param message NetStats message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.diag.NetStats.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified NetStats message, length delimited. Does not implicitly {@link onrp.diag.NetStats.verify|verify} messages.
+             * @param message NetStats message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.diag.NetStats.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a NetStats message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.diag.NetStats & onrp.diag.NetStats.$Shape} NetStats
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.diag.NetStats & onrp.diag.NetStats.$Shape;
+
+            /**
+             * Decodes a NetStats message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.diag.NetStats & onrp.diag.NetStats.$Shape} NetStats
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.diag.NetStats & onrp.diag.NetStats.$Shape;
+
+            /**
+             * Verifies a NetStats message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a NetStats message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns NetStats
+             */
+            static fromObject(object: { [k: string]: any }): onrp.diag.NetStats;
+
+            /**
+             * Creates a plain object from a NetStats message. Also converts values to other types if specified.
+             * @param message NetStats
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.diag.NetStats, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this NetStats to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for NetStats
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace NetStats {
+
+            /** Properties of a NetStats. */
+            interface $Properties {
+
+                /** NetStats in */
+                "in"?: (number|null);
+
+                /** NetStats out */
+                out?: (number|null);
+
+                /** NetStats pduOut */
+                pduOut?: (number|null);
+
+                /** NetStats retx */
+                retx?: (number|null);
+
+                /** NetStats segIn */
+                segIn?: (number|null);
+
+                /** NetStats unknownEp */
+                unknownEp?: (number|null);
+
+                /** NetStats tooLong */
+                tooLong?: (number|null);
+
+                /** NetStats badHdr */
+                badHdr?: (number|null);
+
+                /** NetStats notOurs */
+                notOurs?: (number|null);
+
+                /** NetStats dup */
+                dup?: (number|null);
+
+                /** NetStats discarded */
+                discarded?: (number|null);
+
+                /** NetStats joinOnly */
+                joinOnly?: (number|null);
+
+                /** NetStats expired */
+                expired?: (number|null);
+
+                /** NetStats lost */
+                lost?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a NetStats. */
+            type $Shape = onrp.diag.NetStats.$Properties;
+        }
+
+        /**
+         * Properties of a FrameMap.
+         * @deprecated Use onrp.diag.FrameMap.$Properties instead.
+         */
+        interface IFrameMap extends onrp.diag.FrameMap.$Properties {
+        }
+
+        /** Represents a FrameMap. */
+        class FrameMap {
+
+            /**
+             * Constructs a new FrameMap.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.diag.FrameMap.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** FrameMap beaconLen. */
+            beaconLen: number;
+
+            /** FrameMap pitch. */
+            pitch: number;
+
+            /** FrameMap blocks. */
+            blocks: number;
+
+            /** FrameMap ulLen. */
+            ulLen: number;
+
+            /** FrameMap gap. */
+            gap: number;
+
+            /** FrameMap dlLen. */
+            dlLen: number;
+
+            /** FrameMap guard. */
+            guard: number;
+
+            /** FrameMap doorStart. */
+            doorStart: number;
+
+            /** FrameMap doorLen. */
+            doorLen: number;
+
+            /** FrameMap doorAnnStart. */
+            doorAnnStart: number;
+
+            /** FrameMap doorAnnLen. */
+            doorAnnLen: number;
+
+            /** FrameMap respBlock. */
+            respBlock: number;
+
+            /** FrameMap busy. */
+            busy: (number|Long);
+
+            /** FrameMap busyValid. */
+            busyValid: boolean;
+
+            /**
+             * Creates a new FrameMap instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns FrameMap instance
+             */
+            static create(properties: onrp.diag.FrameMap.$Shape): onrp.diag.FrameMap & onrp.diag.FrameMap.$Shape;
+            static create(properties?: onrp.diag.FrameMap.$Properties): onrp.diag.FrameMap;
+
+            /**
+             * Encodes the specified FrameMap message. Does not implicitly {@link onrp.diag.FrameMap.verify|verify} messages.
+             * @param message FrameMap message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.diag.FrameMap.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified FrameMap message, length delimited. Does not implicitly {@link onrp.diag.FrameMap.verify|verify} messages.
+             * @param message FrameMap message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.diag.FrameMap.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a FrameMap message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.diag.FrameMap & onrp.diag.FrameMap.$Shape} FrameMap
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.diag.FrameMap & onrp.diag.FrameMap.$Shape;
+
+            /**
+             * Decodes a FrameMap message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.diag.FrameMap & onrp.diag.FrameMap.$Shape} FrameMap
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.diag.FrameMap & onrp.diag.FrameMap.$Shape;
+
+            /**
+             * Verifies a FrameMap message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a FrameMap message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns FrameMap
+             */
+            static fromObject(object: { [k: string]: any }): onrp.diag.FrameMap;
+
+            /**
+             * Creates a plain object from a FrameMap message. Also converts values to other types if specified.
+             * @param message FrameMap
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.diag.FrameMap, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this FrameMap to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for FrameMap
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace FrameMap {
+
+            /** Properties of a FrameMap. */
+            interface $Properties {
+
+                /** FrameMap beaconLen */
+                beaconLen?: (number|null);
+
+                /** FrameMap pitch */
+                pitch?: (number|null);
+
+                /** FrameMap blocks */
+                blocks?: (number|null);
+
+                /** FrameMap ulLen */
+                ulLen?: (number|null);
+
+                /** FrameMap gap */
+                gap?: (number|null);
+
+                /** FrameMap dlLen */
+                dlLen?: (number|null);
+
+                /** FrameMap guard */
+                guard?: (number|null);
+
+                /** FrameMap doorStart */
+                doorStart?: (number|null);
+
+                /** FrameMap doorLen */
+                doorLen?: (number|null);
+
+                /** FrameMap doorAnnStart */
+                doorAnnStart?: (number|null);
+
+                /** FrameMap doorAnnLen */
+                doorAnnLen?: (number|null);
+
+                /** FrameMap respBlock */
+                respBlock?: (number|null);
+
+                /** FrameMap busy */
+                busy?: (number|Long|null);
+
+                /** FrameMap busyValid */
+                busyValid?: (boolean|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a FrameMap. */
+            type $Shape = onrp.diag.FrameMap.$Properties;
+        }
+
+        /**
+         * Properties of a Child.
+         * @deprecated Use onrp.diag.Child.$Properties instead.
+         */
+        interface IChild extends onrp.diag.Child.$Properties {
+        }
+
+        /** Represents a Child. */
+        class Child {
+
+            /**
+             * Constructs a new Child.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.diag.Child.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Child longId. */
+            longId: number;
+
+            /** Child shortId. */
+            shortId: number;
+
+            /** Child powerConst. */
+            powerConst: boolean;
+
+            /** Child ftMode. */
+            ftMode: boolean;
+
+            /** Child policy. */
+            policy: string;
+
+            /** Child link. */
+            link?: (onrp.diag.Link.$Properties|null);
+
+            /** Child sec. */
+            sec: number;
+
+            /** Child pledge. */
+            pledge: boolean;
+
+            /** Child releasePending. */
+            releasePending: boolean;
+
+            /** Child alloc. */
+            alloc?: (onrp.diag.Alloc.$Properties|null);
+
+            /** Child lastSeenMs. */
+            lastSeenMs: number;
+
+            /** Child rssi_2. */
+            rssi_2: number;
+
+            /** Child snr. */
+            snr: number;
+
+            /** Child t2Valid. */
+            t2Valid: boolean;
+
+            /** Child t2Corr. */
+            t2Corr: number;
+
+            /** Child queued. */
+            queued: number;
+
+            /**
+             * Creates a new Child instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Child instance
+             */
+            static create(properties: onrp.diag.Child.$Shape): onrp.diag.Child & onrp.diag.Child.$Shape;
+            static create(properties?: onrp.diag.Child.$Properties): onrp.diag.Child;
+
+            /**
+             * Encodes the specified Child message. Does not implicitly {@link onrp.diag.Child.verify|verify} messages.
+             * @param message Child message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.diag.Child.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Child message, length delimited. Does not implicitly {@link onrp.diag.Child.verify|verify} messages.
+             * @param message Child message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.diag.Child.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Child message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.diag.Child & onrp.diag.Child.$Shape} Child
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.diag.Child & onrp.diag.Child.$Shape;
+
+            /**
+             * Decodes a Child message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.diag.Child & onrp.diag.Child.$Shape} Child
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.diag.Child & onrp.diag.Child.$Shape;
+
+            /**
+             * Verifies a Child message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Child message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Child
+             */
+            static fromObject(object: { [k: string]: any }): onrp.diag.Child;
+
+            /**
+             * Creates a plain object from a Child message. Also converts values to other types if specified.
+             * @param message Child
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.diag.Child, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Child to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Child
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Child {
+
+            /** Properties of a Child. */
+            interface $Properties {
+
+                /** Child longId */
+                longId?: (number|null);
+
+                /** Child shortId */
+                shortId?: (number|null);
+
+                /** Child powerConst */
+                powerConst?: (boolean|null);
+
+                /** Child ftMode */
+                ftMode?: (boolean|null);
+
+                /** Child policy */
+                policy?: (string|null);
+
+                /** Child link */
+                link?: (onrp.diag.Link.$Properties|null);
+
+                /** Child sec */
+                sec?: (number|null);
+
+                /** Child pledge */
+                pledge?: (boolean|null);
+
+                /** Child releasePending */
+                releasePending?: (boolean|null);
+
+                /** Child alloc */
+                alloc?: (onrp.diag.Alloc.$Properties|null);
+
+                /** Child lastSeenMs */
+                lastSeenMs?: (number|null);
+
+                /** Child rssi_2 */
+                rssi_2?: (number|null);
+
+                /** Child snr */
+                snr?: (number|null);
+
+                /** Child t2Valid */
+                t2Valid?: (boolean|null);
+
+                /** Child t2Corr */
+                t2Corr?: (number|null);
+
+                /** Child queued */
+                queued?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Child. */
+            type $Shape = onrp.diag.Child.$Properties;
+        }
+
+        /**
+         * Properties of a System.
+         * @deprecated Use onrp.diag.System.$Properties instead.
+         */
+        interface ISystem extends onrp.diag.System.$Properties {
+        }
+
+        /** Represents a System. */
+        class System {
+
+            /**
+             * Constructs a new System.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.diag.System.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** System uptimeS. */
+            uptimeS: number;
+
+            /** System firmware. */
+            firmware: string;
+
+            /** System modemFirmware. */
+            modemFirmware: string;
+
+            /** System resetCause. */
+            resetCause: number;
+
+            /** System batteryMv. */
+            batteryMv: number;
+
+            /** System charging. */
+            charging: boolean;
+
+            /** System power. */
+            power: number;
+
+            /** System heapFree. */
+            heapFree: number;
+
+            /** System heapMin. */
+            heapMin: number;
+
+            /** System temperatureC. */
+            temperatureC: number;
+
+            /**
+             * Creates a new System instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns System instance
+             */
+            static create(properties: onrp.diag.System.$Shape): onrp.diag.System & onrp.diag.System.$Shape;
+            static create(properties?: onrp.diag.System.$Properties): onrp.diag.System;
+
+            /**
+             * Encodes the specified System message. Does not implicitly {@link onrp.diag.System.verify|verify} messages.
+             * @param message System message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.diag.System.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified System message, length delimited. Does not implicitly {@link onrp.diag.System.verify|verify} messages.
+             * @param message System message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.diag.System.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a System message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.diag.System & onrp.diag.System.$Shape} System
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.diag.System & onrp.diag.System.$Shape;
+
+            /**
+             * Decodes a System message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.diag.System & onrp.diag.System.$Shape} System
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.diag.System & onrp.diag.System.$Shape;
+
+            /**
+             * Verifies a System message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a System message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns System
+             */
+            static fromObject(object: { [k: string]: any }): onrp.diag.System;
+
+            /**
+             * Creates a plain object from a System message. Also converts values to other types if specified.
+             * @param message System
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.diag.System, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this System to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for System
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace System {
+
+            /** Properties of a System. */
+            interface $Properties {
+
+                /** System uptimeS */
+                uptimeS?: (number|null);
+
+                /** System firmware */
+                firmware?: (string|null);
+
+                /** System modemFirmware */
+                modemFirmware?: (string|null);
+
+                /** System resetCause */
+                resetCause?: (number|null);
+
+                /** System batteryMv */
+                batteryMv?: (number|null);
+
+                /** System charging */
+                charging?: (boolean|null);
+
+                /** System power */
+                power?: (number|null);
+
+                /** System heapFree */
+                heapFree?: (number|null);
+
+                /** System heapMin */
+                heapMin?: (number|null);
+
+                /** System temperatureC */
+                temperatureC?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a System. */
+            type $Shape = onrp.diag.System.$Properties;
+        }
+
+        /**
+         * Properties of a HostDiag.
+         * @deprecated Use onrp.diag.HostDiag.$Properties instead.
+         */
+        interface IHostDiag extends onrp.diag.HostDiag.$Properties {
+        }
+
+        /** Represents a HostDiag. */
+        class HostDiag {
+
+            /**
+             * Constructs a new HostDiag.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.diag.HostDiag.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** HostDiag uptimeS. */
+            uptimeS: number;
+
+            /** HostDiag firmware. */
+            firmware: string;
+
+            /** HostDiag resetReason. */
+            resetReason: number;
+
+            /** HostDiag heapFree. */
+            heapFree: number;
+
+            /** HostDiag heapMin. */
+            heapMin: number;
+
+            /** HostDiag linkAlive. */
+            linkAlive: boolean;
+
+            /** HostDiag linkVersion. */
+            linkVersion: number;
+
+            /** HostDiag hbAgeMs. */
+            hbAgeMs: number;
+
+            /** HostDiag crcErrors. */
+            crcErrors: number;
+
+            /** HostDiag rxFrames. */
+            rxFrames: number;
+
+            /** HostDiag radioResets. */
+            radioResets: number;
+
+            /** HostDiag radioUptimeS. */
+            radioUptimeS: number;
+
+            /** HostDiag radioCrcErrors. */
+            radioCrcErrors: number;
+
+            /** HostDiag radioRxFrames. */
+            radioRxFrames: number;
+
+            /** HostDiag radioTxFrames. */
+            radioTxFrames: number;
+
+            /** HostDiag timeSynced. */
+            timeSynced: boolean;
+
+            /** HostDiag mqttPublishes. */
+            mqttPublishes: number;
+
+            /** HostDiag mqttErrors. */
+            mqttErrors: number;
+
+            /** HostDiag meshUp. */
+            meshUp: number;
+
+            /** HostDiag meshUpErrors. */
+            meshUpErrors: number;
+
+            /** HostDiag joiningLeftS. */
+            joiningLeftS: number;
+
+            /** HostDiag nodesKnown. */
+            nodesKnown: number;
+
+            /**
+             * Creates a new HostDiag instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns HostDiag instance
+             */
+            static create(properties: onrp.diag.HostDiag.$Shape): onrp.diag.HostDiag & onrp.diag.HostDiag.$Shape;
+            static create(properties?: onrp.diag.HostDiag.$Properties): onrp.diag.HostDiag;
+
+            /**
+             * Encodes the specified HostDiag message. Does not implicitly {@link onrp.diag.HostDiag.verify|verify} messages.
+             * @param message HostDiag message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.diag.HostDiag.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified HostDiag message, length delimited. Does not implicitly {@link onrp.diag.HostDiag.verify|verify} messages.
+             * @param message HostDiag message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.diag.HostDiag.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a HostDiag message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.diag.HostDiag & onrp.diag.HostDiag.$Shape} HostDiag
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.diag.HostDiag & onrp.diag.HostDiag.$Shape;
+
+            /**
+             * Decodes a HostDiag message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.diag.HostDiag & onrp.diag.HostDiag.$Shape} HostDiag
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.diag.HostDiag & onrp.diag.HostDiag.$Shape;
+
+            /**
+             * Verifies a HostDiag message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a HostDiag message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns HostDiag
+             */
+            static fromObject(object: { [k: string]: any }): onrp.diag.HostDiag;
+
+            /**
+             * Creates a plain object from a HostDiag message. Also converts values to other types if specified.
+             * @param message HostDiag
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.diag.HostDiag, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this HostDiag to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for HostDiag
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace HostDiag {
+
+            /** Properties of a HostDiag. */
+            interface $Properties {
+
+                /** HostDiag uptimeS */
+                uptimeS?: (number|null);
+
+                /** HostDiag firmware */
+                firmware?: (string|null);
+
+                /** HostDiag resetReason */
+                resetReason?: (number|null);
+
+                /** HostDiag heapFree */
+                heapFree?: (number|null);
+
+                /** HostDiag heapMin */
+                heapMin?: (number|null);
+
+                /** HostDiag linkAlive */
+                linkAlive?: (boolean|null);
+
+                /** HostDiag linkVersion */
+                linkVersion?: (number|null);
+
+                /** HostDiag hbAgeMs */
+                hbAgeMs?: (number|null);
+
+                /** HostDiag crcErrors */
+                crcErrors?: (number|null);
+
+                /** HostDiag rxFrames */
+                rxFrames?: (number|null);
+
+                /** HostDiag radioResets */
+                radioResets?: (number|null);
+
+                /** HostDiag radioUptimeS */
+                radioUptimeS?: (number|null);
+
+                /** HostDiag radioCrcErrors */
+                radioCrcErrors?: (number|null);
+
+                /** HostDiag radioRxFrames */
+                radioRxFrames?: (number|null);
+
+                /** HostDiag radioTxFrames */
+                radioTxFrames?: (number|null);
+
+                /** HostDiag timeSynced */
+                timeSynced?: (boolean|null);
+
+                /** HostDiag mqttPublishes */
+                mqttPublishes?: (number|null);
+
+                /** HostDiag mqttErrors */
+                mqttErrors?: (number|null);
+
+                /** HostDiag meshUp */
+                meshUp?: (number|null);
+
+                /** HostDiag meshUpErrors */
+                meshUpErrors?: (number|null);
+
+                /** HostDiag joiningLeftS */
+                joiningLeftS?: (number|null);
+
+                /** HostDiag nodesKnown */
+                nodesKnown?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a HostDiag. */
+            type $Shape = onrp.diag.HostDiag.$Properties;
+        }
+
+        /**
+         * Properties of a Sync.
+         * @deprecated Use onrp.diag.Sync.$Properties instead.
+         */
+        interface ISync extends onrp.diag.Sync.$Properties {
+        }
+
+        /** Represents a Sync. */
+        class Sync {
+
+            /**
+             * Constructs a new Sync.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.diag.Sync.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Sync rssi_2. */
+            rssi_2: number;
+
+            /** Sync driftPpb. */
+            driftPpb: number;
+
+            /** Sync t2Corr. */
+            t2Corr: number;
+
+            /** Sync t2Max. */
+            t2Max: number;
+
+            /** Sync t2AgeMs. */
+            t2AgeMs: number;
+
+            /** Sync cw. */
+            cw: number;
+
+            /** Sync holdMs. */
+            holdMs: number;
+
+            /** Sync queued. */
+            queued: number;
+
+            /** Sync dataMissed. */
+            dataMissed: number;
+
+            /** Sync routeCost. */
+            routeCost: number;
+
+            /** Sync candidates. */
+            candidates: number;
+
+            /** Sync uptimeS. */
+            uptimeS: number;
+
+            /** Sync batteryMv. */
+            batteryMv: number;
+
+            /** Sync charging. */
+            charging: boolean;
+
+            /**
+             * Creates a new Sync instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Sync instance
+             */
+            static create(properties: onrp.diag.Sync.$Shape): onrp.diag.Sync & onrp.diag.Sync.$Shape;
+            static create(properties?: onrp.diag.Sync.$Properties): onrp.diag.Sync;
+
+            /**
+             * Encodes the specified Sync message. Does not implicitly {@link onrp.diag.Sync.verify|verify} messages.
+             * @param message Sync message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.diag.Sync.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Sync message, length delimited. Does not implicitly {@link onrp.diag.Sync.verify|verify} messages.
+             * @param message Sync message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.diag.Sync.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Sync message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.diag.Sync & onrp.diag.Sync.$Shape} Sync
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.diag.Sync & onrp.diag.Sync.$Shape;
+
+            /**
+             * Decodes a Sync message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.diag.Sync & onrp.diag.Sync.$Shape} Sync
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.diag.Sync & onrp.diag.Sync.$Shape;
+
+            /**
+             * Verifies a Sync message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Sync message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Sync
+             */
+            static fromObject(object: { [k: string]: any }): onrp.diag.Sync;
+
+            /**
+             * Creates a plain object from a Sync message. Also converts values to other types if specified.
+             * @param message Sync
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.diag.Sync, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Sync to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Sync
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Sync {
+
+            /** Properties of a Sync. */
+            interface $Properties {
+
+                /** Sync rssi_2 */
+                rssi_2?: (number|null);
+
+                /** Sync driftPpb */
+                driftPpb?: (number|null);
+
+                /** Sync t2Corr */
+                t2Corr?: (number|null);
+
+                /** Sync t2Max */
+                t2Max?: (number|null);
+
+                /** Sync t2AgeMs */
+                t2AgeMs?: (number|null);
+
+                /** Sync cw */
+                cw?: (number|null);
+
+                /** Sync holdMs */
+                holdMs?: (number|null);
+
+                /** Sync queued */
+                queued?: (number|null);
+
+                /** Sync dataMissed */
+                dataMissed?: (number|null);
+
+                /** Sync routeCost */
+                routeCost?: (number|null);
+
+                /** Sync candidates */
+                candidates?: (number|null);
+
+                /** Sync uptimeS */
+                uptimeS?: (number|null);
+
+                /** Sync batteryMv */
+                batteryMv?: (number|null);
+
+                /** Sync charging */
+                charging?: (boolean|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Sync. */
+            type $Shape = onrp.diag.Sync.$Properties;
+        }
+
+        /**
+         * Properties of a Report.
+         * @deprecated Use onrp.diag.Report.$Properties instead.
+         */
+        interface IReport extends onrp.diag.Report.$Properties {
+        }
+
+        /** Represents a Report. */
+        class Report {
+
+            /**
+             * Constructs a new Report.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.diag.Report.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Report seq. */
+            seq: number;
+
+            /** Report full. */
+            full: boolean;
+
+            /** Report mac. */
+            mac?: (onrp.diag.MacState.$Properties|null);
+
+            /** Report macStats. */
+            macStats?: (onrp.diag.MacStats.$Properties|null);
+
+            /** Report data. */
+            data?: (onrp.diag.DataStats.$Properties|null);
+
+            /** Report net. */
+            net?: (onrp.diag.NetStats.$Properties|null);
+
+            /** Report system. */
+            system?: (onrp.diag.System.$Properties|null);
+
+            /** Report fmap. */
+            fmap?: (onrp.diag.FrameMap.$Properties|null);
+
+            /** Report child. */
+            child?: (onrp.diag.Child.$Properties|null);
+
+            /** Report host. */
+            host?: (onrp.diag.HostDiag.$Properties|null);
+
+            /** Report sync. */
+            sync?: (onrp.diag.Sync.$Properties|null);
+
+            /**
+             * Creates a new Report instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Report instance
+             */
+            static create(properties: onrp.diag.Report.$Shape): onrp.diag.Report & onrp.diag.Report.$Shape;
+            static create(properties?: onrp.diag.Report.$Properties): onrp.diag.Report;
+
+            /**
+             * Encodes the specified Report message. Does not implicitly {@link onrp.diag.Report.verify|verify} messages.
+             * @param message Report message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.diag.Report.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Report message, length delimited. Does not implicitly {@link onrp.diag.Report.verify|verify} messages.
+             * @param message Report message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.diag.Report.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Report message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.diag.Report & onrp.diag.Report.$Shape} Report
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.diag.Report & onrp.diag.Report.$Shape;
+
+            /**
+             * Decodes a Report message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.diag.Report & onrp.diag.Report.$Shape} Report
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.diag.Report & onrp.diag.Report.$Shape;
+
+            /**
+             * Verifies a Report message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Report message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Report
+             */
+            static fromObject(object: { [k: string]: any }): onrp.diag.Report;
+
+            /**
+             * Creates a plain object from a Report message. Also converts values to other types if specified.
+             * @param message Report
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.diag.Report, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Report to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Report
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Report {
+
+            /** Properties of a Report. */
+            interface $Properties {
+
+                /** Report seq */
+                seq?: (number|null);
+
+                /** Report full */
+                full?: (boolean|null);
+
+                /** Report mac */
+                mac?: (onrp.diag.MacState.$Properties|null);
+
+                /** Report macStats */
+                macStats?: (onrp.diag.MacStats.$Properties|null);
+
+                /** Report data */
+                data?: (onrp.diag.DataStats.$Properties|null);
+
+                /** Report net */
+                net?: (onrp.diag.NetStats.$Properties|null);
+
+                /** Report system */
+                system?: (onrp.diag.System.$Properties|null);
+
+                /** Report fmap */
+                fmap?: (onrp.diag.FrameMap.$Properties|null);
+
+                /** Report child */
+                child?: (onrp.diag.Child.$Properties|null);
+
+                /** Report host */
+                host?: (onrp.diag.HostDiag.$Properties|null);
+
+                /** Report sync */
+                sync?: (onrp.diag.Sync.$Properties|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Report. */
+            type $Shape = onrp.diag.Report.$Properties;
+        }
+    }
+
     /** Namespace cloud. */
     namespace cloud {
 
@@ -5815,8 +8398,11 @@ export namespace onrp {
             /** UplinkEnvelope joinLog. */
             joinLog?: (onrp.cloud.JoinLogEntry.$Properties|null);
 
+            /** UplinkEnvelope gatewayDiag. */
+            gatewayDiag?: (onrp.cloud.GatewayDiag.$Properties|null);
+
             /** UplinkEnvelope payload. */
-            payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog");
+            payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag");
 
             /**
              * Creates a new UplinkEnvelope instance using the specified properties.
@@ -5929,8 +8515,11 @@ export namespace onrp {
                 /** UplinkEnvelope joinLog */
                 joinLog?: (onrp.cloud.JoinLogEntry.$Properties|null);
 
+                /** UplinkEnvelope gatewayDiag */
+                gatewayDiag?: (onrp.cloud.GatewayDiag.$Properties|null);
+
                 /** UplinkEnvelope payload */
-                payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog");
+                payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag");
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -5947,9 +8536,10 @@ export namespace onrp {
               meshOtaLeafStatus?: onrp.cloud.MeshOtaLeafStatus.$Shape|null;
               joinNode?: onrp.cloud.JoinNode.$Shape|null;
               joinLog?: onrp.cloud.JoinLogEntry.$Shape|null;
+              gatewayDiag?: onrp.cloud.GatewayDiag.$Shape|null;
               $unknowns?: Uint8Array[];
             } & (
-              ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "gatewayMeshOtaStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus: onrp.cloud.GatewayMeshOtaStatus.$Shape; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "meshOtaLeafStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus: onrp.cloud.MeshOtaLeafStatus.$Shape; joinNode?: null; joinLog?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape })
+              ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "gatewayMeshOtaStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus: onrp.cloud.GatewayMeshOtaStatus.$Shape; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "meshOtaLeafStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus: onrp.cloud.MeshOtaLeafStatus.$Shape; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null; gatewayDiag?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape; gatewayDiag?: null }|{ payload?: "gatewayDiag"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag: onrp.cloud.GatewayDiag.$Shape })
             );
         }
 
@@ -6428,6 +9018,142 @@ export namespace onrp {
 
             /** Shape of an AirtimePolicy. */
             type $Shape = onrp.cloud.AirtimePolicy.$Properties;
+        }
+
+        /**
+         * Properties of a GatewayDiag.
+         * @deprecated Use onrp.cloud.GatewayDiag.$Properties instead.
+         */
+        interface IGatewayDiag extends onrp.cloud.GatewayDiag.$Properties {
+        }
+
+        /** Represents a GatewayDiag. */
+        class GatewayDiag {
+
+            /**
+             * Constructs a new GatewayDiag.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cloud.GatewayDiag.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** GatewayDiag source. */
+            source: onrp.cloud.GatewayDiag.Source;
+
+            /** GatewayDiag report. */
+            report?: (onrp.diag.Report.$Properties|null);
+
+            /**
+             * Creates a new GatewayDiag instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns GatewayDiag instance
+             */
+            static create(properties: onrp.cloud.GatewayDiag.$Shape): onrp.cloud.GatewayDiag & onrp.cloud.GatewayDiag.$Shape;
+            static create(properties?: onrp.cloud.GatewayDiag.$Properties): onrp.cloud.GatewayDiag;
+
+            /**
+             * Encodes the specified GatewayDiag message. Does not implicitly {@link onrp.cloud.GatewayDiag.verify|verify} messages.
+             * @param message GatewayDiag message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cloud.GatewayDiag.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified GatewayDiag message, length delimited. Does not implicitly {@link onrp.cloud.GatewayDiag.verify|verify} messages.
+             * @param message GatewayDiag message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cloud.GatewayDiag.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a GatewayDiag message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cloud.GatewayDiag & onrp.cloud.GatewayDiag.$Shape} GatewayDiag
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.GatewayDiag & onrp.cloud.GatewayDiag.$Shape;
+
+            /**
+             * Decodes a GatewayDiag message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cloud.GatewayDiag & onrp.cloud.GatewayDiag.$Shape} GatewayDiag
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.GatewayDiag & onrp.cloud.GatewayDiag.$Shape;
+
+            /**
+             * Verifies a GatewayDiag message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a GatewayDiag message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns GatewayDiag
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cloud.GatewayDiag;
+
+            /**
+             * Creates a plain object from a GatewayDiag message. Also converts values to other types if specified.
+             * @param message GatewayDiag
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cloud.GatewayDiag, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this GatewayDiag to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for GatewayDiag
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace GatewayDiag {
+
+            /** Properties of a GatewayDiag. */
+            interface $Properties {
+
+                /** GatewayDiag source */
+                source?: (onrp.cloud.GatewayDiag.Source|null);
+
+                /** GatewayDiag report */
+                report?: (onrp.diag.Report.$Properties|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a GatewayDiag. */
+            type $Shape = onrp.cloud.GatewayDiag.$Properties;
+
+            /** Source enum. */
+            enum Source {
+
+                /** SOURCE_UNSPECIFIED value */
+                SOURCE_UNSPECIFIED = 0,
+
+                /** SOURCE_RADIO value */
+                SOURCE_RADIO = 1,
+
+                /** SOURCE_HOST value */
+                SOURCE_HOST = 2
+            }
         }
 
         /**
@@ -7595,8 +10321,11 @@ export namespace onrp {
             /** DownlinkEnvelope joinCommand. */
             joinCommand?: (onrp.cloud.JoinCommand.$Properties|null);
 
+            /** DownlinkEnvelope diagCommand. */
+            diagCommand?: (onrp.diag.DiagCommand.$Properties|null);
+
             /** DownlinkEnvelope payload. */
-            payload?: ("deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand");
+            payload?: ("deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"|"diagCommand");
 
             /**
              * Creates a new DownlinkEnvelope instance using the specified properties.
@@ -7730,8 +10459,11 @@ export namespace onrp {
                 /** DownlinkEnvelope joinCommand */
                 joinCommand?: (onrp.cloud.JoinCommand.$Properties|null);
 
+                /** DownlinkEnvelope diagCommand */
+                diagCommand?: (onrp.diag.DiagCommand.$Properties|null);
+
                 /** DownlinkEnvelope payload */
-                payload?: ("deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand");
+                payload?: ("deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"|"diagCommand");
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -7755,9 +10487,10 @@ export namespace onrp {
               meshOta?: onrp.cloud.MeshOtaStart.$Shape|null;
               networkConfig?: onrp.cloud.NetworkConfig.$Shape|null;
               joinCommand?: onrp.cloud.JoinCommand.$Shape|null;
+              diagCommand?: onrp.diag.DiagCommand.$Shape|null;
               $unknowns?: Uint8Array[];
             } & (
-              ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape; networkConfig?: null; joinCommand?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null }|{ payload?: "joinCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape })
+              ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null; diagCommand?: null }|{ payload?: "joinCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape; diagCommand?: null }|{ payload?: "diagCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand: onrp.diag.DiagCommand.$Shape })
             );
         }
 

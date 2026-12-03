@@ -41,6 +41,7 @@ package onrp.cloud;
 
 import "google/protobuf/timestamp.proto";
 import "mesh-messages_001.proto";
+import "diagnostics_001.proto";
 
 // MQTT downlink wrapper. Symmetric with UplinkEnvelope on the uplink
 // side. Exactly one of `payload` is set per frame; the topic axis and
@@ -128,6 +129,11 @@ message DownlinkEnvelope {
     // Joining opened or closed by the operator (plan 3.4d2). Not
     // retained, on tb/<gw>/join/cmd.
     JoinCommand         join_command    = 25;
+
+    // Diagnostics on for a time, 0 off (plan 6.2). Not retained, on
+    // tb/<gw>/diag/cmd; the gateway's radio and host report every
+    // interval until then.
+    onrp.diag.DiagCommand diag_command  = 26;
   }
 }
 

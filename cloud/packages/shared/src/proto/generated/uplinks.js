@@ -34,17 +34,19 @@ export const onrp = $root.onrp = (() => {
              * @property {number|null} [requestId] Envelope requestId
              * @property {onrp.mesh.OnrpStatusReport.$Properties|null} [onrpStatusReport] Envelope onrpStatusReport
              * @property {onrp.mesh.OnrpSensorReport.$Properties|null} [onrpSensorReport] Envelope onrpSensorReport
+             * @property {onrp.diag.Report.$Properties|null} [onrpDiag] Envelope onrpDiag
              * @property {onrp.mesh.OnrpFlowEvent.$Properties|null} [onrpFlowEvent] Envelope onrpFlowEvent
              * @property {onrp.mesh.OnrpEventAck.$Properties|null} [onrpEventAck] Envelope onrpEventAck
              * @property {onrp.mesh.OnrpNodeEvent.$Properties|null} [onrpNodeEvent] Envelope onrpNodeEvent
              * @property {onrp.mesh.OnrpAssignment.$Properties|null} [onrpAssignment] Envelope onrpAssignment
              * @property {onrp.mesh.OnrpLedSet.$Properties|null} [onrpLedSet] Envelope onrpLedSet
+             * @property {onrp.diag.DiagCommand.$Properties|null} [onrpDiagCmd] Envelope onrpDiagCmd
              * @property {onrp.mesh.OnrpOtaStart.$Properties|null} [onrpOtaStart] Envelope onrpOtaStart
              * @property {onrp.mesh.OnrpMeshOtaNotify.$Properties|null} [onrpMeshOtaNotify] Envelope onrpMeshOtaNotify
              * @property {onrp.mesh.OnrpOtaResult.$Properties|null} [onrpOtaResult] Envelope onrpOtaResult
              * @property {onrp.mesh.OnrpMeshOtaNotifyAck.$Properties|null} [onrpMeshOtaNotifyAck] Envelope onrpMeshOtaNotifyAck
              * @property {onrp.mesh.OnrpMeshOtaCommit.$Properties|null} [onrpMeshOtaCommit] Envelope onrpMeshOtaCommit
-             * @property {"onrpStatusReport"|"onrpSensorReport"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit"} [payload] Envelope payload
+             * @property {"onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit"} [payload] Envelope payload
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -62,11 +64,13 @@ export const onrp = $root.onrp = (() => {
              *   requestId?: number|null;
              *   onrpStatusReport?: onrp.mesh.OnrpStatusReport.$Shape|null;
              *   onrpSensorReport?: onrp.mesh.OnrpSensorReport.$Shape|null;
+             *   onrpDiag?: onrp.diag.Report.$Shape|null;
              *   onrpFlowEvent?: onrp.mesh.OnrpFlowEvent.$Shape|null;
              *   onrpEventAck?: onrp.mesh.OnrpEventAck.$Shape|null;
              *   onrpNodeEvent?: onrp.mesh.OnrpNodeEvent.$Shape|null;
              *   onrpAssignment?: onrp.mesh.OnrpAssignment.$Shape|null;
              *   onrpLedSet?: onrp.mesh.OnrpLedSet.$Shape|null;
+             *   onrpDiagCmd?: onrp.diag.DiagCommand.$Shape|null;
              *   onrpOtaStart?: onrp.mesh.OnrpOtaStart.$Shape|null;
              *   onrpMeshOtaNotify?: onrp.mesh.OnrpMeshOtaNotify.$Shape|null;
              *   onrpOtaResult?: onrp.mesh.OnrpOtaResult.$Shape|null;
@@ -74,7 +78,7 @@ export const onrp = $root.onrp = (() => {
              *   onrpMeshOtaCommit?: onrp.mesh.OnrpMeshOtaCommit.$Shape|null;
              *   $unknowns?: Array.<Uint8Array>;
              * } & (
-             *   ({ payload?: undefined; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpSensorReport"; onrpStatusReport?: null; onrpSensorReport: onrp.mesh.OnrpSensorReport.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent: onrp.mesh.OnrpNodeEvent.$Shape; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpLedSet"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet: onrp.mesh.OnrpLedSet.$Shape; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaStart"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart: onrp.mesh.OnrpOtaStart.$Shape; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotify"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify: onrp.mesh.OnrpMeshOtaNotify.$Shape; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaResult"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult: onrp.mesh.OnrpOtaResult.$Shape; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotifyAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaCommit"; onrpStatusReport?: null; onrpSensorReport?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit: onrp.mesh.OnrpMeshOtaCommit.$Shape })
+             *   ({ payload?: undefined; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpSensorReport"; onrpStatusReport?: null; onrpSensorReport: onrp.mesh.OnrpSensorReport.$Shape; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiag"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag: onrp.diag.Report.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent: onrp.mesh.OnrpNodeEvent.$Shape; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpLedSet"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet: onrp.mesh.OnrpLedSet.$Shape; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiagCmd"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd: onrp.diag.DiagCommand.$Shape; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaStart"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart: onrp.mesh.OnrpOtaStart.$Shape; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotify"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify: onrp.mesh.OnrpMeshOtaNotify.$Shape; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaResult"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult: onrp.mesh.OnrpOtaResult.$Shape; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotifyAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaCommit"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit: onrp.mesh.OnrpMeshOtaCommit.$Shape })
              * )} onrp.mesh.Envelope.$Shape
              */
 
@@ -118,6 +122,14 @@ export const onrp = $root.onrp = (() => {
             Envelope.prototype.onrpSensorReport = null;
 
             /**
+             * Envelope onrpDiag.
+             * @member {onrp.diag.Report.$Properties|null|undefined} onrpDiag
+             * @memberof onrp.mesh.Envelope
+             * @instance
+             */
+            Envelope.prototype.onrpDiag = null;
+
+            /**
              * Envelope onrpFlowEvent.
              * @member {onrp.mesh.OnrpFlowEvent.$Properties|null|undefined} onrpFlowEvent
              * @memberof onrp.mesh.Envelope
@@ -156,6 +168,14 @@ export const onrp = $root.onrp = (() => {
              * @instance
              */
             Envelope.prototype.onrpLedSet = null;
+
+            /**
+             * Envelope onrpDiagCmd.
+             * @member {onrp.diag.DiagCommand.$Properties|null|undefined} onrpDiagCmd
+             * @memberof onrp.mesh.Envelope
+             * @instance
+             */
+            Envelope.prototype.onrpDiagCmd = null;
 
             /**
              * Envelope onrpOtaStart.
@@ -202,12 +222,12 @@ export const onrp = $root.onrp = (() => {
 
             /**
              * Envelope payload.
-             * @member {"onrpStatusReport"|"onrpSensorReport"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit"|undefined} payload
+             * @member {"onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit"|undefined} payload
              * @memberof onrp.mesh.Envelope
              * @instance
              */
             $Object.defineProperty(Envelope.prototype, "payload", {
-                get: $util.oneOfGetter($oneOfFields = ["onrpStatusReport", "onrpSensorReport", "onrpFlowEvent", "onrpEventAck", "onrpNodeEvent", "onrpAssignment", "onrpLedSet", "onrpOtaStart", "onrpMeshOtaNotify", "onrpOtaResult", "onrpMeshOtaNotifyAck", "onrpMeshOtaCommit"]),
+                get: $util.oneOfGetter($oneOfFields = ["onrpStatusReport", "onrpSensorReport", "onrpDiag", "onrpFlowEvent", "onrpEventAck", "onrpNodeEvent", "onrpAssignment", "onrpLedSet", "onrpDiagCmd", "onrpOtaStart", "onrpMeshOtaNotify", "onrpOtaResult", "onrpMeshOtaNotifyAck", "onrpMeshOtaCommit"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -249,6 +269,8 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.mesh.OnrpStatusReport.encode(message.onrpStatusReport, writer.uint32(/* id 20, wireType 2 =*/162).fork(), _depth + 1).ldelim();
                 if (message.onrpSensorReport != null && $Object.hasOwnProperty.call(message, "onrpSensorReport"))
                     $root.onrp.mesh.OnrpSensorReport.encode(message.onrpSensorReport, writer.uint32(/* id 21, wireType 2 =*/170).fork(), _depth + 1).ldelim();
+                if (message.onrpDiag != null && $Object.hasOwnProperty.call(message, "onrpDiag"))
+                    $root.onrp.diag.Report.encode(message.onrpDiag, writer.uint32(/* id 22, wireType 2 =*/178).fork(), _depth + 1).ldelim();
                 if (message.onrpFlowEvent != null && $Object.hasOwnProperty.call(message, "onrpFlowEvent"))
                     $root.onrp.mesh.OnrpFlowEvent.encode(message.onrpFlowEvent, writer.uint32(/* id 40, wireType 2 =*/322).fork(), _depth + 1).ldelim();
                 if (message.onrpEventAck != null && $Object.hasOwnProperty.call(message, "onrpEventAck"))
@@ -259,6 +281,8 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.mesh.OnrpAssignment.encode(message.onrpAssignment, writer.uint32(/* id 51, wireType 2 =*/410).fork(), _depth + 1).ldelim();
                 if (message.onrpLedSet != null && $Object.hasOwnProperty.call(message, "onrpLedSet"))
                     $root.onrp.mesh.OnrpLedSet.encode(message.onrpLedSet, writer.uint32(/* id 52, wireType 2 =*/418).fork(), _depth + 1).ldelim();
+                if (message.onrpDiagCmd != null && $Object.hasOwnProperty.call(message, "onrpDiagCmd"))
+                    $root.onrp.diag.DiagCommand.encode(message.onrpDiagCmd, writer.uint32(/* id 53, wireType 2 =*/426).fork(), _depth + 1).ldelim();
                 if (message.onrpOtaStart != null && $Object.hasOwnProperty.call(message, "onrpOtaStart"))
                     $root.onrp.mesh.OnrpOtaStart.encode(message.onrpOtaStart, writer.uint32(/* id 60, wireType 2 =*/482).fork(), _depth + 1).ldelim();
                 if (message.onrpMeshOtaNotify != null && $Object.hasOwnProperty.call(message, "onrpMeshOtaNotify"))
@@ -349,6 +373,13 @@ export const onrp = $root.onrp = (() => {
                             message.payload = "onrpSensorReport";
                             continue;
                         }
+                    case 22: {
+                            if (wireType !== 2)
+                                break;
+                            message.onrpDiag = $root.onrp.diag.Report.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpDiag);
+                            message.payload = "onrpDiag";
+                            continue;
+                        }
                     case 40: {
                             if (wireType !== 2)
                                 break;
@@ -382,6 +413,13 @@ export const onrp = $root.onrp = (() => {
                                 break;
                             message.onrpLedSet = $root.onrp.mesh.OnrpLedSet.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpLedSet);
                             message.payload = "onrpLedSet";
+                            continue;
+                        }
+                    case 53: {
+                            if (wireType !== 2)
+                                break;
+                            message.onrpDiagCmd = $root.onrp.diag.DiagCommand.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpDiagCmd);
+                            message.payload = "onrpDiagCmd";
                             continue;
                         }
                     case 60: {
@@ -489,6 +527,16 @@ export const onrp = $root.onrp = (() => {
                             return "onrpSensorReport." + error;
                     }
                 }
+                if (message.onrpDiag != null && $Object.hasOwnProperty.call(message, "onrpDiag")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.diag.Report.verify(message.onrpDiag, _depth + 1);
+                        if (error)
+                            return "onrpDiag." + error;
+                    }
+                }
                 if (message.onrpFlowEvent != null && $Object.hasOwnProperty.call(message, "onrpFlowEvent")) {
                     if (properties.payload === 1)
                         return "payload: multiple values";
@@ -537,6 +585,16 @@ export const onrp = $root.onrp = (() => {
                         let error = $root.onrp.mesh.OnrpLedSet.verify(message.onrpLedSet, _depth + 1);
                         if (error)
                             return "onrpLedSet." + error;
+                    }
+                }
+                if (message.onrpDiagCmd != null && $Object.hasOwnProperty.call(message, "onrpDiagCmd")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.diag.DiagCommand.verify(message.onrpDiagCmd, _depth + 1);
+                        if (error)
+                            return "onrpDiagCmd." + error;
                     }
                 }
                 if (message.onrpOtaStart != null && $Object.hasOwnProperty.call(message, "onrpOtaStart")) {
@@ -623,6 +681,11 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.mesh.Envelope.onrpSensorReport: object expected");
                     message.onrpSensorReport = $root.onrp.mesh.OnrpSensorReport.fromObject(object.onrpSensorReport, _depth + 1);
                 }
+                if (object.onrpDiag != null) {
+                    if (!$util.isObject(object.onrpDiag))
+                        throw $TypeError(".onrp.mesh.Envelope.onrpDiag: object expected");
+                    message.onrpDiag = $root.onrp.diag.Report.fromObject(object.onrpDiag, _depth + 1);
+                }
                 if (object.onrpFlowEvent != null) {
                     if (!$util.isObject(object.onrpFlowEvent))
                         throw $TypeError(".onrp.mesh.Envelope.onrpFlowEvent: object expected");
@@ -647,6 +710,11 @@ export const onrp = $root.onrp = (() => {
                     if (!$util.isObject(object.onrpLedSet))
                         throw $TypeError(".onrp.mesh.Envelope.onrpLedSet: object expected");
                     message.onrpLedSet = $root.onrp.mesh.OnrpLedSet.fromObject(object.onrpLedSet, _depth + 1);
+                }
+                if (object.onrpDiagCmd != null) {
+                    if (!$util.isObject(object.onrpDiagCmd))
+                        throw $TypeError(".onrp.mesh.Envelope.onrpDiagCmd: object expected");
+                    message.onrpDiagCmd = $root.onrp.diag.DiagCommand.fromObject(object.onrpDiagCmd, _depth + 1);
                 }
                 if (object.onrpOtaStart != null) {
                     if (!$util.isObject(object.onrpOtaStart))
@@ -707,6 +775,11 @@ export const onrp = $root.onrp = (() => {
                     if (options.oneofs)
                         object.payload = "onrpSensorReport";
                 }
+                if (message.onrpDiag != null && $Object.hasOwnProperty.call(message, "onrpDiag")) {
+                    object.onrpDiag = $root.onrp.diag.Report.toObject(message.onrpDiag, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "onrpDiag";
+                }
                 if (message.onrpFlowEvent != null && $Object.hasOwnProperty.call(message, "onrpFlowEvent")) {
                     object.onrpFlowEvent = $root.onrp.mesh.OnrpFlowEvent.toObject(message.onrpFlowEvent, options, _depth + 1);
                     if (options.oneofs)
@@ -731,6 +804,11 @@ export const onrp = $root.onrp = (() => {
                     object.onrpLedSet = $root.onrp.mesh.OnrpLedSet.toObject(message.onrpLedSet, options, _depth + 1);
                     if (options.oneofs)
                         object.payload = "onrpLedSet";
+                }
+                if (message.onrpDiagCmd != null && $Object.hasOwnProperty.call(message, "onrpDiagCmd")) {
+                    object.onrpDiagCmd = $root.onrp.diag.DiagCommand.toObject(message.onrpDiagCmd, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "onrpDiagCmd";
                 }
                 if (message.onrpOtaStart != null && $Object.hasOwnProperty.call(message, "onrpOtaStart")) {
                     object.onrpOtaStart = $root.onrp.mesh.OnrpOtaStart.toObject(message.onrpOtaStart, options, _depth + 1);
@@ -16009,6 +16087,8681 @@ export const onrp = $root.onrp = (() => {
         return mesh;
     })();
 
+    onrp.diag = (function() {
+
+        /**
+         * Namespace diag.
+         * @memberof onrp
+         * @namespace
+         */
+        const diag = {};
+
+        diag.DiagCommand = (function() {
+
+            /**
+             * Properties of a DiagCommand.
+             * @typedef {Object} onrp.diag.DiagCommand.$Properties
+             * @property {number|null} [seconds] DiagCommand seconds
+             * @property {number|null} [intervalS] DiagCommand intervalS
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a DiagCommand.
+             * @memberof onrp.diag
+             * @interface IDiagCommand
+             * @augments onrp.diag.DiagCommand.$Properties
+             * @deprecated Use onrp.diag.DiagCommand.$Properties instead.
+             */
+
+            /**
+             * Shape of a DiagCommand.
+             * @typedef {onrp.diag.DiagCommand.$Properties} onrp.diag.DiagCommand.$Shape
+             */
+
+            /**
+             * Constructs a new DiagCommand.
+             * @memberof onrp.diag
+             * @classdesc Represents a DiagCommand.
+             * @constructor
+             * @param {onrp.diag.DiagCommand.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const DiagCommand = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * DiagCommand seconds.
+             * @member {number} seconds
+             * @memberof onrp.diag.DiagCommand
+             * @instance
+             */
+            DiagCommand.prototype.seconds = 0;
+
+            /**
+             * DiagCommand intervalS.
+             * @member {number} intervalS
+             * @memberof onrp.diag.DiagCommand
+             * @instance
+             */
+            DiagCommand.prototype.intervalS = 0;
+
+            /**
+             * Creates a new DiagCommand instance using the specified properties.
+             * @function create
+             * @memberof onrp.diag.DiagCommand
+             * @static
+             * @param {onrp.diag.DiagCommand.$Properties=} [properties] Properties to set
+             * @returns {onrp.diag.DiagCommand} DiagCommand instance
+             * @type {{
+             *   (properties: onrp.diag.DiagCommand.$Shape): onrp.diag.DiagCommand & onrp.diag.DiagCommand.$Shape;
+             *   (properties?: onrp.diag.DiagCommand.$Properties): onrp.diag.DiagCommand;
+             * }}
+             */
+            DiagCommand.create = function(properties) {
+                return new DiagCommand(properties);
+            };
+
+            /**
+             * Encodes the specified DiagCommand message. Does not implicitly {@link onrp.diag.DiagCommand.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.diag.DiagCommand
+             * @static
+             * @param {onrp.diag.DiagCommand.$Properties} message DiagCommand message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            DiagCommand.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.seconds != null && $Object.hasOwnProperty.call(message, "seconds") && message.seconds !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.seconds);
+                if (message.intervalS != null && $Object.hasOwnProperty.call(message, "intervalS") && message.intervalS !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.intervalS);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified DiagCommand message, length delimited. Does not implicitly {@link onrp.diag.DiagCommand.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.diag.DiagCommand
+             * @static
+             * @param {onrp.diag.DiagCommand.$Properties} message DiagCommand message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            DiagCommand.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a DiagCommand message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.diag.DiagCommand
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.diag.DiagCommand & onrp.diag.DiagCommand.$Shape} DiagCommand
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            DiagCommand.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.diag.DiagCommand();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.seconds = value;
+                            else
+                                delete message.seconds;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.intervalS = value;
+                            else
+                                delete message.intervalS;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a DiagCommand message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.diag.DiagCommand
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.diag.DiagCommand & onrp.diag.DiagCommand.$Shape} DiagCommand
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            DiagCommand.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a DiagCommand message.
+             * @function verify
+             * @memberof onrp.diag.DiagCommand
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            DiagCommand.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.seconds != null && $Object.hasOwnProperty.call(message, "seconds"))
+                    if (!$util.isInteger(message.seconds))
+                        return "seconds: integer expected";
+                if (message.intervalS != null && $Object.hasOwnProperty.call(message, "intervalS"))
+                    if (!$util.isInteger(message.intervalS))
+                        return "intervalS: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates a DiagCommand message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.diag.DiagCommand
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.diag.DiagCommand} DiagCommand
+             */
+            DiagCommand.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.diag.DiagCommand)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.diag.DiagCommand: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.diag.DiagCommand();
+                if (object.seconds != null)
+                    if ($Number(object.seconds) !== 0)
+                        message.seconds = object.seconds >>> 0;
+                if (object.intervalS != null)
+                    if ($Number(object.intervalS) !== 0)
+                        message.intervalS = object.intervalS >>> 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a DiagCommand message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.diag.DiagCommand
+             * @static
+             * @param {onrp.diag.DiagCommand} message DiagCommand
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            DiagCommand.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.seconds = 0;
+                    object.intervalS = 0;
+                }
+                if (message.seconds != null && $Object.hasOwnProperty.call(message, "seconds"))
+                    object.seconds = message.seconds;
+                if (message.intervalS != null && $Object.hasOwnProperty.call(message, "intervalS"))
+                    object.intervalS = message.intervalS;
+                return object;
+            };
+
+            /**
+             * Converts this DiagCommand to JSON.
+             * @function toJSON
+             * @memberof onrp.diag.DiagCommand
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            DiagCommand.prototype.toJSON = function() {
+                return DiagCommand.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for DiagCommand
+             * @function getTypeUrl
+             * @memberof onrp.diag.DiagCommand
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            DiagCommand.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.diag.DiagCommand";
+            };
+
+            return DiagCommand;
+        })();
+
+        diag.Link = (function() {
+
+            /**
+             * Properties of a Link.
+             * @typedef {Object} onrp.diag.Link.$Properties
+             * @property {number|null} [repetition] Link repetition
+             * @property {number|null} [length] Link length
+             * @property {number|null} [listenEvery] Link listenEvery
+             * @property {boolean|null} [alwaysListen] Link alwaysListen
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a Link.
+             * @memberof onrp.diag
+             * @interface ILink
+             * @augments onrp.diag.Link.$Properties
+             * @deprecated Use onrp.diag.Link.$Properties instead.
+             */
+
+            /**
+             * Shape of a Link.
+             * @typedef {onrp.diag.Link.$Properties} onrp.diag.Link.$Shape
+             */
+
+            /**
+             * Constructs a new Link.
+             * @memberof onrp.diag
+             * @classdesc Represents a Link.
+             * @constructor
+             * @param {onrp.diag.Link.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const Link = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * Link repetition.
+             * @member {number} repetition
+             * @memberof onrp.diag.Link
+             * @instance
+             */
+            Link.prototype.repetition = 0;
+
+            /**
+             * Link length.
+             * @member {number} length
+             * @memberof onrp.diag.Link
+             * @instance
+             */
+            Link.prototype.length = 0;
+
+            /**
+             * Link listenEvery.
+             * @member {number} listenEvery
+             * @memberof onrp.diag.Link
+             * @instance
+             */
+            Link.prototype.listenEvery = 0;
+
+            /**
+             * Link alwaysListen.
+             * @member {boolean} alwaysListen
+             * @memberof onrp.diag.Link
+             * @instance
+             */
+            Link.prototype.alwaysListen = false;
+
+            /**
+             * Creates a new Link instance using the specified properties.
+             * @function create
+             * @memberof onrp.diag.Link
+             * @static
+             * @param {onrp.diag.Link.$Properties=} [properties] Properties to set
+             * @returns {onrp.diag.Link} Link instance
+             * @type {{
+             *   (properties: onrp.diag.Link.$Shape): onrp.diag.Link & onrp.diag.Link.$Shape;
+             *   (properties?: onrp.diag.Link.$Properties): onrp.diag.Link;
+             * }}
+             */
+            Link.create = function(properties) {
+                return new Link(properties);
+            };
+
+            /**
+             * Encodes the specified Link message. Does not implicitly {@link onrp.diag.Link.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.diag.Link
+             * @static
+             * @param {onrp.diag.Link.$Properties} message Link message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Link.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.repetition != null && $Object.hasOwnProperty.call(message, "repetition") && message.repetition !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.repetition);
+                if (message.length != null && $Object.hasOwnProperty.call(message, "length") && message.length !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.length);
+                if (message.listenEvery != null && $Object.hasOwnProperty.call(message, "listenEvery") && message.listenEvery !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.listenEvery);
+                if (message.alwaysListen != null && $Object.hasOwnProperty.call(message, "alwaysListen") && message.alwaysListen !== false)
+                    writer.uint32(/* id 4, wireType 0 =*/32).bool(message.alwaysListen);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified Link message, length delimited. Does not implicitly {@link onrp.diag.Link.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.diag.Link
+             * @static
+             * @param {onrp.diag.Link.$Properties} message Link message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Link.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a Link message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.diag.Link
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.diag.Link & onrp.diag.Link.$Shape} Link
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Link.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.diag.Link();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.repetition = value;
+                            else
+                                delete message.repetition;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.length = value;
+                            else
+                                delete message.length;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.listenEvery = value;
+                            else
+                                delete message.listenEvery;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.alwaysListen = value;
+                            else
+                                delete message.alwaysListen;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a Link message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.diag.Link
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.diag.Link & onrp.diag.Link.$Shape} Link
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Link.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a Link message.
+             * @function verify
+             * @memberof onrp.diag.Link
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            Link.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.repetition != null && $Object.hasOwnProperty.call(message, "repetition"))
+                    if (!$util.isInteger(message.repetition))
+                        return "repetition: integer expected";
+                if (message.length != null && $Object.hasOwnProperty.call(message, "length"))
+                    if (!$util.isInteger(message.length))
+                        return "length: integer expected";
+                if (message.listenEvery != null && $Object.hasOwnProperty.call(message, "listenEvery"))
+                    if (!$util.isInteger(message.listenEvery))
+                        return "listenEvery: integer expected";
+                if (message.alwaysListen != null && $Object.hasOwnProperty.call(message, "alwaysListen"))
+                    if (typeof message.alwaysListen !== "boolean")
+                        return "alwaysListen: boolean expected";
+                return null;
+            };
+
+            /**
+             * Creates a Link message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.diag.Link
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.diag.Link} Link
+             */
+            Link.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.diag.Link)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.diag.Link: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.diag.Link();
+                if (object.repetition != null)
+                    if ($Number(object.repetition) !== 0)
+                        message.repetition = object.repetition >>> 0;
+                if (object.length != null)
+                    if ($Number(object.length) !== 0)
+                        message.length = object.length >>> 0;
+                if (object.listenEvery != null)
+                    if ($Number(object.listenEvery) !== 0)
+                        message.listenEvery = object.listenEvery >>> 0;
+                if (object.alwaysListen != null)
+                    if (object.alwaysListen)
+                        message.alwaysListen = $Boolean(object.alwaysListen);
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a Link message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.diag.Link
+             * @static
+             * @param {onrp.diag.Link} message Link
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            Link.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.repetition = 0;
+                    object.length = 0;
+                    object.listenEvery = 0;
+                    object.alwaysListen = false;
+                }
+                if (message.repetition != null && $Object.hasOwnProperty.call(message, "repetition"))
+                    object.repetition = message.repetition;
+                if (message.length != null && $Object.hasOwnProperty.call(message, "length"))
+                    object.length = message.length;
+                if (message.listenEvery != null && $Object.hasOwnProperty.call(message, "listenEvery"))
+                    object.listenEvery = message.listenEvery;
+                if (message.alwaysListen != null && $Object.hasOwnProperty.call(message, "alwaysListen"))
+                    object.alwaysListen = message.alwaysListen;
+                return object;
+            };
+
+            /**
+             * Converts this Link to JSON.
+             * @function toJSON
+             * @memberof onrp.diag.Link
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            Link.prototype.toJSON = function() {
+                return Link.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for Link
+             * @function getTypeUrl
+             * @memberof onrp.diag.Link
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            Link.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.diag.Link";
+            };
+
+            return Link;
+        })();
+
+        diag.Alloc = (function() {
+
+            /**
+             * Properties of an Alloc.
+             * @typedef {Object} onrp.diag.Alloc.$Properties
+             * @property {boolean|null} [valid] Alloc valid
+             * @property {number|null} [block] Alloc block
+             * @property {number|null} [ulStart] Alloc ulStart
+             * @property {number|null} [dlStart] Alloc dlStart
+             * @property {number|null} [len] Alloc len
+             * @property {number|null} [repeat] Alloc repeat
+             * @property {number|null} [listenEvery] Alloc listenEvery
+             * @property {number|null} [firstSfn] Alloc firstSfn
+             * @property {number|null} [nextSfn] Alloc nextSfn
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of an Alloc.
+             * @memberof onrp.diag
+             * @interface IAlloc
+             * @augments onrp.diag.Alloc.$Properties
+             * @deprecated Use onrp.diag.Alloc.$Properties instead.
+             */
+
+            /**
+             * Shape of an Alloc.
+             * @typedef {onrp.diag.Alloc.$Properties} onrp.diag.Alloc.$Shape
+             */
+
+            /**
+             * Constructs a new Alloc.
+             * @memberof onrp.diag
+             * @classdesc Represents an Alloc.
+             * @constructor
+             * @param {onrp.diag.Alloc.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const Alloc = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * Alloc valid.
+             * @member {boolean} valid
+             * @memberof onrp.diag.Alloc
+             * @instance
+             */
+            Alloc.prototype.valid = false;
+
+            /**
+             * Alloc block.
+             * @member {number} block
+             * @memberof onrp.diag.Alloc
+             * @instance
+             */
+            Alloc.prototype.block = 0;
+
+            /**
+             * Alloc ulStart.
+             * @member {number} ulStart
+             * @memberof onrp.diag.Alloc
+             * @instance
+             */
+            Alloc.prototype.ulStart = 0;
+
+            /**
+             * Alloc dlStart.
+             * @member {number} dlStart
+             * @memberof onrp.diag.Alloc
+             * @instance
+             */
+            Alloc.prototype.dlStart = 0;
+
+            /**
+             * Alloc len.
+             * @member {number} len
+             * @memberof onrp.diag.Alloc
+             * @instance
+             */
+            Alloc.prototype.len = 0;
+
+            /**
+             * Alloc repeat.
+             * @member {number} repeat
+             * @memberof onrp.diag.Alloc
+             * @instance
+             */
+            Alloc.prototype.repeat = 0;
+
+            /**
+             * Alloc listenEvery.
+             * @member {number} listenEvery
+             * @memberof onrp.diag.Alloc
+             * @instance
+             */
+            Alloc.prototype.listenEvery = 0;
+
+            /**
+             * Alloc firstSfn.
+             * @member {number} firstSfn
+             * @memberof onrp.diag.Alloc
+             * @instance
+             */
+            Alloc.prototype.firstSfn = 0;
+
+            /**
+             * Alloc nextSfn.
+             * @member {number} nextSfn
+             * @memberof onrp.diag.Alloc
+             * @instance
+             */
+            Alloc.prototype.nextSfn = 0;
+
+            /**
+             * Creates a new Alloc instance using the specified properties.
+             * @function create
+             * @memberof onrp.diag.Alloc
+             * @static
+             * @param {onrp.diag.Alloc.$Properties=} [properties] Properties to set
+             * @returns {onrp.diag.Alloc} Alloc instance
+             * @type {{
+             *   (properties: onrp.diag.Alloc.$Shape): onrp.diag.Alloc & onrp.diag.Alloc.$Shape;
+             *   (properties?: onrp.diag.Alloc.$Properties): onrp.diag.Alloc;
+             * }}
+             */
+            Alloc.create = function(properties) {
+                return new Alloc(properties);
+            };
+
+            /**
+             * Encodes the specified Alloc message. Does not implicitly {@link onrp.diag.Alloc.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.diag.Alloc
+             * @static
+             * @param {onrp.diag.Alloc.$Properties} message Alloc message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Alloc.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.valid != null && $Object.hasOwnProperty.call(message, "valid") && message.valid !== false)
+                    writer.uint32(/* id 1, wireType 0 =*/8).bool(message.valid);
+                if (message.block != null && $Object.hasOwnProperty.call(message, "block") && message.block !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.block);
+                if (message.ulStart != null && $Object.hasOwnProperty.call(message, "ulStart") && message.ulStart !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.ulStart);
+                if (message.dlStart != null && $Object.hasOwnProperty.call(message, "dlStart") && message.dlStart !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.dlStart);
+                if (message.len != null && $Object.hasOwnProperty.call(message, "len") && message.len !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.len);
+                if (message.repeat != null && $Object.hasOwnProperty.call(message, "repeat") && message.repeat !== 0)
+                    writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.repeat);
+                if (message.listenEvery != null && $Object.hasOwnProperty.call(message, "listenEvery") && message.listenEvery !== 0)
+                    writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.listenEvery);
+                if (message.firstSfn != null && $Object.hasOwnProperty.call(message, "firstSfn") && message.firstSfn !== 0)
+                    writer.uint32(/* id 8, wireType 0 =*/64).uint32(message.firstSfn);
+                if (message.nextSfn != null && $Object.hasOwnProperty.call(message, "nextSfn") && message.nextSfn !== 0)
+                    writer.uint32(/* id 9, wireType 0 =*/72).uint32(message.nextSfn);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified Alloc message, length delimited. Does not implicitly {@link onrp.diag.Alloc.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.diag.Alloc
+             * @static
+             * @param {onrp.diag.Alloc.$Properties} message Alloc message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Alloc.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes an Alloc message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.diag.Alloc
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.diag.Alloc & onrp.diag.Alloc.$Shape} Alloc
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Alloc.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.diag.Alloc();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.valid = value;
+                            else
+                                delete message.valid;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.block = value;
+                            else
+                                delete message.block;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.ulStart = value;
+                            else
+                                delete message.ulStart;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.dlStart = value;
+                            else
+                                delete message.dlStart;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.len = value;
+                            else
+                                delete message.len;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.repeat = value;
+                            else
+                                delete message.repeat;
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.listenEvery = value;
+                            else
+                                delete message.listenEvery;
+                            continue;
+                        }
+                    case 8: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.firstSfn = value;
+                            else
+                                delete message.firstSfn;
+                            continue;
+                        }
+                    case 9: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.nextSfn = value;
+                            else
+                                delete message.nextSfn;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes an Alloc message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.diag.Alloc
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.diag.Alloc & onrp.diag.Alloc.$Shape} Alloc
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Alloc.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies an Alloc message.
+             * @function verify
+             * @memberof onrp.diag.Alloc
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            Alloc.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.valid != null && $Object.hasOwnProperty.call(message, "valid"))
+                    if (typeof message.valid !== "boolean")
+                        return "valid: boolean expected";
+                if (message.block != null && $Object.hasOwnProperty.call(message, "block"))
+                    if (!$util.isInteger(message.block))
+                        return "block: integer expected";
+                if (message.ulStart != null && $Object.hasOwnProperty.call(message, "ulStart"))
+                    if (!$util.isInteger(message.ulStart))
+                        return "ulStart: integer expected";
+                if (message.dlStart != null && $Object.hasOwnProperty.call(message, "dlStart"))
+                    if (!$util.isInteger(message.dlStart))
+                        return "dlStart: integer expected";
+                if (message.len != null && $Object.hasOwnProperty.call(message, "len"))
+                    if (!$util.isInteger(message.len))
+                        return "len: integer expected";
+                if (message.repeat != null && $Object.hasOwnProperty.call(message, "repeat"))
+                    if (!$util.isInteger(message.repeat))
+                        return "repeat: integer expected";
+                if (message.listenEvery != null && $Object.hasOwnProperty.call(message, "listenEvery"))
+                    if (!$util.isInteger(message.listenEvery))
+                        return "listenEvery: integer expected";
+                if (message.firstSfn != null && $Object.hasOwnProperty.call(message, "firstSfn"))
+                    if (!$util.isInteger(message.firstSfn))
+                        return "firstSfn: integer expected";
+                if (message.nextSfn != null && $Object.hasOwnProperty.call(message, "nextSfn"))
+                    if (!$util.isInteger(message.nextSfn))
+                        return "nextSfn: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates an Alloc message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.diag.Alloc
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.diag.Alloc} Alloc
+             */
+            Alloc.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.diag.Alloc)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.diag.Alloc: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.diag.Alloc();
+                if (object.valid != null)
+                    if (object.valid)
+                        message.valid = $Boolean(object.valid);
+                if (object.block != null)
+                    if ($Number(object.block) !== 0)
+                        message.block = object.block >>> 0;
+                if (object.ulStart != null)
+                    if ($Number(object.ulStart) !== 0)
+                        message.ulStart = object.ulStart >>> 0;
+                if (object.dlStart != null)
+                    if ($Number(object.dlStart) !== 0)
+                        message.dlStart = object.dlStart >>> 0;
+                if (object.len != null)
+                    if ($Number(object.len) !== 0)
+                        message.len = object.len >>> 0;
+                if (object.repeat != null)
+                    if ($Number(object.repeat) !== 0)
+                        message.repeat = object.repeat >>> 0;
+                if (object.listenEvery != null)
+                    if ($Number(object.listenEvery) !== 0)
+                        message.listenEvery = object.listenEvery >>> 0;
+                if (object.firstSfn != null)
+                    if ($Number(object.firstSfn) !== 0)
+                        message.firstSfn = object.firstSfn >>> 0;
+                if (object.nextSfn != null)
+                    if ($Number(object.nextSfn) !== 0)
+                        message.nextSfn = object.nextSfn >>> 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from an Alloc message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.diag.Alloc
+             * @static
+             * @param {onrp.diag.Alloc} message Alloc
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            Alloc.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.valid = false;
+                    object.block = 0;
+                    object.ulStart = 0;
+                    object.dlStart = 0;
+                    object.len = 0;
+                    object.repeat = 0;
+                    object.listenEvery = 0;
+                    object.firstSfn = 0;
+                    object.nextSfn = 0;
+                }
+                if (message.valid != null && $Object.hasOwnProperty.call(message, "valid"))
+                    object.valid = message.valid;
+                if (message.block != null && $Object.hasOwnProperty.call(message, "block"))
+                    object.block = message.block;
+                if (message.ulStart != null && $Object.hasOwnProperty.call(message, "ulStart"))
+                    object.ulStart = message.ulStart;
+                if (message.dlStart != null && $Object.hasOwnProperty.call(message, "dlStart"))
+                    object.dlStart = message.dlStart;
+                if (message.len != null && $Object.hasOwnProperty.call(message, "len"))
+                    object.len = message.len;
+                if (message.repeat != null && $Object.hasOwnProperty.call(message, "repeat"))
+                    object.repeat = message.repeat;
+                if (message.listenEvery != null && $Object.hasOwnProperty.call(message, "listenEvery"))
+                    object.listenEvery = message.listenEvery;
+                if (message.firstSfn != null && $Object.hasOwnProperty.call(message, "firstSfn"))
+                    object.firstSfn = message.firstSfn;
+                if (message.nextSfn != null && $Object.hasOwnProperty.call(message, "nextSfn"))
+                    object.nextSfn = message.nextSfn;
+                return object;
+            };
+
+            /**
+             * Converts this Alloc to JSON.
+             * @function toJSON
+             * @memberof onrp.diag.Alloc
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            Alloc.prototype.toJSON = function() {
+                return Alloc.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for Alloc
+             * @function getTypeUrl
+             * @memberof onrp.diag.Alloc
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            Alloc.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.diag.Alloc";
+            };
+
+            return Alloc;
+        })();
+
+        diag.MacState = (function() {
+
+            /**
+             * Properties of a MacState.
+             * @typedef {Object} onrp.diag.MacState.$Properties
+             * @property {number|null} [role] MacState role
+             * @property {number|null} [state] MacState state
+             * @property {number|null} [longId] MacState longId
+             * @property {number|null} [shortId] MacState shortId
+             * @property {number|null} [carrier] MacState carrier
+             * @property {number|null} [frame] MacState frame
+             * @property {boolean|null} [scanValid] MacState scanValid
+             * @property {number|null} [children] MacState children
+             * @property {number|null} [childrenMax] MacState childrenMax
+             * @property {number|null} [joinLeftS] MacState joinLeftS
+             * @property {number|null} [ftLongId] MacState ftLongId
+             * @property {number|null} [ftShortId] MacState ftShortId
+             * @property {number|null} [driftPpb] MacState driftPpb
+             * @property {boolean|null} [driftValid] MacState driftValid
+             * @property {number|null} [rssi_2] MacState rssi_2
+             * @property {number|null} [routeCost] MacState routeCost
+             * @property {number|null} [candidates] MacState candidates
+             * @property {number|null} [assoc] MacState assoc
+             * @property {number|null} [cw] MacState cw
+             * @property {number|null} [holdMs] MacState holdMs
+             * @property {onrp.diag.Alloc.$Properties|null} [alloc] MacState alloc
+             * @property {onrp.diag.Link.$Properties|null} [link] MacState link
+             * @property {boolean|null} [linkHpc] MacState linkHpc
+             * @property {boolean|null} [t2Only] MacState t2Only
+             * @property {boolean|null} [t2Valid] MacState t2Valid
+             * @property {number|null} [t2Corr] MacState t2Corr
+             * @property {number|null} [t2Max] MacState t2Max
+             * @property {number|null} [t2AgeMs] MacState t2AgeMs
+             * @property {number|null} [queued] MacState queued
+             * @property {number|null} [dataMissed] MacState dataMissed
+             * @property {number|null} [keyIndex] MacState keyIndex
+             * @property {boolean|null} [powerConst] MacState powerConst
+             * @property {boolean|null} [pledge] MacState pledge
+             * @property {number|null} [mcs] MacState mcs
+             * @property {number|null} [txPowerDbm] MacState txPowerDbm
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a MacState.
+             * @memberof onrp.diag
+             * @interface IMacState
+             * @augments onrp.diag.MacState.$Properties
+             * @deprecated Use onrp.diag.MacState.$Properties instead.
+             */
+
+            /**
+             * Shape of a MacState.
+             * @typedef {onrp.diag.MacState.$Properties} onrp.diag.MacState.$Shape
+             */
+
+            /**
+             * Constructs a new MacState.
+             * @memberof onrp.diag
+             * @classdesc Represents a MacState.
+             * @constructor
+             * @param {onrp.diag.MacState.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const MacState = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * MacState role.
+             * @member {number} role
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.role = 0;
+
+            /**
+             * MacState state.
+             * @member {number} state
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.state = 0;
+
+            /**
+             * MacState longId.
+             * @member {number} longId
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.longId = 0;
+
+            /**
+             * MacState shortId.
+             * @member {number} shortId
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.shortId = 0;
+
+            /**
+             * MacState carrier.
+             * @member {number} carrier
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.carrier = 0;
+
+            /**
+             * MacState frame.
+             * @member {number} frame
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.frame = 0;
+
+            /**
+             * MacState scanValid.
+             * @member {boolean} scanValid
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.scanValid = false;
+
+            /**
+             * MacState children.
+             * @member {number} children
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.children = 0;
+
+            /**
+             * MacState childrenMax.
+             * @member {number} childrenMax
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.childrenMax = 0;
+
+            /**
+             * MacState joinLeftS.
+             * @member {number} joinLeftS
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.joinLeftS = 0;
+
+            /**
+             * MacState ftLongId.
+             * @member {number} ftLongId
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.ftLongId = 0;
+
+            /**
+             * MacState ftShortId.
+             * @member {number} ftShortId
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.ftShortId = 0;
+
+            /**
+             * MacState driftPpb.
+             * @member {number} driftPpb
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.driftPpb = 0;
+
+            /**
+             * MacState driftValid.
+             * @member {boolean} driftValid
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.driftValid = false;
+
+            /**
+             * MacState rssi_2.
+             * @member {number} rssi_2
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.rssi_2 = 0;
+
+            /**
+             * MacState routeCost.
+             * @member {number} routeCost
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.routeCost = 0;
+
+            /**
+             * MacState candidates.
+             * @member {number} candidates
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.candidates = 0;
+
+            /**
+             * MacState assoc.
+             * @member {number} assoc
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.assoc = 0;
+
+            /**
+             * MacState cw.
+             * @member {number} cw
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.cw = 0;
+
+            /**
+             * MacState holdMs.
+             * @member {number} holdMs
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.holdMs = 0;
+
+            /**
+             * MacState alloc.
+             * @member {onrp.diag.Alloc.$Properties|null|undefined} alloc
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.alloc = null;
+
+            /**
+             * MacState link.
+             * @member {onrp.diag.Link.$Properties|null|undefined} link
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.link = null;
+
+            /**
+             * MacState linkHpc.
+             * @member {boolean} linkHpc
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.linkHpc = false;
+
+            /**
+             * MacState t2Only.
+             * @member {boolean} t2Only
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.t2Only = false;
+
+            /**
+             * MacState t2Valid.
+             * @member {boolean} t2Valid
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.t2Valid = false;
+
+            /**
+             * MacState t2Corr.
+             * @member {number} t2Corr
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.t2Corr = 0;
+
+            /**
+             * MacState t2Max.
+             * @member {number} t2Max
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.t2Max = 0;
+
+            /**
+             * MacState t2AgeMs.
+             * @member {number} t2AgeMs
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.t2AgeMs = 0;
+
+            /**
+             * MacState queued.
+             * @member {number} queued
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.queued = 0;
+
+            /**
+             * MacState dataMissed.
+             * @member {number} dataMissed
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.dataMissed = 0;
+
+            /**
+             * MacState keyIndex.
+             * @member {number} keyIndex
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.keyIndex = 0;
+
+            /**
+             * MacState powerConst.
+             * @member {boolean} powerConst
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.powerConst = false;
+
+            /**
+             * MacState pledge.
+             * @member {boolean} pledge
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.pledge = false;
+
+            /**
+             * MacState mcs.
+             * @member {number} mcs
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.mcs = 0;
+
+            /**
+             * MacState txPowerDbm.
+             * @member {number} txPowerDbm
+             * @memberof onrp.diag.MacState
+             * @instance
+             */
+            MacState.prototype.txPowerDbm = 0;
+
+            /**
+             * Creates a new MacState instance using the specified properties.
+             * @function create
+             * @memberof onrp.diag.MacState
+             * @static
+             * @param {onrp.diag.MacState.$Properties=} [properties] Properties to set
+             * @returns {onrp.diag.MacState} MacState instance
+             * @type {{
+             *   (properties: onrp.diag.MacState.$Shape): onrp.diag.MacState & onrp.diag.MacState.$Shape;
+             *   (properties?: onrp.diag.MacState.$Properties): onrp.diag.MacState;
+             * }}
+             */
+            MacState.create = function(properties) {
+                return new MacState(properties);
+            };
+
+            /**
+             * Encodes the specified MacState message. Does not implicitly {@link onrp.diag.MacState.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.diag.MacState
+             * @static
+             * @param {onrp.diag.MacState.$Properties} message MacState message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            MacState.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.role != null && $Object.hasOwnProperty.call(message, "role") && message.role !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.role);
+                if (message.state != null && $Object.hasOwnProperty.call(message, "state") && message.state !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.state);
+                if (message.longId != null && $Object.hasOwnProperty.call(message, "longId") && message.longId !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.longId);
+                if (message.shortId != null && $Object.hasOwnProperty.call(message, "shortId") && message.shortId !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.shortId);
+                if (message.carrier != null && $Object.hasOwnProperty.call(message, "carrier") && message.carrier !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.carrier);
+                if (message.frame != null && $Object.hasOwnProperty.call(message, "frame") && message.frame !== 0)
+                    writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.frame);
+                if (message.scanValid != null && $Object.hasOwnProperty.call(message, "scanValid") && message.scanValid !== false)
+                    writer.uint32(/* id 7, wireType 0 =*/56).bool(message.scanValid);
+                if (message.children != null && $Object.hasOwnProperty.call(message, "children") && message.children !== 0)
+                    writer.uint32(/* id 8, wireType 0 =*/64).uint32(message.children);
+                if (message.childrenMax != null && $Object.hasOwnProperty.call(message, "childrenMax") && message.childrenMax !== 0)
+                    writer.uint32(/* id 9, wireType 0 =*/72).uint32(message.childrenMax);
+                if (message.joinLeftS != null && $Object.hasOwnProperty.call(message, "joinLeftS") && message.joinLeftS !== 0)
+                    writer.uint32(/* id 10, wireType 0 =*/80).uint32(message.joinLeftS);
+                if (message.ftLongId != null && $Object.hasOwnProperty.call(message, "ftLongId") && message.ftLongId !== 0)
+                    writer.uint32(/* id 11, wireType 0 =*/88).uint32(message.ftLongId);
+                if (message.ftShortId != null && $Object.hasOwnProperty.call(message, "ftShortId") && message.ftShortId !== 0)
+                    writer.uint32(/* id 12, wireType 0 =*/96).uint32(message.ftShortId);
+                if (message.driftPpb != null && $Object.hasOwnProperty.call(message, "driftPpb") && message.driftPpb !== 0)
+                    writer.uint32(/* id 13, wireType 0 =*/104).sint32(message.driftPpb);
+                if (message.driftValid != null && $Object.hasOwnProperty.call(message, "driftValid") && message.driftValid !== false)
+                    writer.uint32(/* id 14, wireType 0 =*/112).bool(message.driftValid);
+                if (message.rssi_2 != null && $Object.hasOwnProperty.call(message, "rssi_2") && message.rssi_2 !== 0)
+                    writer.uint32(/* id 15, wireType 0 =*/120).sint32(message.rssi_2);
+                if (message.routeCost != null && $Object.hasOwnProperty.call(message, "routeCost") && message.routeCost !== 0)
+                    writer.uint32(/* id 16, wireType 0 =*/128).uint32(message.routeCost);
+                if (message.candidates != null && $Object.hasOwnProperty.call(message, "candidates") && message.candidates !== 0)
+                    writer.uint32(/* id 17, wireType 0 =*/136).uint32(message.candidates);
+                if (message.assoc != null && $Object.hasOwnProperty.call(message, "assoc") && message.assoc !== 0)
+                    writer.uint32(/* id 18, wireType 0 =*/144).uint32(message.assoc);
+                if (message.cw != null && $Object.hasOwnProperty.call(message, "cw") && message.cw !== 0)
+                    writer.uint32(/* id 19, wireType 0 =*/152).uint32(message.cw);
+                if (message.holdMs != null && $Object.hasOwnProperty.call(message, "holdMs") && message.holdMs !== 0)
+                    writer.uint32(/* id 20, wireType 0 =*/160).uint32(message.holdMs);
+                if (message.alloc != null && $Object.hasOwnProperty.call(message, "alloc"))
+                    $root.onrp.diag.Alloc.encode(message.alloc, writer.uint32(/* id 21, wireType 2 =*/170).fork(), _depth + 1).ldelim();
+                if (message.link != null && $Object.hasOwnProperty.call(message, "link"))
+                    $root.onrp.diag.Link.encode(message.link, writer.uint32(/* id 22, wireType 2 =*/178).fork(), _depth + 1).ldelim();
+                if (message.linkHpc != null && $Object.hasOwnProperty.call(message, "linkHpc") && message.linkHpc !== false)
+                    writer.uint32(/* id 23, wireType 0 =*/184).bool(message.linkHpc);
+                if (message.t2Only != null && $Object.hasOwnProperty.call(message, "t2Only") && message.t2Only !== false)
+                    writer.uint32(/* id 24, wireType 0 =*/192).bool(message.t2Only);
+                if (message.t2Valid != null && $Object.hasOwnProperty.call(message, "t2Valid") && message.t2Valid !== false)
+                    writer.uint32(/* id 25, wireType 0 =*/200).bool(message.t2Valid);
+                if (message.t2Corr != null && $Object.hasOwnProperty.call(message, "t2Corr") && message.t2Corr !== 0)
+                    writer.uint32(/* id 26, wireType 0 =*/208).sint32(message.t2Corr);
+                if (message.t2Max != null && $Object.hasOwnProperty.call(message, "t2Max") && message.t2Max !== 0)
+                    writer.uint32(/* id 27, wireType 0 =*/216).sint32(message.t2Max);
+                if (message.t2AgeMs != null && $Object.hasOwnProperty.call(message, "t2AgeMs") && message.t2AgeMs !== 0)
+                    writer.uint32(/* id 28, wireType 0 =*/224).uint32(message.t2AgeMs);
+                if (message.queued != null && $Object.hasOwnProperty.call(message, "queued") && message.queued !== 0)
+                    writer.uint32(/* id 29, wireType 0 =*/232).uint32(message.queued);
+                if (message.dataMissed != null && $Object.hasOwnProperty.call(message, "dataMissed") && message.dataMissed !== 0)
+                    writer.uint32(/* id 30, wireType 0 =*/240).uint32(message.dataMissed);
+                if (message.keyIndex != null && $Object.hasOwnProperty.call(message, "keyIndex") && message.keyIndex !== 0)
+                    writer.uint32(/* id 31, wireType 0 =*/248).uint32(message.keyIndex);
+                if (message.powerConst != null && $Object.hasOwnProperty.call(message, "powerConst") && message.powerConst !== false)
+                    writer.uint32(/* id 32, wireType 0 =*/256).bool(message.powerConst);
+                if (message.pledge != null && $Object.hasOwnProperty.call(message, "pledge") && message.pledge !== false)
+                    writer.uint32(/* id 33, wireType 0 =*/264).bool(message.pledge);
+                if (message.mcs != null && $Object.hasOwnProperty.call(message, "mcs") && message.mcs !== 0)
+                    writer.uint32(/* id 34, wireType 0 =*/272).uint32(message.mcs);
+                if (message.txPowerDbm != null && $Object.hasOwnProperty.call(message, "txPowerDbm") && message.txPowerDbm !== 0)
+                    writer.uint32(/* id 35, wireType 0 =*/280).sint32(message.txPowerDbm);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified MacState message, length delimited. Does not implicitly {@link onrp.diag.MacState.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.diag.MacState
+             * @static
+             * @param {onrp.diag.MacState.$Properties} message MacState message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            MacState.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a MacState message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.diag.MacState
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.diag.MacState & onrp.diag.MacState.$Shape} MacState
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            MacState.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.diag.MacState();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.role = value;
+                            else
+                                delete message.role;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.state = value;
+                            else
+                                delete message.state;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.longId = value;
+                            else
+                                delete message.longId;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.shortId = value;
+                            else
+                                delete message.shortId;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.carrier = value;
+                            else
+                                delete message.carrier;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.frame = value;
+                            else
+                                delete message.frame;
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.scanValid = value;
+                            else
+                                delete message.scanValid;
+                            continue;
+                        }
+                    case 8: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.children = value;
+                            else
+                                delete message.children;
+                            continue;
+                        }
+                    case 9: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.childrenMax = value;
+                            else
+                                delete message.childrenMax;
+                            continue;
+                        }
+                    case 10: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.joinLeftS = value;
+                            else
+                                delete message.joinLeftS;
+                            continue;
+                        }
+                    case 11: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.ftLongId = value;
+                            else
+                                delete message.ftLongId;
+                            continue;
+                        }
+                    case 12: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.ftShortId = value;
+                            else
+                                delete message.ftShortId;
+                            continue;
+                        }
+                    case 13: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.driftPpb = value;
+                            else
+                                delete message.driftPpb;
+                            continue;
+                        }
+                    case 14: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.driftValid = value;
+                            else
+                                delete message.driftValid;
+                            continue;
+                        }
+                    case 15: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.rssi_2 = value;
+                            else
+                                delete message.rssi_2;
+                            continue;
+                        }
+                    case 16: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.routeCost = value;
+                            else
+                                delete message.routeCost;
+                            continue;
+                        }
+                    case 17: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.candidates = value;
+                            else
+                                delete message.candidates;
+                            continue;
+                        }
+                    case 18: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.assoc = value;
+                            else
+                                delete message.assoc;
+                            continue;
+                        }
+                    case 19: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.cw = value;
+                            else
+                                delete message.cw;
+                            continue;
+                        }
+                    case 20: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.holdMs = value;
+                            else
+                                delete message.holdMs;
+                            continue;
+                        }
+                    case 21: {
+                            if (wireType !== 2)
+                                break;
+                            message.alloc = $root.onrp.diag.Alloc.decode(reader, reader.size(), $undefined, _depth + 1, message.alloc);
+                            continue;
+                        }
+                    case 22: {
+                            if (wireType !== 2)
+                                break;
+                            message.link = $root.onrp.diag.Link.decode(reader, reader.size(), $undefined, _depth + 1, message.link);
+                            continue;
+                        }
+                    case 23: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.linkHpc = value;
+                            else
+                                delete message.linkHpc;
+                            continue;
+                        }
+                    case 24: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.t2Only = value;
+                            else
+                                delete message.t2Only;
+                            continue;
+                        }
+                    case 25: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.t2Valid = value;
+                            else
+                                delete message.t2Valid;
+                            continue;
+                        }
+                    case 26: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.t2Corr = value;
+                            else
+                                delete message.t2Corr;
+                            continue;
+                        }
+                    case 27: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.t2Max = value;
+                            else
+                                delete message.t2Max;
+                            continue;
+                        }
+                    case 28: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.t2AgeMs = value;
+                            else
+                                delete message.t2AgeMs;
+                            continue;
+                        }
+                    case 29: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.queued = value;
+                            else
+                                delete message.queued;
+                            continue;
+                        }
+                    case 30: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.dataMissed = value;
+                            else
+                                delete message.dataMissed;
+                            continue;
+                        }
+                    case 31: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.keyIndex = value;
+                            else
+                                delete message.keyIndex;
+                            continue;
+                        }
+                    case 32: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.powerConst = value;
+                            else
+                                delete message.powerConst;
+                            continue;
+                        }
+                    case 33: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.pledge = value;
+                            else
+                                delete message.pledge;
+                            continue;
+                        }
+                    case 34: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.mcs = value;
+                            else
+                                delete message.mcs;
+                            continue;
+                        }
+                    case 35: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.txPowerDbm = value;
+                            else
+                                delete message.txPowerDbm;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a MacState message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.diag.MacState
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.diag.MacState & onrp.diag.MacState.$Shape} MacState
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            MacState.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a MacState message.
+             * @function verify
+             * @memberof onrp.diag.MacState
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            MacState.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.role != null && $Object.hasOwnProperty.call(message, "role"))
+                    if (!$util.isInteger(message.role))
+                        return "role: integer expected";
+                if (message.state != null && $Object.hasOwnProperty.call(message, "state"))
+                    if (!$util.isInteger(message.state))
+                        return "state: integer expected";
+                if (message.longId != null && $Object.hasOwnProperty.call(message, "longId"))
+                    if (!$util.isInteger(message.longId))
+                        return "longId: integer expected";
+                if (message.shortId != null && $Object.hasOwnProperty.call(message, "shortId"))
+                    if (!$util.isInteger(message.shortId))
+                        return "shortId: integer expected";
+                if (message.carrier != null && $Object.hasOwnProperty.call(message, "carrier"))
+                    if (!$util.isInteger(message.carrier))
+                        return "carrier: integer expected";
+                if (message.frame != null && $Object.hasOwnProperty.call(message, "frame"))
+                    if (!$util.isInteger(message.frame))
+                        return "frame: integer expected";
+                if (message.scanValid != null && $Object.hasOwnProperty.call(message, "scanValid"))
+                    if (typeof message.scanValid !== "boolean")
+                        return "scanValid: boolean expected";
+                if (message.children != null && $Object.hasOwnProperty.call(message, "children"))
+                    if (!$util.isInteger(message.children))
+                        return "children: integer expected";
+                if (message.childrenMax != null && $Object.hasOwnProperty.call(message, "childrenMax"))
+                    if (!$util.isInteger(message.childrenMax))
+                        return "childrenMax: integer expected";
+                if (message.joinLeftS != null && $Object.hasOwnProperty.call(message, "joinLeftS"))
+                    if (!$util.isInteger(message.joinLeftS))
+                        return "joinLeftS: integer expected";
+                if (message.ftLongId != null && $Object.hasOwnProperty.call(message, "ftLongId"))
+                    if (!$util.isInteger(message.ftLongId))
+                        return "ftLongId: integer expected";
+                if (message.ftShortId != null && $Object.hasOwnProperty.call(message, "ftShortId"))
+                    if (!$util.isInteger(message.ftShortId))
+                        return "ftShortId: integer expected";
+                if (message.driftPpb != null && $Object.hasOwnProperty.call(message, "driftPpb"))
+                    if (!$util.isInteger(message.driftPpb))
+                        return "driftPpb: integer expected";
+                if (message.driftValid != null && $Object.hasOwnProperty.call(message, "driftValid"))
+                    if (typeof message.driftValid !== "boolean")
+                        return "driftValid: boolean expected";
+                if (message.rssi_2 != null && $Object.hasOwnProperty.call(message, "rssi_2"))
+                    if (!$util.isInteger(message.rssi_2))
+                        return "rssi_2: integer expected";
+                if (message.routeCost != null && $Object.hasOwnProperty.call(message, "routeCost"))
+                    if (!$util.isInteger(message.routeCost))
+                        return "routeCost: integer expected";
+                if (message.candidates != null && $Object.hasOwnProperty.call(message, "candidates"))
+                    if (!$util.isInteger(message.candidates))
+                        return "candidates: integer expected";
+                if (message.assoc != null && $Object.hasOwnProperty.call(message, "assoc"))
+                    if (!$util.isInteger(message.assoc))
+                        return "assoc: integer expected";
+                if (message.cw != null && $Object.hasOwnProperty.call(message, "cw"))
+                    if (!$util.isInteger(message.cw))
+                        return "cw: integer expected";
+                if (message.holdMs != null && $Object.hasOwnProperty.call(message, "holdMs"))
+                    if (!$util.isInteger(message.holdMs))
+                        return "holdMs: integer expected";
+                if (message.alloc != null && $Object.hasOwnProperty.call(message, "alloc")) {
+                    let error = $root.onrp.diag.Alloc.verify(message.alloc, _depth + 1);
+                    if (error)
+                        return "alloc." + error;
+                }
+                if (message.link != null && $Object.hasOwnProperty.call(message, "link")) {
+                    let error = $root.onrp.diag.Link.verify(message.link, _depth + 1);
+                    if (error)
+                        return "link." + error;
+                }
+                if (message.linkHpc != null && $Object.hasOwnProperty.call(message, "linkHpc"))
+                    if (typeof message.linkHpc !== "boolean")
+                        return "linkHpc: boolean expected";
+                if (message.t2Only != null && $Object.hasOwnProperty.call(message, "t2Only"))
+                    if (typeof message.t2Only !== "boolean")
+                        return "t2Only: boolean expected";
+                if (message.t2Valid != null && $Object.hasOwnProperty.call(message, "t2Valid"))
+                    if (typeof message.t2Valid !== "boolean")
+                        return "t2Valid: boolean expected";
+                if (message.t2Corr != null && $Object.hasOwnProperty.call(message, "t2Corr"))
+                    if (!$util.isInteger(message.t2Corr))
+                        return "t2Corr: integer expected";
+                if (message.t2Max != null && $Object.hasOwnProperty.call(message, "t2Max"))
+                    if (!$util.isInteger(message.t2Max))
+                        return "t2Max: integer expected";
+                if (message.t2AgeMs != null && $Object.hasOwnProperty.call(message, "t2AgeMs"))
+                    if (!$util.isInteger(message.t2AgeMs))
+                        return "t2AgeMs: integer expected";
+                if (message.queued != null && $Object.hasOwnProperty.call(message, "queued"))
+                    if (!$util.isInteger(message.queued))
+                        return "queued: integer expected";
+                if (message.dataMissed != null && $Object.hasOwnProperty.call(message, "dataMissed"))
+                    if (!$util.isInteger(message.dataMissed))
+                        return "dataMissed: integer expected";
+                if (message.keyIndex != null && $Object.hasOwnProperty.call(message, "keyIndex"))
+                    if (!$util.isInteger(message.keyIndex))
+                        return "keyIndex: integer expected";
+                if (message.powerConst != null && $Object.hasOwnProperty.call(message, "powerConst"))
+                    if (typeof message.powerConst !== "boolean")
+                        return "powerConst: boolean expected";
+                if (message.pledge != null && $Object.hasOwnProperty.call(message, "pledge"))
+                    if (typeof message.pledge !== "boolean")
+                        return "pledge: boolean expected";
+                if (message.mcs != null && $Object.hasOwnProperty.call(message, "mcs"))
+                    if (!$util.isInteger(message.mcs))
+                        return "mcs: integer expected";
+                if (message.txPowerDbm != null && $Object.hasOwnProperty.call(message, "txPowerDbm"))
+                    if (!$util.isInteger(message.txPowerDbm))
+                        return "txPowerDbm: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates a MacState message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.diag.MacState
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.diag.MacState} MacState
+             */
+            MacState.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.diag.MacState)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.diag.MacState: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.diag.MacState();
+                if (object.role != null)
+                    if ($Number(object.role) !== 0)
+                        message.role = object.role >>> 0;
+                if (object.state != null)
+                    if ($Number(object.state) !== 0)
+                        message.state = object.state >>> 0;
+                if (object.longId != null)
+                    if ($Number(object.longId) !== 0)
+                        message.longId = object.longId >>> 0;
+                if (object.shortId != null)
+                    if ($Number(object.shortId) !== 0)
+                        message.shortId = object.shortId >>> 0;
+                if (object.carrier != null)
+                    if ($Number(object.carrier) !== 0)
+                        message.carrier = object.carrier >>> 0;
+                if (object.frame != null)
+                    if ($Number(object.frame) !== 0)
+                        message.frame = object.frame >>> 0;
+                if (object.scanValid != null)
+                    if (object.scanValid)
+                        message.scanValid = $Boolean(object.scanValid);
+                if (object.children != null)
+                    if ($Number(object.children) !== 0)
+                        message.children = object.children >>> 0;
+                if (object.childrenMax != null)
+                    if ($Number(object.childrenMax) !== 0)
+                        message.childrenMax = object.childrenMax >>> 0;
+                if (object.joinLeftS != null)
+                    if ($Number(object.joinLeftS) !== 0)
+                        message.joinLeftS = object.joinLeftS >>> 0;
+                if (object.ftLongId != null)
+                    if ($Number(object.ftLongId) !== 0)
+                        message.ftLongId = object.ftLongId >>> 0;
+                if (object.ftShortId != null)
+                    if ($Number(object.ftShortId) !== 0)
+                        message.ftShortId = object.ftShortId >>> 0;
+                if (object.driftPpb != null)
+                    if ($Number(object.driftPpb) !== 0)
+                        message.driftPpb = object.driftPpb | 0;
+                if (object.driftValid != null)
+                    if (object.driftValid)
+                        message.driftValid = $Boolean(object.driftValid);
+                if (object.rssi_2 != null)
+                    if ($Number(object.rssi_2) !== 0)
+                        message.rssi_2 = object.rssi_2 | 0;
+                if (object.routeCost != null)
+                    if ($Number(object.routeCost) !== 0)
+                        message.routeCost = object.routeCost >>> 0;
+                if (object.candidates != null)
+                    if ($Number(object.candidates) !== 0)
+                        message.candidates = object.candidates >>> 0;
+                if (object.assoc != null)
+                    if ($Number(object.assoc) !== 0)
+                        message.assoc = object.assoc >>> 0;
+                if (object.cw != null)
+                    if ($Number(object.cw) !== 0)
+                        message.cw = object.cw >>> 0;
+                if (object.holdMs != null)
+                    if ($Number(object.holdMs) !== 0)
+                        message.holdMs = object.holdMs >>> 0;
+                if (object.alloc != null) {
+                    if (!$util.isObject(object.alloc))
+                        throw $TypeError(".onrp.diag.MacState.alloc: object expected");
+                    message.alloc = $root.onrp.diag.Alloc.fromObject(object.alloc, _depth + 1);
+                }
+                if (object.link != null) {
+                    if (!$util.isObject(object.link))
+                        throw $TypeError(".onrp.diag.MacState.link: object expected");
+                    message.link = $root.onrp.diag.Link.fromObject(object.link, _depth + 1);
+                }
+                if (object.linkHpc != null)
+                    if (object.linkHpc)
+                        message.linkHpc = $Boolean(object.linkHpc);
+                if (object.t2Only != null)
+                    if (object.t2Only)
+                        message.t2Only = $Boolean(object.t2Only);
+                if (object.t2Valid != null)
+                    if (object.t2Valid)
+                        message.t2Valid = $Boolean(object.t2Valid);
+                if (object.t2Corr != null)
+                    if ($Number(object.t2Corr) !== 0)
+                        message.t2Corr = object.t2Corr | 0;
+                if (object.t2Max != null)
+                    if ($Number(object.t2Max) !== 0)
+                        message.t2Max = object.t2Max | 0;
+                if (object.t2AgeMs != null)
+                    if ($Number(object.t2AgeMs) !== 0)
+                        message.t2AgeMs = object.t2AgeMs >>> 0;
+                if (object.queued != null)
+                    if ($Number(object.queued) !== 0)
+                        message.queued = object.queued >>> 0;
+                if (object.dataMissed != null)
+                    if ($Number(object.dataMissed) !== 0)
+                        message.dataMissed = object.dataMissed >>> 0;
+                if (object.keyIndex != null)
+                    if ($Number(object.keyIndex) !== 0)
+                        message.keyIndex = object.keyIndex >>> 0;
+                if (object.powerConst != null)
+                    if (object.powerConst)
+                        message.powerConst = $Boolean(object.powerConst);
+                if (object.pledge != null)
+                    if (object.pledge)
+                        message.pledge = $Boolean(object.pledge);
+                if (object.mcs != null)
+                    if ($Number(object.mcs) !== 0)
+                        message.mcs = object.mcs >>> 0;
+                if (object.txPowerDbm != null)
+                    if ($Number(object.txPowerDbm) !== 0)
+                        message.txPowerDbm = object.txPowerDbm | 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a MacState message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.diag.MacState
+             * @static
+             * @param {onrp.diag.MacState} message MacState
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            MacState.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.role = 0;
+                    object.state = 0;
+                    object.longId = 0;
+                    object.shortId = 0;
+                    object.carrier = 0;
+                    object.frame = 0;
+                    object.scanValid = false;
+                    object.children = 0;
+                    object.childrenMax = 0;
+                    object.joinLeftS = 0;
+                    object.ftLongId = 0;
+                    object.ftShortId = 0;
+                    object.driftPpb = 0;
+                    object.driftValid = false;
+                    object.rssi_2 = 0;
+                    object.routeCost = 0;
+                    object.candidates = 0;
+                    object.assoc = 0;
+                    object.cw = 0;
+                    object.holdMs = 0;
+                    object.alloc = null;
+                    object.link = null;
+                    object.linkHpc = false;
+                    object.t2Only = false;
+                    object.t2Valid = false;
+                    object.t2Corr = 0;
+                    object.t2Max = 0;
+                    object.t2AgeMs = 0;
+                    object.queued = 0;
+                    object.dataMissed = 0;
+                    object.keyIndex = 0;
+                    object.powerConst = false;
+                    object.pledge = false;
+                    object.mcs = 0;
+                    object.txPowerDbm = 0;
+                }
+                if (message.role != null && $Object.hasOwnProperty.call(message, "role"))
+                    object.role = message.role;
+                if (message.state != null && $Object.hasOwnProperty.call(message, "state"))
+                    object.state = message.state;
+                if (message.longId != null && $Object.hasOwnProperty.call(message, "longId"))
+                    object.longId = message.longId;
+                if (message.shortId != null && $Object.hasOwnProperty.call(message, "shortId"))
+                    object.shortId = message.shortId;
+                if (message.carrier != null && $Object.hasOwnProperty.call(message, "carrier"))
+                    object.carrier = message.carrier;
+                if (message.frame != null && $Object.hasOwnProperty.call(message, "frame"))
+                    object.frame = message.frame;
+                if (message.scanValid != null && $Object.hasOwnProperty.call(message, "scanValid"))
+                    object.scanValid = message.scanValid;
+                if (message.children != null && $Object.hasOwnProperty.call(message, "children"))
+                    object.children = message.children;
+                if (message.childrenMax != null && $Object.hasOwnProperty.call(message, "childrenMax"))
+                    object.childrenMax = message.childrenMax;
+                if (message.joinLeftS != null && $Object.hasOwnProperty.call(message, "joinLeftS"))
+                    object.joinLeftS = message.joinLeftS;
+                if (message.ftLongId != null && $Object.hasOwnProperty.call(message, "ftLongId"))
+                    object.ftLongId = message.ftLongId;
+                if (message.ftShortId != null && $Object.hasOwnProperty.call(message, "ftShortId"))
+                    object.ftShortId = message.ftShortId;
+                if (message.driftPpb != null && $Object.hasOwnProperty.call(message, "driftPpb"))
+                    object.driftPpb = message.driftPpb;
+                if (message.driftValid != null && $Object.hasOwnProperty.call(message, "driftValid"))
+                    object.driftValid = message.driftValid;
+                if (message.rssi_2 != null && $Object.hasOwnProperty.call(message, "rssi_2"))
+                    object.rssi_2 = message.rssi_2;
+                if (message.routeCost != null && $Object.hasOwnProperty.call(message, "routeCost"))
+                    object.routeCost = message.routeCost;
+                if (message.candidates != null && $Object.hasOwnProperty.call(message, "candidates"))
+                    object.candidates = message.candidates;
+                if (message.assoc != null && $Object.hasOwnProperty.call(message, "assoc"))
+                    object.assoc = message.assoc;
+                if (message.cw != null && $Object.hasOwnProperty.call(message, "cw"))
+                    object.cw = message.cw;
+                if (message.holdMs != null && $Object.hasOwnProperty.call(message, "holdMs"))
+                    object.holdMs = message.holdMs;
+                if (message.alloc != null && $Object.hasOwnProperty.call(message, "alloc"))
+                    object.alloc = $root.onrp.diag.Alloc.toObject(message.alloc, options, _depth + 1);
+                if (message.link != null && $Object.hasOwnProperty.call(message, "link"))
+                    object.link = $root.onrp.diag.Link.toObject(message.link, options, _depth + 1);
+                if (message.linkHpc != null && $Object.hasOwnProperty.call(message, "linkHpc"))
+                    object.linkHpc = message.linkHpc;
+                if (message.t2Only != null && $Object.hasOwnProperty.call(message, "t2Only"))
+                    object.t2Only = message.t2Only;
+                if (message.t2Valid != null && $Object.hasOwnProperty.call(message, "t2Valid"))
+                    object.t2Valid = message.t2Valid;
+                if (message.t2Corr != null && $Object.hasOwnProperty.call(message, "t2Corr"))
+                    object.t2Corr = message.t2Corr;
+                if (message.t2Max != null && $Object.hasOwnProperty.call(message, "t2Max"))
+                    object.t2Max = message.t2Max;
+                if (message.t2AgeMs != null && $Object.hasOwnProperty.call(message, "t2AgeMs"))
+                    object.t2AgeMs = message.t2AgeMs;
+                if (message.queued != null && $Object.hasOwnProperty.call(message, "queued"))
+                    object.queued = message.queued;
+                if (message.dataMissed != null && $Object.hasOwnProperty.call(message, "dataMissed"))
+                    object.dataMissed = message.dataMissed;
+                if (message.keyIndex != null && $Object.hasOwnProperty.call(message, "keyIndex"))
+                    object.keyIndex = message.keyIndex;
+                if (message.powerConst != null && $Object.hasOwnProperty.call(message, "powerConst"))
+                    object.powerConst = message.powerConst;
+                if (message.pledge != null && $Object.hasOwnProperty.call(message, "pledge"))
+                    object.pledge = message.pledge;
+                if (message.mcs != null && $Object.hasOwnProperty.call(message, "mcs"))
+                    object.mcs = message.mcs;
+                if (message.txPowerDbm != null && $Object.hasOwnProperty.call(message, "txPowerDbm"))
+                    object.txPowerDbm = message.txPowerDbm;
+                return object;
+            };
+
+            /**
+             * Converts this MacState to JSON.
+             * @function toJSON
+             * @memberof onrp.diag.MacState
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            MacState.prototype.toJSON = function() {
+                return MacState.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for MacState
+             * @function getTypeUrl
+             * @memberof onrp.diag.MacState
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            MacState.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.diag.MacState";
+            };
+
+            return MacState;
+        })();
+
+        diag.MacStats = (function() {
+
+            /**
+             * Properties of a MacStats.
+             * @typedef {Object} onrp.diag.MacStats.$Properties
+             * @property {number|null} [tx] MacStats tx
+             * @property {number|null} [txErr] MacStats txErr
+             * @property {number|null} [rx] MacStats rx
+             * @property {number|null} [rxErr] MacStats rxErr
+             * @property {number|null} [rxBad] MacStats rxBad
+             * @property {number|null} [late] MacStats late
+             * @property {number|null} [scans] MacStats scans
+             * @property {number|null} [beacons] MacStats beacons
+             * @property {number|null} [missed] MacStats missed
+             * @property {number|null} [syncs] MacStats syncs
+             * @property {number|null} [lost] MacStats lost
+             * @property {number|null} [raTx] MacStats raTx
+             * @property {number|null} [raBusy] MacStats raBusy
+             * @property {number|null} [raNoresp] MacStats raNoresp
+             * @property {number|null} [assocReq] MacStats assocReq
+             * @property {number|null} [assocOk] MacStats assocOk
+             * @property {number|null} [assocRej] MacStats assocRej
+             * @property {number|null} [releases] MacStats releases
+             * @property {number|null} [secErr] MacStats secErr
+             * @property {number|null} [replay] MacStats replay
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a MacStats.
+             * @memberof onrp.diag
+             * @interface IMacStats
+             * @augments onrp.diag.MacStats.$Properties
+             * @deprecated Use onrp.diag.MacStats.$Properties instead.
+             */
+
+            /**
+             * Shape of a MacStats.
+             * @typedef {onrp.diag.MacStats.$Properties} onrp.diag.MacStats.$Shape
+             */
+
+            /**
+             * Constructs a new MacStats.
+             * @memberof onrp.diag
+             * @classdesc Represents a MacStats.
+             * @constructor
+             * @param {onrp.diag.MacStats.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const MacStats = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * MacStats tx.
+             * @member {number} tx
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.tx = 0;
+
+            /**
+             * MacStats txErr.
+             * @member {number} txErr
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.txErr = 0;
+
+            /**
+             * MacStats rx.
+             * @member {number} rx
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.rx = 0;
+
+            /**
+             * MacStats rxErr.
+             * @member {number} rxErr
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.rxErr = 0;
+
+            /**
+             * MacStats rxBad.
+             * @member {number} rxBad
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.rxBad = 0;
+
+            /**
+             * MacStats late.
+             * @member {number} late
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.late = 0;
+
+            /**
+             * MacStats scans.
+             * @member {number} scans
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.scans = 0;
+
+            /**
+             * MacStats beacons.
+             * @member {number} beacons
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.beacons = 0;
+
+            /**
+             * MacStats missed.
+             * @member {number} missed
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.missed = 0;
+
+            /**
+             * MacStats syncs.
+             * @member {number} syncs
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.syncs = 0;
+
+            /**
+             * MacStats lost.
+             * @member {number} lost
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.lost = 0;
+
+            /**
+             * MacStats raTx.
+             * @member {number} raTx
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.raTx = 0;
+
+            /**
+             * MacStats raBusy.
+             * @member {number} raBusy
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.raBusy = 0;
+
+            /**
+             * MacStats raNoresp.
+             * @member {number} raNoresp
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.raNoresp = 0;
+
+            /**
+             * MacStats assocReq.
+             * @member {number} assocReq
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.assocReq = 0;
+
+            /**
+             * MacStats assocOk.
+             * @member {number} assocOk
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.assocOk = 0;
+
+            /**
+             * MacStats assocRej.
+             * @member {number} assocRej
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.assocRej = 0;
+
+            /**
+             * MacStats releases.
+             * @member {number} releases
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.releases = 0;
+
+            /**
+             * MacStats secErr.
+             * @member {number} secErr
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.secErr = 0;
+
+            /**
+             * MacStats replay.
+             * @member {number} replay
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.replay = 0;
+
+            /**
+             * Creates a new MacStats instance using the specified properties.
+             * @function create
+             * @memberof onrp.diag.MacStats
+             * @static
+             * @param {onrp.diag.MacStats.$Properties=} [properties] Properties to set
+             * @returns {onrp.diag.MacStats} MacStats instance
+             * @type {{
+             *   (properties: onrp.diag.MacStats.$Shape): onrp.diag.MacStats & onrp.diag.MacStats.$Shape;
+             *   (properties?: onrp.diag.MacStats.$Properties): onrp.diag.MacStats;
+             * }}
+             */
+            MacStats.create = function(properties) {
+                return new MacStats(properties);
+            };
+
+            /**
+             * Encodes the specified MacStats message. Does not implicitly {@link onrp.diag.MacStats.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.diag.MacStats
+             * @static
+             * @param {onrp.diag.MacStats.$Properties} message MacStats message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            MacStats.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.tx != null && $Object.hasOwnProperty.call(message, "tx") && message.tx !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.tx);
+                if (message.txErr != null && $Object.hasOwnProperty.call(message, "txErr") && message.txErr !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.txErr);
+                if (message.rx != null && $Object.hasOwnProperty.call(message, "rx") && message.rx !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.rx);
+                if (message.rxErr != null && $Object.hasOwnProperty.call(message, "rxErr") && message.rxErr !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.rxErr);
+                if (message.rxBad != null && $Object.hasOwnProperty.call(message, "rxBad") && message.rxBad !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.rxBad);
+                if (message.late != null && $Object.hasOwnProperty.call(message, "late") && message.late !== 0)
+                    writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.late);
+                if (message.scans != null && $Object.hasOwnProperty.call(message, "scans") && message.scans !== 0)
+                    writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.scans);
+                if (message.beacons != null && $Object.hasOwnProperty.call(message, "beacons") && message.beacons !== 0)
+                    writer.uint32(/* id 8, wireType 0 =*/64).uint32(message.beacons);
+                if (message.missed != null && $Object.hasOwnProperty.call(message, "missed") && message.missed !== 0)
+                    writer.uint32(/* id 9, wireType 0 =*/72).uint32(message.missed);
+                if (message.syncs != null && $Object.hasOwnProperty.call(message, "syncs") && message.syncs !== 0)
+                    writer.uint32(/* id 10, wireType 0 =*/80).uint32(message.syncs);
+                if (message.lost != null && $Object.hasOwnProperty.call(message, "lost") && message.lost !== 0)
+                    writer.uint32(/* id 11, wireType 0 =*/88).uint32(message.lost);
+                if (message.raTx != null && $Object.hasOwnProperty.call(message, "raTx") && message.raTx !== 0)
+                    writer.uint32(/* id 12, wireType 0 =*/96).uint32(message.raTx);
+                if (message.raBusy != null && $Object.hasOwnProperty.call(message, "raBusy") && message.raBusy !== 0)
+                    writer.uint32(/* id 13, wireType 0 =*/104).uint32(message.raBusy);
+                if (message.raNoresp != null && $Object.hasOwnProperty.call(message, "raNoresp") && message.raNoresp !== 0)
+                    writer.uint32(/* id 14, wireType 0 =*/112).uint32(message.raNoresp);
+                if (message.assocReq != null && $Object.hasOwnProperty.call(message, "assocReq") && message.assocReq !== 0)
+                    writer.uint32(/* id 15, wireType 0 =*/120).uint32(message.assocReq);
+                if (message.assocOk != null && $Object.hasOwnProperty.call(message, "assocOk") && message.assocOk !== 0)
+                    writer.uint32(/* id 16, wireType 0 =*/128).uint32(message.assocOk);
+                if (message.assocRej != null && $Object.hasOwnProperty.call(message, "assocRej") && message.assocRej !== 0)
+                    writer.uint32(/* id 17, wireType 0 =*/136).uint32(message.assocRej);
+                if (message.releases != null && $Object.hasOwnProperty.call(message, "releases") && message.releases !== 0)
+                    writer.uint32(/* id 18, wireType 0 =*/144).uint32(message.releases);
+                if (message.secErr != null && $Object.hasOwnProperty.call(message, "secErr") && message.secErr !== 0)
+                    writer.uint32(/* id 19, wireType 0 =*/152).uint32(message.secErr);
+                if (message.replay != null && $Object.hasOwnProperty.call(message, "replay") && message.replay !== 0)
+                    writer.uint32(/* id 20, wireType 0 =*/160).uint32(message.replay);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified MacStats message, length delimited. Does not implicitly {@link onrp.diag.MacStats.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.diag.MacStats
+             * @static
+             * @param {onrp.diag.MacStats.$Properties} message MacStats message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            MacStats.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a MacStats message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.diag.MacStats
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.diag.MacStats & onrp.diag.MacStats.$Shape} MacStats
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            MacStats.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.diag.MacStats();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.tx = value;
+                            else
+                                delete message.tx;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.txErr = value;
+                            else
+                                delete message.txErr;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.rx = value;
+                            else
+                                delete message.rx;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.rxErr = value;
+                            else
+                                delete message.rxErr;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.rxBad = value;
+                            else
+                                delete message.rxBad;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.late = value;
+                            else
+                                delete message.late;
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.scans = value;
+                            else
+                                delete message.scans;
+                            continue;
+                        }
+                    case 8: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.beacons = value;
+                            else
+                                delete message.beacons;
+                            continue;
+                        }
+                    case 9: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.missed = value;
+                            else
+                                delete message.missed;
+                            continue;
+                        }
+                    case 10: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.syncs = value;
+                            else
+                                delete message.syncs;
+                            continue;
+                        }
+                    case 11: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.lost = value;
+                            else
+                                delete message.lost;
+                            continue;
+                        }
+                    case 12: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.raTx = value;
+                            else
+                                delete message.raTx;
+                            continue;
+                        }
+                    case 13: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.raBusy = value;
+                            else
+                                delete message.raBusy;
+                            continue;
+                        }
+                    case 14: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.raNoresp = value;
+                            else
+                                delete message.raNoresp;
+                            continue;
+                        }
+                    case 15: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.assocReq = value;
+                            else
+                                delete message.assocReq;
+                            continue;
+                        }
+                    case 16: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.assocOk = value;
+                            else
+                                delete message.assocOk;
+                            continue;
+                        }
+                    case 17: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.assocRej = value;
+                            else
+                                delete message.assocRej;
+                            continue;
+                        }
+                    case 18: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.releases = value;
+                            else
+                                delete message.releases;
+                            continue;
+                        }
+                    case 19: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.secErr = value;
+                            else
+                                delete message.secErr;
+                            continue;
+                        }
+                    case 20: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.replay = value;
+                            else
+                                delete message.replay;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a MacStats message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.diag.MacStats
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.diag.MacStats & onrp.diag.MacStats.$Shape} MacStats
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            MacStats.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a MacStats message.
+             * @function verify
+             * @memberof onrp.diag.MacStats
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            MacStats.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.tx != null && $Object.hasOwnProperty.call(message, "tx"))
+                    if (!$util.isInteger(message.tx))
+                        return "tx: integer expected";
+                if (message.txErr != null && $Object.hasOwnProperty.call(message, "txErr"))
+                    if (!$util.isInteger(message.txErr))
+                        return "txErr: integer expected";
+                if (message.rx != null && $Object.hasOwnProperty.call(message, "rx"))
+                    if (!$util.isInteger(message.rx))
+                        return "rx: integer expected";
+                if (message.rxErr != null && $Object.hasOwnProperty.call(message, "rxErr"))
+                    if (!$util.isInteger(message.rxErr))
+                        return "rxErr: integer expected";
+                if (message.rxBad != null && $Object.hasOwnProperty.call(message, "rxBad"))
+                    if (!$util.isInteger(message.rxBad))
+                        return "rxBad: integer expected";
+                if (message.late != null && $Object.hasOwnProperty.call(message, "late"))
+                    if (!$util.isInteger(message.late))
+                        return "late: integer expected";
+                if (message.scans != null && $Object.hasOwnProperty.call(message, "scans"))
+                    if (!$util.isInteger(message.scans))
+                        return "scans: integer expected";
+                if (message.beacons != null && $Object.hasOwnProperty.call(message, "beacons"))
+                    if (!$util.isInteger(message.beacons))
+                        return "beacons: integer expected";
+                if (message.missed != null && $Object.hasOwnProperty.call(message, "missed"))
+                    if (!$util.isInteger(message.missed))
+                        return "missed: integer expected";
+                if (message.syncs != null && $Object.hasOwnProperty.call(message, "syncs"))
+                    if (!$util.isInteger(message.syncs))
+                        return "syncs: integer expected";
+                if (message.lost != null && $Object.hasOwnProperty.call(message, "lost"))
+                    if (!$util.isInteger(message.lost))
+                        return "lost: integer expected";
+                if (message.raTx != null && $Object.hasOwnProperty.call(message, "raTx"))
+                    if (!$util.isInteger(message.raTx))
+                        return "raTx: integer expected";
+                if (message.raBusy != null && $Object.hasOwnProperty.call(message, "raBusy"))
+                    if (!$util.isInteger(message.raBusy))
+                        return "raBusy: integer expected";
+                if (message.raNoresp != null && $Object.hasOwnProperty.call(message, "raNoresp"))
+                    if (!$util.isInteger(message.raNoresp))
+                        return "raNoresp: integer expected";
+                if (message.assocReq != null && $Object.hasOwnProperty.call(message, "assocReq"))
+                    if (!$util.isInteger(message.assocReq))
+                        return "assocReq: integer expected";
+                if (message.assocOk != null && $Object.hasOwnProperty.call(message, "assocOk"))
+                    if (!$util.isInteger(message.assocOk))
+                        return "assocOk: integer expected";
+                if (message.assocRej != null && $Object.hasOwnProperty.call(message, "assocRej"))
+                    if (!$util.isInteger(message.assocRej))
+                        return "assocRej: integer expected";
+                if (message.releases != null && $Object.hasOwnProperty.call(message, "releases"))
+                    if (!$util.isInteger(message.releases))
+                        return "releases: integer expected";
+                if (message.secErr != null && $Object.hasOwnProperty.call(message, "secErr"))
+                    if (!$util.isInteger(message.secErr))
+                        return "secErr: integer expected";
+                if (message.replay != null && $Object.hasOwnProperty.call(message, "replay"))
+                    if (!$util.isInteger(message.replay))
+                        return "replay: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates a MacStats message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.diag.MacStats
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.diag.MacStats} MacStats
+             */
+            MacStats.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.diag.MacStats)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.diag.MacStats: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.diag.MacStats();
+                if (object.tx != null)
+                    if ($Number(object.tx) !== 0)
+                        message.tx = object.tx >>> 0;
+                if (object.txErr != null)
+                    if ($Number(object.txErr) !== 0)
+                        message.txErr = object.txErr >>> 0;
+                if (object.rx != null)
+                    if ($Number(object.rx) !== 0)
+                        message.rx = object.rx >>> 0;
+                if (object.rxErr != null)
+                    if ($Number(object.rxErr) !== 0)
+                        message.rxErr = object.rxErr >>> 0;
+                if (object.rxBad != null)
+                    if ($Number(object.rxBad) !== 0)
+                        message.rxBad = object.rxBad >>> 0;
+                if (object.late != null)
+                    if ($Number(object.late) !== 0)
+                        message.late = object.late >>> 0;
+                if (object.scans != null)
+                    if ($Number(object.scans) !== 0)
+                        message.scans = object.scans >>> 0;
+                if (object.beacons != null)
+                    if ($Number(object.beacons) !== 0)
+                        message.beacons = object.beacons >>> 0;
+                if (object.missed != null)
+                    if ($Number(object.missed) !== 0)
+                        message.missed = object.missed >>> 0;
+                if (object.syncs != null)
+                    if ($Number(object.syncs) !== 0)
+                        message.syncs = object.syncs >>> 0;
+                if (object.lost != null)
+                    if ($Number(object.lost) !== 0)
+                        message.lost = object.lost >>> 0;
+                if (object.raTx != null)
+                    if ($Number(object.raTx) !== 0)
+                        message.raTx = object.raTx >>> 0;
+                if (object.raBusy != null)
+                    if ($Number(object.raBusy) !== 0)
+                        message.raBusy = object.raBusy >>> 0;
+                if (object.raNoresp != null)
+                    if ($Number(object.raNoresp) !== 0)
+                        message.raNoresp = object.raNoresp >>> 0;
+                if (object.assocReq != null)
+                    if ($Number(object.assocReq) !== 0)
+                        message.assocReq = object.assocReq >>> 0;
+                if (object.assocOk != null)
+                    if ($Number(object.assocOk) !== 0)
+                        message.assocOk = object.assocOk >>> 0;
+                if (object.assocRej != null)
+                    if ($Number(object.assocRej) !== 0)
+                        message.assocRej = object.assocRej >>> 0;
+                if (object.releases != null)
+                    if ($Number(object.releases) !== 0)
+                        message.releases = object.releases >>> 0;
+                if (object.secErr != null)
+                    if ($Number(object.secErr) !== 0)
+                        message.secErr = object.secErr >>> 0;
+                if (object.replay != null)
+                    if ($Number(object.replay) !== 0)
+                        message.replay = object.replay >>> 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a MacStats message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.diag.MacStats
+             * @static
+             * @param {onrp.diag.MacStats} message MacStats
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            MacStats.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.tx = 0;
+                    object.txErr = 0;
+                    object.rx = 0;
+                    object.rxErr = 0;
+                    object.rxBad = 0;
+                    object.late = 0;
+                    object.scans = 0;
+                    object.beacons = 0;
+                    object.missed = 0;
+                    object.syncs = 0;
+                    object.lost = 0;
+                    object.raTx = 0;
+                    object.raBusy = 0;
+                    object.raNoresp = 0;
+                    object.assocReq = 0;
+                    object.assocOk = 0;
+                    object.assocRej = 0;
+                    object.releases = 0;
+                    object.secErr = 0;
+                    object.replay = 0;
+                }
+                if (message.tx != null && $Object.hasOwnProperty.call(message, "tx"))
+                    object.tx = message.tx;
+                if (message.txErr != null && $Object.hasOwnProperty.call(message, "txErr"))
+                    object.txErr = message.txErr;
+                if (message.rx != null && $Object.hasOwnProperty.call(message, "rx"))
+                    object.rx = message.rx;
+                if (message.rxErr != null && $Object.hasOwnProperty.call(message, "rxErr"))
+                    object.rxErr = message.rxErr;
+                if (message.rxBad != null && $Object.hasOwnProperty.call(message, "rxBad"))
+                    object.rxBad = message.rxBad;
+                if (message.late != null && $Object.hasOwnProperty.call(message, "late"))
+                    object.late = message.late;
+                if (message.scans != null && $Object.hasOwnProperty.call(message, "scans"))
+                    object.scans = message.scans;
+                if (message.beacons != null && $Object.hasOwnProperty.call(message, "beacons"))
+                    object.beacons = message.beacons;
+                if (message.missed != null && $Object.hasOwnProperty.call(message, "missed"))
+                    object.missed = message.missed;
+                if (message.syncs != null && $Object.hasOwnProperty.call(message, "syncs"))
+                    object.syncs = message.syncs;
+                if (message.lost != null && $Object.hasOwnProperty.call(message, "lost"))
+                    object.lost = message.lost;
+                if (message.raTx != null && $Object.hasOwnProperty.call(message, "raTx"))
+                    object.raTx = message.raTx;
+                if (message.raBusy != null && $Object.hasOwnProperty.call(message, "raBusy"))
+                    object.raBusy = message.raBusy;
+                if (message.raNoresp != null && $Object.hasOwnProperty.call(message, "raNoresp"))
+                    object.raNoresp = message.raNoresp;
+                if (message.assocReq != null && $Object.hasOwnProperty.call(message, "assocReq"))
+                    object.assocReq = message.assocReq;
+                if (message.assocOk != null && $Object.hasOwnProperty.call(message, "assocOk"))
+                    object.assocOk = message.assocOk;
+                if (message.assocRej != null && $Object.hasOwnProperty.call(message, "assocRej"))
+                    object.assocRej = message.assocRej;
+                if (message.releases != null && $Object.hasOwnProperty.call(message, "releases"))
+                    object.releases = message.releases;
+                if (message.secErr != null && $Object.hasOwnProperty.call(message, "secErr"))
+                    object.secErr = message.secErr;
+                if (message.replay != null && $Object.hasOwnProperty.call(message, "replay"))
+                    object.replay = message.replay;
+                return object;
+            };
+
+            /**
+             * Converts this MacStats to JSON.
+             * @function toJSON
+             * @memberof onrp.diag.MacStats
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            MacStats.prototype.toJSON = function() {
+                return MacStats.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for MacStats
+             * @function getTypeUrl
+             * @memberof onrp.diag.MacStats
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            MacStats.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.diag.MacStats";
+            };
+
+            return MacStats;
+        })();
+
+        diag.DataStats = (function() {
+
+            /**
+             * Properties of a DataStats.
+             * @typedef {Object} onrp.diag.DataStats.$Properties
+             * @property {number|null} [tbs] DataStats tbs
+             * @property {number|null} [acked] DataStats acked
+             * @property {number|null} [nacked] DataStats nacked
+             * @property {number|null} [retx] DataStats retx
+             * @property {number|null} [failed] DataStats failed
+             * @property {number|null} [rx] DataStats rx
+             * @property {number|null} [dup] DataStats dup
+             * @property {number|null} [resp] DataStats resp
+             * @property {number|null} [miss] DataStats miss
+             * @property {number|null} [keepalive] DataStats keepalive
+             * @property {number|null} [forgotten] DataStats forgotten
+             * @property {number|null} [t2] DataStats t2
+             * @property {number|null} [late] DataStats late
+             * @property {number|null} [winErr] DataStats winErr
+             * @property {number|null} [raTx] DataStats raTx
+             * @property {number|null} [raRx] DataStats raRx
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a DataStats.
+             * @memberof onrp.diag
+             * @interface IDataStats
+             * @augments onrp.diag.DataStats.$Properties
+             * @deprecated Use onrp.diag.DataStats.$Properties instead.
+             */
+
+            /**
+             * Shape of a DataStats.
+             * @typedef {onrp.diag.DataStats.$Properties} onrp.diag.DataStats.$Shape
+             */
+
+            /**
+             * Constructs a new DataStats.
+             * @memberof onrp.diag
+             * @classdesc Represents a DataStats.
+             * @constructor
+             * @param {onrp.diag.DataStats.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const DataStats = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * DataStats tbs.
+             * @member {number} tbs
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.tbs = 0;
+
+            /**
+             * DataStats acked.
+             * @member {number} acked
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.acked = 0;
+
+            /**
+             * DataStats nacked.
+             * @member {number} nacked
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.nacked = 0;
+
+            /**
+             * DataStats retx.
+             * @member {number} retx
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.retx = 0;
+
+            /**
+             * DataStats failed.
+             * @member {number} failed
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.failed = 0;
+
+            /**
+             * DataStats rx.
+             * @member {number} rx
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.rx = 0;
+
+            /**
+             * DataStats dup.
+             * @member {number} dup
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.dup = 0;
+
+            /**
+             * DataStats resp.
+             * @member {number} resp
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.resp = 0;
+
+            /**
+             * DataStats miss.
+             * @member {number} miss
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.miss = 0;
+
+            /**
+             * DataStats keepalive.
+             * @member {number} keepalive
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.keepalive = 0;
+
+            /**
+             * DataStats forgotten.
+             * @member {number} forgotten
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.forgotten = 0;
+
+            /**
+             * DataStats t2.
+             * @member {number} t2
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.t2 = 0;
+
+            /**
+             * DataStats late.
+             * @member {number} late
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.late = 0;
+
+            /**
+             * DataStats winErr.
+             * @member {number} winErr
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.winErr = 0;
+
+            /**
+             * DataStats raTx.
+             * @member {number} raTx
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.raTx = 0;
+
+            /**
+             * DataStats raRx.
+             * @member {number} raRx
+             * @memberof onrp.diag.DataStats
+             * @instance
+             */
+            DataStats.prototype.raRx = 0;
+
+            /**
+             * Creates a new DataStats instance using the specified properties.
+             * @function create
+             * @memberof onrp.diag.DataStats
+             * @static
+             * @param {onrp.diag.DataStats.$Properties=} [properties] Properties to set
+             * @returns {onrp.diag.DataStats} DataStats instance
+             * @type {{
+             *   (properties: onrp.diag.DataStats.$Shape): onrp.diag.DataStats & onrp.diag.DataStats.$Shape;
+             *   (properties?: onrp.diag.DataStats.$Properties): onrp.diag.DataStats;
+             * }}
+             */
+            DataStats.create = function(properties) {
+                return new DataStats(properties);
+            };
+
+            /**
+             * Encodes the specified DataStats message. Does not implicitly {@link onrp.diag.DataStats.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.diag.DataStats
+             * @static
+             * @param {onrp.diag.DataStats.$Properties} message DataStats message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            DataStats.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.tbs != null && $Object.hasOwnProperty.call(message, "tbs") && message.tbs !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.tbs);
+                if (message.acked != null && $Object.hasOwnProperty.call(message, "acked") && message.acked !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.acked);
+                if (message.nacked != null && $Object.hasOwnProperty.call(message, "nacked") && message.nacked !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.nacked);
+                if (message.retx != null && $Object.hasOwnProperty.call(message, "retx") && message.retx !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.retx);
+                if (message.failed != null && $Object.hasOwnProperty.call(message, "failed") && message.failed !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.failed);
+                if (message.rx != null && $Object.hasOwnProperty.call(message, "rx") && message.rx !== 0)
+                    writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.rx);
+                if (message.dup != null && $Object.hasOwnProperty.call(message, "dup") && message.dup !== 0)
+                    writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.dup);
+                if (message.resp != null && $Object.hasOwnProperty.call(message, "resp") && message.resp !== 0)
+                    writer.uint32(/* id 8, wireType 0 =*/64).uint32(message.resp);
+                if (message.miss != null && $Object.hasOwnProperty.call(message, "miss") && message.miss !== 0)
+                    writer.uint32(/* id 9, wireType 0 =*/72).uint32(message.miss);
+                if (message.keepalive != null && $Object.hasOwnProperty.call(message, "keepalive") && message.keepalive !== 0)
+                    writer.uint32(/* id 10, wireType 0 =*/80).uint32(message.keepalive);
+                if (message.forgotten != null && $Object.hasOwnProperty.call(message, "forgotten") && message.forgotten !== 0)
+                    writer.uint32(/* id 11, wireType 0 =*/88).uint32(message.forgotten);
+                if (message.t2 != null && $Object.hasOwnProperty.call(message, "t2") && message.t2 !== 0)
+                    writer.uint32(/* id 12, wireType 0 =*/96).uint32(message.t2);
+                if (message.late != null && $Object.hasOwnProperty.call(message, "late") && message.late !== 0)
+                    writer.uint32(/* id 13, wireType 0 =*/104).uint32(message.late);
+                if (message.winErr != null && $Object.hasOwnProperty.call(message, "winErr") && message.winErr !== 0)
+                    writer.uint32(/* id 14, wireType 0 =*/112).uint32(message.winErr);
+                if (message.raTx != null && $Object.hasOwnProperty.call(message, "raTx") && message.raTx !== 0)
+                    writer.uint32(/* id 15, wireType 0 =*/120).uint32(message.raTx);
+                if (message.raRx != null && $Object.hasOwnProperty.call(message, "raRx") && message.raRx !== 0)
+                    writer.uint32(/* id 16, wireType 0 =*/128).uint32(message.raRx);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified DataStats message, length delimited. Does not implicitly {@link onrp.diag.DataStats.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.diag.DataStats
+             * @static
+             * @param {onrp.diag.DataStats.$Properties} message DataStats message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            DataStats.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a DataStats message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.diag.DataStats
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.diag.DataStats & onrp.diag.DataStats.$Shape} DataStats
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            DataStats.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.diag.DataStats();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.tbs = value;
+                            else
+                                delete message.tbs;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.acked = value;
+                            else
+                                delete message.acked;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.nacked = value;
+                            else
+                                delete message.nacked;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.retx = value;
+                            else
+                                delete message.retx;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.failed = value;
+                            else
+                                delete message.failed;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.rx = value;
+                            else
+                                delete message.rx;
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.dup = value;
+                            else
+                                delete message.dup;
+                            continue;
+                        }
+                    case 8: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.resp = value;
+                            else
+                                delete message.resp;
+                            continue;
+                        }
+                    case 9: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.miss = value;
+                            else
+                                delete message.miss;
+                            continue;
+                        }
+                    case 10: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.keepalive = value;
+                            else
+                                delete message.keepalive;
+                            continue;
+                        }
+                    case 11: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.forgotten = value;
+                            else
+                                delete message.forgotten;
+                            continue;
+                        }
+                    case 12: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.t2 = value;
+                            else
+                                delete message.t2;
+                            continue;
+                        }
+                    case 13: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.late = value;
+                            else
+                                delete message.late;
+                            continue;
+                        }
+                    case 14: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.winErr = value;
+                            else
+                                delete message.winErr;
+                            continue;
+                        }
+                    case 15: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.raTx = value;
+                            else
+                                delete message.raTx;
+                            continue;
+                        }
+                    case 16: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.raRx = value;
+                            else
+                                delete message.raRx;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a DataStats message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.diag.DataStats
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.diag.DataStats & onrp.diag.DataStats.$Shape} DataStats
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            DataStats.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a DataStats message.
+             * @function verify
+             * @memberof onrp.diag.DataStats
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            DataStats.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.tbs != null && $Object.hasOwnProperty.call(message, "tbs"))
+                    if (!$util.isInteger(message.tbs))
+                        return "tbs: integer expected";
+                if (message.acked != null && $Object.hasOwnProperty.call(message, "acked"))
+                    if (!$util.isInteger(message.acked))
+                        return "acked: integer expected";
+                if (message.nacked != null && $Object.hasOwnProperty.call(message, "nacked"))
+                    if (!$util.isInteger(message.nacked))
+                        return "nacked: integer expected";
+                if (message.retx != null && $Object.hasOwnProperty.call(message, "retx"))
+                    if (!$util.isInteger(message.retx))
+                        return "retx: integer expected";
+                if (message.failed != null && $Object.hasOwnProperty.call(message, "failed"))
+                    if (!$util.isInteger(message.failed))
+                        return "failed: integer expected";
+                if (message.rx != null && $Object.hasOwnProperty.call(message, "rx"))
+                    if (!$util.isInteger(message.rx))
+                        return "rx: integer expected";
+                if (message.dup != null && $Object.hasOwnProperty.call(message, "dup"))
+                    if (!$util.isInteger(message.dup))
+                        return "dup: integer expected";
+                if (message.resp != null && $Object.hasOwnProperty.call(message, "resp"))
+                    if (!$util.isInteger(message.resp))
+                        return "resp: integer expected";
+                if (message.miss != null && $Object.hasOwnProperty.call(message, "miss"))
+                    if (!$util.isInteger(message.miss))
+                        return "miss: integer expected";
+                if (message.keepalive != null && $Object.hasOwnProperty.call(message, "keepalive"))
+                    if (!$util.isInteger(message.keepalive))
+                        return "keepalive: integer expected";
+                if (message.forgotten != null && $Object.hasOwnProperty.call(message, "forgotten"))
+                    if (!$util.isInteger(message.forgotten))
+                        return "forgotten: integer expected";
+                if (message.t2 != null && $Object.hasOwnProperty.call(message, "t2"))
+                    if (!$util.isInteger(message.t2))
+                        return "t2: integer expected";
+                if (message.late != null && $Object.hasOwnProperty.call(message, "late"))
+                    if (!$util.isInteger(message.late))
+                        return "late: integer expected";
+                if (message.winErr != null && $Object.hasOwnProperty.call(message, "winErr"))
+                    if (!$util.isInteger(message.winErr))
+                        return "winErr: integer expected";
+                if (message.raTx != null && $Object.hasOwnProperty.call(message, "raTx"))
+                    if (!$util.isInteger(message.raTx))
+                        return "raTx: integer expected";
+                if (message.raRx != null && $Object.hasOwnProperty.call(message, "raRx"))
+                    if (!$util.isInteger(message.raRx))
+                        return "raRx: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates a DataStats message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.diag.DataStats
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.diag.DataStats} DataStats
+             */
+            DataStats.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.diag.DataStats)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.diag.DataStats: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.diag.DataStats();
+                if (object.tbs != null)
+                    if ($Number(object.tbs) !== 0)
+                        message.tbs = object.tbs >>> 0;
+                if (object.acked != null)
+                    if ($Number(object.acked) !== 0)
+                        message.acked = object.acked >>> 0;
+                if (object.nacked != null)
+                    if ($Number(object.nacked) !== 0)
+                        message.nacked = object.nacked >>> 0;
+                if (object.retx != null)
+                    if ($Number(object.retx) !== 0)
+                        message.retx = object.retx >>> 0;
+                if (object.failed != null)
+                    if ($Number(object.failed) !== 0)
+                        message.failed = object.failed >>> 0;
+                if (object.rx != null)
+                    if ($Number(object.rx) !== 0)
+                        message.rx = object.rx >>> 0;
+                if (object.dup != null)
+                    if ($Number(object.dup) !== 0)
+                        message.dup = object.dup >>> 0;
+                if (object.resp != null)
+                    if ($Number(object.resp) !== 0)
+                        message.resp = object.resp >>> 0;
+                if (object.miss != null)
+                    if ($Number(object.miss) !== 0)
+                        message.miss = object.miss >>> 0;
+                if (object.keepalive != null)
+                    if ($Number(object.keepalive) !== 0)
+                        message.keepalive = object.keepalive >>> 0;
+                if (object.forgotten != null)
+                    if ($Number(object.forgotten) !== 0)
+                        message.forgotten = object.forgotten >>> 0;
+                if (object.t2 != null)
+                    if ($Number(object.t2) !== 0)
+                        message.t2 = object.t2 >>> 0;
+                if (object.late != null)
+                    if ($Number(object.late) !== 0)
+                        message.late = object.late >>> 0;
+                if (object.winErr != null)
+                    if ($Number(object.winErr) !== 0)
+                        message.winErr = object.winErr >>> 0;
+                if (object.raTx != null)
+                    if ($Number(object.raTx) !== 0)
+                        message.raTx = object.raTx >>> 0;
+                if (object.raRx != null)
+                    if ($Number(object.raRx) !== 0)
+                        message.raRx = object.raRx >>> 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a DataStats message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.diag.DataStats
+             * @static
+             * @param {onrp.diag.DataStats} message DataStats
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            DataStats.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.tbs = 0;
+                    object.acked = 0;
+                    object.nacked = 0;
+                    object.retx = 0;
+                    object.failed = 0;
+                    object.rx = 0;
+                    object.dup = 0;
+                    object.resp = 0;
+                    object.miss = 0;
+                    object.keepalive = 0;
+                    object.forgotten = 0;
+                    object.t2 = 0;
+                    object.late = 0;
+                    object.winErr = 0;
+                    object.raTx = 0;
+                    object.raRx = 0;
+                }
+                if (message.tbs != null && $Object.hasOwnProperty.call(message, "tbs"))
+                    object.tbs = message.tbs;
+                if (message.acked != null && $Object.hasOwnProperty.call(message, "acked"))
+                    object.acked = message.acked;
+                if (message.nacked != null && $Object.hasOwnProperty.call(message, "nacked"))
+                    object.nacked = message.nacked;
+                if (message.retx != null && $Object.hasOwnProperty.call(message, "retx"))
+                    object.retx = message.retx;
+                if (message.failed != null && $Object.hasOwnProperty.call(message, "failed"))
+                    object.failed = message.failed;
+                if (message.rx != null && $Object.hasOwnProperty.call(message, "rx"))
+                    object.rx = message.rx;
+                if (message.dup != null && $Object.hasOwnProperty.call(message, "dup"))
+                    object.dup = message.dup;
+                if (message.resp != null && $Object.hasOwnProperty.call(message, "resp"))
+                    object.resp = message.resp;
+                if (message.miss != null && $Object.hasOwnProperty.call(message, "miss"))
+                    object.miss = message.miss;
+                if (message.keepalive != null && $Object.hasOwnProperty.call(message, "keepalive"))
+                    object.keepalive = message.keepalive;
+                if (message.forgotten != null && $Object.hasOwnProperty.call(message, "forgotten"))
+                    object.forgotten = message.forgotten;
+                if (message.t2 != null && $Object.hasOwnProperty.call(message, "t2"))
+                    object.t2 = message.t2;
+                if (message.late != null && $Object.hasOwnProperty.call(message, "late"))
+                    object.late = message.late;
+                if (message.winErr != null && $Object.hasOwnProperty.call(message, "winErr"))
+                    object.winErr = message.winErr;
+                if (message.raTx != null && $Object.hasOwnProperty.call(message, "raTx"))
+                    object.raTx = message.raTx;
+                if (message.raRx != null && $Object.hasOwnProperty.call(message, "raRx"))
+                    object.raRx = message.raRx;
+                return object;
+            };
+
+            /**
+             * Converts this DataStats to JSON.
+             * @function toJSON
+             * @memberof onrp.diag.DataStats
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            DataStats.prototype.toJSON = function() {
+                return DataStats.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for DataStats
+             * @function getTypeUrl
+             * @memberof onrp.diag.DataStats
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            DataStats.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.diag.DataStats";
+            };
+
+            return DataStats;
+        })();
+
+        diag.NetStats = (function() {
+
+            /**
+             * Properties of a NetStats.
+             * @typedef {Object} onrp.diag.NetStats.$Properties
+             * @property {number|null} ["in"] NetStats in
+             * @property {number|null} [out] NetStats out
+             * @property {number|null} [pduOut] NetStats pduOut
+             * @property {number|null} [retx] NetStats retx
+             * @property {number|null} [segIn] NetStats segIn
+             * @property {number|null} [unknownEp] NetStats unknownEp
+             * @property {number|null} [tooLong] NetStats tooLong
+             * @property {number|null} [badHdr] NetStats badHdr
+             * @property {number|null} [notOurs] NetStats notOurs
+             * @property {number|null} [dup] NetStats dup
+             * @property {number|null} [discarded] NetStats discarded
+             * @property {number|null} [joinOnly] NetStats joinOnly
+             * @property {number|null} [expired] NetStats expired
+             * @property {number|null} [lost] NetStats lost
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a NetStats.
+             * @memberof onrp.diag
+             * @interface INetStats
+             * @augments onrp.diag.NetStats.$Properties
+             * @deprecated Use onrp.diag.NetStats.$Properties instead.
+             */
+
+            /**
+             * Shape of a NetStats.
+             * @typedef {onrp.diag.NetStats.$Properties} onrp.diag.NetStats.$Shape
+             */
+
+            /**
+             * Constructs a new NetStats.
+             * @memberof onrp.diag
+             * @classdesc Represents a NetStats.
+             * @constructor
+             * @param {onrp.diag.NetStats.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const NetStats = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * NetStats in.
+             * @member {number} in
+             * @memberof onrp.diag.NetStats
+             * @instance
+             */
+            NetStats.prototype["in"] = 0;
+
+            /**
+             * NetStats out.
+             * @member {number} out
+             * @memberof onrp.diag.NetStats
+             * @instance
+             */
+            NetStats.prototype.out = 0;
+
+            /**
+             * NetStats pduOut.
+             * @member {number} pduOut
+             * @memberof onrp.diag.NetStats
+             * @instance
+             */
+            NetStats.prototype.pduOut = 0;
+
+            /**
+             * NetStats retx.
+             * @member {number} retx
+             * @memberof onrp.diag.NetStats
+             * @instance
+             */
+            NetStats.prototype.retx = 0;
+
+            /**
+             * NetStats segIn.
+             * @member {number} segIn
+             * @memberof onrp.diag.NetStats
+             * @instance
+             */
+            NetStats.prototype.segIn = 0;
+
+            /**
+             * NetStats unknownEp.
+             * @member {number} unknownEp
+             * @memberof onrp.diag.NetStats
+             * @instance
+             */
+            NetStats.prototype.unknownEp = 0;
+
+            /**
+             * NetStats tooLong.
+             * @member {number} tooLong
+             * @memberof onrp.diag.NetStats
+             * @instance
+             */
+            NetStats.prototype.tooLong = 0;
+
+            /**
+             * NetStats badHdr.
+             * @member {number} badHdr
+             * @memberof onrp.diag.NetStats
+             * @instance
+             */
+            NetStats.prototype.badHdr = 0;
+
+            /**
+             * NetStats notOurs.
+             * @member {number} notOurs
+             * @memberof onrp.diag.NetStats
+             * @instance
+             */
+            NetStats.prototype.notOurs = 0;
+
+            /**
+             * NetStats dup.
+             * @member {number} dup
+             * @memberof onrp.diag.NetStats
+             * @instance
+             */
+            NetStats.prototype.dup = 0;
+
+            /**
+             * NetStats discarded.
+             * @member {number} discarded
+             * @memberof onrp.diag.NetStats
+             * @instance
+             */
+            NetStats.prototype.discarded = 0;
+
+            /**
+             * NetStats joinOnly.
+             * @member {number} joinOnly
+             * @memberof onrp.diag.NetStats
+             * @instance
+             */
+            NetStats.prototype.joinOnly = 0;
+
+            /**
+             * NetStats expired.
+             * @member {number} expired
+             * @memberof onrp.diag.NetStats
+             * @instance
+             */
+            NetStats.prototype.expired = 0;
+
+            /**
+             * NetStats lost.
+             * @member {number} lost
+             * @memberof onrp.diag.NetStats
+             * @instance
+             */
+            NetStats.prototype.lost = 0;
+
+            /**
+             * Creates a new NetStats instance using the specified properties.
+             * @function create
+             * @memberof onrp.diag.NetStats
+             * @static
+             * @param {onrp.diag.NetStats.$Properties=} [properties] Properties to set
+             * @returns {onrp.diag.NetStats} NetStats instance
+             * @type {{
+             *   (properties: onrp.diag.NetStats.$Shape): onrp.diag.NetStats & onrp.diag.NetStats.$Shape;
+             *   (properties?: onrp.diag.NetStats.$Properties): onrp.diag.NetStats;
+             * }}
+             */
+            NetStats.create = function(properties) {
+                return new NetStats(properties);
+            };
+
+            /**
+             * Encodes the specified NetStats message. Does not implicitly {@link onrp.diag.NetStats.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.diag.NetStats
+             * @static
+             * @param {onrp.diag.NetStats.$Properties} message NetStats message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            NetStats.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message["in"] != null && $Object.hasOwnProperty.call(message, "in") && message["in"] !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message["in"]);
+                if (message.out != null && $Object.hasOwnProperty.call(message, "out") && message.out !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.out);
+                if (message.pduOut != null && $Object.hasOwnProperty.call(message, "pduOut") && message.pduOut !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.pduOut);
+                if (message.retx != null && $Object.hasOwnProperty.call(message, "retx") && message.retx !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.retx);
+                if (message.segIn != null && $Object.hasOwnProperty.call(message, "segIn") && message.segIn !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.segIn);
+                if (message.unknownEp != null && $Object.hasOwnProperty.call(message, "unknownEp") && message.unknownEp !== 0)
+                    writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.unknownEp);
+                if (message.tooLong != null && $Object.hasOwnProperty.call(message, "tooLong") && message.tooLong !== 0)
+                    writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.tooLong);
+                if (message.badHdr != null && $Object.hasOwnProperty.call(message, "badHdr") && message.badHdr !== 0)
+                    writer.uint32(/* id 8, wireType 0 =*/64).uint32(message.badHdr);
+                if (message.notOurs != null && $Object.hasOwnProperty.call(message, "notOurs") && message.notOurs !== 0)
+                    writer.uint32(/* id 9, wireType 0 =*/72).uint32(message.notOurs);
+                if (message.dup != null && $Object.hasOwnProperty.call(message, "dup") && message.dup !== 0)
+                    writer.uint32(/* id 10, wireType 0 =*/80).uint32(message.dup);
+                if (message.discarded != null && $Object.hasOwnProperty.call(message, "discarded") && message.discarded !== 0)
+                    writer.uint32(/* id 11, wireType 0 =*/88).uint32(message.discarded);
+                if (message.joinOnly != null && $Object.hasOwnProperty.call(message, "joinOnly") && message.joinOnly !== 0)
+                    writer.uint32(/* id 12, wireType 0 =*/96).uint32(message.joinOnly);
+                if (message.expired != null && $Object.hasOwnProperty.call(message, "expired") && message.expired !== 0)
+                    writer.uint32(/* id 13, wireType 0 =*/104).uint32(message.expired);
+                if (message.lost != null && $Object.hasOwnProperty.call(message, "lost") && message.lost !== 0)
+                    writer.uint32(/* id 14, wireType 0 =*/112).uint32(message.lost);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified NetStats message, length delimited. Does not implicitly {@link onrp.diag.NetStats.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.diag.NetStats
+             * @static
+             * @param {onrp.diag.NetStats.$Properties} message NetStats message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            NetStats.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a NetStats message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.diag.NetStats
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.diag.NetStats & onrp.diag.NetStats.$Shape} NetStats
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            NetStats.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.diag.NetStats();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message["in"] = value;
+                            else
+                                delete message["in"];
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.out = value;
+                            else
+                                delete message.out;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.pduOut = value;
+                            else
+                                delete message.pduOut;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.retx = value;
+                            else
+                                delete message.retx;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.segIn = value;
+                            else
+                                delete message.segIn;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.unknownEp = value;
+                            else
+                                delete message.unknownEp;
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.tooLong = value;
+                            else
+                                delete message.tooLong;
+                            continue;
+                        }
+                    case 8: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.badHdr = value;
+                            else
+                                delete message.badHdr;
+                            continue;
+                        }
+                    case 9: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.notOurs = value;
+                            else
+                                delete message.notOurs;
+                            continue;
+                        }
+                    case 10: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.dup = value;
+                            else
+                                delete message.dup;
+                            continue;
+                        }
+                    case 11: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.discarded = value;
+                            else
+                                delete message.discarded;
+                            continue;
+                        }
+                    case 12: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.joinOnly = value;
+                            else
+                                delete message.joinOnly;
+                            continue;
+                        }
+                    case 13: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.expired = value;
+                            else
+                                delete message.expired;
+                            continue;
+                        }
+                    case 14: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.lost = value;
+                            else
+                                delete message.lost;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a NetStats message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.diag.NetStats
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.diag.NetStats & onrp.diag.NetStats.$Shape} NetStats
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            NetStats.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a NetStats message.
+             * @function verify
+             * @memberof onrp.diag.NetStats
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            NetStats.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message["in"] != null && $Object.hasOwnProperty.call(message, "in"))
+                    if (!$util.isInteger(message["in"]))
+                        return "in: integer expected";
+                if (message.out != null && $Object.hasOwnProperty.call(message, "out"))
+                    if (!$util.isInteger(message.out))
+                        return "out: integer expected";
+                if (message.pduOut != null && $Object.hasOwnProperty.call(message, "pduOut"))
+                    if (!$util.isInteger(message.pduOut))
+                        return "pduOut: integer expected";
+                if (message.retx != null && $Object.hasOwnProperty.call(message, "retx"))
+                    if (!$util.isInteger(message.retx))
+                        return "retx: integer expected";
+                if (message.segIn != null && $Object.hasOwnProperty.call(message, "segIn"))
+                    if (!$util.isInteger(message.segIn))
+                        return "segIn: integer expected";
+                if (message.unknownEp != null && $Object.hasOwnProperty.call(message, "unknownEp"))
+                    if (!$util.isInteger(message.unknownEp))
+                        return "unknownEp: integer expected";
+                if (message.tooLong != null && $Object.hasOwnProperty.call(message, "tooLong"))
+                    if (!$util.isInteger(message.tooLong))
+                        return "tooLong: integer expected";
+                if (message.badHdr != null && $Object.hasOwnProperty.call(message, "badHdr"))
+                    if (!$util.isInteger(message.badHdr))
+                        return "badHdr: integer expected";
+                if (message.notOurs != null && $Object.hasOwnProperty.call(message, "notOurs"))
+                    if (!$util.isInteger(message.notOurs))
+                        return "notOurs: integer expected";
+                if (message.dup != null && $Object.hasOwnProperty.call(message, "dup"))
+                    if (!$util.isInteger(message.dup))
+                        return "dup: integer expected";
+                if (message.discarded != null && $Object.hasOwnProperty.call(message, "discarded"))
+                    if (!$util.isInteger(message.discarded))
+                        return "discarded: integer expected";
+                if (message.joinOnly != null && $Object.hasOwnProperty.call(message, "joinOnly"))
+                    if (!$util.isInteger(message.joinOnly))
+                        return "joinOnly: integer expected";
+                if (message.expired != null && $Object.hasOwnProperty.call(message, "expired"))
+                    if (!$util.isInteger(message.expired))
+                        return "expired: integer expected";
+                if (message.lost != null && $Object.hasOwnProperty.call(message, "lost"))
+                    if (!$util.isInteger(message.lost))
+                        return "lost: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates a NetStats message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.diag.NetStats
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.diag.NetStats} NetStats
+             */
+            NetStats.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.diag.NetStats)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.diag.NetStats: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.diag.NetStats();
+                if (object["in"] != null)
+                    if ($Number(object["in"]) !== 0)
+                        message["in"] = object["in"] >>> 0;
+                if (object.out != null)
+                    if ($Number(object.out) !== 0)
+                        message.out = object.out >>> 0;
+                if (object.pduOut != null)
+                    if ($Number(object.pduOut) !== 0)
+                        message.pduOut = object.pduOut >>> 0;
+                if (object.retx != null)
+                    if ($Number(object.retx) !== 0)
+                        message.retx = object.retx >>> 0;
+                if (object.segIn != null)
+                    if ($Number(object.segIn) !== 0)
+                        message.segIn = object.segIn >>> 0;
+                if (object.unknownEp != null)
+                    if ($Number(object.unknownEp) !== 0)
+                        message.unknownEp = object.unknownEp >>> 0;
+                if (object.tooLong != null)
+                    if ($Number(object.tooLong) !== 0)
+                        message.tooLong = object.tooLong >>> 0;
+                if (object.badHdr != null)
+                    if ($Number(object.badHdr) !== 0)
+                        message.badHdr = object.badHdr >>> 0;
+                if (object.notOurs != null)
+                    if ($Number(object.notOurs) !== 0)
+                        message.notOurs = object.notOurs >>> 0;
+                if (object.dup != null)
+                    if ($Number(object.dup) !== 0)
+                        message.dup = object.dup >>> 0;
+                if (object.discarded != null)
+                    if ($Number(object.discarded) !== 0)
+                        message.discarded = object.discarded >>> 0;
+                if (object.joinOnly != null)
+                    if ($Number(object.joinOnly) !== 0)
+                        message.joinOnly = object.joinOnly >>> 0;
+                if (object.expired != null)
+                    if ($Number(object.expired) !== 0)
+                        message.expired = object.expired >>> 0;
+                if (object.lost != null)
+                    if ($Number(object.lost) !== 0)
+                        message.lost = object.lost >>> 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a NetStats message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.diag.NetStats
+             * @static
+             * @param {onrp.diag.NetStats} message NetStats
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            NetStats.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object["in"] = 0;
+                    object.out = 0;
+                    object.pduOut = 0;
+                    object.retx = 0;
+                    object.segIn = 0;
+                    object.unknownEp = 0;
+                    object.tooLong = 0;
+                    object.badHdr = 0;
+                    object.notOurs = 0;
+                    object.dup = 0;
+                    object.discarded = 0;
+                    object.joinOnly = 0;
+                    object.expired = 0;
+                    object.lost = 0;
+                }
+                if (message["in"] != null && $Object.hasOwnProperty.call(message, "in"))
+                    object["in"] = message["in"];
+                if (message.out != null && $Object.hasOwnProperty.call(message, "out"))
+                    object.out = message.out;
+                if (message.pduOut != null && $Object.hasOwnProperty.call(message, "pduOut"))
+                    object.pduOut = message.pduOut;
+                if (message.retx != null && $Object.hasOwnProperty.call(message, "retx"))
+                    object.retx = message.retx;
+                if (message.segIn != null && $Object.hasOwnProperty.call(message, "segIn"))
+                    object.segIn = message.segIn;
+                if (message.unknownEp != null && $Object.hasOwnProperty.call(message, "unknownEp"))
+                    object.unknownEp = message.unknownEp;
+                if (message.tooLong != null && $Object.hasOwnProperty.call(message, "tooLong"))
+                    object.tooLong = message.tooLong;
+                if (message.badHdr != null && $Object.hasOwnProperty.call(message, "badHdr"))
+                    object.badHdr = message.badHdr;
+                if (message.notOurs != null && $Object.hasOwnProperty.call(message, "notOurs"))
+                    object.notOurs = message.notOurs;
+                if (message.dup != null && $Object.hasOwnProperty.call(message, "dup"))
+                    object.dup = message.dup;
+                if (message.discarded != null && $Object.hasOwnProperty.call(message, "discarded"))
+                    object.discarded = message.discarded;
+                if (message.joinOnly != null && $Object.hasOwnProperty.call(message, "joinOnly"))
+                    object.joinOnly = message.joinOnly;
+                if (message.expired != null && $Object.hasOwnProperty.call(message, "expired"))
+                    object.expired = message.expired;
+                if (message.lost != null && $Object.hasOwnProperty.call(message, "lost"))
+                    object.lost = message.lost;
+                return object;
+            };
+
+            /**
+             * Converts this NetStats to JSON.
+             * @function toJSON
+             * @memberof onrp.diag.NetStats
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            NetStats.prototype.toJSON = function() {
+                return NetStats.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for NetStats
+             * @function getTypeUrl
+             * @memberof onrp.diag.NetStats
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            NetStats.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.diag.NetStats";
+            };
+
+            return NetStats;
+        })();
+
+        diag.FrameMap = (function() {
+
+            /**
+             * Properties of a FrameMap.
+             * @typedef {Object} onrp.diag.FrameMap.$Properties
+             * @property {number|null} [beaconLen] FrameMap beaconLen
+             * @property {number|null} [pitch] FrameMap pitch
+             * @property {number|null} [blocks] FrameMap blocks
+             * @property {number|null} [ulLen] FrameMap ulLen
+             * @property {number|null} [gap] FrameMap gap
+             * @property {number|null} [dlLen] FrameMap dlLen
+             * @property {number|null} [guard] FrameMap guard
+             * @property {number|null} [doorStart] FrameMap doorStart
+             * @property {number|null} [doorLen] FrameMap doorLen
+             * @property {number|null} [doorAnnStart] FrameMap doorAnnStart
+             * @property {number|null} [doorAnnLen] FrameMap doorAnnLen
+             * @property {number|null} [respBlock] FrameMap respBlock
+             * @property {number|Long|null} [busy] FrameMap busy
+             * @property {boolean|null} [busyValid] FrameMap busyValid
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a FrameMap.
+             * @memberof onrp.diag
+             * @interface IFrameMap
+             * @augments onrp.diag.FrameMap.$Properties
+             * @deprecated Use onrp.diag.FrameMap.$Properties instead.
+             */
+
+            /**
+             * Shape of a FrameMap.
+             * @typedef {onrp.diag.FrameMap.$Properties} onrp.diag.FrameMap.$Shape
+             */
+
+            /**
+             * Constructs a new FrameMap.
+             * @memberof onrp.diag
+             * @classdesc Represents a FrameMap.
+             * @constructor
+             * @param {onrp.diag.FrameMap.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const FrameMap = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * FrameMap beaconLen.
+             * @member {number} beaconLen
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             */
+            FrameMap.prototype.beaconLen = 0;
+
+            /**
+             * FrameMap pitch.
+             * @member {number} pitch
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             */
+            FrameMap.prototype.pitch = 0;
+
+            /**
+             * FrameMap blocks.
+             * @member {number} blocks
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             */
+            FrameMap.prototype.blocks = 0;
+
+            /**
+             * FrameMap ulLen.
+             * @member {number} ulLen
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             */
+            FrameMap.prototype.ulLen = 0;
+
+            /**
+             * FrameMap gap.
+             * @member {number} gap
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             */
+            FrameMap.prototype.gap = 0;
+
+            /**
+             * FrameMap dlLen.
+             * @member {number} dlLen
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             */
+            FrameMap.prototype.dlLen = 0;
+
+            /**
+             * FrameMap guard.
+             * @member {number} guard
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             */
+            FrameMap.prototype.guard = 0;
+
+            /**
+             * FrameMap doorStart.
+             * @member {number} doorStart
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             */
+            FrameMap.prototype.doorStart = 0;
+
+            /**
+             * FrameMap doorLen.
+             * @member {number} doorLen
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             */
+            FrameMap.prototype.doorLen = 0;
+
+            /**
+             * FrameMap doorAnnStart.
+             * @member {number} doorAnnStart
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             */
+            FrameMap.prototype.doorAnnStart = 0;
+
+            /**
+             * FrameMap doorAnnLen.
+             * @member {number} doorAnnLen
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             */
+            FrameMap.prototype.doorAnnLen = 0;
+
+            /**
+             * FrameMap respBlock.
+             * @member {number} respBlock
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             */
+            FrameMap.prototype.respBlock = 0;
+
+            /**
+             * FrameMap busy.
+             * @member {number|Long} busy
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             */
+            FrameMap.prototype.busy = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
+
+            /**
+             * FrameMap busyValid.
+             * @member {boolean} busyValid
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             */
+            FrameMap.prototype.busyValid = false;
+
+            /**
+             * Creates a new FrameMap instance using the specified properties.
+             * @function create
+             * @memberof onrp.diag.FrameMap
+             * @static
+             * @param {onrp.diag.FrameMap.$Properties=} [properties] Properties to set
+             * @returns {onrp.diag.FrameMap} FrameMap instance
+             * @type {{
+             *   (properties: onrp.diag.FrameMap.$Shape): onrp.diag.FrameMap & onrp.diag.FrameMap.$Shape;
+             *   (properties?: onrp.diag.FrameMap.$Properties): onrp.diag.FrameMap;
+             * }}
+             */
+            FrameMap.create = function(properties) {
+                return new FrameMap(properties);
+            };
+
+            /**
+             * Encodes the specified FrameMap message. Does not implicitly {@link onrp.diag.FrameMap.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.diag.FrameMap
+             * @static
+             * @param {onrp.diag.FrameMap.$Properties} message FrameMap message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            FrameMap.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.beaconLen != null && $Object.hasOwnProperty.call(message, "beaconLen") && message.beaconLen !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.beaconLen);
+                if (message.pitch != null && $Object.hasOwnProperty.call(message, "pitch") && message.pitch !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.pitch);
+                if (message.blocks != null && $Object.hasOwnProperty.call(message, "blocks") && message.blocks !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.blocks);
+                if (message.ulLen != null && $Object.hasOwnProperty.call(message, "ulLen") && message.ulLen !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.ulLen);
+                if (message.gap != null && $Object.hasOwnProperty.call(message, "gap") && message.gap !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.gap);
+                if (message.dlLen != null && $Object.hasOwnProperty.call(message, "dlLen") && message.dlLen !== 0)
+                    writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.dlLen);
+                if (message.guard != null && $Object.hasOwnProperty.call(message, "guard") && message.guard !== 0)
+                    writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.guard);
+                if (message.doorStart != null && $Object.hasOwnProperty.call(message, "doorStart") && message.doorStart !== 0)
+                    writer.uint32(/* id 8, wireType 0 =*/64).uint32(message.doorStart);
+                if (message.doorLen != null && $Object.hasOwnProperty.call(message, "doorLen") && message.doorLen !== 0)
+                    writer.uint32(/* id 9, wireType 0 =*/72).uint32(message.doorLen);
+                if (message.doorAnnStart != null && $Object.hasOwnProperty.call(message, "doorAnnStart") && message.doorAnnStart !== 0)
+                    writer.uint32(/* id 10, wireType 0 =*/80).uint32(message.doorAnnStart);
+                if (message.doorAnnLen != null && $Object.hasOwnProperty.call(message, "doorAnnLen") && message.doorAnnLen !== 0)
+                    writer.uint32(/* id 11, wireType 0 =*/88).uint32(message.doorAnnLen);
+                if (message.respBlock != null && $Object.hasOwnProperty.call(message, "respBlock") && message.respBlock !== 0)
+                    writer.uint32(/* id 12, wireType 0 =*/96).uint32(message.respBlock);
+                if (message.busy != null && $Object.hasOwnProperty.call(message, "busy") && (typeof message.busy === "object" ? message.busy.low || message.busy.high : message.busy !== 0))
+                    writer.uint32(/* id 13, wireType 0 =*/104).uint64(message.busy);
+                if (message.busyValid != null && $Object.hasOwnProperty.call(message, "busyValid") && message.busyValid !== false)
+                    writer.uint32(/* id 14, wireType 0 =*/112).bool(message.busyValid);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified FrameMap message, length delimited. Does not implicitly {@link onrp.diag.FrameMap.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.diag.FrameMap
+             * @static
+             * @param {onrp.diag.FrameMap.$Properties} message FrameMap message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            FrameMap.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a FrameMap message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.diag.FrameMap
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.diag.FrameMap & onrp.diag.FrameMap.$Shape} FrameMap
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            FrameMap.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.diag.FrameMap();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.beaconLen = value;
+                            else
+                                delete message.beaconLen;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.pitch = value;
+                            else
+                                delete message.pitch;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.blocks = value;
+                            else
+                                delete message.blocks;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.ulLen = value;
+                            else
+                                delete message.ulLen;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.gap = value;
+                            else
+                                delete message.gap;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.dlLen = value;
+                            else
+                                delete message.dlLen;
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.guard = value;
+                            else
+                                delete message.guard;
+                            continue;
+                        }
+                    case 8: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.doorStart = value;
+                            else
+                                delete message.doorStart;
+                            continue;
+                        }
+                    case 9: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.doorLen = value;
+                            else
+                                delete message.doorLen;
+                            continue;
+                        }
+                    case 10: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.doorAnnStart = value;
+                            else
+                                delete message.doorAnnStart;
+                            continue;
+                        }
+                    case 11: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.doorAnnLen = value;
+                            else
+                                delete message.doorAnnLen;
+                            continue;
+                        }
+                    case 12: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.respBlock = value;
+                            else
+                                delete message.respBlock;
+                            continue;
+                        }
+                    case 13: {
+                            if (wireType !== 0)
+                                break;
+                            if (typeof (value = reader.uint64()) === "object" ? value.low || value.high : value !== 0)
+                                message.busy = value;
+                            else
+                                delete message.busy;
+                            continue;
+                        }
+                    case 14: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.busyValid = value;
+                            else
+                                delete message.busyValid;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a FrameMap message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.diag.FrameMap
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.diag.FrameMap & onrp.diag.FrameMap.$Shape} FrameMap
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            FrameMap.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a FrameMap message.
+             * @function verify
+             * @memberof onrp.diag.FrameMap
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            FrameMap.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.beaconLen != null && $Object.hasOwnProperty.call(message, "beaconLen"))
+                    if (!$util.isInteger(message.beaconLen))
+                        return "beaconLen: integer expected";
+                if (message.pitch != null && $Object.hasOwnProperty.call(message, "pitch"))
+                    if (!$util.isInteger(message.pitch))
+                        return "pitch: integer expected";
+                if (message.blocks != null && $Object.hasOwnProperty.call(message, "blocks"))
+                    if (!$util.isInteger(message.blocks))
+                        return "blocks: integer expected";
+                if (message.ulLen != null && $Object.hasOwnProperty.call(message, "ulLen"))
+                    if (!$util.isInteger(message.ulLen))
+                        return "ulLen: integer expected";
+                if (message.gap != null && $Object.hasOwnProperty.call(message, "gap"))
+                    if (!$util.isInteger(message.gap))
+                        return "gap: integer expected";
+                if (message.dlLen != null && $Object.hasOwnProperty.call(message, "dlLen"))
+                    if (!$util.isInteger(message.dlLen))
+                        return "dlLen: integer expected";
+                if (message.guard != null && $Object.hasOwnProperty.call(message, "guard"))
+                    if (!$util.isInteger(message.guard))
+                        return "guard: integer expected";
+                if (message.doorStart != null && $Object.hasOwnProperty.call(message, "doorStart"))
+                    if (!$util.isInteger(message.doorStart))
+                        return "doorStart: integer expected";
+                if (message.doorLen != null && $Object.hasOwnProperty.call(message, "doorLen"))
+                    if (!$util.isInteger(message.doorLen))
+                        return "doorLen: integer expected";
+                if (message.doorAnnStart != null && $Object.hasOwnProperty.call(message, "doorAnnStart"))
+                    if (!$util.isInteger(message.doorAnnStart))
+                        return "doorAnnStart: integer expected";
+                if (message.doorAnnLen != null && $Object.hasOwnProperty.call(message, "doorAnnLen"))
+                    if (!$util.isInteger(message.doorAnnLen))
+                        return "doorAnnLen: integer expected";
+                if (message.respBlock != null && $Object.hasOwnProperty.call(message, "respBlock"))
+                    if (!$util.isInteger(message.respBlock))
+                        return "respBlock: integer expected";
+                if (message.busy != null && $Object.hasOwnProperty.call(message, "busy"))
+                    if (!$util.isInteger(message.busy) && !(message.busy && $util.isInteger(message.busy.low) && $util.isInteger(message.busy.high)))
+                        return "busy: integer|Long expected";
+                if (message.busyValid != null && $Object.hasOwnProperty.call(message, "busyValid"))
+                    if (typeof message.busyValid !== "boolean")
+                        return "busyValid: boolean expected";
+                return null;
+            };
+
+            /**
+             * Creates a FrameMap message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.diag.FrameMap
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.diag.FrameMap} FrameMap
+             */
+            FrameMap.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.diag.FrameMap)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.diag.FrameMap: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.diag.FrameMap();
+                if (object.beaconLen != null)
+                    if ($Number(object.beaconLen) !== 0)
+                        message.beaconLen = object.beaconLen >>> 0;
+                if (object.pitch != null)
+                    if ($Number(object.pitch) !== 0)
+                        message.pitch = object.pitch >>> 0;
+                if (object.blocks != null)
+                    if ($Number(object.blocks) !== 0)
+                        message.blocks = object.blocks >>> 0;
+                if (object.ulLen != null)
+                    if ($Number(object.ulLen) !== 0)
+                        message.ulLen = object.ulLen >>> 0;
+                if (object.gap != null)
+                    if ($Number(object.gap) !== 0)
+                        message.gap = object.gap >>> 0;
+                if (object.dlLen != null)
+                    if ($Number(object.dlLen) !== 0)
+                        message.dlLen = object.dlLen >>> 0;
+                if (object.guard != null)
+                    if ($Number(object.guard) !== 0)
+                        message.guard = object.guard >>> 0;
+                if (object.doorStart != null)
+                    if ($Number(object.doorStart) !== 0)
+                        message.doorStart = object.doorStart >>> 0;
+                if (object.doorLen != null)
+                    if ($Number(object.doorLen) !== 0)
+                        message.doorLen = object.doorLen >>> 0;
+                if (object.doorAnnStart != null)
+                    if ($Number(object.doorAnnStart) !== 0)
+                        message.doorAnnStart = object.doorAnnStart >>> 0;
+                if (object.doorAnnLen != null)
+                    if ($Number(object.doorAnnLen) !== 0)
+                        message.doorAnnLen = object.doorAnnLen >>> 0;
+                if (object.respBlock != null)
+                    if ($Number(object.respBlock) !== 0)
+                        message.respBlock = object.respBlock >>> 0;
+                if (object.busy != null)
+                    if (typeof object.busy === "object" ? object.busy.low || object.busy.high : $Number(object.busy) !== 0)
+                        if ($util.Long)
+                            message.busy = $util.Long.fromValue(object.busy, true);
+                        else if (typeof object.busy === "string")
+                            message.busy = $parseInt(object.busy, 10);
+                        else if (typeof object.busy === "number")
+                            message.busy = object.busy;
+                        else if (typeof object.busy === "object")
+                            message.busy = new $util.LongBits(object.busy.low >>> 0, object.busy.high >>> 0).toNumber(true);
+                if (object.busyValid != null)
+                    if (object.busyValid)
+                        message.busyValid = $Boolean(object.busyValid);
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a FrameMap message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.diag.FrameMap
+             * @static
+             * @param {onrp.diag.FrameMap} message FrameMap
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            FrameMap.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.beaconLen = 0;
+                    object.pitch = 0;
+                    object.blocks = 0;
+                    object.ulLen = 0;
+                    object.gap = 0;
+                    object.dlLen = 0;
+                    object.guard = 0;
+                    object.doorStart = 0;
+                    object.doorLen = 0;
+                    object.doorAnnStart = 0;
+                    object.doorAnnLen = 0;
+                    object.respBlock = 0;
+                    if ($util.Long) {
+                        let long = new $util.Long(0, 0, true);
+                        object.busy = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
+                    } else
+                        object.busy = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
+                    object.busyValid = false;
+                }
+                if (message.beaconLen != null && $Object.hasOwnProperty.call(message, "beaconLen"))
+                    object.beaconLen = message.beaconLen;
+                if (message.pitch != null && $Object.hasOwnProperty.call(message, "pitch"))
+                    object.pitch = message.pitch;
+                if (message.blocks != null && $Object.hasOwnProperty.call(message, "blocks"))
+                    object.blocks = message.blocks;
+                if (message.ulLen != null && $Object.hasOwnProperty.call(message, "ulLen"))
+                    object.ulLen = message.ulLen;
+                if (message.gap != null && $Object.hasOwnProperty.call(message, "gap"))
+                    object.gap = message.gap;
+                if (message.dlLen != null && $Object.hasOwnProperty.call(message, "dlLen"))
+                    object.dlLen = message.dlLen;
+                if (message.guard != null && $Object.hasOwnProperty.call(message, "guard"))
+                    object.guard = message.guard;
+                if (message.doorStart != null && $Object.hasOwnProperty.call(message, "doorStart"))
+                    object.doorStart = message.doorStart;
+                if (message.doorLen != null && $Object.hasOwnProperty.call(message, "doorLen"))
+                    object.doorLen = message.doorLen;
+                if (message.doorAnnStart != null && $Object.hasOwnProperty.call(message, "doorAnnStart"))
+                    object.doorAnnStart = message.doorAnnStart;
+                if (message.doorAnnLen != null && $Object.hasOwnProperty.call(message, "doorAnnLen"))
+                    object.doorAnnLen = message.doorAnnLen;
+                if (message.respBlock != null && $Object.hasOwnProperty.call(message, "respBlock"))
+                    object.respBlock = message.respBlock;
+                if (message.busy != null && $Object.hasOwnProperty.call(message, "busy"))
+                    if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
+                        object.busy = typeof message.busy === "number" ? $BigInt(message.busy) : $util.Long.fromBits(message.busy.low >>> 0, message.busy.high >>> 0, true).toBigInt();
+                    else if (typeof message.busy === "number")
+                        object.busy = options.longs === $String ? $String(message.busy) : message.busy;
+                    else
+                        object.busy = options.longs === $String ? $util.Long.prototype.toString.call(message.busy) : options.longs === $Number ? new $util.LongBits(message.busy.low >>> 0, message.busy.high >>> 0).toNumber(true) : message.busy;
+                if (message.busyValid != null && $Object.hasOwnProperty.call(message, "busyValid"))
+                    object.busyValid = message.busyValid;
+                return object;
+            };
+
+            /**
+             * Converts this FrameMap to JSON.
+             * @function toJSON
+             * @memberof onrp.diag.FrameMap
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            FrameMap.prototype.toJSON = function() {
+                return FrameMap.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for FrameMap
+             * @function getTypeUrl
+             * @memberof onrp.diag.FrameMap
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            FrameMap.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.diag.FrameMap";
+            };
+
+            return FrameMap;
+        })();
+
+        diag.Child = (function() {
+
+            /**
+             * Properties of a Child.
+             * @typedef {Object} onrp.diag.Child.$Properties
+             * @property {number|null} [longId] Child longId
+             * @property {number|null} [shortId] Child shortId
+             * @property {boolean|null} [powerConst] Child powerConst
+             * @property {boolean|null} [ftMode] Child ftMode
+             * @property {string|null} [policy] Child policy
+             * @property {onrp.diag.Link.$Properties|null} [link] Child link
+             * @property {number|null} [sec] Child sec
+             * @property {boolean|null} [pledge] Child pledge
+             * @property {boolean|null} [releasePending] Child releasePending
+             * @property {onrp.diag.Alloc.$Properties|null} [alloc] Child alloc
+             * @property {number|null} [lastSeenMs] Child lastSeenMs
+             * @property {number|null} [rssi_2] Child rssi_2
+             * @property {number|null} [snr] Child snr
+             * @property {boolean|null} [t2Valid] Child t2Valid
+             * @property {number|null} [t2Corr] Child t2Corr
+             * @property {number|null} [queued] Child queued
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a Child.
+             * @memberof onrp.diag
+             * @interface IChild
+             * @augments onrp.diag.Child.$Properties
+             * @deprecated Use onrp.diag.Child.$Properties instead.
+             */
+
+            /**
+             * Shape of a Child.
+             * @typedef {onrp.diag.Child.$Properties} onrp.diag.Child.$Shape
+             */
+
+            /**
+             * Constructs a new Child.
+             * @memberof onrp.diag
+             * @classdesc Represents a Child.
+             * @constructor
+             * @param {onrp.diag.Child.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const Child = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * Child longId.
+             * @member {number} longId
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.longId = 0;
+
+            /**
+             * Child shortId.
+             * @member {number} shortId
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.shortId = 0;
+
+            /**
+             * Child powerConst.
+             * @member {boolean} powerConst
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.powerConst = false;
+
+            /**
+             * Child ftMode.
+             * @member {boolean} ftMode
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.ftMode = false;
+
+            /**
+             * Child policy.
+             * @member {string} policy
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.policy = "";
+
+            /**
+             * Child link.
+             * @member {onrp.diag.Link.$Properties|null|undefined} link
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.link = null;
+
+            /**
+             * Child sec.
+             * @member {number} sec
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.sec = 0;
+
+            /**
+             * Child pledge.
+             * @member {boolean} pledge
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.pledge = false;
+
+            /**
+             * Child releasePending.
+             * @member {boolean} releasePending
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.releasePending = false;
+
+            /**
+             * Child alloc.
+             * @member {onrp.diag.Alloc.$Properties|null|undefined} alloc
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.alloc = null;
+
+            /**
+             * Child lastSeenMs.
+             * @member {number} lastSeenMs
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.lastSeenMs = 0;
+
+            /**
+             * Child rssi_2.
+             * @member {number} rssi_2
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.rssi_2 = 0;
+
+            /**
+             * Child snr.
+             * @member {number} snr
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.snr = 0;
+
+            /**
+             * Child t2Valid.
+             * @member {boolean} t2Valid
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.t2Valid = false;
+
+            /**
+             * Child t2Corr.
+             * @member {number} t2Corr
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.t2Corr = 0;
+
+            /**
+             * Child queued.
+             * @member {number} queued
+             * @memberof onrp.diag.Child
+             * @instance
+             */
+            Child.prototype.queued = 0;
+
+            /**
+             * Creates a new Child instance using the specified properties.
+             * @function create
+             * @memberof onrp.diag.Child
+             * @static
+             * @param {onrp.diag.Child.$Properties=} [properties] Properties to set
+             * @returns {onrp.diag.Child} Child instance
+             * @type {{
+             *   (properties: onrp.diag.Child.$Shape): onrp.diag.Child & onrp.diag.Child.$Shape;
+             *   (properties?: onrp.diag.Child.$Properties): onrp.diag.Child;
+             * }}
+             */
+            Child.create = function(properties) {
+                return new Child(properties);
+            };
+
+            /**
+             * Encodes the specified Child message. Does not implicitly {@link onrp.diag.Child.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.diag.Child
+             * @static
+             * @param {onrp.diag.Child.$Properties} message Child message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Child.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.longId != null && $Object.hasOwnProperty.call(message, "longId") && message.longId !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.longId);
+                if (message.shortId != null && $Object.hasOwnProperty.call(message, "shortId") && message.shortId !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.shortId);
+                if (message.powerConst != null && $Object.hasOwnProperty.call(message, "powerConst") && message.powerConst !== false)
+                    writer.uint32(/* id 3, wireType 0 =*/24).bool(message.powerConst);
+                if (message.ftMode != null && $Object.hasOwnProperty.call(message, "ftMode") && message.ftMode !== false)
+                    writer.uint32(/* id 4, wireType 0 =*/32).bool(message.ftMode);
+                if (message.policy != null && $Object.hasOwnProperty.call(message, "policy") && message.policy !== "")
+                    writer.uint32(/* id 5, wireType 2 =*/42).string(message.policy);
+                if (message.link != null && $Object.hasOwnProperty.call(message, "link"))
+                    $root.onrp.diag.Link.encode(message.link, writer.uint32(/* id 6, wireType 2 =*/50).fork(), _depth + 1).ldelim();
+                if (message.sec != null && $Object.hasOwnProperty.call(message, "sec") && message.sec !== 0)
+                    writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.sec);
+                if (message.pledge != null && $Object.hasOwnProperty.call(message, "pledge") && message.pledge !== false)
+                    writer.uint32(/* id 8, wireType 0 =*/64).bool(message.pledge);
+                if (message.releasePending != null && $Object.hasOwnProperty.call(message, "releasePending") && message.releasePending !== false)
+                    writer.uint32(/* id 9, wireType 0 =*/72).bool(message.releasePending);
+                if (message.alloc != null && $Object.hasOwnProperty.call(message, "alloc"))
+                    $root.onrp.diag.Alloc.encode(message.alloc, writer.uint32(/* id 10, wireType 2 =*/82).fork(), _depth + 1).ldelim();
+                if (message.lastSeenMs != null && $Object.hasOwnProperty.call(message, "lastSeenMs") && message.lastSeenMs !== 0)
+                    writer.uint32(/* id 11, wireType 0 =*/88).uint32(message.lastSeenMs);
+                if (message.rssi_2 != null && $Object.hasOwnProperty.call(message, "rssi_2") && message.rssi_2 !== 0)
+                    writer.uint32(/* id 12, wireType 0 =*/96).sint32(message.rssi_2);
+                if (message.snr != null && $Object.hasOwnProperty.call(message, "snr") && message.snr !== 0)
+                    writer.uint32(/* id 13, wireType 0 =*/104).sint32(message.snr);
+                if (message.t2Valid != null && $Object.hasOwnProperty.call(message, "t2Valid") && message.t2Valid !== false)
+                    writer.uint32(/* id 14, wireType 0 =*/112).bool(message.t2Valid);
+                if (message.t2Corr != null && $Object.hasOwnProperty.call(message, "t2Corr") && message.t2Corr !== 0)
+                    writer.uint32(/* id 15, wireType 0 =*/120).sint32(message.t2Corr);
+                if (message.queued != null && $Object.hasOwnProperty.call(message, "queued") && message.queued !== 0)
+                    writer.uint32(/* id 16, wireType 0 =*/128).uint32(message.queued);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified Child message, length delimited. Does not implicitly {@link onrp.diag.Child.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.diag.Child
+             * @static
+             * @param {onrp.diag.Child.$Properties} message Child message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Child.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a Child message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.diag.Child
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.diag.Child & onrp.diag.Child.$Shape} Child
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Child.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.diag.Child();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.longId = value;
+                            else
+                                delete message.longId;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.shortId = value;
+                            else
+                                delete message.shortId;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.powerConst = value;
+                            else
+                                delete message.powerConst;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.ftMode = value;
+                            else
+                                delete message.ftMode;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.policy = value;
+                            else
+                                delete message.policy;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 2)
+                                break;
+                            message.link = $root.onrp.diag.Link.decode(reader, reader.size(), $undefined, _depth + 1, message.link);
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.sec = value;
+                            else
+                                delete message.sec;
+                            continue;
+                        }
+                    case 8: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.pledge = value;
+                            else
+                                delete message.pledge;
+                            continue;
+                        }
+                    case 9: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.releasePending = value;
+                            else
+                                delete message.releasePending;
+                            continue;
+                        }
+                    case 10: {
+                            if (wireType !== 2)
+                                break;
+                            message.alloc = $root.onrp.diag.Alloc.decode(reader, reader.size(), $undefined, _depth + 1, message.alloc);
+                            continue;
+                        }
+                    case 11: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.lastSeenMs = value;
+                            else
+                                delete message.lastSeenMs;
+                            continue;
+                        }
+                    case 12: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.rssi_2 = value;
+                            else
+                                delete message.rssi_2;
+                            continue;
+                        }
+                    case 13: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.snr = value;
+                            else
+                                delete message.snr;
+                            continue;
+                        }
+                    case 14: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.t2Valid = value;
+                            else
+                                delete message.t2Valid;
+                            continue;
+                        }
+                    case 15: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.t2Corr = value;
+                            else
+                                delete message.t2Corr;
+                            continue;
+                        }
+                    case 16: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.queued = value;
+                            else
+                                delete message.queued;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a Child message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.diag.Child
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.diag.Child & onrp.diag.Child.$Shape} Child
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Child.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a Child message.
+             * @function verify
+             * @memberof onrp.diag.Child
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            Child.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.longId != null && $Object.hasOwnProperty.call(message, "longId"))
+                    if (!$util.isInteger(message.longId))
+                        return "longId: integer expected";
+                if (message.shortId != null && $Object.hasOwnProperty.call(message, "shortId"))
+                    if (!$util.isInteger(message.shortId))
+                        return "shortId: integer expected";
+                if (message.powerConst != null && $Object.hasOwnProperty.call(message, "powerConst"))
+                    if (typeof message.powerConst !== "boolean")
+                        return "powerConst: boolean expected";
+                if (message.ftMode != null && $Object.hasOwnProperty.call(message, "ftMode"))
+                    if (typeof message.ftMode !== "boolean")
+                        return "ftMode: boolean expected";
+                if (message.policy != null && $Object.hasOwnProperty.call(message, "policy"))
+                    if (!$util.isString(message.policy))
+                        return "policy: string expected";
+                if (message.link != null && $Object.hasOwnProperty.call(message, "link")) {
+                    let error = $root.onrp.diag.Link.verify(message.link, _depth + 1);
+                    if (error)
+                        return "link." + error;
+                }
+                if (message.sec != null && $Object.hasOwnProperty.call(message, "sec"))
+                    if (!$util.isInteger(message.sec))
+                        return "sec: integer expected";
+                if (message.pledge != null && $Object.hasOwnProperty.call(message, "pledge"))
+                    if (typeof message.pledge !== "boolean")
+                        return "pledge: boolean expected";
+                if (message.releasePending != null && $Object.hasOwnProperty.call(message, "releasePending"))
+                    if (typeof message.releasePending !== "boolean")
+                        return "releasePending: boolean expected";
+                if (message.alloc != null && $Object.hasOwnProperty.call(message, "alloc")) {
+                    let error = $root.onrp.diag.Alloc.verify(message.alloc, _depth + 1);
+                    if (error)
+                        return "alloc." + error;
+                }
+                if (message.lastSeenMs != null && $Object.hasOwnProperty.call(message, "lastSeenMs"))
+                    if (!$util.isInteger(message.lastSeenMs))
+                        return "lastSeenMs: integer expected";
+                if (message.rssi_2 != null && $Object.hasOwnProperty.call(message, "rssi_2"))
+                    if (!$util.isInteger(message.rssi_2))
+                        return "rssi_2: integer expected";
+                if (message.snr != null && $Object.hasOwnProperty.call(message, "snr"))
+                    if (!$util.isInteger(message.snr))
+                        return "snr: integer expected";
+                if (message.t2Valid != null && $Object.hasOwnProperty.call(message, "t2Valid"))
+                    if (typeof message.t2Valid !== "boolean")
+                        return "t2Valid: boolean expected";
+                if (message.t2Corr != null && $Object.hasOwnProperty.call(message, "t2Corr"))
+                    if (!$util.isInteger(message.t2Corr))
+                        return "t2Corr: integer expected";
+                if (message.queued != null && $Object.hasOwnProperty.call(message, "queued"))
+                    if (!$util.isInteger(message.queued))
+                        return "queued: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates a Child message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.diag.Child
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.diag.Child} Child
+             */
+            Child.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.diag.Child)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.diag.Child: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.diag.Child();
+                if (object.longId != null)
+                    if ($Number(object.longId) !== 0)
+                        message.longId = object.longId >>> 0;
+                if (object.shortId != null)
+                    if ($Number(object.shortId) !== 0)
+                        message.shortId = object.shortId >>> 0;
+                if (object.powerConst != null)
+                    if (object.powerConst)
+                        message.powerConst = $Boolean(object.powerConst);
+                if (object.ftMode != null)
+                    if (object.ftMode)
+                        message.ftMode = $Boolean(object.ftMode);
+                if (object.policy != null)
+                    if (typeof object.policy !== "string" || object.policy.length)
+                        message.policy = $String(object.policy);
+                if (object.link != null) {
+                    if (!$util.isObject(object.link))
+                        throw $TypeError(".onrp.diag.Child.link: object expected");
+                    message.link = $root.onrp.diag.Link.fromObject(object.link, _depth + 1);
+                }
+                if (object.sec != null)
+                    if ($Number(object.sec) !== 0)
+                        message.sec = object.sec >>> 0;
+                if (object.pledge != null)
+                    if (object.pledge)
+                        message.pledge = $Boolean(object.pledge);
+                if (object.releasePending != null)
+                    if (object.releasePending)
+                        message.releasePending = $Boolean(object.releasePending);
+                if (object.alloc != null) {
+                    if (!$util.isObject(object.alloc))
+                        throw $TypeError(".onrp.diag.Child.alloc: object expected");
+                    message.alloc = $root.onrp.diag.Alloc.fromObject(object.alloc, _depth + 1);
+                }
+                if (object.lastSeenMs != null)
+                    if ($Number(object.lastSeenMs) !== 0)
+                        message.lastSeenMs = object.lastSeenMs >>> 0;
+                if (object.rssi_2 != null)
+                    if ($Number(object.rssi_2) !== 0)
+                        message.rssi_2 = object.rssi_2 | 0;
+                if (object.snr != null)
+                    if ($Number(object.snr) !== 0)
+                        message.snr = object.snr | 0;
+                if (object.t2Valid != null)
+                    if (object.t2Valid)
+                        message.t2Valid = $Boolean(object.t2Valid);
+                if (object.t2Corr != null)
+                    if ($Number(object.t2Corr) !== 0)
+                        message.t2Corr = object.t2Corr | 0;
+                if (object.queued != null)
+                    if ($Number(object.queued) !== 0)
+                        message.queued = object.queued >>> 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a Child message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.diag.Child
+             * @static
+             * @param {onrp.diag.Child} message Child
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            Child.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.longId = 0;
+                    object.shortId = 0;
+                    object.powerConst = false;
+                    object.ftMode = false;
+                    object.policy = "";
+                    object.link = null;
+                    object.sec = 0;
+                    object.pledge = false;
+                    object.releasePending = false;
+                    object.alloc = null;
+                    object.lastSeenMs = 0;
+                    object.rssi_2 = 0;
+                    object.snr = 0;
+                    object.t2Valid = false;
+                    object.t2Corr = 0;
+                    object.queued = 0;
+                }
+                if (message.longId != null && $Object.hasOwnProperty.call(message, "longId"))
+                    object.longId = message.longId;
+                if (message.shortId != null && $Object.hasOwnProperty.call(message, "shortId"))
+                    object.shortId = message.shortId;
+                if (message.powerConst != null && $Object.hasOwnProperty.call(message, "powerConst"))
+                    object.powerConst = message.powerConst;
+                if (message.ftMode != null && $Object.hasOwnProperty.call(message, "ftMode"))
+                    object.ftMode = message.ftMode;
+                if (message.policy != null && $Object.hasOwnProperty.call(message, "policy"))
+                    object.policy = message.policy;
+                if (message.link != null && $Object.hasOwnProperty.call(message, "link"))
+                    object.link = $root.onrp.diag.Link.toObject(message.link, options, _depth + 1);
+                if (message.sec != null && $Object.hasOwnProperty.call(message, "sec"))
+                    object.sec = message.sec;
+                if (message.pledge != null && $Object.hasOwnProperty.call(message, "pledge"))
+                    object.pledge = message.pledge;
+                if (message.releasePending != null && $Object.hasOwnProperty.call(message, "releasePending"))
+                    object.releasePending = message.releasePending;
+                if (message.alloc != null && $Object.hasOwnProperty.call(message, "alloc"))
+                    object.alloc = $root.onrp.diag.Alloc.toObject(message.alloc, options, _depth + 1);
+                if (message.lastSeenMs != null && $Object.hasOwnProperty.call(message, "lastSeenMs"))
+                    object.lastSeenMs = message.lastSeenMs;
+                if (message.rssi_2 != null && $Object.hasOwnProperty.call(message, "rssi_2"))
+                    object.rssi_2 = message.rssi_2;
+                if (message.snr != null && $Object.hasOwnProperty.call(message, "snr"))
+                    object.snr = message.snr;
+                if (message.t2Valid != null && $Object.hasOwnProperty.call(message, "t2Valid"))
+                    object.t2Valid = message.t2Valid;
+                if (message.t2Corr != null && $Object.hasOwnProperty.call(message, "t2Corr"))
+                    object.t2Corr = message.t2Corr;
+                if (message.queued != null && $Object.hasOwnProperty.call(message, "queued"))
+                    object.queued = message.queued;
+                return object;
+            };
+
+            /**
+             * Converts this Child to JSON.
+             * @function toJSON
+             * @memberof onrp.diag.Child
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            Child.prototype.toJSON = function() {
+                return Child.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for Child
+             * @function getTypeUrl
+             * @memberof onrp.diag.Child
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            Child.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.diag.Child";
+            };
+
+            return Child;
+        })();
+
+        diag.System = (function() {
+
+            /**
+             * Properties of a System.
+             * @typedef {Object} onrp.diag.System.$Properties
+             * @property {number|null} [uptimeS] System uptimeS
+             * @property {string|null} [firmware] System firmware
+             * @property {string|null} [modemFirmware] System modemFirmware
+             * @property {number|null} [resetCause] System resetCause
+             * @property {number|null} [batteryMv] System batteryMv
+             * @property {boolean|null} [charging] System charging
+             * @property {number|null} [power] System power
+             * @property {number|null} [heapFree] System heapFree
+             * @property {number|null} [heapMin] System heapMin
+             * @property {number|null} [temperatureC] System temperatureC
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a System.
+             * @memberof onrp.diag
+             * @interface ISystem
+             * @augments onrp.diag.System.$Properties
+             * @deprecated Use onrp.diag.System.$Properties instead.
+             */
+
+            /**
+             * Shape of a System.
+             * @typedef {onrp.diag.System.$Properties} onrp.diag.System.$Shape
+             */
+
+            /**
+             * Constructs a new System.
+             * @memberof onrp.diag
+             * @classdesc Represents a System.
+             * @constructor
+             * @param {onrp.diag.System.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const System = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * System uptimeS.
+             * @member {number} uptimeS
+             * @memberof onrp.diag.System
+             * @instance
+             */
+            System.prototype.uptimeS = 0;
+
+            /**
+             * System firmware.
+             * @member {string} firmware
+             * @memberof onrp.diag.System
+             * @instance
+             */
+            System.prototype.firmware = "";
+
+            /**
+             * System modemFirmware.
+             * @member {string} modemFirmware
+             * @memberof onrp.diag.System
+             * @instance
+             */
+            System.prototype.modemFirmware = "";
+
+            /**
+             * System resetCause.
+             * @member {number} resetCause
+             * @memberof onrp.diag.System
+             * @instance
+             */
+            System.prototype.resetCause = 0;
+
+            /**
+             * System batteryMv.
+             * @member {number} batteryMv
+             * @memberof onrp.diag.System
+             * @instance
+             */
+            System.prototype.batteryMv = 0;
+
+            /**
+             * System charging.
+             * @member {boolean} charging
+             * @memberof onrp.diag.System
+             * @instance
+             */
+            System.prototype.charging = false;
+
+            /**
+             * System power.
+             * @member {number} power
+             * @memberof onrp.diag.System
+             * @instance
+             */
+            System.prototype.power = 0;
+
+            /**
+             * System heapFree.
+             * @member {number} heapFree
+             * @memberof onrp.diag.System
+             * @instance
+             */
+            System.prototype.heapFree = 0;
+
+            /**
+             * System heapMin.
+             * @member {number} heapMin
+             * @memberof onrp.diag.System
+             * @instance
+             */
+            System.prototype.heapMin = 0;
+
+            /**
+             * System temperatureC.
+             * @member {number} temperatureC
+             * @memberof onrp.diag.System
+             * @instance
+             */
+            System.prototype.temperatureC = 0;
+
+            /**
+             * Creates a new System instance using the specified properties.
+             * @function create
+             * @memberof onrp.diag.System
+             * @static
+             * @param {onrp.diag.System.$Properties=} [properties] Properties to set
+             * @returns {onrp.diag.System} System instance
+             * @type {{
+             *   (properties: onrp.diag.System.$Shape): onrp.diag.System & onrp.diag.System.$Shape;
+             *   (properties?: onrp.diag.System.$Properties): onrp.diag.System;
+             * }}
+             */
+            System.create = function(properties) {
+                return new System(properties);
+            };
+
+            /**
+             * Encodes the specified System message. Does not implicitly {@link onrp.diag.System.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.diag.System
+             * @static
+             * @param {onrp.diag.System.$Properties} message System message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            System.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS") && message.uptimeS !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.uptimeS);
+                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware") && message.firmware !== "")
+                    writer.uint32(/* id 2, wireType 2 =*/18).string(message.firmware);
+                if (message.modemFirmware != null && $Object.hasOwnProperty.call(message, "modemFirmware") && message.modemFirmware !== "")
+                    writer.uint32(/* id 3, wireType 2 =*/26).string(message.modemFirmware);
+                if (message.resetCause != null && $Object.hasOwnProperty.call(message, "resetCause") && message.resetCause !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.resetCause);
+                if (message.batteryMv != null && $Object.hasOwnProperty.call(message, "batteryMv") && message.batteryMv !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.batteryMv);
+                if (message.charging != null && $Object.hasOwnProperty.call(message, "charging") && message.charging !== false)
+                    writer.uint32(/* id 6, wireType 0 =*/48).bool(message.charging);
+                if (message.power != null && $Object.hasOwnProperty.call(message, "power") && message.power !== 0)
+                    writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.power);
+                if (message.heapFree != null && $Object.hasOwnProperty.call(message, "heapFree") && message.heapFree !== 0)
+                    writer.uint32(/* id 8, wireType 0 =*/64).uint32(message.heapFree);
+                if (message.heapMin != null && $Object.hasOwnProperty.call(message, "heapMin") && message.heapMin !== 0)
+                    writer.uint32(/* id 9, wireType 0 =*/72).uint32(message.heapMin);
+                if (message.temperatureC != null && $Object.hasOwnProperty.call(message, "temperatureC") && message.temperatureC !== 0)
+                    writer.uint32(/* id 10, wireType 0 =*/80).sint32(message.temperatureC);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified System message, length delimited. Does not implicitly {@link onrp.diag.System.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.diag.System
+             * @static
+             * @param {onrp.diag.System.$Properties} message System message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            System.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a System message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.diag.System
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.diag.System & onrp.diag.System.$Shape} System
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            System.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.diag.System();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.uptimeS = value;
+                            else
+                                delete message.uptimeS;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.firmware = value;
+                            else
+                                delete message.firmware;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.modemFirmware = value;
+                            else
+                                delete message.modemFirmware;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.resetCause = value;
+                            else
+                                delete message.resetCause;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.batteryMv = value;
+                            else
+                                delete message.batteryMv;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.charging = value;
+                            else
+                                delete message.charging;
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.power = value;
+                            else
+                                delete message.power;
+                            continue;
+                        }
+                    case 8: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.heapFree = value;
+                            else
+                                delete message.heapFree;
+                            continue;
+                        }
+                    case 9: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.heapMin = value;
+                            else
+                                delete message.heapMin;
+                            continue;
+                        }
+                    case 10: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.temperatureC = value;
+                            else
+                                delete message.temperatureC;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a System message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.diag.System
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.diag.System & onrp.diag.System.$Shape} System
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            System.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a System message.
+             * @function verify
+             * @memberof onrp.diag.System
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            System.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS"))
+                    if (!$util.isInteger(message.uptimeS))
+                        return "uptimeS: integer expected";
+                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
+                    if (!$util.isString(message.firmware))
+                        return "firmware: string expected";
+                if (message.modemFirmware != null && $Object.hasOwnProperty.call(message, "modemFirmware"))
+                    if (!$util.isString(message.modemFirmware))
+                        return "modemFirmware: string expected";
+                if (message.resetCause != null && $Object.hasOwnProperty.call(message, "resetCause"))
+                    if (!$util.isInteger(message.resetCause))
+                        return "resetCause: integer expected";
+                if (message.batteryMv != null && $Object.hasOwnProperty.call(message, "batteryMv"))
+                    if (!$util.isInteger(message.batteryMv))
+                        return "batteryMv: integer expected";
+                if (message.charging != null && $Object.hasOwnProperty.call(message, "charging"))
+                    if (typeof message.charging !== "boolean")
+                        return "charging: boolean expected";
+                if (message.power != null && $Object.hasOwnProperty.call(message, "power"))
+                    if (!$util.isInteger(message.power))
+                        return "power: integer expected";
+                if (message.heapFree != null && $Object.hasOwnProperty.call(message, "heapFree"))
+                    if (!$util.isInteger(message.heapFree))
+                        return "heapFree: integer expected";
+                if (message.heapMin != null && $Object.hasOwnProperty.call(message, "heapMin"))
+                    if (!$util.isInteger(message.heapMin))
+                        return "heapMin: integer expected";
+                if (message.temperatureC != null && $Object.hasOwnProperty.call(message, "temperatureC"))
+                    if (!$util.isInteger(message.temperatureC))
+                        return "temperatureC: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates a System message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.diag.System
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.diag.System} System
+             */
+            System.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.diag.System)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.diag.System: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.diag.System();
+                if (object.uptimeS != null)
+                    if ($Number(object.uptimeS) !== 0)
+                        message.uptimeS = object.uptimeS >>> 0;
+                if (object.firmware != null)
+                    if (typeof object.firmware !== "string" || object.firmware.length)
+                        message.firmware = $String(object.firmware);
+                if (object.modemFirmware != null)
+                    if (typeof object.modemFirmware !== "string" || object.modemFirmware.length)
+                        message.modemFirmware = $String(object.modemFirmware);
+                if (object.resetCause != null)
+                    if ($Number(object.resetCause) !== 0)
+                        message.resetCause = object.resetCause >>> 0;
+                if (object.batteryMv != null)
+                    if ($Number(object.batteryMv) !== 0)
+                        message.batteryMv = object.batteryMv >>> 0;
+                if (object.charging != null)
+                    if (object.charging)
+                        message.charging = $Boolean(object.charging);
+                if (object.power != null)
+                    if ($Number(object.power) !== 0)
+                        message.power = object.power >>> 0;
+                if (object.heapFree != null)
+                    if ($Number(object.heapFree) !== 0)
+                        message.heapFree = object.heapFree >>> 0;
+                if (object.heapMin != null)
+                    if ($Number(object.heapMin) !== 0)
+                        message.heapMin = object.heapMin >>> 0;
+                if (object.temperatureC != null)
+                    if ($Number(object.temperatureC) !== 0)
+                        message.temperatureC = object.temperatureC | 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a System message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.diag.System
+             * @static
+             * @param {onrp.diag.System} message System
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            System.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.uptimeS = 0;
+                    object.firmware = "";
+                    object.modemFirmware = "";
+                    object.resetCause = 0;
+                    object.batteryMv = 0;
+                    object.charging = false;
+                    object.power = 0;
+                    object.heapFree = 0;
+                    object.heapMin = 0;
+                    object.temperatureC = 0;
+                }
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS"))
+                    object.uptimeS = message.uptimeS;
+                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
+                    object.firmware = message.firmware;
+                if (message.modemFirmware != null && $Object.hasOwnProperty.call(message, "modemFirmware"))
+                    object.modemFirmware = message.modemFirmware;
+                if (message.resetCause != null && $Object.hasOwnProperty.call(message, "resetCause"))
+                    object.resetCause = message.resetCause;
+                if (message.batteryMv != null && $Object.hasOwnProperty.call(message, "batteryMv"))
+                    object.batteryMv = message.batteryMv;
+                if (message.charging != null && $Object.hasOwnProperty.call(message, "charging"))
+                    object.charging = message.charging;
+                if (message.power != null && $Object.hasOwnProperty.call(message, "power"))
+                    object.power = message.power;
+                if (message.heapFree != null && $Object.hasOwnProperty.call(message, "heapFree"))
+                    object.heapFree = message.heapFree;
+                if (message.heapMin != null && $Object.hasOwnProperty.call(message, "heapMin"))
+                    object.heapMin = message.heapMin;
+                if (message.temperatureC != null && $Object.hasOwnProperty.call(message, "temperatureC"))
+                    object.temperatureC = message.temperatureC;
+                return object;
+            };
+
+            /**
+             * Converts this System to JSON.
+             * @function toJSON
+             * @memberof onrp.diag.System
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            System.prototype.toJSON = function() {
+                return System.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for System
+             * @function getTypeUrl
+             * @memberof onrp.diag.System
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            System.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.diag.System";
+            };
+
+            return System;
+        })();
+
+        diag.HostDiag = (function() {
+
+            /**
+             * Properties of a HostDiag.
+             * @typedef {Object} onrp.diag.HostDiag.$Properties
+             * @property {number|null} [uptimeS] HostDiag uptimeS
+             * @property {string|null} [firmware] HostDiag firmware
+             * @property {number|null} [resetReason] HostDiag resetReason
+             * @property {number|null} [heapFree] HostDiag heapFree
+             * @property {number|null} [heapMin] HostDiag heapMin
+             * @property {boolean|null} [linkAlive] HostDiag linkAlive
+             * @property {number|null} [linkVersion] HostDiag linkVersion
+             * @property {number|null} [hbAgeMs] HostDiag hbAgeMs
+             * @property {number|null} [crcErrors] HostDiag crcErrors
+             * @property {number|null} [rxFrames] HostDiag rxFrames
+             * @property {number|null} [radioResets] HostDiag radioResets
+             * @property {number|null} [radioUptimeS] HostDiag radioUptimeS
+             * @property {number|null} [radioCrcErrors] HostDiag radioCrcErrors
+             * @property {number|null} [radioRxFrames] HostDiag radioRxFrames
+             * @property {number|null} [radioTxFrames] HostDiag radioTxFrames
+             * @property {boolean|null} [timeSynced] HostDiag timeSynced
+             * @property {number|null} [mqttPublishes] HostDiag mqttPublishes
+             * @property {number|null} [mqttErrors] HostDiag mqttErrors
+             * @property {number|null} [meshUp] HostDiag meshUp
+             * @property {number|null} [meshUpErrors] HostDiag meshUpErrors
+             * @property {number|null} [joiningLeftS] HostDiag joiningLeftS
+             * @property {number|null} [nodesKnown] HostDiag nodesKnown
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a HostDiag.
+             * @memberof onrp.diag
+             * @interface IHostDiag
+             * @augments onrp.diag.HostDiag.$Properties
+             * @deprecated Use onrp.diag.HostDiag.$Properties instead.
+             */
+
+            /**
+             * Shape of a HostDiag.
+             * @typedef {onrp.diag.HostDiag.$Properties} onrp.diag.HostDiag.$Shape
+             */
+
+            /**
+             * Constructs a new HostDiag.
+             * @memberof onrp.diag
+             * @classdesc Represents a HostDiag.
+             * @constructor
+             * @param {onrp.diag.HostDiag.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const HostDiag = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * HostDiag uptimeS.
+             * @member {number} uptimeS
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.uptimeS = 0;
+
+            /**
+             * HostDiag firmware.
+             * @member {string} firmware
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.firmware = "";
+
+            /**
+             * HostDiag resetReason.
+             * @member {number} resetReason
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.resetReason = 0;
+
+            /**
+             * HostDiag heapFree.
+             * @member {number} heapFree
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.heapFree = 0;
+
+            /**
+             * HostDiag heapMin.
+             * @member {number} heapMin
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.heapMin = 0;
+
+            /**
+             * HostDiag linkAlive.
+             * @member {boolean} linkAlive
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.linkAlive = false;
+
+            /**
+             * HostDiag linkVersion.
+             * @member {number} linkVersion
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.linkVersion = 0;
+
+            /**
+             * HostDiag hbAgeMs.
+             * @member {number} hbAgeMs
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.hbAgeMs = 0;
+
+            /**
+             * HostDiag crcErrors.
+             * @member {number} crcErrors
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.crcErrors = 0;
+
+            /**
+             * HostDiag rxFrames.
+             * @member {number} rxFrames
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.rxFrames = 0;
+
+            /**
+             * HostDiag radioResets.
+             * @member {number} radioResets
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.radioResets = 0;
+
+            /**
+             * HostDiag radioUptimeS.
+             * @member {number} radioUptimeS
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.radioUptimeS = 0;
+
+            /**
+             * HostDiag radioCrcErrors.
+             * @member {number} radioCrcErrors
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.radioCrcErrors = 0;
+
+            /**
+             * HostDiag radioRxFrames.
+             * @member {number} radioRxFrames
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.radioRxFrames = 0;
+
+            /**
+             * HostDiag radioTxFrames.
+             * @member {number} radioTxFrames
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.radioTxFrames = 0;
+
+            /**
+             * HostDiag timeSynced.
+             * @member {boolean} timeSynced
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.timeSynced = false;
+
+            /**
+             * HostDiag mqttPublishes.
+             * @member {number} mqttPublishes
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.mqttPublishes = 0;
+
+            /**
+             * HostDiag mqttErrors.
+             * @member {number} mqttErrors
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.mqttErrors = 0;
+
+            /**
+             * HostDiag meshUp.
+             * @member {number} meshUp
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.meshUp = 0;
+
+            /**
+             * HostDiag meshUpErrors.
+             * @member {number} meshUpErrors
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.meshUpErrors = 0;
+
+            /**
+             * HostDiag joiningLeftS.
+             * @member {number} joiningLeftS
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.joiningLeftS = 0;
+
+            /**
+             * HostDiag nodesKnown.
+             * @member {number} nodesKnown
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             */
+            HostDiag.prototype.nodesKnown = 0;
+
+            /**
+             * Creates a new HostDiag instance using the specified properties.
+             * @function create
+             * @memberof onrp.diag.HostDiag
+             * @static
+             * @param {onrp.diag.HostDiag.$Properties=} [properties] Properties to set
+             * @returns {onrp.diag.HostDiag} HostDiag instance
+             * @type {{
+             *   (properties: onrp.diag.HostDiag.$Shape): onrp.diag.HostDiag & onrp.diag.HostDiag.$Shape;
+             *   (properties?: onrp.diag.HostDiag.$Properties): onrp.diag.HostDiag;
+             * }}
+             */
+            HostDiag.create = function(properties) {
+                return new HostDiag(properties);
+            };
+
+            /**
+             * Encodes the specified HostDiag message. Does not implicitly {@link onrp.diag.HostDiag.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.diag.HostDiag
+             * @static
+             * @param {onrp.diag.HostDiag.$Properties} message HostDiag message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            HostDiag.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS") && message.uptimeS !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.uptimeS);
+                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware") && message.firmware !== "")
+                    writer.uint32(/* id 2, wireType 2 =*/18).string(message.firmware);
+                if (message.resetReason != null && $Object.hasOwnProperty.call(message, "resetReason") && message.resetReason !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.resetReason);
+                if (message.heapFree != null && $Object.hasOwnProperty.call(message, "heapFree") && message.heapFree !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.heapFree);
+                if (message.heapMin != null && $Object.hasOwnProperty.call(message, "heapMin") && message.heapMin !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.heapMin);
+                if (message.linkAlive != null && $Object.hasOwnProperty.call(message, "linkAlive") && message.linkAlive !== false)
+                    writer.uint32(/* id 6, wireType 0 =*/48).bool(message.linkAlive);
+                if (message.linkVersion != null && $Object.hasOwnProperty.call(message, "linkVersion") && message.linkVersion !== 0)
+                    writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.linkVersion);
+                if (message.hbAgeMs != null && $Object.hasOwnProperty.call(message, "hbAgeMs") && message.hbAgeMs !== 0)
+                    writer.uint32(/* id 8, wireType 0 =*/64).uint32(message.hbAgeMs);
+                if (message.crcErrors != null && $Object.hasOwnProperty.call(message, "crcErrors") && message.crcErrors !== 0)
+                    writer.uint32(/* id 9, wireType 0 =*/72).uint32(message.crcErrors);
+                if (message.rxFrames != null && $Object.hasOwnProperty.call(message, "rxFrames") && message.rxFrames !== 0)
+                    writer.uint32(/* id 10, wireType 0 =*/80).uint32(message.rxFrames);
+                if (message.radioResets != null && $Object.hasOwnProperty.call(message, "radioResets") && message.radioResets !== 0)
+                    writer.uint32(/* id 11, wireType 0 =*/88).uint32(message.radioResets);
+                if (message.radioUptimeS != null && $Object.hasOwnProperty.call(message, "radioUptimeS") && message.radioUptimeS !== 0)
+                    writer.uint32(/* id 12, wireType 0 =*/96).uint32(message.radioUptimeS);
+                if (message.radioCrcErrors != null && $Object.hasOwnProperty.call(message, "radioCrcErrors") && message.radioCrcErrors !== 0)
+                    writer.uint32(/* id 13, wireType 0 =*/104).uint32(message.radioCrcErrors);
+                if (message.radioRxFrames != null && $Object.hasOwnProperty.call(message, "radioRxFrames") && message.radioRxFrames !== 0)
+                    writer.uint32(/* id 14, wireType 0 =*/112).uint32(message.radioRxFrames);
+                if (message.radioTxFrames != null && $Object.hasOwnProperty.call(message, "radioTxFrames") && message.radioTxFrames !== 0)
+                    writer.uint32(/* id 15, wireType 0 =*/120).uint32(message.radioTxFrames);
+                if (message.timeSynced != null && $Object.hasOwnProperty.call(message, "timeSynced") && message.timeSynced !== false)
+                    writer.uint32(/* id 16, wireType 0 =*/128).bool(message.timeSynced);
+                if (message.mqttPublishes != null && $Object.hasOwnProperty.call(message, "mqttPublishes") && message.mqttPublishes !== 0)
+                    writer.uint32(/* id 17, wireType 0 =*/136).uint32(message.mqttPublishes);
+                if (message.mqttErrors != null && $Object.hasOwnProperty.call(message, "mqttErrors") && message.mqttErrors !== 0)
+                    writer.uint32(/* id 18, wireType 0 =*/144).uint32(message.mqttErrors);
+                if (message.meshUp != null && $Object.hasOwnProperty.call(message, "meshUp") && message.meshUp !== 0)
+                    writer.uint32(/* id 19, wireType 0 =*/152).uint32(message.meshUp);
+                if (message.meshUpErrors != null && $Object.hasOwnProperty.call(message, "meshUpErrors") && message.meshUpErrors !== 0)
+                    writer.uint32(/* id 20, wireType 0 =*/160).uint32(message.meshUpErrors);
+                if (message.joiningLeftS != null && $Object.hasOwnProperty.call(message, "joiningLeftS") && message.joiningLeftS !== 0)
+                    writer.uint32(/* id 21, wireType 0 =*/168).uint32(message.joiningLeftS);
+                if (message.nodesKnown != null && $Object.hasOwnProperty.call(message, "nodesKnown") && message.nodesKnown !== 0)
+                    writer.uint32(/* id 22, wireType 0 =*/176).uint32(message.nodesKnown);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified HostDiag message, length delimited. Does not implicitly {@link onrp.diag.HostDiag.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.diag.HostDiag
+             * @static
+             * @param {onrp.diag.HostDiag.$Properties} message HostDiag message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            HostDiag.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a HostDiag message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.diag.HostDiag
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.diag.HostDiag & onrp.diag.HostDiag.$Shape} HostDiag
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            HostDiag.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.diag.HostDiag();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.uptimeS = value;
+                            else
+                                delete message.uptimeS;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.firmware = value;
+                            else
+                                delete message.firmware;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.resetReason = value;
+                            else
+                                delete message.resetReason;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.heapFree = value;
+                            else
+                                delete message.heapFree;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.heapMin = value;
+                            else
+                                delete message.heapMin;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.linkAlive = value;
+                            else
+                                delete message.linkAlive;
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.linkVersion = value;
+                            else
+                                delete message.linkVersion;
+                            continue;
+                        }
+                    case 8: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.hbAgeMs = value;
+                            else
+                                delete message.hbAgeMs;
+                            continue;
+                        }
+                    case 9: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.crcErrors = value;
+                            else
+                                delete message.crcErrors;
+                            continue;
+                        }
+                    case 10: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.rxFrames = value;
+                            else
+                                delete message.rxFrames;
+                            continue;
+                        }
+                    case 11: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.radioResets = value;
+                            else
+                                delete message.radioResets;
+                            continue;
+                        }
+                    case 12: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.radioUptimeS = value;
+                            else
+                                delete message.radioUptimeS;
+                            continue;
+                        }
+                    case 13: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.radioCrcErrors = value;
+                            else
+                                delete message.radioCrcErrors;
+                            continue;
+                        }
+                    case 14: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.radioRxFrames = value;
+                            else
+                                delete message.radioRxFrames;
+                            continue;
+                        }
+                    case 15: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.radioTxFrames = value;
+                            else
+                                delete message.radioTxFrames;
+                            continue;
+                        }
+                    case 16: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.timeSynced = value;
+                            else
+                                delete message.timeSynced;
+                            continue;
+                        }
+                    case 17: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.mqttPublishes = value;
+                            else
+                                delete message.mqttPublishes;
+                            continue;
+                        }
+                    case 18: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.mqttErrors = value;
+                            else
+                                delete message.mqttErrors;
+                            continue;
+                        }
+                    case 19: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.meshUp = value;
+                            else
+                                delete message.meshUp;
+                            continue;
+                        }
+                    case 20: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.meshUpErrors = value;
+                            else
+                                delete message.meshUpErrors;
+                            continue;
+                        }
+                    case 21: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.joiningLeftS = value;
+                            else
+                                delete message.joiningLeftS;
+                            continue;
+                        }
+                    case 22: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.nodesKnown = value;
+                            else
+                                delete message.nodesKnown;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a HostDiag message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.diag.HostDiag
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.diag.HostDiag & onrp.diag.HostDiag.$Shape} HostDiag
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            HostDiag.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a HostDiag message.
+             * @function verify
+             * @memberof onrp.diag.HostDiag
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            HostDiag.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS"))
+                    if (!$util.isInteger(message.uptimeS))
+                        return "uptimeS: integer expected";
+                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
+                    if (!$util.isString(message.firmware))
+                        return "firmware: string expected";
+                if (message.resetReason != null && $Object.hasOwnProperty.call(message, "resetReason"))
+                    if (!$util.isInteger(message.resetReason))
+                        return "resetReason: integer expected";
+                if (message.heapFree != null && $Object.hasOwnProperty.call(message, "heapFree"))
+                    if (!$util.isInteger(message.heapFree))
+                        return "heapFree: integer expected";
+                if (message.heapMin != null && $Object.hasOwnProperty.call(message, "heapMin"))
+                    if (!$util.isInteger(message.heapMin))
+                        return "heapMin: integer expected";
+                if (message.linkAlive != null && $Object.hasOwnProperty.call(message, "linkAlive"))
+                    if (typeof message.linkAlive !== "boolean")
+                        return "linkAlive: boolean expected";
+                if (message.linkVersion != null && $Object.hasOwnProperty.call(message, "linkVersion"))
+                    if (!$util.isInteger(message.linkVersion))
+                        return "linkVersion: integer expected";
+                if (message.hbAgeMs != null && $Object.hasOwnProperty.call(message, "hbAgeMs"))
+                    if (!$util.isInteger(message.hbAgeMs))
+                        return "hbAgeMs: integer expected";
+                if (message.crcErrors != null && $Object.hasOwnProperty.call(message, "crcErrors"))
+                    if (!$util.isInteger(message.crcErrors))
+                        return "crcErrors: integer expected";
+                if (message.rxFrames != null && $Object.hasOwnProperty.call(message, "rxFrames"))
+                    if (!$util.isInteger(message.rxFrames))
+                        return "rxFrames: integer expected";
+                if (message.radioResets != null && $Object.hasOwnProperty.call(message, "radioResets"))
+                    if (!$util.isInteger(message.radioResets))
+                        return "radioResets: integer expected";
+                if (message.radioUptimeS != null && $Object.hasOwnProperty.call(message, "radioUptimeS"))
+                    if (!$util.isInteger(message.radioUptimeS))
+                        return "radioUptimeS: integer expected";
+                if (message.radioCrcErrors != null && $Object.hasOwnProperty.call(message, "radioCrcErrors"))
+                    if (!$util.isInteger(message.radioCrcErrors))
+                        return "radioCrcErrors: integer expected";
+                if (message.radioRxFrames != null && $Object.hasOwnProperty.call(message, "radioRxFrames"))
+                    if (!$util.isInteger(message.radioRxFrames))
+                        return "radioRxFrames: integer expected";
+                if (message.radioTxFrames != null && $Object.hasOwnProperty.call(message, "radioTxFrames"))
+                    if (!$util.isInteger(message.radioTxFrames))
+                        return "radioTxFrames: integer expected";
+                if (message.timeSynced != null && $Object.hasOwnProperty.call(message, "timeSynced"))
+                    if (typeof message.timeSynced !== "boolean")
+                        return "timeSynced: boolean expected";
+                if (message.mqttPublishes != null && $Object.hasOwnProperty.call(message, "mqttPublishes"))
+                    if (!$util.isInteger(message.mqttPublishes))
+                        return "mqttPublishes: integer expected";
+                if (message.mqttErrors != null && $Object.hasOwnProperty.call(message, "mqttErrors"))
+                    if (!$util.isInteger(message.mqttErrors))
+                        return "mqttErrors: integer expected";
+                if (message.meshUp != null && $Object.hasOwnProperty.call(message, "meshUp"))
+                    if (!$util.isInteger(message.meshUp))
+                        return "meshUp: integer expected";
+                if (message.meshUpErrors != null && $Object.hasOwnProperty.call(message, "meshUpErrors"))
+                    if (!$util.isInteger(message.meshUpErrors))
+                        return "meshUpErrors: integer expected";
+                if (message.joiningLeftS != null && $Object.hasOwnProperty.call(message, "joiningLeftS"))
+                    if (!$util.isInteger(message.joiningLeftS))
+                        return "joiningLeftS: integer expected";
+                if (message.nodesKnown != null && $Object.hasOwnProperty.call(message, "nodesKnown"))
+                    if (!$util.isInteger(message.nodesKnown))
+                        return "nodesKnown: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates a HostDiag message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.diag.HostDiag
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.diag.HostDiag} HostDiag
+             */
+            HostDiag.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.diag.HostDiag)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.diag.HostDiag: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.diag.HostDiag();
+                if (object.uptimeS != null)
+                    if ($Number(object.uptimeS) !== 0)
+                        message.uptimeS = object.uptimeS >>> 0;
+                if (object.firmware != null)
+                    if (typeof object.firmware !== "string" || object.firmware.length)
+                        message.firmware = $String(object.firmware);
+                if (object.resetReason != null)
+                    if ($Number(object.resetReason) !== 0)
+                        message.resetReason = object.resetReason >>> 0;
+                if (object.heapFree != null)
+                    if ($Number(object.heapFree) !== 0)
+                        message.heapFree = object.heapFree >>> 0;
+                if (object.heapMin != null)
+                    if ($Number(object.heapMin) !== 0)
+                        message.heapMin = object.heapMin >>> 0;
+                if (object.linkAlive != null)
+                    if (object.linkAlive)
+                        message.linkAlive = $Boolean(object.linkAlive);
+                if (object.linkVersion != null)
+                    if ($Number(object.linkVersion) !== 0)
+                        message.linkVersion = object.linkVersion >>> 0;
+                if (object.hbAgeMs != null)
+                    if ($Number(object.hbAgeMs) !== 0)
+                        message.hbAgeMs = object.hbAgeMs >>> 0;
+                if (object.crcErrors != null)
+                    if ($Number(object.crcErrors) !== 0)
+                        message.crcErrors = object.crcErrors >>> 0;
+                if (object.rxFrames != null)
+                    if ($Number(object.rxFrames) !== 0)
+                        message.rxFrames = object.rxFrames >>> 0;
+                if (object.radioResets != null)
+                    if ($Number(object.radioResets) !== 0)
+                        message.radioResets = object.radioResets >>> 0;
+                if (object.radioUptimeS != null)
+                    if ($Number(object.radioUptimeS) !== 0)
+                        message.radioUptimeS = object.radioUptimeS >>> 0;
+                if (object.radioCrcErrors != null)
+                    if ($Number(object.radioCrcErrors) !== 0)
+                        message.radioCrcErrors = object.radioCrcErrors >>> 0;
+                if (object.radioRxFrames != null)
+                    if ($Number(object.radioRxFrames) !== 0)
+                        message.radioRxFrames = object.radioRxFrames >>> 0;
+                if (object.radioTxFrames != null)
+                    if ($Number(object.radioTxFrames) !== 0)
+                        message.radioTxFrames = object.radioTxFrames >>> 0;
+                if (object.timeSynced != null)
+                    if (object.timeSynced)
+                        message.timeSynced = $Boolean(object.timeSynced);
+                if (object.mqttPublishes != null)
+                    if ($Number(object.mqttPublishes) !== 0)
+                        message.mqttPublishes = object.mqttPublishes >>> 0;
+                if (object.mqttErrors != null)
+                    if ($Number(object.mqttErrors) !== 0)
+                        message.mqttErrors = object.mqttErrors >>> 0;
+                if (object.meshUp != null)
+                    if ($Number(object.meshUp) !== 0)
+                        message.meshUp = object.meshUp >>> 0;
+                if (object.meshUpErrors != null)
+                    if ($Number(object.meshUpErrors) !== 0)
+                        message.meshUpErrors = object.meshUpErrors >>> 0;
+                if (object.joiningLeftS != null)
+                    if ($Number(object.joiningLeftS) !== 0)
+                        message.joiningLeftS = object.joiningLeftS >>> 0;
+                if (object.nodesKnown != null)
+                    if ($Number(object.nodesKnown) !== 0)
+                        message.nodesKnown = object.nodesKnown >>> 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a HostDiag message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.diag.HostDiag
+             * @static
+             * @param {onrp.diag.HostDiag} message HostDiag
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            HostDiag.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.uptimeS = 0;
+                    object.firmware = "";
+                    object.resetReason = 0;
+                    object.heapFree = 0;
+                    object.heapMin = 0;
+                    object.linkAlive = false;
+                    object.linkVersion = 0;
+                    object.hbAgeMs = 0;
+                    object.crcErrors = 0;
+                    object.rxFrames = 0;
+                    object.radioResets = 0;
+                    object.radioUptimeS = 0;
+                    object.radioCrcErrors = 0;
+                    object.radioRxFrames = 0;
+                    object.radioTxFrames = 0;
+                    object.timeSynced = false;
+                    object.mqttPublishes = 0;
+                    object.mqttErrors = 0;
+                    object.meshUp = 0;
+                    object.meshUpErrors = 0;
+                    object.joiningLeftS = 0;
+                    object.nodesKnown = 0;
+                }
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS"))
+                    object.uptimeS = message.uptimeS;
+                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
+                    object.firmware = message.firmware;
+                if (message.resetReason != null && $Object.hasOwnProperty.call(message, "resetReason"))
+                    object.resetReason = message.resetReason;
+                if (message.heapFree != null && $Object.hasOwnProperty.call(message, "heapFree"))
+                    object.heapFree = message.heapFree;
+                if (message.heapMin != null && $Object.hasOwnProperty.call(message, "heapMin"))
+                    object.heapMin = message.heapMin;
+                if (message.linkAlive != null && $Object.hasOwnProperty.call(message, "linkAlive"))
+                    object.linkAlive = message.linkAlive;
+                if (message.linkVersion != null && $Object.hasOwnProperty.call(message, "linkVersion"))
+                    object.linkVersion = message.linkVersion;
+                if (message.hbAgeMs != null && $Object.hasOwnProperty.call(message, "hbAgeMs"))
+                    object.hbAgeMs = message.hbAgeMs;
+                if (message.crcErrors != null && $Object.hasOwnProperty.call(message, "crcErrors"))
+                    object.crcErrors = message.crcErrors;
+                if (message.rxFrames != null && $Object.hasOwnProperty.call(message, "rxFrames"))
+                    object.rxFrames = message.rxFrames;
+                if (message.radioResets != null && $Object.hasOwnProperty.call(message, "radioResets"))
+                    object.radioResets = message.radioResets;
+                if (message.radioUptimeS != null && $Object.hasOwnProperty.call(message, "radioUptimeS"))
+                    object.radioUptimeS = message.radioUptimeS;
+                if (message.radioCrcErrors != null && $Object.hasOwnProperty.call(message, "radioCrcErrors"))
+                    object.radioCrcErrors = message.radioCrcErrors;
+                if (message.radioRxFrames != null && $Object.hasOwnProperty.call(message, "radioRxFrames"))
+                    object.radioRxFrames = message.radioRxFrames;
+                if (message.radioTxFrames != null && $Object.hasOwnProperty.call(message, "radioTxFrames"))
+                    object.radioTxFrames = message.radioTxFrames;
+                if (message.timeSynced != null && $Object.hasOwnProperty.call(message, "timeSynced"))
+                    object.timeSynced = message.timeSynced;
+                if (message.mqttPublishes != null && $Object.hasOwnProperty.call(message, "mqttPublishes"))
+                    object.mqttPublishes = message.mqttPublishes;
+                if (message.mqttErrors != null && $Object.hasOwnProperty.call(message, "mqttErrors"))
+                    object.mqttErrors = message.mqttErrors;
+                if (message.meshUp != null && $Object.hasOwnProperty.call(message, "meshUp"))
+                    object.meshUp = message.meshUp;
+                if (message.meshUpErrors != null && $Object.hasOwnProperty.call(message, "meshUpErrors"))
+                    object.meshUpErrors = message.meshUpErrors;
+                if (message.joiningLeftS != null && $Object.hasOwnProperty.call(message, "joiningLeftS"))
+                    object.joiningLeftS = message.joiningLeftS;
+                if (message.nodesKnown != null && $Object.hasOwnProperty.call(message, "nodesKnown"))
+                    object.nodesKnown = message.nodesKnown;
+                return object;
+            };
+
+            /**
+             * Converts this HostDiag to JSON.
+             * @function toJSON
+             * @memberof onrp.diag.HostDiag
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            HostDiag.prototype.toJSON = function() {
+                return HostDiag.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for HostDiag
+             * @function getTypeUrl
+             * @memberof onrp.diag.HostDiag
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            HostDiag.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.diag.HostDiag";
+            };
+
+            return HostDiag;
+        })();
+
+        diag.Sync = (function() {
+
+            /**
+             * Properties of a Sync.
+             * @typedef {Object} onrp.diag.Sync.$Properties
+             * @property {number|null} [rssi_2] Sync rssi_2
+             * @property {number|null} [driftPpb] Sync driftPpb
+             * @property {number|null} [t2Corr] Sync t2Corr
+             * @property {number|null} [t2Max] Sync t2Max
+             * @property {number|null} [t2AgeMs] Sync t2AgeMs
+             * @property {number|null} [cw] Sync cw
+             * @property {number|null} [holdMs] Sync holdMs
+             * @property {number|null} [queued] Sync queued
+             * @property {number|null} [dataMissed] Sync dataMissed
+             * @property {number|null} [routeCost] Sync routeCost
+             * @property {number|null} [candidates] Sync candidates
+             * @property {number|null} [uptimeS] Sync uptimeS
+             * @property {number|null} [batteryMv] Sync batteryMv
+             * @property {boolean|null} [charging] Sync charging
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a Sync.
+             * @memberof onrp.diag
+             * @interface ISync
+             * @augments onrp.diag.Sync.$Properties
+             * @deprecated Use onrp.diag.Sync.$Properties instead.
+             */
+
+            /**
+             * Shape of a Sync.
+             * @typedef {onrp.diag.Sync.$Properties} onrp.diag.Sync.$Shape
+             */
+
+            /**
+             * Constructs a new Sync.
+             * @memberof onrp.diag
+             * @classdesc Represents a Sync.
+             * @constructor
+             * @param {onrp.diag.Sync.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const Sync = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * Sync rssi_2.
+             * @member {number} rssi_2
+             * @memberof onrp.diag.Sync
+             * @instance
+             */
+            Sync.prototype.rssi_2 = 0;
+
+            /**
+             * Sync driftPpb.
+             * @member {number} driftPpb
+             * @memberof onrp.diag.Sync
+             * @instance
+             */
+            Sync.prototype.driftPpb = 0;
+
+            /**
+             * Sync t2Corr.
+             * @member {number} t2Corr
+             * @memberof onrp.diag.Sync
+             * @instance
+             */
+            Sync.prototype.t2Corr = 0;
+
+            /**
+             * Sync t2Max.
+             * @member {number} t2Max
+             * @memberof onrp.diag.Sync
+             * @instance
+             */
+            Sync.prototype.t2Max = 0;
+
+            /**
+             * Sync t2AgeMs.
+             * @member {number} t2AgeMs
+             * @memberof onrp.diag.Sync
+             * @instance
+             */
+            Sync.prototype.t2AgeMs = 0;
+
+            /**
+             * Sync cw.
+             * @member {number} cw
+             * @memberof onrp.diag.Sync
+             * @instance
+             */
+            Sync.prototype.cw = 0;
+
+            /**
+             * Sync holdMs.
+             * @member {number} holdMs
+             * @memberof onrp.diag.Sync
+             * @instance
+             */
+            Sync.prototype.holdMs = 0;
+
+            /**
+             * Sync queued.
+             * @member {number} queued
+             * @memberof onrp.diag.Sync
+             * @instance
+             */
+            Sync.prototype.queued = 0;
+
+            /**
+             * Sync dataMissed.
+             * @member {number} dataMissed
+             * @memberof onrp.diag.Sync
+             * @instance
+             */
+            Sync.prototype.dataMissed = 0;
+
+            /**
+             * Sync routeCost.
+             * @member {number} routeCost
+             * @memberof onrp.diag.Sync
+             * @instance
+             */
+            Sync.prototype.routeCost = 0;
+
+            /**
+             * Sync candidates.
+             * @member {number} candidates
+             * @memberof onrp.diag.Sync
+             * @instance
+             */
+            Sync.prototype.candidates = 0;
+
+            /**
+             * Sync uptimeS.
+             * @member {number} uptimeS
+             * @memberof onrp.diag.Sync
+             * @instance
+             */
+            Sync.prototype.uptimeS = 0;
+
+            /**
+             * Sync batteryMv.
+             * @member {number} batteryMv
+             * @memberof onrp.diag.Sync
+             * @instance
+             */
+            Sync.prototype.batteryMv = 0;
+
+            /**
+             * Sync charging.
+             * @member {boolean} charging
+             * @memberof onrp.diag.Sync
+             * @instance
+             */
+            Sync.prototype.charging = false;
+
+            /**
+             * Creates a new Sync instance using the specified properties.
+             * @function create
+             * @memberof onrp.diag.Sync
+             * @static
+             * @param {onrp.diag.Sync.$Properties=} [properties] Properties to set
+             * @returns {onrp.diag.Sync} Sync instance
+             * @type {{
+             *   (properties: onrp.diag.Sync.$Shape): onrp.diag.Sync & onrp.diag.Sync.$Shape;
+             *   (properties?: onrp.diag.Sync.$Properties): onrp.diag.Sync;
+             * }}
+             */
+            Sync.create = function(properties) {
+                return new Sync(properties);
+            };
+
+            /**
+             * Encodes the specified Sync message. Does not implicitly {@link onrp.diag.Sync.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.diag.Sync
+             * @static
+             * @param {onrp.diag.Sync.$Properties} message Sync message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Sync.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.rssi_2 != null && $Object.hasOwnProperty.call(message, "rssi_2") && message.rssi_2 !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).sint32(message.rssi_2);
+                if (message.driftPpb != null && $Object.hasOwnProperty.call(message, "driftPpb") && message.driftPpb !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).sint32(message.driftPpb);
+                if (message.t2Corr != null && $Object.hasOwnProperty.call(message, "t2Corr") && message.t2Corr !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).sint32(message.t2Corr);
+                if (message.t2Max != null && $Object.hasOwnProperty.call(message, "t2Max") && message.t2Max !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).sint32(message.t2Max);
+                if (message.t2AgeMs != null && $Object.hasOwnProperty.call(message, "t2AgeMs") && message.t2AgeMs !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.t2AgeMs);
+                if (message.cw != null && $Object.hasOwnProperty.call(message, "cw") && message.cw !== 0)
+                    writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.cw);
+                if (message.holdMs != null && $Object.hasOwnProperty.call(message, "holdMs") && message.holdMs !== 0)
+                    writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.holdMs);
+                if (message.queued != null && $Object.hasOwnProperty.call(message, "queued") && message.queued !== 0)
+                    writer.uint32(/* id 8, wireType 0 =*/64).uint32(message.queued);
+                if (message.dataMissed != null && $Object.hasOwnProperty.call(message, "dataMissed") && message.dataMissed !== 0)
+                    writer.uint32(/* id 9, wireType 0 =*/72).uint32(message.dataMissed);
+                if (message.routeCost != null && $Object.hasOwnProperty.call(message, "routeCost") && message.routeCost !== 0)
+                    writer.uint32(/* id 10, wireType 0 =*/80).uint32(message.routeCost);
+                if (message.candidates != null && $Object.hasOwnProperty.call(message, "candidates") && message.candidates !== 0)
+                    writer.uint32(/* id 11, wireType 0 =*/88).uint32(message.candidates);
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS") && message.uptimeS !== 0)
+                    writer.uint32(/* id 12, wireType 0 =*/96).uint32(message.uptimeS);
+                if (message.batteryMv != null && $Object.hasOwnProperty.call(message, "batteryMv") && message.batteryMv !== 0)
+                    writer.uint32(/* id 13, wireType 0 =*/104).uint32(message.batteryMv);
+                if (message.charging != null && $Object.hasOwnProperty.call(message, "charging") && message.charging !== false)
+                    writer.uint32(/* id 14, wireType 0 =*/112).bool(message.charging);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified Sync message, length delimited. Does not implicitly {@link onrp.diag.Sync.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.diag.Sync
+             * @static
+             * @param {onrp.diag.Sync.$Properties} message Sync message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Sync.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a Sync message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.diag.Sync
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.diag.Sync & onrp.diag.Sync.$Shape} Sync
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Sync.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.diag.Sync();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.rssi_2 = value;
+                            else
+                                delete message.rssi_2;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.driftPpb = value;
+                            else
+                                delete message.driftPpb;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.t2Corr = value;
+                            else
+                                delete message.t2Corr;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.t2Max = value;
+                            else
+                                delete message.t2Max;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.t2AgeMs = value;
+                            else
+                                delete message.t2AgeMs;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.cw = value;
+                            else
+                                delete message.cw;
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.holdMs = value;
+                            else
+                                delete message.holdMs;
+                            continue;
+                        }
+                    case 8: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.queued = value;
+                            else
+                                delete message.queued;
+                            continue;
+                        }
+                    case 9: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.dataMissed = value;
+                            else
+                                delete message.dataMissed;
+                            continue;
+                        }
+                    case 10: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.routeCost = value;
+                            else
+                                delete message.routeCost;
+                            continue;
+                        }
+                    case 11: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.candidates = value;
+                            else
+                                delete message.candidates;
+                            continue;
+                        }
+                    case 12: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.uptimeS = value;
+                            else
+                                delete message.uptimeS;
+                            continue;
+                        }
+                    case 13: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.batteryMv = value;
+                            else
+                                delete message.batteryMv;
+                            continue;
+                        }
+                    case 14: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.charging = value;
+                            else
+                                delete message.charging;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a Sync message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.diag.Sync
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.diag.Sync & onrp.diag.Sync.$Shape} Sync
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Sync.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a Sync message.
+             * @function verify
+             * @memberof onrp.diag.Sync
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            Sync.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.rssi_2 != null && $Object.hasOwnProperty.call(message, "rssi_2"))
+                    if (!$util.isInteger(message.rssi_2))
+                        return "rssi_2: integer expected";
+                if (message.driftPpb != null && $Object.hasOwnProperty.call(message, "driftPpb"))
+                    if (!$util.isInteger(message.driftPpb))
+                        return "driftPpb: integer expected";
+                if (message.t2Corr != null && $Object.hasOwnProperty.call(message, "t2Corr"))
+                    if (!$util.isInteger(message.t2Corr))
+                        return "t2Corr: integer expected";
+                if (message.t2Max != null && $Object.hasOwnProperty.call(message, "t2Max"))
+                    if (!$util.isInteger(message.t2Max))
+                        return "t2Max: integer expected";
+                if (message.t2AgeMs != null && $Object.hasOwnProperty.call(message, "t2AgeMs"))
+                    if (!$util.isInteger(message.t2AgeMs))
+                        return "t2AgeMs: integer expected";
+                if (message.cw != null && $Object.hasOwnProperty.call(message, "cw"))
+                    if (!$util.isInteger(message.cw))
+                        return "cw: integer expected";
+                if (message.holdMs != null && $Object.hasOwnProperty.call(message, "holdMs"))
+                    if (!$util.isInteger(message.holdMs))
+                        return "holdMs: integer expected";
+                if (message.queued != null && $Object.hasOwnProperty.call(message, "queued"))
+                    if (!$util.isInteger(message.queued))
+                        return "queued: integer expected";
+                if (message.dataMissed != null && $Object.hasOwnProperty.call(message, "dataMissed"))
+                    if (!$util.isInteger(message.dataMissed))
+                        return "dataMissed: integer expected";
+                if (message.routeCost != null && $Object.hasOwnProperty.call(message, "routeCost"))
+                    if (!$util.isInteger(message.routeCost))
+                        return "routeCost: integer expected";
+                if (message.candidates != null && $Object.hasOwnProperty.call(message, "candidates"))
+                    if (!$util.isInteger(message.candidates))
+                        return "candidates: integer expected";
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS"))
+                    if (!$util.isInteger(message.uptimeS))
+                        return "uptimeS: integer expected";
+                if (message.batteryMv != null && $Object.hasOwnProperty.call(message, "batteryMv"))
+                    if (!$util.isInteger(message.batteryMv))
+                        return "batteryMv: integer expected";
+                if (message.charging != null && $Object.hasOwnProperty.call(message, "charging"))
+                    if (typeof message.charging !== "boolean")
+                        return "charging: boolean expected";
+                return null;
+            };
+
+            /**
+             * Creates a Sync message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.diag.Sync
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.diag.Sync} Sync
+             */
+            Sync.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.diag.Sync)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.diag.Sync: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.diag.Sync();
+                if (object.rssi_2 != null)
+                    if ($Number(object.rssi_2) !== 0)
+                        message.rssi_2 = object.rssi_2 | 0;
+                if (object.driftPpb != null)
+                    if ($Number(object.driftPpb) !== 0)
+                        message.driftPpb = object.driftPpb | 0;
+                if (object.t2Corr != null)
+                    if ($Number(object.t2Corr) !== 0)
+                        message.t2Corr = object.t2Corr | 0;
+                if (object.t2Max != null)
+                    if ($Number(object.t2Max) !== 0)
+                        message.t2Max = object.t2Max | 0;
+                if (object.t2AgeMs != null)
+                    if ($Number(object.t2AgeMs) !== 0)
+                        message.t2AgeMs = object.t2AgeMs >>> 0;
+                if (object.cw != null)
+                    if ($Number(object.cw) !== 0)
+                        message.cw = object.cw >>> 0;
+                if (object.holdMs != null)
+                    if ($Number(object.holdMs) !== 0)
+                        message.holdMs = object.holdMs >>> 0;
+                if (object.queued != null)
+                    if ($Number(object.queued) !== 0)
+                        message.queued = object.queued >>> 0;
+                if (object.dataMissed != null)
+                    if ($Number(object.dataMissed) !== 0)
+                        message.dataMissed = object.dataMissed >>> 0;
+                if (object.routeCost != null)
+                    if ($Number(object.routeCost) !== 0)
+                        message.routeCost = object.routeCost >>> 0;
+                if (object.candidates != null)
+                    if ($Number(object.candidates) !== 0)
+                        message.candidates = object.candidates >>> 0;
+                if (object.uptimeS != null)
+                    if ($Number(object.uptimeS) !== 0)
+                        message.uptimeS = object.uptimeS >>> 0;
+                if (object.batteryMv != null)
+                    if ($Number(object.batteryMv) !== 0)
+                        message.batteryMv = object.batteryMv >>> 0;
+                if (object.charging != null)
+                    if (object.charging)
+                        message.charging = $Boolean(object.charging);
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a Sync message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.diag.Sync
+             * @static
+             * @param {onrp.diag.Sync} message Sync
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            Sync.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.rssi_2 = 0;
+                    object.driftPpb = 0;
+                    object.t2Corr = 0;
+                    object.t2Max = 0;
+                    object.t2AgeMs = 0;
+                    object.cw = 0;
+                    object.holdMs = 0;
+                    object.queued = 0;
+                    object.dataMissed = 0;
+                    object.routeCost = 0;
+                    object.candidates = 0;
+                    object.uptimeS = 0;
+                    object.batteryMv = 0;
+                    object.charging = false;
+                }
+                if (message.rssi_2 != null && $Object.hasOwnProperty.call(message, "rssi_2"))
+                    object.rssi_2 = message.rssi_2;
+                if (message.driftPpb != null && $Object.hasOwnProperty.call(message, "driftPpb"))
+                    object.driftPpb = message.driftPpb;
+                if (message.t2Corr != null && $Object.hasOwnProperty.call(message, "t2Corr"))
+                    object.t2Corr = message.t2Corr;
+                if (message.t2Max != null && $Object.hasOwnProperty.call(message, "t2Max"))
+                    object.t2Max = message.t2Max;
+                if (message.t2AgeMs != null && $Object.hasOwnProperty.call(message, "t2AgeMs"))
+                    object.t2AgeMs = message.t2AgeMs;
+                if (message.cw != null && $Object.hasOwnProperty.call(message, "cw"))
+                    object.cw = message.cw;
+                if (message.holdMs != null && $Object.hasOwnProperty.call(message, "holdMs"))
+                    object.holdMs = message.holdMs;
+                if (message.queued != null && $Object.hasOwnProperty.call(message, "queued"))
+                    object.queued = message.queued;
+                if (message.dataMissed != null && $Object.hasOwnProperty.call(message, "dataMissed"))
+                    object.dataMissed = message.dataMissed;
+                if (message.routeCost != null && $Object.hasOwnProperty.call(message, "routeCost"))
+                    object.routeCost = message.routeCost;
+                if (message.candidates != null && $Object.hasOwnProperty.call(message, "candidates"))
+                    object.candidates = message.candidates;
+                if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS"))
+                    object.uptimeS = message.uptimeS;
+                if (message.batteryMv != null && $Object.hasOwnProperty.call(message, "batteryMv"))
+                    object.batteryMv = message.batteryMv;
+                if (message.charging != null && $Object.hasOwnProperty.call(message, "charging"))
+                    object.charging = message.charging;
+                return object;
+            };
+
+            /**
+             * Converts this Sync to JSON.
+             * @function toJSON
+             * @memberof onrp.diag.Sync
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            Sync.prototype.toJSON = function() {
+                return Sync.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for Sync
+             * @function getTypeUrl
+             * @memberof onrp.diag.Sync
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            Sync.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.diag.Sync";
+            };
+
+            return Sync;
+        })();
+
+        diag.Report = (function() {
+
+            /**
+             * Properties of a Report.
+             * @typedef {Object} onrp.diag.Report.$Properties
+             * @property {number|null} [seq] Report seq
+             * @property {boolean|null} [full] Report full
+             * @property {onrp.diag.MacState.$Properties|null} [mac] Report mac
+             * @property {onrp.diag.MacStats.$Properties|null} [macStats] Report macStats
+             * @property {onrp.diag.DataStats.$Properties|null} [data] Report data
+             * @property {onrp.diag.NetStats.$Properties|null} [net] Report net
+             * @property {onrp.diag.System.$Properties|null} [system] Report system
+             * @property {onrp.diag.FrameMap.$Properties|null} [fmap] Report fmap
+             * @property {onrp.diag.Child.$Properties|null} [child] Report child
+             * @property {onrp.diag.HostDiag.$Properties|null} [host] Report host
+             * @property {onrp.diag.Sync.$Properties|null} [sync] Report sync
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a Report.
+             * @memberof onrp.diag
+             * @interface IReport
+             * @augments onrp.diag.Report.$Properties
+             * @deprecated Use onrp.diag.Report.$Properties instead.
+             */
+
+            /**
+             * Shape of a Report.
+             * @typedef {onrp.diag.Report.$Properties} onrp.diag.Report.$Shape
+             */
+
+            /**
+             * Constructs a new Report.
+             * @memberof onrp.diag
+             * @classdesc Represents a Report.
+             * @constructor
+             * @param {onrp.diag.Report.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const Report = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * Report seq.
+             * @member {number} seq
+             * @memberof onrp.diag.Report
+             * @instance
+             */
+            Report.prototype.seq = 0;
+
+            /**
+             * Report full.
+             * @member {boolean} full
+             * @memberof onrp.diag.Report
+             * @instance
+             */
+            Report.prototype.full = false;
+
+            /**
+             * Report mac.
+             * @member {onrp.diag.MacState.$Properties|null|undefined} mac
+             * @memberof onrp.diag.Report
+             * @instance
+             */
+            Report.prototype.mac = null;
+
+            /**
+             * Report macStats.
+             * @member {onrp.diag.MacStats.$Properties|null|undefined} macStats
+             * @memberof onrp.diag.Report
+             * @instance
+             */
+            Report.prototype.macStats = null;
+
+            /**
+             * Report data.
+             * @member {onrp.diag.DataStats.$Properties|null|undefined} data
+             * @memberof onrp.diag.Report
+             * @instance
+             */
+            Report.prototype.data = null;
+
+            /**
+             * Report net.
+             * @member {onrp.diag.NetStats.$Properties|null|undefined} net
+             * @memberof onrp.diag.Report
+             * @instance
+             */
+            Report.prototype.net = null;
+
+            /**
+             * Report system.
+             * @member {onrp.diag.System.$Properties|null|undefined} system
+             * @memberof onrp.diag.Report
+             * @instance
+             */
+            Report.prototype.system = null;
+
+            /**
+             * Report fmap.
+             * @member {onrp.diag.FrameMap.$Properties|null|undefined} fmap
+             * @memberof onrp.diag.Report
+             * @instance
+             */
+            Report.prototype.fmap = null;
+
+            /**
+             * Report child.
+             * @member {onrp.diag.Child.$Properties|null|undefined} child
+             * @memberof onrp.diag.Report
+             * @instance
+             */
+            Report.prototype.child = null;
+
+            /**
+             * Report host.
+             * @member {onrp.diag.HostDiag.$Properties|null|undefined} host
+             * @memberof onrp.diag.Report
+             * @instance
+             */
+            Report.prototype.host = null;
+
+            /**
+             * Report sync.
+             * @member {onrp.diag.Sync.$Properties|null|undefined} sync
+             * @memberof onrp.diag.Report
+             * @instance
+             */
+            Report.prototype.sync = null;
+
+            /**
+             * Creates a new Report instance using the specified properties.
+             * @function create
+             * @memberof onrp.diag.Report
+             * @static
+             * @param {onrp.diag.Report.$Properties=} [properties] Properties to set
+             * @returns {onrp.diag.Report} Report instance
+             * @type {{
+             *   (properties: onrp.diag.Report.$Shape): onrp.diag.Report & onrp.diag.Report.$Shape;
+             *   (properties?: onrp.diag.Report.$Properties): onrp.diag.Report;
+             * }}
+             */
+            Report.create = function(properties) {
+                return new Report(properties);
+            };
+
+            /**
+             * Encodes the specified Report message. Does not implicitly {@link onrp.diag.Report.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.diag.Report
+             * @static
+             * @param {onrp.diag.Report.$Properties} message Report message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Report.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.seq != null && $Object.hasOwnProperty.call(message, "seq") && message.seq !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.seq);
+                if (message.full != null && $Object.hasOwnProperty.call(message, "full") && message.full !== false)
+                    writer.uint32(/* id 2, wireType 0 =*/16).bool(message.full);
+                if (message.mac != null && $Object.hasOwnProperty.call(message, "mac"))
+                    $root.onrp.diag.MacState.encode(message.mac, writer.uint32(/* id 10, wireType 2 =*/82).fork(), _depth + 1).ldelim();
+                if (message.macStats != null && $Object.hasOwnProperty.call(message, "macStats"))
+                    $root.onrp.diag.MacStats.encode(message.macStats, writer.uint32(/* id 11, wireType 2 =*/90).fork(), _depth + 1).ldelim();
+                if (message.data != null && $Object.hasOwnProperty.call(message, "data"))
+                    $root.onrp.diag.DataStats.encode(message.data, writer.uint32(/* id 12, wireType 2 =*/98).fork(), _depth + 1).ldelim();
+                if (message.net != null && $Object.hasOwnProperty.call(message, "net"))
+                    $root.onrp.diag.NetStats.encode(message.net, writer.uint32(/* id 13, wireType 2 =*/106).fork(), _depth + 1).ldelim();
+                if (message.system != null && $Object.hasOwnProperty.call(message, "system"))
+                    $root.onrp.diag.System.encode(message.system, writer.uint32(/* id 14, wireType 2 =*/114).fork(), _depth + 1).ldelim();
+                if (message.fmap != null && $Object.hasOwnProperty.call(message, "fmap"))
+                    $root.onrp.diag.FrameMap.encode(message.fmap, writer.uint32(/* id 15, wireType 2 =*/122).fork(), _depth + 1).ldelim();
+                if (message.child != null && $Object.hasOwnProperty.call(message, "child"))
+                    $root.onrp.diag.Child.encode(message.child, writer.uint32(/* id 16, wireType 2 =*/130).fork(), _depth + 1).ldelim();
+                if (message.host != null && $Object.hasOwnProperty.call(message, "host"))
+                    $root.onrp.diag.HostDiag.encode(message.host, writer.uint32(/* id 17, wireType 2 =*/138).fork(), _depth + 1).ldelim();
+                if (message.sync != null && $Object.hasOwnProperty.call(message, "sync"))
+                    $root.onrp.diag.Sync.encode(message.sync, writer.uint32(/* id 18, wireType 2 =*/146).fork(), _depth + 1).ldelim();
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified Report message, length delimited. Does not implicitly {@link onrp.diag.Report.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.diag.Report
+             * @static
+             * @param {onrp.diag.Report.$Properties} message Report message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Report.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a Report message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.diag.Report
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.diag.Report & onrp.diag.Report.$Shape} Report
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Report.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.diag.Report();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.seq = value;
+                            else
+                                delete message.seq;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.full = value;
+                            else
+                                delete message.full;
+                            continue;
+                        }
+                    case 10: {
+                            if (wireType !== 2)
+                                break;
+                            message.mac = $root.onrp.diag.MacState.decode(reader, reader.size(), $undefined, _depth + 1, message.mac);
+                            continue;
+                        }
+                    case 11: {
+                            if (wireType !== 2)
+                                break;
+                            message.macStats = $root.onrp.diag.MacStats.decode(reader, reader.size(), $undefined, _depth + 1, message.macStats);
+                            continue;
+                        }
+                    case 12: {
+                            if (wireType !== 2)
+                                break;
+                            message.data = $root.onrp.diag.DataStats.decode(reader, reader.size(), $undefined, _depth + 1, message.data);
+                            continue;
+                        }
+                    case 13: {
+                            if (wireType !== 2)
+                                break;
+                            message.net = $root.onrp.diag.NetStats.decode(reader, reader.size(), $undefined, _depth + 1, message.net);
+                            continue;
+                        }
+                    case 14: {
+                            if (wireType !== 2)
+                                break;
+                            message.system = $root.onrp.diag.System.decode(reader, reader.size(), $undefined, _depth + 1, message.system);
+                            continue;
+                        }
+                    case 15: {
+                            if (wireType !== 2)
+                                break;
+                            message.fmap = $root.onrp.diag.FrameMap.decode(reader, reader.size(), $undefined, _depth + 1, message.fmap);
+                            continue;
+                        }
+                    case 16: {
+                            if (wireType !== 2)
+                                break;
+                            message.child = $root.onrp.diag.Child.decode(reader, reader.size(), $undefined, _depth + 1, message.child);
+                            continue;
+                        }
+                    case 17: {
+                            if (wireType !== 2)
+                                break;
+                            message.host = $root.onrp.diag.HostDiag.decode(reader, reader.size(), $undefined, _depth + 1, message.host);
+                            continue;
+                        }
+                    case 18: {
+                            if (wireType !== 2)
+                                break;
+                            message.sync = $root.onrp.diag.Sync.decode(reader, reader.size(), $undefined, _depth + 1, message.sync);
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a Report message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.diag.Report
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.diag.Report & onrp.diag.Report.$Shape} Report
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Report.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a Report message.
+             * @function verify
+             * @memberof onrp.diag.Report
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            Report.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.seq != null && $Object.hasOwnProperty.call(message, "seq"))
+                    if (!$util.isInteger(message.seq))
+                        return "seq: integer expected";
+                if (message.full != null && $Object.hasOwnProperty.call(message, "full"))
+                    if (typeof message.full !== "boolean")
+                        return "full: boolean expected";
+                if (message.mac != null && $Object.hasOwnProperty.call(message, "mac")) {
+                    let error = $root.onrp.diag.MacState.verify(message.mac, _depth + 1);
+                    if (error)
+                        return "mac." + error;
+                }
+                if (message.macStats != null && $Object.hasOwnProperty.call(message, "macStats")) {
+                    let error = $root.onrp.diag.MacStats.verify(message.macStats, _depth + 1);
+                    if (error)
+                        return "macStats." + error;
+                }
+                if (message.data != null && $Object.hasOwnProperty.call(message, "data")) {
+                    let error = $root.onrp.diag.DataStats.verify(message.data, _depth + 1);
+                    if (error)
+                        return "data." + error;
+                }
+                if (message.net != null && $Object.hasOwnProperty.call(message, "net")) {
+                    let error = $root.onrp.diag.NetStats.verify(message.net, _depth + 1);
+                    if (error)
+                        return "net." + error;
+                }
+                if (message.system != null && $Object.hasOwnProperty.call(message, "system")) {
+                    let error = $root.onrp.diag.System.verify(message.system, _depth + 1);
+                    if (error)
+                        return "system." + error;
+                }
+                if (message.fmap != null && $Object.hasOwnProperty.call(message, "fmap")) {
+                    let error = $root.onrp.diag.FrameMap.verify(message.fmap, _depth + 1);
+                    if (error)
+                        return "fmap." + error;
+                }
+                if (message.child != null && $Object.hasOwnProperty.call(message, "child")) {
+                    let error = $root.onrp.diag.Child.verify(message.child, _depth + 1);
+                    if (error)
+                        return "child." + error;
+                }
+                if (message.host != null && $Object.hasOwnProperty.call(message, "host")) {
+                    let error = $root.onrp.diag.HostDiag.verify(message.host, _depth + 1);
+                    if (error)
+                        return "host." + error;
+                }
+                if (message.sync != null && $Object.hasOwnProperty.call(message, "sync")) {
+                    let error = $root.onrp.diag.Sync.verify(message.sync, _depth + 1);
+                    if (error)
+                        return "sync." + error;
+                }
+                return null;
+            };
+
+            /**
+             * Creates a Report message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.diag.Report
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.diag.Report} Report
+             */
+            Report.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.diag.Report)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.diag.Report: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.diag.Report();
+                if (object.seq != null)
+                    if ($Number(object.seq) !== 0)
+                        message.seq = object.seq >>> 0;
+                if (object.full != null)
+                    if (object.full)
+                        message.full = $Boolean(object.full);
+                if (object.mac != null) {
+                    if (!$util.isObject(object.mac))
+                        throw $TypeError(".onrp.diag.Report.mac: object expected");
+                    message.mac = $root.onrp.diag.MacState.fromObject(object.mac, _depth + 1);
+                }
+                if (object.macStats != null) {
+                    if (!$util.isObject(object.macStats))
+                        throw $TypeError(".onrp.diag.Report.macStats: object expected");
+                    message.macStats = $root.onrp.diag.MacStats.fromObject(object.macStats, _depth + 1);
+                }
+                if (object.data != null) {
+                    if (!$util.isObject(object.data))
+                        throw $TypeError(".onrp.diag.Report.data: object expected");
+                    message.data = $root.onrp.diag.DataStats.fromObject(object.data, _depth + 1);
+                }
+                if (object.net != null) {
+                    if (!$util.isObject(object.net))
+                        throw $TypeError(".onrp.diag.Report.net: object expected");
+                    message.net = $root.onrp.diag.NetStats.fromObject(object.net, _depth + 1);
+                }
+                if (object.system != null) {
+                    if (!$util.isObject(object.system))
+                        throw $TypeError(".onrp.diag.Report.system: object expected");
+                    message.system = $root.onrp.diag.System.fromObject(object.system, _depth + 1);
+                }
+                if (object.fmap != null) {
+                    if (!$util.isObject(object.fmap))
+                        throw $TypeError(".onrp.diag.Report.fmap: object expected");
+                    message.fmap = $root.onrp.diag.FrameMap.fromObject(object.fmap, _depth + 1);
+                }
+                if (object.child != null) {
+                    if (!$util.isObject(object.child))
+                        throw $TypeError(".onrp.diag.Report.child: object expected");
+                    message.child = $root.onrp.diag.Child.fromObject(object.child, _depth + 1);
+                }
+                if (object.host != null) {
+                    if (!$util.isObject(object.host))
+                        throw $TypeError(".onrp.diag.Report.host: object expected");
+                    message.host = $root.onrp.diag.HostDiag.fromObject(object.host, _depth + 1);
+                }
+                if (object.sync != null) {
+                    if (!$util.isObject(object.sync))
+                        throw $TypeError(".onrp.diag.Report.sync: object expected");
+                    message.sync = $root.onrp.diag.Sync.fromObject(object.sync, _depth + 1);
+                }
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a Report message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.diag.Report
+             * @static
+             * @param {onrp.diag.Report} message Report
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            Report.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.seq = 0;
+                    object.full = false;
+                    object.mac = null;
+                    object.macStats = null;
+                    object.data = null;
+                    object.net = null;
+                    object.system = null;
+                    object.fmap = null;
+                    object.child = null;
+                    object.host = null;
+                    object.sync = null;
+                }
+                if (message.seq != null && $Object.hasOwnProperty.call(message, "seq"))
+                    object.seq = message.seq;
+                if (message.full != null && $Object.hasOwnProperty.call(message, "full"))
+                    object.full = message.full;
+                if (message.mac != null && $Object.hasOwnProperty.call(message, "mac"))
+                    object.mac = $root.onrp.diag.MacState.toObject(message.mac, options, _depth + 1);
+                if (message.macStats != null && $Object.hasOwnProperty.call(message, "macStats"))
+                    object.macStats = $root.onrp.diag.MacStats.toObject(message.macStats, options, _depth + 1);
+                if (message.data != null && $Object.hasOwnProperty.call(message, "data"))
+                    object.data = $root.onrp.diag.DataStats.toObject(message.data, options, _depth + 1);
+                if (message.net != null && $Object.hasOwnProperty.call(message, "net"))
+                    object.net = $root.onrp.diag.NetStats.toObject(message.net, options, _depth + 1);
+                if (message.system != null && $Object.hasOwnProperty.call(message, "system"))
+                    object.system = $root.onrp.diag.System.toObject(message.system, options, _depth + 1);
+                if (message.fmap != null && $Object.hasOwnProperty.call(message, "fmap"))
+                    object.fmap = $root.onrp.diag.FrameMap.toObject(message.fmap, options, _depth + 1);
+                if (message.child != null && $Object.hasOwnProperty.call(message, "child"))
+                    object.child = $root.onrp.diag.Child.toObject(message.child, options, _depth + 1);
+                if (message.host != null && $Object.hasOwnProperty.call(message, "host"))
+                    object.host = $root.onrp.diag.HostDiag.toObject(message.host, options, _depth + 1);
+                if (message.sync != null && $Object.hasOwnProperty.call(message, "sync"))
+                    object.sync = $root.onrp.diag.Sync.toObject(message.sync, options, _depth + 1);
+                return object;
+            };
+
+            /**
+             * Converts this Report to JSON.
+             * @function toJSON
+             * @memberof onrp.diag.Report
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            Report.prototype.toJSON = function() {
+                return Report.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for Report
+             * @function getTypeUrl
+             * @memberof onrp.diag.Report
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            Report.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.diag.Report";
+            };
+
+            return Report;
+        })();
+
+        return diag;
+    })();
+
     onrp.cloud = (function() {
 
         /**
@@ -16032,7 +24785,8 @@ export const onrp = $root.onrp = (() => {
              * @property {onrp.cloud.MeshOtaLeafStatus.$Properties|null} [meshOtaLeafStatus] UplinkEnvelope meshOtaLeafStatus
              * @property {onrp.cloud.JoinNode.$Properties|null} [joinNode] UplinkEnvelope joinNode
              * @property {onrp.cloud.JoinLogEntry.$Properties|null} [joinLog] UplinkEnvelope joinLog
-             * @property {"deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"} [payload] UplinkEnvelope payload
+             * @property {onrp.cloud.GatewayDiag.$Properties|null} [gatewayDiag] UplinkEnvelope gatewayDiag
+             * @property {"deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag"} [payload] UplinkEnvelope payload
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -16056,9 +24810,10 @@ export const onrp = $root.onrp = (() => {
              *   meshOtaLeafStatus?: onrp.cloud.MeshOtaLeafStatus.$Shape|null;
              *   joinNode?: onrp.cloud.JoinNode.$Shape|null;
              *   joinLog?: onrp.cloud.JoinLogEntry.$Shape|null;
+             *   gatewayDiag?: onrp.cloud.GatewayDiag.$Shape|null;
              *   $unknowns?: Array.<Uint8Array>;
              * } & (
-             *   ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "gatewayMeshOtaStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus: onrp.cloud.GatewayMeshOtaStatus.$Shape; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null }|{ payload?: "meshOtaLeafStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus: onrp.cloud.MeshOtaLeafStatus.$Shape; joinNode?: null; joinLog?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape })
+             *   ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "gatewayMeshOtaStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus: onrp.cloud.GatewayMeshOtaStatus.$Shape; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "meshOtaLeafStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus: onrp.cloud.MeshOtaLeafStatus.$Shape; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null; gatewayDiag?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape; gatewayDiag?: null }|{ payload?: "gatewayDiag"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag: onrp.cloud.GatewayDiag.$Shape })
              * )} onrp.cloud.UplinkEnvelope.$Shape
              */
 
@@ -16149,17 +24904,25 @@ export const onrp = $root.onrp = (() => {
              */
             UplinkEnvelope.prototype.joinLog = null;
 
+            /**
+             * UplinkEnvelope gatewayDiag.
+             * @member {onrp.cloud.GatewayDiag.$Properties|null|undefined} gatewayDiag
+             * @memberof onrp.cloud.UplinkEnvelope
+             * @instance
+             */
+            UplinkEnvelope.prototype.gatewayDiag = null;
+
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
             /**
              * UplinkEnvelope payload.
-             * @member {"deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|undefined} payload
+             * @member {"deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag"|undefined} payload
              * @memberof onrp.cloud.UplinkEnvelope
              * @instance
              */
             $Object.defineProperty(UplinkEnvelope.prototype, "payload", {
-                get: $util.oneOfGetter($oneOfFields = ["deviceFrame", "gatewayStatus", "gatewayEvent", "gatewayMeshOtaStatus", "meshOtaLeafStatus", "joinNode", "joinLog"]),
+                get: $util.oneOfGetter($oneOfFields = ["deviceFrame", "gatewayStatus", "gatewayEvent", "gatewayMeshOtaStatus", "meshOtaLeafStatus", "joinNode", "joinLog", "gatewayDiag"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -16213,6 +24976,8 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.cloud.JoinNode.encode(message.joinNode, writer.uint32(/* id 24, wireType 2 =*/194).fork(), _depth + 1).ldelim();
                 if (message.joinLog != null && $Object.hasOwnProperty.call(message, "joinLog"))
                     $root.onrp.cloud.JoinLogEntry.encode(message.joinLog, writer.uint32(/* id 25, wireType 2 =*/202).fork(), _depth + 1).ldelim();
+                if (message.gatewayDiag != null && $Object.hasOwnProperty.call(message, "gatewayDiag"))
+                    $root.onrp.cloud.GatewayDiag.encode(message.gatewayDiag, writer.uint32(/* id 26, wireType 2 =*/210).fork(), _depth + 1).ldelim();
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -16332,6 +25097,13 @@ export const onrp = $root.onrp = (() => {
                                 break;
                             message.joinLog = $root.onrp.cloud.JoinLogEntry.decode(reader, reader.size(), $undefined, _depth + 1, message.joinLog);
                             message.payload = "joinLog";
+                            continue;
+                        }
+                    case 26: {
+                            if (wireType !== 2)
+                                break;
+                            message.gatewayDiag = $root.onrp.cloud.GatewayDiag.decode(reader, reader.size(), $undefined, _depth + 1, message.gatewayDiag);
+                            message.payload = "gatewayDiag";
                             continue;
                         }
                     }
@@ -16459,6 +25231,16 @@ export const onrp = $root.onrp = (() => {
                             return "joinLog." + error;
                     }
                 }
+                if (message.gatewayDiag != null && $Object.hasOwnProperty.call(message, "gatewayDiag")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.cloud.GatewayDiag.verify(message.gatewayDiag, _depth + 1);
+                        if (error)
+                            return "gatewayDiag." + error;
+                    }
+                }
                 return null;
             };
 
@@ -16523,6 +25305,11 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.cloud.UplinkEnvelope.joinLog: object expected");
                     message.joinLog = $root.onrp.cloud.JoinLogEntry.fromObject(object.joinLog, _depth + 1);
                 }
+                if (object.gatewayDiag != null) {
+                    if (!$util.isObject(object.gatewayDiag))
+                        throw $TypeError(".onrp.cloud.UplinkEnvelope.gatewayDiag: object expected");
+                    message.gatewayDiag = $root.onrp.cloud.GatewayDiag.fromObject(object.gatewayDiag, _depth + 1);
+                }
                 return message;
             };
 
@@ -16585,6 +25372,11 @@ export const onrp = $root.onrp = (() => {
                     object.joinLog = $root.onrp.cloud.JoinLogEntry.toObject(message.joinLog, options, _depth + 1);
                     if (options.oneofs)
                         object.payload = "joinLog";
+                }
+                if (message.gatewayDiag != null && $Object.hasOwnProperty.call(message, "gatewayDiag")) {
+                    object.gatewayDiag = $root.onrp.cloud.GatewayDiag.toObject(message.gatewayDiag, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "gatewayDiag";
                 }
                 return object;
             };
@@ -18122,6 +26914,343 @@ export const onrp = $root.onrp = (() => {
             };
 
             return AirtimePolicy;
+        })();
+
+        cloud.GatewayDiag = (function() {
+
+            /**
+             * Properties of a GatewayDiag.
+             * @typedef {Object} onrp.cloud.GatewayDiag.$Properties
+             * @property {onrp.cloud.GatewayDiag.Source|null} [source] GatewayDiag source
+             * @property {onrp.diag.Report.$Properties|null} [report] GatewayDiag report
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a GatewayDiag.
+             * @memberof onrp.cloud
+             * @interface IGatewayDiag
+             * @augments onrp.cloud.GatewayDiag.$Properties
+             * @deprecated Use onrp.cloud.GatewayDiag.$Properties instead.
+             */
+
+            /**
+             * Shape of a GatewayDiag.
+             * @typedef {onrp.cloud.GatewayDiag.$Properties} onrp.cloud.GatewayDiag.$Shape
+             */
+
+            /**
+             * Constructs a new GatewayDiag.
+             * @memberof onrp.cloud
+             * @classdesc Represents a GatewayDiag.
+             * @constructor
+             * @param {onrp.cloud.GatewayDiag.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const GatewayDiag = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * GatewayDiag source.
+             * @member {onrp.cloud.GatewayDiag.Source} source
+             * @memberof onrp.cloud.GatewayDiag
+             * @instance
+             */
+            GatewayDiag.prototype.source = 0;
+
+            /**
+             * GatewayDiag report.
+             * @member {onrp.diag.Report.$Properties|null|undefined} report
+             * @memberof onrp.cloud.GatewayDiag
+             * @instance
+             */
+            GatewayDiag.prototype.report = null;
+
+            /**
+             * Creates a new GatewayDiag instance using the specified properties.
+             * @function create
+             * @memberof onrp.cloud.GatewayDiag
+             * @static
+             * @param {onrp.cloud.GatewayDiag.$Properties=} [properties] Properties to set
+             * @returns {onrp.cloud.GatewayDiag} GatewayDiag instance
+             * @type {{
+             *   (properties: onrp.cloud.GatewayDiag.$Shape): onrp.cloud.GatewayDiag & onrp.cloud.GatewayDiag.$Shape;
+             *   (properties?: onrp.cloud.GatewayDiag.$Properties): onrp.cloud.GatewayDiag;
+             * }}
+             */
+            GatewayDiag.create = function(properties) {
+                return new GatewayDiag(properties);
+            };
+
+            /**
+             * Encodes the specified GatewayDiag message. Does not implicitly {@link onrp.cloud.GatewayDiag.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.cloud.GatewayDiag
+             * @static
+             * @param {onrp.cloud.GatewayDiag.$Properties} message GatewayDiag message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            GatewayDiag.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.source != null && $Object.hasOwnProperty.call(message, "source") && message.source !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).int32(message.source);
+                if (message.report != null && $Object.hasOwnProperty.call(message, "report"))
+                    $root.onrp.diag.Report.encode(message.report, writer.uint32(/* id 2, wireType 2 =*/18).fork(), _depth + 1).ldelim();
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified GatewayDiag message, length delimited. Does not implicitly {@link onrp.cloud.GatewayDiag.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.cloud.GatewayDiag
+             * @static
+             * @param {onrp.cloud.GatewayDiag.$Properties} message GatewayDiag message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            GatewayDiag.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a GatewayDiag message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.cloud.GatewayDiag
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.cloud.GatewayDiag & onrp.cloud.GatewayDiag.$Shape} GatewayDiag
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            GatewayDiag.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.cloud.GatewayDiag();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.int32())
+                                message.source = value;
+                            else
+                                delete message.source;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 2)
+                                break;
+                            message.report = $root.onrp.diag.Report.decode(reader, reader.size(), $undefined, _depth + 1, message.report);
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a GatewayDiag message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.cloud.GatewayDiag
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.cloud.GatewayDiag & onrp.cloud.GatewayDiag.$Shape} GatewayDiag
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            GatewayDiag.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a GatewayDiag message.
+             * @function verify
+             * @memberof onrp.cloud.GatewayDiag
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            GatewayDiag.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.source != null && $Object.hasOwnProperty.call(message, "source"))
+                    if (typeof message.source !== "number" || (message.source | 0) !== message.source)
+                        return "source: enum value expected";
+                if (message.report != null && $Object.hasOwnProperty.call(message, "report")) {
+                    let error = $root.onrp.diag.Report.verify(message.report, _depth + 1);
+                    if (error)
+                        return "report." + error;
+                }
+                return null;
+            };
+
+            /**
+             * Creates a GatewayDiag message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.cloud.GatewayDiag
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.cloud.GatewayDiag} GatewayDiag
+             */
+            GatewayDiag.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.cloud.GatewayDiag)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.cloud.GatewayDiag: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.cloud.GatewayDiag();
+                if (object.source !== 0 && (typeof object.source !== "string" || $root.onrp.cloud.GatewayDiag.Source[object.source] !== 0))
+                    switch (object.source) {
+                    case "SOURCE_UNSPECIFIED":
+                    case 0:
+                        message.source = 0;
+                        break;
+                    case "SOURCE_RADIO":
+                    case 1:
+                        message.source = 1;
+                        break;
+                    case "SOURCE_HOST":
+                    case 2:
+                        message.source = 2;
+                        break;
+                    default:
+                        if (typeof object.source === "number" && (object.source | 0) === object.source)
+                            message.source = object.source;
+                    }
+                if (object.report != null) {
+                    if (!$util.isObject(object.report))
+                        throw $TypeError(".onrp.cloud.GatewayDiag.report: object expected");
+                    message.report = $root.onrp.diag.Report.fromObject(object.report, _depth + 1);
+                }
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a GatewayDiag message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.cloud.GatewayDiag
+             * @static
+             * @param {onrp.cloud.GatewayDiag} message GatewayDiag
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            GatewayDiag.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.source = options.enums === $String ? "SOURCE_UNSPECIFIED" : 0;
+                    object.report = null;
+                }
+                if (message.source != null && $Object.hasOwnProperty.call(message, "source"))
+                    object.source = options.enums === $String ? $root.onrp.cloud.GatewayDiag.Source[message.source] === $undefined ? message.source : $root.onrp.cloud.GatewayDiag.Source[message.source] : message.source;
+                if (message.report != null && $Object.hasOwnProperty.call(message, "report"))
+                    object.report = $root.onrp.diag.Report.toObject(message.report, options, _depth + 1);
+                return object;
+            };
+
+            /**
+             * Converts this GatewayDiag to JSON.
+             * @function toJSON
+             * @memberof onrp.cloud.GatewayDiag
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            GatewayDiag.prototype.toJSON = function() {
+                return GatewayDiag.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for GatewayDiag
+             * @function getTypeUrl
+             * @memberof onrp.cloud.GatewayDiag
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            GatewayDiag.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.cloud.GatewayDiag";
+            };
+
+            /**
+             * Source enum.
+             * @name onrp.cloud.GatewayDiag.Source
+             * @enum {number}
+             * @property {number} SOURCE_UNSPECIFIED=0 SOURCE_UNSPECIFIED value
+             * @property {number} SOURCE_RADIO=1 SOURCE_RADIO value
+             * @property {number} SOURCE_HOST=2 SOURCE_HOST value
+             */
+            GatewayDiag.Source = (function() {
+                const valuesById = $Object.create(null), values = $Object.create(valuesById);
+                values[valuesById[0] = "SOURCE_UNSPECIFIED"] = 0;
+                values[valuesById[1] = "SOURCE_RADIO"] = 1;
+                values[valuesById[2] = "SOURCE_HOST"] = 2;
+                return values;
+            })();
+
+            return GatewayDiag;
         })();
 
         cloud.AirtimePolicies = (function() {
@@ -21202,7 +30331,8 @@ export const onrp = $root.onrp = (() => {
              * @property {onrp.cloud.MeshOtaStart.$Properties|null} [meshOta] DownlinkEnvelope meshOta
              * @property {onrp.cloud.NetworkConfig.$Properties|null} [networkConfig] DownlinkEnvelope networkConfig
              * @property {onrp.cloud.JoinCommand.$Properties|null} [joinCommand] DownlinkEnvelope joinCommand
-             * @property {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"} [payload] DownlinkEnvelope payload
+             * @property {onrp.diag.DiagCommand.$Properties|null} [diagCommand] DownlinkEnvelope diagCommand
+             * @property {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"|"diagCommand"} [payload] DownlinkEnvelope payload
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -21233,9 +30363,10 @@ export const onrp = $root.onrp = (() => {
              *   meshOta?: onrp.cloud.MeshOtaStart.$Shape|null;
              *   networkConfig?: onrp.cloud.NetworkConfig.$Shape|null;
              *   joinCommand?: onrp.cloud.JoinCommand.$Shape|null;
+             *   diagCommand?: onrp.diag.DiagCommand.$Shape|null;
              *   $unknowns?: Array.<Uint8Array>;
              * } & (
-             *   ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null; networkConfig?: null; joinCommand?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape; networkConfig?: null; joinCommand?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null }|{ payload?: "joinCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape })
+             *   ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null; diagCommand?: null }|{ payload?: "joinCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape; diagCommand?: null }|{ payload?: "diagCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand: onrp.diag.DiagCommand.$Shape })
              * )} onrp.cloud.DownlinkEnvelope.$Shape
              */
 
@@ -21382,17 +30513,25 @@ export const onrp = $root.onrp = (() => {
              */
             DownlinkEnvelope.prototype.joinCommand = null;
 
+            /**
+             * DownlinkEnvelope diagCommand.
+             * @member {onrp.diag.DiagCommand.$Properties|null|undefined} diagCommand
+             * @memberof onrp.cloud.DownlinkEnvelope
+             * @instance
+             */
+            DownlinkEnvelope.prototype.diagCommand = null;
+
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
             /**
              * DownlinkEnvelope payload.
-             * @member {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"|undefined} payload
+             * @member {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"|"diagCommand"|undefined} payload
              * @memberof onrp.cloud.DownlinkEnvelope
              * @instance
              */
             $Object.defineProperty(DownlinkEnvelope.prototype, "payload", {
-                get: $util.oneOfGetter($oneOfFields = ["deviceCommand", "flowAssignment", "deviceOta", "projectStateSet", "participantSet", "teamSet", "leafAssignment", "leafEventAck", "gatewayOta", "devicesRoster", "deviceJoined", "meshOta", "networkConfig", "joinCommand"]),
+                get: $util.oneOfGetter($oneOfFields = ["deviceCommand", "flowAssignment", "deviceOta", "projectStateSet", "participantSet", "teamSet", "leafAssignment", "leafEventAck", "gatewayOta", "devicesRoster", "deviceJoined", "meshOta", "networkConfig", "joinCommand", "diagCommand"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -21460,6 +30599,8 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.cloud.NetworkConfig.encode(message.networkConfig, writer.uint32(/* id 24, wireType 2 =*/194).fork(), _depth + 1).ldelim();
                 if (message.joinCommand != null && $Object.hasOwnProperty.call(message, "joinCommand"))
                     $root.onrp.cloud.JoinCommand.encode(message.joinCommand, writer.uint32(/* id 25, wireType 2 =*/202).fork(), _depth + 1).ldelim();
+                if (message.diagCommand != null && $Object.hasOwnProperty.call(message, "diagCommand"))
+                    $root.onrp.diag.DiagCommand.encode(message.diagCommand, writer.uint32(/* id 26, wireType 2 =*/210).fork(), _depth + 1).ldelim();
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -21628,6 +30769,13 @@ export const onrp = $root.onrp = (() => {
                                 break;
                             message.joinCommand = $root.onrp.cloud.JoinCommand.decode(reader, reader.size(), $undefined, _depth + 1, message.joinCommand);
                             message.payload = "joinCommand";
+                            continue;
+                        }
+                    case 26: {
+                            if (wireType !== 2)
+                                break;
+                            message.diagCommand = $root.onrp.diag.DiagCommand.decode(reader, reader.size(), $undefined, _depth + 1, message.diagCommand);
+                            message.payload = "diagCommand";
                             continue;
                         }
                     }
@@ -21825,6 +30973,16 @@ export const onrp = $root.onrp = (() => {
                             return "joinCommand." + error;
                     }
                 }
+                if (message.diagCommand != null && $Object.hasOwnProperty.call(message, "diagCommand")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.diag.DiagCommand.verify(message.diagCommand, _depth + 1);
+                        if (error)
+                            return "diagCommand." + error;
+                    }
+                }
                 return null;
             };
 
@@ -21924,6 +31082,11 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.cloud.DownlinkEnvelope.joinCommand: object expected");
                     message.joinCommand = $root.onrp.cloud.JoinCommand.fromObject(object.joinCommand, _depth + 1);
                 }
+                if (object.diagCommand != null) {
+                    if (!$util.isObject(object.diagCommand))
+                        throw $TypeError(".onrp.cloud.DownlinkEnvelope.diagCommand: object expected");
+                    message.diagCommand = $root.onrp.diag.DiagCommand.fromObject(object.diagCommand, _depth + 1);
+                }
                 return message;
             };
 
@@ -22021,6 +31184,11 @@ export const onrp = $root.onrp = (() => {
                     object.joinCommand = $root.onrp.cloud.JoinCommand.toObject(message.joinCommand, options, _depth + 1);
                     if (options.oneofs)
                         object.payload = "joinCommand";
+                }
+                if (message.diagCommand != null && $Object.hasOwnProperty.call(message, "diagCommand")) {
+                    object.diagCommand = $root.onrp.diag.DiagCommand.toObject(message.diagCommand, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "diagCommand";
                 }
                 return object;
             };

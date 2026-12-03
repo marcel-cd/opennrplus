@@ -24,6 +24,7 @@ doc/
 │   ├── pingpong.md
 │   └── power.md
 ├── stack/                  the stack: MAC, DLC/CVG, simulator
+│   ├── diagnostics.md
 │   ├── dlc.md
 │   ├── mac.md
 │   └── sim.md
@@ -52,6 +53,7 @@ doc/
 | [node/sensor-app.md](node/sensor-app.md) | The demo node's application (plan 5.3): sensor reports, button and motion events, the RGB LED, the report interval from the Join Response |
 | [node/pingpong.md](node/pingpong.md) | The `pp` tool: ping-pong and beacon mode (time sync with the correction in the ACK) — timing, commands, packet format, results |
 | [node/power.md](node/power.md) | Power measurements: setup, measurement builds (`MEAS=…`), results, conclusion on the DECT NR+ current of the nRF9151 |
+| [stack/diagnostics.md](stack/diagnostics.md) | Diagnostics on command (plan 6.2): the operator's command with a time, the sections every device sends each round (node, radio, host), their paths, the cloud's rows, API and download |
 | [stack/dlc.md](stack/dlc.md) | DLC / CVG (4.3a): what goes over the air per layer, field layouts as built, the choices with their clauses, endpoint numbers, payload limits, segmentation and its timing, the old wrapper's fields, counters, bench test 4.3a |
 | [stack/mac.md](stack/mac.md) | Single-hop MAC: steps 4.2a–f, frame layout, parameters, association, data on the allocation with HARQ, T2 implementation, link HPC, keep-alive, HARQ fast path, bench tests |
 | [stack/sim.md](stack/sim.md) | The simulator: run it, write a scenario, what the channel model does and does not |

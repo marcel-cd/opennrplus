@@ -365,6 +365,20 @@
       "listenEvery": "listens every {{n}}th",
       "length": "parts of {{n}} subslots",
       "alwaysListen": "always listening"
+    },
+    "diag": {
+      "title": "Diagnostics",
+      "hint": "Every gateway and node sends all it has, every interval, until the time is up; kept {{days}} days",
+      "duration": "For",
+      "interval": "Every",
+      "start": "Start",
+      "stop": "Stop",
+      "on": "On until {{until}}, every {{every}}",
+      "received": "{{node}} node, {{radio}} radio and {{host}} host sections in, from {{devices}} node(s)",
+      "download": "Download as JSON:",
+      "window": "This run",
+      "day": "Last 24 h",
+      "week": "{{days}} days"
     }
   }
 }

@@ -90,6 +90,16 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * Diagnostics on for `seconds` (0: off), a round every `intervalS` (plan 6.2).
+   * Not retained: a gateway that reconnects is told again by the cloud.
+   */
+  publishDiagCommand(gatewayCode: string, seconds: number, intervalS: number): void {
+    this.publishProto(topics.diagCommand(gatewayCode), {
+      diagCommand: { seconds, intervalS },
+    });
+  }
+
+  /**
    * A command to one node (plan 5.3): its mesh Envelope in a DeviceCommandFrame on
    * `tb/<gw>/dev/<eui64>/cmd`, which the gateway sends down. Not retained.
    */
