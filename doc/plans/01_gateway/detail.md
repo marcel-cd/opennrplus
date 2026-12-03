@@ -597,44 +597,91 @@ firmware):
 
 ### 4.5 Multi-hop
 
-Builds on 4.2 and 4.3a / 4.3b; design notes in `doc/stack/mac.md` (Mesh),
-the DLC's per-link segmentation and routing service in `doc/stack/dlc.md`.
-- **Router role:** one device is a PT towards its parent and an FT for
-  its own children: own channel by scan, own beacons with Route Info
-  IE (route cost = parent's + ≥ 1), own RACH and allocations. One
-  timetable for both sides; the parent appointment wins.
-- **Own clock per cell:** a router's frame timing is its own; its
-  children follow only the router (T2). A parent change does not move
-  the router's frames.
-- **Parent choice:** lowest route cost, then RSSI / SNR (A1).
-- **Route cost (A1, decided 2026-12-02):** the formula is a setting
-  (C2): hop count (as RPL's OF0) or link-quality weighted (as MRHOF: a
-  weak link costs more than a hop). A router on battery adds a penalty
-  that grows as its battery drains; below a threshold (C2) it stops
-  being a router — it takes no new children (the standard reject cause)
-  and its children move to another parent; mains adds nothing. The app
-  tells the stack its power source and battery level.
-- **Forwarding:** up towards the sink hop by hop (-5 5.2.8.2), down by
-  source routing (D1, -5 5.2.8.3): a router takes the first Next Hop
-  Address IE off and passes the packet to that child; a child it does
-  not have → flooding to its routers and a Route Error to the gateway.
-  A router's link to its parent may use a shorter allocation cycle
-  (mains powered), so the waiting stays at the battery leaf.
-- **Route registration (D1):** the gateway's Source Routing IE in the
-  beacons (-4 5.13, 6.4.3.16), each router passing it on; a node sends
-  a Route Register (-5 5.2.9.3) after a parent change and when the
-  validity time ends; the gateway keeps the tree (radio or host: here)
-  and builds the Next Hop Address IEs from it. Hop-limit and validity
-  time in the configuration (C2); the hop limit also switches it
-  (decided 2026-12-02): off (no IE, no registrations, every downlink
-  flooded down the tree), N (source routing for the first N hops, the
-  router at hop N floods its branch, -4 5.13.2) or the whole tree.
-- **CoJP through a router:** the join request of a pledge two hops away
-  reaches the gateway and back (the Join Proxy of RFC 9031).
-- **Router hardware:** the second Thingy:91 X (attached 2026-12-02, its own J-Link 823001637), on USB power.
+Builds on 4.2 and 4.3a / 4.3b. **The design is `doc/stack/mesh.md`**,
+decided point by point with the user on 2026-12-03 ("it's not only
+about PT/FT, its also about forming the mesh and healing it"; how fast
+and how large "should be configurable, different use cases have
+different requirements"); its rules are binding in
+`doc/architecture.md`: E1 (routers are appointed by their parent, not
+every node routes), L1 (no loops), H1 (a lost parent), F1 (a cell
+changes its channel without a break), Q1 (QoS 0 / 1), A1 (cost; the
+stack knows no power source), J2 (joining open in a gateway's whole
+tree), D1 (downlink). Order of work, decided by the user: the design,
+then the simulator, then boards.
 
-Done when: a Thingy joins through a router, sends data over two hops
-and gets downlink; it survives a router restart (re-join).
+What was read for it, after the user asked for it: Contiki-NG's
+RPL-lite, the earlier product's firmware (parent choice, transmit
+power, QoS and the events' outbox), ETSI's evaluation report, a 2026
+study of DECT NR+ topology construction, Thread, and the patents on
+electing routers (`doc/stack/mesh.md`, section 1).
+
+The mechanics, unchanged from before the design:
+- **Router:** one device is a PT towards its parent and an FT for its
+  own children: own channel by scan, own beacons with Route Info IE,
+  own RACH and allocations. One timetable for both sides; the parent
+  appointment wins (`doc/stack/mac.md`, Mesh).
+- **Own clock per cell:** a router's frames run at its parent's rate
+  with a start it chose; its children follow only the router (T2). A
+  parent change does not move the router's frames.
+- **Forwarding:** up towards the sink hop by hop (-5 5.2.8.2), down by
+  source routing (D1, -5 5.2.8.3) with flooding as the fallback.
+- **Router hardware:** the second Thingy:91 X (its own J-Link
+  823001637), on USB power (the user 2026-12-03: "use one of the
+  thingy as router").
+
+Steps, proposed by Claude 2026-12-03 — four cycles (a+b, c+d, e+f, g);
+a to f are proven in the simulator, one scenario per case of
+`doc/stack/mesh.md` section 15, each with numbers; g is the boards.
+
+- **4.5a Router mechanics and uplink over hops.** The simulator from 16
+  to 64 nodes, with the tools the scenarios need (switch a node off and
+  on, block or weaken a link, read who is whose parent, time without
+  data per node, messages lost). A node as FT and PT on one radio; its
+  cost in its beacon; forwarding up; the gateway takes a router's
+  branch. Roles set by hand. Done when: a line of 5 and a grid of 30
+  with hand-set routers report over up to 4 hops.
+- **4.5b Who routes, and cost (E1, A1).** A link's measured cost, the
+  own cost, the choice by the node's own cost through each FT,
+  `mesh.router_max_cost`; the appointment by the parent (the edge
+  first, `mesh.routers_per_parent`, checked with
+  `assoc.max_children`), a node without a parent asking a member, an
+  unused router giving way; a router's ordinary slot until it has
+  children. Done when: "30 in one room", "30 over a hall" and "a node
+  out of every router's range" give their numbers, and no node that a
+  spare could serve stays alone.
+- **4.5c Healing (L1, H1).** "No route", the four loop rules, the hold
+  with "memory full" and the release after it; two backups; pauses
+  that grow when nothing is found; moving to a better parent
+  (`mesh.scan_interval_s`, `mesh.move_gain`, `mesh.move_after_s`).
+  Done when: a router dying (another in range, none in range), the
+  gateway restarting (10 s, 60 s, on another channel), a stale cost
+  forced by hand and two equal parents under a noisy signal give their
+  numbers; no loop survives.
+- **4.5d Downlink, joining and keys over hops (D1, J2, K2).** Route
+  Register and the gateway's tree, source routes, flooding and Route
+  Error; the join through routers (the CoJP relay endpoint), open and
+  closed in the whole tree; a router sealing to each child with the Key
+  Index that child uses; configuration changes reaching routers. Done
+  when: a downlink over 3 hops, a join two hops away (open: yes,
+  closed: no), a key change and a setting change with routers in the
+  tree.
+- **4.5e A cell changes its channel without a break (F1).** Done when:
+  an interferer loads a cell's channel, the cell moves, and only the
+  children that missed the announcement search.
+- **4.5f QoS and the events' outbox (Q1).** A CVG flow of service type
+  4; QoS 0 / 1 per message in the node's, the gateway's and the
+  cloud's sending; the node application's ring of events with the
+  cloud's confirmation. Done when: a router dies holding QoS 1
+  messages and each still arrives once; an event survives a gateway
+  outage and a node restart.
+- **4.5g Boards.** Thingy 2 as router, Thingy 1 kept from the gateway
+  (a development-only list of FTs a node ignores, or distance); the
+  new keys in the settings file, reported and shown (Network ›
+  Settings); routers, hops and cost in the diagnostics and on the UI's
+  Mesh tab; a sleeping node's cost of healing measured into
+  `doc/node/power.md`. Done when: a Thingy joins through a router,
+  sends data over two hops and gets a downlink; it survives a router
+  restart.
 
 ### 4.6 MCS and packet length
 

@@ -1,0 +1,590 @@
+# The mesh: how it forms and how it heals
+
+Plan 01, 4.5. **The design, decided point by point with the user on
+2026-12-03 (section 17); nothing of it is built.** Asked for
+by the user 2026-12-03: multi-hop "is not only about PT / FT, it is also
+about forming the mesh and healing it", and how fast and how large "should
+be configurable, different use cases have different requirements".
+Proposed by Claude and corrected by the user where section 17 says
+so; the binding form of the rules is in `doc/architecture.md`
+("Implementation choices": E1, L1, H1, F1, Q1, A1).
+
+Order of work (decided by the user 2026-12-03): this document, then the
+simulator, then boards.
+
+## What the standard gives, and what it leaves to us
+
+TS 103 636-1 5.3 describes the idea: a tree of clusters under the
+device with the internet connection (the sink), "no central
+coordinator", "all radio devices can route data; whether an RD is
+routing data is based on an autonomous decision of the RD".
+
+| Given by the standard | Clause |
+|---|---|
+| A node takes the FT with the lowest route cost, then the strongest signal, if the signal is good enough (RSSI-2 ≥ sensitivity + MinQuality) | -4 5.1.4 |
+| Route cost 0–255 in the beacon's Route Info IE, at least +1 per hop; the formula is ours | -4 6.4.3.2 |
+| Moving to a better FT: it must be better by RelQuality, CountToTrigger beacons in a row | -4 5.7 |
+| An FT can tell its members about other FTs (ID, channel, time of their beacon) | -4 6.4.3.6 Neighbouring IE |
+| An FT can say "memory full, hold your data" and "associate again" | -4 6.4.3.13 RD Status IE |
+| An FT can end an association with a cause: mobility, not operating in FT mode, no resources, … | -4 6.4.2.6 |
+| A packet carries a hop count and a hop limit | -5 5.3.4 |
+| Downlink: flooding down the tree, or a path written by the sink | -5 5.2.8.3, 5.2.9 (D1) |
+
+Left to us — this document:
+
+| Open | Section |
+|---|---|
+| Who becomes a router, and when | 1 |
+| The order in which a network comes up, and how long it takes | 2 |
+| Loops, and stale route costs | 4 |
+| What a router does with its children while it has no parent | 5 |
+| How a node finds its next parent quickly | 6 |
+| When a node leaves a working parent for a better one | 7 |
+| A gateway or a router that restarts or is gone | 8 |
+| Joining, keys and settings across several hops | 9, 10 |
+| Many cells next to each other | 12 |
+
+## What Contiki-NG's RPL-lite does
+
+Our architecture reimplements RPL-lite as an algorithm, so its answers
+were read in the source (`os/net/routing/rpl-lite/`, `os/net/
+link-stats.c`, the TSCH defaults) on 2026-12-03, after the user asked.
+No code is taken over. The first draft of this document had not looked;
+what changed because of it is marked "from RPL-lite" below.
+
+| Question | RPL-lite | Here |
+|---|---|---|
+| Who routes | every node, unless set "leaf only"; a node becomes a parent because a child chose it | not every node: a parent appoints a few of its children, by its own choice or when one was asked (1) |
+| How good is a link | **measured**: transmissions per delivered packet (ETX), averaged; a link not used yet is assumed to need 2–3 | the same, from the HARQ counts we have (3) — the draft used the beacon's signal only |
+| Cost of a path | the parent's rank + the link's ETX | the same (3) |
+| Not a parent | a link needing more than 4 transmissions; a path above a limit | the same (3) — the draft could not leave a parent with a bad but living link |
+| When to change parent | only if the other path is better by more than 1.5 transmissions, or has been better at all for 10 minutes | the same (7) — the draft moved for any gain |
+| Trusting a neighbour | only "fresh" figures count (4 transmissions within 10 minutes); it probes neighbours every 90 s | a node scans in the background if its setting says so; a candidate counts after CountToTrigger of its beacons (7) |
+| No parent | says "infinite rank" at once, asks around every 30 s, stays for 5 minutes, then leaves | says "no route" at once, keeps its cell for the hold (5) — the draft said nothing for 60 s |
+| Loops, prevention | a node's rank may grow by at most 8 hops' worth above its lowest; saying "infinite" first frees it | stricter: no growth without "no route" first (4), since an association shows who is whose child |
+| Loops, detection | every packet carries its sender's rank and direction; a mismatch refreshes the sender's information | the association shows the direction: an uplink from the own parent is the mismatch (4) |
+| When a node takes children | only after the root acknowledged its registration (DAO-ACK): the way up and down is proven | a router opens its cell when its parent appointed it (1, 2): the next parent decides, not the gateway — new from RPL-lite |
+| Downlink routes | the node registers with the root after a parent change (4 s later), repeated until acknowledged, valid 30 minutes | Route Register (D1) |
+| Nothing in range | scans without a pause | pauses that grow (6) — ours |
+
+## Words
+
+- **Sink:** the gateway's radio, an FT with route cost 0.
+- **Router:** a node that is a PT towards its parent and an FT towards
+  its own children (TS 103 636-1: RD FT,PT). Its children and it are a
+  **cell** (the standard: cluster).
+- **Leaf:** a node that is only a PT.
+- **Orphan:** a node whose parent is gone and that has no new one yet.
+- **A node that listens / a node that sleeps:** one follows its
+  parent's cluster beacons, the other wakes only for its own slots and
+  keeps time through the ACK (T2) — so nothing it needs may arrive only
+  in a beacon. Which it is, is its airtime policy, chosen by the
+  network's application. **The stack knows no power source** (the user
+  2026-12-03: "there is no such thing as battery in the stack"); what
+  an application knows about its device it gives the stack as a cost
+  and as settings.
+- **Own cost:** a number the application gives its node's stack
+  (`mesh.own_cost`, default 0), added to the cost the node would
+  advertise as a router. A node whose cost is high does not become a
+  router (section 1).
+
+## 1 Who routes
+
+Proposed 2026-12-03, from the user's corrections: **not every node
+routes**; the routers are to be spread evenly; no election by measuring
+how many routers are nearby; the children per parent are a setting
+(the user: "a config value to set max child nodes per parent" — it
+exists, `assoc.max_children`). The limit on routers per parent is
+Claude's addition. Written up with the user's yes of 2026-12-03; the
+rule itself is decided with section 17.
+
+**One rule: only a parent makes one of its children a router.** It
+does so in two cases.
+
+1. **By its own choice.** A node that can route says so when it
+   associates: its RD Capability IE names both modes (-4 6.4.3.5). It
+   says so only while **its cost is not too high** — its parent's cost
+   + its link's + its own cost, at most `mesh.router_max_cost` (the
+   user 2026-12-03: "a node with high cost should not become a router
+   node"). As such children associate, the parent gives the
+   router role to those **at the edge of its cell** — the ones it hears
+   weakest but still well — up to `mesh.routers_per_parent`. The others
+   stay ordinary members: the spares.
+2. **Because a child was asked.** A node that finds no parent still
+   hears members near it send. It asks the one it hears best, by name,
+   in a broadcast frame (any device may broadcast once it has chosen a
+   channel, -4 5.2.2): "route for me". The member passes the request to
+   its parent, and the parent decides:
+
+| At the parent | It |
+|---|---|
+| fewer routers than the limit | appoints the asked child |
+| the limit reached, one router has no children | takes the role from that one and gives it to the asked child: need beats spare |
+| the limit reached, all routers in use | refuses; the asking node tries the next member it hears |
+
+   The member answers the asking node: yes, with the channel and time
+   of its beacon — or no, with the reason. A node nobody can route for
+   stays without a parent, tries again with growing pauses (section 6)
+   and is listed under Problems with that reason.
+
+How it is said on air: the standard has no message for "you route now"
+or "route for me", so both are OpenNR+ IEs (-4 6.3.4, as the time
+correction): the appointment and its end in a unicast from the parent,
+the request and its answer in broadcast frames that name the other
+node. A member's request is sealed with the network keys; a new node's,
+which has none, is answered only while joining is open (section 9).
+Only members that listen all the time can be asked; the asking node
+cannot tell which those are and may need a few tries.
+
+**The two limits** shape the tree, and with it how evenly the load is
+spread:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `assoc.max_children` (exists) | 32 | children per parent; a full parent refuses with the standard's cause, and the node goes to another router or asks a member |
+| `mesh.routers_per_parent` (new) | 3 | routers among them; 0: a network without routers. Never above `assoc.max_children`: the two are checked together — the build stops, and the cloud refuses a change that breaks it |
+
+With 3 routers per parent and three levels of routers below the
+gateway there are 40 cells: room for about 320 nodes at 8 children per
+parent, about 1280 at 32.
+
+**Nodes come and go:**
+
+| Event | What happens |
+|---|---|
+| A new node in range of a router | joins it |
+| A new node out of range | asks a member it hears |
+| A router is unplugged | its parent misses it within `keepalive.forget_after` (30 s) and appoints a spare; children that do not hear the new one ask a member |
+| A router's children all leave | it keeps the role until a needed one takes it |
+| A spare leaves | nothing |
+| No member that listens and may route near a lost node | nobody can route for it: Problems |
+
+An application that does not want its node to route gives it a high
+own cost (255: never). There is no separate "role" setting.
+
+Where the two parts come from: a parent that takes at most a set
+number of router children is ZigBee's rule of 2004; a node without a
+router asking a connected neighbour to become one was published in
+2003 and is free today. Neither decides from the density of routers,
+from a count of routers in the network, or by overhearing a join that
+nobody answered — the methods others hold rights on.
+
+What the simulator has to show (section 15): how evenly "the edge
+first" spreads routers when a parent knows only signal strength; and
+whether tight limits leave nodes without a parent that a spare could
+have served.
+
+What was looked at before (2026-12-03): the standard leaves the choice
+to the device (-1 5.3.1); ETSI's evaluation simulated 0.1 % and 0.5 %
+of the devices as routers (TR 103 810, A.4.3); a 2026 study of DECT NR+
+topology construction elects routers dynamically and brought their
+share from 34 % to 15 % of 700 nodes, with 5–8 % of nodes left
+unconnected in its indoor model (arXiv 2610.12671); the smart-city
+profile asks an FT to place its beacon evenly between those it hears
+(TS 103 874-2 7.2.1.5.3). The first drafts of this section had "every
+mains node offers itself", as RPL-lite does; the user rejected that.
+
+## 2 How a network comes up
+
+1. **The gateway** scans, takes a channel, sends beacons with route
+   cost 0 (built).
+2. **Nodes in its range** search (11 channels, 2 s each: 22 s a pass),
+   take the best FT (section 3) and associate (built).
+3. **A node its parent made a router** (section 1) then plans its own cell: a channel (section 12) and
+   where its frame starts, so that its parent's slot falls into a block
+   it keeps free (`doc/stack/mac.md`, Mesh). It tells its parent in the
+   Association Request that it is an FT, with its beacon timing (T1).
+   The gateway gives it the `router` airtime policy (a slot every
+   100 ms). Then it beacons with cost = its parent's + its link's.
+   It keeps listening to its parent's cluster beacons: that is how a
+   new cost, "no route" (section 4) and "joining is open" (section 9)
+   reach it within one beacon period.
+   **It opens its cell on its parent's word** — the appointment of
+   section 1 — and on nothing further up: the user 2026-12-03, "not
+   based on gateway, based on the next parent (which could be the
+   gateway of course)". A node deals with its next parent only; so a
+   branch forms and heals the same way however far the gateway is.
+4. **Nodes out of the gateway's range** hear only that router and
+   associate with it. And so on, level by level.
+
+How long: a level can only start once the level above beacons. Per
+level about 30 s (one search pass, the association, its parent's
+appointment, the router's own scan, its first beacon), 45 s when a pass
+just missed it. Four hops:
+2–3 minutes after everything was switched on together.
+
+Everyone starting together (after a power cut) asks in the same random
+access windows: 8 subslots every 100 ms, two requests fit. Two brakes:
+a random wait before the first request (`mesh.start_jitter_s`,
+default 0–5 s), and the standard's backoff (contention window 8 to
+256 subslots) with the FT's reject time when its table is full.
+
+## 3 Route cost and choosing a parent
+
+Rule A1 stands: no Load Info; cost and link quality decide. From
+RPL-lite (its MRHOF): the link's quality is **measured**, not guessed
+from the signal alone.
+
+- **A link's cost** is the number of transmissions a radio block needs
+  to get through, averaged over the recent ones — the HARQ counts the
+  MAC keeps (sent, acknowledged, sent again, given up). 8 units per
+  transmission: a perfect link costs 8, one that needs every block
+  twice 16. A link not used yet is assumed to need 2 transmissions, 3
+  when its beacon is weak (near MinQuality): unknown is never better
+  than known.
+- **A node's cost** is its parent's + its link's. The standard's "at
+  least + 1 per hop" holds; 254 is 31 perfect hops.
+- **Not a parent:** a link that needs more than 4 transmissions per
+  block (cost 32) — so a node leaves a parent it still hears but hardly
+  reaches; "no route" (255, section 4);
+  for a router, what the loop rule forbids.
+- **Choice** (-4 5.1.4, "calculate its own route cost to detected
+  RDs"): among FTs with a good enough signal, the one through which the
+  node's own cost is lowest, then the strongest signal. Built today:
+  the lowest advertised cost, then the signal — the link's part is new.
+- `mesh.cost` = `hops` counts every link as 8, for networks that want
+  the fewest hops whatever the links are like.
+
+## 4 No loops
+
+How a loop would form: router R loses the gateway. Its child, router
+C, still beacons its old cost. R searches, hears C, takes it as parent.
+Now R sends up through C and C through R; both raise their cost for
+ever.
+
+1. **Parent and child are never the same device.** An FT refuses an
+   association from its own parent, and a router does not ask its own
+   child. Local, at once; RPL has no association to tell it this.
+2. **"No route" at once** (from RPL-lite's infinite rank). A router
+   without a parent beacons **cost 255** from its next beacon on. The
+   routers below it listen to its beacons, so within one beacon period
+   per level the whole branch knows. 255 as "no route" is our choice:
+   the standard allows 0–255 and says a tree never needs more than 254.
+3. **Never up into its own branch.** Everything below a router has a
+   higher cost than the router. So a router may take at once an FT
+   whose cost is **not higher than its own last cost**: that FT cannot
+   be below it. Any other FT it may take only after it has shown "no
+   route" for one cluster beacon period per possible level
+   (`mesh.router_max_cost` / 8: 8 × 2 s = 16 s):
+   by then every router that was below it shows 255 itself or has found
+   another way up. A full search pass takes 22 s, so in practice the
+   wait is over when the pass is.
+4. **Caught if it happens anyway.** A packet's hop limit ends a circle.
+   A router that receives an uplink packet from its own parent, or one
+   it once sent itself, has found a loop: it leaves its parent and goes
+   to "no route". Counted in the diagnostics; it should stay 0.
+
+RPL-lite is looser at 3 (a node may sink up to 8 hops' worth at once)
+and repairs the loops that follow. We can afford the stricter rule: the
+wait hides behind the search.
+
+Leaves cannot close a loop: nothing is below them.
+
+## 5 Losing the parent
+
+**Noticing** (built, the settings exist):
+
+| Who | How | With the defaults |
+|---|---|---|
+| A node that listens, a router | `loss.max_missed` (3) cluster beacons missed | 6 s |
+| A node that sleeps | 3 uplinks without an answer: the next keep-alive and two more tries | ≤ 15 s |
+| Anyone | the link needs more than 4 transmissions per block (section 3) | as the average moves: some ten blocks |
+
+**A leaf** then looks for its next parent (section 6).
+
+**A router** has children. As RPL-lite does, it **says so at once and
+stays**: its beacons show "no route", its cell keeps running, and it
+looks for a new parent.
+
+- **Routers below it** hear that within a beacon period. One that has
+  another acceptable parent moves to it (section 7's rules do not
+  apply: any route beats none). One that has none stays associated,
+  keeps its own cell and shows "no route" too. Nobody lets go of
+  anybody yet; when a real cost comes back down the beacons, everything
+  simply goes on.
+- **Leaves** are not told during `mesh.orphan_hold_s` (default 60 s;
+  RPL-lite waits 5 minutes before it gives up). The router goes on
+  answering them and keeps their time; it keeps their uplinks in its
+  buffers and answers "memory full" (RD Status IE) when those are full,
+  so they keep their data and try again while their own
+  `dlc.tx_discard_ms` allows. A leaf so never searches because of a gap
+  its router rides out.
+- **Found a parent in time:** the router sends what it held; its
+  beacons show the new cost.
+- **Not found in time:** it ends each child's association by unicast,
+  cause "not operating in FT mode", stops its beacons and goes on as a
+  plain node that searches. A leaf that sleeps gets this in its next
+  slot; then it searches itself.
+
+The hold is the main lever between two wishes: a short one sends the
+leaves quickly to another router that may be in their range; a long one
+rides out a gateway restart without a leaf below the first level
+noticing. 0 tells the leaves at once.
+
+## 6 The next parent, quickly
+
+A full search is 22 s per pass with the receiver on. Proposed: every
+node **remembers up to two other FTs** it heard (`backup`: ID, channel,
+cost, signal, when its beacon comes): from its last search — today the
+others are thrown away — and from later scans (section 7).
+
+- Parent lost: it listens for the first backup's beacon on that one
+  channel (≤ one cluster beacon period, 2 s; shorter while the remembered
+  time is still good), associates in its next window. A router applies
+  the loop rule first.
+- No backup answers: a full search.
+- **Nothing found at all:** today a node searches on without a pause —
+  at about 47 mA with the receiver on. Proposed: after a pass without
+  result it waits, doubling each time, up to `mesh.search_pause_max_s`
+  (default 600 s); a button press searches at once.
+
+With the defaults, from the last good moment to data flowing again:
+
+| Who | With a backup | With a full search |
+|---|---|---|
+| A node that listens, a router | about 9 s (6 + ≤ 2 + association) | about 30 s |
+| A node that sleeps | about 17 s | about 40 s |
+| A router's leaves | 0 s, if the router finds a parent within the hold | their own row above, after the hold |
+
+Later, not in the first version: the parent passing on what it knows
+about other FTs (Neighbouring IE), so a sleeping node's backups stay
+fresh without scanning.
+
+## 7 A better parent
+
+- **A node looks around in the background if its setting says so**:
+  one channel at a time, all 11 within `mesh.scan_interval_s` (0:
+  never). The setting is per node, given by its application — one that
+  must save energy says never or rarely; routers default to 300 s. A router misses its own random access window for
+  those 2 s; whoever asked then tries again. A candidate counts once
+  CountToTrigger (4) of its beacons were heard (-4 5.7).
+- **When to move** (from RPL-lite): only if the node's cost through the
+  other FT is lower by more than `mesh.move_gain` (default 12: one and
+  a half transmissions), or has been lower at all for
+  `mesh.move_after_s` (default 600 s). The other link is not measured
+  yet and counts as 2–3 transmissions (section 3), so a node leaves a
+  working parent only for a clearly shorter path — and two equal
+  parents do not make it swing.
+- The move: end the old association (cause "mobility"), associate with
+  the new one at once. A router keeps its cell and its children; only
+  its cost changes.
+- A node that never looks around stays with a parent that works, and
+  still has the backups of its last search (section 6).
+
+## 8 What happens when …
+
+| Event | What the network does | Who notices | With the defaults |
+|---|---|---|---|
+| A leaf's parent dies | the leaf takes its backup, else searches | that leaf | 9–40 s (section 6) |
+| A router dies | its children take their backups or search; routers among them show "no route" and hold their leaves | its direct children, the routers below | 9–40 s; leaves further down notice nothing |
+| A router loses its parent, another is in range | it shows "no route", re-attaches, shows its new cost | the routers below it (they stay, or move if they can); no leaf | 9–30 s without data for its branch, nothing lost that fits the buffers |
+| A router loses its parent, none in range | "no route" down its branch at once; after the hold each router lets its leaves go and searches with pauses | its whole branch | 60 s, then each node's own search |
+| The gateway restarts | first-level nodes re-associate (random wait, backoff); routers show "no route" and hold their leaves | the first level, the routers | 9–30 s; the gateway's route table refills from the Route Registers (D1), downlinks flood meanwhile |
+| A link turns bad but its beacons are still heard | the node's measured link cost rises; above 4 transmissions per block the parent no longer counts | that node | some ten blocks, then section 6 |
+| The gateway comes back on another channel | the backups point to the old channel: a full search | the first level | about 30–45 s |
+| The gateway is gone | branch by branch the routers let go; everything searches with growing pauses | all | from 600 s on: one 22 s pass every 10 minutes per node |
+| A second gateway is in range | nodes for which it is cheaper move to its tree (section 7); needs the cloud (J3) | those nodes | at their next look around |
+| A dead router comes back | it joins as a node, plans its cell again, beacons; nodes for which it is better move back | nobody at once | — |
+
+What can still get lost: what sat in a router that died, and what
+waited longer than `dlc.tx_discard_ms`. An acknowledgement from end to
+end (CVG ARQ, -5 6.2.10) is not part of 4.5.
+
+## 9 Joining through routers
+
+A new node hears perhaps only a router. Rule J1 stays: it associates on
+a plain link, for the join only.
+
+- The router passes the join messages to the gateway's join server and
+  the answers back (RFC 9031's join proxy; the endpoint 0x1C71 "CoJP
+  relay" is reserved for it). The decision stays where it is: at the
+  gateway (J2, J3).
+- **Open means the gateway's whole tree.** A router announces joining
+  in its beacons while its parent does. "At the gateway" (the button,
+  for one node, 120 s) so also admits a node two hops away; it takes
+  one beacon period per level to reach the edge and to end.
+- After the join the node has its keys and its Long RD ID and
+  associates like any member, with the best parent.
+
+## 10 Keys and settings over several hops
+
+- **Keys (K2).** The join server already sends each node the next key
+  pair by unicast; over several hops that is a downlink (D1). A router,
+  as an FT, opens with both pairs and seals to each child with the Key
+  Index that child last used — as the gateway does in the grace time.
+  So no "switch now" has to reach every router at the same moment.
+- **Settings (C1, C2).** A leaf takes what it needs from its FT. A
+  router needs the network's whole MAC configuration for its own cell
+  (beacon periods, random access, airtime policies). Every node has it
+  from its join (the Join Response); when the operator changes
+  something, the join server sends it by unicast, acknowledged and
+  repeated until the node answered — the path the key change uses. No
+  configuration in beacons (C1).
+
+## 11 Downlink after a change
+
+Rule D1 stands: every node tells the gateway its parent (Route
+Register) after a change and when the validity ends; the gateway
+writes the path into each downlink; unknown or failed: flooding down
+the tree. A router that moves heals the paths of its whole branch with
+its one registration. Routers keep no routes.
+
+## 12 Many cells
+
+- **Channel:** a router scans before it starts its cell and takes the
+  quietest channel that is not its parent's (-4 5.1.2). Band 1 has 11.
+  With more cells in range than channels, cells share one: the scan's
+  map of busy subslots (built) decides where the frame starts, and the
+  check before each window (-4 5.1.3, built) covers the rest.
+- **One radio:** while a router talks to its parent it is not in its
+  own cell; its parent's slot wins, its frame keeps that block free.
+- **Time:** each cell has its own frame. A router runs it at its
+  parent's clock rate and starts it where it chose; a new parent
+  changes the rate, not the start. Orphaned, it runs on its own crystal
+  and its children follow it as before.
+- **A cell can change its channel while it runs** (section 17): the
+  beacon announces the next channel, the nodes that sleep are told by
+  unicast, all change at the same frame.
+
+How the two roles share one radio in the code (two MAC instances
+behind one arbiter, or one instance with both states) is decided when
+the rules above are.
+
+## 13 What it costs a node that sleeps
+
+In a working cell: nothing new. The mesh costs it only when its parent
+is lost:
+
+- the answers it did not get (3 uplinks),
+- one beacon wait on its backup's channel (≤ 2 s receiving), or a full
+  search (22 s receiving a pass; the datasheet's 47 mA),
+- one association.
+
+That is why the hold (5), the backups (6), "do not look around" (7)
+and the growing pauses (6) are as they are. To be measured on a Thingy
+and written into `doc/node/power.md`.
+
+## 14 Settings
+
+New keys, all runtime settings with safe ranges (C2); `mesh.own_cost`
+and `mesh.scan_interval_s` are per node, set by its application, the
+others the network's.
+
+| Key | Default | Range | Higher means |
+|---|---|---|---|
+| `mesh.own_cost` | 0 | 0–255 | this node is less likely to route (255: never) and, as a router, less likely chosen |
+| `mesh.routers_per_parent` | 3 | 0–8, at most `assoc.max_children` | more routers per cell: more reach and spares in use, more cells on the air |
+| `mesh.router_max_cost` | 64 | 8–254 | nodes further out or on worse links may route: a deeper tree (8 per perfect hop), a longer "no route" wait (2 s per 8) |
+| `mesh.cost` | quality | quality, hops | — (section 3) |
+| `mesh.orphan_hold_s` | 60 | 0–600 | children ride out longer gaps, but wait longer for a parent that will not come back |
+| `mesh.scan_interval_s` | 0; routers 300 | 0, 60–86400 | (0: never) a better parent is found later; less receiving, fewer of a router's own windows missed |
+| `mesh.move_gain` | 12 | 0–64 | fewer moves: the other path must be this much cheaper (8 = one transmission) |
+| `mesh.move_after_s` | 600 | 60–86400 | a slightly better path is taken later |
+| `mesh.start_jitter_s` | 5 | 0–60 | a calmer start after a power cut, a slower one |
+| `mesh.search_pause_max_s` | 600 | 0–86400 | a lost node receives less, and comes back later |
+
+Keys that exist and matter here: `beacon.cluster_period_ms` (how fast
+a loss is noticed and a backup answers), `loss.max_missed`,
+`keepalive.ul_period_s`, `rach.every_frames`, `assoc.max_children`,
+`beacon.rel_quality_db`, `beacon.count_to_trigger`,
+`airtime.router.repetition`.
+
+Three networks, as examples of what the keys do — not built-in
+profiles:
+
+| | Fast healing | Low energy (the defaults) | Large and quiet |
+|---|---|---|---|
+| Cluster beacon | 0.5 s | 2 s | 4 s |
+| Hold | 10 s | 60 s | 300 s |
+| Look around (routers) | 60 s | 300 s | 3600 s |
+| A node that listens notices a lost parent after | 1.5 s | 6 s | 12 s |
+| … and is back with a backup after about | 2–3 s | 9 s | 17 s |
+| Beacons of one cell | about 0.2 % of a channel | 0.06 % | 0.04 % |
+
+## 15 How it is tested
+
+**Simulator first.** It has positions, path loss per pair and blocked
+links (`doc/stack/sim.md`); its 16 nodes are raised to 64. One scenario
+per row of section 8 and per rule of section 4, each with numbers:
+
+| Scenario | Measured |
+|---|---|
+| A line of 5 and a grid of 30, switched on together | time until every node reports; requests refused or collided |
+| 30 nodes that may route in one room, and 30 spread over a hall, with 2, 3 and 4 routers per parent | how many become routers, how evenly they are spread, whether any node is left without a parent |
+| A node out of every router's range, with and without a member near it that listens and may route | it asks, a member is appointed, it joins; the tries and the time; listed under Problems when nobody can |
+| A router unplugged, its parent's limit reached | the parent appoints a spare; its children are back; the unused router gives way to a needed one |
+| A router dies, another is in range | time without data per node; messages lost; no child of a held cell searches |
+| A router dies, none in range | the branch lets go level by level after the hold |
+| The gateway restarts (10 s, 60 s, on another channel) | who notices; time until all report again |
+| A router loses the gateway while only its own branch is in range | no loop; "no route" for 16 s; then the right parent |
+| A stale cost forced by hand | the loop is caught and broken; the counter shows it |
+| A better parent appears; two equal ones with a noisy signal | one move; no swinging |
+| A link drops to 40 % delivery while its beacons are still heard | the node leaves it; time and blocks until then |
+| A new node joins two hops away; joining open and closed | it joins; it does not when closed |
+| Keys changed, a setting changed, with routers | every node and router has them; no link breaks |
+| The gateway is gone for a day | the receiving time of a node that sleeps |
+
+**Boards after that**, for what only radios show: two roles on one
+radio with real clocks, the channel switch, the timing of a cell under
+a parent. Thingy 2 (USB power) is the router, Thingy 1 the leaf. On a
+desk everything hears the gateway, so the bench needs a way to keep
+Thingy 1 from it (a development-only list of FTs a node ignores, or
+distance) — to be chosen then.
+
+## 16 Not in 4.5
+
+An own cost that changes while the node runs (A1); the Neighbouring
+IE; nodes that move all the time (5.7 is used only to settle on a
+better parent); group and broadcast traffic (M1); software update
+(7.1).
+
+## 17 Decided, and still to decide
+
+Decided by the user 2026-12-03:
+
+- **Who routes** (section 1): written up with the user's yes; the
+  children per parent are a setting (`assoc.max_children`).
+- **The hold** (section 5): yes, as a setting (`mesh.orphan_hold_s`).
+- **No power source in the stack** (Words, sections 1, 7): "you mix up
+  application and stack logic"; a cost instead — "a node with high cost
+  should not become a router node".
+- **Joining** (section 9): open at a gateway means open in its whole
+  tree — "correct, that's important".
+- **Cost** (section 3): the formula is a setting, as rule A1 already
+  says; not asked again.
+- **Taking children** (section 2): on the next parent's word, not the
+  gateway's.
+- **Loops** (section 4): the four rules, with cost 255 as "no route" —
+  "ok".
+- **Routers per parent** (section 1): "a setting of its own, this
+  depends also on the settings of max children": `mesh.routers_per_parent`,
+  never above `assoc.max_children`, the two checked together.
+
+- **A cell changes its channel without a break** (section 12): in
+  4.5, not a restart first — the user: "why not seamless? we do now
+  something, which we have to change after?" The standard carries it:
+  an FT re-measures its channel while it runs (scanStatusValid, 300 s;
+  built) and should choose again when 80 % of the subslots are busy
+  (CHANNEL_LOADED, -4 5.1.2); the Cluster Beacon says "the next period
+  is on channel c" (Next Cluster Channel, -4 6.4.2.3). So: the FT
+  announces the move in its beacons for some periods, tells the nodes
+  that sleep by unicast in their slots, and all change at the same
+  frame; slots, keys and time stay. A node that missed it finds its
+  parent as after a loss (section 6).
+
+- **QoS, and the acknowledgement from end to end:** the application
+  chooses QoS 0 (best effort) or 1 (exactly once) per message, as the
+  earlier product did; QoS 1 is carried by the standard's CVG ARQ
+  (service type 4, -5 6.2.10: the receiving CVG's feedback, repeats
+  until it came, a lifetime, duplicates dropped — built already). The
+  reason, in the earlier product's words: over several hops a hop's
+  acknowledgement "is false confidence". Unicast only. The last step
+  of 4.5 — "yes".
+- **Events kept until the cloud confirmed each** (a ring in flash, a
+  few in flight, repeated until confirmed, across restarts and outages;
+  what a full ring dropped is counted): in 4.5 too, in the node
+  application, not in the stack — "yes" (read as: part of 4.5).
+
+Nothing is left to decide here. The rules are recorded in
+`doc/architecture.md` (E1, L1, H1, F1, Q1; A1 reworded: a cost, no
+power source), the steps in the plan (4.5a–g).
