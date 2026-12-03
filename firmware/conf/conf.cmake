@@ -16,8 +16,9 @@
 #
 # The parts: the stack's settings (CONFIG_ONRP_CONF_NAME, _NET_, _CFG_,
 # _PHY_, _MAC_) go to radio, node and sim, those of its Kconfig.conf to
-# the host too; CONFIG_ONRP_RADIO_* to the radio; CONFIG_ONRP_NODE_* and
-# CONFIG_ONRP_APP_* to the node; every other CONFIG_ONRP_* to the host.
+# the host too; CONFIG_ONRP_RADIO_* to the radio; CONFIG_ONRP_NODE_* to
+# the node; CONFIG_ONRP_APP_* (Kconfig.apps) to the node and the host;
+# every other CONFIG_ONRP_* to the host.
 # Nothing but CONFIG_ONRP_* settings and comments.
 
 set(ONRP_CONF_DIR ${CMAKE_CURRENT_LIST_DIR})
@@ -37,8 +38,9 @@ endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ONRP_CONF_FILE})
 
 set(_stack "^CONFIG_ONRP_(CONF_NAME=|NET_|CFG_|PHY_|MAC_)")
-# The host sources the stack's settings (Kconfig.conf), not the rest.
-set(_stack_conf "^CONFIG_ONRP_(CONF_NAME=|NET_|CFG_|PHY_RX_MAX_LEN=)")
+# The host sources the stack's settings (Kconfig.conf) and the apps'
+# (Kconfig.apps), not the rest.
+set(_stack_conf "^CONFIG_ONRP_(CONF_NAME=|NET_|CFG_|PHY_RX_MAX_LEN=|APP_)")
 set(_others "^CONFIG_ONRP_(RADIO|NODE|APP)_")
 if(ONRP_CONF_PART STREQUAL "radio")
   set(_mine "${_stack}|^CONFIG_ONRP_RADIO_")

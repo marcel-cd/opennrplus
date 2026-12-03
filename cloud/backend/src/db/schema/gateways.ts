@@ -43,6 +43,10 @@ export const gateways = pgTable(
     // Its airtime policies (plan 4.7) from the last gw/status that carried
     // them: AirtimePolicyReport[] (@opennrplus/shared); NULL until then.
     airtimePolicies: jsonb('airtime_policies'),
+    // What it was built with (plan 4.10b) from its last gw/settings:
+    // GatewaySettingsReport (@opennrplus/shared); NULL until then.
+    settings: jsonb('settings'),
+    settingsAt: timestamp('settings_at', { withTimezone: true }),
     region: text('region'),
     sortOrder: integer('sort_order').notNull().default(0),
     // Its Long RD ID (the sink's) from the network counter, allocated at the

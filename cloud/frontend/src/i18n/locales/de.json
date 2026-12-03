@@ -323,9 +323,9 @@
       "networkId": "Netz-ID",
       "joinKey": "Beitrittsschlüssel des Netzes",
       "channel": "Kanal",
-      "channelHint": "Absoluter Träger; 0: das Radio sucht",
+      "channelHint": "Absoluter Kanal; 0: das Radio sucht; leer: aus der Einstellungsdatei ({{file}})",
       "reportInterval": "Meldeintervall (s)",
-      "reportIntervalHint": "Knoten übernehmen es beim nächsten Beitritt; 10 bis 86400"
+      "reportIntervalHint": "Nodes übernehmen es beim nächsten Join; {{min}} bis {{max}}; leer: aus der Einstellungsdatei ({{file}})"
     },
     "keys": {
       "title": "MAC-Schlüssel",
@@ -346,12 +346,14 @@
     },
     "mac": {
       "title": "MAC-Konfiguration",
-      "hint": "Leer: Vorgabe der Firmware",
+      "hint": "Leer: der Wert der Einstellungsdatei",
       "key": "Schlüssel",
-      "default": "Vorgabe",
       "value": "Wert",
       "save_one": "{{count}} Änderung speichern",
-      "save_other": "{{count}} Änderungen speichern"
+      "save_other": "{{count}} Änderungen speichern",
+      "file": "Datei",
+      "running": "Aktiv",
+      "range": "Sicherer Bereich"
     },
     "airtime": {
       "title": "Airtime-Policies",
@@ -379,6 +381,21 @@
       "window": "Dieser Lauf",
       "day": "Letzte 24 h",
       "week": "{{days}} Tage"
+    },
+    "settings": {
+      "title": "Gebaut mit",
+      "hint": "Die Einstellungsdatei: was ein laufendes Netz nicht ändern kann",
+      "none": "Noch kein Gateway hat seine Einstellungen gemeldet",
+      "file": "Einstellungsdatei von {{code}}",
+      "mcs": "MCS",
+      "partLen": "Teil-Länge",
+      "door": "Random-Access-Fenster",
+      "security": "MAC-Sicherheit",
+      "rxMaxLen": "Größter Transportblock",
+      "sduMax": "Größte Nachricht",
+      "bufs": "Nachrichten in Warteschlange / im Zusammenbau",
+      "subslots": "{{n}} Subslots",
+      "octets": "{{n}} Oktette"
     }
   }
 }

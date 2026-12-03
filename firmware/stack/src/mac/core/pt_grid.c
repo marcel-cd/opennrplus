@@ -10,7 +10,7 @@
  *        base + n × frame × (1 + drift)
  *    with drift the FT's frame rate against our clock, measured between
  *    two Cluster Beacons and smoothed (1/4 per beacon, impl.).
- *  - RX windows: ± (frames since base × CLOCK_PPM_MAX + GUARD_MIN)
+ *  - RX windows: ± (frames since base × MAC_CLOCK_PPM_MAX + GUARD_MIN)
  *    around the prediction — the worst case of both clocks without the
  *    drift estimate, so the first windows after a long search still hit.
  * T2 (time sync through the ACK) replaces the beacons once associated
@@ -27,9 +27,7 @@
 
 #include "data_priv.h"
 
-/* FT and PT clock errors together (impl.: 2 × 25 ppm). */
-#define CLOCK_PPM_MAX   50U
-#define GUARD_MIN_TICKS ((uint32_t)ONRP_PHY_US_TO_TICKS(50))
+#define GUARD_MIN_TICKS ((uint32_t)ONRP_PHY_US_TO_TICKS(MAC_RX_GUARD_US))
 #define PPB             1000000000LL
 
 static uint32_t period_frames(uint8_t code, uint32_t fallback)
@@ -49,7 +47,7 @@ uint64_t mac_pt_grid_at(const struct onrp_mac *mac, uint32_t frames)
 uint32_t mac_pt_grid_guard(const struct onrp_mac *mac, uint32_t frames)
 {
 	uint64_t span = ((uint64_t)frames + mac->pt.age) * ONRP_PHY_FRAME_TICKS;
-	uint64_t g = span * CLOCK_PPM_MAX / 1000000U + GUARD_MIN_TICKS;
+	uint64_t g = span * MAC_CLOCK_PPM_MAX / 1000000U + GUARD_MIN_TICKS;
 
 	/* Never more than half a frame (a window per beacon, impl.). */
 	return (uint32_t)(g < ONRP_PHY_FRAME_TICKS / 2U ? g : ONRP_PHY_FRAME_TICKS / 2U);

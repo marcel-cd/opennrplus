@@ -32,6 +32,8 @@ list(APPEND CMAKE_MODULE_PATH ${ZEPHYR_BASE}/modules/nanopb)
 include(nanopb)
 set(NANOPB_IMPORT_DIRS ${ONRP_PROTO_DIR})
 zephyr_nanopb_sources(app ${ONRP_PROTO_DIR}/diagnostics_001.proto)
+# What the radio was built with, for the cloud (plan 4.10b, gw_settings.c).
+zephyr_nanopb_sources(app ${ONRP_PROTO_DIR}/settings_001.proto)
 
 # The firmware's version for the diagnostics: git describe at configure time.
 execute_process(COMMAND git describe --always --dirty --abbrev=7

@@ -153,7 +153,9 @@ message NetworkConfig {
   // This gateway's Long RD ID (TS 103 636-4 4.2.3.2): the sink's.
   uint32 sink_long_rd_id   = 5;
   // The operating channel (absolute carrier, TS 103 636-2); 0 = scan.
-  uint32 channel           = 6;
+  // Absent (plan 4.10b): the operator set none, the gateway's settings
+  // file's (radio.channel).
+  optional uint32 channel  = 6;
   // MAC configuration keys (doc/stack/mac.md, Configuration) that differ
   // from the firmware defaults; every key not listed has its default.
   repeated ConfigValue mac = 7;
@@ -168,8 +170,8 @@ message NetworkConfig {
   uint32 long_rd_first     = 10;
   uint32 long_rd_last      = 11;
   // How often a node reports (C1, plan 01 5.3): the join server puts it
-  // into the Join Response (doc/cloud/cojp.md key 14). 0: the gateway's
-  // default.
+  // into the Join Response (doc/cloud/cojp.md key 14). 0: the operator
+  // set none, the gateway's settings file's (plan 4.10b).
   uint32 report_interval_s = 12;
   // The Key Index (TS 103 636-4 6.4.3.1) of fields 3 / 4, the pair the
   // radio seals with (doc/architecture.md K2, plan 01 5.5).

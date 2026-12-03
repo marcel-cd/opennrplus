@@ -6,12 +6,14 @@ import {
   type AirtimePolicyView,
   NetworkConfigChange,
   type NetworkConfigView,
+  type NetworkSettingsView,
 } from '@opennrplus/shared';
 import { OperatorGuard, OperatorId } from '../common/operator.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { AirtimeService } from '../gateways/airtime.service.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { NetworkService } from '../gateways/network.service.js';
+import { SettingsService } from '../gateways/settings.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { NetworkConfigService } from './network-config.service.js';
 import { RekeyService } from './rekey.service.js';
@@ -33,6 +35,7 @@ export class NetworkOperatorController {
     @Inject(GatewayAuditService) private readonly audit: GatewayAuditService,
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
     @Inject(AirtimeService) private readonly airtime: AirtimeService,
+    @Inject(SettingsService) private readonly settings: SettingsService,
   ) {}
 
   @Get()
@@ -46,11 +49,18 @@ export class NetworkOperatorController {
     return this.airtime.policies();
   }
 
+  /** What the gateways were built with (plan 4.10b): the keys, the file's values, the ranges. */
+  @Get('settings')
+  async networkSettings(): Promise<NetworkSettingsView> {
+    return this.settings.view();
+  }
+
   @Put()
   async change(
     @OperatorId() userId: string,
     @Body(new ZodValidationPipe(NetworkConfigChange)) change: NetworkConfigChange,
   ): Promise<NetworkConfigView & { gateways: number }> {
+    await this.settings.check(change);
     const c = await this.network.changeConfig(change);
     await this.audit.record({
       gatewayId: null,

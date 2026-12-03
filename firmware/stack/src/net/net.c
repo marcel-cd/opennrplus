@@ -16,12 +16,9 @@
 
 #include "net_priv.h"
 
-/* doc/stack/dlc.md, "Timing": the largest SDU down to a PT that listens
- * every 10 s takes up to ~2.5 min at one segment per listen occurrence. */
-#define RX_DISCARD_MS_DEFAULT 180000U
-/* The longest lifetime Table 5.3.3.2-2 can signal: with DL occurrences
- * 10 s apart this is a handful of attempts. */
-#define TX_DISCARD_MS_DEFAULT 60000U
+/* The settings file's (plan 4.10, Kconfig.conf). */
+#define RX_DISCARD_MS_DEFAULT ((uint32_t)CONFIG_ONRP_NET_RX_DISCARD_MS)
+#define TX_DISCARD_MS_DEFAULT ((uint32_t)CONFIG_ONRP_NET_TX_DISCARD_MS)
 
 void onrp_net_cfg_defaults(struct onrp_net_cfg *cfg)
 {

@@ -8,6 +8,7 @@ import { DB } from '../db/db.module.js';
 import { gateways } from '../db/schema/gateways.js';
 import { GatewaysService } from '../gateways/gateways.service.js';
 import { NetworkService } from '../gateways/network.service.js';
+import { SettingsService } from '../gateways/settings.service.js';
 import { MqttPublisherService } from '../ingress/mqtt-publisher.service.js';
 import { buildNetworkConfig } from './network-config.build.js';
 
@@ -25,6 +26,7 @@ export class NetworkConfigService implements OnModuleInit {
     @Inject(NetworkService) private readonly network: NetworkService,
     @Inject(GatewaysService) private readonly gateways: GatewaysService,
     @Inject(MqttPublisherService) private readonly publisher: MqttPublisherService,
+    @Inject(SettingsService) private readonly settings: SettingsService,
   ) {}
 
   onModuleInit(): void {
@@ -71,14 +73,21 @@ export class NetworkConfigService implements OnModuleInit {
     };
     this.publisher.publishNetworkConfig(
       code,
-      buildNetworkConfig(params, config, longRdId, new Date(), join),
+      buildNetworkConfig(
+        params,
+        config,
+        longRdId,
+        new Date(),
+        join,
+        await this.settings.keyNames(),
+      ),
     );
     // Never log the keys.
     this.log.log(
       `network config v${config.version} to ${code}: Network ID 0x${params.networkId
         .toString(16)
         .padStart(8, '0')}, sink 0x${longRdId.toString(16).padStart(8, '0')}, channel ${
-        config.channel
+        config.channel ?? "the file's"
       }, ${Object.keys(config.mac).length} MAC key(s) set, Long RD ID block ${join.block ?? 'none'}`,
     );
     return true;

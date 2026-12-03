@@ -329,3 +329,6 @@ endmenu
 # network's fixed settings and the runtime keys' initial values — the
 # join server and the network configuration use them.
 rsource "../../../stack/Kconfig.conf"
+
+# The apps' settings the join server hands out (plan 4.10b).
+rsource "../../../conf/Kconfig.apps"

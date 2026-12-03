@@ -29,9 +29,7 @@
 
 #include "data_priv.h"
 
-#define SEARCH_EXTRA_FRAMES 2U
-/* Retry a refused RX after 1 s. */
-#define RETRY_TICKS (100U * ONRP_PHY_FRAME_TICKS)
+#define RETRY_TICKS ((uint64_t)MAC_RX_RETRY_FRAMES * ONRP_PHY_FRAME_TICKS)
 
 static uint16_t rx_carrier(const struct onrp_mac *mac)
 {
@@ -66,7 +64,7 @@ void mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur)
 
 static void search_listen(struct onrp_mac *mac, uint64_t now)
 {
-	uint32_t dwell = (mac->par.cluster_period_frames + SEARCH_EXTRA_FRAMES) *
+	uint32_t dwell = (mac->par.cluster_period_frames + MAC_SEARCH_EXTRA_FRAMES) *
 			 ONRP_PHY_FRAME_TICKS;
 
 	mac_pt_rx_open(mac, mac_earliest(mac, now, ONRP_PHY_OP_RX), dwell);
@@ -136,13 +134,13 @@ void mac_pt_start(struct onrp_mac *mac, uint64_t now)
 			"(%u excluded) on %u channel(s), %u ms each",
 			(unsigned int)mac->long_id, onrp_phy_short_id(phy),
 			mac->pledge_search.n_exclude, pt->n_chan,
-			(unsigned int)((mac->par.cluster_period_frames + SEARCH_EXTRA_FRAMES) * 10U));
+			(unsigned int)((mac->par.cluster_period_frames + MAC_SEARCH_EXTRA_FRAMES) * 10U));
 	} else {
 		mac_log(mac, ONRP_MAC_LOG_INF,
 			"PT 0x%08x (short 0x%04x): searching network 0x%08x on %u channel(s), %u ms each",
 			(unsigned int)mac->long_id, onrp_phy_short_id(phy),
 			(unsigned int)onrp_phy_network_id(phy), pt->n_chan,
-			(unsigned int)((mac->par.cluster_period_frames + SEARCH_EXTRA_FRAMES) * 10U));
+			(unsigned int)((mac->par.cluster_period_frames + MAC_SEARCH_EXTRA_FRAMES) * 10U));
 	}
 	mac_pt_search(mac, now);
 }

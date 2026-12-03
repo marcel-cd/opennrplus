@@ -30,7 +30,8 @@ conf.cmake`):
 | `CONFIG_ONRP_CFG_*` | radio, node, host | the runtime keys' initial values (`firmware/stack/Kconfig.conf`) |
 | other `CONFIG_ONRP_PHY_*`, `CONFIG_ONRP_MAC_*` | radio, node | the stack's build options |
 | `CONFIG_ONRP_RADIO_*` | gateway radio | initial Network ID, start carrier, host link, fleet size |
-| `CONFIG_ONRP_NODE_*`, `CONFIG_ONRP_APP_*` | node | the node's and its apps' (the sensor app's report interval) |
+| `CONFIG_ONRP_NODE_*` | node | the node's own |
+| `CONFIG_ONRP_APP_*` | node, gateway host | the apps' settings the network hands out (`firmware/conf/Kconfig.apps`: the report interval) |
 | any other `CONFIG_ONRP_*` | gateway host | enrol URL, broker, transport, region, status period |
 
 Not in the file: secrets (Wi-Fi and MQTT passwords, enrol tokens: local
@@ -89,14 +90,38 @@ named by the compiler; `CONFIG_ONRP_PHY_RX_MAX_LEN=900` and an unknown
 
 ## Defaults and ranges: one place each
 
-- Defaults: `firmware/stack/Kconfig.conf` (the stack's), the firmwares'
-  Kconfig (theirs). The plain-C check reads `Kconfig.conf` too
+- Defaults: `firmware/stack/Kconfig.conf` (the stack's: the fixed
+  settings, the buffers and the message discard times, the runtime keys),
+  `firmware/conf/Kconfig.apps` (the apps'), the firmwares' Kconfig
+  (theirs). The plain-C check reads `Kconfig.conf` too
   (`scripts/conf_header.py`); the gateway host sources it.
 - Safe ranges: `cfg_ranges.h`, for the runtime check and the build.
 - The stack's own constants (beacon area, response window, …) are
   implementation choices, not settings.
 
-Still open (plan 4.10): the cloud keeps a copy of the keys and their
-defaults (`network-config.ts`); the gateway is to report every key with
-its value from the file, its range and the current value, and the cloud
-to take them from there. The stack's constants into one header.
+## The cloud: from the gateway (4.10b)
+
+The cloud keeps no copy of the keys, their initial values or their
+ranges. The radio sends what it was built with after every `!V` and
+after a configuration applied, in `!S` parts (`doc/gateway/host-link.md`;
+`proto/settings_001.proto`; the keys from the stack, `onrp_mac_cfg_key_
+range()`): the file's name, the fixed settings, every runtime key with
+the file's value, the running one and its safe range or allowed values.
+The host concatenates them, adds its own (its file's name, the apps'
+settings its join server hands out: `report_interval_s`) and publishes
+them retained on `tb/<gw>/gw/settings`; at every broker connect it asks
+the radio for them again (`?V`), so none is lost before the connection. The cloud stores the last report
+per gateway (`gateways.settings`), shows them on the Network page ("Built
+with", the keys with the file's value, the running one and the range)
+and checks the operator's changes against them (`changeProblems()`,
+`GET /api/network/settings`); gateways built with another file or other
+fixed settings are flagged. Channel and report interval are stored only
+when the operator set them; else each gateway takes its file's.
+
+## The stack's own constants
+
+What the standard fixes and the implementation chose — not settings —
+is named and explained in one header, `firmware/stack/src/mac/core/
+mac_consts.h` (dectRachResourceFailure, dectProTime, scanStatusValid;
+beacon area, RACH response window, RX guard, clock error, search and
+retry counts).

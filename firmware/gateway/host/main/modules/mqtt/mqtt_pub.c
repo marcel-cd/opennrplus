@@ -27,18 +27,20 @@ void mqtt_counts(uint32_t *ok, uint32_t *failed)
 	*failed = (uint32_t)atomic_load(&s_pub_err);
 }
 
-static int enqueue(const char *suffix, const void *buf, size_t len, const char *content_type);
+static int enqueue(const char *suffix, const void *buf, size_t len, const char *content_type,
+                   bool retain);
 
 static int publish_tb_with_content_type(const char *suffix, const void *buf, size_t len,
                                         const char *content_type)
 {
-	int id = enqueue(suffix, buf, len, content_type);
+	int id = enqueue(suffix, buf, len, content_type, false);
 
 	atomic_fetch_add(id >= 0 ? &s_pub_ok : &s_pub_err, 1);
 	return id;
 }
 
-static int enqueue(const char *suffix, const void *buf, size_t len, const char *content_type)
+static int enqueue(const char *suffix, const void *buf, size_t len, const char *content_type,
+                   bool retain)
 {
 	esp_mqtt_client_handle_t c = mqtt_priv_client();
 
@@ -70,7 +72,7 @@ static int enqueue(const char *suffix, const void *buf, size_t len, const char *
 	 * into the outbox and the mqtt task writes on its own stack.
 	 * store=true keeps the QoS-1 retransmit; >= 0 accepted, -2 outbox
 	 * full. */
-	return esp_mqtt_client_enqueue(c, topic, buf, (int)len, /*qos=*/1, /*retain=*/0,
+	return esp_mqtt_client_enqueue(c, topic, buf, (int)len, /*qos=*/1, retain ? 1 : 0,
 	                               /*store=*/true);
 }
 
@@ -85,6 +87,14 @@ int mqtt_publish_tb(const char *suffix, const char *json_payload, size_t len)
 int mqtt_publish_tb_proto(const char *suffix, const void *buf, size_t len)
 {
 	return publish_tb_with_content_type(suffix, buf, len, "application/x-protobuf");
+}
+
+int mqtt_publish_tb_proto_retained(const char *suffix, const void *buf, size_t len)
+{
+	int id = enqueue(suffix, buf, len, "application/x-protobuf", true);
+
+	atomic_fetch_add(id >= 0 ? &s_pub_ok : &s_pub_err, 1);
+	return id;
 }
 
 int mqtt_publish_tb_raw(const char *suffix, const void *buf, size_t len)

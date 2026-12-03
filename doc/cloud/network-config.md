@@ -104,16 +104,20 @@ curl -s -X PUT -H "Authorization: Bearer $T" -H 'content-type: application/json'
      -d '{"mac": {"beacon.cluster_period_ms": 1000}}' localhost:3000/api/admin/network
 ```
 
-- `PUT /api/admin/network` `{"channel"?: n, "mac"?: {"<key>": value | null}}`
-  — `null` puts a key back to its default; the answer says how many
-  gateways got it. Keys allowed: the list in
-  `cloud/packages/shared/src/entities/network-config.ts`; not
-  `radio.channel` (use `channel`), `version`, nor what a running network
-  cannot change — MCS, door, security mode, a policy's part length are
-  fixed in the firmware's settings file (plan 4.10,
-  `doc/stack/settings.md`). The cloud checks names and the 32-bit range,
-  the radio the safe range of each key; a gateway gets only the keys the
-  cloud still takes (one stored before it became fixed is not sent).
+- `PUT /api/admin/network` `{"channel"?: n | null, "reportIntervalS"?: n |
+  null, "mac"?: {"<key>": value | null}}` — `null` puts a value back to
+  the gateways' settings file's; the answer says how many gateways got
+  it. Which keys exist, the file's values and the safe ranges: the
+  gateways' reports (plan 4.10b, `GET /api/network/settings`; retained
+  `gw/settings`, `proto/settings_001.proto`) — the cloud keeps no copy.
+  A key they do not know, a value out of its range or codes: 400; no
+  gateway reported yet: 409. Not here: `radio.channel` (use `channel`),
+  `version`, nor what a running network cannot change — MCS, door,
+  security mode, a policy's part length are fixed in the settings file
+  (plan 4.10, `doc/stack/settings.md`). A gateway gets only the keys its
+  gateways report (one stored before it became fixed is not sent), the
+  channel and the report interval only when the operator set them
+  (`NetworkConfig.channel` absent, `report_interval_s` 0: the file's).
 - `PUT /api/admin/network/keys` `{"networkId": n, "macIntegrityKey": "<32
   hex>", "macCipherKey": "<32 hex>"}` — replaces the Network ID and the
   keys (for example to take over the values a bench network already runs

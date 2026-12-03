@@ -145,7 +145,8 @@ static void on_network(const char *topic, size_t topic_len, const void *data,
 	net = (net_config_net_t){
 		.network_id = nc->network_id,
 		.sink_long_rd_id = nc->sink_long_rd_id,
-		.channel = (uint16_t)nc->channel,
+		/* Plan 4.10b: none from the cloud — the settings file's. */
+		.channel = (uint16_t)(nc->has_channel ? nc->channel : CONFIG_ONRP_CFG_RADIO_CHANNEL),
 	};
 	memcpy(net.key_cipher, nc->mac_cipher_key, NET_CONFIG_KEY_LEN);
 	memcpy(net.key_integrity, nc->mac_integrity_key, NET_CONFIG_KEY_LEN);

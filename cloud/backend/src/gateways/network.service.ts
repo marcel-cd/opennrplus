@@ -16,11 +16,12 @@ import { randomNetworkId } from './network-id.js';
 export interface NetworkConfigRow {
   networkId: number | null;
   version: number;
-  channel: number;
-  /** MAC configuration keys that differ from the firmware defaults. */
+  /** null: the settings file's (plan 4.10b). */
+  channel: number | null;
+  /** MAC configuration keys the operator set; the others the file's. */
   mac: Record<string, number>;
-  /** How often the nodes report (C1, plan 5.3). */
-  reportIntervalS: number;
+  /** How often the nodes report (C1, plan 5.3); null: the file's. */
+  reportIntervalS: number | null;
   /** The network's join key as the nodes show it; null before it exists. */
   joinKeyFingerprint: string | null;
   /** The MAC keys' Key Index and a running rekey (K2, plan 5.5). */
@@ -127,13 +128,13 @@ export class NetworkService {
 
   /**
    * Change the configuration: a key to a value, `null` back to the
-   * default. The version counts up, also when nothing changed (the
-   * operator asked for a push).
+   * settings file's (undefined: unchanged). The version counts up, also
+   * when nothing changed (the operator asked for a push).
    */
   async changeConfig(change: {
-    channel?: number;
+    channel?: number | null;
     mac?: Record<string, number | null>;
-    reportIntervalS?: number;
+    reportIntervalS?: number | null;
   }): Promise<NetworkConfigRow> {
     const row = await this.ensureRow();
     const mac = { ...row.macConfig };
@@ -144,9 +145,10 @@ export class NetworkService {
     await this.db
       .update(network)
       .set({
-        channel: change.channel ?? row.channel,
+        channel: change.channel === undefined ? row.channel : change.channel,
         macConfig: mac,
-        reportIntervalS: change.reportIntervalS ?? row.reportIntervalS,
+        reportIntervalS:
+          change.reportIntervalS === undefined ? row.reportIntervalS : change.reportIntervalS,
         configVersion: sql`${network.configVersion} + 1`,
         updatedAt: new Date(),
       })

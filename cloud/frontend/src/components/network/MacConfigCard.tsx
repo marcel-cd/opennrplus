@@ -2,58 +2,75 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  MAC_CONFIG_DEFAULTS,
-  MAC_CONFIG_KEYS,
-  type MacConfigKey,
+  CHANNEL_KEY,
   type NetworkConfigView,
+  type NetworkSettingsView,
+  type SettingKey,
+  settingProblem,
 } from '@opennrplus/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useChangeNetwork } from '../../hooks/api/network.js';
 
-type Draft = Partial<Record<MacConfigKey, string>>;
+type Draft = Record<string, string>;
 
-/** The airtime policies' keys have a card of their own (AirtimeCard). */
-const KEYS = MAC_CONFIG_KEYS;
+/** The keys of this card: not the airtime policies' (AirtimeCard), not the channel (NetworkCard). */
+function ours(keys: SettingKey[]): SettingKey[] {
+  return keys.filter((k) => !k.name.startsWith('airtime.') && k.name !== CHANNEL_KEY);
+}
 
-function draftOf(mac: Record<string, number>): Draft {
+function draftOf(keys: SettingKey[], mac: Record<string, number>): Draft {
   const d: Draft = {};
-  for (const k of KEYS) d[k] = mac[k] == null ? '' : String(mac[k]);
+  for (const k of keys) d[k.name] = mac[k.name] == null ? '' : String(mac[k.name]);
   return d;
 }
 
+function range(k: SettingKey): string {
+  return k.allowed.length > 0 ? k.allowed.join(', ') : `${k.min}–${k.max}`;
+}
+
 /**
- * The MAC configuration keys (rule C2, doc/stack/mac.md): each with its
- * default and the value set, empty for the default; grouped by the part
- * of the name before the dot. One save, one new configuration version to
- * every gateway; the radio checks the ranges.
+ * The MAC configuration keys (rule C2, doc/stack/mac.md): which exist,
+ * the settings file's value, the running one and the safe range come from
+ * the gateways (plan 4.10b, the cloud keeps no copy); the value set, empty
+ * for the file's. Grouped by the part of the name before the dot. One
+ * save, one new configuration version to every gateway.
  */
-export function MacConfigCard({ net }: { net: NetworkConfigView }) {
+export function MacConfigCard({
+  net,
+  settings,
+}: {
+  net: NetworkConfigView;
+  settings?: NetworkSettingsView;
+}) {
   const { t } = useTranslation();
   const change = useChangeNetwork();
-  const [draft, setDraft] = useState<Draft>(() => draftOf(net.mac));
+  const keys = useMemo(() => ours(settings?.keys ?? []), [settings]);
+  const [draft, setDraft] = useState<Draft>(() => draftOf(keys, net.mac));
 
-  useEffect(() => setDraft(draftOf(net.mac)), [net.mac]);
+  useEffect(() => setDraft(draftOf(keys, net.mac)), [keys, net.mac]);
 
   const groups = useMemo(() => {
-    const m = new Map<string, MacConfigKey[]>();
-    for (const k of KEYS) {
-      const g = k.split('.')[0] ?? k;
+    const m = new Map<string, SettingKey[]>();
+    for (const k of keys) {
+      const g = k.name.split('.')[0] ?? k.name;
       m.set(g, [...(m.get(g) ?? []), k]);
     }
     return [...m.entries()];
-  }, []);
+  }, [keys]);
 
   const diff = useMemo(() => {
-    const out: Partial<Record<MacConfigKey, number | null>> = {};
-    for (const k of KEYS) {
-      const was = net.mac[k] == null ? '' : String(net.mac[k]);
-      const now = (draft[k] ?? '').trim();
-      if (now !== was) out[k] = now === '' ? null : Number(now);
+    const out: Record<string, number | null> = {};
+    for (const k of keys) {
+      const was = net.mac[k.name] == null ? '' : String(net.mac[k.name]);
+      const now = (draft[k.name] ?? '').trim();
+      if (now !== was) out[k.name] = now === '' ? null : Number(now);
     }
     return out;
-  }, [draft, net.mac]);
-  const invalid = Object.values(diff).some((v) => v != null && !Number.isInteger(v));
+  }, [draft, keys, net.mac]);
+  const problems = keys
+    .map((k) => (diff[k.name] == null ? null : settingProblem(k, diff[k.name] as number)))
+    .filter((p): p is string => p != null);
   const count = Object.keys(diff).length;
 
   return (
@@ -62,43 +79,51 @@ export function MacConfigCard({ net }: { net: NetworkConfigView }) {
         <span className="card-title">{t('network.mac.title')}</span>
         <div style={{ flex: 1 }} />
         <span className="mono-tiny" style={{ color: 'var(--ink-3)' }}>
-          {t('network.mac.hint')}
+          {settings && settings.gateways.length > 0
+            ? t('network.mac.hint')
+            : t('network.settings.none')}
         </span>
       </div>
       <table className="data-table">
         <thead>
           <tr>
             <th>{t('network.mac.key')}</th>
-            <th style={{ width: 120 }}>{t('network.mac.default')}</th>
-            <th style={{ width: 160 }}>{t('network.mac.value')}</th>
+            <th style={{ width: 90 }}>{t('network.mac.file')}</th>
+            <th style={{ width: 90 }}>{t('network.mac.running')}</th>
+            <th style={{ width: 150 }}>{t('network.mac.range')}</th>
+            <th style={{ width: 140 }}>{t('network.mac.value')}</th>
           </tr>
         </thead>
         <tbody>
-          {groups.map(([g, keys]) => [
+          {groups.map(([g, list]) => [
             <tr key={g} style={{ cursor: 'default' }}>
               <td
-                colSpan={3}
+                colSpan={5}
                 className="mono-tiny"
                 style={{ paddingTop: 14, color: 'var(--ink-3)' }}
               >
                 {g.toUpperCase()}
               </td>
             </tr>,
-            ...keys.map((k) => (
-              <tr key={k} style={{ cursor: 'default' }}>
+            ...list.map((k) => (
+              <tr key={k.name} style={{ cursor: 'default' }}>
                 <td className="mono" style={{ fontSize: 12 }}>
-                  {k}
+                  {k.name}
                 </td>
-                <td className="mono-tiny">{MAC_CONFIG_DEFAULTS[k]}</td>
+                <td className="mono-tiny">{k.initial}</td>
+                <td className="mono-tiny">{k.value}</td>
+                <td className="mono-tiny" style={{ whiteSpace: 'normal' }}>
+                  {range(k)}
+                </td>
                 <td>
                   <input
                     className="input mono"
                     inputMode="numeric"
-                    value={draft[k] ?? ''}
-                    placeholder={String(MAC_CONFIG_DEFAULTS[k])}
-                    onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))}
-                    style={{ fontSize: 12, padding: '3px 6px', width: 120 }}
-                    aria-label={k}
+                    value={draft[k.name] ?? ''}
+                    placeholder={String(k.initial)}
+                    onChange={(e) => setDraft((d) => ({ ...d, [k.name]: e.target.value }))}
+                    style={{ fontSize: 12, padding: '3px 6px', width: 110 }}
+                    aria-label={k.name}
                   />
                 </td>
               </tr>
@@ -106,11 +131,11 @@ export function MacConfigCard({ net }: { net: NetworkConfigView }) {
           ])}
         </tbody>
       </table>
-      <div className="row" style={{ gap: 10, padding: 14, alignItems: 'center' }}>
+      <div className="row" style={{ gap: 10, padding: 14, alignItems: 'center', flexWrap: 'wrap' }}>
         <button
           type="button"
           className="btn primary"
-          disabled={count === 0 || invalid || change.isPending}
+          disabled={count === 0 || problems.length > 0 || change.isPending}
           onClick={() => change.mutate({ mac: diff })}
         >
           {t('network.mac.save', { count })}
@@ -119,10 +144,15 @@ export function MacConfigCard({ net }: { net: NetworkConfigView }) {
           type="button"
           className="btn ghost"
           disabled={count === 0}
-          onClick={() => setDraft(draftOf(net.mac))}
+          onClick={() => setDraft(draftOf(keys, net.mac))}
         >
           {t('common.cancel')}
         </button>
+        {problems.length > 0 && (
+          <span className="mono-tiny" style={{ color: 'var(--err)' }}>
+            {problems.join('; ')}
+          </span>
+        )}
         {change.isError && (
           <span className="mono-tiny" style={{ color: 'var(--err)' }}>
             {t('network.saveFailed')}

@@ -193,6 +193,7 @@ int gw_mac_init(struct onrp_phy *phy)
 	tyBusSubscribe(&sub);
 	gw_airtime_init(); /* before `!C` brings "airtime.*" keys (4.7) */
 	gw_diag_init();
+	gw_settings_init();
 	gw_mac_cfg_init();
 	gw_mac_join_init();
 	gw_mac_keys_init();

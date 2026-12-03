@@ -1,0 +1,56 @@
+/*
+ * settings_001.proto — What a gateway was built with (plan 01, 4.10b;
+ *                      doc/stack/settings.md).
+ *
+ * Every firmware of a network is built with one settings file
+ * (firmware/conf/<name>.conf). The gateway reports what it holds, so the
+ * cloud keeps no copy of the keys, their initial values or their ranges:
+ * the file's name, the network's fixed settings (what a running network
+ * cannot change), every runtime key with the file's value, the running
+ * one and its safe range, and the apps' settings the network hands out.
+ *
+ * The radio sends its part in several Settings messages (`!S`,
+ * doc/gateway/host-link.md), the host adds its own; the host publishes
+ * their concatenation — protobuf merges it: the repeated fields add up —
+ * as onrp.cloud.UplinkEnvelope.gateway_settings, retained, on
+ * tb/<gw>/gw/settings. Used by the radio (nanopb), the host (nanopb) and
+ * the cloud (protobufjs). Append-only once shipped (proto/README.md).
+ */
+
+syntax = "proto3";
+
+package onrp.settings;
+
+// What a running network cannot change (struct onrp_mac_fixed and the
+// buffers; firmware/stack/Kconfig.conf).
+message Fixed {
+  uint32 mcs        = 1; // PLCF MCS of the network
+  uint32 part_len   = 2; // subslots of a link's UL / DL part
+  uint32 door       = 3; // subslots of the random access door
+  uint32 security   = 4; // MAC security mode: 0 none, 1 mode 1
+  uint32 rx_max_len = 5; // the largest transport block, octets
+  uint32 sdu_max    = 6; // the largest message, octets
+  uint32 tx_bufs    = 7;
+  uint32 rx_bufs    = 8;
+}
+
+// One runtime key the cloud may set (doc/stack/mac.md, Configuration;
+// "airtime.<policy>.<field>" for an airtime policy's tunable field;
+// "report_interval_s" for the apps').
+message Key {
+  string name    = 1;
+  sint32 initial = 2; // the settings file's
+  sint32 value   = 3; // the running one
+  sint32 min     = 4; // the safe range
+  sint32 max     = 5;
+  // A key with coded values (TS 103 636-4 code tables): only these.
+  repeated sint32 allowed = 6;
+}
+
+message Settings {
+  string conf_name      = 1; // the radio's settings file
+  Fixed  fixed          = 2;
+  repeated Key keys     = 3; // the MAC's runtime keys
+  string host_conf_name = 4; // the host's settings file: the same name
+  repeated Key app      = 5; // the apps' settings the network hands out
+}

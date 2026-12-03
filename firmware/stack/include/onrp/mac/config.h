@@ -193,6 +193,18 @@ int onrp_mac_cfg_derive(const struct onrp_mac_cfg *c, struct onrp_mac_params *p,
  * registered airtime policies' tunable fields come after the fixed keys,
  * their names in a buffer the next call overwrites. */
 int onrp_mac_cfg_key_set(struct onrp_mac_cfg *c, const char *key, int32_t value);
+
+/* What a key may hold (plan 4.10b; for the gateway's report to the
+ * cloud): its safe range, and for a key with coded values the TS 103
+ * 636-4 code table they come from (enum onrp_mac_code, <onrp/mac/
+ * codes.h>; ONRP_MAC_CODE_COUNT: any value in the range) — a value is
+ * valid only with a code there (onrp_mac_code_value() lists them).
+ * -ENOENT: no such key, or one not set this way ("version"). */
+struct onrp_mac_cfg_key_range {
+	int32_t min, max;
+	uint8_t codes;
+};
+int onrp_mac_cfg_key_range(const char *key, struct onrp_mac_cfg_key_range *r);
 int onrp_mac_cfg_key_get(const struct onrp_mac_cfg *c, const char *key, int32_t *value);
 const char *onrp_mac_cfg_key_name(unsigned int i);
 

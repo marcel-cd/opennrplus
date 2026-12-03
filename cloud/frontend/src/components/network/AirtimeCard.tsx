@@ -5,14 +5,17 @@ import {
   AIRTIME_FIELDS,
   type AirtimePolicyView,
   airtimeValue,
-  isAirtimeKey,
   type NetworkConfigView,
+  type NetworkSettingsView,
+  settingProblem,
 } from '@opennrplus/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAirtimePolicies, useChangeNetwork } from '../../hooks/api/network.js';
 
 type Draft = Record<string, string>;
+
+const isAirtimeKey = (k: string) => k.startsWith('airtime.');
 
 function draftOf(mac: Record<string, number>): Draft {
   const d: Draft = {};
@@ -43,7 +46,13 @@ function summary(p: AirtimePolicyView, t: (k: string, o?: Record<string, unknown
  * change when it associates again. Keys of a policy no gateway reports
  * are listed to be cleared.
  */
-export function AirtimeCard({ net }: { net: NetworkConfigView }) {
+export function AirtimeCard({
+  net,
+  settings,
+}: {
+  net: NetworkConfigView;
+  settings?: NetworkSettingsView;
+}) {
   const { t } = useTranslation();
   const change = useChangeNetwork();
   const policies = useAirtimePolicies();
@@ -76,10 +85,12 @@ export function AirtimeCard({ net }: { net: NetworkConfigView }) {
     }
     return out;
   }, [draft, net.mac]);
+  // The safe ranges come with the gateways' settings (plan 4.10b).
+  const keyOf = (k: string) => settings?.keys.find((x) => x.name === k);
   const invalid = Object.entries(diff).some(([k, v]) => {
     if (v == null) return false;
-    const f = AIRTIME_FIELDS.find((x) => k.endsWith(`.${x.field}`));
-    return !Number.isInteger(v) || (f != null && (v < f.min || v > f.max));
+    const key = keyOf(k);
+    return !Number.isInteger(v) || (key != null && settingProblem(key, v) != null);
   });
   const count = Object.keys(diff).length;
   const set = (k: string, v: string) => setDraft((d) => ({ ...d, [k]: v }));
@@ -153,7 +164,10 @@ export function AirtimeCard({ net }: { net: NetworkConfigView }) {
               row(
                 `airtime.${p.name}.${f.field}`,
                 String(airtimeValue(p, f.field)),
-                `${f.min}–${f.max}`,
+                (() => {
+                  const key = keyOf(`airtime.${p.name}.${f.field}`);
+                  return key ? `${key.min}–${key.max}` : '—';
+                })(),
               ),
             ),
           ])}

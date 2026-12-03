@@ -80,6 +80,7 @@ static void on_mac_cfg(const TyBusEvent *e)
 	}
 	LOG_INF("MAC configuration v%u: %d key(s) set, %s", version, n,
 		gw_mac_running() ? "applied" : "for the next start");
+	gw_settings_announce(); /* its running values to the cloud (4.10b) */
 }
 
 static const TyBusStateTableRow table[] = {

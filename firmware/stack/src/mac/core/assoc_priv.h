@@ -38,15 +38,9 @@
  * of the RA start positions and MINIMUM_LBT_PERIOD (TS 103 636-4 5.3.1,
  * 7.2). */
 #define MAC_STF_GI_TICKS    (2U * ONRP_PHY_SYMBOL_TICKS)
-/* Beacon area: the first 2 slots, only in frames with a beacon. */
-#define MAC_BEACON_AREA     4U
-/* dectRachResourceFailure (7.3, band 1). */
-#define MAC_RACH_FAIL_MS    10000U
-/* dectProTime for scheduled resources (7.3): the last-minute scan is
- * repeated at least this often (frames). */
-#define MAC_LMS_MAX_FRAMES  80U
-/* RX windows open this early / stay this much longer for clock error. */
-#define MAC_RX_GUARD_TICKS  ((uint32_t)ONRP_PHY_US_TO_TICKS(50))
+/* RX windows open this early / stay this much longer for clock error
+ * (mac_consts.h). */
+#define MAC_RX_GUARD_TICKS  ((uint32_t)ONRP_PHY_US_TO_TICKS(MAC_RX_GUARD_US))
 
 /* RESP: an RA response; DATA: data off the allocation (4.7). */
 enum mac_utx_kind { MAC_UTX_RESP = 1, MAC_UTX_RELEASE = 2, MAC_UTX_DATA = 3 };

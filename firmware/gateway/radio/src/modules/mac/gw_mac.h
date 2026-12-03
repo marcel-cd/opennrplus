@@ -67,6 +67,11 @@ void gw_mac_keys_init(void);
 void gw_airtime_init(void);
 /* Diagnostics for the host's `?D` (gw_diag.c, plan 6.2). */
 void gw_diag_init(void);
+
+/* What the radio was built with (plan 4.10b, gw_settings.c): the `!S`
+ * parts after every `!V` (init registers them) and when called. */
+void gw_settings_init(void);
+void gw_settings_announce(void);
 int gw_mac_keys_give(struct onrp_mac *m, const struct link_net_cfg *c);
 
 #endif /* GW_MAC_H_ */

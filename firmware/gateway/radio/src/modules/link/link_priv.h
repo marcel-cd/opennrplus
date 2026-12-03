@@ -10,6 +10,7 @@
  *   slip.c    SLIP + CRC-16 framing (encode, decode)
  *   ctrl.c    control frames (`?M`/`!M`, `?V`/`!V`, `!F`) and `!H`
  *   airtime.c `!A` the airtime policies (plan 4.7)
+ *   settings.c `!S` the settings (plan 4.10b)
  *   diag.c    `?D` / `!D` diagnostics (plan 6.2)
  *   fleet.c   fleet table (`F`)
  *   frames.c  application frames (`M`, `D`, `P`, `E`, `X`)

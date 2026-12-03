@@ -37,8 +37,6 @@
 
 #include "data_priv.h"
 
-/* Feedback of a child that listens: within this many door periods. */
-#define ACK_DOORS 3U
 
 /* Association signalling (a request or a release), not data. */
 static bool is_assoc(const struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
@@ -214,7 +212,7 @@ void mac_ft_ra_dl(struct onrp_mac *mac, struct onrp_mac_child *c)
 
 uint64_t mac_ft_ra_wake(const struct onrp_mac *mac)
 {
-	uint64_t wait = (uint64_t)ACK_DOORS * mac->cfg.rach.every_frames * ONRP_PHY_FRAME_TICKS;
+	uint64_t wait = (uint64_t)MAC_ACK_DOORS * mac->cfg.rach.every_frames * ONRP_PHY_FRAME_TICKS;
 	uint64_t at = 0;
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
@@ -237,7 +235,7 @@ uint64_t mac_ft_ra_wake(const struct onrp_mac *mac)
 
 void mac_ft_ra_tick(struct onrp_mac *mac, uint64_t now)
 {
-	uint64_t wait = (uint64_t)ACK_DOORS * mac->cfg.rach.every_frames * ONRP_PHY_FRAME_TICKS;
+	uint64_t wait = (uint64_t)MAC_ACK_DOORS * mac->cfg.rach.every_frames * ONRP_PHY_FRAME_TICKS;
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
 		struct onrp_mac_child *c = &mac->ft.child[i];

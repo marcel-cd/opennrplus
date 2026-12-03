@@ -33,10 +33,6 @@
 
 #include "assoc_priv.h"
 
-/* Response window of the RACH IE: value + 1 subslots for a HARQ answer
- * at n + D + 1 (impl.); an Association Request (format 001) waits one
- * frame anyway (6.4.3.4) and is answered in the frame's response block. */
-#define RACH_RESP_WINDOW 3U
 
 static void cluster_beacon(const struct onrp_mac *mac, uint32_t f, struct onrp_mac_ie_val *v)
 {
@@ -87,7 +83,7 @@ static void rach(const struct onrp_mac *mac, uint32_t f, struct onrp_mac_ie_val 
 	v->rach.cw_min_sig = mac->cfg.rach.cw_min_sig;
 	v->rach.cw_max_sig = mac->cfg.rach.cw_max_sig;
 	v->rach.dect_delay = false; /* response from subslot n + D + 1 */
-	v->rach.response_window = RACH_RESP_WINDOW;
+	v->rach.response_window = MAC_RACH_RESP_WINDOW;
 }
 
 static void network_beacon(const struct onrp_mac *mac, uint32_t f, struct onrp_mac_ie_val *v)

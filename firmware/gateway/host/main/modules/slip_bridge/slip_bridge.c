@@ -104,6 +104,7 @@ slip_dispatch_frame(const uint8_t *frame, size_t len)
             case 'H': slip_ctrl_on_heartbeat(frame, len); break;
             case 'A': slip_airtime_on_frame(frame, len);  break;
             case 'D': slip_diag_on_frame(frame, len);     break;
+            case 'S': slip_settings_on_frame(frame, len); break;
             default: break;
             }
         }

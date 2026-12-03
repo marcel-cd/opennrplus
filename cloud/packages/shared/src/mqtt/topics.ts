@@ -17,6 +17,8 @@ export const topics = {
   gatewayJoin: (gw: string) => `${TopicRoot}/${gw}/gw/join` as const,
   // The gateway's diagnostics, one section per message (plan 6.2).
   gatewayDiag: (gw: string) => `${TopicRoot}/${gw}/gw/diag` as const,
+  // What the gateway was built with, retained (plan 4.10b).
+  gatewaySettings: (gw: string) => `${TopicRoot}/${gw}/gw/settings` as const,
   // Node topics; the third segment is the node's identity EUI-64 as 16
   // lowercase hex chars (`node_registry.eui64`).
   deviceStatus: (gw: string, eui64Hex: string) =>
@@ -53,7 +55,7 @@ export interface ParsedTopic {
   kind: 'gw' | 'dev' | 'devices';
   // Set for every `dev/<eui64>/...` topic.
   eui64Hex?: string;
-  leaf: 'status' | 'event' | 'join' | 'diag' | 'roster';
+  leaf: 'status' | 'event' | 'join' | 'diag' | 'settings' | 'roster';
 }
 
 /** Parse a topic string; null if it is not part of the contract. */
@@ -67,7 +69,13 @@ export function parseTopic(topic: string): ParsedTopic | null {
 
   if (kind === 'gw' && parts.length === 4) {
     const leaf = parts[3];
-    if (leaf === 'status' || leaf === 'event' || leaf === 'join' || leaf === 'diag') {
+    if (
+      leaf === 'status' ||
+      leaf === 'event' ||
+      leaf === 'join' ||
+      leaf === 'diag' ||
+      leaf === 'settings'
+    ) {
       return { root: 'tb', gatewayCode, kind: 'gw', leaf };
     }
   }

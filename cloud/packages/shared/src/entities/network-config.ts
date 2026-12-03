@@ -4,47 +4,15 @@
 import { z } from 'zod';
 
 /**
- * The MAC configuration keys the cloud may set for a network (rule C2;
- * names and defaults in doc/stack/mac.md, "Configuration"; the firmware's
- * list is firmware/stack/src/mac/config/cfg_keys.c). Not here:
- * `radio.channel` (the network's own `channel`) and `version`; nor what a
- * running network cannot change — the MCS, the random access door, the
- * security mode and a policy's part length are fixed in the firmware's
- * settings file (plan 4.10, firmware/conf/). The radio checks the safe
- * ranges; a configuration it refuses leaves the one it runs.
+ * The network configuration's keys (rule C2, doc/stack/mac.md
+ * "Configuration"): which exist, the settings file's value and the safe
+ * range come from the gateways' reports (plan 4.10b, entities/settings.ts:
+ * the cloud keeps no copy). Not set this way: `radio.channel` (the
+ * network's own `channel`) and `version`; nor what a running network
+ * cannot change (MCS, door, security mode, a policy's part length: fixed
+ * in the settings file, plan 4.10).
  */
-export const MAC_CONFIG_KEYS = [
-  'beacon.cluster_period_ms',
-  'beacon.network_period_ms',
-  'beacon.count_to_trigger',
-  'beacon.rel_quality_db',
-  'beacon.min_quality_db',
-  'rach.every_frames',
-  'rach.cw_min_sig',
-  'rach.cw_max_sig',
-  'assoc.max_children',
-  'assoc.reject_time_s',
-  'join.max_pledges',
-  'join.pledge_time_s',
-  'join.window_s',
-  'join.session_s',
-  'join.retry_after_s',
-  'join.reply_s',
-  'join.attempts',
-  'join.search_s',
-  'rekey.retry_s',
-  'rekey.switch_s',
-  'rekey.grace_s',
-  'keepalive.ul_period_s',
-  'keepalive.forget_after',
-  'radio.tx_power_dbm',
-  'harq.max_retx',
-  't2.guard_us',
-  't2.fallback_after',
-  'loss.max_missed',
-] as const;
-export const MacConfigKey = z.enum(MAC_CONFIG_KEYS);
-export type MacConfigKey = z.infer<typeof MacConfigKey>;
+export const MAC_KEY_RE = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+){1,2}$/;
 
 /**
  * Airtime policies (plan 4.7; doc/architecture.md "Airtime rules"): code
@@ -55,21 +23,15 @@ export type MacConfigKey = z.infer<typeof MacConfigKey>;
  * not have.
  */
 export const AIRTIME_FIELDS = [
-  // The stack's ranges (firmware/stack/src/mac/config/cfg_airtime.c).
-  { field: 'repetition', bit: 1, min: 0, max: 255 },
-  // Never tunable since plan 4.10: the length is code (0: the network's).
-  { field: 'length', bit: 2, min: 2, max: 8 },
-  { field: 'listen_every', bit: 4, min: 1, max: 255 },
-  { field: 'always_listen', bit: 8, min: 0, max: 1 },
+  // The `tunable` bits of a policy (<onrp/mac/airtime.h>); the ranges come
+  // with the gateways' settings (plan 4.10b). The length is never tunable
+  // since plan 4.10: it is code (0: the network's).
+  { field: 'repetition', bit: 1 },
+  { field: 'length', bit: 2 },
+  { field: 'listen_every', bit: 4 },
+  { field: 'always_listen', bit: 8 },
 ] as const;
 export type AirtimeField = (typeof AIRTIME_FIELDS)[number]['field'];
-
-// The length is code only (plan 4.10): no key.
-export const AIRTIME_KEY_RE = /^airtime\.[a-z0-9_]{1,15}\.(repetition|listen_every|always_listen)$/;
-
-export function isAirtimeKey(k: string): boolean {
-  return AIRTIME_KEY_RE.test(k);
-}
 
 /** One policy as a gateway reports it (AirtimePolicy, cloud-uplink_001.proto). */
 export const AirtimePolicyReport = z.object({
@@ -100,54 +62,21 @@ export function airtimeValue(p: AirtimePolicyReport, f: AirtimeField): number {
 }
 
 /**
- * The firmware's default of each key (firmware/stack/src/mac/config/
- * cfg_defaults.c; doc/stack/mac.md): what a key left unset means. Kept in
- * step with the firmware by hand.
+ * What the operator changes: a key to a value, or `null` back to the
+ * settings file's. Which keys exist and their safe ranges: the gateways'
+ * settings (plan 4.10b); the backend checks against them.
  */
-export const MAC_CONFIG_DEFAULTS: Record<MacConfigKey, number> = {
-  'beacon.cluster_period_ms': 2000,
-  'beacon.network_period_ms': 4000,
-  'beacon.count_to_trigger': 4,
-  'beacon.rel_quality_db': 3,
-  'beacon.min_quality_db': 3,
-  'rach.every_frames': 10,
-  'rach.cw_min_sig': 1,
-  'rach.cw_max_sig': 1,
-  'assoc.max_children': 32,
-  'assoc.reject_time_s': 60,
-  'join.max_pledges': 2,
-  'join.pledge_time_s': 120,
-  'join.window_s': 120,
-  'join.session_s': 180,
-  'join.retry_after_s': 30,
-  'join.reply_s': 60,
-  'join.attempts': 3,
-  'join.search_s': 180,
-  'rekey.retry_s': 30,
-  'rekey.switch_s': 300,
-  'rekey.grace_s': 600,
-  'keepalive.ul_period_s': 10,
-  'keepalive.forget_after': 3,
-  'radio.tx_power_dbm': 10,
-  'harq.max_retx': 3,
-  't2.guard_us': 50,
-  't2.fallback_after': 3,
-  'loss.max_missed': 3,
-};
-
-/** What the operator changes: a key to a value, or `null` back to the default. */
 export const NetworkConfigChange = z
   .object({
-    channel: z.number().int().min(0).max(0xffff).optional(),
-    // How often the nodes report (C1, plan 5.3); to them with their next join.
-    reportIntervalS: z.number().int().min(10).max(86_400).optional(),
-    // Partial: z.record with an enum key wants every key (zod 4).
-    // The MAC keys above, or an airtime policy's (plan 4.7).
+    // The operating channel (0 = the radio scans); null: the file's.
+    channel: z.number().int().min(0).max(0xffff).nullable().optional(),
+    // How often the nodes report (C1, plan 5.3); to them with their next
+    // join; null: the file's.
+    reportIntervalS: z.number().int().nullable().optional(),
+    // Partial: a MAC key or an airtime policy's field (plan 4.7).
     mac: z
       .record(
-        z.string().refine((k) => MacConfigKey.safeParse(k).success || isAirtimeKey(k), {
-          message: 'not a MAC configuration key',
-        }),
+        z.string().regex(MAC_KEY_RE, 'not a configuration key name'),
         z.number().int().min(-0x80000000).max(0x7fffffff).nullable(),
       )
       .optional(),
@@ -159,9 +88,10 @@ export type NetworkConfigChange = z.infer<typeof NetworkConfigChange>;
 export const NetworkConfigView = z.object({
   networkId: z.number().int(),
   version: z.number().int(),
-  channel: z.number().int(),
+  // null: the settings file's (plan 4.10b).
+  channel: z.number().int().nullable(),
   mac: z.record(z.string(), z.number().int()),
-  reportIntervalS: z.number().int(),
+  reportIntervalS: z.number().int().nullable(),
   // The network's join key as the nodes show it (`join`): SHA-256(x || y),
   // 16 octets in hex; null until a gateway needed it (plan 3.4c).
   joinKeyFingerprint: z.string().nullable(),

@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define LINK_VERSION       6U /* 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define LINK_VERSION       7U /* 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define LINK_EUI64_LEN     8U
 #define LINK_KEY_LEN       16U
 
@@ -78,9 +78,19 @@ int link_diag_send(uint32_t seq, const uint8_t *report, size_t len);
 size_t link_modem_fw_version(char *buf, size_t cap);
 
 /* Send `!V` (link, firmware and modem firmware versions), then `!A` (the
- * airtime policies, airtime.c). Called once at the end of boot, when the
- * modem version is readable, and on every `?V`. */
+ * airtime policies, airtime.c) and `!S` (the settings). Called once at
+ * the end of boot, when the modem version is readable, and on every `?V`. */
 void link_announce_version(void);
+
+/* The settings (plan 4.10b, settings.c): cb sends them as `!S` parts —
+ * an encoded onrp.settings.Settings each, at most LINK_SETTINGS_PART_MAX
+ * octets, index of total — after every `!V`; link_settings_announce()
+ * runs it at other times (a configuration applied). */
+#define LINK_SETTINGS_PART_MAX (CONFIG_ONRP_RADIO_LINK_FRAME_MAX - 4U)
+typedef void (*link_settings_cb_t)(void);
+void link_settings_set(link_settings_cb_t cb);
+void link_settings_announce(void);
+int link_settings_send(uint8_t index, uint8_t total, const uint8_t *part, size_t len);
 
 /* Send one frame (unframed; the link adds CRC + SLIP). Blocks until it
  * is on the wire or times out. Not from ISRs. */

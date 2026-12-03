@@ -1,0 +1,14 @@
+# nanopb generation hints for settings_001.proto (plan 01, 4.10b).
+# Keep in sync with settings_001.proto.
+
+* mangle_names:M_NONE
+
+onrp.settings.Settings.conf_name      max_size:32
+onrp.settings.Settings.host_conf_name max_size:32
+onrp.settings.Key.name                max_size:48
+onrp.settings.Key.allowed             max_count:16
+
+# The keys by callback: the radio encodes a part of them per `!S`, the
+# host its apps' (nothing in the firmware decodes a Settings).
+onrp.settings.Settings.keys type:FT_CALLBACK
+onrp.settings.Settings.app  type:FT_CALLBACK

@@ -3,8 +3,9 @@
 The UART link between the gateway host (ESP32, `firmware/gateway/host`)
 and the gateway radio (nRF9151, `firmware/gateway/radio`): SLIP
 frames with a CRC-16, each starting with a one-byte frame type. This
-document lists every frame type. Link version: **6** (since 6.2: `?D` /
-`!D` diagnostics; version 5, since 4.7: `!A` the airtime policies;
+document lists every frame type. Link version: **7** (since 4.10b: `!S`
+the settings; version 6, since 6.2: `?D` / `!D` diagnostics; version 5,
+since 4.7: `!A` the airtime policies;
 version 4, since 5.5: `!K` the MAC key pairs by
 Key Index; version 3, since 4.9: `!J` joining open
 / closed; version 2, since 4.3a: `M`, `D` and `P` carry the CVG
@@ -40,6 +41,7 @@ integers are little-endian.
 | host → radio | `?V` | — | Version query |
 | radio → host | `!V` | `link_version(1)` `fw_len(1)` `fw[fw_len]` `mfw_len(1)` `mfw[mfw_len]` | Link version, radio firmware version, modem firmware version. Also sent unsolicited at radio boot |
 | radio → host | `!A` | `count(1)` { `name_len(1)` `name` `label_len(1)` `label` `tunable(1)` `repetition(1)` `length(1)` `listen_every(1)` `always_listen(1)` } × count | The radio's airtime policies (plan 4.7, `doc/stack/mac.md` "Airtime policies"): the stack's `default` and the network app's, at most 8; name at most 15 characters, label 31; `tunable` bits 0 repetition, 1 length, 2 listen_every, 3 always_listen. After every `!V`. The host takes them to the cloud in its `gw/status` |
+| radio → host | `!S` | `index(1)` `total(1)` `part[]` | What the radio was built with (plan 4.10b, `doc/stack/settings.md`): `part` one encoded `onrp.settings.Settings` (`proto/settings_001.proto`) — the first with the settings file's name and the fixed settings, every part as many runtime keys (the file's value, the running one, the safe range, a coded key's allowed values) as fit a frame; `index` of `total`, in order. After every `!V` and after a `!C` was applied. The host concatenates the parts (protobuf merges them), adds its own and publishes `gw/settings`, retained |
 | host → radio | `?D` | `seq(4)` | Diagnostics (plan 6.2, `doc/stack/diagnostics.md`): a round, its number |
 | radio → host | `!D` | `seq(4)` `report[]` | One section of round `seq`: an encoded `onrp.diag.Report` (at most a frame); the host forwards it unread in a `GatewayDiag` on `tb/<gw>/gw/diag` |
 | radio → host | `!H` | `uptime_s(4)` `rx_frames(4)` `tx_frames(4)` `crc_errors(2)` `children(2)` `state(1)` | Heartbeat every 2 s. `children`: associated children of the FT (since 4.2e). `state`: 0 PHY down, 1 PHY up, 2 MAC running |

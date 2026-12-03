@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+#
+# The apps' settings the network hands out (plan 4.10, doc/stack/
+# settings.md): set in the settings file (CONFIG_ONRP_APP_*), defined
+# once here for the node (its app uses them) and the gateway host (its
+# join server hands them out, its report tells the cloud). No symbol
+# here depends on another.
+
+config ONRP_APP_REPORT_INTERVAL_S
+	int "Report interval when the network names none (s)"
+	default 60
+	help
+	  The sensor app's: the gateway's join server puts it into the Join
+	  Response unless the cloud set one (C1); a node uses it when its
+	  Join Response names none. 10..86400 s.

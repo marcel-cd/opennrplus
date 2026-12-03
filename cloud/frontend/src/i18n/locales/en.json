@@ -323,9 +323,9 @@
       "networkId": "Network ID",
       "joinKey": "The network's join key",
       "channel": "Channel",
-      "channelHint": "Absolute carrier; 0: the radio scans",
+      "channelHint": "Absolute carrier; 0: the radio scans; empty: the settings file's ({{file}})",
       "reportInterval": "Report interval (s)",
-      "reportIntervalHint": "Nodes take it at their next join; 10 to 86400"
+      "reportIntervalHint": "Nodes take it at their next join; {{min}} to {{max}}; empty: the settings file's ({{file}})"
     },
     "keys": {
       "title": "MAC keys",
@@ -346,12 +346,14 @@
     },
     "mac": {
       "title": "MAC configuration",
-      "hint": "Empty: the firmware default",
+      "hint": "Empty: the settings file's value",
       "key": "Key",
-      "default": "Default",
       "value": "Value",
       "save_one": "Save {{count}} change",
-      "save_other": "Save {{count}} changes"
+      "save_other": "Save {{count}} changes",
+      "file": "File",
+      "running": "Running",
+      "range": "Safe range"
     },
     "airtime": {
       "title": "Airtime policies",
@@ -379,6 +381,21 @@
       "window": "This run",
       "day": "Last 24 h",
       "week": "{{days}} days"
+    },
+    "settings": {
+      "title": "Built with",
+      "hint": "The settings file: what a running network cannot change",
+      "none": "No gateway has reported its settings yet",
+      "file": "Settings file of {{code}}",
+      "mcs": "MCS",
+      "partLen": "Part length",
+      "door": "Random access door",
+      "security": "MAC security",
+      "rxMaxLen": "Largest transport block",
+      "sduMax": "Largest message",
+      "bufs": "Messages queued / reassembled",
+      "subslots": "{{n}} subslots",
+      "octets": "{{n}} octets"
     }
   }
 }

@@ -24786,7 +24786,8 @@ export const onrp = $root.onrp = (() => {
              * @property {onrp.cloud.JoinNode.$Properties|null} [joinNode] UplinkEnvelope joinNode
              * @property {onrp.cloud.JoinLogEntry.$Properties|null} [joinLog] UplinkEnvelope joinLog
              * @property {onrp.cloud.GatewayDiag.$Properties|null} [gatewayDiag] UplinkEnvelope gatewayDiag
-             * @property {"deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag"} [payload] UplinkEnvelope payload
+             * @property {onrp.settings.Settings.$Properties|null} [gatewaySettings] UplinkEnvelope gatewaySettings
+             * @property {"deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"} [payload] UplinkEnvelope payload
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -24811,9 +24812,10 @@ export const onrp = $root.onrp = (() => {
              *   joinNode?: onrp.cloud.JoinNode.$Shape|null;
              *   joinLog?: onrp.cloud.JoinLogEntry.$Shape|null;
              *   gatewayDiag?: onrp.cloud.GatewayDiag.$Shape|null;
+             *   gatewaySettings?: onrp.settings.Settings.$Shape|null;
              *   $unknowns?: Array.<Uint8Array>;
              * } & (
-             *   ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "gatewayMeshOtaStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus: onrp.cloud.GatewayMeshOtaStatus.$Shape; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "meshOtaLeafStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus: onrp.cloud.MeshOtaLeafStatus.$Shape; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null; gatewayDiag?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape; gatewayDiag?: null }|{ payload?: "gatewayDiag"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag: onrp.cloud.GatewayDiag.$Shape })
+             *   ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayMeshOtaStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus: onrp.cloud.GatewayMeshOtaStatus.$Shape; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "meshOtaLeafStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus: onrp.cloud.MeshOtaLeafStatus.$Shape; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayDiag"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag: onrp.cloud.GatewayDiag.$Shape; gatewaySettings?: null }|{ payload?: "gatewaySettings"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings: onrp.settings.Settings.$Shape })
              * )} onrp.cloud.UplinkEnvelope.$Shape
              */
 
@@ -24912,17 +24914,25 @@ export const onrp = $root.onrp = (() => {
              */
             UplinkEnvelope.prototype.gatewayDiag = null;
 
+            /**
+             * UplinkEnvelope gatewaySettings.
+             * @member {onrp.settings.Settings.$Properties|null|undefined} gatewaySettings
+             * @memberof onrp.cloud.UplinkEnvelope
+             * @instance
+             */
+            UplinkEnvelope.prototype.gatewaySettings = null;
+
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
             /**
              * UplinkEnvelope payload.
-             * @member {"deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag"|undefined} payload
+             * @member {"deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"|undefined} payload
              * @memberof onrp.cloud.UplinkEnvelope
              * @instance
              */
             $Object.defineProperty(UplinkEnvelope.prototype, "payload", {
-                get: $util.oneOfGetter($oneOfFields = ["deviceFrame", "gatewayStatus", "gatewayEvent", "gatewayMeshOtaStatus", "meshOtaLeafStatus", "joinNode", "joinLog", "gatewayDiag"]),
+                get: $util.oneOfGetter($oneOfFields = ["deviceFrame", "gatewayStatus", "gatewayEvent", "gatewayMeshOtaStatus", "meshOtaLeafStatus", "joinNode", "joinLog", "gatewayDiag", "gatewaySettings"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -24978,6 +24988,8 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.cloud.JoinLogEntry.encode(message.joinLog, writer.uint32(/* id 25, wireType 2 =*/202).fork(), _depth + 1).ldelim();
                 if (message.gatewayDiag != null && $Object.hasOwnProperty.call(message, "gatewayDiag"))
                     $root.onrp.cloud.GatewayDiag.encode(message.gatewayDiag, writer.uint32(/* id 26, wireType 2 =*/210).fork(), _depth + 1).ldelim();
+                if (message.gatewaySettings != null && $Object.hasOwnProperty.call(message, "gatewaySettings"))
+                    $root.onrp.settings.Settings.encode(message.gatewaySettings, writer.uint32(/* id 27, wireType 2 =*/218).fork(), _depth + 1).ldelim();
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -25104,6 +25116,13 @@ export const onrp = $root.onrp = (() => {
                                 break;
                             message.gatewayDiag = $root.onrp.cloud.GatewayDiag.decode(reader, reader.size(), $undefined, _depth + 1, message.gatewayDiag);
                             message.payload = "gatewayDiag";
+                            continue;
+                        }
+                    case 27: {
+                            if (wireType !== 2)
+                                break;
+                            message.gatewaySettings = $root.onrp.settings.Settings.decode(reader, reader.size(), $undefined, _depth + 1, message.gatewaySettings);
+                            message.payload = "gatewaySettings";
                             continue;
                         }
                     }
@@ -25241,6 +25260,16 @@ export const onrp = $root.onrp = (() => {
                             return "gatewayDiag." + error;
                     }
                 }
+                if (message.gatewaySettings != null && $Object.hasOwnProperty.call(message, "gatewaySettings")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.settings.Settings.verify(message.gatewaySettings, _depth + 1);
+                        if (error)
+                            return "gatewaySettings." + error;
+                    }
+                }
                 return null;
             };
 
@@ -25310,6 +25339,11 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.cloud.UplinkEnvelope.gatewayDiag: object expected");
                     message.gatewayDiag = $root.onrp.cloud.GatewayDiag.fromObject(object.gatewayDiag, _depth + 1);
                 }
+                if (object.gatewaySettings != null) {
+                    if (!$util.isObject(object.gatewaySettings))
+                        throw $TypeError(".onrp.cloud.UplinkEnvelope.gatewaySettings: object expected");
+                    message.gatewaySettings = $root.onrp.settings.Settings.fromObject(object.gatewaySettings, _depth + 1);
+                }
                 return message;
             };
 
@@ -25377,6 +25411,11 @@ export const onrp = $root.onrp = (() => {
                     object.gatewayDiag = $root.onrp.cloud.GatewayDiag.toObject(message.gatewayDiag, options, _depth + 1);
                     if (options.oneofs)
                         object.payload = "gatewayDiag";
+                }
+                if (message.gatewaySettings != null && $Object.hasOwnProperty.call(message, "gatewaySettings")) {
+                    object.gatewaySettings = $root.onrp.settings.Settings.toObject(message.gatewaySettings, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "gatewaySettings";
                 }
                 return object;
             };
@@ -31314,11 +31353,11 @@ export const onrp = $root.onrp = (() => {
 
             /**
              * NetworkConfig channel.
-             * @member {number} channel
+             * @member {number|null|undefined} channel
              * @memberof onrp.cloud.NetworkConfig
              * @instance
              */
-            NetworkConfig.prototype.channel = 0;
+            NetworkConfig.prototype.channel = null;
 
             /**
              * NetworkConfig mac.
@@ -31384,6 +31423,15 @@ export const onrp = $root.onrp = (() => {
              */
             NetworkConfig.prototype.otherKey = null;
 
+            // OneOf field names bound to virtual getters and setters
+            let $oneOfFields;
+
+            // Virtual OneOf for proto3 optional field
+            $Object.defineProperty(NetworkConfig.prototype, "_channel", {
+                get: $util.oneOfGetter($oneOfFields = ["channel"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
             /**
              * Creates a new NetworkConfig instance using the specified properties.
              * @function create
@@ -31426,7 +31474,7 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 4, wireType 2 =*/34).bytes(message.macCipherKey);
                 if (message.sinkLongRdId != null && $Object.hasOwnProperty.call(message, "sinkLongRdId") && message.sinkLongRdId !== 0)
                     writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.sinkLongRdId);
-                if (message.channel != null && $Object.hasOwnProperty.call(message, "channel") && message.channel !== 0)
+                if (message.channel != null && $Object.hasOwnProperty.call(message, "channel"))
                     writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.channel);
                 if (message.mac != null && message.mac.length)
                     for (let i = 0; i < message.mac.length; ++i)
@@ -31550,10 +31598,8 @@ export const onrp = $root.onrp = (() => {
                     case 6: {
                             if (wireType !== 0)
                                 break;
-                            if (value = reader.uint32())
-                                message.channel = value;
-                            else
-                                delete message.channel;
+                            message.channel = reader.uint32();
+                            message._channel = "channel";
                             continue;
                         }
                     case 7: {
@@ -31669,6 +31715,7 @@ export const onrp = $root.onrp = (() => {
                     _depth = 0;
                 if (_depth > $util.recursionLimit)
                     return "max depth exceeded";
+                let properties = {};
                 if (message.version != null && $Object.hasOwnProperty.call(message, "version"))
                     if (!$util.isInteger(message.version))
                         return "version: integer expected";
@@ -31684,9 +31731,11 @@ export const onrp = $root.onrp = (() => {
                 if (message.sinkLongRdId != null && $Object.hasOwnProperty.call(message, "sinkLongRdId"))
                     if (!$util.isInteger(message.sinkLongRdId))
                         return "sinkLongRdId: integer expected";
-                if (message.channel != null && $Object.hasOwnProperty.call(message, "channel"))
+                if (message.channel != null && $Object.hasOwnProperty.call(message, "channel")) {
+                    properties._channel = 1;
                     if (!$util.isInteger(message.channel))
                         return "channel: integer expected";
+                }
                 if (message.mac != null && $Object.hasOwnProperty.call(message, "mac")) {
                     if (!$Array.isArray(message.mac))
                         return "mac: array expected";
@@ -31764,8 +31813,7 @@ export const onrp = $root.onrp = (() => {
                     if ($Number(object.sinkLongRdId) !== 0)
                         message.sinkLongRdId = object.sinkLongRdId >>> 0;
                 if (object.channel != null)
-                    if ($Number(object.channel) !== 0)
-                        message.channel = object.channel >>> 0;
+                    message.channel = object.channel >>> 0;
                 if (object.mac) {
                     if (!$Array.isArray(object.mac))
                         throw $TypeError(".onrp.cloud.NetworkConfig.mac: array expected");
@@ -31844,7 +31892,6 @@ export const onrp = $root.onrp = (() => {
                             object.macCipherKey = $util.newBuffer(object.macCipherKey);
                     }
                     object.sinkLongRdId = 0;
-                    object.channel = 0;
                     object.generatedAt = null;
                     if (options.bytes === $String)
                         object.joinKey = "";
@@ -38631,6 +38678,1365 @@ export const onrp = $root.onrp = (() => {
         })();
 
         return cloud;
+    })();
+
+    onrp.settings = (function() {
+
+        /**
+         * Namespace settings.
+         * @memberof onrp
+         * @namespace
+         */
+        const settings = {};
+
+        settings.Fixed = (function() {
+
+            /**
+             * Properties of a Fixed.
+             * @typedef {Object} onrp.settings.Fixed.$Properties
+             * @property {number|null} [mcs] Fixed mcs
+             * @property {number|null} [partLen] Fixed partLen
+             * @property {number|null} [door] Fixed door
+             * @property {number|null} [security] Fixed security
+             * @property {number|null} [rxMaxLen] Fixed rxMaxLen
+             * @property {number|null} [sduMax] Fixed sduMax
+             * @property {number|null} [txBufs] Fixed txBufs
+             * @property {number|null} [rxBufs] Fixed rxBufs
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a Fixed.
+             * @memberof onrp.settings
+             * @interface IFixed
+             * @augments onrp.settings.Fixed.$Properties
+             * @deprecated Use onrp.settings.Fixed.$Properties instead.
+             */
+
+            /**
+             * Shape of a Fixed.
+             * @typedef {onrp.settings.Fixed.$Properties} onrp.settings.Fixed.$Shape
+             */
+
+            /**
+             * Constructs a new Fixed.
+             * @memberof onrp.settings
+             * @classdesc Represents a Fixed.
+             * @constructor
+             * @param {onrp.settings.Fixed.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const Fixed = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * Fixed mcs.
+             * @member {number} mcs
+             * @memberof onrp.settings.Fixed
+             * @instance
+             */
+            Fixed.prototype.mcs = 0;
+
+            /**
+             * Fixed partLen.
+             * @member {number} partLen
+             * @memberof onrp.settings.Fixed
+             * @instance
+             */
+            Fixed.prototype.partLen = 0;
+
+            /**
+             * Fixed door.
+             * @member {number} door
+             * @memberof onrp.settings.Fixed
+             * @instance
+             */
+            Fixed.prototype.door = 0;
+
+            /**
+             * Fixed security.
+             * @member {number} security
+             * @memberof onrp.settings.Fixed
+             * @instance
+             */
+            Fixed.prototype.security = 0;
+
+            /**
+             * Fixed rxMaxLen.
+             * @member {number} rxMaxLen
+             * @memberof onrp.settings.Fixed
+             * @instance
+             */
+            Fixed.prototype.rxMaxLen = 0;
+
+            /**
+             * Fixed sduMax.
+             * @member {number} sduMax
+             * @memberof onrp.settings.Fixed
+             * @instance
+             */
+            Fixed.prototype.sduMax = 0;
+
+            /**
+             * Fixed txBufs.
+             * @member {number} txBufs
+             * @memberof onrp.settings.Fixed
+             * @instance
+             */
+            Fixed.prototype.txBufs = 0;
+
+            /**
+             * Fixed rxBufs.
+             * @member {number} rxBufs
+             * @memberof onrp.settings.Fixed
+             * @instance
+             */
+            Fixed.prototype.rxBufs = 0;
+
+            /**
+             * Creates a new Fixed instance using the specified properties.
+             * @function create
+             * @memberof onrp.settings.Fixed
+             * @static
+             * @param {onrp.settings.Fixed.$Properties=} [properties] Properties to set
+             * @returns {onrp.settings.Fixed} Fixed instance
+             * @type {{
+             *   (properties: onrp.settings.Fixed.$Shape): onrp.settings.Fixed & onrp.settings.Fixed.$Shape;
+             *   (properties?: onrp.settings.Fixed.$Properties): onrp.settings.Fixed;
+             * }}
+             */
+            Fixed.create = function(properties) {
+                return new Fixed(properties);
+            };
+
+            /**
+             * Encodes the specified Fixed message. Does not implicitly {@link onrp.settings.Fixed.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.settings.Fixed
+             * @static
+             * @param {onrp.settings.Fixed.$Properties} message Fixed message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Fixed.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.mcs != null && $Object.hasOwnProperty.call(message, "mcs") && message.mcs !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.mcs);
+                if (message.partLen != null && $Object.hasOwnProperty.call(message, "partLen") && message.partLen !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.partLen);
+                if (message.door != null && $Object.hasOwnProperty.call(message, "door") && message.door !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.door);
+                if (message.security != null && $Object.hasOwnProperty.call(message, "security") && message.security !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.security);
+                if (message.rxMaxLen != null && $Object.hasOwnProperty.call(message, "rxMaxLen") && message.rxMaxLen !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.rxMaxLen);
+                if (message.sduMax != null && $Object.hasOwnProperty.call(message, "sduMax") && message.sduMax !== 0)
+                    writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.sduMax);
+                if (message.txBufs != null && $Object.hasOwnProperty.call(message, "txBufs") && message.txBufs !== 0)
+                    writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.txBufs);
+                if (message.rxBufs != null && $Object.hasOwnProperty.call(message, "rxBufs") && message.rxBufs !== 0)
+                    writer.uint32(/* id 8, wireType 0 =*/64).uint32(message.rxBufs);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified Fixed message, length delimited. Does not implicitly {@link onrp.settings.Fixed.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.settings.Fixed
+             * @static
+             * @param {onrp.settings.Fixed.$Properties} message Fixed message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Fixed.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a Fixed message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.settings.Fixed
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.settings.Fixed & onrp.settings.Fixed.$Shape} Fixed
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Fixed.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.settings.Fixed();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.mcs = value;
+                            else
+                                delete message.mcs;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.partLen = value;
+                            else
+                                delete message.partLen;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.door = value;
+                            else
+                                delete message.door;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.security = value;
+                            else
+                                delete message.security;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.rxMaxLen = value;
+                            else
+                                delete message.rxMaxLen;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.sduMax = value;
+                            else
+                                delete message.sduMax;
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.txBufs = value;
+                            else
+                                delete message.txBufs;
+                            continue;
+                        }
+                    case 8: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.rxBufs = value;
+                            else
+                                delete message.rxBufs;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a Fixed message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.settings.Fixed
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.settings.Fixed & onrp.settings.Fixed.$Shape} Fixed
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Fixed.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a Fixed message.
+             * @function verify
+             * @memberof onrp.settings.Fixed
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            Fixed.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.mcs != null && $Object.hasOwnProperty.call(message, "mcs"))
+                    if (!$util.isInteger(message.mcs))
+                        return "mcs: integer expected";
+                if (message.partLen != null && $Object.hasOwnProperty.call(message, "partLen"))
+                    if (!$util.isInteger(message.partLen))
+                        return "partLen: integer expected";
+                if (message.door != null && $Object.hasOwnProperty.call(message, "door"))
+                    if (!$util.isInteger(message.door))
+                        return "door: integer expected";
+                if (message.security != null && $Object.hasOwnProperty.call(message, "security"))
+                    if (!$util.isInteger(message.security))
+                        return "security: integer expected";
+                if (message.rxMaxLen != null && $Object.hasOwnProperty.call(message, "rxMaxLen"))
+                    if (!$util.isInteger(message.rxMaxLen))
+                        return "rxMaxLen: integer expected";
+                if (message.sduMax != null && $Object.hasOwnProperty.call(message, "sduMax"))
+                    if (!$util.isInteger(message.sduMax))
+                        return "sduMax: integer expected";
+                if (message.txBufs != null && $Object.hasOwnProperty.call(message, "txBufs"))
+                    if (!$util.isInteger(message.txBufs))
+                        return "txBufs: integer expected";
+                if (message.rxBufs != null && $Object.hasOwnProperty.call(message, "rxBufs"))
+                    if (!$util.isInteger(message.rxBufs))
+                        return "rxBufs: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates a Fixed message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.settings.Fixed
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.settings.Fixed} Fixed
+             */
+            Fixed.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.settings.Fixed)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.settings.Fixed: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.settings.Fixed();
+                if (object.mcs != null)
+                    if ($Number(object.mcs) !== 0)
+                        message.mcs = object.mcs >>> 0;
+                if (object.partLen != null)
+                    if ($Number(object.partLen) !== 0)
+                        message.partLen = object.partLen >>> 0;
+                if (object.door != null)
+                    if ($Number(object.door) !== 0)
+                        message.door = object.door >>> 0;
+                if (object.security != null)
+                    if ($Number(object.security) !== 0)
+                        message.security = object.security >>> 0;
+                if (object.rxMaxLen != null)
+                    if ($Number(object.rxMaxLen) !== 0)
+                        message.rxMaxLen = object.rxMaxLen >>> 0;
+                if (object.sduMax != null)
+                    if ($Number(object.sduMax) !== 0)
+                        message.sduMax = object.sduMax >>> 0;
+                if (object.txBufs != null)
+                    if ($Number(object.txBufs) !== 0)
+                        message.txBufs = object.txBufs >>> 0;
+                if (object.rxBufs != null)
+                    if ($Number(object.rxBufs) !== 0)
+                        message.rxBufs = object.rxBufs >>> 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a Fixed message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.settings.Fixed
+             * @static
+             * @param {onrp.settings.Fixed} message Fixed
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            Fixed.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.mcs = 0;
+                    object.partLen = 0;
+                    object.door = 0;
+                    object.security = 0;
+                    object.rxMaxLen = 0;
+                    object.sduMax = 0;
+                    object.txBufs = 0;
+                    object.rxBufs = 0;
+                }
+                if (message.mcs != null && $Object.hasOwnProperty.call(message, "mcs"))
+                    object.mcs = message.mcs;
+                if (message.partLen != null && $Object.hasOwnProperty.call(message, "partLen"))
+                    object.partLen = message.partLen;
+                if (message.door != null && $Object.hasOwnProperty.call(message, "door"))
+                    object.door = message.door;
+                if (message.security != null && $Object.hasOwnProperty.call(message, "security"))
+                    object.security = message.security;
+                if (message.rxMaxLen != null && $Object.hasOwnProperty.call(message, "rxMaxLen"))
+                    object.rxMaxLen = message.rxMaxLen;
+                if (message.sduMax != null && $Object.hasOwnProperty.call(message, "sduMax"))
+                    object.sduMax = message.sduMax;
+                if (message.txBufs != null && $Object.hasOwnProperty.call(message, "txBufs"))
+                    object.txBufs = message.txBufs;
+                if (message.rxBufs != null && $Object.hasOwnProperty.call(message, "rxBufs"))
+                    object.rxBufs = message.rxBufs;
+                return object;
+            };
+
+            /**
+             * Converts this Fixed to JSON.
+             * @function toJSON
+             * @memberof onrp.settings.Fixed
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            Fixed.prototype.toJSON = function() {
+                return Fixed.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for Fixed
+             * @function getTypeUrl
+             * @memberof onrp.settings.Fixed
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            Fixed.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.settings.Fixed";
+            };
+
+            return Fixed;
+        })();
+
+        settings.Key = (function() {
+
+            /**
+             * Properties of a Key.
+             * @typedef {Object} onrp.settings.Key.$Properties
+             * @property {string|null} [name] Key name
+             * @property {number|null} [initial] Key initial
+             * @property {number|null} [value] Key value
+             * @property {number|null} [min] Key min
+             * @property {number|null} [max] Key max
+             * @property {Array.<number>|null} [allowed] Key allowed
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a Key.
+             * @memberof onrp.settings
+             * @interface IKey
+             * @augments onrp.settings.Key.$Properties
+             * @deprecated Use onrp.settings.Key.$Properties instead.
+             */
+
+            /**
+             * Shape of a Key.
+             * @typedef {onrp.settings.Key.$Properties} onrp.settings.Key.$Shape
+             */
+
+            /**
+             * Constructs a new Key.
+             * @memberof onrp.settings
+             * @classdesc Represents a Key.
+             * @constructor
+             * @param {onrp.settings.Key.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const Key = function (properties) {
+                this.allowed = [];
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * Key name.
+             * @member {string} name
+             * @memberof onrp.settings.Key
+             * @instance
+             */
+            Key.prototype.name = "";
+
+            /**
+             * Key initial.
+             * @member {number} initial
+             * @memberof onrp.settings.Key
+             * @instance
+             */
+            Key.prototype.initial = 0;
+
+            /**
+             * Key value.
+             * @member {number} value
+             * @memberof onrp.settings.Key
+             * @instance
+             */
+            Key.prototype.value = 0;
+
+            /**
+             * Key min.
+             * @member {number} min
+             * @memberof onrp.settings.Key
+             * @instance
+             */
+            Key.prototype.min = 0;
+
+            /**
+             * Key max.
+             * @member {number} max
+             * @memberof onrp.settings.Key
+             * @instance
+             */
+            Key.prototype.max = 0;
+
+            /**
+             * Key allowed.
+             * @member {Array.<number>} allowed
+             * @memberof onrp.settings.Key
+             * @instance
+             */
+            Key.prototype.allowed = $util.emptyArray;
+
+            /**
+             * Creates a new Key instance using the specified properties.
+             * @function create
+             * @memberof onrp.settings.Key
+             * @static
+             * @param {onrp.settings.Key.$Properties=} [properties] Properties to set
+             * @returns {onrp.settings.Key} Key instance
+             * @type {{
+             *   (properties: onrp.settings.Key.$Shape): onrp.settings.Key & onrp.settings.Key.$Shape;
+             *   (properties?: onrp.settings.Key.$Properties): onrp.settings.Key;
+             * }}
+             */
+            Key.create = function(properties) {
+                return new Key(properties);
+            };
+
+            /**
+             * Encodes the specified Key message. Does not implicitly {@link onrp.settings.Key.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.settings.Key
+             * @static
+             * @param {onrp.settings.Key.$Properties} message Key message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Key.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.name != null && $Object.hasOwnProperty.call(message, "name") && message.name !== "")
+                    writer.uint32(/* id 1, wireType 2 =*/10).string(message.name);
+                if (message.initial != null && $Object.hasOwnProperty.call(message, "initial") && message.initial !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).sint32(message.initial);
+                if (message.value != null && $Object.hasOwnProperty.call(message, "value") && message.value !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).sint32(message.value);
+                if (message.min != null && $Object.hasOwnProperty.call(message, "min") && message.min !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).sint32(message.min);
+                if (message.max != null && $Object.hasOwnProperty.call(message, "max") && message.max !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).sint32(message.max);
+                if (message.allowed != null && message.allowed.length)
+                    writer.uint32(/* id 6, wireType 2 =*/50).sint32s(message.allowed);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified Key message, length delimited. Does not implicitly {@link onrp.settings.Key.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.settings.Key
+             * @static
+             * @param {onrp.settings.Key.$Properties} message Key message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Key.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a Key message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.settings.Key
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.settings.Key & onrp.settings.Key.$Shape} Key
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Key.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.settings.Key();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.name = value;
+                            else
+                                delete message.name;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.initial = value;
+                            else
+                                delete message.initial;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.value = value;
+                            else
+                                delete message.value;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.min = value;
+                            else
+                                delete message.min;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.sint32())
+                                message.max = value;
+                            else
+                                delete message.max;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType === 2) {
+                                if (!(message.allowed && message.allowed.length))
+                                    message.allowed = [];
+                                reader.sint32s(message.allowed);
+                                continue;
+                            }
+                            if (wireType !== 0)
+                                break;
+                            if (!(message.allowed && message.allowed.length))
+                                message.allowed = [];
+                            message.allowed.push(reader.sint32());
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a Key message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.settings.Key
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.settings.Key & onrp.settings.Key.$Shape} Key
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Key.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a Key message.
+             * @function verify
+             * @memberof onrp.settings.Key
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            Key.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.name != null && $Object.hasOwnProperty.call(message, "name"))
+                    if (!$util.isString(message.name))
+                        return "name: string expected";
+                if (message.initial != null && $Object.hasOwnProperty.call(message, "initial"))
+                    if (!$util.isInteger(message.initial))
+                        return "initial: integer expected";
+                if (message.value != null && $Object.hasOwnProperty.call(message, "value"))
+                    if (!$util.isInteger(message.value))
+                        return "value: integer expected";
+                if (message.min != null && $Object.hasOwnProperty.call(message, "min"))
+                    if (!$util.isInteger(message.min))
+                        return "min: integer expected";
+                if (message.max != null && $Object.hasOwnProperty.call(message, "max"))
+                    if (!$util.isInteger(message.max))
+                        return "max: integer expected";
+                if (message.allowed != null && $Object.hasOwnProperty.call(message, "allowed")) {
+                    if (!$Array.isArray(message.allowed))
+                        return "allowed: array expected";
+                    for (let i = 0; i < message.allowed.length; ++i)
+                        if (!$util.isInteger(message.allowed[i]))
+                            return "allowed: integer[] expected";
+                }
+                return null;
+            };
+
+            /**
+             * Creates a Key message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.settings.Key
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.settings.Key} Key
+             */
+            Key.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.settings.Key)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.settings.Key: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.settings.Key();
+                if (object.name != null)
+                    if (typeof object.name !== "string" || object.name.length)
+                        message.name = $String(object.name);
+                if (object.initial != null)
+                    if ($Number(object.initial) !== 0)
+                        message.initial = object.initial | 0;
+                if (object.value != null)
+                    if ($Number(object.value) !== 0)
+                        message.value = object.value | 0;
+                if (object.min != null)
+                    if ($Number(object.min) !== 0)
+                        message.min = object.min | 0;
+                if (object.max != null)
+                    if ($Number(object.max) !== 0)
+                        message.max = object.max | 0;
+                if (object.allowed) {
+                    if (!$Array.isArray(object.allowed))
+                        throw $TypeError(".onrp.settings.Key.allowed: array expected");
+                    message.allowed = $Array(object.allowed.length);
+                    for (let i = 0; i < object.allowed.length; ++i)
+                        message.allowed[i] = object.allowed[i] | 0;
+                }
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a Key message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.settings.Key
+             * @static
+             * @param {onrp.settings.Key} message Key
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            Key.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.arrays || options.defaults)
+                    object.allowed = [];
+                if (options.defaults) {
+                    object.name = "";
+                    object.initial = 0;
+                    object.value = 0;
+                    object.min = 0;
+                    object.max = 0;
+                }
+                if (message.name != null && $Object.hasOwnProperty.call(message, "name"))
+                    object.name = message.name;
+                if (message.initial != null && $Object.hasOwnProperty.call(message, "initial"))
+                    object.initial = message.initial;
+                if (message.value != null && $Object.hasOwnProperty.call(message, "value"))
+                    object.value = message.value;
+                if (message.min != null && $Object.hasOwnProperty.call(message, "min"))
+                    object.min = message.min;
+                if (message.max != null && $Object.hasOwnProperty.call(message, "max"))
+                    object.max = message.max;
+                if (message.allowed && message.allowed.length) {
+                    object.allowed = $Array(message.allowed.length);
+                    for (let j = 0; j < message.allowed.length; ++j)
+                        object.allowed[j] = message.allowed[j];
+                }
+                return object;
+            };
+
+            /**
+             * Converts this Key to JSON.
+             * @function toJSON
+             * @memberof onrp.settings.Key
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            Key.prototype.toJSON = function() {
+                return Key.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for Key
+             * @function getTypeUrl
+             * @memberof onrp.settings.Key
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            Key.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.settings.Key";
+            };
+
+            return Key;
+        })();
+
+        settings.Settings = (function() {
+
+            /**
+             * Properties of a Settings.
+             * @typedef {Object} onrp.settings.Settings.$Properties
+             * @property {string|null} [confName] Settings confName
+             * @property {onrp.settings.Fixed.$Properties|null} [fixed] Settings fixed
+             * @property {Array.<onrp.settings.Key.$Properties>|null} [keys] Settings keys
+             * @property {string|null} [hostConfName] Settings hostConfName
+             * @property {Array.<onrp.settings.Key.$Properties>|null} [app] Settings app
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a Settings.
+             * @memberof onrp.settings
+             * @interface ISettings
+             * @augments onrp.settings.Settings.$Properties
+             * @deprecated Use onrp.settings.Settings.$Properties instead.
+             */
+
+            /**
+             * Shape of a Settings.
+             * @typedef {onrp.settings.Settings.$Properties} onrp.settings.Settings.$Shape
+             */
+
+            /**
+             * Constructs a new Settings.
+             * @memberof onrp.settings
+             * @classdesc Represents a Settings.
+             * @constructor
+             * @param {onrp.settings.Settings.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const Settings = function (properties) {
+                this.keys = [];
+                this.app = [];
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * Settings confName.
+             * @member {string} confName
+             * @memberof onrp.settings.Settings
+             * @instance
+             */
+            Settings.prototype.confName = "";
+
+            /**
+             * Settings fixed.
+             * @member {onrp.settings.Fixed.$Properties|null|undefined} fixed
+             * @memberof onrp.settings.Settings
+             * @instance
+             */
+            Settings.prototype.fixed = null;
+
+            /**
+             * Settings keys.
+             * @member {Array.<onrp.settings.Key.$Properties>} keys
+             * @memberof onrp.settings.Settings
+             * @instance
+             */
+            Settings.prototype.keys = $util.emptyArray;
+
+            /**
+             * Settings hostConfName.
+             * @member {string} hostConfName
+             * @memberof onrp.settings.Settings
+             * @instance
+             */
+            Settings.prototype.hostConfName = "";
+
+            /**
+             * Settings app.
+             * @member {Array.<onrp.settings.Key.$Properties>} app
+             * @memberof onrp.settings.Settings
+             * @instance
+             */
+            Settings.prototype.app = $util.emptyArray;
+
+            /**
+             * Creates a new Settings instance using the specified properties.
+             * @function create
+             * @memberof onrp.settings.Settings
+             * @static
+             * @param {onrp.settings.Settings.$Properties=} [properties] Properties to set
+             * @returns {onrp.settings.Settings} Settings instance
+             * @type {{
+             *   (properties: onrp.settings.Settings.$Shape): onrp.settings.Settings & onrp.settings.Settings.$Shape;
+             *   (properties?: onrp.settings.Settings.$Properties): onrp.settings.Settings;
+             * }}
+             */
+            Settings.create = function(properties) {
+                return new Settings(properties);
+            };
+
+            /**
+             * Encodes the specified Settings message. Does not implicitly {@link onrp.settings.Settings.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.settings.Settings
+             * @static
+             * @param {onrp.settings.Settings.$Properties} message Settings message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Settings.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.confName != null && $Object.hasOwnProperty.call(message, "confName") && message.confName !== "")
+                    writer.uint32(/* id 1, wireType 2 =*/10).string(message.confName);
+                if (message.fixed != null && $Object.hasOwnProperty.call(message, "fixed"))
+                    $root.onrp.settings.Fixed.encode(message.fixed, writer.uint32(/* id 2, wireType 2 =*/18).fork(), _depth + 1).ldelim();
+                if (message.keys != null && message.keys.length)
+                    for (let i = 0; i < message.keys.length; ++i)
+                        $root.onrp.settings.Key.encode(message.keys[i], writer.uint32(/* id 3, wireType 2 =*/26).fork(), _depth + 1).ldelim();
+                if (message.hostConfName != null && $Object.hasOwnProperty.call(message, "hostConfName") && message.hostConfName !== "")
+                    writer.uint32(/* id 4, wireType 2 =*/34).string(message.hostConfName);
+                if (message.app != null && message.app.length)
+                    for (let i = 0; i < message.app.length; ++i)
+                        $root.onrp.settings.Key.encode(message.app[i], writer.uint32(/* id 5, wireType 2 =*/42).fork(), _depth + 1).ldelim();
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified Settings message, length delimited. Does not implicitly {@link onrp.settings.Settings.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.settings.Settings
+             * @static
+             * @param {onrp.settings.Settings.$Properties} message Settings message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            Settings.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a Settings message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.settings.Settings
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.settings.Settings & onrp.settings.Settings.$Shape} Settings
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Settings.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.settings.Settings();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.confName = value;
+                            else
+                                delete message.confName;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 2)
+                                break;
+                            message.fixed = $root.onrp.settings.Fixed.decode(reader, reader.size(), $undefined, _depth + 1, message.fixed);
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 2)
+                                break;
+                            if (!(message.keys && message.keys.length))
+                                message.keys = [];
+                            message.keys.push($root.onrp.settings.Key.decode(reader, reader.size(), $undefined, _depth + 1));
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.hostConfName = value;
+                            else
+                                delete message.hostConfName;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 2)
+                                break;
+                            if (!(message.app && message.app.length))
+                                message.app = [];
+                            message.app.push($root.onrp.settings.Key.decode(reader, reader.size(), $undefined, _depth + 1));
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a Settings message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.settings.Settings
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.settings.Settings & onrp.settings.Settings.$Shape} Settings
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            Settings.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a Settings message.
+             * @function verify
+             * @memberof onrp.settings.Settings
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            Settings.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.confName != null && $Object.hasOwnProperty.call(message, "confName"))
+                    if (!$util.isString(message.confName))
+                        return "confName: string expected";
+                if (message.fixed != null && $Object.hasOwnProperty.call(message, "fixed")) {
+                    let error = $root.onrp.settings.Fixed.verify(message.fixed, _depth + 1);
+                    if (error)
+                        return "fixed." + error;
+                }
+                if (message.keys != null && $Object.hasOwnProperty.call(message, "keys")) {
+                    if (!$Array.isArray(message.keys))
+                        return "keys: array expected";
+                    for (let i = 0; i < message.keys.length; ++i) {
+                        let error = $root.onrp.settings.Key.verify(message.keys[i], _depth + 1);
+                        if (error)
+                            return "keys." + error;
+                    }
+                }
+                if (message.hostConfName != null && $Object.hasOwnProperty.call(message, "hostConfName"))
+                    if (!$util.isString(message.hostConfName))
+                        return "hostConfName: string expected";
+                if (message.app != null && $Object.hasOwnProperty.call(message, "app")) {
+                    if (!$Array.isArray(message.app))
+                        return "app: array expected";
+                    for (let i = 0; i < message.app.length; ++i) {
+                        let error = $root.onrp.settings.Key.verify(message.app[i], _depth + 1);
+                        if (error)
+                            return "app." + error;
+                    }
+                }
+                return null;
+            };
+
+            /**
+             * Creates a Settings message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.settings.Settings
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.settings.Settings} Settings
+             */
+            Settings.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.settings.Settings)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.settings.Settings: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.settings.Settings();
+                if (object.confName != null)
+                    if (typeof object.confName !== "string" || object.confName.length)
+                        message.confName = $String(object.confName);
+                if (object.fixed != null) {
+                    if (!$util.isObject(object.fixed))
+                        throw $TypeError(".onrp.settings.Settings.fixed: object expected");
+                    message.fixed = $root.onrp.settings.Fixed.fromObject(object.fixed, _depth + 1);
+                }
+                if (object.keys) {
+                    if (!$Array.isArray(object.keys))
+                        throw $TypeError(".onrp.settings.Settings.keys: array expected");
+                    message.keys = $Array(object.keys.length);
+                    for (let i = 0; i < object.keys.length; ++i) {
+                        if (!$util.isObject(object.keys[i]))
+                            throw $TypeError(".onrp.settings.Settings.keys: object expected");
+                        message.keys[i] = $root.onrp.settings.Key.fromObject(object.keys[i], _depth + 1);
+                    }
+                }
+                if (object.hostConfName != null)
+                    if (typeof object.hostConfName !== "string" || object.hostConfName.length)
+                        message.hostConfName = $String(object.hostConfName);
+                if (object.app) {
+                    if (!$Array.isArray(object.app))
+                        throw $TypeError(".onrp.settings.Settings.app: array expected");
+                    message.app = $Array(object.app.length);
+                    for (let i = 0; i < object.app.length; ++i) {
+                        if (!$util.isObject(object.app[i]))
+                            throw $TypeError(".onrp.settings.Settings.app: object expected");
+                        message.app[i] = $root.onrp.settings.Key.fromObject(object.app[i], _depth + 1);
+                    }
+                }
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a Settings message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.settings.Settings
+             * @static
+             * @param {onrp.settings.Settings} message Settings
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            Settings.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.arrays || options.defaults) {
+                    object.keys = [];
+                    object.app = [];
+                }
+                if (options.defaults) {
+                    object.confName = "";
+                    object.fixed = null;
+                    object.hostConfName = "";
+                }
+                if (message.confName != null && $Object.hasOwnProperty.call(message, "confName"))
+                    object.confName = message.confName;
+                if (message.fixed != null && $Object.hasOwnProperty.call(message, "fixed"))
+                    object.fixed = $root.onrp.settings.Fixed.toObject(message.fixed, options, _depth + 1);
+                if (message.keys && message.keys.length) {
+                    object.keys = $Array(message.keys.length);
+                    for (let j = 0; j < message.keys.length; ++j)
+                        object.keys[j] = $root.onrp.settings.Key.toObject(message.keys[j], options, _depth + 1);
+                }
+                if (message.hostConfName != null && $Object.hasOwnProperty.call(message, "hostConfName"))
+                    object.hostConfName = message.hostConfName;
+                if (message.app && message.app.length) {
+                    object.app = $Array(message.app.length);
+                    for (let j = 0; j < message.app.length; ++j)
+                        object.app[j] = $root.onrp.settings.Key.toObject(message.app[j], options, _depth + 1);
+                }
+                return object;
+            };
+
+            /**
+             * Converts this Settings to JSON.
+             * @function toJSON
+             * @memberof onrp.settings.Settings
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            Settings.prototype.toJSON = function() {
+                return Settings.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for Settings
+             * @function getTypeUrl
+             * @memberof onrp.settings.Settings
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            Settings.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.settings.Settings";
+            };
+
+            return Settings;
+        })();
+
+        return settings;
     })();
 
     return onrp;

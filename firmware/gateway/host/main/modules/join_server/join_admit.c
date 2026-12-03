@@ -40,8 +40,9 @@
 static const char *TAG = "join_admit";
 
 /* Configuration by unicast (C1, doc/cloud/cojp.md key 14): the
- * network's report interval (the NetworkConfig, plan 5.3), else this. */
-#define REPORT_INTERVAL_S 300U
+ * network's report interval (the NetworkConfig, plan 5.3), else the
+ * settings file's (plan 4.10b, firmware/conf/Kconfig.apps). */
+#define REPORT_INTERVAL_S ((uint32_t)CONFIG_ONRP_APP_REPORT_INTERVAL_S)
 
 static const char *const HOW[] = {"?", "Local", "Remote", "Known"};
 

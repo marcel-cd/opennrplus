@@ -1,0 +1,57 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * The MAC's own constants (plan 4.10, doc/stack/settings.md): values the
+ * standard fixes and the implementation's choices — not settings. What a
+ * network may set is in the settings file (firmware/conf/), through
+ * Kconfig.conf; nothing here is meant to be changed per network. Each
+ * with where it comes from. Formulas built on them stay where they are
+ * used.
+ */
+
+#ifndef ONRP_MAC_CONSTS_H_
+#define ONRP_MAC_CONSTS_H_
+
+#include <onrp/phy/types.h>
+
+/* ---- From TS 103 636-4 (band 1) ------------------------------------------------ */
+
+/* dectRachResourceFailure (7.3): a PT gives up random access after this. */
+#define MAC_RACH_FAIL_MS 10000U
+/* dectProTime for scheduled resources (7.3): the last-minute scan is
+ * repeated at least this often (frames). */
+#define MAC_LMS_MAX_FRAMES 80U
+/* scanStatusValid (7.2): a channel scan holds this long. */
+#define MAC_SCAN_STATUS_VALID_MS 300000U
+/* RSSI_THRESHOLD_MIN (7.2): a subslot at or below is free. */
+#define MAC_RSSI_THRESHOLD_MIN_DBM (-85)
+
+/* ---- Implementation choices (impl.) ---------------------------------------------- */
+
+/* Beacon area: the first 2 slots (4 subslots), only in frames with a
+ * beacon; a Cluster Beacon of 39 octets takes 3 at MCS1. */
+#define MAC_BEACON_AREA 4U
+/* Response window of the RACH IE: value + 1 subslots for a HARQ answer
+ * at n + D + 1; an Association Request (format 001) waits one frame
+ * anyway (6.4.3.4) and is answered in the frame's response block. */
+#define MAC_RACH_RESP_WINDOW 3U
+/* RX windows open this early / stay this much longer for clock error,
+ * and the least guard of a window on the allocation (T2). */
+#define MAC_RX_GUARD_US 50U
+/* FT and PT clock errors together: 2 × 25 ppm. */
+#define MAC_CLOCK_PPM_MAX 50U
+/* FT: frames a last-minute scan may move to find one without own work. */
+#define MAC_LMS_SEARCH 20U
+/* FT: a channel measurement the radio refused or ran late is tried this
+ * often. */
+#define MAC_SCAN_RETRIES 3U
+/* FT: feedback of a child that listens comes within this many door
+ * periods, else its DL TB goes again. */
+#define MAC_ACK_DOORS 3U
+/* PT: a search listens one cluster period and this many frames more. */
+#define MAC_SEARCH_EXTRA_FRAMES 2U
+/* PT: a refused RX is tried again after this many frames (1 s). */
+#define MAC_RX_RETRY_FRAMES 100U
+
+#endif /* ONRP_MAC_CONSTS_H_ */

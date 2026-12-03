@@ -37,6 +37,7 @@ import { DiagnosticsStoreService } from '../diagnostics/diagnostics-store.servic
 import { AirtimeService } from '../gateways/airtime.service.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { GatewaysService } from '../gateways/gateways.service.js';
+import { SettingsService } from '../gateways/settings.service.js';
 import { JoinReportService } from '../nodes/join-report.service.js';
 import { registryDeviceCode } from '../nodes/registry-code.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
@@ -77,6 +78,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
     @Inject(GatewaysService) private readonly gateways: GatewaysService,
     @Inject(AirtimeService) private readonly airtime: AirtimeService,
+    @Inject(SettingsService) private readonly settings: SettingsService,
     @Inject(DiagnosticsService) private readonly diagnostics: DiagnosticsService,
     @Inject(DiagnosticsStoreService) private readonly diagStore: DiagnosticsStoreService,
     @Inject(GatewayAuditService) private readonly gatewayAudit: GatewayAuditService,
@@ -103,6 +105,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
           'tb/+/gw/event',
           'tb/+/gw/join',
           'tb/+/gw/diag',
+          'tb/+/gw/settings',
           'tb/+/dev/+/status',
           'tb/+/dev/+/event',
         ],
@@ -214,6 +217,14 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
         event: v.data.type,
         detail: { ts: v.data.ts.toISOString(), ...(v.data.payload ?? {}) },
       });
+      return;
+    }
+
+    if (decoded.kind === 'gw/settings') {
+      // What it was built with (plan 4.10b), retained: the keys to show and check.
+      const { ts: _ts, ...report } = decoded.data;
+      await this.settings.apply(gatewayId, report);
+      this.realtime.publishCacheInvalidate(['network']);
       return;
     }
 

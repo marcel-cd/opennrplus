@@ -10,6 +10,7 @@ import {
 import { PlatformAdminGuard } from '../common/platform-admin.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { NetworkService } from '../gateways/network.service.js';
+import { SettingsService } from '../gateways/settings.service.js';
 import { NetworkConfigService } from './network-config.service.js';
 import { networkView } from './rekey.view.js';
 
@@ -24,6 +25,7 @@ export class NetworkController {
   constructor(
     @Inject(NetworkService) private readonly network: NetworkService,
     @Inject(NetworkConfigService) private readonly config: NetworkConfigService,
+    @Inject(SettingsService) private readonly settings: SettingsService,
   ) {}
 
   @Get()
@@ -31,11 +33,12 @@ export class NetworkController {
     return networkView(await this.network.config());
   }
 
-  /** `{"mac": {"beacon.cluster_period_ms": 1000}}`; `null` = back to the default. */
+  /** `{"mac": {"beacon.cluster_period_ms": 1000}}`; `null` = back to the settings file's. */
   @Put()
   async change(
     @Body(new ZodValidationPipe(NetworkConfigChange)) change: NetworkConfigChange,
   ): Promise<NetworkConfigView & { gateways: number }> {
+    await this.settings.check(change);
     const c = await this.network.changeConfig(change);
     return { ...networkView(c), gateways: await this.config.publishAll() };
   }

@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { isAirtimeKey, MacConfigKey } from '@opennrplus/shared';
 import type { onrp } from '@opennrplus/shared/proto';
 import { blockRange } from '../gateways/join-network.js';
 import type { NetworkConfigRow, NetworkParams } from '../gateways/network.service.js';
@@ -12,13 +11,20 @@ export interface JoinPart {
   block: number | null;
 }
 
-/** What a gateway gets (onrp.cloud.NetworkConfig), from the network and its own row. */
+/**
+ * What a gateway gets (onrp.cloud.NetworkConfig), from the network and its
+ * own row. `known`: the keys its gateways report (plan 4.10b); a key the
+ * operator stored that they no longer know (e.g. one fixed since plan
+ * 4.10) is not sent. Channel and report interval only when the operator
+ * set them: else the gateway's settings file's.
+ */
 export function buildNetworkConfig(
   params: NetworkParams,
   config: NetworkConfigRow,
   sinkLongRdId: number,
   now: Date,
   join?: JoinPart,
+  known?: Set<string> | null,
 ): onrp.cloud.INetworkConfig {
   const range = join?.block != null ? blockRange(join.block) : null;
   return {
@@ -38,16 +44,14 @@ export function buildNetworkConfig(
         }
       : {}),
     sinkLongRdId,
-    channel: config.channel,
-    // Sorted, so the same configuration gives the same bytes. Only the keys
-    // the cloud still takes: one a network stored before it became fixed
-    // (plan 4.10: radio.mcs, a policy's length, ...) is not sent.
+    ...(config.channel != null ? { channel: config.channel } : {}),
+    // Sorted, so the same configuration gives the same bytes.
     mac: Object.keys(config.mac)
-      .filter((key) => MacConfigKey.safeParse(key).success || isAirtimeKey(key))
+      .filter((key) => !known || known.has(key))
       .sort()
       .map((key) => ({ key, value: config.mac[key] })),
     generatedAt: { seconds: Math.floor(now.getTime() / 1000), nanos: 0 },
-    reportIntervalS: config.reportIntervalS,
+    reportIntervalS: config.reportIntervalS ?? 0,
     ...(join ? { joinKey: join.joinKey } : {}),
     ...(range ? { longRdFirst: range.first, longRdLast: range.last } : {}),
   };

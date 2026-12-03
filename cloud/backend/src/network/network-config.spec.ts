@@ -29,7 +29,9 @@ const config = {
 
 describe('NetworkConfig for a gateway', () => {
   it('carries the network, its Long RD ID and the MAC keys set, sorted', () => {
-    const c = buildNetworkConfig(params, config, 1, new Date(1_796_000_000_000));
+    // The keys the gateways report (plan 4.10b): radio.mcs no more.
+    const known = new Set(['radio.tx_power_dbm', 'beacon.cluster_period_ms']);
+    const c = buildNetworkConfig(params, config, 1, new Date(1_796_000_000_000), undefined, known);
     const bytes = onrp.cloud.DownlinkEnvelope.encode({ networkConfig: c }).finish();
     const back = onrp.cloud.DownlinkEnvelope.decode(bytes).networkConfig!;
     expect(back.version).toBe(7);
@@ -44,6 +46,24 @@ describe('NetworkConfig for a gateway', () => {
     ]);
     // the nodes' report interval for the Join Response (C1, plan 5.3)
     expect(back.reportIntervalS).toBe(60);
+  });
+
+  it("leaves channel and report interval to the gateway's settings file when unset", () => {
+    const c = buildNetworkConfig(
+      params,
+      { ...config, channel: null, reportIntervalS: null },
+      1,
+      new Date(),
+    );
+    const back = onrp.cloud.NetworkConfig.decode(onrp.cloud.NetworkConfig.encode(c).finish());
+    expect(back.channel ?? null).toBeNull();
+    expect(back.reportIntervalS).toBe(0);
+    // Without a gateway's report (null): every key stored.
+    expect(back.mac!.length).toBe(3);
+    // Channel 0 set by the operator: the radio scans (sent, not absent).
+    const scan = buildNetworkConfig(params, { ...config, channel: 0 }, 1, new Date());
+    const b2 = onrp.cloud.NetworkConfig.decode(onrp.cloud.NetworkConfig.encode(scan).finish());
+    expect(b2.channel).toBe(0);
   });
 
   it("carries the join servers' part: the join key and the block (3.4c)", () => {
@@ -93,10 +113,11 @@ describe('NetworkConfig for a gateway', () => {
 });
 
 describe('what the operator may change', () => {
-  it('takes known keys, null for the default, a channel', () => {
+  it('takes key names, null for the file, a channel', () => {
     expect(
       NetworkConfigChange.safeParse({
         channel: 1667,
+        reportIntervalS: null,
         mac: {
           'beacon.cluster_period_ms': 1000,
           'radio.tx_power_dbm': null,
@@ -108,22 +129,8 @@ describe('what the operator may change', () => {
     ).toBe(true);
   });
 
-  it('refuses keys the network does not set this way', () => {
-    for (const key of [
-      'radio.channel',
-      // Fixed in the settings file (plan 4.10).
-      'security.mode',
-      'radio.mcs',
-      'rach.length_slots',
-      'airtime.listening.length',
-      'version',
-      'no.such_key',
-      'airtime.listening',
-      'airtime.Upper.length',
-      'airtime.a.b.length',
-      'airtime.a_very_long_policy.length',
-      'airtime.default.part_subslots',
-    ]) {
+  it('refuses what is no key name (which keys exist: the settings, settings.spec.ts)', () => {
+    for (const key of ['version', 'nodot', 'Upper.case', 'a.b.c.d', '.x', 'x.', 'beacon.Period']) {
       expect(NetworkConfigChange.safeParse({ mac: { [key]: 1 } }).success, key).toBe(false);
     }
     expect(NetworkConfigChange.safeParse({ colour: 'red' }).success).toBe(false);

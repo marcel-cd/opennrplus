@@ -20,8 +20,6 @@
 
 #include "core_priv.h"
 
-/* A measurement the radio refused or ran late is tried this often. */
-#define SCAN_RETRIES 3U
 
 void mac_ft_channel_indicate(struct onrp_mac *mac, const struct onrp_mac_chan *ch)
 {
@@ -179,7 +177,7 @@ void mac_ft_scan_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	if (evt->result == ONRP_PHY_OK && ch->free + ch->possible + ch->busy > 0) {
 		ch->done = true;
 	} else if ((evt->result == ONRP_PHY_ERR_LATE || evt->result == ONRP_PHY_ERR_CONFLICT) &&
-		   ft->scan_retry < SCAN_RETRIES) {
+		   ft->scan_retry < MAC_SCAN_RETRIES) {
 		ft->scan_retry++;
 		*ch = (struct onrp_mac_chan){.carrier = ch->carrier, .max_dbm = INT8_MIN};
 		scan_next(mac, evt->time);

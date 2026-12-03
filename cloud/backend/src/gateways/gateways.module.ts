@@ -10,13 +10,21 @@ import { GatewaysController } from './gateways.controller.js';
 import { GatewaysService } from './gateways.service.js';
 import { NetworkService } from './network.service.js';
 import { PkiService } from './pki.service.js';
+import { SettingsService } from './settings.service.js';
 
 @Module({
   imports: [DbModule, GatewayRegistryModule],
   controllers: [GatewaysController],
-  providers: [GatewaysService, PkiService, GatewayAuditService, NetworkService, AirtimeService],
+  providers: [
+    GatewaysService,
+    PkiService,
+    GatewayAuditService,
+    NetworkService,
+    AirtimeService,
+    SettingsService,
+  ],
   // The ingress uses the fingerprint lookup + audit and stores the airtime
   // policies; the JRC the network keys.
-  exports: [GatewaysService, GatewayAuditService, NetworkService, AirtimeService],
+  exports: [GatewaysService, GatewayAuditService, NetworkService, AirtimeService, SettingsService],
 })
 export class GatewaysModule {}

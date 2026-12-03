@@ -26,6 +26,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "mac_consts.h"
+
 #include <onrp/mac/core.h>
 #include <onrp/mac/ie.h>
 #include <onrp/mac/msg.h>
@@ -63,9 +65,6 @@ enum mac_handle_kind {
  * (the beacon area, doc/stack/mac.md), plus one subslot of margin. */
 #define MAC_CB_TAIL_TICKS (5U * ONRP_PHY_SUBSLOT_TICKS)
 
-/* Band 1 values (TS 103 636-4 7.2 / 7.3). */
-#define MAC_RSSI_THRESHOLD_MIN_DBM (-85)  /* free at or below */
-#define MAC_SCAN_STATUS_VALID_MS   300000U /* scanStatusValid */
 
 /* ---- core.c ------------------------------------------------------------------ */
 

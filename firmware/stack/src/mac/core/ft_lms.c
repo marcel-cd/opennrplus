@@ -23,8 +23,6 @@
 #include "data_priv.h"
 
 #define LMS_VALID_TICKS (2U * MAC_LMS_MAX_FRAMES * (uint64_t)ONRP_PHY_FRAME_TICKS)
-/* Frames a measurement may move to find one without own work. */
-#define LMS_SEARCH 20U
 
 void mac_ft_lms_measure(struct onrp_mac *mac, uint64_t start, uint32_t frame)
 {
@@ -139,7 +137,7 @@ uint32_t mac_ft_lms_next(const struct onrp_mac *mac, uint32_t after)
 		cb += period;
 	}
 	f = ONRP_MIN(cb - 2U, after + MAC_LMS_MAX_FRAMES);
-	for (uint32_t i = 0; i < LMS_SEARCH; i++, f++) {
+	for (uint32_t i = 0; i < MAC_LMS_SEARCH; i++, f++) {
 		/* 4.2f: nor a child's occurrence (its UL would be lost). */
 		if (!mac_ft_beacon_in(mac, f) && !mac_ft_door_frame(mac, f) &&
 		    !mac_ft_data_in(mac, f)) {

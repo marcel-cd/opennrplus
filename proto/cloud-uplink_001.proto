@@ -60,6 +60,7 @@ package onrp.cloud;
 
 import "google/protobuf/timestamp.proto";
 import "diagnostics_001.proto";
+import "settings_001.proto";
 
 // MQTT uplink wrapper. Exactly one of `payload` is set per frame; the
 // topic axis (`gw/status`, `dev/<dev>/event`, etc.) and `payload`
@@ -103,6 +104,9 @@ message UplinkEnvelope {
     // Diagnostics (plan 6.2), on tb/<gw>/gw/diag: one section of the
     // radio's or the host's round per message.
     GatewayDiag           gateway_diag            = 26;
+    // What the gateway was built with (plan 4.10b), retained on
+    // tb/<gw>/gw/settings: the radio's parts and the host's, merged.
+    onrp.settings.Settings gateway_settings       = 27;
   }
 }
 

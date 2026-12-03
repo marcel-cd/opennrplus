@@ -6,6 +6,7 @@
 // "application/x-protobuf".
 
 import type { AirtimePolicyReport } from '../entities/network-config.js';
+import type { GatewaySettingsReport } from '../entities/settings.js';
 import { onrp } from '../proto/generated/uplinks.js';
 import { decodeAirtime } from './airtime-uplink.js';
 import { type DecodedDiag, decodeDiagReport, decodeGatewayDiag } from './diag-uplink.js';
@@ -18,6 +19,7 @@ import {
   HOWS,
   type JoinHow,
 } from './join-uplink.js';
+import { decodeGatewaySettings } from './settings-uplink.js';
 import type { ParsedTopic } from './topics.js';
 
 export const PROTOBUF_CONTENT_TYPE = 'application/x-protobuf';
@@ -175,7 +177,8 @@ export type DecodedUplink =
   | { kind: 'gw/join-node'; data: DecodedJoinNode }
   | { kind: 'gw/join-log'; data: DecodedJoinLog }
   | { kind: 'gw/diag'; data: DecodedDiag }
-  | { kind: 'dev/diag'; data: DecodedDiag };
+  | { kind: 'dev/diag'; data: DecodedDiag }
+  | { kind: 'gw/settings'; data: GatewaySettingsReport & { ts: Date } };
 
 /** 0xFFFFFFFF on the wire is "until closed". */
 function joiningLeft(s: number): number {
@@ -272,6 +275,11 @@ export function decodeProtobufUplink(topic: ParsedTopic, payload: Uint8Array): D
   if (topic.kind === 'gw' && topic.leaf === 'diag') {
     if (!env.gatewayDiag) throw new Error('expected gateway_diag payload');
     return { kind: 'gw/diag', data: decodeGatewayDiag(env.gatewayDiag, ts) };
+  }
+
+  if (topic.kind === 'gw' && topic.leaf === 'settings') {
+    if (!env.gatewaySettings) throw new Error('expected gateway_settings payload');
+    return { kind: 'gw/settings', data: { ...decodeGatewaySettings(env.gatewaySettings), ts } };
   }
 
   if (topic.kind === 'gw' && topic.leaf === 'join') {

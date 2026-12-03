@@ -128,6 +128,7 @@ void slip_ctrl_probe_start(void);
 void slip_airtime_on_frame(const uint8_t *f, size_t len);
 /* slip_diag.c: `!D` (plan 6.2). */
 void slip_diag_on_frame(const uint8_t *f, size_t len);
+void slip_settings_on_frame(const uint8_t *f, size_t len);
 
 /* ------------------------------------------------------------------ */
 /* slip_supervise.c                                                    */

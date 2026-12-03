@@ -904,6 +904,61 @@ gateway's report instead of its copy (`MAC_CONFIG_DEFAULTS`); the
 stack's own constants into one header (next block, decided by the user
 2026-12-03).
 
+**4.10b The cloud from the gateway** (started 2026-12-03, the user: the
+cloud keeps no copy; how: proposed by Claude):
+- The radio sends its settings after every `!V` in `!S` frames (link
+  version 7): the file's name and the fixed settings, then every runtime
+  key — its value from the file, the running one, its safe range, for a
+  coded key its allowed values — and the airtime policies' tunable
+  fields. The stack lists them (`onrp_mac_cfg_key_info()`), so the
+  ranges stay in `cfg_ranges.h` and the code tables.
+- The host adds the app settings the network hands out (the report
+  interval, `CONFIG_ONRP_APP_*`: now in the host's part too) and
+  publishes `onrp.cloud.GatewaySettings`, retained, on
+  `tb/<gw>/gw/settings`.
+- The cloud stores the last report per gateway, checks the operator's
+  changes against it (a known key, within its range or codes), shows the
+  fixed settings read-only and every key with the file's value and its
+  range. `MAC_CONFIG_KEYS`, `MAC_CONFIG_DEFAULTS` and the airtime ranges
+  leave `network-config.ts`. Gateways built from another file are
+  flagged.
+- Channel and report interval: the network row holds them only when the
+  operator set them (null: the file's); `NetworkConfig` sends them only
+  then (proto3 `optional`), the gateway takes its file's otherwise.
+- The stack's own constants (beacon area, response window, RACH fail
+  time, scan validity, …) named and explained in one header.
+
+Built 2026-12-03: `onrp_mac_cfg_key_range()` (`cfg_info.c`); the radio's
+`gw_settings.c` and `!S` (link version 7, the parts as many keys as fit
+a 600-octet frame); the host's `gw_settings` (the parts concatenated on
+the heap while a report is put together, its own part, retained
+`gw/settings`), the channel and report interval from the file when the
+cloud sends none, the join server's 300 s replaced by the file's;
+`firmware/conf/Kconfig.apps` (the apps' settings, node and host);
+`proto/settings_001.proto`, `NetworkConfig.channel` optional; the cloud's
+`SettingsService`, `changeProblems()`, `GET /api/network/settings`,
+migration 0013 (gateways' settings; channel and report interval NULL
+for the file's — the old defaults 0 and 60 became NULL), the Network
+page's "Built with" card and the keys from the report;
+`MAC_CONFIG_KEYS`, `MAC_CONFIG_DEFAULTS` and the airtime ranges gone.
+Also: the message discard times (`CONFIG_ONRP_NET_TX_DISCARD_MS`,
+`_RX_DISCARD_MS`) settings; the MAC's constants in `mac_consts.h`. Sim
+217/217, cloud 116; radio, node (Thingy, DK), host build with `CONF=dev`.
+
+Bench 2026-12-03 (radio and host flashed): link 7; the host published the
+settings (1280 octets) 8 s after its boot; the cloud: GW-01 built with
+`dev` (radio and host), MCS 3, parts of 4, door 8, security 1, buffers
+256 / 256 / 4 / 4, 35 keys with the file's value, the running one and
+their range or codes, `report_interval_s` 60 (10..86400). Refused with
+400 and the reason: TX power 30 (0..23), `radio.mcs` (no key), a Cluster
+Beacon period of 1234 ms (not one of its codes), a report interval of
+5 s; TX power 12 taken — configuration v27 applied by the radio, the
+running 12 in the cloud 1 s later, back to the file's 10 with null.
+Found: the radio's report at boot came before the host's broker
+connection and was lost (here the report after `!C` came through);
+since then the host asks for it again (`?V`) at every broker connect
+(bench after the host flash: broker connected at 6.1 s, the settings in the cloud 0.3 s later).
+
 Done when: a gateway build without its file stops with a message that
 says what to do; a file whose MCS and part length do not fit the
 buffers does not build; nothing in the Web UI, `!C`, the shells or the

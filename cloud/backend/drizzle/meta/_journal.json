@@ -92,6 +92,13 @@
       "when": 1796242503791,
       "tag": "0012_diagnostics",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796288128384,
+      "tag": "0013_settings",
+      "breakpoints": true
     }
   ]
 }

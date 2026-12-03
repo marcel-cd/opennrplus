@@ -8401,8 +8401,11 @@ export namespace onrp {
             /** UplinkEnvelope gatewayDiag. */
             gatewayDiag?: (onrp.cloud.GatewayDiag.$Properties|null);
 
+            /** UplinkEnvelope gatewaySettings. */
+            gatewaySettings?: (onrp.settings.Settings.$Properties|null);
+
             /** UplinkEnvelope payload. */
-            payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag");
+            payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings");
 
             /**
              * Creates a new UplinkEnvelope instance using the specified properties.
@@ -8518,8 +8521,11 @@ export namespace onrp {
                 /** UplinkEnvelope gatewayDiag */
                 gatewayDiag?: (onrp.cloud.GatewayDiag.$Properties|null);
 
+                /** UplinkEnvelope gatewaySettings */
+                gatewaySettings?: (onrp.settings.Settings.$Properties|null);
+
                 /** UplinkEnvelope payload */
-                payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag");
+                payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings");
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -8537,9 +8543,10 @@ export namespace onrp {
               joinNode?: onrp.cloud.JoinNode.$Shape|null;
               joinLog?: onrp.cloud.JoinLogEntry.$Shape|null;
               gatewayDiag?: onrp.cloud.GatewayDiag.$Shape|null;
+              gatewaySettings?: onrp.settings.Settings.$Shape|null;
               $unknowns?: Uint8Array[];
             } & (
-              ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "gatewayMeshOtaStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus: onrp.cloud.GatewayMeshOtaStatus.$Shape; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "meshOtaLeafStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus: onrp.cloud.MeshOtaLeafStatus.$Shape; joinNode?: null; joinLog?: null; gatewayDiag?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null; gatewayDiag?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape; gatewayDiag?: null }|{ payload?: "gatewayDiag"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag: onrp.cloud.GatewayDiag.$Shape })
+              ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayMeshOtaStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus: onrp.cloud.GatewayMeshOtaStatus.$Shape; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "meshOtaLeafStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus: onrp.cloud.MeshOtaLeafStatus.$Shape; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayDiag"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag: onrp.cloud.GatewayDiag.$Shape; gatewaySettings?: null }|{ payload?: "gatewaySettings"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings: onrp.settings.Settings.$Shape })
             );
         }
 
@@ -10529,7 +10536,7 @@ export namespace onrp {
             sinkLongRdId: number;
 
             /** NetworkConfig channel. */
-            channel: number;
+            channel?: (number|null);
 
             /** NetworkConfig mac. */
             mac: onrp.cloud.ConfigValue.$Properties[];
@@ -13109,6 +13116,457 @@ export namespace onrp {
 
             /** Shape of an EnrolResponse. */
             type $Shape = onrp.cloud.EnrolResponse.$Properties;
+        }
+    }
+
+    /** Namespace settings. */
+    namespace settings {
+
+        /**
+         * Properties of a Fixed.
+         * @deprecated Use onrp.settings.Fixed.$Properties instead.
+         */
+        interface IFixed extends onrp.settings.Fixed.$Properties {
+        }
+
+        /** Represents a Fixed. */
+        class Fixed {
+
+            /**
+             * Constructs a new Fixed.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.settings.Fixed.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Fixed mcs. */
+            mcs: number;
+
+            /** Fixed partLen. */
+            partLen: number;
+
+            /** Fixed door. */
+            door: number;
+
+            /** Fixed security. */
+            security: number;
+
+            /** Fixed rxMaxLen. */
+            rxMaxLen: number;
+
+            /** Fixed sduMax. */
+            sduMax: number;
+
+            /** Fixed txBufs. */
+            txBufs: number;
+
+            /** Fixed rxBufs. */
+            rxBufs: number;
+
+            /**
+             * Creates a new Fixed instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Fixed instance
+             */
+            static create(properties: onrp.settings.Fixed.$Shape): onrp.settings.Fixed & onrp.settings.Fixed.$Shape;
+            static create(properties?: onrp.settings.Fixed.$Properties): onrp.settings.Fixed;
+
+            /**
+             * Encodes the specified Fixed message. Does not implicitly {@link onrp.settings.Fixed.verify|verify} messages.
+             * @param message Fixed message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.settings.Fixed.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Fixed message, length delimited. Does not implicitly {@link onrp.settings.Fixed.verify|verify} messages.
+             * @param message Fixed message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.settings.Fixed.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Fixed message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.settings.Fixed & onrp.settings.Fixed.$Shape} Fixed
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.settings.Fixed & onrp.settings.Fixed.$Shape;
+
+            /**
+             * Decodes a Fixed message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.settings.Fixed & onrp.settings.Fixed.$Shape} Fixed
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.settings.Fixed & onrp.settings.Fixed.$Shape;
+
+            /**
+             * Verifies a Fixed message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Fixed message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Fixed
+             */
+            static fromObject(object: { [k: string]: any }): onrp.settings.Fixed;
+
+            /**
+             * Creates a plain object from a Fixed message. Also converts values to other types if specified.
+             * @param message Fixed
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.settings.Fixed, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Fixed to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Fixed
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Fixed {
+
+            /** Properties of a Fixed. */
+            interface $Properties {
+
+                /** Fixed mcs */
+                mcs?: (number|null);
+
+                /** Fixed partLen */
+                partLen?: (number|null);
+
+                /** Fixed door */
+                door?: (number|null);
+
+                /** Fixed security */
+                security?: (number|null);
+
+                /** Fixed rxMaxLen */
+                rxMaxLen?: (number|null);
+
+                /** Fixed sduMax */
+                sduMax?: (number|null);
+
+                /** Fixed txBufs */
+                txBufs?: (number|null);
+
+                /** Fixed rxBufs */
+                rxBufs?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Fixed. */
+            type $Shape = onrp.settings.Fixed.$Properties;
+        }
+
+        /**
+         * Properties of a Key.
+         * @deprecated Use onrp.settings.Key.$Properties instead.
+         */
+        interface IKey extends onrp.settings.Key.$Properties {
+        }
+
+        /** Represents a Key. */
+        class Key {
+
+            /**
+             * Constructs a new Key.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.settings.Key.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Key name. */
+            name: string;
+
+            /** Key initial. */
+            initial: number;
+
+            /** Key value. */
+            value: number;
+
+            /** Key min. */
+            min: number;
+
+            /** Key max. */
+            max: number;
+
+            /** Key allowed. */
+            allowed: number[];
+
+            /**
+             * Creates a new Key instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Key instance
+             */
+            static create(properties: onrp.settings.Key.$Shape): onrp.settings.Key & onrp.settings.Key.$Shape;
+            static create(properties?: onrp.settings.Key.$Properties): onrp.settings.Key;
+
+            /**
+             * Encodes the specified Key message. Does not implicitly {@link onrp.settings.Key.verify|verify} messages.
+             * @param message Key message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.settings.Key.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Key message, length delimited. Does not implicitly {@link onrp.settings.Key.verify|verify} messages.
+             * @param message Key message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.settings.Key.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Key message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.settings.Key & onrp.settings.Key.$Shape} Key
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.settings.Key & onrp.settings.Key.$Shape;
+
+            /**
+             * Decodes a Key message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.settings.Key & onrp.settings.Key.$Shape} Key
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.settings.Key & onrp.settings.Key.$Shape;
+
+            /**
+             * Verifies a Key message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Key message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Key
+             */
+            static fromObject(object: { [k: string]: any }): onrp.settings.Key;
+
+            /**
+             * Creates a plain object from a Key message. Also converts values to other types if specified.
+             * @param message Key
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.settings.Key, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Key to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Key
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Key {
+
+            /** Properties of a Key. */
+            interface $Properties {
+
+                /** Key name */
+                name?: (string|null);
+
+                /** Key initial */
+                initial?: (number|null);
+
+                /** Key value */
+                value?: (number|null);
+
+                /** Key min */
+                min?: (number|null);
+
+                /** Key max */
+                max?: (number|null);
+
+                /** Key allowed */
+                allowed?: (number[]|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Key. */
+            type $Shape = onrp.settings.Key.$Properties;
+        }
+
+        /**
+         * Properties of a Settings.
+         * @deprecated Use onrp.settings.Settings.$Properties instead.
+         */
+        interface ISettings extends onrp.settings.Settings.$Properties {
+        }
+
+        /** Represents a Settings. */
+        class Settings {
+
+            /**
+             * Constructs a new Settings.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.settings.Settings.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Settings confName. */
+            confName: string;
+
+            /** Settings fixed. */
+            fixed?: (onrp.settings.Fixed.$Properties|null);
+
+            /** Settings keys. */
+            keys: onrp.settings.Key.$Properties[];
+
+            /** Settings hostConfName. */
+            hostConfName: string;
+
+            /** Settings app. */
+            app: onrp.settings.Key.$Properties[];
+
+            /**
+             * Creates a new Settings instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Settings instance
+             */
+            static create(properties: onrp.settings.Settings.$Shape): onrp.settings.Settings & onrp.settings.Settings.$Shape;
+            static create(properties?: onrp.settings.Settings.$Properties): onrp.settings.Settings;
+
+            /**
+             * Encodes the specified Settings message. Does not implicitly {@link onrp.settings.Settings.verify|verify} messages.
+             * @param message Settings message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.settings.Settings.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Settings message, length delimited. Does not implicitly {@link onrp.settings.Settings.verify|verify} messages.
+             * @param message Settings message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.settings.Settings.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Settings message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.settings.Settings & onrp.settings.Settings.$Shape} Settings
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.settings.Settings & onrp.settings.Settings.$Shape;
+
+            /**
+             * Decodes a Settings message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.settings.Settings & onrp.settings.Settings.$Shape} Settings
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.settings.Settings & onrp.settings.Settings.$Shape;
+
+            /**
+             * Verifies a Settings message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Settings message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Settings
+             */
+            static fromObject(object: { [k: string]: any }): onrp.settings.Settings;
+
+            /**
+             * Creates a plain object from a Settings message. Also converts values to other types if specified.
+             * @param message Settings
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.settings.Settings, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Settings to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Settings
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Settings {
+
+            /** Properties of a Settings. */
+            interface $Properties {
+
+                /** Settings confName */
+                confName?: (string|null);
+
+                /** Settings fixed */
+                fixed?: (onrp.settings.Fixed.$Properties|null);
+
+                /** Settings keys */
+                keys?: (onrp.settings.Key.$Properties[]|null);
+
+                /** Settings hostConfName */
+                hostConfName?: (string|null);
+
+                /** Settings app */
+                app?: (onrp.settings.Key.$Properties[]|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Settings. */
+            type $Shape = onrp.settings.Settings.$Properties;
         }
     }
 }

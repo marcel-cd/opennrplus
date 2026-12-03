@@ -61,14 +61,15 @@ export const network = pgTable(
     nextLongRdId: integer('next_long_rd_id').notNull().default(1),
     // The network configuration (rule C2, plan 2.4): its version, counted
     // up on every change; the operating channel (0 = the radio scans); the
-    // MAC configuration keys that differ from the firmware defaults
-    // (doc/stack/mac.md, Configuration), by name.
+    // MAC configuration keys the operator set (doc/stack/mac.md,
+    // Configuration), by name. Channel and report interval NULL, a key
+    // not set: the gateways' settings file's (plan 4.10b).
     configVersion: integer('config_version').notNull().default(1),
-    channel: integer('channel').notNull().default(0),
+    channel: integer('channel'),
     // How often the nodes report (C1, plan 01 5.3): to the gateways in the
     // NetworkConfig, from their join servers to each node in the Join
     // Response.
-    reportIntervalS: integer('report_interval_s').notNull().default(60),
+    reportIntervalS: integer('report_interval_s'),
     macConfig: jsonb('mac_config').$type<Record<string, number>>().notNull().default({}),
     // Diagnostics on command (plan 01 6.2): until when, how often, since
     // when; NULL off. Kept so a restart of the backend keeps telling the

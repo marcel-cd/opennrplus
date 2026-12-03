@@ -1,7 +1,12 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { AirtimePolicyView, NetworkConfigChange, NetworkConfigView } from '@opennrplus/shared';
+import type {
+  AirtimePolicyView,
+  NetworkConfigChange,
+  NetworkConfigView,
+  NetworkSettingsView,
+} from '@opennrplus/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api.js';
 
@@ -36,5 +41,16 @@ export function useAirtimePolicies() {
   return useQuery({
     queryKey: [...key, 'airtime'] as const,
     queryFn: () => api.get<AirtimePolicyView[]>('/network/airtime'),
+  });
+}
+
+/**
+ * What the gateways were built with (plan 4.10b): their settings file,
+ * the fixed settings, every key with the file's value and its safe range.
+ */
+export function useNetworkSettings() {
+  return useQuery({
+    queryKey: [...key, 'settings'] as const,
+    queryFn: () => api.get<NetworkSettingsView>('/network/settings'),
   });
 }

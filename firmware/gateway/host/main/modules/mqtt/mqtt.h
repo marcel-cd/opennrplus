@@ -45,6 +45,9 @@ int mqtt_publish_tb(const char *suffix, const char *json_payload, size_t len);
  * `len` is the encoded byte count (not 0-terminated; required).
  */
 int mqtt_publish_tb_proto(const char *suffix, const void *buf, size_t len);
+/* The same, retained: the broker keeps the last one for the cloud (the
+ * settings, plan 4.10b). */
+int mqtt_publish_tb_proto_retained(const char *suffix, const void *buf, size_t len);
 
 /* Publishes enqueued and refused since boot (the diagnostics, plan 6.2). */
 void mqtt_counts(uint32_t *ok, uint32_t *failed);
