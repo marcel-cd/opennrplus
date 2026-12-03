@@ -61,7 +61,13 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 
 - [ ] 6.1 Fresh Thingy → join approved → data over two hops, 24 h run, results documented
 - [x] 6.2 Diagnostics on command (decided by the user 2026-12-02): the operator turns them on for the complete network for a time; every gateway (host, radio) and every node reports all it has every interval until then; the cloud keeps them 7 days, JSON download (bench 2026-12-02, 10 min every 30 s: 20 rounds of every device, complete; a node's round in one message, 48–52 octets between full rounds of 165–205 — 2.6 transport blocks a round, was 10)
-- [ ] 6.3 The web UI for developers (the user 2026-12-03: "made for very technical people, not nice, not user friendly") — for OpenNR+ developers who know neither the stack nor OpenNR+, their base for tests and own products; first screen: the network's statistics; mockups first; a light look of its own, not the current brand; English only. On the mockups: Nodes and Gateways as sections, as much information as we have; diagnostics live only (nothing stored, no download — replaces 6.2's 7 days and JSON)
+- [ ] 6.3 The web UI for developers (the user 2026-12-03: "made for very technical people, not nice, not user friendly") — for OpenNR+ developers who know neither the stack nor OpenNR+, their base for tests and own products; first screen: the network's statistics; mockups first; a light look of its own, not the current brand; English only. On the mockups: Nodes and Gateways as sections, as much information as we have; diagnostics live only (nothing stored, no download — replaces 6.2's 7 days and JSON), On / Off without a time, the interval a setting
+  - [ ] 6.3a The base: the mockup's look, sidebar, routes, English only, the old brand and pages gone
+  - [ ] 6.3b Diagnostics live and On / Off: interval in the settings file (host reports it), the cloud keeps the latest round in memory and pushes it, table and export gone
+  - [ ] 6.3c Nodes: list, one node (always and live), adding (three ways, register by the operator, block, join log)
+  - [ ] 6.3d Gateways: list, one gateway (always, live, the beacons field by field), adding (claim)
+  - [ ] 6.3e Network: Overview, Mesh, Traffic, Airtime, Settings, Security, Diagnostics
+  - [ ] 6.3f Home and Problems
 
 ## 7 Software update (added 2026-12-02)
 

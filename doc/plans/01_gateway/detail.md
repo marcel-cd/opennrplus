@@ -1326,6 +1326,112 @@ Decided by the user on the mockups, 2026-12-03:
   page shows it as it comes). Claude's proposal of
   counters sent continuously with every reading: rejected ("too
   complicated").
+- **Diagnostics On / Off**, "not a timeout etc.": no duration, no time
+  left, no extending. The interval of the rounds is a setting (asked
+  "where can I set the diagnostics interval?"; proposed by Claude: in
+  the settings file like the report interval, changed on Network ›
+  Settings).
+
+The plan, proposed by Claude 2026-12-03 — three build cycles of two
+items each (6.3a+b, c+d, e+f); every cycle: cloud tests, typecheck,
+lint, the screens walked through in a browser, the user looks; the
+firmwares built when they are touched. Files ≤ 300 lines.
+
+**6.3a The base: look, shell, routes, English only** (frontend).
+- The look of the mockup: colour and type tokens, Inter and JetBrains
+  Mono bundled from npm (no request to a font service), light only.
+  `styles.css` (922 lines) goes; small files per area (tokens, base,
+  shell, tables, forms, cards). The old brand goes: its icon, colours,
+  the per-gateway colour in the UI.
+- Sidebar: Home, Nodes, Gateways, Network, Problems; Docs links to
+  `doc/` in the repository (a URL from the build's env, hidden without).
+- English only: i18next and both locale files go, the texts sit in the
+  components (proposed by Claude: one language needs no keys).
+- Routes: `/`, `/nodes`, `/nodes/$id`, `/nodes/add`, `/gateways`,
+  `/gateways/$id`, `/gateways/add`, `/network/{overview, mesh, traffic,
+  airtime, settings, security, diagnostics}`, `/problems`. The old pages
+  (devices, registered nodes, pending claims, join log, network) go;
+  what they do moves into the new ones. The API keeps its paths
+  (`/api/devices`); the UI says nodes (proposed by Claude).
+- Done when: every route renders in the new shell with its title and
+  tabs, nothing of the old brand is left, `pnpm typecheck` / `lint`
+  clean.
+
+**6.3b Diagnostics live, On / Off** (cloud, host, settings file).
+- The interval: `CONFIG_ONRP_APP_DIAG_INTERVAL_S` in the settings file
+  (initial 30, 10–3600), the host reports it as an app key like
+  `report_interval_s`; the cloud's override in the network row
+  (`diag_interval_s`); Network › Settings changes it, while on the
+  command goes out again at once.
+- The wire stays (`DiagCommand {seconds, interval_s}`). On: the cloud
+  sends 1 h and again every 30 min, and tells a device heard without a
+  command (as now); Off: 0. A device whose Off got lost, or whose cloud
+  is gone, stops by itself within the hour, so no battery drains
+  (proposed by Claude; not shown in the UI).
+- Live only: the cloud keeps each device's latest round in memory —
+  per section the values, the counters as the totals `DiagTotals` adds
+  up, the time of its last round, the rounds received. A migration
+  drops the `diagnostics` table, `diag_until` and `diag_started_at`, and
+  adds `diag_on` (on stays on over a backend restart). `GET
+  /api/diagnostics` {on, intervalS, devices}, `PUT /api/diagnostics`
+  {on}; the export goes; Socket.IO `diag:update` per device and round.
+  The UI: Network › Diagnostics (On / Off, who reports, what a round
+  holds), the "Live · diagnostics on" mark in the headers, a hook the
+  live sections share.
+- Done when (bench, one host flash): turned on, every device's values
+  in the UI within a round (a battery node within its next listen and
+  a round); an interval change applied while on; turned off, every
+  device stops within a round; the database holds no diagnostics.
+
+**6.3c Nodes** (frontend, small backend).
+- The list: name, model, EUI-64, status (heard within 3 report
+  intervals), the gateway it joined through, Long RD ID, latest
+  reading, battery, last heard; while on also signal ↓ / ↑, margin,
+  policy, hops, Short RD ID. `GET /api/devices` gets the gateway, Long
+  RD ID, how and when admitted, and the latest reading.
+- One node: readings and the 24 h chart; always: joined how and when,
+  gateway, Long RD ID, key index, firmware; live: routing, radio link,
+  MAC state, time sync, security counters, traffic, system — each value
+  explained in a line, with its clause. Actions: LED, rename, remove.
+- Add nodes: the three ways — at the gateway (how), approve here
+  (open / close joining, approve, reject, block), registered beforehand
+  (new: `POST /api/registered-nodes` {eui64, name, public key} for the
+  operator; today only the registry token and the lab tool can) — the
+  registered nodes with block / remove, the join log.
+
+**6.3d Gateways** (frontend).
+- The list: name, model, online, nodes, Long RD ID, link version,
+  settings file, firmware, uptime, joining; while on also the channel.
+- One gateway: always: certificate, settings file, joining, the airtime
+  policies, the beacons field by field (built from its settings and the
+  Network ID); live: the radio (state, IDs, channel and scan, frame
+  counter, frame map), its counters, the host, the host ↔ radio link,
+  the join server, the cloud connection. Actions: open joining, remove.
+- Add gateways: the claim (serial, token) as today; pairing stays 2.7.
+
+**6.3e Network** (frontend).
+- Overview: gateways online, nodes joined, air reserved (from the
+  settings: beacons, door, answers), deepest node; live: the tree,
+  traffic per node. Mesh and Traffic: live. Airtime: the frames drawn
+  from the settings, the policies, room for nodes; live: each node's
+  slot. Settings: the fixed values, the keys in groups with plain names
+  and ranges, the pending-changes bar, the diagnostics interval.
+  Security: keys and rekey, the ways to join, per node key index (live:
+  wrong MIC, replays), the gateways' certificates, events from the join
+  log. Diagnostics: 6.3b.
+
+**6.3f Home and Problems** (frontend, small backend).
+- Home: the health line, nodes reporting, readings in 24 h (new: a
+  count in `GET /api/network`), payload per radio message and air
+  reserved (from the settings), the nodes, the gateway, recent activity
+  (audit and join log), "how it fits together".
+- Problems, worked out in the UI from what it has: a gateway offline, a
+  node silent for 3 report intervals, a node waiting for approval, a
+  low battery, a key change not yet taken by every node; each links to
+  its page and says what to check first.
+
+Not in 6.3: the frame log (needs a trace in the stack), counters for
+bytes and airtime used (stack), gateway pairing (2.7).
 
 The first idea for the Network section (proposed by Claude, 2026-12-02),
 now one part of it: tabs Overview (health, airtime used, errors),
