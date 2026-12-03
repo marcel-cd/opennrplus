@@ -189,11 +189,28 @@ int mac_enc_route(const struct onrp_mac_route_ie *x, struct mac_wr *w)
 	return 0;
 }
 
+int mac_enc_ask(const struct onrp_mac_ask_ie *x, struct mac_wr *w)
+{
+	w8(w, ONRP_MAC_PROP_ASK);
+	w8(w, (uint32_t)x->plain << 7);
+	w32(w, x->asker);
+	w8(w, (uint8_t)x->rssi_dbm);
+	return 0;
+}
+
 int mac_dec_escape(struct mac_rd *r, struct onrp_mac_ie_val *v)
 {
 	uint8_t o;
 
 	/* v is zeroed by the caller; the sub-type octet first. */
+	if (r->n < r->len && r->p[r->n] == ONRP_MAC_PROP_ASK) {
+		(void)r8(r);
+		v->prop = ONRP_MAC_PROP_ASK;
+		v->ask.plain = (r8(r) >> 7) != 0; /* reserved bits ignored (6.4.1) */
+		v->ask.asker = r32(r);
+		v->ask.rssi_dbm = (int8_t)r8(r);
+		return 0; /* truncated: the caller reports it */
+	}
 	if (r->n < r->len && r->p[r->n] == ONRP_MAC_PROP_ROUTE) {
 		(void)r8(r);
 		o = r8(r);

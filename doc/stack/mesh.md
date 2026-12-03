@@ -110,31 +110,40 @@ does so in two cases.
    router role to those **at the edge of its cell** — the ones it hears
    weakest but still well — up to `mesh.routers_per_parent`. The others
    stay ordinary members: the spares.
-2. **Because a child was asked.** A node that finds no parent still
-   hears members near it send. It asks the one it hears best, by name,
-   in a broadcast frame (any device may broadcast once it has chosen a
-   channel, -4 5.2.2): "route for me". The member passes the request to
-   its parent, and the parent decides:
+2. **Because a node without a parent asked.** After a search pass
+   that found no parent, it asks in every later pass, on each channel
+   right before it listens there: "route for me", in a broadcast frame
+   that names nobody (any device may broadcast once it has chosen a
+   channel, -4 5.2.2). It cannot name a member: a member's uplinks are
+   HARQ packets (format 000), which a searching receiver does not get
+   on the nRF9151 — the user chose the ask without a name ("1a",
+   2026-12-03). Every member that listens always, may route and does
+   not route passes it on in its next uplink, with the RSSI it heard it
+   at, and its parent decides:
 
 | At the parent | It |
 |---|---|
-| fewer routers than the limit | appoints the asked child |
-| the limit reached, one router has no children | takes the role from that one and gives it to the asked child: need beats spare |
-| the limit reached, all routers in use | refuses; the asking node tries the next member it hears |
+| fewer routers than the limit | appoints, of the children that passed it on and are eligible (as in case 1), the one that heard it best — before the edge rule, and also after a router gave the role back |
+| it already made a router for that node | nothing: one router per asking node, until that one gives the role back (it had no child for `mesh.router_idle_s`) |
+| the limit reached | waits: a router without children gives the role back within `mesh.router_idle_s`, then the next ask is served |
+| the ask came plain (a new node) | only while joining is open (section 9) |
 
-   The member answers the asking node: yes, with the channel and time
-   of its beacon — or no, with the reason. A node nobody can route for
-   stays without a parent, tries again with growing pauses (section 6)
-   and is listed under Problems with that reason.
+   Nobody answers the asking node: it finds the new cell in its search
+   — or not, and asks on. A node nobody can route for stays without a
+   parent and is listed under Problems (the cloud has not heard from
+   it); the pauses between its search passes are those of section 6.
 
 How it is said on air: the standard has no message for "you route now"
 or "route for me", so both are OpenNR+ IEs (-4 6.3.4, as the time
-correction): the appointment and its end in a unicast from the parent,
-the request and its answer in broadcast frames that name the other
-node. A member's request is sealed with the network keys; a new node's,
-which has none, is answered only while joining is open (section 9).
-Only members that listen all the time can be asked; the asking node
-cannot tell which those are and may need a few tries.
+correction): the appointment and its end in a unicast from the parent;
+the request in an RD Broadcast (-4 6.3.3.4) from the asking node,
+passed on in the member's uplink. It is sealed with the network keys
+(the broadcast address as the receiver in the IV, -4 5.9.1.3); a new
+node's, which has none, goes plain and counts only while joining is
+open. Only members that listen always hear it: which those are is
+their airtime policy, so the network's application gives a node that
+may route (it is told, `onrp_airtime_who.can_route`) a link that
+listens always — in the simulator's application, the policy "spare".
 
 **The two limits** shape the tree, and with it how evenly the load is
 spread:
@@ -153,9 +162,9 @@ parent, about 1280 at 32.
 | Event | What happens |
 |---|---|
 | A new node in range of a router | joins it |
-| A new node out of range | asks a member it hears |
-| A router is unplugged | its parent misses it within `keepalive.forget_after` (30 s) and appoints a spare; children that do not hear the new one ask a member |
-| A router's children all leave | it keeps the role until a needed one takes it |
+| A new node out of range | asks; a member that heard it is made a router |
+| A router is unplugged | its parent misses it within `keepalive.forget_after` (30 s) and appoints a spare; children that do not hear the new one ask |
+| A router's children all leave | it gives the role back after `mesh.router_idle_s` |
 | A spare leaves | nothing |
 | No member that listens and may route near a lost node | nobody can route for it: Problems |
 
@@ -183,7 +192,9 @@ have served.
   until the child re-associates with FT Mode (setup cause "change
   operating mode", by random access before its cell starts — rule T3);
   that keeps the child's link, HARQ and queue, only its slot changes.
-  Not taken up in 30 s it lapses.
+  Not taken up within `keepalive.forget_after` UL periods (30 s) it
+  lapses: the child sends at least once each, so it had that many
+  answers.
 - **Idle routers give the role back** (the user 2026-12-03, choice
   "b"): in a first run most appointed routers had nobody to serve —
   30 nodes in a hall with 2, 3 and 4 routers per parent gave 8, 9 and
@@ -194,6 +205,20 @@ have served.
   need only ("route for me"). With that: the hall ends with 2 routers,
   both serving, every node with a parent, 3 levels (12, 12, 5 nodes);
   the room with none.
+- **"Route for me"** (case 2): a room, the gateway and four nodes that
+  may route, the routers the gateway made given back; then a node
+  starts that cannot hear the gateway. Its first pass (11 channels,
+  2 s each) finds nothing; it asks in the second; 1.8 s after its first
+  ask the gateway makes the member that heard it best (−76 dBm) a
+  router; the appointment reaches that member with its next answer
+  (6.7 s: the keep-alive comes every 10 s); its cell begins 1.3 s
+  later; the node finds it in the same pass and joins — 44.5 s after
+  its start, 11 asks, its reports over 2 hops. Without a member that
+  may route: it asks on (49 in 2 min), nothing else changes. A new
+  node (a pledge): its asks are passed on, but no router is made until
+  joining opens — then one, not one per ask (its join through that
+  router is 4.5d). Hall and room above: unchanged in their numbers
+  with every spare listening always (2–3 routers in the hall).
 
 What was looked at before (2026-12-03): the standard leaves the choice
 to the device (-1 5.3.1); ETSI's evaluation simulated 0.1 % and 0.5 %
@@ -544,7 +569,7 @@ per row of section 8 and per rule of section 4, each with numbers:
 | A line of 5 and a grid of 30, switched on together | time until every node reports; requests refused or collided |
 | 30 nodes that may route in one room, and 30 spread over a hall, with 2, 3 and 4 routers per parent | how many become routers, how evenly they are spread, whether any node is left without a parent |
 | A node out of every router's range, with and without a member near it that listens and may route | it asks, a member is appointed, it joins; the tries and the time; listed under Problems when nobody can |
-| A router unplugged, its parent's limit reached | the parent appoints a spare; its children are back; the unused router gives way to a needed one |
+| A router unplugged, its parent's limit reached | the parent appoints a spare; its children are back; an unused router gives the role back, then a needed one is made |
 | A router dies, another is in range | time without data per node; messages lost; no child of a held cell searches |
 | A router dies, none in range | the branch lets go level by level after the hold |
 | The gateway restarts (10 s, 60 s, on another channel) | who notices; time until all report again |
@@ -625,6 +650,19 @@ Decided by the user 2026-12-03:
 - **A router's channel is told, not measured** (4.5b, section 12): its
   parent names the channels near it in the route IE; proposed by Claude
   after the hall run lost nodes to two cells on one channel.
+- **"Route for me" names nobody** (4.5b, section 1): a broadcast that
+  every member listening always passes on, the parent chooses — the
+  user: "1a" (proposed by Claude: a searching receiver does not get the
+  members' HARQ uplinks, so the asking node cannot learn whom to name).
+- Claude's, in building it (4.5b): one router per asking node; at its
+  limit the parent waits until a router without children gives the role
+  back, instead of taking it from one (the first draft's "need beats
+  spare" — with idle routers giving the role back it costs at most
+  `mesh.router_idle_s`, and the parent needs no child counts of its
+  routers); an appointment lapses after `keepalive.forget_after` UL
+  periods, not a fixed 30 s; which members listen always is their
+  airtime policy, the selector is told who may route (the gateway's
+  application gets such a policy with 4.5g).
 
 Nothing is left to decide here. The rules are recorded in
 `doc/architecture.md` (E1, L1, H1, F1, Q1; A1 reworded: a cost, no

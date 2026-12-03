@@ -55,7 +55,8 @@ bool mac_pt_ul_wanted(const struct onrp_mac *mac, uint32_t f)
 	for (unsigned int i = 0; i < ONRP_MAC_UL_QUEUE; i++) {
 		queued |= d->q[i].used;
 	}
-	return d->tb || queued || d->fb_pending || d->resync || d->release || ka_due(d, f);
+	return d->tb || queued || d->fb_pending || d->resync || d->release || ka_due(d, f) ||
+	       mac->pt.ask_pending; /* "route for me" to pass on (4.5b) */
 }
 
 static void tb_end(struct onrp_mac *mac, enum mac_data_end end);
@@ -92,7 +93,13 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 		 * value" — above the FT's too, so it can adopt it. */
 		(void)onrp_sec_tx_adopt(&as->tx, ONRP_MAX(as->tx.hpc, d->rx.hpc) + 1U);
 	}
-	if (e != NULL && e->len > mac_dpdu_room(mac, hdr, false, n)) {
+	int room = mac_dpdu_room(mac, hdr, false, n);
+	/* "Route for me" to pass on (4.5b): beside the SDU if both fit, else
+	 * in the next TB; not in a release. */
+	bool ask = mac->pt.ask_pending && !d->release &&
+		   (e == NULL || e->len + MAC_ASK_IE_LEN <= (size_t)room);
+
+	if (e != NULL && e->len > room) {
 		e = NULL; /* in the next TB, on the link HPC */
 	}
 
@@ -102,6 +109,7 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 		.release = d->release,
 		.rel_cause = d->rel_cause,
 		.keepalive = e == NULL && !d->release && ka_due(d, f),
+		.ask = ask ? &mac->pt.ask : NULL,
 		.sdu = e != NULL ? e->sdu : NULL,
 		.sdu_len = e != NULL ? e->len : 0U,
 		.subslots = n,
@@ -112,6 +120,10 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 	if (len < 0) {
 		mac_log(mac, ONRP_MAC_LOG_ERR, "PT: UL build failed (%d)", len);
 		return len;
+	}
+	if (in.ask != NULL) {
+		mac->pt.ask_pending = false; /* once: the asker asks again */
+		mac->stats.asks_passed++;
 	}
 	d->tb = true;
 	d->tb_len = (uint16_t)len;

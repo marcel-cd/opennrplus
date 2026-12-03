@@ -42,10 +42,13 @@ int mac_updu_begin(const struct onrp_mac *mac, struct onrp_mac_pdu_builder *b, u
 		   size_t cap, uint32_t rx_long, uint16_t sn, uint32_t hpc, bool sec)
 {
 	/* Reset 1: the receiver takes this PDU as the first of the link
-	 * (6.3.3.3; association signalling starts the link, impl.). */
+	 * (6.3.3.3; association signalling starts the link, impl.). To
+	 * everyone: the RD Broadcasting header (6.3.3.4), the IV's receiver
+	 * the broadcast address (5.9.1.3, Table 4.2.3.2-1). */
 	const struct onrp_mac_hdr h = {
 		.sec = sec ? ONRP_MAC_SEC_WITH_IE : ONRP_MAC_SEC_NONE,
-		.type = ONRP_MAC_HDR_UNICAST,
+		.type = rx_long == ONRP_MAC_LONG_ID_BROADCAST ? ONRP_MAC_HDR_RD_BROADCAST
+							      : ONRP_MAC_HDR_UNICAST,
 		.reset = true,
 		.sn = sn & ONRP_MAC_SN_MAX,
 		.rx_addr = rx_long,
@@ -135,6 +138,9 @@ static void take(struct mac_updu *u, const struct onrp_mac_ie_val *v)
 		if (v->prop == ONRP_MAC_PROP_AIRTIME) {
 			u->has_airtime = true;
 			u->airtime = v->airtime;
+		} else if (v->prop == ONRP_MAC_PROP_ASK) {
+			u->has_ask = true;
+			u->ask = v->ask;
 		}
 		break;
 	default:
@@ -161,7 +167,7 @@ static int open_sec(const struct onrp_mac *mac, struct mac_updu *u, size_t len, 
 	}
 
 	const struct onrp_sec_iv iv = {
-		.tx_id = sp.hdr.tx_addr, .rx_id = sp.hdr.rx_addr, .hpc = sp.info.hpc, .psn = sp.hdr.sn,
+		.tx_id = sp.hdr.tx_addr, .rx_id = u->hdr.rx_addr, .hpc = sp.info.hpc, .psn = sp.hdr.sn,
 	};
 	/* The Key Index the IE names (K2). */
 	uint8_t used;
@@ -176,7 +182,8 @@ static int open_sec(const struct onrp_mac *mac, struct mac_updu *u, size_t len, 
 	return 0;
 }
 
-int mac_updu_open(const struct onrp_mac *mac, const uint8_t *pdu, size_t len, struct mac_updu *u)
+static int open_pdu(const struct onrp_mac *mac, const uint8_t *pdu, size_t len, struct mac_updu *u,
+		    bool bcast)
 {
 	struct onrp_mac_ie_iter it;
 	struct onrp_mac_ie ie;
@@ -189,8 +196,13 @@ int mac_updu_open(const struct onrp_mac *mac, const uint8_t *pdu, size_t len, st
 		return -EMSGSIZE;
 	}
 	memcpy(u->buf, pdu, len);
-	if (onrp_mac_hdr_decode(u->buf, len, &u->hdr) < 0 || u->hdr.type != ONRP_MAC_HDR_UNICAST ||
-	    u->hdr.rx_addr != mac->long_id) {
+	if (onrp_mac_hdr_decode(u->buf, len, &u->hdr) < 0) {
+		return -ENOMSG;
+	}
+	if (bcast && u->hdr.type == ONRP_MAC_HDR_RD_BROADCAST) {
+		u->hdr.rx_addr = ONRP_MAC_LONG_ID_BROADCAST; /* the IV's (5.9.1.3) */
+	} else if (bcast || u->hdr.type != ONRP_MAC_HDR_UNICAST ||
+		   u->hdr.rx_addr != mac->long_id) {
 		return -ENOMSG;
 	}
 	if (u->hdr.sec == ONRP_MAC_SEC_NONE) {
@@ -215,6 +227,16 @@ int mac_updu_open(const struct onrp_mac *mac, const uint8_t *pdu, size_t len, st
 		}
 	}
 	return ret;
+}
+
+int mac_updu_open(const struct onrp_mac *mac, const uint8_t *pdu, size_t len, struct mac_updu *u)
+{
+	return open_pdu(mac, pdu, len, u, false);
+}
+
+int mac_bpdu_open(const struct onrp_mac *mac, const uint8_t *pdu, size_t len, struct mac_updu *u)
+{
+	return open_pdu(mac, pdu, len, u, true);
 }
 
 /* Table 6.4.3.5-1 codes of the radio's values. */

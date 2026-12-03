@@ -115,6 +115,14 @@ struct onrp_mac_child {
 	uint64_t route_at;
 	uint16_t link_q;
 	uint16_t cell;          /* a router child: its cell's channel (its FT Mode request) */
+	/* It passed on "route for me" (4.5b, ft_route.c): when, the asker,
+	 * the RSSI it heard it with, whether it came plain (a pledge); the
+	 * asker it was made a router for (0: by the edge rule). */
+	uint32_t route_for;
+	uint64_t ask_at;
+	uint32_t ask_for;
+	int8_t ask_rssi;
+	bool ask_plain;
 	struct onrp_mac_child_data d; /* data on the allocation (4.2f) */
 };
 

@@ -154,6 +154,9 @@ static void ra_data(struct onrp_mac *mac, struct onrp_mac_child *c,
 	c->rssi_2 = rx->rssi_2;
 	c->snr = rx->snr;
 	mac->stats.data.keepalive += dp.keepalive;
+	if (dp.has_ask) {
+		mac_ft_route_ask(mac, c, &dp.ask, rx->stf_time); /* 4.5b */
+	}
 	if (dp.sdu != NULL) {
 		mac->stats.data.rx++;
 		mac_data_ind_rx(mac, c->long_id, c->short_id, onrp_mac_link_pledge(mac, c->long_id),

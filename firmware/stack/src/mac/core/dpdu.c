@@ -13,7 +13,8 @@
  *   message     Association Release (6.4.2.6) when released on the
  *               allocation (5.8.6), with the Unicast header
  *   MAC IEs     the tagged time correction (T2, proprietary, 6.3.4),
- *               Keep alive IE (6.4.3.14)
+ *               the OpenNR+ route IE (FT) and "route for me" IE (PT,
+ *               4.5b), Keep alive IE (6.4.3.14)
  *   SDU         user plane data flow 1 (Table 6.3.4-2), after the IEs
  *               (5.6 fill order)
  *   Padding IE  up to the TBS of the whole part (tb.c), then the MIC
@@ -82,6 +83,13 @@ static int content(struct onrp_mac_pdu_builder *b, const struct mac_dpdu_tx *in,
 			v.route = *in->route_ch;
 		}
 		v.route.route = in->route == 1U;
+		err = onrp_mac_pdu_add(b, &v);
+	}
+	if (err == 0 && in->ask != NULL) {
+		const struct onrp_mac_ie_val v = {
+			.type = ONRP_MAC_IE_ESCAPE, .prop = ONRP_MAC_PROP_ASK, .ask = *in->ask,
+		};
+
 		err = onrp_mac_pdu_add(b, &v);
 	}
 	if (err == 0 && in->keepalive) {
@@ -206,13 +214,19 @@ static void take(struct mac_dpdu_rx *d, const struct onrp_mac_ie *ie)
 		break;
 	case ONRP_MAC_IE_ESCAPE:
 		/* cl. 6.4.1: an incorrect IE is not acted on. */
-		if (onrp_mac_ie_parse(ie, &v) == 0 && v.prop == 0 && v.time_corr.has_ref) {
+		if (onrp_mac_ie_parse(ie, &v) != 0) {
+			break;
+		}
+		if (v.prop == 0 && v.time_corr.has_ref) {
 			d->has_t2 = true;
 			d->t2 = v.time_corr;
-		} else if (onrp_mac_ie_parse(ie, &v) == 0 && v.prop == ONRP_MAC_PROP_ROUTE) {
+		} else if (v.prop == ONRP_MAC_PROP_ROUTE) {
 			d->has_route = true;
 			d->route = v.route.route;
 			d->route_ie = v.route;
+		} else if (v.prop == ONRP_MAC_PROP_ASK) {
+			d->has_ask = true;
+			d->ask = v.ask;
 		}
 		break;
 	case ONRP_MAC_IE_ASSOC_RELEASE:
@@ -268,29 +282,4 @@ int mac_dpdu_open(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx, 
 		take(d, &ie);
 	}
 	return 0;
-}
-
-bool mac_harq_dup(const struct onrp_mac_harq_rx *s, const struct onrp_phy_plcf *h, int err,
-		  const struct mac_dpdu_rx *d)
-{
-	uint8_t p = h->harq.process & 7U;
-	uint8_t bit = (uint8_t)(1U << p);
-
-	if (h->format != ONRP_PHY_FMT_HARQ || (s->valid & bit) == 0 ||
-	    ((s->ndi & bit) != 0) != (h->harq.ndi != 0)) {
-		return false;
-	}
-	return err == -EALREADY || (err == 0 && !d->secured && d->hdr.sn == s->sn[p]);
-}
-
-void mac_harq_took(struct onrp_mac_harq_rx *s, const struct onrp_phy_plcf *h, uint16_t sn)
-{
-	uint8_t p = h->harq.process & 7U;
-	uint8_t bit = (uint8_t)(1U << p);
-
-	if (h->format == ONRP_PHY_FMT_HARQ) {
-		s->ndi = (uint8_t)((s->ndi & ~bit) | (h->harq.ndi ? bit : 0U));
-		s->valid |= bit;
-		s->sn[p] = sn;
-	}
 }

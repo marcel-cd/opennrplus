@@ -66,8 +66,9 @@ static void search_listen(struct onrp_mac *mac, uint64_t now)
 {
 	uint32_t dwell = (mac->par.cluster_period_frames + MAC_SEARCH_EXTRA_FRAMES) *
 			 ONRP_PHY_FRAME_TICKS;
+	uint64_t t = mac_earliest(mac, now, ONRP_PHY_OP_RX);
 
-	mac_pt_rx_open(mac, mac_earliest(mac, now, ONRP_PHY_OP_RX), dwell);
+	mac_pt_rx_open(mac, mac_pt_ask(mac, now, t), dwell); /* 4.5b: "route for me" first */
 }
 
 void mac_pt_search(struct onrp_mac *mac, uint64_t now)
@@ -221,6 +222,9 @@ void mac_pt_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 		return;
 	case MAC_H_PT_LIS:
 		mac_pt_lis_on_evt(mac, evt); /* always listening (4.7) */
+		return;
+	case MAC_H_PT_ASK:
+		mac_pt_ask_on_evt(mac, evt); /* "route for me" (4.5b) */
 		return;
 	case MAC_H_PT_RX:
 		break;

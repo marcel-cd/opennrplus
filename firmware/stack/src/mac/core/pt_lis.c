@@ -13,7 +13,9 @@
  *  - What the FT sends there (PLCF format 001: a continuous RX does not
  *    receive format 000): opened as a DL on the allocation; a DL TB
  *    wants our feedback, which goes in the next uplink (by random
- *    access at once: pt_ra_data.c).
+ *    access at once: pt_ra_data.c). A broadcast there: "route for me"
+ *    (4.5b, pt_ask.c).
+ *  - Not while the node routes or is asked to: its FT has the gaps (T3).
  */
 
 #include <onrp/mac/core.h>
@@ -28,7 +30,7 @@
 bool mac_pt_lis_wanted(const struct onrp_mac *mac)
 {
 	return mac->state == ONRP_MAC_STATE_SYNCED && mac->pt.as.state == ONRP_MAC_ASSOC_DONE &&
-	       mac->pt.lk.always_listen;
+	       mac->pt.lk.always_listen && mac_pt_ask_listens(mac);
 }
 
 /* The radio has another operation of ours. */
@@ -136,7 +138,13 @@ static void lis_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	bool sdu = false;
 	int got;
 
-	/* Only the FT's unicast to us (its beacons come here too). */
+	/* A broadcast: "route for me" (4.5b, pt_ask.c). */
+	if (rx->plcf.type == ONRP_PHY_PLCF_TYPE_2 &&
+	    rx->plcf.receiver_id == ONRP_PHY_SHORT_ID_BROADCAST) {
+		mac_pt_ask_heard(mac, rx);
+		return;
+	}
+	/* Else only the FT's unicast to us (its beacons come here too). */
 	if (rx->plcf.type != ONRP_PHY_PLCF_TYPE_2 || rx->plcf.transmitter_id != mac->pt.ft.short_id ||
 	    rx->plcf.receiver_id != onrp_phy_short_id(mac->env->phy) ||
 	    mac->pt.as.state != ONRP_MAC_ASSOC_DONE) {

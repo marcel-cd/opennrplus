@@ -105,6 +105,15 @@ struct onrp_mac_pt_state {
 	uint16_t link_q;
 	/* Its link as the FT gave it (plan 4.7; pt_resp.c). */
 	struct onrp_airtime_link lk;
+	/* "Route for me" (plan 4.5b, pt_ask.c). Without a parent: the
+	 * counter of its broadcasts (IV, 5.9.1.3). A member: the ask it
+	 * heard, until its next uplink passes it on. */
+	struct onrp_sec_tx_ctr ask_tx;
+	bool ask_tx_ready;
+	uint32_t ask_seq;
+	uint8_t ask_pdu[ONRP_MAC_TB_MAX];
+	struct onrp_mac_ask_ie ask;
+	bool ask_pending;
 };
 
 /* PT, a pledge: the networks it searches (onrp_mac_pledge_search_set(),

@@ -667,7 +667,7 @@ a to f are proven in the simulator, one scenario per case of
   children. Done when: "30 in one room", "30 over a hall" and "a node
   out of every router's range" give their numbers, and no node that a
   spare could serve stays alone.
-  **Built so far (simulator, 2026-12-03):** the measured cost and the
+  **Done (simulator, 2026-12-03):** the measured cost and the
   choice by it; the mesh keys (`mesh.routers_per_parent`,
   `mesh.router_max_cost`, `mesh.cost`, `mesh.router_idle_s`; the first
   never above `assoc.max_children`, checked at validation and build);
@@ -677,10 +677,19 @@ a to f are proven in the simulator, one scenario per case of
   role back, all 29 stay with the gateway. "30 over a hall": 2 routers
   remain, both serving, every node with a parent, 3 levels, 348 / 348
   reports in 2 min. Every test checks rule T3 (no overlap, nothing late,
-  no window refused). Moved to 4.5c: a router's ordinary slot until it
-  has children (a new slot needs the plan made again). Open: "route
-  for me" — how a node without a parent finds a member to ask (a
-  continuous RX does not receive members' format-000 uplinks).
+  no window refused). "Route for me" without a name (the user's "1a"):
+  a node out of every router's range, a member near it that may route
+  — it joins that member's new cell 44.5 s after its start (11 asks,
+  its reports over 2 hops); without such a member it asks on and
+  nothing else changes; a pledge's ask makes a router only while
+  joining is open, one per asker. Moved to 4.5c: a router's ordinary
+  slot until it has children (a new slot needs the plan made again).
+  To 4.5d: a pledge's join through the router made for it. To 4.5g:
+  the gateway's application gives nodes that may route an
+  always-listening policy (the simulator's app has it: "spare").
+  Dropped: routers reporting their child count — at its limit a parent
+  waits until an idle router gives the role back (section 17 of the
+  design).
 - **4.5c Healing (L1, H1).** "No route", the four loop rules, the hold
   with "memory full" and the release after it; two backups; pauses
   that grow when nothing is found; moving to a better parent
@@ -692,11 +701,12 @@ a to f are proven in the simulator, one scenario per case of
 - **4.5d Downlink, joining and keys over hops (D1, J2, K2).** Route
   Register and the gateway's tree, source routes, flooding and Route
   Error; the join through routers (the CoJP relay endpoint), open and
-  closed in the whole tree; a router sealing to each child with the Key
-  Index that child uses; configuration changes reaching routers. Done
-  when: a downlink over 3 hops, a join two hops away (open: yes,
-  closed: no), a key change and a setting change with routers in the
-  tree.
+  closed in the whole tree — also for a pledge out of range, through the
+  router made on its "route for me" (4.5b); a router sealing to each
+  child with the Key Index that child uses; configuration changes
+  reaching routers. Done when: a downlink over 3 hops, a join two hops
+  away (open: yes, closed: no), a key change and a setting change with
+  routers in the tree.
 - **4.5e A cell changes its channel without a break (F1).** Done when:
   an interferer loads a cell's channel, the cell moves, and only the
   children that missed the announcement search.
@@ -709,7 +719,9 @@ a to f are proven in the simulator, one scenario per case of
 - **4.5g Boards.** Thingy 2 as router, Thingy 1 kept from the gateway
   (a development-only list of FTs a node ignores, or distance); the
   new keys in the settings file, reported and shown (Network ›
-  Settings); routers, hops and cost in the diagnostics and on the UI's
+  Settings); the gateway's application gives a node that may route an
+  always-listening link (a policy like the simulator's "spare", 4.5b);
+  routers, hops and cost in the diagnostics and on the UI's
   Mesh tab; a sleeping node's cost of healing measured into
   `doc/node/power.md`. Done when: a Thingy joins through a router,
   sends data over two hops and gets a downlink; it survives a router

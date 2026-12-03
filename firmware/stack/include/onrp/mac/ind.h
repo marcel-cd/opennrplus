@@ -167,6 +167,9 @@ struct onrp_mac_stats {
 	uint32_t appointed; /* FT: children made routers (E1); PT: times it was made one */
 	uint32_t appoint_lapsed; /* FT: appointments the child did not take up in time */
 	uint32_t gave_back; /* PT: times it gave its role back, without a child */
+	uint32_t asks;     /* PT without a parent: "route for me" sent (4.5b) */
+	uint32_t asks_passed; /* PT: "route for me" heard and passed on to its parent */
+	uint32_t appointed_need; /* FT: of appointed, on a member's "route for me" */
 	uint32_t scans;    /* FT: channel scans run */
 	uint32_t beacons;  /* PT: beacons of its network decoded */
 	uint32_t missed;   /* PT: expected Cluster Beacons not received */

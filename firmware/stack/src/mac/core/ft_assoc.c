@@ -120,6 +120,7 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 		.power_const = u->req.power_const,
 		.ft_mode = u->req.ft_mode,
 		.pledge = mac_sec_on(mac) && !u->secured,
+		.can_route = u->has_cap && u->cap.op_modes == ONRP_MAC_OP_FT_PT,
 	};
 
 	const struct mac_frames avoid = router_beacons(mac, u, req);

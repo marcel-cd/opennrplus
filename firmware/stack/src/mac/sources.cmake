@@ -27,6 +27,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_info.c
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_keys.c
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_airtime.c
+  ${CMAKE_CURRENT_LIST_DIR}/config/cfg_airtime_keys.c
   ${CMAKE_CURRENT_LIST_DIR}/core/core.c
   ${CMAKE_CURRENT_LIST_DIR}/core/status.c
   ${CMAKE_CURRENT_LIST_DIR}/core/chan.c
@@ -52,6 +53,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/mesh_cost.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_route.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_route.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_ask.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_work.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_lms.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_utx.c
@@ -69,6 +71,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_resp.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_listen.c
   ${CMAKE_CURRENT_LIST_DIR}/core/dpdu.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/harq_dup.c
   ${CMAKE_CURRENT_LIST_DIR}/core/data_api.c
   ${CMAKE_CURRENT_LIST_DIR}/core/status_data.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_resp.c

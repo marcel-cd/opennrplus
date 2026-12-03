@@ -67,7 +67,8 @@ int mac_enc_time_corr(const struct onrp_mac_time_corr *x, bool is_short, struct 
 int mac_dec_time_corr(struct mac_rd *r, bool is_short, struct onrp_mac_time_corr *x);
 int mac_enc_airtime(const struct onrp_mac_airtime_ie *x, struct mac_wr *w);
 int mac_enc_route(const struct onrp_mac_route_ie *x, struct mac_wr *w);
-/* The normal escape: the time correction or the airtime IE (v->prop). */
+int mac_enc_ask(const struct onrp_mac_ask_ie *x, struct mac_wr *w);
+/* The normal escape: the time correction or an OpenNR+ IE (v->prop). */
 struct onrp_mac_ie_val;
 int mac_dec_escape(struct mac_rd *r, struct onrp_mac_ie_val *v);
 

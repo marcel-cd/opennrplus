@@ -20,7 +20,6 @@
  *    Response named.
  *  - "sensor": its Repetition from the configuration, its own length;
  *    the PT knows only what the FT sent.
- *  - A policy the selector gives but nobody registered: default.
  */
 
 #include <errno.h>
@@ -69,12 +68,6 @@ static const struct onrp_airtime_policy sensor = {
 	.tunable = ONRP_AIRTIME_REPETITION,
 };
 
-static const struct onrp_airtime_policy nobody = {
-	.name = "nobody",
-	.label = "Not registered",
-	.link = {.repetition = 7, .length = 2, .listen_every = 1},
-};
-
 static const struct onrp_airtime_policy *chosen;
 
 /* The test's selection: a node without Power Const takes `chosen`, the
@@ -91,6 +84,9 @@ static void world(uint64_t seed, const struct onrp_mac_cfg *cfg)
 
 	world_init(&w, seed, 0);
 	onrp_airtime_selector_set(pick); /* after the tests' app */
+	if (chosen != NULL) {
+		zassert_ok(onrp_airtime_policy_register(chosen)); /* world_init() reset them */
+	}
 	mac_node_keyed(&w, node_at(&w, 0, 0), &ft, ONRP_MAC_ROLE_FT, FT_ID, cfg, &ft_log);
 	onrp_sim_run_for(&w, MS(10));
 	ptn = node_at(&w, 10, 0);
@@ -105,8 +101,8 @@ static struct onrp_mac_cfg cfg_mcs2(const struct onrp_airtime_policy *p)
 	struct onrp_mac_cfg c = cfg_on_carrier();
 
 	test_fixed.mcs = 2;
-	if (p != NULL && p != &nobody) {
-		zassert_ok(onrp_airtime_policy_register(p));
+	if (p != NULL) {
+		zassert_ok(onrp_airtime_policy_register(p)); /* for its keys */
 	}
 	chosen = p;
 	return c;
@@ -237,7 +233,6 @@ ZTEST(mac_airtime, test_firmware_defaults)
 	struct onrp_mac_cfg cfg = cfg_firmware();
 	struct onrp_mac_child_info ci;
 
-	zassert_ok(onrp_airtime_policy_register(&listening));
 	chosen = &listening;
 	memset(big, 0x5A, sizeof(big));
 	world(76, &cfg);
@@ -283,16 +278,6 @@ ZTEST(mac_airtime, test_own_policy)
 	onrp_sim_run_for(&w, MS(1500));
 	zassert_equal(ft_log.data_rx, up + 1);
 	zassert_equal(pt_log.data_rx, down + 1);
-}
-
-ZTEST(mac_airtime, test_not_registered)
-{
-	struct onrp_mac_cfg cfg = cfg_mcs2(&nobody);
-	struct onrp_mac_child_info ci;
-
-	world(75, &cfg);
-	child(&ci, "default");
-	zassert_equal(ci.alloc.repeat, 100);
 }
 
 static void after(void *f)

@@ -48,6 +48,9 @@ void mac_pt_route_ie(struct onrp_mac *mac, const struct onrp_mac_route_ie *ie)
 	mac->stats.appointed += route;
 	mac_log(mac, ONRP_MAC_LOG_INF, "PT: 0x%08x %s", (unsigned int)mac->pt.ft.long_id,
 		route ? "makes it a router" : "ends its routing");
+	if (route) {
+		mac_pt_lis_stop(mac); /* the radio's gaps are its FT's now (T3) */
+	}
 	indicate(mac, route);
 }
 

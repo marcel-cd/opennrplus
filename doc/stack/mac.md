@@ -778,7 +778,25 @@ collisions by construction. As built in 4.5a:
   would drop its queue without telling the data service). Its cell
   starts on the FT Mode association. Back: no child for
   `mesh.router_idle_s`, the node stops its FT, the same change says PT
-  only.
+  only. A PT that may route listens always only while it does not
+  route and is not asked to (`pt_lis.c`): from the ask on, the gaps
+  between its PT's operations belong to its FT (T3) — the listening RX
+  is cancelled before the node starts its FT.
+- **"Route for me"** (4.5b, rule E1; `pt_ask.c`, `ft_route.c`). Without
+  a parent after a search pass, the PT sends before each channel's
+  search window an RD Broadcast (-4 6.3.3.4): PLCF type 2 format 001 to
+  the broadcast Short RD ID (a continuous RX receives it), LBT as random
+  access, sealed with the network keys — the IV's receiver the
+  broadcast address (-4 5.9.1.3), a One time HPC from its own counter,
+  started at random (5.9.1.1); plain from a pledge. The search window
+  opens after it on the same plan. A member that listens always, may
+  route and does not passes the last one it heard on in its next uplink
+  (`mac_pt_ul_wanted()`; beside an SDU only if both fit, else in the
+  next TB). Its parent takes it into its next appointment round
+  (`mac_ft_route_tick()`): within two periods, eligible, the strongest
+  RSSI first; one router per asker; a plain one only while joining is
+  open. A replayed ask makes at worst a spare route until it gives the
+  role back; the limit holds.
 - **The cost** (`mesh_cost.c`, rule A1): a TB's transmissions (1 +
   retransmissions, one more when given up), 8 each, averaged 1/8 per TB;
   before the first, 16 — 24 when the beacon is within 6 dB of the

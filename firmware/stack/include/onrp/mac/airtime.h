@@ -73,6 +73,9 @@ struct onrp_airtime_who {
 	bool power_const; /* Power Const: it has power constraints */
 	bool ft_mode;     /* FT Mode: it also operates as an FT (routes) */
 	bool pledge;      /* joining: no MAC security yet (4.3b) */
+	/* It may route (RD Capability: both modes, rule E1). A spare a node
+	 * without a parent can ask only if it listens always (4.5b). */
+	bool can_route;
 };
 
 /* A policy's length: the network's part length (struct onrp_mac_fixed:
@@ -88,6 +91,9 @@ extern const struct onrp_airtime_policy onrp_airtime_default;
  * value out of range, a name taken or a key hash another policy has;
  * -ENOSPC: full. */
 int onrp_airtime_policy_register(const struct onrp_airtime_policy *p);
+/* Back to the default alone: an app that sets up its policies anew (and
+ * the tests, between scenarios). The selector stays. */
+void onrp_airtime_policies_reset(void);
 const struct onrp_airtime_policy *onrp_airtime_policy_find(const char *name);
 /* The i-th registered (0: default); NULL past the last. */
 const struct onrp_airtime_policy *onrp_airtime_policy_at(unsigned int i);

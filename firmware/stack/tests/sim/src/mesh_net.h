@@ -49,6 +49,7 @@ struct mesh_node {
 	struct onrp_net net;
 	struct mesh_side side[2];
 	bool on_word;           /* router: its FT starts when its parent appoints it (E1) */
+	bool late;              /* not started by mesh_start(): mesh_start_node() */
 	/* What happened */
 	bool assoc;             /* the PT is associated */
 	uint64_t assoc_at;      /* world time of the last association */
@@ -85,6 +86,7 @@ int mesh_leaf(struct mesh *m, int32_t x, int32_t y, uint16_t up);
 int mesh_capable(struct mesh *m, int32_t x, int32_t y, uint16_t up, uint16_t cell);
 
 void mesh_start(struct mesh *m);
+void mesh_start_node(struct mesh *m, int i);
 
 /* Run for `ms`; every `every_ms` each associated node sends a report. */
 void mesh_run(struct mesh *m, uint32_t ms, uint32_t every_ms);

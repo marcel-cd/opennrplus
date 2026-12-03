@@ -106,9 +106,9 @@ struct ind_log {
 
 /* The tests' network app (plan 4.7, airtime_app.c): Power Const ->
  * test_battery (every 250 frames, listened to every 4th), FT Mode ->
- * test_router (every 10), else and a pledge default. world_init() sets
- * it. */
-extern const struct onrp_airtime_policy test_battery, test_router;
+ * test_router (every 10), may route -> test_spare (default, always
+ * listening, 4.5b), else and a pledge default. world_init() sets it. */
+extern const struct onrp_airtime_policy test_battery, test_router, test_spare;
 const struct onrp_airtime_policy *test_airtime_select(const struct onrp_airtime_who *who);
 void test_airtime_app(void);
 

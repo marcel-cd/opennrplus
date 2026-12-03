@@ -29,9 +29,6 @@ static struct mesh *setup(uint64_t seed, uint8_t routers, bool hall)
 	struct mesh *m;
 
 	world_init(&w, seed, 0);
-	if (seed == 74) {
-		world_log(&w); /* DEBUG */
-	}
 	m = mesh_init(&w);
 	m->routers_per_parent = routers; /* the network's (C2) */
 

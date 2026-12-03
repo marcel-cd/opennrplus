@@ -73,6 +73,18 @@ ZTEST(mac_core, test_fixed_check)
 	zassert_equal(onrp_mac_fixed_check(NULL, NULL), -EINVAL);
 }
 
+static const struct onrp_airtime_policy nobody = {
+	.name = "nobody",
+	.label = "Not registered",
+	.link = {.repetition = 7, .length = 2, .listen_every = 1},
+};
+
+static const struct onrp_airtime_policy *give_nobody(const struct onrp_airtime_who *who)
+{
+	(void)who;
+	return &nobody;
+}
+
 ZTEST(mac_core, test_cfg_airtime)
 {
 	static const struct onrp_airtime_policy mine = {
@@ -138,6 +150,9 @@ ZTEST(mac_core, test_cfg_airtime)
 
 	onrp_airtime_selector_set(NULL);
 	zassert_equal_ptr(onrp_airtime_select(&w), &onrp_airtime_default);
+	/* One it gives that nobody registered: default too. */
+	onrp_airtime_selector_set(give_nobody);
+	zassert_equal_ptr(onrp_airtime_select(&w), &onrp_airtime_default, "not registered");
 	onrp_airtime_selector_set(test_airtime_select);
 	w.pledge = true;
 	zassert_equal_ptr(onrp_airtime_select(&w), &onrp_airtime_default, "the app's: a pledge");

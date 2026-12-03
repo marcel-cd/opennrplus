@@ -81,4 +81,18 @@ void mac_pt_route_ie(struct onrp_mac *mac, const struct onrp_mac_route_ie *ie);
 void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now);
 void mac_pt_mode_rejected(struct onrp_mac *mac);
 
+/* "Route for me" (4.5b, pt_ask.c). Without a parent: the ask before the
+ * search window at t on the current channel; returns when that window
+ * may open. */
+uint64_t mac_pt_ask(struct onrp_mac *mac, uint64_t now, uint64_t t);
+void mac_pt_ask_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
+/* A member may listen always and pass asks on: it neither routes nor is
+ * asked to (T3: else its FT has the radio's gaps). */
+bool mac_pt_ask_listens(const struct onrp_mac *mac);
+/* A broadcast its always-listening RX got. */
+void mac_pt_ask_heard(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx);
+/* FT: child c passed an ask on (its uplink). */
+void mac_ft_route_ask(struct onrp_mac *mac, struct onrp_mac_child *c,
+		      const struct onrp_mac_ask_ie *ask, uint64_t now);
+
 #endif /* ONRP_MAC_MESH_PRIV_H_ */

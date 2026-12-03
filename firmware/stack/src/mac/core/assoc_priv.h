@@ -111,7 +111,7 @@ struct mac_updu {
 	struct onrp_mac_hdr hdr;
 	bool secured;          /* MIC verified (5.9.1.2) */
 	uint32_t hpc;          /* its One time HPC (Security Info IE) */
-	bool has_req, has_resp, has_rel, has_cap, has_ctrl, has_alloc, has_token, has_airtime;
+	bool has_req, has_resp, has_rel, has_cap, has_ctrl, has_alloc, has_token, has_airtime, has_ask;
 	struct onrp_mac_assoc_req req;
 	struct onrp_mac_assoc_resp resp;
 	struct onrp_mac_assoc_release rel;
@@ -119,6 +119,7 @@ struct mac_updu {
 	struct onrp_mac_assoc_ctrl ctrl;
 	struct onrp_mac_res_alloc alloc;
 	struct onrp_mac_airtime_ie airtime; /* the FT's link for the PT (4.7) */
+	struct onrp_mac_ask_ie ask; /* "route for me" (4.5b) */
 	uint32_t token;        /* Access Token IE */
 	uint8_t buf[ONRP_PHY_RX_MAX_LEN]; /* the PDU, deciphered in place */
 };
@@ -129,8 +130,9 @@ bool mac_sec_on(const struct onrp_mac *mac);
 bool mac_link_sec(const struct onrp_mac *mac, const struct onrp_mac_child *c);
 /* FT: release child c in its next listen occurrence (5.8.6). */
 void mac_ft_release_start(struct onrp_mac *mac, struct onrp_mac_child *c, uint8_t cause);
-/* Unicast header to rx_long with sn; with sec the Security Info IE
- * (One time HPC = hpc) right after it (5.9.1.3, S1). */
+/* Unicast header to rx_long with sn (ONRP_MAC_LONG_ID_BROADCAST: the RD
+ * Broadcasting header); with sec the Security Info IE (One time HPC =
+ * hpc) right after it (5.9.1.3, S1). */
 int mac_updu_begin(const struct onrp_mac *mac, struct onrp_mac_pdu_builder *b, uint8_t *buf,
 		   size_t cap, uint32_t rx_long, uint16_t sn, uint32_t hpc, bool sec);
 /* Finish: pad to the transport block at radio.mcs (tb.c), with sec
@@ -144,6 +146,10 @@ int mac_updu_end(const struct onrp_mac *mac, struct onrp_mac_pdu_builder *b, uin
  * required (the IEs are still collected, u->secured false); -EBADMSG:
  * MIC wrong (5.9.1.2: discard). */
 int mac_updu_open(const struct onrp_mac *mac, const uint8_t *pdu, size_t len,
+		  struct mac_updu *u);
+/* The same for an RD Broadcast (6.3.3.4) of anyone: hdr.rx_addr is then
+ * the broadcast address. */
+int mac_bpdu_open(const struct onrp_mac *mac, const uint8_t *pdu, size_t len,
 		  struct mac_updu *u);
 /* RD Capability IE (6.4.3.5) of this radio, Release 2 (A.2.0). */
 void mac_rd_cap_fill(const struct onrp_mac *mac, struct onrp_mac_ie_val *v);

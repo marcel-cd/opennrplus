@@ -31,6 +31,7 @@ void world_init(struct onrp_sim *w, uint64_t seed, uint8_t fading_db)
 	c.seed = seed;
 	c.fading_db = fading_db;
 	onrp_sim_init(w, &c);
+	onrp_airtime_policies_reset(); /* each scenario its app's policies */
 	test_airtime_app();
 }
 

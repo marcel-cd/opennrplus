@@ -7,7 +7,8 @@
  * allocation", "T2 implementation", "Link HPC".
  *
  *   dpdu.c        data PDUs: build (header by link state, T2, keep-alive,
- *                 SDU, padding to the part, seal) and open (replay)
+ *                 SDU, padding to the part, seal) and open (replay);
+ *                 dpdu.h
  *   data_api.c    onrp_mac_data_send(), the SDU queues, indications
  *   ft_resp.c     FT: the response sealed in advance, the HARQ responder
  *   ft_dl.c       FT: DL HARQ per child, DL occurrences
@@ -61,81 +62,7 @@ static inline void mac_st(uint32_t *p, uint32_t v)
 	__atomic_store_n(p, v, __ATOMIC_RELEASE);
 }
 
-/* ---- dpdu.c --------------------------------------------------------------------- */
-
-/* Header of a data PDU (5.9.1.3, S1). */
-enum mac_dhdr {
-	MAC_DH_DATA,     /* DATA MAC PDU header, MAC security 01: the link HPC */
-	MAC_DH_ONE_TIME, /* Unicast header, Security Info IE One time HPC */
-	MAC_DH_RESYNC,   /* ... Resynchronizing HPC: sets up the link HPC */
-	MAC_DH_HPC_REQ,  /* ... One time HPC with HPC request */
-};
-
-struct mac_dpdu_tx {
-	uint8_t hdr;           /* enum mac_dhdr (security.mode 0: plain DATA header) */
-	bool plain;            /* FT: to a pledge, no MAC security (4.3b) */
-	uint32_t peer;         /* receiver's Long RD ID */
-	bool t2;               /* the tagged time correction (FT) */
-	uint16_t t2_sn;
-	uint8_t t2_rv;
-	int32_t t2_ticks;
-	bool release;          /* Association Release (6.4.2.6), MAC_DH_ONE_TIME */
-	uint8_t rel_cause;
-	bool keepalive;        /* Keep alive IE (6.4.3.14) */
-	uint8_t route;         /* OpenNR+ route IE (4.5, E1): 0 none, 1 route, 2 no longer */
-	const struct onrp_mac_route_ie *route_ch; /* ... its channels to keep off */
-	const uint8_t *sdu;    /* user plane flow 1 */
-	uint16_t sdu_len;
-	uint8_t subslots;      /* fill the part: TBS of this length at radio.mcs */
-	uint8_t key_pref;      /* 1 + the Key Index to seal with if held; 0: the sealing pair */
-};
-
-/* Build and seal into buf with the next (SN, HPC) of tx; *sn / *hpc
- * return them. The length, or a negative errno (-EMSGSIZE: does not
- * fit the part). */
-int mac_dpdu_build(const struct onrp_mac *mac, struct onrp_sec_tx_ctr *tx,
-		   const struct mac_dpdu_tx *in, uint8_t *buf, size_t cap, uint16_t *sn,
-		   uint32_t *hpc);
-/* Octets left for an SDU in a PDU of that header, with / without T2. */
-int mac_dpdu_room(const struct onrp_mac *mac, uint8_t hdr, bool t2, uint8_t subslots);
-
-/* A received data PDU, opened. */
-struct mac_dpdu_rx {
-	struct onrp_mac_hdr hdr;
-	bool secured;          /* MIC verified */
-	bool has_iv;           /* a Security Info IE with HPC */
-	uint8_t iv_type;       /* enum onrp_mac_iv_type */
-	uint32_t hpc;          /* the HPC it was opened with */
-	uint8_t key_index;     /* the Key Index it was opened with (K2) */
-	bool has_t2;
-	struct onrp_mac_time_corr t2;
-	bool keepalive;
-	bool has_rel;
-	uint8_t rel_cause;
-	bool has_route;        /* the OpenNR+ route IE (4.5) ... */
-	bool route;            /* ... route (1) or no longer (0) */
-	struct onrp_mac_route_ie route_ie;
-	const uint8_t *sdu;    /* into buf */
-	uint16_t sdu_len;
-	uint8_t buf[ONRP_PHY_RX_MAX_LEN];
-};
-
-/* Open a PDU from `peer` against its counter rx (not updated: the
- * caller accepts). plain_ok: the link has no MAC security (security.mode
- * 0, or a join link, 4.3b). 0; -ENOMSG not a data PDU for us; -EACCES
- * plain on a secured link, sealed on a join link, or no keys; -ENOENT no
- * HPC known for a DATA header; -EALREADY replay; -EBADMSG MIC wrong
- * (5.9.1.2). */
-int mac_dpdu_open(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx, uint32_t peer,
-		  bool plain_ok, const uint8_t *pdu, size_t len, struct mac_dpdu_rx *d);
-
-/* A HARQ duplicate of the TB accepted last on its process (5.5.2: our
- * ACK got lost): the same NDI and the same MAC SN — the 1-bit NDI alone
- * aliases after two lost TBs. err: what mac_dpdu_open() returned (mode 1:
- * the replay window refused the SN). And: a TB was accepted. */
-bool mac_harq_dup(const struct onrp_mac_harq_rx *s, const struct onrp_phy_plcf *h, int err,
-		  const struct mac_dpdu_rx *d);
-void mac_harq_took(struct onrp_mac_harq_rx *s, const struct onrp_phy_plcf *h, uint16_t sn);
+#include "dpdu.h"
 
 /* ---- data_api.c ---------------------------------------------------------------- */
 

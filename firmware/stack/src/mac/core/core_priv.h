@@ -50,6 +50,7 @@ enum mac_handle_kind {
 	MAC_H_FT_RESP = 12,  /* HARQ response (seq: counter << 6 | child << 1 | buffer) */
 	MAC_H_FT_DLO = 13,   /* DL occurrence TX (seq: counter << 5 | child) */
 	MAC_H_PT_LIS = 14,   /* always listening: the RX between operations (4.7) */
+	MAC_H_PT_ASK = 15,   /* "route for me" TX, without a parent (4.5b) */
 };
 
 #define MAC_HANDLE(mac, kind, seq)                                                 \

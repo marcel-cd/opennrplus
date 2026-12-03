@@ -186,19 +186,26 @@ int mesh_leaf(struct mesh *m, int32_t x, int32_t y, uint16_t up)
 	return m->n - 1;
 }
 
+void mesh_start_node(struct mesh *m, int i)
+{
+	struct mesh_node *nd = &m->node[i];
+
+	/* A router's FT first: it chooses its channel, then its PT asks the
+	 * parent with it (FT Mode); its first beacon once the PT has the
+	 * parent's slot. */
+	if (nd->kind != MESH_LEAF && !nd->on_word) {
+		zassert_ok(onrp_mac_start(&nd->ft));
+	}
+	if (nd->kind != MESH_GW) {
+		zassert_ok(onrp_mac_start(&nd->pt));
+	}
+}
+
 void mesh_start(struct mesh *m)
 {
 	for (int i = 0; i < m->n; i++) {
-		struct mesh_node *nd = &m->node[i];
-
-		/* A router's FT first: it chooses its channel, then its PT
-		 * asks the parent with it (FT Mode); its first beacon once the
-		 * PT has the parent's slot. */
-		if (nd->kind != MESH_LEAF && !nd->on_word) {
-			zassert_ok(onrp_mac_start(&nd->ft));
-		}
-		if (nd->kind != MESH_GW) {
-			zassert_ok(onrp_mac_start(&nd->pt));
+		if (!m->node[i].late) {
+			mesh_start_node(m, i);
 		}
 	}
 }
@@ -222,79 +229,6 @@ void mesh_run(struct mesh *m, uint32_t ms, uint32_t every_ms)
 			if (m->node[i].kind != MESH_GW && m->node[i].assoc) {
 				report(&m->node[i]);
 			}
-		}
-	}
-}
-
-int mesh_parent(const struct mesh *m, int i)
-{
-	struct onrp_mac_status st;
-
-	if (m->node[i].kind == MESH_GW || onrp_mac_status_get(&m->node[i].pt, &st) != 0 ||
-	    st.assoc != ONRP_MAC_ASSOC_DONE) {
-		return -1;
-	}
-	for (int k = 0; k < m->n; k++) {
-		if (m->node[k].long_id == st.ft_long_id) {
-			return k;
-		}
-	}
-	return -1;
-}
-
-void mesh_print(const struct mesh *m)
-{
-	static const char *const kind[] = {"gateway", "router", "leaf"};
-
-	for (int i = 0; i < m->n; i++) {
-		const struct mesh_node *nd = &m->node[i];
-
-		printf("mesh %2d %-7s parent %2d (at %5.1f s)  sent %3u ok %3u lost %u  got %3u "
-		       "over %u hops, longest gap %llu ms",
-		       i, kind[nd->kind], mesh_parent(m, i),
-		       (double)(nd->assoc_at / ONRP_PHY_TICKS_PER_MS) / 1000.0,
-		       (unsigned int)nd->seq, (unsigned int)nd->sent_ok,
-		       (unsigned int)nd->sent_lost, (unsigned int)nd->got, nd->hops,
-		       (unsigned long long)(nd->max_gap / ONRP_PHY_TICKS_PER_MS));
-		if (nd->kind == MESH_ROUTER) {
-			const struct onrp_phy_mux_stats *x = &nd->mux.stats;
-
-			printf("  fwd %u lost %u | radio: overlaps %u, full %u, stray %u | cell: "
-			       "plan errors %u, late %u, TX errors %u",
-			       (unsigned int)nd->net.stats.fwd_out,
-			       (unsigned int)nd->net.stats.fwd_lost, (unsigned int)x->overlaps,
-			       (unsigned int)x->full, (unsigned int)x->stray,
-			       (unsigned int)nd->ft.stats.plan_err, (unsigned int)nd->ft.stats.late,
-			       (unsigned int)nd->ft.stats.tx_err);
-		}
-		printf("\n");
-	}
-}
-
-/* Rule T3: nothing collided, nothing ran late, every plan fit. */
-void mesh_check(const struct mesh *m)
-{
-	for (int i = 0; i < m->n; i++) {
-		const struct mesh_node *nd = &m->node[i];
-		const struct onrp_mac *mac[2] = {
-			nd->kind != MESH_GW ? &nd->pt : NULL,
-			nd->kind != MESH_LEAF ? &nd->ft : NULL,
-		};
-
-		for (int k = 0; k < 2; k++) {
-			if (mac[k] == NULL) {
-				continue;
-			}
-			zassert_equal(mac[k]->stats.late, 0, "node %d %s: %u late", i,
-				      k ? "FT" : "PT", mac[k]->stats.late);
-			zassert_equal(mac[k]->stats.data.win_err, 0, "node %d %s: %u windows refused",
-				      i, k ? "FT" : "PT", mac[k]->stats.data.win_err);
-			zassert_equal(mac[k]->stats.plan_err, 0, "node %d: plan errors", i);
-		}
-		if (nd->kind == MESH_ROUTER) {
-			zassert_equal(nd->mux.stats.overlaps, 0, "node %d: %u overlaps", i,
-				      nd->mux.stats.overlaps);
-			zassert_equal(nd->mux.stats.full + nd->mux.stats.stray, 0, "node %d", i);
 		}
 	}
 }
