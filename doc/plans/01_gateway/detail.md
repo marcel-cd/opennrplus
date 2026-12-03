@@ -1288,11 +1288,47 @@ average, was 10; host 20, radio 160, nodes 168 sections; the totals the
 cloud added up meet each full round, no row approximate; `mac` and
 `system` only in the full rounds.
 
-### 6.3 The Network section of the UI
+### 6.3 The web UI for developers
 
 The user 2026-12-02: "the UI is terrible (from the whole network
-section). We will have here a lot of data". Proposed by Claude, with a
-clickable mockup first: tabs Overview (health, airtime used, errors),
+section). We will have here a lot of data". 2026-12-03: "the complete
+web site is made for very technical people, not nice, not user
+friendly." Decided by the user 2026-12-03:
+- **For whom:** (future) OpenNR+ developers without any knowledge of
+  the stack or of OpenNR+. The web is their base to make tests and to
+  build their own products on.
+- **First screen:** statistics and information about the network.
+- **Mockups first**, five screens: Home, Devices (the list and one
+  device), adding a device (the join with its approval), Network (health
+  and settings in plain words), Problems.
+- **Look:** not the brand it has now (it follows another product): its
+  icon and colour scheme go; a light look of its own.
+- **English only** (the German texts go).
+
+Decided by the user on the mockups, 2026-12-03:
+- **Nodes, not devices**, and **Gateways as a section of their own**.
+  Navigation: Home, Nodes, Gateways, Network, Problems.
+- **The more information, the better**, for developers learning DECT
+  NR+: a node's routing, link, MAC state, time sync, security and
+  traffic; a gateway's radio (FT), channel choice, frame, host, the
+  link between them, join server, cloud connection; each item
+  explained, with its clause. Network tabs: Overview, Mesh, Traffic,
+  Airtime, Settings, Security, Diagnostics. No drawing of the gateway's
+  hardware ("it sits on the table").
+- **Diagnostics are live only**: "show diagnostics data only when
+  diagnostics is running, and not log it to files to get older logs
+  etc. Only do realtime." The statistics (Mesh, Traffic, a node's and a
+  gateway's counters) show while a run is on and are empty otherwise;
+  nothing is stored, no download. This replaces 6.2's "kept 7 days in
+  the cloud with a JSON download": the `diagnostics` table, its
+  clean-up and `GET /api/diagnostics/export` go with 6.3 (how, proposed
+  by Claude: the cloud keeps each device's latest round in memory, the
+  page shows it as it comes). Claude's proposal of
+  counters sent continuously with every reading: rejected ("too
+  complicated").
+
+The first idea for the Network section (proposed by Claude, 2026-12-02),
+now one part of it: tabs Overview (health, airtime used, errors),
 Links (one row per node: parent, policy, link in words, RSSI / SNR, last
 seen, T2, queued), Airtime (the policies, per gateway the frame map),
 Diagnostics (6.2's data over time), Configuration (the keys grouped by

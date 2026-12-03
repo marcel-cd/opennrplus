@@ -61,7 +61,7 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 
 - [ ] 6.1 Fresh Thingy → join approved → data over two hops, 24 h run, results documented
 - [x] 6.2 Diagnostics on command (decided by the user 2026-12-02): the operator turns them on for the complete network for a time; every gateway (host, radio) and every node reports all it has every interval until then; the cloud keeps them 7 days, JSON download (bench 2026-12-02, 10 min every 30 s: 20 rounds of every device, complete; a node's round in one message, 48–52 octets between full rounds of 165–205 — 2.6 transport blocks a round, was 10)
-- [ ] 6.3 The Network section of the UI (the user: "terrible", much data to come): overview, links, airtime, diagnostics, configuration, security — on 6.2's data, a mockup first
+- [ ] 6.3 The web UI for developers (the user 2026-12-03: "made for very technical people, not nice, not user friendly") — for OpenNR+ developers who know neither the stack nor OpenNR+, their base for tests and own products; first screen: the network's statistics; mockups first; a light look of its own, not the current brand; English only. On the mockups: Nodes and Gateways as sections, as much information as we have; diagnostics live only (nothing stored, no download — replaces 6.2's 7 days and JSON)
 
 ## 7 Software update (added 2026-12-02)
 
