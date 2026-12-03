@@ -197,14 +197,7 @@ int mac_ft_child_count(const struct onrp_mac *mac);
 bool mac_ft_block_used(const struct onrp_mac *mac, uint32_t f, uint8_t blk);
 /* ... on any of the subslots in span. */
 bool mac_ft_span_used(const struct onrp_mac *mac, uint32_t f, uint64_t span);
-/* Frames a router child beacons in, from its Association Request (FT
- * Mode: Time to next, Cluster Beacon period; 6.4.2.4): its slot stays
- * out of them and the frame before them (rule T3). period 0: none. */
-struct mac_frames {
-	uint32_t phase;
-	uint32_t period;
-};
-bool mac_ft_alloc_meets(const struct onrp_mac_alloc *a, const struct mac_frames *f);
+struct mac_frames; /* mesh_priv.h */
 /* An allocation for a child's link lk (the grid of its length, plan
  * 4.6): hash(Long RD ID) over the positions, next free on a clash; first
  * occurrence after `after`. -ENOSPC if none; -ENOENT: Repetition 0, no
@@ -292,5 +285,7 @@ int mac_ft_assoc_resp_build(struct onrp_mac *mac, const struct mac_updu *u,
 			    uint8_t *buf, size_t cap);
 /* An Association Release from a child (5.8.6; ft_child.c). */
 void mac_ft_child_release_rx(struct onrp_mac *mac, const struct mac_updu *u);
+
+#include "mesh_priv.h"
 
 #endif /* ONRP_MAC_ASSOC_PRIV_H_ */

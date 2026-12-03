@@ -758,9 +758,32 @@ collisions by construction. As built in 4.5a:
     SFN value, -4 6.4.3.4). A slot it cannot plan around — a parent that
     ignores Time to next — leaves it a leaf, never a cell that collides.
 - **What is left** carries the children's slots; last-minute scans and
-  channel scans take whole frames without a reservation.
+  channel scans take whole frames without a reservation, without a
+  child's occurrence and not right after another whole-frame
+  measurement (`mac_ft_quiet_frame()`; 4.5b: a re-scan refused
+  children's windows and met the last-minute scan — at a gateway too).
 - **While the router has its slot** its PT sends only in it (data,
-  keep-alive, release); random access only without a slot.
+  keep-alive, release); random access only without a slot — and before
+  its cell's first beacon.
+- **Becoming a router, and back** (4.5b, rule E1; `ft_route.c`,
+  `pt_route.c`). The parent's ask is the OpenNR+ route IE in its answers
+  (with the channels near it). The node starts its FT; before the scan
+  the FT lays its frames on the parent's grid and reserves the PT's
+  slot (`mac_ft_follow_prepare()`), the scan keeps off the channels the
+  parent named and those the PT heard. Once it has a channel the PT
+  re-associates with setup cause "change operating mode" (-4 6.4.2.4,
+  by random access, 5.8.4): it follows the parent's beacons for a fresh
+  nonce, keeps its slot, link, HARQ and queue meanwhile, and takes only
+  the new slot from the answer (an association restarted from scratch
+  would drop its queue without telling the data service). Its cell
+  starts on the FT Mode association. Back: no child for
+  `mesh.router_idle_s`, the node stops its FT, the same change says PT
+  only.
+- **The cost** (`mesh_cost.c`, rule A1): a TB's transmissions (1 +
+  retransmissions, one more when given up), 8 each, averaged 1/8 per TB;
+  before the first, 16 — 24 when the beacon is within 6 dB of the
+  quality line. The parent measures each child's UL the same way, from
+  the Redundancy Version of each new TB.
 - **A window the radio did not run says nothing about the parent**
   (`pt.c`, `pt_cb.c`, `pt_data.c`): a refused search window is tried
   again after 1 s, not taken as a pass; a refused Cluster Beacon window

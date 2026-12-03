@@ -159,6 +159,7 @@ void mac_pt_on_timer(struct onrp_mac *mac)
 		}
 	}
 	if (mac->state == ONRP_MAC_STATE_SYNCED) {
+		mac_pt_mode_tick(mac, now); /* 4.5: tell the parent whether it routes */
 		mac_pt_ra_tick(mac, now);
 		mac_pt_assoc_tick(mac, now);
 	}

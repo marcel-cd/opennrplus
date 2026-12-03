@@ -113,8 +113,10 @@ void mac_pt_t2_apply(struct onrp_mac *mac, const struct onrp_mac_time_corr *tc, 
 
 bool mac_pt_t2_follows(const struct onrp_mac *mac)
 {
+	/* Not while it changes its operating mode: the beacons for a fresh
+	 * nonce (pt_route.c). */
 	return mac->state == ONRP_MAC_STATE_SYNCED && mac->pt.as.state == ONRP_MAC_ASSOC_DONE &&
-	       mac->pt.d.t2_only;
+	       mac->pt.d.t2_only && mac->pt.as.mode_change == MAC_MODE_NONE;
 }
 
 uint64_t mac_pt_t2_deadline(const struct onrp_mac *mac)

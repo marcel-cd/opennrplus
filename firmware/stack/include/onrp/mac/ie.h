@@ -235,6 +235,25 @@ struct onrp_mac_airtime_ie {
 	uint8_t mcs;          /* the link's MCS (plan 4.10), 0..11 */
 };
 
+/* OpenNR+ route IE (plan 4.5, rule E1) — proprietary: the parent makes a
+ * child a router, or ends it; the standard has no message for it (-4
+ * 6.3.4). Repeated in the parent's answers until the child re-associates
+ * as a router (setup cause "change operating mode", 6.4.2.4), with the
+ * channels the cells near the parent use — its own, its parent's, its
+ * routers' — for the new router's cell to keep off (doc/stack/mesh.md
+ * section 12). On air (impl.): ONRP_MAC_IE_ESCAPE (length 2 + 2n):
+ * sub-type octet ONRP_MAC_PROP_ROUTE, then Route (1 bit: 1 route, 0 no
+ * longer) | reserved (4) | n (3 bits, 0..6), then n × (reserved (3) |
+ * channel (13), big endian). */
+#define ONRP_MAC_PROP_ROUTE 0x04U
+#define ONRP_MAC_ROUTE_CH_MAX 6U
+
+struct onrp_mac_route_ie {
+	bool route;
+	uint8_t n_ch;
+	uint16_t ch[ONRP_MAC_ROUTE_CH_MAX];
+};
+
 #ifdef __cplusplus
 }
 #endif

@@ -82,6 +82,8 @@ struct mac_dpdu_tx {
 	bool release;          /* Association Release (6.4.2.6), MAC_DH_ONE_TIME */
 	uint8_t rel_cause;
 	bool keepalive;        /* Keep alive IE (6.4.3.14) */
+	uint8_t route;         /* OpenNR+ route IE (4.5, E1): 0 none, 1 route, 2 no longer */
+	const struct onrp_mac_route_ie *route_ch; /* ... its channels to keep off */
 	const uint8_t *sdu;    /* user plane flow 1 */
 	uint16_t sdu_len;
 	uint8_t subslots;      /* fill the part: TBS of this length at radio.mcs */
@@ -110,6 +112,9 @@ struct mac_dpdu_rx {
 	bool keepalive;
 	bool has_rel;
 	uint8_t rel_cause;
+	bool has_route;        /* the OpenNR+ route IE (4.5) ... */
+	bool route;            /* ... route (1) or no longer (0) */
+	struct onrp_mac_route_ie route_ie;
 	const uint8_t *sdu;    /* into buf */
 	uint16_t sdu_len;
 	uint8_t buf[ONRP_PHY_RX_MAX_LEN];
@@ -214,6 +219,8 @@ bool mac_ft_data_in(const struct onrp_mac *mac, uint32_t f);
 
 /* Associated: data state from the response's (HPC, SN) on; UL_PERIOD
  * from its Association Control IE (0: ours). */
+/* A new slot for the association (4.5, a mode change), next occurrence on. */
+void mac_pt_data_realloc(struct onrp_mac *mac, uint64_t now);
 void mac_pt_data_begin(struct onrp_mac *mac, uint64_t now, uint32_t ft_hpc, uint16_t ft_sn,
 		       uint16_t ul_period_s);
 /* The association ended: operations cancelled, queue given up. */

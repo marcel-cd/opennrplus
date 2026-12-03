@@ -73,6 +73,10 @@ static const char *check(const struct onrp_mac_cfg *c)
 	}
 	ONRP_CFG_RANGES(RANGE)
 #undef RANGE
+	/* Routers are children too (rule E1). */
+	if (c->mesh.routers_per_parent > c->assoc.max_children) {
+		return "mesh.routers_per_parent above assoc.max_children";
+	}
 	/* RACH IE (6.4.3.4): CW Min sig <= CW Max sig. */
 	if (c->rach.cw_min_sig > c->rach.cw_max_sig) {
 		return "rach.cw_min_sig above rach.cw_max_sig";

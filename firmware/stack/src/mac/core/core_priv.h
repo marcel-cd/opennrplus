@@ -137,40 +137,9 @@ void mac_ft_scan_done(struct onrp_mac *mac, int ix, uint64_t now);
 uint64_t mac_ft_frame_time(const struct onrp_mac *mac, uint32_t frame);
 /* First frame starting at or after `t` in which a one-frame measurement
  * touches no own operation: no beacon in it or the next one, no door,
- * no last-minute scan (ft_work.c). */
+ * no last-minute scan in it or the one before, no child's occurrence, no
+ * PT time of a router (ft_work.c). */
 uint32_t mac_ft_quiet_frame(const struct onrp_mac *mac, uint64_t t);
-
-/* A router's FT (ft_follow.c, rule T3): its PT is ready (associated, a
- * slot, a grid with a rate); how long to wait before asking again; its
- * beacons' phase after the parent's (frames); the plan — frame 0 (no
- * frame starting before `from`), reservations, Network Beacons, door —
- * 0 or -ENOSPC (no plan fits the slot: a leaf); the clock and route
- * renewed after every frame's work. */
-bool mac_ft_follow_ready(const struct onrp_mac *mac);
-uint64_t mac_ft_follow_wait(void);
-uint32_t mac_ft_follow_phase(const struct onrp_mac *mac);
-int mac_ft_follow_begin(struct onrp_mac *mac, uint64_t from);
-void mac_ft_follow_tick(struct onrp_mac *mac, uint64_t now);
-/* ft_resv.c: the PT's times in the cell's frames — the slot, the
- * parent's Cluster Beacon window (parent period cp); some frame
- * ≡ phase (mod period) has a reserved subslot in mask. */
-struct onrp_mac_ft_resv mac_ft_resv_slot(const struct onrp_mac *mac);
-struct onrp_mac_ft_resv mac_ft_resv_beacon(const struct onrp_mac *mac, uint32_t cp);
-bool mac_ft_resv_meets(const struct onrp_mac *mac, uint32_t phase, uint32_t period, uint64_t mask);
-/* The PT's slot meets `mask` of frame f / clashes with an allocation. */
-bool mac_ft_resv_hit(const struct onrp_mac *mac, uint32_t f, uint64_t mask);
-/* The first last-minute scan k frames before frame 0: 2, a router's the
- * first such frame its PT does not use. */
-uint32_t mac_ft_follow_pre_lms(const struct onrp_mac *mac);
-bool mac_ft_resv_clash(const struct onrp_mac *mac, const struct onrp_mac_alloc *a);
-
-void mac_ft_scan_start(struct onrp_mac *mac, uint64_t now, bool rescan);
-void mac_ft_scan_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
-
-/* The beacon of `kind` for `frame` into buf, with Beacon Nonce `nonce`.
- * Returns the length or a negative errno. */
-int mac_ft_beacon_build(const struct onrp_mac *mac, uint8_t kind, uint32_t frame,
-			uint32_t nonce, uint8_t *buf, size_t cap);
 
 /* ---- beacon_rx.c -------------------------------------------------------------- */
 

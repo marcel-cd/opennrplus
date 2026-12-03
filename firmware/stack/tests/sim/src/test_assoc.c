@@ -128,8 +128,10 @@ ZTEST(mac_assoc, test_full_reject_then_release)
 	struct onrp_mac_cfg cfg = cfg_on_carrier();
 	struct onrp_mac_status st;
 
-	/* One child only; rejectTime 5 s (Table 6.4.2.5-2 code 1). */
+	/* One child only — and so at most one router (E1: routers are
+	 * children too); rejectTime 5 s (Table 6.4.2.5-2 code 1). */
 	cfg.assoc.max_children = 1;
+	cfg.mesh.routers_per_parent = 1;
 	cfg.assoc.reject_time_s = 5;
 	world(13, &cfg, 1);
 	onrp_sim_run_for(&w, MS(5000));

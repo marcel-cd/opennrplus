@@ -85,6 +85,10 @@ uint8_t mac_ft_hdr_kind(const struct onrp_mac *mac, const struct onrp_mac_child 
 static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_mac_resp *r)
 {
 	const struct onrp_mac_child_data *d = &c->d;
+	struct onrp_mac_route_ie ch;
+
+	mac_ft_route_channels(mac, &ch);
+
 	const struct mac_dpdu_tx in = {
 		.hdr = mac_ft_hdr_kind(mac, c),
 		.plain = !mac_link_sec(mac, c),
@@ -93,6 +97,8 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 		.t2_sn = d->t2_sn,
 		.t2_rv = d->t2_rv,
 		.t2_ticks = d->t2_corr,
+		.route = mac_ft_route_ie(c), /* E1: until it says FT Mode */
+		.route_ch = &ch,
 		.subslots = c->alloc.part,
 		.key_pref = d->key_pref,
 	};

@@ -58,6 +58,7 @@ enum onrp_mac_ind_type {
 	ONRP_MAC_IND_ASSOC,   /* both: association accepted, rejected, released, lost (5.8) */
 	ONRP_MAC_IND_DATA,    /* both: a MAC SDU arrived (<onrp/mac/data.h>) */
 	ONRP_MAC_IND_DATA_TX, /* both: an SDU sent was delivered or given up */
+	ONRP_MAC_IND_ROUTE,   /* PT: its parent made it a router, or ended that (4.5, E1) */
 };
 
 struct onrp_mac_rx_pdu {
@@ -127,6 +128,13 @@ struct onrp_mac_sync {
 	uint8_t missed;        /* LOST: beacons missed in a row */
 };
 
+/* ONRP_MAC_IND_ROUTE: start the node's FT (route), or stop it; the PT
+ * then tells its parent (Association Request, "change operating mode"). */
+struct onrp_mac_route_ind {
+	bool route;
+	uint32_t parent_long_id;
+};
+
 struct onrp_mac_ind {
 	enum onrp_mac_ind_type type;
 	union {
@@ -138,6 +146,7 @@ struct onrp_mac_ind {
 		struct onrp_mac_assoc_ind assoc;
 		struct onrp_mac_data_rx data;
 		struct onrp_mac_data_tx data_tx;
+		struct onrp_mac_route_ind route;
 	};
 };
 
@@ -155,6 +164,9 @@ struct onrp_mac_stats {
 	uint32_t rx_bad;   /* received, but not a decodable MAC PDU */
 	uint32_t late;     /* operations skipped because the core ran late */
 	uint32_t plan_err; /* FT of a router: its cell could not be planned around its slot (T3) */
+	uint32_t appointed; /* FT: children made routers (E1); PT: times it was made one */
+	uint32_t appoint_lapsed; /* FT: appointments the child did not take up in time */
+	uint32_t gave_back; /* PT: times it gave its role back, without a child */
 	uint32_t scans;    /* FT: channel scans run */
 	uint32_t beacons;  /* PT: beacons of its network decoded */
 	uint32_t missed;   /* PT: expected Cluster Beacons not received */
@@ -193,6 +205,7 @@ struct onrp_mac_status {
 	bool drift_valid;
 	int16_t rssi_2;
 	uint16_t route_cost;
+	uint8_t link_cost;     /* PT, associated: its link's (8 per transmission, A1) */
 	uint8_t candidates;    /* FTs seen in the last search pass */
 	uint8_t assoc;         /* enum onrp_mac_assoc_state */
 	uint16_t cw;           /* CW_CURRENT (5.3) */

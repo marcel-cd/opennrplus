@@ -75,6 +75,15 @@ static int content(struct onrp_mac_pdu_builder *b, const struct mac_dpdu_tx *in,
 	if (err == 0 && in->t2) {
 		err = onrp_mac_pdu_add_time_corr_ref(b, in->t2_sn, in->t2_rv, in->t2_ticks);
 	}
+	if (err == 0 && in->route != 0) {
+		struct onrp_mac_ie_val v = {.type = ONRP_MAC_IE_ESCAPE, .prop = ONRP_MAC_PROP_ROUTE};
+
+		if (in->route_ch != NULL) {
+			v.route = *in->route_ch;
+		}
+		v.route.route = in->route == 1U;
+		err = onrp_mac_pdu_add(b, &v);
+	}
 	if (err == 0 && in->keepalive) {
 		const struct onrp_mac_ie_val v = {.type = ONRP_MAC_IE_KEEP_ALIVE};
 
@@ -200,6 +209,10 @@ static void take(struct mac_dpdu_rx *d, const struct onrp_mac_ie *ie)
 		if (onrp_mac_ie_parse(ie, &v) == 0 && v.prop == 0 && v.time_corr.has_ref) {
 			d->has_t2 = true;
 			d->t2 = v.time_corr;
+		} else if (onrp_mac_ie_parse(ie, &v) == 0 && v.prop == ONRP_MAC_PROP_ROUTE) {
+			d->has_route = true;
+			d->route = v.route.route;
+			d->route_ie = v.route;
 		}
 		break;
 	case ONRP_MAC_IE_ASSOC_RELEASE:

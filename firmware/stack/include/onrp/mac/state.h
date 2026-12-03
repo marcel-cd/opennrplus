@@ -107,7 +107,25 @@ struct onrp_mac_child {
 	struct onrp_sec_tx_ctr tx; /* FT -> child: SN and HPC of this link */
 	uint32_t req_hpc;       /* the request accepted last: a replay of it is dropped */
 	uint16_t req_psn;
+	/* Routing (plan 4.5, E1): it said it may route (RD Capability: both
+	 * modes); its appointment (enum onrp_mac_route) and since when; its
+	 * UL link's cost × 8 as measured here (A1, mesh_cost.c). */
+	bool can_route;
+	uint8_t route;
+	uint64_t route_at;
+	uint16_t link_q;
+	uint16_t cell;          /* a router child: its cell's channel (its FT Mode request) */
 	struct onrp_mac_child_data d; /* data on the allocation (4.2f) */
+};
+
+/* A child's routing (E1): asked to route (the route IE goes in every
+ * answer) until its Association Request says FT Mode; a router; asked
+ * to stop (the IE says no longer) until it says PT only. */
+enum onrp_mac_route {
+	ONRP_MAC_ROUTE_NONE = 0,
+	ONRP_MAC_ROUTE_ASKED,
+	ONRP_MAC_ROUTE_ROUTER,
+	ONRP_MAC_ROUTE_ENDING,
 };
 
 /* A unicast PDU the FT handed to the PHY (RA response, release). */
@@ -155,6 +173,8 @@ struct onrp_mac_ft_state {
 	struct onrp_mac_ft_resv resv[ONRP_MAC_FT_RESV];
 	bool wait;
 	uint32_t door_phase;  /* door frames: f % rach.every_frames == door_phase */
+	uint64_t route_next;  /* the next look for a child to make a router (E1) */
+	bool by_need;         /* a router child gave its role back: routers on need only */
 	uint32_t next_cb;     /* frame of the next Cluster Beacon (promised, 6.4.2.3) */
 	uint32_t next_nb;     /* frame of the next Network Beacon */
 	uint32_t seq;         /* beacons scheduled */
@@ -223,6 +243,7 @@ struct onrp_mac {
 	/* PT of a router: its FT (onrp_mac_ft_follow()); the Association
 	 * Request says FT Mode with that FT's channel and beacons (plan 4.5). */
 	const struct onrp_mac *router_ft;
+	uint8_t own_cost;      /* mesh.own_cost: the application's (onrp_mac_own_cost_set()) */
 	struct onrp_mac_ft_state ft;
 	struct onrp_mac_pt_state pt;
 };

@@ -18,10 +18,7 @@
  *    a missing response, as a NACK; loss.max_missed of them in a row ->
  *    the FT is gone: sync lost, search, associate again.
  *  - KeepAlivePeriod restarts with every UL the FT answered (5.8.7).
- *  - DL TB (format 000): feedback ACK if the payload passed and the PDU
- *    opened (or it is a duplicate: NDI and MAC SN of the TB accepted
- *    last), else NACK, in the next UL. The PDU: T2 correction (pt_t2.c), SDU,
- *    Association Release, HPC request (-> resync).
+ *  - The DL side: pt_dl.c.
  */
 
 #include <errno.h>
@@ -161,6 +158,10 @@ static void tb_end(struct onrp_mac *mac, enum mac_data_end end)
 		e->used = false;
 		mac_data_ind_tx(mac, e->peer, e->handle, end, (uint8_t)(d->rv_ix + 1U));
 	}
+	if (end != MAC_DATA_FLUSHED) {
+		/* Given up: one more than it took (impl.). */
+		mac_pt_link_count(mac, d->rv_ix + 1U + (end == MAC_DATA_GIVEN_UP ? 1U : 0U));
+	}
 	d->tb = false;
 	d->tb_q = MAC_NO_IX;
 }
@@ -211,103 +212,4 @@ void mac_pt_ul_done(struct onrp_mac *mac, uint64_t now)
 			(unsigned int)mac->pt.ft.long_id);
 		mac_pt_sync_lost(mac, d->missed, now);
 	}
-}
-
-int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint64_t now,
-		   bool *sdu)
-{
-	struct onrp_mac_pt_data *d = &mac->pt.d;
-	struct mac_dpdu_rx dp;
-	int err = mac_dpdu_open(mac, &d->rx, mac->pt.ft.long_id, !mac_sec_on(mac), rx->data,
-				rx->len, &dp);
-
-	*sdu = false;
-	if (mac_harq_dup(&d->dl_rx, &rx->plcf, err, &dp)) {
-		mac->stats.data.dup++;
-		return MAC_DL_DUP;
-	}
-	if (err == -EALREADY) {
-		mac->stats.replay++;
-		/* Off the allocation (format 001, 4.7): our feedback got lost,
-		 * it sent the TB again; we have it. */
-		return rx->plcf.format == ONRP_PHY_FMT_NO_HARQ ? MAC_DL_DUP : 0;
-	}
-	if (err) {
-		mac->stats.sec_err += err != -ENOMSG;
-		mac->stats.rx_bad += err == -ENOMSG;
-		d->resync = mac_sec_on(mac); /* we initiate the link HPC (again) */
-		return 0;
-	}
-	if (dp.secured) {
-		onrp_sec_rx_accept(&d->rx, dp.hpc, dp.hdr.sn);
-	}
-	mac_harq_took(&d->dl_rx, &rx->plcf, dp.hdr.sn);
-	mac->stats.rx++;
-	if (dp.has_iv && dp.iv_type == ONRP_MAC_IV_ONE_TIME_HPC_REQ) {
-		d->resync = true; /* the FT lost our HPC (5.9.1.3) */
-	}
-	if (dp.has_t2) {
-		mac_pt_t2_apply(mac, &dp.t2, now);
-	}
-	if (dp.sdu != NULL) {
-		mac->stats.data.rx++;
-		*sdu = true;
-		mac_data_ind_rx(mac, mac->pt.ft.long_id, mac->pt.ft.short_id, mac->pledge, rx, &dp);
-	}
-	if (dp.has_rel) {
-		mac_pt_assoc_released(mac, dp.rel_cause, now);
-	}
-	return MAC_DL_OPENED;
-}
-
-void mac_pt_dl_rx(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
-{
-	struct onrp_mac_pt_data *d = &mac->pt.d;
-	const struct onrp_phy_rx_info *rx = &evt->rx;
-	const struct onrp_phy_fb *fb = &rx->plcf.fb;
-	const struct onrp_phy_harq *h = &rx->plcf.harq;
-	bool ok = evt->type == ONRP_PHY_EVT_RX;
-	uint64_t now = evt->time;
-
-	if (!ok && evt->rx_err != ONRP_PHY_RX_ERR_PAYLOAD) {
-		mac->stats.rx_err++;
-		return;
-	}
-	if (rx->plcf.transmitter_id != mac->pt.ft.short_id) {
-		return;
-	}
-	mac->stats.rx_err += !ok;
-	d->occ_heard = true;
-	d->missed = 0;
-
-	bool tb = rx->plcf.format == ONRP_PHY_FMT_HARQ;
-	bool mine = d->occ_ul &&
-		    (fb->format == ONRP_PHY_FB_FORMAT_1 || fb->format == ONRP_PHY_FB_FORMAT_6) &&
-		    ONRP_PHY_FB1_PROCESS(fb->info) == MAC_UL_PROCESS;
-	/* Content first: an ACK of our Resynchronizing HPC changes the
-	 * counter this PDU was sealed against. */
-	bool sdu;
-	int got = ok ? mac_pt_dl_open(mac, rx, now, &sdu) : 0;
-
-	if (mac->pt.as.state != ONRP_MAC_ASSOC_DONE) {
-		return; /* released by it */
-	}
-	if (tb) {
-		/* ACK: opened, or a duplicate of one we have (5.5.2). */
-		d->fb_pending = true;
-		d->fb_process = h->process;
-		d->fb_ack = got != 0;
-	}
-	if (!mine) {
-		return;
-	}
-	d->occ_fb = true;
-	mac->stats.data.resp++;
-	if (fb->format == ONRP_PHY_FB_FORMAT_1 && ONRP_PHY_FB1_ACK(fb->info)) {
-		mac_pt_ul_acked(mac, d->occ_frame);
-		return;
-	}
-	mac->stats.data.nacked++;
-	d->ka_frame = d->occ_frame + mac_ul_period_frames(mac); /* answered (5.8.7) */
-	mac_pt_ul_nacked(mac, fb->format == ONRP_PHY_FB_FORMAT_6);
 }

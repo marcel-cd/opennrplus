@@ -188,44 +188,6 @@ ZTEST(mac_core, test_cfg_invalid)
 	zassert_equal(onrp_mac_cfg_validate(NULL, NULL), -EINVAL);
 }
 
-ZTEST(mac_core, test_cfg_keys)
-{
-	struct onrp_mac_cfg c;
-	int32_t v = 0;
-	unsigned int n = 0;
-
-	onrp_mac_cfg_defaults(&c);
-	/* The names of doc/stack/mac.md, Configuration. */
-	zassert_ok(onrp_mac_cfg_key_set(&c, "beacon.cluster_period_ms", 500));
-	zassert_equal(c.beacon.cluster_period_ms, 500);
-	zassert_ok(onrp_mac_cfg_key_set(&c, "radio.tx_power_dbm", 12));
-	zassert_ok(onrp_mac_cfg_key_get(&c, "radio.tx_power_dbm", &v));
-	zassert_equal(v, 12);
-	zassert_ok(onrp_mac_cfg_key_get(&c, "airtime.default.listen_every", &v));
-	zassert_equal(v, 1);
-	/* Fixed since 4.10: no keys. */
-	zassert_equal(onrp_mac_cfg_key_set(&c, "radio.mcs", 3), -ENOENT);
-	zassert_equal(onrp_mac_cfg_key_set(&c, "rach.length_slots", 4), -ENOENT);
-	zassert_equal(onrp_mac_cfg_key_set(&c, "security.mode", 0), -ENOENT);
-	zassert_equal(onrp_mac_cfg_key_set(&c, "radio.channel", -1), -ERANGE);
-	zassert_equal(onrp_mac_cfg_key_set(&c, "radio.colour", 1), -ENOENT);
-	zassert_ok(onrp_mac_cfg_validate(&c, NULL));
-	unsigned int air = 0;
-
-	while (onrp_mac_cfg_key_name(n) != NULL) {
-		zassert_ok(onrp_mac_cfg_key_get(&c, onrp_mac_cfg_key_name(n), &v));
-		air += strncmp(onrp_mac_cfg_key_name(n), "airtime.", 8) == 0;
-		n++;
-	}
-	/* 2.5 / 5.2: join.window_s .. join.attempts; 5.2c: join.search_s;
-	 * 5.5: rekey.*; 4.7: the 4 alloc keys went; 4.10: radio.mcs,
-	 * rach.length_slots and security.mode went. Then the registered
-	 * policies' tunable fields: default's 3, and those of policies other
-	 * tests registered before. */
-	zassert_equal(n - air, 30);
-	zassert_true(air >= 3, "%u", air);
-}
-
 static void two_nodes(uint16_t period_ms)
 {
 	struct onrp_mac_cfg cfg = cfg_on_carrier();

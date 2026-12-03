@@ -57,8 +57,13 @@ uint32_t mac_ft_quiet_frame(const struct onrp_mac *mac, uint64_t t)
 	if (mac_ft_frame_time(mac, f) < t) {
 		f++;
 	}
+	/* Nor a child's occurrence in it, nor a whole-frame measurement in the
+	 * frame before (the radio's gap; found with 30 nodes, plan 4.5b: a
+	 * re-scan refused children's windows and met the last-minute scan). */
 	while (mac_ft_beacon_in(mac, f) || mac_ft_beacon_in(mac, f + 1U) ||
 	       mac_ft_door_frame(mac, f) || f == mac->ft.next_lms ||
+	       f == mac->ft.next_lms + 1U ||
+	       (mac->ft.lms_busy_op && f == mac->ft.lms_frame + 1U) || mac_ft_data_in(mac, f) ||
 	       mac_ft_resv_hit(mac, f, ~0ULL)) {
 		f++;
 	}
@@ -164,6 +169,7 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 	mac_ft_release_due(mac, f);
 	mac_ft_data_due(mac, now, f);
 	mac_ft_child_forget(mac, now);
+	mac_ft_route_tick(mac, now); /* E1 */
 	/* 5.1.2 step 6: re-measure once scanStatusValid has run out. */
 	if (ft->scanned && !ft->rescan && now >= ft->scan_valid_until) {
 		mac_ft_scan_start(mac, now, true);

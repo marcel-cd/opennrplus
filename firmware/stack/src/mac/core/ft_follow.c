@@ -29,9 +29,9 @@
  *    The Network Beacons and the door's frame phase go where no
  *    reservation is. What cannot be planned leaves the router a leaf
  *    (logged, counted), never a cell that collides.
- *  - Route Info IE (-4 6.4.3.2): the parent's sink, the parent's cost
- *    plus the link's — 16 until the link is measured (2 transmissions of
- *    8, doc/stack/mesh.md section 3; plan 4.5b).
+ *  - Route Info IE (-4 6.4.3.2): the parent's sink, the PT's cost
+ *    through its parent — the parent's + the link's, measured, + the
+ *    node's own (mesh_cost.c, rule A1).
  */
 
 #include <errno.h>
@@ -41,7 +41,6 @@
 
 #include "data_priv.h"
 
-#define LINK_COST_UNKNOWN 16U
 #define WAIT_TICKS        ONRP_PHY_MS_TO_TICKS(100)
 #define UPDATE_FRAMES     10U /* the clock's update interval: 100 ms */
 #define RATE_GAIN         8   /* the rate: 1/8 of the way per update */
@@ -58,13 +57,16 @@ int onrp_mac_ft_follow(struct onrp_mac *ft, struct onrp_mac *pt)
 	return 0;
 }
 
-/* The PT is associated, has a slot and a grid with a rate. */
+/* The PT is associated as a router, has a slot and a grid with a rate. */
 bool mac_ft_follow_ready(const struct onrp_mac *mac)
 {
 	const struct onrp_mac *pt = mac->ft.follow;
 
+	/* Its association says FT Mode: the parent placed the slot around
+	 * the cell's beacons (Time to next, T3). */
 	return pt != NULL && pt->running && pt->state == ONRP_MAC_STATE_SYNCED &&
-	       pt->pt.as.state == ONRP_MAC_ASSOC_DONE && pt->pt.as.alloc.valid &&
+	       pt->pt.as.state == ONRP_MAC_ASSOC_DONE && pt->pt.as.ft_mode &&
+	       pt->pt.as.mode_change == MAC_MODE_NONE && pt->pt.as.alloc.valid &&
 	       (pt->pt.drift_valid || pt->pt.d.t2_valid);
 }
 
@@ -89,13 +91,13 @@ uint32_t mac_ft_follow_phase(const struct onrp_mac *mac)
 
 static void route_update(struct onrp_mac *mac)
 {
-	const struct onrp_mac_ft_seen *p = &mac->ft.follow->pt.ft;
+	const struct onrp_mac *pt = mac->ft.follow;
+	uint16_t cost = mac_pt_cost_through(pt, &pt->pt.ft, true);
 
 	/* 255 "no route" is 4.5c's (doc/stack/mesh.md section 4). */
-	if (p->route_cost < ONRP_MAC_ROUTE_COST_NONE) {
-		mac->ft.route_sink = p->route_sink;
-		mac->ft.route_cost =
-			(uint8_t)ONRP_MIN((uint32_t)p->route_cost + LINK_COST_UNKNOWN, 254U);
+	if (cost < ONRP_MAC_ROUTE_COST_NONE) {
+		mac->ft.route_sink = pt->pt.ft.route_sink;
+		mac->ft.route_cost = (uint8_t)cost;
 	}
 }
 
@@ -104,6 +106,26 @@ static int plan_fail(struct onrp_mac *mac, const char *what)
 	mac->stats.plan_err++;
 	mac_log(mac, ONRP_MAC_LOG_ERR, "router: %s meet the parent's slot, no cell (T3)", what);
 	return -ENOSPC;
+}
+
+void mac_ft_follow_prepare(struct onrp_mac *mac, uint64_t now)
+{
+	struct onrp_mac_ft_state *ft = &mac->ft;
+	const struct onrp_mac *pt = ft->follow;
+
+	ft->resv[0] = ft->resv[1] = (struct onrp_mac_ft_resv){0};
+	if (pt == NULL || pt->state != ONRP_MAC_STATE_SYNCED ||
+	    pt->pt.as.state != ONRP_MAC_ASSOC_DONE) {
+		return;
+	}
+	/* The scan's frames on the parent's grid, the PT's times kept free
+	 * (T3); the plan makes them anew (mac_ft_follow_begin()). */
+	ft->off = mac_pt_frame_of(pt, now);
+	ft->anc = (struct onrp_mac_ft_anchor){
+		.frame = 0, .t = mac_pt_frame_start(pt, ft->off), .ppb = pt->pt.drift_ppb};
+	mac_fmap_build(mac, &ft->fm);
+	ft->resv[0] = mac_ft_resv_slot(mac);
+	ft->resv[1] = mac_ft_resv_beacon(mac, parent_period(pt));
 }
 
 int mac_ft_follow_begin(struct onrp_mac *mac, uint64_t from)

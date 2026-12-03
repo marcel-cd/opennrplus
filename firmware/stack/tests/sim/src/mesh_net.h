@@ -48,6 +48,7 @@ struct mesh_node {
 	struct onrp_phy_mux mux; /* router */
 	struct onrp_net net;
 	struct mesh_side side[2];
+	bool on_word;           /* router: its FT starts when its parent appoints it (E1) */
 	/* What happened */
 	bool assoc;             /* the PT is associated */
 	uint64_t assoc_at;      /* world time of the last association */
@@ -63,6 +64,8 @@ struct mesh_node {
 
 struct mesh {
 	struct onrp_sim *w;
+	uint8_t routers_per_parent; /* mesh.routers_per_parent of every node; 0: the default */
+	uint16_t router_idle_s;     /* mesh.router_idle_s of every node; 0: the default */
 	int n;
 	struct mesh_node node[MESH_MAX];
 };
@@ -76,6 +79,10 @@ struct mesh *mesh_init(struct onrp_sim *w);
 int mesh_gw(struct mesh *m, int32_t x, int32_t y, uint16_t cell);
 int mesh_router(struct mesh *m, int32_t x, int32_t y, uint16_t up, uint16_t cell);
 int mesh_leaf(struct mesh *m, int32_t x, int32_t y, uint16_t up);
+/* A node that may route (plan 4.5b, rule E1): a PT and an FT like a
+ * router, its FT started on its parent's word (ONRP_MAC_IND_ROUTE) and
+ * stopped when that ends. */
+int mesh_capable(struct mesh *m, int32_t x, int32_t y, uint16_t up, uint16_t cell);
 
 void mesh_start(struct mesh *m);
 
@@ -87,6 +94,19 @@ int mesh_parent(const struct mesh *m, int i);
 
 /* One line per node on the console. */
 void mesh_print(const struct mesh *m);
+
+/* The tree's shape (mesh_sum.c): nodes whose FT runs, nodes without a
+ * parent, how many at each depth (1: the gateway's children). */
+#define MESH_DEPTH_MAX 8
+struct mesh_shape {
+	unsigned int routers;
+	unsigned int idle;      /* routers without a child */
+	unsigned int orphans;
+	unsigned int depth;
+	unsigned int at_depth[MESH_DEPTH_MAX];
+};
+void mesh_sum(const struct mesh *m, struct mesh_shape *s);
+void mesh_sum_print(const char *what, const struct mesh_shape *s);
 
 /* Rule T3, asserted: no operation overlapped, ran late or was refused on
  * any node, and every router's plan fit. */

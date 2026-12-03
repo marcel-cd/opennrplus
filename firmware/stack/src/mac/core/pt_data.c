@@ -18,8 +18,7 @@
  *    window are skipped (impl.; only while it follows beacons).
  *  - The first UL after the association carries the Resynchronizing HPC
  *    (S1: the link HPC is set up by the first unicast PDUs after it).
- *  - No occurrence before the grid has a rate: the drift from two
- *    Cluster Beacons, or T2 (impl.).
+ *  - No occurrence before the grid has a rate (two Cluster Beacons, T2; impl.).
  */
 
 #include <onrp/mac/core.h>
@@ -87,6 +86,13 @@ void mac_pt_data_end(struct onrp_mac *mac)
 	d->tb_rel = d->release = false;
 	d->t2_only = false;
 	mac_pt_cb_resume(mac, mac_now(mac)); /* still synced: beacons again */
+}
+
+void mac_pt_data_realloc(struct onrp_mac *mac, uint64_t now)
+{
+	if (!mac->pt.d.occ_ul && !mac->pt.d.occ_rx) {
+		plan(mac, now); /* else the old slot's DL window end plans it */
+	}
 }
 
 uint64_t mac_pt_data_wake(const struct onrp_mac *mac)

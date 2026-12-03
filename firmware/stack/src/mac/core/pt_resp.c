@@ -111,6 +111,18 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 	as->rx_hpc = u->hpc;
 	as->rx_sn = u->hdr.sn;
 	as->was_assoc = true;
+	as->ft_mode = mac->pt.ra.req_ft_mode;
+	if (as->mode_change != MAC_MODE_NONE) {
+		/* 4.5, a change of operating mode: the new slot; link, HARQ and
+		 * queue go on (the FT kept them for the known child). */
+		as->mode_change = MAC_MODE_NONE;
+		mac_log(mac, ONRP_MAC_LOG_INF, "PT: 0x%08x took the change: %s, a slot every %u frames",
+			(unsigned int)mac->pt.ft.long_id, as->ft_mode ? "a router" : "PT only",
+			as->alloc.repeat);
+		mac_pt_data_realloc(mac, now);
+		return;
+	}
+	mac->pt.link_q = (uint16_t)(8U * mac_link_estimate(mac, &mac->pt.ft)); /* A1 */
 	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_DONE);
 	mac->stats.assoc_ok++;
 
@@ -157,7 +169,9 @@ void mac_pt_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx,
 		return;
 	}
 	mac->stats.rx++;
-	if (u.has_resp && in_window && as->state == ONRP_MAC_ASSOC_WAIT) {
+	if (u.has_resp && in_window &&
+	    (as->state == ONRP_MAC_ASSOC_WAIT ||
+	     (as->state == ONRP_MAC_ASSOC_DONE && as->mode_change == MAC_MODE_SENT))) {
 		/* 5.8.5: our Association Nonce, or it is not our answer. */
 		if (u.secured && (!u.has_token || u.token != mac->pt.ra.req_hpc)) {
 			mac->stats.sec_err++;
@@ -168,6 +182,8 @@ void mac_pt_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx,
 		mac_pt_ra_answered(mac);
 		if (u.resp.accepted) {
 			accepted(mac, &u, rx, now);
+		} else if (as->mode_change != MAC_MODE_NONE) {
+			mac_pt_mode_rejected(mac); /* it stays as it was */
 		} else {
 			rejected(mac, &u.resp, now);
 		}

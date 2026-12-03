@@ -78,6 +78,14 @@ static void on_ind(struct onrp_sim *w, int node, const struct onrp_mac_ind *ind,
 			nd->sent_lost += !t.delivered;
 		}
 		break;
+	case ONRP_MAC_IND_ROUTE:
+		/* Its parent's word (E1): the node starts or stops its FT. */
+		if (ind->route.route) {
+			zassert_ok(onrp_mac_start(&nd->ft));
+		} else {
+			zassert_ok(onrp_mac_stop(&nd->ft));
+		}
+		break;
 	case ONRP_MAC_IND_ASSOC:
 		if (s->ft) {
 			if (nd->kind == MESH_GW &&
@@ -121,6 +129,12 @@ static void attach(struct mesh *m, struct mesh_node *nd, int slot, struct onrp_p
 	struct onrp_mac *mac = ft ? &nd->ft : &nd->pt;
 
 	cfg.radio.channel = channel;
+	if (m->routers_per_parent != 0) {
+		cfg.mesh.routers_per_parent = m->routers_per_parent;
+	}
+	if (m->router_idle_s != 0) {
+		cfg.mesh.router_idle_s = m->router_idle_s;
+	}
 
 	const struct onrp_sim_mac_cfg mc = {
 		.role = ft ? ONRP_MAC_ROLE_FT : ONRP_MAC_ROLE_PT,
@@ -156,6 +170,14 @@ int mesh_router(struct mesh *m, int32_t x, int32_t y, uint16_t up, uint16_t cell
 	return m->n - 1;
 }
 
+int mesh_capable(struct mesh *m, int32_t x, int32_t y, uint16_t up, uint16_t cell)
+{
+	int i = mesh_router(m, x, y, up, cell);
+
+	m->node[i].on_word = true;
+	return i;
+}
+
 int mesh_leaf(struct mesh *m, int32_t x, int32_t y, uint16_t up)
 {
 	struct mesh_node *nd = add(m, MESH_LEAF, x, y);
@@ -172,7 +194,7 @@ void mesh_start(struct mesh *m)
 		/* A router's FT first: it chooses its channel, then its PT
 		 * asks the parent with it (FT Mode); its first beacon once the
 		 * PT has the parent's slot. */
-		if (nd->kind != MESH_LEAF) {
+		if (nd->kind != MESH_LEAF && !nd->on_word) {
 			zassert_ok(onrp_mac_start(&nd->ft));
 		}
 		if (nd->kind != MESH_GW) {

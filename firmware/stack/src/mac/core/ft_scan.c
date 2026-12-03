@@ -108,7 +108,9 @@ static void scan_next(struct onrp_mac *mac, uint64_t now)
 	while (ft->scan_ix < ft->n_chan) {
 		uint64_t t = mac_earliest(mac, now, ONRP_PHY_OP_RSSI);
 
-		if (ft->rescan) {
+		/* While beaconing, and a router's (its PT has a slot): whole
+		 * frames without an operation of its own (T3). */
+		if (ft->rescan || ft->resv[0].valid) {
 			t = mac_ft_frame_time(mac, mac_ft_quiet_frame(mac, t));
 		}
 
@@ -132,6 +134,34 @@ static void scan_next(struct onrp_mac *mac, uint64_t now)
 	scan_finish(mac, now);
 }
 
+/* A router's cell keeps off the channels of the cells near it (doc/stack/
+ * mesh.md section 12): all run on one frame grid, two on a channel
+ * collide, and a one-frame scan does not see sparse beacons — its
+ * parent's, those its parent named (its own parent's, its routers'), those
+ * its PT heard in its last search. */
+static bool in_use(const struct onrp_mac *mac, uint16_t carrier)
+{
+	const struct onrp_mac *pt = mac->ft.follow;
+
+	if (pt == NULL) {
+		return false;
+	}
+	if (carrier == pt->pt.ft.carrier) {
+		return true;
+	}
+	for (uint8_t i = 0; i < pt->pt.as.avoid.n_ch; i++) {
+		if (pt->pt.as.avoid.ch[i] == carrier) {
+			return true;
+		}
+	}
+	for (uint8_t i = 0; i < pt->pt.n_cand; i++) {
+		if (pt->pt.cand[i].carrier == carrier) {
+			return true;
+		}
+	}
+	return false;
+}
+
 void mac_ft_scan_start(struct onrp_mac *mac, uint64_t now, bool rescan)
 {
 	struct onrp_mac_ft_state *ft = &mac->ft;
@@ -139,11 +169,19 @@ void mac_ft_scan_start(struct onrp_mac *mac, uint64_t now, bool rescan)
 	int n = mac_chan_candidates(onrp_phy_caps(mac->env->phy), onrp_phy_carrier(mac->env->phy),
 				    mac->env->random(mac->env->ctx), list, ONRP_MAC_CHAN_MAX);
 
+	/* A router: none its neighbours use (in_use()); all taken: all. */
+	int k = 0;
+
 	memset(ft->chan, 0, sizeof(ft->chan));
-	for (int i = 0; i < n; i++) {
-		ft->chan[i].carrier = list[i];
-		ft->chan[i].max_dbm = INT8_MIN;
+	for (int pass = 0; pass < 2 && k == 0; pass++) {
+		for (int i = 0; i < n; i++) {
+			if (pass == 1 || !in_use(mac, list[i])) {
+				ft->chan[k].carrier = list[i];
+				ft->chan[k++].max_dbm = INT8_MIN;
+			}
+		}
 	}
+	n = k;
 	ft->n_chan = (uint8_t)n;
 	ft->scan_ix = 0;
 	ft->scan_retry = 0;

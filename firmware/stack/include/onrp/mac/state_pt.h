@@ -41,11 +41,24 @@ struct onrp_mac_pt_ra {
 	uint8_t subslots;
 	uint32_t req_hpc;     /* HPC of the request: the Association Nonce expected back */
 	uint32_t pdu_nonce;   /* the Beacon Nonce the request carries */
+	bool req_ft_mode;     /* the request says FT Mode (4.5) */
 };
 
 /* PT: its association (5.8). */
+/* PT: a change of operating mode (4.5: router, or PT only again). */
+enum onrp_mac_mode_change {
+	MAC_MODE_NONE = 0,
+	MAC_MODE_WANT,        /* beacons for a fresh nonce, then the request */
+	MAC_MODE_SENT,        /* the request went; the old slot meanwhile */
+};
+
 struct onrp_mac_pt_assoc {
 	uint8_t state;        /* enum onrp_mac_assoc_state */
+	bool ft_mode;         /* this association was asked for with FT Mode (a router) */
+	uint8_t mode_change;  /* enum onrp_mac_mode_change */
+	bool appointed;       /* the parent made it a router (route IE, E1) */
+	struct onrp_mac_route_ie avoid; /* ... and the channels near it, for the cell */
+	uint64_t idle_since;  /* a router: its cell without a child since (0: has one) */
 	bool was_assoc;       /* setup cause "re-association after error" */
 	uint64_t hold_until;  /* no request to hold_ft before (rejectTime) */
 	uint32_t hold_ft;
@@ -86,6 +99,10 @@ struct onrp_mac_pt_state {
 	struct onrp_mac_pt_ra ra;
 	struct onrp_mac_pt_assoc as;
 	struct onrp_mac_pt_data d; /* data on the allocation (4.2f) */
+	/* The link's cost × 8: 8 per transmission its TBs needed, each TB
+	 * 1/8 of the average (rule A1, doc/stack/mesh.md section 3); the
+	 * estimate from the beacon until measured; 0 not associated. */
+	uint16_t link_q;
 	/* Its link as the FT gave it (plan 4.7; pt_resp.c). */
 	struct onrp_airtime_link lk;
 };

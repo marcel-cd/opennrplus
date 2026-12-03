@@ -66,7 +66,7 @@ static void ft_mode_fill(const struct onrp_mac *mac, struct onrp_mac_assoc_req *
 {
 	const struct onrp_mac *ft = mac->router_ft;
 
-	if (ft == NULL || ft->ft.carrier == 0) {
+	if (ft == NULL || !ft->running || ft->ft.carrier == 0) {
 		return;
 	}
 	r->ft_mode = true;
@@ -92,8 +92,9 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 
 	int err = mac_updu_begin(mac, &b, ra->pdu, sizeof(ra->pdu), ft, sn, hpc, sec);
 
-	v.assoc_req.setup_cause =
-		mac->pt.as.was_assoc ? ONRP_MAC_SETUP_REASSOC_ERROR : ONRP_MAC_SETUP_INITIAL;
+	v.assoc_req.setup_cause = mac->pt.as.mode_change != MAC_MODE_NONE ? ONRP_MAC_SETUP_MODE_CHANGE
+				  : mac->pt.as.was_assoc ? ONRP_MAC_SETUP_REASSOC_ERROR
+							 : ONRP_MAC_SETUP_INITIAL;
 	v.assoc_req.power_const = mac->power_const;
 	v.assoc_req.n_flows = 1;
 	v.assoc_req.flow_ids[0] = ONRP_MAC_IE_UP_FLOW1;
@@ -102,6 +103,7 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 	v.assoc_req.harq_tx = (struct onrp_mac_harq_cfg){.processes = procs, .max_retx_delay = 30};
 	v.assoc_req.harq_rx = v.assoc_req.harq_tx;
 	ft_mode_fill(mac, &v.assoc_req);
+	ra->req_ft_mode = v.assoc_req.ft_mode;
 	err = add(&b, &v, err);
 	mac_rd_cap_fill(mac, &v);
 	err = add(&b, &v, err);
@@ -161,7 +163,10 @@ static void start_request(struct onrp_mac *mac, uint64_t now)
 	if (mac_pt_assoc_request(mac) != 0) {
 		return;
 	}
-	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_RA);
+	/* A change of operating mode keeps the association meanwhile. */
+	if (mac->pt.as.mode_change == MAC_MODE_NONE) {
+		mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_RA);
+	}
 	mac_pt_ra_begin(mac, MAC_RA_REQUEST, now);
 }
 
@@ -186,12 +191,14 @@ void mac_pt_assoc_drop(struct onrp_mac *mac, uint8_t event, uint8_t cause, bool 
 	}
 }
 
-/* A router's PT asks once its FT has a channel (FT Mode, plan 4.5). */
+/* A router's PT asks once its running FT has a channel (FT Mode, plan
+ * 4.5); one whose FT does not run (not appointed) asks as a PT. */
 static bool can_start(const struct onrp_mac *mac)
 {
 	return !mac->assoc_off && mac->pt.ra.rach_ok && mac->pt.ra.has_nonce &&
 	       (!mac_sec_on(mac) || mac_keys_ready(mac)) &&
-	       (mac->router_ft == NULL || mac->router_ft->ft.carrier != 0);
+	       (mac->router_ft == NULL || !mac->router_ft->running ||
+		mac->router_ft->ft.carrier != 0);
 }
 
 void mac_pt_assoc_synced(struct onrp_mac *mac, uint64_t now)
@@ -203,6 +210,12 @@ void mac_pt_assoc_synced(struct onrp_mac *mac, uint64_t now)
 	}
 	if (mac->assoc_off && as->state == ONRP_MAC_ASSOC_DONE) {
 		mac_pt_assoc_release(mac, now);
+		return;
+	}
+	/* 4.5: a fresh beacon in hand — the request that changes the mode. */
+	if (as->state == ONRP_MAC_ASSOC_DONE && as->mode_change == MAC_MODE_WANT && can_start(mac)) {
+		as->mode_change = MAC_MODE_SENT;
+		start_request(mac, now);
 		return;
 	}
 	if (as->state != ONRP_MAC_ASSOC_NONE || !can_start(mac)) {
@@ -237,7 +250,9 @@ void mac_pt_assoc_lost(struct onrp_mac *mac)
 void mac_pt_assoc_sent(struct onrp_mac *mac, uint8_t job)
 {
 	if (job == MAC_RA_REQUEST) {
-		mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_WAIT);
+		if (mac->pt.as.mode_change == MAC_MODE_NONE) {
+			mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_WAIT);
+		}
 		return;
 	}
 	/* 5.8.6: released once the PHY confirms the transmission. */

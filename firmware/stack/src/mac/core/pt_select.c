@@ -9,9 +9,12 @@
  *     channel and time of the next one (5.1.4 step 5).
  *  2. RSSI-2 >= MIN_SENSITIVITY_LEVEL + MIN_QUALITY (step 2);
  *     MIN_QUALITY from the FT's Cluster Beacon.
- *  3. Of those: the lowest route cost (Route Info IE), then the highest
- *     RSSI-2 (step 3, A1: no Load Info). An FT without a Route Info IE
- *     ranks behind every one with it (impl.).
+ *  3. Of those: the lowest own route cost through it ("calculate its
+ *     own route cost to detected RDs": its Route Info IE's cost + the
+ *     link's, estimated from the beacon, + the node's own cost; plan
+ *     4.5, mesh_cost.c), then the highest RSSI-2 (step 3, A1: no Load
+ *     Info). An FT without a Route Info IE ranks behind every one with
+ *     it (impl.).
  *  4. None passes 2: the highest RSSI-2 (step 4, "may").
  *  A pledge (onrp_mac_pledge_set()) takes only FTs whose last beacon
  *  announced joining with the CoJP endpoint (J1, TS 103 874-2 7.2.1.4);
@@ -22,7 +25,7 @@
 #include <onrp/mac/codes.h>
 #include <onrp/mac/core.h>
 
-#include "core_priv.h"
+#include "assoc_priv.h"
 
 /* MIN_SENSITIVITY_LEVEL (TS 103 636-4 5.1.4): the reference sensitivity
  * of TS 103 636-2 Table 7.2-1, bands 1-12/22-24 at 1.728 MHz: -99.7 dBm.
@@ -124,11 +127,27 @@ static bool quality_ok(const struct onrp_mac_ft_seen *c)
 	return 5 * (int32_t)c->rssi_2 >= MIN_SENSITIVITY_DDB + 10 * (int32_t)q;
 }
 
-/* a before b among FTs that pass the quality check (A1). */
-static bool preferred(const struct onrp_mac_ft_seen *a, const struct onrp_mac_ft_seen *b)
+/* Within WEAK_DB of the quality line (impl.: "near MinQuality",
+ * doc/stack/mesh.md section 3). */
+#define WEAK_DB 6
+
+bool mac_pt_ft_weak(const struct onrp_mac_ft_seen *c)
 {
-	if (a->route_cost != b->route_cost) {
-		return a->route_cost < b->route_cost;
+	int32_t q = 0;
+
+	(void)onrp_mac_code_value(ONRP_MAC_CODE_QUALITY_DB, c->min_quality, &q);
+	return 5 * (int32_t)c->rssi_2 < MIN_SENSITIVITY_DDB + 10 * (q + WEAK_DB);
+}
+
+/* a before b among FTs that pass the quality check (A1). */
+static bool preferred(const struct onrp_mac *mac, const struct onrp_mac_ft_seen *a,
+		      const struct onrp_mac_ft_seen *b)
+{
+	uint16_t ca = mac_pt_cost_through(mac, a, false);
+	uint16_t cb = mac_pt_cost_through(mac, b, false);
+
+	if (ca != cb) {
+		return ca < cb;
 	}
 	return a->rssi_2 > b->rssi_2;
 }
@@ -147,7 +166,7 @@ int mac_pt_choose(const struct onrp_mac *mac)
 			continue;
 		}
 		if (best < 0 || (ok && !best_ok) ||
-		    (ok == best_ok && (ok ? preferred(c, &pt->cand[best])
+		    (ok == best_ok && (ok ? preferred(mac, c, &pt->cand[best])
 					  : c->rssi_2 > pt->cand[best].rssi_2))) {
 			best = i;
 			best_ok = ok;
@@ -158,9 +177,10 @@ int mac_pt_choose(const struct onrp_mac *mac)
 
 		mac_log(mac, ONRP_MAC_LOG_INF,
 			"PT: %u FT(s) heard, chose 0x%08x of network 0x%08x on channel %u (cost %u, "
-			"RSSI %d dBm%s)",
-			pt->n_cand, (unsigned int)c->long_id, (unsigned int)c->network_id, c->carrier,
-			c->route_cost, c->rssi_2 / 2, best_ok ? "" : ", below MIN_QUALITY");
+			"ours %u, RSSI %d dBm%s)",
+			pt->n_cand, (unsigned int)c->long_id, (unsigned int)c->network_id,
+			c->carrier, c->route_cost, mac_pt_cost_through(mac, c, false),
+			c->rssi_2 / 2, best_ok ? "" : ", below MIN_QUALITY");
 	}
 	return best;
 }

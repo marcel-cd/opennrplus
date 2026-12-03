@@ -67,6 +67,7 @@ int onrp_mac_status_get(const struct onrp_mac *mac, struct onrp_mac_status *st)
 		st->drift_valid = pt->drift_valid;
 		st->rssi_2 = pt->ft.rssi_2;
 		st->route_cost = pt->ft.route_cost;
+		st->link_cost = pt->as.state == ONRP_MAC_ASSOC_DONE ? mac_pt_link_cost(mac) : 0U;
 	}
 	return 0;
 }
@@ -171,10 +172,10 @@ int onrp_mac_status_format(const struct onrp_mac_status *st, char *buf, size_t c
 		q1_str(st->rssi_2, r);
 		n += mac_fmt(buf, cap, n,
 			     "PT 0x%08x (0x%04x) %s, FT 0x%08x on channel %u, SFN %u, drift %d ppb, "
-			     "RSSI %s dBm, cost %u\n",
+			     "RSSI %s dBm, cost %u, link %u\n",
 			     (unsigned int)st->long_id, st->short_id, onrp_mac_state_str(st->state),
 			     (unsigned int)st->ft_long_id, st->carrier, st->anchor_sfn,
-			     (int)st->drift_ppb, r, st->route_cost);
+			     (int)st->drift_ppb, r, st->route_cost, st->link_cost);
 		n += mac_fmt(buf, cap, n,
 			     "beacons %u, missed %u, syncs %u, lost %u, FTs in last pass %u, "
 			     "RX errors %u\n",

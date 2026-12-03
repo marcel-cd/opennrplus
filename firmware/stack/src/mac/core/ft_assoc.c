@@ -178,7 +178,7 @@ static void take(struct onrp_mac *mac, struct onrp_mac_child *c, const struct ma
 	c->snr = rx->snr;
 	c->req_hpc = u->hpc;
 	c->req_psn = u->hdr.sn;
-	(void)mac;
+	mac_ft_route_take(mac, c, u); /* E1 */
 }
 
 static void request(struct onrp_mac *mac, const struct mac_updu *u,

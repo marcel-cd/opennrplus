@@ -27,6 +27,10 @@
 	X(RACH_CW_MIN_SIG, rach.cw_min_sig, 0, 7)                                                  \
 	X(RACH_CW_MAX_SIG, rach.cw_max_sig, 0, 7)                                                  \
 	X(ASSOC_MAX_CHILDREN, assoc.max_children, 1, ONRP_MAC_CHILD_MAX)                           \
+	X(MESH_ROUTERS_PER_PARENT, mesh.routers_per_parent, 0, 8)                                  \
+	X(MESH_ROUTER_MAX_COST, mesh.router_max_cost, 8, 254)                                      \
+	X(MESH_COST, mesh.cost, 0, 1)                                                              \
+	X(MESH_ROUTER_IDLE_S, mesh.router_idle_s, 60, 65535)                                       \
 	X(JOIN_MAX_PLEDGES, join.max_pledges, 0, 255)                                              \
 	X(JOIN_PLEDGE_TIME_S, join.pledge_time_s, 1, 65535)                                        \
 	X(JOIN_WINDOW_S, join.window_s, 1, 65535)                                                  \

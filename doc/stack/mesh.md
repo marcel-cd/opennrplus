@@ -174,6 +174,27 @@ first" spreads routers when a parent knows only signal strength; and
 whether tight limits leave nodes without a parent that a spare could
 have served.
 
+**Built in 4.5b (simulator, 2026-12-03)**:
+
+- The parent asks once a Cluster Beacon period, one child at a time:
+  of the children that may route, associated a period at least, heard
+  well (their UL TBs need 2 transmissions or fewer, measured by the
+  parent), the weakest. The ask is the OpenNR+ route IE in its answers
+  until the child re-associates with FT Mode (setup cause "change
+  operating mode", by random access before its cell starts — rule T3);
+  that keeps the child's link, HARQ and queue, only its slot changes.
+  Not taken up in 30 s it lapses.
+- **Idle routers give the role back** (the user 2026-12-03, choice
+  "b"): in a first run most appointed routers had nobody to serve —
+  30 nodes in a hall with 2, 3 and 4 routers per parent gave 8, 9 and
+  19 routers, of them 5, 7 and 14 without a child; in one room every
+  router was idle. A router without a child for `mesh.router_idle_s`
+  (300 s) re-associates as PT only; its parent then asks no more on its
+  own — the next at the edge would be idle too — and routers come on
+  need only ("route for me"). With that: the hall ends with 2 routers,
+  both serving, every node with a parent, 3 levels (12, 12, 5 nodes);
+  the room with none.
+
 What was looked at before (2026-12-03): the standard leaves the choice
 to the device (-1 5.3.1); ETSI's evaluation simulated 0.1 % and 0.5 %
 of the devices as routers (TR 103 810, A.4.3); a 2026 study of DECT NR+
@@ -432,10 +453,20 @@ its one registration. Routers keep no routes.
 ## 12 Many cells
 
 - **Channel:** a router scans before it starts its cell and takes the
-  quietest channel that is not its parent's (-4 5.1.2). Band 1 has 11.
-  With more cells in range than channels, cells share one: the scan's
-  map of busy subslots (built) decides where the frame starts, and the
-  check before each window (-4 5.1.3, built) covers the rest.
+  quietest channel that no cell near it uses (-4 5.1.2). Band 1 has 11.
+  All cells run on one frame grid (rule T3), so two cells in range on
+  one channel collide — in their beacons and in their children's
+  slots — and a scan of one frame per channel does not see another
+  cell's sparse beacons (simulator, 4.5b: a router two levels down took
+  the gateway's channel; the nodes between lost the gateway's beacons
+  to its Network Beacons). So "near it" is told, not measured: its
+  parent's channel, those its parent names in the route IE (its own
+  parent's, its routers' — from their FT Mode requests), and those of
+  the cells its PT heard in its last search. Its parent asks one child
+  at a time, so two do not choose at once. Only when every channel is
+  taken does it share one, the quietest; the scan's map of busy
+  subslots and the check before each window (-4 5.1.3, built) then do
+  what they can.
 - **One radio:** while a router talks to its parent it is not in its
   own cell; its parent's slot wins, its frame keeps that block free.
 - **Time:** each cell has its own frame. A router runs it at its
@@ -476,6 +507,7 @@ others the network's.
 | `mesh.routers_per_parent` | 3 | 0–8, at most `assoc.max_children` | more routers per cell: more reach and spares in use, more cells on the air |
 | `mesh.router_max_cost` | 64 | 8–254 | nodes further out or on worse links may route: a deeper tree (8 per perfect hop), a longer "no route" wait (2 s per 8) |
 | `mesh.cost` | quality | quality, hops | — (section 3) |
+| `mesh.router_idle_s` | 300 | 60–65535 | a router without a child keeps its cell longer before it gives the role back (choice b, 4.5b) |
 | `mesh.orphan_hold_s` | 60 | 0–600 | children ride out longer gaps, but wait longer for a parent that will not come back |
 | `mesh.scan_interval_s` | 0; routers 300 | 0, 60–86400 | (0: never) a better parent is found later; less receiving, fewer of a router's own windows missed |
 | `mesh.move_gain` | 12 | 0–64 | fewer moves: the other path must be this much cheaper (8 = one transmission) |
@@ -584,6 +616,15 @@ Decided by the user 2026-12-03:
   few in flight, repeated until confirmed, across restarts and outages;
   what a full ring dropped is counted): in 4.5 too, in the node
   application, not in the stack — "yes" (read as: part of 4.5).
+
+- **Idle routers give the role back** (4.5b, section 1): a router
+  without a child for `mesh.router_idle_s` (300 s) re-associates as PT
+  only; its parent then makes routers on need only — the user: "yes b"
+  (proposed by Claude after the first hall run: 14 of 19 routers had no
+  child).
+- **A router's channel is told, not measured** (4.5b, section 12): its
+  parent names the channels near it in the route IE; proposed by Claude
+  after the hall run lost nodes to two cells on one channel.
 
 Nothing is left to decide here. The rules are recorded in
 `doc/architecture.md` (E1, L1, H1, F1, Q1; A1 reworded: a cost, no

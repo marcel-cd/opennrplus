@@ -193,6 +193,8 @@ void mac_ft_start(struct onrp_mac *mac, uint64_t now)
 	(void)onrp_phy_harq_responder_set(mac->env->phy, NULL, NULL);
 	memset(ft->utx, 0, sizeof(ft->utx));
 	memset(ft->child, 0, sizeof(ft->child));
+	ft->route_next = 0;
+	ft->by_need = false; /* a new cell: its children are new (E1) */
 	memset(ft->dlq, 0, sizeof(ft->dlq));
 	ft->t2_valid = false;
 	ft->fm = (struct onrp_mac_fmap_info){0};
@@ -210,6 +212,7 @@ void mac_ft_start(struct onrp_mac *mac, uint64_t now)
 		mac_log(mac, ONRP_MAC_LOG_WRN, "radio.channel %u: not in the radio's bands, scanning",
 			want);
 	}
+	mac_ft_follow_prepare(mac, now); /* a router: its PT's slot kept free */
 	mac->state = ONRP_MAC_STATE_SCAN;
 	mac_ft_scan_start(mac, now, false);
 }

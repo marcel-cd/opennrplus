@@ -30,7 +30,7 @@ extern "C" {
  * reconfig. */
 struct onrp_mac_ie_val {
 	uint8_t type; /* enum onrp_mac_ie_type */
-	uint8_t prop; /* ONRP_MAC_IE_ESCAPE: 0 or ONRP_MAC_PROP_AIRTIME */
+	uint8_t prop; /* ONRP_MAC_IE_ESCAPE: 0, ONRP_MAC_PROP_AIRTIME or _ROUTE */
 	union {
 		struct onrp_mac_network_beacon nb;
 		struct onrp_mac_cluster_beacon cb;
@@ -50,6 +50,7 @@ struct onrp_mac_ie_val {
 		struct onrp_mac_assoc_ctrl assoc_ctrl;
 		struct onrp_mac_time_corr time_corr;
 		struct onrp_mac_airtime_ie airtime;
+		struct onrp_mac_route_ie route;
 	};
 };
 

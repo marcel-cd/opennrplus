@@ -149,6 +149,10 @@ int onrp_mac_keys_drop(struct onrp_mac *mac, uint8_t index);
 /* The Key Index sealing, or -ENOENT without keys. */
 int onrp_mac_keys_index(const struct onrp_mac *mac);
 
+/* The node's own cost (mesh.own_cost, plan 4.5, rule A1): set by its
+ * application, which knows why — added to its cost as a router; 255: it
+ * never routes. Default 0. */
+int onrp_mac_own_cost_set(struct onrp_mac *mac, uint8_t cost);
 /* PT: battery powered. Sets Power const in the Association Request, so
  * the FT uses the battery allocation class (impl., doc/stack/mac.md). */
 int onrp_mac_power_constrained_set(struct onrp_mac *mac, bool on);

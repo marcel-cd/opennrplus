@@ -1,0 +1,109 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * MAC core, PT: routing on its parent's word (plan 4.5, rule E1).
+ *
+ *  - The parent's route IE (in its answers, ft_route.c): asked to route
+ *    and it still may (mesh_cost.c), it indicates ONRP_MAC_IND_ROUTE —
+ *    the node starts its FT, which chooses its channel; asked to stop, it
+ *    indicates that too and the node stops its FT.
+ *  - Whether its FT runs is what it tells its parent: when that differs
+ *    from what its association said, a new Association Request with setup
+ *    cause "change operating mode" (-4 6.4.2.4) — FT Mode with the FT's
+ *    channel and beacons, or PT only — by random access (5.8.4). For a
+ *    fresh Beacon Nonce it follows the parent's Cluster Beacons again
+ *    meanwhile; it keeps its slot, its link and its queue until the
+ *    answer (pt_resp.c: the new slot then, nothing else restarts). Before
+ *    its cell's first beacon, so the radio has room (rule T3).
+ */
+
+#include <onrp/mac/core.h>
+
+#include "data_priv.h"
+
+static void indicate(struct onrp_mac *mac, bool route)
+{
+	const struct onrp_mac_ind ind = {
+		.type = ONRP_MAC_IND_ROUTE,
+		.route = {.route = route, .parent_long_id = mac->pt.ft.long_id},
+	};
+
+	mac_indicate(mac, &ind);
+}
+
+void mac_pt_route_ie(struct onrp_mac *mac, const struct onrp_mac_route_ie *ie)
+{
+	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	bool route = ie->route;
+
+	if (route) {
+		as->avoid = *ie; /* the channels near its parent, for its cell */
+	}
+	/* One that may not route (any more) lets the ask lapse. */
+	if (route == as->appointed || (route && !mac_pt_can_route(mac))) {
+		return;
+	}
+	as->appointed = route;
+	mac->stats.appointed += route;
+	mac_log(mac, ONRP_MAC_LOG_INF, "PT: 0x%08x %s", (unsigned int)mac->pt.ft.long_id,
+		route ? "makes it a router" : "ends its routing");
+	indicate(mac, route);
+}
+
+/* Its cell without a child for mesh.router_idle_s: the role back (the
+ * user's choice b, 2026-12-03) — the node stops its FT, the mode change
+ * says PT only. */
+static bool idle(struct onrp_mac *mac, const struct onrp_mac *ft, uint64_t now)
+{
+	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+
+	if (ft->state != ONRP_MAC_STATE_BEACON || mac_ft_child_count(ft) > 0) {
+		as->idle_since = 0;
+		return false;
+	}
+	if (as->idle_since == 0) {
+		as->idle_since = now;
+	}
+	return now - as->idle_since >=
+	       ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.mesh.router_idle_s * 1000U);
+}
+
+void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now)
+{
+	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	const struct onrp_mac *ft = mac->router_ft;
+	bool routes = ft != NULL && ft->running && ft->ft.carrier != 0;
+
+	if (routes && as->ft_mode && as->mode_change == MAC_MODE_NONE && idle(mac, ft, now)) {
+		as->appointed = false;
+		as->idle_since = 0;
+		mac->stats.gave_back++;
+		mac_log(mac, ONRP_MAC_LOG_INF, "PT: no child for %u s, gives the role back",
+			mac->cfg.mesh.router_idle_s);
+		indicate(mac, false);
+		return;
+	}
+
+	if (as->state != ONRP_MAC_ASSOC_DONE || as->mode_change != MAC_MODE_NONE ||
+	    routes == as->ft_mode) {
+		return;
+	}
+	as->mode_change = MAC_MODE_WANT;
+	mac_log(mac, ONRP_MAC_LOG_INF, "PT: tells 0x%08x it %s", (unsigned int)mac->pt.ft.long_id,
+		routes ? "routes" : "no longer routes");
+	mac_pt_cb_resume(mac, now); /* a fresh Beacon Nonce, the RACH IE */
+}
+
+void mac_pt_mode_rejected(struct onrp_mac *mac)
+{
+	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+
+	as->mode_change = MAC_MODE_NONE;
+	mac_log(mac, ONRP_MAC_LOG_WRN, "PT: 0x%08x refused the change",
+		(unsigned int)mac->pt.ft.long_id);
+	if (as->appointed) {
+		as->appointed = false;
+		indicate(mac, false);
+	}
+}

@@ -25,7 +25,7 @@ extern "C" {
 #endif
 
 /* Layout of struct onrp_mac_cfg; bumped whenever a field changes. */
-#define ONRP_MAC_CFG_FORMAT 6U /* 4.10: MCS, door and security mode fixed */
+#define ONRP_MAC_CFG_FORMAT 7U /* 4.5: mesh */
 
 /* Airtime policy fields the configuration sets (plan 4.7,
  * <onrp/mac/airtime.h>): at most this many; the others keep their
@@ -59,6 +59,12 @@ struct onrp_mac_fixed {
 /* 0, or -EINVAL with the reason in *why (if why != NULL). */
 int onrp_mac_fixed_check(const struct onrp_mac_fixed *f, const char **why);
 
+/* mesh.cost (doc/stack/mesh.md section 3). */
+enum onrp_mac_cost {
+	ONRP_MAC_COST_QUALITY = 0, /* 8 per transmission a block needs, measured */
+	ONRP_MAC_COST_HOPS = 1,    /* 8 per link, whatever the link */
+};
+
 struct onrp_mac_cfg {
 	uint16_t format;   /* ONRP_MAC_CFG_FORMAT */
 	uint32_t version;  /* network configuration version (cloud); 0 = firmware defaults */
@@ -87,6 +93,19 @@ struct onrp_mac_cfg {
 			int32_t value;
 		} kv[ONRP_MAC_AIRTIME_KV_MAX];
 	} airtime;
+	struct {
+		/* The mesh (plan 4.5, doc/stack/mesh.md; rules E1, A1): routers
+		 * a parent appoints among its children (<= max_children); a
+		 * node says it can route only while its cost through its parent
+		 * is at most router_max_cost; the cost counts a link's
+		 * transmissions (quality) or 8 per link (hops). */
+		uint8_t routers_per_parent;
+		uint8_t router_max_cost;
+		uint8_t cost;          /* enum onrp_mac_cost */
+		/* A router without a child this long gives the role back (the
+		 * user 2026-12-03: "yes b"). */
+		uint16_t router_idle_s;
+	} mesh;
 	struct {
 		/* FT: children it accepts (<= ONRP_MAC_CHILD_MAX); more get
 		 * reject cause "no sufficient HW capacity" (Table 6.4.2.5-2). */

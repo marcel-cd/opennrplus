@@ -43,11 +43,15 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/alloc.c
   ${CMAKE_CURRENT_LIST_DIR}/core/tb.c
   ${CMAKE_CURRENT_LIST_DIR}/core/updu.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/rd_cap.c
   ${CMAKE_CURRENT_LIST_DIR}/core/assoc_api.c
   ${CMAKE_CURRENT_LIST_DIR}/core/keys.c
   ${CMAKE_CURRENT_LIST_DIR}/core/status_assoc.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_follow.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_resv.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/mesh_cost.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_route.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_route.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_work.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_lms.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_utx.c
@@ -72,6 +76,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_data.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_data.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_harq.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_dl.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_t2.c
 )
 

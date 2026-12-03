@@ -667,6 +667,20 @@ a to f are proven in the simulator, one scenario per case of
   children. Done when: "30 in one room", "30 over a hall" and "a node
   out of every router's range" give their numbers, and no node that a
   spare could serve stays alone.
+  **Built so far (simulator, 2026-12-03):** the measured cost and the
+  choice by it; the mesh keys (`mesh.routers_per_parent`,
+  `mesh.router_max_cost`, `mesh.cost`, `mesh.router_idle_s`; the first
+  never above `assoc.max_children`, checked at validation and build);
+  the appointment and its re-association; idle routers giving the role
+  back (the user's choice b); a router's channel off the channels near
+  it. "30 in one room", 2 / 3 / 4 per parent: every router gives the
+  role back, all 29 stay with the gateway. "30 over a hall": 2 routers
+  remain, both serving, every node with a parent, 3 levels, 348 / 348
+  reports in 2 min. Every test checks rule T3 (no overlap, nothing late,
+  no window refused). Moved to 4.5c: a router's ordinary slot until it
+  has children (a new slot needs the plan made again). Open: "route
+  for me" — how a node without a parent finds a member to ask (a
+  continuous RX does not receive members' format-000 uplinks).
 - **4.5c Healing (L1, H1).** "No route", the four loop rules, the hold
   with "memory full" and the release after it; two backups; pauses
   that grow when nothing is found; moving to a better parent
