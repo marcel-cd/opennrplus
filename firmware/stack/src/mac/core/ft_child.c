@@ -2,22 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * MAC core, FT: the child table and where a child's block goes (R1;
- * TS 103 636-4 5.4.2; doc/stack/mac.md "Allocation per child").
- *
- * A position is a phase (frame mod repeat) and a block of the grid of
- * its link's length (fmap.c): repeat × blocks positions per grid
- * (repetition 250, length 2: 250 × 6 = 1500). The first one tried is
- * hash(Long RD ID) mod that count; on a clash the next one (impl.). A
- * position is usable when
- *   - its UL and DL subslots are not busy (5.1.2 step 8), all-free
- *     ones first, then "possible" (5.4.2);
- *   - a block overlapping the beacon area never meets a beacon frame,
- *     one overlapping the door or the response block never a door frame
- *     (decision c: skipped only in those frames — with periodic beacons
- *     and doors that is a property of the phase);
- *   - no other child's block meets it in any frame.
- * A child silent for keepalive.forget_after UL periods is lost (5.8.7).
+ * MAC core, FT: the child table — finding, adding, freeing a child, the
+ * subslots its blocks use in a frame, what the status shows of it, one
+ * that went silent (5.8.7: keepalive.forget_after UL periods) and one that
+ * releases itself (5.8.6). Where a child's block goes: ft_alloc.c.
  */
 
 #include <errno.h>
@@ -96,82 +84,12 @@ bool mac_ft_span_used(const struct onrp_mac *mac, uint32_t f, uint64_t span)
 			return true;
 		}
 	}
-	return false;
+	return mac_ft_resv_hit(mac, f, span); /* a router's parent slot (4.5) */
 }
 
 bool mac_ft_block_used(const struct onrp_mac *mac, uint32_t f, uint8_t blk)
 {
 	return mac_ft_span_used(mac, f, mac_fmap_span(&mac->ft.fm, blk));
-}
-
-static bool usable(const struct onrp_mac *mac, const struct onrp_mac_alloc *a, bool strict,
-		   const struct onrp_mac_child *self)
-{
-	const struct onrp_mac_ft_state *ft = &mac->ft;
-	uint64_t mask = mac_alloc_mask(&ft->fm, a);
-
-	if (!mac_ft_lms_free(mac, mask) || (strict && (ft->lms_possible & mask) != 0)) {
-		return false;
-	}
-	if (mac_alloc_hits_beacon(&ft->fm, a) &&
-	    (mac_alloc_meets(a, ft->next_cb, mac->par.cluster_period_frames) ||
-	     mac_alloc_meets(a, ft->next_nb, mac->par.network_period_frames))) {
-		return false;
-	}
-	if (mac_alloc_hits_door(&ft->fm, a) &&
-	    mac_alloc_meets(a, 0, mac->cfg.rach.every_frames)) {
-		return false;
-	}
-	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *c = &ft->child[i];
-
-		if (c->used && c != self && mac_alloc_clash(&ft->fm, a, &c->alloc)) {
-			return false;
-		}
-	}
-	return true;
-}
-
-int mac_ft_alloc_pick(const struct onrp_mac *mac, uint32_t long_id,
-		      const struct onrp_airtime_link *k, uint32_t after,
-		      const struct onrp_mac_child *self, struct onrp_mac_alloc *out)
-{
-	uint8_t r = k->repetition;
-	uint32_t blocks = mac_fmap_blocks(&mac->ft.fm, k->length);
-	uint32_t total = (uint32_t)r * blocks;
-
-	if (r == 0) {
-		return -ENOENT;
-	}
-	if (total == 0) {
-		return -ENOSPC;
-	}
-
-	uint32_t p0 = mac_alloc_hash(long_id) % total;
-
-	for (int strict = 1; strict >= 0; strict--) {
-		for (uint32_t i = 0; i < total; i++) {
-			uint32_t p = (p0 + i) % total;
-			struct onrp_mac_alloc a = {
-				.valid = true,
-				.block = (uint8_t)(p % blocks),
-				.part = k->length,
-				.repeat = r,
-				.listen_every = k->listen_every,
-				.first = p / blocks, /* the phase */
-			};
-
-			if (!usable(mac, &a, strict != 0, self)) {
-				continue;
-			}
-			/* The first occurrence after the response's frame,
-			 * at most `repeat` frames on (one SFN value names it). */
-			a.first = after + 1U + (a.first + r - (after + 1U) % r) % r;
-			*out = a;
-			return 0;
-		}
-	}
-	return -ENOSPC;
 }
 
 void mac_ft_child_info(const struct onrp_mac *mac, const struct onrp_mac_child *c,
@@ -253,4 +171,37 @@ void mac_ft_child_forget(struct onrp_mac *mac, uint64_t now)
 		mac_ft_child_free(mac, c);
 		mac_assoc_indicate(mac, &a);
 	}
+}
+
+/* Association Release from a child (5.8.6). */
+void mac_ft_child_release_rx(struct onrp_mac *mac, const struct mac_updu *u)
+{
+	struct onrp_mac_child *c = mac_ft_child_find(mac, u->hdr.tx_addr);
+
+	/* The child's link counter only goes up (S1): a release not newer
+	 * than its request is a replay. */
+	if (c == NULL || (u->secured && (((uint64_t)u->hpc << 12) | u->hdr.sn) <=
+						(((uint64_t)c->req_hpc << 12) | c->req_psn))) {
+		mac->stats.replay += c != NULL;
+		return;
+	}
+	/* A plain release ends a join link only, never a secured one. */
+	if (!u->secured && mac_link_sec(mac, c)) {
+		mac->stats.sec_err++;
+		return;
+	}
+
+	struct onrp_mac_assoc_ind a = {
+		.event = ONRP_MAC_ASSOC_RELEASED,
+		.peer_long_id = c->long_id,
+		.peer_short_id = c->short_id,
+		.cause = u->rel.cause,
+		.by_peer = true,
+		.power_const = c->power_const,
+		.ft_mode = c->ft_mode,
+	};
+
+	mac->stats.releases++;
+	mac_ft_child_free(mac, c);
+	mac_assoc_indicate(mac, &a);
 }

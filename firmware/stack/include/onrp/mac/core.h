@@ -115,6 +115,14 @@ int onrp_mac_config_set(struct onrp_mac *mac, const struct onrp_mac_cfg *cfg);
  * parent's route (4.5). */
 int onrp_mac_ft_route_set(struct onrp_mac *mac, uint32_t sink, uint8_t cost);
 
+/* A router (plan 4.5): `ft` runs its cell on `pt`'s parent grid — rate
+ * and phase, its first beacon once `pt` is associated — and keeps `pt`'s
+ * slot free; `pt` asks its parent as a router (Association Request with
+ * FT Mode, TS 103 636-4 6.4.2.4) once `ft` has its channel. Both on one
+ * radio through <onrp/phy/mux.h>, `pt` first. Call after onrp_mac_init()
+ * of both, before the start of `ft`. 0 or -EINVAL. */
+int onrp_mac_ft_follow(struct onrp_mac *ft, struct onrp_mac *pt);
+
 /* State, identities, grid and counters. */
 int onrp_mac_status_get(const struct onrp_mac *mac, struct onrp_mac_status *st);
 
@@ -162,6 +170,9 @@ int onrp_mac_pledge_search_set(struct onrp_mac *mac, const struct onrp_mac_pledg
 /* The link to `peer` (FT: a child's Long RD ID; PT: ignored) is such a
  * join link: no MAC security although the network uses it. */
 bool onrp_mac_link_pledge(const struct onrp_mac *mac, uint32_t peer);
+/* FT: the child `long_id` routes — its Association Request said FT
+ * Mode (6.4.2.4), so it may send others' uplinks (plan 4.5). */
+bool onrp_mac_child_routes(const struct onrp_mac *mac, uint32_t long_id);
 
 /* FT: joining open (rule J1, plan 4.9) for `seconds` from now, or
  * ONRP_MAC_JOIN_UNTIL_CLOSED; 0 closes. While open its beacons carry the

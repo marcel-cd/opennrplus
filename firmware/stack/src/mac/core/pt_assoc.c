@@ -58,6 +58,24 @@ static int add(struct onrp_mac_pdu_builder *b, const struct onrp_mac_ie_val *v, 
 	return err < 0 ? err : onrp_mac_pdu_add(b, v);
 }
 
+/* A router (plan 4.5): FT Mode with its FT's beacons (6.4.2.4) —
+ * the periods, its channel, and as Time to next the phase its frames
+ * keep after the parent's (ft_follow.c; impl.: the request comes before
+ * its first beacon, the phase is what it can promise). */
+static void ft_mode_fill(const struct onrp_mac *mac, struct onrp_mac_assoc_req *r)
+{
+	const struct onrp_mac *ft = mac->router_ft;
+
+	if (ft == NULL || ft->ft.carrier == 0) {
+		return;
+	}
+	r->ft_mode = true;
+	r->nb_period = (uint8_t)onrp_mac_nb_period_code(ft->cfg.beacon.network_period_ms);
+	r->cb_period = (uint8_t)onrp_mac_cb_period_code(ft->cfg.beacon.cluster_period_ms);
+	r->next_cluster_channel = ft->ft.carrier;
+	r->time_to_next_us = mac_ft_follow_phase(ft) * 10000U;
+}
+
 int mac_pt_assoc_request(struct onrp_mac *mac)
 {
 	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
@@ -83,6 +101,7 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 	 * 500 ms (code 30), revisit with data on the allocation (4.2f). */
 	v.assoc_req.harq_tx = (struct onrp_mac_harq_cfg){.processes = procs, .max_retx_delay = 30};
 	v.assoc_req.harq_rx = v.assoc_req.harq_tx;
+	ft_mode_fill(mac, &v.assoc_req);
 	err = add(&b, &v, err);
 	mac_rd_cap_fill(mac, &v);
 	err = add(&b, &v, err);
@@ -167,10 +186,12 @@ void mac_pt_assoc_drop(struct onrp_mac *mac, uint8_t event, uint8_t cause, bool 
 	}
 }
 
+/* A router's PT asks once its FT has a channel (FT Mode, plan 4.5). */
 static bool can_start(const struct onrp_mac *mac)
 {
 	return !mac->assoc_off && mac->pt.ra.rach_ok && mac->pt.ra.has_nonce &&
-	       (!mac_sec_on(mac) || mac_keys_ready(mac));
+	       (!mac_sec_on(mac) || mac_keys_ready(mac)) &&
+	       (mac->router_ft == NULL || mac->router_ft->ft.carrier != 0);
 }
 
 void mac_pt_assoc_synced(struct onrp_mac *mac, uint64_t now)

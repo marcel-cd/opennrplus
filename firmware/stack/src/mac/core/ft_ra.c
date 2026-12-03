@@ -59,7 +59,9 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 {
 	struct onrp_mac_child_data *d = &c->d;
 	uint8_t hd = onrp_phy_harq_delay(mac->env->phy);
-	uint64_t open = onrp_phy_harq_resp_time(rx->stf_time, rx->plcf.subslots, mac->ft.frame0, hd);
+	/* The grid from the frame it came in (a router's drifts, 4.5). */
+	uint64_t grid = mac_ft_frame_time(mac, mac_ft_frame_of(mac, rx->stf_time));
+	uint64_t open = onrp_phy_harq_resp_time(rx->stf_time, rx->plcf.subslots, grid, hd);
 	uint64_t from = ONRP_MAX(open, mac_earliest(mac, mac_now(mac), ONRP_PHY_OP_TX));
 	bool dl = d->dl_state == MAC_DL_READY && d->dl_ix != MAC_NO_IX && !d->dl_utx && !fresh;
 	uint8_t pdu[ONRP_MAC_TB_MAX];

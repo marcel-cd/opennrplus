@@ -64,15 +64,19 @@ static void rec_cb(struct onrp_phy *phy, const struct onrp_phy_evt *evt, void *u
 	r->ev[r->n++] = *evt;
 }
 
-struct onrp_phy *raw_radio(struct onrp_sim *w, int node, struct rec *r)
+struct onrp_phy *raw_phy(struct onrp_phy *phy, struct rec *r)
 {
-	struct onrp_phy *phy = onrp_sim_phy(w, node);
 	const struct onrp_phy_cfg cfg = test_phy_cfg();
 
 	memset(r, 0, sizeof(*r));
 	zassert_not_null(phy);
 	zassert_ok(onrp_phy_init(phy, &cfg, rec_cb, r));
 	return phy;
+}
+
+struct onrp_phy *raw_radio(struct onrp_sim *w, int node, struct rec *r)
+{
+	return raw_phy(onrp_sim_phy(w, node), r);
 }
 
 int rec_count(const struct rec *r, enum onrp_phy_evt_type type)

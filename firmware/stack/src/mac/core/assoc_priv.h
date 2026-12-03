@@ -70,6 +70,9 @@ bool mac_fmap_hits_beacon(const struct onrp_mac_fmap_info *fm, uint8_t blk);
 bool mac_fmap_hits_door(const struct onrp_mac_fmap_info *fm, uint8_t blk);
 /* Subslots of block blk of the FT's own grid, guard included. */
 uint64_t mac_fmap_span(const struct onrp_mac_fmap_info *fm, uint8_t blk);
+/* The subslots of a door frame the door needs: its area with the guard
+ * after it, the response block. */
+uint64_t mac_fmap_door_mask(const struct onrp_mac_fmap_info *fm);
 /* The grid of a part length (plan 4.6): block to block, blocks per frame. */
 uint8_t mac_fmap_pitch(const struct onrp_mac_fmap_info *fm, uint8_t part);
 uint8_t mac_fmap_blocks(const struct onrp_mac_fmap_info *fm, uint8_t part);
@@ -161,6 +164,9 @@ uint32_t mac_ft_frame_of(const struct onrp_mac *mac, uint64_t t);
 void mac_ft_lms_measure(struct onrp_mac *mac, uint64_t start, uint32_t frame);
 void mac_ft_lms_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
 uint32_t mac_ft_lms_next(const struct onrp_mac *mac, uint32_t after);
+/* Frame f can be measured whole (no beacon in it or the next, no door, no
+ * PT time of a router); strict: nor a child's occurrence. */
+bool mac_ft_lms_frame(const struct onrp_mac *mac, uint32_t f, bool strict);
 /* None of the subslots in mask measured busy (5.1.2 step 8). */
 bool mac_ft_lms_free(const struct onrp_mac *mac, uint64_t mask);
 /* The door the next Cluster Beacon announces: the longest run of the
@@ -191,6 +197,14 @@ int mac_ft_child_count(const struct onrp_mac *mac);
 bool mac_ft_block_used(const struct onrp_mac *mac, uint32_t f, uint8_t blk);
 /* ... on any of the subslots in span. */
 bool mac_ft_span_used(const struct onrp_mac *mac, uint32_t f, uint64_t span);
+/* Frames a router child beacons in, from its Association Request (FT
+ * Mode: Time to next, Cluster Beacon period; 6.4.2.4): its slot stays
+ * out of them and the frame before them (rule T3). period 0: none. */
+struct mac_frames {
+	uint32_t phase;
+	uint32_t period;
+};
+bool mac_ft_alloc_meets(const struct onrp_mac_alloc *a, const struct mac_frames *f);
 /* An allocation for a child's link lk (the grid of its length, plan
  * 4.6): hash(Long RD ID) over the positions, next free on a clash; first
  * occurrence after `after`. -ENOSPC if none; -ENOENT: Repetition 0, no
@@ -198,7 +212,8 @@ bool mac_ft_span_used(const struct onrp_mac *mac, uint32_t f, uint64_t span);
  * check. */
 int mac_ft_alloc_pick(const struct onrp_mac *mac, uint32_t long_id,
 		      const struct onrp_airtime_link *lk, uint32_t after,
-		      const struct onrp_mac_child *self, struct onrp_mac_alloc *out);
+		      const struct onrp_mac_child *self, const struct mac_frames *avoid,
+		      struct onrp_mac_alloc *out);
 void mac_ft_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx);
 void mac_ft_child_info(const struct onrp_mac *mac, const struct onrp_mac_child *c,
 		       struct onrp_mac_child_info *out);
@@ -258,5 +273,24 @@ size_t mac_fmt(char *buf, size_t cap, size_t at, const char *fmt, ...)
 	;
 int mac_status_assoc_format(const struct onrp_mac_status *st, char *buf, size_t cap);
 int mac_assoc_ind_format(const struct onrp_mac_assoc_ind *a, char *buf, size_t cap);
+
+/* FT: what an Association Request gets (ft_assoc.c). */
+struct mac_ft_verdict {
+	bool ok;
+	bool sec;       /* answer sealed (the request was) */
+	uint8_t cause;
+	uint8_t timer;  /* Reject Timer code */
+	/* Its airtime policy and what that gives the link (plan 4.7). */
+	const struct onrp_airtime_policy *pol;
+	struct onrp_airtime_link lk;
+	struct onrp_mac_alloc alloc;
+};
+
+/* Its Association Response PDU (ft_assoc_pdu.c): length, or < 0. */
+int mac_ft_assoc_resp_build(struct onrp_mac *mac, const struct mac_updu *u,
+			    const struct mac_ft_verdict *vd, struct onrp_sec_tx_ctr *tx,
+			    uint8_t *buf, size_t cap);
+/* An Association Release from a child (5.8.6; ft_child.c). */
+void mac_ft_child_release_rx(struct onrp_mac *mac, const struct mac_updu *u);
 
 #endif /* ONRP_MAC_ASSOC_PRIV_H_ */

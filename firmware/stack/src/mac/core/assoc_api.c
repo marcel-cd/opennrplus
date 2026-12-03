@@ -69,6 +69,17 @@ bool onrp_mac_link_pledge(const struct onrp_mac *mac, uint32_t peer)
 	return c != NULL && mac_sec_on(mac) && c->sec == ONRP_MAC_LINK_PLAIN;
 }
 
+bool onrp_mac_child_routes(const struct onrp_mac *mac, uint32_t long_id)
+{
+	const struct onrp_mac_child *c;
+
+	if (!ok(mac) || mac->role != ONRP_MAC_ROLE_FT) {
+		return false;
+	}
+	c = mac_ft_child_find((struct onrp_mac *)mac, long_id);
+	return c != NULL && c->ft_mode;
+}
+
 int onrp_mac_pt_assoc_set(struct onrp_mac *mac, bool on)
 {
 	if (!ok(mac) || mac->role != ONRP_MAC_ROLE_PT) {

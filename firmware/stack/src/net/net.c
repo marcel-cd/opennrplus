@@ -151,11 +151,13 @@ size_t onrp_net_seg_max(const struct onrp_net *n, uint32_t dst, uint16_t ep, siz
 
 /* For us: at the sink the backend address, else our own Long RD ID or
  * the broadcast address (5.2.8.2, 5.2.8.3). At the sink a source must
- * be the peer itself until routers forward for others (4.5). */
-static bool ours(const struct onrp_net *n, const struct onrp_net_rx *rx)
+ * be the peer itself unless the peer routes (plan 4.5: only a router
+ * sends others' uplinks). */
+static bool ours(const struct onrp_net *n, const struct onrp_net_rx *rx, uint8_t flags)
 {
 	if (n->sink) {
-		return rx->dst == NET_LONG_ID_BACKEND && rx->src == rx->peer;
+		return rx->dst == NET_LONG_ID_BACKEND &&
+		       (rx->src == rx->peer || (flags & NET_RX_ROUTER) != 0);
 	}
 	return rx->dst == n->long_id || rx->dst == NET_LONG_ID_BROADCAST;
 }
@@ -163,7 +165,7 @@ static bool ours(const struct onrp_net *n, const struct onrp_net_rx *rx)
 /* A complete DLC SDU from the link: the routing service (5.2.8), then the
  * CVG (6.2.4.2, 6.2.5, 6.2.8). */
 static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool routed,
-		   uint32_t now_ms, bool join, struct onrp_net_rx *out)
+		   uint32_t now_ms, uint8_t flags, struct onrp_net_rx *out)
 {
 	struct onrp_net_flow *f = NULL;
 	struct onrp_cvg_sdu c;
@@ -181,7 +183,7 @@ static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool rout
 		out->src = out->route.src;
 		out->dst = out->route.dst;
 	}
-	if (!ours(n, out)) {
+	if (!ours(n, out, flags)) {
 		n->stats.not_ours++;
 		return -EHOSTUNREACH;
 	}
@@ -201,7 +203,7 @@ static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool rout
 	}
 	/* 4.3b: a join link carries the join and nothing else — before any
 	 * state is spent on it. */
-	if (join && c.ep != ONRP_CVG_EP_COJP) {
+	if ((flags & NET_RX_JOIN) != 0 && c.ep != ONRP_CVG_EP_COJP) {
 		n->stats.join_only++;
 		return -EPERM;
 	}
@@ -234,8 +236,8 @@ static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool rout
 	return 0;
 }
 
-static int rx(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len, uint32_t now_ms,
-	      bool join, struct onrp_net_rx *out)
+int net_rx(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len, uint32_t now_ms,
+	   uint8_t flags, struct onrp_net_rx *out)
 {
 	struct onrp_dlc_pdu p;
 
@@ -258,17 +260,17 @@ static int rx(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len,
 		n->stats.bad_hdr++;
 		return -ENOTSUP;
 	}
-	return deliver(n, p.sdu, p.sdu_len, p.routed, now_ms, join, out);
+	return deliver(n, p.sdu, p.sdu_len, p.routed, now_ms, flags, out);
 }
 
 int onrp_net_rx(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len,
 		uint32_t now_ms, struct onrp_net_rx *out)
 {
-	return rx(n, peer, pdu, len, now_ms, false, out);
+	return net_rx(n, peer, pdu, len, now_ms, 0, out);
 }
 
 int onrp_net_rx_join(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len,
 		     uint32_t now_ms, struct onrp_net_rx *out)
 {
-	return rx(n, peer, pdu, len, now_ms, true, out);
+	return net_rx(n, peer, pdu, len, now_ms, NET_RX_JOIN, out);
 }

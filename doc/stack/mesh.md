@@ -504,7 +504,7 @@ profiles:
 ## 15 How it is tested
 
 **Simulator first.** It has positions, path loss per pair and blocked
-links (`doc/stack/sim.md`); its 16 nodes are raised to 64. One scenario
+links (`doc/stack/sim.md`); its 16 nodes were raised to 64 (4.5a). One scenario
 per row of section 8 and per rule of section 4, each with numbers:
 
 | Scenario | Measured |

@@ -86,6 +86,7 @@ void mac_pt_seen(struct onrp_mac *mac, const struct mac_beacon *b,
 	c->rssi_2 = rx->rssi_2;
 	c->mcs = rx->plcf.mcs;
 	c->route_cost = b->has_route ? b->route.route_cost : ONRP_MAC_ROUTE_COST_NONE;
+	c->route_sink = b->has_route ? b->route.sink_addr : 0U;
 	if (b->has_token) {
 		c->has_nonce = true;
 		c->nonce = b->nonce;

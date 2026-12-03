@@ -35,8 +35,12 @@
  *  - Duplicate Removal (6.2.5) on every endpoint: a complete SDU by its
  *    sequence number, a segment by sequence number and offset.
  *  - Received: delivered when it is for us — the backend at the sink, our
- *    own Long RD ID elsewhere — on an endpoint we serve. No forwarding
- *    yet (4.5).
+ *    own Long RD ID elsewhere — on an endpoint we serve. A router (plan
+ *    4.5, onrp_net_router_set()) sends its children's uplinks on to its
+ *    parent as they are (5.2.8.2): the routing header with Hop-count + 1
+ *    and its time in the Delay field, a DLC header of the new link; the
+ *    sink takes a source other than the link's peer from a child that
+ *    routes (onrp_mac_child_routes()). Downlink over routers: 4.5d.
  *  - A join link (a pledge without MAC security, 4.3b;
  *    onrp_mac_link_pledge()) carries the CoJP endpoint only, both ways:
  *    nothing on it is authenticated by the MAC, the join protocol
@@ -76,6 +80,17 @@ struct onrp_mac_data_tx;
  * numbers; the least recently used one is forgotten when full. */
 #define ONRP_NET_FLOW_MAX 40U
 
+/* A router's DLC SDUs waiting for their link, and the longest one
+ * (= ONRP_MAC_SDU_MAX, the MAC's; checked in net_fwd.c). */
+#define ONRP_NET_FWD_BUFS 8U
+#define ONRP_NET_FWD_LEN  224U
+/* Rule L1 (doc/architecture.md), 4: an uplink whose Hop-count reached
+ * this is dropped when its source set no Hop-limit (impl.: 254 / 8 + 1,
+ * the deepest tree a route cost allows, doc/stack/mesh.md). */
+#define ONRP_NET_HOP_LIMIT 32U
+/* onrp_net_on_mac_data(): a child's uplink, gone on towards the sink. */
+#define ONRP_NET_FORWARDED 1
+
 /* An endpoint served: CVG service type 2 with Duplicate Removal on all. */
 struct onrp_net_ep {
 	uint16_t ep;
@@ -99,86 +114,7 @@ struct onrp_net_cfg {
 
 void onrp_net_cfg_defaults(struct onrp_net_cfg *cfg);
 
-struct onrp_net_stats {
-	uint32_t in;         /* SDUs delivered */
-	uint32_t out;        /* SDUs sent completely (every segment delivered) */
-	uint32_t pdu_out;    /* DLC PDUs handed to the MAC (first transmissions) */
-	uint32_t retx;       /* DLC PDUs handed to the MAC again (5.2.6) */
-	uint32_t seg_in;     /* CVG PDUs received that were segments */
-	uint32_t unknown_ep; /* dropped: an endpoint we do not serve (6.2.4.2) */
-	uint32_t too_long;   /* refused / dropped: longer than ONRP_NET_SDU_MAX */
-	uint32_t bad_hdr;    /* dropped: DLC / routing / CVG header unusable */
-	uint32_t not_ours;   /* dropped: not for us, or a source the link cannot have */
-	uint32_t dup;        /* dropped: an SDU or segment already received (6.2.5) */
-	uint32_t discarded;  /* incomplete SDUs dropped: discard timer, no RX buffer */
-	uint32_t join_only;  /* dropped / refused: not the CoJP endpoint on a join link */
-	uint32_t expired;    /* SDUs given up: dlc.tx_discard_ms over */
-	uint32_t lost;       /* SDUs given up in all (expired, link gone, refused) */
-};
-
-/* A CVG flow: the far end (the backend at a PT, a child at the sink), an
- * endpoint, its sequence numbers. */
-struct onrp_net_flow {
-	uint32_t peer;
-	uint16_t ep;
-	bool used;
-	bool rx_valid;
-	uint16_t tx_sn;   /* the next one we send */
-	uint16_t rx_top;  /* the highest one received */
-	uint32_t rx_seen; /* bit i: rx_top - i received */
-	uint32_t used_at; /* for the eviction */
-};
-
-/* A CVG SDU on its way out, DLC PDU by DLC PDU. */
-struct onrp_net_txq {
-	bool used;
-	bool pdu_live;       /* a DLC SDU is formed: dlc_sn, pdu_since_us hold */
-	uint32_t peer;       /* the link: the MAC peer (next hop) */
-	uint32_t dst;        /* routing destination */
-	uint32_t handle;     /* ours, returned by onrp_net_send() */
-	uint32_t mac_handle; /* the PDU in the MAC, 0 none */
-	uint16_t ep;
-	uint16_t cvg_sn;     /* the SDU's CVG sequence number (every segment) */
-	uint16_t dlc_sn;     /* the DLC SDU now on its way */
-	uint16_t len;
-	uint16_t off;        /* sent and delivered so far */
-	uint16_t next;       /* ... once the PDU in the MAC is */
-	uint8_t segs;        /* DLC SDUs formed */
-	uint8_t retx;        /* PDUs sent again */
-	uint64_t in_us;      /* when the SDU came (the Delay field) */
-	uint64_t pdu_since_us; /* when the DLC SDU was formed (5.2.7.2) */
-	uint8_t sdu[ONRP_NET_SDU_MAX];
-};
-
-/* A CVG SDU coming in, segment by segment. */
-struct onrp_net_rxq {
-	bool used;
-	uint32_t src;      /* the flow: routing source, endpoint */
-	uint16_t ep;
-	uint16_t sn;       /* CVG sequence number */
-	uint16_t total;    /* known once the last segment came; 0 before */
-	uint16_t got;      /* octets received */
-	uint8_t segs;      /* segments taken */
-	uint32_t since_ms; /* the first segment (cvg.rx_discard_ms) */
-	uint8_t seen[(ONRP_NET_SDU_MAX + 7U) / 8U]; /* bit per octet received */
-	uint8_t sdu[ONRP_NET_SDU_MAX];
-};
-
-struct onrp_net {
-	uint32_t long_id; /* own Long RD ID */
-	bool sink;        /* the FT with the backend connection (5.2.8.2) */
-	struct onrp_net_cfg cfg;
-	struct onrp_net_ep ep[ONRP_NET_EP_MAX]; /* the endpoints served */
-	uint8_t n_ep;
-	uint16_t sn_seed; /* the first CVG sequence number of a new flow */
-	uint16_t dlc_sn;  /* the next DLC sequence number (all links, impl.) */
-	uint32_t clock;
-	uint32_t tx_seq;
-	struct onrp_net_flow flow[ONRP_NET_FLOW_MAX];
-	struct onrp_net_txq tx[ONRP_NET_TX_BUFS];
-	struct onrp_net_rxq rx[ONRP_NET_RX_BUFS];
-	struct onrp_net_stats stats;
-};
+#include <onrp/net_state.h>
 
 /* A received SDU for us. */
 struct onrp_net_rx {
@@ -263,6 +199,12 @@ int onrp_net_rx_join(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size
 		     uint32_t now_ms, struct onrp_net_rx *out);
 
 /* ---- On the MAC core (net_mac.c) ------------------------------------------------- */
+
+/* A router (plan 4.5): `up` its PT (its own SDUs and what it forwards go
+ * there; pass it to onrp_net_send()), `down` its FT. A child's uplink from
+ * `down` then goes on in onrp_net_on_mac_data(), which returns
+ * ONRP_NET_FORWARDED (or < 0: dropped, counted). Not at the sink. */
+void onrp_net_router_set(struct onrp_net *n, struct onrp_mac *up, struct onrp_mac *down);
 
 /* Queue a payload to `dst` on `ep` (the flow's next CVG sequence number),
  * the first DLC PDU into the MAC now if the link is free. Our handle

@@ -11,7 +11,8 @@ the profile's; the MAC underneath is the OpenNR+ profile's
 (`doc/architecture.md`, "Profiles"; `doc/stack/mac.md`). The binding rule
 is W1 in `doc/architecture.md`. Choices the spec leaves open are marked
 "(impl.)". Not built: the join path for pledges and keys from CoJP
-(4.3b), forwarding (4.5), multicast (M1), CVG ARQ, CVG security.
+(4.3b), forwarding down (4.5d), multicast (M1), CVG ARQ, CVG security.
+Built with 4.5a: a router forwards its children's uplinks (Choices).
 
 Code: `firmware/stack` — `<onrp/dlc.h>` (`src/dlc/`: DLC header, routing
 header), `<onrp/cvg.h>` and `<onrp/cvg/ep.h>` (`src/cvg/`: CVG IEs,
@@ -131,7 +132,9 @@ Data EP IE, complete or segments, SLI 1; CVG Ext 11 discarded (6.3.2
 | Hop-count/limit 01 = "Hop-count present, Hop-limit not" | -5 Table 5.3.4-1 | TS 103 874-2 Table 8.3.3-1 describes 01 and 10 the other way round; the core specification defines the field. |
 | Delay = the time from the SDU's arrival at the data service to the moment its PDU goes to the MAC (impl.) | -5 5.3.4 "buffering time" | The MAC's wait for the occurrence (up to 2.5 s for a battery PT) is not in it yet (open point). |
 | QoS by endpoint: CoJP 110 high priority signalling, the rest 000 (impl.) | Table 5.3.4-1 | Nothing ranks by it yet. |
-| At the sink a child speaks only for itself: source ≠ MAC peer is dropped (impl.) | — | MAC security authenticates the link, not the routing header; 4.5 allows a router's subtree. |
+| At the sink a child speaks for itself, a router child for its subtree: source ≠ MAC peer is dropped unless the peer said FT Mode in its Association Request (`onrp_mac_child_routes()`, impl.) | -4 6.4.2.4 | MAC security authenticates the link, not the routing header; a leaf cannot speak for others. |
+| A router forwards a child's uplink as it came (`net_fwd.c`): the routing header with Hop-count + 1 (2 if the source sent none) and its time added to the Delay field, the CVG PDU untouched, under a DLC header of its uplink — the next DLC sequence number, its own lifetime and repeats; one forwarded PDU in the MAC at a time, beside its own | -5 5.2.8.2, 5.3.4 | The CVG runs end to end (dedup at the sink); a segment stays a segment. |
+| Loops (rule L1, 4): an uplink of our own that comes back is dropped (`loop`); so is one whose Hop-count reached the source's Hop-limit, or 32 without one (`hop_limit`; impl.: the standard's Hop-limit is for flooding) | -5 5.3.4 | A circle carries nothing to the sink; both counters should stay 0. |
 | A PDU without routing header at the sink goes to the host as if for the backend (impl.) | -5 5.2.1.2 | The radio has no application of its own. |
 | An endpoint we do not serve: discarded, no Flow Status IE (impl.) | -5 6.2.4.2 "may" | |
 | Over a join link (a pledge without MAC security, J1) the CoJP endpoint only, both ways: refused when sent (`-EPERM`), dropped when received before the duplicate and reassembly state (impl.) | TS 103 874-2 10.3.4 ("shall discard any other data") | Nothing on that link is authenticated by the MAC; the join protocol is (OSCORE). Counted "not join" (`doc/stack/mac.md`, "Join path"). |
@@ -403,8 +406,8 @@ by the DLC (needs NACKs: the edge of the range).
 - Sending the remaining segments sooner (Timing, 1–4).
 - The cut of a segment over several hops: the smallest MAC SDU of the
   path (4.5).
-- The Delay field without the MAC's wait for the occurrence; the
-  Hop-count is counted up once routers forward (4.5).
+- The Delay field without the MAC's wait for the occurrence (also at a
+  router: the time from arrival to the MAC).
 - The DLC Timers configuration Control IE (5.3.3.2): not sent, a
   received one not taken (-ENOTSUP); the timers are our configuration.
 - The data service's options (`routing.hop_count`, `routing.delay`,

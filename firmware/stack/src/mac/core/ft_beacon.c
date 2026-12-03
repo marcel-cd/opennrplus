@@ -51,12 +51,13 @@ static void cluster_beacon(const struct onrp_mac *mac, uint32_t f, struct onrp_m
 }
 
 /* The door (doc/stack/mac.md, frame map): every rach.every_frames frames
- * from frame 0, the announced part of the door area. */
+ * from frame door_phase (a router's from its plan, T3), the announced part
+ * of the door area. */
 static void rach(const struct onrp_mac *mac, uint32_t f, struct onrp_mac_ie_val *v)
 {
 	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
 	uint32_t every = mac->cfg.rach.every_frames;
-	uint32_t rem = f % every;
+	uint32_t rem = (f + every - mac->ft.door_phase % every) % every;
 	uint8_t len = fm->door_ann_len;
 	/* Whole slots when it is a slot multiple, else subslots. */
 	bool slots = len % 2U == 0U;

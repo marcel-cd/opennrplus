@@ -266,7 +266,14 @@ static void dl_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	}
 	d->occ_rx = false;
 	mac->stats.data.win_err += !mac_ran(evt->result) && evt->result != ONRP_PHY_ERR_CANCELED;
-	if (d->occ_ul) {
+	if (d->occ_ul && !mac_ran(evt->result) && evt->time < d->occ_t) {
+		/* The radio refused the window before the UL went: no answer
+		 * could be heard, so the UL does not go either; the TB waits
+		 * for the next occurrence — the FT did not fail. */
+		(void)onrp_phy_cancel(mac->env->phy, MAC_HANDLE(mac, MAC_H_PT_UL, d->ul_seq));
+		d->ul_seq++; /* its OP_DONE is ignored */
+		d->occ_ul = false;
+	} else if (d->occ_ul) {
 		d->occ_ul = false;
 		mac_pt_ul_done(mac, evt->time); /* may end the association */
 	}

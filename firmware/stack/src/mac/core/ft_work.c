@@ -7,7 +7,8 @@
  * radio:
  *
  *   beacon             subslot 0 (ft.c)
- *   door RX            every rach.every_frames frames from frame 0
+ *   door RX            every rach.every_frames frames from frame
+ *                      door_phase (0; a router's from its plan, T3)
  *                      (ft_utx.c); the answers go out from the RX event
  *   last-minute scan   one frame two before every Cluster Beacon, and at
  *                      least every 800 ms (ft_lms.c, 5.1.3)
@@ -24,21 +25,41 @@
 
 bool mac_ft_door_frame(const struct onrp_mac *mac, uint32_t f)
 {
-	return f % mac->cfg.rach.every_frames == 0U;
+	return f % mac->cfg.rach.every_frames == mac->ft.door_phase;
 }
 
 uint32_t mac_ft_frame_of(const struct onrp_mac *mac, uint64_t t)
 {
-	return t > mac->ft.frame0 ? (uint32_t)((t - mac->ft.frame0) / ONRP_PHY_FRAME_TICKS) : 0;
+	const struct onrp_mac_ft_anchor *a = &mac->ft.anc;
+	int64_t len = (int64_t)ONRP_PHY_FRAME_TICKS;
+	int64_t d = (int64_t)(t - a->t);
+	int64_t n = (int64_t)a->frame + (d >= 0 ? d / len : -((-d + len - 1) / len));
+
+	/* The last frame starting at or before t, exactly as
+	 * mac_ft_frame_time() places them: the nominal guess is off by the
+	 * anchor's drift (a router's, 4.5), a few frames at most. */
+	if (n < 0) {
+		n = 0;
+	}
+	while (n > 0 && mac_ft_frame_time(mac, (uint32_t)n) > t) {
+		n--;
+	}
+	while (mac_ft_frame_time(mac, (uint32_t)n + 1U) <= t) {
+		n++;
+	}
+	return (uint32_t)n;
 }
 
 uint32_t mac_ft_quiet_frame(const struct onrp_mac *mac, uint64_t t)
 {
-	uint64_t d = t > mac->ft.frame0 ? t - mac->ft.frame0 : 0;
-	uint32_t f = (uint32_t)((d + ONRP_PHY_FRAME_TICKS - 1U) / ONRP_PHY_FRAME_TICKS);
+	uint32_t f = mac_ft_frame_of(mac, t);
 
+	if (mac_ft_frame_time(mac, f) < t) {
+		f++;
+	}
 	while (mac_ft_beacon_in(mac, f) || mac_ft_beacon_in(mac, f + 1U) ||
-	       mac_ft_door_frame(mac, f) || f == mac->ft.next_lms) {
+	       mac_ft_door_frame(mac, f) || f == mac->ft.next_lms ||
+	       mac_ft_resv_hit(mac, f, ~0ULL)) {
 		f++;
 	}
 	return f;
@@ -49,7 +70,7 @@ static uint32_t door_from(const struct onrp_mac *mac, uint32_t f)
 {
 	uint32_t every = mac->cfg.rach.every_frames;
 
-	return ((f + every - 1U) / every) * every;
+	return f + (mac->ft.door_phase + every - f % every) % every;
 }
 
 static uint32_t next_work(const struct onrp_mac *mac)
@@ -78,10 +99,12 @@ void mac_ft_work_begin(struct onrp_mac *mac)
 	struct onrp_mac_ft_state *ft = &mac->ft;
 
 	mac_fmap_build(mac, &ft->fm);
-	ft->next_door = 0;
+	ft->next_door = door_from(mac, 0);
 	ft->lms_busy_op = false;
 	/* 5.1.3: measure before the first announcement. */
-	mac_ft_lms_measure(mac, ft->frame0 - 2U * ONRP_PHY_FRAME_TICKS, UINT32_MAX);
+	mac_ft_lms_measure(mac,
+			   ft->frame0 - (uint64_t)mac_ft_follow_pre_lms(mac) * ONRP_PHY_FRAME_TICKS,
+			   UINT32_MAX);
 	ft->next_lms = mac_ft_lms_next(mac, 1U);
 	mac_log(mac, ONRP_MAC_LOG_INF,
 		"frame map: %u blocks of %u subslots (UL %u, gap %u, DL %u), beacon area %u, "
@@ -96,6 +119,10 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 {
 	struct onrp_mac_ft_state *ft = &mac->ft;
 
+	if (ft->wait) {
+		mac_ft_begin(mac, mac_now(mac)); /* a router: is its PT ready? */
+		return;
+	}
 	if (mac->state != ONRP_MAC_STATE_BEACON) {
 		return;
 	}
@@ -126,7 +153,8 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 		ft->next_door = door_from(mac, ft->next_door + 1U);
 	}
 	if (ft->next_lms <= f) {
-		if (mac_ft_frame_time(mac, ft->next_lms) >= mac_earliest(mac, now, ONRP_PHY_OP_RSSI)) {
+		if (mac_ft_frame_time(mac, ft->next_lms) >= mac_earliest(mac, now, ONRP_PHY_OP_RSSI) &&
+		    mac_ft_lms_frame(mac, ft->next_lms, false)) {
 			mac_ft_lms_measure(mac, mac_ft_frame_time(mac, ft->next_lms), ft->next_lms);
 		} else {
 			mac->stats.late++;
@@ -140,5 +168,8 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 	if (ft->scanned && !ft->rescan && now >= ft->scan_valid_until) {
 		mac_ft_scan_start(mac, now, true);
 	}
+	/* A router's clock after the frame's work: the wake-up armed next
+	 * sees the frames it will find (rule T3). */
+	mac_ft_follow_tick(mac, now);
 	mac_ft_arm(mac);
 }

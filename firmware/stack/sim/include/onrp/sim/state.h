@@ -16,10 +16,11 @@
 #include <onrp/mac/core.h>
 #include <onrp/phy.h>
 
-#define ONRP_SIM_MAX_NODES 16
-#define SIM_MAX_OPS        8    /* scheduled operations per radio */
-#define SIM_MAX_TX         48   /* transmissions the medium remembers */
-#define SIM_MAX_EVENTS     512  /* pending events */
+#define ONRP_SIM_MAX_NODES 64   /* plan 4.5: meshes of up to 64 (was 16) */
+#define SIM_MAX_OPS        16   /* scheduled operations per radio (a router: two MACs) */
+#define SIM_MAX_TX         192  /* transmissions the medium remembers */
+#define SIM_MAX_EVENTS     4096 /* pending events */
+#define SIM_MAX_HOSTS      2    /* MAC instances per node: a router has two (4.5) */
 #define SIM_PAYLOAD_MAX    700  /* largest transport block (MCS4, 4 slots) */
 #define SIM_MAX_INTERF     16   /* background interferers */
 
@@ -84,6 +85,8 @@ struct sim_op {
 	uint32_t gen;           /* matches the op's queued events */
 	uint32_t handle;
 	uint64_t start, end;    /* on air / window; TX with LBT: assessed before start */
+	uint64_t lstart, lend;  /* the same in the node's clock, where the radio counts
+				 * its lead and gap */
 	uint16_t carrier;
 	union {
 		struct {
@@ -116,6 +119,21 @@ struct sim_rx_lock {
 	uint32_t tx_id;
 };
 
+/* A MAC instance hosted on a node: its environment and its timer. A
+ * router runs two, its PT and its FT, on one radio (plan 4.5). */
+struct sim_host {
+	struct sim_node *node;
+	uint8_t slot;
+	struct onrp_mac *mac;
+	struct onrp_mac_env env;
+	bool timer_armed;
+	uint64_t timer_at;      /* world time it expires */
+	uint64_t timer_q[4];    /* times of the timer events queued (sim_env.c) */
+	uint8_t timer_n;
+	onrp_sim_ind_cb_t indicate;
+	void *ind_user;
+};
+
 struct sim_node {
 	struct onrp_sim *w;
 	uint8_t ix;
@@ -141,16 +159,9 @@ struct sim_node {
 	uint32_t op_gen;
 	struct sim_rx_lock lock;
 	uint8_t drop_payloads;  /* the next n transmissions: payload fails (tests) */
-	/* MAC hosted on this node (onrp_sim_mac_attach()) */
-	struct onrp_mac *mac;
-	struct onrp_mac_env env;
-	bool timer_armed;
-	uint64_t timer_at;      /* world time it expires */
-	uint64_t timer_q[4];    /* times of the timer events queued (sim_env.c) */
-	uint8_t timer_n;
+	/* MAC instances hosted on this node (onrp_sim_mac_attach*()) */
+	struct sim_host host[SIM_MAX_HOSTS];
 	uint64_t rng;
-	onrp_sim_ind_cb_t indicate;
-	void *ind_user;
 };
 
 struct onrp_sim {

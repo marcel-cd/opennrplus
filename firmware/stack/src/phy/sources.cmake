@@ -6,6 +6,8 @@
 
 # The port's helpers: plain C, no radio access, no Zephyr.
 set(ONRP_PHY_PORT_SOURCES
+  ${CMAKE_CURRENT_LIST_DIR}/mux.c
+  ${CMAKE_CURRENT_LIST_DIR}/mux_ctrl.c
   ${CMAKE_CURRENT_LIST_DIR}/plcf.c
   ${CMAKE_CURRENT_LIST_DIR}/tbs.c
   ${CMAKE_CURRENT_LIST_DIR}/timing.c

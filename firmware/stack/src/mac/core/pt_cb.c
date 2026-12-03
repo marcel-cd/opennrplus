@@ -102,13 +102,18 @@ void mac_pt_cb_synced(struct onrp_mac *mac, uint64_t now)
 	mac_pt_timer_arm(mac);
 }
 
-void mac_pt_cb_done(struct onrp_mac *mac, uint64_t now)
+void mac_pt_cb_done(struct onrp_mac *mac, uint8_t result, uint64_t now)
 {
 	struct onrp_mac_pt_state *pt = &mac->pt;
 
 	pt->cb_open = false;
 	if (pt->got) {
 		pt->missed = 0;
+	} else if (!mac_ran(result) && result != ONRP_PHY_ERR_CANCELED) {
+		/* The radio did not run it: it says nothing about the FT. */
+		mac->stats.data.win_err++;
+		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: Cluster Beacon window %s",
+			onrp_phy_result_str(result));
 	} else {
 		pt->missed++;
 		mac->stats.missed++;

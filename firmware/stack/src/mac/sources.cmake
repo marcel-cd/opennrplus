@@ -46,6 +46,8 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/assoc_api.c
   ${CMAKE_CURRENT_LIST_DIR}/core/keys.c
   ${CMAKE_CURRENT_LIST_DIR}/core/status_assoc.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_follow.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_resv.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_work.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_lms.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_utx.c
@@ -53,6 +55,8 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/airtime.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_child.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_assoc.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_assoc_pdu.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_alloc.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_ra.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_ra_data.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_lis.c

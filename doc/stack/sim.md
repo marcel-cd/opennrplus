@@ -51,7 +51,10 @@ ZTEST(my_suite, test_ft_and_pt)
   24 192 ticks, standby+LBT 116 812 / 111 974, standby-no-LBT 71 884 /
   67 046; 26 956 ticks gap between two operations in every profile. An
   operation closer than the lead fails LATE, one within the gap of
-  another CONFLICT — as on the modem.
+  another CONFLICT — as on the modem, and in the node's own clock, as
+  the modem counts them: a drifting node's gap is not as long in world
+  time (found with routers at ±15 ppm, plan 4.5a — checked in world
+  time, every DL window right after an UL was refused).
 - **Clocks:** every node has its own: `clock_offset` (ticks at world
   time 0) and `clock_ppb` in the node config, or
   `onrp_sim_node_clock_set(w, n, offset, ONRP_SIM_PPM(20))`. local =
@@ -71,7 +74,10 @@ ZTEST(my_suite, test_ft_and_pt)
   (world time; up to 16). RSSI-1, LBT and receptions on that carrier
   see it — so a channel scan has something to find.
 - **MAC nodes:** `onrp_sim_mac_attach()` initialises the node's radio
-  with its events going to the MAC; `onrp_mac_start()` starts it.
+  with its events going to the MAC; `onrp_mac_start()` starts it. A
+  router (plan 4.5) has two: `onrp_sim_mac_attach_phy()` puts each on a
+  user of the radio multiplexer (`<onrp/phy/mux.h>`), each with its own
+  environment and timer.
   Indications go to the callback, logs to `onrp_sim_log_set()`.
 - **Raw radios** (PHY tests): `onrp_phy_init(onrp_sim_phy(&w, n), …)`
   with your own callback, then schedule TX / RX / RSSI as on a board.
@@ -130,8 +136,8 @@ Every transmission and every radio event goes into a hash
 (`onrp_sim_trace_hash()`); the same seed and scenario give the same
 hash. Equal times run in the order they were queued. Each node draws
 its randomness (Short RD ID, …) from its own seeded stream.
-`onrp_sim_overflows()` must stay 0 (fixed tables: 16 nodes, 8
-operations per radio, 48 transmissions on the medium, 512 events, 16
-interferers). Clocks and interferers are set, not drawn: with offset 0
+`onrp_sim_overflows()` must stay 0 (fixed tables: 64 nodes, 16
+operations per radio, 192 transmissions on the medium, 4096 events, 16
+interferers; plan 4.5 raised them for meshes). Clocks and interferers are set, not drawn: with offset 0
 and no drift a node's time is the world's, and old traces stay the
 same.

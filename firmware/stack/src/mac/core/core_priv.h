@@ -140,6 +140,30 @@ uint64_t mac_ft_frame_time(const struct onrp_mac *mac, uint32_t frame);
  * no last-minute scan (ft_work.c). */
 uint32_t mac_ft_quiet_frame(const struct onrp_mac *mac, uint64_t t);
 
+/* A router's FT (ft_follow.c, rule T3): its PT is ready (associated, a
+ * slot, a grid with a rate); how long to wait before asking again; its
+ * beacons' phase after the parent's (frames); the plan — frame 0 (no
+ * frame starting before `from`), reservations, Network Beacons, door —
+ * 0 or -ENOSPC (no plan fits the slot: a leaf); the clock and route
+ * renewed after every frame's work. */
+bool mac_ft_follow_ready(const struct onrp_mac *mac);
+uint64_t mac_ft_follow_wait(void);
+uint32_t mac_ft_follow_phase(const struct onrp_mac *mac);
+int mac_ft_follow_begin(struct onrp_mac *mac, uint64_t from);
+void mac_ft_follow_tick(struct onrp_mac *mac, uint64_t now);
+/* ft_resv.c: the PT's times in the cell's frames — the slot, the
+ * parent's Cluster Beacon window (parent period cp); some frame
+ * ≡ phase (mod period) has a reserved subslot in mask. */
+struct onrp_mac_ft_resv mac_ft_resv_slot(const struct onrp_mac *mac);
+struct onrp_mac_ft_resv mac_ft_resv_beacon(const struct onrp_mac *mac, uint32_t cp);
+bool mac_ft_resv_meets(const struct onrp_mac *mac, uint32_t phase, uint32_t period, uint64_t mask);
+/* The PT's slot meets `mask` of frame f / clashes with an allocation. */
+bool mac_ft_resv_hit(const struct onrp_mac *mac, uint32_t f, uint64_t mask);
+/* The first last-minute scan k frames before frame 0: 2, a router's the
+ * first such frame its PT does not use. */
+uint32_t mac_ft_follow_pre_lms(const struct onrp_mac *mac);
+bool mac_ft_resv_clash(const struct onrp_mac *mac, const struct onrp_mac_alloc *a);
+
 void mac_ft_scan_start(struct onrp_mac *mac, uint64_t now, bool rescan);
 void mac_ft_scan_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
 
@@ -206,7 +230,8 @@ void mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur);
 void mac_pt_cb_plan(struct onrp_mac *mac, uint64_t now);
 void mac_pt_cb_open(struct onrp_mac *mac);
 void mac_pt_cb_synced(struct onrp_mac *mac, uint64_t now);
-void mac_pt_cb_done(struct onrp_mac *mac, uint64_t now);
+/* A Cluster Beacon window ended with `result` (the PHY's). */
+void mac_pt_cb_done(struct onrp_mac *mac, uint8_t result, uint64_t now);
 
 /* A pledge searching every network now (5.2c): the PHY without the
  * Short Network ID filter, beacons of any Network ID. */

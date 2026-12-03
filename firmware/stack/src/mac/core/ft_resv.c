@@ -1,0 +1,148 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * MAC core, the FT of a router: the times its PT uses, kept free in the
+ * cell's frames (rule T3; ft_follow.c makes the plan). A reservation is
+ * subslots [lo, hi) of the frames first + j × repeat; lo < 0 reaches into
+ * the frame before, hi > 48 into the frame after — three parts, each in
+ * its own frames. Whether two periodic sets of frames meet is decided by
+ * their phases modulo the gcd of their periods (Chinese remainder
+ * theorem, as alloc.c does for children).
+ */
+
+#include <onrp/mac/core.h>
+#include <onrp/util.h>
+
+#include "data_priv.h"
+
+#define SS ((int32_t)ONRP_PHY_SUBSLOTS_PER_FRAME)
+
+static uint64_t bits(int32_t lo, int32_t hi)
+{
+	return hi <= lo ? 0U : (((1ULL << (hi - lo)) - 1U) << lo);
+}
+
+/* Part k of r: in its own frames (0), in the frame before (-1) or after
+ * (1) them; the frames carrying it are first + k + j × repeat. */
+static uint64_t part(const struct onrp_mac_ft_resv *r, int k)
+{
+	if (k < 0) {
+		return r->lo < 0 ? bits(SS + r->lo, SS) : 0U;
+	}
+	if (k > 0) {
+		return r->hi > SS ? bits(0, r->hi - SS) : 0U;
+	}
+	return bits(ONRP_MAX(r->lo, 0), ONRP_MIN((int32_t)r->hi, SS));
+}
+
+static uint32_t part_first(const struct onrp_mac_ft_resv *r, int k)
+{
+	return (r->first + r->repeat + (uint32_t)(int32_t)k) % r->repeat;
+}
+
+/* Frames ≡ a (mod p) and ≡ b (mod q) meet (Chinese remainder theorem). */
+static bool cong(uint32_t a, uint32_t p, uint32_t b, uint32_t q)
+{
+	uint32_t g = mac_gcd(p, q);
+
+	return g == 0U || a % g == b % g;
+}
+
+/* Frame f, before frame 0 too (f < 0), has a reserved subslot in mask. */
+static bool hit(const struct onrp_mac *mac, int64_t f, uint64_t mask)
+{
+	for (unsigned int i = 0; i < ONRP_MAC_FT_RESV; i++) {
+		const struct onrp_mac_ft_resv *r = &mac->ft.resv[i];
+
+		for (int k = -1; r->valid && k <= 1; k++) {
+			int64_t rem = f % (int64_t)r->repeat;
+
+			if ((mask & part(r, k)) != 0 &&
+			    (uint32_t)(rem < 0 ? rem + r->repeat : rem) == part_first(r, k)) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+bool mac_ft_resv_hit(const struct onrp_mac *mac, uint32_t f, uint64_t mask)
+{
+	return hit(mac, f, mask);
+}
+
+uint32_t mac_ft_follow_pre_lms(const struct onrp_mac *mac)
+{
+	uint32_t k = 2U;
+
+	while (mac->ft.follow != NULL && k < MAC_LMS_SEARCH && hit(mac, -(int64_t)k, ~0ULL)) {
+		k++;
+	}
+	return k;
+}
+
+/* Some frame ≡ phase (mod period) has a reserved subslot in mask. */
+bool mac_ft_resv_meets(const struct onrp_mac *mac, uint32_t phase, uint32_t period, uint64_t mask)
+{
+	for (unsigned int i = 0; i < ONRP_MAC_FT_RESV; i++) {
+		const struct onrp_mac_ft_resv *r = &mac->ft.resv[i];
+
+		for (int k = -1; r->valid && k <= 1; k++) {
+			if ((mask & part(r, k)) != 0 &&
+			    cong(phase, period, part_first(r, k), r->repeat)) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+bool mac_ft_resv_clash(const struct onrp_mac *mac, const struct onrp_mac_alloc *a)
+{
+	uint64_t span = a->valid ? mac_alloc_span(&mac->ft.fm, a) : 0U;
+
+	for (unsigned int i = 0; i < ONRP_MAC_FT_RESV && span != 0; i++) {
+		const struct onrp_mac_ft_resv *r = &mac->ft.resv[i];
+
+		for (int k = -1; r->valid && k <= 1; k++) {
+			if ((span & part(r, k)) != 0 &&
+			    mac_alloc_meets(a, part_first(r, k), r->repeat)) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+/* The PT's slot in the cell's frames (its frame n + off is our n). */
+struct onrp_mac_ft_resv mac_ft_resv_slot(const struct onrp_mac *mac)
+{
+	const struct onrp_mac_pt_assoc *as = &mac->ft.follow->pt.as;
+	uint32_t r = as->alloc.repeat;
+
+	if (as->state != ONRP_MAC_ASSOC_DONE || !as->alloc.valid || r == 0) {
+		return (struct onrp_mac_ft_resv){0};
+	}
+	return (struct onrp_mac_ft_resv){
+		.valid = true,
+		.lo = (int8_t)(as->ul_start - 1U),
+		.hi = (int8_t)(as->dl_start + as->len + mac->ft.fm.guard + 1U),
+		.repeat = r,
+		.first = (as->alloc.first % r + r - mac->ft.off % r) % r,
+	};
+}
+
+/* The parent's Cluster Beacon window, one subslot either side. */
+struct onrp_mac_ft_resv mac_ft_resv_beacon(const struct onrp_mac *mac, uint32_t cp)
+{
+	const struct onrp_mac *pt = mac->ft.follow;
+
+	return (struct onrp_mac_ft_resv){
+		.valid = true,
+		.lo = -1,
+		.hi = (int8_t)(mac->ft.fm.beacon_len + 1U),
+		.repeat = cp,
+		.first = (pt->pt.cb_frame % cp + cp - mac->ft.off % cp) % cp,
+	};
+}

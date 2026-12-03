@@ -27,12 +27,16 @@ static uint32_t sim_gap(const struct sim_node *n)
 	return n->caps.timing_valid ? n->caps.timing[n->profile].gap : 0;
 }
 
-/* Where the radio becomes busy for op: TX with LBT listens first. */
+/* Where the radio becomes busy for op, in the node's clock: TX with LBT
+ * listens first. */
 static uint64_t busy_from(const struct sim_op *o)
 {
-	return o->kind == SIM_OP_TX ? o->start - o->tx.lbt_period : o->start;
+	return o->kind == SIM_OP_TX ? o->lstart - o->tx.lbt_period : o->lstart;
 }
 
+/* In the node's clock, as a radio checks its own operations: its gap is
+ * so many of its ticks (a drifting clock's gap is not as long in world
+ * time — found with routers, plan 4.5). */
 static bool conflicts(const struct sim_node *n, int ix)
 {
 	const struct sim_op *o = &n->ops[ix];
@@ -48,7 +52,7 @@ static bool conflicts(const struct sim_node *n, int ix)
 		if (p->handle == o->handle) {
 			return true; /* handle in use */
 		}
-		if (from < p->end + gap && busy_from(p) < o->end + gap) {
+		if (from < p->lend + gap && busy_from(p) < o->lend + gap) {
 			return true;
 		}
 	}
@@ -63,7 +67,7 @@ static int submit(struct sim_node *n, int ix, enum onrp_phy_op op)
 
 	if (!sim_carrier_ok(n, o->carrier)) {
 		sim_op_finish(n, ix, ONRP_PHY_ERR_INVALID);
-	} else if (busy_from(o) < sim_world(n, sim_now_local(n) + sim_lead(n, op))) {
+	} else if (busy_from(o) < sim_now_local(n) + sim_lead(n, op)) {
 		sim_op_finish(n, ix, ONRP_PHY_ERR_LATE);
 	} else if (conflicts(n, ix)) {
 		sim_op_finish(n, ix, ONRP_PHY_ERR_CONFLICT);
@@ -96,6 +100,8 @@ static int start_of(struct sim_node *n, uint64_t want, enum onrp_phy_op op, uint
 /* An op from local start to local start + d, in world time. */
 static void span_set(const struct sim_node *n, struct sim_op *o, uint64_t start, uint64_t d)
 {
+	o->lstart = start;
+	o->lend = start + d;
 	o->start = sim_world(n, start);
 	o->end = sim_world(n, start + d);
 }

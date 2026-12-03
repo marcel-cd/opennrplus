@@ -640,6 +640,24 @@ a to f are proven in the simulator, one scenario per case of
   cost in its beacon; forwarding up; the gateway takes a router's
   branch. Roles set by hand. Done when: a line of 5 and a grid of 30
   with hand-set routers report over up to 4 hops.
+  **Done 2026-12-03** (simulator; rule T3, `doc/stack/mac.md` "Mesh"):
+  the radio multiplexer, the router's cell planned around its PT's
+  slot on a smooth clock (the parent keeps a router's slot out of its
+  beacon frames, from Time to next), FT Mode in the Association
+  Request, forwarding up (`net_fwd.c`), the sink taking a router's
+  subtree. Line of 5: 24 / 24 reports per node in 2 min at 1–4 hops;
+  the same at ±15 ppm, 60 / 60 in 10 min. Grid of 30 (5 routers, 3
+  deep, ±10 ppm): 30 / 30 per node in 5 min, leaves at 1–4 hops (4, 8,
+  8, 4), the longest gap the report interval. Every test checks rule
+  T3: no overlap, nothing late, no window refused, every plan fit.
+  Found and fixed on the way, not routers' alone: the simulator checked
+  the radio's gap in world time (a drifting node's DL windows were
+  refused); the PT took a window the radio refused as a missed answer
+  or a search pass (it dropped its parent, then searched in a loop at
+  one instant); the last-minute scan, its frame taken, moved to the
+  frame right before the beacon and the radio refused the beacon.
+  Moved to 4.5c: switching a node off and on in the scenarios (the
+  links can be blocked or weakened, `onrp_sim_link_loss_set()`).
 - **4.5b Who routes, and cost (E1, A1).** A link's measured cost, the
   own cost, the choice by the node's own cost through each FT,
   `mesh.router_max_cost`; the appointment by the parent (the edge

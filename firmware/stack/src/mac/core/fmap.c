@@ -132,6 +132,11 @@ static uint64_t door_span(const struct onrp_mac_fmap_info *fm)
 	       bits(resp, ONRP_PHY_SUBSLOTS_PER_FRAME - resp);
 }
 
+uint64_t mac_fmap_door_mask(const struct onrp_mac_fmap_info *fm)
+{
+	return door_span(fm);
+}
+
 bool mac_alloc_hits_beacon(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a)
 {
 	return (mac_alloc_span(fm, a) & bits(0, fm->beacon_len)) != 0;

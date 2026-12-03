@@ -158,6 +158,7 @@ void mac_pt_grid_update(struct onrp_mac *mac, const struct mac_beacon *b,
 	pt->ft.short_id = rx->plcf.transmitter_id;
 	pt->ft.rssi_2 = rx->rssi_2;
 	pt->ft.route_cost = b->has_route ? b->route.route_cost : ONRP_MAC_ROUTE_COST_NONE;
+	pt->ft.route_sink = b->has_route ? b->route.sink_addr : 0U;
 	if (!tracked) {
 		mac->state = ONRP_MAC_STATE_SYNCED;
 		mac->stats.syncs++;

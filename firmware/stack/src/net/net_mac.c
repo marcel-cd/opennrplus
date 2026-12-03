@@ -233,6 +233,19 @@ int onrp_net_on_mac_tx(struct onrp_net *n, struct onrp_mac *mac,
 {
 	int r = 0;
 
+	/* A router (4.5): its SDUs and what it forwards are in its PT; the
+	 * FT's handles are another count. */
+	if (n->up != NULL) {
+		if (mac != n->up) {
+			return 0;
+		}
+		if (net_fwd_done(n, t, now_us(mac))) {
+			if (!t->flushed) {
+				net_fwd_pump(n, now_us(mac));
+			}
+			return 0;
+		}
+	}
 	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
 		struct onrp_net_txq *q = &n->tx[i];
 
@@ -244,6 +257,7 @@ int onrp_net_on_mac_tx(struct onrp_net *n, struct onrp_mac *mac,
 	/* Not from a flush (association gone): nothing to send there now. */
 	if (!t->flushed) {
 		pump(n, mac);
+		net_fwd_pump(n, now_us(mac));
 	}
 	return r;
 }
@@ -251,10 +265,23 @@ int onrp_net_on_mac_tx(struct onrp_net *n, struct onrp_mac *mac,
 int onrp_net_on_mac_data(struct onrp_net *n, struct onrp_mac *mac,
 			 const struct onrp_mac_data_rx *d, struct onrp_net_rx *out)
 {
-	uint32_t now_ms = (uint32_t)(now_us(mac) / 1000U);
-	int err = d->pledge ? onrp_net_rx_join(n, d->peer_long_id, d->sdu, d->len, now_ms, out)
-			    : onrp_net_rx(n, d->peer_long_id, d->sdu, d->len, now_ms, out);
+	uint64_t now = now_us(mac);
+	uint8_t flags = d->pledge ? NET_RX_JOIN : 0U;
+	int err;
 
+	/* A router (4.5): a child's uplink goes on to the parent. */
+	if (n->down != NULL && mac == n->down && !d->pledge) {
+		err = net_fwd_rx(n, d->sdu, d->len, now);
+		if (err != -ENOENT) {
+			*out = (struct onrp_net_rx){.peer = d->peer_long_id, .rssi_2 = d->rssi_2};
+			return err;
+		}
+	}
+	/* The sink: a router's child sends others' uplinks. */
+	if (n->sink && !d->pledge && onrp_mac_child_routes(mac, d->peer_long_id)) {
+		flags |= NET_RX_ROUTER;
+	}
+	err = net_rx(n, d->peer_long_id, d->sdu, d->len, (uint32_t)(now / 1000U), flags, out);
 	out->rssi_2 = d->rssi_2;
 	return err;
 }

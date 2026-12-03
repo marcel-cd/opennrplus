@@ -33,7 +33,11 @@
 
 uint64_t mac_ft_frame_time(const struct onrp_mac *mac, uint32_t n)
 {
-	return mac->ft.frame0 + (uint64_t)n * ONRP_PHY_FRAME_TICKS;
+	const struct onrp_mac_ft_anchor *a = &mac->ft.anc;
+	int64_t span = ((int64_t)n - (int64_t)a->frame) * (int64_t)ONRP_PHY_FRAME_TICKS;
+
+	/* The anchor's rate (a router's: its parent's, ft_follow.c). */
+	return a->t + (uint64_t)(span + span * a->ppb / 1000000000LL);
 }
 
 /* The next beacon: its frame and kind (a Cluster Beacon wins a tie). */
@@ -126,11 +130,27 @@ void mac_ft_begin(struct onrp_mac *mac, uint64_t now)
 {
 	struct onrp_mac_ft_state *ft = &mac->ft;
 	uint32_t half = mac->par.cluster_period_frames / 2U;
+	uint64_t from = mac_earliest(mac, now, ONRP_PHY_OP_RSSI) + mac->env->margin +
+			2U * ONRP_PHY_FRAME_TICKS;
 
-	ft->frame0 = mac_earliest(mac, now, ONRP_PHY_OP_RSSI) + mac->env->margin +
-		     2U * ONRP_PHY_FRAME_TICKS;
+	/* A router (rule T3): its cell planned once its PT has the parent's
+	 * slot; until then, and while no plan fits that slot (a leaf), it
+	 * asks again (a new slot may fit). */
+	if (ft->follow != NULL &&
+	    (!mac_ft_follow_ready(mac) || mac_ft_follow_begin(mac, from) != 0)) {
+		ft->wait = true;
+		mac->state = ONRP_MAC_STATE_SCAN; /* channel chosen, not beaconing */
+		mac->env->timer_start(mac->env->ctx, now + mac_ft_follow_wait());
+		return;
+	}
+	ft->wait = false;
+	if (ft->follow == NULL) {
+		ft->anc = (struct onrp_mac_ft_anchor){.frame = 0, .t = from};
+		ft->next_nb = half != 0 ? half : mac->par.network_period_frames;
+		ft->door_phase = 0;
+	}
+	ft->frame0 = mac_ft_frame_time(mac, 0);
 	ft->next_cb = 0;
-	ft->next_nb = half != 0 ? half : mac->par.network_period_frames;
 	ft->tx_busy = false;
 	mac->state = ONRP_MAC_STATE_BEACON;
 	/* TS 103 636-4 5.5.1: HARQ feedback is timed in the receiver's

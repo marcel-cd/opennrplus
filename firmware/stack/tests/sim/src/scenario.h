@@ -57,6 +57,8 @@ struct rec {
 
 /* onrp_phy_init() the node's radio with the recorder as callback. */
 struct onrp_phy *raw_radio(struct onrp_sim *w, int node, struct rec *r);
+/* The same for any port instance (a user of <onrp/phy/mux.h>). */
+struct onrp_phy *raw_phy(struct onrp_phy *phy, struct rec *r);
 int rec_count(const struct rec *r, enum onrp_phy_evt_type type);
 /* The nth event of a type (0 = first), or NULL. */
 const struct onrp_phy_evt *rec_nth(const struct rec *r, enum onrp_phy_evt_type type, int nth);

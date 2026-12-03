@@ -47,17 +47,6 @@
 
 #include "data_priv.h"
 
-struct verdict {
-	bool ok;
-	bool sec;       /* answer sealed (the request was) */
-	uint8_t cause;
-	uint8_t timer;  /* Reject Timer code */
-	/* Its airtime policy and what that gives the link (plan 4.7). */
-	const struct onrp_airtime_policy *pol;
-	struct onrp_airtime_link lk;
-	struct onrp_mac_alloc alloc;
-};
-
 static bool nonce_ok(const struct onrp_mac *mac, const struct mac_updu *u)
 {
 	if (!u->has_token) {
@@ -89,15 +78,37 @@ static bool pledge_ok(struct onrp_mac *mac, const struct onrp_mac_child *c)
 	return n < mac->cfg.join.max_pledges;
 }
 
-static void reject(struct verdict *v, uint8_t cause, uint8_t timer)
+static void reject(struct mac_ft_verdict *v, uint8_t cause, uint8_t timer)
 {
 	v->ok = false;
 	v->cause = cause;
 	v->timer = timer;
 }
 
+/* A router child's Cluster Beacon frames in ours (6.4.2.4: Time to next
+ * from the start of our Cluster Beacon before its request, which came in
+ * frame `req`; rule T3). */
+static struct mac_frames router_beacons(const struct onrp_mac *mac, const struct mac_updu *u,
+					uint32_t req)
+{
+	uint32_t cp = mac->par.cluster_period_frames;
+	int32_t ms = onrp_mac_cb_period_ms(u->req.cb_period);
+	struct mac_frames b = {0};
+
+	if (!u->req.ft_mode || ms < 10 || cp == 0 || mac->ft.next_cb <= req) {
+		return b;
+	}
+
+	/* Our last Cluster Beacon at or before the request. */
+	uint32_t prev = mac->ft.next_cb - cp * ((mac->ft.next_cb - req + cp - 1U) / cp);
+
+	b.period = (uint32_t)ms / 10U;
+	b.phase = (prev + u->req.time_to_next_us / 10000U) % b.period;
+	return b;
+}
+
 static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_short,
-		  struct onrp_mac_child *c, uint32_t frame, struct verdict *v)
+		  struct onrp_mac_child *c, uint32_t req, uint32_t frame, struct mac_ft_verdict *v)
 {
 	const struct onrp_mac_child *other = mac_ft_child_by_short(mac, tx_short);
 	uint8_t t = mac->par.reject_timer_code;
@@ -110,6 +121,8 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 		.ft_mode = u->req.ft_mode,
 		.pledge = mac_sec_on(mac) && !u->secured,
 	};
+
+	const struct mac_frames avoid = router_beacons(mac, u, req);
 
 	mac_airtime_link(mac, &who, &v->pol, &v->lk);
 	if (mac_sec_on(mac) && !u->secured && !pledge_ok(mac, c)) {
@@ -124,7 +137,7 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 	} else if (other != NULL && other->long_id != u->hdr.tx_addr) {
 		reject(v, ONRP_MAC_REJECT_SHORT_ID_CONFLICT, 0);
 	} else if (c != NULL && c->alloc.valid && c->pol == v->pol &&
-		   mac_airtime_same(&c->lk, &v->lk)) {
+		   mac_airtime_same(&c->lk, &v->lk) && !mac_ft_alloc_meets(&c->alloc, &avoid)) {
 		/* Re-association, its link unchanged: the same place, named by
 		 * its next occurrence (an SFN value names one within 255
 		 * frames). */
@@ -135,68 +148,14 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 	} else if (v->lk.repetition == 0) {
 		/* Random access only: no allocation (4.7). */
 		v->alloc = (struct onrp_mac_alloc){.part = v->lk.length};
-	} else if (mac_ft_alloc_pick(mac, u->hdr.tx_addr, &v->lk, frame, c, &v->alloc) != 0) {
+	} else if (mac_ft_alloc_pick(mac, u->hdr.tx_addr, &v->lk, frame, c, &avoid, &v->alloc) !=
+		   0) {
 		reject(v, ONRP_MAC_REJECT_NO_RADIO_CAPACITY, t);
 	}
 }
 
-static int add(struct onrp_mac_pdu_builder *b, const struct onrp_mac_ie_val *v, int err)
-{
-	return err < 0 ? err : onrp_mac_pdu_add(b, v);
-}
-
-/* The Association Response PDU. */
-static int build(struct onrp_mac *mac, const struct mac_updu *u, const struct verdict *vd,
-		 struct onrp_sec_tx_ctr *tx, uint8_t *buf, size_t cap)
-{
-	struct onrp_mac_pdu_builder b;
-	struct onrp_mac_ie_val v = {.type = ONRP_MAC_IE_ASSOC_RESP};
-	uint32_t peer = u->hdr.tx_addr;
-	uint16_t sn;
-	uint32_t hpc;
-
-	onrp_sec_tx_next(tx, &sn, &hpc);
-
-	int err = mac_updu_begin(mac, &b, buf, cap, peer, sn, hpc, vd->sec);
-
-	/* 6.4.2.5: accepted with the request's HARQ configuration and all
-	 * its flows; or rejected with cause and rejectTime. */
-	v.assoc_resp.accepted = vd->ok;
-	v.assoc_resp.n_flows = ONRP_MAC_FLOWS_ALL;
-	v.assoc_resp.reject_cause = vd->cause;
-	v.assoc_resp.reject_timer = vd->timer;
-	err = add(&b, &v, err);
-	mac_rd_cap_fill(mac, &v);
-	err = add(&b, &v, err);
-	/* 5.8.5, 6.4.3.18: no beacon monitoring needed (T2) — unless its
-	 * link has no allocation (4.7); the FT's ULPeriod is binding. */
-	v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_ASSOC_CTRL};
-	v.assoc_ctrl.cb_m = vd->lk.repetition != 0;
-	v.assoc_ctrl.ul_period = mac->par.ul_period_code;
-	err = add(&b, &v, err);
-	if (vd->ok && vd->alloc.valid) {
-		mac_alloc_ie(&vd->alloc, &mac->ft.fm, &v);
-		err = add(&b, &v, err);
-	}
-	if (vd->ok) {
-		v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_ESCAPE,
-					     .prop = ONRP_MAC_PROP_AIRTIME};
-		v.airtime.length = vd->lk.length;
-		v.airtime.listen_every = vd->lk.listen_every;
-		v.airtime.always_listen = vd->lk.always_listen;
-		v.airtime.mcs = mac->par.mcs; /* the network's (4.10) */
-		err = add(&b, &v, err);
-	}
-	if (u->secured && u->has_token) {
-		v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_ACCESS_TOKEN};
-		v.access_token.nonce = u->hpc; /* the Association Nonce (5.8.5) */
-		err = add(&b, &v, err);
-	}
-	return err < 0 ? err : mac_updu_end(mac, &b, peer, sn, hpc, vd->sec);
-}
-
 static void take(struct onrp_mac *mac, struct onrp_mac_child *c, const struct mac_updu *u,
-		 const struct onrp_phy_rx_info *rx, const struct verdict *vd)
+		 const struct onrp_phy_rx_info *rx, const struct mac_ft_verdict *vd)
 {
 	uint8_t sec = u->secured ? ONRP_MAC_LINK_MODE1 : ONRP_MAC_LINK_PLAIN;
 
@@ -229,11 +188,13 @@ static void request(struct onrp_mac *mac, const struct mac_updu *u,
 	uint8_t d = onrp_phy_harq_delay(mac->env->phy);
 	/* 5.3.4 / 6.4.3.4: the window opens at n + D + 1 of our grid and
 	 * lasts one frame for a format 001 request. */
-	uint64_t open = onrp_phy_harq_resp_time(rx->stf_time, rx->plcf.subslots, mac->ft.frame0, d);
+	/* The grid from the frame it came in (a router's drifts, 4.5). */
+	uint64_t grid = mac_ft_frame_time(mac, mac_ft_frame_of(mac, rx->stf_time));
+	uint64_t open = onrp_phy_harq_resp_time(rx->stf_time, rx->plcf.subslots, grid, d);
 	uint64_t from = ONRP_MAX(open, mac_earliest(mac, mac_now(mac), ONRP_PHY_OP_TX));
 	uint8_t need = (uint8_t)onrp_phy_subslots_for(mac->par.mcs, ONRP_MAC_PDU_MAX);
 	uint8_t pdu[ONRP_MAC_TB_MAX];
-	struct verdict vd;
+	struct mac_ft_verdict vd;
 	uint32_t f;
 	uint8_t blk;
 
@@ -249,12 +210,13 @@ static void request(struct onrp_mac *mac, const struct mac_updu *u,
 			(unsigned int)u->hdr.tx_addr);
 		return;
 	}
-	judge(mac, u, rx->plcf.transmitter_id, c, f, &vd);
+	judge(mac, u, rx->plcf.transmitter_id, c, mac_ft_frame_of(mac, rx->stf_time), f, &vd);
 	if (vd.ok && c == NULL && (c = mac_ft_child_new(mac)) == NULL) {
 		reject(&vd, ONRP_MAC_REJECT_NO_HW_CAPACITY, mac->par.reject_timer_code);
 	}
 
-	int len = build(mac, u, &vd, vd.ok ? &c->tx : &mac->ft.anon_tx, pdu, sizeof(pdu));
+	int len = mac_ft_assoc_resp_build(mac, u, &vd, vd.ok ? &c->tx : &mac->ft.anon_tx, pdu,
+					  sizeof(pdu));
 	int err = len < 0 ? len
 			  : mac_ft_utx_send(mac, MAC_UTX_RESP, u->hdr.tx_addr, rx->plcf.transmitter_id,
 					    pdu, (uint16_t)len, f, blk, mac_fmap_ul(&mac->ft.fm, blk));
@@ -299,39 +261,6 @@ static void request(struct onrp_mac *mac, const struct mac_updu *u,
 	mac_assoc_indicate(mac, &a);
 }
 
-/* Association Release from a child (5.8.6). */
-static void release(struct onrp_mac *mac, const struct mac_updu *u)
-{
-	struct onrp_mac_child *c = mac_ft_child_find(mac, u->hdr.tx_addr);
-
-	/* The child's link counter only goes up (S1): a release not newer
-	 * than its request is a replay. */
-	if (c == NULL || (u->secured && (((uint64_t)u->hpc << 12) | u->hdr.sn) <=
-						(((uint64_t)c->req_hpc << 12) | c->req_psn))) {
-		mac->stats.replay += c != NULL;
-		return;
-	}
-	/* A plain release ends a join link only, never a secured one. */
-	if (!u->secured && mac_link_sec(mac, c)) {
-		mac->stats.sec_err++;
-		return;
-	}
-
-	struct onrp_mac_assoc_ind a = {
-		.event = ONRP_MAC_ASSOC_RELEASED,
-		.peer_long_id = c->long_id,
-		.peer_short_id = c->short_id,
-		.cause = u->rel.cause,
-		.by_peer = true,
-		.power_const = c->power_const,
-		.ft_mode = c->ft_mode,
-	};
-
-	mac->stats.releases++;
-	mac_ft_child_free(mac, c);
-	mac_assoc_indicate(mac, &a);
-}
-
 void mac_ft_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 {
 	struct mac_updu u;
@@ -345,7 +274,7 @@ void mac_ft_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 	if (err == -EACCES && u.hdr.sec == ONRP_MAC_SEC_NONE && (u.has_req || u.has_rel)) {
 		mac->stats.rx++;
 		if (u.has_rel) {
-			release(mac, &u); /* a pledge's (4.3b) */
+			mac_ft_child_release_rx(mac, &u); /* a pledge's (4.3b) */
 		} else {
 			request(mac, &u, rx); /* a pledge, or rejected: non-secured (S1) */
 		}
@@ -361,7 +290,7 @@ void mac_ft_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 	}
 	mac->stats.rx++;
 	if (u.has_rel) {
-		release(mac, &u);
+		mac_ft_child_release_rx(mac, &u);
 	} else if (u.has_req) {
 		request(mac, &u, rx);
 	}

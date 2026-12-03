@@ -140,6 +140,13 @@ struct onrp_sim_mac_cfg {
  * MAC on the simulator's environment. Start it with onrp_mac_start(). */
 int onrp_sim_mac_attach(struct onrp_sim *w, int node, struct onrp_mac *mac,
 			const struct onrp_sim_mac_cfg *mc);
+/* The same on a radio interface the caller provides (onrp_phy_init() is
+ * called on it): a router's two instances share the node's radio
+ * through <onrp/phy/mux.h> (plan 4.5). `slot` 0 or 1, each with its own
+ * environment and timer; onrp_sim_mac_attach() is slot 0 on the node's
+ * own radio. */
+int onrp_sim_mac_attach_phy(struct onrp_sim *w, int node, int slot, struct onrp_mac *mac,
+			    struct onrp_phy *phy, const struct onrp_sim_mac_cfg *mc);
 
 /* ---- Trace ---------------------------------------------------------------------- */
 

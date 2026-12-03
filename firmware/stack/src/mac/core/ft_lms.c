@@ -125,26 +125,44 @@ void mac_ft_lms_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	}
 }
 
+/* Frame f can be measured whole: no beacon in it or the next one (the
+ * radio needs its gap), no door, no PT time of a router (T3); strict:
+ * nor a child's occurrence (4.2f: its UL would be lost). */
+bool mac_ft_lms_frame(const struct onrp_mac *mac, uint32_t f, bool strict)
+{
+	return !mac_ft_beacon_in(mac, f) && !mac_ft_beacon_in(mac, f + 1U) &&
+	       !mac_ft_door_frame(mac, f) && !mac_ft_resv_hit(mac, f, ~0ULL) &&
+	       (!strict || !mac_ft_data_in(mac, f));
+}
+
 uint32_t mac_ft_lms_next(const struct onrp_mac *mac, uint32_t after)
 {
 	uint32_t period = mac->par.cluster_period_frames;
 	uint32_t cb = mac->ft.next_cb;
 	uint32_t f;
 
-	/* Two before the next Cluster Beacon still ahead, but not later
-	 * than MAC_LMS_MAX_FRAMES from now. */
-	while (cb < after + 2U) {
+	/* Two before the next Cluster Beacon still ahead — not one the last
+	 * measurement (after - 1) served already, being in its reach — but
+	 * not later than MAC_LMS_MAX_FRAMES from now; if that frame is taken,
+	 * an earlier one: the result must be in before the beacon is built,
+	 * and a whole frame measured just before a beacon leaves the radio no
+	 * gap for it (found with 30 nodes, plan 4.5a). */
+	while (cb < after + 2U || (after - 1U < cb && cb - (after - 1U) <= 2U + MAC_LMS_SEARCH)) {
 		cb += period;
 	}
 	f = ONRP_MIN(cb - 2U, after + MAC_LMS_MAX_FRAMES);
-	for (uint32_t i = 0; i < MAC_LMS_SEARCH; i++, f++) {
-		/* 4.2f: nor a child's occurrence (its UL would be lost). */
-		if (!mac_ft_beacon_in(mac, f) && !mac_ft_door_frame(mac, f) &&
-		    !mac_ft_data_in(mac, f)) {
-			return f;
+	/* Without a quiet frame, one where a child's UL is lost at worst. */
+	for (int strict = 1; strict >= 0; strict--) {
+		for (uint32_t i = 0; i < MAC_LMS_SEARCH && f - i >= after; i++) {
+			if (mac_ft_lms_frame(mac, f - i, strict != 0)) {
+				return f - i;
+			}
+			if (f - i == after) {
+				break;
+			}
 		}
 	}
-	return f; /* no quiet frame: the measurement conflicts and is skipped */
+	return f; /* none in reach: the caller skips it (mac_ft_lms_frame()) */
 }
 
 static bool lms_valid(const struct onrp_mac *mac)

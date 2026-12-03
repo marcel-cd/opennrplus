@@ -154,6 +154,7 @@ struct onrp_mac_stats {
 	uint32_t rx_err;   /* packets with header or payload CRC errors */
 	uint32_t rx_bad;   /* received, but not a decodable MAC PDU */
 	uint32_t late;     /* operations skipped because the core ran late */
+	uint32_t plan_err; /* FT of a router: its cell could not be planned around its slot (T3) */
 	uint32_t scans;    /* FT: channel scans run */
 	uint32_t beacons;  /* PT: beacons of its network decoded */
 	uint32_t missed;   /* PT: expected Cluster Beacons not received */

@@ -75,13 +75,15 @@ void sim_harq_respond(struct sim_node *r, const struct sim_tx *t, const struct o
 	o->kind = SIM_OP_TX;
 	o->handle = resp.handle;
 	o->carrier = resp.carrier != 0 ? resp.carrier : r->carrier;
-	o->start = sim_world(r, resp.start_time);
-	o->end = sim_world(r, resp.start_time + (uint64_t)rh.subslots * ONRP_PHY_SUBSLOT_TICKS);
+	o->lstart = resp.start_time;
+	o->lend = resp.start_time + (uint64_t)rh.subslots * ONRP_PHY_SUBSLOT_TICKS;
+	o->start = sim_world(r, o->lstart);
+	o->end = sim_world(r, o->lend);
 	o->tx.plcf = rh;
 	o->tx.harq_for = t->id;
 	o->tx.len = (uint16_t)ONRP_MIN((size_t)resp.len, sizeof(o->tx.data));
 	memcpy(o->tx.data, resp.data, o->tx.len);
-	if (o->start < sim_world(r, sim_now_local(r) + sim_lead(r, ONRP_PHY_OP_TX))) {
+	if (o->lstart < sim_now_local(r) + sim_lead(r, ONRP_PHY_OP_TX)) {
 		sim_op_finish(r, ix, ONRP_PHY_ERR_LATE);
 		return;
 	}

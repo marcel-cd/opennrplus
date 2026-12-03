@@ -10,6 +10,7 @@
  *   net_flow.c  CVG flows: sequence numbers out, duplicate removal in
  *   net_mac.c   on the MAC core: DLC service type 2, PDU by PDU, again
  *               when the MAC gave one up
+ *   net_fwd.c   a router: children's uplinks on to its parent (4.5)
  *   net_fmt.c   text
  */
 
@@ -24,6 +25,20 @@
 #define NET_LONG_ID_NONE      0x00000000U /* TS 103 636-4 Table 4.2.3.2-1 */
 #define NET_LONG_ID_BACKEND   0xFFFFFFFEU
 #define NET_LONG_ID_BROADCAST 0xFFFFFFFFU
+
+/* net_rx(): over a join link (4.3b); from a child that routes (4.5). */
+#define NET_RX_JOIN   0x01U
+#define NET_RX_ROUTER 0x02U
+int net_rx(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len, uint32_t now_ms,
+	   uint8_t flags, struct onrp_net_rx *out);
+
+/* A router (net_fwd.c): a child's MAC SDU — ONRP_NET_FORWARDED (queued
+ * for the parent), < 0 dropped, -ENOENT not to forward (for us);
+ * whatever can go up, into the MAC; one the MAC is done with (1: it was
+ * one of these). */
+int net_fwd_rx(struct onrp_net *n, const uint8_t *pdu, size_t len, uint64_t now_us);
+void net_fwd_pump(struct onrp_net *n, uint64_t now_us);
+int net_fwd_done(struct onrp_net *n, const struct onrp_mac_data_tx *t, uint64_t now_us);
 
 /* The flow with `peer` on `ep`, made if new (the least recently used
  * one gives way). Never NULL. */

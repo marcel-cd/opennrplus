@@ -156,8 +156,13 @@ door frames (every 10th):             door 8-11, block 1 not used; block 5 kept 
 - **Last-minute scan** (5.1.3, DECT_PROTECTED; `ft_lms.c`): RSSI-1 of
   one frame on the cluster channel two frames before every Cluster
   Beacon (in before the beacon is built) and at least every 80 frames
-  (dectProTime for scheduled resources, 800 ms), the first one in frame
-  −2 (the FT's grid starts two frames after the channel is known);
+  (dectProTime for scheduled resources, 800 ms). That frame taken — a
+  child's occurrence, a door, a router's PT time — an earlier one, never
+  the frame right before a beacon: a whole frame measured there leaves
+  the radio no gap for the beacon (plan 4.5a, 30 nodes: every beacon
+  of two routers was refused). The first one in frame −2 (the FT's grid
+  starts two frames after the channel is known; a router's in the
+  latest frame before frame 0 its PT does not use);
   valid 1.6 s. Busy subslots (> RSSI_THRESHOLD_MAX = −73 dBm at power
   class II) are left out of the door the Cluster Beacon announces (the
   longest free run of the door area; Validity 0 if none, impl.; 5.3.2)
@@ -710,31 +715,63 @@ boards. The simulator's default radio has them since 4.2e
 
 ## Mesh (4.5)
 
-- **Router = FT + PT.** Towards its parent a router is a PT (association,
-  one allocation, T2 corrections); towards its children it is an FT with
-  the same frame layout as the gateway, on its own channel (scan), with
-  a Route Info IE in its beacons (route cost = parent's + ≥ 1).
-- **Rate-locked, phase chosen once (impl.).** Every modem clock is off
-  by some ppm. A router with a free-running frame would see its parent
-  appointment wander through its own frame (at 10 ppm once every
-  ~17 min) and collide with its own beacon, RACH or children. So the
-  router runs its own frames at the **parent's rate** (it applies the
-  drift it learns from T2), but picks the **phase** itself: after
-  associating it places its own frame so that the parent appointment
-  falls into a block it keeps free. Its children track the slow rate
-  adjustments through their own T2 corrections (sub-µs per cycle, far
-  inside the guard).
-- **Parent change:** the router keeps its frame phase (its children do
-  not notice), follows the new parent's rate, and reserves the block
-  where the new parent appointment lands. If that hits its beacon or
-  RACH area, it shifts its frame once and its children re-sync (rare).
-- **Parent link cycle:** routers are mains powered, so the router ↔
-  parent allocation may repeat more often than once per second (e.g.
-  every 10 frames), which keeps the per-hop delay small.
-- **One radio:** while the router talks to its parent (on the parent's
-  channel) it cannot serve its own cell; the parent appointment wins,
-  the reserved block makes sure nothing else is planned there.
-- **Downlink:** per D1 (task 4.4).
+Rule T3 (`doc/architecture.md`): one plan per router frame, no
+collisions by construction. As built in 4.5a:
+
+- **Router = FT + PT, one radio.** Two MAC instances on the radio
+  multiplexer (`<onrp/phy/mux.h>`): it gives each its own handles, routes
+  every event to its owner and shares the identity (one Short RD ID, the
+  PT's). It decides nothing between them: an operation that overlaps one
+  of the other instance is a bug, refused and counted (the tests require
+  0). The router associates as a router (FT Mode in its Association
+  Request, -4 6.4.2.4) once its FT has chosen its channel; its parent
+  gives it the router policy (every 10 frames).
+- **The cell's clock** (`ft_follow.c`). Frame n of the router's cell
+  starts near where its PT expects the parent's frame n + off, so the
+  parent's slot stays at one place in the router's frame. Every 100 ms,
+  after a frame's work: the rate moves 1/8 of the way to the PT's drift
+  estimate, the phase by at most 2 ticks (29 ns) — never a jump. The
+  PT's estimate jumps after every T2 correction; its children estimate
+  their rate over 100 ms, where 14 ticks already read as 2 ppm, so what
+  jumps in one cell jumps more in the next. Found in the simulator
+  (±15 ppm, then 30 nodes): copying the PT's grid moved the frames by
+  0.3, 7 and 11 µs at the first, second and third router; correcting the
+  phase only, the third router's child saw 17 µs and lost it.
+- **Reserved for the PT** (the cell plans nothing there):
+  - its slot: one subslot before it (the cell's phase may wander), the
+    block, one subslot after it — the PT's DL window closes 50 µs (T2
+    guard) after the DL part, the radio needs 390 µs, the next block's
+    window opens 27 µs early: 467 µs, more than the block's guard of
+    417 µs;
+  - the parent's Cluster Beacon window (the router hears "no route" there,
+    4.5c).
+- **Each side plans what it controls** (from what the standard tells
+  it):
+  - the router's Cluster Beacons: a quarter period after the parent's
+    (rounded to the door period), fixed before its Association Request,
+    which names them (Time to next, rule T1);
+  - the parent gives a router child (FT Mode) a slot outside those
+    frames and the frame before them — the subslot after a slot at the
+    end of a frame reaches into the next one;
+  - the router, once it has the slot: its Network Beacons and its door's
+    frame phase where the slot is not (the door announced in the RACH IE,
+    SFN value, -4 6.4.3.4). A slot it cannot plan around — a parent that
+    ignores Time to next — leaves it a leaf, never a cell that collides.
+- **What is left** carries the children's slots; last-minute scans and
+  channel scans take whole frames without a reservation.
+- **While the router has its slot** its PT sends only in it (data,
+  keep-alive, release); random access only without a slot.
+- **A window the radio did not run says nothing about the parent**
+  (`pt.c`, `pt_cb.c`, `pt_data.c`): a refused search window is tried
+  again after 1 s, not taken as a pass; a refused Cluster Beacon window
+  is not a missed beacon; a DL window refused before its UL went takes
+  the UL back (the TB waits for the next occurrence) and is not a missed
+  answer. Counted as `windows refused`. With one MAC on a radio nothing
+  refused them; a router's first version did, and its PT then dropped
+  its parent and searched in a loop.
+- **Not built yet:** a new slot or a new parent while the cell runs
+  (4.5c: the plan is made again, the children in the way move first);
+  downlink over routers (4.5d, D1).
 
 ## PHY fast path
 

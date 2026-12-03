@@ -240,6 +240,16 @@ void mac_pt_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 		}
 		if (mac->state == ONRP_MAC_STATE_SEARCH) {
 			mac->pt.cb_open = false;
+			/* A window the radio did not run heard nothing: the
+			 * same channel again later, not the end of a pass. */
+			if (!mac_ran(evt->result) && evt->result != ONRP_PHY_ERR_CANCELED) {
+				mac->stats.data.win_err++;
+				mac_log(mac, ONRP_MAC_LOG_WRN, "PT: search window %s, again in 1 s",
+					onrp_phy_result_str(evt->result));
+				mac->pt.t_cb = evt->time + RETRY_TICKS;
+				mac_pt_timer_arm(mac);
+				break;
+			}
 			if (++mac->pt.ch_ix < mac->pt.n_chan) {
 				search_listen(mac, evt->time);
 				mac_pt_timer_arm(mac);
@@ -247,7 +257,7 @@ void mac_pt_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 				search_done(mac, evt->time);
 			}
 		} else {
-			mac_pt_cb_done(mac, evt->time);
+			mac_pt_cb_done(mac, evt->result, evt->time);
 		}
 		break;
 	default:

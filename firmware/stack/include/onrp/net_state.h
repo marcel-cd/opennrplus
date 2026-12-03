@@ -1,0 +1,120 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * OpenNR+ data service — the instance's state, so a caller can allocate
+ * it: counters, CVG flows, the SDUs on their way out, forwarded and
+ * coming in. Part of <onrp/net.h>, included there after the constants
+ * and the configuration; include that.
+ */
+
+#ifndef ONRP_NET_STATE_H_
+#define ONRP_NET_STATE_H_
+
+struct onrp_net_stats {
+	uint32_t in;         /* SDUs delivered */
+	uint32_t out;        /* SDUs sent completely (every segment delivered) */
+	uint32_t pdu_out;    /* DLC PDUs handed to the MAC (first transmissions) */
+	uint32_t retx;       /* DLC PDUs handed to the MAC again (5.2.6) */
+	uint32_t seg_in;     /* CVG PDUs received that were segments */
+	uint32_t unknown_ep; /* dropped: an endpoint we do not serve (6.2.4.2) */
+	uint32_t too_long;   /* refused / dropped: longer than ONRP_NET_SDU_MAX */
+	uint32_t bad_hdr;    /* dropped: DLC / routing / CVG header unusable */
+	uint32_t not_ours;   /* dropped: not for us, or a source the link cannot have */
+	uint32_t dup;        /* dropped: an SDU or segment already received (6.2.5) */
+	uint32_t discarded;  /* incomplete SDUs dropped: discard timer, no RX buffer */
+	uint32_t join_only;  /* dropped / refused: not the CoJP endpoint on a join link */
+	uint32_t expired;    /* SDUs given up: dlc.tx_discard_ms over */
+	uint32_t lost;       /* SDUs given up in all (expired, link gone, refused) */
+	/* A router (plan 4.5) */
+	uint32_t fwd_in;     /* children's uplinks taken to forward */
+	uint32_t fwd_out;    /* ... delivered to the parent (HARQ) */
+	uint32_t fwd_lost;   /* ... given up: no buffer, too long, expired, link gone */
+	uint32_t fwd_retx;   /* forwarded DLC PDUs sent again (5.2.6) */
+	uint32_t hop_limit;  /* uplinks dropped at the hop limit (L1) */
+	uint32_t loop;       /* our own uplinks come back (L1): should stay 0 */
+};
+
+/* A CVG flow: the far end (the backend at a PT, a child at the sink), an
+ * endpoint, its sequence numbers. */
+struct onrp_net_flow {
+	uint32_t peer;
+	uint16_t ep;
+	bool used;
+	bool rx_valid;
+	uint16_t tx_sn;   /* the next one we send */
+	uint16_t rx_top;  /* the highest one received */
+	uint32_t rx_seen; /* bit i: rx_top - i received */
+	uint32_t used_at; /* for the eviction */
+};
+
+/* A CVG SDU on its way out, DLC PDU by DLC PDU. */
+struct onrp_net_txq {
+	bool used;
+	bool pdu_live;       /* a DLC SDU is formed: dlc_sn, pdu_since_us hold */
+	uint32_t peer;       /* the link: the MAC peer (next hop) */
+	uint32_t dst;        /* routing destination */
+	uint32_t handle;     /* ours, returned by onrp_net_send() */
+	uint32_t mac_handle; /* the PDU in the MAC, 0 none */
+	uint16_t ep;
+	uint16_t cvg_sn;     /* the SDU's CVG sequence number (every segment) */
+	uint16_t dlc_sn;     /* the DLC SDU now on its way */
+	uint16_t len;
+	uint16_t off;        /* sent and delivered so far */
+	uint16_t next;       /* ... once the PDU in the MAC is */
+	uint8_t segs;        /* DLC SDUs formed */
+	uint8_t retx;        /* PDUs sent again */
+	uint64_t in_us;      /* when the SDU came (the Delay field) */
+	uint64_t pdu_since_us; /* when the DLC SDU was formed (5.2.7.2) */
+	uint8_t sdu[ONRP_NET_SDU_MAX];
+};
+
+/* A router's DLC SDU (routing header + CVG PDU) on its way on. */
+struct onrp_net_fwd {
+	bool used;
+	bool pdu_live;       /* sent once: dlc_sn and since_us hold */
+	uint8_t retx;
+	uint16_t dlc_sn;
+	uint16_t len;
+	uint32_t mac_handle; /* the PDU in the MAC, 0 none */
+	uint64_t in_us;      /* when it came (the Delay field) */
+	uint64_t since_us;   /* first sent (dlc.tx_discard_ms) */
+	uint8_t sdu[ONRP_NET_FWD_LEN];
+};
+
+/* A CVG SDU coming in, segment by segment. */
+struct onrp_net_rxq {
+	bool used;
+	uint32_t src;      /* the flow: routing source, endpoint */
+	uint16_t ep;
+	uint16_t sn;       /* CVG sequence number */
+	uint16_t total;    /* known once the last segment came; 0 before */
+	uint16_t got;      /* octets received */
+	uint8_t segs;      /* segments taken */
+	uint32_t since_ms; /* the first segment (cvg.rx_discard_ms) */
+	uint8_t seen[(ONRP_NET_SDU_MAX + 7U) / 8U]; /* bit per octet received */
+	uint8_t sdu[ONRP_NET_SDU_MAX];
+};
+
+struct onrp_net {
+	uint32_t long_id; /* own Long RD ID */
+	bool sink;        /* the FT with the backend connection (5.2.8.2) */
+	struct onrp_net_cfg cfg;
+	struct onrp_net_ep ep[ONRP_NET_EP_MAX]; /* the endpoints served */
+	uint8_t n_ep;
+	uint16_t sn_seed; /* the first CVG sequence number of a new flow */
+	uint16_t dlc_sn;  /* the next DLC sequence number (all links, impl.) */
+	uint32_t clock;
+	uint32_t tx_seq;
+	struct onrp_net_flow flow[ONRP_NET_FLOW_MAX];
+	struct onrp_net_txq tx[ONRP_NET_TX_BUFS];
+	struct onrp_net_rxq rx[ONRP_NET_RX_BUFS];
+	/* A router (onrp_net_router_set()): its PT towards the sink, its FT
+	 * for its children, what it forwards. */
+	struct onrp_mac *up;
+	struct onrp_mac *down;
+	struct onrp_net_fwd fwd[ONRP_NET_FWD_BUFS];
+	struct onrp_net_stats stats;
+};
+
+#endif /* ONRP_NET_STATE_H_ */
