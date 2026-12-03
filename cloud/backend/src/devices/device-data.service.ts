@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import type { LedSetInput, NodeEventItem, SensorReading } from '@opennrplus/shared';
+import type { LatestReading, LedSetInput, NodeEventItem, SensorReading } from '@opennrplus/shared';
 import { onrp } from '@opennrplus/shared/proto';
-import { and, desc, eq, gte } from 'drizzle-orm';
+import { and, count, desc, eq, gte, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { devices } from '../db/schema/devices.js';
@@ -41,14 +41,26 @@ export class DeviceDataService {
       .where(and(eq(sensorReadings.deviceId, deviceId), gte(sensorReadings.ts, since)))
       .orderBy(desc(sensorReadings.ts))
       .limit(READINGS_MAX);
-    return rows.reverse().map((r) => ({
-      ts: r.ts,
-      temperatureC: r.temperatureCc == null ? null : r.temperatureCc / 100,
-      humidityPct: r.humidityCpct == null ? null : r.humidityCpct / 100,
-      pressureHpa: r.pressurePa == null ? null : r.pressurePa / 100,
-      gasOhm: r.gasOhm,
-      batteryMv: r.batteryMv,
-      charging: r.charging,
+    return rows.reverse().map(toReading);
+  }
+
+  /** Every node's latest reading and its count of the last 24 h (plan 6.3c). */
+  async latest(): Promise<LatestReading[]> {
+    const since = new Date(Date.now() - 24 * 3600_000);
+    const counts = await this.db
+      .select({ deviceId: sensorReadings.deviceId, n: count() })
+      .from(sensorReadings)
+      .where(gte(sensorReadings.ts, since))
+      .groupBy(sensorReadings.deviceId);
+    const last = await this.db
+      .selectDistinctOn([sensorReadings.deviceId])
+      .from(sensorReadings)
+      .orderBy(sensorReadings.deviceId, sql`${sensorReadings.ts} DESC`);
+    const n = new Map(counts.map((c) => [c.deviceId, c.n]));
+    return last.map((r) => ({
+      deviceId: r.deviceId,
+      reading: toReading(r),
+      count24h: n.get(r.deviceId) ?? 0,
     }));
   }
 
@@ -81,4 +93,16 @@ export class DeviceDataService {
       detail: { eui64: eui64Hex, command: 'led', ...led, actorUserId },
     });
   }
+}
+
+function toReading(r: typeof sensorReadings.$inferSelect): SensorReading {
+  return {
+    ts: r.ts,
+    temperatureC: r.temperatureCc == null ? null : r.temperatureCc / 100,
+    humidityPct: r.humidityCpct == null ? null : r.humidityCpct / 100,
+    pressureHpa: r.pressurePa == null ? null : r.pressurePa / 100,
+    gasOhm: r.gasOhm,
+    batteryMv: r.batteryMv,
+    charging: r.charging,
+  };
 }

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { LedSetInput, NodeEventItem, SensorReading } from '@opennrplus/shared';
+import type { LatestReading, LedSetInput, NodeEventItem, SensorReading } from '@opennrplus/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api.js';
 
@@ -26,5 +26,14 @@ export function useDeviceEvents(deviceId: string) {
 export function useSetLed(deviceId: string) {
   return useMutation({
     mutationFn: (led: LedSetInput) => api.post<{ ok: true }>(`/devices/${deviceId}/led`, led),
+  });
+}
+
+/** Every node's latest reading and its count of 24 h (plan 6.3c). */
+export function useLatestReadings() {
+  return useQuery({
+    queryKey: ['device-readings', 'latest'],
+    queryFn: () => api.get<LatestReading[]>('/readings/latest'),
+    refetchInterval: 60_000,
   });
 }

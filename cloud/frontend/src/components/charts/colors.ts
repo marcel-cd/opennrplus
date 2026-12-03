@@ -14,7 +14,7 @@ export const CHART_INITIAL_DIMENSION = { width: 300, height: 200 } as const;
 // near-indistinguishable shades. Picked from oklch space for
 // roughly equal perceived lightness, so legends read evenly.
 export const CHART_COLORS = [
-  '#0ea5e9', // sky
+  '#1d4ed8', // the UI's accent (plan 6.3a)
   '#10b981', // emerald
   '#f59e0b', // amber
   '#a855f7', // violet

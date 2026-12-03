@@ -18,6 +18,14 @@ export const SensorReading = z.object({
 });
 export type SensorReading = z.infer<typeof SensorReading>;
 
+/** A node's latest reading and how many came in 24 h (plan 6.3c). */
+export const LatestReading = z.object({
+  deviceId: z.string(),
+  reading: SensorReading.nullable(),
+  count24h: z.number().int(),
+});
+export type LatestReading = z.infer<typeof LatestReading>;
+
 /** A button press or motion at a node (OnrpNodeEvent). */
 export const NodeEventKind = z.enum(['button', 'motion']);
 export type NodeEventKind = z.infer<typeof NodeEventKind>;

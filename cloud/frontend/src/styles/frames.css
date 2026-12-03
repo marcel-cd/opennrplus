@@ -1,0 +1,174 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+   SPDX-License-Identifier: Apache-2.0 */
+
+/* The frame drawn: 48 subslots of 208 µs (Network › Airtime). */
+.strip {
+  display: flex;
+  height: 40px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+}
+.strip > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-right: 1px solid #ffffff;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ruler {
+  display: flex;
+  justify-content: space-between;
+  color: var(--hint);
+  font-size: 11px;
+  font-family: var(--mono);
+  padding: 2px 2px 0;
+}
+.s-free {
+  background: var(--muted-bg);
+  color: #71717a;
+}
+.s-bcn {
+  background: var(--accent);
+  color: #ffffff;
+}
+.s-ra {
+  background: #c2410c;
+  color: #ffffff;
+}
+.s-ans {
+  background: #fdba74;
+  color: #431407;
+}
+.s-ul {
+  background: var(--ok);
+  color: #ffffff;
+}
+.s-dl {
+  background: #86efac;
+  color: var(--ok-ink);
+}
+.s-gap {
+  background: var(--border);
+  color: #52525b;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend i {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  display: inline-block;
+}
+/* A frame's fields, layer by layer (beacon, frame log). */
+.layer {
+  border-left: 3px solid var(--border-strong);
+  padding: 4px 0 4px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.layer.phy {
+  border-color: #a1a1aa;
+}
+.layer.mac {
+  border-color: var(--accent);
+}
+.layer.ie {
+  border-color: #93c5fd;
+}
+.layer .t {
+  font-weight: 600;
+}
+.fld {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-2);
+}
+.fld b {
+  color: var(--text);
+  font-weight: 500;
+}
+/* A frame's bytes: plain or sealed (Network › Security). */
+.bar {
+  display: flex;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  min-height: 44px;
+}
+.bar > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  padding: 4px 6px;
+  border-right: 1px solid #ffffff;
+  min-width: 0;
+}
+.b-plain {
+  background: var(--border);
+  color: #27272a;
+}
+.b-enc {
+  background: var(--accent);
+  color: #ffffff;
+}
+.b-mic {
+  background: var(--accent-ink);
+  color: #ffffff;
+}
+/* The mesh tree (Network › Mesh). */
+.tree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tree .kids {
+  display: flex;
+  gap: 48px;
+  justify-content: center;
+  flex-wrap: wrap;
+  border-top: 2px solid #a1a1aa;
+  padding-top: 0;
+}
+.tree .wire {
+  width: 2px;
+  background: #a1a1aa;
+  height: 24px;
+}
+.tree .kid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tree .box {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+  color: var(--text);
+}
+.tree .box.root {
+  border: 2px solid var(--accent);
+  align-items: center;
+}

@@ -11,11 +11,12 @@ import { DeviceDataController } from './device-data.controller.js';
 import { DeviceDataService } from './device-data.service.js';
 import { DevicesController } from './devices.controller.js';
 import { DevicesService } from './devices.service.js';
+import { ReadingsController } from './readings.controller.js';
 
 @Module({
   // None of these import DevicesModule, so no cycle.
   imports: [GatewaysModule, MqttIngressModule, MqttPublisherModule, NetworkModule, NodesModule],
-  controllers: [DevicesController, DeviceDataController],
+  controllers: [DevicesController, DeviceDataController, ReadingsController],
   providers: [DevicesService, DeviceDataService],
 })
 export class DevicesModule {}

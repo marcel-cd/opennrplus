@@ -99,6 +99,20 @@
       "when": 1796288128384,
       "tag": "0013_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796295409325,
+      "tag": "0014_diag_live_drop",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796295413687,
+      "tag": "0015_diag_on",
+      "breakpoints": true
     }
   ]
 }

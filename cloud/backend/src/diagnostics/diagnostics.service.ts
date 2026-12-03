@@ -2,171 +2,124 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import type { DiagnosticsState } from '@opennrplus/shared';
-import { onrp } from '@opennrplus/shared/proto';
-import { eq, isNotNull } from 'drizzle-orm';
+import {
+  DIAG_INTERVAL_DEFAULT_S,
+  DIAG_INTERVAL_KEY,
+  type DiagnosticsChange,
+  type DiagnosticsState,
+  type DiagUplink,
+} from '@opennrplus/shared';
+import { eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
-import { devices } from '../db/schema/devices.js';
-import { gateways } from '../db/schema/gateways.js';
 import { network } from '../db/schema/network.js';
-import { nodeRegistry } from '../db/schema/node-registry.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
-import { MqttPublisherService } from '../ingress/mqtt-publisher.service.js';
-import { registryDeviceCode } from '../nodes/registry-code.js';
-import { DIAG_KEEP_DAYS, DiagnosticsStoreService } from './diagnostics-store.service.js';
-
-/** A device silent this long after its command (or its last section) is told again. */
-const SLACK_MS = 30_000;
-
-interface Window {
-  until: Date;
-  intervalS: number;
-  startedAt: Date;
-}
+import { SettingsService } from '../gateways/settings.service.js';
+import { RealtimeGateway } from '../realtime/realtime.gateway.js';
+import { DiagLiveStore } from './diag-live.js';
+import { DiagTell } from './diag-tell.js';
 
 /**
- * Diagnostics on command (plan 6.2, decided by the user 2026-12-02: the
- * complete network, periodically, kept 7 days). The window lives in the
- * network row; on a start every enrolled gateway gets a DiagCommand on
- * tb/<gw>/diag/cmd and every joined node one through its gateway (as the
- * LED). A gateway or node heard from while it runs that has had none, or
- * has sent no section for two intervals since, is told again with the time
- * left — one that was off the air, or restarted, comes back in.
+ * Diagnostics On / Off, live only (plan 6.3b; the user 2026-12-03). The
+ * switch and the operator's interval live in the network row (on stays on
+ * over a backend restart); the rounds only in memory (DiagLiveStore),
+ * pushed to the UI as they come. Who is told what and when: DiagTell.
  */
 @Injectable()
 export class DiagnosticsService implements OnModuleInit {
   private readonly log = new Logger('Diagnostics');
-  private window: Window | null = null;
-  private readonly told = new Map<string, number>();
-  private readonly heard = new Map<string, number>();
+  private on = false;
+  private intervalSet: number | null = null;
+  private fileIntervalS: number | null = null;
+  private readonly live = new DiagLiveStore();
 
   constructor(
     @Inject(DB) private readonly db: Db,
-    @Inject(MqttPublisherService) private readonly publisher: MqttPublisherService,
+    @Inject(DiagTell) private readonly tell: DiagTell,
     @Inject(GatewayAuditService) private readonly audit: GatewayAuditService,
-    @Inject(DiagnosticsStoreService) private readonly store: DiagnosticsStoreService,
+    @Inject(SettingsService) private readonly settings: SettingsService,
+    @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
   ) {}
 
   async onModuleInit(): Promise<void> {
     const [row] = await this.db
-      .select({ until: network.diagUntil, iv: network.diagIntervalS, at: network.diagStartedAt })
+      .select({ on: network.diagOn, iv: network.diagIntervalS })
       .from(network)
       .limit(1);
-    if (row?.until && row.iv && row.at) {
-      this.window = { until: row.until, intervalS: row.iv, startedAt: row.at };
-    }
+    this.on = row?.on ?? false;
+    this.intervalSet = row?.iv ?? null;
+    await this.settingsChanged();
   }
 
-  /** `seconds` 0: off. */
-  async start(seconds: number, intervalS: number, actorUserId: string): Promise<void> {
-    const now = new Date();
-    const w =
-      seconds === 0
-        ? null
-        : { until: new Date(now.getTime() + seconds * 1000), intervalS, startedAt: now };
+  /** The interval in use: the operator's, else the file's, else 30 s. */
+  intervalS(): number {
+    return this.intervalSet ?? this.fileIntervalS ?? DIAG_INTERVAL_DEFAULT_S;
+  }
+
+  /** A gateway reported its settings: the file's interval may differ. */
+  async settingsChanged(): Promise<void> {
+    const v = await this.settings.view().catch(() => null);
+    this.fileIntervalS = v?.app.find((k) => k.name === DIAG_INTERVAL_KEY)?.value ?? null;
+  }
+
+  async change(c: DiagnosticsChange, actorUserId: string): Promise<void> {
+    const before = this.intervalS();
+    const turn = c.on !== undefined && c.on !== this.on;
+    if (c.intervalS !== undefined) this.intervalSet = c.intervalS;
+    if (turn) this.on = c.on === true;
     await this.db
       .update(network)
-      .set({
-        diagUntil: w?.until ?? null,
-        diagIntervalS: w?.intervalS ?? null,
-        diagStartedAt: w?.startedAt ?? null,
-        updatedAt: now,
-      })
+      .set({ diagOn: this.on, diagIntervalS: this.intervalSet, updatedAt: new Date() })
       .where(eq(network.singleton, 1));
-    this.window = w;
-    this.told.clear();
-    this.heard.clear();
-    for (const g of await this.gateways()) this.tellGateway(g.id, g.code, seconds, intervalS);
-    for (const d of await this.nodes())
-      this.tellNode(d.id, d.gatewayCode, d.eui64Hex, seconds, intervalS);
-    await this.audit.record({
-      gatewayId: null,
-      event: w ? 'diagnostics_started' : 'diagnostics_stopped',
-      detail: { seconds, intervalS, actorUserId },
-    });
-    this.log.log(w ? `diagnostics on for ${seconds} s, every ${intervalS} s` : 'diagnostics off');
+    if (turn) {
+      this.live.clear();
+      await this.tell.all(this.on, this.intervalS());
+      await this.audit.record({
+        gatewayId: null,
+        event: this.on ? 'diagnostics_started' : 'diagnostics_stopped',
+        detail: { intervalS: this.intervalS(), actorUserId },
+      });
+      this.log.log(this.on ? `diagnostics on, every ${this.intervalS()} s` : 'diagnostics off');
+    } else if (this.on && this.intervalS() !== before) {
+      await this.tell.all(true, this.intervalS());
+    }
+    this.realtime.publishCacheInvalidate(['diagnostics']);
   }
 
-  /** The window while it runs. */
-  active(): Window | null {
-    return this.window && this.window.until.getTime() > Date.now() ? this.window : null;
-  }
-
-  async state(): Promise<DiagnosticsState> {
-    const w = this.window;
-    const c = w
-      ? await this.store.counts(w.startedAt)
-      : { sections: { node: 0, radio: 0, host: 0 }, devices: 0 };
+  state(): DiagnosticsState {
     return {
-      active: this.active() !== null,
-      until: w?.until ?? null,
-      intervalS: w?.intervalS ?? null,
-      startedAt: w?.startedAt ?? null,
-      ...c,
-      keepDays: DIAG_KEEP_DAYS,
+      on: this.on,
+      intervalS: this.intervalS(),
+      intervalSet: this.intervalSet,
+      live: this.on ? this.live.list() : [],
     };
   }
 
-  /** A section came in from a gateway or a node. */
-  heardFrom(kind: 'gw' | 'dev', id: string): void {
-    this.heard.set(`${kind}:${id}`, Date.now());
+  /** A Report from a gateway (`deviceId` null) or a node. */
+  report(d: DiagUplink, gw: { id: string; code: string }, node: NodeRef | null): void {
+    if (!this.on) {
+      // Its Off got lost: tell it again (at most every few rounds).
+      if (node) this.tell.node(node.id, gw.code, node.eui64Hex, false, this.intervalS());
+      else this.tell.gateway(gw.id, gw.code, false, this.intervalS());
+      return;
+    }
+    this.tell.heard(node ? `dev:${node.id}` : `gw:${gw.id}`);
+    const e = this.live.apply(d, gw.id, node?.id ?? null);
+    this.realtime.publishDiagLive(e);
   }
 
-  /** A gateway's status: tell it if it needs it (see the class). */
+  /** A gateway's status: tell it if it needs it. */
   seenGateway(id: string, code: string): void {
-    const left = this.due(`gw:${id}`);
-    if (left > 0 && this.window) this.tellGateway(id, code, left, this.window.intervalS);
+    if (this.on) this.tell.gatewayIfDue(id, code, this.intervalS());
   }
 
   /** A node's uplink through `gatewayCode`: tell it if it needs it. */
   seenNode(deviceId: string, gatewayCode: string, eui64Hex: string): void {
-    const left = this.due(`dev:${deviceId}`);
-    if (left > 0 && this.window)
-      this.tellNode(deviceId, gatewayCode, eui64Hex, left, this.window.intervalS);
+    if (this.on) this.tell.nodeIfDue(deviceId, gatewayCode, eui64Hex, this.intervalS());
   }
+}
 
-  /** Seconds left if `key` must be told now, else 0. */
-  private due(key: string): number {
-    const w = this.active();
-    if (!w) return 0;
-    const now = Date.now();
-    const sent = this.told.get(key);
-    const ref = Math.max(sent ?? 0, this.heard.get(key) ?? 0);
-    if (sent !== undefined && now - ref < 2 * w.intervalS * 1000 + SLACK_MS) return 0;
-    return Math.max(0, Math.ceil((w.until.getTime() - now) / 1000));
-  }
-
-  private tellGateway(id: string, code: string, seconds: number, intervalS: number): void {
-    this.publisher.publishDiagCommand(code, seconds, intervalS);
-    this.told.set(`gw:${id}`, Date.now());
-  }
-
-  private tellNode(
-    id: string,
-    gatewayCode: string,
-    eui64Hex: string,
-    seconds: number,
-    intervalS: number,
-  ): void {
-    const envelope = onrp.mesh.Envelope.encode({ onrpDiagCmd: { seconds, intervalS } }).finish();
-    this.publisher.publishDeviceCommand(gatewayCode, eui64Hex, envelope);
-    this.told.set(`dev:${id}`, Date.now());
-  }
-
-  private gateways() {
-    return this.db
-      .select({ id: gateways.id, code: gateways.code })
-      .from(gateways)
-      .where(isNotNull(gateways.enrolledAt));
-  }
-
-  private async nodes() {
-    const rows = await this.db
-      .select({ id: devices.id, eui64: nodeRegistry.eui64, gatewayCode: gateways.code })
-      .from(devices)
-      .innerJoin(nodeRegistry, eq(registryDeviceCode, devices.code))
-      .innerJoin(gateways, eq(gateways.id, nodeRegistry.admittedByGatewayId));
-    return rows.map((r) => ({ ...r, eui64Hex: Buffer.from(r.eui64).toString('hex') }));
-  }
+export interface NodeRef {
+  id: string;
+  eui64Hex: string;
 }

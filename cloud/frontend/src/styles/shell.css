@@ -1,0 +1,152 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+   SPDX-License-Identifier: Apache-2.0 */
+
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+.side {
+  flex: 0 0 240px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+.side .brand {
+  padding: 4px 12px 20px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.side .brand b {
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+.side .brand span {
+  font-size: 13px;
+  color: var(--hint);
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-weight: 500;
+  min-height: 44px;
+}
+.nav:hover {
+  background: var(--muted-bg);
+  color: var(--text);
+  text-decoration: none;
+}
+.nav.cur {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.nav .count {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--err);
+}
+.side .spacer {
+  flex-grow: 1;
+  min-height: 24px;
+}
+.side .foot {
+  margin-top: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* The full width of the window: tables have room before they scroll. */
+.page {
+  padding: 32px 40px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.page-head .titles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.page-head .sub {
+  color: var(--hint);
+  font-size: 14px;
+}
+.page-head .actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.crumbs {
+  font-size: 13px;
+  color: var(--hint);
+}
+.tabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.tab {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 4px;
+  color: var(--text-2);
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.tab:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+.tab.cur {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .app {
+    flex-direction: column;
+  }
+  .side {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 10px;
+  }
+  .side .spacer,
+  .side .foot {
+    display: none;
+  }
+  .page {
+    padding: 20px 16px 40px;
+  }
+}

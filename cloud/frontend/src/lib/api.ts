@@ -32,13 +32,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const body: unknown = text ? JSON.parse(text) : undefined;
 
   if (!res.ok) {
-    throw new ApiError(
-      res.status,
-      body,
-      typeof (body as { message?: string })?.message === 'string'
-        ? (body as { message: string }).message
-        : undefined,
-    );
+    throw new ApiError(res.status, body, errorText(body));
   }
   return body as T;
 }
@@ -53,3 +47,13 @@ export const api = {
     request<T>(path, { method: 'PUT', body: JSON.stringify(body) }),
   delete: (path: string) => request<void>(path, { method: 'DELETE' }),
 };
+
+/** The backend's reason: a field's (ZodValidationPipe), else its message. */
+function errorText(body: unknown): string | undefined {
+  const b = body as { message?: unknown; issues?: { fieldErrors?: Record<string, string[]> } };
+  const fields = Object.entries(b?.issues?.fieldErrors ?? {}).map(
+    ([k, v]) => `${k}: ${v.join(', ')}`,
+  );
+  if (fields.length) return fields.join('; ');
+  return typeof b?.message === 'string' ? b.message : undefined;
+}

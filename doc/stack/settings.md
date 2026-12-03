@@ -31,7 +31,7 @@ conf.cmake`):
 | other `CONFIG_ONRP_PHY_*`, `CONFIG_ONRP_MAC_*` | radio, node | the stack's build options |
 | `CONFIG_ONRP_RADIO_*` | gateway radio | initial Network ID, start carrier, host link, fleet size |
 | `CONFIG_ONRP_NODE_*` | node | the node's own |
-| `CONFIG_ONRP_APP_*` | node, gateway host | the apps' settings the network hands out (`firmware/conf/Kconfig.apps`: the report interval) |
+| `CONFIG_ONRP_APP_*` | node, gateway host | the apps' settings (`firmware/conf/Kconfig.apps`): the report interval the network hands out, the diagnostics interval the cloud's command carries (6.3b) |
 | any other `CONFIG_ONRP_*` | gateway host | enrol URL, broker, transport, region, status period |
 
 Not in the file: secrets (Wi-Fi and MQTT passwords, enrol tokens: local
@@ -108,15 +108,17 @@ after a configuration applied, in `!S` parts (`doc/gateway/host-link.md`;
 range()`): the file's name, the fixed settings, every runtime key with
 the file's value, the running one and its safe range or allowed values.
 The host concatenates them, adds its own (its file's name, the apps'
-settings its join server hands out: `report_interval_s`) and publishes
+settings: `report_interval_s` its join server hands out,
+`diag.interval_s` the cloud's diagnostics command carries) and publishes
 them retained on `tb/<gw>/gw/settings`; at every broker connect it asks
-the radio for them again (`?V`), so none is lost before the connection. The cloud stores the last report
-per gateway (`gateways.settings`), shows them on the Network page ("Built
-with", the keys with the file's value, the running one and the range)
-and checks the operator's changes against them (`changeProblems()`,
-`GET /api/network/settings`); gateways built with another file or other
-fixed settings are flagged. Channel and report interval are stored only
-when the operator set them; else each gateway takes its file's.
+the radio for them again (`?V`), so none is lost before the connection.
+The cloud stores the last report per gateway (`gateways.settings`),
+shows them on Network › Settings (the fixed values, the keys in groups
+with plain names, the file's value, the one in use and the range) and
+checks the operator's changes against them (`changeProblems()`, `GET
+/api/network/settings`); gateways built with another file or other fixed
+settings are flagged. Channel and report interval are stored only when
+the operator set them; else each gateway takes its file's.
 
 ## The stack's own constants
 

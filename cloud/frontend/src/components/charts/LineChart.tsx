@@ -47,7 +47,7 @@ export function LineChart({ rows, xField, yField, colorBy, valueFormat, unit, mi
     return (
       <ResponsiveContainer width="100%" height="100%" initialDimension={CHART_INITIAL_DIMENSION}>
         <ReLineChart data={rows}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--row)" />
           <XAxis dataKey={xField} fontSize={11} tickFormatter={formatXTick} minTickGap={24} />
           {yAxis}
           <Tooltip labelFormatter={(v) => formatXTick(v as unknown)} formatter={(v) => fmtY(v)} />
@@ -60,7 +60,7 @@ export function LineChart({ rows, xField, yField, colorBy, valueFormat, unit, mi
   return (
     <ResponsiveContainer width="100%" height="100%" initialDimension={CHART_INITIAL_DIMENSION}>
       <ReLineChart data={pivoted.rows}>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--row)" />
         <XAxis dataKey={xField} fontSize={11} tickFormatter={formatXTick} minTickGap={24} />
         {yAxis}
         <Tooltip labelFormatter={(v) => formatXTick(v as unknown)} formatter={(v) => fmtY(v)} />

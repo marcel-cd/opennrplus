@@ -1433,6 +1433,26 @@ firmwares built when they are touched. Files ≤ 300 lines.
 Not in 6.3: the frame log (needs a trace in the stack), counters for
 bytes and airtime used (stack), gateway pairing (2.7).
 
+Built 2026-12-03 (all six items in one cycle, the user: "do full 6.3").
+Cloud: `diagnostics/` live (`DiagLiveStore`, `DiagTell`: On as a
+1-hour lease told again every 30 min, Off told again to one still
+reporting), migrations 0014 / 0015 (the table and the window gone,
+`diag_on`), `PUT /api/diagnostics {on, intervalS}`, `diag:update`;
+`POST /api/registered-nodes` (audited `node_registered`), `GET
+/api/readings/latest`; the frontend rewritten (`pages/`, `components/`,
+`lib/` — the mockup's look, Inter and JetBrains Mono from npm, i18next
+gone), 123 backend tests (7 new). Host: `diag.interval_s` reported
+(`CONFIG_ONRP_APP_DIAG_INTERVAL_S` in `Kconfig.apps`, 30 in `dev.conf`).
+Tried on the bench with the running firmware (2026-12-03): every
+device's live round in the UI 15 s after On; the interval changed to
+20 s while on, every device then every 20 s; Off: in the 80 s after it
+the bus carried no diagnostics. Asked by the user on the screens: the
+content uses the window's width (no fixed 1200 px), table cells wrap.
+Bench 2026-12-03 with the host flashed: it reports `diag.interval_s` with
+the file's 30 s and its range 10–3600; 5 s and 4000 s refused with the
+reason (shown in the UI); on, host, radio and both Thingys live within
+25 s; off, nothing more.
+
 The first idea for the Network section (proposed by Claude, 2026-12-02),
 now one part of it: tabs Overview (health, airtime used, errors),
 Links (one row per node: parent, policy, link in words, RSSI / SNR, last

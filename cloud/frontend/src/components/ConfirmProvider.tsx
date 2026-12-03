@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Backdrop } from './Backdrop.js';
 
 // Hand-rolled replacement for `window.confirm()` so we render a real modal
@@ -85,7 +84,6 @@ function ConfirmDialog({
   options: ConfirmOptions;
   onClose: (ok: boolean) => void;
 }) {
-  const { t } = useTranslation();
   const confirmRef = useRef<HTMLButtonElement | null>(null);
 
   // Autofocus the confirm button so Enter wires through. ESC = cancel (Backdrop).
@@ -93,8 +91,8 @@ function ConfirmDialog({
     confirmRef.current?.focus();
   }, []);
 
-  const confirmLabel = options.confirmLabel ?? t('common.confirm');
-  const cancelLabel = options.cancelLabel ?? t('common.cancel');
+  const confirmLabel = options.confirmLabel ?? 'OK';
+  const cancelLabel = options.cancelLabel ?? 'Cancel';
 
   return (
     <Backdrop
@@ -116,14 +114,14 @@ function ConfirmDialog({
         style={{
           maxWidth: 460,
           width: '100%',
-          background: 'var(--paper)',
-          border: '1px solid var(--line)',
-          borderRadius: 8,
+          background: 'var(--surface)',
+          border: '1px solid var(--border)',
+          borderRadius: 12,
           boxShadow: '0 24px 64px rgba(0, 0, 0, 0.35)',
           overflow: 'hidden',
         }}
       >
-        <div style={{ padding: '18px 22px', borderBottom: '1px solid var(--line)' }}>
+        <div style={{ padding: '18px 22px', borderBottom: '1px solid var(--border)' }}>
           <div id="confirm-title" style={{ fontSize: 16, fontWeight: 600 }}>
             {options.title}
           </div>
@@ -133,7 +131,7 @@ function ConfirmDialog({
             style={{
               padding: '16px 22px',
               fontSize: 13,
-              color: 'var(--ink-1)',
+              color: 'var(--text-2)',
               lineHeight: 1.5,
             }}
           >
@@ -141,32 +139,23 @@ function ConfirmDialog({
           </div>
         )}
         <div
-          className="row"
           style={{
+            display: 'flex',
             padding: '12px 22px',
             gap: 8,
             justifyContent: 'flex-end',
-            background: 'var(--paper-2)',
-            borderTop: '1px solid var(--line)',
+            background: 'var(--surface-2)',
+            borderTop: '1px solid var(--border)',
           }}
         >
-          <button type="button" className="btn sm" onClick={() => onClose(false)}>
+          <button type="button" className="btn small" onClick={() => onClose(false)}>
             {cancelLabel}
           </button>
           <button
             ref={confirmRef}
             type="button"
-            className={options.danger ? 'btn sm' : 'btn sm primary'}
+            className={options.danger ? 'btn small danger' : 'btn small primary'}
             onClick={() => onClose(true)}
-            style={
-              options.danger
-                ? {
-                    background: 'color-mix(in oklch, var(--err) 80%, black)',
-                    color: 'var(--paper)',
-                    borderColor: 'color-mix(in oklch, var(--err) 80%, black)',
-                  }
-                : undefined
-            }
           >
             {confirmLabel}
           </button>

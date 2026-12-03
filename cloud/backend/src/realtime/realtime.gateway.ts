@@ -8,7 +8,7 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
-import type { Device, Gateway, GatewayAudit } from '@opennrplus/shared';
+import type { Device, DiagLive, Gateway, GatewayAudit } from '@opennrplus/shared';
 import type { Server, Socket } from 'socket.io';
 import type { AuthInstance } from '../auth/auth.instance.js';
 import { AUTH } from '../auth/auth.module.js';
@@ -82,6 +82,11 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
   publishDeviceRemove(deviceId: string): void {
     this.emit('device:remove', { id: deviceId });
+  }
+
+  /** A reporter's latest diagnostics round (plan 6.3b, live only). */
+  publishDiagLive(entry: DiagLive): void {
+    this.emit('diag:update', entry);
   }
 
   /**

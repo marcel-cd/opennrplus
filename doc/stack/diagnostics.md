@@ -1,28 +1,41 @@
 # Diagnostics on command
 
-Plan 01, 6.2. Decided by the user 2026-12-02: a command with a time lets
-the network and all its nodes send diagnostics — everything we can get —
-for the complete network, periodically, kept 7 days in the cloud with a
-JSON download. How it is built: proposed by Claude.
+Plan 01, 6.2 and 6.3b. Decided by the user 2026-12-02: a command lets the
+network and all its nodes send diagnostics — everything we can get — for
+the complete network, periodically. 2026-12-03 (6.3b): **live only**
+("show diagnostics data only when diagnostics is running … only do
+realtime") and **On / Off** ("not a timeout etc."); the interval is a
+setting. How it is built: proposed by Claude.
 
-## The command
+## The switch
 
-The operator starts it on the Network page (or `POST /api/diagnostics`
-`{seconds, intervalS}`; `seconds` 0 stops it): for 10 min to 24 h, a
-round every 10 s to 1 h.
+The operator turns diagnostics on or off on Network › Diagnostics (or
+`PUT /api/diagnostics {on}`); the interval is Network › Settings'
+"Diagnostics: a round every" (`PUT /api/diagnostics {intervalS}`, null
+back to the settings file's).
 
-- The cloud keeps the window in the network row and sends
-  `onrp.diag.DiagCommand {seconds, interval_s}` to every enrolled
-  gateway (`tb/<gw>/diag/cmd`, not retained) and to every joined node, in
-  an `onrp.mesh.Envelope` through its gateway (`DeviceCommandFrame`, as
-  the LED). A battery node gets it at its next listen (≤ 10 s with the
-  gateway's `battery` policy), a listening node at once.
-- A gateway or node heard from while it runs that has had no command, or
-  has sent no section for two intervals (+ 30 s) since its command or its
-  last section, is told again with the time left: one that was off the
-  air or restarted comes back in.
-- Every device ends by itself when its time is up. Diagnostics cost
-  airtime and battery: that is why they have a time.
+- **The interval** is the app key `diag.interval_s`: its initial value in
+  the settings file (`CONFIG_ONRP_APP_DIAG_INTERVAL_S`, 30 s, 10–3600),
+  reported by the gateway host with its settings (`doc/stack/
+  settings.md`), the operator's value in the network row
+  (`diag_interval_s`). Changed while on, the command goes out again at
+  once.
+- **On** is `onrp.diag.DiagCommand {seconds = 3600, interval_s}` to every
+  enrolled gateway (`tb/<gw>/diag/cmd`, not retained) and to every joined
+  node, in an `onrp.mesh.Envelope` through its gateway
+  (`DeviceCommandFrame`, as the LED); told again every 30 min while on.
+  The hour is a lease, not shown in the UI: a device whose Off got lost,
+  or whose cloud is gone, stops by itself within it, so no battery
+  drains (impl., proposed by Claude). A battery node gets the command at
+  its next listen (≤ 10 s with the gateway's `battery` policy), a
+  listening node at once.
+- A gateway or node heard from while on that has had no command, or has
+  sent no section for two intervals (+ 30 s) since its command or its
+  last section, is told again: one that was off the air or restarted
+  comes back in.
+- **Off** is `seconds = 0` to every device; one still reporting while off
+  is told again, at most once a minute. On stays on over a backend
+  restart (`network.diag_on`).
 
 ## A round, in sections
 
@@ -91,20 +104,20 @@ cloud stores what arrives and needs no change for it.
 
 ## The cloud
 
-- One row per section (`diagnostics`: the gateway's time, received,
-  gateway, device, source, round, section, `full`, `approx`, the fields
-  as JSON with camelCase names, zeros included); rows older than 7 days
-  are deleted every hour.
-- A node's counters are stored as totals: the cloud adds each rise to
-  the last full round's (`DiagTotals`). A round that went missing (its
-  number skipped), or a backend restart, marks the rows `approx` until
-  the node's next full round. A section a round left out is as in the
-  last one that had it.
-- `GET /api/diagnostics`: the window and what came in since it started
-  (sections by source, nodes). `POST /api/diagnostics`: start / stop.
-  `GET /api/diagnostics/export?from=&to=` (ISO times; default the last
-  window, else 24 h): a JSON array, in the order the sections came, as a
-  download.
-- The Network page: start / stop with the time and the interval, what
-  came in, the download (this run, 24 h, 7 days). The view over time
-  comes with 6.3.
+Live only: nothing is stored (`backend/src/diagnostics/`).
+
+- `DiagLiveStore` keeps each reporter's latest round in memory — a
+  gateway's radio and host, each node: per section its latest values,
+  the radio's `child` sections one per child (a child missing from the
+  last two rounds is gone), the time of the last round, the rounds since
+  on. Turned off, it is emptied.
+- A node's counters are kept as totals: the cloud adds each rise to the
+  last full round's (`DiagTotals`). A round that went missing (its number
+  skipped), or a backend restart, marks the node `approx` until its next
+  full round. A section a round left out is as in the last one that had
+  it.
+- Each round is pushed to the UI as it comes (Socket.IO `diag:update`);
+  `GET /api/diagnostics` gives {on, intervalS, intervalSet, live}.
+- The UI shows the live values on the node, gateway and Network pages
+  (Mesh, Traffic, Airtime, Security) while on; off, those places say
+  so and offer to turn it on.

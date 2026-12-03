@@ -128,10 +128,12 @@ export const GatewayAuditEvent = z.enum([
   'network_rekey',
   // The operator changed the network configuration (plan 3.3): `detail.change`.
   'network_config_changed',
-  // The operator turned diagnostics on or off (plan 6.2): `detail.seconds`,
-  // `detail.intervalS`.
+  // The operator turned diagnostics on or off (plan 6.3b): `detail.intervalS`.
   'diagnostics_started',
   'diagnostics_stopped',
+  // The operator registered a node's public key (plan 6.3c, J2 Known):
+  // `detail.serial`, `detail.eui64`.
+  'node_registered',
 ]);
 export type GatewayAuditEvent = z.infer<typeof GatewayAuditEvent>;
 

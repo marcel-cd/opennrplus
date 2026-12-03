@@ -14,3 +14,13 @@ config ONRP_APP_REPORT_INTERVAL_S
 	  The sensor app's: the gateway's join server puts it into the Join
 	  Response unless the cloud set one (C1); a node uses it when its
 	  Join Response names none. 10..86400 s.
+
+config ONRP_APP_DIAG_INTERVAL_S
+	int "Diagnostics: a round every (s)"
+	default 30
+	range 10 3600
+	help
+	  While the operator has diagnostics on (plan 6.3b), every gateway
+	  and node reports a round this often. The gateway host reports it
+	  with its settings; the cloud's command carries it, or the value
+	  the operator set. 10..3600 s.

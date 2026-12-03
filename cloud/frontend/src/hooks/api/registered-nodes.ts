@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { NodeRegistryEntry } from '@opennrplus/shared';
-import { useQuery } from '@tanstack/react-query';
+import type { NodeRegistryEntry, RegisterNodeInput } from '@opennrplus/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api.js';
 
 // The backend pushes `cache:invalidate` with this key when the lab
@@ -15,5 +15,15 @@ export function useRegisteredNodes() {
     queryFn: () => api.get<NodeRegistryEntry[]>('/registered-nodes'),
     // Fallback while the socket is down.
     refetchInterval: 30_000,
+  });
+}
+
+/** The operator registers a node's public key (plan 6.3c, J2 Known). */
+export function useRegisterNode() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: RegisterNodeInput) =>
+      api.post<NodeRegistryEntry>('/registered-nodes', input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...registeredNodesKey] }),
   });
 }

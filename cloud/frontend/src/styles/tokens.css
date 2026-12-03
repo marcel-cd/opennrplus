@@ -1,0 +1,40 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+   SPDX-License-Identifier: Apache-2.0 */
+
+/* The look of the developer UI (plan 6.3a): light only, one accent. */
+:root {
+  color-scheme: light;
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --surface-2: #fafafb;
+  --muted-bg: #f4f4f5;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --row: #f0f0f2;
+  --text: #18181b;
+  --text-2: #3f3f46;
+  --hint: #63636b;
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-bg: #eef3ff;
+  --accent-border: #c7d7fe;
+  --accent-ink: #1e3a8a;
+  --ok: #15803d;
+  --ok-dot: #16a34a;
+  --ok-bg: #ecfdf3;
+  --ok-border: #abefc6;
+  --ok-ink: #14532d;
+  --warn: #b45309;
+  --warn-bg: #fffbeb;
+  --warn-chip: #fef3c7;
+  --warn-ink: #92400e;
+  --err: #b91c1c;
+  --err-bg: #fef2f2;
+  --err-border: #fecaca;
+  --planned: #6b21a8;
+  --planned-bg: #f3e8ff;
+  --font: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius: 12px;
+  --radius-sm: 8px;
+}

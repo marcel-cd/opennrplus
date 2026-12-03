@@ -1,0 +1,114 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+import {
+  gatewayName,
+  gatewayOnline,
+  nodeReporting,
+  nodeViews,
+  reportIntervalS,
+} from '../lib/nodes.js';
+import { useLatestReadings } from './api/device-data.js';
+import { useDevices } from './api/devices.js';
+import { useGateways } from './api/gateways.js';
+import { useNetwork, useNetworkSettings } from './api/network.js';
+import { usePendingClaims } from './api/pending-claims.js';
+import { useRegisteredNodes } from './api/registered-nodes.js';
+
+/** Below this a Thingy's LiPo is nearly empty (impl. choice). */
+const BATTERY_LOW_MV = 3500;
+
+export interface Problem {
+  id: string;
+  tone: 'err' | 'warn';
+  title: string;
+  detail: string;
+  check: string;
+  to: string;
+  params?: Record<string, string>;
+}
+
+/**
+ * What needs a look (plan 6.3f), worked out from what the UI already
+ * loads: nothing stored, nothing new on the wire.
+ */
+export function useProblems(): Problem[] {
+  const gateways = useGateways().data ?? [];
+  const devices = useDevices().data;
+  const reg = useRegisteredNodes().data;
+  const pending = usePendingClaims().data ?? [];
+  const latest = useLatestReadings().data ?? [];
+  const net = useNetwork().data;
+  const settings = useNetworkSettings().data;
+  const iv = reportIntervalS(net, settings);
+  const out: Problem[] = [];
+
+  for (const g of gateways.filter((x) => x.enrolledAt && !gatewayOnline(x))) {
+    out.push({
+      id: `gw-${g.id}`,
+      tone: 'err',
+      title: `${gatewayName(g)} is offline`,
+      detail: 'No status from it for more than two minutes.',
+      check: 'Its power and network cable; then its serial log.',
+      to: '/gateways/$gatewayId',
+      params: { gatewayId: g.id },
+    });
+  }
+  for (const n of nodeViews(devices, reg)) {
+    if (!nodeReporting(n.device, iv)) {
+      out.push({
+        id: `silent-${n.device.id}`,
+        tone: 'err',
+        title: `${n.name} is silent`,
+        detail: `No reading for three of its intervals (${iv} s each).`,
+        check: 'Its battery and whether it is in range; its LED blinks blue while it searches.',
+        to: '/nodes/$nodeId',
+        params: { nodeId: n.device.id },
+      });
+    }
+    const r = latest.find((l) => l.deviceId === n.device.id)?.reading;
+    if (r?.batteryMv != null && r.batteryMv < BATTERY_LOW_MV && !r.charging) {
+      out.push({
+        id: `battery-${n.device.id}`,
+        tone: 'warn',
+        title: `${n.name}: battery low`,
+        detail: `${(r.batteryMv / 1000).toFixed(2)} V and not charging.`,
+        check: 'Charge it over USB.',
+        to: '/nodes/$nodeId',
+        params: { nodeId: n.device.id },
+      });
+    }
+  }
+  for (const p of pending.filter((x) => x.claimState === 'pending_admin')) {
+    out.push({
+      id: `pending-${p.eui64}`,
+      tone: 'warn',
+      title: 'A node waits for approval',
+      detail: `EUI-64 ${p.eui64} asked to join.`,
+      check: 'Compare its key fingerprint with the node, then approve or block it.',
+      to: '/nodes/add',
+    });
+  }
+  if (net?.rekey) {
+    const behind = (devices ?? []).filter((d) => d.keyIndex != null && d.keyIndex !== net.keyIndex);
+    out.push({
+      id: 'rekey',
+      tone: 'warn',
+      title: 'The network keys are changing',
+      detail: `${behind.length} node(s) not on key index ${net.keyIndex} yet.`,
+      check: 'A node that stays behind is not reporting; it gets the keys when it is heard again.',
+      to: '/network/security',
+    });
+  }
+  if (settings && settings.mismatch.length > 0) {
+    out.push({
+      id: 'mismatch',
+      tone: 'err',
+      title: 'The gateways were built with different settings',
+      detail: settings.mismatch.join('; '),
+      check: 'Build and flash every gateway with the same settings file.',
+      to: '/network/settings',
+    });
+  }
+  return out;
+}

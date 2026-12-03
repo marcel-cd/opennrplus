@@ -5,15 +5,16 @@ import { Module } from '@nestjs/common';
 import { DbModule } from '../db/db.module.js';
 import { GatewaysModule } from '../gateways/gateways.module.js';
 import { MqttPublisherModule } from '../ingress/mqtt-publisher.module.js';
+import { RealtimeModule } from '../realtime/realtime.module.js';
+import { DiagTell } from './diag-tell.js';
 import { DiagnosticsController } from './diagnostics.controller.js';
 import { DiagnosticsService } from './diagnostics.service.js';
-import { DiagnosticsStoreService } from './diagnostics-store.service.js';
 
-/** Diagnostics on command (plan 6.2); the ingress stores and reports to it. */
+/** Diagnostics On / Off, live only (plan 6.3b); the ingress reports to it. */
 @Module({
-  imports: [DbModule, GatewaysModule, MqttPublisherModule],
+  imports: [DbModule, GatewaysModule, MqttPublisherModule, RealtimeModule],
   controllers: [DiagnosticsController],
-  providers: [DiagnosticsService, DiagnosticsStoreService],
-  exports: [DiagnosticsService, DiagnosticsStoreService],
+  providers: [DiagnosticsService, DiagTell],
+  exports: [DiagnosticsService],
 })
 export class DiagnosticsModule {}

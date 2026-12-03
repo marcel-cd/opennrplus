@@ -3,7 +3,6 @@
 
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { signIn } from '../lib/auth.js';
 
 export const Route = createFileRoute('/_auth/login')({
@@ -13,7 +12,6 @@ export const Route = createFileRoute('/_auth/login')({
 });
 
 function LoginPage() {
-  const { t } = useTranslation();
   const search = Route.useSearch();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,8 +25,7 @@ function LoginPage() {
     try {
       const res = await signIn.email({ email, password });
       if (res.error) {
-        console.error('sign-in error:', res.error);
-        setError(res.error.message ?? t('auth.login.error'));
+        setError(res.error.message ?? 'Sign-in failed.');
         return;
       }
       // Full reload so the session cookie is there for the _admin guard.
@@ -41,16 +38,15 @@ function LoginPage() {
   return (
     <form className="auth-card" onSubmit={submit}>
       <div className="brand">
-        <div className="mark" />
-        <div className="name">OpenNR+</div>
+        <b>OpenNR+</b>
+        <span>Cloud</span>
       </div>
-      <h1>{t('auth.login.title')}</h1>
-      <p className="subtitle">{t('auth.login.subtitle')}</p>
-
-      <label className="field">
-        <span className="label">{t('auth.login.emailLabel')}</span>
+      <h1 style={{ fontSize: 20 }}>Sign in</h1>
+      <span className="hint">The operator account of this cloud (OPERATOR_EMAIL in its .env).</span>
+      <label className="lbl">
+        <span>Email</span>
         <input
-          className="input"
+          className="field"
           type="email"
           autoComplete="email"
           required
@@ -58,11 +54,10 @@ function LoginPage() {
           onChange={(e) => setEmail(e.target.value)}
         />
       </label>
-
-      <label className="field">
-        <span className="label">{t('auth.login.passwordLabel')}</span>
+      <label className="lbl">
+        <span>Password</span>
         <input
-          className="input"
+          className="field"
           type="password"
           autoComplete="current-password"
           required
@@ -71,11 +66,9 @@ function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
         />
       </label>
-
-      {error && <div className="error">{error}</div>}
-
+      {error && <span className="error-text">{error}</span>}
       <button className="btn primary" type="submit" disabled={busy}>
-        {t('auth.login.submit')}
+        Sign in
       </button>
     </form>
   );

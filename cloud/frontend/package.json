@@ -12,15 +12,14 @@
     "typecheck": "tsr generate && tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.2.5",
+    "@fontsource/jetbrains-mono": "^5.2.5",
     "@opennrplus/shared": "workspace:*",
     "@tanstack/react-query": "^5.106.1",
     "@tanstack/react-router": "^1.170.46",
     "better-auth": "^1.7.18",
-    "i18next": "^26.7.2",
-    "i18next-browser-languagedetector": "^8.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^17.1.13",
     "recharts": "^3.10.1",
     "socket.io-client": "^4.8.4",
     "zod": "^4.6.7",

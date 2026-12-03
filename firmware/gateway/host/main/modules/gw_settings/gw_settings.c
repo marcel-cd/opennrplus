@@ -49,10 +49,21 @@ static const char *TAG = "gw_settings";
 #define REPORT_INTERVAL_MIN 10
 #define REPORT_INTERVAL_MAX 86400
 
+/* A diagnostics round every (plan 6.3b): the cloud's command carries it;
+ * the file's value, the cloud may set another, 10 s .. an hour. */
+#define DIAG_INTERVAL_MIN 10
+#define DIAG_INTERVAL_MAX 3600
+
 static uint8_t *parts; /* the slip_rx task's */
 static size_t used;
 static unsigned next;
 
+static bool enc_key(pb_ostream_t *s, const pb_field_t *f, const onrp_settings_Key *k)
+{
+	return pb_encode_tag_for_field(s, f) && pb_encode_submessage(s, onrp_settings_Key_fields, k);
+}
+
+/* The apps' keys (Kconfig.apps): the file's values and their ranges. */
 static bool enc_app(pb_ostream_t *s, const pb_field_t *f, void *const *arg)
 {
 	onrp_settings_Key k = {
@@ -61,16 +72,22 @@ static bool enc_app(pb_ostream_t *s, const pb_field_t *f, void *const *arg)
 		.min = REPORT_INTERVAL_MIN,
 		.max = REPORT_INTERVAL_MAX,
 	};
+	onrp_settings_Key d = {
+		.initial = CONFIG_ONRP_APP_DIAG_INTERVAL_S,
+		.value = CONFIG_ONRP_APP_DIAG_INTERVAL_S,
+		.min = DIAG_INTERVAL_MIN,
+		.max = DIAG_INTERVAL_MAX,
+	};
 	net_config_join_t j;
 
 	(void)arg;
 	strncpy(k.name, "report_interval_s", sizeof(k.name) - 1);
+	strncpy(d.name, "diag.interval_s", sizeof(d.name) - 1);
 	if (net_config_join_get(&j) && j.report_interval_s != 0U) {
 		k.value = (int32_t)j.report_interval_s;
 	}
 	memset(&j, 0, sizeof(j)); /* it held the network's join key */
-	return pb_encode_tag_for_field(s, f) &&
-	       pb_encode_submessage(s, onrp_settings_Key_fields, &k);
+	return enc_key(s, f, &k) && enc_key(s, f, &d);
 }
 
 static void gateway_code(char *out, size_t cap)

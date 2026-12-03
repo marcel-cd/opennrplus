@@ -33,7 +33,6 @@ import { deviceTelemetry } from '../db/schema/device-telemetry.js';
 import { devices } from '../db/schema/devices.js';
 import { nodeRegistry } from '../db/schema/node-registry.js';
 import { DiagnosticsService } from '../diagnostics/diagnostics.service.js';
-import { DiagnosticsStoreService } from '../diagnostics/diagnostics-store.service.js';
 import { AirtimeService } from '../gateways/airtime.service.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { GatewaysService } from '../gateways/gateways.service.js';
@@ -80,7 +79,6 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     @Inject(AirtimeService) private readonly airtime: AirtimeService,
     @Inject(SettingsService) private readonly settings: SettingsService,
     @Inject(DiagnosticsService) private readonly diagnostics: DiagnosticsService,
-    @Inject(DiagnosticsStoreService) private readonly diagStore: DiagnosticsStoreService,
     @Inject(GatewayAuditService) private readonly gatewayAudit: GatewayAuditService,
     @Inject(GatewayCheckService) private readonly gatewayCheck: GatewayCheckService,
     @Inject(JoinReportService) private readonly joinReport: JoinReportService,
@@ -224,6 +222,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
       // What it was built with (plan 4.10b), retained: the keys to show and check.
       const { ts: _ts, ...report } = decoded.data;
       await this.settings.apply(gatewayId, report);
+      await this.diagnostics.settingsChanged();
       this.realtime.publishCacheInvalidate(['network']);
       return;
     }
@@ -288,7 +287,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     return device;
   }
 
-  /** One section of a diagnostics round (plan 6.2), stored as it came. */
+  /** A Report of a diagnostics round (plan 6.3b): live only, nothing stored. */
   private async onDiag(
     parsed: ParsedTopic,
     topic: string,
@@ -301,18 +300,14 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
       this.log.warn(`invalid diagnostics section: ${v.error.message}`);
       return;
     }
-    let deviceId: string | null = null;
+    const gw = { id: gatewayId, code: parsed.gatewayCode };
     if (decoded.kind === 'dev/diag') {
       const device = await this.joinedDevice(parsed, topic, bytes);
       if (!device) return;
-      deviceId = device.id;
-      this.diagnostics.heardFrom('dev', device.id);
-    } else if (v.data.source === 'host') {
-      this.diagnostics.heardFrom('gw', gatewayId);
+      this.diagnostics.report(v.data, gw, { id: device.id, eui64Hex: parsed.eui64Hex ?? '' });
+    } else {
+      this.diagnostics.report(v.data, gw, null);
     }
-    await this.diagStore
-      .store(v.data, gatewayId, deviceId)
-      .catch((err) => this.log.warn(`diagnostics not stored: ${(err as Error).message}`));
   }
 
   private async handleDeviceStatus(
