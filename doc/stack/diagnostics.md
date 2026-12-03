@@ -31,7 +31,9 @@ in `onrp.diag.Report {seq, full, sections…}` — `seq` counts its rounds
 since the command.
 
 - **Node** — the payload costs airtime: one uplink transport block
-  carries 26–28 octets of it (MCS2, a 2-subslot part, `doc/stack/dlc.md`).
+  carries 180 octets of it (MCS3, a 4-subslot part, since 4.6; 26–28 at
+  MCS2 with 2 subslots, when the rounds below were measured;
+  `doc/stack/dlc.md`).
   Its round goes in as few Reports as fit its 256 octets of application
   payload. A **full** round (the first, every 10th, after a round not
   sent, when a counter went down): every section, counters as totals.

@@ -33,7 +33,7 @@ extern "C" {
 
 struct onrp_mac;
 
-#define ONRP_MAC_SDU_MAX  224U /* largest SDU queued (a part of 5 subslots at MCS2: 176) */
+#define ONRP_MAC_SDU_MAX  224U /* largest SDU queued (4 subslots at MCS3: 199) */
 #define ONRP_MAC_UL_QUEUE 4U   /* PT: SDUs waiting for the allocation */
 #define ONRP_MAC_DL_QUEUE 8U   /* FT: SDUs waiting for their child's DL, all children */
 

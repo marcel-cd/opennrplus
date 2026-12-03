@@ -5,7 +5,7 @@
  * node_report — `mac report` (node_data.h): one onrp.mesh.Envelope with
  * an OnrpStatusReport (proto/mesh-messages_001.proto, nanopb generated
  * at build time, app/CMakeLists.txt) on the application endpoint. What
- * fits one uplink (28 octets of payload at MCS2, 4.3c): uptime, the RSSI-2 of the
+ * fit one uplink at MCS2 (28 octets of payload, 4.3c): uptime, the RSSI-2 of the
  * FT's last beacon, depth 1 (a direct child of the gateway). No battery
  * voltage (the Thingy's nPM1300 fuel gauge is not wired up in this
  * firmware; 0 = unknown), no firmware string (7+ octets).

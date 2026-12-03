@@ -16,7 +16,8 @@
  *    beacon (decision c); blocks overlapping it are not used there.
  *  - Door (RACH): rach.length_slots slots from the first block boundary
  *    after the beacon area (block 1), every rach.every_frames frames;
- *    the blocks it overlaps are not used in door frames (impl.).
+ *    the blocks it overlaps, with the guard after it (the radio turns
+ *    from the door's RX), are not used in door frames (impl.).
  *  - Response block: the last block, kept free in door frames for the
  *    answers to random access (5.3.2: in the response window).
  *  - Part length per link (plan 4.6): a link with parts of L subslots
@@ -115,12 +116,19 @@ uint64_t mac_fmap_span(const struct onrp_mac_fmap_info *fm, uint8_t blk)
 	return bits(mac_fmap_ul(fm, blk), fm->pitch);
 }
 
-/* The door area and the response block (door frames only). */
+/* The door's end with the radio's gap after its RX (the guard): a block
+ * from there on can turn to TX or another RX (impl.). */
+static uint32_t door_end(const struct onrp_mac_fmap_info *fm)
+{
+	return fm->door_len > 0 ? (uint32_t)fm->door_start + fm->door_len + fm->guard : 0U;
+}
+
+/* The door area with its guard and the response block (door frames only). */
 static uint64_t door_span(const struct onrp_mac_fmap_info *fm)
 {
 	uint32_t resp = mac_fmap_ul(fm, fm->resp_block);
 
-	return bits(fm->door_start, fm->door_len) |
+	return bits(fm->door_start, door_end(fm) - fm->door_start) |
 	       bits(resp, ONRP_PHY_SUBSLOTS_PER_FRAME - resp);
 }
 
@@ -153,6 +161,5 @@ bool mac_fmap_hits_door(const struct onrp_mac_fmap_info *fm, uint8_t blk)
 	uint32_t hi = lo + fm->pitch;
 
 	return blk == fm->resp_block ||
-	       (fm->door_len > 0 && lo < (uint32_t)fm->door_start + fm->door_len &&
-		fm->door_start < hi);
+	       (fm->door_len > 0 && lo < door_end(fm) && fm->door_start < hi);
 }

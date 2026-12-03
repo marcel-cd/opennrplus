@@ -14,6 +14,9 @@
  *    random access, DL within 0.1 s, the keep-alive by random access
  *    holds the link.
  *  - "ra_only" (Repetition 0): DL only in the answer to an uplink.
+ *  - "listening" as the firmware runs (MCS3, parts of 4 subslots, a door
+ *    of 8; plan 4.6): 150 octets up by random access and down, one PDU
+ *    each.
  *  - "sensor": its Repetition from the configuration, its own length;
  *    the PT knows only what the FT sent.
  *  - A policy the selector gives but nobody registered: default.
@@ -219,6 +222,35 @@ ZTEST(mac_airtime, test_random_access)
 	zassert_equal(ft_log.data_rx, up + 1);
 	zassert_equal(pt_log.data_rx, down + 1, "DL in the answer");
 	zassert_mem_equal(pt_log.data[down].sdu, "later", 5);
+}
+
+ZTEST(mac_airtime, test_firmware_defaults)
+{
+	struct onrp_mac_cfg cfg = cfg_firmware();
+	struct onrp_mac_child_info ci;
+
+	zassert_ok(onrp_airtime_policy_register(&listening));
+	chosen = &listening;
+	zassert_ok(onrp_mac_cfg_key_set(&cfg, "airtime.listening.length",
+					ONRP_AIRTIME_LENGTH_DEFAULT));
+	memset(big, 0x5A, sizeof(big));
+	world(76, &cfg);
+	child(&ci, "listening");
+	zassert_equal(ci.link.length, 4);
+	/* Half the door of 8: 4 subslots at MCS3, 209 - 10. */
+	zassert_equal(onrp_mac_data_max(&pt), 199, "%u", (unsigned int)onrp_mac_data_max(&pt));
+
+	int up = ft_log.data_rx, down = pt_log.data_rx;
+
+	zassert_true(onrp_mac_data_send(&pt, 0, big, sizeof(big)) > 0);
+	onrp_sim_run_for(&w, MS(1500));
+	zassert_equal(ft_log.data_rx, up + 1, "up by random access");
+	zassert_equal(ft_log.data[up].len, sizeof(big), "one PDU up");
+	zassert_true(onrp_mac_data_send(&ft, PT_ID, big, sizeof(big)) > 0);
+	onrp_sim_run_for(&w, MS(600));
+	zassert_equal(pt_log.data_rx, down + 1, "down at once");
+	zassert_equal(pt_log.data[down].len, sizeof(big), "one PDU down");
+	zassert_equal(onrp_mac_stats(&ft)->sec_err, 0);
 }
 
 ZTEST(mac_airtime, test_own_policy)

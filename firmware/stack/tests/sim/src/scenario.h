@@ -110,9 +110,13 @@ extern const struct onrp_airtime_policy test_battery, test_router;
 const struct onrp_airtime_policy *test_airtime_select(const struct onrp_airtime_who *who);
 void test_airtime_app(void);
 
-/* The defaults with radio.channel = TEST_CARRIER (no scan, no search)
- * and radio.mcs = 1 (the MAC tests' numbers). */
+/* The defaults with radio.channel = TEST_CARRIER (no scan, no search),
+ * radio.mcs = 1, parts of 2 subslots and a door of 4 (the MAC tests'
+ * numbers). */
 struct onrp_mac_cfg cfg_on_carrier(void);
+/* The defaults as the firmware runs them (MCS3, parts of 4 subslots, a
+ * door of 8; plan 4.6) on TEST_CARRIER. */
+struct onrp_mac_cfg cfg_firmware(void);
 
 /* The network's pre-shared MAC keys of the tests (S1, mode 1). */
 extern const uint8_t test_cipher_key[16];

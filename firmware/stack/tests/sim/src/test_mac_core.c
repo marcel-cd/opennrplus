@@ -43,7 +43,8 @@ ZTEST(mac_core, test_cfg_defaults_valid)
 	zassert_equal(p.min_quality_code, 1);
 	zassert_equal(p.carrier, 0, "radio.channel 0 = scan");
 	zassert_equal(p.tx_power_code, 10);
-	zassert_equal(p.mcs, 2, "MCS2 since 4.3c");
+	zassert_equal(p.mcs, 3, "MCS3 since 4.6");
+	zassert_equal(c.rach.length_slots, 4, "a door of 8 subslots");
 	zassert_equal(c.security.mode, 1);
 	/* No airtime parameter set: every policy at its defaults (4.7). */
 	zassert_equal(c.airtime.n, 0);

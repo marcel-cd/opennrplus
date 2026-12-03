@@ -171,25 +171,30 @@ release (open point).
 
 ## Payload limits
 
-MAC SDU room of a 2-subslot part: TBS − 10 up (MAC header 1, DATA header
-2, mux header 2, MIC 5), 7 less down (T2 IE); `ONRP_MAC_SDU_MAX` 100.
+MAC SDU room of a part: TBS − 10 up (MAC header 1, DATA header
+2, mux header 2, MIC 5), 7 less down (T2 IE); `ONRP_MAC_SDU_MAX` 224.
 Payload with DLC 2 + routing 11 + CVG 6 (a later segment: CVG 8):
 
 | Allocation part | MAC SDU up / down | In one PDU up / down | In a later segment up / down | PDUs for 100 octets up / down |
 |---|---|---|---|---|
 | MCS1, 2 subslots | 27 / 20 | 8 / 1 | 6 / 0 | 17 / — |
-| **MCS2, 2 subslots (default)** | 47 / 40 | **28 / 21** | 26 / 19 | 4 / 6 |
+| MCS2, 2 subslots (4.3c–4.5) | 47 / 40 | 28 / 21 | 26 / 19 | 4 / 6 |
 | MCS3, 2 subslots | 67 / 60 | 48 / 41 | 46 / 39 | 3 / 3 |
 | MCS1, 4 subslots | 93 / 86 | 74 / 67 | 72 / 65 | 2 / 2 |
+| **MCS3, 4 subslots (default)** | 199 / 192 | **180 / 173** | 178 / 171 | 1 / 1 |
 
-`radio.mcs` is 2 by default since 4.3c (decided 2026-11-29, until plan
-4.6 measures the range per MCS): at MCS1 with 2 subslots a downlink PDU
+`radio.mcs` is 3 with parts of 4 subslots by default since 4.6 (decided
+by the user 2026-12-03: 180 octets of payload in one PDU; MCS2 with 2
+subslots from 4.3c, 2026-11-29); 4.6 measures the range per MCS. MCS3
+needs a few dB more than MCS2 for the same loss (16-QAM). At MCS1 with
+2 subslots a downlink PDU
 has no room for a later segment, so nothing longer than 1 octet goes
 down there (`onrp_net_send()` refuses it, `-EMSGSIZE`). The whole
 `radio.mcs` moved, the beacons and the association too.
 
 With segmentation a payload holds up to `ONRP_NET_SDU_MAX` = **256
-octets** (10 PDUs up, 14 down at MCS2); longer is refused (`-EMSGSIZE`,
+octets** (2 PDUs either way at the default; 10 up, 14 down at MCS2 with
+2 subslots); longer is refused (`-EMSGSIZE`,
 counted "too long"). Up to `ONRP_NET_TX_BUFS` = 4 SDUs wait to be sent,
 `ONRP_NET_RX_BUFS` = 4 are reassembled at a time (all sources together;
 a fifth is dropped and counted "discarded").

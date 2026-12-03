@@ -12,8 +12,8 @@
  *    Anything else is dropped and counted (`mac status`).
  *  - Downlink: a `D` frame from the host, or `mac send` on the shell,
  *    goes to the child by Long RD ID through DLC + CVG, in CVG segments
- *    when longer than one DL carries (21 octets of application payload
- *    at MCS2); up to 256 octets.
+ *    when longer than one DL carries (173 octets of application payload
+ *    at MCS3 with 4-subslot parts); up to 256 octets.
  * The MAC side (PHY event thread, MAC lock held) only queues; the host
  * link is served from the tybus thread and the system work queue.
  */

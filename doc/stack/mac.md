@@ -48,9 +48,9 @@ from it at runtime. "decided" = confirmed 2026-11-28; "default, tune in
 | `beacon.rel_quality_db` | 3 | default, tune in 6.1 (impl. value) | Cluster Beacon RelQuality |
 | `beacon.min_quality_db` | 3 | default, tune in 6.1 (impl. value) | Cluster Beacon MinQuality: the PT takes an FT only above MIN_SENSITIVITY_LEVEL + this (5.1.4) |
 | `rach.every_frames` | 10 (every 100 ms) | default, tune in 6.1 | RACH IE Repeat 01, Repetition 10 |
-| `rach.length_slots` | 2 | default, tune in 6.1 | RACH IE Length |
+| `rach.length_slots` | 4 | 4.6 (2026-12-03): a door of 8 subslots, so 4-subslot parts go by random access (half the door); tune in 6.1 | RACH IE Length |
 | `rach.cw_min_sig`, `rach.cw_max_sig` | 1, 1 (CW 8 / 256) | default, tune in 6.1 | RACH IE |
-| `airtime.<policy>.<field>` | the policy's own values (the stack's `default`: repetition 100, length 2, listen_every 1, always_listen 0; the gateway's: "Airtime policies") | default, tune in 6.1 | Resource Allocation Repetition and Length; repetition 0: no Resource Allocation IE; the rest in the OpenNR+ airtime IE ("Airtime policies") |
+| `airtime.<policy>.<field>` | the policy's own values (the stack's `default`: repetition 100, length 4, listen_every 1, always_listen 0; the gateway's: "Airtime policies") | default, tune in 6.1 | Resource Allocation Repetition and Length; repetition 0: no Resource Allocation IE; the rest in the OpenNR+ airtime IE ("Airtime policies") |
 | `assoc.max_children` | 32 (= `ONRP_MAC_CHILD_MAX`, the table) | default (impl.) | more get reject cause "no sufficient HW capacity" |
 | `join.max_pledges` | 2 | default (4.3b) | — (impl.): children the FT takes without MAC security at a time, for the join only ("Join path"); 0: none, a plain request gets reject cause 3 |
 | `join.pledge_time_s` | 120 | default (4.3b) | — (impl.): after that the FT releases a pledge (Association Release, cause 0) |
@@ -67,7 +67,7 @@ from it at runtime. "decided" = confirmed 2026-11-28; "default, tune in
 | `keepalive.ul_period` | 10 s | decided | Association Control ULPeriod code 0 (4.2f: the PT's KeepAlivePeriod, counted in the FT's frames; the FT's value in the response is binding) |
 | `keepalive.forget_after` | 3 × UL period | decided | — (4.2f: the FT drops a child without an uplink for that long) |
 | `radio.tx_power_dbm` | 10 | decided | PLCF TX power, Clusters Max TX Power |
-| `radio.mcs` | 2 | decided 2026-11-29 (4.3c), measured in plan 4.6 | PLCF MCS of everything the MAC sends (beacons, association, data). MCS1 leaves the DLC / CVG of 4.3c 8 octets of payload up and 1 down per PDU (`doc/stack/dlc.md`, Payload limits) |
+| `radio.mcs` | 3 | decided by the user 2026-12-03 (4.6; MCS2 since 4.3c), with parts of 4 subslots: 180 octets of payload up, 173 down in one PDU; the range per MCS is measured in 4.6 | PLCF MCS of everything the MAC sends (beacons, association, data). MCS1 leaves the DLC / CVG of 4.3c 8 octets of payload up and 1 down per PDU (`doc/stack/dlc.md`, Payload limits) |
 | `radio.channel` | 0 = scan band 1 | default, tune in 6.1 | Cluster channel. ≠ 0: the FT uses it without scanning, the PT searches only there |
 | `harq.max_retx` | 3 | default, tune in 6.1 | — (4.2f: per TB, both directions; then the TB is given up) |
 | `loss.max_missed` | 3 | default, tune in 6.1 | — (PT: Cluster Beacons missed in a row while it follows them; associated, answers missing in a row) |
@@ -118,9 +118,13 @@ door frames (every 10th):             door 8-11, block 1 not used; block 5 kept 
   listening to them with T2). Cluster Beacon 39 octets (3 subslots at
   MCS1, 4 at MCS0), Network Beacon 34 (2): both fit.
 - **Door (RACH)**: `rach.length_slots` slots from the first block
-  boundary after the beacon area: subslots 8–11 (block 1) in every
-  `rach.every_frames`-th frame from frame 0. Block 1 is not given at
-  phases that meet a door frame. The FT receives the door area
+  boundary after the beacon area: subslots 8–15 (`rach.length_slots`
+  4) in every `rach.every_frames`-th frame from frame 0. The blocks it
+  meets, with the guard G after it (the radio turns from the door's RX:
+  8–17), are not given at phases that meet a door frame — on the FT's
+  grid blocks 1 and 2, on that of 4-subslot parts blocks 0 and 1 (impl.;
+  found 2026-12-03: an answer right after a door ending on a block
+  boundary clashed with the door's RX). The FT receives the door area
   (continuous RX for its Short RD ID; opened up to 1 844 ticks early:
   what the guard of block 0 leaves after the gap). 10 start positions
   (STF + GI = 5 760 ticks, TS 103 636-3 5.1/5.2.1: STF 14/9, GI 4/9
@@ -146,23 +150,25 @@ door frames (every 10th):             door 8-11, block 1 not used; block 5 kept 
   FT's children use in the measured frame keep their status (5.1.2
   step 6).
 
-**Capacity** (defaults): 6 blocks per frame = 600 per second. Positions
-(phase × block) per Repetition, length 2, and what the rules take away
-(the gateway's policies, "Airtime policies"):
+**Capacity** (defaults since 4.6: parts of 4 subslots, a door of 8): 4
+blocks per frame (pitch 12) = 400 per second. Positions (phase × block)
+per Repetition and what the rules take away (the gateway's policies,
+"Airtime policies"):
 
 | Policy | Repetition | Positions | Not given | Usable |
 |---|---|---|---|---|
-| `battery` | 250 frames (2.5 s) | 1500 | block 0: 5 phases (≡ 0 mod 50 meet a beacon frame); blocks 1 and 5: 25 phases each (door frames) | 1445 |
-| `default` | 100 (1 s) | 600 | block 0: 1; blocks 1, 5: 10 each | 579 |
-| `router` | 10 (100 ms) | 60 | block 0: 1; blocks 1, 5: 1 each | 57 |
+| `battery` | 250 frames (2.5 s) | 1000 | blocks 0, 1 (the door with its guard, 8–17) and 3 (the response block): 25 phases each (≡ 0 mod 10 meet a door frame; the beacon frames among them) | 925 |
+| `default` | 100 (1 s) | 400 | blocks 0, 1, 3: 10 each | 370 |
+| `router` | 10 (100 ms) | 40 | blocks 0, 1, 3: 1 each | 37 |
 
-Across Repetitions an allocation blocks the phases of the other that are
-congruent modulo the gcd (a block every 100 frames takes 5 of the
-250-frame phases of its block). Today the child table binds first: 32 per FT
-(`ONRP_MAC_CHILD_MAX`, `assoc.max_children`). Reserved airtime: block 0
-in the 3 beacon frames per 4 s (0.13 % of the blocks), blocks 1 and 5
-in every 10th frame (3.3 %), the guard 2 of 8 subslots of every block
-(the price of the radio's gap).
+With parts of 2 subslots (4.2e–4.5): 6 blocks a frame, 1445 / 579 / 57
+usable. Across Repetitions an allocation blocks the phases of the other
+that are congruent modulo the gcd (a block every 100 frames takes 5 of
+the 250-frame phases of its block). Today the child table binds first:
+32 per FT (`ONRP_MAC_CHILD_MAX`, `assoc.max_children`). Reserved
+airtime: blocks 0, 1 and 3 in every 10th frame (7.5 % of the blocks;
+the beacon frames are among them), the guard 2 of 12 subslots of every
+block (the price of the radio's gap).
 
 **Allocation per child (R1, as built):** one Resource Allocation IE in
 the Association Response: Allocation Type 11 (DL first, then UL), Add 0,
@@ -194,7 +200,7 @@ is the network app.
   `listen_every`, `always_listen`), their ranges (0–255, 2–8, 1–255, 0–1)
   and hashes (FNV-1a, how the configuration keeps them); the network
   configuration sets them (C2), the radio gets them in `!C`. The stack
-  has one, `default` (repetition 100, length 2, every allocation, all
+  has one, `default` (repetition 100, length 4, every allocation, all
   tunable, always registered); the app registers its own at start-up
   (`onrp_airtime_policy_register()`: a bad name or label, a value out of
   range or a key hash taken refuse it).
@@ -215,7 +221,8 @@ is the network app.
   gw_airtime.c`): `battery` (Power Const: every 250 frames, listened to
   every 4th = 10 s), `router` (FT Mode: every 10 frames), `listening` (a
   Thingy:91 X without Power Const, from the fleet table: no allocation,
-  always listening), else and every pledge `default`. The radio reports
+  always listening), else and every pledge `default`; all with parts of
+  4 subslots (4.6). The radio reports
   them to the host (`!A`, `doc/gateway/host-link.md`), the host to the
   cloud (`GatewayStatus.airtime`), where the Network page shows them with
   their tunable fields. On a node, `mac power battery|mains|default` sets
@@ -231,9 +238,11 @@ is the network app.
   of two ranges (guard included) in a common frame; the beacon area, the
   door and the response block are ranges too (`fmap.c`, `alloc.c`). The
   FT's own grid (door, response block, its unicast TX) keeps L = 2. PDU
-  buffers: `CONFIG_ONRP_PHY_RX_MAX_LEN` 256 (L = 5 at MCS2 is 205 octets),
-  `ONRP_MAC_SDU_MAX` 224; a longer length is shortened at the FT to the
-  longest whose transport block fits. The FT's MAC SDU size is per child
+  buffers: `CONFIG_ONRP_PHY_RX_MAX_LEN` 256 (L = 4 at MCS3 is 209 octets,
+  L = 5 271), `ONRP_MAC_SDU_MAX` 224; a longer length is shortened at the
+  FT to the longest whose transport block fits (at MCS3: 4). Default
+  length 4 (`ONRP_AIRTIME_LENGTH_DEFAULT`, the gateway's policies too):
+  pitch 12, four blocks a frame. The FT's MAC SDU size is per child
   (`onrp_mac_data_max_to()`).
 - **No allocation** (Repetition 0): no Resource Allocation IE in the
   response; the node follows the Cluster Beacons (Association Control
@@ -538,8 +547,9 @@ FT        UL window| D = 2    | answer at n + D + 1 | guard G = 2
   alive; the SDU as user plane data flow 1 (Table 6.3.4-2); Padding IE
   to the part's TBS; MIC. Reset bit 0 (no reordering, impl.).
 - **Sizes** (2-subslot parts): MCS1 (TBS 37) UL SDU ≤ 27 octets, DL ≤ 20
-  (the T2 IE takes 7), 12 in the Resync PDU; MCS2, the default since
-  4.3c (TBS 57): 47 / 40; MCS4 107 / 100 (queue entries hold 100). MCS0 (17) cannot carry the Resync PDU: data needs
+  (the T2 IE takes 7), 12 in the Resync PDU; MCS2 (TBS 57): 47 / 40;
+  MCS4 107 / 100. The default since 4.6, MCS3 with 4-subslot parts
+  (TBS 209): 199 / 192 (queue entries hold `ONRP_MAC_SDU_MAX` 224). MCS0 (17) cannot carry the Resync PDU: data needs
   `radio.mcs` ≥ 1. Queues: PT 4 SDUs, FT 8 for all children; one TB per
   direction and child in flight.
 - **Not before the grid has a rate:** no occurrence until the drift is

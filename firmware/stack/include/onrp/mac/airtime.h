@@ -70,7 +70,12 @@ struct onrp_airtime_who {
 	bool pledge;      /* joining: no MAC security yet (4.3b) */
 };
 
-/* The stack's: repetition 100 (1 s), length 2, every allocation, all
+/* Parts of 4 subslots: at MCS3 (radio.mcs) a 209-octet transport block,
+ * 180 octets of application payload up, 173 down (plan 4.6, decided by
+ * the user 2026-12-03). */
+#define ONRP_AIRTIME_LENGTH_DEFAULT 4U
+
+/* The stack's: repetition 100 (1 s), length 4, every allocation, all
  * tunable. Always registered. */
 extern const struct onrp_airtime_policy onrp_airtime_default;
 

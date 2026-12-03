@@ -648,8 +648,38 @@ allocation (`rach.length_slots`), a higher MCS where the link holds;
 each with its power measured.
 
 MCS1 with 2 subslots leaves 14 octets of application payload up and 7
-down per PDU (4.3a, `doc/stack/dlc.md`); MCS2 is the default from 4.3c
-on (decided 2026-11-29) until this task replaces it with measured values.
+down per PDU (4.3a, `doc/stack/dlc.md`); MCS2 was the default from 4.3c
+on (decided 2026-11-29).
+
+**Decided by the user 2026-12-03:** about 180 octets of payload in one
+block as the target, and **MCS3 with parts of 4 subslots** as the
+default for everything the MAC sends (`radio.mcs` 3, the stack's
+`default` and the gateway's `battery`, `router`, `listening` with
+length 4): a 209-octet transport block, 180 octets of payload up, 173
+down. MCS3 (16-QAM 1/2) needs a few dB more than MCS2 (QPSK 3/4) for
+the same loss, so less range; the bench links have 24–27 dB SNR
+(diagnostics 2026-12-02). One `radio.mcs` for beacons, association and
+data: a node that hears the network can carry its data. Built
+2026-12-03 (proposed by Claude):
+- `rach.length_slots` 4: a door of 8 subslots, so a link without an
+  allocation sends 4-subslot parts by random access (half the door).
+- The frame map counts the guard after the door as door (`fmap.c`): with
+  the door ending on a block boundary (8–15), the FT's Association
+  Response in the next block clashed with the door's RX (simulator).
+  Door frames now leave blocks 0, 1 and 3 of the 4-subslot grid out
+  (`doc/stack/mac.md`, "Capacity": 4 blocks a frame, 925 / 370 / 37
+  usable for battery / default / router).
+- A longer length is cut at the FT to the longest whose transport block
+  fits 256 octets: at MCS3 that is 4 (the dev network's
+  `airtime.listening.length` 5 runs as 4).
+- Simulator: the MAC tests keep MCS1, 2-subslot parts and a door of 4
+  (`cfg_on_carrier()`); the firmware's defaults (`cfg_firmware()`) run in
+  `test_net_data.c` (180 / 173 in one PDU; 250 octets in 2 segments
+  either way: mains 1.9 s up / 2.9 s down, battery 4.9 s / 17.4 s) and
+  `test_airtime.c` (a listening node, 150 octets up by random access
+  and down, one PDU each).
+Still open here: the range per MCS measured, the power of the longer
+parts on the battery Thingy, link adaptation.
 - **Measure:** packet loss over distance / attenuation per MCS (1–4) and
   per length (2, 4, 8 subslots), DK and Thingy, at the same TX power.
   TS 103 636-2 Table 7.2-1 gives one reference sensitivity
@@ -671,9 +701,9 @@ on (decided 2026-11-29) until this task replaces it with measured values.
 
   | Part | Transport block | Payload up / down |
   |---|---|---|
-  | MCS2, 2 subslots (today) | 57 | 28 / 21 |
+  | MCS2, 2 subslots (4.3c–4.5) | 57 | 28 / 21 |
   | MCS2, 5 subslots (1.04 ms) | 205 | 176 / 169 |
-  | MCS3, 4 subslots | 209 | 180 / 173 |
+  | **MCS3, 4 subslots (default since 2026-12-03)** | 209 | 180 / 173 |
   | MCS2, 8 subslots | 343 | 314 / 307 |
 
   A longer part reserves more air for every child of the class, used or
@@ -744,6 +774,107 @@ Steps (2026-12-01):
   that dies does not leave joining open). The gateway's button (Olimex
   BUT1) opens a Local window of `join.window_s`, like `join open`.
   Bench: a pledge finds the gateway only in the window.
+
+### 4.10 One settings file: what a running network cannot change
+
+Decided by the user 2026-12-03, after `radio.mcs` turned out to be
+settable from the cloud, the shell and the API:
+- "Every change to a network which breaks communication should not be
+  possible from the Web UI or dynamic in code — an open stack has to be
+  dummy proof." Values like the MCS are set before compiling. Rule C2
+  (all timings and options at runtime) is narrowed to that
+  (`doc/architecture.md`).
+- **One file** for all settings of a network (the user: "we spoke of
+  ONE file"): the network's, the gateway's (radio and host), the
+  nodes' and their apps'. Every firmware build takes its part from it
+  and stops without it.
+- **Network ID:** not fixed. The file gives the initial one; the cloud
+  (or later a local web page on the gateway) sets it as today (`!F`).
+- **Buffer sizes** in the file too.
+- **Nodes** read their part of it (their own and their app's
+  settings); the network's settings still reach them over the air, so a
+  node that joins another network follows that one.
+- **The master file for all settings** (the user, same day: "much
+  easier for a user of the stack"): besides the fixed ones it holds the
+  initial value of everything changeable at runtime (Network ID,
+  channel, report interval, every MAC timing) and the gateway's own
+  settings. The stack defines what exists (name, safe range, meaning,
+  in its Kconfig); the file only sets values. The cloud keeps no copy:
+  the gateway reports every key with its value from the file, its range
+  and the current value (as `!A` the airtime policies); the cloud stores
+  only the operator's changes. `MAC_CONFIG_DEFAULTS`, the key list and
+  the airtime ranges leave `cloud/packages/shared/src/entities/
+  network-config.ts`; the network row's defaults (channel 0, report
+  interval 60) come from the gateway's report.
+- **The stack's own constants** (beacon area, response window, RACH
+  fail time, scan validity, …) are implementation choices, not settings:
+  named and explained in one header, out of the `.c` files.
+- **App settings** (a Thingy's report interval) are the app's, not the
+  stack's: in the same file; the stack never reads them.
+
+How (proposed by Claude):
+- **File:** `firmware/conf/<name>.conf`, Kconfig lines
+  (`CONFIG_…=…`), selected by `NETWORK=<name>` (command line or
+  `.makelocal`). Every `make … config` stops without it, and each build
+  checks it again (the stack's CMake for radio and node, the host's for
+  the host): no settings file, no firmware. Secrets (Wi-Fi
+  and MQTT passwords, enrol token) stay out of it, in local files as
+  today.
+- **Its parts**, by the symbol's name: network and stack
+  (`CONFIG_ONRP_NET_*`, `_PHY_*`, `_MAC_*`) and radio
+  (`CONFIG_ONRP_RADIO_*`) to the radio build, node and app
+  (`CONFIG_ONRP_NODE_*`, `CONFIG_ONRP_APP_*`) to the node build, the
+  rest to the host build (the radio's `ONRP_GW_*` symbols become
+  `ONRP_RADIO_*`, the host keeps its names).
+  - Network: its name, the initial Network ID and channel, MCS, the
+    part length, the door size (`rach.length_slots` today), the
+    children an FT takes.
+  - Buffers: the largest transport block (`ONRP_PHY_RX_MAX_LEN`), the
+    largest message (`ONRP_NET_SDU_MAX`), messages queued and
+    reassembled (`ONRP_NET_TX_BUFS`, `ONRP_NET_RX_BUFS`).
+  - Radio: link heartbeat, link frame size, fleet size.
+  - Host: gateway code, region, transport, enrol URL, broker overrides,
+    status period (what `sdkconfig.defaults*` sets per installation).
+  - Node: its radio limits (largest transport block, highest MCS), its
+    power (battery or mains), its join and diagnostics settings.
+  - App: what the sensor app reports and how often (the initial report
+    interval; the cloud can change it, as today with the join).
+- **Checked when building** (the stack, `BUILD_ASSERT`): the transport
+  block of the MCS and the part length fits the buffers; the door holds
+  two parts (a part by random access is half of it); MCS 0–4. A
+  combination that does not fit does not build.
+- **Out of the runtime configuration:** `radio.mcs`,
+  `rach.length_slots` and `airtime.<policy>.length` leave
+  `struct onrp_mac_cfg`, the keys, `!C`, `mac set`, the cloud's key list
+  and the Network page. The MAC gets them once, at init, from the
+  shell's environment (`struct onrp_mac_env`: on Zephyr from the file,
+  in the simulator from the test); there is no call that changes them.
+  A policy's length is code; length 0 is the network's.
+- **Nodes:** their part of the file holds only their own limits (the
+  largest transport block, the highest MCS), announced in the Association
+  Request (RD Capability IE, TS 103 636-4 6.4.3.5); the FT gives a link
+  within them or rejects. The node sends its Association Request at the
+  MCS of the FT's beacons (every PLCF names its MCS), then at the MCS
+  the Association Response names (the OpenNR+ airtime IE gets the MCS
+  next to the length; decided by the user 2026-12-03): 4.6's per-link
+  MCS later only changes that value. Part length and door come as today (Association Response,
+  RACH IE), the Network ID at join.
+- **The other runtime keys** are checked one by one: can any value in
+  its range break communication? Then the range is narrowed or the key
+  moves into the file. Known so far: `radio.tx_power_dbm` (−40 dBm is
+  allowed; stays at runtime with a safe range, decided by the user
+  2026-12-03), `keepalive.forget_after` (1: a node is dropped after one
+  missed keep-alive), the channel (every node searches again; like the
+  Network ID an initial value in the file that the cloud can change,
+  within the band).
+- **The cloud** shows the fixed settings read-only: the gateway reports
+  them in its status (file name, MCS, part length, door, buffers).
+
+Done when: a gateway build without its file stops with a message that
+says what to do; a file whose MCS and part length do not fit the
+buffers does not build; nothing in the Web UI, `!C`, the shells or the
+API changes MCS, part length or door; a node takes them from the
+network; the Thingys run at MCS3 with 4-subslot parts (bench).
 
 ## 5 Demo node: Thingy:91 X
 

@@ -20,7 +20,7 @@
 const struct onrp_airtime_policy onrp_airtime_default = {
 	.name = "default",
 	.label = "Default",
-	.link = {.repetition = 100, .length = ONRP_MAC_PART_MIN, .listen_every = 1},
+	.link = {.repetition = 100, .length = ONRP_AIRTIME_LENGTH_DEFAULT, .listen_every = 1},
 	.tunable = ONRP_AIRTIME_ALL,
 };
 

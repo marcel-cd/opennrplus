@@ -26,7 +26,7 @@ void onrp_mac_cfg_defaults(struct onrp_mac_cfg *c)
 	c->beacon.rel_quality_db = 3;
 	c->beacon.min_quality_db = 3;
 	c->rach.every_frames = 10;
-	c->rach.length_slots = 2;
+	c->rach.length_slots = 4; /* a door of 8 subslots: 4-subslot parts by random access */
 	c->rach.cw_min_sig = 1;
 	c->rach.cw_max_sig = 1;
 	c->assoc.max_children = (uint8_t)ONRP_MAC_CHILD_MAX;
@@ -45,7 +45,7 @@ void onrp_mac_cfg_defaults(struct onrp_mac_cfg *c)
 	c->keepalive.ul_period_s = 10;
 	c->keepalive.forget_after = 3;
 	c->radio.tx_power_dbm = 10;
-	c->radio.mcs = 2;
+	c->radio.mcs = 3; /* with 4-subslot parts: 180 octets up (plan 4.6) */
 	c->radio.channel = 0;
 	c->harq.max_retx = 3;
 	c->t2.guard_us = 50;

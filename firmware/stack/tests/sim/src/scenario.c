@@ -198,9 +198,21 @@ struct onrp_mac_cfg cfg_on_carrier(void)
 
 	onrp_mac_cfg_defaults(&c);
 	c.radio.channel = TEST_CARRIER;
-	/* The octets, sizes and times the MAC tests check are MCS1's; the
-	 * default (MCS2 since 4.3c) runs in test_net_data.c / test_net_arq.c. */
+	/* The octets, sizes and times the MAC tests check are MCS1's with
+	 * parts of 2 subslots and a door of 4; the firmware's defaults
+	 * (cfg_firmware()) run in test_net_data.c and test_airtime.c. */
 	c.radio.mcs = 1;
+	c.rach.length_slots = 2;
+	(void)onrp_mac_cfg_key_set(&c, "airtime.default.length", ONRP_MAC_PART_MIN);
+	return c;
+}
+
+struct onrp_mac_cfg cfg_firmware(void)
+{
+	struct onrp_mac_cfg c;
+
+	onrp_mac_cfg_defaults(&c);
+	c.radio.channel = TEST_CARRIER;
 	return c;
 }
 
