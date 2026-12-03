@@ -40,7 +40,9 @@ extern "C" {
 /* What a link gets. Ranges: onrp_airtime_field_range(). */
 struct onrp_airtime_link {
 	uint8_t repetition;   /* frames between its allocations; 0: none (random access only) */
-	uint8_t length;       /* subslots of its UL and of its DL part, 2..8 (plan 4.6) */
+	/* subslots of its UL and of its DL part, 2..8 (plan 4.6); in a
+	 * policy 0: the network's (struct onrp_mac_fixed, plan 4.10) */
+	uint8_t length;
 	uint8_t listen_every; /* the node listens in every n-th allocation (impl.) */
 	bool always_listen;   /* its receiver is on between its operations: DL at once (impl.) */
 };
@@ -48,12 +50,15 @@ struct onrp_airtime_link {
 /* The fields of a link, as `tunable` bits and in key names. */
 enum onrp_airtime_field {
 	ONRP_AIRTIME_REPETITION = 1U << 0,    /* "repetition" */
-	ONRP_AIRTIME_LENGTH = 1U << 1,        /* "length" */
+	ONRP_AIRTIME_LENGTH = 1U << 1,        /* "length": code only, never tunable (4.10) */
 	ONRP_AIRTIME_LISTEN_EVERY = 1U << 2,  /* "listen_every" */
 	ONRP_AIRTIME_ALWAYS_LISTEN = 1U << 3, /* "always_listen", 0 / 1 */
 };
 #define ONRP_AIRTIME_FIELDS 4U
-#define ONRP_AIRTIME_ALL    0x0FU
+/* What may be tunable: not the length, which shapes the frame map and
+ * the transport blocks (plan 4.10: nothing that can break a running
+ * network is configuration). */
+#define ONRP_AIRTIME_ALL    0x0DU
 
 struct onrp_airtime_policy {
 	const char *name;              /* [a-z0-9_], at most ONRP_AIRTIME_NAME_MAX */
@@ -70,13 +75,13 @@ struct onrp_airtime_who {
 	bool pledge;      /* joining: no MAC security yet (4.3b) */
 };
 
-/* Parts of 4 subslots: at MCS3 (radio.mcs) a 209-octet transport block,
- * 180 octets of application payload up, 173 down (plan 4.6, decided by
- * the user 2026-12-03). */
-#define ONRP_AIRTIME_LENGTH_DEFAULT 4U
+/* A policy's length: the network's part length (struct onrp_mac_fixed:
+ * 4 subslots at MCS3 by default, 180 octets of payload up, 173 down;
+ * plan 4.6). */
+#define ONRP_AIRTIME_LENGTH_NETWORK 0U
 
-/* The stack's: repetition 100 (1 s), length 4, every allocation, all
- * tunable. Always registered. */
+/* The stack's: repetition 100 (1 s), the network's length, every
+ * allocation, all tunable. Always registered. */
 extern const struct onrp_airtime_policy onrp_airtime_default;
 
 /* Register a policy (once; again: 0). -EINVAL: a bad name or label, a

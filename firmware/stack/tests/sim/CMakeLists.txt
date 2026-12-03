@@ -7,6 +7,13 @@
 
 cmake_minimum_required(VERSION 3.20.0)
 
+# The simulator tests' settings file (plan 4.10): the stack's defaults.
+if(NOT DEFINED ONRP_CONF AND "$ENV{ONRP_CONF}" STREQUAL "")
+  set(ONRP_CONF test)
+endif()
+set(ONRP_CONF_PART sim)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../../conf/conf.cmake)
+
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 
 project(onrp_sim_test)

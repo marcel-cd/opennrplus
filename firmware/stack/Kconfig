@@ -9,20 +9,8 @@ menuconfig ONRP_STACK
 
 if ONRP_STACK
 
-menu "PHY port"
+rsource "Kconfig.conf"
 
-config ONRP_PHY_RX_MAX_LEN
-	int "Largest received payload copied into an event (bytes)"
-	default 256
-	range 16 700
-	help
-	  A backend copies the received payload into the event (the nrf91
-	  modem's PDC buffer is only valid inside its callback). Longer
-	  payloads are truncated and flagged. 700 bytes is the largest
-	  transport block (MCS4, 4 slots). Plain-C builds (simulator)
-	  use the same default (onrp/phy/types.h).
-
-endmenu
 
 menuconfig ONRP_PHY_NRF91
 	bool "PHY backend: nRF91 with Nordic's DECT NR+ PHY modem firmware"

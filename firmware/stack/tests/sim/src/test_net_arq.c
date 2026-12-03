@@ -66,11 +66,10 @@ static void hook(struct ind_log *log, const struct onrp_mac_ind *ind)
  * lost after loss.max_missed occurrences, before the TB is given up). */
 static void world(uint64_t seed, uint32_t tx_discard_ms, bool keep)
 {
-	struct onrp_mac_cfg cfg = cfg_on_carrier(), def;
+	struct onrp_mac_cfg cfg = cfg_on_carrier();
 	struct onrp_net_cfg nc;
 
-	onrp_mac_cfg_defaults(&def);
-	cfg.radio.mcs = def.radio.mcs; /* as the firmware runs */
+	test_fixed.mcs = 3; /* the firmware's MCS (4.10) */
 	if (keep) {
 		cfg.harq.max_retx = 1;
 		cfg.loss.max_missed = 60;

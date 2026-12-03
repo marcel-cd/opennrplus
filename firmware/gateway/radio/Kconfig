@@ -5,15 +5,19 @@ mainmenu "OpenNR+ gateway radio"
 
 menu "OpenNR+ gateway radio"
 
-config ONRP_GW_NETWORK_ID
+# Set in the settings file, firmware/conf/<name>.conf (plan 4.10): the
+# radio's part is every CONFIG_ONRP_RADIO_* there.
+
+config ONRP_RADIO_NETWORK_ID
 	hex "Network ID until the host pushes one"
 	default 0x00DECE01
 	help
 	  32-bit DECT NR+ Network ID (TS 103 636-4 4.2.3.1) the PHY starts
-	  with. The host's `!F` (doc/gateway/host-link.md) replaces it when
-	  the MAC starts. Neither the 24 MSB nor the 8 LSB may be zero.
+	  with: the network's initial one. The host's `!F` (doc/gateway/
+	  host-link.md, from the cloud) replaces it when the MAC starts.
+	  Neither the 24 MSB nor the 8 LSB may be zero.
 
-config ONRP_GW_CARRIER
+config ONRP_RADIO_CARRIER
 	int "Carrier until a channel is configured"
 	default 1677
 	help
@@ -21,7 +25,7 @@ config ONRP_GW_CARRIER
 	  (1880–1900 MHz). Check the regulations where you operate. The MAC
 	  then uses the `!F` channel, or scans band 1 if that is 0.
 
-config ONRP_GW_LINK_HEARTBEAT_MS
+config ONRP_RADIO_LINK_HEARTBEAT_MS
 	int "Heartbeat period towards the host (ms)"
 	default 2000
 	help
@@ -29,13 +33,13 @@ config ONRP_GW_LINK_HEARTBEAT_MS
 	  (doc/gateway/host-link.md), so keep it at 2000 unless both sides
 	  change together.
 
-config ONRP_GW_LINK_FRAME_MAX
+config ONRP_RADIO_LINK_FRAME_MAX
 	int "Largest link frame (bytes, before SLIP, without CRC)"
 	default 600
 	help
 	  Frames longer than this are dropped on receive and refused on send.
 
-config ONRP_GW_FLEET_SIZE
+config ONRP_RADIO_FLEET_SIZE
 	int "Fleet table entries"
 	default 500
 	help

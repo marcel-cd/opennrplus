@@ -35,7 +35,6 @@ void node_diag_mac_extra(onrp_diag_MacState *o)
 	o->key_index = ki >= 0 ? (uint32_t)ki : 0U;
 	o->pledge = node_mac_pledge();
 	o->power_const = node_mac_battery() && !o->pledge;
-	o->mcs = c->radio.mcs;
 	o->tx_power_dbm = c->radio.tx_power_dbm;
 }
 

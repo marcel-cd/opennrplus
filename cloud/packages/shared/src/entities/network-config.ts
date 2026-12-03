@@ -7,9 +7,11 @@ import { z } from 'zod';
  * The MAC configuration keys the cloud may set for a network (rule C2;
  * names and defaults in doc/stack/mac.md, "Configuration"; the firmware's
  * list is firmware/stack/src/mac/config/cfg_keys.c). Not here:
- * `radio.channel` (the network's own `channel`), `security.mode` (the
- * network's security is not a tuning knob) and `version`. The radio checks
- * the ranges; a configuration it refuses leaves the one it runs.
+ * `radio.channel` (the network's own `channel`) and `version`; nor what a
+ * running network cannot change — the MCS, the random access door, the
+ * security mode and a policy's part length are fixed in the firmware's
+ * settings file (plan 4.10, firmware/conf/). The radio checks the safe
+ * ranges; a configuration it refuses leaves the one it runs.
  */
 export const MAC_CONFIG_KEYS = [
   'beacon.cluster_period_ms',
@@ -18,7 +20,6 @@ export const MAC_CONFIG_KEYS = [
   'beacon.rel_quality_db',
   'beacon.min_quality_db',
   'rach.every_frames',
-  'rach.length_slots',
   'rach.cw_min_sig',
   'rach.cw_max_sig',
   'assoc.max_children',
@@ -37,7 +38,6 @@ export const MAC_CONFIG_KEYS = [
   'keepalive.ul_period_s',
   'keepalive.forget_after',
   'radio.tx_power_dbm',
-  'radio.mcs',
   'harq.max_retx',
   't2.guard_us',
   't2.fallback_after',
@@ -57,14 +57,15 @@ export type MacConfigKey = z.infer<typeof MacConfigKey>;
 export const AIRTIME_FIELDS = [
   // The stack's ranges (firmware/stack/src/mac/config/cfg_airtime.c).
   { field: 'repetition', bit: 1, min: 0, max: 255 },
+  // Never tunable since plan 4.10: the length is code (0: the network's).
   { field: 'length', bit: 2, min: 2, max: 8 },
   { field: 'listen_every', bit: 4, min: 1, max: 255 },
   { field: 'always_listen', bit: 8, min: 0, max: 1 },
 ] as const;
 export type AirtimeField = (typeof AIRTIME_FIELDS)[number]['field'];
 
-export const AIRTIME_KEY_RE =
-  /^airtime\.[a-z0-9_]{1,15}\.(repetition|length|listen_every|always_listen)$/;
+// The length is code only (plan 4.10): no key.
+export const AIRTIME_KEY_RE = /^airtime\.[a-z0-9_]{1,15}\.(repetition|listen_every|always_listen)$/;
 
 export function isAirtimeKey(k: string): boolean {
   return AIRTIME_KEY_RE.test(k);
@@ -110,7 +111,6 @@ export const MAC_CONFIG_DEFAULTS: Record<MacConfigKey, number> = {
   'beacon.rel_quality_db': 3,
   'beacon.min_quality_db': 3,
   'rach.every_frames': 10,
-  'rach.length_slots': 4,
   'rach.cw_min_sig': 1,
   'rach.cw_max_sig': 1,
   'assoc.max_children': 32,
@@ -129,7 +129,6 @@ export const MAC_CONFIG_DEFAULTS: Record<MacConfigKey, number> = {
   'keepalive.ul_period_s': 10,
   'keepalive.forget_after': 3,
   'radio.tx_power_dbm': 10,
-  'radio.mcs': 3,
   'harq.max_retx': 3,
   't2.guard_us': 50,
   't2.fallback_after': 3,

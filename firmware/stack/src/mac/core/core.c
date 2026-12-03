@@ -99,6 +99,9 @@ int onrp_mac_init(struct onrp_mac *mac, const struct onrp_mac_env *env,
 	    long_id == ONRP_MAC_LONG_ID_BROADCAST) {
 		return -EINVAL;
 	}
+	if (onrp_mac_fixed_check(&env->fixed, &why) != 0) {
+		return -EINVAL;
+	}
 	if (cfg == NULL) {
 		onrp_mac_cfg_defaults(&def);
 		cfg = &def;
@@ -113,6 +116,8 @@ int onrp_mac_init(struct onrp_mac *mac, const struct onrp_mac_env *env,
 		return -EINVAL;
 	}
 	mac->cfg = *cfg;
+	/* FT: the network's MCS; PT: its highest, until it hears its FT. */
+	mac->par.mcs = env->fixed.mcs;
 	/* The gateway is the sink: Route Info names itself, cost 0. */
 	mac->ft.route_sink = long_id;
 	mac->ft.route_cost = 0;
@@ -179,21 +184,11 @@ int onrp_mac_config_set(struct onrp_mac *mac, const struct onrp_mac_cfg *cfg)
 		return -EINVAL;
 	}
 	/* C2: applies from the next operation on. The FT keeps its grid,
-	 * its channel and the beacon times it already announced. */
+	 * its channel and the beacon times it already announced; the frame
+	 * map and the MCS are fixed (plan 4.10). */
+	p.mcs = mac->par.mcs;
 	mac->cfg = *cfg;
 	mac->par = p;
-	if (mac->role == ONRP_MAC_ROLE_FT && mac->state == ONRP_MAC_STATE_BEACON) {
-		/* The door may have changed; what the scan measured stays.
-		 * Allocations made before keep their place (a change needs a
-		 * Reconfiguration, 5.10: open). */
-		struct onrp_mac_fmap_info fm = mac->ft.fm;
-
-		mac_fmap_build(mac, &mac->ft.fm);
-		mac->ft.fm.busy = fm.busy;
-		mac->ft.fm.busy_valid = fm.busy_valid;
-		mac->ft.fm.door_ann_start = fm.door_ann_start;
-		mac->ft.fm.door_ann_len = fm.door_ann_len;
-	}
 	mac_log(mac, ONRP_MAC_LOG_INF, "configuration %u applied", (unsigned int)cfg->version);
 	return 0;
 }

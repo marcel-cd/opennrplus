@@ -117,6 +117,14 @@ config ONRP_NODE_DIAG
 	  node's own values go to the backend, one onrp.diag.Report per
 	  section. Needs the sensor app (it takes the downlink).
 
+config ONRP_APP_REPORT_INTERVAL_S
+	int "Report interval when the network names none (s)"
+	default 60
+	help
+	  The sensor app's (plan 4.10: set in the settings file,
+	  firmware/conf/): a Join Response that names an interval (C1, the
+	  cloud's) wins.
+
 config ONRP_NODE_SENSOR_APP
 	bool "The demo node: sensor reports, events, the RGB LED"
 	default y if BOARD_THINGY91X

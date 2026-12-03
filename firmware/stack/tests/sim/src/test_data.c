@@ -222,9 +222,9 @@ ZTEST(mac_data, test_plain_mode)
 	struct onrp_mac_cfg cfg = cfg_on_carrier();
 	struct onrp_mac_status st;
 
-	/* security.mode 0: DATA headers without MIC, duplicates by NDI and
-	 * SN; no link HPC to set up. */
-	cfg.security.mode = 0;
+	/* Security mode 0 (fixed, 4.10): DATA headers without MIC,
+	 * duplicates by NDI and SN; no link HPC to set up. */
+	test_fixed.security = 0;
 	world(46, &cfg, false);
 	onrp_sim_run_for(&w, MS(6000));
 	zassert_equal(pt_log.assoc[ONRP_MAC_ASSOC_ACCEPTED], 1);

@@ -169,10 +169,11 @@ int mac_dec_time_corr(struct mac_rd *r, bool is_short, struct onrp_mac_time_corr
 
 int mac_enc_airtime(const struct onrp_mac_airtime_ie *x, struct mac_wr *w)
 {
-	TX_CHECK(x->length >= 1U && x->length <= 15U && x->listen_every >= 1U);
+	TX_CHECK(x->length >= 1U && x->length <= 15U && x->listen_every >= 1U && x->mcs <= 11U);
 	w8(w, ONRP_MAC_PROP_AIRTIME);
 	w8(w, ((uint32_t)x->always_listen << 7) | x->length);
 	w8(w, x->listen_every);
+	w8(w, x->mcs); /* plan 4.10: bits 0-3 the MCS, 4-7 reserved */
 	return 0;
 }
 
@@ -190,6 +191,7 @@ int mac_dec_escape(struct mac_rd *r, struct onrp_mac_ie_val *v)
 	v->airtime.always_listen = (o >> 7) != 0;
 	v->airtime.length = o & 0x0FU; /* bits 1-3 reserved: ignored (6.4.1) */
 	v->airtime.listen_every = r8(r);
+	v->airtime.mcs = r8(r) & 0x0FU; /* 4.10; reserved bits ignored */
 	return 0; /* truncated: the caller reports it */
 }
 

@@ -178,6 +178,7 @@ struct onrp_mac_status {
 	uint32_t long_id;
 	uint16_t short_id;
 	uint16_t carrier;      /* FT: cluster channel; PT: the FT's (0 = none) */
+	uint8_t mcs;           /* it sends at (FT: the network's; PT: its FT's, 4.10) */
 	/* FT */
 	uint32_t frame;        /* frame of the next beacon */
 	uint64_t frame0;       /* start of frame 0 of its grid */

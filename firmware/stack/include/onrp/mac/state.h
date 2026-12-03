@@ -53,6 +53,7 @@ struct onrp_mac_ft_seen {
 	uint16_t short_id;
 	uint16_t carrier;     /* where its Cluster Beacons are */
 	int16_t rssi_2;       /* last beacon, 0.5 dBm */
+	uint8_t mcs;          /* its beacon's PLCF MCS: ours until associated (4.10) */
 	uint16_t route_cost;  /* ONRP_MAC_ROUTE_COST_NONE: no Route Info IE */
 	uint8_t min_quality;  /* code, from its Cluster Beacon (else ours) */
 	uint8_t cb_period;    /* code */

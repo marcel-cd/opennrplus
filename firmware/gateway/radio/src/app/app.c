@@ -37,8 +37,8 @@ int app_init(void)
 	}
 
 	const struct onrp_phy_cfg cfg = {
-		.network_id = CONFIG_ONRP_GW_NETWORK_ID,
-		.carrier = CONFIG_ONRP_GW_CARRIER,
+		.network_id = CONFIG_ONRP_RADIO_NETWORK_ID,
+		.carrier = CONFIG_ONRP_RADIO_CARRIER,
 		.profile = ONRP_PHY_PROFILE_IMMEDIATE,
 	};
 

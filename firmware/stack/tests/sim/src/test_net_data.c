@@ -74,8 +74,6 @@ static void world(uint64_t seed, bool battery)
 	struct onrp_mac_cfg cfg = cfg_firmware(); /* MCS3, parts of 4 subslots */
 
 	world_init(&w, seed, 0);
-	/* The tests' battery policy with the gateway's length. */
-	zassert_ok(onrp_mac_cfg_key_set(&cfg, "airtime.battery.length", ONRP_AIRTIME_LENGTH_DEFAULT));
 	memset(&fs, 0, sizeof(fs));
 	memset(&ps, 0, sizeof(ps));
 	mac_node_keyed(&w, node_at(&w, 0, 0), &ft, ONRP_MAC_ROLE_FT, FT_ID, &cfg, &ft_log);

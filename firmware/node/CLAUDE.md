@@ -10,10 +10,15 @@ without an explicit ask, the modem firmware never goes into git).
 
 ```bash
 cd firmware/node
-make config BOARD=dk        # pristine; BOARD=thingy for the Thingy:91 X
-make build  BOARD=dk        # incremental
+make config BOARD=dk CONF=dev   # pristine; BOARD=thingy for the Thingy:91 X
+make build  BOARD=dk CONF=dev   # incremental
 make help
 ```
+
+`CONF` names the settings file, `firmware/conf/<name>.conf` (plan 4.10,
+doc/stack/settings.md; or `CONF := dev` in `.makelocal`): no build
+without one. A node takes the network's MCS, part length and door from
+its FT; its part of the file is its own and its apps' settings.
 
 The PHY power profile is application logic, not a build option: each
 ping-pong role sets its own when it starts (ft / pong: immediate;

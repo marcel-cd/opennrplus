@@ -870,6 +870,40 @@ How (proposed by Claude):
 - **The cloud** shows the fixed settings read-only: the gateway reports
   them in its status (file name, MCS, part length, door, buffers).
 
+Built 2026-12-03 (doc/stack/settings.md): `firmware/conf/` (`dev.conf`,
+`test.conf`, `conf.cmake` splits the parts, `conf_verify.cmake` checks
+them after Kconfig, `conf.mk` the `CONF` of the Makefiles); the stack's
+settings with their only defaults in `firmware/stack/Kconfig.conf`, the
+safe ranges in `cfg_ranges.h`, the build's checks in
+`src/conf/conf_check.c` (the transport block sizes as constant
+expressions, `<onrp/phy/tbs_table.h>`); `struct onrp_mac_fixed` in the
+MAC's environment; `radio.mcs`, `rach.length_slots`, `security.mode`
+and a policy's length no keys any more (the cloud's list neither; a key
+stored before is not sent); the airtime IE carries the link's MCS (4
+octets); a node sends at the beacon's MCS, then the link's; an FT rejects
+a node below its MCS; safe ranges TX power 0..23 dBm,
+`keepalive.forget_after` at least 3, `loss.max_missed` at least 2; the
+radio's `ONRP_GW_*` settings became `ONRP_RADIO_*`; the sensor app's
+fallback report interval a setting (60 s, was 300 in the code). Sim
+215/215, cloud 112; radio, node (Thingy, DK), host build with
+`CONF=dev`; a file with MCS 4 and 4-subslot parts, a TX power of −5 dBm,
+an out-of-range buffer or an unknown setting does not build.
+Bench 2026-12-03 (radio and both Thingys flashed, built with
+`CONF=dev`): the FT at MCS3; the battery Thingy on `battery` with parts
+of 4 subslots (UL subslot 36, DL 42: block 3 of the 12-subslot grid),
+the second on `listening` (random access through the 8-subslot door);
+180 octets up from each in one segment, 173 down to each in one segment
+(the listening one at once, the battery one at its listen occurrence);
+diagnostics: radio and both nodes report MCS 3, both links length 4; a
+node's full round 199 / 166 octets in one message (2 / 1 blocks), the
+rounds between 50–52 octets in one block (2 at MCS2). The retained
+configuration v26 still had `airtime.listening.length`: the radio
+skipped it as unknown.
+Still open: the cloud takes the keys, values and ranges from the
+gateway's report instead of its copy (`MAC_CONFIG_DEFAULTS`); the
+stack's own constants into one header (next block, decided by the user
+2026-12-03).
+
 Done when: a gateway build without its file stops with a message that
 says what to do; a file whose MCS and part length do not fit the
 buffers does not build; nothing in the Web UI, `!C`, the shells or the

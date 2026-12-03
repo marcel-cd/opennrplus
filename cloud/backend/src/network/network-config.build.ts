@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
+import { isAirtimeKey, MacConfigKey } from '@opennrplus/shared';
 import type { onrp } from '@opennrplus/shared/proto';
 import { blockRange } from '../gateways/join-network.js';
 import type { NetworkConfigRow, NetworkParams } from '../gateways/network.service.js';
@@ -38,8 +39,11 @@ export function buildNetworkConfig(
       : {}),
     sinkLongRdId,
     channel: config.channel,
-    // Sorted, so the same configuration gives the same bytes.
+    // Sorted, so the same configuration gives the same bytes. Only the keys
+    // the cloud still takes: one a network stored before it became fixed
+    // (plan 4.10: radio.mcs, a policy's length, ...) is not sent.
     mac: Object.keys(config.mac)
+      .filter((key) => MacConfigKey.safeParse(key).success || isAirtimeKey(key))
       .sort()
       .map((key) => ({ key, value: config.mac[key] })),
     generatedAt: { seconds: Math.floor(now.getTime() / 1000), nanos: 0 },

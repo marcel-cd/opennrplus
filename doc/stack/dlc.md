@@ -183,14 +183,15 @@ Payload with DLC 2 + routing 11 + CVG 6 (a later segment: CVG 8):
 | MCS1, 4 subslots | 93 / 86 | 74 / 67 | 72 / 65 | 2 / 2 |
 | **MCS3, 4 subslots (default)** | 199 / 192 | **180 / 173** | 178 / 171 | 1 / 1 |
 
-`radio.mcs` is 3 with parts of 4 subslots by default since 4.6 (decided
-by the user 2026-12-03: 180 octets of payload in one PDU; MCS2 with 2
-subslots from 4.3c, 2026-11-29); 4.6 measures the range per MCS. MCS3
-needs a few dB more than MCS2 for the same loss (16-QAM). At MCS1 with
-2 subslots a downlink PDU
-has no room for a later segment, so nothing longer than 1 octet goes
-down there (`onrp_net_send()` refuses it, `-EMSGSIZE`). The whole
-`radio.mcs` moved, the beacons and the association too.
+The MCS is 3 with parts of 4 subslots by default since 4.6 (decided by
+the user 2026-12-03: 180 octets of payload in one PDU; MCS2 with 2
+subslots from 4.3c, 2026-11-29), fixed in the settings file since 4.10
+(`CONFIG_ONRP_NET_MCS`, `CONFIG_ONRP_NET_PART_LEN`;
+`doc/stack/settings.md`); 4.6 measures the range per MCS. MCS3 needs a
+few dB more than MCS2 for the same loss (16-QAM). At MCS1 with 2
+subslots a downlink PDU has no room for a later segment, so nothing
+longer than 1 octet goes down there (`onrp_net_send()` refuses it,
+`-EMSGSIZE`). The beacons and the association go at the same MCS.
 
 With segmentation a payload holds up to `ONRP_NET_SDU_MAX` = **256
 octets** (2 PDUs either way at the default; 10 up, 14 down at MCS2 with

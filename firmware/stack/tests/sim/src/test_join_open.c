@@ -32,11 +32,8 @@ static struct onrp_mac_cfg cfg;
 
 static void world(uint64_t seed, uint8_t max_pledges)
 {
-	struct onrp_mac_cfg def;
-
 	cfg = cfg_on_carrier();
-	onrp_mac_cfg_defaults(&def);
-	cfg.radio.mcs = def.radio.mcs;
+	test_fixed.mcs = 3; /* the firmware's MCS (4.10) */
 	cfg.join.max_pledges = max_pledges;
 	cfg.assoc.reject_time_s = 5; /* default 60: a refused pledge waits that long */
 	world_init(&w, seed, 0);

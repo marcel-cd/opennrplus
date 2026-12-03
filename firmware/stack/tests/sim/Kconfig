@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+#
+# The stack's settings (plan 4.10, Kconfig.conf): the sources are
+# compiled in directly (CMakeLists.txt), not through the stack module.
+
+rsource "../../Kconfig.conf"
+
+source "Kconfig.zephyr"

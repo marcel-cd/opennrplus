@@ -83,11 +83,8 @@ static void pt_node(struct side *s, int32_t x, int32_t y, uint32_t id, bool pled
 
 static void world(uint64_t seed, uint8_t max_pledges, uint16_t pledge_time_s)
 {
-	struct onrp_mac_cfg def;
-
 	cfg = cfg_on_carrier();
-	onrp_mac_cfg_defaults(&def);
-	cfg.radio.mcs = def.radio.mcs;
+	test_fixed.mcs = 3; /* the firmware's MCS (4.10) */
 	cfg.join.max_pledges = max_pledges;
 	cfg.join.pledge_time_s = pledge_time_s;
 	world_init(&w, seed, 0);

@@ -20,7 +20,7 @@
 const struct onrp_airtime_policy onrp_airtime_default = {
 	.name = "default",
 	.label = "Default",
-	.link = {.repetition = 100, .length = ONRP_AIRTIME_LENGTH_DEFAULT, .listen_every = 1},
+	.link = {.repetition = 100, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1},
 	.tunable = ONRP_AIRTIME_ALL,
 };
 
@@ -163,6 +163,9 @@ static bool policy_ok(const struct onrp_airtime_policy *p)
 	for (unsigned int i = 0; i < ONRP_AIRTIME_FIELDS; i++) {
 		int32_t v = field_value(&p->link, i);
 
+		if (i == 1U && v == (int32_t)ONRP_AIRTIME_LENGTH_NETWORK) {
+			continue; /* the network's length */
+		}
 		if (v < field_min[i] || v > field_max[i] ||
 		    ((p->tunable & (1U << i)) != 0 && by_hash(key_hash(p, i), &f) != NULL)) {
 			return false;

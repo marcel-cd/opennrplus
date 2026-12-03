@@ -37,7 +37,6 @@ int onrp_mac_cfg_derive(const struct onrp_mac_cfg *c, struct onrp_mac_params *p,
 	/* PLCF TX power: the highest code at or below the configured dBm
 	 * (Table 6.2.1-3a). */
 	p->tx_power_code = onrp_phy_tx_power_code(c->radio.tx_power_dbm);
-	p->mcs = c->radio.mcs;
 	/* 0 = scan (FT) / search (PT); else it overrides both. */
 	p->carrier = c->radio.channel;
 	p->reject_timer_code =

@@ -41,11 +41,8 @@ static void ft(struct onrp_mac *m, struct ind_log *log, int32_t x, uint32_t net,
 /* FT A at 10 m, FT B at 40 m from the pledge (A is the stronger). */
 static void world(uint64_t seed, bool a_open, bool b_open)
 {
-	struct onrp_mac_cfg def;
-
 	cfg = cfg_on_carrier();
-	onrp_mac_cfg_defaults(&def);
-	cfg.radio.mcs = def.radio.mcs;
+	test_fixed.mcs = 3; /* the firmware's MCS (4.10) */
 	world_init(&w, seed, 0);
 	ft(&fa, &fa_log, 10, NET_A, FT_A);
 	onrp_sim_run_for(&w, MS(333)); /* beacons apart */

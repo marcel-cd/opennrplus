@@ -34,8 +34,10 @@
  *     0: no Resource Allocation IE, random access only, CB_M 0 — it keeps
  *     following the Cluster Beacons (T2 needs uplinks on an
  *     allocation). The OpenNR+ airtime IE in every accepted response
- *     (<onrp/mac/ie.h>): its length, listen_every and whether it always
- *     listens — then its DL goes at once (ft_ra.c).
+ *     (<onrp/mac/ie.h>): its length, listen_every, whether it always
+ *     listens — then its DL goes at once (ft_ra.c) — and its MCS, the
+ *     network's (plan 4.10); a PT whose RD Capability names a lower Max
+ *     MCS is rejected ("no radio capacity", impl.).
  */
 
 #include <errno.h>
@@ -114,6 +116,9 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 		reject(v, ONRP_MAC_REJECT_NON_SECURED, t);
 	} else if (!u->has_cap) {
 		reject(v, ONRP_MAC_REJECT_OTHER, t); /* 6.4.2.4: it must follow */
+	} else if (u->cap.phy.max_mcs < mac->par.mcs) {
+		/* Plan 4.10: it cannot take the network's MCS (impl.). */
+		reject(v, ONRP_MAC_REJECT_NO_RADIO_CAPACITY, t);
 	} else if (!nonce_ok(mac, u)) {
 		reject(v, ONRP_MAC_REJECT_SECURITY_ERROR, t);
 	} else if (other != NULL && other->long_id != u->hdr.tx_addr) {
@@ -179,6 +184,7 @@ static int build(struct onrp_mac *mac, const struct mac_updu *u, const struct ve
 		v.airtime.length = vd->lk.length;
 		v.airtime.listen_every = vd->lk.listen_every;
 		v.airtime.always_listen = vd->lk.always_listen;
+		v.airtime.mcs = mac->par.mcs; /* the network's (4.10) */
 		err = add(&b, &v, err);
 	}
 	if (u->secured && u->has_token) {

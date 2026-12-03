@@ -144,6 +144,7 @@ int onrp_sim_mac_attach(struct onrp_sim *w, int node, struct onrp_mac *mac,
 		.log = env_log,
 		.indicate = env_indicate,
 		.margin = 0,
+		.fixed = mc->fixed,
 	};
 
 	int err = onrp_phy_init(&n->phy, &mc->phy, phy_evt, n);

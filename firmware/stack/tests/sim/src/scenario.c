@@ -199,11 +199,9 @@ struct onrp_mac_cfg cfg_on_carrier(void)
 	onrp_mac_cfg_defaults(&c);
 	c.radio.channel = TEST_CARRIER;
 	/* The octets, sizes and times the MAC tests check are MCS1's with
-	 * parts of 2 subslots and a door of 4; the firmware's defaults
-	 * (cfg_firmware()) run in test_net_data.c and test_airtime.c. */
-	c.radio.mcs = 1;
-	c.rach.length_slots = 2;
-	(void)onrp_mac_cfg_key_set(&c, "airtime.default.length", ONRP_MAC_PART_MIN);
+	 * parts of 2 subslots and a door of 4; the firmware's (cfg_firmware())
+	 * run in test_net_data.c and test_airtime.c. */
+	test_fixed = (struct onrp_mac_fixed){.mcs = 1, .part_len = 2, .door = 4, .security = 1};
 	return c;
 }
 
@@ -213,8 +211,11 @@ struct onrp_mac_cfg cfg_firmware(void)
 
 	onrp_mac_cfg_defaults(&c);
 	c.radio.channel = TEST_CARRIER;
+	test_fixed = (struct onrp_mac_fixed){.mcs = 3, .part_len = 4, .door = 8, .security = 1};
 	return c;
 }
+
+struct onrp_mac_fixed test_fixed = {.mcs = 1, .part_len = 2, .door = 4, .security = 1};
 
 void mac_attach(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_mac_role role,
 		uint32_t long_id, const struct onrp_mac_cfg *cfg, struct ind_log *log)
@@ -223,6 +224,7 @@ void mac_attach(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_ma
 		.role = role,
 		.long_id = long_id,
 		.mac_cfg = cfg,
+		.fixed = test_fixed,
 		.phy = test_phy_cfg(),
 		.indicate = ind_cb,
 		.user = log,

@@ -17,14 +17,14 @@
 const struct onrp_airtime_policy test_battery = {
 	.name = "battery",
 	.label = "Battery nodes",
-	.link = {.repetition = 250, .length = 2, .listen_every = 4},
+	.link = {.repetition = 250, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 4},
 	.tunable = ONRP_AIRTIME_ALL,
 };
 
 const struct onrp_airtime_policy test_router = {
 	.name = "router",
 	.label = "Routers",
-	.link = {.repetition = 10, .length = 2, .listen_every = 1},
+	.link = {.repetition = 10, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1},
 	.tunable = ONRP_AIRTIME_REPETITION,
 };
 

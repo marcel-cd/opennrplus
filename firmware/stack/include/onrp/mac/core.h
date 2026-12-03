@@ -87,6 +87,10 @@ struct onrp_mac_env {
 	 * (event delivery, timer expiry), in ticks; the core adds it to
 	 * every scheduling lead. */
 	uint32_t margin;
+	/* The network's fixed settings (plan 4.10): on Zephyr from the
+	 * settings file, in the simulator from the test. Read, never
+	 * changed; onrp_mac_init() refuses ones that do not fit. */
+	struct onrp_mac_fixed fixed;
 };
 
 /* ---- Instance --------------------------------------------------------------- */

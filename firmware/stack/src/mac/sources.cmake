@@ -23,6 +23,7 @@ set(ONRP_MAC_PDU_SOURCES
 set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_defaults.c
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_derive.c
+  ${CMAKE_CURRENT_LIST_DIR}/config/cfg_fixed.c
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_keys.c
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_airtime.c
   ${CMAKE_CURRENT_LIST_DIR}/core/core.c

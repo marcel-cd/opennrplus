@@ -9,6 +9,10 @@ list(APPEND EXTRA_ZEPHYR_MODULES
   ${CMAKE_CURRENT_SOURCE_DIR}/../../tybus
 )
 
+# The settings file (plan 4.10): no radio without one.
+set(ONRP_CONF_PART radio)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../conf/conf.cmake)
+
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 
 project(onrp_gateway_radio)

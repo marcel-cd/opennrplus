@@ -13,10 +13,15 @@ authoritative wiring of what's compiled in.
 
 ```bash
 cd firmware/gateway
-make host-build             # first run configures (target esp32)
-make radio-build            # first run configures (nrf9151dk/nrf9151/ns)
+make host-build  CONF=dev   # first run configures (target esp32)
+make radio-build CONF=dev   # first run configures (nrf9151dk/nrf9151/ns)
 make help
 ```
+
+`CONF` names the settings file, `firmware/conf/<name>.conf` (plan 4.10,
+doc/stack/settings.md; or `CONF := dev` in `.makelocal`): no build
+without one. The host takes a changed file only with `make host-config`
+(ESP-IDF keeps its sdkconfig; the build says so).
 
 The DK's J-Link serial goes into `.makelocal` (`RADIO_JLINK_SERIAL`,
 gitignored). The radio's shell is on VCOM0 (`make radio-monitor`):

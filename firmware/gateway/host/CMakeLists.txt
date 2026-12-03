@@ -7,6 +7,19 @@ cmake_minimum_required(VERSION 3.16)
 # The join library shared with the node (firmware/join, component "join").
 set(EXTRA_COMPONENT_DIRS ${CMAKE_CURRENT_LIST_DIR}/../../join)
 
+# The settings file (plan 4.10, firmware/conf/): no host without one; its
+# part after the build profile's defaults (Makefile: SDKCONFIG_DEFAULTS).
+# ESP-IDF takes defaults only into a new sdkconfig: after a change of the
+# file the check below asks for `make host-config`.
+set(ONRP_CONF_PART host)
+include(${CMAKE_CURRENT_LIST_DIR}/../../conf/conf.cmake)
+if(NOT "$ENV{SDKCONFIG_DEFAULTS}" STREQUAL "")
+    set(SDKCONFIG_DEFAULTS "$ENV{SDKCONFIG_DEFAULTS}")
+else()
+    set(SDKCONFIG_DEFAULTS sdkconfig.defaults)
+endif()
+list(APPEND SDKCONFIG_DEFAULTS ${ONRP_CONF_FRAGMENT})
+
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
 # Monorepo: version from the newest gateway/<semver> tag only —
@@ -29,3 +42,7 @@ if(NOT _ver_dirty EQUAL 0)
 endif()
 
 project(onrp_gateway_host)
+
+# Every value of the settings file in the build as written (plan 4.10).
+include(${CMAKE_CURRENT_LIST_DIR}/../../conf/conf_verify.cmake)
+onrp_conf_verify()

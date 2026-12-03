@@ -232,6 +232,7 @@ struct onrp_mac_airtime_ie {
 	uint8_t length;       /* 1..15 subslots */
 	uint8_t listen_every; /* 1..255 */
 	bool always_listen;   /* its receiver on between its operations */
+	uint8_t mcs;          /* the link's MCS (plan 4.10), 0..11 */
 };
 
 #ifdef __cplusplus

@@ -25,7 +25,7 @@
 
 #include "link.h"
 
-#define FRAME_MAX    CONFIG_ONRP_GW_LINK_FRAME_MAX
+#define FRAME_MAX    CONFIG_ONRP_RADIO_LINK_FRAME_MAX
 #define CRC_LEN      2U
 /* Worst case every byte escaped, plus two END delimiters. */
 #define TX_ENC_MAX   (2U * (FRAME_MAX + CRC_LEN) + 2U)

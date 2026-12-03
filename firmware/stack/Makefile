@@ -42,9 +42,17 @@ help:
 	@echo "make plain-check                    compile the portable code without Zephyr"
 	@echo "make test-clean                     remove $(TEST_OUT)/"
 
-plain-check:
+# The settings' defaults (Kconfig.conf, plan 4.10) as a header: Zephyr
+# builds get them from Kconfig.
+PLAIN_CONF := $(TEST_OUT)/plain/onrp_conf.h
+
+$(PLAIN_CONF): Kconfig.conf scripts/conf_header.py
+	@mkdir -p $(dir $@)
+	@$(PYTHON3) scripts/conf_header.py $(ZEPHYR_BASE)/scripts/kconfig Kconfig.conf $@
+
+plain-check: $(PLAIN_CONF)
 	@for f in $(PLAIN_SRC); do \
-		$(HOST_CC) $(PLAIN_FLAGS) -c -o /dev/null $$f || exit 1; \
+		$(HOST_CC) $(PLAIN_FLAGS) -include $(PLAIN_CONF) -c -o /dev/null $$f || exit 1; \
 	done
 	@echo "plain C: $(words $(PLAIN_SRC)) files, no Zephyr headers"
 

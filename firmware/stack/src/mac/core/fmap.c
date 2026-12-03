@@ -14,7 +14,7 @@
  *    pitch 8, 6 blocks per frame.
  *  - Beacon area: subslots 0-3 (2 slots), only in frames that carry a
  *    beacon (decision c); blocks overlapping it are not used there.
- *  - Door (RACH): rach.length_slots slots from the first block boundary
+ *  - Door (RACH): the fixed door's subslots from the first block boundary
  *    after the beacon area (block 1), every rach.every_frames frames;
  *    the blocks it overlaps, with the guard after it (the radio turns
  *    from the door's RX), are not used in door frames (impl.).
@@ -55,9 +55,9 @@ void mac_fmap_build(const struct onrp_mac *mac, struct onrp_mac_fmap_info *fm)
 	fm->resp_block = (uint8_t)(fm->blocks - 1U);
 	/* The first block boundary at or after the beacon area. */
 	fm->door_start = (uint8_t)(((MAC_BEACON_AREA + fm->pitch - 1U) / fm->pitch) * fm->pitch);
-	/* Up to the response block (rach.length_slots is the configured
-	 * size; a smaller frame map caps it). */
-	door = 2U * mac->cfg.rach.length_slots;
+	/* Up to the response block (the fixed door; a smaller frame map
+	 * caps it). */
+	door = mac->env->fixed.door;
 	fm->door_len = (uint8_t)ONRP_MIN(door, (uint32_t)fm->resp_block * fm->pitch -
 						       fm->door_start);
 	fm->door_ann_start = fm->door_start;

@@ -1,0 +1,89 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+#
+# The settings file (plan 4.10, doc/stack/settings.md): firmware/conf/
+# <name>.conf, ONE file with every setting of a network — the network's,
+# the gateway's (radio, host), the nodes' and their apps'. include() this
+# in a firmware's CMakeLists before find_package(Zephyr) (or ESP-IDF's
+# project.cmake), with ONRP_CONF_PART set to radio, node, host or sim.
+#
+# It picks the file — ONRP_CONF (-DONRP_CONF=<name>, the environment,
+# else the name of the first configure) — stops without one, and hands
+# the firmware its part, by the settings' names, as a Kconfig fragment
+# in ONRP_CONF_FRAGMENT; a Zephyr build gets it in EXTRA_CONF_FILE here,
+# the host adds it to SDKCONFIG_DEFAULTS. conf_verify.cmake checks after
+# Kconfig that every value ended up in the build as written.
+#
+# The parts: the stack's settings (CONFIG_ONRP_CONF_NAME, _NET_, _CFG_,
+# _PHY_, _MAC_) go to radio, node and sim, those of its Kconfig.conf to
+# the host too; CONFIG_ONRP_RADIO_* to the radio; CONFIG_ONRP_NODE_* and
+# CONFIG_ONRP_APP_* to the node; every other CONFIG_ONRP_* to the host.
+# Nothing but CONFIG_ONRP_* settings and comments.
+
+set(ONRP_CONF_DIR ${CMAKE_CURRENT_LIST_DIR})
+set(_doc "OpenNR+ settings file: firmware/conf/<name>.conf")
+if(NOT "$ENV{ONRP_CONF}" STREQUAL "")
+  set(ONRP_CONF "$ENV{ONRP_CONF}" CACHE STRING "${_doc}" FORCE)
+endif()
+set(ONRP_CONF "${ONRP_CONF}" CACHE STRING "${_doc}")
+if("${ONRP_CONF}" STREQUAL "")
+  message(FATAL_ERROR "OpenNR+: no settings file. Build with CONF=<name> "
+    "(firmware/conf/<name>.conf: make ... CONF=dev, or CONF := dev in .makelocal).")
+endif()
+set(ONRP_CONF_FILE ${ONRP_CONF_DIR}/${ONRP_CONF}.conf)
+if(NOT EXISTS ${ONRP_CONF_FILE})
+  message(FATAL_ERROR "OpenNR+: settings file ${ONRP_CONF_FILE} not found.")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ONRP_CONF_FILE})
+
+set(_stack "^CONFIG_ONRP_(CONF_NAME=|NET_|CFG_|PHY_|MAC_)")
+# The host sources the stack's settings (Kconfig.conf), not the rest.
+set(_stack_conf "^CONFIG_ONRP_(CONF_NAME=|NET_|CFG_|PHY_RX_MAX_LEN=)")
+set(_others "^CONFIG_ONRP_(RADIO|NODE|APP)_")
+if(ONRP_CONF_PART STREQUAL "radio")
+  set(_mine "${_stack}|^CONFIG_ONRP_RADIO_")
+elseif(ONRP_CONF_PART STREQUAL "node")
+  set(_mine "${_stack}|^CONFIG_ONRP_(NODE|APP)_")
+elseif(ONRP_CONF_PART STREQUAL "sim")
+  set(_mine "${_stack}")
+elseif(ONRP_CONF_PART STREQUAL "host")
+  set(_mine "${_stack_conf}")
+else()
+  message(FATAL_ERROR "OpenNR+: ONRP_CONF_PART must be radio, node, host or sim")
+endif()
+
+file(STRINGS ${ONRP_CONF_FILE} _lines ENCODING UTF-8)
+set(_out "# Generated from ${ONRP_CONF_FILE}, part ${ONRP_CONF_PART}: edit that file.\n")
+set(_name "")
+foreach(_l IN LISTS _lines)
+  string(STRIP "${_l}" _l)
+  if(_l STREQUAL "" OR _l MATCHES "^#")
+    continue()
+  endif()
+  if(NOT _l MATCHES "^CONFIG_ONRP_[A-Z0-9_]+=")
+    message(FATAL_ERROR "OpenNR+: ${ONRP_CONF_FILE}: only CONFIG_ONRP_* settings, not: ${_l}")
+  endif()
+  if(_l MATCHES "^CONFIG_ONRP_CONF_NAME=\"(.*)\"$")
+    set(_name "${CMAKE_MATCH_1}")
+  endif()
+  if(ONRP_CONF_PART STREQUAL "host")
+    # The host: the stack's settings, and what is neither the stack's nor
+    # the radio's nor a node's.
+    if(_l MATCHES "${_mine}" OR NOT (_l MATCHES "${_stack}" OR _l MATCHES "${_others}"))
+      string(APPEND _out "${_l}\n")
+    endif()
+  elseif(_l MATCHES "${_mine}")
+    string(APPEND _out "${_l}\n")
+  endif()
+endforeach()
+if(NOT _name STREQUAL "${ONRP_CONF}")
+  message(FATAL_ERROR "OpenNR+: ${ONRP_CONF_FILE} must name itself: "
+    "CONFIG_ONRP_CONF_NAME=\"${ONRP_CONF}\"")
+endif()
+
+set(ONRP_CONF_FRAGMENT ${CMAKE_BINARY_DIR}/onrp_conf_${ONRP_CONF_PART}.conf)
+file(CONFIGURE OUTPUT ${ONRP_CONF_FRAGMENT} CONTENT "${_out}" @ONLY)
+if(NOT ONRP_CONF_PART STREQUAL "host")
+  list(APPEND EXTRA_CONF_FILE ${ONRP_CONF_FRAGMENT})
+endif()
+message(STATUS "OpenNR+ settings: ${ONRP_CONF_FILE} (${ONRP_CONF_PART})")

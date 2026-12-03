@@ -130,6 +130,7 @@ struct onrp_sim_mac_cfg {
 	enum onrp_mac_role role;
 	uint32_t long_id;
 	const struct onrp_mac_cfg *mac_cfg;  /* NULL = the defaults */
+	struct onrp_mac_fixed fixed;         /* the network's fixed settings (4.10) */
 	struct onrp_phy_cfg phy;             /* network ID, carrier, profile */
 	onrp_sim_ind_cb_t indicate;          /* may be NULL */
 	void *user;

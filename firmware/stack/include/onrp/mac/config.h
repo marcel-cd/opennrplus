@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * OpenNR+ MAC network configuration (doc/architecture.md, C2): every
- * MAC timing and option, versioned, held by the cloud; the firmware
- * carries only the defaults (doc/stack/mac.md, "Configuration"). It
- * reaches a node by unicast (C1) and applies at runtime
- * (onrp_mac_config_set(), <onrp/mac/core.h>). Plain C.
+ * OpenNR+ MAC network configuration (doc/architecture.md, C2): the MAC
+ * timings and options that no value in their safe range can break,
+ * versioned, held by the cloud; the firmware carries their initial
+ * values (the settings file, firmware/conf/; doc/stack/mac.md,
+ * "Configuration"). It applies at runtime (onrp_mac_config_set(),
+ * <onrp/mac/core.h>). What would break a running network is not here:
+ * struct onrp_mac_fixed (plan 4.10). Plain C.
  *
  * Values are kept in the units the keys are named in; derive() turns
  * them into what the MAC runs on and signals over the air.
@@ -23,7 +25,7 @@ extern "C" {
 #endif
 
 /* Layout of struct onrp_mac_cfg; bumped whenever a field changes. */
-#define ONRP_MAC_CFG_FORMAT 5U /* 4.7: airtime policy parameters */
+#define ONRP_MAC_CFG_FORMAT 6U /* 4.10: MCS, door and security mode fixed */
 
 /* Airtime policy fields the configuration sets (plan 4.7,
  * <onrp/mac/airtime.h>): at most this many; the others keep their
@@ -31,6 +33,31 @@ extern "C" {
 #define ONRP_MAC_AIRTIME_KV_MAX 16U
 #define ONRP_MAC_PART_MIN  2U /* UL / DL part of a dedicated slot, subslots */
 #define ONRP_MAC_PART_MAX  8U
+
+/* The network's fixed settings (plan 4.10, doc/architecture.md C2): set
+ * when building (the settings file, firmware/conf/), given to the MAC
+ * once with its environment (struct onrp_mac_env, <onrp/mac/core.h>).
+ * Nothing changes them while it runs: a change would break the network.
+ * onrp_mac_fixed_check() says whether they fit together. */
+struct onrp_mac_fixed {
+	/* PLCF MCS (TS 103 636-3 Table A-1), 0..4. FT: of everything it
+	 * sends and every link (the Association Response names it). PT: the
+	 * highest it takes (its RD Capability); it sends at its FT's — the
+	 * beacon's until associated, then the link's. */
+	uint8_t mcs;
+	/* FT: subslots of a link's UL and DL part where its airtime policy
+	 * leaves the length open (0). Its transport block at `mcs` fits
+	 * ONRP_PHY_RX_MAX_LEN. */
+	uint8_t part_len;
+	/* FT: subslots of the random access door (RACH IE Length); a part by
+	 * random access takes at most half of it, so it holds two parts. */
+	uint8_t door;
+	/* MAC security mode: 0 none, 1 mode 1 (S1, 5.9.1). */
+	uint8_t security;
+};
+
+/* 0, or -EINVAL with the reason in *why (if why != NULL). */
+int onrp_mac_fixed_check(const struct onrp_mac_fixed *f, const char **why);
 
 struct onrp_mac_cfg {
 	uint16_t format;   /* ONRP_MAC_CFG_FORMAT */
@@ -48,7 +75,6 @@ struct onrp_mac_cfg {
 	} beacon;
 	struct {
 		uint8_t every_frames;  /* RACH IE Repeat 01 + Repetition (6.4.3.4) */
-		uint8_t length_slots;  /* RACH IE Length */
 		uint8_t cw_min_sig;    /* RACH IE CW Min sig / CW Max sig */
 		uint8_t cw_max_sig;
 	} rach;
@@ -104,7 +130,6 @@ struct onrp_mac_cfg {
 	} keepalive;
 	struct {
 		int8_t tx_power_dbm;   /* PLCF TX power (Table 6.2.1-3a), Clusters Max TX Power */
-		uint8_t mcs;           /* PLCF MCS */
 		uint16_t channel;      /* absolute carrier (TS 103 636-2); 0 = scan band 1 */
 	} radio;
 	struct {
@@ -122,9 +147,6 @@ struct onrp_mac_cfg {
 	struct {
 		uint8_t max_missed;    /* appointments missed in a row = link lost */
 	} loss;
-	struct {
-		uint8_t mode;          /* MAC security mode: 0 none, 1 mode 1 (S1, 5.9.1) */
-	} security;
 };
 
 /* What the MAC runs on, derived from a valid configuration. */
@@ -137,6 +159,8 @@ struct onrp_mac_params {
 	uint8_t rel_quality_code;
 	uint8_t min_quality_code;
 	uint8_t tx_power_code;          /* Table 6.2.1-3a */
+	/* The MCS it sends at now (not from the configuration: struct
+	 * onrp_mac_fixed; a PT: its FT's, see there). */
 	uint8_t mcs;
 	/* Cluster channel; 0 = select by scan (FT, 5.1.2) / search every
 	 * candidate channel (PT, 5.1.4). */

@@ -36,7 +36,6 @@ static const struct key keys[] = {
 	KEY("beacon.rel_quality_db", beacon.rel_quality_db),
 	KEY("beacon.min_quality_db", beacon.min_quality_db),
 	KEY("rach.every_frames", rach.every_frames),
-	KEY("rach.length_slots", rach.length_slots),
 	KEY("rach.cw_min_sig", rach.cw_min_sig),
 	KEY("rach.cw_max_sig", rach.cw_max_sig),
 	KEY("assoc.max_children", assoc.max_children),
@@ -55,13 +54,11 @@ static const struct key keys[] = {
 	KEY("keepalive.ul_period_s", keepalive.ul_period_s),
 	KEY("keepalive.forget_after", keepalive.forget_after),
 	{"radio.tx_power_dbm", F(radio.tx_power_dbm), W(radio.tx_power_dbm), true},
-	KEY("radio.mcs", radio.mcs),
 	KEY("radio.channel", radio.channel),
 	KEY("harq.max_retx", harq.max_retx),
 	KEY("t2.guard_us", t2.guard_us),
 	KEY("t2.fallback_after", t2.fallback_after),
 	KEY("loss.max_missed", loss.max_missed),
-	KEY("security.mode", security.mode),
 };
 
 static const struct key *find(const char *name)

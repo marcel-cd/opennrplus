@@ -171,28 +171,33 @@ ZTEST(mac_ie_control, test_time_corr_ref)
 ZTEST(mac_ie_control, test_airtime)
 {
 	/* Plan 4.7 (impl.): sub-type 0x03, Always listen (1) | res (3) |
-	 * Length (4), Listen every (8). */
+	 * Length (4), Listen every (8); 4.10: res (4) | MCS (4). */
 	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_ESCAPE);
 	struct onrp_mac_ie_val got;
 	uint8_t buf[8];
 
 	x.prop = ONRP_MAC_PROP_AIRTIME;
 	x.airtime = (struct onrp_mac_airtime_ie){.length = 5, .listen_every = 4,
-						 .always_listen = true};
-	check_ie(&x, (const uint8_t[]){0x03, 0x85, 0x04}, 3);
+						 .always_listen = true, .mcs = 3};
+	check_ie(&x, (const uint8_t[]){0x03, 0x85, 0x04, 0x03}, 4);
 	x.airtime.always_listen = false;
 	x.airtime.length = 2;
-	check_ie(&x, (const uint8_t[]){0x03, 0x02, 0x04}, 3);
+	x.airtime.mcs = 1;
+	check_ie(&x, (const uint8_t[]){0x03, 0x02, 0x04, 0x01}, 4);
+	x.airtime.mcs = 12;
+	zassert_equal(onrp_mac_ie_payload_encode(&x, buf, sizeof(buf)), -EINVAL);
+	x.airtime.mcs = 1;
 	x.airtime.listen_every = 0;
 	zassert_equal(onrp_mac_ie_payload_encode(&x, buf, sizeof(buf)), -EINVAL);
 	x.airtime = (struct onrp_mac_airtime_ie){.length = 16, .listen_every = 1};
 	zassert_equal(onrp_mac_ie_payload_encode(&x, buf, sizeof(buf)), -EINVAL);
 	/* Reserved bits ignored; the time correction is still prop 0. */
 	zassert_equal(onrp_mac_ie_payload_decode(ONRP_MAC_IE_ESCAPE,
-						 (const uint8_t[]){0x03, 0x73, 0x02}, 3, &got), 3);
+						 (const uint8_t[]){0x03, 0x73, 0x02, 0xF3}, 4, &got),
+		      4);
 	zassert_equal(got.prop, ONRP_MAC_PROP_AIRTIME);
 	zassert_true(!got.airtime.always_listen && got.airtime.length == 3 &&
-		     got.airtime.listen_every == 2);
+		     got.airtime.listen_every == 2 && got.airtime.mcs == 3);
 	zassert_equal(onrp_mac_ie_payload_decode(ONRP_MAC_IE_ESCAPE,
 						 (const uint8_t[]){0x01, 0, 0, 0, 9}, 5, &got), 5);
 	zassert_equal(got.prop, 0);

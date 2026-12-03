@@ -14,6 +14,7 @@
 # USB bridge (nRF9151 UART0).
 
 -include .makelocal
+include ../conf/conf.mk
 
 NCS_DIR                ?= $(HOME)/_dev/_lib/ncs_3_3_0
 ZEPHYR_SDK_INSTALL_DIR ?= $(HOME)/_bin/zephyr-sdk-0.17.4
@@ -87,7 +88,8 @@ MFW_ZIP ?= $(firstword $(wildcard ../../mfw-nr+-phy_nrf91x1_*.zip) \
 .PHONY: help config build flash flash-app reset recover modem-flash monitor probes clean compile-commands
 
 help:
-	@echo "make config      [BOARD=dk|thingy] [MEAS=floor|idle]  pristine configure + build"
+	@echo "make config      [BOARD=dk|thingy] [MEAS=floor|idle] CONF=<name>  pristine configure + build"
+	@echo "                                    (CONF: the settings file firmware/conf/<name>.conf, or in .makelocal)"
 	@echo "                                    (MEAS: no UART; floor = nothing runs, idle = radio on, nothing scheduled)"
 	@echo "make build       [BOARD=dk|thingy]  incremental build"
 	@echo "make flash       [BOARD=dk|thingy]  flash the build (J-Link $(or $(JLINK_SERIAL),not set)); no recover needed"
@@ -115,6 +117,7 @@ probes:
 	done
 
 config:
+	$(need-conf)
 	rm -rf $(BUILDDIR)
 	$(WEST) build -b $(ZBOARD) -p always --build-dir $(BUILDDIR) app -- \
 		-DPython3_EXECUTABLE=$(PYTHON3) -DCMAKE_EXPORT_COMPILE_COMMANDS=ON $(MEAS_ARGS)
@@ -122,7 +125,8 @@ config:
 
 # Incremental; configures first if the build directory doesn't exist yet.
 build:
-	@if [ ! -d $(BUILDDIR) ]; then $(MAKE) --no-print-directory config; else \
+	@if [ ! -d $(BUILDDIR) ] || [ -n "$(call conf-stale,$(BUILDDIR)/app/CMakeCache.txt)" ]; then \
+		$(MAKE) --no-print-directory config; else \
 		$(WEST) build --build-dir $(BUILDDIR) app && \
 		$(MAKE) --no-print-directory compile-commands; fi
 

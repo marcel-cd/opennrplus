@@ -34,7 +34,7 @@ struct fleet_entry {
 	bool used;
 };
 static K_MUTEX_DEFINE(fleet_mutex);
-static struct fleet_entry fleet[CONFIG_ONRP_GW_FLEET_SIZE];
+static struct fleet_entry fleet[CONFIG_ONRP_RADIO_FLEET_SIZE];
 
 /* ---- Table ---------------------------------------------------------------------- */
 
@@ -63,7 +63,7 @@ static void fleet_upsert(const uint8_t eui64[LINK_EUI64_LEN], uint8_t hw_model,
 		}
 	}
 	if (e == NULL) {
-		LOG_WRN("fleet table full (%d)", CONFIG_ONRP_GW_FLEET_SIZE);
+		LOG_WRN("fleet table full (%d)", CONFIG_ONRP_RADIO_FLEET_SIZE);
 	} else {
 		memcpy(e->eui64, eui64, LINK_EUI64_LEN);
 		e->hw_model = hw_model;

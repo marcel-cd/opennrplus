@@ -56,6 +56,7 @@ doc/
 | [stack/diagnostics.md](stack/diagnostics.md) | Diagnostics on command (plan 6.2): the operator's command with a time, the sections every device sends each round (node, radio, host), their paths, the cloud's rows, API and download |
 | [stack/dlc.md](stack/dlc.md) | DLC / CVG (4.3a): what goes over the air per layer, field layouts as built, the choices with their clauses, endpoint numbers, payload limits, segmentation and its timing, the old wrapper's fields, counters, bench test 4.3a |
 | [stack/mac.md](stack/mac.md) | Single-hop MAC: steps 4.2a–f, frame layout, parameters, association, data on the allocation with HARQ, T2 implementation, link HPC, keep-alive, HARQ fast path, bench tests |
+| [stack/settings.md](stack/settings.md) | The settings file (plan 4.10): one file per network for every firmware, its parts, fixed versus initial settings, safe ranges, what the build checks |
 | [stack/sim.md](stack/sim.md) | The simulator: run it, write a scenario, what the channel model does and does not |
 | [plans/01_gateway/](plans/01_gateway/status.md) | Plan: demo gateway (nRF9151 DK + Olimex ESP32-PoE-ISO), single-operator cloud with the CoJP join server, Thingy:91 X nodes and a router; one and two hops, end to end |
 

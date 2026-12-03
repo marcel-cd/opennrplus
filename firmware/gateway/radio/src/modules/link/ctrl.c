@@ -282,13 +282,13 @@ static void hb_handler(struct k_work *work)
 	(void)link_send(out, sizeof(out));
 
 	k_work_schedule_for_queue(&link_wq, &hb_work,
-				  K_MSEC(CONFIG_ONRP_GW_LINK_HEARTBEAT_MS));
+				  K_MSEC(CONFIG_ONRP_RADIO_LINK_HEARTBEAT_MS));
 }
 
 void link_hb_start(void)
 {
 	k_work_schedule_for_queue(&link_wq, &hb_work,
-				  K_MSEC(CONFIG_ONRP_GW_LINK_HEARTBEAT_MS));
+				  K_MSEC(CONFIG_ONRP_RADIO_LINK_HEARTBEAT_MS));
 }
 
 /* ---- tybus --------------------------------------------------------------------------- */

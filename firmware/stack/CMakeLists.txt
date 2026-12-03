@@ -2,8 +2,19 @@
 # SPDX-License-Identifier: Apache-2.0
 
 if(CONFIG_ONRP_STACK)
+  # The settings file (plan 4.10, firmware/conf/conf.cmake): no firmware
+  # without one, and every value it names in the build as written.
+  if("${CONFIG_ONRP_CONF_NAME}" STREQUAL "")
+    message(FATAL_ERROR "OpenNR+: no settings file. Build with CONF=<name> "
+      "(firmware/conf/<name>.conf; make ... CONF=dev, or CONF in .makelocal).")
+  endif()
+  include(${CMAKE_CURRENT_LIST_DIR}/../conf/conf_verify.cmake)
+  onrp_conf_verify()
+
   zephyr_include_directories(include)
   zephyr_library()
+  # Assertions only: the settings file's values (src/conf/conf_check.c).
+  zephyr_library_sources(${CMAKE_CURRENT_LIST_DIR}/src/conf/conf_check.c)
 
   # PHY port helpers (plain C) and the nrf91 backend (src/phy/sources.cmake).
   include(${CMAKE_CURRENT_LIST_DIR}/src/phy/sources.cmake)

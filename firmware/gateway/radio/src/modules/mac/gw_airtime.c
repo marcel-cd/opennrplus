@@ -17,7 +17,7 @@
  *              uplink by random access, always listening — DL at once
  *   default    the others and every pledge (the stack's: 1 s)
  *
- * All with parts of 4 subslots: 180 octets up at MCS3 (plan 4.6).
+ * All with the network's part length (the settings file, plan 4.10).
  *
  * The hardware model of a joined node comes from the fleet table (the
  * host's `F` frames); a pledge has none yet.
@@ -34,22 +34,25 @@
 static const struct onrp_airtime_policy battery = {
 	.name = "battery",
 	.label = "Battery nodes",
-	.link = {.repetition = 250, .length = 4, .listen_every = 4},
-	.tunable = ONRP_AIRTIME_REPETITION | ONRP_AIRTIME_LENGTH | ONRP_AIRTIME_LISTEN_EVERY,
+	.link = {.repetition = 250, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 4},
+	.tunable = ONRP_AIRTIME_REPETITION | ONRP_AIRTIME_LISTEN_EVERY,
 };
 
 static const struct onrp_airtime_policy router = {
 	.name = "router",
 	.label = "Routers",
-	.link = {.repetition = 10, .length = 4, .listen_every = 1},
-	.tunable = ONRP_AIRTIME_REPETITION | ONRP_AIRTIME_LENGTH,
+	.link = {.repetition = 10, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1},
+	.tunable = ONRP_AIRTIME_REPETITION,
 };
 
 static const struct onrp_airtime_policy listening = {
 	.name = "listening",
 	.label = "Always listening",
-	.link = {.repetition = 0, .length = 4, .listen_every = 1, .always_listen = true},
-	.tunable = ONRP_AIRTIME_LENGTH,
+	.link = {.repetition = 0,
+		 .length = ONRP_AIRTIME_LENGTH_NETWORK,
+		 .listen_every = 1,
+		 .always_listen = true},
+	.tunable = 0,
 };
 
 struct find {

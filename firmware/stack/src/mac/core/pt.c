@@ -25,6 +25,7 @@
  */
 
 #include <onrp/mac/core.h>
+#include <onrp/util.h>
 
 #include "data_priv.h"
 
@@ -74,6 +75,7 @@ static void search_listen(struct onrp_mac *mac, uint64_t now)
 void mac_pt_search(struct onrp_mac *mac, uint64_t now)
 {
 	mac_pt_assoc_lost(mac);
+	mac->par.mcs = mac->env->fixed.mcs; /* until it hears its FT (4.10) */
 	mac->state = ONRP_MAC_STATE_SEARCH;
 	mac->pt.ch_ix = 0;
 	mac->pt.n_cand = 0;
@@ -106,6 +108,9 @@ static void search_done(struct onrp_mac *mac, uint64_t now)
 		/* 5.2c: the network that announces joining, from now on */
 		(void)onrp_phy_network_id_set(mac->env->phy, pt->cand[ix].network_id);
 	}
+	/* Plan 4.10: it sends at its FT's MCS — the beacon's until the
+	 * Association Response names the link's — at most its own highest. */
+	mac->par.mcs = (uint8_t)ONRP_MIN(pt->cand[ix].mcs, mac->env->fixed.mcs);
 	mac_pt_grid_take(mac, &pt->cand[ix]);
 	mac_pt_cb_synced(mac, now);
 }

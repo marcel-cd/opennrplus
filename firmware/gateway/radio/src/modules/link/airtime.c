@@ -5,7 +5,8 @@
  * airtime.c — `!A` the radio's airtime policies to the host (plan 4.7,
  * doc/gateway/host-link.md): the stack's default and the network app's
  * (mac/gw_airtime.c), for the cloud's UI. Sent after every `!V`; the
- * policies are code, so they change only with the firmware.
+ * policies are code, so they change only with the firmware; a length
+ * left to the network is reported as the network's (plan 4.10).
  *
  *   '!' 'A' count(1) { name_len(1) name label_len(1) label tunable(1)
  *                      repetition(1) length(1) listen_every(1)
@@ -44,7 +45,9 @@ void link_airtime_announce(void)
 		pos += ll;
 		out[pos++] = p->tunable;
 		out[pos++] = p->link.repetition;
-		out[pos++] = p->link.length;
+		/* Length 0: the network's, the settings file's (plan 4.10). */
+		out[pos++] = p->link.length != ONRP_AIRTIME_LENGTH_NETWORK ? p->link.length
+									    : CONFIG_ONRP_NET_PART_LEN;
 		out[pos++] = p->link.listen_every;
 		out[pos++] = p->link.always_listen ? 1U : 0U;
 		n++;

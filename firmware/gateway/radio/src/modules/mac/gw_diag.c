@@ -80,7 +80,6 @@ static void mac_of(uint32_t seq, const struct onrp_mac_status *st)
 	memset(&m, 0, sizeof(m));
 	onrp_diag_mac_state(&m, st);
 	m.key_index = ki >= 0 ? (uint32_t)ki : 0U;
-	m.mcs = c->radio.mcs;
 	m.tx_power_dbm = c->radio.tx_power_dbm;
 	send(seq, &rep.mac, onrp_diag_MacState_fields, &m);
 }

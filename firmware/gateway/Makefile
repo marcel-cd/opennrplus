@@ -24,6 +24,7 @@ export PATH := $(IDF_PYTHON_ENV_PATH)/bin:$(PATH)
 # Per-developer overrides (gitignored), e.g. HOST_PORT := /dev/ttyUSB1.
 # Included before the defaults below so it can override any of them.
 -include .makelocal
+include ../conf/conf.mk
 
 # ---------------------------------------------------------------------------
 # Host (ESP-IDF on the classic ESP32)
@@ -96,10 +97,12 @@ help:
 	@echo "make probes                             connected J-Links and the chip behind each"
 
 host-config:
+	$(need-conf)
 	$(IDF_RUN) && idf.py -C host set-target $(HOST_TARGET)
 
 host-build:
-	@if [ ! -f host/sdkconfig ]; then $(MAKE) --no-print-directory host-config; fi
+	@if [ ! -f host/sdkconfig ] || [ -n "$(call conf-stale,$(HOST_BUILD)/CMakeCache.txt)" ]; then \
+		$(MAKE) --no-print-directory host-config; fi
 	$(IDF_RUN) && idf.py -C host build
 
 host-size:
@@ -182,13 +185,15 @@ probes:
 	done
 
 radio-config:
+	$(need-conf)
 	rm -rf radio/build
 	$(WEST) build -b $(RADIO_BOARD) -p always --build-dir $(RADIO_BUILD) radio -- \
 		-DPython3_EXECUTABLE=$(PYTHON3) -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 	@ln -sf radio/compile_commands.json $(RADIO_BUILD)/compile_commands.json
 
 radio-build:
-	@if [ ! -d $(RADIO_BUILD) ]; then $(MAKE) --no-print-directory radio-config; \
+	@if [ ! -d $(RADIO_BUILD) ] || [ -n "$(call conf-stale,$(RADIO_BUILD)/CMakeCache.txt)" ]; then \
+		$(MAKE) --no-print-directory radio-config; \
 	else $(WEST) build --build-dir $(RADIO_BUILD) radio; fi
 
 radio-flash:

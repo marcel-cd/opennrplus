@@ -30,11 +30,30 @@ a reset ("Bench setup").
 
 ## Configuration (C2)
 
-Every value below is a **default** of the network configuration
-(`doc/architecture.md`, C2): versioned, held by the cloud, delivered to
-the gateway over the host link (built 2.4: `doc/cloud/network-config.md`,
-the radio applies it at runtime) and to every other node by unicast (C1;
-not built yet).
+All values come from the settings file, `firmware/conf/<name>.conf`
+(plan 4.10, `doc/stack/settings.md`). Two kinds (C2 as narrowed by the
+user 2026-12-03: "an open stack has to be dummy proof"):
+
+**Fixed:** what a running network cannot change without breaking it.
+Set when building, given to the MAC once (`struct onrp_mac_fixed`), no
+key, no setter; the build checks that they fit together.
+
+| Setting | Default | On air |
+|---|---|---|
+| `CONFIG_ONRP_NET_MCS` | 3 (decided by the user 2026-12-03; MCS2 4.3c–4.5) | PLCF MCS of everything the FT sends, the link's in the OpenNR+ airtime IE. A PT: the highest it takes (RD Capability Max MCS); it sends at its FT's beacon MCS until associated, then at the link's; an FT rejects a PT below its MCS ("no radio capacity", impl.) |
+| `CONFIG_ONRP_NET_PART_LEN` | 4 subslots | a link's UL / DL part where its airtime policy leaves the length open (0); at MCS3 a 209-octet block, 180 octets of payload up, 173 down |
+| `CONFIG_ONRP_NET_DOOR` | 8 subslots (two parts) | RACH IE Length |
+| `CONFIG_ONRP_NET_SECURITY` | 1 (S1) | MAC header, Security Info IE |
+| `CONFIG_ONRP_PHY_RX_MAX_LEN`, `CONFIG_ONRP_NET_SDU_MAX`, `_TX_BUFS`, `_RX_BUFS` | 256, 256, 4, 4 | — (buffers) |
+
+**Runtime keys:** every value below is the **initial** value of the
+network configuration (`CONFIG_ONRP_CFG_<KEY>` in the file): versioned,
+held by the cloud, delivered to the gateway over the host link (built
+2.4: `doc/cloud/network-config.md`, the radio applies it at runtime) and
+to every other node by unicast (C1; not built yet). The cloud may set a
+key only within its safe range (`src/mac/config/cfg_ranges.h`: no value
+in it breaks the network; the radio refuses a configuration outside, the
+build a file outside).
 The FT computes its frame map and the values it signals over the air
 (beacon periods, RACH IE, Resource Allocation, Association Control)
 from it at runtime. "decided" = confirmed 2026-11-28; "default, tune in
@@ -48,9 +67,8 @@ from it at runtime. "decided" = confirmed 2026-11-28; "default, tune in
 | `beacon.rel_quality_db` | 3 | default, tune in 6.1 (impl. value) | Cluster Beacon RelQuality |
 | `beacon.min_quality_db` | 3 | default, tune in 6.1 (impl. value) | Cluster Beacon MinQuality: the PT takes an FT only above MIN_SENSITIVITY_LEVEL + this (5.1.4) |
 | `rach.every_frames` | 10 (every 100 ms) | default, tune in 6.1 | RACH IE Repeat 01, Repetition 10 |
-| `rach.length_slots` | 4 | 4.6 (2026-12-03): a door of 8 subslots, so 4-subslot parts go by random access (half the door); tune in 6.1 | RACH IE Length |
 | `rach.cw_min_sig`, `rach.cw_max_sig` | 1, 1 (CW 8 / 256) | default, tune in 6.1 | RACH IE |
-| `airtime.<policy>.<field>` | the policy's own values (the stack's `default`: repetition 100, length 4, listen_every 1, always_listen 0; the gateway's: "Airtime policies") | default, tune in 6.1 | Resource Allocation Repetition and Length; repetition 0: no Resource Allocation IE; the rest in the OpenNR+ airtime IE ("Airtime policies") |
+| `airtime.<policy>.<field>` | the policy's own values (the stack's `default`: repetition 100, the network's length, listen_every 1, always_listen 0; the length is code, never a key (4.10); the gateway's: "Airtime policies") | default, tune in 6.1 | Resource Allocation Repetition and Length; repetition 0: no Resource Allocation IE; the rest in the OpenNR+ airtime IE ("Airtime policies") |
 | `assoc.max_children` | 32 (= `ONRP_MAC_CHILD_MAX`, the table) | default (impl.) | more get reject cause "no sufficient HW capacity" |
 | `join.max_pledges` | 2 | default (4.3b) | — (impl.): children the FT takes without MAC security at a time, for the join only ("Join path"); 0: none, a plain request gets reject cause 3 |
 | `join.pledge_time_s` | 120 | default (4.3b) | — (impl.): after that the FT releases a pledge (Association Release, cause 0) |
@@ -65,15 +83,13 @@ from it at runtime. "decided" = confirmed 2026-11-28; "default, tune in
 | `rekey.grace_s` | 600 | default (5.5) | — (impl.): how long the gateways still open with the old pair after the switch (cloud) |
 | `assoc.reject_time_s` | 60 | default, tune in 6.1 | Association Response rejectTime (code 4); also the PT's pause after the FT released it (impl.). A Short RD ID conflict is rejected with 0 s |
 | `keepalive.ul_period` | 10 s | decided | Association Control ULPeriod code 0 (4.2f: the PT's KeepAlivePeriod, counted in the FT's frames; the FT's value in the response is binding) |
-| `keepalive.forget_after` | 3 × UL period | decided | — (4.2f: the FT drops a child without an uplink for that long) |
-| `radio.tx_power_dbm` | 10 | decided | PLCF TX power, Clusters Max TX Power |
-| `radio.mcs` | 3 | decided by the user 2026-12-03 (4.6; MCS2 since 4.3c), with parts of 4 subslots: 180 octets of payload up, 173 down in one PDU; the range per MCS is measured in 4.6 | PLCF MCS of everything the MAC sends (beacons, association, data). MCS1 leaves the DLC / CVG of 4.3c 8 octets of payload up and 1 down per PDU (`doc/stack/dlc.md`, Payload limits) |
+| `keepalive.forget_after` | 3 × UL period (safe: at least 3) | decided | — (4.2f: the FT drops a child without an uplink for that long) |
+| `radio.tx_power_dbm` | 10 (safe: 0..23 dBm, decided by the user 2026-12-03) | decided | PLCF TX power, Clusters Max TX Power |
 | `radio.channel` | 0 = scan band 1 | default, tune in 6.1 | Cluster channel. ≠ 0: the FT uses it without scanning, the PT searches only there |
 | `harq.max_retx` | 3 | default, tune in 6.1 | — (4.2f: per TB, both directions; then the TB is given up) |
-| `loss.max_missed` | 3 | default, tune in 6.1 | — (PT: Cluster Beacons missed in a row while it follows them; associated, answers missing in a row) |
+| `loss.max_missed` | 3 (safe: at least 2) | default, tune in 6.1 | — (PT: Cluster Beacons missed in a row while it follows them; associated, answers missing in a row) |
 | `t2.guard_us` | 50 | default, tune in 6.1 (4.2f) | — (the fixed guard of the windows on the allocation, T2; in front of a window right after another operation only what the radio's gap leaves: 1 844 ticks = 27 µs on the nRF9151) |
 | `t2.fallback_after` | 3 | default (impl., 4.2f) | — (PT: UL periods without a correction until it follows the Cluster Beacons again) |
-| `security.mode` | 1 (S1) | decided | MAC header, Security Info IE |
 
 **Appointments longer than 2.55 s.** The Resource Allocation repeats at
 most every 255 frames. A battery Thingy therefore gets an allocation
@@ -117,9 +133,9 @@ door frames (every 10th):             door 8-11, block 1 not used; block 5 kept 
   frames, and the PT needs no knowledge of the beacon frames (it stops
   listening to them with T2). Cluster Beacon 39 octets (3 subslots at
   MCS1, 4 at MCS0), Network Beacon 34 (2): both fit.
-- **Door (RACH)**: `rach.length_slots` slots from the first block
-  boundary after the beacon area: subslots 8–15 (`rach.length_slots`
-  4) in every `rach.every_frames`-th frame from frame 0. The blocks it
+- **Door (RACH)**: the fixed door's subslots (`CONFIG_ONRP_NET_DOOR`)
+  from the first block boundary after the beacon area: subslots 8–15
+  (8) in every `rach.every_frames`-th frame from frame 0. The blocks it
   meets, with the guard G after it (the radio turns from the door's RX:
   8–17), are not given at phases that meet a door frame — on the FT's
   grid blocks 1 and 2, on that of 4-subslot parts blocks 0 and 1 (impl.;
@@ -216,7 +232,7 @@ is the network app.
   `always_listen`. A response without it (another FT): every allocation
   listened to, never always listening (impl.). The link is checked at the
   FT (`core/airtime.c`): length 2..8 and its transport block within the
-  PDU buffers at radio.mcs, `listen_every` at least 1.
+  PDU buffers at the MCS, `listen_every` at least 1.
 - **The gateway's policies** (`firmware/gateway/radio/src/modules/mac/
   gw_airtime.c`): `battery` (Power Const: every 250 frames, listened to
   every 4th = 10 s), `router` (FT Mode: every 10 frames), `listening` (a
@@ -295,7 +311,7 @@ is the network app.
 | Association request | over RA, PLCF type 2 format 001, so the response window is one frame (cl. 6.4.3.4) | the FT needs the decoded request before it answers. As built: "Random access and association" below |
 | Association response | normal TX in that frame, type 2 format 001; Resource Allocation + Association Control + RD Capability IE | As built: in the door frame's response block (block 5), else the first free block in the window |
 | Access Token | FT puts a random 32-bit Beacon Nonce in every beacon, PT always echoes it, FT checks the last 3 (impl., resolves cl. 5.8.2 / 5.8.4 / 5.8.5) | As built (4.2d): a new nonce per beacon (Network and Cluster), the last 3 kept. 4.2e: checked with and without security; the PT rebuilds a request whose nonce is no longer the latest before sending it |
-| Beacon PDU | plain text (S1), PLCF type 1 (cl. 5.2.3) at `radio.mcs` / `radio.tx_power_dbm` | As built (4.2d, `ft_beacon.c`): Beacon header, Network Beacon or Cluster Beacon + RACH IE (door: Repeat 01 every `rach.every_frames`, CW from config; 4.2e: the door from the frame map without busy subslots, response window value 3 = 4 subslots kept for a HARQ answer — a format 001 request waits one frame anyway, 6.4.3.4), RD capability short IE (CB_MC = 1, D, MCS headroom), Access Token, Route Info (sink = own Long RD ID, cost 0), Joining Information (the CoJP endpoint, only while joining is open; 4.9, "Join path"), Padding IE up to the transport block (5.6; 4.2e bench finding); all mux headers with a length (MAC_Ext 01) |
+| Beacon PDU | plain text (S1), PLCF type 1 (cl. 5.2.3) at the network's MCS (`CONFIG_ONRP_NET_MCS`) / `radio.tx_power_dbm` | As built (4.2d, `ft_beacon.c`): Beacon header, Network Beacon or Cluster Beacon + RACH IE (door: Repeat 01 every `rach.every_frames`, CW from config; 4.2e: the door from the frame map without busy subslots, response window value 3 = 4 subslots kept for a HARQ answer — a format 001 request waits one frame anyway, 6.4.3.4), RD capability short IE (CB_MC = 1, D, MCS headroom), Access Token, Route Info (sink = own Long RD ID, cost 0), Joining Information (the CoJP endpoint, only while joining is open; 4.9, "Join path"), Padding IE up to the transport block (5.6; 4.2e bench finding); all mux headers with a length (MAC_Ext 01) |
 | Association Control | CB_M = 1 (PT stops receiving beacons, T2), DLdataReception 0 | FT capability CB_MC = 1 |
 | HARQ | UL format 000, FT answers at n + D + 1 via the modem's HARQ response with the DL PDU prepared in advance; DL format 000, PT feedback in its next UL; RV order 0, 2, 3, 1 | As built (4.2f): "Data on the allocation" below. One process per direction (impl.), `harq.max_retx`; then the CVG layer (QoS 1) |
 | Time correction (T2) | proprietary IE (normal 111110), tagged with the uplink it was measured on | As built (4.2f): sub-type 0x02, RV + MAC SN of that uplink, int16 ticks; the DL PDU is sealed in the thread before the uplink it answers, so it carries the correction of the child's previous decoded uplink — "T2 implementation" below. The untagged short (int8) and normal (int32) forms stay in the codec |
@@ -307,7 +323,7 @@ is the network app.
 **PT** (`pt_ra.c`, `pt_ra_plan.c`, `pt_assoc.c`, `pt_resp.c`,
 `pt_listen.c`):
 
-1. Synced, keys there (security.mode 1) and association on (`mac pt
+1. Synced, keys there (security mode 1) and association on (`mac pt
    assoc`, the default): it switches to STANDBY_LBT (5.3.1: LBT for
    random access; nothing is scheduled at that moment) and builds the
    Association Request.
@@ -356,7 +372,7 @@ retransmission comes an occurrence later — open points).
 
 **FT** (`ft_assoc.c`, `ft_child.c`, `ft_utx.c`): opens it; MIC wrong,
 foreign key, no keys → dropped, no answer (5.9.1.2); a plain request while
-security.mode is 1 → a pledge's ("Join path" below) while there is room
+the security mode is 1 → a pledge's ("Join path" below) while there is room
 for one, else a plain reject "non-secured association requests not
 accepted" (cause 3); the exact (HPC, SN) it accepted last from that
 Long RD ID → a replay, dropped. Then the first failing check is the
@@ -417,13 +433,13 @@ by unicast and never in a beacon (S1, wording of 2026-11-28; as built in
 ## Join path (4.3b, as built)
 
 A node that has no MAC keys yet — a **pledge** — reaches the join server
-(the join server on the gateway host, J3) through an FT of the secured network (security.mode 1), like the
+(the join server on the gateway host, J3) through an FT of the secured network (security mode 1), like the
 unsecured join traffic of 6TiSCH (RFC 9031) and the Secure Joining of
 TS 103 874-2 10.3 (unsecured association, only the authentication
 endpoint forwarded). Rule J1 in `doc/architecture.md`.
 
 - **The pledge** (`onrp_mac_pledge_set()`; node: `mac pt pledge`): a PT
-  that sends its Association Request plain, whatever security.mode
+  that sends its Association Request plain, whatever the security mode
   says, and takes plain PDUs. It asks as a mains node (no Power const),
   so the Join Response comes in its 1 s occurrences instead of the
   battery's 10 s listen occurrences. Its Long RD ID is a temporary one
@@ -550,7 +566,7 @@ FT        UL window| D = 2    | answer at n + D + 1 | guard G = 2
   (the T2 IE takes 7), 12 in the Resync PDU; MCS2 (TBS 57): 47 / 40;
   MCS4 107 / 100. The default since 4.6, MCS3 with 4-subslot parts
   (TBS 209): 199 / 192 (queue entries hold `ONRP_MAC_SDU_MAX` 224). MCS0 (17) cannot carry the Resync PDU: data needs
-  `radio.mcs` ≥ 1. Queues: PT 4 SDUs, FT 8 for all children; one TB per
+  an MCS ≥ 1. Queues: PT 4 SDUs, FT 8 for all children; one TB per
   direction and child in flight.
 - **Not before the grid has a rate:** no occurrence until the drift is
   known (two Cluster Beacons, or T2). A single-beacon anchor 1 s old is
@@ -649,7 +665,7 @@ interrupt budget; open if the bench shows the delay matters.
   HPC for, sends "One time HPC with HPC request"; the PT, on that or on
   a DL it cannot open, sends a new Resynchronizing HPC. A DL TB sealed
   before a link change is sealed again as a new TB (new NDI).
-- Plain mode (security.mode 0): DATA headers without MIC, no link HPC.
+- Plain mode (`CONFIG_ONRP_NET_SECURITY` 0): DATA headers without MIC, no link HPC.
 
 ## Keep-alive and loss (4.2f, as built)
 
@@ -935,7 +951,7 @@ MAC security is used", ciphered and in the MIC like any other IE;
 5.9.1.2: the MIC at the end of the MAC PDU): every PDU the MAC sends
 fills its block (`src/mac/core/tb.c`, used by the unicast builder
 `updu.c` and the beacons `ft_beacon.c`): packet length in subslots for
-content + MIC at `radio.mcs`, a Padding IE up to that TBS, then the MIC.
+content + MIC at the MCS, a Padding IE up to that TBS, then the MIC.
 The PHY takes the same subslot count from the length. Plain PDUs and
 beacons are padded the same way. Receive side: a PDU is opened over the
 whole block, the MIC is its last 5 octets, padding is skipped by the
@@ -1182,7 +1198,7 @@ keys): `child 0x<id> … joined, battery: …` without "pledge", `link HPC
 - dectScheduledResourceFailure and the Measurement Report IE (5.4.3, when
   the quality of the scheduled resources is bad): not built; needs
   thresholds and a Reconfiguration (5.10).
-- Data on the allocation needs `radio.mcs` ≥ 1: at MCS0 the 2-subslot
+- Data on the allocation needs an MCS ≥ 1: at MCS0 the 2-subslot
   part (17 octets) cannot carry the Resync PDU.
 - A changed beacon period or door (C2 at runtime) keeps existing
   allocations; one that then meets a beacon or door frame needs a

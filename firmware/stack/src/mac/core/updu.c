@@ -30,7 +30,7 @@
 
 bool mac_sec_on(const struct onrp_mac *mac)
 {
-	return mac->cfg.security.mode == 1U && !mac->pledge;
+	return mac->env->fixed.security == 1U && !mac->pledge;
 }
 
 bool mac_link_sec(const struct onrp_mac *mac, const struct onrp_mac_child *c)
@@ -263,7 +263,10 @@ void mac_rd_cap_fill(const struct onrp_mac *mac, struct onrp_mac_ie_val *v)
 		(uint8_t)(b != NULL && b->power_class > 0 ? ONRP_MIN(b->power_class - 1U, 7U) : 0U);
 	v->rd_cap.phy.max_nss_rx = pow2_code(c->spatial_streams);
 	v->rd_cap.phy.rx_gain = (uint8_t)ONRP_CLAMP(gain, 0, 8);
-	v->rd_cap.phy.max_mcs = (uint8_t)ONRP_MIN(c->mcs_max, 11U);
+	/* PT: at most its fixed MCS too (plan 4.10: what its buffers take). */
+	uint8_t max_mcs = ft ? c->mcs_max : (uint8_t)ONRP_MIN(c->mcs_max, mac->env->fixed.mcs);
+
+	v->rd_cap.phy.max_mcs = (uint8_t)ONRP_MIN(max_mcs, 11U);
 	v->rd_cap.phy.soft_buffer = soft_buffer_code(c->harq_soft_buf);
 	v->rd_cap.phy.harq_procs = pow2_code(c->harq_processes);
 	v->rd_cap.phy.harq_fb_delay = (uint8_t)ONRP_MIN(onrp_phy_harq_delay(mac->env->phy), 6U);

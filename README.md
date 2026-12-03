@@ -30,6 +30,7 @@ touches several of them is one commit.
 |---|---|
 | `firmware/stack/` | Zephyr module: the mesh itself (PHY layer → MAC → DLC/routing → API), shared by node and gateway radio |
 | `firmware/tybus/` | Zephyr module: event bus + table-driven state machines used by the apps |
+| `firmware/conf/` | The settings files: one per network, every firmware is built with it (`CONF=<name>`; `doc/stack/settings.md`) |
 | `firmware/node/` | Node firmware (Zephyr, nRF9151) |
 | `firmware/gateway/` | Gateway firmware: `host/` (ESP-IDF, ESP32) + `radio/` (Zephyr, nRF9151 DK: PHY + host link; MAC / mesh root to come) |
 | `cloud/` | Cloud (Node.js / TypeScript): gateway enrolment, CoJP join server, MQTT ingress, operator UI; single operator, one network |

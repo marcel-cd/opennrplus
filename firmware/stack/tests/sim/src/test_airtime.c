@@ -6,17 +6,18 @@
  * <onrp/mac/airtime.h>): the FT's app code chooses a node's link,
  * configuration gives the numbers, the FT sends the link and the node
  * follows. The tests' network app (airtime_app.c): every other suite.
- *  - default with airtime.default.length 5 (MCS2: 205 octets): an SDU of
- *    150 octets up and down in one PDU each, the block on the grid of
- *    that length.
+ *  - "long5", a policy with parts of 5 subslots in its code (MCS2: 205
+ *    octets): an SDU of 150 octets up and down in one PDU each, the block
+ *    on the grid of that length.
  *  - "listening" (Repetition 0, always listening; the test's selector
  *    gives it to a node without Power Const): no allocation, data up by
  *    random access, DL within 0.1 s, the keep-alive by random access
  *    holds the link.
  *  - "ra_only" (Repetition 0): DL only in the answer to an uplink.
- *  - "listening" as the firmware runs (MCS3, parts of 4 subslots, a door
- *    of 8; plan 4.6): 150 octets up by random access and down, one PDU
- *    each.
+ *  - "listening" as the firmware runs (MCS3, the network's parts of 4
+ *    subslots, a door of 8; plans 4.6, 4.10): 150 octets up by random
+ *    access and down, one PDU each; the node at the MCS the Association
+ *    Response named.
  *  - "sensor": its Repetition from the configuration, its own length;
  *    the PT knows only what the FT sent.
  *  - A policy the selector gives but nobody registered: default.
@@ -39,18 +40,26 @@ static struct onrp_mac ft, pt;
 static struct ind_log ft_log, pt_log;
 static uint8_t big[150];
 
+/* The network's part length (test_fixed): 2 subslots, as the firmware 4. */
 static const struct onrp_airtime_policy listening = {
 	.name = "listening",
 	.label = "Always listening",
-	.link = {.repetition = 0, .length = 2, .listen_every = 1, .always_listen = true},
-	.tunable = ONRP_AIRTIME_LENGTH,
+	.link = {.repetition = 0,
+		 .length = ONRP_AIRTIME_LENGTH_NETWORK,
+		 .listen_every = 1,
+		 .always_listen = true},
 };
 
 static const struct onrp_airtime_policy ra_only = {
 	.name = "ra_only",
 	.label = "Random access only",
-	.link = {.repetition = 0, .length = 2, .listen_every = 1},
-	.tunable = ONRP_AIRTIME_LENGTH,
+	.link = {.repetition = 0, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1},
+};
+
+static const struct onrp_airtime_policy long5 = {
+	.name = "long5",
+	.label = "Parts of 5 subslots",
+	.link = {.repetition = 100, .length = 5, .listen_every = 1},
 };
 
 static const struct onrp_airtime_policy sensor = {
@@ -95,7 +104,7 @@ static struct onrp_mac_cfg cfg_mcs2(const struct onrp_airtime_policy *p)
 {
 	struct onrp_mac_cfg c = cfg_on_carrier();
 
-	c.radio.mcs = 2;
+	test_fixed.mcs = 2;
 	if (p != NULL && p != &nobody) {
 		zassert_ok(onrp_airtime_policy_register(p));
 	}
@@ -112,13 +121,12 @@ static void child(struct onrp_mac_child_info *ci, const char *policy)
 
 ZTEST(mac_airtime, test_part_length)
 {
-	struct onrp_mac_cfg cfg = cfg_mcs2(NULL);
+	struct onrp_mac_cfg cfg = cfg_mcs2(&long5);
 	struct onrp_mac_child_info ci;
 
-	zassert_ok(onrp_mac_cfg_key_set(&cfg, "airtime.default.length", 5));
 	memset(big, 0xA5, sizeof(big));
 	world(71, &cfg);
-	child(&ci, "default");
+	child(&ci, "long5");
 
 	int up = ft_log.data_rx, down = pt_log.data_rx;
 
@@ -231,12 +239,11 @@ ZTEST(mac_airtime, test_firmware_defaults)
 
 	zassert_ok(onrp_airtime_policy_register(&listening));
 	chosen = &listening;
-	zassert_ok(onrp_mac_cfg_key_set(&cfg, "airtime.listening.length",
-					ONRP_AIRTIME_LENGTH_DEFAULT));
 	memset(big, 0x5A, sizeof(big));
 	world(76, &cfg);
 	child(&ci, "listening");
-	zassert_equal(ci.link.length, 4);
+	zassert_equal(ci.link.length, 4, "the network's");
+	zassert_equal(pt.par.mcs, 3, "the link's MCS from the Association Response");
 	/* Half the door of 8: 4 subslots at MCS3, 209 - 10. */
 	zassert_equal(onrp_mac_data_max(&pt), 199, "%u", (unsigned int)onrp_mac_data_max(&pt));
 

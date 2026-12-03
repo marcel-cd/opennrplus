@@ -122,5 +122,13 @@ void mac_zephyr_env_fill(struct onrp_mac_zephyr *z, struct onrp_phy *phy)
 		.log = env_log,
 		.indicate = env_indicate,
 		.margin = ENV_MARGIN_TICKS,
+		/* The settings file's (plan 4.10), checked when building
+		 * (src/conf/conf_check.c). */
+		.fixed = {
+			.mcs = CONFIG_ONRP_NET_MCS,
+			.part_len = CONFIG_ONRP_NET_PART_LEN,
+			.door = CONFIG_ONRP_NET_DOOR,
+			.security = CONFIG_ONRP_NET_SECURITY,
+		},
 	};
 }

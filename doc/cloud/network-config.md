@@ -108,8 +108,12 @@ curl -s -X PUT -H "Authorization: Bearer $T" -H 'content-type: application/json'
   — `null` puts a key back to its default; the answer says how many
   gateways got it. Keys allowed: the list in
   `cloud/packages/shared/src/entities/network-config.ts`; not
-  `radio.channel` (use `channel`), `security.mode`, `version`. The cloud
-  checks names and the 32-bit range, the radio the ranges of each key.
+  `radio.channel` (use `channel`), `version`, nor what a running network
+  cannot change — MCS, door, security mode, a policy's part length are
+  fixed in the firmware's settings file (plan 4.10,
+  `doc/stack/settings.md`). The cloud checks names and the 32-bit range,
+  the radio the safe range of each key; a gateway gets only the keys the
+  cloud still takes (one stored before it became fixed is not sent).
 - `PUT /api/admin/network/keys` `{"networkId": n, "macIntegrityKey": "<32
   hex>", "macCipherKey": "<32 hex>"}` — replaces the Network ID and the
   keys (for example to take over the values a bench network already runs

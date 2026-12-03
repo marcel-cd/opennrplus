@@ -38,6 +38,7 @@ int onrp_mac_status_get(const struct onrp_mac *mac, struct onrp_mac_status *st)
 		.state = mac->state,
 		.long_id = mac->long_id,
 		.short_id = onrp_phy_short_id(mac->env->phy),
+		.mcs = mac->par.mcs,
 		.stats = mac->stats,
 	};
 	if (mac->role == ONRP_MAC_ROLE_FT) {

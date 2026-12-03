@@ -65,17 +65,12 @@ struct onrp_mac_data_rx;
 struct onrp_mac_data_tx;
 
 /* The largest CVG SDU (application payload) segmented or reassembled;
- * the buffers below are of this size. TS 103 874-2 9.2.6 asks for 1 500. */
-#ifndef ONRP_NET_SDU_MAX
-#define ONRP_NET_SDU_MAX 256U
-#endif
-/* SDUs waiting to be sent / being reassembled, all peers together. */
-#ifndef ONRP_NET_TX_BUFS
-#define ONRP_NET_TX_BUFS 4U
-#endif
-#ifndef ONRP_NET_RX_BUFS
-#define ONRP_NET_RX_BUFS 4U
-#endif
+ * the buffers below are of this size. TS 103 874-2 9.2.6 asks for 1 500.
+ * SDUs waiting to be sent / being reassembled, all peers together. The
+ * settings file's (plan 4.10, Kconfig.conf). */
+#define ONRP_NET_SDU_MAX ((unsigned int)CONFIG_ONRP_NET_SDU_MAX)
+#define ONRP_NET_TX_BUFS ((unsigned int)CONFIG_ONRP_NET_TX_BUFS)
+#define ONRP_NET_RX_BUFS ((unsigned int)CONFIG_ONRP_NET_RX_BUFS)
 #define ONRP_NET_EP_MAX   8U
 /* CVG flows (6.1: one per peer CVG entity and endpoint) with sequence
  * numbers; the least recently used one is forgotten when full. */

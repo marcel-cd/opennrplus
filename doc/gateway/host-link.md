@@ -95,8 +95,11 @@ The radio applies a complete set at runtime (`onrp_mac_config_set()`:
 new beacon periods from the next Cluster Beacon on) or, with the MAC
 down, at its next start. Refused as a whole when a value is out of
 range or the set does not validate (the running configuration stays);
-an unknown key is skipped with a warning; `radio.channel` (comes with
-`!F`), `security.mode` and `version` are not taken. The host sends the
+an unknown key is skipped with a warning — so is what a running network
+cannot change (MCS, door, security mode, a policy's length: the settings
+file, plan 4.10); `radio.channel` (comes with `!F`) and `version` are
+not taken. `!A` reports a policy's length as the link gets it (0, the
+network's, as the settings file's). The host sends the
 stored set after every `!F`; none stored (no `NetworkConfig` yet): no
 `!C`, the radio keeps its own (`mac set` on its shell).
 

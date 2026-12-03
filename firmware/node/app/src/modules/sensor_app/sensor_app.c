@@ -34,7 +34,8 @@
 
 LOG_MODULE_REGISTER(sensor_app, CONFIG_APP_LOG_LEVEL);
 
-#define DEFAULT_INTERVAL_S 300U /* no interval in the Join Response */
+/* No interval in the Join Response: the settings file's (plan 4.10). */
+#define DEFAULT_INTERVAL_S ((uint32_t)CONFIG_ONRP_APP_REPORT_INTERVAL_S)
 #define DATA_MAX           32U  /* a downlink Envelope (an OnrpLedSet is ~10) */
 #define STACK_SIZE         2048
 #define PRIO               10

@@ -19,7 +19,8 @@ const config = {
   networkId: 0xb65f445c,
   version: 7,
   channel: 1665,
-  mac: { 'radio.mcs': 3, 'beacon.cluster_period_ms': 1000 },
+  // radio.mcs: stored before plan 4.10 made it fixed, not sent.
+  mac: { 'radio.tx_power_dbm': 14, 'beacon.cluster_period_ms': 1000, 'radio.mcs': 3 },
   reportIntervalS: 60,
   joinKeyFingerprint: null,
   keyIndex: 0,
@@ -39,7 +40,7 @@ describe('NetworkConfig for a gateway', () => {
     expect(Buffer.from(back.macCipherKey!).toString('hex')).toBe('22'.repeat(16));
     expect(back.mac!.map((m) => [m.key, m.value])).toEqual([
       ['beacon.cluster_period_ms', 1000],
-      ['radio.mcs', 3],
+      ['radio.tx_power_dbm', 14],
     ]);
     // the nodes' report interval for the Join Response (C1, plan 5.3)
     expect(back.reportIntervalS).toBe(60);
@@ -98,9 +99,8 @@ describe('what the operator may change', () => {
         channel: 1667,
         mac: {
           'beacon.cluster_period_ms': 1000,
-          'radio.mcs': null,
+          'radio.tx_power_dbm': null,
           // An airtime policy's field, of any policy (plan 4.7).
-          'airtime.listening.length': 5,
           'airtime.sensor.repetition': 20,
           'airtime.default.always_listen': 1,
         },
@@ -111,7 +111,11 @@ describe('what the operator may change', () => {
   it('refuses keys the network does not set this way', () => {
     for (const key of [
       'radio.channel',
+      // Fixed in the settings file (plan 4.10).
       'security.mode',
+      'radio.mcs',
+      'rach.length_slots',
+      'airtime.listening.length',
       'version',
       'no.such_key',
       'airtime.listening',

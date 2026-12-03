@@ -31,7 +31,7 @@ extern "C" {
 #endif
 
 /* Joined nodes one gateway tracks. The radio's twin is
- * ONRP_GW_FLEET_SIZE (radio/Kconfig, also 500): keep them in step. */
+ * ONRP_RADIO_FLEET_SIZE (radio/Kconfig, also 500): keep them in step. */
 #define DEVICE_ROSTER_MAX_ENTRIES 500u
 /* Nodes the cloud decided on, besides (the cloud sends at most this). */
 #define DEVICE_ROSTER_DECIDED_MAX 64u

@@ -47,6 +47,7 @@ void onrp_diag_mac_state(onrp_diag_MacState *o, const struct onrp_mac_status *st
 	o->long_id = st->long_id;
 	o->short_id = st->short_id;
 	o->carrier = st->carrier;
+	o->mcs = st->mcs;
 	o->frame = st->frame;
 	o->scan_valid = st->scan_valid;
 	o->children = st->children;

@@ -9,7 +9,9 @@
  * (onrp_mac_config_set(): new beacon periods from the next Cluster
  * Beacon on), else at its next start. A set that fails leaves the
  * configuration the radio runs. Not taken from `!C`: radio.channel (the
- * channel comes with `!F`), security.mode, version. A `mac set` on the
+ * channel comes with `!F`), version; what a running network cannot change
+ * (MCS, door, security mode, a policy's length: the settings file, plan
+ * 4.10) is no key and is skipped as unknown. A `mac set` on the
  * shell holds until the next `!C`.
  */
 
@@ -29,8 +31,7 @@ LOG_MODULE_DECLARE(gw_mac, CONFIG_APP_LOG_LEVEL);
 
 static bool not_ours(const char *key)
 {
-	return strcmp(key, "radio.channel") == 0 || strcmp(key, "security.mode") == 0 ||
-	       strcmp(key, "version") == 0;
+	return strcmp(key, "radio.channel") == 0 || strcmp(key, "version") == 0;
 }
 
 static void on_mac_cfg(const TyBusEvent *e)
@@ -48,7 +49,6 @@ static void on_mac_cfg(const TyBusEvent *e)
 	}
 	onrp_mac_cfg_defaults(cfg);
 	cfg->radio.channel = old.radio.channel; /* `!F`'s */
-	cfg->security.mode = old.security.mode;
 	for (int i = 0; i < n; i++) {
 		if (not_ours(kv[i].key)) {
 			LOG_WRN("MAC configuration v%u: %s is not set this way — skipped",
