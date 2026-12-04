@@ -1,0 +1,125 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * MAC core, PT: the next parent (plan 4.5c; doc/stack/mesh.md sections 4
+ * and 6).
+ *
+ *  - Backups: of the FTs a search pass heard, the two it would have
+ *    taken next (pt_select.c, the same rules) are kept with the choice.
+ *    The first pass after a loss listens on their channels first; if one
+ *    of them is heard there, it is taken at once (a Cluster Beacon period
+ *    each, 2 s) instead of after the whole pass (22 s).
+ *  - A pass that found nothing: the next one at once — it asks for a
+ *    router in it (pt_ask.c) — then a pause of one pass, doubling each
+ *    time up to mesh.search_pause_max_s (0: none), drawn between half and
+ *    the whole of that (rule N1, as RPL-lite's timers). With the receiver
+ *    on for a search, a node that finds nothing for long would otherwise
+ *    empty its battery. Each pass starts at a random channel (N1).
+ *  - A loop (rule L1, 4): the data service saw an uplink of its own come
+ *    back up through its children (net_fwd.c). The PT leaves its parent
+ *    and searches; its FT says "no route" meanwhile, so rule L1, 3 keeps
+ *    it out of its own branch.
+ */
+
+#include <errno.h>
+
+#include <onrp/mac/core.h>
+#include <onrp/util.h>
+
+#include "data_priv.h"
+
+#define SHIFT_MAX 20U
+
+void mac_pt_backups_take(struct onrp_mac *mac, int chosen)
+{
+	struct onrp_mac_pt_state *pt = &mac->pt;
+	uint32_t skip = 1U << chosen;
+
+	pt->n_backup = 0;
+	while (pt->n_backup < ONRP_MAC_BACKUPS) {
+		int b = mac_pt_pick(mac, skip);
+
+		if (b < 0) {
+			break;
+		}
+		skip |= 1U << b;
+		if (pt->cand[b].network_id == pt->cand[chosen].network_id) {
+			pt->backup[pt->n_backup++] = pt->cand[b];
+		}
+	}
+}
+
+void mac_pt_search_order(struct onrp_mac *mac)
+{
+	struct onrp_mac_pt_state *pt = &mac->pt;
+	uint16_t c[ONRP_MAC_CHAN_MAX];
+	uint32_t r = pt->n_chan > 1U ? mac->env->random(mac->env->ctx) % pt->n_chan : 0U;
+
+	/* Rule N1: nodes that lost their parent together (a gateway restart,
+	 * a power cut) do not search in step. */
+	for (uint8_t i = 0; i < pt->n_chan; i++) {
+		c[i] = pt->chan[(i + r) % pt->n_chan];
+	}
+	for (uint8_t i = 0; i < pt->n_chan; i++) {
+		pt->chan[i] = c[i];
+	}
+	pt->n_first = 0;
+	if (pt->passes != 0) {
+		return; /* backups: only the first pass after a loss */
+	}
+	for (uint8_t b = 0; b < pt->n_backup; b++) {
+		for (uint8_t j = pt->n_first; j < pt->n_chan; j++) {
+			if (pt->chan[j] == pt->backup[b].carrier) {
+				uint16_t t = pt->chan[pt->n_first];
+
+				pt->chan[pt->n_first++] = pt->chan[j];
+				pt->chan[j] = t;
+				break;
+			}
+		}
+	}
+	if (pt->n_first != 0) {
+		mac_log(mac, ONRP_MAC_LOG_INF, "PT: its backups' channels first (%u)", pt->n_first);
+	}
+}
+
+bool mac_pt_backups_done(const struct onrp_mac *mac)
+{
+	const struct onrp_mac_pt_state *pt = &mac->pt;
+
+	return pt->n_first != 0 && pt->ch_ix == pt->n_first && mac_pt_pick(mac, 0) >= 0;
+}
+
+uint64_t mac_pt_search_pause(const struct onrp_mac *mac)
+{
+	const struct onrp_mac_pt_state *pt = &mac->pt;
+	uint64_t max = ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.mesh.search_pause_max_s * 1000U);
+	uint64_t pass = (uint64_t)pt->n_chan *
+			(mac->par.cluster_period_frames + MAC_SEARCH_EXTRA_FRAMES) *
+			ONRP_PHY_FRAME_TICKS;
+	uint64_t p, r;
+
+	if (max == 0 || pt->passes < 2U) {
+		return 0;
+	}
+	p = ONRP_MIN(pass << ONRP_MIN(pt->passes - 2U, SHIFT_MAX), max);
+	/* 64 bits of random: 600 s are 4e10 ticks. */
+	r = ((uint64_t)mac->env->random(mac->env->ctx) << 32) | mac->env->random(mac->env->ctx);
+	return p / 2U + r % (p / 2U + 1U); /* N1 */
+}
+
+int onrp_mac_parent_leave(struct onrp_mac *mac)
+{
+	if (mac == NULL || mac->role != ONRP_MAC_ROLE_PT || !mac->running) {
+		return -EINVAL;
+	}
+	if (mac->state != ONRP_MAC_STATE_SYNCED || mac->pt.as.state != ONRP_MAC_ASSOC_DONE) {
+		return -EALREADY;
+	}
+	mac->stats.loops++;
+	mac_log(mac, ONRP_MAC_LOG_WRN, "PT: a loop through 0x%08x: leaves it (rule L1)",
+		(unsigned int)mac->pt.ft.long_id);
+	mac_pt_search(mac, mac_now(mac));
+	return 0;
+}

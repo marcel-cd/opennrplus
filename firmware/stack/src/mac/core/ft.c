@@ -147,7 +147,7 @@ void mac_ft_begin(struct onrp_mac *mac, uint64_t now)
 	if (ft->follow == NULL) {
 		ft->anc = (struct onrp_mac_ft_anchor){.frame = 0, .t = from};
 		ft->next_nb = half != 0 ? half : mac->par.network_period_frames;
-		ft->door_phase = 0;
+		ft->door_phase = mac_ft_door_start(mac); /* N1 */
 	}
 	ft->frame0 = mac_ft_frame_time(mac, 0);
 	ft->next_cb = 0;

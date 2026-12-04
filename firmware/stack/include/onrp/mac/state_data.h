@@ -78,6 +78,10 @@ struct onrp_mac_child_data {
 	uint32_t resp_ctr;
 	/* Occurrences */
 	uint32_t next_occ;      /* next occurrence frame not handled yet */
+	uint32_t old_occ;       /* ... of the old slot while it moves (4.5c) */
+	uint32_t move_ref;      /* the frame the next answer goes in (its SFN, 4.5c) */
+	bool ul_old;            /* the UL window open is the old slot's */
+	uint8_t bad;            /* uplinks in a row that failed or came again (5.4.3) */
 	uint32_t ul_frame;      /* frame of the UL window with the PHY */
 	uint32_t ul_seq;
 	bool ul_open;
@@ -150,6 +154,7 @@ struct onrp_mac_pt_data {
 	bool rv_zero;           /* format 6 feedback: the next one with RV 0 (5.5.2) */
 	/* DL HARQ RX: feedback for the FT's process in our next UL */
 	bool fb_pending, fb_ack;
+	bool held;              /* its FT said "memory full": SDUs wait (4.5c, H1) */
 	uint8_t fb_process;
 	struct onrp_mac_harq_rx dl_rx; /* the FT's DL TBs accepted */
 	/* Link security (S1) */

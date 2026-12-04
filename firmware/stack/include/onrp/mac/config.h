@@ -25,7 +25,7 @@ extern "C" {
 #endif
 
 /* Layout of struct onrp_mac_cfg; bumped whenever a field changes. */
-#define ONRP_MAC_CFG_FORMAT 7U /* 4.5: mesh */
+#define ONRP_MAC_CFG_FORMAT 8U /* 4.5c: the hold, the search pause */
 
 /* Airtime policy fields the configuration sets (plan 4.7,
  * <onrp/mac/airtime.h>): at most this many; the others keep their
@@ -105,6 +105,12 @@ struct onrp_mac_cfg {
 		/* A router without a child this long gives the role back (the
 		 * user 2026-12-03: "yes b"). */
 		uint16_t router_idle_s;
+		/* A router that lost its parent holds its children this long
+		 * before it lets them go (rule H1). */
+		uint16_t orphan_hold_s;
+		/* The pause between search passes that found nothing doubles
+		 * up to this; 0: no pause (doc/stack/mesh.md section 6). */
+		uint32_t search_pause_max_s;
 	} mesh;
 	struct {
 		/* FT: children it accepts (<= ONRP_MAC_CHILD_MAX); more get

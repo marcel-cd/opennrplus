@@ -17,10 +17,16 @@
  *  - Rule L1, 4 (doc/architecture.md): an uplink from ourselves came back
  *    round a loop; one at its Hop-limit — the source's, else
  *    ONRP_NET_HOP_LIMIT (impl.: the standard's field is for flooding) —
- *    went round one. Dropped, counted. Leaving the parent on it: 4.5c.
+ *    went round one. Dropped, counted; on its own uplink back the router
+ *    leaves its parent (onrp_mac_parent_leave(), 4.5c).
  *  - One forwarded PDU in the MAC at a time, oldest first, beside the
  *    router's own one (net_mac.c): the parent's slot carries a TB per
  *    occurrence either way.
+ *  - Without a parent (rule H1, 4.5c) they wait in the buffers until
+ *    their lifetime (dlc.tx_discard_ms) is over; the router's (re)
+ *    association sends them (onrp_net_on_mac_assoc()). All buffers
+ *    taken: "memory full" to the children (onrp_mac_memory_full_set()),
+ *    until half are free again.
  */
 
 #include <errno.h>
@@ -33,6 +39,19 @@
 #include "net_priv.h"
 
 _Static_assert(ONRP_NET_FWD_LEN == ONRP_MAC_SDU_MAX, "a forwarded SDU is one MAC SDU");
+
+/* "Memory full" while every buffer is taken, until half are free (H1). */
+static void room(struct onrp_net *n)
+{
+	unsigned int used = 0;
+
+	for (unsigned int i = 0; i < ONRP_NET_FWD_BUFS; i++) {
+		used += n->fwd[i].used;
+	}
+	if (n->down != NULL && (used == ONRP_NET_FWD_BUFS || used <= ONRP_NET_FWD_BUFS / 2U)) {
+		(void)onrp_mac_memory_full_set(n->down, used == ONRP_NET_FWD_BUFS);
+	}
+}
 
 void onrp_net_router_set(struct onrp_net *n, struct onrp_mac *up, struct onrp_mac *down)
 {
@@ -54,6 +73,7 @@ int net_fwd_rx(struct onrp_net *n, const uint8_t *pdu, size_t len, uint64_t now_
 	}
 	if (r.src == n->long_id) {
 		n->stats.loop++;
+		(void)onrp_mac_parent_leave(n->up); /* rule L1, 4 */
 		return -ELOOP;
 	}
 
@@ -68,12 +88,14 @@ int net_fwd_rx(struct onrp_net *n, const uint8_t *pdu, size_t len, uint64_t now_
 	}
 	if (q == NULL || p.sdu_len > sizeof(q->sdu)) {
 		n->stats.fwd_lost++;
+		room(n);
 		return q == NULL ? -ENOBUFS : -EMSGSIZE;
 	}
 	*q = (struct onrp_net_fwd){.used = true, .len = (uint16_t)p.sdu_len, .in_us = now_us};
 	memcpy(q->sdu, p.sdu, p.sdu_len);
 	n->stats.fwd_in++;
 	net_fwd_pump(n, now_us);
+	room(n);
 	return ONRP_NET_FORWARDED;
 }
 
@@ -147,6 +169,7 @@ static int push(struct onrp_net *n, struct onrp_net_fwd *q, uint64_t now_us)
 void net_fwd_pump(struct onrp_net *n, uint64_t now_us)
 {
 	struct onrp_net_fwd *next = NULL;
+	uint64_t life = (uint64_t)n->cfg.tx_discard_ms * 1000U;
 
 	if (n->up == NULL) {
 		return;
@@ -154,6 +177,10 @@ void net_fwd_pump(struct onrp_net *n, uint64_t now_us)
 	for (unsigned int i = 0; i < ONRP_NET_FWD_BUFS; i++) {
 		struct onrp_net_fwd *q = &n->fwd[i];
 
+		if (q->used && q->mac_handle == 0 && now_us - q->in_us >= life) {
+			q->used = false; /* waited its lifetime (H1: no parent) */
+			n->stats.fwd_lost++;
+		}
 		if (!q->used) {
 			continue;
 		}
@@ -167,8 +194,11 @@ void net_fwd_pump(struct onrp_net *n, uint64_t now_us)
 	while (next != NULL) {
 		int err = push(n, next, now_us);
 
-		if (err == 0 || err == -ENOBUFS) {
-			return; /* in the MAC, or no room there yet: the next indication */
+		if (err == 0 || err == -ENOBUFS || err == -EAGAIN) {
+			/* In the MAC; no room there yet: the next indication; not
+			 * associated: its (re)association (H1). */
+			room(n);
+			return;
 		}
 		/* Refused for good (not associated, too long): lost. */
 		next->used = false;
@@ -204,4 +234,11 @@ int net_fwd_done(struct onrp_net *n, const struct onrp_mac_data_tx *t, uint64_t 
 		return 1; /* else 5.2.6: the same DLC SDU again (net_fwd_pump()) */
 	}
 	return 0;
+}
+
+void onrp_net_on_mac_assoc(struct onrp_net *n, struct onrp_mac *mac)
+{
+	if (n != NULL && mac != NULL && mac == n->up) {
+		net_fwd_pump(n, mac->env->now(mac->env->ctx) * 1000U / ONRP_PHY_TICKS_PER_MS);
+	}
 }

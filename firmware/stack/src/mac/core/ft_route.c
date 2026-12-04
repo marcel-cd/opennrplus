@@ -49,6 +49,17 @@
 
 #define WELL_Q (2U * 8U * 8U) /* 2 transmissions of 8, × 8 */
 
+bool mac_ft_route_refuses(const struct onrp_mac *mac, const struct onrp_mac_child *c,
+			  uint32_t long_id)
+{
+	const struct onrp_mac *pt = mac->ft.follow;
+
+	/* Rule L1, 1: never its own parent as a child; and no new child
+	 * while it says "no route" (one that chose it before). */
+	return pt != NULL && ((pt->pt.as.state == ONRP_MAC_ASSOC_DONE && pt->pt.ft.long_id == long_id) ||
+			      (c == NULL && mac->ft.noroute_at != 0));
+}
+
 void mac_ft_route_take(struct onrp_mac *mac, struct onrp_mac_child *c, const struct mac_updu *u)
 {
 	c->can_route = u->has_cap && u->cap.op_modes == ONRP_MAC_OP_FT_PT;

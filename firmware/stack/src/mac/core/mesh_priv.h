@@ -19,6 +19,12 @@
 bool mac_ft_follow_ready(const struct onrp_mac *mac);
 uint64_t mac_ft_follow_wait(void);
 uint32_t mac_ft_follow_phase(const struct onrp_mac *mac);
+/* Rule N1 (ft_follow.c): drawn from the Long RD ID — the offset of a
+ * router's frames to its parent's (ticks), its door's first phase to try
+ * (a gateway's too), the Time to next its Association Request names. */
+int32_t mac_ft_follow_delta(const struct onrp_mac *mac);
+uint32_t mac_ft_door_start(const struct onrp_mac *mac);
+uint32_t mac_ft_follow_ttn_us(const struct onrp_mac *mac);
 /* Before a router's channel scan: its frames on the parent's grid and
  * its PT's times reserved, so the scan keeps them free (T3). */
 void mac_ft_follow_prepare(struct onrp_mac *mac, uint64_t now);
@@ -62,10 +68,17 @@ int mac_ft_beacon_build(const struct onrp_mac *mac, uint8_t kind, uint32_t frame
  * Mode: Time to next, Cluster Beacon period; 6.4.2.4): its slot stays
  * out of them and the frame before them (rule T3). period 0: none. */
 struct mac_frames {
-	uint32_t phase;
+	uint32_t phase;  /* the last of n frames */
 	uint32_t period;
+	uint8_t n;
 };
 bool mac_ft_alloc_meets(const struct onrp_mac_alloc *a, const struct mac_frames *f);
+/* A router child's Cluster Beacon frames in ours and the frame before
+ * (6.4.2.4: Time to next from the start of our Cluster Beacon before its
+ * request, which came in frame `req`, to its beacon — any part of a frame
+ * on, rule N1; ft_alloc.c). */
+struct mac_frames mac_ft_router_beacons(const struct onrp_mac *mac, const struct mac_updu *u,
+				       uint32_t req);
 
 /* Routing (rule E1): ft_route.c — a child's request taken, the route IE
  * its answers carry (0 none, 1 route, 2 no longer), a new UL TB's
@@ -94,5 +107,49 @@ void mac_pt_ask_heard(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx);
 /* FT: child c passed an ask on (its uplink). */
 void mac_ft_route_ask(struct onrp_mac *mac, struct onrp_mac_child *c,
 		      const struct onrp_mac_ask_ie *ask, uint64_t now);
+
+/* An FT the PT may take as its parent (rule L1; pt_select.c). */
+bool mac_pt_allowed(const struct onrp_mac *mac, const struct onrp_mac_ft_seen *c);
+
+/* FT: a request from long_id (c: already its child) is refused by rule
+ * L1 — its own parent, or a new child while it has no route. */
+bool mac_ft_route_refuses(const struct onrp_mac *mac, const struct onrp_mac_child *c,
+			  uint32_t long_id);
+
+/* The next parent (pt_lost.c): the best allowed candidate not in skip
+ * (bit i: cand[i]), or -1 (pt_select.c); keep the two after the chosen
+ * one; a pass's channels from a random one, the backups' first in the
+ * first pass after a loss; done with them and one is there; the pause
+ * before the next pass. */
+int mac_pt_pick(const struct onrp_mac *mac, uint32_t skip);
+void mac_pt_backups_take(struct onrp_mac *mac, int chosen);
+void mac_pt_search_order(struct onrp_mac *mac);
+bool mac_pt_backups_done(const struct onrp_mac *mac);
+uint64_t mac_pt_search_pause(const struct onrp_mac *mac);
+
+/* A router without a route (rule H1, ft_hold.c): the FT lets its
+ * children go after mesh.orphan_hold_s; done with that; its PT then has
+ * the node stop it (pt_route.c), checked each second. */
+void mac_ft_hold_tick(struct onrp_mac *mac, uint64_t now);
+bool mac_ft_let_go_done(const struct onrp_mac *mac, uint64_t now);
+void mac_pt_orphan_tick(struct onrp_mac *mac, uint64_t now);
+uint64_t mac_pt_orphan_wake(const struct onrp_mac *mac, uint64_t now);
+
+/* PT: its slot from a Resource Allocation IE that came in frame f
+ * (false: one it cannot use); one from a DL — a move (pt_move.c). */
+bool mac_pt_alloc_take(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, uint32_t f);
+void mac_pt_alloc_moved(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, uint32_t f,
+			uint64_t now);
+
+/* RSSI-2 within 6 dB of the quality line of MinQuality code min_quality
+ * (pt_select.c). */
+bool mac_rssi_weak(uint8_t min_quality, int16_t rssi_2);
+/* FT: moving a child's slot (ft_move.c, rule T3 c, the repair -4
+ * 5.4.3): a new one, the old one served too until it is heard in the new
+ * one (moved); an uplink in its slot failed or came again (bad), or came
+ * clean. */
+int mac_ft_move(struct onrp_mac *mac, struct onrp_mac_child *c, const char *why);
+void mac_ft_moved(struct onrp_mac *mac, struct onrp_mac_child *c);
+void mac_ft_slot_quality(struct onrp_mac *mac, struct onrp_mac_child *c, bool bad, int16_t rssi_2);
 
 #endif /* ONRP_MAC_MESH_PRIV_H_ */

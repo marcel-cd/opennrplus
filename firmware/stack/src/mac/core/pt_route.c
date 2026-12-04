@@ -110,3 +110,38 @@ void mac_pt_mode_rejected(struct onrp_mac *mac)
 		indicate(mac, false);
 	}
 }
+
+/* Rule H1 (ft_hold.c): its FT let its children go — the node stops it;
+ * polled each second while the FT says "no route" (its own timer may
+ * sleep through a search pause). */
+void mac_pt_orphan_tick(struct onrp_mac *mac, uint64_t now)
+{
+	struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac *ft = mac->router_ft;
+
+	if (ft == NULL || !ft->running || ft->ft.noroute_at == 0) {
+		pt->orphan_poll = 0;
+		return;
+	}
+	if (pt->orphan_poll != 0 && !mac_due(mac, pt->orphan_poll, now)) {
+		return;
+	}
+	pt->orphan_poll = now + ONRP_PHY_MS_TO_TICKS(1000);
+	if (!mac_ft_let_go_done(ft, now)) {
+		return;
+	}
+	pt->orphan_poll = 0;
+	pt->as.appointed = false;
+	mac_log(mac, ONRP_MAC_LOG_INF, "PT: its cell let its children go: the node stops it");
+	indicate(mac, false);
+}
+
+uint64_t mac_pt_orphan_wake(const struct onrp_mac *mac, uint64_t now)
+{
+	const struct onrp_mac *ft = mac->router_ft;
+
+	if (ft == NULL || !ft->running || ft->ft.noroute_at == 0) {
+		return 0;
+	}
+	return mac->pt.orphan_poll != 0 ? mac->pt.orphan_poll : now;
+}

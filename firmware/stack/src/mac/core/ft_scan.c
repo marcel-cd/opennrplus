@@ -4,19 +4,25 @@
 /*
  * MAC core, FT: the background scan (TS 103 636-4 5.1.2). Each
  * candidate channel (chan.c) is measured for SCAN_MEAS_DURATION, one
- * frame (7.2): RSSI-1 of all 48 subslots in one report, classified as
- * free / possible / busy. The first scan runs before the FT has a grid,
- * the channels back to back; a re-scan (scanStatusValid expired) puts
- * each measurement into a frame without own beacons, so the subslots
- * the FT uses itself are not measured (5.1.2 step 6). No early stop
- * (step 4 is a "may"). The result starts the beaconing (ft.c) or, after
- * a re-scan, only renews scanStatusValid.
+ * frame (7.2) — a router's first scan for one Cluster Beacon period
+ * (impl., decided by the user 2026-12-04: a frame does not see the
+ * beacons of cells nearby, which come once in 1-2 s; two cells of other
+ * branches on one channel had cut off the end of a hall, simulator
+ * 4.5c). Each subslot by its highest RSSI-1 over the measurement (step
+ * 3), classified as free / possible / busy. The first scan runs before
+ * the FT has a grid, the channels back to back; a re-scan
+ * (scanStatusValid expired) and a router's scan put the measurement into
+ * frames without own operations, in runs, so the subslots the FT (and
+ * its PT) use are not measured (5.1.2 step 6). No early stop (step 4 is
+ * a "may"). The result starts the beaconing (ft.c) or, after a re-scan,
+ * only renews scanStatusValid.
  */
 
 #include <stdint.h>
 #include <string.h>
 
 #include <onrp/mac/core.h>
+#include <onrp/util.h>
 
 #include "core_priv.h"
 
@@ -100,38 +106,77 @@ static void scan_finish(struct onrp_mac *mac, uint64_t now)
 	mac_ft_scan_done(mac, ix, now);
 }
 
-/* Measure the current channel, or finish. */
+/* Frames to measure a channel: one, a router's first scan a Cluster
+ * Beacon period. */
+static uint16_t scan_frames(const struct onrp_mac *mac)
+{
+	return mac->ft.follow != NULL && !mac->ft.rescan
+		       ? (uint16_t)ONRP_MIN(mac->par.cluster_period_frames, UINT16_MAX)
+		       : 1U;
+}
+
+/* Measure the current channel (on), or finish. */
 static void scan_next(struct onrp_mac *mac, uint64_t now)
 {
 	struct onrp_mac_ft_state *ft = &mac->ft;
 
 	while (ft->scan_ix < ft->n_chan) {
 		uint64_t t = mac_earliest(mac, now, ONRP_PHY_OP_RSSI);
+		uint16_t run = 1;
 
+		if (ft->scan_left == 0) {
+			ft->scan_left = scan_frames(mac);
+			memset(ft->scan_max, ONRP_PHY_RSSI_NOT_MEASURED, sizeof(ft->scan_max));
+		}
 		/* While beaconing, and a router's (its PT has a slot): whole
-		 * frames without an operation of its own (T3). */
+		 * frames without an operation of its own, as many in a row as
+		 * there are and it still needs (T3). */
 		if (ft->rescan || ft->resv[0].valid) {
-			t = mac_ft_frame_time(mac, mac_ft_quiet_frame(mac, t));
+			uint32_t f = mac_ft_quiet_frame(mac, t);
+
+			t = mac_ft_frame_time(mac, f);
+			while (run < ft->scan_left &&
+			       mac_ft_quiet_frame(mac, mac_ft_frame_time(mac, f + run)) == f + run) {
+				run++;
+			}
+		} else {
+			run = ft->scan_left;
 		}
 
 		const struct onrp_phy_rssi r = {
 			.start_time = t,
 			.handle = MAC_HANDLE(mac, MAC_H_FT_SCAN, ++ft->scan_seq),
 			.carrier = ft->chan[ft->scan_ix].carrier,
-			/* SCAN_MEAS_DURATION = 24 slots (7.2), one report. */
-			.subslots = ONRP_PHY_SUBSLOTS_PER_FRAME,
+			/* SCAN_MEAS_DURATION = 24 slots (7.2) a frame, a report each. */
+			.subslots = (uint32_t)run * ONRP_PHY_SUBSLOTS_PER_FRAME,
 			.interval = ONRP_PHY_RSSI_FRAME,
 		};
 		int err = onrp_phy_rssi(mac->env->phy, &r);
 
 		if (err == 0) {
+			ft->scan_run = run;
 			return;
 		}
 		mac_log(mac, ONRP_MAC_LOG_WRN, "scan: channel %u refused (%d), skipped", r.carrier,
 			err);
+		ft->scan_left = 0;
 		ft->scan_ix++;
 	}
 	scan_finish(mac, now);
+}
+
+/* A report: each subslot's highest RSSI-1 so far (5.1.2 step 3; a
+ * saturated one, > 0, stays the highest). */
+static void scan_take(struct onrp_mac_ft_state *ft, const struct onrp_phy_rssi_info *ri)
+{
+	for (uint8_t i = 0; i < ri->n && i < ONRP_PHY_SUBSLOTS_PER_FRAME; i++) {
+		int8_t x = ri->subslot[i], *m = &ft->scan_max[i];
+
+		if (x != ONRP_PHY_RSSI_NOT_MEASURED &&
+		    (*m == ONRP_PHY_RSSI_NOT_MEASURED || x > *m)) {
+			*m = x;
+		}
+	}
 }
 
 /* A router's cell keeps off the channels of the cells near it (doc/stack/
@@ -185,11 +230,12 @@ void mac_ft_scan_start(struct onrp_mac *mac, uint64_t now, bool rescan)
 	ft->n_chan = (uint8_t)n;
 	ft->scan_ix = 0;
 	ft->scan_retry = 0;
+	ft->scan_left = 0;
 	ft->rescan = rescan;
 	mac->stats.scans++;
 	mac_log(mac, ONRP_MAC_LOG_INF,
-		"%s: %d channels from %u, one frame each (free <= %d dBm, possible <= %d dBm)",
-		rescan ? "re-scan" : "scan", n, list[0], MAC_RSSI_THRESHOLD_MIN_DBM,
+		"%s: %d channels from %u, %u frame(s) each (free <= %d dBm, possible <= %d dBm)",
+		rescan ? "re-scan" : "scan", n, list[0], scan_frames(mac), MAC_RSSI_THRESHOLD_MIN_DBM,
 		mac_chan_thr_max(onrp_phy_caps(mac->env->phy), list[0]));
 	scan_next(mac, now);
 }
@@ -205,19 +251,25 @@ void mac_ft_scan_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	struct onrp_mac_chan *ch = &ft->chan[ft->scan_ix];
 
 	if (evt->type == ONRP_PHY_EVT_RSSI) {
-		mac_chan_classify(ch, evt->rssi.subslot, evt->rssi.n,
-				  mac_chan_thr_max(onrp_phy_caps(mac->env->phy), ch->carrier));
+		scan_take(ft, &evt->rssi);
 		return;
 	}
 	if (evt->type != ONRP_PHY_EVT_OP_DONE) {
 		return;
 	}
-	if (evt->result == ONRP_PHY_OK && ch->free + ch->possible + ch->busy > 0) {
+	if (evt->result == ONRP_PHY_OK && ft->scan_left > ft->scan_run) {
+		ft->scan_left -= ft->scan_run; /* the channel's next frames */
+		ft->scan_retry = 0;
+		scan_next(mac, evt->time);
+		return;
+	}
+	if (evt->result == ONRP_PHY_OK) {
+		mac_chan_classify(ch, ft->scan_max, ONRP_PHY_SUBSLOTS_PER_FRAME,
+				  mac_chan_thr_max(onrp_phy_caps(mac->env->phy), ch->carrier));
 		ch->done = true;
 	} else if ((evt->result == ONRP_PHY_ERR_LATE || evt->result == ONRP_PHY_ERR_CONFLICT) &&
 		   ft->scan_retry < MAC_SCAN_RETRIES) {
-		ft->scan_retry++;
-		*ch = (struct onrp_mac_chan){.carrier = ch->carrier, .max_dbm = INT8_MIN};
+		ft->scan_retry++; /* the same frames again, from the next free ones */
 		scan_next(mac, evt->time);
 		return;
 	} else {
@@ -225,6 +277,7 @@ void mac_ft_scan_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 			onrp_phy_result_str(evt->result));
 	}
 	ft->scan_retry = 0;
+	ft->scan_left = 0;
 	ft->scan_ix++;
 	scan_next(mac, evt->time);
 }

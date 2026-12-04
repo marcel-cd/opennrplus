@@ -73,7 +73,7 @@ static void ft_mode_fill(const struct onrp_mac *mac, struct onrp_mac_assoc_req *
 	r->nb_period = (uint8_t)onrp_mac_nb_period_code(ft->cfg.beacon.network_period_ms);
 	r->cb_period = (uint8_t)onrp_mac_cb_period_code(ft->cfg.beacon.cluster_period_ms);
 	r->next_cluster_channel = ft->ft.carrier;
-	r->time_to_next_us = mac_ft_follow_phase(ft) * 10000U;
+	r->time_to_next_us = mac_ft_follow_ttn_us(ft); /* N1: drawn from its ID */
 }
 
 int mac_pt_assoc_request(struct onrp_mac *mac)

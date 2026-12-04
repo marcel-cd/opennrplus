@@ -797,6 +797,46 @@ collisions by construction. As built in 4.5a:
   RSSI first; one router per asker; a plain one only while joining is
   open. A replayed ask makes at worst a spare route until it gives the
   role back; the limit holds.
+- **Drawn, not aligned** (4.5c, rule N1; `ft_follow.c`, `ft_resv.c`):
+  a router's beacon frame (2 .. period - 2 after its parent's), its
+  frames' offset to its parent's (-24 .. 23 whole subslots; its
+  reservations map through it, rounded out) and its door's first phase
+  to try come from a hash of its Long RD ID; a gateway's door phase too.
+  Time to next in the FT Mode request names the beacon to the µs; the
+  parent keeps the slot out of every frame the beacon touches and the
+  frame before (`mac_ft_router_beacons()`).
+- **A router's channel scan** measures each channel one Cluster Beacon
+  period, in runs of frames its PT does not use, each subslot by its
+  highest RSSI-1 (-4 5.1.2 step 3); a gateway's and a re-scan: one frame.
+- **Losing the parent** (4.5c, rules L1, H1; `ft_hold.c`, `pt_lost.c`,
+  `pt_select.c`): the FT says "no route" (255) while its PT has no
+  parent; a PT never takes an FT that says so, nor its own child, nor —
+  during the wait — one above its old cost; an FT refuses its own parent
+  and new children while it has no route. After `mesh.orphan_hold_s`
+  the FT releases its children (cause 12); its PT then has the node stop
+  it. Backups, pauses, the random first channel: section 6 of the mesh
+  design. `onrp_mac_parent_leave()`: the data service saw its own uplink
+  come back.
+- **Memory full** (4.5c, H1): `onrp_mac_memory_full_set()` from the data
+  service; the RD Status IE in every answer while set; a PT holds its
+  SDUs (keep-alives still go) while its FT's last answer carried it.
+- **A slot moves** (4.5c; `ft_move.c`, `pt_move.c`; -4 5.4.2, 5.4.3):
+  the new slot drawn at random among the free ones (hash ^ a random
+  salt), in none of the old one's frames; the Resource Allocation IE in
+  every answer, its SFN from the frame that answer goes in (the answer
+  is sealed before each occurrence); the old slot served too — UL
+  windows, kept out of other allocations — until the child is heard in
+  the new one; no DL TB meanwhile. Why: two uplinks in a row that failed
+  or came again from a child 6 dB above the quality line (the repair),
+  or a router's new reservations (rule T3 c, next).
+- **Found while building 4.5c** (each a collision on one radio, by the
+  simulator's check): random access while the PT keeps its slot (a mode
+  change) keeps off that slot (`pt_ra_plan.c`); a slot repeating with
+  the door never sits in a door frame or the frame after
+  (`ft_alloc.c`); a last-minute scan planned before a new slot moves off
+  it (`mac_ft_lms_recheck()`), and a block-0 window after a scan frame
+  is skipped as the scan frame's own; a Cluster Beacon window planned
+  before T2 re-anchored the grid is planned again (`pt_t2.c`).
 - **The cost** (`mesh_cost.c`, rule A1): a TB's transmissions (1 +
   retransmissions, one more when given up), 8 each, averaged 1/8 per TB;
   before the first, 16 — 24 when the beacon is within 6 dB of the

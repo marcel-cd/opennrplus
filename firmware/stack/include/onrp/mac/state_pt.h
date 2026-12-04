@@ -76,6 +76,9 @@ struct onrp_mac_pt_state {
 	uint8_t n_chan;
 	uint8_t ch_ix;
 	uint32_t passes;      /* search passes without a usable FT */
+	uint8_t n_first;      /* the first pass after a loss: its backups' channels first */
+	struct onrp_mac_ft_seen backup[ONRP_MAC_BACKUPS]; /* the next FTs it would take (4.5c) */
+	uint8_t n_backup;
 	struct onrp_mac_ft_seen cand[ONRP_MAC_CAND_MAX];
 	uint8_t n_cand;
 	struct onrp_mac_ft_seen ft;  /* the FT we follow */
@@ -114,6 +117,7 @@ struct onrp_mac_pt_state {
 	uint8_t ask_pdu[ONRP_MAC_TB_MAX];
 	struct onrp_mac_ask_ie ask;
 	bool ask_pending;
+	uint64_t orphan_poll; /* a router without a route: is its hold over? (4.5c) */
 };
 
 /* PT, a pledge: the networks it searches (onrp_mac_pledge_search_set(),

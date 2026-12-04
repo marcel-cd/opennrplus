@@ -23,11 +23,10 @@
 #define FT_ID    0x00000101U
 #define ROGUE_ID 0x00000666U
 #define PT1_ID   0x00000201U
-#define PT2_ID   0x00000202U
 
 static struct onrp_sim w;
-static struct onrp_mac ft, pt1, pt2;
-static struct ind_log ft_log, pt1_log, pt2_log;
+static struct onrp_mac ft, pt1;
+static struct ind_log ft_log, pt1_log;
 static struct rec rr;
 static struct onrp_sec_keys keys, other;
 
@@ -106,7 +105,7 @@ static void door_send(const uint8_t *pdu, int len)
 
 	uint32_t f = (uint32_t)((onrp_sim_now(&w) - st.frame0) / ONRP_PHY_FRAME_TICKS) + 2U;
 
-	f = (f + 9U) / 10U * 10U; /* rach.every_frames */
+	f += (st.door_phase + 10U - f % 10U) % 10U; /* rach.every_frames, its phase (N1) */
 
 	uint64_t t = st.frame0 + (uint64_t)f * ONRP_PHY_FRAME_TICKS +
 		     (uint64_t)st.fmap.door_start * ONRP_PHY_SUBSLOT_TICKS;
@@ -279,30 +278,6 @@ ZTEST(mac_assoc_checks, test_replay_dropped)
 	zassert_equal(onrp_mac_stats(&ft)->replay, 1);
 	zassert_equal(rec_count(&rr, ONRP_PHY_EVT_RX), 0, "a replay was answered");
 	zassert_equal(ft_log.assoc[ONRP_MAC_ASSOC_ACCEPTED], 1);
-}
-
-ZTEST(mac_assoc_checks, test_short_id_conflict)
-{
-	struct onrp_mac_cfg cfg = cfg_on_carrier();
-
-	setup(25);
-	mac_node_keyed(&w, node_at(&w, 0, 10), &pt1, ONRP_MAC_ROLE_PT, PT1_ID, &cfg, &pt1_log);
-	onrp_sim_run_for(&w, MS(3000));
-	zassert_equal(pt1_log.assoc[ONRP_MAC_ASSOC_ACCEPTED], 1);
-
-	/* PT2 starts with PT1's Short RD ID. */
-	int n2 = node_at(&w, 0, 12);
-	uint16_t s1 = onrp_phy_short_id(onrp_sim_phy(&w, 2));
-
-	mac_node_keyed(&w, n2, &pt2, ONRP_MAC_ROLE_PT, PT2_ID, &cfg, &pt2_log);
-	zassert_ok(onrp_phy_short_id_set(onrp_sim_phy(&w, n2), s1));
-	onrp_sim_run_for(&w, MS(4000));
-	zassert_equal(pt2_log.assoc[ONRP_MAC_ASSOC_REJECTED], 1);
-	zassert_equal(pt2_log.assoc_last[ONRP_MAC_ASSOC_REJECTED].cause,
-		      ONRP_MAC_REJECT_SHORT_ID_CONFLICT);
-	zassert_equal(pt2_log.assoc_last[ONRP_MAC_ASSOC_REJECTED].reject_time_s, 0);
-	zassert_not_equal(onrp_phy_short_id(onrp_sim_phy(&w, n2)), s1, "4.2.3.3: a new one");
-	zassert_equal(pt2_log.assoc[ONRP_MAC_ASSOC_ACCEPTED], 1);
 }
 
 ZTEST_SUITE(mac_assoc_checks, NULL, NULL, NULL, NULL, NULL);

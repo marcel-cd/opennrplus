@@ -88,6 +88,7 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 			.peer = c->long_id,
 			.subslots = c->alloc.part,
 			.key_pref = d->key_pref,
+			.mem_full = mac->ft.mem_full, /* H1 */
 		};
 		uint16_t sn;
 		uint32_t hpc;

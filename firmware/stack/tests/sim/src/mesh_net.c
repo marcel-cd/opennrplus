@@ -95,6 +95,7 @@ static void on_ind(struct onrp_sim *w, int node, const struct onrp_mac_ind *ind,
 		} else if (ind->assoc.event == ONRP_MAC_ASSOC_ACCEPTED) {
 			nd->assoc = true;
 			nd->assoc_at = onrp_sim_now(w);
+			onrp_net_on_mac_assoc(&nd->net, &nd->pt); /* what it kept (H1) */
 		} else {
 			nd->assoc = false;
 		}

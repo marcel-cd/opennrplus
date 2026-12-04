@@ -5,13 +5,7 @@
  * MAC core, FT: its children's occurrences (TS 103 636-4 5.4.3, 5.5;
  * doc/stack/mac.md "Data on the allocation").
  *
- *  - Every occurrence: a semi-continuous RX over the child's UL part (a
- *    HARQ uplink: format 000 is not received in continuous RX), opened
- *    t2.guard_us early as far as the radio's gap after the previous
- *    block's DL allows, t2.guard_us longer. The answer goes through the
- *    HARQ responder (ft_resp.c). Except: a listen occurrence with a DL TB
- *    ready is a DL occurrence (ft_dl.c); a release takes the DL part of
- *    its occurrence (ft_utx.c).
+ *  - Its occurrences: ft_occ.c.
  *  - An uplink: its feedback for our DL TB; HARQ duplicates (NDI and
  *    MAC SN of the TB accepted last on that process, 5.5.2) not
  *    delivered again; opened on the link's counter (S1: a Resynchronizing HPC sets
@@ -30,114 +24,6 @@
 #include "data_priv.h"
 
 #define S ((uint64_t)ONRP_PHY_SUBSLOT_TICKS)
-
-void mac_ft_data_begin(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t frame)
-{
-	struct onrp_mac_child_data *d = &c->d;
-
-	mac_ft_resp_withdraw(c);
-	mac_ft_dl_flush(mac, c); /* 5.8.6: a new association, no old buffers */
-	memset(d, 0, sizeof(*d));
-	d->dl_ix = MAC_NO_IX;
-	d->dl_busy = UINT32_MAX;
-	onrp_sec_rx_init(&d->rx);
-	if (c->sec != ONRP_MAC_LINK_PLAIN) {
-		/* The request's (HPC, SN): the child's later PDUs are newer. */
-		onrp_sec_rx_sync(&d->rx, c->req_hpc, c->req_psn);
-	}
-	d->next_occ = mac_alloc_next(&c->alloc, frame + 1U);
-	mac_ft_resp_prepare(mac, c);
-	mac_ft_arm(mac); /* its first occurrence may come before the next work */
-}
-
-uint32_t mac_ft_data_next(const struct onrp_mac *mac)
-{
-	uint32_t f = UINT32_MAX;
-
-	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *c = &mac->ft.child[i];
-
-		if (c->used && c->alloc.valid && c->d.next_occ < f) {
-			f = c->d.next_occ;
-		}
-	}
-	return f;
-}
-
-bool mac_ft_data_in(const struct onrp_mac *mac, uint32_t f)
-{
-	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *c = &mac->ft.child[i];
-
-		if (c->used && (mac_alloc_in(&c->alloc, f) ||
-				(c->alloc.block == 0 && mac_alloc_in(&c->alloc, f + 1U)))) {
-			return true;
-		}
-	}
-	return false;
-}
-
-static void ul_window(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f, uint64_t now)
-{
-	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
-	struct onrp_mac_child_data *d = &c->d;
-	uint32_t early = mac_t2_early(mac, (uint32_t)fm->guard * ONRP_PHY_SUBSLOT_TICKS);
-	uint64_t t = mac_ft_frame_time(mac, f) + mac_alloc_ul(fm, &c->alloc) * S;
-	int ix = mac_ft_child_ix(mac, c);
-
-	if (d->ul_open || t - early < mac_earliest(mac, now, ONRP_PHY_OP_RX)) {
-		mac->stats.data.late++;
-		return;
-	}
-
-	const struct onrp_phy_rx rx = {
-		.start_time = t - early,
-		.handle = MAC_HANDLE(mac, MAC_H_FT_UL, ((++d->ul_seq & 0x7FFFFU) << 5) | (uint32_t)ix),
-		.duration = early + c->alloc.part * ONRP_PHY_SUBSLOT_TICKS + mac_t2_guard(mac),
-		.carrier = mac->ft.carrier,
-		.mode = ONRP_PHY_RX_SEMICONTINUOUS,
-		.receiver_filter = onrp_phy_short_id(mac->env->phy),
-	};
-
-	if (onrp_phy_rx(mac->env->phy, &rx) == 0) {
-		d->ul_open = true;
-		d->ul_frame = f;
-	}
-}
-
-static void occurrence(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f, uint64_t now)
-{
-	struct onrp_mac_child_data *d = &c->d;
-
-	if (d->dl_busy == f || f == mac->ft.lms_frame) {
-		return; /* a release takes the DL part; the radio measures */
-	}
-	/* A child that listens gets its DL at once instead (ft_ra.c). */
-	if (mac_alloc_listen(&c->alloc, f) && d->dl_state == MAC_DL_READY && !d->dlo_open &&
-	    !c->lk.always_listen && mac_ft_dl_occasion(mac, c, f)) {
-		return;
-	}
-	ul_window(mac, c, f, now);
-}
-
-void mac_ft_data_due(struct onrp_mac *mac, uint64_t now, uint32_t f)
-{
-	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		struct onrp_mac_child *c = &mac->ft.child[i];
-
-		if (!c->used || !c->alloc.valid) {
-			continue;
-		}
-		while (c->d.next_occ < f) { /* the core ran late */
-			c->d.next_occ = mac_alloc_next(&c->alloc, c->d.next_occ + 1U);
-			mac->stats.data.late++;
-		}
-		if (c->d.next_occ == f) {
-			c->d.next_occ = mac_alloc_next(&c->alloc, f + 1U);
-			occurrence(mac, c, f, now);
-		}
-	}
-}
 
 /* Its Resynchronizing HPC: the link HPC, both directions (Table
  * 6.4.3.1-2, 5.9.1.3 "use the obtained HPC for receiving and
@@ -184,6 +70,7 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 
 	if (mac_harq_dup(&d->ul_rx, &rx->plcf, err, &dp)) {
 		mac->stats.data.dup++; /* 5.5.2: our ACK got lost, it sent again */
+		mac_ft_slot_quality(mac, c, true, rx->rssi_2); /* 5.4.3 */
 		return;
 	}
 	if (err == -EALREADY) {
@@ -209,6 +96,12 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	}
 	mac_harq_took(&d->ul_rx, &rx->plcf, dp.hdr.sn);
 	mac_ft_link_count(c, h->rv); /* A1: its link as heard here */
+	/* 5.4.3: a retransmission says the slot failed it; heard in its new
+	 * slot, a move is done (4.5c). */
+	mac_ft_slot_quality(mac, c, h->rv != 0, rx->rssi_2);
+	if (c->moving && !d->ul_old) {
+		mac_ft_moved(mac, c);
+	}
 	mac->stats.rx++;
 	c->last_seen = rx->stf_time;
 	c->rssi_2 = rx->rssi_2;
@@ -217,8 +110,9 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	d->t2_valid = true;
 	d->t2_sn = dp.hdr.sn;
 	d->t2_rv = h->rv;
-	d->t2_corr = (int32_t)(int64_t)(rx->stf_time - (mac_ft_frame_time(mac, d->ul_frame) +
-						      mac_alloc_ul(&mac->ft.fm, &c->alloc) * S));
+	d->t2_corr = (int32_t)(int64_t)(rx->stf_time -
+					(mac_ft_frame_time(mac, d->ul_frame) +
+					 mac_alloc_ul(&mac->ft.fm, d->ul_old ? &c->old : &c->alloc) * S));
 	mac->ft.t2_valid = true;
 	mac->ft.t2_last = d->t2_corr;
 	mac->stats.data.t2++;
@@ -249,6 +143,9 @@ static void ul_rx(struct onrp_mac *mac, struct onrp_mac_child *c, const struct o
 	}
 	if (rx->plcf.transmitter_id != c->short_id) {
 		return;
+	}
+	if (evt->type == ONRP_PHY_EVT_RX_ERR) {
+		mac_ft_slot_quality(mac, c, true, rx->rssi_2); /* 5.4.3: its payload failed */
 	}
 	/* Its feedback for our DL TB (in the header, also when the payload
 	 * failed); none counts as NACK. Then what the responder sent now. */

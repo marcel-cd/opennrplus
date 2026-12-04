@@ -12,7 +12,7 @@
  *  - A node's cost through an FT: the FT's route cost (its Route Info IE)
  *    + the link's + the node's own cost (mesh.own_cost, the
  *    application's: 255 never routes). At most 254 — 255 is "no route"
- *    (section 4).
+ *    (section 4); through an FT that says so: none either.
  *  - mesh.cost = hops: every link 8.
  *  - May route (rule E1): a PT with an FT beside it (a router-capable
  *    node), own cost below 255, its cost through its parent at most
@@ -79,8 +79,8 @@ uint16_t mac_pt_cost_through(const struct onrp_mac *mac, const struct onrp_mac_f
 {
 	uint32_t link = measured ? mac_pt_link_cost(mac) : mac_link_estimate(mac, ft);
 
-	if (ft->route_cost >= ONRP_MAC_ROUTE_COST_NONE) {
-		return ONRP_MAC_ROUTE_COST_NONE;
+	if (ft->route_cost >= ONRP_MAC_ROUTE_COST_NO) {
+		return ONRP_MAC_ROUTE_COST_NONE; /* no IE, or "no route" (L1) */
 	}
 	return (uint16_t)ONRP_MIN(ft->route_cost + link + mac->own_cost, 254U);
 }

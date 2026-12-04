@@ -133,13 +133,15 @@ static const uint8_t cb_frame0[] = {
 	0x00,                         /* no TX power, FO, Next Channel, TimeToNext */
 	0x66,                         /* NB period 4000 ms (6), CB period 2000 ms (6) */
 	0x35,                         /* countToTrigger 4x (3), RelQ 3 dB (1), MinQ 3 dB (1) */
-	0x53, 0x07,                   /* mux: Ext 01, Random Access Resource IE, 7 */
-	0x08,                         /* Repeat 01 (frames), SFN 0, no channels */
+	0x53, 0x08,                   /* mux: Ext 01, Random Access Resource IE, 8 */
+	0x0C,                         /* Repeat 01 (frames), SFN 1, no channels */
 	0x08,                         /* start subslot 8: block 1 (frame map, pitch 8) */
 	0x82,                         /* length 2 slots */
 	0x91,                         /* MAX len 2 slots, CWmin_sig 1 */
 	0x19,                         /* DECT_Delay 0, response window 3, CWmax_sig 1 */
 	0x0A, 0xFF,                   /* repetition 10 frames, validity permanent */
+	0x01,                         /* from SFN 1: the door's phase, drawn from the
+				       * FT's Long RD ID (rule N1) */
 	0xE2, 0xE4,                   /* RD capability short: MCS +3, CB_MC, D 2, no DWA */
 	0x5D, 0x04, 0, 0, 0, 0,       /* Access Token IE: Beacon Nonce */
 	0x51, 0x06,                   /* Route Info IE */
@@ -199,9 +201,9 @@ ZTEST(mac_beacon, test_octets_on_air)
 	const struct onrp_phy_evt *cb = rec_nth(&rr, ONRP_PHY_EVT_RX, 0);
 	const struct onrp_phy_evt *nb = rec_nth(&rr, ONRP_PHY_EVT_RX, 1);
 
-	expect_octets(cb, cb_frame0, sizeof(cb_frame0), 27);
+	expect_octets(cb, cb_frame0, sizeof(cb_frame0), 28);
 	expect_octets(nb, nb_frame100, sizeof(nb_frame100), 22);
-	zassert_not_equal(be32(&cb->rx.data[27]), be32(&nb->rx.data[22]), "nonce per beacon");
+	zassert_not_equal(be32(&cb->rx.data[28]), be32(&nb->rx.data[22]), "nonce per beacon");
 
 	/* The codec reads back what the layout says. */
 	zassert_equal(onrp_mac_pdu_parse(cb->rx.data, cb->rx.len, &h, &it), ONRP_MAC_HDR_LEN_BEACON);
@@ -218,7 +220,7 @@ ZTEST(mac_beacon, test_octets_on_air)
 	zassert_equal(v[2].type, ONRP_MAC_IE_RD_CAP_SHORT);
 	zassert_true(v[2].rd_cap_short.cb_mc);
 	zassert_equal(v[3].type, ONRP_MAC_IE_ACCESS_TOKEN);
-	zassert_equal(v[3].access_token.nonce, be32(&cb->rx.data[27]));
+	zassert_equal(v[3].access_token.nonce, be32(&cb->rx.data[28]));
 	zassert_equal(v[4].type, ONRP_MAC_IE_ROUTE_INFO);
 	zassert_equal(v[4].route_info.sink_addr, FT_ID);
 	/* And the PT's decoder (first beacons it heard: CB 0, NB 100). */

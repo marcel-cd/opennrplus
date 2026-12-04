@@ -171,6 +171,8 @@ ZTEST(mac_assoc_alloc, test_reassociates_after_ft_restart)
 {
 	struct onrp_mac_cfg cfg = cfg_on_carrier();
 
+	cfg.mesh.search_pause_max_s = 0; /* searching on, no pauses (4.5c) */
+
 	ft_with_noise(33, &cfg, 0, 0);
 	pts(&cfg, 1);
 	onrp_sim_run_for(&w, MS(3000));

@@ -71,16 +71,25 @@ static void search_listen(struct onrp_mac *mac, uint64_t now)
 	mac_pt_rx_open(mac, mac_pt_ask(mac, now, t), dwell); /* 4.5b: "route for me" first */
 }
 
-void mac_pt_search(struct onrp_mac *mac, uint64_t now)
+/* A search pass now, or (at > now) after a pause (4.5c, pt_lost.c). */
+static void search_at(struct onrp_mac *mac, uint64_t now, uint64_t at)
 {
 	mac_pt_assoc_lost(mac);
 	mac->par.mcs = mac->env->fixed.mcs; /* until it hears its FT (4.10) */
 	mac->state = ONRP_MAC_STATE_SEARCH;
 	mac->pt.ch_ix = 0;
 	mac->pt.n_cand = 0;
-	mac->pt.t_cb = 0;
-	search_listen(mac, now);
+	mac->pt.t_cb = at > now ? at : 0;
+	mac_pt_search_order(mac); /* a random first channel, its backups' first (N1, 4.5c) */
+	if (at <= now) {
+		search_listen(mac, now);
+	}
 	mac_pt_timer_arm(mac);
+}
+
+void mac_pt_search(struct onrp_mac *mac, uint64_t now)
+{
+	search_at(mac, now, now);
 }
 
 /* A search pass is over: choose, or search again. */
@@ -99,10 +108,11 @@ static void search_done(struct onrp_mac *mac, uint64_t now)
 				(unsigned int)onrp_phy_network_id(mac->env->phy),
 				mac->pledge ? "announces joining" : "heard");
 		}
-		mac_pt_search(mac, now);
+		search_at(mac, now, now + mac_pt_search_pause(mac));
 		return;
 	}
 	pt->passes = 0;
+	mac_pt_backups_take(mac, ix);
 	if (pt->cand[ix].network_id != onrp_phy_network_id(mac->env->phy)) {
 		/* 5.2c: the network that announces joining, from now on */
 		(void)onrp_phy_network_id_set(mac->env->phy, pt->cand[ix].network_id);
@@ -151,6 +161,7 @@ void mac_pt_on_timer(struct onrp_mac *mac)
 	struct onrp_mac_pt_state *pt = &mac->pt;
 	uint64_t now = mac_now(mac);
 
+	mac_pt_orphan_tick(mac, now); /* H1 */
 	if (mac_due(mac, pt->t_cb, now)) {
 		pt->t_cb = 0;
 		if (mac->state == ONRP_MAC_STATE_SEARCH) {
@@ -255,7 +266,7 @@ void mac_pt_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 				mac_pt_timer_arm(mac);
 				break;
 			}
-			if (++mac->pt.ch_ix < mac->pt.n_chan) {
+			if (++mac->pt.ch_ix < mac->pt.n_chan && !mac_pt_backups_done(mac)) {
 				search_listen(mac, evt->time);
 				mac_pt_timer_arm(mac);
 			} else {

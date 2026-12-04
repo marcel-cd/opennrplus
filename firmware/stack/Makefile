@@ -57,7 +57,7 @@ plain-check: $(PLAIN_CONF)
 	@echo "plain C: $(words $(PLAIN_SRC)) files, no Zephyr headers"
 
 test: plain-check
-	$(TWISTER) -T $(TESTS) -p native_sim --outdir $(TEST_OUT) --inline-logs \
+	$(TWISTER) -T $(TESTS) -p native_sim --outdir $(TEST_OUT) --clobber-output --inline-logs \
 		--no-detailed-test-id -v
 
 test-clean:

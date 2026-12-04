@@ -115,7 +115,36 @@ bool mac_ft_resv_clash(const struct onrp_mac *mac, const struct onrp_mac_alloc *
 	return false;
 }
 
-/* The PT's slot in the cell's frames (its frame n + off is our n). */
+static int32_t floor_div(int64_t a, int64_t b)
+{
+	return (int32_t)(a >= 0 ? a / b : -((-a + b - 1) / b));
+}
+
+/* Subslots [lo, hi) of the parent's frames first + j × repeat, in the
+ * cell's: its frame n + off, delta later, is our frame n (rule N1: delta
+ * within half a frame) — rounded out to whole subslots. */
+static struct onrp_mac_ft_resv map(const struct onrp_mac *mac, int32_t lo, int32_t hi,
+				   uint32_t first, uint32_t repeat)
+{
+	const int64_t s = ONRP_PHY_SUBSLOT_TICKS;
+	int32_t l = floor_div((int64_t)lo * s - mac->ft.delta, s);
+	int32_t h = -floor_div(-((int64_t)hi * s - mac->ft.delta), s);
+	uint32_t f = (first % repeat + repeat - mac->ft.off % repeat) % repeat;
+
+	if (l >= SS) { /* all in our next frame */
+		l -= SS;
+		h -= SS;
+		f = (f + 1U) % repeat;
+	} else if (h <= 0) { /* all in our frame before */
+		l += SS;
+		h += SS;
+		f = (f + repeat - 1U) % repeat;
+	}
+	return (struct onrp_mac_ft_resv){
+		.valid = true, .lo = (int8_t)l, .hi = (int8_t)h, .repeat = repeat, .first = f};
+}
+
+/* The PT's slot in the cell's frames. */
 struct onrp_mac_ft_resv mac_ft_resv_slot(const struct onrp_mac *mac)
 {
 	const struct onrp_mac_pt_assoc *as = &mac->ft.follow->pt.as;
@@ -124,25 +153,12 @@ struct onrp_mac_ft_resv mac_ft_resv_slot(const struct onrp_mac *mac)
 	if (as->state != ONRP_MAC_ASSOC_DONE || !as->alloc.valid || r == 0) {
 		return (struct onrp_mac_ft_resv){0};
 	}
-	return (struct onrp_mac_ft_resv){
-		.valid = true,
-		.lo = (int8_t)(as->ul_start - 1U),
-		.hi = (int8_t)(as->dl_start + as->len + mac->ft.fm.guard + 1U),
-		.repeat = r,
-		.first = (as->alloc.first % r + r - mac->ft.off % r) % r,
-	};
+	return map(mac, (int32_t)as->ul_start - 1,
+		   (int32_t)(as->dl_start + as->len + mac->ft.fm.guard + 1U), as->alloc.first, r);
 }
 
 /* The parent's Cluster Beacon window, one subslot either side. */
 struct onrp_mac_ft_resv mac_ft_resv_beacon(const struct onrp_mac *mac, uint32_t cp)
 {
-	const struct onrp_mac *pt = mac->ft.follow;
-
-	return (struct onrp_mac_ft_resv){
-		.valid = true,
-		.lo = -1,
-		.hi = (int8_t)(mac->ft.fm.beacon_len + 1U),
-		.repeat = cp,
-		.first = (pt->pt.cb_frame % cp + cp - mac->ft.off % cp) % cp,
-	};
+	return map(mac, -1, (int32_t)mac->ft.fm.beacon_len + 1, mac->ft.follow->pt.cb_frame, cp);
 }

@@ -190,4 +190,29 @@ ZTEST(mac_assoc, test_same_seed_same_trace)
 	zassert_equal(hash[0], hash[1], "trace differs");
 }
 
+/* 4.2.3.3: a Short RD ID another child has — rejected, a new one drawn,
+ * accepted. */
+ZTEST(mac_assoc, test_short_id_conflict)
+{
+	struct onrp_mac_cfg cfg = cfg_on_carrier();
+
+	world(25, &cfg, 1);
+	onrp_sim_run_for(&w, MS(3000));
+	zassert_equal(pt1_log.assoc[ONRP_MAC_ASSOC_ACCEPTED], 1);
+
+	/* PT2 starts with PT1's Short RD ID. */
+	int n2 = node_at(&w, 0, 12);
+	uint16_t s1 = onrp_phy_short_id(onrp_sim_phy(&w, 1));
+
+	mac_node_keyed(&w, n2, &pt2, ONRP_MAC_ROLE_PT, PT2_ID, &cfg, &pt2_log);
+	zassert_ok(onrp_phy_short_id_set(onrp_sim_phy(&w, n2), s1));
+	onrp_sim_run_for(&w, MS(4000));
+	zassert_equal(pt2_log.assoc[ONRP_MAC_ASSOC_REJECTED], 1);
+	zassert_equal(pt2_log.assoc_last[ONRP_MAC_ASSOC_REJECTED].cause,
+		      ONRP_MAC_REJECT_SHORT_ID_CONFLICT);
+	zassert_equal(pt2_log.assoc_last[ONRP_MAC_ASSOC_REJECTED].reject_time_s, 0);
+	zassert_not_equal(onrp_phy_short_id(onrp_sim_phy(&w, n2)), s1, "4.2.3.3: a new one");
+	zassert_equal(pt2_log.assoc[ONRP_MAC_ASSOC_ACCEPTED], 1);
+}
+
 ZTEST_SUITE(mac_assoc, NULL, NULL, NULL, NULL, NULL);

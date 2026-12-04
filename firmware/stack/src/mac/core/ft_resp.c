@@ -86,8 +86,17 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 {
 	const struct onrp_mac_child_data *d = &c->d;
 	struct onrp_mac_route_ie ch;
+	struct onrp_mac_ie_val alloc;
+	struct onrp_mac_alloc next = c->alloc;
 
 	mac_ft_route_channels(mac, &ch);
+	if (c->moving) {
+		/* 4.5c, a move: its new slot, named by its first occurrence after
+		 * the frame this answer goes in (an SFN value names one within
+		 * 255 frames, ft_occ.c). */
+		next.first = mac_alloc_next(&c->alloc, d->move_ref + 1U);
+		mac_alloc_ie(&next, &mac->ft.fm, &alloc);
+	}
 
 	const struct mac_dpdu_tx in = {
 		.hdr = mac_ft_hdr_kind(mac, c),
@@ -99,6 +108,8 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 		.t2_ticks = d->t2_corr,
 		.route = mac_ft_route_ie(c), /* E1: until it says FT Mode */
 		.route_ch = &ch,
+		.mem_full = mac->ft.mem_full, /* H1 */
+		.alloc = c->moving ? &alloc : NULL,
 		.subslots = c->alloc.part,
 		.key_pref = d->key_pref,
 	};
@@ -125,7 +136,8 @@ void mac_ft_resp_prepare(struct onrp_mac *mac, struct onrp_mac_child *c)
 	}
 	r->dl_ix = MAC_NO_IX;
 	/* A child that listens gets its DL at once instead (ft_ra.c). */
-	if (d->dl_state == MAC_DL_READY && d->dl_ix != MAC_NO_IX && !c->lk.always_listen) {
+	if (d->dl_state == MAC_DL_READY && d->dl_ix != MAC_NO_IX && !c->lk.always_listen &&
+	    !c->moving) { /* moving: the answer names the new slot first (4.5c) */
 		struct onrp_mac_sdu_q *e = &mac->ft.dlq[d->dl_ix];
 
 		len = mac_ft_dl_build(mac, c, e);

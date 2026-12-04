@@ -18,9 +18,7 @@
  *   SDU         user plane data flow 1 (Table 6.3.4-2), after the IEs
  *               (5.6 fill order)
  *   Padding IE  up to the TBS of the whole part (tb.c), then the MIC
- * The Reset bit is 0 (no reordering, impl.). Receiving: the HPC of the
- * Security Info IE (fresh against the link's counter, onrp_sec_rx_check)
- * or of the link's counter (onrp_sec_rx_hpc); the caller accepts.
+ * The Reset bit is 0 (no reordering, impl.). Receiving: dpdu_open.c.
  */
 
 #include <errno.h>
@@ -92,6 +90,18 @@ static int content(struct onrp_mac_pdu_builder *b, const struct mac_dpdu_tx *in,
 
 		err = onrp_mac_pdu_add(b, &v);
 	}
+	if (err == 0 && in->alloc != NULL) {
+		err = onrp_mac_pdu_add(b, in->alloc);
+	}
+	if (err == 0 && in->mem_full) {
+		/* -4 6.4.3.13: memory full, for how long unknown (11). */
+		const struct onrp_mac_ie_val v = {
+			.type = ONRP_MAC_IE_RD_STATUS,
+			.rd_status = {.status = ONRP_MAC_RD_STATUS_MEMORY_FULL, .duration = 11},
+		};
+
+		err = onrp_mac_pdu_add(b, &v);
+	}
 	if (err == 0 && in->keepalive) {
 		const struct onrp_mac_ie_val v = {.type = ONRP_MAC_IE_KEEP_ALIVE};
 
@@ -152,134 +162,4 @@ int mac_dpdu_build(const struct onrp_mac *mac, struct onrp_sec_tx_ctr *tx,
 	(void)onrp_sec_iv_from_hdr(&hd, h, mac->long_id, in->peer, &iv);
 	return onrp_sec_seal(mac_keys_seal_pref(mac, in->key_pref, NULL), &iv, buf,
 			     onrp_mac_pdu_len(&b), cap);
-}
-
-/* Decipher and check the MIC against the link's counter. */
-static int open_sec(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx, uint32_t peer,
-		    struct mac_dpdu_rx *d, size_t len, size_t *plain)
-{
-	struct onrp_sec_pdu sp;
-	struct onrp_sec_iv iv;
-	uint32_t hpc;
-	int err;
-
-	if (!mac_keys_ready(mac)) {
-		return -EACCES;
-	}
-	if (onrp_sec_pdu_inspect(d->buf, len, &sp) != 0) {
-		return -ENOMSG;
-	}
-	if (sp.sec_ie_hpc) {
-		/* Its own HPC: only one we have not seen (replay, S1). */
-		if (onrp_sec_rx_check(rx, sp.info.hpc, sp.hdr.sn) != 0) {
-			return -EALREADY;
-		}
-		hpc = sp.info.hpc;
-		d->has_iv = true;
-		d->iv_type = sp.info.iv_type;
-	} else {
-		err = onrp_sec_rx_hpc(rx, sp.hdr.sn, &hpc);
-		if (err) {
-			return err; /* -ENOENT: no link HPC; -EALREADY: replay */
-		}
-	}
-	(void)onrp_sec_iv_from_hdr(&sp.hdr, hpc, peer, mac->long_id, &iv);
-
-	/* By the Key Index its IE names, else both pairs (K2). */
-	int n = mac_keys_open(mac, sp.sec_ie_hpc, sp.info.key_index, &iv, d->buf, len,
-			      &d->key_index);
-
-	if (n < 0) {
-		return n == -EMSGSIZE ? -ENOMSG : -EBADMSG;
-	}
-	d->secured = true;
-	d->hpc = hpc;
-	*plain = (size_t)n;
-	return 0;
-}
-
-static void take(struct mac_dpdu_rx *d, const struct onrp_mac_ie *ie)
-{
-	struct onrp_mac_ie_val v;
-
-	switch (ie->type) {
-	case ONRP_MAC_IE_UP_FLOW1:
-		if (d->sdu == NULL) {
-			d->sdu = ie->payload;
-			d->sdu_len = ie->len;
-		}
-		break;
-	case ONRP_MAC_IE_KEEP_ALIVE:
-		d->keepalive = true;
-		break;
-	case ONRP_MAC_IE_ESCAPE:
-		/* cl. 6.4.1: an incorrect IE is not acted on. */
-		if (onrp_mac_ie_parse(ie, &v) != 0) {
-			break;
-		}
-		if (v.prop == 0 && v.time_corr.has_ref) {
-			d->has_t2 = true;
-			d->t2 = v.time_corr;
-		} else if (v.prop == ONRP_MAC_PROP_ROUTE) {
-			d->has_route = true;
-			d->route = v.route.route;
-			d->route_ie = v.route;
-		} else if (v.prop == ONRP_MAC_PROP_ASK) {
-			d->has_ask = true;
-			d->ask = v.ask;
-		}
-		break;
-	case ONRP_MAC_IE_ASSOC_RELEASE:
-		if (onrp_mac_ie_parse(ie, &v) == 0) {
-			d->has_rel = true;
-			d->rel_cause = v.assoc_rel.cause;
-		}
-		break;
-	default:
-		break; /* the Security Info IE was taken by the inspection */
-	}
-}
-
-int mac_dpdu_open(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx, uint32_t peer,
-		  bool plain_ok, const uint8_t *pdu, size_t len, struct mac_dpdu_rx *d)
-{
-	struct onrp_mac_ie_iter it;
-	struct onrp_mac_ie ie;
-	size_t plain = len;
-
-	memset(d, 0, offsetof(struct mac_dpdu_rx, buf));
-	if (len > sizeof(d->buf)) {
-		return -ENOMSG;
-	}
-	memcpy(d->buf, pdu, len);
-	if (onrp_mac_hdr_decode(d->buf, len, &d->hdr) < 0) {
-		return -ENOMSG;
-	}
-	if (d->hdr.type == ONRP_MAC_HDR_UNICAST) {
-		if (d->hdr.rx_addr != mac->long_id || d->hdr.tx_addr != peer) {
-			return -ENOMSG;
-		}
-	} else if (d->hdr.type != ONRP_MAC_HDR_DATA) {
-		return -ENOMSG;
-	}
-	if (d->hdr.sec == ONRP_MAC_SEC_NONE) {
-		if (!plain_ok) {
-			return -EACCES; /* S1: not acted on */
-		}
-	} else if (plain_ok && mac_sec_on(mac)) {
-		return -EACCES; /* a pledge has no keys: not its PDU (4.3b) */
-	} else {
-		int err = open_sec(mac, rx, peer, d, len, &plain);
-
-		if (err) {
-			return err;
-		}
-	}
-	if (onrp_mac_pdu_parse(d->buf, plain, &d->hdr, &it) < 0) {
-		return -ENOMSG;
-	}
-	while (onrp_mac_ie_next(&it, &ie) > 0) {
-		take(d, &ie);
-	}
-	return 0;
 }

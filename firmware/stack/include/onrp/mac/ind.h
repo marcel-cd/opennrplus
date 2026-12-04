@@ -46,6 +46,9 @@ enum onrp_mac_beacon_kind {
 
 /* No Route Info IE in the beacon. */
 #define ONRP_MAC_ROUTE_COST_NONE 0x100U
+/* A Route Info IE that says "no route" (rule L1; -4 6.4.3.2 allows
+ * 0-255, a tree needs at most 254). */
+#define ONRP_MAC_ROUTE_COST_NO 255U
 
 /* ---- Indications ------------------------------------------------------------ */
 
@@ -170,6 +173,9 @@ struct onrp_mac_stats {
 	uint32_t asks;     /* PT without a parent: "route for me" sent (4.5b) */
 	uint32_t asks_passed; /* PT: "route for me" heard and passed on to its parent */
 	uint32_t appointed_need; /* FT: of appointed, on a member's "route for me" */
+	uint32_t loops;    /* PT: parents left on a loop (rule L1, 4) */
+	uint32_t let_go;   /* FT: holds that ran out, children let go (rule H1) */
+	uint32_t moved;    /* FT: children's slots moved; PT: times its slot was (4.5c) */
 	uint32_t scans;    /* FT: channel scans run */
 	uint32_t beacons;  /* PT: beacons of its network decoded */
 	uint32_t missed;   /* PT: expected Cluster Beacons not received */
@@ -220,6 +226,7 @@ struct onrp_mac_status {
 	uint8_t children_max;
 	uint32_t join_left_s;  /* onrp_mac_join_left_s() (4.9) */
 	struct onrp_mac_fmap_info fmap;
+	uint8_t door_phase;    /* door frames: frame % rach.every_frames (drawn, rule N1) */
 	struct onrp_mac_data_status data; /* both (4.2f) */
 	struct onrp_mac_stats stats;
 };

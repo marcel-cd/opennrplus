@@ -52,8 +52,8 @@ bool mac_pt_ul_wanted(const struct onrp_mac *mac, uint32_t f)
 	const struct onrp_mac_pt_data *d = &mac->pt.d;
 	bool queued = false;
 
-	for (unsigned int i = 0; i < ONRP_MAC_UL_QUEUE; i++) {
-		queued |= d->q[i].used;
+	for (unsigned int i = 0; i < ONRP_MAC_UL_QUEUE && !d->held; i++) {
+		queued |= d->q[i].used; /* not while its FT has no room (H1) */
 	}
 	return d->tb || queued || d->fb_pending || d->resync || d->release || ka_due(d, f) ||
 	       mac->pt.ask_pending; /* "route for me" to pass on (4.5b) */
@@ -82,7 +82,7 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 {
 	struct onrp_mac_pt_assoc *as = &mac->pt.as;
 	struct onrp_mac_pt_data *d = &mac->pt.d;
-	struct onrp_mac_sdu_q *e = d->release ? NULL : q_head(d);
+	struct onrp_mac_sdu_q *e = d->release || d->held ? NULL : q_head(d);
 	bool resync = mac_sec_on(mac) && !d->release && (d->resync || !d->link);
 	uint8_t hdr = d->release && mac_sec_on(mac) ? MAC_DH_ONE_TIME
 			: resync                    ? MAC_DH_RESYNC

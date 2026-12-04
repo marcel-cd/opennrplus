@@ -43,7 +43,8 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
 - [ ] 4.5 Multi-hop: forming and healing the mesh — the design decided with the user 2026-12-03 (`doc/stack/mesh.md`; architecture E1, L1, H1, F1, Q1, A1): routers appointed by their parent, not every node; no loops; a lost parent said at once, the leaves held; a cell changes its channel without a break; QoS 0 / 1; the stack knows no power source. Simulator first, then boards
   - [x] 4.5a Router mechanics and uplink over hops: the simulator to 64 nodes, FT and PT on one radio planned without collisions (rule T3), forwarding up — line of 5 and grid of 30 report over up to 4 hops, nothing lost (2026-12-03)
   - [x] 4.5b Who routes, and cost: measured link cost, own cost, the parent appoints (the edge first, the two limits), a node without a parent asks — 2026-12-03, simulator
-  - [ ] 4.5c Healing: "no route", the loop rules, the hold, backups, growing pauses, moving to a better parent
+  - [ ] 4.5c-1 Losing and finding a parent: "no route", the loop rules, the hold and its release, "memory full", backups, growing pauses; a router keeps its cell through a new parent (T3 a–c)
+  - [ ] 4.5c-2 A better parent: the look around, when to move
   - [ ] 4.5d Downlink, joining and keys over hops: source routes and flooding, the join through routers and open in the whole tree, keys and settings to routers
   - [ ] 4.5e A cell changes its channel without a break
   - [ ] 4.5f QoS 0 / 1 on CVG ARQ, the events' outbox in the node application

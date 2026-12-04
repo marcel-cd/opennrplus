@@ -24,17 +24,59 @@
 
 #include <errno.h>
 
+#include <onrp/mac/codes.h>
 #include <onrp/mac/core.h>
 
 #include "data_priv.h"
+
+struct mac_frames mac_ft_router_beacons(const struct onrp_mac *mac, const struct mac_updu *u,
+				       uint32_t req)
+{
+	uint32_t cp = mac->par.cluster_period_frames;
+	int32_t ms = onrp_mac_cb_period_ms(u->req.cb_period);
+	uint32_t ttn = u->req.time_to_next_us;
+	uint32_t len = mac->ft.fm.beacon_len * 10000U / ONRP_PHY_SUBSLOTS_PER_FRAME;
+	struct mac_frames b = {0};
+
+	if (!u->req.ft_mode || ms < 10 || cp == 0 || mac->ft.next_cb <= req) {
+		return b;
+	}
+
+	/* Our last Cluster Beacon at or before the request. */
+	uint32_t prev = mac->ft.next_cb - cp * ((mac->ft.next_cb - req + cp - 1U) / cp);
+	uint32_t first = ttn / 10000U, last = (ttn + len) / 10000U;
+
+	b.period = (uint32_t)ms / 10U;
+	b.phase = (prev + last) % b.period;
+	b.n = (uint8_t)(last - first + 2U); /* and the frame before (rule N1: anywhere) */
+	return b;
+}
 
 /* A router child: its slot not in its beacon frames nor the frame before
  * (rule T3). */
 bool mac_ft_alloc_meets(const struct onrp_mac_alloc *a, const struct mac_frames *f)
 {
-	return f != NULL && f->period != 0 &&
-	       (mac_alloc_meets(a, f->phase, f->period) ||
-		mac_alloc_meets(a, f->phase + f->period - 1U, f->period));
+	for (uint32_t i = 0; f != NULL && f->period != 0 && i < f->n; i++) {
+		if (mac_alloc_meets(a, (f->phase + f->period * 2U - i) % f->period, f->period)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/* A slot repeating with the door (its period a multiple of the door's)
+ * never in a door frame nor the frame after: there the child's random
+ * access and its answer window go (5.3.4: one frame from n + D + 1). A
+ * child that keeps its slot while it changes its operating mode (a
+ * router, 4.5b) could else never send its request — the two would meet
+ * in every period (simulator 4.5c, rule N1). */
+static bool door_locked(const struct onrp_mac *mac, const struct onrp_mac_alloc *a)
+{
+	uint32_t e = mac->cfg.rach.every_frames;
+
+	return e != 0 && a->repeat % e == 0 &&
+	       (mac_alloc_meets(a, mac->ft.door_phase, e) ||
+		mac_alloc_meets(a, mac->ft.door_phase + 1U, e));
 }
 
 static bool usable(const struct onrp_mac *mac, const struct onrp_mac_alloc *a, bool strict,
@@ -53,7 +95,7 @@ static bool usable(const struct onrp_mac *mac, const struct onrp_mac_alloc *a, b
 	}
 	if ((mac_alloc_hits_door(&ft->fm, a) &&
 	     mac_alloc_meets(a, ft->door_phase, mac->cfg.rach.every_frames)) ||
-	    mac_ft_resv_clash(mac, a)) {
+	    mac_ft_resv_clash(mac, a) || door_locked(mac, a)) {
 		return false;
 	}
 	if (mac_ft_alloc_meets(a, avoid)) {
@@ -62,7 +104,8 @@ static bool usable(const struct onrp_mac *mac, const struct onrp_mac_alloc *a, b
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
 		const struct onrp_mac_child *c = &ft->child[i];
 
-		if (c->used && c != self && mac_alloc_clash(&ft->fm, a, &c->alloc)) {
+		if (c->used && c != self && (mac_alloc_clash(&ft->fm, a, &c->alloc) ||
+					    (c->moving && mac_alloc_clash(&ft->fm, a, &c->old)))) {
 			return false;
 		}
 	}
@@ -72,7 +115,7 @@ static bool usable(const struct onrp_mac *mac, const struct onrp_mac_alloc *a, b
 int mac_ft_alloc_pick(const struct onrp_mac *mac, uint32_t long_id,
 		      const struct onrp_airtime_link *k, uint32_t after,
 		      const struct onrp_mac_child *self, const struct mac_frames *avoid,
-		      struct onrp_mac_alloc *out)
+		      uint32_t salt, struct onrp_mac_alloc *out)
 {
 	uint8_t r = k->repetition;
 	uint32_t blocks = mac_fmap_blocks(&mac->ft.fm, k->length);
@@ -85,7 +128,7 @@ int mac_ft_alloc_pick(const struct onrp_mac *mac, uint32_t long_id,
 		return -ENOSPC;
 	}
 
-	uint32_t p0 = mac_alloc_hash(long_id) % total;
+	uint32_t p0 = mac_alloc_hash(long_id ^ salt) % total;
 
 	for (int strict = 1; strict >= 0; strict--) {
 		for (uint32_t i = 0; i < total; i++) {

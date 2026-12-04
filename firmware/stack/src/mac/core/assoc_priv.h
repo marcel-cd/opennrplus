@@ -170,6 +170,7 @@ uint32_t mac_ft_frame_of(const struct onrp_mac *mac, uint64_t t);
 void mac_ft_lms_measure(struct onrp_mac *mac, uint64_t start, uint32_t frame);
 void mac_ft_lms_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
 uint32_t mac_ft_lms_next(const struct onrp_mac *mac, uint32_t after);
+void mac_ft_lms_recheck(struct onrp_mac *mac); /* a new slot: the next one off it */
 /* Frame f can be measured whole (no beacon in it or the next, no door, no
  * PT time of a router); strict: nor a child's occurrence. */
 bool mac_ft_lms_frame(const struct onrp_mac *mac, uint32_t f, bool strict);
@@ -205,14 +206,14 @@ bool mac_ft_block_used(const struct onrp_mac *mac, uint32_t f, uint8_t blk);
 bool mac_ft_span_used(const struct onrp_mac *mac, uint32_t f, uint64_t span);
 struct mac_frames; /* mesh_priv.h */
 /* An allocation for a child's link lk (the grid of its length, plan
- * 4.6): hash(Long RD ID) over the positions, next free on a clash; first
- * occurrence after `after`. -ENOSPC if none; -ENOENT: Repetition 0, no
- * allocation (random access only). `self` is skipped in the clash
- * check. */
+ * 4.6): hash(Long RD ID ^ salt) over the positions (salt 0; a move: a
+ * random one, rule N1), next free on a clash; first occurrence after
+ * `after`. -ENOSPC if none; -ENOENT: Repetition 0, no allocation (random
+ * access only). `self` is skipped in the clash check. */
 int mac_ft_alloc_pick(const struct onrp_mac *mac, uint32_t long_id,
 		      const struct onrp_airtime_link *lk, uint32_t after,
 		      const struct onrp_mac_child *self, const struct mac_frames *avoid,
-		      struct onrp_mac_alloc *out);
+		      uint32_t salt, struct onrp_mac_alloc *out);
 void mac_ft_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx);
 void mac_ft_child_info(const struct onrp_mac *mac, const struct onrp_mac_child *c,
 		       struct onrp_mac_child_info *out);
@@ -283,6 +284,7 @@ struct mac_ft_verdict {
 	const struct onrp_airtime_policy *pol;
 	struct onrp_airtime_link lk;
 	struct onrp_mac_alloc alloc;
+	uint32_t cb_phase, cb_period, cb_n; /* a router child's beacon frames (mac_frames) */
 };
 
 /* Its Association Response PDU (ft_assoc_pdu.c): length, or < 0. */

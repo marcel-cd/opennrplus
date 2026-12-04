@@ -1,0 +1,87 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * MAC core, FT: a child's slot moves (plan 4.5c; TS 103 636-4 5.4.2 —
+ * the FT sends the resources it selected in a Resource Allocation IE).
+ *
+ *  - Why: it meets a router's new times with its parent (rule T3 c,
+ *    ft_follow.c), or it keeps failing while the child is heard well
+ *    (5.4.3: "if the quality of the resources ... do not meet the target
+ *    ... re-assign new resources"): two uplinks in a row that did not
+ *    decode, or came again (our answer did not reach it), from a child
+ *    more than 6 dB above the quality line — a slot another cell's on
+ *    one channel meets every period (rule N1: periods that lock). A weak
+ *    child is a link, not a slot, matter (its cost, rule A1).
+ *  - Where: drawn at random among the free places (not from its ID: that
+ *    led here), in none of its old slot's frames (one window per frame
+ *    and child), out of its beacon frames if it routes.
+ *  - The new slot in every answer (ft_resp.c), its SFN for the frame the
+ *    answer goes in; the old one served too until the child is heard in
+ *    the new one. If no answer gets through there, it loses the link and
+ *    associates again: into the new slot, which its record holds.
+ */
+
+#include <errno.h>
+
+#include <onrp/mac/core.h>
+#include <onrp/util.h>
+
+#include "data_priv.h"
+
+#define BAD_MAX  2U /* uplinks in a row */
+#define TRIES    8
+
+int mac_ft_move(struct onrp_mac *mac, struct onrp_mac_child *c, const char *why)
+{
+	uint32_t after = mac_ft_frame_of(mac, mac_now(mac)) + 1U;
+	const struct mac_frames avoid = {.phase = c->cb_phase, .period = c->cb_period, .n = c->cb_n};
+	struct onrp_mac_alloc a;
+	int k;
+
+	if (c->moving || !c->alloc.valid) {
+		return -EALREADY;
+	}
+	for (k = 0; k < TRIES; k++) {
+		if (mac_ft_alloc_pick(mac, c->long_id, &c->lk, after, NULL, &avoid,
+				      mac->env->random(mac->env->ctx) | 1U, &a) != 0) {
+			return -ENOSPC;
+		}
+		if (!mac_alloc_meets(&a, c->alloc.first % c->alloc.repeat, c->alloc.repeat)) {
+			break;
+		}
+	}
+	if (k == TRIES) {
+		return -ENOSPC;
+	}
+	c->old = c->alloc;
+	c->d.old_occ = c->d.next_occ;
+	c->alloc = a;
+	c->d.next_occ = mac_alloc_next(&a, after);
+	c->d.bad = 0;
+	c->moving = true;
+	mac->stats.moved++;
+	mac_log(mac, ONRP_MAC_LOG_INF, "FT: moves 0x%08x to block %u every %u frames: %s",
+		(unsigned int)c->long_id, a.block, a.repeat, why);
+	mac_ft_lms_recheck(mac);
+	mac_ft_arm(mac);
+	return 0;
+}
+
+void mac_ft_moved(struct onrp_mac *mac, struct onrp_mac_child *c)
+{
+	c->moving = false;
+	mac_log(mac, ONRP_MAC_LOG_INF, "FT: 0x%08x took its new slot", (unsigned int)c->long_id);
+}
+
+void mac_ft_slot_quality(struct onrp_mac *mac, struct onrp_mac_child *c, bool bad, int16_t rssi_2)
+{
+	if (!bad || mac_rssi_weak(mac->par.min_quality_code, rssi_2)) {
+		c->d.bad = 0;
+		return;
+	}
+	if (++c->d.bad >= BAD_MAX) {
+		c->d.bad = 0;
+		(void)mac_ft_move(mac, c, "its slot keeps failing (5.4.3)");
+	}
+}

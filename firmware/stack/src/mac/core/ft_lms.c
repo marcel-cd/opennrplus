@@ -165,6 +165,16 @@ uint32_t mac_ft_lms_next(const struct onrp_mac *mac, uint32_t after)
 	return f; /* none in reach: the caller skips it (mac_ft_lms_frame()) */
 }
 
+void mac_ft_lms_recheck(struct onrp_mac *mac)
+{
+	/* Rule T3: a slot given after the next measurement was planned (a
+	 * router child's new one met it, simulator 4.5c) moves the
+	 * measurement, not the slot. */
+	if (!mac_ft_lms_frame(mac, mac->ft.next_lms, true)) {
+		mac->ft.next_lms = mac_ft_lms_next(mac, mac_ft_frame_of(mac, mac_now(mac)) + 1U);
+	}
+}
+
 static bool lms_valid(const struct onrp_mac *mac)
 {
 	return mac->ft.fm.busy_valid && mac_now(mac) <= mac->ft.lms_at + LMS_VALID_TICKS;

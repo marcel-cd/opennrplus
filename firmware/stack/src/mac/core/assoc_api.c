@@ -184,6 +184,7 @@ void mac_status_assoc(const struct onrp_mac *mac, struct onrp_mac_status *st)
 		st->children = (uint8_t)mac_ft_child_count(mac);
 		st->children_max = mac->cfg.assoc.max_children;
 		st->fmap = mac->ft.fm;
+		st->door_phase = (uint8_t)mac->ft.door_phase;
 		return;
 	}
 

@@ -320,6 +320,13 @@ ever.
    it once sent itself, has found a loop: it leaves its parent and goes
    to "no route". Counted in the diagnostics; it should stay 0.
 
+**Built in 4.5c (simulator, 2026-12-04):** all four. An FT also refuses
+a new child while it says "no route" (one that chose it from an older
+beacon); "from its own parent" needs no check, rule 1 makes it
+impossible. Rule 3's wait: `mesh.router_max_cost` / 8 Cluster Beacon
+periods from the moment its beacons said "no route", against the cost
+they said before.
+
 RPL-lite is looser at 3 (a node may sink up to 8 hops' worth at once)
 and repairs the loops that follow. We can afford the stricter rule: the
 wait hides behind the search.
@@ -362,6 +369,15 @@ looks for a new parent.
   plain node that searches. A leaf that sleeps gets this in its next
   slot; then it searches itself.
 
+**Built in 4.5c (simulator, 2026-12-04):** "no route" from the next
+beacon; the hold and the letting go (cause 12, "not operating in FT
+mode", in each child's next listen occurrence; then the node stops the
+FT); the forwarded uplinks kept in the router's 8 buffers until their
+lifetime ends, "memory full" (RD Status IE, -4 6.4.3.13) in every answer
+while all are taken, until half are free — a child holds its SDUs while
+its FT's last answer said so. Still to build: the router's search while
+its cell runs, and its cell kept through a new parent (rule T3 a-c).
+
 The hold is the main lever between two wishes: a short one sends the
 leaves quickly to another router that may be in their range; a long one
 rides out a gateway restart without a leaf below the first level
@@ -391,6 +407,16 @@ With the defaults, from the last good moment to data flowing again:
 | A node that listens, a router | about 9 s (6 + ≤ 2 + association) | about 30 s |
 | A node that sleeps | about 17 s | about 40 s |
 | A router's leaves | 0 s, if the router finds a parent within the hold | their own row above, after the hold |
+
+**Built in 4.5c (simulator, 2026-12-04):** two backups, the next two
+FTs it would have chosen in its last search, their channels first in
+the first pass after a loss and taken there at once; the pauses — the
+second pass at once (it asks for a router in it), then one pass,
+doubling, up to `mesh.search_pause_max_s`, each drawn between half and
+the whole (rule N1, as RPL-lite's timers); every pass from a random
+channel, and "route for me" at a random moment of the first 200 ms of a
+channel's window — nodes that lost their parent together do not search
+and ask in step (in the hall all far nodes' asks had collided).
 
 Later, not in the first version: the parent passing on what it knows
 about other FTs (Neighbouring IE), so a sleeping node's backups stay
@@ -492,6 +518,31 @@ its one registration. Routers keep no routes.
   taken does it share one, the quietest; the scan's map of busy
   subslots and the check before each window (-4 5.1.3, built) then do
   what they can.
+  **4.5c (the user 2026-12-04):** told is not enough — two routers of
+  different branches (cousins) know nothing of each other; in a hall of
+  30 two pairs took one channel each and the five nodes at the far end
+  heard only destroyed beacons. So a new router also measures every
+  channel for one Cluster Beacon period (2 s, in frames its PT does not
+  use) before it chooses: any cell beaconing in range shows. Its cell
+  starts about 20 s later. Two routers appointed within the same 20 s
+  can still meet; then the next point keeps their beacons apart.
+- **Draw, don't align** (rule N1, the user 2026-12-04): a router's
+  beacon frame, the offset of its frames to its parent's (whole
+  subslots, within half a frame) and its door's phase are drawn from a
+  hash of its Long RD ID — as Orchestra places a node's beacon slot by a
+  hash of its address. Before, every router a quarter period after its
+  parent: one level beaconed in one frame, and two cells on one channel
+  destroyed each other's beacons every period. Two cells that share a
+  channel now meet in their beacons about once in 200 pairs.
+- **Slots that lock** (4.5c): inside a cell the periods are multiples
+  of each other (the plan needs it), so between two cells on one channel
+  a pair of slots that meets once meets every period (1 in 300 pairs of
+  1-s children). A parent whose child's uplinks keep failing while it
+  is heard well moves that child (-4 5.4.3): two failed or repeated
+  uplinks in a row, a new slot drawn at random among the free ones, the
+  old one served until the child is heard in the new one. Simulator:
+  an interferer on one node's uplink every period — moved after two,
+  the link held, nothing lost.
 - **One radio:** while a router talks to its parent it is not in its
   own cell; its parent's slot wins, its frame keeps that block free.
 - **Time:** each cell has its own frame. A router runs it at its
@@ -663,6 +714,24 @@ Decided by the user 2026-12-03:
   periods, not a fixed 30 s; which members listen always is their
   airtime policy, the selector is told who may route (the gateway's
   application gets such a policy with 4.5g).
+
+- **Draw, don't align** (4.5c, sections 6 and 12): what does not have
+  to coincide is drawn from a hash of the Long RD ID or at random — the
+  user, 2026-12-04: "it sounds like bad design when things align too
+  easy … most things are random based, e.g. the MAC address" (rule N1).
+- **A new router measures each channel 2 s** (section 12) — the user,
+  2026-12-04, "yes", after cousins on one channel cut off a hall's end.
+- **A slot that keeps failing is moved** (section 12, -4 5.4.3) — the
+  user, 2026-12-04, "yes".
+- Claude's, in building it (4.5c): a slot that repeats with the door
+  (its period a multiple of the door's) never sits in a door frame or
+  the frame after — there a child's random access and its answer go, and
+  a router giving its role back while it keeps its slot could otherwise
+  never send its request (the two met every period); a last-minute scan
+  planned before a new slot existed moves off it; a Cluster Beacon
+  window planned before T2 re-anchored the grid is planned again (its
+  guard grew with the older anchor and it opened too late); random
+  access while the PT keeps its slot keeps off that slot.
 
 Nothing is left to decide here. The rules are recorded in
 `doc/architecture.md` (E1, L1, H1, F1, Q1; A1 reworded: a cost, no

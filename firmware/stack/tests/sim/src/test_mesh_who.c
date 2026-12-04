@@ -85,7 +85,9 @@ ZTEST(mesh_who, test_room)
 	for (uint8_t k = 2; k <= 4; k++) {
 		struct mesh *m = setup(60 + k, k, false);
 
-		mesh_run(m, 420000, 10000); /* past mesh.router_idle_s */
+		/* The last routers start some 170 s in (a scan of 2 s per
+		 * channel, 4.5c): past their mesh.router_idle_s. */
+		mesh_run(m, 600000, 10000);
 		judge(m, name[k - 2], k, false);
 	}
 }
@@ -98,7 +100,9 @@ ZTEST(mesh_who, test_hall)
 	for (uint8_t k = 2; k <= 4; k++) {
 		struct mesh *m = setup(70 + k, k, true);
 
-		mesh_run(m, 420000, 10000); /* past mesh.router_idle_s */
+		/* The last routers start some 170 s in (a scan of 2 s per
+		 * channel, 4.5c): past their mesh.router_idle_s. */
+		mesh_run(m, 600000, 10000);
 		mesh_print(m);
 		judge(m, name[k - 2], k, true);
 	}

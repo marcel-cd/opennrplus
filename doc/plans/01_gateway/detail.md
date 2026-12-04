@@ -690,14 +690,40 @@ a to f are proven in the simulator, one scenario per case of
   Dropped: routers reporting their child count — at its limit a parent
   waits until an idle router gives the role back (section 17 of the
   design).
-- **4.5c Healing (L1, H1).** "No route", the four loop rules, the hold
-  with "memory full" and the release after it; two backups; pauses
-  that grow when nothing is found; moving to a better parent
-  (`mesh.scan_interval_s`, `mesh.move_gain`, `mesh.move_after_s`).
-  Done when: a router dying (another in range, none in range), the
-  gateway restarting (10 s, 60 s, on another channel), a stale cost
-  forced by hand and two equal parents under a noisy signal give their
-  numbers; no loop survives.
+- **4.5c Healing (L1, H1, T3 a–c).** In two cycles (the user
+  2026-12-04):
+  - **4.5c-1 Losing and finding a parent.** "No route" at once; the
+    four loop rules; the hold (`mesh.orphan_hold_s`) with "memory full"
+    (RD Status IE) and the release after it; two backups from the last
+    search; pauses that double when nothing is found
+    (`mesh.search_pause_max_s`). A router keeps its cell through it
+    (T3 a–c): its PT claims the frames its cell does not use for
+    search, beacons and random access; with a new parent the cell keeps
+    its frames at an offset to the parent's; children whose slots meet
+    the new ones are moved (Resource Allocation IE). Done when: a
+    router dying (another in range, none in range) and the gateway
+    restarting (10 s, 60 s, on another channel) give their numbers —
+    time without data per node, what was lost, who searched; every run
+    without an overlap; no loop survives.
+  - **4.5c-2 A better parent.** The look around
+    (`mesh.scan_interval_s`, in claimed frames), when to move
+    (`mesh.move_gain`, `mesh.move_after_s`), the move keeping the cell.
+    Done when: a stale cost forced by hand and two equal parents under
+    a noisy signal give their numbers.
+  **4.5c-1 so far (simulator, 2026-12-04):** "no route", the loop
+  rules, the hold and its release, "memory full", backups, pauses;
+  rule N1 (the user: "draw, don't align") — a router's beacon frame,
+  frame offset and door drawn from its ID, the search's channel, ask and
+  pauses at random; a new router's 2 s scan per channel (a hall's far
+  end had been cut off by cousins on one channel); a failing slot moved
+  (-4 5.4.3, simulator: an interferer on one uplink, moved after two
+  periods, link held). Four collisions found by the simulator's check
+  and planned out (mac.md "Mesh"). Hall and room of 30: every node with a
+  parent, three levels, no idle router. Next: the router's search in
+  claimed time (at subslot level: whole frames would hide about a
+  quarter of the parents for good — their beacons lock onto the cell's
+  door and its router children's slots), its cell kept through a new
+  parent, the scenarios.
 - **4.5d Downlink, joining and keys over hops (D1, J2, K2).** Route
   Register and the gateway's tree, source routes, flooding and Route
   Error; the join through routers (the CoJP relay endpoint), open and

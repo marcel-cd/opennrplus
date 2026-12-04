@@ -191,6 +191,15 @@ int onrp_mac_join_open(struct onrp_mac *mac, uint32_t seconds);
  * ONRP_MAC_JOIN_UNTIL_CLOSED when open until closed. */
 uint32_t onrp_mac_join_left_s(const struct onrp_mac *mac);
 
+/* FT of a router: its data service has no room for its children's
+ * uplinks (rule H1) — "memory full" (RD Status IE) in every answer while
+ * so; its children hold their SDUs back. */
+int onrp_mac_memory_full_set(struct onrp_mac *mac, bool full);
+
+/* PT: leave its parent and search — a loop (rule L1, 4: the data
+ * service saw its own uplink come back). -EALREADY: not associated. */
+int onrp_mac_parent_leave(struct onrp_mac *mac);
+
 /* PT: associate once synced (on, the default) or not. Off while
  * associated sends an Association Release over random access (5.8.6). */
 int onrp_mac_pt_assoc_set(struct onrp_mac *mac, bool on);

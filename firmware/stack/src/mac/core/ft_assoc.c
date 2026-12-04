@@ -85,28 +85,6 @@ static void reject(struct mac_ft_verdict *v, uint8_t cause, uint8_t timer)
 	v->timer = timer;
 }
 
-/* A router child's Cluster Beacon frames in ours (6.4.2.4: Time to next
- * from the start of our Cluster Beacon before its request, which came in
- * frame `req`; rule T3). */
-static struct mac_frames router_beacons(const struct onrp_mac *mac, const struct mac_updu *u,
-					uint32_t req)
-{
-	uint32_t cp = mac->par.cluster_period_frames;
-	int32_t ms = onrp_mac_cb_period_ms(u->req.cb_period);
-	struct mac_frames b = {0};
-
-	if (!u->req.ft_mode || ms < 10 || cp == 0 || mac->ft.next_cb <= req) {
-		return b;
-	}
-
-	/* Our last Cluster Beacon at or before the request. */
-	uint32_t prev = mac->ft.next_cb - cp * ((mac->ft.next_cb - req + cp - 1U) / cp);
-
-	b.period = (uint32_t)ms / 10U;
-	b.phase = (prev + u->req.time_to_next_us / 10000U) % b.period;
-	return b;
-}
-
 static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_short,
 		  struct onrp_mac_child *c, uint32_t req, uint32_t frame, struct mac_ft_verdict *v)
 {
@@ -123,7 +101,11 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 		.can_route = u->has_cap && u->cap.op_modes == ONRP_MAC_OP_FT_PT,
 	};
 
-	const struct mac_frames avoid = router_beacons(mac, u, req);
+	const struct mac_frames avoid = mac_ft_router_beacons(mac, u, req);
+
+	v->cb_phase = avoid.phase;
+	v->cb_period = avoid.period;
+	v->cb_n = avoid.n;
 
 	mac_airtime_link(mac, &who, &v->pol, &v->lk);
 	if (mac_sec_on(mac) && !u->secured && !pledge_ok(mac, c)) {
@@ -135,6 +117,8 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 		reject(v, ONRP_MAC_REJECT_NO_RADIO_CAPACITY, t);
 	} else if (!nonce_ok(mac, u)) {
 		reject(v, ONRP_MAC_REJECT_SECURITY_ERROR, t);
+	} else if (mac_ft_route_refuses(mac, c, u->hdr.tx_addr)) {
+		reject(v, ONRP_MAC_REJECT_OTHER, t); /* rule L1 */
 	} else if (other != NULL && other->long_id != u->hdr.tx_addr) {
 		reject(v, ONRP_MAC_REJECT_SHORT_ID_CONFLICT, 0);
 	} else if (c != NULL && c->alloc.valid && c->pol == v->pol &&
@@ -149,7 +133,7 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 	} else if (v->lk.repetition == 0) {
 		/* Random access only: no allocation (4.7). */
 		v->alloc = (struct onrp_mac_alloc){.part = v->lk.length};
-	} else if (mac_ft_alloc_pick(mac, u->hdr.tx_addr, &v->lk, frame, c, &avoid, &v->alloc) !=
+	} else if (mac_ft_alloc_pick(mac, u->hdr.tx_addr, &v->lk, frame, c, &avoid, 0, &v->alloc) !=
 		   0) {
 		reject(v, ONRP_MAC_REJECT_NO_RADIO_CAPACITY, t);
 	}
@@ -173,6 +157,10 @@ static void take(struct onrp_mac *mac, struct onrp_mac_child *c, const struct ma
 	c->pol = vd->pol;
 	c->lk = vd->lk;
 	c->alloc = vd->alloc;
+	c->moving = false;
+	c->cb_phase = vd->cb_phase;
+	c->cb_period = (uint16_t)vd->cb_period;
+	c->cb_n = (uint8_t)vd->cb_n;
 	c->sec = sec;
 	c->last_seen = rx->stf_time;
 	c->rssi_2 = rx->rssi_2;

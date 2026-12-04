@@ -16,6 +16,11 @@
  *     Info). An FT without a Route Info IE ranks behind every one with
  *     it (impl.).
  *  4. None passes 2: the highest RSSI-2 (step 4, "may").
+ *  Never (rule L1, doc/stack/mesh.md section 4): an FT that says "no
+ *  route" (255); its own FT's child; while its own FT says "no route",
+ *  for one Cluster Beacon period per possible level
+ *  (mesh.router_max_cost / 8), an FT whose cost is higher than its own
+ *  was before — that one could be below it.
  *  A pledge (onrp_mac_pledge_set()) takes only FTs whose last beacon
  *  announced joining with the CoJP endpoint (J1, TS 103 874-2 7.2.1.4);
  *  searching every network (5.2c) it notes FTs by Network ID and Long
@@ -131,12 +136,17 @@ static bool quality_ok(const struct onrp_mac_ft_seen *c)
  * doc/stack/mesh.md section 3). */
 #define WEAK_DB 6
 
-bool mac_pt_ft_weak(const struct onrp_mac_ft_seen *c)
+bool mac_rssi_weak(uint8_t min_quality, int16_t rssi_2)
 {
 	int32_t q = 0;
 
-	(void)onrp_mac_code_value(ONRP_MAC_CODE_QUALITY_DB, c->min_quality, &q);
-	return 5 * (int32_t)c->rssi_2 < MIN_SENSITIVITY_DDB + 10 * (q + WEAK_DB);
+	(void)onrp_mac_code_value(ONRP_MAC_CODE_QUALITY_DB, min_quality, &q);
+	return 5 * (int32_t)rssi_2 < MIN_SENSITIVITY_DDB + 10 * (q + WEAK_DB);
+}
+
+bool mac_pt_ft_weak(const struct onrp_mac_ft_seen *c)
+{
+	return mac_rssi_weak(c->min_quality, c->rssi_2);
 }
 
 /* a before b among FTs that pass the quality check (A1). */
@@ -152,7 +162,30 @@ static bool preferred(const struct onrp_mac *mac, const struct onrp_mac_ft_seen 
 	return a->rssi_2 > b->rssi_2;
 }
 
-int mac_pt_choose(const struct onrp_mac *mac)
+bool mac_pt_allowed(const struct onrp_mac *mac, const struct onrp_mac_ft_seen *c)
+{
+	const struct onrp_mac *ft = mac->router_ft;
+
+	if (c->route_cost == ONRP_MAC_ROUTE_COST_NO) {
+		return false;
+	}
+	if (ft == NULL || !ft->running) {
+		return true; /* nothing below it */
+	}
+	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
+		if (ft->ft.child[i].used && ft->ft.child[i].long_id == c->long_id) {
+			return false;
+		}
+	}
+
+	uint64_t wait = (uint64_t)(mac->cfg.mesh.router_max_cost / 8U) *
+			ft->par.cluster_period_frames * ONRP_PHY_FRAME_TICKS;
+
+	return ft->ft.noroute_at == 0 || c->route_cost <= ft->ft.last_cost ||
+	       mac_now(mac) - ft->ft.noroute_at >= wait;
+}
+
+int mac_pt_pick(const struct onrp_mac *mac, uint32_t skip)
 {
 	const struct onrp_mac_pt_state *pt = &mac->pt;
 	int best = -1;
@@ -162,7 +195,8 @@ int mac_pt_choose(const struct onrp_mac *mac)
 		const struct onrp_mac_ft_seen *c = &pt->cand[i];
 		bool ok = quality_ok(c);
 
-		if ((!c->has_cb && !c->has_next) || (mac->pledge && !c->joining)) {
+		if ((skip & (1U << i)) != 0 || (!c->has_cb && !c->has_next) ||
+		    (mac->pledge && !c->joining) || !mac_pt_allowed(mac, c)) {
 			continue;
 		}
 		if (best < 0 || (ok && !best_ok) ||
@@ -172,6 +206,15 @@ int mac_pt_choose(const struct onrp_mac *mac)
 			best_ok = ok;
 		}
 	}
+	return best;
+}
+
+int mac_pt_choose(const struct onrp_mac *mac)
+{
+	const struct onrp_mac_pt_state *pt = &mac->pt;
+	int best = mac_pt_pick(mac, 0);
+	bool best_ok = best >= 0 && quality_ok(&pt->cand[best]);
+
 	if (best >= 0) {
 		const struct onrp_mac_ft_seen *c = &pt->cand[best];
 

@@ -57,7 +57,7 @@ ZTEST(mac_cfg_keys, test_cfg_keys)
 	 * rach.length_slots and security.mode went; 4.5: mesh.*, 4. Then the
 	 * registered policies' tunable fields: default's 3, and those of
 	 * policies other tests registered before. */
-	zassert_equal(n - air, 34);
+	zassert_equal(n - air, 36);
 	zassert_true(air >= 3, "%u", air);
 }
 

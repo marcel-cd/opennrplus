@@ -170,6 +170,7 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 	mac_ft_data_due(mac, now, f);
 	mac_ft_child_forget(mac, now);
 	mac_ft_route_tick(mac, now); /* E1 */
+	mac_ft_hold_tick(mac, now);  /* H1 */
 	/* 5.1.2 step 6: re-measure once scanStatusValid has run out. */
 	if (ft->scanned && !ft->rescan && now >= ft->scan_valid_until) {
 		mac_ft_scan_start(mac, now, true);

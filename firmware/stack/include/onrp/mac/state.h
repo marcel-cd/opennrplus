@@ -27,6 +27,7 @@ extern "C" {
 
 #define ONRP_MAC_CHAN_MAX   16U /* candidate channels (band 1: 11) */
 #define ONRP_MAC_CAND_MAX   8U  /* FTs a PT remembers per search pass */
+#define ONRP_MAC_BACKUPS    2U  /* ... and keeps with its choice (4.5c) */
 #define ONRP_MAC_NONCES     3U  /* Beacon Nonces the FT accepts (impl., doc/stack/mac.md) */
 /* ONRP_MAC_TB_MAX: <onrp/mac/state_data.h>. */
 /* Largest association-signalling PDU before padding, MIC included (ours:
@@ -119,6 +120,14 @@ struct onrp_mac_child {
 	 * the RSSI it heard it with, whether it came plain (a pledge); the
 	 * asker it was made a router for (0: by the edge rule). */
 	uint32_t route_for;
+	/* A move of its slot (4.5c, ft_move.c): the old one, served too until
+	 * it is heard in the new one; as a router its beacon frames (its
+	 * request's Time to next), which a new one keeps out of. */
+	bool moving;
+	struct onrp_mac_alloc old;
+	uint32_t cb_phase;
+	uint16_t cb_period;
+	uint8_t cb_n;
 	uint64_t ask_at;
 	uint32_t ask_for;
 	int8_t ask_rssi;
@@ -173,11 +182,13 @@ struct onrp_mac_ft_state {
 	uint16_t carrier;     /* cluster channel */
 	uint64_t frame0;      /* start of frame 0 */
 	struct onrp_mac_ft_anchor anc;
-	/* A router's FT (onrp_mac_ft_follow()): its frame n is its PT's frame
-	 * n + off; the PT's slot reserved; waiting for the PT's slot before
+	/* A router's FT (onrp_mac_ft_follow()): its frame n starts delta
+	 * ticks after its PT's frame n + off (rule N1: |delta| < half a
+	 * frame); the PT's slot reserved; waiting for the PT's slot before
 	 * its first beacon. */
 	const struct onrp_mac *follow;
 	uint32_t off;
+	int32_t delta;
 	struct onrp_mac_ft_resv resv[ONRP_MAC_FT_RESV];
 	bool wait;
 	uint32_t door_phase;  /* door frames: f % rach.every_frames == door_phase */
@@ -195,6 +206,9 @@ struct onrp_mac_ft_state {
 	uint8_t n_chan;
 	uint8_t scan_ix;      /* channel being measured */
 	uint8_t scan_retry;
+	uint16_t scan_left;   /* frames of it still to measure */
+	uint16_t scan_run;    /* ... in the measurement with the radio */
+	int8_t scan_max[ONRP_PHY_SUBSLOTS_PER_FRAME]; /* its subslots' highest RSSI-1 */
 	bool rescan;          /* a re-scan while beaconing */
 	bool scanned;         /* channel from a scan (else radio.channel) */
 	uint32_t scan_seq;
@@ -203,6 +217,12 @@ struct onrp_mac_ft_state {
 	uint32_t nonce[ONRP_MAC_NONCES]; /* the last Beacon Nonces, newest first */
 	uint32_t route_sink;
 	uint8_t route_cost;
+	/* A router (4.5c, L1, H1): its cost before it said "no route", and
+	 * since when it says so (0: it has a route). */
+	uint8_t last_cost;
+	uint64_t noroute_at;
+	uint64_t letgo_at;    /* ... it lets its children go since (H1, ft_hold.c) */
+	bool mem_full;        /* "memory full" in every answer (onrp_mac_memory_full_set()) */
 	/* Frame map, door, last-minute scan, children (4.2e) */
 	struct onrp_mac_fmap_info fm;
 	uint32_t next_door;   /* frame of the next door RX */

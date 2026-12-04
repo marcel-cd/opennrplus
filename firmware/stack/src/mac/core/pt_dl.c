@@ -56,6 +56,15 @@ int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	if (dp.has_route) {
 		mac_pt_route_ie(mac, &dp.route_ie); /* E1 */
 	}
+	if (dp.has_alloc) {
+		mac_pt_alloc_moved(mac, &dp.alloc, mac_pt_frame_of(mac, rx->stf_time), now); /* 4.5c */
+	}
+	if (d->held != dp.mem_full) {
+		/* H1: its SDUs wait while the FT's answers say "memory full". */
+		d->held = dp.mem_full;
+		mac_log(mac, ONRP_MAC_LOG_INF, "PT: 0x%08x %s", (unsigned int)mac->pt.ft.long_id,
+			d->held ? "has no room: SDUs wait" : "has room again");
+	}
 	if (dp.sdu != NULL) {
 		mac->stats.data.rx++;
 		*sdu = true;

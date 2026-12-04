@@ -95,8 +95,33 @@ uint64_t mac_pt_ra_window_len(const struct onrp_mac *mac)
 	return ONRP_PHY_FRAME_TICKS + tail * S;
 }
 
+/* While it keeps its slot (a mode change, 4.5b): [lo, hi) not over one
+ * of its occurrences either, the radio's gap and a subslot around them
+ * (rule T3: one plan per radio; found in 4.5c — the answer window of a
+ * router giving its role back met a DL window of its slot every 10
+ * frames). */
+static bool slot_free(const struct onrp_mac *mac, uint64_t lo, uint64_t hi)
+{
+	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
+	uint64_t gap = (c->timing_valid ? c->timing[onrp_phy_profile(mac->env->phy)].gap : 0U) + S;
+
+	if (as->state != ONRP_MAC_ASSOC_DONE || !as->alloc.valid) {
+		return true;
+	}
+	for (uint32_t g = mac_pt_frame_of(mac, lo) - 1U; g <= mac_pt_frame_of(mac, hi); g++) {
+		uint64_t at = mac_pt_frame_start(mac, g);
+
+		if (mac_alloc_in(&as->alloc, g) && hi > at + as->ul_start * S - gap &&
+		    lo < at + (uint64_t)(as->dl_start + as->len) * S + gap) {
+			return false;
+		}
+	}
+	return true;
+}
+
 /* LBT, transmission and (requests) the response window stay clear of
- * the Cluster Beacon window. */
+ * the Cluster Beacon window and its own slot. */
 static bool clear(const struct onrp_mac *mac, uint32_t f, uint64_t t)
 {
 	uint64_t lo = t - U, hi = t + mac->pt.ra.subslots * S, clo, chi;
@@ -104,7 +129,8 @@ static bool clear(const struct onrp_mac *mac, uint32_t f, uint64_t t)
 	if (mac->pt.ra.job == MAC_RA_REQUEST || mac->pt.ra.job == MAC_RA_DATA) {
 		hi = mac_pt_ra_window_open(mac, f, t) + mac_pt_ra_window_len(mac);
 	}
-	return !mac_pt_cb_window(mac, &clo, &chi) || hi < clo || lo > chi;
+	return (!mac_pt_cb_window(mac, &clo, &chi) || hi < clo || lo > chi) &&
+	       slot_free(mac, lo, hi);
 }
 
 void mac_pt_ra_plan(struct onrp_mac *mac, uint64_t now)

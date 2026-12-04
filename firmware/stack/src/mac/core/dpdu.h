@@ -45,6 +45,8 @@ struct mac_dpdu_tx {
 	uint8_t route;         /* OpenNR+ route IE (4.5, E1): 0 none, 1 route, 2 no longer */
 	const struct onrp_mac_route_ie *route_ch; /* ... its channels to keep off */
 	const struct onrp_mac_ask_ie *ask; /* PT: "route for me" it heard (4.5b), or NULL */
+	bool mem_full;         /* FT: RD Status IE "memory full" (4.5c, H1) */
+	const struct onrp_mac_ie_val *alloc; /* FT: a Resource Allocation IE, a move (4.5c) */
 	const uint8_t *sdu;    /* user plane flow 1 */
 	uint16_t sdu_len;
 	uint8_t subslots;      /* fill the part: TBS of this length at radio.mcs */
@@ -76,6 +78,9 @@ struct mac_dpdu_rx {
 	bool has_route;        /* the OpenNR+ route IE (4.5) ... */
 	bool route;            /* ... route (1) or no longer (0) */
 	struct onrp_mac_route_ie route_ie;
+	bool mem_full;         /* PT: its FT says "memory full" (RD Status IE, 4.5c) */
+	bool has_alloc;        /* PT: a new slot from its FT (Resource Allocation IE, 4.5c) */
+	struct onrp_mac_res_alloc alloc;
 	bool has_ask;          /* FT: a member passes on "route for me" (4.5b) */
 	struct onrp_mac_ask_ie ask;
 	const uint8_t *sdu;    /* into buf */

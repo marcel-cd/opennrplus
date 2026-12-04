@@ -108,6 +108,12 @@ void mac_pt_t2_apply(struct onrp_mac *mac, const struct onrp_mac_time_corr *tc, 
 			pt->expect = 0;
 		}
 		mac_log(mac, ONRP_MAC_LOG_INF, "PT: grid by T2, Cluster Beacons not followed");
+	} else if (pt->t_cb != 0 && !pt->cb_open) {
+		/* A Cluster Beacon window planned on the old anchor (it still
+		 * follows them: a mode change, 4.5b): its time and guard from
+		 * the new one — opened with the old plan's wake-up and the new
+		 * anchor's guard it came 0.4 ms too late (simulator, 4.5c). */
+		mac_pt_cb_plan(mac, now);
 	}
 }
 

@@ -14,7 +14,9 @@
  *    its own counter), plain from a pledge. PLCF type 2 format 001 to the
  *    broadcast Short RD ID, which a continuous RX receives, with LBT as
  *    random access (5.3.3; any device may broadcast once it chose a
- *    channel, 5.2.2). Not while its own FT runs (T3), not in a network
+ *    channel, 5.2.2), at a random moment of the first 200 ms (rule N1:
+ *    nodes that lost their parent together ask apart); the channel's
+ *    search window opens after it. Not while its own FT runs (T3), not in a network
  *    without routers (mesh.routers_per_parent 0), not a pledge searching
  *    every network (it has no Network ID to send with).
  *  - A member that listens always (its link's always_listen, 4.7,
@@ -35,6 +37,8 @@
 #include "data_priv.h"
 
 #define S ((uint64_t)ONRP_PHY_SUBSLOT_TICKS)
+/* The ask goes up to this much after the earliest moment (rule N1). */
+#define ASK_SPREAD ((uint32_t)(20U * ONRP_PHY_FRAME_TICKS))
 
 static bool ft_runs(const struct onrp_mac *mac)
 {
@@ -94,7 +98,9 @@ uint64_t mac_pt_ask(struct onrp_mac *mac, uint64_t now, uint64_t t)
 	}
 
 	const struct onrp_phy_tx tx = {
-		.start_time = mac_earliest(mac, now, ONRP_PHY_OP_TX) + MAC_STF_GI_TICKS,
+		/* N1: nodes that search in step do not ask at one moment. */
+		.start_time = mac_earliest(mac, now, ONRP_PHY_OP_TX) + MAC_STF_GI_TICKS +
+			      mac->env->random(mac->env->ctx) % ASK_SPREAD,
 		.handle = MAC_HANDLE(mac, MAC_H_PT_ASK, ++pt->ask_seq),
 		.carrier = carrier,
 		.receiver_id = ONRP_PHY_SHORT_ID_BROADCAST,

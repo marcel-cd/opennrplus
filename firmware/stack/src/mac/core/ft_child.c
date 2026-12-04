@@ -83,6 +83,10 @@ bool mac_ft_span_used(const struct onrp_mac *mac, uint32_t f, uint64_t span)
 		    (mac_alloc_span(&mac->ft.fm, &c->alloc) & span) != 0) {
 			return true;
 		}
+		if (c->used && c->moving && mac_alloc_in(&c->old, f) &&
+		    (mac_alloc_span(&mac->ft.fm, &c->old) & span) != 0) {
+			return true; /* its old slot, until it took the new one (4.5c) */
+		}
 	}
 	return mac_ft_resv_hit(mac, f, span); /* a router's parent slot (4.5) */
 }
