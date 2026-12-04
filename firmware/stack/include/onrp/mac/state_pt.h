@@ -60,6 +60,7 @@ struct onrp_mac_pt_assoc {
 	bool appointed;       /* the parent made it a router (route IE, E1) */
 	struct onrp_mac_route_ie avoid; /* ... and the channels near it, for the cell */
 	uint64_t idle_since;  /* a router: its cell without a child since (0: has one) */
+	bool had_child;       /* ... a child since it was made (E1: its first one) */
 	bool was_assoc;       /* setup cause "re-association after error" */
 	uint64_t hold_until;  /* no request to hold_ft before (rejectTime) */
 	uint32_t hold_ft;

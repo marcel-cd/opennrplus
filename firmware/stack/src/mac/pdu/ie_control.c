@@ -204,7 +204,7 @@ int mac_enc_route(const struct onrp_mac_route_ie *x, struct mac_wr *w)
 {
 	TX_CHECK(x->n_ch <= ONRP_MAC_ROUTE_CH_MAX);
 	w8(w, ONRP_MAC_PROP_ROUTE);
-	w8(w, ((uint32_t)x->route << 7) | x->n_ch);
+	w8(w, ((uint32_t)x->route << 7) | ((uint32_t)x->need << 6) | x->n_ch);
 	for (uint8_t i = 0; i < x->n_ch; i++) {
 		TX_CHECK(x->ch[i] <= ONRP_MAC_CHANNEL_MAX);
 		w16(w, x->ch[i]);
@@ -238,7 +238,8 @@ int mac_dec_escape(struct mac_rd *r, struct onrp_mac_ie_val *v)
 		(void)r8(r);
 		o = r8(r);
 		v->prop = ONRP_MAC_PROP_ROUTE;
-		v->route.route = (o >> 7) != 0; /* reserved bits ignored (6.4.1) */
+		v->route.route = (o >> 7) != 0;
+		v->route.need = ((o >> 6) & 1U) != 0; /* reserved bits ignored (6.4.1) */
 		v->route.n_ch = (uint8_t)ONRP_MIN(o & 0x07U, ONRP_MAC_ROUTE_CH_MAX);
 		for (uint8_t i = 0; i < v->route.n_ch; i++) {
 			v->route.ch[i] = r16(r) & 0x1FFFU;

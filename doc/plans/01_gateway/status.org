@@ -142,6 +142,12 @@ progress · =[X]= done
     level within 2 s), only routers look around, a better parent taken once
     (after 950 s), equal parents never traded, a router's own uplink back
     caught; no overlap, nothing lost
+  - [-] 4.5n The stack node: one object for the network on a device, with hooks
+    (=doc/developer/node.org=); the node and gateway apps keep only their own
+    logic — before 4.5d-2. 4.5n-1 done 2026-12-04: every simulator scenario
+    runs on the node (with the old sequence numbers every printed number as
+    before); a member keeps its data flow across parents; a router made on
+    need waits for its first child (E1, the user: “a”)
   - [-] 4.5d Downlink, joining and keys over hops: source routes and flooding,
     the join through routers and open in the whole tree, keys and settings to
     routers — 4.5d-1 done 2026-12-04, simulator: a downlink over 3 hops by

@@ -100,9 +100,12 @@ ZTEST(mesh_who, test_hall)
 	for (uint8_t k = 2; k <= 4; k++) {
 		struct mesh *m = setup(70 + k, k, true);
 
-		/* The last routers start some 170 s in (a scan of 2 s per
-		 * channel, 4.5c): past their mesh.router_idle_s. */
-		mesh_run(m, 600000, 10000);
+		/* The last routers start some 300 s in (a scan of 2 s per
+		 * channel, 4.5c); one made on need waits for its first child
+		 * the longest search pause and two passes (E1: 600 + 2 × 20 s;
+		 * in the hall the askers mostly join another router): past
+		 * that. */
+		mesh_run(m, 900000, 10000);
 		mesh_print(m);
 		judge(m, name[k - 2], k, true);
 	}

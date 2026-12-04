@@ -34,10 +34,10 @@ ZTEST(mesh_appoint, test_parent_appoints)
 
 	struct onrp_mac_child_info ci;
 
-	zassert_ok(onrp_mac_child_get(&m->node[gw].ft, 0, &ci));
+	zassert_ok(onrp_mac_child_get(&m->node[gw].dev.ft, 0, &ci));
 	zassert_true(ci.ft_mode, "the gateway's child routes");
-	zassert_equal(onrp_mac_stats(&m->node[gw].ft)->appointed, 1);
-	zassert_equal(onrp_mac_stats(&m->node[c].pt)->appointed, 1);
+	zassert_equal(onrp_mac_stats(&m->node[gw].dev.ft)->appointed, 1);
+	zassert_equal(onrp_mac_stats(&m->node[c].dev.pt)->appointed, 1);
 	zassert_equal(mesh_parent(m, c), gw);
 	zassert_equal(mesh_parent(m, leaf), c);
 	for (int i = 1; i < m->n; i++) {

@@ -253,13 +253,15 @@ struct onrp_mac_airtime_ie {
  * routers' — for the new router's cell to keep off (doc/stack/mesh.org
  * section 12). On air (impl.): ONRP_MAC_IE_ESCAPE (length 2 + 2n):
  * sub-type octet ONRP_MAC_PROP_ROUTE, then Route (1 bit: 1 route, 0 no
- * longer) | reserved (4) | n (3 bits, 0..6), then n × (reserved (3) |
- * channel (13), big endian). */
+ * longer) | Need (1 bit: for a node that asked, "route for me"; it waits
+ * longer for its first child, E1) | reserved (3) | n (3 bits, 0..6), then
+ * n × (reserved (3) | channel (13), big endian). */
 #define ONRP_MAC_PROP_ROUTE 0x04U
 #define ONRP_MAC_ROUTE_CH_MAX 6U
 
 struct onrp_mac_route_ie {
 	bool route;
+	bool need;
 	uint8_t n_ch;
 	uint16_t ch[ONRP_MAC_ROUTE_CH_MAX];
 };

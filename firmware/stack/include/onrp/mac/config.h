@@ -103,7 +103,8 @@ struct onrp_mac_cfg {
 		uint8_t router_max_cost;
 		uint8_t cost;          /* enum onrp_mac_cost */
 		/* A router without a child this long gives the role back (the
-		 * user 2026-12-03: "yes b"). */
+		 * user 2026-12-03: "yes b"); one made on need waits for its
+		 * first child search_pause_max_s and two passes (E1, 4.5n). */
 		uint16_t router_idle_s;
 		/* A router that lost its parent holds its children this long
 		 * before it lets them go (rule H1). */

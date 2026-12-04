@@ -37,4 +37,9 @@ if(CONFIG_ONRP_STACK)
   # src/net/sources.cmake; 4.3a, doc/stack/dlc.org).
   include(${CMAKE_CURRENT_LIST_DIR}/src/net/sources.cmake)
   zephyr_library_sources(${ONRP_DLC_CVG_SOURCES} ${ONRP_NET_SOURCES} ${ONRP_NET_MAC_SOURCES})
+
+  # The node over them (plain C, src/node/sources.cmake; 4.5n,
+  # doc/stack/node.org).
+  include(${CMAKE_CURRENT_LIST_DIR}/src/node/sources.cmake)
+  zephyr_library_sources(${ONRP_NODE_SOURCES})
 endif()

@@ -30,6 +30,7 @@ doc/
 │   ├── dlc.org
 │   ├── mac.org
 │   ├── mesh.org
+│   ├── node.org
 │   └── sim.org
 ├── plans/                  numbered plans, one folder each
 │   └── 01_gateway/
@@ -127,6 +128,10 @@ doc/
 - [[file:stack/mac.org][stack/mac.org]] :: Single-hop MAC: steps 4.2a–f, frame
   layout, parameters, association, data on the allocation with HARQ, T2
   implementation, link HPC, keep-alive, HARQ fast path, bench tests
+
+- [[file:stack/node.org][stack/node.org]] :: The stack node inside (plan
+  4.5n): what it holds, the environment that runs it (simulator, Zephyr),
+  one way in for the MAC's indications, the hooks, its files
 
 - [[file:stack/mesh.org][stack/mesh.org]] :: The mesh (plan 4.5), the design
   decided 2026-12-03, not built: who routes, how a network comes up, loops, a

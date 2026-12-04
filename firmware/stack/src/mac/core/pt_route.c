@@ -19,6 +19,7 @@
  */
 
 #include <onrp/mac/core.h>
+#include <onrp/util.h>
 
 #include "data_priv.h"
 
@@ -45,6 +46,7 @@ void mac_pt_route_ie(struct onrp_mac *mac, const struct onrp_mac_route_ie *ie)
 		return;
 	}
 	as->appointed = route;
+	as->had_child = false;
 	mac->stats.appointed += route;
 	mac_log(mac, ONRP_MAC_LOG_INF, "PT: 0x%08x %s", (unsigned int)mac->pt.ft.long_id,
 		route ? "makes it a router" : "ends its routing");
@@ -54,22 +56,38 @@ void mac_pt_route_ie(struct onrp_mac *mac, const struct onrp_mac_route_ie *ie)
 	indicate(mac, route);
 }
 
-/* Its cell without a child for mesh.router_idle_s: the role back (the
- * user's choice b, 2026-12-03) — the node stops its FT, the mode change
- * says PT only. */
+/* How long its cell waits without a child (E1): mesh.router_idle_s. Made
+ * for a node that asked (the route IE's Need), it waits for its first
+ * child at least the longest pause between search passes and two passes
+ * (the user 2026-12-04, "a"): the asker's pass may have gone by its
+ * channel before the cell opened, then pause up to
+ * mesh.search_pause_max_s; within that it comes by once more. */
+static uint64_t idle_limit(const struct onrp_mac *mac)
+{
+	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	uint64_t t = ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.mesh.router_idle_s * 1000U);
+	uint64_t need = ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.mesh.search_pause_max_s * 1000U) +
+			2U * mac_pt_search_pass(mac);
+
+	return as->avoid.need && !as->had_child ? ONRP_MAX(t, need) : t;
+}
+
+/* Its cell without a child for idle_limit(): the role back (the user's
+ * choice b, 2026-12-03) — the node stops its FT, the mode change says PT
+ * only. */
 static bool idle(struct onrp_mac *mac, const struct onrp_mac *ft, uint64_t now)
 {
 	struct onrp_mac_pt_assoc *as = &mac->pt.as;
 
 	if (ft->state != ONRP_MAC_STATE_BEACON || mac_ft_child_count(ft) > 0) {
+		as->had_child |= mac_ft_child_count(ft) > 0;
 		as->idle_since = 0;
 		return false;
 	}
 	if (as->idle_since == 0) {
 		as->idle_since = now;
 	}
-	return now - as->idle_since >=
-	       ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.mesh.router_idle_s * 1000U);
+	return now - as->idle_since >= idle_limit(mac);
 }
 
 void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now)
@@ -86,7 +104,7 @@ void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now)
 		as->idle_since = 0;
 		mac->stats.gave_back++;
 		mac_log(mac, ONRP_MAC_LOG_INF, "PT: no child for %u s, gives the role back",
-			mac->cfg.mesh.router_idle_s);
+			(unsigned int)(idle_limit(mac) / ONRP_PHY_MS_TO_TICKS(1000U)));
 		indicate(mac, false);
 		return;
 	}

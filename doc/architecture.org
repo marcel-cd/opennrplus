@@ -597,7 +597,11 @@ settings (A1, E1).
     (re-associates as PT only); its parent then appoints on need only (“route
     for me”): the next at the edge would be idle too (decided by the user
     2026-12-03, “yes b”, after a simulated hall where 14 of 19 routers had no
-    child). A node without a parent asks with “route for me”, an RD Broadcast
+    child). A router made on need (the route IE says so) waits for its first
+    child at least =mesh.search_pause_max_s= and two search passes instead:
+    the asker may pause that long between passes (decided by the user
+    2026-12-04, “a”; with 300 s an asker could miss router after router). A
+    node without a parent asks with “route for me”, an RD Broadcast
     that names nobody (decided by the user 2026-12-03, “1a”); members that
     listen always and may route pass it on, the parent appoints the one that
     heard it best — one router per asker, the limit holds. The parent names

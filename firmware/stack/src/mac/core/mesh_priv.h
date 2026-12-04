@@ -126,12 +126,13 @@ bool mac_ft_route_refuses(const struct onrp_mac *mac, const struct onrp_mac_chil
 /* The next parent (pt_lost.c): the best allowed candidate not in skip
  * (bit i: cand[i]), or -1 (pt_select.c); keep the two after the chosen
  * one; a pass's channels from a random one, the backups' first in the
- * first pass after a loss; done with them and one is there; the pause
- * before the next pass. */
+ * first pass after a loss; done with them and one is there; how long a
+ * pass takes; the pause before the next pass. */
 int mac_pt_pick(const struct onrp_mac *mac, uint32_t skip);
 void mac_pt_backups_take(struct onrp_mac *mac, int chosen);
 void mac_pt_search_order(struct onrp_mac *mac);
 bool mac_pt_backups_done(const struct onrp_mac *mac);
+uint64_t mac_pt_search_pass(const struct onrp_mac *mac);
 uint64_t mac_pt_search_pause(const struct onrp_mac *mac);
 
 /* A router without a route (rule H1, ft_hold.c): the FT lets its

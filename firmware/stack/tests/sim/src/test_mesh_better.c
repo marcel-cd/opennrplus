@@ -60,8 +60,8 @@ static void until_under(struct mesh *m, int l, int p)
 static bool gw_has(const struct mesh *m, int i, uint32_t via)
 {
 	for (unsigned int k = 0; k < ONRP_NET_REG_MAX; k++) {
-		if (m->node[GW].net.reg[k].node == m->node[i].long_id &&
-		    m->node[GW].net.reg[k].via == via) {
+		if (m->node[GW].dev.net.reg[k].node == m->node[i].long_id &&
+		    m->node[GW].dev.net.reg[k].via == via) {
 			return true;
 		}
 	}
@@ -101,7 +101,7 @@ ZTEST(mesh_better, test_appears)
 	mesh_run(m, 30000, 5000);
 	m->node[l].got = 0;
 	m->node[l].max_gap = 0;
-	was = m->node[b].ft.ft.route_cost;
+	was = m->node[b].dev.ft.ft.route_cost;
 	t0 = onrp_sim_now(&w);
 	onrp_sim_link_loss_set(&w, m->node[GW].ix, m->node[b].ix, gb);
 	for (int s = 0; s < 1800 && mesh_parent(m, b) != GW; s += 10) {
@@ -110,11 +110,11 @@ ZTEST(mesh_better, test_appears)
 	printf("mesh better: B to the gateway after %llu s (its cost %u, was %u through A); "
 	       "%u looks; L: %u reports, longest gap %llu ms, %u lost, link lost %u\n",
 	       (unsigned long long)((onrp_sim_now(&w) - t0) / ONRP_PHY_MS_TO_TICKS(1000)),
-	       m->node[b].ft.ft.route_cost, was, (unsigned int)m->node[b].pt.stats.looks,
+	       m->node[b].dev.ft.ft.route_cost, was, (unsigned int)m->node[b].dev.pt.stats.looks,
 	       m->node[l].got, (unsigned long long)(m->node[l].max_gap / ONRP_PHY_TICKS_PER_MS),
-	       (unsigned int)m->node[l].sent_lost, (unsigned int)m->node[l].pt.stats.lost);
+	       (unsigned int)m->node[l].sent_lost, (unsigned int)m->node[l].dev.pt.stats.lost);
 	zassert_equal(mesh_parent(m, b), GW, "B moved");
-	zassert_equal(m->node[b].pt.stats.moves, 1);
+	zassert_equal(m->node[b].dev.pt.stats.moves, 1);
 	/* 4.5d: the downlink follows the move once B's Route Register is in
 	 * (one sent before takes the old path: lost there — end to end only
 	 * QoS 1 repeats it, 4.5f). */
@@ -125,7 +125,7 @@ ZTEST(mesh_better, test_appears)
 
 	uint32_t was_dl = m->node[l].dl_got;
 
-	zassert_true(onrp_net_send(&m->node[GW].net, &m->node[GW].ft, m->node[l].long_id,
+	zassert_true(onrp_net_send(&m->node[GW].dev.net, &m->node[GW].dev.ft, m->node[l].long_id,
 				   ONRP_CVG_EP_APP, (const uint8_t *)"moved", 5) > 0);
 	for (int s = 0; s < 20 && m->node[l].dl_got == was_dl; s++) {
 		mesh_run(m, 1000, 5000);
@@ -135,9 +135,9 @@ ZTEST(mesh_better, test_appears)
 	zassert_equal(m->node[l].dl_got, was_dl + 1U);
 	zassert_equal(m->node[l].dl_hops, 2, "G → B → L");
 	mesh_run(m, 1200000, 5000);
-	zassert_equal(m->node[b].pt.stats.moves, 1, "no move back in 20 min");
+	zassert_equal(m->node[b].dev.pt.stats.moves, 1, "no move back in 20 min");
 	zassert_equal(mesh_parent(m, l), b, "L stayed with B");
-	zassert_equal(m->node[l].pt.stats.lost, 0, "L noticed nothing");
+	zassert_equal(m->node[l].dev.pt.stats.lost, 0, "L noticed nothing");
 	zassert_equal(m->node[l].sent_lost, 0, "no report lost");
 	sane(m);
 }
@@ -165,17 +165,17 @@ ZTEST(mesh_better, test_equal_noisy)
 		mesh_run(m, 10000, 5000);
 	}
 	zassert_equal(mesh_parent(m, l), b, "L under B");
-	for (int s = 0; s < 600 && !(m->node[a1].ft.running && m->node[a2].ft.running); s += 10) {
+	for (int s = 0; s < 600 && !(m->node[a1].dev.ft.running && m->node[a2].dev.ft.running); s += 10) {
 		mesh_run(m, 10000, 5000);
 	}
-	zassert_true(m->node[a1].ft.running && m->node[a2].ft.running, "A1 and A2 route");
+	zassert_true(m->node[a1].dev.ft.running && m->node[a2].dev.ft.running, "A1 and A2 route");
 	p = mesh_parent(m, b);
 	mesh_run(m, 1800000, 5000);
 	printf("mesh better, two equal parents: B under %d, then %d; %u looks, %u moves; "
 	       "L lost %u\n",
-	       p, mesh_parent(m, b), (unsigned int)m->node[b].pt.stats.looks,
-	       (unsigned int)m->node[b].pt.stats.moves, (unsigned int)m->node[l].pt.stats.lost);
-	zassert_equal(m->node[b].pt.stats.moves, 0, "no swinging");
+	       p, mesh_parent(m, b), (unsigned int)m->node[b].dev.pt.stats.looks,
+	       (unsigned int)m->node[b].dev.pt.stats.moves, (unsigned int)m->node[l].dev.pt.stats.lost);
+	zassert_equal(m->node[b].dev.pt.stats.moves, 0, "no swinging");
 	zassert_equal(mesh_parent(m, b), p);
 	sane(m);
 }
@@ -202,7 +202,7 @@ ZTEST(mesh_better, test_own_uplink_back)
 	mesh_start(m);
 	until_under(m, l, a);
 	mesh_run(m, 30000, 5000);
-	k = onrp_net_pdu_build(&m->node[a].net, BACKEND, ONRP_CVG_EP_APP, 0, 0, 0,
+	k = onrp_net_pdu_build(&m->node[a].dev.net, BACKEND, ONRP_CVG_EP_APP, 0, 0, 0,
 			       (const uint8_t *)"mine", 4, 0, sizeof(pdu), pdu, sizeof(pdu), &taken);
 	zassert_true(k > 0);
 
@@ -212,17 +212,17 @@ ZTEST(mesh_better, test_own_uplink_back)
 					   .len = (uint16_t)k};
 
 	t0 = onrp_sim_now(&w);
-	zassert_equal(onrp_net_on_mac_data(&m->node[a].net, &m->node[a].ft, &d, &out), -ELOOP);
-	zassert_equal(m->node[a].pt.stats.loops, 1, "A left its parent");
+	zassert_equal(onrp_net_on_mac_data(&m->node[a].dev.net, &m->node[a].dev.ft, &d, &out), -ELOOP);
+	zassert_equal(m->node[a].dev.pt.stats.loops, 1, "A left its parent");
 	for (int s = 0; s < 120 && mesh_parent(m, a) != GW; s += 5) {
 		mesh_run(m, 5000, 5000);
 	}
 	printf("mesh better, own uplink back: A left the gateway (rule L1, 4), back after %llu ms; "
 	       "L lost %u, %u reports lost\n",
 	       (unsigned long long)((m->node[a].assoc_at - t0) / ONRP_PHY_TICKS_PER_MS),
-	       (unsigned int)m->node[l].pt.stats.lost, (unsigned int)m->node[l].sent_lost);
+	       (unsigned int)m->node[l].dev.pt.stats.lost, (unsigned int)m->node[l].sent_lost);
 	zassert_equal(mesh_parent(m, a), GW, "A back with the gateway");
-	zassert_equal(m->node[l].pt.stats.lost, 0, "L held");
+	zassert_equal(m->node[l].dev.pt.stats.lost, 0, "L held");
 	mesh_run(m, 20000, 5000);
 	sane(m);
 }

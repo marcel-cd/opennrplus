@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Multi-hop scenarios (plan 4.5): a gateway, routers and leaves, each with
- * its data service, in one simulated world. A router is a PT and an FT on
- * one radio (<onrp/phy/mux.h>, onrp_mac_ft_follow()). Every associated
+ * Multi-hop scenarios (plan 4.5): a gateway, routers and leaves, each a
+ * node (<onrp/node.h>, 4.5n) in one simulated world: a gateway the sink,
+ * the others members that may route (routers) or not (leaves). Every associated
  * node reports to the backend at a fixed pace; the gateway counts what
  * arrives per node — how many, over how many hops, the longest time
  * without one. Roles and channels are set by hand (4.5a): a node looks
@@ -18,8 +18,7 @@
 #include <stdint.h>
 
 #include <onrp/mac.h>
-#include <onrp/net.h>
-#include <onrp/phy/mux.h>
+#include <onrp/node.h>
 #include <onrp/sim.h>
 
 #define MESH_MAX   40
@@ -31,24 +30,13 @@ enum mesh_kind {
 	MESH_LEAF,
 };
 
-struct mesh_node;
-
-/* What an indication belongs to: the node, its PT or its FT. */
-struct mesh_side {
-	struct mesh_node *nd;
-	bool ft;
-};
-
 struct mesh_node {
 	enum mesh_kind kind;
 	int ix;                 /* the simulator's node */
 	uint32_t long_id;
-	struct onrp_mac pt;     /* router, leaf */
-	struct onrp_mac ft;     /* gateway, router */
-	struct onrp_phy_mux mux; /* router */
-	struct onrp_net net;
-	struct mesh_side side[2];
-	bool on_word;           /* router: its FT starts when its parent appoints it (E1) */
+	struct onrp_node dev;   /* its node: dev.pt, dev.ft, dev.mux, dev.net */
+	bool by_hand;           /* a router set by hand (4.5a): the test starts its FT,
+				 * not its parent's word (E1) */
 	bool late;              /* not started by mesh_start(): mesh_start_node() */
 	/* What happened */
 	bool assoc;             /* the PT is associated */
@@ -84,9 +72,8 @@ struct mesh *mesh_init(struct onrp_sim *w);
 int mesh_gw(struct mesh *m, int32_t x, int32_t y, uint16_t cell);
 int mesh_router(struct mesh *m, int32_t x, int32_t y, uint16_t up, uint16_t cell);
 int mesh_leaf(struct mesh *m, int32_t x, int32_t y, uint16_t up);
-/* A node that may route (plan 4.5b, rule E1): a PT and an FT like a
- * router, its FT started on its parent's word (ONRP_MAC_IND_ROUTE) and
- * stopped when that ends. */
+/* A node that may route (plan 4.5b, rule E1): its FT started on its
+ * parent's word and stopped when that ends (the node does it). */
 int mesh_capable(struct mesh *m, int32_t x, int32_t y, uint16_t up, uint16_t cell);
 
 void mesh_start(struct mesh *m);

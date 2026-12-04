@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-/* The multi-hop scenarios' nodes and their data (mesh_net.h). */
+/* The multi-hop scenarios' nodes and their data (mesh_net.h): each one a
+ * node (<onrp/node.h>, 4.5n) on the simulator's environment; the hooks
+ * count what happens. */
 
 #include <stdio.h>
 #include <string.h>
@@ -9,14 +11,14 @@
 #include <zephyr/sys/byteorder.h>
 #include <zephyr/ztest.h>
 
+#include <onrp/sim/node_env.h>
+
 #include "mesh_net.h"
 #include "scenario.h"
 
-#define BACKEND 0xFFFFFFFEU
-
 static struct mesh mesh;
 
-static const struct onrp_net_ep eps[] = {
+static const struct onrp_node_ep eps[] = {
 	{ONRP_CVG_EP_APP},
 };
 
@@ -37,10 +39,10 @@ static struct mesh_node *by_id(uint32_t long_id)
 	return NULL;
 }
 
-/* The gateway: a report of node rx->src. */
-static void got(const struct onrp_net_rx *rx)
+/* The gateway: a report of node `from`. */
+static void got(uint32_t from, uint8_t hops)
 {
-	struct mesh_node *nd = by_id(rx->src);
+	struct mesh_node *nd = by_id(from);
 	uint64_t now = onrp_sim_now(mesh.w);
 
 	if (nd == NULL) {
@@ -50,93 +52,70 @@ static void got(const struct onrp_net_rx *rx)
 		nd->max_gap = now - nd->last_got;
 	}
 	nd->got++;
-	nd->hops = rx->route.hop_count;
+	nd->hops = hops;
 	nd->last_got = now;
 }
 
-static void on_ind(struct onrp_sim *w, int node, const struct onrp_mac_ind *ind, void *user)
+static void on_data(void *user, const struct onrp_node_msg *msg)
 {
-	struct mesh_side *s = user;
-	struct mesh_node *nd = s->nd;
-	struct onrp_mac *mac = s->ft ? &nd->ft : &nd->pt;
-	struct onrp_net_rx rx;
-	struct onrp_net_tx t;
-	int r;
+	struct mesh_node *nd = user;
 
-	(void)node;
-	switch (ind->type) {
-	case ONRP_MAC_IND_DATA:
-		r = onrp_net_on_mac_data(&nd->net, mac, &ind->data, &rx);
-		nd->fwd += r == ONRP_NET_FORWARDED;
-		if (r == 0 && nd->kind == MESH_GW) {
-			got(&rx);
-		} else if (r == 0 && rx.ep == ONRP_CVG_EP_APP) {
-			nd->dl_got++; /* a downlink (4.5d) */
-			nd->dl_hops = rx.route.hop_count;
-			nd->dl_at = onrp_sim_now(w);
-		}
-		break;
-	case ONRP_MAC_IND_SOURCE_ROUTING:
-		onrp_net_on_mac_sr(&nd->net, mac, &ind->sr); /* its Route Register (D1) */
-		break;
-	case ONRP_MAC_IND_DATA_TX:
-		if (onrp_net_on_mac_tx(&nd->net, mac, &ind->data_tx, &t) == 1) {
-			nd->sent_ok += t.delivered;
-			nd->sent_lost += !t.delivered;
-		}
-		break;
-	case ONRP_MAC_IND_ROUTE:
-		/* Its parent's word (E1): the node starts or stops its FT. */
-		if (ind->route.route) {
-			zassert_ok(onrp_mac_start(&nd->ft));
-		} else {
-			zassert_ok(onrp_mac_stop(&nd->ft));
-		}
-		break;
-	case ONRP_MAC_IND_ASSOC:
-		if (s->ft) {
-			if (nd->kind == MESH_GW &&
-			    ind->assoc.event == ONRP_MAC_ASSOC_ACCEPTED) {
-				onrp_net_peer_reset(&nd->net, ind->assoc.peer_long_id);
-			}
-		} else if (ind->assoc.event == ONRP_MAC_ASSOC_ACCEPTED) {
-			nd->assoc = true;
-			nd->assoc_at = onrp_sim_now(w);
-			onrp_net_on_mac_assoc(&nd->net, &nd->pt); /* what it kept (H1) */
-		} else {
-			nd->assoc = false;
-		}
-		break;
-	default:
-		break;
+	if (nd->kind == MESH_GW) {
+		got(msg->from, msg->hops);
+	} else {
+		nd->dl_got++; /* a downlink (4.5d) */
+		nd->dl_hops = msg->hops;
+		nd->dl_at = onrp_sim_now(mesh.w);
 	}
 }
 
-static struct mesh_node *add(struct mesh *m, enum mesh_kind kind, int32_t x, int32_t y)
+static void on_sent(void *user, int handle, bool delivered)
+{
+	struct mesh_node *nd = user;
+
+	(void)handle;
+	nd->sent_ok += delivered;
+	nd->sent_lost += !delivered;
+}
+
+static void on_link(void *user, enum onrp_node_link state)
+{
+	struct mesh_node *nd = user;
+
+	nd->assoc = state == ONRP_NODE_LINK_UP;
+	if (nd->assoc) {
+		nd->assoc_at = onrp_sim_now(mesh.w);
+	}
+}
+
+static void on_forwarded(void *user, uint32_t from, bool up)
+{
+	struct mesh_node *nd = user;
+
+	(void)from;
+	(void)up;
+	nd->fwd++;
+}
+
+static const struct onrp_node_hooks hooks = {
+	.data = on_data,
+	.sent = on_sent,
+	.link = on_link,
+	.forwarded = on_forwarded,
+};
+
+/* Node kind at (x, y): its node (role, channels) on the simulator, keyed. */
+static int add(struct mesh *m, enum mesh_kind kind, int32_t x, int32_t y, uint16_t up,
+	       uint16_t cell)
 {
 	zassert_true(m->n < MESH_MAX, "too many mesh nodes");
 
 	struct mesh_node *nd = &m->node[m->n];
+	struct onrp_mac_cfg cfg = cfg_firmware(); /* MCS3, parts of 4, a door of 8 */
 
 	nd->kind = kind;
 	nd->ix = node_at(m->w, x, y);
 	nd->long_id = kind == MESH_GW ? MESH_GW_ID : 0x00000200U + (uint32_t)m->n;
-	nd->side[0] = (struct mesh_side){.nd = nd, .ft = false};
-	nd->side[1] = (struct mesh_side){.nd = nd, .ft = true};
-	onrp_net_init(&nd->net, nd->long_id, kind == MESH_GW, eps, ARRAY_SIZE(eps), NULL);
-	onrp_net_sn_seed(&nd->net, nd->long_id);
-	m->n++;
-	return nd;
-}
-
-/* The MAC on `phy` (slot: its environment on the node), keyed. */
-static void attach(struct mesh *m, struct mesh_node *nd, int slot, struct onrp_phy *phy,
-		   bool ft, uint16_t channel)
-{
-	struct onrp_mac_cfg cfg = cfg_firmware(); /* MCS3, parts of 4, a door of 8 */
-	struct onrp_mac *mac = ft ? &nd->ft : &nd->pt;
-
-	cfg.radio.channel = channel;
 	if (m->routers_per_parent != 0) {
 		cfg.mesh.routers_per_parent = m->routers_per_parent;
 	}
@@ -144,80 +123,73 @@ static void attach(struct mesh *m, struct mesh_node *nd, int slot, struct onrp_p
 		cfg.mesh.router_idle_s = m->router_idle_s;
 	}
 
-	const struct onrp_sim_mac_cfg mc = {
-		.role = ft ? ONRP_MAC_ROLE_FT : ONRP_MAC_ROLE_PT,
+	const struct onrp_node_cfg nc = {
+		.role = kind == MESH_GW ? ONRP_NODE_SINK : ONRP_NODE_MEMBER,
+		.may_route = kind == MESH_ROUTER,
 		.long_id = nd->long_id,
-		.mac_cfg = &cfg,
+		.settings = &cfg,
+		.endpoints = eps,
+		.n_endpoints = ARRAY_SIZE(eps),
+		.hooks = &hooks,
+		.user = nd,
+	};
+	const struct onrp_sim_node_env_cfg ec = {
 		.fixed = test_fixed,
 		.phy = test_phy_cfg(),
-		.indicate = on_ind,
-		.user = &nd->side[ft ? 1 : 0],
+		.channels = true,
+		.channel = {kind == MESH_GW ? cell : up, cell},
 	};
 
-	zassert_ok(onrp_sim_mac_attach_phy(m->w, nd->ix, slot, mac, phy, &mc));
-	zassert_ok(onrp_mac_keys_set(mac, test_cipher_key, test_integrity_key));
+	zassert_ok(onrp_sim_node_env(m->w, nd->ix, &nd->dev, &nc, &ec));
+	zassert_ok(onrp_node_keys_set(&nd->dev, 0, test_cipher_key, test_integrity_key));
+	m->n++;
+	return m->n - 1;
 }
 
 int mesh_gw(struct mesh *m, int32_t x, int32_t y, uint16_t cell)
 {
-	struct mesh_node *nd = add(m, MESH_GW, x, y);
-
-	attach(m, nd, 0, onrp_sim_phy(m->w, nd->ix), true, cell);
-	return m->n - 1;
+	return add(m, MESH_GW, x, y, 0, cell);
 }
 
 int mesh_router(struct mesh *m, int32_t x, int32_t y, uint16_t up, uint16_t cell)
 {
-	struct mesh_node *nd = add(m, MESH_ROUTER, x, y);
+	int i = add(m, MESH_ROUTER, x, y, up, cell);
 
-	onrp_phy_mux_init(&nd->mux, onrp_sim_phy(m->w, nd->ix));
-	attach(m, nd, 0, onrp_phy_mux_user(&nd->mux, 0), false, up);
-	attach(m, nd, 1, onrp_phy_mux_user(&nd->mux, 1), true, cell);
-	zassert_ok(onrp_mac_ft_follow(&nd->ft, &nd->pt));
-	onrp_net_router_set(&nd->net, &nd->pt, &nd->ft);
-	return m->n - 1;
+	m->node[i].by_hand = true;
+	return i;
 }
 
 int mesh_capable(struct mesh *m, int32_t x, int32_t y, uint16_t up, uint16_t cell)
 {
-	int i = mesh_router(m, x, y, up, cell);
-
-	m->node[i].on_word = true;
-	return i;
+	return add(m, MESH_ROUTER, x, y, up, cell);
 }
 
 int mesh_leaf(struct mesh *m, int32_t x, int32_t y, uint16_t up)
 {
-	struct mesh_node *nd = add(m, MESH_LEAF, x, y);
-
-	attach(m, nd, 0, onrp_sim_phy(m->w, nd->ix), false, up);
-	return m->n - 1;
+	return add(m, MESH_LEAF, x, y, up, 0);
 }
 
 void mesh_start_node(struct mesh *m, int i)
 {
 	struct mesh_node *nd = &m->node[i];
 
-	/* A router's FT first: it chooses its channel, then its PT asks the
-	 * parent with it (FT Mode); its first beacon once the PT has the
-	 * parent's slot. */
-	if (nd->kind != MESH_LEAF && !nd->on_word) {
-		zassert_ok(onrp_mac_start(&nd->ft));
+	/* A router set by hand: its FT first — it chooses its channel, then
+	 * its PT asks the parent with it (FT Mode); its first beacon once
+	 * the PT has the parent's slot. */
+	if (nd->by_hand) {
+		zassert_ok(onrp_mac_start(onrp_node_ft(&nd->dev)));
 	}
-	if (nd->kind != MESH_GW) {
-		zassert_ok(onrp_mac_start(&nd->pt));
-	}
+	zassert_ok(onrp_node_start(&nd->dev));
 }
 
 void mesh_stop_node(struct mesh *m, int i)
 {
 	struct mesh_node *nd = &m->node[i];
 
-	if (nd->kind != MESH_LEAF && nd->ft.running) {
-		zassert_ok(onrp_mac_stop(&nd->ft));
-	}
-	if (nd->kind != MESH_GW && nd->pt.running) {
-		zassert_ok(onrp_mac_stop(&nd->pt));
+	if (nd->dev.running) {
+		zassert_ok(onrp_node_stop(&nd->dev));
+	} else if (nd->by_hand && nd->dev.ft.running) {
+		zassert_ok(onrp_mac_stop(&nd->dev.ft));
 	}
 	nd->assoc = false;
 }
@@ -237,7 +209,7 @@ static void report(struct mesh_node *nd)
 
 	sys_put_le32(nd->long_id, p);
 	sys_put_le32(nd->seq, &p[4]);
-	if (onrp_net_send(&nd->net, &nd->pt, BACKEND, ONRP_CVG_EP_APP, p, sizeof(p)) > 0) {
+	if (onrp_node_send(&nd->dev, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, p, sizeof(p)) > 0) {
 		nd->seq++;
 	}
 }

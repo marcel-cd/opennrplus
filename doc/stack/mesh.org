@@ -161,8 +161,8 @@ two cases.
   edge rule, and also after a router gave the role back
 
 - it already made a router for that node :: nothing: one router per asking
-  node, until that one gives the role back (it had no child for
-  =mesh.router_idle_s=)
+  node, until that one gives the role back (it had no child for its wait:
+  below)
 
 - the limit reached :: waits: a router without children gives the role back
   within =mesh.router_idle_s=, then the next ask is served
@@ -247,7 +247,9 @@ limits leave nodes without a parent that a spare could have served.
   its cell starts — rule T3); that keeps the child's link, HARQ and queue,
   only its slot changes. Not taken up within =keepalive.forget_after= UL
   periods (30 s) it lapses: the child sends at least once each, so it had that
-  many answers.
+  many answers. The route IE says *Need* when the router is made for a node
+  that asked (one of its reserved bits, 4.5n): such a router waits longer for
+  its first child (below).
 - *Idle routers give the role back* (the user 2026-12-03, choice “b”): in a
   first run most appointed routers had nobody to serve — 30 nodes in a hall
   with 2, 3 and 4 routers per parent gave 8, 9 and 19 routers, of them 5, 7
@@ -257,6 +259,19 @@ limits leave nodes without a parent that a spare could have served.
   too — and routers come on need only (“route for me”). With that: the hall
   ends with 2 routers, both serving, every node with a parent, 3 levels (12,
   12, 5 nodes); the room with none.
+- *A router made on need waits for its first child* (the user 2026-12-04,
+  “a”): at least =mesh.search_pause_max_s= and two search passes (600 s + 2 ×
+  20 s with the defaults), not =mesh.router_idle_s= (300 s); after its first
+  child, =mesh.router_idle_s= as before. Why: its cell opens some 30 s after
+  the ask (a scan of 2 s per channel); the asker's pass may have gone by that
+  channel already, and its next pass comes after a pause of up to
+  =mesh.search_pause_max_s=. With 300 s the router could give the role back
+  before that, and the asker ask again — round after round. Seen when the
+  node (4.5n) moved the simulator's random numbers: one asker, two routers
+  made for it, joined after 232 s; now one, joined after 154 s. The cost: a
+  router made for a node that then joins another cell beacons 5.5 min longer,
+  once (the hall: three such routers give back at 840 s and 960 s). The
+  asker's own pauses — its battery — stay as they are.
 - *“Route for me”* (case 2): a room, the gateway and four nodes that may
   route, the routers the gateway made given back; then a node starts that
   cannot hear the gateway. Its first pass (11 channels, 2 s each) finds
@@ -719,7 +734,8 @@ network's.
 - =mesh.router_idle_s= :: - /Default/: 300
   - /Range/: 60–65535
   - /Higher means/: a router without a child keeps its cell longer before it
-    gives the role back (choice b, 4.5b)
+    gives the role back (choice b, 4.5b); one made on need waits for its first
+    child at least =mesh.search_pause_max_s= and two search passes (4.5n)
 - =mesh.orphan_hold_s= :: - /Default/: 60
   - /Range/: 0–600
   - /Higher means/: children ride out longer gaps, but wait longer for a
@@ -895,6 +911,11 @@ Decided by the user 2026-12-03:
   child for =mesh.router_idle_s= (300 s) re-associates as PT only; its parent
   then makes routers on need only — the user: “yes b” (proposed by Claude
   after the first hall run: 14 of 19 routers had no child).
+
+- *A router made on need waits for its first child* (4.5n, section 1): the
+  longest search pause and two passes, then =mesh.router_idle_s= — the user:
+  “a” (proposed by Claude, against “b”: an asker pausing at most half of
+  =mesh.router_idle_s=, which costs a lonely node's battery).
 
 - *A router's channel is told, not measured* (4.5b, section 12): its parent
   names the channels near it in the route IE; proposed by Claude after the

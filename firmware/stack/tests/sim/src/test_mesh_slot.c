@@ -25,7 +25,7 @@ static struct onrp_sim w;
 /* The gateway's view of node i. */
 static void child(const struct mesh *m, int i, struct onrp_mac_child_info *ci)
 {
-	for (unsigned int k = 0; onrp_mac_child_get(&m->node[0].ft, k, ci) == 0; k++) {
+	for (unsigned int k = 0; onrp_mac_child_get(&m->node[0].dev.ft, k, ci) == 0; k++) {
 		if (ci->long_id == m->node[i].long_id) {
 			return;
 		}
@@ -70,17 +70,17 @@ ZTEST(mesh_slot, test_failing_slot_moves)
 	printf("mesh slot: node %d moved from block %u frame %u to block %u frame %u; "
 	       "gateway moves %u, node %u, its reports %u, longest gap %llu ms\n",
 	       hit, before.alloc.block, (unsigned int)before.alloc.first_frame, after.alloc.block,
-	       (unsigned int)after.alloc.first_frame, (unsigned int)m->node[0].ft.stats.moved,
-	       (unsigned int)m->node[hit].pt.stats.moved, m->node[hit].got,
+	       (unsigned int)after.alloc.first_frame, (unsigned int)m->node[0].dev.ft.stats.moved,
+	       (unsigned int)m->node[hit].dev.pt.stats.moved, m->node[hit].got,
 	       (unsigned long long)(m->node[hit].max_gap / ONRP_PHY_TICKS_PER_MS));
-	zassert_equal(m->node[0].ft.stats.moved, 1);
-	zassert_equal(m->node[hit].pt.stats.moved, 1);
-	zassert_equal(m->node[hit].pt.stats.lost, 0, "the link held");
+	zassert_equal(m->node[0].dev.ft.stats.moved, 1);
+	zassert_equal(m->node[hit].dev.pt.stats.moved, 1);
+	zassert_equal(m->node[hit].dev.pt.stats.lost, 0, "the link held");
 	/* Two uplinks failed and came again later: in flight at the end. */
 	zassert_true(m->node[hit].got >= 25, "%u reports", m->node[hit].got);
 	zassert_true(m->node[hit].max_gap <= ONRP_PHY_MS_TO_TICKS(4000), "a gap");
 	for (int i = 1; i < m->n; i++) {
-		zassert_equal(m->node[i].pt.stats.lost, 0, "node %d", i);
+		zassert_equal(m->node[i].dev.pt.stats.lost, 0, "node %d", i);
 		zassert_equal(m->node[i].sent_lost, 0, "node %d lost an SDU", i);
 	}
 	mesh_check(m);

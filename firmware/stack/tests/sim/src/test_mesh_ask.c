@@ -57,7 +57,7 @@ ZTEST(mesh_ask, test_member_routes)
 	int late;
 	struct mesh *m = room(91, true, &late);
 	const struct mesh_node *nd = &m->node[late];
-	const struct onrp_mac *gw = &m->node[0].ft;
+	const struct onrp_mac *gw = &m->node[0].dev.ft;
 	unsigned int passed = 0;
 	uint64_t t0;
 	int p;
@@ -75,15 +75,15 @@ ZTEST(mesh_ask, test_member_routes)
 	}
 	p = mesh_parent(m, late);
 	for (int i = 1; i < m->n; i++) {
-		passed += m->node[i].pt.stats.asks_passed;
+		passed += m->node[i].dev.pt.stats.asks_passed;
 	}
 	printf("mesh ask: joined node %d after %llu ms, %u asks sent, %u passed on, %u made "
 	       "router on need\n",
 	       p, (unsigned long long)((nd->assoc_at - t0) / ONRP_PHY_TICKS_PER_MS),
-	       (unsigned int)nd->pt.stats.asks, passed, (unsigned int)gw->stats.appointed_need);
+	       (unsigned int)nd->dev.pt.stats.asks, passed, (unsigned int)gw->stats.appointed_need);
 	zassert_true(nd->assoc, "the node out of range found no parent");
 	zassert_true(p > 0 && m->node[p].kind == MESH_ROUTER, "its parent: %d", p);
-	zassert_true(nd->pt.stats.asks > 0);
+	zassert_true(nd->dev.pt.stats.asks > 0);
 	zassert_true(passed > 0);
 	zassert_equal(gw->stats.appointed_need, 1, "%u made on need",
 		      (unsigned int)gw->stats.appointed_need);
@@ -102,20 +102,20 @@ ZTEST(mesh_ask, test_nobody_may_route)
 	int late;
 	struct mesh *m = room(92, false, &late);
 	const struct mesh_node *nd = &m->node[late];
-	const struct onrp_mac *gw = &m->node[0].ft;
+	const struct onrp_mac *gw = &m->node[0].dev.ft;
 
 	mesh_run(m, 30000, 5000);
 	mesh_start_node(m, late);
 	mesh_run(m, 120000, 5000);
 	printf("mesh ask, nobody may route: %u asks sent in 2 min, %u made router\n",
-	       (unsigned int)nd->pt.stats.asks, (unsigned int)gw->stats.appointed);
+	       (unsigned int)nd->dev.pt.stats.asks, (unsigned int)gw->stats.appointed);
 	zassert_false(nd->assoc);
 	/* Every channel in every pass after the first (LBT may skip one). */
-	zassert_true(nd->pt.stats.asks + nd->pt.stats.ra_busy >= 2U * nd->pt.pt.n_chan,
-		     "%u asks on %u channels", (unsigned int)nd->pt.stats.asks, nd->pt.pt.n_chan);
+	zassert_true(nd->dev.pt.stats.asks + nd->dev.pt.stats.ra_busy >= 2U * nd->dev.pt.pt.n_chan,
+		     "%u asks on %u channels", (unsigned int)nd->dev.pt.stats.asks, nd->dev.pt.pt.n_chan);
 	zassert_equal(gw->stats.appointed, 0);
 	for (int i = 1; i < m->n; i++) {
-		zassert_equal(m->node[i].pt.stats.asks_passed, 0, "node %d", i);
+		zassert_equal(m->node[i].dev.pt.stats.asks_passed, 0, "node %d", i);
 		zassert_true(i == late || m->node[i].assoc, "node %d", i);
 	}
 	mesh_check(m);
@@ -130,18 +130,18 @@ ZTEST(mesh_ask, test_pledge_while_joining)
 	int late;
 	struct mesh *m = room(93, true, &late);
 	struct mesh_node *nd = &m->node[late];
-	struct onrp_mac *gw = &m->node[0].ft;
+	struct onrp_mac *gw = &m->node[0].dev.ft;
 	unsigned int passed = 0;
 
-	zassert_ok(onrp_mac_pledge_set(&nd->pt, true));
+	zassert_ok(onrp_mac_pledge_set(&nd->dev.pt, true));
 	mesh_run(m, SETTLE_MS, 5000);
 	mesh_start_node(m, late);
 	mesh_run(m, 60000, 5000);
 	for (int i = 1; i < m->n; i++) {
-		passed += m->node[i].pt.stats.asks_passed;
+		passed += m->node[i].dev.pt.stats.asks_passed;
 	}
 	printf("mesh ask, a pledge: %u asks, %u passed on; joining closed: %u made router\n",
-	       (unsigned int)nd->pt.stats.asks, passed, (unsigned int)gw->stats.appointed_need);
+	       (unsigned int)nd->dev.pt.stats.asks, passed, (unsigned int)gw->stats.appointed_need);
 	zassert_true(passed > 0, "the members did not hear it");
 	zassert_equal(gw->stats.appointed_need, 0, "a router for a pledge, joining closed");
 

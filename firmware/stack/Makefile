@@ -30,7 +30,7 @@ TEST_OUT ?= build-test
 # so a Zephyr (or Nordic) header there fails the build (doc/architecture.org,
 # "Dependencies only point down").
 PLAIN_SRC := $(wildcard src/phy/*.c src/mac/pdu/*.c src/mac/config/*.c src/mac/core/*.c \
-                        src/dlc/*.c src/cvg/*.c src/net/*.c sim/src/*.c) \
+                        src/dlc/*.c src/cvg/*.c src/net/*.c src/node/*.c sim/src/*.c) \
              $(filter-out src/mac/sec/aes_oberon.c,$(wildcard src/mac/sec/*.c))
 HOST_CC   ?= cc
 PLAIN_FLAGS := -std=c11 -Wall -Wextra -Wno-unused-parameter -Werror -Iinclude -Isim/include

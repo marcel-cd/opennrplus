@@ -100,13 +100,17 @@ bool mac_pt_backups_done(const struct onrp_mac *mac)
 	return pt->n_first != 0 && pt->ch_ix == pt->n_first && mac_pt_pick(mac, 0) >= 0;
 }
 
+uint64_t mac_pt_search_pass(const struct onrp_mac *mac)
+{
+	return (uint64_t)mac->pt.n_chan * (mac->par.cluster_period_frames + MAC_SEARCH_EXTRA_FRAMES) *
+	       ONRP_PHY_FRAME_TICKS;
+}
+
 uint64_t mac_pt_search_pause(const struct onrp_mac *mac)
 {
 	const struct onrp_mac_pt_state *pt = &mac->pt;
 	uint64_t max = ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.mesh.search_pause_max_s * 1000U);
-	uint64_t pass = (uint64_t)pt->n_chan *
-			(mac->par.cluster_period_frames + MAC_SEARCH_EXTRA_FRAMES) *
-			ONRP_PHY_FRAME_TICKS;
+	uint64_t pass = mac_pt_search_pass(mac);
 	uint64_t p, r;
 
 	if (max == 0 || pt->passes < 2U) {

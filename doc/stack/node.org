@@ -1,0 +1,102 @@
+#+OPTIONS: ^:{}
+* The stack node: how it works inside (plan 4.5n)
+
+For app developers the node is described in [[file:../developer/node.org][developer/node.org]]. This page is
+how it is built: what it holds, which environment runs it, how a MAC's
+indication becomes the data service's work and an app's hook.
+
+** Why
+Developers work on the app code only (the user, 2026-12-04). Whatever a new
+app would copy from an existing one belongs in the stack; the stack knows
+no gateway, only FTs. The inspection of the node and gateway apps
+(4.5n in the plan) found the MAC's Zephyr glue, the data service's
+indications, the MAC's state across restarts, the power profile per role
+and the router's composition in app code.
+
+** Layers
+- The building blocks :: radio (=<onrp/phy.h>=), MAC core
+  (=<onrp/mac/core.h>=), radio multiplexer (=<onrp/phy/mux.h>=), data service
+  (=<onrp/net.h>=). Unchanged; public.
+- The node's core (=src/node/=, plain C) :: one =struct onrp_node=: the MAC
+  instances it needs, the multiplexer for a node that may route, the data
+  service, the state it keeps across restarts, the hooks. No threads, no
+  kernel: the simulator runs it in its virtual time.
+- The node's environment (=struct onrp_node_env=) :: what runs the core:
+  puts a MAC instance on a radio with its timer and clock; the instance's
+  indications then go to =onrp_node_mac_ind()=.
+  - The simulator's (=<onrp/sim/node_env.h>=, =sim/src/sim_node_env.c=) :: a
+    MAC on the simulated radio (=onrp_sim_mac_attach_phy()=), hooks at once.
+    For trees set by hand (the scenarios of 4.5a) it can give the PT and
+    the FT their own =radio.channel=; a node has one.
+  - Zephyr's (4.5n-2) :: a MAC on the radio with a work-queue timer, both
+    instances under one lock; hooks on the node's own thread.
+
+** What it holds
+- Role :: member (a PT; with =may_route= also an FT and the multiplexer) or
+  sink (an FT without a parent).
+- Instances :: =pt= (member), =ft= (sink, or a member's FT while it routes),
+  =mux= (may route), =net= (always; =onrp_net_router_set()= for a member that
+  may route).
+- Kept across restarts :: the settings (=struct onrp_mac_cfg=), the Long RD
+  ID, the key pairs by Key Index and which one seals, Power Const, the own
+  cost. Every start gives them to the new instances; an app sets them
+  once. Later: in flash with the Zephyr part (4.5n-2); the Network ID, the
+  pledge state and the join window's end with the join through routers
+  (4.5d-2).
+
+** One way in for the MAC's indications
+=onrp_node_mac_ind(node, mac, ind)= — the environment calls it for every
+indication of either instance:
+
+- Data, a data result :: to the data service; what is the app's (a message
+  for one of its endpoints, the result of its send) to the =data= and =sent=
+  hooks; a downlink or an uplink passed on to =forwarded=.
+- An association (PT) :: what waited for a parent goes now
+  (=onrp_net_on_mac_assoc()=, rule H1), the =link= / =parent= hooks.
+- An association (sink) :: the child's flow anew (-5 6.1: a new CVG
+  entity), the =child= hook. A router's FT keeps no flows of its children
+  (it passes their SDUs on), so nothing is reset there.
+- Source routing :: the Route Register (=onrp_net_on_mac_sr()=).
+- Route (E1) :: start or stop the FT (=before_route= may decline), =role=.
+- Everything :: the =event= hook.
+
+** The data flow across parents
+A member's CVG flow runs end to end, to the sink; a new parent is not a new
+CVG entity there. So the member keeps its flow — its sequence numbers and
+the SDUs it holds for a parent (4.5c-2) — across every change of parent.
+The sink starts a child's flow anew when that child associates with it
+directly (-5 6.1); its first SDU is then taken whatever its number. A
+start draws a new random first sequence number, so a member that
+restarted does not look like a duplicate to a sink that kept its flow.
+
+Before the node, the node app reset its flow at each association, which
+dropped what waited for the parent; a reset at a router would have
+dropped all its flows (the data service resets a PT's flows all at once).
+Decided by Claude while building the node (2026-12-04).
+
+** Hooks
+=struct onrp_node_hooks= as on the developer page. =before_…= hooks return
+=ONRP_NODE_GO= or =ONRP_NODE_REFUSE=; the core calls them where it decides
+(in the simulator at once; on Zephyr, 4.5n-2: on the node's thread, waited
+for at most =CONFIG_ONRP_NODE_HOOK_MS=, then taken as GO). A router passes
+every message on; the radio's timing never waits for a hook.
+
+In the core now: =before_start=, =started=, =before_stop=, =stopped=, =link=,
+=parent=, =before_route=, =role=, =before_send=, =sent=, =data=, =forwarded=,
+=child=, =event=. The ones that decide inside the MAC — =before_parent=,
+=before_child=, =airtime=, the join's — need the MAC to ask, and come with
+it.
+
+** Files
+- =include/onrp/node.h= :: the API (developer page).
+- =src/node/node.c= :: init, start, stop, send, the roles.
+- =src/node/node_ind.c= :: the indications.
+- =src/node/node_state.c= :: what is kept across restarts (keys, own cost).
+- =src/node/node_priv.h= :: the files among themselves.
+- =sim/src/sim_node_env.c= :: the simulator's environment.
+
+The simulator's mesh scenarios (=tests/sim/src/mesh_net.c=) run on the
+node: a gateway is a sink, a router or a leaf a member. With the random
+first sequence number drawn from the device's random stream, as on the
+radio, every scenario shifts a little; with a fixed one, every number the
+scenarios print is the same as before the node.

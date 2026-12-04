@@ -99,6 +99,7 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 	struct onrp_mac_alloc next = c->alloc;
 
 	mac_ft_route_channels(mac, &ch);
+	ch.need = c->route_for != 0U; /* made for a node that asked (E1) */
 	if (c->moving) {
 		/* 4.5c, a move: its new slot, named by its first occurrence after
 		 * the frame this answer goes in (an SFN value names one within

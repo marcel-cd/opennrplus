@@ -626,6 +626,47 @@ section 15, each with numbers; g is the boards.
     last of it: the door's window opening into a claim, the router's HARQ grid
     drifting without a parent, its kept uplinks flushed at re-association, a
     restarted cell stopped by the old one's let-go.
+- *4.5n The stack node.* Decided by the user 2026-12-04: developers work on
+  the app code only; whatever a new app would copy from an existing one
+  belongs in the stack — general enough for other use cases ("simple for
+  the developer, but not simpler than needed"), entered through hooks
+  (before / after, all optional). The stack knows no gateway, only FTs.
+  The design: =doc/developer/node.org= (for app developers, as HTML in the
+  cloud). The inspection of 2026-12-04 found in the apps: the MAC's Zephyr
+  glue, the radio bring-up, the data service's indications (a fresh CVG
+  entity after an association, registrations, what waited for a parent —
+  the last one missing in the node app), the MAC's state across restarts
+  (keys by Key Index, Power Const, pledge flags, the join window, the
+  Network ID), the power profile per role, a node that may route. In three
+  parts:
+  - *4.5n-1 The core*, plain C over the building blocks, so the simulator
+    tests it: roles (member, may route, sink), the data service attached,
+    state kept across restarts, the hooks with their defaults. The
+    simulator's mesh harness moves onto it. Done when: every mesh
+    scenario runs on the node, unchanged in its numbers.
+    *Done 2026-12-04.* =<onrp/node.h>=, =src/node/= (3 files), the
+    simulator's environment (=<onrp/sim/node_env.h>=); the scenarios run on
+    nodes. With the old fixed first sequence number every number they print
+    is the same as before; with the random one a device needs, the
+    simulator's random numbers move and showed a gap in E1: a node out of
+    range asked, the router made for it gave the role back after 300 s
+    before the asker's next pass (pauses up to 600 s), a second was made —
+    joined after 232 s. Fixed by the user's choice “a”: a router made on
+    need (the route IE's Need bit) waits for its first child the longest
+    search pause and two passes; now one router, joined after 154 s; the
+    hall judged after 15 min (three such routers give back at 840 s and
+    960 s). Decided by Claude: a member keeps its data flow (CVG sequence
+    numbers, the SDUs it holds) across parents; only the sink starts a
+    child's flow anew when that child associates with it
+    (=doc/stack/node.org=). 245 tests pass.
+  - *4.5n-2 The Zephyr part*: the hooks' own thread with its time limit,
+    the radio bring-up, storage in Zephyr's settings, logging.
+  - *4.5n-3 The apps on it*: the node and gateway radio apps keep their
+    own logic only (sensor, LED, buttons, host link, fleet, airtime
+    policies); identity, key storage and the join client follow with
+    4.5d-2. Done when: both build smaller and the bench (Thingy, DK
+    gateway) works as before.
+
 - *4.5d Downlink, joining and keys over hops (D1, J2, K2).* Route Register and
   the gateway's tree, source routes, flooding and Route Error; the join
   through routers (the CoJP relay endpoint), open and closed in the whole tree

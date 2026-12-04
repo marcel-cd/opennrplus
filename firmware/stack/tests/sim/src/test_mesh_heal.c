@@ -60,7 +60,7 @@ static struct mesh *setup(uint64_t seed)
 		mesh_run(m, 10000, 5000);
 	}
 	zassert_equal(mesh_parent(m, D), C, "D under C");
-	zassert_true(m->node[C].ft.running, "C routes");
+	zassert_true(m->node[C].dev.ft.running, "C routes");
 	mesh_run(m, 30000, 5000);
 	return m;
 }
@@ -89,21 +89,21 @@ ZTEST(mesh_heal, test_router_dies_another_in_range)
 	       "%llu ms, %u reports; C's children moved %u, its beacons skipped %u\n",
 	       p, mesh_parent(m, C),
 	       (unsigned long long)((m->node[C].assoc_at - t0) / ONRP_PHY_TICKS_PER_MS),
-	       (unsigned int)m->node[D].pt.stats.lost,
+	       (unsigned int)m->node[D].dev.pt.stats.lost,
 	       (unsigned long long)(m->node[D].max_gap / ONRP_PHY_TICKS_PER_MS), m->node[D].got,
-	       (unsigned int)m->node[C].ft.stats.moved,
-	       (unsigned int)m->node[C].pt.stats.claim_skip);
+	       (unsigned int)m->node[C].dev.ft.stats.moved,
+	       (unsigned int)m->node[C].dev.pt.stats.claim_skip);
 	zassert_equal(mesh_parent(m, C), q, "C found the other router");
 	mesh_run(m, 60000, 5000);
 	printf("mesh heal: D a minute later: %u reports in all, longest gap %llu ms, %u lost; "
 	       "C forwarded %u, lost %u\n",
 	       m->node[D].got, (unsigned long long)(m->node[D].max_gap / ONRP_PHY_TICKS_PER_MS),
-	       (unsigned int)m->node[D].sent_lost, (unsigned int)m->node[C].net.stats.fwd_out,
-	       (unsigned int)m->node[C].net.stats.fwd_lost);
+	       (unsigned int)m->node[D].sent_lost, (unsigned int)m->node[C].dev.net.stats.fwd_out,
+	       (unsigned int)m->node[C].dev.net.stats.fwd_lost);
 	zassert_true(m->node[D].got >= 12, "D's reports came through: %u", m->node[D].got);
 	zassert_equal(mesh_parent(m, D), C, "D stayed with C");
-	zassert_equal(m->node[D].pt.stats.lost, 0, "D noticed nothing");
-	zassert_equal(m->node[C].ft.stats.let_go, 0);
+	zassert_equal(m->node[D].dev.pt.stats.lost, 0, "D noticed nothing");
+	zassert_equal(m->node[C].dev.ft.stats.let_go, 0);
 	zassert_equal(mesh_loops(m), 0);
 	mesh_check(m);
 	zassert_equal(onrp_sim_overflows(&w), 0);
@@ -122,11 +122,11 @@ ZTEST(mesh_heal, test_router_dies_none_in_range)
 	}
 	printf("mesh heal, none in range: D let go after %llu ms; C let go %u, C routes %d\n",
 	       (unsigned long long)((onrp_sim_now(&w) - t0) / ONRP_PHY_TICKS_PER_MS),
-	       (unsigned int)m->node[C].ft.stats.let_go, m->node[C].ft.running);
+	       (unsigned int)m->node[C].dev.ft.stats.let_go, m->node[C].dev.ft.running);
 	zassert_false(m->node[D].assoc, "D still held");
-	zassert_equal(m->node[C].ft.stats.let_go, 1);
+	zassert_equal(m->node[C].dev.ft.stats.let_go, 1);
 	mesh_run(m, 30000, 5000);
-	zassert_false(m->node[C].ft.running, "C's cell stopped");
+	zassert_false(m->node[C].dev.ft.running, "C's cell stopped");
 	zassert_equal(mesh_loops(m), 0);
 	mesh_check(m);
 	zassert_equal(onrp_sim_overflows(&w), 0);
