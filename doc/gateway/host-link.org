@@ -11,7 +11,7 @@ policies; version 4, since 5.5: =!K= the MAC key pairs by Key Index; version
 
 ** Layer 1 — UART
 1 Mbaud, 8N1, *RTS/CTS hardware flow control*. Pins:
-=hardware/gateway/README.md=.
+=hardware/gateway/README.org=.
 
 ** Layer 2 — SLIP + CRC
 RFC 1055 SLIP, plus a *CRC-16* at the end of every frame. The CRC is

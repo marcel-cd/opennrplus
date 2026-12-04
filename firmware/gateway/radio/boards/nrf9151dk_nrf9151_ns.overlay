@@ -3,7 +3,7 @@
 
 /*
  * Host link on uart1, moved to free Arduino pins (wiring:
- * hardware/gateway/README.md): TX P0.02 (D2), RX P0.07 (D7),
+ * hardware/gateway/README.org): TX P0.02 (D2), RX P0.07 (D7),
  * RTS P0.06 (D6), CTS P0.03 (D3). RX and CTS were swapped against the
  * first plan so the host's TX runs at the far end of the UEXT cable,
  * away from the line we drive (host RX). 1 Mbaud with RTS/CTS. uart1's default

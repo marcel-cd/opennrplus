@@ -22,7 +22,7 @@ hosting.
 ** 1 Hardware
 *** 1.1 Wiring and power
 The link is a UART with RTS/CTS plus the nRF reset line, with common GND. -
-*Pins:* chosen in =hardware/gateway/README.md=. DK: uart1 is remapped to the
+*Pins:* chosen in =hardware/gateway/README.org=. DK: uart1 is remapped to the
 free Arduino pins D2/D3/D6/D7. Olimex: pins that Olimex marks as free, away
 from the EMAC. - *Levels:* set the DK's VDD_GPIO to 3.3 V in Board
 Configurator and measure it.
@@ -32,7 +32,7 @@ both boards with the Joulescope, then put the DK either on that rail, on its
 own supply, or on a PoE splitter that feeds both.
 
 Done when: the pin table and the power path are in
-=hardware/gateway/README.md= and the cable is made.
+=hardware/gateway/README.org= and the cable is made.
 
 ** 2 Host: the gateway host on the Olimex
 *** 2.1 Port
@@ -155,7 +155,7 @@ Keep: auth (one operator), gateways + gateway-registry, lab-registry, ingress,
 jrc, devices, health.
 
 Fresh migration baseline. Apache-2.0 like the rest; the layout table in
-=README.md= gets =cloud/=.
+=README.org= gets =cloud/=.
 
 Done when: =docker compose up= plus =pnpm dev= run, and the operator logs in.
 

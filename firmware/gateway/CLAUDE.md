@@ -60,7 +60,7 @@ cloud and is replaced by the next `NetworkConfig`.
 | Olimex ESP32-POE2 (next) | WROVER-E, 8 MB PSRAM; GPIO16/17 are PSRAM — the radio pin plan changes. |
 | nRF9151 DK | Radio. uart1 on Arduino D2/D3/D6/D7, VDD_GPIO 3.3 V. |
 
-Wiring and power: `hardware/gateway/README.md`. Pins in code:
+Wiring and power: `hardware/gateway/README.org`. Pins in code:
 `host/main/radio_pins.h` (Kconfig defaults) and the Ethernet menu in
 `host/main/Kconfig.projbuild`.
 

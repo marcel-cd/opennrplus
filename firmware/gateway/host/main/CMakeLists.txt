@@ -8,7 +8,7 @@
 # changes get a new generation file that coexists with the old one
 # for the migration window.
 #
-# Schemas linked into the gateway (see proto/README.md):
+# Schemas linked into the gateway (see proto/README.org):
 #   mesh-messages_<gen>   — mesh Envelope (node → gateway, carried over
 #                           the SLIP transport).
 #   cloud-enrol_<gen>     — enrolment request/response (HTTPS).

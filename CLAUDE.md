@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-OpenNR+ monorepo — DECT NR+ mesh for Zephyr. See `README.md` for the
+OpenNR+ monorepo — DECT NR+ mesh for Zephyr. See `README.org` for the
 layout and `doc/architecture.org` for the design. Each firmware has its
 own CLAUDE.md with its rules (`firmware/node/`, `firmware/gateway/`),
 and so has `cloud/`; they apply when working there.
@@ -20,7 +20,9 @@ and so has `cloud/`; they apply when working there.
   READMEs only say what their folder is. Don't create other docs folders.
   `doc/private/` is gitignored: local-only documents, never committed,
   never referenced from tracked files.
-- **Documents are Org mode** (`.org`, read in Emacs), never Markdown:
+- **Documents are Org mode** (`.org`, read in Emacs), never Markdown —
+  READMEs too (`README.org`), `doc/private/` as well; only `CLAUDE.md` and
+  `AGENTS.md` stay Markdown (the tools expect them):
   `#+OPTIONS: ^:{}` on top, tables only as wide as a screen (else a
   description list `- term :: text`), links to headings by title
   (`[[*Heading]]`). `make -C doc html` makes the HTML pages

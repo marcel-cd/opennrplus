@@ -13,7 +13,7 @@
  * more here and in the firmware needs no cloud change.
  *
  * Used by the node and the gateway (radio, host: nanopb) and the cloud
- * (protobufjs). Append-only once shipped (proto/README.md). Field names
+ * (protobufjs). Append-only once shipped (proto/README.org). Field names
  * follow the C structs they come from (firmware/stack/include/onrp/...).
  */
 

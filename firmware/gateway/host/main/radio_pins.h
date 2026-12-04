@@ -3,7 +3,7 @@
 /*
  * Host ↔ radio pin map — Olimex ESP32-PoE-ISO (WROOM) to the nRF9151 DK,
  * all on the Olimex UEXT connector. Wiring table and the reasons for
- * each pin: hardware/gateway/README.md.
+ * each pin: hardware/gateway/README.org.
  *
  * Callers MUST NOT poke the reset line directly — go through
  * modules/radio_ctrl.

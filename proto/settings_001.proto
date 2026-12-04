@@ -14,7 +14,7 @@
  * their concatenation — protobuf merges it: the repeated fields add up —
  * as onrp.cloud.UplinkEnvelope.gateway_settings, retained, on
  * tb/<gw>/gw/settings. Used by the radio (nanopb), the host (nanopb) and
- * the cloud (protobufjs). Append-only once shipped (proto/README.md).
+ * the cloud (protobufjs). Append-only once shipped (proto/README.org).
  */
 
 syntax = "proto3";
