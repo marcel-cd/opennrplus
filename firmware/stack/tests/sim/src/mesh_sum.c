@@ -25,6 +25,22 @@ static int depth_of(const struct mesh *m, int i)
 	return d;
 }
 
+int mesh_loops(const struct mesh *m)
+{
+	int n = 0;
+
+	for (int i = 0; i < m->n; i++) {
+		int p = i, d = 0;
+
+		while (p >= 0 && m->node[p].kind != MESH_GW && d <= m->n) {
+			p = mesh_parent(m, p);
+			d++;
+		}
+		n += p >= 0 && m->node[p].kind != MESH_GW;
+	}
+	return n;
+}
+
 void mesh_sum(const struct mesh *m, struct mesh_shape *s)
 {
 	*s = (struct mesh_shape){0};

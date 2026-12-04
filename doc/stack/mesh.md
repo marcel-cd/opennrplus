@@ -375,8 +375,10 @@ mode", in each child's next listen occurrence; then the node stops the
 FT); the forwarded uplinks kept in the router's 8 buffers until their
 lifetime ends, "memory full" (RD Status IE, -4 6.4.3.13) in every answer
 while all are taken, until half are free — a child holds its SDUs while
-its FT's last answer said so. Still to build: the router's search while
-its cell runs, and its cell kept through a new parent (rule T3 a-c).
+its FT's last answer said so. The router's search runs in the time its
+cell leaves, at the subslot level (rule T3 a); with a new parent its
+cell keeps its frames, the parent's grid at an offset (T3 b), and
+children in the way move (T3 c). Numbers: section 8.
 
 The hold is the main lever between two wishes: a short one sends the
 leaves quickly to another router that may be in their range; a long one
@@ -457,6 +459,24 @@ fresh without scanning.
 | The gateway is gone | branch by branch the routers let go; everything searches with growing pauses | all | from 600 s on: one 22 s pass every 10 minutes per node |
 | A second gateway is in range | nodes for which it is cheaper move to its tree (section 7); needs the cloud (J3) | those nodes | at their next look around |
 | A dead router comes back | it joins as a node, plans its cell again, beacons; nodes for which it is better move back | nobody at once | — |
+
+**Measured (simulator, 4.5c-1, 2026-12-04;** `test_mesh_heal.c`,
+`test_mesh_restart.c`; every run without an overlap on any radio, no
+loop):
+
+- *A router loses its parent, another in range:* back under the other
+  after 24 s; its leaf noticed nothing (no link lost) and lost no
+  report — the router held them and sent them on.
+- *None in range:* the leaf let go after 65 s (the hold, then its next
+  listen occurrence); the router's cell stopped.
+- *The gateway restarts after 10 s:* its router back after 46 s (two
+  search passes: the first passed the gateway's channel before it was
+  back), its leaf held throughout — "memory full" after 35 s, the leaf
+  kept its reports, nothing lost; a leaf of the gateway back after 26 s.
+- *After 60 s:* the router let its leaf go at the hold's end (60 s), was
+  back after 84 s, made a router again; its leaf joined it again.
+- *After 10 s on another channel:* the router back after 24 s, its leaf
+  held, nothing lost; the gateway's leaf after 26 s.
 
 What can still get lost: what sat in a router that died, and what
 waited longer than `dlc.tx_discard_ms`. An acknowledgement from end to
@@ -547,8 +567,9 @@ its one registration. Routers keep no routes.
   own cell; its parent's slot wins, its frame keeps that block free.
 - **Time:** each cell has its own frame. A router runs it at its
   parent's clock rate and starts it where it chose; a new parent
-  changes the rate, not the start. Orphaned, it runs on its own crystal
-  and its children follow it as before.
+  changes the rate, not the start. Orphaned, it runs on at its last
+  rate, re-anchored every 100 ms as before (the radio's HARQ timing
+  counts from the anchor), and its children follow it as before.
 - **A cell can change its channel while it runs** (section 17): the
   beacon announces the next channel, the nodes that sleep are told by
   unicast, all change at the same frame.
@@ -631,6 +652,10 @@ per row of section 8 and per rule of section 4, each with numbers:
 | A new node joins two hops away; joining open and closed | it joins; it does not when closed |
 | Keys changed, a setting changed, with routers | every node and router has them; no link breaks |
 | The gateway is gone for a day | the receiving time of a node that sleeps |
+
+Built (4.5c-1): a router dies with another in range and with none,
+the gateway restarts after 10 s, after 60 s and on another channel —
+numbers in section 8.
 
 **Boards after that**, for what only radios show: two roles on one
 radio with real clocks, the channel switch, the timing of a cell under
@@ -732,6 +757,13 @@ Decided by the user 2026-12-03:
   window planned before T2 re-anchored the grid is planned again (its
   guard grew with the older anchor and it opened too late); random
   access while the PT keeps its slot keeps off that slot.
+- **The PT's claims are subslots**, not whole frames as T3 a first said
+  (whole frames would hide about a quarter of the parents for good) —
+  proposed by Claude while building 4.5c-1, the user 2026-12-04: "ok".
+- Claude's, in building it (4.5c-1): a router without a parent keeps
+  re-anchoring its clock at its last rate (its children's answers had
+  slipped a subslot); a restarted cell starts with neither the old
+  channel nor the old let-go.
 
 Nothing is left to decide here. The rules are recorded in
 `doc/architecture.md` (E1, L1, H1, F1, Q1; A1 reworded: a cost, no

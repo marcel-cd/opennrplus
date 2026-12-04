@@ -79,7 +79,14 @@ static int build(struct onrp_mac *mac)
 	return err < 0 ? err : mac_updu_end(mac, &b, ONRP_MAC_LONG_ID_BROADCAST, sn, hpc, sec);
 }
 
-uint64_t mac_pt_ask(struct onrp_mac *mac, uint64_t now, uint64_t t)
+uint64_t mac_pt_ask_lead(const struct onrp_mac *mac)
+{
+	/* Before the channel's window: the spread, a request of a few
+	 * subslots, the radio's gap. */
+	return may_ask(mac) ? ASK_SPREAD + 8U * S + mac_earliest(mac, 0, ONRP_PHY_OP_RX) : 0U;
+}
+
+uint64_t mac_pt_ask(struct onrp_mac *mac, uint64_t now, uint64_t t, uint64_t until)
 {
 	struct onrp_mac_pt_state *pt = &mac->pt;
 	struct onrp_phy *phy = mac->env->phy;
@@ -88,8 +95,8 @@ uint64_t mac_pt_ask(struct onrp_mac *mac, uint64_t now, uint64_t t)
 	uint16_t carrier = pt->chan[pt->ch_ix];
 	int len;
 
-	if (!may_ask(mac)) {
-		return t;
+	if (!may_ask(mac) || until < t + mac_pt_ask_lead(mac)) {
+		return t; /* no room before the window's end (rule T3 a) */
 	}
 	len = build(mac);
 	if (len < 0) {
@@ -99,7 +106,7 @@ uint64_t mac_pt_ask(struct onrp_mac *mac, uint64_t now, uint64_t t)
 
 	const struct onrp_phy_tx tx = {
 		/* N1: nodes that search in step do not ask at one moment. */
-		.start_time = mac_earliest(mac, now, ONRP_PHY_OP_TX) + MAC_STF_GI_TICKS +
+		.start_time = ONRP_MAX(t, mac_earliest(mac, now, ONRP_PHY_OP_TX)) + MAC_STF_GI_TICKS +
 			      mac->env->random(mac->env->ctx) % ASK_SPREAD,
 		.handle = MAC_HANDLE(mac, MAC_H_PT_ASK, ++pt->ask_seq),
 		.carrier = carrier,

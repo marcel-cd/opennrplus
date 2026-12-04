@@ -69,7 +69,21 @@ static bool hit(const struct onrp_mac *mac, int64_t f, uint64_t mask)
 
 bool mac_ft_resv_hit(const struct onrp_mac *mac, uint32_t f, uint64_t mask)
 {
-	return hit(mac, f, mask);
+	return hit(mac, f, mask) || (mac_ft_claim_mask(mac, f) & mask) != 0; /* T3 a */
+}
+
+uint64_t mac_ft_resv_mask(const struct onrp_mac *mac, uint32_t f)
+{
+	uint64_t m = 0;
+
+	for (unsigned int i = 0; i < ONRP_MAC_FT_RESV; i++) {
+		const struct onrp_mac_ft_resv *r = &mac->ft.resv[i];
+
+		for (int k = -1; r->valid && k <= 1; k++) {
+			m |= f % r->repeat == part_first(r, k) ? part(r, k) : 0U;
+		}
+	}
+	return m;
 }
 
 uint32_t mac_ft_follow_pre_lms(const struct onrp_mac *mac)
@@ -129,7 +143,9 @@ static struct onrp_mac_ft_resv map(const struct onrp_mac *mac, int32_t lo, int32
 	const int64_t s = ONRP_PHY_SUBSLOT_TICKS;
 	int32_t l = floor_div((int64_t)lo * s - mac->ft.delta, s);
 	int32_t h = -floor_div(-((int64_t)hi * s - mac->ft.delta), s);
-	uint32_t f = (first % repeat + repeat - mac->ft.off % repeat) % repeat;
+	/* off may be "negative" (the PT counts from its lock, 4.5c). */
+	int64_t ph = ((int64_t)first - (int64_t)(int32_t)mac->ft.off) % (int64_t)repeat;
+	uint32_t f = (uint32_t)(ph < 0 ? ph + (int64_t)repeat : ph);
 
 	if (l >= SS) { /* all in our next frame */
 		l -= SS;

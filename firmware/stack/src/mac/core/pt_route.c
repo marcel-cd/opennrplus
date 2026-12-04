@@ -76,6 +76,9 @@ void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now)
 {
 	struct onrp_mac_pt_assoc *as = &mac->pt.as;
 	const struct onrp_mac *ft = mac->router_ft;
+	/* Its cell routes once its scan chose a channel (ft.c clears the old
+	 * one at a start): earlier, the request would go into the scan's
+	 * windows (simulator, gateway restart, 4.5c). */
 	bool routes = ft != NULL && ft->running && ft->ft.carrier != 0;
 
 	if (routes && as->ft_mode && as->mode_change == MAC_MODE_NONE && idle(mac, ft, now)) {

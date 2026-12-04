@@ -195,6 +195,8 @@ void mac_ft_start(struct onrp_mac *mac, uint64_t now)
 	memset(ft->child, 0, sizeof(ft->child));
 	ft->route_next = 0;
 	ft->by_need = false; /* a new cell: its children are new (E1) */
+	ft->noroute_at = 0; /* H1: a new cell, on its PT's route (E1) */
+	ft->letgo_at = 0;
 	memset(ft->dlq, 0, sizeof(ft->dlq));
 	ft->t2_valid = false;
 	ft->fm = (struct onrp_mac_fmap_info){0};
@@ -213,6 +215,7 @@ void mac_ft_start(struct onrp_mac *mac, uint64_t now)
 			want);
 	}
 	mac_ft_follow_prepare(mac, now); /* a router: its PT's slot kept free */
+	ft->carrier = 0; /* its PT says it routes once the scan chose (4.5c) */
 	mac->state = ONRP_MAC_STATE_SCAN;
 	mac_ft_scan_start(mac, now, false);
 }

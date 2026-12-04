@@ -40,10 +40,22 @@ void mac_ft_hold_tick(struct onrp_mac *mac, uint64_t now)
 	if (ft->letgo_at != 0 || (n > 0 && now - ft->noroute_at < hold)) {
 		return;
 	}
-	ft->letgo_at = now;
-	mac->stats.let_go++;
 	mac_log(mac, ONRP_MAC_LOG_INF, "router: no route for %u s, lets its %d child(ren) go (H1)",
 		(unsigned int)((now - ft->noroute_at) / ONRP_PHY_MS_TO_TICKS(1000)), n);
+	mac_ft_let_go(mac, now);
+}
+
+void mac_ft_let_go(struct onrp_mac *mac, uint64_t now)
+{
+	struct onrp_mac_ft_state *ft = &mac->ft;
+
+	if (ft->noroute_at == 0) {
+		ft->noroute_at = now != 0 ? now : 1U; /* and says so from now on */
+		ft->last_cost = ft->route_cost;
+		ft->route_cost = ONRP_MAC_ROUTE_COST_NO;
+	}
+	ft->letgo_at = now;
+	mac->stats.let_go++;
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
 		struct onrp_mac_child *c = &ft->child[i];
 

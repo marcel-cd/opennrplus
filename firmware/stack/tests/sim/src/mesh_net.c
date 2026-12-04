@@ -202,6 +202,19 @@ void mesh_start_node(struct mesh *m, int i)
 	}
 }
 
+void mesh_stop_node(struct mesh *m, int i)
+{
+	struct mesh_node *nd = &m->node[i];
+
+	if (nd->kind != MESH_LEAF && nd->ft.running) {
+		zassert_ok(onrp_mac_stop(&nd->ft));
+	}
+	if (nd->kind != MESH_GW && nd->pt.running) {
+		zassert_ok(onrp_mac_stop(&nd->pt));
+	}
+	nd->assoc = false;
+}
+
 void mesh_start(struct mesh *m)
 {
 	for (int i = 0; i < m->n; i++) {

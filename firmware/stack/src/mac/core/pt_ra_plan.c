@@ -121,16 +121,17 @@ static bool slot_free(const struct onrp_mac *mac, uint64_t lo, uint64_t hi)
 }
 
 /* LBT, transmission and (requests) the response window stay clear of
- * the Cluster Beacon window and its own slot. */
-static bool clear(const struct onrp_mac *mac, uint32_t f, uint64_t t)
+ * the Cluster Beacon window and its own slot, and in time its FT grants
+ * while its cell runs (rule T3 a, 4.5c). */
+static bool clear(struct onrp_mac *mac, uint32_t f, uint64_t t)
 {
-	uint64_t lo = t - U, hi = t + mac->pt.ra.subslots * S, clo, chi;
+	uint64_t lo = t - U, hi = t + mac->pt.ra.subslots * S, clo, chi, a, e;
 
 	if (mac->pt.ra.job == MAC_RA_REQUEST || mac->pt.ra.job == MAC_RA_DATA) {
 		hi = mac_pt_ra_window_open(mac, f, t) + mac_pt_ra_window_len(mac);
 	}
 	return (!mac_pt_cb_window(mac, &clo, &chi) || hi < clo || lo > chi) &&
-	       slot_free(mac, lo, hi);
+	       slot_free(mac, lo, hi) && mac_pt_claim(mac, MAC_CLAIM_RA, lo, hi, hi - lo, &a, &e);
 }
 
 void mac_pt_ra_plan(struct onrp_mac *mac, uint64_t now)

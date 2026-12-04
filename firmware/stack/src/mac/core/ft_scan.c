@@ -134,6 +134,7 @@ static void scan_next(struct onrp_mac *mac, uint64_t now)
 		if (ft->rescan || ft->resv[0].valid) {
 			uint32_t f = mac_ft_quiet_frame(mac, t);
 
+			ft->scan_frame = f;
 			t = mac_ft_frame_time(mac, f);
 			while (run < ft->scan_left &&
 			       mac_ft_quiet_frame(mac, mac_ft_frame_time(mac, f + run)) == f + run) {

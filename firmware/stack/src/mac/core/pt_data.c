@@ -14,11 +14,11 @@
  *    (5.4.3 "should skip"), unless it is a listen occurrence (every
  *    listen_every-th the FT gave, impl., 4.7): then only the DL window
  *    (t2.guard_us on both sides), where the FT can reach it.
- *  - Occurrences whose UL or DL would touch a planned Cluster Beacon
- *    window are skipped (impl.; only while it follows beacons).
- *  - The first UL after the association carries the Resynchronizing HPC
- *    (S1: the link HPC is set up by the first unicast PDUs after it).
- *  - No occurrence before the grid has a rate (two Cluster Beacons, T2; impl.).
+ *  - Skipped: occurrences that touch a planned Cluster Beacon window
+ *    (impl.; only while it follows beacons) or the old slot of a child
+ *    that moves in its router's cell (rule T3 c, 4.5c); all before the
+ *    grid has a rate (two Cluster Beacons, T2; impl.).
+ *  - The first UL after the association carries the Resynchronizing HPC (S1).
  */
 
 #include <onrp/mac/core.h>
@@ -33,9 +33,8 @@ static void plan(struct onrp_mac *mac, uint64_t now);
 /* Associated, or releasing on the allocation. */
 static bool active(const struct onrp_mac *mac)
 {
-	uint8_t st = mac->pt.as.state;
-
-	return st == ONRP_MAC_ASSOC_DONE || (st == ONRP_MAC_ASSOC_RELEASING && mac->pt.d.release);
+	return mac->pt.as.state == ONRP_MAC_ASSOC_DONE ||
+	       (mac->pt.as.state == ONRP_MAC_ASSOC_RELEASING && mac->pt.d.release);
 }
 
 void mac_pt_data_begin(struct onrp_mac *mac, uint64_t now, uint32_t ft_hpc, uint16_t ft_sn,
@@ -129,7 +128,8 @@ static void plan(struct onrp_mac *mac, uint64_t now)
 		uint64_t lo = fs + as->ul_start * S - g;
 		uint64_t hi = fs + (as->dl_start + as->len) * S + g;
 
-		if (lo > earliest && (!cb || hi < clo || lo > chi)) {
+		if (lo > earliest && (!cb || hi < clo || lo > chi) &&
+		    (mac->router_ft == NULL || !mac_ft_moving_meets(mac->router_ft, lo, hi))) {
 			d->occ_frame = f;
 			d->occ_lo = lo;
 			d->occ_wake = lo - mac_wake_ahead(mac, ONRP_PHY_OP_TX);

@@ -843,16 +843,51 @@ collisions by construction. As built in 4.5a:
   quality line. The parent measures each child's UL the same way, from
   the Redundancy Version of each new TB.
 - **A window the radio did not run says nothing about the parent**
-  (`pt.c`, `pt_cb.c`, `pt_data.c`): a refused search window is tried
+  (`pt_search.c`, `pt_cb.c`, `pt_data.c`): a refused search window is tried
   again after 1 s, not taken as a pass; a refused Cluster Beacon window
   is not a missed beacon; a DL window refused before its UL went takes
   the UL back (the TB waits for the next occurrence) and is not a missed
   answer. Counted as `windows refused`. With one MAC on a radio nothing
   refused them; a router's first version did, and its PT then dropped
   its parent and searched in a loop.
-- **Not built yet:** a new slot or a new parent while the cell runs
-  (4.5c: the plan is made again, the children in the way move first);
-  downlink over routers (4.5d, D1).
+- **Claims** (4.5c, rule T3 a; `ft_claim.c`, `pt_claim.c`,
+  `pt_search.c`): while the cell runs and its PT has no parent, or is
+  getting one, every PT operation asks its FT for time
+  (`mac_pt_claim()`). The FT grants the first stretch of subslots its
+  cell leaves — not its beacon area, a last-minute scan's or re-scan's
+  frame, the door and the answer block, a child's block (the old one
+  too while it moves), an answer planned, the PT's reservations; each a
+  subslot wider either side (windows open early), then the radio's gap
+  and the margin. Two claims at a time: a window (a search part, a
+  beacon) and random access. What the FT plans later keeps off them
+  (`mac_ft_resv_hit()`). A channel's search window comes in parts of at
+  least 8 subslots (a beacon fits), "route for me" before the first part
+  it fits in; a Cluster Beacon window the FT cannot grant is skipped
+  (`claim skip`).
+- **A new parent, the cell kept** (4.5c, rule T3 b, c; `ft_plan.c`):
+  once associated, before the slot's first occurrence,
+  `mac_ft_follow_replan()`: the parent's frame nearest the cell's next
+  one gives the offset in frames, the rest is `delta` (ticks, within
+  half a frame); the reservations anew; children whose blocks meet them
+  move (until each took its new slot, the PT skips its own occurrences
+  and Cluster Beacon windows on their old ones — the one planned skip);
+  a plan that fails lets the children go (`mac_ft_let_go()`). Time to
+  next is measured on the running cell, in µs.
+- **Found while building the scenarios** (4.5c-1, simulator): a router
+  without a parent still re-anchors its clock every 100 ms at its last
+  rate — the radio's HARQ grid counts plain subslots from the anchor,
+  and at 7 ppm it was a subslot off after 5 s: a child's uplink ending
+  at a boundary was answered a subslot late, its slot "failed", it was
+  moved and lost the link (`ft_follow.c`); the PT's data service begins
+  before the association is indicated, so what the upper layer queues
+  in that indication stays (a router's kept uplinks had been flushed,
+  `pt_resp.c`); a cell that starts again starts without the old cell's
+  channel and let-go mark (its PT had told the parent "routes" into the
+  new scan's windows, and the old mark stopped the new cell at once,
+  `ft.c`); the door's RX opens before its first subslot, so the claims'
+  busy map is a subslot wider everywhere.
+- **Not built yet:** downlink over routers (4.5d, D1); the look around
+  and the move to a better parent (4.5c-2).
 
 ## PHY fast path
 

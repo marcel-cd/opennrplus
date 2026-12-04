@@ -5,13 +5,8 @@
  * MAC core, PT role — FT selection and frame sync (TS 103 636-4 5.1.4):
  *
  *  SEARCH   listen on each candidate channel for one Cluster Beacon
- *           period + 2 frames (C1: the PT has the network's
- *           configuration) and note every FT of our network it hears
- *           (pt_select.c); after the last channel pick one (A1). Nothing
- *           heard: the next pass. A pledge may search every network
- *           that announces joining (5.2c): it takes the chosen one's
- *           Network ID (its own Cluster Beacon period sets the dwell, so
- *           a network with a longer one may take more passes).
+ *           period + 2 frames (pt_search.c) and note every FT it hears
+ *           (pt_select.c); after the last channel pick one (A1).
  *  ACQUIRE  the pick is known from a Network Beacon only: an RX window
  *           at the Cluster Beacon time it announced.
  *  SYNCED   on the FT's grid (pt_grid.c), its Cluster Beacon windows
@@ -62,68 +57,6 @@ void mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur)
 	}
 }
 
-static void search_listen(struct onrp_mac *mac, uint64_t now)
-{
-	uint32_t dwell = (mac->par.cluster_period_frames + MAC_SEARCH_EXTRA_FRAMES) *
-			 ONRP_PHY_FRAME_TICKS;
-	uint64_t t = mac_earliest(mac, now, ONRP_PHY_OP_RX);
-
-	mac_pt_rx_open(mac, mac_pt_ask(mac, now, t), dwell); /* 4.5b: "route for me" first */
-}
-
-/* A search pass now, or (at > now) after a pause (4.5c, pt_lost.c). */
-static void search_at(struct onrp_mac *mac, uint64_t now, uint64_t at)
-{
-	mac_pt_assoc_lost(mac);
-	mac->par.mcs = mac->env->fixed.mcs; /* until it hears its FT (4.10) */
-	mac->state = ONRP_MAC_STATE_SEARCH;
-	mac->pt.ch_ix = 0;
-	mac->pt.n_cand = 0;
-	mac->pt.t_cb = at > now ? at : 0;
-	mac_pt_search_order(mac); /* a random first channel, its backups' first (N1, 4.5c) */
-	if (at <= now) {
-		search_listen(mac, now);
-	}
-	mac_pt_timer_arm(mac);
-}
-
-void mac_pt_search(struct onrp_mac *mac, uint64_t now)
-{
-	search_at(mac, now, now);
-}
-
-/* A search pass is over: choose, or search again. */
-static void search_done(struct onrp_mac *mac, uint64_t now)
-{
-	struct onrp_mac_pt_state *pt = &mac->pt;
-	int ix = mac_pt_choose(mac);
-
-	if (ix < 0) {
-		if (pt->passes++ != 0) {
-			/* logged once per search */
-		} else if (mac_pt_search_any(mac)) {
-			mac_log(mac, ONRP_MAC_LOG_INF, "PT: no network announces joining, searching on");
-		} else {
-			mac_log(mac, ONRP_MAC_LOG_INF, "PT: no FT of network 0x%08x %s, searching on",
-				(unsigned int)onrp_phy_network_id(mac->env->phy),
-				mac->pledge ? "announces joining" : "heard");
-		}
-		search_at(mac, now, now + mac_pt_search_pause(mac));
-		return;
-	}
-	pt->passes = 0;
-	mac_pt_backups_take(mac, ix);
-	if (pt->cand[ix].network_id != onrp_phy_network_id(mac->env->phy)) {
-		/* 5.2c: the network that announces joining, from now on */
-		(void)onrp_phy_network_id_set(mac->env->phy, pt->cand[ix].network_id);
-	}
-	/* Plan 4.10: it sends at its FT's MCS — the beacon's until the
-	 * Association Response names the link's — at most its own highest. */
-	mac->par.mcs = (uint8_t)ONRP_MIN(pt->cand[ix].mcs, mac->env->fixed.mcs);
-	mac_pt_grid_take(mac, &pt->cand[ix]);
-	mac_pt_cb_synced(mac, now);
-}
-
 void mac_pt_start(struct onrp_mac *mac, uint64_t now)
 {
 	struct onrp_mac_pt_state *pt = &mac->pt;
@@ -165,7 +98,7 @@ void mac_pt_on_timer(struct onrp_mac *mac)
 	if (mac_due(mac, pt->t_cb, now)) {
 		pt->t_cb = 0;
 		if (mac->state == ONRP_MAC_STATE_SEARCH) {
-			search_listen(mac, now); /* a refused RX, again */
+			mac_pt_search_due(mac, now);
 		} else {
 			mac_pt_cb_open(mac);
 		}
@@ -255,23 +188,7 @@ void mac_pt_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 			break;
 		}
 		if (mac->state == ONRP_MAC_STATE_SEARCH) {
-			mac->pt.cb_open = false;
-			/* A window the radio did not run heard nothing: the
-			 * same channel again later, not the end of a pass. */
-			if (!mac_ran(evt->result) && evt->result != ONRP_PHY_ERR_CANCELED) {
-				mac->stats.data.win_err++;
-				mac_log(mac, ONRP_MAC_LOG_WRN, "PT: search window %s, again in 1 s",
-					onrp_phy_result_str(evt->result));
-				mac->pt.t_cb = evt->time + RETRY_TICKS;
-				mac_pt_timer_arm(mac);
-				break;
-			}
-			if (++mac->pt.ch_ix < mac->pt.n_chan && !mac_pt_backups_done(mac)) {
-				search_listen(mac, evt->time);
-				mac_pt_timer_arm(mac);
-			} else {
-				search_done(mac, evt->time);
-			}
+			mac_pt_search_closed(mac, evt);
 		} else {
 			mac_pt_cb_done(mac, evt->result, evt->time);
 		}

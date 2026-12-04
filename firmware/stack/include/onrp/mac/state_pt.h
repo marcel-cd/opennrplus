@@ -76,6 +76,9 @@ struct onrp_mac_pt_state {
 	uint8_t n_chan;
 	uint8_t ch_ix;
 	uint32_t passes;      /* search passes without a usable FT */
+	uint64_t dwell_end;   /* the channel's search window ends (its parts: rule T3 a) */
+	bool asked;           /* ... "route for me" sent in it */
+	bool dwell_wait;      /* ... nothing left free in it: on at its end */
 	uint8_t n_first;      /* the first pass after a loss: its backups' channels first */
 	struct onrp_mac_ft_seen backup[ONRP_MAC_BACKUPS]; /* the next FTs it would take (4.5c) */
 	uint8_t n_backup;

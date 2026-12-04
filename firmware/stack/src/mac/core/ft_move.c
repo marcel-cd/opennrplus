@@ -85,3 +85,29 @@ void mac_ft_slot_quality(struct onrp_mac *mac, struct onrp_mac_child *c, bool ba
 		(void)mac_ft_move(mac, c, "its slot keeps failing (5.4.3)");
 	}
 }
+
+bool mac_ft_moving_meets(const struct onrp_mac *mac, uint64_t lo, uint64_t hi)
+{
+	const uint64_t S = ONRP_PHY_SUBSLOT_TICKS;
+
+	for (uint32_t f = mac_ft_frame_of(mac, lo > S ? lo - S : 0);
+	     mac_ft_frame_time(mac, f) < hi + S; f++) {
+		uint64_t ft0 = mac_ft_frame_time(mac, f);
+
+		for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
+			const struct onrp_mac_child *c = &mac->ft.child[i];
+			uint64_t span;
+
+			if (!c->used || !c->moving || !mac_alloc_in(&c->old, f)) {
+				continue;
+			}
+			span = mac_alloc_span(&mac->ft.fm, &c->old);
+			/* Its block, a subslot wider each side, against [lo, hi). */
+			if (ft0 + (uint64_t)(__builtin_ctzll(span) + 0U) * S < hi + S &&
+			    ft0 + (uint64_t)(64U - (uint32_t)__builtin_clzll(span)) * S + S > lo) {
+				return true;
+			}
+		}
+	}
+	return false;
+}

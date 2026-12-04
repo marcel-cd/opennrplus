@@ -46,8 +46,19 @@ void mac_pt_cb_open(struct onrp_mac *mac)
 {
 	struct onrp_mac_pt_state *pt = &mac->pt;
 	uint32_t g = mac_pt_grid_guard(mac, pt->n_next);
+	uint64_t s = pt->expect - g, e = s + 2U * g + MAC_CB_TAIL_TICKS, t0, t1;
 
-	mac_pt_rx_open(mac, pt->expect - g, 2U * g + MAC_CB_TAIL_TICKS);
+	/* Rule T3 a: a router's cell runs, the PT has no parent (yet) — the
+	 * window whole in time its FT grants, or this beacon is not heard: not
+	 * missed either (4.5c). */
+	if (!mac_pt_claim(mac, MAC_CLAIM_WIN, s, e, e - s, &t0, &t1) ||
+	    (mac->router_ft != NULL && mac_ft_moving_meets(mac->router_ft, s, e))) {
+		mac->stats.claim_skip++;
+		pt->n_next += pt->period;
+		mac_pt_cb_synced(mac, mac_now(mac));
+		return;
+	}
+	mac_pt_rx_open(mac, s, (uint32_t)(e - s));
 }
 
 void mac_pt_cb_resume(struct onrp_mac *mac, uint64_t now)

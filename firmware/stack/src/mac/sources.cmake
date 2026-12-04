@@ -37,6 +37,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_join.c
   ${CMAKE_CURRENT_LIST_DIR}/core/beacon_rx.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_search.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_cb.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_select.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_grid.c
@@ -49,15 +50,18 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/keys.c
   ${CMAKE_CURRENT_LIST_DIR}/core/status_assoc.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_follow.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_plan.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_resv.c
   ${CMAKE_CURRENT_LIST_DIR}/core/mesh_cost.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_route.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_hold.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_claim.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_move.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_route.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_ask.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_lost.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_move.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_claim.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_work.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_lms.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_utx.c

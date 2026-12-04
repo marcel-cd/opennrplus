@@ -183,11 +183,15 @@ void mac_ft_joining_ie(struct onrp_mac_ie_val *v);
  * only such FTs, TS 103 874-2 7.2.1.4). */
 bool mac_joining_cojp(const struct onrp_mac_joining_info *ji);
 
-/* ---- pt.c, pt_select.c, pt_grid.c ---------------------------------------------- */
+/* ---- pt.c, pt_search.c, pt_select.c, pt_grid.c --------------------------------- */
 
 void mac_pt_start(struct onrp_mac *mac, uint64_t now);
-/* Back to the FT search (5.1.4): sync lost, RACH failure, bad nonce. */
+/* pt_search.c. Back to the FT search (5.1.4): sync lost, RACH failure,
+ * bad nonce. Its timer (a pause, a refused window, a part's wait); its
+ * window closed. */
 void mac_pt_search(struct onrp_mac *mac, uint64_t now);
+void mac_pt_search_due(struct onrp_mac *mac, uint64_t now);
+void mac_pt_search_closed(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
 void mac_pt_on_timer(struct onrp_mac *mac);
 /* The Cluster Beacon window the PT will open next: [*lo, *hi] in our
  * time, with the radio's gap on both sides; false if none is planned. */

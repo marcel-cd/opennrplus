@@ -178,6 +178,11 @@ struct onrp_mac_ft_resv {
 };
 #define ONRP_MAC_FT_RESV 2U /* the slot with the parent, the parent's Cluster Beacon */
 
+/* FT of a router: time its PT claimed (rule T3 a, 4.5c), [t0, t1). */
+struct onrp_mac_ft_claim {
+	uint64_t t0, t1;
+};
+
 struct onrp_mac_ft_state {
 	uint16_t carrier;     /* cluster channel */
 	uint64_t frame0;      /* start of frame 0 */
@@ -187,6 +192,7 @@ struct onrp_mac_ft_state {
 	 * frame); the PT's slot reserved; waiting for the PT's slot before
 	 * its first beacon. */
 	const struct onrp_mac *follow;
+	uint32_t parent;      /* ... the parent its plan was made for (4.5c) */
 	uint32_t off;
 	int32_t delta;
 	struct onrp_mac_ft_resv resv[ONRP_MAC_FT_RESV];
@@ -207,7 +213,8 @@ struct onrp_mac_ft_state {
 	uint8_t scan_ix;      /* channel being measured */
 	uint8_t scan_retry;
 	uint16_t scan_left;   /* frames of it still to measure */
-	uint16_t scan_run;    /* ... in the measurement with the radio */
+	uint16_t scan_run;    /* ... in the measurement with the radio, */
+	uint32_t scan_frame;  /* ... from this frame (a re-scan or a router's, T3) */
 	int8_t scan_max[ONRP_PHY_SUBSLOTS_PER_FRAME]; /* its subslots' highest RSSI-1 */
 	bool rescan;          /* a re-scan while beaconing */
 	bool scanned;         /* channel from a scan (else radio.channel) */
@@ -222,6 +229,7 @@ struct onrp_mac_ft_state {
 	uint8_t last_cost;
 	uint64_t noroute_at;
 	uint64_t letgo_at;    /* ... it lets its children go since (H1, ft_hold.c) */
+	struct onrp_mac_ft_claim claim[2]; /* its PT's: a window, random access (T3 a) */
 	bool mem_full;        /* "memory full" in every answer (onrp_mac_memory_full_set()) */
 	/* Frame map, door, last-minute scan, children (4.2e) */
 	struct onrp_mac_fmap_info fm;
@@ -270,7 +278,7 @@ struct onrp_mac {
 	uint32_t data_seq;     /* handles of onrp_mac_data_send() */
 	/* PT of a router: its FT (onrp_mac_ft_follow()); the Association
 	 * Request says FT Mode with that FT's channel and beacons (plan 4.5). */
-	const struct onrp_mac *router_ft;
+	struct onrp_mac *router_ft; /* it claims time from it (rule T3 a) */
 	uint8_t own_cost;      /* mesh.own_cost: the application's (onrp_mac_own_cost_set()) */
 	struct onrp_mac_ft_state ft;
 	struct onrp_mac_pt_state pt;

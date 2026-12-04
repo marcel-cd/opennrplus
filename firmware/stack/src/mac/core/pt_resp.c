@@ -106,7 +106,22 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 	}
 	mac->pt.link_q = (uint16_t)(8U * mac_link_estimate(mac, &mac->pt.ft)); /* A1 */
 	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_DONE);
+	if (mac->router_ft != NULL && mac->router_ft->state == ONRP_MAC_STATE_BEACON) {
+		/* Rule T3 b, c: its cell runs — planned around the new slot
+		 * before the slot's first occurrence (4.5c). */
+		(void)mac_ft_follow_replan(mac->router_ft, now);
+	}
 	mac->stats.assoc_ok++;
+
+	/* 4.2f: data on the allocation, T2; the FT's ULPeriod is binding.
+	 * Before the indication: what the upper layer queues in it stays
+	 * (4.5c: a router's data service sends what it kept). */
+	int32_t ul_s = 0;
+
+	if (u->has_ctrl) {
+		(void)onrp_mac_code_value(ONRP_MAC_CODE_UL_PERIOD_S, u->ctrl.ul_period, &ul_s);
+	}
+	mac_pt_data_begin(mac, now, u->hpc, u->hdr.sn, (uint16_t)ul_s);
 
 	struct onrp_mac_assoc_ind a = {
 		.event = ONRP_MAC_ASSOC_ACCEPTED,
@@ -119,14 +134,6 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 
 	mac_pt_alloc_info(mac, &a.alloc);
 	mac_assoc_indicate(mac, &a);
-
-	/* 4.2f: data on the allocation, T2; the FT's ULPeriod is binding. */
-	int32_t ul_s = 0;
-
-	if (u->has_ctrl) {
-		(void)onrp_mac_code_value(ONRP_MAC_CODE_UL_PERIOD_S, u->ctrl.ul_period, &ul_s);
-	}
-	mac_pt_data_begin(mac, now, u->hpc, u->hdr.sn, (uint16_t)ul_s);
 }
 
 /* The FT's link counter only goes up (S1): an older PDU is a replay. */

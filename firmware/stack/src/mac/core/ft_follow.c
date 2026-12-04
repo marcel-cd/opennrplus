@@ -92,14 +92,14 @@ uint64_t mac_ft_follow_wait(void)
 	return WAIT_TICKS;
 }
 
-static uint32_t parent_period(const struct onrp_mac *pt)
+uint32_t mac_ft_parent_period(const struct onrp_mac *pt)
 {
 	return pt->pt.period != 0 ? pt->pt.period : pt->par.cluster_period_frames;
 }
 
 uint32_t mac_ft_follow_phase(const struct onrp_mac *mac)
 {
-	uint32_t cp = mac->ft.follow != NULL ? parent_period(mac->ft.follow) : 0U;
+	uint32_t cp = mac->ft.follow != NULL ? mac_ft_parent_period(mac->ft.follow) : 0U;
 
 	/* Not on the parent's beacon frame nor next to it (its window and
 	 * the last-minute scan before ours). */
@@ -122,6 +122,20 @@ uint32_t mac_ft_door_start(const struct onrp_mac *mac)
 
 uint32_t mac_ft_follow_ttn_us(const struct onrp_mac *mac)
 {
+	const struct onrp_mac *pt = mac->ft.follow;
+
+	if (mac->state == ONRP_MAC_STATE_BEACON && pt != NULL) {
+		/* Its cell runs (a new parent, 4.5c): its next Cluster Beacon as
+		 * it is, from the new parent's last one (the same period both). */
+		uint64_t period = (uint64_t)mac_ft_parent_period(pt) * ONRP_PHY_FRAME_TICKS;
+		uint64_t tp = mac_pt_frame_start(pt, pt->pt.cb_frame);
+		uint64_t tc = mac_ft_frame_time(mac, mac->ft.next_cb);
+
+		while (tc < tp) {
+			tc += (uint64_t)mac->par.cluster_period_frames * ONRP_PHY_FRAME_TICKS;
+		}
+		return (uint32_t)((tc - tp) % period * 1000U / ONRP_PHY_TICKS_PER_MS);
+	}
 	int64_t us = (int64_t)mac_ft_follow_phase(mac) * 10000 +
 		     (int64_t)mac_ft_follow_delta(mac) * 1000 / (int64_t)ONRP_PHY_TICKS_PER_MS;
 
@@ -130,9 +144,13 @@ uint32_t mac_ft_follow_ttn_us(const struct onrp_mac *mac)
 
 /* ---- The plan, the clock -------------------------------------------------------- */
 
-static void route_update(struct onrp_mac *mac, uint64_t now)
+void mac_ft_route_update(struct onrp_mac *mac, uint64_t now)
 {
 	struct onrp_mac_ft_state *ft = &mac->ft;
+
+	if (ft->letgo_at != 0) {
+		return; /* letting go is for good: "no route" until it stops */
+	}
 	const struct onrp_mac *pt = ft->follow;
 	bool up = pt->state == ONRP_MAC_STATE_SYNCED && pt->pt.as.state == ONRP_MAC_ASSOC_DONE;
 	uint16_t cost = up ? mac_pt_cost_through(pt, &pt->pt.ft, true) : ONRP_MAC_ROUTE_COST_NONE;
@@ -149,13 +167,6 @@ static void route_update(struct onrp_mac *mac, uint64_t now)
 		ft->route_cost = ONRP_MAC_ROUTE_COST_NO;
 		mac_log(mac, ONRP_MAC_LOG_INF, "router: no route (was cost %u)", ft->last_cost);
 	}
-}
-
-static int plan_fail(struct onrp_mac *mac, const char *what)
-{
-	mac->stats.plan_err++;
-	mac_log(mac, ONRP_MAC_LOG_ERR, "router: %s meet the parent's slot, no cell (T3)", what);
-	return -ENOSPC;
 }
 
 void mac_ft_follow_prepare(struct onrp_mac *mac, uint64_t now)
@@ -177,75 +188,7 @@ void mac_ft_follow_prepare(struct onrp_mac *mac, uint64_t now)
 		.ppb = pt->pt.drift_ppb};
 	mac_fmap_build(mac, &ft->fm);
 	ft->resv[0] = mac_ft_resv_slot(mac);
-	ft->resv[1] = mac_ft_resv_beacon(mac, parent_period(pt));
-}
-
-int mac_ft_follow_begin(struct onrp_mac *mac, uint64_t from)
-{
-	struct onrp_mac_ft_state *ft = &mac->ft;
-	const struct onrp_mac *pt = ft->follow;
-	uint32_t cp = parent_period(pt);
-	uint32_t own_cp = mac->par.cluster_period_frames;
-	uint32_t np = mac->par.network_period_frames;
-	uint32_t e = mac->cfg.rach.every_frames;
-	uint32_t want = (pt->pt.cb_frame % cp + mac_ft_follow_phase(mac)) % cp;
-	uint32_t f;
-
-	/* Room before frame 0 for the first last-minute scan, in a frame the
-	 * PT does not use (mac_ft_follow_pre_lms()). */
-	from += (uint64_t)MAC_LMS_SEARCH * ONRP_PHY_FRAME_TICKS;
-	f = mac_pt_frame_of(pt, from) + 1U; /* delta may be half a frame early */
-
-	while (mac_pt_frame_start(pt, f) < from + ONRP_PHY_FRAME_TICKS / 2U) {
-		f++;
-	}
-	ft->off = f + (want + cp - f % cp) % cp;
-	ft->delta = mac_ft_follow_delta(mac);
-	ft->anc = (struct onrp_mac_ft_anchor){
-		.frame = 0, .t = mac_pt_frame_start(pt, ft->off) + (uint64_t)(int64_t)ft->delta,
-		.ppb = pt->pt.drift_ppb};
-	mac_fmap_build(mac, &ft->fm);
-	ft->resv[0] = mac_ft_resv_slot(mac);
-	ft->resv[1] = mac_ft_resv_beacon(mac, cp);
-
-	uint64_t beacon = (1ULL << ft->fm.beacon_len) - 1U;
-	uint64_t door = mac_fmap_door_mask(&ft->fm);
-
-	if (mac_ft_resv_meets(mac, 0, own_cp, beacon)) {
-		return plan_fail(mac, "its Cluster Beacons");
-	}
-	/* Network Beacons halfway between the Cluster Beacons, or a frame on. */
-	ft->next_nb = UINT32_MAX;
-	for (uint32_t j = 0; j <= e && ft->next_nb == UINT32_MAX; j++) {
-		uint32_t nb = own_cp / 2U + j;
-
-		if (nb % own_cp != 0 && !mac_ft_resv_meets(mac, nb, np, beacon)) {
-			ft->next_nb = nb;
-		}
-	}
-	if (ft->next_nb == UINT32_MAX) {
-		return plan_fail(mac, "all Network Beacon frames");
-	}
-	ft->door_phase = UINT32_MAX;
-	for (uint32_t j = 0, d0 = mac_ft_door_start(mac); j < e && ft->door_phase == UINT32_MAX;
-	     j++) {
-		uint32_t d = (d0 + j) % e; /* N1 */
-
-		ft->door_phase = mac_ft_resv_meets(mac, d, e, door) ? UINT32_MAX : d;
-	}
-	if (ft->door_phase == UINT32_MAX) {
-		return plan_fail(mac, "all door frames");
-	}
-	route_update(mac, mac_now(mac));
-	mac_log(mac, ONRP_MAC_LOG_INF,
-		"router: frame 0 = parent frame %u + %d subslots, beacons %u frames after the "
-		"parent's; its slot every %u frames from frame %u kept free; Network Beacons from "
-		"frame %u, door phase %u",
-		(unsigned int)ft->off, (int)(ft->delta / (int32_t)ONRP_PHY_SUBSLOT_TICKS),
-		(unsigned int)mac_ft_follow_phase(mac),
-		(unsigned int)ft->resv[0].repeat, (unsigned int)ft->resv[0].first,
-		(unsigned int)ft->next_nb, (unsigned int)ft->door_phase);
-	return 0;
+	ft->resv[1] = mac_ft_resv_beacon(mac, mac_ft_parent_period(pt));
 }
 
 void mac_ft_follow_tick(struct onrp_mac *mac, uint64_t now)
@@ -257,19 +200,23 @@ void mac_ft_follow_tick(struct onrp_mac *mac, uint64_t now)
 		return;
 	}
 
-	/* A new slot invalidates the plan: 4.5c makes it again. */
-	struct onrp_mac_ft_resv s = mac_ft_resv_slot(mac);
-
-	if (ft->resv[0].valid && (s.valid != ft->resv[0].valid || s.first != ft->resv[0].first ||
-				  s.lo != ft->resv[0].lo || s.repeat != ft->resv[0].repeat)) {
+	/* Rule T3: without a parent (or before its slot) no reservation — its
+	 * PT claims time (a); a new parent or a new slot: the plan anew, the
+	 * cell kept (b, c). */
+	if (pt->state != ONRP_MAC_STATE_SYNCED || pt->pt.as.state != ONRP_MAC_ASSOC_DONE ||
+	    !pt->pt.as.ft_mode || pt->pt.as.mode_change != MAC_MODE_NONE) {
 		ft->resv[0].valid = false;
-		mac->stats.plan_err++;
-		mac_log(mac, ONRP_MAC_LOG_ERR, "router: the parent's slot changed, plan void");
+		ft->resv[1].valid = false;
+	} else {
+		struct onrp_mac_ft_resv s = mac_ft_resv_slot(mac);
+
+		if (!ft->resv[0].valid || ft->parent != pt->pt.ft.long_id || !s.valid ||
+		    s.first != ft->resv[0].first || s.lo != ft->resv[0].lo ||
+		    s.repeat != ft->resv[0].repeat) {
+			(void)mac_ft_follow_replan(mac, now);
+		}
 	}
-	route_update(mac, now);
-	if (pt->state != ONRP_MAC_STATE_SYNCED) {
-		return; /* on at the last rate */
-	}
+	mac_ft_route_update(mac, now);
 
 	uint32_t n = mac_ft_frame_of(mac, now) + 1U;
 
@@ -278,15 +225,22 @@ void mac_ft_follow_tick(struct onrp_mac *mac, uint64_t now)
 	}
 
 	uint64_t have = mac_ft_frame_time(mac, n);
-	int64_t err = (int64_t)(mac_pt_frame_start(pt, n + ft->off) + (uint64_t)(int64_t)ft->delta -
-				have);
 	int64_t ppb = ft->anc.ppb;
+	int64_t step = 0;
 
+	/* Without the parent's grid: on at the last rate, re-anchored all
+	 * the same — the radio's HARQ grid counts plain subslots from the
+	 * anchor, and at 7 ppm it is a subslot boundary off after 5 s: a
+	 * child's uplink ending there was answered a subslot late, its slot
+	 * then failed (simulator, gateway restart, 4.5c). */
+	if (pt->state == ONRP_MAC_STATE_SYNCED) {
+		step = ONRP_CLAMP((int64_t)(mac_pt_frame_start(pt, n + ft->off) +
+					    (uint64_t)(int64_t)ft->delta - have) / 16,
+				  -STEP_MAX, STEP_MAX);
+		ppb += ((int64_t)pt->pt.drift_ppb - ppb) / RATE_GAIN;
+	}
 	ft->anc = (struct onrp_mac_ft_anchor){
-		.frame = n,
-		.t = have + (uint64_t)ONRP_CLAMP(err / 16, -STEP_MAX, STEP_MAX),
-		.ppb = (int32_t)(ppb + ((int64_t)pt->pt.drift_ppb - ppb) / RATE_GAIN),
-	};
+		.frame = n, .t = have + (uint64_t)step, .ppb = (int32_t)ppb};
 	(void)onrp_phy_harq_timing_set(mac->env->phy, ft->anc.t,
 				       onrp_phy_caps(mac->env->phy)->harq_delay);
 }

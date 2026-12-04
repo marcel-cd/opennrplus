@@ -710,20 +710,29 @@ a to f are proven in the simulator, one scenario per case of
     (`mesh.move_gain`, `mesh.move_after_s`), the move keeping the cell.
     Done when: a stale cost forced by hand and two equal parents under
     a noisy signal give their numbers.
-  **4.5c-1 so far (simulator, 2026-12-04):** "no route", the loop
+  **4.5c-1 done (simulator, 2026-12-04):** "no route", the loop
   rules, the hold and its release, "memory full", backups, pauses;
   rule N1 (the user: "draw, don't align") — a router's beacon frame,
   frame offset and door drawn from its ID, the search's channel, ask and
   pauses at random; a new router's 2 s scan per channel (a hall's far
   end had been cut off by cousins on one channel); a failing slot moved
   (-4 5.4.3, simulator: an interferer on one uplink, moved after two
-  periods, link held). Four collisions found by the simulator's check
-  and planned out (mac.md "Mesh"). Hall and room of 30: every node with a
-  parent, three levels, no idle router. Next: the router's search in
-  claimed time (at subslot level: whole frames would hide about a
-  quarter of the parents for good — their beacons lock onto the cell's
-  door and its router children's slots), its cell kept through a new
-  parent, the scenarios.
+  periods, link held). The router's search, beacons and random access
+  in time its cell leaves, claimed at the subslot level (whole frames
+  would hide about a quarter of the parents for good — their beacons
+  lock onto the cell's door and its router children's slots); its cell
+  kept through a new parent, children in the way moved. Scenarios
+  (`doc/stack/mesh.md` section 8): a router dies with another in range
+  (back after 24 s, its leaf noticed nothing, nothing lost) and with
+  none (the leaf let go after 65 s); the gateway restarts after 10 s
+  (the router back after 46 s, its leaf held, nothing lost), 60 s (let
+  go at the hold's end, back after 84 s, the leaf joined it again) and
+  on another channel (back after 24 s, held). Every run without an
+  overlap, no loop. What the simulator found on the way is planned out
+  (`doc/stack/mac.md` "Mesh"), the last of it: the door's window opening
+  into a claim, the router's HARQ grid drifting without a parent, its
+  kept uplinks flushed at re-association, a restarted cell stopped by
+  the old one's let-go.
 - **4.5d Downlink, joining and keys over hops (D1, J2, K2).** Route
   Register and the gateway's tree, source routes, flooding and Route
   Error; the join through routers (the CoJP relay endpoint), open and

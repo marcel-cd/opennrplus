@@ -68,7 +68,9 @@ ZTEST(mesh_ask, test_member_routes)
 
 	t0 = onrp_sim_now(&w);
 	mesh_start_node(m, late);
-	for (int s = 0; s < 120 && !nd->assoc; s += 5) {
+	/* Its passes pause longer each time; the new cell starts after a
+	 * 2 s scan per channel (4.5c): up to 4 min. */
+	for (int s = 0; s < 240 && !nd->assoc; s += 5) {
 		mesh_run(m, 5000, 5000);
 	}
 	p = mesh_parent(m, late);

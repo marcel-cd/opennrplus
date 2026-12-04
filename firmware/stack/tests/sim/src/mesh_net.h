@@ -87,6 +87,8 @@ int mesh_capable(struct mesh *m, int32_t x, int32_t y, uint16_t up, uint16_t cel
 
 void mesh_start(struct mesh *m);
 void mesh_start_node(struct mesh *m, int i);
+/* Node i off (it dies; a gateway restarts: mesh_start_node() again). */
+void mesh_stop_node(struct mesh *m, int i);
 
 /* Run for `ms`; every `every_ms` each associated node sends a report. */
 void mesh_run(struct mesh *m, uint32_t ms, uint32_t every_ms);
@@ -108,6 +110,8 @@ struct mesh_shape {
 	unsigned int at_depth[MESH_DEPTH_MAX];
 };
 void mesh_sum(const struct mesh *m, struct mesh_shape *s);
+/* Nodes whose chain of parents comes back to itself (rule L1: 0). */
+int mesh_loops(const struct mesh *m);
 void mesh_sum_print(const char *what, const struct mesh_shape *s);
 
 /* Rule T3, asserted: no operation overlapped, ran late or was refused on
