@@ -40,6 +40,7 @@ struct onrp_mac_ie_val {
 		struct onrp_mac_reconfig reconfig;
 		struct onrp_mac_sec_info sec_info;
 		struct onrp_mac_route_info route_info;
+		struct onrp_mac_source_routing sr;
 		struct onrp_mac_res_alloc res_alloc;
 		struct onrp_mac_rach rach;
 		struct onrp_mac_rd_cap rd_cap;

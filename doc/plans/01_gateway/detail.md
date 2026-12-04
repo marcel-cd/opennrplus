@@ -758,7 +758,39 @@ a to f are proven in the simulator, one scenario per case of
   child with the Key Index that child uses; configuration changes
   reaching routers. Done when: a downlink over 3 hops, a join two hops
   away (open: yes, closed: no), a key change and a setting change with
-  routers in the tree.
+  routers in the tree. In three cycles (Claude, 2026-12-04):
+  - **4.5d-1 Downlink over hops.** The Source Routing IE (-4 6.4.3.16):
+    the gateway's in its beacons, a router's with its own ID one hop
+    further (its parent's copied past the hop limit), to a leaf in its
+    Association Response; the routing service told (-4 5.13.3). Route
+    Register (-5 5.2.9.3) after a parent change and when the validity
+    runs out; the gateway's table (node → its parent's ID) and the path
+    in Next Hop Address IEs (-5 5.2.8.3, 5.3.3.3-5.3.3.6); a router
+    takes the first, else floods its routers and sends a Route Error;
+    unknown: flooded down the tree. Settings: the hop limit (off, N,
+    the whole tree; default the whole tree) and the validity (default
+    30 min). Done when: a downlink over 3 hops, after a router moved,
+    after a router died (Route Error, then flooding, then the new path),
+    and with the hop limit at 1 — numbers: delivery, time, airtime.
+    **Done (simulator, 2026-12-04):** 3 hops by the path in 977 ms, the
+    same flooded; a node gone — one Route Error, back by the path in
+    979 ms; hop limit 1 — the path ends at the first router, which
+    floods; after a router moved, by the new path once its registration
+    is in. Airtime: the same in a line (one transmission a hop); in a
+    tree flooding costs one per router child per level. Found on the
+    way: a Route Error must not remove an entry that moved; whole-frame
+    scans keep the radio's gap to the PT's slot in the next frame.
+  - **4.5d-2 Joining through routers.** A router announces joining
+    while its parent does (it hears its beacons, 4.5c-2); takes pledges
+    as the gateway does (J1); relays their CoJP on 0x1C71 (RFC 9031 6,
+    {pledge EUI-64, OSCORE}) and the answers back; the gateway host's
+    join server serves the relay; a pledge out of range through the
+    router made on its ask. Done when: a join two hops away, open yes,
+    closed no; one out of range.
+  - **4.5d-3 Keys and settings with routers.** A key change and a
+    setting change reaching every node through routers; a router seals
+    to each child with that child's Key Index. Done when: both with
+    routers in the tree, no link lost.
 - **4.5e A cell changes its channel without a break (F1).** Done when:
   an interferer loads a cell's channel, the cell moves, and only the
   children that missed the announcement search.

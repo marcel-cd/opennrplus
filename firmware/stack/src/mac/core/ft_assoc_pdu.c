@@ -54,6 +54,10 @@ int mac_ft_assoc_resp_build(struct onrp_mac *mac, const struct mac_updu *u,
 		mac_alloc_ie(&vd->alloc, &mac->ft.fm, &v);
 		err = add(&b, &v, err);
 	}
+	v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_SOURCE_ROUTING};
+	if (vd->ok && mac_ft_sr(mac, &v.sr)) {
+		err = add(&b, &v, err); /* -4 5.13.2: unicast to a member (4.5d) */
+	}
 	if (vd->ok) {
 		v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_ESCAPE,
 					     .prop = ONRP_MAC_PROP_AIRTIME};

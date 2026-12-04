@@ -118,6 +118,11 @@ struct onrp_mac_cfg {
 		uint16_t scan_interval_s;
 		uint8_t move_gain;
 		uint16_t move_after_s;
+		/* Downlink by source routes (rule D1): the hop limit of the
+		 * Source Routing IE (0 off, 15 the whole tree) and the
+		 * registration validity (a Table 6.4.3.16-1 value). */
+		uint8_t sr_hop_limit;
+		uint32_t sr_validity_s;
 	} mesh;
 	struct {
 		/* FT: children it accepts (<= ONRP_MAC_CHILD_MAX); more get
@@ -199,6 +204,7 @@ struct onrp_mac_params {
 	uint16_t carrier;
 	uint8_t reject_timer_code;      /* Table 6.4.2.5-2 */
 	uint8_t ul_period_code;         /* Table 6.4.3.18-1 */
+	uint8_t sr_validity_code;       /* Table 6.4.3.16-1 */
 };
 
 /* Policy p's link with c's values for its tunable fields (plan 4.7; set

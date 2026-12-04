@@ -98,6 +98,8 @@ void node_data_on_ind(struct onrp_mac *mac, const struct onrp_mac_ind *ind)
 		on_data(mac, &ind->data);
 	} else if (ind->type == ONRP_MAC_IND_DATA_TX) {
 		on_tx(mac, &ind->data_tx);
+	} else if (ind->type == ONRP_MAC_IND_SOURCE_ROUTING) {
+		onrp_net_on_mac_sr(&net, mac, &ind->sr); /* its Route Register (D1, 4.5d) */
 	} else if (ind->type == ONRP_MAC_IND_ASSOC && ind->assoc.event == ONRP_MAC_ASSOC_ACCEPTED) {
 		/* A new association: new CVG entities on both sides (6.1), with
 		 * a random first sequence number (the sink may have kept an

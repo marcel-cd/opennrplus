@@ -48,6 +48,8 @@ static const struct key keys[] = {
 	KEY("mesh.scan_interval_s", mesh.scan_interval_s),
 	KEY("mesh.move_gain", mesh.move_gain),
 	KEY("mesh.move_after_s", mesh.move_after_s),
+	KEY("mesh.sr_hop_limit", mesh.sr_hop_limit),
+	KEY("mesh.sr_validity_s", mesh.sr_validity_s),
 	KEY("assoc.reject_time_s", assoc.reject_time_s),
 	KEY("join.max_pledges", join.max_pledges),
 	KEY("join.pledge_time_s", join.pledge_time_s),

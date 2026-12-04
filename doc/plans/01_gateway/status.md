@@ -45,7 +45,7 @@ Details per task: [detail.md](detail.md). `[ ]` open · `[~]` in progress · `[x
   - [x] 4.5b Who routes, and cost: measured link cost, own cost, the parent appoints (the edge first, the two limits), a node without a parent asks — 2026-12-03, simulator
   - [x] 4.5c-1 Losing and finding a parent: "no route", the loop rules, the hold and its release, "memory full", backups, growing pauses; a router keeps its cell through a new parent (T3 a–c) — 2026-12-04, simulator: a router dying and the gateway restarting (10 s, 60 s, another channel), leaves held, nothing lost, no overlap, no loop
   - [x] 4.5c-2 A better parent: the look around, when to move — 2026-12-04, simulator: routers follow their parent's beacons (the cost comes down a level within 2 s), only routers look around, a better parent taken once (after 950 s), equal parents never traded, a router's own uplink back caught; no overlap, nothing lost
-  - [ ] 4.5d Downlink, joining and keys over hops: source routes and flooding, the join through routers and open in the whole tree, keys and settings to routers
+  - [~] 4.5d Downlink, joining and keys over hops: source routes and flooding, the join through routers and open in the whole tree, keys and settings to routers — 4.5d-1 done 2026-12-04, simulator: a downlink over 3 hops by the path in 977 ms, flooded when unknown, a Route Error when a node left, the hop limit
   - [ ] 4.5e A cell changes its channel without a break
   - [ ] 4.5f QoS 0 / 1 on CVG ARQ, the events' outbox in the node application
   - [ ] 4.5g Boards: Thingy 2 as router, the keys in the settings file and the UI, the bench

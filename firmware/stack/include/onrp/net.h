@@ -83,6 +83,7 @@ struct onrp_mac_data_tx;
 /* A router's DLC SDUs waiting for their link, and the longest one
  * (= ONRP_MAC_SDU_MAX, the MAC's; checked in net_fwd.c). */
 #define ONRP_NET_FWD_BUFS 8U
+#define ONRP_NET_REG_MAX  ((unsigned int)CONFIG_ONRP_NET_REG_MAX)
 #define ONRP_NET_FWD_LEN  224U
 /* Rule L1 (doc/architecture.md), 4: an uplink whose Hop-count reached
  * this is dropped when its source set no Hop-limit (impl.: 254 / 8 + 1,
@@ -229,6 +230,11 @@ int onrp_net_on_mac_tx(struct onrp_net *n, struct onrp_mac *mac,
  * its own SDUs, a router's (`up`) forwarded ones (rule H1, 4.5c) — goes
  * now. */
 void onrp_net_on_mac_assoc(struct onrp_net *n, struct onrp_mac *mac);
+/* An ONRP_MAC_IND_SOURCE_ROUTING of a PT: its Route Register to the
+ * backend (-5 5.2.9.3, rule D1; net_route.c). */
+struct onrp_mac_sr_ind;
+void onrp_net_on_mac_sr(struct onrp_net *n, struct onrp_mac *mac,
+			const struct onrp_mac_sr_ind *ind);
 /* A payload of this size fits one MAC SDU now (no segmentation). */
 size_t onrp_net_send_one_max(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst,
 			     uint16_t ep);

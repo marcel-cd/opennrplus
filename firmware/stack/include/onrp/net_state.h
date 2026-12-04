@@ -33,6 +33,13 @@ struct onrp_net_stats {
 	uint32_t fwd_retx;   /* forwarded DLC PDUs sent again (5.2.6) */
 	uint32_t hop_limit;  /* uplinks dropped at the hop limit (L1) */
 	uint32_t loop;       /* our own uplinks come back (L1): should stay 0 */
+	/* Downlink over routers (plan 4.5d, rule D1) */
+	uint32_t reg_out;    /* Route Registers sent */
+	uint32_t reg_in;     /* sink: Route Registers taken */
+	uint32_t dl_routed;  /* sink: downlinks with a source route */
+	uint32_t dl_flooded; /* sink / router: downlinks flooded */
+	uint32_t dl_fwd;     /* router: downlinks passed on */
+	uint32_t route_err;  /* router: Route Errors sent; sink: received */
 };
 
 /* A CVG flow: the far end (the backend at a PT, a child at the sink), an
@@ -69,9 +76,14 @@ struct onrp_net_txq {
 	uint8_t sdu[ONRP_NET_SDU_MAX];
 };
 
-/* A router's DLC SDU (routing header + CVG PDU) on its way on. */
+/* A DLC SDU (routing header + CVG PDU, or a DLC Extension header chain,
+ * ext) on its way on over a link: a router's forwarded ones, a node's
+ * Route Register (4.5d). */
 struct onrp_net_fwd {
 	bool used;
+	bool ext;            /* sdu is the chain of IE Type 0110 (dlc_ext.c) */
+	struct onrp_mac *mac; /* the link: its MAC, and on it */
+	uint32_t peer;       /* ... the child (FT), 0 the parent (PT) */
 	bool pdu_live;       /* sent once: dlc_sn and since_us hold */
 	uint8_t retx;
 	uint16_t dlc_sn;
@@ -80,6 +92,14 @@ struct onrp_net_fwd {
 	uint64_t in_us;      /* when it came (the Delay field) */
 	uint64_t since_us;   /* first sent (dlc.tx_discard_ms) */
 	uint8_t sdu[ONRP_NET_FWD_LEN];
+};
+
+/* A Route Register the sink took: node, the Source Routing ID it gave
+ * (its parent, or the source routing RD above it), when (s). */
+struct onrp_net_reg {
+	uint32_t node;
+	uint32_t via;
+	uint32_t at_s;
 };
 
 /* A CVG SDU coming in, segment by segment. */
@@ -114,6 +134,8 @@ struct onrp_net {
 	struct onrp_mac *up;
 	struct onrp_mac *down;
 	struct onrp_net_fwd fwd[ONRP_NET_FWD_BUFS];
+	/* The sink: who registered which parent (-5 5.2.9.2, D1). */
+	struct onrp_net_reg reg[ONRP_NET_REG_MAX];
 	struct onrp_net_stats stats;
 };
 

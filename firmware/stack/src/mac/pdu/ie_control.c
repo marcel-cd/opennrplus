@@ -34,6 +34,29 @@ int mac_dec_route_info(struct mac_rd *r, struct onrp_mac_route_info *x)
 	return 0;
 }
 
+int mac_enc_source_routing(const struct onrp_mac_source_routing *x, struct mac_wr *w)
+{
+	/* Fig. 6.4.3.16-1: Source Routing ID, Hop-limit (4) | reserved (4),
+	 * Hop-count, Validity Time; codes above 19 reserved (Table
+	 * 6.4.3.16-1). */
+	TX_CHECK(long_id_valid(x->id) && x->hop_limit <= 15 && x->validity <= 19);
+	w32(w, x->id);
+	w8(w, (uint32_t)x->hop_limit << 4);
+	w8(w, x->hop_count);
+	w8(w, x->validity);
+	return 0;
+}
+
+int mac_dec_source_routing(struct mac_rd *r, struct onrp_mac_source_routing *x)
+{
+	x->id = r32(r);
+	x->hop_limit = r8(r) >> 4;
+	x->hop_count = r8(r);
+	x->validity = r8(r);
+	RX_CHECK(long_id_valid(x->id) && x->validity <= 19);
+	return 0;
+}
+
 /* Table 6.4.3.13-1: status 00 / 11 reserved, duration 1100.. reserved. */
 static bool rd_status_valid(const struct onrp_mac_rd_status *x)
 {

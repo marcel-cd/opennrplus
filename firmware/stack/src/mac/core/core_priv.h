@@ -157,6 +157,8 @@ struct mac_beacon {
 	struct onrp_mac_rach rach;
 	bool has_route;
 	struct onrp_mac_route_info route;
+	bool has_sr;
+	struct onrp_mac_source_routing sr;
 	bool has_token;
 	uint32_t nonce;
 	bool has_cap;

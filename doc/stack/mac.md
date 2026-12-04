@@ -924,7 +924,21 @@ collisions by construction. As built in 4.5a:
   past its last one: one tick inside the radio's gap). A re-plan
   re-checks the planned last-minute scan; a re-scan waits while a look
   runs.
-- **Not built yet:** downlink over routers (4.5d, D1).
+- **Source routing information** (4.5d, rule D1; `mesh_sr.c`, -4 5.13,
+  6.4.3.16): the gateway sends its Source Routing IE (its ID, Hop-count
+  0, `mesh.sr_hop_limit` 15, `mesh.sr_validity_s` 1800 s) in every
+  Cluster Beacon; a router its own one hop further (its parent's ID
+  copied past the hop limit); every FT also in its Association Response
+  (a leaf does not follow beacons). The PT indicates
+  `ONRP_MAC_IND_SOURCE_ROUTING` (the routing service registers) on a new
+  Sink ID or Source Routing ID, on every new association (impl.: a
+  gateway that restarted lost its table) and when the validity runs
+  out. `onrp_mac_child_is()`, `onrp_mac_child_routers()`: the routing
+  service's view of the FT's members.
+- **Whole-frame operations keep the radio's gap to reservations**
+  (`mac_ft_resv_frame()`, 4.5d): a last-minute scan ended a subslot
+  before the PT's uplink at the start of the next frame (simulator, a
+  hall, once registrations added uplinks).
 
 ## PHY fast path
 

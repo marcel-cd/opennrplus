@@ -35,6 +35,8 @@ static int ie_encode(const struct onrp_mac_ie_val *v, struct mac_wr *w)
 		return mac_enc_sec_info(&v->sec_info, w);
 	case ONRP_MAC_IE_ROUTE_INFO:
 		return mac_enc_route_info(&v->route_info, w);
+	case ONRP_MAC_IE_SOURCE_ROUTING:
+		return mac_enc_source_routing(&v->sr, w);
 	case ONRP_MAC_IE_RES_ALLOC:
 		return mac_enc_res_alloc(&v->res_alloc, w);
 	case ONRP_MAC_IE_RACH:
@@ -100,6 +102,8 @@ static int ie_decode(uint8_t type, struct mac_rd *r, struct onrp_mac_ie_val *v)
 		return mac_dec_sec_info(r, &v->sec_info);
 	case ONRP_MAC_IE_ROUTE_INFO:
 		return mac_dec_route_info(r, &v->route_info);
+	case ONRP_MAC_IE_SOURCE_ROUTING:
+		return mac_dec_source_routing(r, &v->sr);
 	case ONRP_MAC_IE_RES_ALLOC:
 		return mac_dec_res_alloc(r, &v->res_alloc);
 	case ONRP_MAC_IE_RACH:

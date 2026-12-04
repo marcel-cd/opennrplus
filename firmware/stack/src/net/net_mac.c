@@ -57,18 +57,33 @@ static struct onrp_net_txq *link_head(struct onrp_net *n, uint32_t peer, bool *b
 
 /* The DLC PDU of q that is due — its next segment as a new DLC SDU, or
  * the live one again — into the MAC: 0, or the MAC's error. */
+/* The MAC's room to peer, less the path's IEs (4.5d). */
+static size_t room(const struct onrp_mac *mac, uint32_t peer, size_t less)
+{
+	size_t m = onrp_mac_data_max_to(mac, peer);
+
+	return m > less ? m - less : 0U;
+}
+
 static int push(struct onrp_net *n, struct onrp_mac *mac, struct onrp_net_txq *q)
 {
 	uint8_t pdu[ONRP_MAC_SDU_MAX];
 	uint64_t now = net_now_us(mac);
 	uint64_t waited = now - q->in_us;
 	uint16_t sn = q->pdu_live ? q->dlc_sn : n->dlc_sn;
+	struct net_dl dl = {0};
 	size_t taken;
+
+	if (n->sink && net_dl_plan(n, mac, q, &dl) != 0) {
+		return -EAGAIN; /* no path, no router: no such child (as before) */
+	}
+
 	int k = onrp_net_pdu_build(n, q->dst, q->ep, q->cvg_sn, sn,
 				   waited > UINT32_MAX ? UINT32_MAX : (uint32_t)waited, q->sdu,
-				   q->len, q->off, onrp_mac_data_max_to(mac, n->sink ? q->peer : 0U), pdu,
+				   q->len, q->off, room(mac, n->sink ? q->peer : 0U, dl.room), pdu,
 				   sizeof(pdu), &taken);
 
+	k = k < 0 || !n->sink ? k : net_dl_finish(n, mac, &dl, !q->pdu_live, pdu, k, sizeof(pdu));
 	if (k < 0) {
 		return k;
 	}
@@ -214,13 +229,24 @@ int onrp_net_on_mac_data(struct onrp_net *n, struct onrp_mac *mac,
 	uint8_t flags = d->pledge ? NET_RX_JOIN : 0U;
 	int err;
 
-	/* A router (4.5): a child's uplink goes on to the parent. */
-	if (n->down != NULL && mac == n->down && !d->pledge) {
+	*out = (struct onrp_net_rx){.peer = d->peer_long_id, .rssi_2 = d->rssi_2};
+	/* A router (4.5): a child's uplink goes on to the parent; a downlink
+	 * not its own on to a child (4.5d). The sink: a Route Register or a
+	 * Route Error (4.5d). */
+	if (!n->sink && n->down != NULL && mac == n->down && !d->pledge) {
 		err = net_fwd_rx(n, d->sdu, d->len, now);
 		if (err != -ENOENT) {
-			*out = (struct onrp_net_rx){.peer = d->peer_long_id, .rssi_2 = d->rssi_2};
 			return err;
 		}
+	}
+	if (!n->sink && n->down != NULL && mac == n->up) {
+		err = net_down_rx(n, d->sdu, d->len, now);
+		if (err != -ENOENT) {
+			return err;
+		}
+	}
+	if (n->sink && !d->pledge && net_route_rx(n, mac, d->sdu, d->len) == 0) {
+		return ONRP_NET_FORWARDED; /* taken; nothing for the application */
 	}
 	/* The sink: a router's child sends others' uplinks. */
 	if (n->sink && !d->pledge && onrp_mac_child_routes(mac, d->peer_long_id)) {

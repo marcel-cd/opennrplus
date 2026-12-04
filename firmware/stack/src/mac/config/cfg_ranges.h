@@ -36,6 +36,7 @@
 	X(MESH_SCAN_INTERVAL_S, mesh.scan_interval_s, 0, 65535)                                    \
 	X(MESH_MOVE_GAIN, mesh.move_gain, 1, 254)                                                  \
 	X(MESH_MOVE_AFTER_S, mesh.move_after_s, 60, 65535)                                         \
+	X(MESH_SR_HOP_LIMIT, mesh.sr_hop_limit, 0, 15)                                             \
 	X(JOIN_MAX_PLEDGES, join.max_pledges, 0, 255)                                              \
 	X(JOIN_PLEDGE_TIME_S, join.pledge_time_s, 1, 65535)                                        \
 	X(JOIN_WINDOW_S, join.window_s, 1, 65535)                                                  \

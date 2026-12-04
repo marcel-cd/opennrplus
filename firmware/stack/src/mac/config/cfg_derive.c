@@ -43,5 +43,7 @@ int onrp_mac_cfg_derive(const struct onrp_mac_cfg *c, struct onrp_mac_params *p,
 		(uint8_t)onrp_mac_code_find(ONRP_MAC_CODE_REJECT_TIMER_S, c->assoc.reject_time_s);
 	p->ul_period_code =
 		(uint8_t)onrp_mac_code_find(ONRP_MAC_CODE_UL_PERIOD_S, c->keepalive.ul_period_s);
+	p->sr_validity_code = (uint8_t)onrp_mac_code_find(ONRP_MAC_CODE_SR_VALIDITY_S,
+							   (int32_t)c->mesh.sr_validity_s);
 	return 0;
 }

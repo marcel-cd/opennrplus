@@ -70,7 +70,14 @@ static void on_ind(struct onrp_sim *w, int node, const struct onrp_mac_ind *ind,
 		nd->fwd += r == ONRP_NET_FORWARDED;
 		if (r == 0 && nd->kind == MESH_GW) {
 			got(&rx);
+		} else if (r == 0 && rx.ep == ONRP_CVG_EP_APP) {
+			nd->dl_got++; /* a downlink (4.5d) */
+			nd->dl_hops = rx.route.hop_count;
+			nd->dl_at = onrp_sim_now(w);
 		}
+		break;
+	case ONRP_MAC_IND_SOURCE_ROUTING:
+		onrp_net_on_mac_sr(&nd->net, mac, &ind->sr); /* its Route Register (D1) */
 		break;
 	case ONRP_MAC_IND_DATA_TX:
 		if (onrp_net_on_mac_tx(&nd->net, mac, &ind->data_tx, &t) == 1) {

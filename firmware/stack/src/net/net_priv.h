@@ -20,6 +20,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include <onrp/dlc.h>
 #include <onrp/net.h>
 
 #define NET_LONG_ID_NONE      0x00000000U /* TS 103 636-4 Table 4.2.3.2-1 */
@@ -37,13 +38,46 @@ int net_rx(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len, ui
  * whatever can go up, into the MAC; one the MAC is done with (1: it was
  * one of these). */
 int net_fwd_rx(struct onrp_net *n, const uint8_t *pdu, size_t len, uint64_t now_us);
+void net_fwd_room(struct onrp_net *n);
+/* net_fwdq.c: a DLC SDU (ext: the chain of IE Type 0110) onto the link
+ * mac / peer (0: the parent); every link's next one into the MAC; one
+ * the MAC is done with (1: it was one of these). */
+int net_fwd_put(struct onrp_net *n, struct onrp_mac *mac, uint32_t peer, const uint8_t *sdu,
+		size_t len, bool ext, uint64_t in_us);
 void net_fwd_pump(struct onrp_net *n, uint64_t now_us);
+/* net_route.c (the sink, D1): a Route Register / Route Error taken (0),
+ * else -ENOENT; the path to dst (first hop, Next Hop Address IEs), false:
+ * none known. */
+int net_route_rx(struct onrp_net *n, const struct onrp_mac *mac, const uint8_t *pdu, size_t len);
+bool net_route_path(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst,
+		    uint32_t *first, uint32_t *hops, uint8_t *n_hops);
+/* net_down.c (a router): a downlink from its parent — on to a child
+ * (ONRP_NET_FORWARDED), < 0 dropped, -ENOENT ours or not a downlink. */
+int net_down_rx(struct onrp_net *n, const uint8_t *pdu, size_t len, uint64_t now_us);
+/* net_dl.c (the sink): the plan for one of its DLC PDUs — the first hop
+ * into q->peer, the path or the routers to flood to, the octets the
+ * Next Hop Address IEs take (room) — and the PDU made so (the path in,
+ * copies to the other routers on its first transmission). */
+struct net_dl {
+	bool flood;
+	size_t room;
+	uint8_t n_hops;
+	uint32_t hop[ONRP_DLC_NEXT_HOPS_MAX];
+	int n_copies;
+	uint32_t copy[8];
+};
+struct onrp_net_txq;
+int net_dl_plan(struct onrp_net *n, const struct onrp_mac *mac, struct onrp_net_txq *q,
+		struct net_dl *dl);
+int net_dl_finish(struct onrp_net *n, struct onrp_mac *mac, const struct net_dl *dl, bool first,
+		  uint8_t *pdu, int len, size_t cap);
 /* net_mac.c: the MAC's time in µs; every link's next PDU into the MAC
  * (what waits for room or a parent; lifetimes checked). */
 struct onrp_mac;
 uint64_t net_now_us(const struct onrp_mac *mac);
 void net_pump(struct onrp_net *n, struct onrp_mac *mac);
-int net_fwd_done(struct onrp_net *n, const struct onrp_mac_data_tx *t, uint64_t now_us);
+int net_fwd_done(struct onrp_net *n, const struct onrp_mac *mac, const struct onrp_mac_data_tx *t,
+		 uint64_t now_us);
 
 /* The flow with `peer` on `ep`, made if new (the least recently used
  * one gives way). Never NULL. */

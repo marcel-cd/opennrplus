@@ -62,6 +62,7 @@ enum onrp_mac_ind_type {
 	ONRP_MAC_IND_DATA,    /* both: a MAC SDU arrived (<onrp/mac/data.h>) */
 	ONRP_MAC_IND_DATA_TX, /* both: an SDU sent was delivered or given up */
 	ONRP_MAC_IND_ROUTE,   /* PT: its parent made it a router, or ended that (4.5, E1) */
+	ONRP_MAC_IND_SOURCE_ROUTING, /* PT: register with the sink (-4 5.13.3, D1) */
 };
 
 struct onrp_mac_rx_pdu {
@@ -138,6 +139,17 @@ struct onrp_mac_route_ind {
 	uint32_t parent_long_id;
 };
 
+/* ONRP_MAC_IND_SOURCE_ROUTING: the routing service sends a Route Register
+ * with id to the backend (-5 5.2.9.3; plan 4.5d): a new Sink ID or
+ * Source Routing ID, a new association, or (refresh) the validity ran
+ * out. */
+struct onrp_mac_sr_ind {
+	uint32_t sink;
+	uint32_t id;
+	uint8_t hop_count;
+	bool refresh;
+};
+
 struct onrp_mac_ind {
 	enum onrp_mac_ind_type type;
 	union {
@@ -150,6 +162,7 @@ struct onrp_mac_ind {
 		struct onrp_mac_data_rx data;
 		struct onrp_mac_data_tx data_tx;
 		struct onrp_mac_route_ind route;
+		struct onrp_mac_sr_ind sr;
 	};
 };
 

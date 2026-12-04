@@ -55,6 +55,8 @@ int mac_dec_rd_cap_short(struct mac_rd *r, struct onrp_mac_rd_cap_short *x);
 /* ie_control.c — cl. 6.4.3.2, 6.4.3.13, 6.4.3.18, 6.4.3.19, proprietary (T2, 4.7) */
 int mac_enc_route_info(const struct onrp_mac_route_info *x, struct mac_wr *w);
 int mac_dec_route_info(struct mac_rd *r, struct onrp_mac_route_info *x);
+int mac_enc_source_routing(const struct onrp_mac_source_routing *x, struct mac_wr *w);
+int mac_dec_source_routing(struct mac_rd *r, struct onrp_mac_source_routing *x);
 int mac_enc_rd_status(const struct onrp_mac_rd_status *x, struct mac_wr *w);
 int mac_dec_rd_status(struct mac_rd *r, struct onrp_mac_rd_status *x);
 int mac_enc_assoc_ctrl(const struct onrp_mac_assoc_ctrl *x, struct mac_wr *w);

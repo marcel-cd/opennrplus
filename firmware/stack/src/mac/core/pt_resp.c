@@ -95,6 +95,11 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 	as->rx_sn = u->hdr.sn;
 	as->was_assoc = true;
 	as->ft_mode = mac->pt.ra.req_ft_mode;
+	if (u->has_sr) {
+		mac->pt.ft.has_sr = true; /* -4 5.13.2: unicast to a member (4.5d) */
+		mac->pt.ft.sr = u->sr;
+	}
+	mac->pt.sr_new = true; /* every association registers (pt_sr.c) */
 	/* 6.4.3.18: the FT's CB_M; a router keeps its parent's beacons. */
 	as->cb_skip = u->has_ctrl && u->ctrl.cb_m;
 	mac->pt.d.t2_only = mac->pt.d.t2_only && as->cb_skip;
@@ -141,6 +146,7 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 
 	mac_pt_alloc_info(mac, &a.alloc);
 	mac_assoc_indicate(mac, &a);
+	mac_pt_sr_tick(mac, now); /* its registration (4.5d) */
 }
 
 /* The FT's link counter only goes up (S1): an older PDU is a replay. */

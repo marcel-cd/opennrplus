@@ -193,7 +193,10 @@ ZTEST(sim_tb, test_mac_pdus_fill_their_blocks)
 		int n = onrp_sec_open(&keys, &iv, x, e->rx.len);
 
 		zassert_equal(n, e->rx.len - (int)ONRP_SEC_MIC_LEN, "MIC of a sealed PDU");
-		zassert_true(is_padding(last_ie(x, ONRP_MAC_HDR_LEN_UNICAST, (size_t)n)));
+		/* Its IEs end at the block's end (last_ie() checks): padded,
+		 * or filled exactly (the response with its Source Routing IE,
+		 * 4.5d). */
+		(void)last_ie(x, ONRP_MAC_HDR_LEN_UNICAST, (size_t)n);
 		sealed++;
 	}
 	zassert_true(beacons >= 2, "%d beacons", beacons);

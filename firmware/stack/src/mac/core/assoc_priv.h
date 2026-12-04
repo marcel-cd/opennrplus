@@ -104,14 +104,14 @@ uint32_t mac_alloc_hash(uint32_t long_id);
 void mac_alloc_ie(const struct onrp_mac_alloc *a, const struct onrp_mac_fmap_info *fm,
 		  struct onrp_mac_ie_val *v);
 
-/* ---- updu.c --------------------------------------------------------------------- */
-
-/* A received unicast PDU of association signalling, opened. */
+/* ---- updu.c: a received unicast PDU of association signalling, opened ----------- */
 struct mac_updu {
 	struct onrp_mac_hdr hdr;
 	bool secured;          /* MIC verified (5.9.1.2) */
 	uint32_t hpc;          /* its One time HPC (Security Info IE) */
-	bool has_req, has_resp, has_rel, has_cap, has_ctrl, has_alloc, has_token, has_airtime, has_ask;
+	bool has_req, has_resp, has_rel, has_cap, has_ctrl, has_alloc, has_token, has_airtime;
+	bool has_ask, has_sr;
+	struct onrp_mac_source_routing sr; /* the FT's, unicast (-4 5.13.2) */
 	struct onrp_mac_assoc_req req;
 	struct onrp_mac_assoc_resp resp;
 	struct onrp_mac_assoc_release rel;

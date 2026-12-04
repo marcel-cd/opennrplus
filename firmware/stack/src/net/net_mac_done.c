@@ -61,18 +61,16 @@ int onrp_net_on_mac_tx(struct onrp_net *n, struct onrp_mac *mac,
 {
 	int r = 0;
 
-	/* A router (4.5): its SDUs and what it forwards are in its PT; the
-	 * FT's handles are another count. */
-	if (n->up != NULL) {
-		if (mac != n->up) {
-			return 0;
+	/* What went on over a link (net_fwdq.c), by MAC and handle: a
+	 * router's PT and FT count handles apart. */
+	if (net_fwd_done(n, mac, t, net_now_us(mac))) {
+		if (!t->flushed) {
+			net_fwd_pump(n, net_now_us(mac));
 		}
-		if (net_fwd_done(n, t, net_now_us(mac))) {
-			if (!t->flushed) {
-				net_fwd_pump(n, net_now_us(mac));
-			}
-			return 0;
-		}
+		return 0;
+	}
+	if (n->up != NULL && mac != n->up) {
+		return 0; /* a router's own SDUs are in its PT */
 	}
 	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
 		struct onrp_net_txq *q = &n->tx[i];

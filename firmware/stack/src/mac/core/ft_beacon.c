@@ -145,6 +145,10 @@ static int build(const struct onrp_mac *mac, uint8_t kind, uint32_t f, uint32_t 
 		v.route_info.route_cost = mac->ft.route_cost;
 		err = onrp_mac_pdu_add(&b, &v);
 	}
+	v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_SOURCE_ROUTING};
+	if (err >= 0 && kind == ONRP_MAC_BEACON_CLUSTER && mac_ft_sr(mac, &v.sr)) {
+		err = onrp_mac_pdu_add(&b, &v); /* -4 5.13.2, Cluster Beacons (4.5d) */
+	}
 	if (err >= 0 && mac->join_until != 0U) {
 		/* ft.c closed it first if its time was up */
 		mac_ft_joining_ie(&v);

@@ -54,6 +54,8 @@ bool mac_ft_resv_room(const struct onrp_mac *mac, uint64_t t, uint64_t *lo, uint
 bool mac_ft_resv_meets(const struct onrp_mac *mac, uint32_t phase, uint32_t period, uint64_t mask);
 /* The PT's slot meets `mask` of frame f / clashes with an allocation. */
 bool mac_ft_resv_hit(const struct onrp_mac *mac, uint32_t f, uint64_t mask);
+/* A whole-frame operation in f would meet a reservation (with the gap). */
+bool mac_ft_resv_frame(const struct onrp_mac *mac, uint32_t f);
 /* The first last-minute scan k frames before frame 0: 2, a router's the
  * first such frame its PT does not use. */
 uint32_t mac_ft_follow_pre_lms(const struct onrp_mac *mac);
@@ -167,6 +169,13 @@ bool mac_ft_claim(struct onrp_mac *mac, int kind, uint64_t from, uint64_t until,
 void mac_ft_claim_end(struct onrp_mac *mac, int kind);
 uint64_t mac_ft_claim_mask(const struct onrp_mac *mac, uint32_t f);
 uint64_t mac_ft_resv_mask(const struct onrp_mac *mac, uint32_t f);
+
+/* Source routing information (mesh_sr.c, -4 5.13): the FT's Source
+ * Routing IE (false: none to send); the PT's registration tick and its
+ * wake. */
+bool mac_ft_sr(const struct onrp_mac *mac, struct onrp_mac_source_routing *sr);
+void mac_pt_sr_tick(struct onrp_mac *mac, uint64_t now);
+uint64_t mac_pt_sr_wake(const struct onrp_mac *mac);
 
 /* PT of a router looks around for a better parent (pt_look.c,
  * pt_look_eval.c; plan 4.5c-2, -4 5.7). Its windows: MAC_H_PT_RX with

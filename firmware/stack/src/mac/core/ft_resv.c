@@ -72,6 +72,17 @@ bool mac_ft_resv_hit(const struct onrp_mac *mac, uint32_t f, uint64_t mask)
 	return hit(mac, f, mask) || (mac_ft_claim_mask(mac, f) & mask) != 0; /* T3 a */
 }
 
+bool mac_ft_resv_frame(const struct onrp_mac *mac, uint32_t f)
+{
+	int32_t g = mac->ft.fm.guard;
+
+	/* An operation of the whole frame f, and the radio's gap past its
+	 * edges: a last-minute scan ended a subslot before the PT's uplink
+	 * at the start of the next frame (simulator, a hall, 4.5d). */
+	return mac_ft_resv_hit(mac, f, ~0ULL) || mac_ft_resv_hit(mac, f + 1U, bits(0, g)) ||
+	       (f > 0U && mac_ft_resv_hit(mac, f - 1U, bits(SS - g, SS)));
+}
+
 uint64_t mac_ft_resv_mask(const struct onrp_mac *mac, uint32_t f)
 {
 	uint64_t m = 0;

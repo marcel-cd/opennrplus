@@ -57,6 +57,8 @@ struct onrp_mac_ft_seen {
 	uint8_t mcs;          /* its beacon's PLCF MCS: ours until associated (4.10) */
 	uint16_t route_cost;  /* ONRP_MAC_ROUTE_COST_NONE: no Route Info IE */
 	uint32_t route_sink;  /* its Route Info IE's sink (plan 4.5) */
+	bool has_sr;          /* its Source Routing IE (-4 6.4.3.16, plan 4.5d) */
+	struct onrp_mac_source_routing sr;
 	uint8_t min_quality;  /* code, from its Cluster Beacon (else ours) */
 	uint8_t cb_period;    /* code */
 	bool has_cb;          /* cb_stf / sfn valid */

@@ -146,6 +146,10 @@ static const uint8_t cb_frame0[] = {
 	0x5D, 0x04, 0, 0, 0, 0,       /* Access Token IE: Beacon Nonce */
 	0x51, 0x06,                   /* Route Info IE */
 	0x00, 0x00, 0x01, 0x01, 0x00, 0x00, /* sink = FT, cost 0, app seq 0 */
+	0x5A, 0x07,                   /* Source Routing IE (6.4.3.16, plan 4.5d) */
+	0x00, 0x00, 0x01, 0x01,       /* Source Routing ID: the sink itself */
+	0xF0, 0x00,                   /* Hop-limit 15 (the whole tree), Hop-count 0 */
+	0x09,                         /* validity 30 min (Table 6.4.3.16-1) */
 };
 
 static const uint8_t nb_frame100[] = {
@@ -190,7 +194,7 @@ ZTEST(mac_beacon, test_octets_on_air)
 	struct onrp_mac_hdr h;
 	struct onrp_mac_ie_iter it;
 	struct onrp_mac_ie ie;
-	struct onrp_mac_ie_val v[5];
+	struct onrp_mac_ie_val v[6];
 
 	world_init(&w, 1, 0);
 	mac_node(&w, node_at(&w, 0, 0), &ft, ONRP_MAC_ROLE_FT, FT_ID, &cfg, &ft_log);
@@ -207,7 +211,7 @@ ZTEST(mac_beacon, test_octets_on_air)
 
 	/* The codec reads back what the layout says. */
 	zassert_equal(onrp_mac_pdu_parse(cb->rx.data, cb->rx.len, &h, &it), ONRP_MAC_HDR_LEN_BEACON);
-	for (int i = 0; i < 5; i++) {
+	for (int i = 0; i < 6; i++) {
 		zassert_equal(onrp_mac_ie_next(&it, &ie), 1);
 		zassert_ok(onrp_mac_ie_parse(&ie, &v[i]));
 	}
@@ -223,6 +227,9 @@ ZTEST(mac_beacon, test_octets_on_air)
 	zassert_equal(v[3].access_token.nonce, be32(&cb->rx.data[28]));
 	zassert_equal(v[4].type, ONRP_MAC_IE_ROUTE_INFO);
 	zassert_equal(v[4].route_info.sink_addr, FT_ID);
+	zassert_equal(v[5].type, ONRP_MAC_IE_SOURCE_ROUTING);
+	zassert_equal(v[5].sr.id, FT_ID);
+	zassert_equal(v[5].sr.hop_limit, 15);
 	/* And the PT's decoder (first beacons it heard: CB 0, NB 100). */
 	zassert_true(pt_log.beacons >= 2);
 	zassert_equal(pt_log.beacon[0].kind, ONRP_MAC_BEACON_CLUSTER);

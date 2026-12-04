@@ -55,10 +55,11 @@ ZTEST(mac_cfg_keys, test_cfg_keys)
 	/* 2.5 / 5.2: join.window_s .. join.attempts; 5.2c: join.search_s;
 	 * 5.5: rekey.*; 4.7: the 4 alloc keys went; 4.10: radio.mcs,
 	 * rach.length_slots and security.mode went; 4.5: mesh.*, 4; 4.5c-2:
-	 * mesh.scan_interval_s, move_gain, move_after_s, 3. Then the
+	 * mesh.scan_interval_s, move_gain, move_after_s, 3; 4.5d:
+	 * mesh.sr_hop_limit, sr_validity_s, 2. Then the
 	 * registered policies' tunable fields: default's 3, and those of
 	 * policies other tests registered before. */
-	zassert_equal(n - air, 39);
+	zassert_equal(n - air, 41);
 	zassert_true(air >= 3, "%u", air);
 }
 

@@ -41,6 +41,16 @@ struct onrp_mac_route_info {
 	uint8_t app_seq;
 };
 
+/* Source Routing IE (6.4.3.16): the next source routing RD, how far
+ * source routing goes from the sink, this RD's hops from it, the
+ * registration validity (code, ONRP_MAC_CODE_SR_VALIDITY_S). */
+struct onrp_mac_source_routing {
+	uint32_t id;
+	uint8_t hop_limit; /* 0..15 */
+	uint8_t hop_count;
+	uint8_t validity;
+};
+
 /* Allocation Type, Table 6.4.3.3-1. */
 enum onrp_mac_alloc_type {
 	ONRP_MAC_ALLOC_RELEASE_ALL = 0,

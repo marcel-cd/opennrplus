@@ -61,6 +61,10 @@ struct mesh_node {
 	uint8_t hops;           /* Hop-count of the last one */
 	uint64_t last_got;      /* world time */
 	uint64_t max_gap;       /* longest time between two */
+	/* Downlinks it got (4.5d): how many, the last one's Hop-count, when */
+	uint32_t dl_got;
+	uint8_t dl_hops;
+	uint64_t dl_at;
 };
 
 struct mesh {

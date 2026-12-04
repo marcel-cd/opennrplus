@@ -52,6 +52,7 @@ enum onrp_mac_code {
 	ONRP_MAC_CODE_SCHED_RES_FAILURE_MS,  /* Table 6.4.3.3-2 */
 	ONRP_MAC_CODE_DL_DATA_RX_MS,         /* Table 6.4.3.18-1 */
 	ONRP_MAC_CODE_UL_PERIOD_S,           /* Table 6.4.3.18-1 */
+	ONRP_MAC_CODE_SR_VALIDITY_S,         /* Table 6.4.3.16-1, codes 1.. (0: not defined) */
 	ONRP_MAC_CODE_RD_STATUS_DURATION_MS, /* Table 6.4.3.13-1, -1 = unknown */
 	ONRP_MAC_CODE_CLUSTER_TX_POWER_DBM,  /* Table 6.2.1-3b (Clusters Max TX Power) */
 	ONRP_MAC_CODE_COUNT,

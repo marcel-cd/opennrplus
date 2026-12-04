@@ -142,6 +142,12 @@ struct onrp_mac_pt_state {
 	bool ask_pending;
 	uint64_t orphan_poll; /* a router without a route: is its hold over? (4.5c) */
 	struct onrp_mac_pt_look look;
+	/* Its last registration (-5 5.2.9.3, mesh_sr.c): with whom, when
+	 * again; a new association registers at once. */
+	uint32_t sr_sink;
+	uint32_t sr_id;
+	uint64_t sr_due;
+	bool sr_new;
 };
 
 /* PT, a pledge: the networks it searches (onrp_mac_pledge_search_set(),

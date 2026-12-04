@@ -31,6 +31,7 @@ void onrp_mac_cfg_defaults(struct onrp_mac_cfg *c)
 	c->beacon.min_quality_db = CONFIG_ONRP_CFG_BEACON_MIN_QUALITY_DB;
 	c->assoc.reject_time_s = CONFIG_ONRP_CFG_ASSOC_REJECT_TIME_S;
 	c->keepalive.ul_period_s = CONFIG_ONRP_CFG_KEEPALIVE_UL_PERIOD_S;
+	c->mesh.sr_validity_s = CONFIG_ONRP_CFG_MESH_SR_VALIDITY_S;
 #define INIT(sym, field, lo, hi) c->field = CONFIG_ONRP_CFG_##sym;
 	ONRP_CFG_RANGES(INIT)
 #undef INIT
@@ -65,6 +66,9 @@ static const char *check(const struct onrp_mac_cfg *c)
 	}
 	if (onrp_mac_code_find(ONRP_MAC_CODE_UL_PERIOD_S, c->keepalive.ul_period_s) < 0) {
 		return "keepalive.ul_period_s has no ULPeriod code";
+	}
+	if (onrp_mac_code_find(ONRP_MAC_CODE_SR_VALIDITY_S, (int32_t)c->mesh.sr_validity_s) < 0) {
+		return "mesh.sr_validity_s has no Source routing validity code";
 	}
 	/* The safe ranges (cfg_ranges.h). */
 #define RANGE(sym, field, lo, hi)                                                                  \

@@ -66,6 +66,7 @@ struct onrp_dlc_pdu {
 	uint8_t ie_type;    /* enum onrp_dlc_ie_type */
 	uint8_t service;    /* 0, or 1 for "1, 2 or 3" (the header does not tell which) */
 	bool routed;        /* the DLC SDU starts with a routing header */
+	bool ext;           /* ... with a DLC Extension header (0110): onrp_dlc_ext_decode() */
 	uint8_t si;         /* service types 1-3: enum onrp_dlc_si */
 	uint16_t sn;        /* service types 1-3: Sequence number (10 bits) */
 	uint16_t offset;    /* the segment's first octet in the SDU (0 for SI 00 / 01) */
@@ -83,11 +84,13 @@ int onrp_dlc_hdr0_encode(bool routed, uint8_t *buf, size_t cap);
  * offset. Returns 2 or 4, -EINVAL, -ENOBUFS. */
 int onrp_dlc_hdr1_encode(bool routed, uint8_t si, uint16_t sn, uint16_t offset, uint8_t *buf,
 			 size_t cap);
+/* ... IE Type 0110: a DLC Extension header follows (5.3.3.3). */
+int onrp_dlc_hdr1_ext_encode(uint8_t si, uint16_t sn, uint16_t offset, uint8_t *buf, size_t cap);
 
 /* Split a received DLC PDU into header and SDU (or segment). 0, or:
  * -EMSGSIZE shorter than its header; -ENOTSUP a valid type not handled
- * (Timers configuration IE, DLC Extension header, Escape); -EBADMSG a
- * reserved IE Type. */
+ * (Timers configuration IE, service type 0 with a DLC Extension header,
+ * Escape); -EBADMSG a reserved IE Type. */
 int onrp_dlc_pdu_decode(const uint8_t *buf, size_t len, struct onrp_dlc_pdu *p);
 
 /* ---- Routing header (5.3.4) ------------------------------------------------------- */
@@ -146,6 +149,41 @@ int onrp_dlc_route_encode(const struct onrp_dlc_route *r, uint8_t *buf, size_t c
 /* Decode; octets consumed (the CVG PDU follows), -EMSGSIZE, -EBADMSG
  * (a reserved Hop-count / limit, Dest_Add or routing type code). */
 int onrp_dlc_route_decode(const uint8_t *buf, size_t len, struct onrp_dlc_route *r);
+
+/* ---- DLC Extension header chain (5.3.3.3 - 5.3.3.6, plan 4.5d) -------------------- */
+
+/* After IE Type 0110: Next Hop Address IEs (the downlink path from the
+ * second hop on), the routing header, then a CVG PDU, a Route Register
+ * IE or a Route Error IE — each behind a DLC Extension header. */
+#define ONRP_DLC_NEXT_HOPS_MAX 14U
+enum onrp_dlc_ext_type {
+	ONRP_DLC_EXT_ROUTE = 0,     /* routing header (5.3.4) */
+	ONRP_DLC_EXT_CVG = 1,       /* CVG PDU */
+	ONRP_DLC_EXT_NEXT_HOP = 2,  /* Next Hop Address IE (5.3.3.4) */
+	ONRP_DLC_EXT_ROUTE_REG = 3, /* Route Register IE (5.3.3.5) */
+	ONRP_DLC_EXT_ROUTE_ERR = 4, /* Route Error IE (5.3.3.6) */
+};
+/* Route Error reasons (Table 5.3.3.6-1, impl. coding in its order). */
+enum onrp_dlc_route_err { ONRP_DLC_ERR_NEXT_LOST = 0, ONRP_DLC_ERR_NEXT_RELEASED = 1 };
+
+struct onrp_dlc_ext {
+	uint8_t n_hops;
+	uint32_t hop[ONRP_DLC_NEXT_HOPS_MAX];
+	struct onrp_dlc_route route;
+	uint8_t kind;          /* ONRP_DLC_EXT_CVG, _ROUTE_REG or _ROUTE_ERR */
+	uint32_t sr_id;        /* Route Register: its Source Routing ID */
+	uint8_t err_reason;    /* Route Error */
+	uint32_t err_addr;     /* ... the invalid Next Hop Address */
+	const uint8_t *cvg;    /* CVG: the PDU (RX: into the input) */
+	size_t cvg_len;
+};
+
+/* The chain (after the DLC header): octets, or -EINVAL / -ENOBUFS; buf
+ * NULL: the length. */
+int onrp_dlc_ext_encode(const struct onrp_dlc_ext *x, uint8_t *buf, size_t cap);
+/* 0, or -EMSGSIZE, -EBADMSG (out of order, a reserved code, no routing
+ * header or nothing after it). */
+int onrp_dlc_ext_decode(const uint8_t *buf, size_t len, struct onrp_dlc_ext *x);
 
 #ifdef __cplusplus
 }

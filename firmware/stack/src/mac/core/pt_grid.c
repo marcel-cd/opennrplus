@@ -172,6 +172,8 @@ void mac_pt_grid_heard(struct onrp_mac *mac, const struct mac_beacon *b,
 	pt->ft.rssi_2 = rx->rssi_2;
 	pt->ft.route_cost = b->has_route ? b->route.route_cost : ONRP_MAC_ROUTE_COST_NONE;
 	pt->ft.route_sink = b->has_route ? b->route.sink_addr : 0U;
+	pt->ft.has_sr = b->has_sr; /* a router hears it (CB_M 0, 4.5d) */
+	pt->ft.sr = b->sr;
 }
 
 uint32_t mac_pt_frame_of(const struct onrp_mac *mac, uint64_t t)

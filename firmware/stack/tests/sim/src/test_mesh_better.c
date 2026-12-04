@@ -56,6 +56,18 @@ static void until_under(struct mesh *m, int l, int p)
 	zassert_equal(mesh_parent(m, l), p, "%d under %d", l, p);
 }
 
+/* The gateway's table says node i registered via `via`. */
+static bool gw_has(const struct mesh *m, int i, uint32_t via)
+{
+	for (unsigned int k = 0; k < ONRP_NET_REG_MAX; k++) {
+		if (m->node[GW].net.reg[k].node == m->node[i].long_id &&
+		    m->node[GW].net.reg[k].via == via) {
+			return true;
+		}
+	}
+	return false;
+}
+
 static void sane(struct mesh *m)
 {
 	zassert_equal(mesh_loops(m), 0);
@@ -103,6 +115,25 @@ ZTEST(mesh_better, test_appears)
 	       (unsigned int)m->node[l].sent_lost, (unsigned int)m->node[l].pt.stats.lost);
 	zassert_equal(mesh_parent(m, b), GW, "B moved");
 	zassert_equal(m->node[b].pt.stats.moves, 1);
+	/* 4.5d: the downlink follows the move once B's Route Register is in
+	 * (one sent before takes the old path: lost there — end to end only
+	 * QoS 1 repeats it, 4.5f). */
+	for (int s = 0; s < 10 && !gw_has(m, b, m->node[GW].long_id); s++) {
+		mesh_run(m, 1000, 5000);
+	}
+	zassert_true(gw_has(m, b, m->node[GW].long_id), "B registered under the gateway");
+
+	uint32_t was_dl = m->node[l].dl_got;
+
+	zassert_true(onrp_net_send(&m->node[GW].net, &m->node[GW].ft, m->node[l].long_id,
+				   ONRP_CVG_EP_APP, (const uint8_t *)"moved", 5) > 0);
+	for (int s = 0; s < 20 && m->node[l].dl_got == was_dl; s++) {
+		mesh_run(m, 1000, 5000);
+	}
+	printf("mesh better: a downlink to L after the move: %s, Hop-count %u\n",
+	       m->node[l].dl_got != was_dl ? "delivered" : "lost", m->node[l].dl_hops);
+	zassert_equal(m->node[l].dl_got, was_dl + 1U);
+	zassert_equal(m->node[l].dl_hops, 2, "G → B → L");
 	mesh_run(m, 1200000, 5000);
 	zassert_equal(m->node[b].pt.stats.moves, 1, "no move back in 20 min");
 	zassert_equal(mesh_parent(m, l), b, "L stayed with B");

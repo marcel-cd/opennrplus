@@ -80,6 +80,27 @@ bool onrp_mac_child_routes(const struct onrp_mac *mac, uint32_t long_id)
 	return c != NULL && c->ft_mode;
 }
 
+bool onrp_mac_child_is(const struct onrp_mac *mac, uint32_t long_id)
+{
+	return ok(mac) && mac->role == ONRP_MAC_ROLE_FT &&
+	       mac_ft_child_find((struct onrp_mac *)mac, long_id) != NULL;
+}
+
+int onrp_mac_child_routers(const struct onrp_mac *mac, uint32_t *ids, int max)
+{
+	int n = 0;
+
+	for (unsigned int i = 0; ok(mac) && mac->role == ONRP_MAC_ROLE_FT && i < ONRP_MAC_CHILD_MAX;
+	     i++) {
+		const struct onrp_mac_child *c = &mac->ft.child[i];
+
+		if (c->used && c->ft_mode && c->alloc.valid && n < max) {
+			ids[n++] = c->long_id;
+		}
+	}
+	return n;
+}
+
 int onrp_mac_pt_assoc_set(struct onrp_mac *mac, bool on)
 {
 	if (!ok(mac) || mac->role != ONRP_MAC_ROLE_PT) {

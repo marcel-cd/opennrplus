@@ -41,6 +41,10 @@ static const int32_t sched_res_failure_ms[] = {20, 50, 100, 200, 500, 1000, 1500
 static const int32_t dl_data_rx_ms[] = {0, 5, 10, 20, 40, 80};
 static const int32_t ul_period_s[] = {10, 20, 48, 90, 300, 600, 1800, 3600,
 				      21600, 43200, 86400, 172800};
+/* Table 6.4.3.16-1: codes 1..19 (0: interval not defined) */
+static const int32_t sr_validity_s[] = {1, 2, 10, 30, 60, 120, 300, 600, 1800, 3600, 7200,
+					18000, 36000, 72000, 180000, 360000, 720000, 1800000,
+					3600000};
 /* Table 6.4.3.13-1: …, 4000 ms, "unknown" */
 static const int32_t rd_status_duration_ms[] = {50, 100, 200, 400, 600, 800, 1000,
 						1500, 2000, 3000, 4000, -1};
@@ -60,6 +64,7 @@ static const struct code_table tables[ONRP_MAC_CODE_COUNT] = {
 	[ONRP_MAC_CODE_SCHED_RES_FAILURE_MS] = TABLE(sched_res_failure_ms, 2),
 	[ONRP_MAC_CODE_DL_DATA_RX_MS] = TABLE(dl_data_rx_ms, 0),
 	[ONRP_MAC_CODE_UL_PERIOD_S] = TABLE(ul_period_s, 0),
+	[ONRP_MAC_CODE_SR_VALIDITY_S] = TABLE(sr_validity_s, 1),
 	[ONRP_MAC_CODE_RD_STATUS_DURATION_MS] = TABLE(rd_status_duration_ms, 0),
 	[ONRP_MAC_CODE_CLUSTER_TX_POWER_DBM] = TABLE(cluster_tx_power_dbm, 4),
 };

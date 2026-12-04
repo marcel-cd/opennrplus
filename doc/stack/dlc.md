@@ -114,6 +114,42 @@ octet, impl. reading of 6.3.4), EP Mux IE + Data Transparent / Data IE,
 Data EP IE, complete or segments, SLI 1; CVG Ext 11 discarded (6.3.2
 "shall"); a Security IE first: not handled.
 
+## Downlink over routers (4.5d, rule D1)
+
+- **The DLC Extension header chain** (`dlc_ext.c`, -5 5.3.3.3-5.3.3.6),
+  IE Type 0110: Next Hop Address IEs, the routing header, then a CVG
+  PDU, a Route Register IE or a Route Error IE — each behind its
+  Extension header (DLC Ext 00 sent; 01 / 10 received). That the CVG PDU
+  has one too is our reading of Figure 5.3.3.5-2 (impl.).
+- **Registration** (`net_route.c`, 5.2.9.3): on the MAC's indication, a
+  Route Register with the Source Routing ID to the backend, a DLC SDU of
+  its own (repeats, lifetime; QoS signalling). The gateway keeps node →
+  that ID, newest wins, for two validity times; a Route Error removes
+  the next hop it names while that one's entry still goes through the
+  router reporting it (one that moved may have registered anew).
+- **The gateway's downlink** (`net_dl.c`, 5.2.8.3): a member — one hop,
+  type 011; a path known — to its first hop, type 100, the Next Hop
+  Address IEs for the hops after it (the node last, unless its entry is
+  the router at the hop limit: then that router floods its branch); else
+  flooded to every member in FT mode, the first through our own buffer,
+  copies for the others.
+- **A router** (`net_down.c`): the first Next Hop Address IE a member:
+  it goes, the rest on; not a member: all go, flooded below, a Route
+  Error ("next hop lost") to the backend; no IEs: to the destination if
+  a member, else to every member in FT mode, else discarded. No routes
+  kept (D1).
+- **Links** (`net_fwdq.c`): what goes on — forwarded up or down, a
+  Route Register or Error, a flooded copy — waits per link (MAC and
+  peer), one PDU in the MAC each, with the Hop-count, the Delay and a
+  DLC header of the link; a chain without IEs left goes on as 0010.
+- Measured (simulator, `test_mesh_down.c`): three hops by the path in
+  977 ms (Hop-count 3), the same flooded; a node gone from its router —
+  one Route Error, the gateway forgot it, back by the path in 979 ms;
+  hop limit 1 — the path ends at the first router, which floods its
+  branch; after a router moved, the downlink follows once its Route
+  Register is in (one sent before took the old path and was lost there:
+  only end-to-end QoS 1 repeats it, 4.5f).
+
 ## Choices
 
 | Choice | Clause | Why |

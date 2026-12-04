@@ -34,6 +34,7 @@ static const struct {
 	{"beacon.min_quality_db", 0, 0, ONRP_MAC_CODE_QUALITY_DB},
 	{"assoc.reject_time_s", 0, 0, ONRP_MAC_CODE_REJECT_TIMER_S},
 	{"keepalive.ul_period_s", 0, 0, ONRP_MAC_CODE_UL_PERIOD_S},
+	{"mesh.sr_validity_s", 0, 0, ONRP_MAC_CODE_SR_VALIDITY_S},
 };
 
 /* The lowest and highest value of a code table. */

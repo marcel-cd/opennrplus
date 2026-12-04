@@ -41,6 +41,10 @@ static void take(struct mac_beacon *b, const struct onrp_mac_ie_val *v)
 		b->has_route = true;
 		b->route = v->route_info;
 		break;
+	case ONRP_MAC_IE_SOURCE_ROUTING:
+		b->has_sr = true;
+		b->sr = v->sr;
+		break;
 	case ONRP_MAC_IE_ACCESS_TOKEN:
 		b->has_token = true;
 		b->nonce = v->access_token.nonce;

@@ -553,6 +553,13 @@ writes the path into each downlink; unknown or failed: flooding down
 the tree. A router that moves heals the paths of its whole branch with
 its one registration. Routers keep no routes.
 
+**Built in 4.5d-1 (simulator, 2026-12-04):** as above, also on every new
+association (a gateway that restarted lost its table); the hop limit
+15 (the whole tree) and the validity 30 min by default, both settings.
+Numbers: `doc/stack/dlc.md`, "Downlink over routers". After a gateway
+restart the nodes below routers that kept their cells register only
+when their validity runs out: their downlinks are flooded until then.
+
 ## 12 Many cells
 
 - **Channel:** a router scans before it starts its cell and takes the

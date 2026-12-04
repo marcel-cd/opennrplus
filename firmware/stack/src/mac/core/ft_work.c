@@ -64,7 +64,7 @@ uint32_t mac_ft_quiet_frame(const struct onrp_mac *mac, uint64_t t)
 	       mac_ft_door_frame(mac, f) || f == mac->ft.next_lms ||
 	       f == mac->ft.next_lms + 1U ||
 	       (mac->ft.lms_busy_op && f == mac->ft.lms_frame + 1U) || mac_ft_data_in(mac, f) ||
-	       mac_ft_resv_hit(mac, f, ~0ULL)) {
+	       mac_ft_resv_frame(mac, f)) {
 		f++;
 	}
 	return f;

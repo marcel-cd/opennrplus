@@ -131,7 +131,7 @@ void mac_ft_lms_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 bool mac_ft_lms_frame(const struct onrp_mac *mac, uint32_t f, bool strict)
 {
 	return !mac_ft_beacon_in(mac, f) && !mac_ft_beacon_in(mac, f + 1U) &&
-	       !mac_ft_door_frame(mac, f) && !mac_ft_resv_hit(mac, f, ~0ULL) &&
+	       !mac_ft_door_frame(mac, f) && !mac_ft_resv_frame(mac, f) &&
 	       (!strict || !mac_ft_data_in(mac, f));
 }
 

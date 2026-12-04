@@ -51,6 +51,16 @@ int onrp_dlc_hdr1_encode(bool routed, uint8_t si, uint16_t sn, uint16_t offset, 
 	return (int)n;
 }
 
+int onrp_dlc_hdr1_ext_encode(uint8_t si, uint16_t sn, uint16_t offset, uint8_t *buf, size_t cap)
+{
+	int n = onrp_dlc_hdr1_encode(true, si, sn, offset, buf, cap);
+
+	if (n > 0 && buf != NULL) {
+		buf[0] = (uint8_t)((ONRP_DLC_IE_DATA_EXT << 4) | (buf[0] & 0x0FU));
+	}
+	return n;
+}
+
 int onrp_dlc_pdu_decode(const uint8_t *buf, size_t len, struct onrp_dlc_pdu *p)
 {
 	size_t hdr;
@@ -67,14 +77,17 @@ int onrp_dlc_pdu_decode(const uint8_t *buf, size_t len, struct onrp_dlc_pdu *p)
 		break;
 	case ONRP_DLC_IE_DATA_ROUTED:
 	case ONRP_DLC_IE_DATA:
+	case ONRP_DLC_IE_DATA_EXT:
 		/* Figure 5.3.3.1-1: SI in bits 4-5, Sequence number (10 bits)
-		 * in bits 6-7 and the second octet. */
+		 * in bits 6-7 and the second octet. With a DLC Extension
+		 * header (0110): the chain of dlc_ext.c follows (4.5d). */
 		if (len < ONRP_DLC_HDR1_LEN) {
 			return -EMSGSIZE;
 		}
 		hdr = ONRP_DLC_HDR1_LEN;
 		p->service = 1;
 		p->routed = p->ie_type == ONRP_DLC_IE_DATA_ROUTED;
+		p->ext = p->ie_type == ONRP_DLC_IE_DATA_EXT;
 		p->si = (uint8_t)((buf[0] >> 2) & 0x3U);
 		p->sn = (uint16_t)(((buf[0] & 0x3U) << 8) | buf[1]);
 		if (p->si >= ONRP_DLC_SI_LAST) {
@@ -88,7 +101,6 @@ int onrp_dlc_pdu_decode(const uint8_t *buf, size_t len, struct onrp_dlc_pdu *p)
 		break;
 	case ONRP_DLC_IE_TIMERS:
 	case ONRP_DLC_IE_DATA0_EXT:
-	case ONRP_DLC_IE_DATA_EXT:
 	case ONRP_DLC_IE_ESCAPE:
 		return -ENOTSUP;
 	default:

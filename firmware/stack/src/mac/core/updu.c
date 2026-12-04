@@ -130,6 +130,10 @@ static void take(struct mac_updu *u, const struct onrp_mac_ie_val *v)
 		u->has_alloc = true;
 		u->alloc = v->res_alloc;
 		break;
+	case ONRP_MAC_IE_SOURCE_ROUTING:
+		u->has_sr = true;
+		u->sr = v->sr;
+		break;
 	case ONRP_MAC_IE_ACCESS_TOKEN:
 		u->has_token = true;
 		u->token = v->access_token.nonce;

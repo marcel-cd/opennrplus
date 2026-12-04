@@ -177,6 +177,10 @@ bool onrp_mac_link_pledge(const struct onrp_mac *mac, uint32_t peer);
 /* FT: the child `long_id` routes — its Association Request said FT
  * Mode (6.4.2.4), so it may send others' uplinks (plan 4.5). */
 bool onrp_mac_child_routes(const struct onrp_mac *mac, uint32_t long_id);
+/* FT: long_id is an associated member (-5 5.2.8.3); its members in FT
+ * mode, up to max of them into ids (the downlink's flooding, 4.5d). */
+bool onrp_mac_child_is(const struct onrp_mac *mac, uint32_t long_id);
+int onrp_mac_child_routers(const struct onrp_mac *mac, uint32_t *ids, int max);
 
 /* FT: joining open (rule J1, plan 4.9) for `seconds` from now, or
  * ONRP_MAC_JOIN_UNTIL_CLOSED; 0 closes. While open its beacons carry the

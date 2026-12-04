@@ -137,7 +137,8 @@ ZTEST(dlc, test_hdr_other_types)
 
 	for (unsigned int t = 0; t < 16; t++) {
 		const uint8_t b[] = {(uint8_t)(t << 4), 0x00, 0x00};
-		int want = (t <= 0x3) ? 0 : (t <= 0x6 || t == 0xE) ? -ENOTSUP : -EBADMSG;
+		/* 0110 with a DLC Extension header decodes since 4.5d. */
+		int want = (t <= 0x3 || t == 0x6) ? 0 : (t <= 0x5 || t == 0xE) ? -ENOTSUP : -EBADMSG;
 
 		zassert_equal(onrp_dlc_pdu_decode(b, sizeof(b), &p), want, "IE Type %u", t);
 	}
