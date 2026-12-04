@@ -708,7 +708,7 @@
       "netlist": "",
       "plot": "",
       "specctra_dsn": "",
-      "step": "",
+      "step": "out/opennrplus-gateway.step",
       "vrml": ""
     },
     "page_layout_descr_file": ""
