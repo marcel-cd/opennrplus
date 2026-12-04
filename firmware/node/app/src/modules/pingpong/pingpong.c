@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * pingpong — see pingpong.h for the idea, doc/node/pingpong.md for usage.
+ * pingpong — see pingpong.h for the idea, doc/node/pingpong.org for usage.
  * This file: shared state, tybus (state table and actions), start / stop.
  * The other pieces are listed in pingpong_priv.h.
  *

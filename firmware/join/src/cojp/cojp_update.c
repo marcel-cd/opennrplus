@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-/* The Parameter Update's body (cojp.h; doc/cloud/cojp.md; plan 5.5, K2):
+/* The Parameter Update's body (cojp.h; doc/cloud/cojp.org; plan 5.5, K2):
  * {2: integrity key, 3: cipher key, 15: Key Index}, the keys of the
  * Join Response. */
 

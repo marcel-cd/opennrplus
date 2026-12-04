@@ -5,14 +5,14 @@ import { createECDH, createHash } from 'node:crypto';
 
 /*
  * What every gateway of the network gets for its join server (plan 3.4c,
- * doc/architecture.md J3): the network's join key, the same at all of them
+ * doc/architecture.org J3): the network's join key, the same at all of them
  * so the key a node pinned (K1) holds at every gateway, and a block of
  * Long RD IDs of its own for the nodes it admits (TS 103 636-4 4.2.3.2),
  * so two gateways never hand out the same one.
  *
  * Long RD IDs: the gateways' (sinks') own from the network counter,
  * 0x0001..0x00FF; block b (1..0xEF) is b × 0x100 .. b × 0x100 + 0xFF for
- * the nodes, up to 0xEFFF (the join servers' range, doc/node/identity.md).
+ * the nodes, up to 0xEFFF (the join servers' range, doc/node/identity.org).
  */
 
 export const LONG_RD_BLOCK_SIZE = 0x100;

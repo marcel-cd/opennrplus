@@ -188,7 +188,7 @@ export function DiagnosticsTab() {
       <Card
         flush
         title="What a round contains"
-        hint="proto/diagnostics_001.proto · doc/stack/diagnostics.md"
+        hint="proto/diagnostics_001.proto · doc/stack/diagnostics.org"
       >
         <div className="table-wrap">
           <table className="t">

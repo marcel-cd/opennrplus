@@ -7,7 +7,7 @@
  * CMAC and CTR (crypto.c) on the expanded keys of struct onrp_sec_keys
  * (onrp_sec_keys_import()), over the block cipher backend of aes.h.
  * Plain C: no lock, no allocation, no blocking, a few dozen octets of
- * stack — callable from interrupt context (doc/stack/mac.md, "Crypto
+ * stack — callable from interrupt context (doc/stack/mac.org, "Crypto
  * for MAC security").
  */
 

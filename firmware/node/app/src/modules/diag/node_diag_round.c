@@ -5,7 +5,7 @@
  * One round of the node's diagnostics (node_diag_priv.h, plan 6.2): the
  * sections, then only what changed — the payload costs airtime: one
  * transport block carries 180 octets of it at MCS3 with 4-subslot parts
- * (doc/stack/dlc.md).
+ * (doc/stack/dlc.org).
  *
  *  - Full every FULL_EVERY rounds (the first too), after a round not sent
  *    and when a counter went down (the MAC started again): every section,

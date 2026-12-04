@@ -3,7 +3,7 @@
 
 /*
  * MAC core, the FT of a router without a route (plan 4.5c, rule H1;
- * doc/stack/mesh.md section 5).
+ * doc/stack/mesh.org section 5).
  *
  *  - It keeps its cell: beacons with "no route" (ft_follow.c), its
  *    children answered and their time kept. Its data service keeps their

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Time sync through the ACK (rule T2, doc/architecture.md; doc/stack/
+ * Time sync through the ACK (rule T2, doc/architecture.org; doc/stack/
  * mac.md "T2 implementation"): associated (CB_M = 1), a battery PT
  * follows no Cluster Beacon and keeps the FT's grid for a simulated
  * hour only by the corrections in the FT's answers to its keep-alives,

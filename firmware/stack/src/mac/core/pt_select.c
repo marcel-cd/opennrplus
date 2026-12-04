@@ -3,7 +3,7 @@
 
 /*
  * MAC core, PT: the FTs heard during a search pass and the choice
- * (TS 103 636-4 5.1.4, rule A1 in doc/architecture.md):
+ * (TS 103 636-4 5.1.4, rule A1 in doc/architecture.org):
  *
  *  1. Only Cluster Beacons give the grid; a Network Beacon gives the
  *     channel and time of the next one (5.1.4 step 5).
@@ -16,7 +16,7 @@
  *     Info). An FT without a Route Info IE ranks behind every one with
  *     it (impl.).
  *  4. None passes 2: the highest RSSI-2 (step 4, "may").
- *  Never (rule L1, doc/stack/mesh.md section 4): an FT that says "no
+ *  Never (rule L1, doc/stack/mesh.org section 4): an FT that says "no
  *  route" (255); its own FT's child; while its own FT says "no route",
  *  for one Cluster Beacon period per possible level
  *  (mesh.router_max_cost / 8), an FT whose cost is higher than its own
@@ -135,7 +135,7 @@ static bool quality_ok(const struct onrp_mac_ft_seen *c)
 }
 
 /* Within WEAK_DB of the quality line (impl.: "near MinQuality",
- * doc/stack/mesh.md section 3). */
+ * doc/stack/mesh.org section 3). */
 #define WEAK_DB 6
 
 bool mac_rssi_weak(uint8_t min_quality, int16_t rssi_2)

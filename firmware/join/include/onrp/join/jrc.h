@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The join server's protocol (doc/join/protocol.md; doc/architecture.md
+ * The join server's protocol (doc/join/protocol.org; doc/architecture.org
  * J2, J3, K1): EDHOC responder, OSCORE server, CoJP join resource, for
  * a few pledges at a time. Message driven like the rest of the library:
  * the caller hands in each CoAP message a pledge sent on the CoJP
@@ -57,7 +57,7 @@ enum onrp_jrc_event {
 	ONRP_JRC_EV_STRAY,      /* a message without a session, or garbled */
 };
 
-/* Optional: what the log keeps besides admit() (doc/security.md (l)). */
+/* Optional: what the log keeps besides admit() (doc/security.org (l)). */
 typedef void (*onrp_jrc_event_cb)(void *user, uint64_t peer, enum onrp_jrc_event ev, int err);
 
 /* Optional: the node got its "ok" — the OSCORE context of its join, as

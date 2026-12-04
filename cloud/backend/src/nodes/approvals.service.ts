@@ -11,7 +11,7 @@ import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { RosterService } from './roster.service.js';
 
 /**
- * The operator's decisions on joins (doc/architecture.md J2, Remote): a
+ * The operator's decisions on joins (doc/architecture.org J2, Remote): a
  * node waiting as `pending_admin` is approved, any node blocked. The
  * gateways learn them with the roster (plan 3.4d1): an approved node is
  * admitted with the key it asked with, a blocked one refused and taken out

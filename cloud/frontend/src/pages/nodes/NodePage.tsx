@@ -159,7 +159,7 @@ export function NodePage({ nodeId }: { nodeId: string }) {
               )}
             </Fact>
           </Facts>
-          <span className="ref">doc/architecture.md J2 (the ways in), K1 (its own key pair)</span>
+          <span className="ref">doc/architecture.org J2 (the ways in), K1 (its own key pair)</span>
         </Card>
         <Card
           title="App"

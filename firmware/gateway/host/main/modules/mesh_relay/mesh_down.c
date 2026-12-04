@@ -6,7 +6,7 @@
  * @brief The cloud's commands to a node (plan 01 5.3): DeviceCommandFrame
  *        on tb/<gw>/dev/<eui64>/cmd (proto/cloud-downlink_001, not
  *        retained) as a `D` frame to the radio on the application
- *        endpoint (doc/gateway/host-link.md):
+ *        endpoint (doc/gateway/host-link.org):
  *
  *          'D'  eui64[8]  cvg_endpoint(2 LE)  the mesh Envelope
  *

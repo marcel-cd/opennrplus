@@ -3,7 +3,7 @@
 
 /*
  * MAC core, PT: its occurrences once associated (TS 103 636-4 5.4.3;
- * doc/stack/mac.md "Data on the allocation").
+ * doc/stack/mac.org "Data on the allocation").
  *
  *  - Each occurrence of the allocation: if it has something to send
  *    (an SDU, a retransmission, feedback for a DL TB, its Resynchronizing

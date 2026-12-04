@@ -126,7 +126,7 @@ struct onrp_mac_pt_state {
 	struct onrp_mac_pt_assoc as;
 	struct onrp_mac_pt_data d; /* data on the allocation (4.2f) */
 	/* The link's cost × 8: 8 per transmission its TBs needed, each TB
-	 * 1/8 of the average (rule A1, doc/stack/mesh.md section 3); the
+	 * 1/8 of the average (rule A1, doc/stack/mesh.org section 3); the
 	 * estimate from the beacon until measured; 0 not associated. */
 	uint16_t link_q;
 	/* Its link as the FT gave it (plan 4.7; pt_resp.c). */

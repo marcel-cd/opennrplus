@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Diagnostics on command (plan 01 6.2, doc/stack/diagnostics.md): the
+ * Diagnostics on command (plan 01 6.2, doc/stack/diagnostics.org): the
  * operator's DiagCommand (the sensor app passes it on) turns them on for
  * a time; until then a round every interval — one onrp.diag.Report per
  * section (mac, mac_stats, data, net, system) to the backend, as the

@@ -11,7 +11,7 @@
  * No gas resistance: the driver enables the BME680's gas measurement
  * (CTRL_GAS_1 run_gas, bit 4); the BME688 has it in bit 5 and reads at
  * other registers, so its gas value never changes. It waits for a BME688
- * driver (doc/node/sensor-app.md).
+ * driver (doc/node/sensor-app.org).
  */
 
 #include <zephyr/device.h>

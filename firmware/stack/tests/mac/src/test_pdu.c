@@ -117,7 +117,7 @@ ZTEST(mac_pdu, test_assoc_req_roundtrip)
 
 ZTEST(mac_pdu, test_ack_with_time_corr)
 {
-	/* T2 ACK (doc/architecture.md): Header Type 1 + DATA header 2 +
+	/* T2 ACK (doc/architecture.org): Header Type 1 + DATA header 2 +
 	 * short escape IE 2 = 5 octets; a large correction takes the normal
 	 * form (2 + 5). */
 	const uint8_t ack[] = {0x00, 0x00, 0x05, 0xFE, 0xFD};

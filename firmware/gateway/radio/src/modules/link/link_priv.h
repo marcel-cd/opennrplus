@@ -3,7 +3,7 @@
 
 /*
  * link internals shared by the files of the link module. Not an API.
- * Spec: doc/gateway/host-link.md.
+ * Spec: doc/gateway/host-link.org.
  *
  *   link.c    init, the link work queue, frame dispatch, counters
  *   uart.c    async UART: DMA buffers, RX ring, link_send()
@@ -31,7 +31,7 @@
 /* Worst case every byte escaped, plus two END delimiters. */
 #define TX_ENC_MAX   (2U * (FRAME_MAX + CRC_LEN) + 2U)
 
-/* Frame types (doc/gateway/host-link.md). */
+/* Frame types (doc/gateway/host-link.org). */
 #define TAG_CTRL_REPLY '!'
 #define TAG_CTRL_QUERY '?'
 #define TAG_FLEET      'F'

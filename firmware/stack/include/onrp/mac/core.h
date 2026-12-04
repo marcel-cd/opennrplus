@@ -3,7 +3,7 @@
 
 /*
  * OpenNR+ MAC core — instance-based, event-driven, plain C, no OS
- * (doc/architecture.md, "Functional core, thin shell").
+ * (doc/architecture.org, "Functional core, thin shell").
  *
  *   inputs   onrp_mac_on_phy_evt()   every event of the instance's PHY
  *            onrp_mac_on_timer()     the timer the core asked for expired
@@ -15,7 +15,7 @@
  * The shell calls the inputs one at a time (never concurrently, never
  * from inside an env callback) and owns the PHY's event callback.
  *
- * Behaviour as of 4.2f (doc/stack/mac.md):
+ * Behaviour as of 4.2f (doc/stack/mac.org):
  *  - FT: channel selection by background scan (TS 103 636-4 5.1.2), or
  *    radio.channel; then Cluster Beacons (with the Random Access
  *    Resource IE) and Network Beacons at slot 0 of its frame grid,
@@ -153,8 +153,9 @@ int onrp_mac_keys_index(const struct onrp_mac *mac);
  * application, which knows why — added to its cost as a router; 255: it
  * never routes. Default 0. */
 int onrp_mac_own_cost_set(struct onrp_mac *mac, uint8_t cost);
-/* PT: battery powered. Sets Power const in the Association Request, so
- * the FT uses the battery allocation class (impl., doc/stack/mac.md). */
+/* PT: power constrained — Power Const in its Association Request (-4
+ * 6.4.2.4); the FT's airtime policy may give it a sparser link (4.7).
+ * Why (a battery, say) is the application's. */
 int onrp_mac_power_constrained_set(struct onrp_mac *mac, bool on);
 
 /* PT: a pledge (4.3b) — it has no keys yet and associates without MAC

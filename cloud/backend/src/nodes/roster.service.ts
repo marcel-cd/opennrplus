@@ -29,7 +29,7 @@ const DECIDED_ORDER: Record<Exclude<DeviceRosterState, 'joined'>, number> = {
 
 /**
  * The node registry to every gateway, on the retained
- * `tb/<gw>/devices/roster` (plan 3.4d1, doc/architecture.md J2): the joined
+ * `tb/<gw>/devices/roster` (plan 3.4d1, doc/architecture.org J2): the joined
  * nodes (EUI-64, serial, hardware model, Long RD ID), the gateway names a
  * node by its EUI-64 with them; and the ones its join server needs the
  * cloud's decision on — Known (registered by the lab tool, not joined

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * ctrl.c — control frames of the host link (doc/gateway/host-link.md):
+ * ctrl.c — control frames of the host link (doc/gateway/host-link.org):
  * `?M` → `!M` identity, `?V` → `!V` versions (and `!A`, airtime.c; `!S`, settings.c), `!F` network config and
  * `!J` joining open / closed from the host, and the periodic `!H` heartbeat with its PHY / MAC state
  * (from tybus).

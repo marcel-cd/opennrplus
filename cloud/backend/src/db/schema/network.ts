@@ -25,7 +25,7 @@ export const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
 /**
  * The one network this cloud runs; a single row (`singleton` = true). Holds
  * what the gateways get at enrol and the nodes in the Join_Response (the
- * Network ID and the MAC security keys, doc/cloud/cojp.md), and the counter
+ * Network ID and the MAC security keys, doc/cloud/cojp.org), and the counter
  * the Long RD IDs of nodes and gateways come from.
  */
 export const network = pgTable(
@@ -62,7 +62,7 @@ export const network = pgTable(
     nextLongRdId: integer('next_long_rd_id').notNull().default(1),
     // The network configuration (rule C2, plan 2.4): its version, counted
     // up on every change; the operating channel (0 = the radio scans); the
-    // MAC configuration keys the operator set (doc/stack/mac.md,
+    // MAC configuration keys the operator set (doc/stack/mac.org,
     // Configuration), by name. Channel and report interval NULL, a key
     // not set: the gateways' settings file's (plan 4.10b).
     configVersion: integer('config_version').notNull().default(1),

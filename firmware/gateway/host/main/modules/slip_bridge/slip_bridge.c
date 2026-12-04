@@ -3,7 +3,7 @@
 
 /**
  * @file slip_bridge.c
- * @brief Host side of the host ↔ radio link. Spec: doc/gateway/host-link.md.
+ * @brief Host side of the host ↔ radio link. Spec: doc/gateway/host-link.org.
  *
  * Layer 1: UART2, 1 Mbaud 8N1, RTS/CTS (radio_pins.h). The esp-idf UART
  *          driver holds the RX ring; slip_rx drains it (slip_uart.c).

@@ -3,7 +3,7 @@
 
 /*
  * OpenNR+ DLC PDU codec — ETSI TS 103 636-5 V2.2.1 cl. 5.3 (Release 2),
- * as built in 4.3a (doc/stack/dlc.md):
+ * as built in 4.3a (doc/stack/dlc.org):
  *
  *   DLC header        service type 1 (5.3.3.1, the one OpenNR+ sends):
  *                     IE Type (4) | SI (2) | Sequence number (10), and

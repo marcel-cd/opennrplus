@@ -3,7 +3,7 @@
 
 /*
  * radio_gap — bench experiment for the frame map's guard (radio_gap.c,
- * doc/stack/mac.md "Bench test 4.2f"): a TX of 2 subslots, then an RX
+ * doc/stack/mac.org "Bench test 4.2f"): a TX of 2 subslots, then an RX
  * `gap` ticks after its end; the OP_DONE results of both.
  */
 

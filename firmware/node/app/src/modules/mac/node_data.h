@@ -3,7 +3,7 @@
 
 /*
  * node_data — application data of the PT through DLC + CVG (4.3a,
- * <onrp/net.h>, doc/stack/dlc.md): payloads up to the backend on an
+ * <onrp/net.h>, doc/stack/dlc.org): payloads up to the backend on an
  * endpoint (the application one numbered, duplicates removed; longer
  * than one uplink in CVG segments), what comes down logged (text if
  * printable, else hex). Serves the application, CoJP and CoJP

@@ -19,7 +19,7 @@ extern "C" {
  * to its own modes (nrf91: the modem's radio modes) and states the cost
  * of each in its capabilities (lead time, gap; <onrp/phy/caps.h>). The
  * MAC requires LBT only for random access (TS 103 636-4 5.3.1), so a
- * battery node can run its scheduled resources without it. */
+ * node that sleeps between its scheduled resources runs them without it. */
 enum onrp_phy_profile {
 	/* Radio ready between operations: lowest latency, highest idle
 	 * current. The only profile that accepts start_time = 0

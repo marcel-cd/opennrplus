@@ -31,7 +31,7 @@ ZTEST(mac_core, test_cfg_defaults_valid)
 	zassert_ok(onrp_mac_cfg_validate(&c, &why));
 	zassert_is_null(why);
 	zassert_ok(onrp_mac_cfg_derive(&c, &p, NULL));
-	/* doc/stack/mac.md, Configuration: 2000 ms = code 6, 4000 ms =
+	/* doc/stack/mac.org, Configuration: 2000 ms = code 6, 4000 ms =
 	 * code 6, 10 dBm = PLCF code 10, MCS1. */
 	zassert_equal(p.cluster_period_frames, 200);
 	zassert_equal(p.network_period_frames, 400);

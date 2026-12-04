@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-/* CoJP Join Request / Join Response codec (cojp.h, doc/cloud/cojp.md). */
+/* CoJP Join Request / Join Response codec (cojp.h, doc/cloud/cojp.org). */
 
 #include <errno.h>
 #include <string.h>

@@ -25,7 +25,7 @@
  *        FT's grid and refines the drift estimate
  *
  * No MAC: the payload follows the physical header directly. See
- * doc/node/pingpong.md.
+ * doc/node/pingpong.org.
  */
 
 #ifndef PINGPONG_H_

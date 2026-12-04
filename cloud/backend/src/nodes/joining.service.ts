@@ -14,7 +14,7 @@ export const JOINING_UNTIL_CLOSED = 0xffffffff;
 
 /**
  * The operator opens joining at a gateway or at every gateway, or closes
- * it (plan 3.4d2, doc/architecture.md J2 Remote): a JoinCommand on
+ * it (plan 3.4d2, doc/architecture.org J2 Remote): a JoinCommand on
  * `tb/<gw>/join/cmd`. While it is open the gateway answers an unknown node
  * "pending" and reports it (JoinReportService); approved, the roster lets
  * it in. The gateway's status says whether joining is open; the command is

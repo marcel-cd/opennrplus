@@ -12,7 +12,7 @@
  *    child's Route Register / Route Error (4.5d) — through the buffers of
  *    net_fwdq.c: the Hop-count one higher, the Delay field, a DLC header
  *    of the new link.
- *  - Rule L1, 4 (doc/architecture.md): an uplink from ourselves came back
+ *  - Rule L1, 4 (doc/architecture.org): an uplink from ourselves came back
  *    round a loop; one at its Hop-limit — the source's, else
  *    ONRP_NET_HOP_LIMIT (impl.: the standard's field is for flooding) —
  *    went round one. Dropped, counted; on its own uplink back the router

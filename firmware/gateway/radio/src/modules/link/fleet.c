@@ -4,7 +4,7 @@
 /*
  * fleet.c — the fleet table (EUI-64 ↔ hardware model ↔ Long RD ID),
  * filled by the host's `F` frames, and the node identity on top of it:
- * fleet entry, else the pseudo EUI-64 (doc/gateway/host-link.md).
+ * fleet entry, else the pseudo EUI-64 (doc/gateway/host-link.org).
  */
 
 #include <string.h>

@@ -7,7 +7,7 @@ import { DeviceCode, Eui64Hex } from './ids.js';
 import { JoinHow } from './join-log.js';
 
 /**
- * Lab-line registration of a Known node (doc/architecture.md J2), sent by
+ * Lab-line registration of a Known node (doc/architecture.org J2), sent by
  * the lab tool to `POST /api/admin/registry/nodes` (bearer
  * `PLATFORM_ADMIN_TOKEN`): its public key, read from the node (`id pub`).
  * No secret — the node made its key pair itself (K1).

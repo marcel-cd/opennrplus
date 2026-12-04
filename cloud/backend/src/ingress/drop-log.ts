@@ -32,7 +32,7 @@ export class DropLog {
   }
 }
 
-// doc/gateway/host-link.md, "Identity": 02:4f:4e:52 + the Long RD ID.
+// doc/gateway/host-link.org, "Identity": 02:4f:4e:52 + the Long RD ID.
 const PSEUDO_PREFIX = '024f4e52';
 
 /** "024f4e5212345678 (pseudo EUI-64 of Long RD ID 0x12345678)" or the EUI. */

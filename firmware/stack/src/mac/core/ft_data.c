@@ -3,7 +3,7 @@
 
 /*
  * MAC core, FT: its children's occurrences (TS 103 636-4 5.4.3, 5.5;
- * doc/stack/mac.md "Data on the allocation").
+ * doc/stack/mac.org "Data on the allocation").
  *
  *  - Its occurrences: ft_occ.c.
  *  - An uplink: its feedback for our DL TB; HARQ duplicates (NDI and

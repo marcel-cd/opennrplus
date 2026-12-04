@@ -44,7 +44,7 @@ void mac_rd_cap_fill(const struct onrp_mac *mac, struct onrp_mac_ie_val *v)
 	 * (gateway, sink) runs the mesh beacons; scheduled access; DLC
 	 * service type 2, the one the data service sends (TS 103 636-5
 	 * B.1.2: one type alone is allowed; code 2, Table 6.4.3.5-1, as
-	 * TS 103 874-2 7.3.4.3.5 sets it; 4.3c, doc/stack/dlc.md). */
+	 * TS 103 874-2 7.3.4.3.5 sets it; 4.3c, doc/stack/dlc.org). */
 	v->rd_cap.release = 2;
 	/* A PT that may route (rule E1): both modes, mesh. */
 	v->rd_cap.op_modes = ft ? ONRP_MAC_OP_FT : mac_pt_can_route(mac) ? ONRP_MAC_OP_FT_PT
@@ -54,7 +54,7 @@ void mac_rd_cap_fill(const struct onrp_mac *mac, struct onrp_mac_ie_val *v)
 	v->rd_cap.mac_security = mac_sec_on(mac) ? 1U : 0U;
 	v->rd_cap.dlc_service = 2;
 	/* The modem counts power classes from 1 (class II = "2",
-	 * doc/stack/mac.md); the IE from 0 (6.4.3.5). */
+	 * doc/stack/mac.org); the IE from 0 (6.4.3.5). */
 	v->rd_cap.phy.power_class =
 		(uint8_t)(b != NULL && b->power_class > 0 ? ONRP_MIN(b->power_class - 1U, 7U) : 0U);
 	v->rd_cap.phy.max_nss_rx = pow2_code(c->spatial_streams);

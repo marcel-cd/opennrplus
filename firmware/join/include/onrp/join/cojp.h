@@ -3,7 +3,7 @@
 
 /*
  * CoJP (RFC 9031) Join Request and Join Response as OpenNR+ carries them
- * inside OSCORE (doc/cloud/cojp.md, doc/join/protocol.md), and the CoAP
+ * inside OSCORE (doc/cloud/cojp.org, doc/join/protocol.org), and the CoAP
  * pieces of the join exchange: the EDHOC resource (RFC 9528 A.2) and the
  * EDHOC + OSCORE request (RFC 9668).
  *
@@ -71,7 +71,7 @@ int onrp_cojp_resp_decode(const uint8_t *in, size_t len, struct onrp_cojp_resp *
  * The Parameter Update (plan 5.5, K2; RFC 9031 8.4.2 in our CBOR map):
  * the join server's POST /j to a member over the OSCORE context of its
  * join, the next MAC key pair and its Key Index, {2, 3, 15}
- * (doc/cloud/cojp.md). The member answers 2.04 without a payload.
+ * (doc/cloud/cojp.org). The member answers 2.04 without a payload.
  */
 struct onrp_cojp_update {
 	uint8_t mac_integrity_key[ONRP_COJP_KEY_LEN];

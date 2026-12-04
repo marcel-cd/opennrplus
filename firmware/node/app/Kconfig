@@ -49,7 +49,7 @@ config ONRP_NODE_BATTERY
 	help
 	  The PT sets Power const in its Association Request; the
 	  gateway's airtime policy decides its link from that (plan 4.7,
-	  doc/architecture.md "Airtime rules"). `mac power` overrides it.
+	  doc/architecture.org "Airtime rules"). `mac power` overrides it.
 	  Default: the Thingy:91 X yes, the DK (mains) no.
 
 config ONRP_NODE_MAC_STORE
@@ -67,7 +67,7 @@ config ONRP_NODE_MAC_STORE
 	  partition: nRF9151 DK internal flash, Thingy:91 X external flash
 	  (Nordic's factory layout). At boot the PT starts with stored keys
 	  unless `mac auto off` (modules/mac/node_mac_store.c). Plain flash,
-	  for the bench (doc/stack/mac.md, open points). Off in the
+	  for the bench (doc/stack/mac.org, open points). Off in the
 	  measurement builds (meas.conf): no flash driver, no settings, no
 	  autostart.
 
@@ -82,7 +82,7 @@ config ONRP_NODE_IDENTITY_STORE
 	select SETTINGS
 	help
 	  The identity created at the first start (the chip's EUI-64, a
-	  P-256 key pair from firmware/join; plan 01 5.1, doc/node/identity.md):
+	  P-256 key pair from firmware/join; plan 01 5.1, doc/node/identity.org):
 	  settings tree "id" in the same settings_storage partition as the
 	  MAC keys, apart from them. Off in the measurement builds
 	  (meas.conf): no key pair, no join crypto there.
@@ -92,10 +92,10 @@ config ONRP_NODE_JOIN
 	default y
 	depends on ONRP_NODE_IDENTITY_STORE && ONRP_NODE_MAC_STORE
 	help
-	  The join client (plan 01, 5.2; doc/join/protocol.md): the button
+	  The join client (plan 01, 5.2; doc/join/protocol.org): the button
 	  (or `join start`) starts a join as a pledge; the Join Response's
 	  MAC keys, Network ID and Long RD ID are stored, the network's join
-	  key is pinned (doc/architecture.md K1), and the PT starts again,
+	  key is pinned (doc/architecture.org K1), and the PT starts again,
 	  secured. Off in the measurement builds (no identity store).
 
 config ONRP_NODE_JOIN_STACK_SIZE
@@ -111,7 +111,7 @@ config ONRP_NODE_DIAG
 	default y
 	depends on ONRP_NODE_SENSOR_APP
 	help
-	  Plan 01, 6.2 (doc/stack/diagnostics.md): the operator's
+	  Plan 01, 6.2 (doc/stack/diagnostics.org): the operator's
 	  DiagCommand turns them on for a time; until then every interval
 	  the MAC's state and counters, the DLC / CVG counters and the
 	  node's own values go to the backend, one onrp.diag.Report per
@@ -128,7 +128,7 @@ config ONRP_NODE_SENSOR_APP
 	select LED
 	select PWM
 	help
-	  Plan 01, 5.3 (doc/node/sensor-app.md): the BME688 and the
+	  Plan 01, 5.3 (doc/node/sensor-app.org): the BME688 and the
 	  nPM1300 charger every report interval (the Join Response's, C1)
 	  while joined; the ADXL367's motion and the button as events; the
 	  RGB LED for the join's state and the operator's colour. Thingy:91

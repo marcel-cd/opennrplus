@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 OpenNR+ monorepo — DECT NR+ mesh for Zephyr. See `README.md` for the
-layout and `doc/architecture.md` for the design. Each firmware has its
+layout and `doc/architecture.org` for the design. Each firmware has its
 own CLAUDE.md with its rules (`firmware/node/`, `firmware/gateway/`),
 and so has `cloud/`; they apply when working there.
 
@@ -15,11 +15,18 @@ and so has `cloud/`; they apply when working there.
 - **The Nordic modem firmware (`mfw-nr+*`) never goes into git.** Its
   licence forbids open distribution. `.gitignore` covers it; don't
   `git add -f` it, don't copy it into a firmware directory.
-- **Documentation lives in `doc/` only** (index: `doc/README.md`): one
+- **Documentation lives in `doc/` only** (index: `doc/README.org`): one
   topic folder per area (`node/`, later `gateway/`, …). Component
   READMEs only say what their folder is. Don't create other docs folders.
   `doc/private/` is gitignored: local-only documents, never committed,
   never referenced from tracked files.
+- **Documents are Org mode** (`.org`, read in Emacs), never Markdown:
+  `#+OPTIONS: ^:{}` on top, tables only as wide as a screen (else a
+  description list `- term :: text`), links to headings by title
+  (`[[*Heading]]`). `make -C doc html` makes the HTML pages
+  (`doc/build/html/`, also what the cloud serves); check a page there
+  before calling a document done. `doc/developer/` is for app developers:
+  no plan numbers or rule IDs there.
 - **Small files, clean architecture.** One responsibility per file; a
   module is a folder with its public header(s) and a few focused `.c`
   files. Target ≤ 300 lines, hard limit 400 per `.c` / `.h` (also tests
@@ -31,7 +38,7 @@ and so has `cloud/`; they apply when working there.
   together with the node and gateway code using it). A change in
   `firmware/stack/`, `firmware/tybus/` or `firmware/join/` affects
   every firmware that uses it — build all of them.
-- **Implementation choices are binding:** `doc/architecture.md`,
+- **Implementation choices are binding:** `doc/architecture.org`,
   "Implementation choices" (S1, R1, …). Follow them; a change needs an
   explicit decision recorded there. Cite the rule ID in code comments.
 - **Release 2 compliance.** On-air formats and procedures follow

@@ -4,7 +4,7 @@
 /*
  * MAC core, FT: the answer to a child's uplink through the HARQ fast
  * path (TS 103 636-4 5.5.1: at subslot n + D + 1, the block's DL part;
- * contract: onrp/phy/harq.h). doc/stack/mac.md "T2 implementation":
+ * contract: onrp/phy/harq.h). doc/stack/mac.org "T2 implementation":
  *
  *  - The PDU is built and sealed in thread context before the uplink
  *    arrives (MAC security mode 1, no AES in the interrupt): after the

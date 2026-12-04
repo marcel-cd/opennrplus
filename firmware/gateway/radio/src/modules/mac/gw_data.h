@@ -3,12 +3,12 @@
 
 /*
  * gw_data — the gateway radio as the sink of the DLC routing service and
- * the backend side of the CVG (4.3a, <onrp/net.h>, doc/stack/dlc.md):
+ * the backend side of the CVG (4.3a, <onrp/net.h>, doc/stack/dlc.org):
  *
  *  - Uplink: data from a child addressed to the backend on an endpoint
  *    the host handles (application, CoJP, CoJP management, CoJP relay)
  *    goes to the host as an `M` frame — EUI-64 (fleet table, else the
- *    pseudo EUI-64), endpoint, payload (doc/gateway/host-link.md).
+ *    pseudo EUI-64), endpoint, payload (doc/gateway/host-link.org).
  *    Anything else is dropped and counted (`mac status`).
  *  - Downlink: a `D` frame from the host, or `mac send` on the shell,
  *    goes to the child by Long RD ID through DLC + CVG, in CVG segments

@@ -3,7 +3,7 @@
 
 /*
  * Each joined node's OSCORE context of its join and the Key Index of the
- * newest MAC pair it holds (plan 5.5, doc/architecture.md K2): NVS
+ * newest MAC pair it holds (plan 5.5, doc/architecture.org K2): NVS
  * namespace "joinosc", key "o<Long RD ID in hex>", the context as this
  * firmware lays it out (only the host reads it back). Written before
  * every message that uses it (the sender's sequence number, RFC 8613

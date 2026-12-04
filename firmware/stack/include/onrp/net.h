@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * OpenNR+ data service (4.3c, doc/stack/dlc.md): application data over
+ * OpenNR+ data service (4.3c, doc/stack/dlc.org): application data over
  * the MAC through the DLC and the CVG of TS 103 636-5 V2.2.1, set as the
  * access profile TS 103 874-2 (clauses 8, 9) sets them — implementation
- * choice W1 (doc/architecture.md):
+ * choice W1 (doc/architecture.org):
  *
  *   MAC SDU = DLC header, service type 2 (2; 5.2.3, 5.3.3.1): SI 00, a
  *             complete DLC SDU, the DLC sequence number
@@ -85,9 +85,9 @@ struct onrp_mac_data_tx;
 #define ONRP_NET_FWD_BUFS 8U
 #define ONRP_NET_REG_MAX  ((unsigned int)CONFIG_ONRP_NET_REG_MAX)
 #define ONRP_NET_FWD_LEN  224U
-/* Rule L1 (doc/architecture.md), 4: an uplink whose Hop-count reached
+/* Rule L1 (doc/architecture.org), 4: an uplink whose Hop-count reached
  * this is dropped when its source set no Hop-limit (impl.: 254 / 8 + 1,
- * the deepest tree a route cost allows, doc/stack/mesh.md). */
+ * the deepest tree a route cost allows, doc/stack/mesh.org). */
 #define ONRP_NET_HOP_LIMIT 32U
 /* onrp_net_on_mac_data(): a child's uplink, gone on towards the sink. */
 #define ONRP_NET_FORWARDED 1

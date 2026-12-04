@@ -7,7 +7,7 @@
  * profile offers random numbers and hashing only, and its flash and RAM
  * blocks are fixed by the Thingy:91 X layout, so key agreement, HMAC
  * and AES-CCM run here, in software, as the MAC's AES does (decided
- * 2026-12-01, doc/join/library.md). Random numbers still come from TF-M
+ * 2026-12-01, doc/join/library.org). Random numbers still come from TF-M
  * (the CryptoCell's DRBG) through psa_generate_random().
  *
  * Long operations (a P-256 multiplication: tens of ms) belong in the

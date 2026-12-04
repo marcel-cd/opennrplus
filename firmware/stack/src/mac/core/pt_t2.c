@@ -3,14 +3,14 @@
 
 /*
  * MAC core, PT: its copy of the FT's grid by the time correction (rule
- * T2, doc/architecture.md; doc/stack/mac.md "T2 implementation").
+ * T2, doc/architecture.org; doc/stack/mac.org "T2 implementation").
  *
  *  - Every UL it sends is remembered (MAC SN, RV, frame, the time it went
  *    out, the anchor and drift it was planned on). The FT's answer
  *    carries the correction of an earlier uplink, tagged with its SN and
  *    RV (it is sealed before the uplink it answers): STF minus the FT's
  *    block start, > 0 = we were late.
- *  - The algorithm of the pp beacon mode (doc/node/pingpong.md,
+ *  - The algorithm of the pp beacon mode (doc/node/pingpong.org,
  *    pingpong_anchor.c): anchor — the FT's frame of that uplink started
  *    `corr` ticks before we planned — and drift — the residual over the
  *    span the uplink was planned across, gain 1/2, on the drift that

@@ -3,7 +3,7 @@
 
 /*
  * airtime.c — `!A` the radio's airtime policies to the host (plan 4.7,
- * doc/gateway/host-link.md): the stack's default and the network app's
+ * doc/gateway/host-link.org): the stack's default and the network app's
  * (mac/gw_airtime.c), for the cloud's UI. Sent after every `!V`; the
  * policies are code, so they change only with the firmware; a length
  * left to the network is reported as the network's (plan 4.10).

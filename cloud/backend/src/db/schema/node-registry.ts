@@ -19,7 +19,7 @@ import { gateways } from './gateways.js';
 import { bytea } from './network.js';
 
 /**
- * A node's state in the network (doc/architecture.md J2). The join runs at
+ * A node's state in the network (doc/architecture.org J2). The join runs at
  * the gateways' join servers; this is the cloud's policy and record.
  *
  * - unclaimed:     registered by the lab tool (Known), not joined yet, or

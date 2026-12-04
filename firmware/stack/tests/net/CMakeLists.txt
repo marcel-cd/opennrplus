@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # DLC / CVG codec and data service unit tests (ztest, native_sim; 4.3a,
-# doc/stack/dlc.md). The MAC side (net_mac.c) runs in tests/sim.
+# doc/stack/dlc.org). The MAC side (net_mac.c) runs in tests/sim.
 # Run: make -C firmware/stack test
 
 cmake_minimum_required(VERSION 3.20.0)

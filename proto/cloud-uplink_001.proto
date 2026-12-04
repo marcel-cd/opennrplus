@@ -216,7 +216,7 @@ message GatewayStatus {
   uint32       joining_left_s = 8;
   JoinNode.How joining_how    = 9;
 
-  // The gateway's airtime policies (plan 4.7, doc/architecture.md
+  // The gateway's airtime policies (plan 4.7, doc/architecture.org
   // "Airtime rules"): the network app's code in its radio firmware and
   // the stack's default. Sent in the first status after the host
   // connects and after the radio reports them again; absent otherwise —
@@ -240,7 +240,7 @@ message AirtimePolicy {
 
 // One section of the gateway's diagnostics round (plan 6.2,
 // diagnostics_001.proto): the radio's — its bytes as the radio encoded
-// them (`!D`, doc/gateway/host-link.md) — or the host's own.
+// them (`!D`, doc/gateway/host-link.org) — or the host's own.
 message GatewayDiag {
   enum Source {
     SOURCE_UNSPECIFIED = 0;
@@ -432,7 +432,7 @@ message MeshOtaLeafStatus {
 }
 
 // ════════════════════════════════════════════════════════════════════
-// The gateway's join server (doc/gateway/join-server.md, plan 3.4b)
+// The gateway's join server (doc/gateway/join-server.org, plan 3.4b)
 // ════════════════════════════════════════════════════════════════════
 
 // A node in the join server's registry, on tb/<gw>/gw/join: when the
@@ -453,7 +453,7 @@ message JoinNode {
                              // key_index (its join, or a Parameter
                              // Update, plan 5.5)
   }
-  // How it was admitted (doc/architecture.md J2).
+  // How it was admitted (doc/architecture.org J2).
   enum How {
     HOW_UNSPECIFIED = 0;
     HOW_LOCAL       = 1;  // the gateway's button window

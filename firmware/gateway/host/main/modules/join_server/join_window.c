@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The two ways joining opens at this gateway (doc/architecture.md J2):
+ * The two ways joining opens at this gateway (doc/architecture.org J2):
  *   - Local: the gateway's button or `join open`, for a time, for one
  *     unknown node, admitted at once; a Known node does not use it up;
  *   - Remote (plan 3.4d2): the operator, from the cloud (JoinCommand),

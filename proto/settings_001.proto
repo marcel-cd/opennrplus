@@ -1,6 +1,6 @@
 /*
  * settings_001.proto — What a gateway was built with (plan 01, 4.10b;
- *                      doc/stack/settings.md).
+ *                      doc/stack/settings.org).
  *
  * Every firmware of a network is built with one settings file
  * (firmware/conf/<name>.conf). The gateway reports what it holds, so the
@@ -10,7 +10,7 @@
  * one and its safe range, and the apps' settings the network hands out.
  *
  * The radio sends its part in several Settings messages (`!S`,
- * doc/gateway/host-link.md), the host adds its own; the host publishes
+ * doc/gateway/host-link.org), the host adds its own; the host publishes
  * their concatenation — protobuf merges it: the repeated fields add up —
  * as onrp.cloud.UplinkEnvelope.gateway_settings, retained, on
  * tb/<gw>/gw/settings. Used by the radio (nanopb), the host (nanopb) and
@@ -34,7 +34,7 @@ message Fixed {
   uint32 rx_bufs    = 8;
 }
 
-// One runtime key the cloud may set (doc/stack/mac.md, Configuration;
+// One runtime key the cloud may set (doc/stack/mac.org, Configuration;
 // "airtime.<policy>.<field>" for an airtime policy's tunable field;
 // "report_interval_s" for the apps').
 message Key {

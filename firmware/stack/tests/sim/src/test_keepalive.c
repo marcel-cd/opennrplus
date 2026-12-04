@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Keep-alive and loss (TS 103 636-4 5.8.7, 5.4.3; doc/stack/mac.md,
+ * Keep-alive and loss (TS 103 636-4 5.8.7, 5.4.3; doc/stack/mac.org,
  * keepalive.ul_period_s / forget_after, loss.max_missed): an idle PT
  * sends a Keep alive IE every UL_PERIOD and skips the other
  * occurrences; the FT forgets a child silent for forget_after UL

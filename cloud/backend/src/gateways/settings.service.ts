@@ -14,7 +14,7 @@ import { DB } from '../db/db.module.js';
 import { gateways } from '../db/schema/gateways.js';
 
 /**
- * What the gateways were built with (plan 4.10b, doc/stack/settings.md):
+ * What the gateways were built with (plan 4.10b, doc/stack/settings.org):
  * their settings file, the network's fixed settings and every key the
  * operator may set with the file's value, the running one and its safe
  * range — from their retained gw/settings. The cloud keeps no copy of the

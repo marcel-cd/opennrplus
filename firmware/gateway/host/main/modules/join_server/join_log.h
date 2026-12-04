@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * join_log — what the join server decided (doc/architecture.md J2, J3;
- * doc/security.md (l)): admissions, refusals, unknown attempts, failed
+ * join_log — what the join server decided (doc/architecture.org J2, J3;
+ * doc/security.org (l)): admissions, refusals, unknown attempts, failed
  * EDHOC runs, removals, the Local window. A ring of the last
  * JOIN_LOG_MAX entries in NVS, kept across a reset; each one to the
  * cloud's audit when there is one (join_report.h, plan 3.4b). An entry's

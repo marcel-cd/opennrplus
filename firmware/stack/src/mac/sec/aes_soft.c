@@ -17,7 +17,7 @@
  *
  * Timing: the lookups depend on key and data, so this is not constant
  * time where a data cache sits in front of T. Cost estimate in
- * doc/stack/mac.md ("Crypto for MAC security").
+ * doc/stack/mac.org ("Crypto for MAC security").
  */
 
 #include <stdint.h>

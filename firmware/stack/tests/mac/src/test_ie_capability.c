@@ -92,7 +92,7 @@ ZTEST(mac_ie_capability, test_rd_cap_reject)
 
 ZTEST(mac_ie_capability, test_rd_cap_short)
 {
-	/* Max MCS +1, CB_MC (the OpenNR+ FT, doc/stack/mac.md), delay 2, no DWA. */
+	/* Max MCS +1, CB_MC (the OpenNR+ FT, doc/stack/mac.org), delay 2, no DWA. */
 	const uint8_t v[] = {0x64};
 	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_RD_CAP_SHORT);
 	uint8_t buf[2];

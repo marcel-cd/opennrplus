@@ -10,7 +10,7 @@ import { Card } from '../ui/Page.js';
 const HOW = ['', 'at the gateway', 'after approval here', 'as registered beforehand'];
 const REMOVED = ['at the gateway', 'released here', 'blocked here'];
 
-/** A join server's decision in words (doc/architecture.md J3). */
+/** A join server's decision in words (doc/architecture.org J3). */
 export function joinText(e: JoinLogItem, names: Map<string, string>): string {
   const who = e.eui64 ? (names.get(e.eui64) ?? e.eui64) : 'a node';
   const gw = e.gatewayCode ? ` (${e.gatewayCode})` : '';

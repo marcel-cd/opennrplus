@@ -12,7 +12,7 @@
 #include "jrc_priv.h"
 
 /*
- * A pledge sends its credential by value (doc/join/protocol.md): a CCS
+ * A pledge sends its credential by value (doc/join/protocol.org): a CCS
  * whose kid is its EUI-64. Taken here before the pledge proved its key
  * (RFC 9528 permits it); the admission comes after message_3 (admit()).
  */

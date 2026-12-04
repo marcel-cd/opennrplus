@@ -3,10 +3,10 @@
 
 /*
  * gw_mac — the gateway radio as the network's FT and sink (OpenNR+ MAC
- * core, doc/stack/mac.md; 4.2d: channel selection and beacons; 4.2e:
+ * core, doc/stack/mac.org; 4.2d: channel selection and beacons; 4.2e:
  * association, allocations, MAC security mode 1). Network ID, own Long
  * RD ID (= the sink's), channel and the MAC keys come from the host's
- * `!F` (doc/gateway/host-link.md). The FT runs only with a complete
+ * `!F` (doc/gateway/host-link.org). The FT runs only with a complete
  * configuration (link_net_cfg_get()); a changed `!F` restarts it (new
  * keys alone are taken over at once), an incomplete one stops it.
  * Publishes APP_EVENT_MAC_UP / _DOWN; children joining / leaving go to

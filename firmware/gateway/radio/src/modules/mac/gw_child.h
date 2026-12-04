@@ -3,7 +3,7 @@
 
 /*
  * gw_child — children joining and leaving, to the host as `E` frames
- * (doc/gateway/host-link.md): named by the fleet table's EUI-64, else by
+ * (doc/gateway/host-link.org): named by the fleet table's EUI-64, else by
  * the pseudo EUI-64 of their Long RD ID (onrp/id.h); their number into
  * the heartbeat. Queued from the MAC side, sent from the tybus thread
  * (link_send() blocks, the radio thread must not).

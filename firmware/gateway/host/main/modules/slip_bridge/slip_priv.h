@@ -4,7 +4,7 @@
 /**
  * @file slip_priv.h
  * @brief Internals shared by the files of the slip_bridge module. Not an
- *        API. Spec: doc/gateway/host-link.md.
+ *        API. Spec: doc/gateway/host-link.org.
  *
  *   slip_bridge.c     init, app-frame handler registry, dispatch, link info
  *   slip_uart.c       UART driver, slip_rx task, TX

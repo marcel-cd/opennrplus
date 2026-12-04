@@ -3,8 +3,8 @@
 
 /*
  * CVG endpoint numbers of OpenNR+ (TS 103 636-5 V2.2.1 6.2.4.2, Annex A;
- * doc/stack/dlc.md, "Endpoints"; implementation choice W1 in
- * doc/architecture.md). Defines only, no code: the gateway host includes
+ * doc/stack/dlc.org, "Endpoints"; implementation choice W1 in
+ * doc/architecture.org). Defines only, no code: the gateway host includes
  * this header too.
  *
  * Annex A leaves no value for an application of ours: the public range

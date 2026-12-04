@@ -117,7 +117,7 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 	v.assoc_ctrl.cb_m = !ra->req_ft_mode;
 	v.assoc_ctrl.ul_period = mac->par.ul_period_code;
 	err = add(&b, &v, err);
-	/* 5.8.4: the Beacon Nonce; sent always (impl., doc/stack/mac.md). */
+	/* 5.8.4: the Beacon Nonce; sent always (impl., doc/stack/mac.org). */
 	v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_ACCESS_TOKEN};
 	v.access_token.nonce = ra->nonce;
 	err = add(&b, &v, err);
@@ -231,7 +231,7 @@ void mac_pt_assoc_synced(struct onrp_mac *mac, uint64_t now)
 		return;
 	}
 	/* Random access needs LBT (5.3.1): the standby profile with LBT
-	 * (doc/stack/mac.md, fixed choices). Nothing is scheduled here. */
+	 * (doc/stack/mac.org, fixed choices). Nothing is scheduled here. */
 	if (onrp_phy_profile(mac->env->phy) != ONRP_PHY_PROFILE_STANDBY_LBT) {
 		int err = onrp_phy_profile_set(mac->env->phy, ONRP_PHY_PROFILE_STANDBY_LBT);
 

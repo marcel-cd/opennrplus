@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- The page around one document (pandoc template; doc/Makefile). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$pagetitle$</title>
+<style>
+:root{--bg:#fbfbfa;--fg:#1c1d1f;--muted:#5d6168;--line:#e3e4e6;--code-bg:#f2f3f5;--accent:#2f5fd0;--note-bg:#fff7e0;--note-line:#e0b040;--th:#f4f5f7}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15171a;--fg:#e7e8ea;--muted:#a2a7ae;--line:#2c3036;--code-bg:#1f2227;--accent:#8fb0ff;--note-bg:#2a2414;--note-line:#a8842c;--th:#1d2025}}
+:root[data-theme="dark"]{--bg:#15171a;--fg:#e7e8ea;--muted:#a2a7ae;--line:#2c3036;--code-bg:#1f2227;--accent:#8fb0ff;--note-bg:#2a2414;--note-line:#a8842c;--th:#1d2025}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{display:flex;gap:48px;max-width:1180px;margin:0 auto;padding:32px 16px 80px}
+nav.toc{flex:0 0 240px;position:sticky;top:24px;align-self:flex-start;max-height:calc(100vh - 48px);overflow:auto;font-size:14px}
+nav.toc .label{font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:12px;margin-bottom:8px}
+nav.toc ul{list-style:none;margin:0;padding:0}
+nav.toc ul ul{padding-left:14px}
+nav.toc li{margin:4px 0}
+nav.toc a{color:var(--fg);text-decoration:none;opacity:.85}
+nav.toc a:hover{color:var(--accent);opacity:1}
+main{flex:1 1 auto;min-width:0;max-width:760px}
+h1{font-size:30px;line-height:1.25;margin:0 0 16px}
+h2{font-size:22px;margin:44px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:28px 0 8px}
+p,ul,ol{margin:10px 0}
+a{color:var(--accent)}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+pre{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:auto;margin:14px 0}
+pre code{background:none;padding:0;font-size:13.5px}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--th);font-weight:600}
+aside.note{background:var(--note-bg);border-left:4px solid var(--note-line);border-radius:6px;padding:10px 16px;margin:18px 0}
+aside.note p{margin:4px 0}
+@media (max-width:1000px){.wrap{display:block}nav.toc{position:static;max-height:none;margin-bottom:24px;border:1px solid var(--line);border-radius:8px;padding:12px 16px}}
+nav.toc .home{display:block;margin-bottom:14px;font-weight:600}
+dl{margin:12px 0}
+dt{font-weight:600;margin-top:16px}
+dd{margin:4px 0 0 22px}
+dd ul{padding-left:18px;margin:4px 0}
+ul.task-list{list-style:none;padding-left:4px}
+input[type=checkbox]{margin-right:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc"><a class="home" href="$root$index.html">OpenNR+ documentation</a><div class="label">Contents</div>
+$table-of-contents$
+</nav>
+<main>
+$body$
+</main>
+</div>
+</body>
+</html>

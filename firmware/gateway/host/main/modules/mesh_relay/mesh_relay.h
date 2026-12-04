@@ -5,7 +5,7 @@
  * @file mesh_relay.h
  * @brief Uplink data from the radio (`M` frames) to the cloud.
  *
- * Registers a SLIP app-frame handler for tag 'M' (doc/gateway/host-link.md):
+ * Registers a SLIP app-frame handler for tag 'M' (doc/gateway/host-link.org):
  * the node's EUI-64, the CVG endpoint (onrp/cvg/ep.h), the payload. By
  * endpoint:
  *

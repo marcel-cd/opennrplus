@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * MAC core, PT: the next parent (plan 4.5c; doc/stack/mesh.md sections 4
+ * MAC core, PT: the next parent (plan 4.5c; doc/stack/mesh.org sections 4
  * and 6).
  *
  *  - Backups: of the FTs a search pass heard, the two it would have
@@ -18,9 +18,9 @@
  *  - A pass that found nothing: the next one at once — it asks for a
  *    router in it (pt_ask.c) — then a pause of one pass, doubling each
  *    time up to mesh.search_pause_max_s (0: none), drawn between half and
- *    the whole of that (rule N1, as RPL-lite's timers). With the receiver
- *    on for a search, a node that finds nothing for long would otherwise
- *    empty its battery. Each pass starts at a random channel (N1).
+ *    the whole of that (rule N1, as RPL-lite's timers). Without them a
+ *    node that finds nothing for long would keep its receiver on all the
+ *    time. Each pass starts at a random channel (N1).
  *  - A loop (rule L1, 4): the data service saw an uplink of its own come
  *    back up through its children (net_fwd.c). The PT leaves its parent
  *    and searches; its FT says "no route" meanwhile, so rule L1, 3 keeps

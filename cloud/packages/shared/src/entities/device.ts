@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import { DeviceCode, DeviceId, Eui64Hex } from './ids.js';
 
-// A node that joined, through a gateway's join server (doc/join/protocol.md).
+// A node that joined, through a gateway's join server (doc/join/protocol.org).
 // `code` is its serial, or its EUI-64 in hex when it has none; the status
 // fields come from its status reports.
 export const Device = z.object({

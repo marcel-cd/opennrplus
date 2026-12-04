@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Pseudo EUI-64 of a Long RD ID (onrp/id.h, doc/gateway/host-link.md):
+ * Pseudo EUI-64 of a Long RD ID (onrp/id.h, doc/gateway/host-link.org):
  * 02:4f:4e:52 + the Long RD ID big-endian, and back.
  */
 

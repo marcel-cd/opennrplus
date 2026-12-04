@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The MAC core's data PDUs (dpdu.c; doc/stack/mac.md "Data on the
+ * The MAC core's data PDUs (dpdu.c; doc/stack/mac.org "Data on the
  * allocation", "Link HPC"): what goes into one, what came out of one,
  * and the HARQ duplicate check. Part of data_priv.h; not an API.
  */

@@ -22,7 +22,7 @@ static void reserved(enum onrp_mac_code t, uint8_t code)
 
 ZTEST(mac_codes, test_beacon_periods)
 {
-	/* doc/stack/mac.md: Cluster Beacon 2000 ms and Network Beacon
+	/* doc/stack/mac.org: Cluster Beacon 2000 ms and Network Beacon
 	 * 4000 ms are code 6 each. */
 	zassert_equal(onrp_mac_cb_period_code(2000), ONRP_MAC_CB_PERIOD_2000MS);
 	zassert_equal(onrp_mac_cb_period_code(2000), 6);

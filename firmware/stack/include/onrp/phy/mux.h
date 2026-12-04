@@ -5,7 +5,7 @@
  * OpenNR+ PHY port: one radio, two users (plan 4.5). A router is a PT
  * towards its parent and an FT for its own children — two MAC instances
  * on one radio (TS 103 636-4 5.1: "A single RD can operate both in FT and
- * PT modes simultaneously"; doc/stack/mac.md, "Mesh"). The multiplexer
+ * PT modes simultaneously"; doc/stack/mac.org, "Mesh"). The multiplexer
  * gives each user an instance of the port (struct onrp_phy) and puts
  * their operations on the one radio:
  *

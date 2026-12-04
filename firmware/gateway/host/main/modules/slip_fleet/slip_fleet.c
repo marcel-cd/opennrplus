@@ -4,7 +4,7 @@
  * @file   slip_fleet.c
  * @brief  Host-side SLIP 'F' tag — fleet table of the radio.
  *
- * The radio's fleet table (Long RD ID ↔ EUI-64, doc/gateway/host-link.md)
+ * The radio's fleet table (Long RD ID ↔ EUI-64, doc/gateway/host-link.org)
  * is volatile and filled from device_roster:
  *
  *   - Full dump whenever the radio may have (re)started: its

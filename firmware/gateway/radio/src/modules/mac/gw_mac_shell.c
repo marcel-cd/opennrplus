@@ -97,7 +97,7 @@ static int cmd_release(const struct shell *sh, size_t argc, char **argv)
 }
 
 /* A Long RD ID (0x… or decimal), or an EUI-64 (16 hex digits, ':' / '-'
- * allowed): the fleet table's or a pseudo one (doc/gateway/host-link.md). */
+ * allowed): the fleet table's or a pseudo one (doc/gateway/host-link.org). */
 static bool child_id(const char *arg, uint32_t *id)
 {
 	char hex[2U * LINK_EUI64_LEN + 1U];
@@ -249,4 +249,4 @@ SHELL_STATIC_SUBCMD_SET_CREATE(mac_cmds,
 			       SHELL_CMD_ARG(set, NULL, "<key> <value>: change one key", cmd_set, 3, 0),
 			       SHELL_SUBCMD_SET_END);
 
-SHELL_CMD_REGISTER(mac, &mac_cmds, "OpenNR+ MAC FT (doc/stack/mac.md)", cmd_status);
+SHELL_CMD_REGISTER(mac, &mac_cmds, "OpenNR+ MAC FT (doc/stack/mac.org)", cmd_status);

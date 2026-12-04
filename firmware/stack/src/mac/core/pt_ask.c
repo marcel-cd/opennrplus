@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * MAC core, PT: "route for me" (plan 4.5b, rule E1; doc/stack/mesh.md
+ * MAC core, PT: "route for me" (plan 4.5b, rule E1; doc/stack/mesh.org
  * section 1, case 2, the user's choice "a" of 2026-12-03: an ask that
  * names nobody).
  *

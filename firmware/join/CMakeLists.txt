@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # OpenNR+ join security: EDHOC, OSCORE and the crypto port they use
-# (doc/architecture.md K1, doc/join/library.md). Plain C; the crypto
+# (doc/architecture.org K1, doc/join/library.org). Plain C; the crypto
 # backend is PSA (gateway host, PC tests) or nrf_oberon (the node).
 
 # The gateway host (ESP-IDF): a component named after this folder, the

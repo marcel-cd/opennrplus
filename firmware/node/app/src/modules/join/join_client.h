@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * join_client — the node joins a network (plan 01, 5.2; doc/join/protocol.md;
- * doc/architecture.md J1, J2, K1). The join intent (the button,
+ * join_client — the node joins a network (plan 01, 5.2; doc/join/protocol.org;
+ * doc/architecture.org J1, J2, K1). The join intent (the button,
  * join_button.c, or `join start`) restarts the MAC as a pledge — a
  * member's only to its own network, else to every network that
  * announces joining (5.2c, join_run.c); once it is associated the pledge

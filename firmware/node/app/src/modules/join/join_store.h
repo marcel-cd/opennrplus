@@ -4,7 +4,7 @@
 /*
  * join_store — the network this node joined (plan 5.2): its Network ID,
  * the Long RD ID the join server gave, and the network's join key
- * pinned at the first join (doc/architecture.md K1). Zephyr settings
+ * pinned at the first join (doc/architecture.org K1). Zephyr settings
  * "join/net", next to "mac/keys" (the MAC keys of the same join,
  * node_mac_store.h) and "id/rec" (the identity).
  */

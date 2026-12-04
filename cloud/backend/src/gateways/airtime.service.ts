@@ -9,7 +9,7 @@ import { DB } from '../db/db.module.js';
 import { gateways } from '../db/schema/gateways.js';
 
 /**
- * The gateways' airtime policies (plan 4.7, doc/architecture.md "Airtime
+ * The gateways' airtime policies (plan 4.7, doc/architecture.org "Airtime
  * rules"): code in their radio firmware, reported in gw/status. Kept per
  * gateway; the operator sees them by name, with the gateways that run
  * each — their numbers are the network configuration's `airtime.*` keys.

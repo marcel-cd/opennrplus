@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The MAC core's mesh internals (plan 4.5; doc/stack/mesh.md, rules E1,
+ * The MAC core's mesh internals (plan 4.5; doc/stack/mesh.org, rules E1,
  * A1, T3): a router's FT on its PT's grid, its reservations, the cost,
  * who routes. Part of assoc_priv.h (it uses its types); not an API.
  */

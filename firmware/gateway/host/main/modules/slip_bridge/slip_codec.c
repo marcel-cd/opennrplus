@@ -6,7 +6,7 @@
  * @brief SLIP (RFC 1055) + CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF)
  *        over the unescaped frame, little-endian, before the END byte.
  *        Frames with a bad CRC are dropped and counted.
- *        Spec: doc/gateway/host-link.md.
+ *        Spec: doc/gateway/host-link.org.
  */
 
 #include "slip_priv.h"

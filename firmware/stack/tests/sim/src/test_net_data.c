@@ -3,10 +3,10 @@
 
 /*
  * Application data through DLC + CVG on the MAC (4.3c, onrp/net.h,
- * doc/stack/dlc.md): a PT and the sink FT exchange payloads both ways on
+ * doc/stack/dlc.org): a PT and the sink FT exchange payloads both ways on
  * the application and the CoJP endpoint (numbered, duplicates removed);
  * longer ones in CVG segments, one per occurrence, for a mains and a
- * battery PT (the times are printed: doc/stack/dlc.md, "Timing"); the
+ * battery PT (the times are printed: doc/stack/dlc.org, "Timing"); the
  * limits. The DLC sending a PDU again: test_net_arq.c.
  */
 

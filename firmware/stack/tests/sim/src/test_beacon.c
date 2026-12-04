@@ -3,7 +3,7 @@
 
 /*
  * The FT's beacons (TS 103 636-4 5.2, 5.8.2, 6.4.2.2, 6.4.2.3;
- * doc/stack/mac.md frame map): a Cluster Beacon at slot 0 every cluster
+ * doc/stack/mac.org frame map): a Cluster Beacon at slot 0 every cluster
  * period, a Network Beacon halfway between two, the periods from the
  * configuration and a new period applied at runtime (C2); the octets on
  * air against the spec layout, decoded back with the codec and by the PT.

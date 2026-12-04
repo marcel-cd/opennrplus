@@ -88,7 +88,7 @@ ZTEST(mac_ie_resource, test_alloc_reject)
 
 ZTEST(mac_ie_resource, test_rach_onrp)
 {
-	/* doc/stack/mac.md: every 10 frames (Repeat 01), subslot 2, 2 slots;
+	/* doc/stack/mac.org: every 10 frames (Repeat 01), subslot 2, 2 slots;
 	 * MAX length 2 slots; CWmin_sig 1, CWmax_sig 1; DECT_Delay 0,
 	 * response window 8 subslots (7); Validity permanent. */
 	const uint8_t v[] = {0x08, 0x02, 0x82, 0x91, 0x39, 0x0A, 0xFF};

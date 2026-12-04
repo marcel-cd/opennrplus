@@ -17,7 +17,7 @@
  * (4.2f, pt_t2.c moves base); these windows are for (re)joining and the
  * fallback. A beacon after a T2 anchor only re-anchors: a T2 anchor
  * carries both radios' chain delays, a beacon anchor not (as the pp
- * beacon mode, doc/node/pingpong.md).
+ * beacon mode, doc/node/pingpong.org).
  */
 
 #include <errno.h>

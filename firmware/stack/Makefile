@@ -27,7 +27,7 @@ TEST_OUT ?= build-test
 # The portable code: PHY port helpers, MAC codec, configuration and core,
 # MAC security with the portable AES (not the nrf_oberon backend), DLC /
 # CVG codecs and the data service, simulator. Compiled with the host compiler and no Zephyr include path,
-# so a Zephyr (or Nordic) header there fails the build (doc/architecture.md,
+# so a Zephyr (or Nordic) header there fails the build (doc/architecture.org,
 # "Dependencies only point down").
 PLAIN_SRC := $(wildcard src/phy/*.c src/mac/pdu/*.c src/mac/config/*.c src/mac/core/*.c \
                         src/dlc/*.c src/cvg/*.c src/net/*.c sim/src/*.c) \

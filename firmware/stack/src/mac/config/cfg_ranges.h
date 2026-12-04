@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The safe ranges of the runtime keys (plan 4.10, doc/architecture.md
+ * The safe ranges of the runtime keys (plan 4.10, doc/architecture.org
  * C2): no value in them breaks a running network. The one place for
  * them: onrp_mac_cfg_validate() checks a configuration against them
  * (cfg_defaults.c), the Zephyr build the settings file's initial values

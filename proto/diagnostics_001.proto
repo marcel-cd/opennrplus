@@ -1,6 +1,6 @@
 /*
  * diagnostics_001.proto — Diagnostics on command (plan 01, 6.2;
- *                         doc/stack/diagnostics.md).
+ *                         doc/stack/diagnostics.org).
  *
  * The operator turns diagnostics on for the whole network for a time
  * (DiagCommand). Until then every device sends a round every interval
@@ -212,7 +212,7 @@ message HostDiag {
   uint32 reset_reason    = 3;  // esp_reset_reason_t
   uint32 heap_free       = 4;
   uint32 heap_min        = 5;
-  // its link to the radio (doc/gateway/host-link.md)
+  // its link to the radio (doc/gateway/host-link.org)
   bool   link_alive      = 6;
   uint32 link_version    = 7;
   uint32 hb_age_ms       = 8;

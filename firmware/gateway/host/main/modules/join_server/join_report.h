@@ -3,7 +3,7 @@
 
 /*
  * join_report — what the join server decided, to the cloud (plan 3.4b,
- * doc/gateway/join-server.md): JoinNode and JoinLogEntry
+ * doc/gateway/join-server.org): JoinNode and JoinLogEntry
  * (proto/cloud-uplink_001) on tb/<gw>/gw/join, as it happens, and the
  * whole registry and log again after each broker connect, so what
  * happened offline arrives too (the cloud keeps each log entry once by

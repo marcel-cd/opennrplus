@@ -4,7 +4,7 @@
 /**
  * @file slip_settings.c
  * @brief What the radio was built with (plan 4.10b,
- *        doc/gateway/host-link.md): `!S index(1) total(1) part[]` — an
+ *        doc/gateway/host-link.org): `!S index(1) total(1) part[]` — an
  *        encoded onrp.settings.Settings each, handed on unread
  *        (gw_settings.c concatenates them).
  */

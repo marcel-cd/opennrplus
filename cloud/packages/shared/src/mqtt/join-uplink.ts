@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-// The gateway's join server reports (plan 3.4b, doc/gateway/join-server.md):
+// The gateway's join server reports (plan 3.4b, doc/gateway/join-server.org):
 // JoinNode and JoinLogEntry of proto/cloud-uplink_001.proto, on
 // tb/<gw>/gw/join, decoded to the shape JoinNodeUplink / JoinLogUplink
 // (payloads.ts) validate.

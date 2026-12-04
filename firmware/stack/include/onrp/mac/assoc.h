@@ -5,7 +5,7 @@
  * OpenNR+ MAC core — association (TS 103 636-4 5.8), random access
  * (5.3) and the allocation per link (R1): states, the allocation as both
  * sides see it, the FT's children, the frame map. Part of
- * <onrp/mac/core.h>; include that. Design: doc/stack/mac.md.
+ * <onrp/mac/core.h>; include that. Design: doc/stack/mac.org.
  */
 
 #ifndef ONRP_MAC_ASSOC_H_
@@ -109,7 +109,7 @@ struct onrp_mac_child_info {
 	uint8_t queued;         /* DL SDUs waiting for it */
 };
 
-/* The frame map as built (doc/stack/mac.md), in subslots of a frame. */
+/* The frame map as built (doc/stack/mac.org), in subslots of a frame. */
 struct onrp_mac_fmap_info {
 	uint8_t beacon_len;     /* beacon area from subslot 0, only in frames with a beacon */
 	uint8_t pitch;          /* block to block */

@@ -3,7 +3,7 @@
 
 /*
  * MAC core, the PT of a router: what a look found, and the move (plan
- * 4.5c-2; TS 103 636-4 5.7; doc/stack/mesh.md sections 6 and 7).
+ * 4.5c-2; TS 103 636-4 5.7; doc/stack/mesh.org sections 6 and 7).
  *
  *  - Cheaper: the cost through the best FT heard (mesh_cost.c: its cost,
  *    the link estimated from its beacon, its own; rule L1: not its own

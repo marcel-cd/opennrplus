@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * A member's Parameter Update (plan 5.5, doc/architecture.md K2): the
+ * A member's Parameter Update (plan 5.5, doc/architecture.org K2): the
  * join server sends the next MAC key pair over the OSCORE context of the
  * join. Opened, the context is stored first (its replay window), then
  * the pair: the node seals with it from now on — the gateway opens with

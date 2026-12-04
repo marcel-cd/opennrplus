@@ -7,11 +7,11 @@
  *
  * Two parts, both from the cloud's retained NetworkConfig on
  * tb/<gw>/network (net_config_mqtt.c), kept in NVS, pushed to the radio
- * at every link-up, `?F` and change (doc/gateway/host-link.md):
+ * at every link-up, `?F` and change (doc/gateway/host-link.org):
  *   - the network: Network ID, the sink's Long RD ID, the MAC keys, the
  *     channel — the `!F` frame;
  *   - the MAC configuration keys that differ from the firmware defaults
- *     (rule C2, doc/stack/mac.md) — `!C` frames;
+ *     (rule C2, doc/stack/mac.org) — `!C` frames;
  *   - the join part (plan 3.4c): the network's join key and this
  *     gateway's block of Long RD IDs, for the join server
  *     (net_config_join.c, NETCFG_EVENT_JOIN when it changes).
@@ -63,7 +63,7 @@ typedef struct {
 	uint32_t report_interval_s;            /* 0: the join server's default */
 } net_config_join_t;
 
-/* The rekey part (plan 5.5, doc/architecture.md K2): the Key Index of the
+/* The rekey part (plan 5.5, doc/architecture.org K2): the Key Index of the
  * `!F` pair and, during a rekey, a second pair — the next one while it is
  * handed out, the previous one in the grace after the switch. */
 #define NET_CONFIG_KEY_NONE 0xFFu

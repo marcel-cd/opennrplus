@@ -4,7 +4,7 @@
 /*
  * mac_cfg.c — `!C` frames from the host: the MAC configuration keys that
  * differ from the firmware defaults (rule C2, plan 2.4;
- * doc/gateway/host-link.md):
+ * doc/gateway/host-link.org):
  *
  *   '!' 'C' flags(1) version(4 LE) count(1) { key_len(1) key value(4 LE) } × count
  *

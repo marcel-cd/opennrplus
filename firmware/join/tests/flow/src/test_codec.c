@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-/* The Join Request / Join Response codec (doc/cloud/cojp.md) and the
+/* The Join Request / Join Response codec (doc/cloud/cojp.org) and the
  * EDHOC + OSCORE request (RFC 9668). */
 
 #include <errno.h>

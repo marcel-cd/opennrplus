@@ -4,7 +4,7 @@
 /**
  * @file gw_settings.c
  * @brief What the gateway was built with, to the cloud (plan 4.10b,
- *        doc/stack/settings.md), which keeps no copy of the keys: the
+ *        doc/stack/settings.org), which keeps no copy of the keys: the
  *        radio's `!S` parts — encoded onrp.settings.Settings, unread —
  *        concatenated (protobuf merges them: the repeated keys add up),
  *        then the host's own part (its settings file's name, the apps'

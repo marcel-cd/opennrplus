@@ -4,7 +4,7 @@
 /**
  * @file slip_diag.c
  * @brief Diagnostics on the radio link (plan 6.2,
- *        doc/gateway/host-link.md): `?D seq(4)` asks the radio for a
+ *        doc/gateway/host-link.org): `?D seq(4)` asks the radio for a
  *        round, it answers one `!D seq(4) report[]` per section — an
  *        encoded onrp.diag.Report, handed on unread (gw_diag.c).
  */

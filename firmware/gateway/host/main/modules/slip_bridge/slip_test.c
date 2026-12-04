@@ -3,7 +3,7 @@
 
 /**
  * @file slip_test.c
- * @brief `X` test frames (doc/gateway/host-link.md): answer the radio's
+ * @brief `X` test frames (doc/gateway/host-link.org): answer the radio's
  *        echo requests, count echo replies.
  */
 

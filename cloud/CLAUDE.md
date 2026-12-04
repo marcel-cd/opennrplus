@@ -7,19 +7,19 @@ Guidance for Claude Code when working in `cloud/`. The repo rules in
 
 The OpenNR+ cloud: gateway enrolment, the network's policy and record
 (node registry, approvals, the roster to the gateways; the join itself
-runs at the gateways' join servers, `../doc/cloud/cojp.md`) and the
+runs at the gateways' join servers, `../doc/cloud/cojp.org`) and the
 operator UI. One operator account, one network, no tenants, no master
 view, no product modules, no OTA, no HSM. Plan and scope:
-`../doc/plans/01_gateway/detail.md`, section 3.
+`../doc/plans/01_gateway/detail.org`, section 3.
 
 **The wire is the `_001` generation the gateway host speaks**: MQTT
 topic root `tb/`, protobuf `onrp.*` from `../proto/*_001.proto`, the
 enrol protobuf, the cert profile. The gateway's Join Response carries
 the OpenNR+ parameters (MAC keys, Network ID, Long RD ID:
-`../doc/cloud/cojp.md`), and the database and the code name them so
+`../doc/cloud/cojp.org`), and the database and the code name them so
 (`network_id`, `mac_integrity_key`, `mac_cipher_key`, `long_rd_id`).
 A gateway gets its network and the MAC configuration in the retained
-`NetworkConfig` on `tb/<gw>/network` (`../doc/cloud/network-config.md`;
+`NetworkConfig` on `tb/<gw>/network` (`../doc/cloud/network-config.org`;
 admin API `/api/admin/network`), not in the enrol response.
 
 ## Workspace layout

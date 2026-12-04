@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-/* The Parameter Update exchange (member.h, doc/join/protocol.md). */
+/* The Parameter Update exchange (member.h, doc/join/protocol.org). */
 
 #include <errno.h>
 #include <string.h>

@@ -81,7 +81,7 @@ ZTEST(mac_msg_beacon, test_cluster_beacon_all)
 
 ZTEST(mac_msg_beacon, test_cluster_beacon_onrp)
 {
-	/* doc/stack/mac.md defaults: CB 2000 ms, NB 4000 ms, no options. */
+	/* doc/stack/mac.org defaults: CB 2000 ms, NB 4000 ms, no options. */
 	const uint8_t v[] = {0xC8, 0x08, 0x66, 0xF0};
 	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_CLUSTER_BEACON);
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * `id` — the node's identity (identity.h, doc/node/identity.md):
+ * `id` — the node's identity (identity.h, doc/node/identity.org):
  *
  *   id                   EUI-64, key fingerprint, serial, hardware model,
  *                        the temporary Long RD ID
@@ -121,4 +121,4 @@ SHELL_STATIC_SUBCMD_SET_CREATE(id_cmds,
 					     cmd_renew, 2, 0),
 			       SHELL_SUBCMD_SET_END);
 
-SHELL_CMD_REGISTER(id, &id_cmds, "the node's identity (doc/node/identity.md)", cmd_id);
+SHELL_CMD_REGISTER(id, &id_cmds, "the node's identity (doc/node/identity.org)", cmd_id);

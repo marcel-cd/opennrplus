@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The runtime keys by name (C2, doc/stack/mac.md "Configuration"): set,
+ * The runtime keys by name (C2, doc/stack/mac.org "Configuration"): set,
  * read back, refused out of range or unknown, every key listed once; the
  * checks between keys (4.5: routers per parent within children per
  * parent).
@@ -24,7 +24,7 @@ ZTEST(mac_cfg_keys, test_cfg_keys)
 	unsigned int n = 0;
 
 	onrp_mac_cfg_defaults(&c);
-	/* The names of doc/stack/mac.md, Configuration. */
+	/* The names of doc/stack/mac.org, Configuration. */
 	zassert_ok(onrp_mac_cfg_key_set(&c, "beacon.cluster_period_ms", 500));
 	zassert_equal(c.beacon.cluster_period_ms, 500);
 	zassert_ok(onrp_mac_cfg_key_set(&c, "radio.tx_power_dbm", 12));

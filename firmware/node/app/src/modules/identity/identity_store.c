@@ -89,6 +89,6 @@ int identity_store_save(const struct identity_rec *rec)
 int identity_store_erase(void)
 {
 	/* NVS marks the entry deleted; the octets stay in the sector until
-	 * NVS recycles it (plain flash, doc/node/identity.md). */
+	 * NVS recycles it (plain flash, doc/node/identity.org). */
 	return settings_delete("id/rec");
 }

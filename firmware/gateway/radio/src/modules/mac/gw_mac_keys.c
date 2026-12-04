@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The FT's MAC keys (plan 5.5, doc/architecture.md K2): the host's `!K`
+ * The FT's MAC keys (plan 5.5, doc/architecture.org K2): the host's `!K`
  * names the pair to seal with and a second one to open with, each under
  * its Key Index (TS 103 636-4 6.4.3.1) — during a rekey the next pair
  * while the nodes get it, the previous one in the grace after the

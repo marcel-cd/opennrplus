@@ -3,7 +3,7 @@
 
 /*
  * identity — who this node is (plan 01 5.1, reworked 2026-12-01 for
- * doc/architecture.md K1; doc/node/identity.md):
+ * doc/architecture.org K1; doc/node/identity.org):
  *
  *   EUI-64    its name: the chip's 64-bit device ID, locally
  *             administered (IEEE 802c AAI)
@@ -38,7 +38,7 @@
 #define IDENTITY_FP_STR_LEN    33U /* 16-octet fingerprint as hex + NUL */
 #define IDENTITY_CRED_MAX      128U
 
-/* Above the join server's Long RD IDs (0x0001-0xEFFF, doc/cloud/cojp.md). */
+/* Above the join server's Long RD IDs (0x0001-0xEFFF, doc/cloud/cojp.org). */
 #define IDENTITY_TEMP_LONG_ID_MIN 0x00010000U
 
 /* Load the identity, or create it at the first start (the chip's EUI-64

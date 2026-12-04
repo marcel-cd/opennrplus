@@ -5,8 +5,8 @@ menuconfig ONRP_JOIN
 	bool "OpenNR+ join security (EDHOC, OSCORE)"
 	help
 	  EDHOC (RFC 9528, method 3, cipher suite 2) and OSCORE (RFC 8613)
-	  between a node and its join server (doc/architecture.md K1,
-	  doc/join/library.md).
+	  between a node and its join server (doc/architecture.org K1,
+	  doc/join/library.org).
 
 if ONRP_JOIN
 

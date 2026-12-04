@@ -3,7 +3,7 @@
 /**
  * @file   slip_fleet_wire.h
  * @brief  Wire codec for the 'F' SLIP tag — fleet table between the
- *         gateway host and the radio (doc/gateway/host-link.md).
+ *         gateway host and the radio (doc/gateway/host-link.org).
  *
  * The radio's counterpart is in firmware/gateway/radio
  * (src/modules/link/fleet.c, FLEET_*); keep both in step with the spec.

@@ -12,7 +12,7 @@
  *
  * Zephyr settings on NVS, the settings_storage partition the MAC keys
  * use too (node_mac_store.h: DK internal flash, Thingy:91 X external
- * flash), in its own tree. Plain flash (doc/node/identity.md).
+ * flash), in its own tree. Plain flash (doc/node/identity.org).
  */
 
 #ifndef IDENTITY_STORE_H_

@@ -64,7 +64,7 @@ export const EnrolGatewayResult = z.object({
   brokerHost: z.string(),
   brokerPort: z.number().int().positive(),
   validUntilUnix: z.number().int().nonnegative(),
-  // The network the gateway joins (doc/cloud/cojp.md). Absent until the
+  // The network the gateway joins (doc/cloud/cojp.org). Absent until the
   // network keys exist; every sub-field set when present.
   network: z
     .object({
@@ -217,7 +217,7 @@ export type ReorderGatewaysInput = z.infer<typeof ReorderGatewaysInput>;
 
 /**
  * The operator opens joining at a gateway, or at every gateway (plan
- * 3.4d2, doc/architecture.md J2 Remote): for `seconds`, or until closed
+ * 3.4d2, doc/architecture.org J2 Remote): for `seconds`, or until closed
  * (null). An unknown node then waits as pending until approved.
  */
 export const OpenJoiningInput = z.object({

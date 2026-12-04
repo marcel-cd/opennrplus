@@ -3,7 +3,7 @@
 
 /*
  * The network app's airtime policies (plan 4.7, <onrp/mac/airtime.h>;
- * doc/architecture.md "Airtime rules"): the gateway decides which link
+ * doc/architecture.org "Airtime rules"): the gateway decides which link
  * each of its children gets, a node only follows (the Association
  * Response carries the link). Their numbers are the network
  * configuration's `airtime.<policy>.<field>` keys (`!C`); the host shows

@@ -5,7 +5,7 @@ import type { DiagLive, DiagnosticsState } from '@opennrplus/shared';
 
 /**
  * Reading the live diagnostics (plan 6.3b; proto/diagnostics_001.proto,
- * doc/stack/diagnostics.md): the sections as the stack names them, in
+ * doc/stack/diagnostics.org): the sections as the stack names them, in
  * the stack's units — RSSI in 0.5 dB, SNR in 0.25 dB, time corrections in
  * the modem's 69.12 MHz ticks.
  */

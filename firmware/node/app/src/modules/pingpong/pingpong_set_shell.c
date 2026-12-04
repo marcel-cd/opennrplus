@@ -3,7 +3,7 @@
 
 /*
  * `pp set …`: change a ping-pong setting (only while idle, except
- * `verbose`). See doc/node/pingpong.md.
+ * `verbose`). See doc/node/pingpong.org.
  */
 
 #include <stdlib.h>

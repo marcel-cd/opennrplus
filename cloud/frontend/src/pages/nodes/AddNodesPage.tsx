@@ -11,7 +11,7 @@ import { useRegisteredNodes } from '../../hooks/api/registered-nodes.js';
 import { keyValue } from '../../lib/airtime.js';
 import { nodeViews } from '../../lib/nodes.js';
 
-/** The three ways in (doc/architecture.md J2) and what came of them (plan 6.3c). */
+/** The three ways in (doc/architecture.org J2) and what came of them (plan 6.3c). */
 export function AddNodesPage() {
   const reg = useRegisteredNodes().data ?? [];
   const nodes = nodeViews(useDevices().data, reg);

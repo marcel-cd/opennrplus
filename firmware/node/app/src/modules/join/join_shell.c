@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * `join` — the join client (join_client.h, doc/join/protocol.md):
+ * `join` — the join client (join_client.h, doc/join/protocol.org):
  *
  *   join           the network joined (ID, Long RD ID, pinned key) and a
  *                  running join's state

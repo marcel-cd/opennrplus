@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Plan 4.5c-2: a better parent (doc/stack/mesh.md section 7; TS 103 636-4
+ * Plan 4.5c-2: a better parent (doc/stack/mesh.org section 7; TS 103 636-4
  * 5.7). Routers look around; they move only for a clearly cheaper path,
  * or for one cheaper on every look for mesh.move_after_s; two equal
  * parents never trade.

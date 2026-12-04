@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The join end to end (doc/join/protocol.md): a first join with trust
+ * The join end to end (doc/join/protocol.org): a first join with trust
  * on first use both ways, a rejoin with the pinned key, another
  * network's key refused, pending then ok, refused.
  */
@@ -52,7 +52,7 @@ ZTEST(join_flow, test_first_join)
 	zassert_equal(net.last.peer, 7);
 	zassert_false(net.last.again);
 	zassert_equal(onrp_jrc_active(&net.jrc, 1000), 0, "the session ends with ok");
-	/* the sizes the radio carries (doc/join/protocol.md) */
+	/* the sizes the radio carries (doc/join/protocol.org) */
 	zassert_true(carried[0] <= 64 && carried[1] <= 180 && carried[2] <= 180 &&
 		     carried[3] <= 100);
 }

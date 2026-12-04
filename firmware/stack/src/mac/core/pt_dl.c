@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * MAC core, PT: a DL TB from its FT (TS 103 636-4 5.5; doc/stack/mac.md
+ * MAC core, PT: a DL TB from its FT (TS 103 636-4 5.5; doc/stack/mac.org
  * "Data on the allocation"). Feedback ACK if the payload passed and the
  * PDU opened (or it is a duplicate: NDI and MAC SN of the TB accepted
  * last), else NACK, in the next UL. The PDU: T2 correction (pt_t2.c),

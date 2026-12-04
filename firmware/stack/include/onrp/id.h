@@ -3,7 +3,7 @@
 
 /*
  * OpenNR+ identities: the pseudo EUI-64 of a node the gateway knows only
- * by its Long RD ID (4.3a; doc/gateway/host-link.md, "Identity").
+ * by its Long RD ID (4.3a; doc/gateway/host-link.org, "Identity").
  *
  * Host and cloud name a node by its EUI-64; on air it has a Long RD ID
  * (TS 103 636-4 4.2.3.2). A node in the gateway's fleet table (`F`

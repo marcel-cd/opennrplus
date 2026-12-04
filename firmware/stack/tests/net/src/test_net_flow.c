@@ -5,7 +5,7 @@
  * CVG flows of the data service (net_flow.c): Duplicate Removal (TS 103
  * 636-5 6.2.5) on the 12-bit sequence numbers of complete SDUs (6.2.7)
  * per source and endpoint, with the window read of "the current cycle"
- * (doc/stack/dlc.md); the first number from the seed; a new association
+ * (doc/stack/dlc.org); the first number from the seed; a new association
  * forgets the flow; the least recently used flow gives way.
  */
 

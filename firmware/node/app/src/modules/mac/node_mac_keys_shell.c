@@ -3,7 +3,7 @@
 
 /*
  * `mac keys` and `mac auto` — the MAC security mode 1 keys (S1,
- * pre-shared until CoJP) and the start at boot (doc/stack/mac.md,
+ * pre-shared until CoJP) and the start at boot (doc/stack/mac.org,
  * "Bench setup"):
  *
  *   mac keys <cipher> <integrity>  32 hex digits each (optional 0x), as

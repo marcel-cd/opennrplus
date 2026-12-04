@@ -31,7 +31,7 @@ static const char *TAG = "net_config";
 
 #define NETWORK_TOPIC     "network"  /* below tb/<gw>/ */
 #define LONG_RD_ID_MAX    0xFFFFFFFDu
-#define NODE_ID_LAST      0xEFFFu    /* the join server's IDs (doc/node/identity.md) */
+#define NODE_ID_LAST      0xEFFFu    /* the join server's IDs (doc/node/identity.org) */
 
 static bool s_subscribed;
 

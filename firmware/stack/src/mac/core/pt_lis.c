@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * MAC core, PT: always listening (plan 4.7; doc/architecture.md
+ * MAC core, PT: always listening (plan 4.7; doc/architecture.org
  * "Airtime rules") when the FT gave its link so (the OpenNR+ airtime
  * IE, always_listen): the FT sends it a DL TB at once (ft_ra.c).
  *

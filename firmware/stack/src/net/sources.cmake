@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 # SPDX-License-Identifier: Apache-2.0
 #
-# DLC / CVG source lists (4.3a / 4.3c, doc/stack/dlc.md), shared by the module
+# DLC / CVG source lists (4.3a / 4.3c, doc/stack/dlc.org), shared by the module
 # (../../CMakeLists.txt), the PC tests (../../tests/net, ../../tests/sim)
 # and the plain-C check (../../Makefile). Plain C, no OS.
 

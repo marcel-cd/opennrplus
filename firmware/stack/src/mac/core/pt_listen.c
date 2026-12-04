@@ -6,7 +6,7 @@
  * occurrences of the allocation once associated (pt_data.c: the UL when
  * there is something to send, the DL part of the listen occurrences,
  * impl.: every listen_every-th the FT gave, 4.7,
- * doc/stack/mac.md "Appointments longer than 2.55 s") — and the one
+ * doc/stack/mac.org "Appointments longer than 2.55 s") — and the one
  * timer of the PT: the earliest of its deadlines.
  */
 

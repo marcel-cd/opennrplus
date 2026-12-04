@@ -3,7 +3,7 @@
 
 /*
  * Plan 4.5b: a node out of every router's range asks for one ("route for
- * me", rule E1; doc/stack/mesh.md section 1, case 2). A room: the
+ * me", rule E1; doc/stack/mesh.org section 1, case 2). A room: the
  * gateway and four nodes that may route; the routers it made have given
  * the role back (mesh.router_idle_s 60 s, without a child), so it makes
  * routers on need only. Then a node starts that cannot hear the gateway

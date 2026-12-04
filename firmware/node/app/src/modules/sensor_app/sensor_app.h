@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The demo node's application (plan 01 5.3, doc/node/sensor-app.md):
+ * The demo node's application (plan 01 5.3, doc/node/sensor-app.org):
  * while joined, an OnrpSensorReport every report interval (the Join
  * Response's, C1) — BME688 (no gas yet) and nPM1300 charger; an OnrpNodeEvent for the
  * button and for motion (ADXL367, at most one per interval); the

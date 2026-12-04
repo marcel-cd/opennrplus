@@ -4,7 +4,7 @@
 /*
  * Joining open or closed at the FT (plan 4.9, rule J1): the host's join
  * server sends `!J` with the seconds left of its window
- * (doc/gateway/host-link.md). The end is kept here in uptime, so a
+ * (doc/gateway/host-link.org). The end is kept here in uptime, so a
  * restart of the FT (a new `!F`) opens it again for the time left; the
  * MAC closes it by itself at the end (onrp_mac_join_open()), also when
  * the host goes silent.

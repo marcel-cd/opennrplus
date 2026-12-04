@@ -3,7 +3,7 @@
 
 /*
  * join_server — the join server on the gateway host (plan 2.5;
- * doc/architecture.md J2, J3, K1; doc/join/protocol.md). Pledges that
+ * doc/architecture.org J2, J3, K1; doc/join/protocol.org). Pledges that
  * reach this gateway directly talk to it on the CoJP endpoint: EDHOC
  * with the network's join key, then the CoJP Join Request over OSCORE.
  * It works without the cloud: its own node registry, Long RD IDs and

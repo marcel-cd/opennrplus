@@ -3,7 +3,7 @@
 
 /*
  * Transport blocks (TS 103 636-3 5.3; TS 103 636-4 5.6, 6.4.3.8, 5.9.1.2;
- * the 4.2e bench finding, doc/stack/mac.md): the radio sends and delivers
+ * the 4.2e bench finding, doc/stack/mac.org): the radio sends and delivers
  * whole transport blocks, zeros behind a shorter payload. A sealed PDU
  * without padding has its MIC in front of the zeros and fails at the
  * receiver; padded to its block it arrives with RX length = TBS and

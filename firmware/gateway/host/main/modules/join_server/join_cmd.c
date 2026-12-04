@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The operator's joining command (plan 3.4d2, doc/architecture.md J2
+ * The operator's joining command (plan 3.4d2, doc/architecture.org J2
  * Remote): JoinCommand on tb/<gw>/join/cmd (proto/cloud-downlink_001),
  * not retained — joining opened for a time, until closed, or closed.
  * Subscribed once the gateway is enrolled.

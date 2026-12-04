@@ -63,7 +63,7 @@ enum mac_handle_kind {
 /* A Cluster Beacon window stays open past STF + guard until the longest
  * beacon has arrived completely: a packet still arriving when an RX
  * operation ends is lost (4.2d bench test). Beacons take at most 2 slots
- * (the beacon area, doc/stack/mac.md), plus one subslot of margin. */
+ * (the beacon area, doc/stack/mac.org), plus one subslot of margin. */
 #define MAC_CB_TAIL_TICKS (5U * ONRP_PHY_SUBSLOT_TICKS)
 
 

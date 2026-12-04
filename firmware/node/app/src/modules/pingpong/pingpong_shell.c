@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * `pp` shell commands for the ping-pong tool. See doc/node/pingpong.md.
+ * `pp` shell commands for the ping-pong tool. See doc/node/pingpong.org.
  * This file: the command tree and the run control (ping / pong / ft / pt
  * / stop). The groups are listed in pingpong_shell.h.
  */

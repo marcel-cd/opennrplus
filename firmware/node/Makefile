@@ -40,7 +40,7 @@ else
 endif
 
 # Measurement builds: no UART, shell, logs or GPIO (app/meas.conf); they
-# run on their own from power-on. See doc/node/power.md.
+# run on their own from power-on. See doc/node/power.org.
 #   MEAS=floor  nothing runs: modem started once and shut down (floor.conf)
 #   MEAS=idle   the normal firmware: radio on in its mode, nothing scheduled
 # Own build dir each, so they and the normal build can be flashed in

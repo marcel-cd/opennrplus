@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The MAC's own constants (plan 4.10, doc/stack/settings.md): values the
+ * The MAC's own constants (plan 4.10, doc/stack/settings.org): values the
  * standard fixes and the implementation's choices — not settings. What a
  * network may set is in the settings file (firmware/conf/), through
  * Kconfig.conf; nothing here is meant to be changed per network. Each

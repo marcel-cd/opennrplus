@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The FT's frame map (doc/stack/mac.md, "Frame map"), computed from the
+ * The FT's frame map (doc/stack/mac.org, "Frame map"), computed from the
  * radio and the configuration (C2). μ = 1: 48 subslots per frame.
  *
  *  - Block: UL 2 subslots | gap D | DL 2 subslots | guard G. D is the

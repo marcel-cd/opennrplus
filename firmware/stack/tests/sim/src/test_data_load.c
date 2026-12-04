@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Data on adjacent blocks (4.2f; doc/stack/mac.md "Frame map"): with an
+ * Data on adjacent blocks (4.2f; doc/stack/mac.org "Frame map"): with an
  * allocation every frame (airtime.default.repetition 1: PTs without
  * Power Const get default) three PTs get the blocks 2, 3, 4 (0 meets beacon frames, 1 and 5 door frames).
  * All of them send in every occurrence: the FT answers a block's UL in
@@ -74,7 +74,7 @@ ZTEST(mac_data_load, test_adjacent_blocks_every_frame)
 	}
 	/* Every frame taken: the last-minute scan (5.1.3, every <= 80
 	 * frames) finds no quiet frame and costs each child one answer
-	 * there (doc/stack/mac.md, open points); HARQ sends again. */
+	 * there (doc/stack/mac.org, open points); HARQ sends again. */
 	zassert_true(miss <= 3U * N_PT, "%u answers missing", miss);
 	TC_PRINT("adjacent blocks every frame: %d SDUs in 2 s, all delivered once, FT answers %u, "
 		 "answers missed (last-minute scan frames) %u\n", sent,

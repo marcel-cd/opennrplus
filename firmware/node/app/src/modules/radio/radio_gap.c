@@ -3,7 +3,7 @@
 
 /*
  * radio_gap — the bench experiment for the frame map's guard
- * (doc/stack/mac.md, "Bench test 4.2f"): how soon after the end of a TX
+ * (doc/stack/mac.org, "Bench test 4.2f"): how soon after the end of a TX
  * the modem runs the next RX. The FT turns from one block's DL TX to the
  * next block's UL RX; the frame map keeps G = ⌈reported gap / subslot⌉
  * = 2 subslots for that, a quarter of every block.

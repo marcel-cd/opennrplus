@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * `mac` shell commands — the MAC core on the node (doc/stack/mac.md,
+ * `mac` shell commands — the MAC core on the node (doc/stack/mac.org,
  * bench tests):
  *
  *   mac keys …, mac auto … the MAC keys and the start at boot
@@ -247,4 +247,4 @@ SHELL_STATIC_SUBCMD_SET_CREATE(mac_cmds,
 			       SHELL_CMD_ARG(set, NULL, "<key> <value>: change one key", cmd_set, 3, 0),
 			       SHELL_SUBCMD_SET_END);
 
-SHELL_CMD_REGISTER(mac, &mac_cmds, "OpenNR+ MAC (doc/stack/mac.md)", cmd_status);
+SHELL_CMD_REGISTER(mac, &mac_cmds, "OpenNR+ MAC (doc/stack/mac.org)", cmd_status);

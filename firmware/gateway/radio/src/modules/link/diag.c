@@ -3,7 +3,7 @@
 
 /*
  * diag.c — diagnostics on the host link (plan 6.2,
- * doc/gateway/host-link.md): the host's `?D` asks for a round, the radio
+ * doc/gateway/host-link.org): the host's `?D` asks for a round, the radio
  * answers one `!D` per section — the onrp.diag.Report as the MAC module
  * encoded it (mac/gw_diag.c), which the host forwards unread.
  *

@@ -1,0 +1,158 @@
+#+OPTIONS: ^:{}
+* OpenNR+ documentation
+All documentation of the monorepo lives in this folder. Component READMEs
+(=firmware/*/=, =proto/=, =hardware/*/=) only say what their folder contains;
+the CLAUDE.md files hold the working rules.
+
+#+begin_example
+doc/
+├── README.org              this index
+├── architecture.org        design and decisions
+├── security.org            CRA / EN 18031 requirements and how OpenNR+ meets them
+├── gateway/                gateway (host + radio)
+│   ├── bom-stock.org
+│   ├── hardware.org
+│   ├── host-link.org
+│   └── layout.org
+├── developer/              for app developers: how to build on the stack
+│   └── node.org
+├── cloud/                  cloud: the join, the network configuration
+│   ├── cojp.org
+│   └── network-config.org
+├── join/                   the join security library (EDHOC, OSCORE)
+│   └── library.org
+├── node/                   node firmware (nRF9151): identity, tools, measurements
+│   ├── identity.org
+│   ├── pingpong.org
+│   └── power.org
+├── stack/                  the stack: MAC, DLC/CVG, simulator
+│   ├── diagnostics.org
+│   ├── dlc.org
+│   ├── mac.org
+│   ├── mesh.org
+│   └── sim.org
+├── plans/                  numbered plans, one folder each
+│   └── 01_gateway/
+│       ├── status.org      steps and tasks, one line each, with state
+│       └── detail.org      the description of every task
+└── private/                local only, gitignored — not in the repository
+#+end_example
+
+- [[file:architecture.org][architecture.org]] :: Goals, decisions, layers,
+  Orchestra / RPL-lite mapped onto ETSI Release 2, physical numbers, open
+  items
+
+- [[file:developer/node.org][developer/node.org]] :: For app developers (shown
+  as HTML in the cloud): the node — one object for the network on a device;
+  a sensor, a gateway's radio, a node that may route; joining, storage,
+  settings, threads, what the app decides, the reference. Design for
+  review, not built
+
+- [[file:security.org][security.org]] :: Living map of the EU cybersecurity
+  requirements (CRA Annex I, RED / EN 18031) to the OpenNR+ design, with
+  state; the join in one picture (J1–J3, K1, K2)
+
+- [[file:cloud/network-config.org][cloud/network-config.org]] :: The network
+  configuration cloud → gateway → radio (C2): the retained =NetworkConfig=,
+  the admin API to change it, the bench test
+
+- [[file:cloud/cojp.org][cloud/cojp.org]] :: The CoJP join, cloud side: the way
+  of a Join Request, OSCORE keys and identities, claim states, the Join
+  Response with the OpenNR+ parameters (keys, Network ID, Long RD ID)
+
+- [[file:gateway/hardware.org][gateway/hardware.org]] :: Gateway board rev A
+  (KiCad): blocks, decisions, power, ESP32-S3 and nRF9151 pin maps, nRF update
+  path, mikroBUS LTE add-on, antennas (positions, DECT / LTE isolation, LTE
+  band lock), bill of materials (rules, sources, changed parts), checks before
+  production
+
+- [[file:gateway/bom-stock.org][gateway/bom-stock.org]] :: Gateway board rev A:
+  stock snapshot of the BOM parts at Mouser and DigiKey (dated), parts in
+  stock at neither
+
+- [[file:gateway/join-server.org][gateway/join-server.org]] :: The join server
+  on the gateway host (plan 2.5): the network's join key, the node registry
+  and Long RD IDs, Local admission, the join log, the =join= dev shell, memory
+
+- [[file:gateway/host-link.org][gateway/host-link.org]] :: UART link host ↔
+  radio: SLIP framing, CRC, versions, heartbeat, the =!F= network
+  configuration, =M= / =D= with the CVG endpoint, node identity (fleet table,
+  pseudo EUI-64)
+
+- [[file:gateway/layout.org][gateway/layout.org]] :: Gateway board rev A
+  layout: PCBWay stack-up and rules, net classes, placement, routing done (GND
+  planes, 3V3 as tracks, RF, USB, Ethernet per WIZnet guide), what is left for
+  manual routing
+
+- [[file:join/protocol.org][join/protocol.org]] :: The join on the air: EDHOC
+  over CoAP, message_3 with the first Join Request (RFC 9668), CoJP over
+  OSCORE; sizes, timers, the join server's sessions and the pledge's states
+
+- [[file:join/library.org][join/library.org]] :: The join security library
+  shared by node and gateway (=firmware/join/=): EDHOC method 3 / suite 2 with
+  trust on first use, OSCORE, CoAP, CBOR on the PSA crypto API; message
+  driven; tests against RFC 9529 and RFC 8613
+
+- [[file:node/identity.org][node/identity.org]] :: The node's identity (EUI-64,
+  a key pair it makes itself, optional serial): storage, the key fingerprint,
+  the =id= shell, the lab tool that registers Known nodes' public keys, the
+  temporary Long RD ID, bench test 5.1
+
+- [[file:node/join.org][node/join.org]] :: The node's join client (plan 5.2):
+  the button as join intent, EDHOC and CoJP over the join link, trust on first
+  use, what a join stores, the =join= shell, bench test 2.5 / 5.2
+
+- [[file:node/sensor-app.org][node/sensor-app.org]] :: The demo node's
+  application (plan 5.3): sensor reports, button and motion events, the RGB
+  LED, the report interval from the Join Response
+
+- [[file:node/pingpong.org][node/pingpong.org]] :: The =pp= tool: ping-pong and
+  beacon mode (time sync with the correction in the ACK) — timing, commands,
+  packet format, results
+
+- [[file:node/power.org][node/power.org]] :: Power measurements: setup,
+  measurement builds (=MEAS=…=), results, conclusion on the DECT NR+ current
+  of the nRF9151
+
+- [[file:stack/diagnostics.org][stack/diagnostics.org]] :: Diagnostics on
+  command (plan 6.2): the operator's command with a time, the sections every
+  device sends each round (node, radio, host), their paths, the cloud's rows,
+  API and download
+
+- [[file:stack/dlc.org][stack/dlc.org]] :: DLC / CVG (4.3a): what goes over the
+  air per layer, field layouts as built, the choices with their clauses,
+  endpoint numbers, payload limits, segmentation and its timing, the old
+  wrapper's fields, counters, bench test 4.3a
+
+- [[file:stack/mac.org][stack/mac.org]] :: Single-hop MAC: steps 4.2a–f, frame
+  layout, parameters, association, data on the allocation with HARQ, T2
+  implementation, link HPC, keep-alive, HARQ fast path, bench tests
+
+- [[file:stack/mesh.org][stack/mesh.org]] :: The mesh (plan 4.5), the design
+  decided 2026-12-03, not built: who routes, how a network comes up, loops, a
+  lost parent, backups, a better parent, restarts, joining and keys over
+  several hops, the settings, the simulator scenarios
+
+- [[file:stack/settings.org][stack/settings.org]] :: The settings file (plan
+  4.10): one file per network for every firmware, its parts, fixed versus
+  initial settings, safe ranges, what the build checks
+
+- [[file:stack/sim.org][stack/sim.org]] :: The simulator: run it, write a
+  scenario, what the channel model does and does not
+
+- [[file:plans/01_gateway/status.org][plans/01_gateway/]] :: Plan: demo
+  gateway (nRF9151 DK + Olimex ESP32-PoE-ISO), single-operator cloud with the
+  CoJP join server, Thingy:91 X nodes and a router; one and two hops, end to
+  end
+
+- Document :: Content
+
+Conventions:
+
+- One topic folder per area (=node/=, later =gateway/=, =proto/=, =hardware/=,
+  ...). New documents go into the matching folder, and into the table above.
+- Plans: =plans/NN_name/= with =status.org= (steps and one-line tasks with IDs
+  and state) and =detail.org= (one section per task ID: what, how, done when).
+  The state is kept in =status.org= only.
+- File names lowercase with hyphens, no spaces.
+- Measurement and research results carry their date.

@@ -3,7 +3,7 @@
 
 /*
  * settings.c — `!S` what the radio was built with, to the host (plan
- * 4.10b, doc/gateway/host-link.md): parts of an encoded
+ * 4.10b, doc/gateway/host-link.org): parts of an encoded
  * onrp.settings.Settings (proto/settings_001.proto), numbered; the host
  * concatenates them (protobuf merges the parts) and adds its own. After
  * every `!V` and after a configuration was applied (its running values).

@@ -9,7 +9,7 @@
  *     a member's short button press: white 0.2 s;
  *   - a member searching its network: a yellow flash every second;
  *   - else the operator's colour (OnrpLedSet), off by default.
- * doc/node/sensor-app.md. Only with CONFIG_ONRP_NODE_SENSOR_APP; stubs
+ * doc/node/sensor-app.org. Only with CONFIG_ONRP_NODE_SENSOR_APP; stubs
  * otherwise.
  */
 

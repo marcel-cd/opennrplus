@@ -50,7 +50,7 @@ static void cluster_beacon(const struct onrp_mac *mac, uint32_t f, struct onrp_m
 	v->cb.min_quality = mac->par.min_quality_code;
 }
 
-/* The door (doc/stack/mac.md, frame map): every rach.every_frames frames
+/* The door (doc/stack/mac.org, frame map): every rach.every_frames frames
  * from frame door_phase (a router's from its plan, T3), the announced part
  * of the door area. */
 static void rach(const struct onrp_mac *mac, uint32_t f, struct onrp_mac_ie_val *v)

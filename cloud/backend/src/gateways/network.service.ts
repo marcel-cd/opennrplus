@@ -36,7 +36,7 @@ export interface MacKeyPair {
   cipher: Uint8Array;
 }
 
-/** The network's parameters (doc/cloud/cojp.md). */
+/** The network's parameters (doc/cloud/cojp.org). */
 export interface NetworkParams {
   /** The row's UUID (the roster names the network by it). */
   rowId: string;

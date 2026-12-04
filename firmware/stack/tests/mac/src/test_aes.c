@@ -157,7 +157,7 @@ ZTEST(mac_aes, test_key_check_value)
 {
 	/* KCV = the first 3 octets of AES-128(key, 0^128): the zero key
 	 * gives 66e94bd4…; for the RFC 4493 key it is L of RFC 4493 2.4
-	 * (7df76b0c…); the bench keys of doc/stack/mac.md (cipher, then
+	 * (7df76b0c…); the bench keys of doc/stack/mac.org (cipher, then
 	 * integrity) give fde4fb / e53113 (checked with openssl). */
 	static const struct {
 		uint8_t key[16];

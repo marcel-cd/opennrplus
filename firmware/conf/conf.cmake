@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 # SPDX-License-Identifier: Apache-2.0
 #
-# The settings file (plan 4.10, doc/stack/settings.md): firmware/conf/
+# The settings file (plan 4.10, doc/stack/settings.org): firmware/conf/
 # <name>.conf, ONE file with every setting of a network — the network's,
 # the gateway's (radio, host), the nodes' and their apps'. include() this
 # in a firmware's CMakeLists before find_package(Zephyr) (or ESP-IDF's

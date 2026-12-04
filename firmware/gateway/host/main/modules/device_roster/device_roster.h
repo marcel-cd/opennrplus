@@ -4,12 +4,12 @@
 /*
  * device_roster — the gateway's copy of the cloud's node registry, the
  * retained `tb/<gw>/devices/roster` (DevicesRoster,
- * proto/cloud-downlink_001; doc/cloud/cojp.md). Two parts:
+ * proto/cloud-downlink_001; doc/cloud/cojp.org). Two parts:
  *
  *   - the joined nodes: EUI-64, hardware model, Long RD ID (TS 103 636-4
  *     4.2.3.2). The radio's fleet table maps the Long RD ID to the EUI-64
  *     with them (slip_fleet, the change listener).
- *   - the nodes the cloud decided on (plan 3.4d1, doc/architecture.md J2):
+ *   - the nodes the cloud decided on (plan 3.4d1, doc/architecture.org J2):
  *     Known and approved ones with their key's fingerprint, blocked ones.
  *     The join server asks for them (device_roster_decision).
  *

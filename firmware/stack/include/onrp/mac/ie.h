@@ -215,7 +215,7 @@ struct onrp_mac_assoc_ctrl {
  *          on — RV (2 bits) | reserved (2) | MAC sequence number (12) —
  *          then int16 big endian (4.2f: the DL PDU is sealed before the
  *          uplink it answers, so it carries the correction of an
- *          earlier one, doc/stack/mac.md "T2 implementation").
+ *          earlier one, doc/stack/mac.org "T2 implementation").
  * The sub-type octet keeps 111110 open for further OpenNR+ IEs; another
  * sub-type decodes as -ENOTSUP. */
 #define ONRP_MAC_PROP_TIME_CORR     0x01U
@@ -250,7 +250,7 @@ struct onrp_mac_airtime_ie {
  * 6.3.4). Repeated in the parent's answers until the child re-associates
  * as a router (setup cause "change operating mode", 6.4.2.4), with the
  * channels the cells near the parent use — its own, its parent's, its
- * routers' — for the new router's cell to keep off (doc/stack/mesh.md
+ * routers' — for the new router's cell to keep off (doc/stack/mesh.org
  * section 12). On air (impl.): ONRP_MAC_IE_ESCAPE (length 2 + 2n):
  * sub-type octet ONRP_MAC_PROP_ROUTE, then Route (1 bit: 1 route, 0 no
  * longer) | reserved (4) | n (3 bits, 0..6), then n × (reserved (3) |
@@ -266,7 +266,7 @@ struct onrp_mac_route_ie {
 
 /* OpenNR+ "route for me" IE (plan 4.5b, rule E1) — proprietary: a node
  * that finds no parent asks for a router in an RD Broadcast (-4 6.3.3.4)
- * that names nobody (doc/stack/mesh.md section 1, the user's choice "a");
+ * that names nobody (doc/stack/mesh.org section 1, the user's choice "a");
  * a member that heard it and may route passes it to its parent in its
  * next uplink, which decides. On air (impl.): ONRP_MAC_IE_ESCAPE (length
  * 7): sub-type octet ONRP_MAC_PROP_ASK, then Plain (1 bit: the asker's

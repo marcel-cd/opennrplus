@@ -4,7 +4,7 @@
 /*
  * link — the radio side of the host ↔ radio UART link.
  *
- * Spec: doc/gateway/host-link.md (SLIP framing plus CRC-16, versions,
+ * Spec: doc/gateway/host-link.org (SLIP framing plus CRC-16, versions,
  * heartbeat, the OpenNR+ `!F` layout, Long RD IDs in `F`).
  * uart1 at 1 Mbaud with RTS/CTS (see the board overlay), async API (DMA).
  *
@@ -112,7 +112,7 @@ void link_fleet_foreach(bool (*visit)(const uint8_t eui64[LINK_EUI64_LEN],
 				      void *user),
 			void *user);
 
-/* Identity (doc/gateway/host-link.md): a node's EUI-64 from the fleet
+/* Identity (doc/gateway/host-link.org): a node's EUI-64 from the fleet
  * table, else its pseudo EUI-64 (onrp/id.h); and back — a pseudo EUI-64
  * stands for its Long RD ID, any other is looked up in the fleet table
  * (false: unknown). */

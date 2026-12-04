@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The join path (4.3b, doc/stack/mac.md "Join path"): an FT with MAC
+ * The join path (4.3b, doc/stack/mac.org "Join path"): an FT with MAC
  * security mode 1 takes a pledge — a PT without keys — over a join link
  * without MAC security, next to a secured child. Over the join link only
  * the CoJP endpoint passes, both ways (the data service); the FT takes

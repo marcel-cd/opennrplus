@@ -13,7 +13,7 @@
 #include "core_priv.h"
 
 /* The band a scan covers: band 1 ("radio.channel 0 = scan band 1",
- * doc/stack/mac.md), else the band of the configured carrier, else the
+ * doc/stack/mac.org), else the band of the configured carrier, else the
  * first one the radio reports (impl.). */
 static const struct onrp_phy_band *scan_band(const struct onrp_phy_caps *c, uint16_t carrier)
 {

@@ -3,7 +3,7 @@
 
 /*
  * gw_settings — what the radio was built with, to the cloud (plan 4.10b,
- * doc/stack/settings.md), which keeps no copy: the settings file's name,
+ * doc/stack/settings.org), which keeps no copy: the settings file's name,
  * the network's fixed settings and every runtime key — the file's value
  * (the stack's initial configuration), the running one (gw_mac_cfg()),
  * its safe range or allowed values (onrp_mac_cfg_key_range()) — as

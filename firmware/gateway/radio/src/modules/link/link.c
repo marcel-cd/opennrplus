@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * link.c — radio side of the host link. Spec: doc/gateway/host-link.md.
+ * link.c — radio side of the host link. Spec: doc/gateway/host-link.org.
  * This file: init, the link work queue, frame dispatch, the counters.
  * The pieces are listed in link_priv.h.
  *

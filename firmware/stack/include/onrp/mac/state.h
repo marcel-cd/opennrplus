@@ -28,7 +28,7 @@ extern "C" {
 #define ONRP_MAC_CHAN_MAX   16U /* candidate channels (band 1: 11) */
 #define ONRP_MAC_CAND_MAX   8U  /* FTs a PT remembers per search pass */
 #define ONRP_MAC_BACKUPS    2U  /* ... and keeps with its choice (4.5c) */
-#define ONRP_MAC_NONCES     3U  /* Beacon Nonces the FT accepts (impl., doc/stack/mac.md) */
+#define ONRP_MAC_NONCES     3U  /* Beacon Nonces the FT accepts (impl., doc/stack/mac.org) */
 /* ONRP_MAC_TB_MAX: <onrp/mac/state_data.h>. */
 /* Largest association-signalling PDU before padding, MIC included (ours:
  * 47 / 54 octets). The slot planning counts with it; 77 keeps its block

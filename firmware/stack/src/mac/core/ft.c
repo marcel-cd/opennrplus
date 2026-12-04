@@ -11,7 +11,7 @@
  *     the FT; impl.: two frames after the earliest operation once the
  *     channel is known, room for the last-minute scan of frame -2, 5.1.3).
  *     Frame n starts at frame0 + n frames, SFN = n mod 256.
- *  3. Beacons (doc/stack/mac.md, frame map; built in ft_beacon.c), PLCF
+ *  3. Beacons (doc/stack/mac.org, frame map; built in ft_beacon.c), PLCF
  *     type 1 (5.2.3) at slot 0 — the packet starts with the frame (cl.
  *     6.4.2.3, no Frame Offset):
  *       Cluster Beacon  every cluster period from frame 0. The next one
@@ -204,7 +204,7 @@ void mac_ft_start(struct onrp_mac *mac, uint64_t now)
 	onrp_sec_tx_init(&ft->anon_tx, mac->env->random(mac->env->ctx),
 			 (uint16_t)mac->env->random(mac->env->ctx));
 	if (want != 0 && carrier_ok(onrp_phy_caps(mac->env->phy), want)) {
-		/* radio.channel overrides the scan (doc/stack/mac.md, C2). */
+		/* radio.channel overrides the scan (doc/stack/mac.org, C2). */
 		ft->carrier = want;
 		mac_ft_channel_indicate(mac, NULL);
 		mac_ft_begin(mac, now);

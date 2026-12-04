@@ -3,7 +3,7 @@
 
 /*
  * MAC core, FT: which of its children route (plan 4.5, rule E1;
- * doc/stack/mesh.md section 1). Only a parent makes a child a router.
+ * doc/stack/mesh.org section 1). Only a parent makes a child a router.
  *
  *  - A child that may route says so when it associates: its RD
  *    Capability IE names both modes (while its cost allows, mesh_cost.c).

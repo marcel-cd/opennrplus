@@ -7,7 +7,7 @@
  * AES-CCM-16-64-128. One implementation on the PSA crypto API
  * (crypto_psa.c): TF-M on the node, mbedTLS 4 on the gateway host.
  * Keys are raw octets here; protected key storage comes with the
- * identity (doc/security.md, open).
+ * identity (doc/security.org, open).
  *
  * All functions return 0 or a negative errno (-EINVAL bad input,
  * -EIO the crypto backend failed, -EBADMSG an AEAD tag that does not

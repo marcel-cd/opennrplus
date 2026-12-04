@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Plan 4.5b: who becomes a router (rule E1; doc/stack/mesh.md section
+ * Plan 4.5b: who becomes a router (rule E1; doc/stack/mesh.org section
  * 15). 29 nodes that may route and a gateway, nothing set by hand: every
  * node searches all 11 channels, every router scans for its own. With 2,
  * 3 and 4 routers per parent:

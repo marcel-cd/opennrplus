@@ -25,7 +25,7 @@ import { rekeyTimes } from './rekey.view.js';
 const TICK_MS = 5_000;
 
 /**
- * The rekey (doc/architecture.md K2, plan 01 5.5): the network's MAC keys
+ * The rekey (doc/architecture.org K2, plan 01 5.5): the network's MAC keys
  * change by Key Index (TS 103 636-4 6.4.3.1), in phases, each one a new
  * NetworkConfig to every gateway:
  *  1. handing out — the next pair (index + 1 mod 4) beside the current

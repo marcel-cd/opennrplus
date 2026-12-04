@@ -3,7 +3,7 @@
 Gateway firmware: `host/` (ESP-IDF 6.0, classic ESP32) bridges the
 mesh to the cloud's MQTT broker; `radio/` (Zephyr / NCS 3.3.0, nRF9151
 DK) runs the PHY and the link to the host, later the MAC (mesh root).
-The link between them: `doc/gateway/host-link.md` — change code and
+The link between them: `doc/gateway/host-link.org` — change code and
 spec together. The monorepo rules in `../../CLAUDE.md` apply.
 
 **Trust the code over any doc** — `host/main/app/app.c` is the
@@ -19,7 +19,7 @@ make help
 ```
 
 `CONF` names the settings file, `firmware/conf/<name>.conf` (plan 4.10,
-doc/stack/settings.md; or `CONF := dev` in `.makelocal`): no build
+doc/stack/settings.org; or `CONF := dev` in `.makelocal`): no build
 without one. The host takes a changed file only with `make host-config`
 (ESP-IDF keeps its sdkconfig; the build says so).
 
@@ -29,14 +29,14 @@ gitignored). The radio's shell is on VCOM0 (`make radio-monitor`):
 send | cfg | set` (the FT, started by a complete `!F`, keys from it;
 `mac send <long_id|eui64> <text>` / `send-len` send data to a child
 through DLC + CVG; data from children goes to the host as `M` frames,
-`D` frames from the host go down — layouts in doc/stack/dlc.md and
-doc/gateway/host-link.md, link version 2: flash radio and host
+`D` frames from the host go down — layouts in doc/stack/dlc.org and
+doc/gateway/host-link.org, link version 2: flash radio and host
 together; a pledge — a child without MAC security, "Join path" in
-doc/stack/mac.md — gets `P` frames and the CoJP endpoint only, and
+doc/stack/mac.org — gets `P` frames and the CoJP endpoint only, and
 `mac send` to it uses that). The host's dev shell has
 `radio-link`, `radio-net`, `radio-supervise`, `radio-reset`, and
 `join` (open / close / nodes / remove / log): the join server on the
-host (`modules/join_server`, plan 2.5, doc/gateway/join-server.md) —
+host (`modules/join_server`, plan 2.5, doc/gateway/join-server.org) —
 pledges' CoJP messages go to it, not to the cloud. Its window (`join
 open` or the Olimex button BUT1) reaches the radio as `!J` (plan 4.9,
 link version 3; version 4 adds `!K`, the MAC key pairs by Key Index of
@@ -49,7 +49,7 @@ an unknown node waits as pending until approved); `join close` closes
 both. The
 radio's network (`!F`) and MAC configuration (`!C`) come from the
 cloud's retained `NetworkConfig` (`modules/net_config`,
-doc/cloud/network-config.md); `radio-net set` is for a bench without
+doc/cloud/network-config.org); `radio-net set` is for a bench without
 cloud and is replaced by the next `NetworkConfig`.
 
 ## Hardware
@@ -77,7 +77,7 @@ Wiring and power: `hardware/gateway/README.md`. Pins in code:
   idf.py monitor mangles linenoise. Exit picocom with Ctrl-A Ctrl-X.
 - **Cloud wire is the `_001` generation**: MQTT topic root `tb/`, the
   `proto/*_001` envelopes (protobuf `onrp.*`, append-only). The radio
-  link is SLIP framing as specified in `doc/gateway/host-link.md`
+  link is SLIP framing as specified in `doc/gateway/host-link.org`
   (CRC, versions, heartbeat, `!F`, Long RD IDs); both sides follow
   that spec.
 - **Supervision resets the radio** after 3 missed heartbeats. While

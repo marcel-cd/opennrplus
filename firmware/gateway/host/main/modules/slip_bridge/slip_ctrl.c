@@ -3,7 +3,7 @@
 
 /**
  * @file slip_ctrl.c
- * @brief Control frames of the radio link (doc/gateway/host-link.md):
+ * @brief Control frames of the radio link (doc/gateway/host-link.org):
  *        the radio's `!M` identity, `!V` versions and `!H` heartbeat,
  *        the `!F` network config push, and the boot probe (`?M` until
  *        the radio answers, then `?V`).
@@ -115,7 +115,7 @@ slip_bridge_send_net_config(uint32_t       network_id,
                             const uint8_t *key_integrity,
                             uint16_t       channel)
 {
-    /* 44 bytes, doc/gateway/host-link.md. */
+    /* 44 bytes, doc/gateway/host-link.org. */
     uint8_t buf[2 + 4 + 4 + SLIP_NET_KEY_LEN + SLIP_NET_KEY_LEN + 2];
     buf[0] = '!';
     buf[1] = 'F';
@@ -139,7 +139,7 @@ slip_bridge_send_net_config(uint32_t       network_id,
     return slip_bridge_send(buf, sizeof(buf));
 }
 
-/* `!J`: seconds(4 LE), doc/gateway/host-link.md. */
+/* `!J`: seconds(4 LE), doc/gateway/host-link.org. */
 esp_err_t
 slip_bridge_send_join(uint32_t seconds)
 {
@@ -152,7 +152,7 @@ slip_bridge_send_join(uint32_t seconds)
 }
 
 /* `!K`: seal_index(1) cipher(16) integrity(16) other_index(1) cipher(16)
- * integrity(16), doc/gateway/host-link.md. */
+ * integrity(16), doc/gateway/host-link.org. */
 esp_err_t
 slip_bridge_send_keys(uint8_t seal_index, const uint8_t *seal_cipher,
                       const uint8_t *seal_integrity, uint8_t other_index,

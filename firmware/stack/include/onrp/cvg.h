@@ -3,7 +3,7 @@
 
 /*
  * OpenNR+ CVG PDU codec — ETSI TS 103 636-5 V2.2.1 cl. 6.3 (Release 2),
- * as built in 4.3c (doc/stack/dlc.md):
+ * as built in 4.3c (doc/stack/dlc.org):
  *
  *   TX   service type 2, segmentation and reassembly (6.2.2.4, 6.2.7),
  *        with endpoint multiplexing (6.2.4.2): one Data EP IE (6.3.5)

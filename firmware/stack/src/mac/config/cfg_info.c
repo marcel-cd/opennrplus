@@ -5,7 +5,7 @@
  * What each runtime key may hold (plan 4.10b, <onrp/mac/config.h>): its
  * safe range (cfg_ranges.h) or the values of its TS 103 636-4 code
  * table, and for an airtime policy's field its range — for the gateway's
- * report to the cloud, which keeps no copy (doc/stack/settings.md).
+ * report to the cloud, which keeps no copy (doc/stack/settings.org).
  * Plain C.
  */
 

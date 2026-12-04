@@ -13,7 +13,7 @@
 #include "sim_priv.h"
 
 /* The nRF9151 with the PHY firmware as measured on the bench
- * (2026-11-28, doc/stack/mac.md "Hardware values"): band 1 (carriers
+ * (2026-11-28, doc/stack/mac.org "Hardware values"): band 1 (carriers
  * 1657..1677, TS 103 636-2) at power class II = 21 dBm, HARQ D = 2,
  * 8 processes, 25 344 B soft buffer; the scheduling lead per power
  * profile and the largest gap between two operations it reported. */

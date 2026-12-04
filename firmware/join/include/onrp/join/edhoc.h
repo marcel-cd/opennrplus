@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * EDHOC (RFC 9528) as OpenNR+ uses it (doc/architecture.md K1): method 3
+ * EDHOC (RFC 9528) as OpenNR+ uses it (doc/architecture.org K1): method 3
  * (static Diffie-Hellman keys on both sides), cipher suite 2 (P-256,
  * AES-CCM-16-64-128, SHA-256, MAC length 8), credentials as CWT Claims
  * Sets (CCS, RFC 8392) with a COSE_Key, sent by value ('kccs', a first

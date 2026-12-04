@@ -15,7 +15,7 @@
  * last 5 octets of the block (5.9.1.2: "added to the end of the MAC
  * PDU"), where the receiver takes it. Without the padding the MIC sat in
  * front of the radio's zero fill and every sealed PDU failed its MIC on
- * the boards (4.2e bench test, doc/stack/mac.md).
+ * the boards (4.2e bench test, doc/stack/mac.org).
  *
  * Beacons and plain PDUs get the same padding: no zero tail is left to
  * the radio.

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * The runtime keys in plain words (doc/stack/mac.md, Configuration; plan
+ * The runtime keys in plain words (doc/stack/mac.org, Configuration; plan
  * 6.3e). Which keys exist, their values and safe ranges come from the
  * gateways (plan 4.10b); a key not listed here shows by its name.
  */

@@ -3,7 +3,7 @@
 
 /*
  * frames.c — application frames of the host link
- * (doc/gateway/host-link.md): `M` uplinks and `E` child events to the
+ * (doc/gateway/host-link.org): `M` uplinks and `E` child events to the
  * host; `D` downlinks and `P` (to a pledge over its join link, 4.3b)
  * from it to the handler the MAC side registers; the `X` echo test.
  * `M` / `D` / `P`: eui64[8] + CVG endpoint (2, LE) + payload.

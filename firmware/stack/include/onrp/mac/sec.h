@@ -3,7 +3,7 @@
 
 /*
  * OpenNR+ MAC security mode 1 — ETSI TS 103 636-4 V2.2.1 cl. 5.9.1,
- * 6.3.1, 6.3.2, 6.4.3.1. Rule S1 (doc/architecture.md).
+ * 6.3.1, 6.3.2, 6.4.3.1. Rule S1 (doc/architecture.org).
  *
  * Mode 1 uses two AES-128 keys (cl. 5.9.1.1):
  *  - MIC (cl. 5.9.1.2): AES-CMAC (NIST SP 800-38B) with the integrity
@@ -34,7 +34,7 @@
  * link's counters; links (re)synchronise by unicast only.
  *
  * Crypto: software AES-128 in the application image, no PSA / TF-M on
- * the data path (doc/stack/mac.md, "Crypto for MAC security"): CMAC and
+ * the data path (doc/stack/mac.org, "Crypto for MAC security"): CMAC and
  * CTR (src/mac/sec/crypto.c) on a block cipher backend (aes.h) — portable
  * C by default, nrf_oberon optionally (CONFIG_ONRP_MAC_SEC_AES_*). Keys
  * are expanded once at import; sealing and opening take no lock, allocate

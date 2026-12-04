@@ -1,7 +1,7 @@
 # AGENTS.md
 
 OpenNR+ monorepo — DECT NR+ mesh for Zephyr. See `README.md` for the
-layout and `doc/architecture.md` for the design. Each firmware has its
+layout and `doc/architecture.org` for the design. Each firmware has its
 own CLAUDE.md with its rules (`firmware/node/`, `firmware/gateway/`),
 and so has `cloud/`; they apply when working there.
 
@@ -15,7 +15,7 @@ and so has `cloud/`; they apply when working there.
 - **The Nordic modem firmware (`mfw-nr+*`) never goes into git.** Its
   licence forbids open distribution. `.gitignore` covers it; don't
   `git add -f` it, don't copy it into a firmware directory.
-- **Documentation lives in `doc/` only** (index: `doc/README.md`): one
+- **Documentation lives in `doc/` only** (index: `doc/README.org`): one
   topic folder per area (`node/`, later `gateway/`, …). Component
   READMEs only say what their folder is. Don't create other docs folders.
   `doc/private/` is gitignored: local-only documents, never committed,
@@ -30,7 +30,7 @@ and so has `cloud/`; they apply when working there.
   together with the node and gateway code using it). A change in
   `firmware/stack/` or `firmware/tybus/` affects every firmware —
   build all of them.
-- **Implementation choices are binding:** `doc/architecture.md`,
+- **Implementation choices are binding:** `doc/architecture.org`,
   "Implementation choices" (S1, R1, …). Follow them; a change needs an
   explicit decision recorded there. Cite the rule ID in code comments.
 - **Release 2 compliance.** On-air formats and procedures follow

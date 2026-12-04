@@ -3,7 +3,7 @@
 
 /*
  * Internals of the MAC core for data on the allocation (4.2f), shared
- * by their files. Not an API. Design: doc/stack/mac.md "Data on the
+ * by their files. Not an API. Design: doc/stack/mac.org "Data on the
  * allocation", "T2 implementation", "Link HPC".
  *
  *   dpdu.c        data PDUs: build (header by link state, T2, keep-alive,

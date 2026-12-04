@@ -4,7 +4,7 @@
 /*
  * slip.c — SLIP (RFC 1055) framing with a CRC-16/CCITT-FALSE over the
  * unescaped frame, little-endian, before the END byte
- * (doc/gateway/host-link.md). The decoder runs on the link work queue
+ * (doc/gateway/host-link.org). The decoder runs on the link work queue
  * only.
  */
 

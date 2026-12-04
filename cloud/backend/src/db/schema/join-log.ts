@@ -16,7 +16,7 @@ import { gateways } from './gateways.js';
 import { bytea } from './network.js';
 
 /**
- * The gateways' join logs (doc/architecture.md J3, plan 3.4b): each
+ * The gateways' join logs (doc/architecture.org J3, plan 3.4b): each
  * decision of a gateway's join server, as the gateway reported it on
  * `tb/<gw>/gw/join`. A gateway sends its whole log again after each
  * connect; `(gateway_id, seq)` keeps each entry once.

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * MAC core, the FT of a router (plan 4.5, rule T3; doc/stack/mac.md,
+ * MAC core, the FT of a router (plan 4.5, rule T3; doc/stack/mac.org,
  * "Mesh"): its cell planned around its PT's times, on a clock that
  * follows the parent's.
  *

@@ -162,7 +162,7 @@ static int start(enum onrp_mac_role role, bool as_pledge)
 		return -EALREADY;
 	}
 
-	/* doc/stack/mac.md, fixed choices: FT immediate, PT standby with
+	/* doc/stack/mac.org, fixed choices: FT immediate, PT standby with
 	 * LBT (random access from 4.2e). Set while nothing is scheduled. */
 	int err = onrp_phy_profile_set(mac_phy, role == ONRP_MAC_ROLE_FT
 							 ? ONRP_PHY_PROFILE_IMMEDIATE

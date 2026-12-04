@@ -3,7 +3,7 @@
 
 /*
  * The stack's state as diagnostics messages (plan 01 6.2,
- * proto/diagnostics_001.proto, doc/stack/diagnostics.md): one function
+ * proto/diagnostics_001.proto, doc/stack/diagnostics.org): one function
  * per section. Not part of the stack's own build: a firmware that sends
  * diagnostics (node, gateway radio) compiles src/diag/diag_pb.c next to
  * its nanopb-generated diagnostics_001.pb.h.

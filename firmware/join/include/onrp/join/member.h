@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * A member's messages after its join (plan 5.5, doc/architecture.md K2):
+ * A member's messages after its join (plan 5.5, doc/architecture.org K2):
  * the join server hands it the next MAC key pair in a Parameter Update
  * (POST /j over the OSCORE context of the join, the roles turned: the
  * join server is the client, RFC 9031 8.4.2), the member answers 2.04.

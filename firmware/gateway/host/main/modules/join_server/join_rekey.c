@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The join server's part of a rekey (plan 5.5, doc/architecture.md K2):
+ * The join server's part of a rekey (plan 5.5, doc/architecture.org K2):
  * every joined node must hold the newest MAC pair (the next one while
  * the cloud hands it out, else the sealing one). One that does not gets
  * a Parameter Update over the OSCORE context of its join (member.h), as

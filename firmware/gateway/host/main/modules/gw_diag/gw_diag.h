@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * @file   gw_diag.h
- * @brief  The gateway's diagnostics (plan 6.2, doc/stack/diagnostics.md):
+ * @brief  The gateway's diagnostics (plan 6.2, doc/stack/diagnostics.org):
  *         the operator's DiagCommand on tb/<gw>/diag/cmd turns them on
  *         for a time; every interval a round — the host's own section
  *         and the radio's (`?D` / `!D`), each a GatewayDiag on

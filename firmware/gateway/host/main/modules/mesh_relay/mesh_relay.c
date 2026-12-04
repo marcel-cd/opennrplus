@@ -5,7 +5,7 @@
  * @file mesh_relay.c
  * @brief Uplink `M` frames from the radio to the cloud (see mesh_relay.h).
  *
- * Frame payload after the tag (doc/gateway/host-link.md):
+ * Frame payload after the tag (doc/gateway/host-link.org):
  *
  *   bytes 0..7   the node's EUI-64 (fleet table, else its pseudo EUI-64)
  *   bytes 8..9   CVG endpoint, little-endian (TS 103 636-5 6.2.4.2)

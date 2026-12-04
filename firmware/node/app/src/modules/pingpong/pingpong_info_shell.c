@@ -3,7 +3,7 @@
 
 /*
  * `pp stats | info | latency | tbs`: statistics, settings and radio
- * facts. See doc/node/pingpong.md.
+ * facts. See doc/node/pingpong.org.
  */
 
 #include <string.h>

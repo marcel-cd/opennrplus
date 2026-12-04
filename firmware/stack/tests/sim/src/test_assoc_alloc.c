@@ -3,7 +3,7 @@
 
 /*
  * Allocations and the frame map (R1, TS 103 636-4 5.1.3, 5.4.2;
- * doc/stack/mac.md): several PTs of two classes get blocks that never
+ * doc/stack/mac.org): several PTs of two classes get blocks that never
  * meet, never use a subslot the last-minute scan found busy, never the
  * beacon area in a beacon frame nor the door in a door frame; the door
  * the beacon announces leaves a busy subslot out; a PT associates again

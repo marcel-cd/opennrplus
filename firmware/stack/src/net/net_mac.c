@@ -16,7 +16,7 @@
  *
  * The Delay field (5.3.4) carries the time from the SDU's arrival here
  * to the moment its PDU goes to the MAC; the MAC's wait for the
- * occurrence is not in it yet (open point, doc/stack/dlc.md).
+ * occurrence is not in it yet (open point, doc/stack/dlc.org).
  */
 
 #include <errno.h>

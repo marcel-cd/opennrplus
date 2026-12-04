@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """The cloud's lab registry: /api/admin/registry/nodes (bearer
-PLATFORM_ADMIN_TOKEN, doc/cloud/cojp.md): a Known node's public key."""
+PLATFORM_ADMIN_TOKEN, doc/cloud/cojp.org): a Known node's public key."""
 
 import json
 import urllib.error

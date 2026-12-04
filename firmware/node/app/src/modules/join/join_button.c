@@ -3,7 +3,7 @@
 
 /*
  * The button (devicetree alias sw0):
- *   - not a member: a press is the node's join intent (doc/architecture.md
+ *   - not a member: a press is the node's join intent (doc/architecture.org
  *     J2, Local) — a join starts;
  *   - a member: a short press is the user's (APP_EVENT_BUTTON, the sensor
  *     app sends it as an event, plan 5.3); held HOLD_MS, a join starts

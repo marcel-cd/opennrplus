@@ -12,7 +12,7 @@
 #include <onrp/join/cojp.h>
 
 /* Join Response / Parameter Update keys: a wire contract, never
- * renumbered (doc/cloud/cojp.md). */
+ * renumbered (doc/cloud/cojp.org). */
 enum {
 	K_STATUS = 1,
 	K_MAC_INTEGRITY_KEY = 2,

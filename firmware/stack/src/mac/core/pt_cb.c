@@ -3,7 +3,7 @@
 
 /*
  * MAC core, PT: the Cluster Beacon windows while synced (TS 103 636-4
- * 5.1.4, 5.2; doc/stack/mac.md "Frame sync", "T2 implementation").
+ * 5.1.4, 5.2; doc/stack/mac.org "Frame sync", "T2 implementation").
  *
  *  - Not associated: an RX window around every Cluster Beacon its period
  *    field announces (pt_grid.c keeps the grid); loss.max_missed misses

@@ -3,7 +3,7 @@
 
 /*
  * MAC core, PT: HARQ on its allocation, keep-alive and loss (TS 103
- * 636-4 5.5, 5.8.7; doc/stack/mac.md "Data on the allocation").
+ * 636-4 5.5, 5.8.7; doc/stack/mac.org "Data on the allocation").
  *
  *  - UL TB on process 0 (impl.: one per occurrence): header by link
  *    state (dpdu.c; the Resynchronizing HPC until the FT acknowledged

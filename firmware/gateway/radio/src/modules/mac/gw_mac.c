@@ -9,7 +9,7 @@
  * leaves (ONRP_MAC_IND_ASSOC; also when it is forgotten after
  * keepalive.forget_after UL periods, 4.2f) is queued in the PHY event
  * thread and reported to the host as an `E` frame from the tybus thread
- * (doc/gateway/host-link.md) — link_send() blocks, the radio thread
+ * (doc/gateway/host-link.org) — link_send() blocks, the radio thread
  * must not; a child not in the fleet table under its pseudo EUI-64.
  * Data from and to children goes through DLC + CVG (gw_data.c, 4.3a).
  */

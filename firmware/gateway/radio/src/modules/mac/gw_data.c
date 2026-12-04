@@ -25,7 +25,7 @@
 
 LOG_MODULE_REGISTER(gw_data, CONFIG_APP_LOG_LEVEL);
 
-/* The endpoints the host handles (doc/gateway/host-link.md), all with
+/* The endpoints the host handles (doc/gateway/host-link.org), all with
  * CVG service type 2 and duplicate removal (TS 103 636-5 6.2.2.4, 6.2.5). */
 static const struct onrp_net_ep eps[] = {
 	{ONRP_CVG_EP_APP},

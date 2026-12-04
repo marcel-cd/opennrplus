@@ -16,7 +16,7 @@ import { RosterService } from './roster.service.js';
 
 /**
  * The cloud's node registry as policy and record (plan 3.4,
- * doc/architecture.md J3): the operator's approvals, joining opened at
+ * doc/architecture.org J3): the operator's approvals, joining opened at
  * the gateways (3.4d2), the roster to the gateways, the gateways' join
  * reports and join logs. The join runs at the gateways' join servers.
  */

@@ -2,13 +2,13 @@
 # SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 # SPDX-License-Identifier: Apache-2.0
 
-"""Register a node as Known at the cloud (plan 01, 5.1; doc/node/identity.md).
+"""Register a node as Known at the cloud (plan 01, 5.1; doc/node/identity.org).
 
 The node made its key pair at its first start. Over its shell: read its
 EUI-64 and public key (no secret), set its serial if it has none, then
 register serial, EUI-64, public key and hardware model at the cloud's
 lab registry. A Known node joins without the operator's approval
-(doc/architecture.md J2).
+(doc/architecture.org J2).
 
   onrp_provision.py [--port PORT] [--serial DNR-…] [--cloud URL] [--env FILE]
 

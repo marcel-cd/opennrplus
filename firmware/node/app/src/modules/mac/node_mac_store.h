@@ -3,7 +3,7 @@
 
 /*
  * node_mac_store — what the node keeps for the MAC across a reset, and
- * what it does with it at boot (doc/stack/mac.md, "Bench setup"):
+ * what it does with it at boot (doc/stack/mac.org, "Bench setup"):
  *
  *   mac/keys  the MAC security mode 1 key pair (S1, pre-shared until
  *             CoJP): cipher key, then integrity key, 16 octets each
@@ -17,7 +17,7 @@
  * partition manager at the end of the non-secure flash), on the
  * Thingy:91 X the one of Nordic's factory layout in the external flash.
  * Plain flash, for the bench: CoJP and protected storage replace it
- * (doc/stack/mac.md, open points).
+ * (doc/stack/mac.org, open points).
  *
  * Only with CONFIG_ONRP_NODE_MAC_STORE. The measurement builds turn it
  * off (meas.conf): no flash driver, no settings, no autostart; the

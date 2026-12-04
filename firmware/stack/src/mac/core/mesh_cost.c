@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * MAC core, route cost (rule A1; doc/stack/mesh.md section 3; plan 4.5b).
+ * MAC core, route cost (rule A1; doc/stack/mesh.org section 3; plan 4.5b).
  *
  *  - A link costs 8 per transmission its radio blocks need: the PT counts
  *    the transmissions of every TB it ends (HARQ: 1 + retransmissions,

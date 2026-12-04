@@ -30,7 +30,7 @@ config ONRP_RADIO_LINK_HEARTBEAT_MS
 	default 2000
 	help
 	  `!H` period. The host resets the radio after 3 missed heartbeats
-	  (doc/gateway/host-link.md), so keep it at 2000 unless both sides
+	  (doc/gateway/host-link.org), so keep it at 2000 unless both sides
 	  change together.
 
 config ONRP_RADIO_LINK_FRAME_MAX

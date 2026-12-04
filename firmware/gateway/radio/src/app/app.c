@@ -7,7 +7,7 @@
  * The host link comes up first, so the host sees the radio (and can
  * reset it) even while the modem is still starting or failed to start.
  * Then the PHY comes up as a mains-powered FT: the immediate power
- * profile, the one with the shortest reaction time (doc/architecture.md,
+ * profile, the one with the shortest reaction time (doc/architecture.org,
  * PHY port). The MAC (mac/gw_mac.c) owns the PHY events; it starts as
  * FT once the host's `!F` is complete.
  */

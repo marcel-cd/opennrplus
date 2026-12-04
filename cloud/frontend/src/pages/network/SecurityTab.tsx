@@ -237,7 +237,7 @@ export function SecurityTab() {
         </div>
         <div className="foot hint">
           A product build locks the debug port (APPROTECT) and boots only signed firmware;
-          development builds do not (doc/security.md).
+          development builds do not (doc/security.org).
         </div>
       </Card>
 

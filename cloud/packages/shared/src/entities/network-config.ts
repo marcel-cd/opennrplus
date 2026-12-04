@@ -4,7 +4,7 @@
 import { z } from 'zod';
 
 /**
- * The network configuration's keys (rule C2, doc/stack/mac.md
+ * The network configuration's keys (rule C2, doc/stack/mac.org
  * "Configuration"): which exist, the settings file's value and the safe
  * range come from the gateways' reports (plan 4.10b, entities/settings.ts:
  * the cloud keeps no copy). Not set this way: `radio.channel` (the
@@ -15,7 +15,7 @@ import { z } from 'zod';
 export const MAC_KEY_RE = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+){1,2}$/;
 
 /**
- * Airtime policies (plan 4.7; doc/architecture.md "Airtime rules"): code
+ * Airtime policies (plan 4.7; doc/architecture.org "Airtime rules"): code
  * in the gateway's radio firmware — the network app — and the stack's
  * `default`; the gateway reports them in its gw/status. The fields a
  * policy names tunable are configuration keys `airtime.<policy>.<field>`;

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { NetworkConfigChange } from './network-config.js';
 
 /**
- * What a gateway was built with (plan 4.10b, doc/stack/settings.md;
+ * What a gateway was built with (plan 4.10b, doc/stack/settings.org;
  * proto/settings_001.proto): its settings file, the network's fixed
  * settings, and every key the cloud may set with the file's value, the
  * running one and its safe range. The cloud keeps no copy of the keys:

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The admission (doc/architecture.md J2), after EDHOC proved the node's
+ * The admission (doc/architecture.org J2), after EDHOC proved the node's
  * key, in this order:
  *   - blocked by the operator (the cloud's roster): refused;
  *   - registered here with this key: ok again (a rejoin, a lost answer);
@@ -39,7 +39,7 @@
 
 static const char *TAG = "join_admit";
 
-/* Configuration by unicast (C1, doc/cloud/cojp.md key 14): the
+/* Configuration by unicast (C1, doc/cloud/cojp.org key 14): the
  * network's report interval (the NetworkConfig, plan 5.3), else the
  * settings file's (plan 4.10b, firmware/conf/Kconfig.apps). */
 #define REPORT_INTERVAL_S ((uint32_t)CONFIG_ONRP_APP_REPORT_INTERVAL_S)

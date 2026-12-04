@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * A first join (doc/architecture.md K1): fresh key pairs on both sides,
+ * A first join (doc/architecture.org K1): fresh key pairs on both sides,
  * both credentials sent by value, accepted on first use; then the
  * failure cases — refused, tampered message_2 / message_3, other suite.
  */

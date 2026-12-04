@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The network's join key pair (doc/architecture.md J3, K1): what a
+ * The network's join key pair (doc/architecture.org J3, K1): what a
  * pledge pins at its first join. A gateway of a cloud uses the network's,
  * from the NetworkConfig (plan 3.4c), so all its gateways show the same
  * one; a gateway without a cloud uses its own, made at the first start and

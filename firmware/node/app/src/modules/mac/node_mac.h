@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * node_mac — the OpenNR+ MAC core on the node (doc/stack/mac.md, bench
+ * node_mac — the OpenNR+ MAC core on the node (doc/stack/mac.org, bench
  * tests 4.2d / 4.2e): one instance on the board's radio, run as PT
  * (search, frame sync, association) or, for tests without a gateway, as
  * FT (scan, beacons, children).

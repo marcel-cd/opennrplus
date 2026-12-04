@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * OpenNR+ MAC core — data on the allocation (4.2f, doc/stack/mac.md
+ * OpenNR+ MAC core — data on the allocation (4.2f, doc/stack/mac.org
  * "Data on the allocation"): MAC SDUs of the user plane flow 1 (TS 103
  * 636-4 Table 6.3.4-2) in the scheduled resources of the Resource
  * Allocation (5.4) with HARQ (5.5), the time correction (T2), the link

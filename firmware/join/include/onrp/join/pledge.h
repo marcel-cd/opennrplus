@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The pledge's side of the join (doc/join/protocol.md; doc/architecture.md
+ * The pledge's side of the join (doc/join/protocol.org; doc/architecture.org
  * K1): EDHOC initiator with the node's key pair, then the CoJP Join
  * Request over OSCORE, asked again while the answer is "pending".
  * Message driven: the caller sends what comes out on the CoJP endpoint,

@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * OpenNR+ MAC network configuration (doc/architecture.md, C2): the MAC
+ * OpenNR+ MAC network configuration (doc/architecture.org, C2): the MAC
  * timings and options that no value in their safe range can break,
  * versioned, held by the cloud; the firmware carries their initial
- * values (the settings file, firmware/conf/; doc/stack/mac.md,
+ * values (the settings file, firmware/conf/; doc/stack/mac.org,
  * "Configuration"). It applies at runtime (onrp_mac_config_set(),
  * <onrp/mac/core.h>). What would break a running network is not here:
  * struct onrp_mac_fixed (plan 4.10). Plain C.
@@ -34,7 +34,7 @@ extern "C" {
 #define ONRP_MAC_PART_MIN  2U /* UL / DL part of a dedicated slot, subslots */
 #define ONRP_MAC_PART_MAX  8U
 
-/* The network's fixed settings (plan 4.10, doc/architecture.md C2): set
+/* The network's fixed settings (plan 4.10, doc/architecture.org C2): set
  * when building (the settings file, firmware/conf/), given to the MAC
  * once with its environment (struct onrp_mac_env, <onrp/mac/core.h>).
  * Nothing changes them while it runs: a change would break the network.
@@ -59,7 +59,7 @@ struct onrp_mac_fixed {
 /* 0, or -EINVAL with the reason in *why (if why != NULL). */
 int onrp_mac_fixed_check(const struct onrp_mac_fixed *f, const char **why);
 
-/* mesh.cost (doc/stack/mesh.md section 3). */
+/* mesh.cost (doc/stack/mesh.org section 3). */
 enum onrp_mac_cost {
 	ONRP_MAC_COST_QUALITY = 0, /* 8 per transmission a block needs, measured */
 	ONRP_MAC_COST_HOPS = 1,    /* 8 per link, whatever the link */
@@ -94,7 +94,7 @@ struct onrp_mac_cfg {
 		} kv[ONRP_MAC_AIRTIME_KV_MAX];
 	} airtime;
 	struct {
-		/* The mesh (plan 4.5, doc/stack/mesh.md; rules E1, A1): routers
+		/* The mesh (plan 4.5, doc/stack/mesh.org; rules E1, A1): routers
 		 * a parent appoints among its children (<= max_children); a
 		 * node says it can route only while its cost through its parent
 		 * is at most router_max_cost; the cost counts a link's
@@ -109,12 +109,12 @@ struct onrp_mac_cfg {
 		 * before it lets them go (rule H1). */
 		uint16_t orphan_hold_s;
 		/* The pause between search passes that found nothing doubles
-		 * up to this; 0: no pause (doc/stack/mesh.md section 6). */
+		 * up to this; 0: no pause (doc/stack/mesh.org section 6). */
 		uint32_t search_pause_max_s;
 		/* A router looks around for a better parent: every channel
 		 * within scan_interval_s (0: never); it moves when its cost
 		 * through another is lower by more than move_gain, or lower
-		 * at all for move_after_s (doc/stack/mesh.md section 7). */
+		 * at all for move_after_s (doc/stack/mesh.org section 7). */
 		uint16_t scan_interval_s;
 		uint8_t move_gain;
 		uint16_t move_after_s;
@@ -139,7 +139,7 @@ struct onrp_mac_cfg {
 		uint8_t max_pledges;
 		/* ... and how long one may stay before the FT releases it. */
 		uint16_t pledge_time_s;
-		/* The join protocol (doc/join/protocol.md), not the MAC's: the
+		/* The join protocol (doc/join/protocol.org), not the MAC's: the
 		 * join server's Local window (J2) and session lifetime, the
 		 * retry_after_s it gives a pending pledge; the pledge's wait
 		 * for an answer, its EDHOC runs per network, and how long it
@@ -175,7 +175,7 @@ struct onrp_mac_cfg {
 	struct {
 		/* T2 (time sync through the ACK): the fixed guard of the
 		 * windows on the allocation, sized from measured jitter
-		 * (doc/architecture.md T2; capped by the radio's gap). */
+		 * (doc/architecture.org T2; capped by the radio's gap). */
 		uint16_t guard_us;
 		/* PT: UL periods without a correction until it follows the
 		 * Cluster Beacons again (impl.). */
@@ -214,7 +214,7 @@ struct onrp_airtime_link;
 void onrp_mac_cfg_airtime_link(const struct onrp_mac_cfg *c, const struct onrp_airtime_policy *p,
 			       struct onrp_airtime_link *out);
 
-/* The firmware defaults (doc/stack/mac.md, Configuration). */
+/* The firmware defaults (doc/stack/mac.org, Configuration). */
 void onrp_mac_cfg_defaults(struct onrp_mac_cfg *c);
 
 /* 0, or -EINVAL with the reason in *why (if why != NULL). */
@@ -224,7 +224,7 @@ int onrp_mac_cfg_validate(const struct onrp_mac_cfg *c, const char **why);
 int onrp_mac_cfg_derive(const struct onrp_mac_cfg *c, struct onrp_mac_params *p,
 			const char **why);
 
-/* The keys by name, as in doc/stack/mac.md ("beacon.cluster_period_ms",
+/* The keys by name, as in doc/stack/mac.org ("beacon.cluster_period_ms",
  * "radio.channel", …). set: -ENOENT unknown key, -ERANGE the value does
  * not fit the field (the whole configuration is checked only by
  * onrp_mac_cfg_validate()). name: the i-th key, NULL past the last; the

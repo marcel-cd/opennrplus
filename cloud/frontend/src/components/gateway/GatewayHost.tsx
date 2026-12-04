@@ -59,7 +59,7 @@ export function GatewayHost({ host }: { host: DiagLive | undefined }) {
             <Fact k="Radio restarts">{num(h, 'radioResets') ?? '—'}</Fact>
             <Fact k="Radio running for">{dur(num(h, 'radioUptimeS'))}</Fact>
           </Facts>
-          <span className="ref">doc/gateway/host-link.md</span>
+          <span className="ref">doc/gateway/host-link.org</span>
         </Card>
       </div>
       <div className="row">

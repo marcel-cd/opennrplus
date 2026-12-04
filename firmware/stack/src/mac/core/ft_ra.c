@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * MAC core, FT: data off the allocation (plan 4.7; doc/architecture.md
+ * MAC core, FT: data off the allocation (plan 4.7; doc/architecture.org
  * "Airtime rules"; TS 103 636-4 5.3).
  *
  *  - From the door: a data PDU of a child (its link has no allocation:

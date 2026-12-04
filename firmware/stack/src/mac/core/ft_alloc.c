@@ -3,7 +3,7 @@
 
 /*
  * MAC core, FT: where a child's block goes (R1; TS 103 636-4 5.4.2,
- * 6.4.3.3; doc/stack/mac.md "Allocation per child").
+ * 6.4.3.3; doc/stack/mac.org "Allocation per child").
  *
  * A position is a phase (frame mod repeat) and a block of the grid of
  * its link's length (fmap.c): repeat × blocks positions per grid

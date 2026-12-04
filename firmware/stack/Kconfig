@@ -62,7 +62,7 @@ config ONRP_MAC_SEC
 	  CTR ciphering of MAC PDUs (src/mac/sec). Software AES in the
 	  application image, no PSA / TF-M (any TF-M profile, minimal
 	  included): safe in interrupt context, e.g. the HARQ responder
-	  (doc/stack/mac.md, "Crypto for MAC security").
+	  (doc/stack/mac.org, "Crypto for MAC security").
 
 if ONRP_MAC_SEC
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The radio's diagnostics (plan 6.2, doc/stack/diagnostics.md): for the
+ * The radio's diagnostics (plan 6.2, doc/stack/diagnostics.org): for the
  * host's `?D` a round — one onrp.diag.Report per section, each in its
  * own `!D` (link/diag.c): mac (with Key Index, MCS, TX power), fmap,
  * mac_stats, data, net, system, then one child per child. Without a

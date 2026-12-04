@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The pledge's messages (pledge.h, doc/join/protocol.md): message_1 to
+ * The pledge's messages (pledge.h, doc/join/protocol.org): message_1 to
  * the EDHOC resource (RFC 9528 A.2.1), message_3 with the first Join
  * Request (RFC 9668), later Join Requests, the Join Response.
  */

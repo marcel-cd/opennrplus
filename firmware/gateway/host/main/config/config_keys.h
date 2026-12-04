@@ -48,7 +48,7 @@ typedef enum {
 	CFG_MESH_OTA_MANIFEST,     /* blob  ~1 KB — see modules/mesh_ota_store */
 
 	/* The OpenNR+ network pushed to the radio as `!F`
-	 * (doc/gateway/host-link.md): Network ID, sink Long RD ID, MAC
+	 * (doc/gateway/host-link.org): Network ID, sink Long RD ID, MAC
 	 * keys, channel — from the cloud's NetworkConfig (plan 2.4), or by
 	 * hand with the dev shell `radio-net`. */
 	CFG_RADIO_NET,             /* blob  42 bytes — see modules/net_config */

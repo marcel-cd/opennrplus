@@ -4,7 +4,7 @@
 /**
  * @file gw_settings.h
  * @brief What the gateway was built with, to the cloud (plan 4.10b,
- *        doc/stack/settings.md): the radio's `!S` parts and the host's,
+ *        doc/stack/settings.org): the radio's `!S` parts and the host's,
  *        retained on tb/<gw>/gw/settings.
  */
 

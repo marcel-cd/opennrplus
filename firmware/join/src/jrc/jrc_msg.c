@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The join server's answers (jrc.h, doc/join/protocol.md): message_1 →
+ * The join server's answers (jrc.h, doc/join/protocol.org): message_1 →
  * message_2; the EDHOC + OSCORE request (RFC 9668) → the OSCORE context
  * and the first Join Response; a later Join Request on that context →
  * another Join Response.

@@ -3,7 +3,7 @@
 
 /*
  * Beacon mode — the time sync of a battery node, measured before the
- * MAC exists. Design: doc/architecture.md, "Time sync across hops"
+ * MAC exists. Design: doc/architecture.org, "Time sync across hops"
  * (option b, a correction field in the ACK). Internals shared by
  * pingpong_ft.c, pingpong_pt.c, pingpong_anchor.c and the settings
  * check in pingpong_cfg.c.

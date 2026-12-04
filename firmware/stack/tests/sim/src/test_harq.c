@@ -47,7 +47,7 @@ static bool responder(struct onrp_phy *phy, const struct onrp_phy_harq_req *req,
 /* F answers, P sends a 2-subslot format 000 packet at t (mcs) and
  * listens for the answer as soon as its radio allows: the gap between
  * two operations (nRF9151: 26 956 ticks) leaves 1 844 ticks before
- * subslot n + D + 1 — D = 2 is just enough (doc/stack/mac.md). */
+ * subslot n + D + 1 — D = 2 is just enough (doc/stack/mac.org). */
 static void run(uint64_t t, uint8_t mcs, int16_t loss_q1)
 {
 	memset(&seen, 0, sizeof(seen));

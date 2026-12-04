@@ -27,7 +27,7 @@ export const topics = {
     `${TopicRoot}/${gw}/dev/${eui64Hex}/event` as const,
   // The joined nodes (cloud → gateway), retained, so a (re-)subscribing
   // gateway gets the current set. The join itself runs at the gateway
-  // (doc/join/protocol.md); nothing of it passes through the cloud.
+  // (doc/join/protocol.org); nothing of it passes through the cloud.
   devicesRoster: (gw: string) => `${TopicRoot}/${gw}/devices/roster` as const,
   // The network the gateway runs (cloud → gateway, retained; plan 2.4).
   network: (gw: string) => `${TopicRoot}/${gw}/network` as const,

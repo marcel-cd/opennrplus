@@ -5,7 +5,7 @@
  * @file slip_bridge.h
  * @brief Host ↔ radio link (nRF9151 DK, firmware/gateway/radio).
  *
- * Spec: doc/gateway/host-link.md — SLIP framing with these additions:
+ * Spec: doc/gateway/host-link.org — SLIP framing with these additions:
  * 1 Mbaud with RTS/CTS, a CRC-16/CCITT-FALSE per frame, `?V`/`!V`
  * versions, `!H` heartbeats with supervision (3 missed → radio reset),
  * the 44-byte `!F` network config, Long RD IDs in `F`, `X` echo test
@@ -45,13 +45,13 @@ esp_err_t slip_bridge_send(const uint8_t *data, size_t len);
 /**
  * @brief Push the network configuration (`!F`, 44 bytes) to the radio.
  *
- * Layout in doc/gateway/host-link.md: network_id, sink_long_rd_id (our
+ * Layout in doc/gateway/host-link.org: network_id, sink_long_rd_id (our
  * own Long RD ID), the MAC security mode 1 cipher and integrity keys,
  * channel (0 = scan). NULL keys go out as 16 zero bytes; with a zero ID
  * or zero keys the radio keeps its MAC down. Idempotent on the radio.
  */
 /* `!C` frames: the MAC configuration keys that differ from the radio's
- * defaults (doc/gateway/host-link.md), as many per frame as fit; the
+ * defaults (doc/gateway/host-link.org), as many per frame as fit; the
  * first frame tells the radio to start from its defaults, the last one
  * to apply. n = 0: one frame, back to the defaults. Key names of up to
  * SLIP_MAC_KEY_MAX characters. */

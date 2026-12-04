@@ -3,7 +3,7 @@
 
 /*
  * join_registry — the nodes this gateway's join server admitted (plan
- * 2.5, doc/architecture.md J3): EUI-64, public key (kept at the first
+ * 2.5, doc/architecture.org J3): EUI-64, public key (kept at the first
  * join, K1), Long RD ID, hardware model, how it came in. In NVS
  * (namespace "join", one record per node), an index in RAM with the
  * key's fingerprint for the comparison. Reported to the cloud
@@ -24,7 +24,7 @@
 #define JOIN_REGISTRY_MAX           128U
 #define JOIN_REGISTRY_FP_LEN        16U
 #define JOIN_REGISTRY_LONG_ID_FIRST 0x0100U
-#define JOIN_REGISTRY_LONG_ID_LAST  0xEFFFU /* the join server's range, doc/node/identity.md */
+#define JOIN_REGISTRY_LONG_ID_LAST  0xEFFFU /* the join server's range, doc/node/identity.org */
 
 typedef enum {
 	JOIN_HOW_LOCAL = 1,  /* the window at the gateway (J2) */

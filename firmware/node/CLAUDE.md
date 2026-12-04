@@ -16,7 +16,7 @@ make help
 ```
 
 `CONF` names the settings file, `firmware/conf/<name>.conf` (plan 4.10,
-doc/stack/settings.md; or `CONF := dev` in `.makelocal`): no build
+doc/stack/settings.org; or `CONF := dev` in `.makelocal`): no build
 without one. A node takes the network's MCS, part length and door from
 its FT; its part of the file is its own and its apps' settings.
 
@@ -47,12 +47,12 @@ After each reset the node logs `autostart: PT with stored keys (KCV
 …` (refused while the MAC runs), `mac ft start` or `radio gap`. Never
 echo or log the keys. Storage: Zephyr settings on NVS in the
 `settings_storage` partition (DK internal flash, Thingy external flash),
-`CONFIG_ONRP_NODE_MAC_STORE`. Details: doc/stack/mac.md, "Bench setup".
+`CONFIG_ONRP_NODE_MAC_STORE`. Details: doc/stack/mac.org, "Bench setup".
 
 `mac pt pledge` starts the PT without keys instead (4.3b): a join link
 without MAC security that carries the CoJP endpoint only (`mac send`
 uses it then). Never let anything but the join client trust what comes
-over it. doc/stack/mac.md, "Join path".
+over it. doc/stack/mac.org, "Join path".
 
 ## Identity and lab tool (5.1)
 
@@ -69,7 +69,7 @@ crypto, nrf_oberon); the private key is never printed or logged.
 cloud (optional, no secret). The `id` lines are parsed by the tool — keep
 their form. Settings tree `id`, apart from the MAC keys
 (`CONFIG_ONRP_NODE_IDENTITY_STORE`, which pulls in `CONFIG_ONRP_JOIN`;
-off in the measurement builds). doc/node/identity.md.
+off in the measurement builds). doc/node/identity.org.
 
 ## Join (5.2)
 
@@ -91,7 +91,7 @@ the ones that refused it (5.2c), a member only its own; `join.search_s`
 ends a join that found none. `join_client.c` is the thread and queue,
 `join_run.c` one join. The protocol runs on the join thread, never in the PHY event thread
 or the MAC's work queue. `CONFIG_ONRP_NODE_JOIN` (off in the measurement
-builds). doc/node/join.md, doc/join/protocol.md.
+builds). doc/node/join.org, doc/join/protocol.org.
 
 ## Boards
 
@@ -131,17 +131,17 @@ app/src/
 │                           the PT start at boot
 │   ├── node_mac_keys_shell.c  `mac keys`, `mac auto`, `mac power` (node_mac_shell.h)
 │   ├── node_data.c         application data through the stack's DLC + CVG
-│                           (doc/stack/dlc.md); node_data_shell.c: `mac
+│                           (doc/stack/dlc.org); node_data_shell.c: `mac
 │                           send`, `send-len`
 │   └── node_report.c       `mac report`: an Envelope with an
 │                           OnrpStatusReport (nanopb)
-├── modules/sensor_app/     the demo node (5.3, doc/node/sensor-app.md):
+├── modules/sensor_app/     the demo node (5.3, doc/node/sensor-app.org):
 │                           its thread — sensor reports every interval,
 │                           button and motion events, LED downlinks;
 │                           sensor_read.c (BME688, nPM1300), sensor_motion.c
 │                           (ADXL367); CONFIG_ONRP_NODE_SENSOR_APP
 ├── modules/diag/           diagnostics on command (plan 6.2,
-│                           doc/stack/diagnostics.md): the operator's
+│                           doc/stack/diagnostics.org): the operator's
 │                           DiagCommand, a round of onrp.diag.Report
 │                           sections every interval; CONFIG_ONRP_NODE_DIAG
 ├── modules/led/            the RGB LED: the join and the link (searching,
@@ -175,7 +175,7 @@ Shared code: `../stack` (PHY, MAC, DLC/CVG), `../tybus` and `../join`
 - Power is measured with flag builds that have no UART, shell, logs
   or GPIO (`make config MEAS=floor`, app/floor.conf) and run their
   scenario on their own — never with runtime console tricks. Setup and
-  results: doc/node/power.md. Don't add always-on peripherals (UART, GPIOTE
+  results: doc/node/power.org. Don't add always-on peripherals (UART, GPIOTE
   IN channels, timers) to the measured builds. They never start the MAC:
   meas.conf turns `CONFIG_ONRP_NODE_MAC_STORE` and
   `CONFIG_ONRP_NODE_IDENTITY_STORE` off (no flash driver, no settings,

@@ -137,11 +137,11 @@ message DownlinkEnvelope {
   }
 }
 
-// Cloud → gateway: the OpenNR+ network (doc/cloud/cojp.md, rule C2 in
-// doc/architecture.md). Retained on tb/<gw>/network and published again
+// Cloud → gateway: the OpenNR+ network (doc/cloud/cojp.org, rule C2 in
+// doc/architecture.org). Retained on tb/<gw>/network and published again
 // on every change and when the gateway comes online; the gateway keeps
 // the last one in NVS and gives it to its radio (`!F`, `!C`,
-// doc/gateway/host-link.md), which applies it at runtime.
+// doc/gateway/host-link.org), which applies it at runtime.
 message NetworkConfig {
   // Counts up with every change of the network's configuration.
   uint32 version           = 1;
@@ -156,11 +156,11 @@ message NetworkConfig {
   // Absent (plan 4.10b): the operator set none, the gateway's settings
   // file's (radio.channel).
   optional uint32 channel  = 6;
-  // MAC configuration keys (doc/stack/mac.md, Configuration) that differ
+  // MAC configuration keys (doc/stack/mac.org, Configuration) that differ
   // from the firmware defaults; every key not listed has its default.
   repeated ConfigValue mac = 7;
   google.protobuf.Timestamp generated_at = 8;
-  // The network's join key (doc/architecture.md J3, K1; plan 3.4c): the
+  // The network's join key (doc/architecture.org J3, K1; plan 3.4c): the
   // P-256 private key (32 bytes) of the join servers, the same at every
   // gateway of the network, so the key a node pinned holds at all of
   // them. Empty: the gateway keeps its own (standalone, 2.6).
@@ -170,11 +170,11 @@ message NetworkConfig {
   uint32 long_rd_first     = 10;
   uint32 long_rd_last      = 11;
   // How often a node reports (C1, plan 01 5.3): the join server puts it
-  // into the Join Response (doc/cloud/cojp.md key 14). 0: the operator
+  // into the Join Response (doc/cloud/cojp.org key 14). 0: the operator
   // set none, the gateway's settings file's (plan 4.10b).
   uint32 report_interval_s = 12;
   // The Key Index (TS 103 636-4 6.4.3.1) of fields 3 / 4, the pair the
-  // radio seals with (doc/architecture.md K2, plan 01 5.5).
+  // radio seals with (doc/architecture.org K2, plan 01 5.5).
   uint32 key_index         = 13;
   // A second pair during a rekey: the next one while it is handed out to
   // the nodes (index key_index + 1 mod 4), the previous one in the grace
@@ -190,7 +190,7 @@ message MacKeyPair {
 }
 
 // Cloud → gateway: the operator opens joining at this gateway, or closes
-// it (doc/architecture.md J2, Remote; plan 3.4d2). While it is open an
+// it (doc/architecture.org J2, Remote; plan 3.4d2). While it is open an
 // unknown node waits as pending until the operator approves it; Known
 // and approved nodes are admitted. Apart from the gateway's own Local
 // window (its button), which this neither opens nor closes.
@@ -373,7 +373,7 @@ message MeshOtaStart {
 // `tb/<gw>/devices/roster` topic, so a freshly rebooted gateway
 // rebuilds its copy from one message: the joined nodes (the radio names
 // them with it) and the ones the cloud decided on that the join server
-// needs (plan 3.4d1, doc/architecture.md J2).
+// needs (plan 3.4d1, doc/architecture.org J2).
 message DeviceRosterEntry {
   enum State {
     STATE_JOINED   = 0;  // a gateway admitted it (every entry before 3.4d1)
@@ -417,7 +417,7 @@ message DevicesRoster {
 }
 
 // Cloud → gateway hint of the cloud's former JRC; no longer sent (the
-// join runs at the gateway, doc/join/protocol.md). Kept for the wire's
+// join runs at the gateway, doc/join/protocol.org). Kept for the wire's
 // append-only rule.
 message DeviceJoined {
   bytes                     eui64     = 1;

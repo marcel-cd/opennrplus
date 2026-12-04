@@ -3,11 +3,11 @@
 
 /*
  * MAC core, the PT of a router: looking around for a better parent (plan
- * 4.5c-2; TS 103 636-4 5.7; doc/stack/mesh.md section 7).
+ * 4.5c-2; TS 103 636-4 5.7; doc/stack/mesh.org section 7).
  *
  *  - Who: a router with its parent, while mesh.scan_interval_s is not 0.
- *    Leaves never: for a battery node the receiver time costs more than
- *    a better parent saves (the user 2026-12-04).
+ *    Leaves never: for a node that sleeps the receiver time costs more
+ *    than a better parent saves (the user 2026-12-04).
  *  - A look: one channel — in turn, from a random one — every
  *    scan_interval_s / channels (drawn between half and one and a half
  *    of that, rule N1), for one Cluster Beacon period + 2 frames, in the

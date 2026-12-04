@@ -3,7 +3,7 @@
 
 /*
  * MAC core, FT: an Association Request from the door and its answer
- * (TS 103 636-4 5.8.5; doc/stack/mac.md "Association response").
+ * (TS 103 636-4 5.8.5; doc/stack/mac.org "Association response").
  *
  *  1. Opened (updu.c): MIC wrong, foreign key, no keys -> dropped
  *     (5.9.1.2). A plain request while security.mode is 1 is a pledge's

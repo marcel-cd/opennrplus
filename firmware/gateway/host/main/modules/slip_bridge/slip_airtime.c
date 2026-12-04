@@ -4,7 +4,7 @@
 /**
  * @file slip_airtime.c
  * @brief The radio's `!A`: its airtime policies (plan 4.7,
- *        doc/gateway/host-link.md) — the stack's default and the
+ *        doc/gateway/host-link.org) — the stack's default and the
  *        network app's, with their links and tunable fields. Kept for
  *        the gateway status (gw_status.c), which takes them to the cloud.
  *

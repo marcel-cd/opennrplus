@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import { Eui64Hex } from './ids.js';
 
-/** A decision of a gateway's join server (doc/architecture.md J3). */
+/** A decision of a gateway's join server (doc/architecture.org J3). */
 export const JoinLogEvent = z.enum([
   'admitted',
   'rejoined',
