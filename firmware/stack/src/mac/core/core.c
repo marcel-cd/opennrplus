@@ -61,6 +61,13 @@ uint64_t mac_earliest(const struct onrp_mac *mac, uint64_t now, enum onrp_phy_op
 	return now + lead + mac->env->margin;
 }
 
+uint32_t mac_radio_gap(const struct onrp_mac *mac)
+{
+	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
+
+	return c->timing_valid ? c->timing[onrp_phy_profile(mac->env->phy)].gap : 0U;
+}
+
 /* The radio's lead plus the shell's margin twice: the timer may fire
  * late, and the call that schedules takes time too. */
 uint64_t mac_wake_ahead(const struct onrp_mac *mac, enum onrp_phy_op op)

@@ -38,6 +38,11 @@ int net_rx(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len, ui
  * one of these). */
 int net_fwd_rx(struct onrp_net *n, const uint8_t *pdu, size_t len, uint64_t now_us);
 void net_fwd_pump(struct onrp_net *n, uint64_t now_us);
+/* net_mac.c: the MAC's time in µs; every link's next PDU into the MAC
+ * (what waits for room or a parent; lifetimes checked). */
+struct onrp_mac;
+uint64_t net_now_us(const struct onrp_mac *mac);
+void net_pump(struct onrp_net *n, struct onrp_mac *mac);
 int net_fwd_done(struct onrp_net *n, const struct onrp_mac_data_tx *t, uint64_t now_us);
 
 /* The flow with `peer` on `ep`, made if new (the least recently used

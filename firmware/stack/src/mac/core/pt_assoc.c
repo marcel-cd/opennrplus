@@ -93,6 +93,7 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 	int err = mac_updu_begin(mac, &b, ra->pdu, sizeof(ra->pdu), ft, sn, hpc, sec);
 
 	v.assoc_req.setup_cause = mac->pt.as.mode_change != MAC_MODE_NONE ? ONRP_MAC_SETUP_MODE_CHANGE
+				  : mac->pt.look.moving   ? ONRP_MAC_SETUP_MOBILITY
 				  : mac->pt.as.was_assoc ? ONRP_MAC_SETUP_REASSOC_ERROR
 							 : ONRP_MAC_SETUP_INITIAL;
 	v.assoc_req.power_const = mac->power_const;
@@ -108,9 +109,12 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 	mac_rd_cap_fill(mac, &v);
 	err = add(&b, &v, err);
 	v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_ASSOC_CTRL};
-	/* T2: no beacon monitoring once associated; the FT's answer decides
-	 * (4.7: none without an allocation). */
-	v.assoc_ctrl.cb_m = true;
+	/* 5.8.4: a leaf asks not to monitor the Cluster Beacons (T2 keeps
+	 * its time); a router keeps receiving them — the Route Info IE comes
+	 * only in beacons (-4 6.4.3.2), and its cell needs its parent's cost
+	 * (4.5c, rule L1). The FT's answer decides (4.7: none without an
+	 * allocation). */
+	v.assoc_ctrl.cb_m = !ra->req_ft_mode;
 	v.assoc_ctrl.ul_period = mac->par.ul_period_code;
 	err = add(&b, &v, err);
 	/* 5.8.4: the Beacon Nonce; sent always (impl., doc/stack/mac.md). */

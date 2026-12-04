@@ -12,11 +12,23 @@
  *    keeps the grid (pt_t2.c). When the corrections stop for
  *    t2.fallback_after UL periods, or the association ends, the windows
  *    start again from the last Cluster Beacon received (cb_resume).
+ *  - Associated with CB_M = 0 (a router, 4.5c): every beacon, for its
+ *    parent's cost; missed ones count as above.
  */
 
 #include <onrp/mac/core.h>
+#include <onrp/util.h>
 
 #include "data_priv.h"
+
+/* The window's half-width: T2's, as a data window's, while its grid is
+ * T2's and fresh (a router's, CB_M 0 — the clock's worst case since the
+ * last anchor would not fit the time its cell keeps free, 4.5c); else
+ * the clock's worst case since the grid's base. */
+static uint32_t guard(const struct onrp_mac *mac, uint64_t now)
+{
+	return mac_pt_t2_fresh(mac, now) ? mac_t2_guard(mac) : mac_pt_grid_guard(mac, mac->pt.n_next);
+}
 
 void mac_pt_cb_plan(struct onrp_mac *mac, uint64_t now)
 {
@@ -30,12 +42,12 @@ void mac_pt_cb_plan(struct onrp_mac *mac, uint64_t now)
 	}
 
 	uint64_t t = mac_pt_grid_at(mac, pt->n_next);
-	uint32_t g = mac_pt_grid_guard(mac, pt->n_next);
+	uint32_t g = guard(mac, now);
 
 	while (t < earliest + g) {
 		pt->n_next += pt->period;
 		t = mac_pt_grid_at(mac, pt->n_next);
-		g = mac_pt_grid_guard(mac, pt->n_next);
+		g = guard(mac, now);
 	}
 	pt->expect = t;
 	pt->got = false;
@@ -45,13 +57,19 @@ void mac_pt_cb_plan(struct onrp_mac *mac, uint64_t now)
 void mac_pt_cb_open(struct onrp_mac *mac)
 {
 	struct onrp_mac_pt_state *pt = &mac->pt;
-	uint32_t g = mac_pt_grid_guard(mac, pt->n_next);
+	uint32_t g = guard(mac, mac_now(mac));
 	uint64_t s = pt->expect - g, e = s + 2U * g + MAC_CB_TAIL_TICKS, t0, t1;
 
 	/* Rule T3 a: a router's cell runs, the PT has no parent (yet) — the
 	 * window whole in time its FT grants, or this beacon is not heard: not
 	 * missed either (4.5c). */
-	if (!mac_pt_claim(mac, MAC_CLAIM_WIN, s, e, e - s, &t0, &t1) ||
+	/* Rule T3: a router with its parent — the window inside the time its
+	 * cell keeps free for it; what does not fit is missed, never a clash. */
+	if (mac->router_ft != NULL && mac_ft_resv_room(mac->router_ft, pt->expect, &t0, &t1)) {
+		s = ONRP_MAX(s, t0);
+		e = ONRP_MIN(e, t1);
+	}
+	if (e <= s || !mac_pt_claim(mac, MAC_CLAIM_WIN, s, e, e - s, &t0, &t1) ||
 	    (mac->router_ft != NULL && mac_ft_moving_meets(mac->router_ft, s, e))) {
 		mac->stats.claim_skip++;
 		pt->n_next += pt->period;

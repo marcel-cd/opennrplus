@@ -173,7 +173,8 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 	mac_ft_hold_tick(mac, now);  /* H1 */
 	/* 5.1.2 step 6: re-measure once scanStatusValid has run out. */
 	if (ft->scanned && !ft->rescan && now >= ft->scan_valid_until &&
-	    (ft->follow == NULL || !mac_pt_claims(ft->follow))) { /* not while its PT claims */
+	    (ft->follow == NULL ||
+	     (!mac_pt_claims(ft->follow) && !mac_pt_look_busy(ft->follow)))) { /* T3 a */
 		mac_ft_scan_start(mac, now, true);
 	}
 	/* A router's clock after the frame's work: the wake-up armed next

@@ -62,8 +62,9 @@ static void rejected(struct onrp_mac *mac, const struct onrp_mac_assoc_resp *r, 
 	/* 5.8.5: no new request to that FT until rejectTime is over. */
 	mac_pt_assoc_hold(mac, (uint16_t)secs, now);
 	mac_assoc_indicate(mac, &a);
-	if (mac->pledge && r->reject_cause == ONRP_MAC_REJECT_NON_SECURED) {
-		mac_pt_search(mac, now);
+	if ((mac->pledge && r->reject_cause == ONRP_MAC_REJECT_NON_SECURED) ||
+	    mac->pt.look.moving) {
+		mac_pt_search(mac, now); /* a move refused: as after a loss (4.5c-2) */
 	}
 }
 
@@ -94,6 +95,9 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 	as->rx_sn = u->hdr.sn;
 	as->was_assoc = true;
 	as->ft_mode = mac->pt.ra.req_ft_mode;
+	/* 6.4.3.18: the FT's CB_M; a router keeps its parent's beacons. */
+	as->cb_skip = u->has_ctrl && u->ctrl.cb_m;
+	mac->pt.d.t2_only = mac->pt.d.t2_only && as->cb_skip;
 	if (as->mode_change != MAC_MODE_NONE) {
 		/* 4.5, a change of operating mode: the new slot; link, HARQ and
 		 * queue go on (the FT kept them for the known child). */
@@ -105,6 +109,9 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 		return;
 	}
 	mac->pt.link_q = (uint16_t)(8U * mac_link_estimate(mac, &mac->pt.ft)); /* A1 */
+	mac->pt.look.moving = false; /* a move is done (4.5c-2) */
+	mac->pt.look.tgt.long_id = 0;
+	mac->pt.parent_carrier = mac->pt.ft.carrier; /* searched early after a loss (4.5c) */
 	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_DONE);
 	if (mac->router_ft != NULL && mac->router_ft->state == ONRP_MAC_STATE_BEACON) {
 		/* Rule T3 b, c: its cell runs — planned around the new slot

@@ -89,6 +89,16 @@ static uint64_t busy(const struct onrp_mac *mac, uint32_t f)
 	return m | (m << 1) | (m >> 1);
 }
 
+/* ... and a subslot wider across the frame's edges too: an operation of
+ * whole frames runs on a nominal duration while the cell's frames follow
+ * the parent's rate, and ended past its last frame (simulator, 4.5c-2:
+ * one tick inside the radio's gap). */
+static uint64_t busy_edges(const struct onrp_mac *mac, uint32_t f)
+{
+	return busy(mac, f) | (busy(mac, f - 1U) >> (SS - 1U)) |
+	       ((busy(mac, f + 1U) & 1U) << (SS - 1U));
+}
+
 static uint64_t claim_bits(const struct onrp_mac *mac, const struct onrp_mac_ft_claim *c,
 			   uint32_t f)
 {
@@ -121,9 +131,7 @@ static bool grant(struct onrp_mac *mac, int kind, uint64_t a, uint64_t e, uint64
 bool mac_ft_claim(struct onrp_mac *mac, int kind, uint64_t from, uint64_t until, uint64_t min,
 		  uint64_t *t0, uint64_t *t1)
 {
-	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
-	uint64_t gap = (c->timing_valid ? c->timing[onrp_phy_profile(mac->env->phy)].gap : 0U) +
-		       mac->env->margin;
+	uint64_t gap = (uint64_t)mac_radio_gap(mac) + mac->env->margin;
 	uint64_t used_end = 0, a = 0;
 	bool run = false;
 
@@ -132,7 +140,7 @@ bool mac_ft_claim(struct onrp_mac *mac, int kind, uint64_t from, uint64_t until,
 	 * and after it (asked for: at most a Cluster Beacon period). */
 	for (uint32_t f = mac_ft_frame_of(mac, from > gap ? from - gap : 0);
 	     mac_ft_frame_time(mac, f) < until + gap; f++) {
-		uint64_t m = busy(mac, f) | claim_bits(mac, &mac->ft.claim[kind ^ 1], f);
+		uint64_t m = busy_edges(mac, f) | claim_bits(mac, &mac->ft.claim[kind ^ 1], f);
 		uint64_t ft0 = mac_ft_frame_time(mac, f);
 
 		for (uint32_t i = 0; i < SS; i++) {

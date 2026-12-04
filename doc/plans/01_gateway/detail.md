@@ -709,7 +709,24 @@ a to f are proven in the simulator, one scenario per case of
     (`mesh.scan_interval_s`, in claimed frames), when to move
     (`mesh.move_gain`, `mesh.move_after_s`), the move keeping the cell.
     Done when: a stale cost forced by hand and two equal parents under
-    a noisy signal give their numbers.
+    a noisy signal give their numbers. First, from 4.5c-1's numbers (the
+    user 2026-12-04, "ok"): the lost parent's channel right after the
+    backups' in every pass, taken at once — a gateway restart of 10 s:
+    its router back after 25 s instead of 46; of 60 s: 62 s instead
+    of 84.
+    **Done (simulator, 2026-12-04):** a router keeps receiving its
+    parent's beacons (CB_M 0, the user: "yes") — "no route" two routers
+    down 1.4 s behind the first, without traffic; only routers look
+    around (the user: "yes"); a better parent (16 against 18) taken
+    after 950 s, once, nothing lost; two equal parents under fading ±6 dB
+    never traded in 30 min. The stale cost became "its own uplink back":
+    a loop cannot come from looking around (a node below shows the
+    router's cost plus 8 a hop, its link counts 16) — handed in, the
+    router left its parent and was back after 2 s. Found and planned out
+    on the way (`doc/stack/mac.md` "Mesh"): the room for the parent's
+    beacon window, a child's HARQ answer at its block's DL part, claims
+    across frame edges, a re-plan's last-minute scan, a move's queued
+    SDUs kept (`doc/stack/dlc.md`).
   **4.5c-1 done (simulator, 2026-12-04):** "no route", the loop
   rules, the hold and its release, "memory full", backups, pauses;
   rule N1 (the user: "draw, don't align") — a router's beacon frame,

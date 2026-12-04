@@ -23,5 +23,6 @@ set(ONRP_NET_SOURCES
 )
 set(ONRP_NET_MAC_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/net_mac.c
+  ${CMAKE_CURRENT_LIST_DIR}/net_mac_done.c
   ${CMAKE_CURRENT_LIST_DIR}/net_fwd.c
 )

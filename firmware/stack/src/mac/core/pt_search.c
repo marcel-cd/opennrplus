@@ -77,6 +77,7 @@ static void channel_done(struct onrp_mac *mac, uint64_t now)
 /* A search pass now, or (at > now) after a pause (4.5c, pt_lost.c). */
 static void search_at(struct onrp_mac *mac, uint64_t now, uint64_t at)
 {
+	mac_pt_look_stop(mac); /* a move that failed ends here too (4.5c-2) */
 	mac_pt_assoc_lost(mac);
 	mac->par.mcs = mac->env->fixed.mcs; /* until it hears its FT (4.10) */
 	mac->state = ONRP_MAC_STATE_SEARCH;

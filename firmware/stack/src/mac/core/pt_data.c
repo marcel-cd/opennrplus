@@ -248,10 +248,10 @@ static void ul_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 		mac->stats.tx_err++;
 		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: UL %s", onrp_phy_result_str(evt->result));
 		d->occ_ul = false; /* not on air: no answer to wait for */
-	} else if (d->tb_rel) {
-		/* 5.8.6: released once the PHY confirms the TX. */
+	} else if (d->tb_rel) { /* 5.8.6: released once the PHY confirms the TX */
 		mac->stats.releases++;
 		mac_pt_assoc_drop(mac, ONRP_MAC_ASSOC_RELEASED, d->rel_cause, false);
+		mac_pt_look_released(mac, evt->time); /* a move goes on (4.5c-2) */
 	}
 }
 

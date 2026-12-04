@@ -173,8 +173,38 @@ struct onrp_mac_ft_resv mac_ft_resv_slot(const struct onrp_mac *mac)
 		   (int32_t)(as->dl_start + as->len + mac->ft.fm.guard + 1U), as->alloc.first, r);
 }
 
-/* The parent's Cluster Beacon window, one subslot either side. */
+/* The parent's Cluster Beacon window as its PT opens it (pt_cb.c: T2's
+ * guard, the beacon's tail), the radio's gap and the margin on both
+ * sides, and a subslot either side for the cell's phase (T3). One
+ * subslot either side was too little once a router follows every beacon
+ * (CB_M 0, 4.5c): the window's end and its door's start came 23 500
+ * ticks apart, the radio needs 26 956 (simulator). */
 struct onrp_mac_ft_resv mac_ft_resv_beacon(const struct onrp_mac *mac, uint32_t cp)
 {
-	return map(mac, -1, (int32_t)mac->ft.fm.beacon_len + 1, mac->ft.follow->pt.cb_frame, cp);
+	const int64_t s = ONRP_PHY_SUBSLOT_TICKS;
+	int64_t edge = (int64_t)mac_t2_guard(mac->ft.follow) + mac_radio_gap(mac) + mac->env->margin;
+	int32_t pre = 1 + (int32_t)((edge + s - 1) / s);
+	int32_t post = 1 + (int32_t)((MAC_CB_TAIL_TICKS + edge + s - 1) / s);
+
+	return map(mac, -pre, post, mac->ft.follow->pt.cb_frame, cp);
+}
+
+bool mac_ft_resv_room(const struct onrp_mac *mac, uint64_t t, uint64_t *lo, uint64_t *hi)
+{
+	const struct onrp_mac_ft_resv *r = &mac->ft.resv[1];
+	const int64_t s = ONRP_PHY_SUBSLOT_TICKS;
+	int64_t edge = (int64_t)mac_radio_gap(mac) + (int64_t)mac->env->margin;
+	int64_t f = mac_ft_frame_of(mac, t);
+
+	for (int64_t g = ONRP_MAX(f - 1, 0); r->valid && g <= f + 1; g++) {
+		int64_t ft0 = (int64_t)mac_ft_frame_time(mac, (uint32_t)g);
+		int64_t a = ft0 + r->lo * s + edge, e = ft0 + r->hi * s - edge;
+
+		if (g % r->repeat == r->first && a <= (int64_t)t && (int64_t)t < e) {
+			*lo = (uint64_t)a;
+			*hi = (uint64_t)e;
+			return true;
+		}
+	}
+	return false;
 }

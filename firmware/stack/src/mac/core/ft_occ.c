@@ -101,6 +101,9 @@ static void ul_window(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f
 		.receiver_filter = onrp_phy_short_id(mac->env->phy),
 	};
 
+	/* The answer in the block's DL part, n + D + 1 of the UL the child
+	 * aimed at (ft_resp.c); before the window, the responder reads it. */
+	d->resp_at = t + ((uint64_t)a->part + fm->gap) * S;
 	if (onrp_phy_rx(mac->env->phy, &rx) == 0) {
 		d->ul_open = true;
 		d->ul_frame = f;

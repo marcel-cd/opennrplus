@@ -339,8 +339,8 @@ Leaves cannot close a loop: nothing is below them.
 
 | Who | How | With the defaults |
 |---|---|---|
-| A node that listens, a router | `loss.max_missed` (3) cluster beacons missed | 6 s |
-| A node that sleeps | 3 uplinks without an answer: the next keep-alive and two more tries | ≤ 15 s |
+| A router (it follows its parent's beacons, rule L1) | `loss.max_missed` (3) cluster beacons missed | 6 s |
+| A leaf | 3 uplinks without an answer: the next keep-alive and two more tries | ≤ 15 s |
 | Anyone | the link needs more than 4 transmissions per block (section 3) | as the average moves: some ten blocks |
 
 **A leaf** then looks for its next parent (section 6).
@@ -418,7 +418,11 @@ doubling, up to `mesh.search_pause_max_s`, each drawn between half and
 the whole (rule N1, as RPL-lite's timers); every pass from a random
 channel, and "route for me" at a random moment of the first 200 ms of a
 channel's window — nodes that lost their parent together do not search
-and ask in step (in the hall all far nodes' asks had collided).
+and ask in step (in the hall all far nodes' asks had collided). The
+lost parent's channel comes right after the backups', in every pass,
+and an FT heard there is taken at once like a backup: a parent that
+restarts is back there (the user 2026-12-04, "ok"; a 10 s gateway
+restart: its router back after 25 s instead of 46).
 
 Later, not in the first version: the parent passing on what it knows
 about other FTs (Neighbouring IE), so a sleeping node's backups stay
@@ -445,6 +449,16 @@ fresh without scanning.
 - A node that never looks around stays with a parent that works, and
   still has the backups of its last search (section 6).
 
+**Built in 4.5c-2 (simulator, 2026-12-04):** routers only look around —
+for a battery leaf the receiver time costs more than a better parent
+saves (2 s at 47 mA a look: 3.5 mA on average every 27 s, 26 µA once an
+hour; the user 2026-12-04: "3.5mA is huge for a battery device", then
+"yes"). A look: one channel, a Cluster Beacon
+period + 2 frames, in the time its cell leaves; its FTs refresh the
+backups. The count of 5.7 is kept, its rule is the cost (a stronger
+parent one level deeper is worse). During its own move a router keeps
+its last cost. Numbers: section 8.
+
 ## 8 What happens when …
 
 | Event | What the network does | Who notices | With the defaults |
@@ -469,17 +483,35 @@ loop):
   report — the router held them and sent them on.
 - *None in range:* the leaf let go after 65 s (the hold, then its next
   listen occurrence); the router's cell stopped.
-- *The gateway restarts after 10 s:* its router back after 46 s (two
-  search passes: the first passed the gateway's channel before it was
-  back), its leaf held throughout — "memory full" after 35 s, the leaf
-  kept its reports, nothing lost; a leaf of the gateway back after 26 s.
+- *The gateway restarts after 10 s:* its router back after 25 s (its
+  first pass tried the gateway's channel before the gateway was back,
+  the second one first), its leaf held throughout — "memory full" after
+  35 s, the leaf kept its reports, nothing lost; a leaf of the gateway
+  back after 27 s.
 - *After 60 s:* the router let its leaf go at the hold's end (60 s), was
-  back after 84 s, made a router again; its leaf joined it again.
+  back after 62 s, made a router again; its leaf joined it again.
 - *After 10 s on another channel:* the router back after 24 s, its leaf
   held, nothing lost; the gateway's leaf after 26 s.
 
+**Measured (simulator, 4.5c-2, 2026-12-04;** `test_mesh_better.c`,
+`test_mesh_restart.c`):
+
+- *"No route" down two routers, no traffic:* the second router a beacon
+  period behind the first — 1.4 s when the gateway went, 1.3 s when it
+  came back; the leaf below held.
+- *A better parent appears* (a router's way to the gateway opens; its
+  cost there 16 against 18): it moves after 950 s (move_after_s, 600 s,
+  plus the looks), once — none back in 20 min; its leaf noticed nothing,
+  no report lost.
+- *Two equal parents, fading ±6 dB:* 58 looks in 30 min, no move.
+- *Its own uplink back* (rule L1, 4; a loop cannot come from looking
+  around — a node below a router shows its cost plus at least 8 a hop,
+  and the link to it counts 16 unmeasured — so the uplink is handed in):
+  the router leaves its parent and is back after 2 s, its leaf held.
+
 What can still get lost: what sat in a router that died, and what
-waited longer than `dlc.tx_discard_ms`. An acknowledgement from end to
+waited longer than `dlc.tx_discard_ms` (a router that moves or loses its
+parent keeps its queued SDUs for the next one, 4.5c-2). An acknowledgement from end to
 end (CVG ARQ, -5 6.2.10) is not part of 4.5.
 
 ## 9 Joining through routers
@@ -654,8 +686,10 @@ per row of section 8 and per rule of section 4, each with numbers:
 | The gateway is gone for a day | the receiving time of a node that sleeps |
 
 Built (4.5c-1): a router dies with another in range and with none,
-the gateway restarts after 10 s, after 60 s and on another channel —
-numbers in section 8.
+the gateway restarts after 10 s, after 60 s and on another channel.
+Built (4.5c-2): "no route" down two routers without traffic, a better
+parent appears, two equal parents with fading, a router's own uplink
+back. Numbers in section 8.
 
 **Boards after that**, for what only radios show: two roles on one
 radio with real clocks, the channel switch, the timing of a cell under
@@ -760,6 +794,26 @@ Decided by the user 2026-12-03:
 - **The PT's claims are subslots**, not whole frames as T3 a first said
   (whole frames would hide about a quarter of the parents for good) —
   proposed by Claude while building 4.5c-1, the user 2026-12-04: "ok".
+- **The lost parent's channel first in every pass** (section 6) — the
+  user 2026-12-04, "ok" (proposed by Claude after the gateway restart
+  scenario).
+- **Routers follow their parent's beacons** (CB_M 0; rule L1, section 5)
+  — the user 2026-12-04, "yes" (proposed by Claude: the cost travels
+  only in beacons, and a router two levels down never heard it change).
+- **Only routers look around** (section 7) — the user 2026-12-04, "yes"
+  ("3.5mA is huge for a battery device"); leaves never.
+- Claude's, in building 4.5c-2: a child's HARQ answer goes in its
+  block's DL part (from the reception's end, a child 25 µs late after
+  its router took a new parent's rate was answered a subslot late); the
+  room a router keeps for its parent's beacon is the window, the radio's
+  gap and a subslot either side; SDUs flushed with an association wait
+  for the next one within their lifetime (`doc/stack/dlc.md`); the
+  stale-cost scenario of the plan became "its own uplink back" (a loop
+  cannot come from looking around).
+- **A router keeps its last cost during its own move** (section 7, a
+  few seconds): "no route" would send the routers below it with a
+  backup away for nothing; a move that fails is a loss (section 5) —
+  the user 2026-12-04, "yes keep" (proposed by Claude).
 - Claude's, in building it (4.5c-1): a router without a parent keeps
   re-anchoring its clock at its last rate (its children's answers had
   slipped a subslot); a restarted cell starts with neither the old

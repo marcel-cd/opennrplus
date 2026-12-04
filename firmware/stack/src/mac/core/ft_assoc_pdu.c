@@ -43,10 +43,11 @@ int mac_ft_assoc_resp_build(struct onrp_mac *mac, const struct mac_updu *u,
 	err = add(&b, &v, err);
 	mac_rd_cap_fill(mac, &v);
 	err = add(&b, &v, err);
-	/* 5.8.5, 6.4.3.18: no beacon monitoring needed (T2) — unless its
-	 * link has no allocation (4.7); the FT's ULPeriod is binding. */
+	/* 5.8.5, 6.4.3.18: no beacon monitoring if it asked so (T2) and its
+	 * link has an allocation (4.7); a router asks to keep it (4.5c). The
+	 * FT's ULPeriod is binding. */
 	v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_ASSOC_CTRL};
-	v.assoc_ctrl.cb_m = vd->lk.repetition != 0;
+	v.assoc_ctrl.cb_m = vd->lk.repetition != 0 && (!u->has_ctrl || u->ctrl.cb_m);
 	v.assoc_ctrl.ul_period = mac->par.ul_period_code;
 	err = add(&b, &v, err);
 	if (vd->ok && vd->alloc.valid) {

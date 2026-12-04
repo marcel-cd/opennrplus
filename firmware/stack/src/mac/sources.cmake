@@ -38,6 +38,8 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/beacon_rx.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_search.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_look.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_look_eval.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_cb.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_select.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_grid.c

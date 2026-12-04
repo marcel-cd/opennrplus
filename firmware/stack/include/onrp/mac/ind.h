@@ -176,6 +176,8 @@ struct onrp_mac_stats {
 	uint32_t loops;    /* PT: parents left on a loop (rule L1, 4) */
 	uint32_t let_go;   /* FT: holds that ran out, children let go (rule H1) */
 	uint32_t moved;    /* FT: children's slots moved; PT: times its slot was (4.5c) */
+	uint32_t looks;    /* PT: look-around windows (4.5c-2) */
+	uint32_t moves;    /* PT: moves to a better parent (5.7) */
 	uint32_t claim_skip; /* PT: beacon windows its cell had the time of (T3 a) */
 	uint32_t scans;    /* FT: channel scans run */
 	uint32_t beacons;  /* PT: beacons of its network decoded */

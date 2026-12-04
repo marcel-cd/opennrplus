@@ -83,6 +83,7 @@ struct onrp_mac_child_data {
 	bool ul_old;            /* the UL window open is the old slot's */
 	uint8_t bad;            /* uplinks in a row that failed or came again (5.4.3) */
 	uint32_t ul_frame;      /* frame of the UL window with the PHY */
+	uint64_t resp_at;       /* ... its block's DL part: the HARQ answer's time */
 	uint32_t ul_seq;
 	bool ul_open;
 	uint32_t dl_busy;       /* frame whose DL part a release took */

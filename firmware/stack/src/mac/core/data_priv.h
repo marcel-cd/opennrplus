@@ -206,6 +206,9 @@ void mac_pt_t2_record(struct onrp_mac *mac, uint16_t sn, uint8_t rv, uint32_t fr
 void mac_pt_t2_apply(struct onrp_mac *mac, const struct onrp_mac_time_corr *tc, uint64_t now);
 /* The PT follows T2 only (associated, a fresh correction): no beacons. */
 bool mac_pt_t2_follows(const struct onrp_mac *mac);
+/* The grid is T2's and fresh: beacons then say what they carry, not
+ * where the grid is (a router's, CB_M 0, 4.5c). */
+bool mac_pt_t2_fresh(const struct onrp_mac *mac, uint64_t now);
 /* T2 went stale: follow the Cluster Beacons again. */
 void mac_pt_t2_tick(struct onrp_mac *mac, uint64_t now);
 uint64_t mac_pt_t2_deadline(const struct onrp_mac *mac);

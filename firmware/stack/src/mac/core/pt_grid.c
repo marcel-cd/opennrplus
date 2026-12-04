@@ -147,23 +147,31 @@ void mac_pt_grid_update(struct onrp_mac *mac, const struct mac_beacon *b,
 		pt->base_frame += n;
 	}
 	pt->d.anchor_t2 = false;
-	pt->cb_frame = pt->base_frame;
 	pt->base = rx->stf_time;
 	pt->age = 0;
 	pt->base_sfn = b->cb.sfn;
 	pt->locked = true;
 	pt->n_next = 0;
+	mac_pt_grid_heard(mac, b, rx);
+	if (!tracked) {
+		mac->state = ONRP_MAC_STATE_SYNCED;
+		mac->stats.syncs++;
+	}
+	sync_fill(mac, tracked ? ONRP_MAC_SYNC_TRACKED : ONRP_MAC_SYNC_LOCKED, offset, s);
+}
+
+void mac_pt_grid_heard(struct onrp_mac *mac, const struct mac_beacon *b,
+		       const struct onrp_phy_rx_info *rx)
+{
+	struct onrp_mac_pt_state *pt = &mac->pt;
+
+	pt->cb_frame = pt->base_frame + pt->n_next;
 	pt->got = true;
 	pt->period = period_frames(b->cb.cb_period, pt->period);
 	pt->ft.short_id = rx->plcf.transmitter_id;
 	pt->ft.rssi_2 = rx->rssi_2;
 	pt->ft.route_cost = b->has_route ? b->route.route_cost : ONRP_MAC_ROUTE_COST_NONE;
 	pt->ft.route_sink = b->has_route ? b->route.sink_addr : 0U;
-	if (!tracked) {
-		mac->state = ONRP_MAC_STATE_SYNCED;
-		mac->stats.syncs++;
-	}
-	sync_fill(mac, tracked ? ONRP_MAC_SYNC_TRACKED : ONRP_MAC_SYNC_LOCKED, offset, s);
 }
 
 uint32_t mac_pt_frame_of(const struct onrp_mac *mac, uint64_t t)

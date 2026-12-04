@@ -120,7 +120,7 @@ Data EP IE, complete or segments, SLI 1; CVG Ext 11 discarded (6.3.2
 |---|---|---|
 | **The access profile's data plane**: DLC service type 2, routing header with Hop-count and Delay, CVG service type 2 with one Data EP IE and a length | TS 103 874-2 8.2.3, 8.3.1, 8.3.3, 9.2.1, 9.3.4; TS 104 047-2 (DLC/RETX, DLC/ROU, CVG/DR, CVG/SEG cases) | Decided 2026-11-29: what the profile and the conformance tests use, and one data plane for the OpenNR+ and the smart-city profile (`doc/architecture.md`, "Profiles"). Costs 6 octets per PDU against 4.3a. |
 | DLC service type 2 for every PDU; RD Capability IE "DLC service type 2" | -5 4.3.1.4, 5.2.3; -4 Table 6.4.3.5-1 code 2, -5 B.1.2 | One complete DLC SDU per PDU; a received DLC segment is discarded (5.2.3.2). Type 0 is still received. |
-| **The DLC sends a PDU again** when the MAC gave it up (HARQ, `harq.max_retx`), before anything new, with the same DLC sequence number, until `dlc.tx_discard_ms` = 60 s after the DLC SDU was formed (`CONFIG_ONRP_NET_TX_DISCARD_MS`, the settings file, plan 4.10) | -5 5.2.6, 5.2.7.2, Table 5.3.3.2-2 (60 s is its longest finite value) | The spec has no default. Checked when the MAC reports (the NOTE in 5.2.7.2). An SDU whose association ended is not sent again: the MAC says so (`flushed`, -4 5.8.6). A PT gives its link up after `loss.max_missed` (3) occurrences without an answer, before `harq.max_retx` (3) is used up — so on a dead link the SDU is flushed, and the DLC repeats after NACKs. |
+| **The DLC sends a PDU again** when the MAC gave it up (HARQ, `harq.max_retx`), before anything new, with the same DLC sequence number, until `dlc.tx_discard_ms` = 60 s after the DLC SDU was formed (`CONFIG_ONRP_NET_TX_DISCARD_MS`, the settings file, plan 4.10) | -5 5.2.6, 5.2.7.2, Table 5.3.3.2-2 (60 s is its longest finite value) | The spec has no default. Checked when the MAC reports (the NOTE in 5.2.7.2). An SDU whose association ended (`flushed`, -4 5.8.6: the MAC's buffers go with it), or one the MAC refuses for want of an association, waits for the next one within its lifetime (4.5c-2: a router that moves or loses its parent keeps what it queued; before, it was lost — Claude's, 2026-12-04). A PT gives its link up after `loss.max_missed` (3) occurrences without an answer, before `harq.max_retx` (3) is used up. |
 | One PDU per link in the MAC at a time; the next when it is delivered | -5 4.3.3 | The MAC has one HARQ process per link, and its queues (PT 4, FT 8 for all children) stay free. |
 | One DLC sequence number counter for all links (10 bits) (impl.) | -5 5.2.3.1 "assign a sequence number for the SDU" | Nothing reads it in service type 2 but a test system: it tells a PDU sent again from a new one. |
 | **Segmentation in the CVG, end to end**: a segment per DLC SDU, each with its own routing header, cut to what the link's MAC SDU carries | -5 6.2.2.4, 6.2.7, 6.2.8 | A router forwards a segment as it is, without reassembling (4.5). The price: the 19 octets ride on every segment. Open for 4.5: a link further on may carry less than the first one (the DL has 7 octets less; another MCS) — the cut then has to follow the smallest link of the path. |
@@ -295,8 +295,8 @@ buffer); bad header (DLC, routing, CVG; a DLC segment); not ours
 (another destination, or a source the link cannot have); duplicates
 (6.2.5); discarded (incomplete: the timer, no buffer); not join (not the
 CoJP endpoint over a join link, 4.3b); expired
-(`dlc.tx_discard_ms` over); lost (SDUs given up in all: expired, the
-association ended, refused by the MAC).
+(`dlc.tx_discard_ms` over); lost (SDUs given up in all: expired, refused
+by the MAC for good).
 
 ## Tests
 

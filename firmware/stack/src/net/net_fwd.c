@@ -22,9 +22,10 @@
  *  - One forwarded PDU in the MAC at a time, oldest first, beside the
  *    router's own one (net_mac.c): the parent's slot carries a TB per
  *    occurrence either way.
- *  - Without a parent (rule H1, 4.5c) they wait in the buffers until
- *    their lifetime (dlc.tx_discard_ms) is over; the router's (re)
- *    association sends them (onrp_net_on_mac_assoc()). All buffers
+ *  - Without a parent (rule H1, 4.5c), and those its MAC flushed when an
+ *    association ended (a loss, a move, 4.5c-2), wait in the buffers
+ *    until their lifetime (dlc.tx_discard_ms) is over; the router's
+ *    (re)association sends them (onrp_net_on_mac_assoc(), net_mac.c). All buffers
  *    taken: "memory full" to the children (onrp_mac_memory_full_set()),
  *    until half are free again.
  */
@@ -226,19 +227,14 @@ int net_fwd_done(struct onrp_net *n, const struct onrp_mac_data_tx *t, uint64_t 
 		if (t->delivered) {
 			q->used = false;
 			n->stats.fwd_out++;
-		} else if (t->flushed || now_us - q->since_us >=
-						 (uint64_t)n->cfg.tx_discard_ms * 1000U) {
-			q->used = false; /* the link is gone, or its lifetime over */
+		} else if (now_us - q->since_us >= (uint64_t)n->cfg.tx_discard_ms * 1000U) {
+			q->used = false; /* its lifetime is over */
 			n->stats.fwd_lost++;
 		}
-		return 1; /* else 5.2.6: the same DLC SDU again (net_fwd_pump()) */
+		/* else 5.2.6: the same DLC SDU again (net_fwd_pump()) — also
+		 * when flushed: the association went, not the SDU (its next
+		 * parent takes it, 4.5c-2) */
+		return 1;
 	}
 	return 0;
-}
-
-void onrp_net_on_mac_assoc(struct onrp_net *n, struct onrp_mac *mac)
-{
-	if (n != NULL && mac != NULL && mac == n->up) {
-		net_fwd_pump(n, mac->env->now(mac->env->ctx) * 1000U / ONRP_PHY_TICKS_PER_MS);
-	}
 }

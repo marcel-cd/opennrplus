@@ -111,6 +111,13 @@ struct onrp_mac_cfg {
 		/* The pause between search passes that found nothing doubles
 		 * up to this; 0: no pause (doc/stack/mesh.md section 6). */
 		uint32_t search_pause_max_s;
+		/* A router looks around for a better parent: every channel
+		 * within scan_interval_s (0: never); it moves when its cost
+		 * through another is lower by more than move_gain, or lower
+		 * at all for move_after_s (doc/stack/mesh.md section 7). */
+		uint16_t scan_interval_s;
+		uint8_t move_gain;
+		uint16_t move_after_s;
 	} mesh;
 	struct {
 		/* FT: children it accepts (<= ONRP_MAC_CHILD_MAX); more get

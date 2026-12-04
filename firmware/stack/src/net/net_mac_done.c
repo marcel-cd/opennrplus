@@ -1,0 +1,102 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * OpenNR+ data service on the MAC core: what the MAC reports back about
+ * the SDUs going out (TS 103 636-5 5.2.6, 5.2.7.2; net_mac.c sends).
+ *
+ *  - Delivered: the next segment. Given up by the MAC: the same DLC SDU
+ *    again, before anything new, with its sequence number, until
+ *    dlc.tx_discard_ms after it was formed (5.2.7.2; checked when the
+ *    MAC reports, the NOTE there) — then the CVG SDU is lost.
+ *  - Flushed (the association ended, -4 5.8.6: the MAC's buffers go
+ *    with it) or refused for want of one: the same — it waits for the
+ *    next parent within its lifetime (4.5c-2: a router that moves or
+ *    loses its parent keeps what it queued; before, it was lost).
+ *  - A PT's association: what waited goes now (onrp_net_on_mac_assoc()).
+ */
+
+#include <onrp/mac/core.h>
+#include <onrp/mac/data.h>
+
+#include "net_priv.h"
+
+/* The PDU of q the MAC had is done. True: the SDU is finished (*done). */
+static bool pdu_done(struct onrp_net *n, struct onrp_mac *mac, struct onrp_net_txq *q,
+		     const struct onrp_mac_data_tx *t, struct onrp_net_tx *done)
+{
+	bool expired = false;
+
+	q->mac_handle = 0;
+	if (t->delivered) {
+		q->pdu_live = false;
+		q->off = q->next;
+		if (q->off < q->len) {
+			return false; /* the next segment: net_pump() */
+		}
+	} else {
+		/* 5.2.6: back to the transmission buffer — also when flushed —
+		 * unless its lifetime is over (5.2.7.2). */
+		expired = net_now_us(mac) - q->pdu_since_us >= (uint64_t)n->cfg.tx_discard_ms * 1000U;
+		if (!expired) {
+			return false;
+		}
+		n->stats.expired++;
+	}
+	*done = (struct onrp_net_tx){
+		.handle = q->handle, .dst = q->dst, .delivered = t->delivered,
+		.expired = expired, .segs = q->segs, .retx = q->retx,
+	};
+	q->used = false;
+	if (t->delivered) {
+		n->stats.out++;
+	} else {
+		n->stats.lost++;
+	}
+	return true;
+}
+
+int onrp_net_on_mac_tx(struct onrp_net *n, struct onrp_mac *mac,
+		       const struct onrp_mac_data_tx *t, struct onrp_net_tx *done)
+{
+	int r = 0;
+
+	/* A router (4.5): its SDUs and what it forwards are in its PT; the
+	 * FT's handles are another count. */
+	if (n->up != NULL) {
+		if (mac != n->up) {
+			return 0;
+		}
+		if (net_fwd_done(n, t, net_now_us(mac))) {
+			if (!t->flushed) {
+				net_fwd_pump(n, net_now_us(mac));
+			}
+			return 0;
+		}
+	}
+	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
+		struct onrp_net_txq *q = &n->tx[i];
+
+		if (q->used && q->mac_handle != 0 && q->mac_handle == t->handle) {
+			r = pdu_done(n, mac, q, t, done) ? 1 : 0;
+			break;
+		}
+	}
+	/* Not from a flush (association gone): nothing to send there now. */
+	if (!t->flushed) {
+		net_pump(n, mac);
+		net_fwd_pump(n, net_now_us(mac));
+	}
+	return r;
+}
+
+void onrp_net_on_mac_assoc(struct onrp_net *n, struct onrp_mac *mac)
+{
+	if (n == NULL || mac == NULL) {
+		return;
+	}
+	net_pump(n, mac); /* what waited for a parent */
+	if (mac == n->up) {
+		net_fwd_pump(n, net_now_us(mac));
+	}
+}

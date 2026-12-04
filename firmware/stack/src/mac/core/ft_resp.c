@@ -56,6 +56,15 @@ bool mac_ft_harq_responder(struct onrp_phy *phy, const struct onrp_phy_harq_req 
 
 		const struct onrp_mac_resp *r = &d->resp[PUB_IX(w)];
 
+		/* 5.5.1, n + D + 1: on its block, the block's DL part — where the
+		 * child expects it. Taken from the reception's end, a child more
+		 * than a GI (18.5 µs) late was answered a subslot late, into its
+		 * router's other plans (simulator, 4.5c-2: a router that took a
+		 * new parent's rate). Random access (the door): the PHY's time
+		 * from the reception's end, as the sender computes it. */
+		if (MAC_H_KIND(req->handle) == MAC_H_FT_UL && (MAC_H_SEQ(req->handle) & 0x1FU) == i) {
+			resp->start_time = d->resp_at;
+		}
 		resp->handle = r->handle;
 		resp->carrier = r->carrier;
 		resp->mcs = r->mcs;

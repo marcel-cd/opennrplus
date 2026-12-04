@@ -55,6 +55,7 @@ enum onrp_mac_mode_change {
 struct onrp_mac_pt_assoc {
 	uint8_t state;        /* enum onrp_mac_assoc_state */
 	bool ft_mode;         /* this association was asked for with FT Mode (a router) */
+	bool cb_skip;         /* CB_M 1 granted: no Cluster Beacons while T2 (6.4.3.18) */
 	uint8_t mode_change;  /* enum onrp_mac_mode_change */
 	bool appointed;       /* the parent made it a router (route IE, E1) */
 	struct onrp_mac_route_ie avoid; /* ... and the channels near it, for the cell */
@@ -71,6 +72,24 @@ struct onrp_mac_pt_assoc {
 	uint16_t rx_sn;
 };
 
+/* A router looks around for a better parent (plan 4.5c-2, TS 103 636-4
+ * 5.7; pt_look.c). */
+struct onrp_mac_pt_look {
+	uint64_t wake;        /* the next look or measuring window (0: none) */
+	uint8_t ch;           /* the channel it looks on next (index into chan) */
+	uint16_t carrier;     /* the window's channel */
+	uint64_t end;         /* a look's window ends (0: no look running) */
+	bool open;            /* a window is with the PHY */
+	uint32_t seq;
+	struct onrp_mac_ft_seen tgt; /* measured in its beacons (5.7); long_id 0: none */
+	uint8_t margin;       /* by how much it must stay cheaper (move_gain, or 0) */
+	uint8_t count;        /* beacons in a row still to hear it so (countToTrigger) */
+	bool heard;           /* the current measuring window caught it */
+	uint32_t slow_id;     /* cheaper, but not by move_gain, on every look since: */
+	uint64_t slow_since;
+	bool moving;          /* released its parent for tgt: its cell keeps its cost */
+};
+
 struct onrp_mac_pt_state {
 	uint16_t chan[ONRP_MAC_CHAN_MAX]; /* channels to search */
 	uint8_t n_chan;
@@ -79,7 +98,8 @@ struct onrp_mac_pt_state {
 	uint64_t dwell_end;   /* the channel's search window ends (its parts: rule T3 a) */
 	bool asked;           /* ... "route for me" sent in it */
 	bool dwell_wait;      /* ... nothing left free in it: on at its end */
-	uint8_t n_first;      /* the first pass after a loss: its backups' channels first */
+	uint8_t n_first;      /* channels first, an FT heard there taken at once (4.5c) */
+	uint16_t parent_carrier; /* the last parent's channel: next in every pass (4.5c) */
 	struct onrp_mac_ft_seen backup[ONRP_MAC_BACKUPS]; /* the next FTs it would take (4.5c) */
 	uint8_t n_backup;
 	struct onrp_mac_ft_seen cand[ONRP_MAC_CAND_MAX];
@@ -121,6 +141,7 @@ struct onrp_mac_pt_state {
 	struct onrp_mac_ask_ie ask;
 	bool ask_pending;
 	uint64_t orphan_poll; /* a router without a route: is its hold over? (4.5c) */
+	struct onrp_mac_pt_look look;
 };
 
 /* PT, a pledge: the networks it searches (onrp_mac_pledge_search_set(),

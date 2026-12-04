@@ -155,6 +155,7 @@ int mac_ft_follow_replan(struct onrp_mac *mac, uint64_t now)
 			(void)mac_ft_move(mac, c, "it meets the router's new slot (T3 c)");
 		}
 	}
+	mac_ft_lms_recheck(mac); /* planned before: off the new plan (4.5c-2) */
 	mac_ft_route_update(mac, now);
 	mac_log(mac, ONRP_MAC_LOG_INF,
 		"router: parent 0x%08x, cell kept: its frame + %u = parent frame, %d subslots on; "

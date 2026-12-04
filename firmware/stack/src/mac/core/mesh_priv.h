@@ -48,6 +48,9 @@ bool mac_pt_ft_weak(const struct onrp_mac_ft_seen *c);
  * ≡ phase (mod period) has a reserved subslot in mask. */
 struct onrp_mac_ft_resv mac_ft_resv_slot(const struct onrp_mac *mac);
 struct onrp_mac_ft_resv mac_ft_resv_beacon(const struct onrp_mac *mac, uint32_t cp);
+/* The time around t the parent's beacon reservation leaves its PT: the
+ * reserved subslots less the radio's gap and the margin each side. */
+bool mac_ft_resv_room(const struct onrp_mac *mac, uint64_t t, uint64_t *lo, uint64_t *hi);
 bool mac_ft_resv_meets(const struct onrp_mac *mac, uint32_t phase, uint32_t period, uint64_t mask);
 /* The PT's slot meets `mask` of frame f / clashes with an allocation. */
 bool mac_ft_resv_hit(const struct onrp_mac *mac, uint32_t f, uint64_t mask);
@@ -164,6 +167,28 @@ bool mac_ft_claim(struct onrp_mac *mac, int kind, uint64_t from, uint64_t until,
 void mac_ft_claim_end(struct onrp_mac *mac, int kind);
 uint64_t mac_ft_claim_mask(const struct onrp_mac *mac, uint32_t f);
 uint64_t mac_ft_resv_mask(const struct onrp_mac *mac, uint32_t f);
+
+/* PT of a router looks around for a better parent (pt_look.c,
+ * pt_look_eval.c; plan 4.5c-2, -4 5.7). Its windows: MAC_H_PT_RX with
+ * MAC_LOOK_SEQ in the sequence. Tick and wake from the PT's timer; a
+ * window's events; stopped (a search, the move failed); a look's end; a
+ * measuring window: open, a beacon of the target heard, its end; the
+ * old parent released (the move goes on). */
+#define MAC_LOOK_SEQ 0x800000U
+bool mac_pt_look_may(const struct onrp_mac *mac);
+/* A look or a measurement runs: its FT's re-scan waits (all its frames
+ * would meet the claims). */
+bool mac_pt_look_busy(const struct onrp_mac *mac);
+uint64_t mac_pt_look_spacing(const struct onrp_mac *mac);
+bool mac_pt_look_open(struct onrp_mac *mac, uint64_t s, uint64_t e);
+void mac_pt_look_tick(struct onrp_mac *mac, uint64_t now);
+void mac_pt_look_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
+void mac_pt_look_stop(struct onrp_mac *mac);
+void mac_pt_look_judge(struct onrp_mac *mac, uint64_t now);
+void mac_pt_look_measure(struct onrp_mac *mac, uint64_t now);
+void mac_pt_look_heard(struct onrp_mac *mac);
+void mac_pt_look_measured(struct onrp_mac *mac, uint64_t now);
+void mac_pt_look_released(struct onrp_mac *mac, uint64_t now);
 
 /* PT of a router (pt_claim.c): its cell runs and it is not on its slot
  * with a parent — its windows are claimed; a claim, or (no claims) all of

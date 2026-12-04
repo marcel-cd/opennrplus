@@ -10,6 +10,11 @@
  *    The first pass after a loss listens on their channels first; if one
  *    of them is heard there, it is taken at once (a Cluster Beacon period
  *    each, 2 s) instead of after the whole pass (22 s).
+ *  - The last parent's channel comes next, in every pass, taken at once
+ *    as theirs: a parent that restarts (a gateway's update, a power cut)
+ *    is back there, and a random place in the pass found it up to a pass
+ *    later (simulator, gateway restart: 46 s for a 10 s outage; the user
+ *    2026-12-04).
  *  - A pass that found nothing: the next one at once — it asks for a
  *    router in it (pt_ask.c) — then a pause of one pass, doubling each
  *    time up to mesh.search_pause_max_s (0: none), drawn between half and
@@ -50,6 +55,19 @@ void mac_pt_backups_take(struct onrp_mac *mac, int chosen)
 	}
 }
 
+/* Channel c to place `at` (not before it): 1 if moved. */
+static uint8_t to_front(struct onrp_mac_pt_state *pt, uint8_t at, uint16_t c)
+{
+	for (uint8_t j = at; c != 0 && j < pt->n_chan; j++) {
+		if (pt->chan[j] == c) {
+			pt->chan[j] = pt->chan[at];
+			pt->chan[at] = c;
+			return 1;
+		}
+	}
+	return 0;
+}
+
 void mac_pt_search_order(struct onrp_mac *mac)
 {
 	struct onrp_mac_pt_state *pt = &mac->pt;
@@ -65,23 +83,14 @@ void mac_pt_search_order(struct onrp_mac *mac)
 		pt->chan[i] = c[i];
 	}
 	pt->n_first = 0;
-	if (pt->passes != 0) {
-		return; /* backups: only the first pass after a loss */
-	}
-	for (uint8_t b = 0; b < pt->n_backup; b++) {
-		for (uint8_t j = pt->n_first; j < pt->n_chan; j++) {
-			if (pt->chan[j] == pt->backup[b].carrier) {
-				uint16_t t = pt->chan[pt->n_first];
-
-				pt->chan[pt->n_first++] = pt->chan[j];
-				pt->chan[j] = t;
-				break;
-			}
-		}
+	/* Backups: only the first pass after a loss. */
+	for (uint8_t b = 0; pt->passes == 0 && b < pt->n_backup; b++) {
+		pt->n_first += to_front(pt, pt->n_first, pt->backup[b].carrier);
 	}
 	if (pt->n_first != 0) {
 		mac_log(mac, ONRP_MAC_LOG_INF, "PT: its backups' channels first (%u)", pt->n_first);
 	}
+	pt->n_first += to_front(pt, pt->n_first, pt->parent_carrier);
 }
 
 bool mac_pt_backups_done(const struct onrp_mac *mac)

@@ -9,7 +9,8 @@
  * searches in the time its cell leaves; it finds the gateway's new grid
  * and associates there with its cell kept. L2 searches on its own. Every
  * run: no overlap, nothing late, no window refused; no loop; in the end
- * every node has a parent again.
+ * every node has a parent again. And "no route" down two routers
+ * without traffic (4.5c-2).
  */
 
 #include <stdio.h>
@@ -107,6 +108,74 @@ ZTEST(mesh_restart, test_other_channel)
 
 	(void)restart(m, 10000, TEST_CHANNEL(3), "10 s, another channel");
 	zassert_equal(m->node[L1].pt.stats.lost, 0, "L1 held through it");
+}
+
+/* Until node i's cost is (or is no longer, `no` false) "no route",
+ * without any traffic; 0 if not within `ms`. */
+static uint64_t until_cost(struct mesh *m, int i, bool no, uint32_t ms)
+{
+	for (uint32_t t = 0; t < ms; t += 100) {
+		if ((m->node[i].ft.ft.route_cost == ONRP_MAC_ROUTE_COST_NO) == no) {
+			return onrp_sim_now(&w);
+		}
+		onrp_sim_run_for(&w, MS(100));
+	}
+	return 0;
+}
+
+/* 4.5c-2: a router follows its parent's beacons (CB_M 0, -4 6.4.3.18),
+ * so the cost — "no route" too (rule L1) — comes down a level within a
+ * beacon period, with no traffic at all. The gateway; router A; router
+ * B that hears only A; leaf L that hears only B. */
+ZTEST(mesh_restart, test_no_route_down)
+{
+	struct mesh *m;
+	uint64_t t0, ta, tb;
+
+	world_init(&w, 114, 0);
+	m = mesh_init(&w);
+	m->router_idle_s = 65535;
+	(void)mesh_gw(m, 0, 0, TEST_CHANNEL(0));
+	(void)mesh_capable(m, 40, 0, 0, 0);
+	(void)mesh_capable(m, 90, 0, 0, 0);
+	(void)mesh_leaf(m, 140, 0, 0);
+	onrp_sim_link_loss_set(&w, m->node[GW].ix, m->node[2].ix, ONRP_SIM_LOSS_BLOCKED);
+	onrp_sim_link_loss_set(&w, m->node[GW].ix, m->node[3].ix, ONRP_SIM_LOSS_BLOCKED);
+	onrp_sim_link_loss_set(&w, m->node[A].ix, m->node[3].ix, ONRP_SIM_LOSS_BLOCKED);
+	mesh_start(m);
+	for (int s = 0; s < 400 && mesh_parent(m, 3) != 2; s += 10) {
+		mesh_run(m, 10000, 5000);
+	}
+	zassert_equal(mesh_parent(m, 3), 2, "L under B, B a router");
+	mesh_run(m, 20000, 5000);
+
+	uint8_t ca = m->node[A].ft.ft.route_cost, cb = m->node[2].ft.ft.route_cost;
+
+	t0 = onrp_sim_now(&w);
+	mesh_stop_node(m, GW);
+	ta = until_cost(m, A, true, 30000);
+	tb = until_cost(m, 2, true, 5000);
+	zassert_true(ta != 0 && tb != 0, "no route at A and B");
+	printf("mesh no route down: costs A %u, B %u; the gateway off — A no route after %llu ms, "
+	       "B %llu ms after A\n",
+	       ca, cb, (unsigned long long)((ta - t0) / ONRP_PHY_TICKS_PER_MS),
+	       (unsigned long long)((tb - ta) / ONRP_PHY_TICKS_PER_MS));
+	zassert_true(tb - ta <= MS(2500), "B within a beacon period");
+	mesh_start_node(m, GW);
+	ta = until_cost(m, A, false, 120000);
+	tb = until_cost(m, 2, false, 5000);
+	zassert_true(ta != 0 && tb != 0, "a route again at A and B");
+	printf("mesh no route down: the gateway back — A a route again (cost %u), B (cost %u) "
+	       "%llu ms after A; L lost %u\n",
+	       m->node[A].ft.ft.route_cost, m->node[2].ft.ft.route_cost,
+	       (unsigned long long)((tb - ta) / ONRP_PHY_TICKS_PER_MS),
+	       (unsigned int)m->node[3].pt.stats.lost);
+	zassert_true(tb - ta <= MS(2500), "B within a beacon period");
+	zassert_equal(m->node[3].pt.stats.lost, 0, "L held");
+	zassert_equal(mesh_loops(m), 0);
+	mesh_run(m, 20000, 5000);
+	mesh_check(m);
+	zassert_equal(onrp_sim_overflows(&w), 0);
 }
 
 ZTEST_SUITE(mesh_restart, NULL, NULL, NULL, NULL, NULL);

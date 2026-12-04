@@ -33,6 +33,9 @@
 	X(MESH_ROUTER_IDLE_S, mesh.router_idle_s, 60, 65535)                                       \
 	X(MESH_ORPHAN_HOLD_S, mesh.orphan_hold_s, 0, 600)                                          \
 	X(MESH_SEARCH_PAUSE_MAX_S, mesh.search_pause_max_s, 0, 86400)                              \
+	X(MESH_SCAN_INTERVAL_S, mesh.scan_interval_s, 0, 65535)                                    \
+	X(MESH_MOVE_GAIN, mesh.move_gain, 1, 254)                                                  \
+	X(MESH_MOVE_AFTER_S, mesh.move_after_s, 60, 65535)                                         \
 	X(JOIN_MAX_PLEDGES, join.max_pledges, 0, 255)                                              \
 	X(JOIN_PLEDGE_TIME_S, join.pledge_time_s, 1, 65535)                                        \
 	X(JOIN_WINDOW_S, join.window_s, 1, 65535)                                                  \

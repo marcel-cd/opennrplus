@@ -225,8 +225,9 @@ int onrp_net_on_mac_data(struct onrp_net *n, struct onrp_mac *mac,
  * ours is finished, else 0. */
 int onrp_net_on_mac_tx(struct onrp_net *n, struct onrp_mac *mac,
 		       const struct onrp_mac_data_tx *t, struct onrp_net_tx *done);
-/* An ONRP_MAC_IND_ASSOC of a router's PT (`up`): what it forwards and
- * kept while it had no parent goes now (rule H1, 4.5c). */
+/* An ONRP_MAC_IND_ASSOC of a PT, accepted: what waited for a parent —
+ * its own SDUs, a router's (`up`) forwarded ones (rule H1, 4.5c) — goes
+ * now. */
 void onrp_net_on_mac_assoc(struct onrp_net *n, struct onrp_mac *mac);
 /* A payload of this size fits one MAC SDU now (no segmentation). */
 size_t onrp_net_send_one_max(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst,

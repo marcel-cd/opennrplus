@@ -886,8 +886,45 @@ collisions by construction. As built in 4.5a:
   new scan's windows, and the old mark stopped the new cell at once,
   `ft.c`); the door's RX opens before its first subslot, so the claims'
   busy map is a subslot wider everywhere.
-- **Not built yet:** downlink over routers (4.5d, D1); the look around
-  and the move to a better parent (4.5c-2).
+- **A router follows its parent's beacons** (4.5c-2, rule L1; `pt_assoc.c`,
+  `ft_assoc_pdu.c`, `pt_t2.c`, `pt_cb.c`): it asks CB_M 0, the FT grants
+  CB_M 1 only to whom asked for it (and has an allocation). While T2 is
+  fresh a beacon only says what it carries — the parent's cost, its
+  signal, its period (`mac_pt_grid_heard()`) — and the grid stays T2's;
+  the window has T2's guard and is clipped to the room its cell keeps
+  free (`mac_ft_resv_room()`). That room: the window, the radio's gap and
+  the margin either side, and a subslot for the cell's phase
+  (`mac_ft_resv_beacon()`; one subslot either side was too little: the
+  window's end came 23 500 ticks before the door, the radio needs
+  26 956).
+- **Looking around** (4.5c-2, -4 5.7; `pt_look.c`, `pt_look_eval.c`):
+  routers only, `mesh.scan_interval_s` (300 s): one channel per look,
+  every 300 s / channels drawn between half and one and a half of it, a
+  Cluster Beacon period + 2 frames in claimed parts (T3 a, now also with
+  a parent). Its FTs refresh the backups (the cheapest two). Cheaper by
+  more than `mesh.move_gain` (12): measured at once; cheaper at all:
+  noted, measured after `mesh.move_after_s` (600 s) of looks that say
+  so. Measured: a window at each of its next Cluster Beacons, claimed
+  whole or skipped; countToTrigger (4) beacons in a row, the look's
+  counting: it moves. Windows: the PT's RX kind with `MAC_LOOK_SEQ` (the
+  four kind bits are all taken).
+- **The move** (`pt_look_eval.c`): Association Release, cause mobility,
+  in the next occurrence; after it (`mac_pt_look_released()`) the target
+  as after a search, setup cause mobility; its cell kept (T3 b, c) and
+  its last cost meanwhile (`mac_ft_route_update()`). Refused, beacons
+  lost, random access failed: a search (`mac_pt_look_stop()`).
+- **Found while building 4.5c-2** (simulator): a child's HARQ answer
+  goes in its block's DL part (`resp_at`, set when its UL window opens):
+  from the reception's end a child more than a GI (18.5 µs) late was
+  answered a subslot late — after its router took a new parent's rate,
+  25 µs within a 5 s uplink period — into the router's own plans, and
+  lost its link; random access keeps the reception's end (positions
+  every 0.4 subslot, the sender computes the same). Claims are a
+  subslot wider across frame edges too (a re-scan of whole frames ended
+  past its last one: one tick inside the radio's gap). A re-plan
+  re-checks the planned last-minute scan; a re-scan waits while a look
+  runs.
+- **Not built yet:** downlink over routers (4.5d, D1).
 
 ## PHY fast path
 

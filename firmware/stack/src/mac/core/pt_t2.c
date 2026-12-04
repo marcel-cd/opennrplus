@@ -19,7 +19,10 @@
  *  - Associated (CB_M = 1) it follows no Cluster Beacons once the first
  *    correction came, while T2 is fresh; without a correction for
  *    t2.fallback_after UL periods it follows them again (pt_cb.c) until
- *    the next one.
+ *    the next one. A router (CB_M 0, 4.5c) follows them all along for
+ *    what they carry (its parent's cost, -4 6.4.3.2); while T2 is fresh
+ *    the grid stays T2's (mac_pt_t2_fresh()), their windows with T2's
+ *    guard.
  */
 
 #include <stdlib.h>
@@ -101,7 +104,7 @@ void mac_pt_t2_apply(struct onrp_mac *mac, const struct onrp_mac_time_corr *tc, 
 	mac->stats.data.t2++;
 	mac_log(mac, ONRP_MAC_LOG_DBG, "PT: T2 %d ticks (SN %u RV %u), drift %d ppb", (int)corr,
 		tc->ref_sn, tc->ref_rv, (int)pt->drift_ppb);
-	if (!d->t2_only) {
+	if (!d->t2_only && mac->pt.as.cb_skip) {
 		d->t2_only = true; /* CB_M = 1: no more beacon windows */
 		if (!pt->cb_open) {
 			pt->t_cb = 0;
@@ -110,9 +113,10 @@ void mac_pt_t2_apply(struct onrp_mac *mac, const struct onrp_mac_time_corr *tc, 
 		mac_log(mac, ONRP_MAC_LOG_INF, "PT: grid by T2, Cluster Beacons not followed");
 	} else if (pt->t_cb != 0 && !pt->cb_open) {
 		/* A Cluster Beacon window planned on the old anchor (it still
-		 * follows them: a mode change, 4.5b): its time and guard from
-		 * the new one — opened with the old plan's wake-up and the new
-		 * anchor's guard it came 0.4 ms too late (simulator, 4.5c). */
+		 * follows them: a router, CB_M 0, or a mode change, 4.5b): its
+		 * time and guard from the new one — opened with the old plan's
+		 * wake-up and the new anchor's guard it came 0.4 ms too late
+		 * (simulator, 4.5c). */
 		mac_pt_cb_plan(mac, now);
 	}
 }
@@ -123,6 +127,14 @@ bool mac_pt_t2_follows(const struct onrp_mac *mac)
 	 * nonce (pt_route.c). */
 	return mac->state == ONRP_MAC_STATE_SYNCED && mac->pt.as.state == ONRP_MAC_ASSOC_DONE &&
 	       mac->pt.d.t2_only && mac->pt.as.mode_change == MAC_MODE_NONE;
+}
+
+bool mac_pt_t2_fresh(const struct onrp_mac *mac, uint64_t now)
+{
+	const struct onrp_mac_pt_data *d = &mac->pt.d;
+
+	return mac->pt.as.state == ONRP_MAC_ASSOC_DONE && d->anchor_t2 &&
+	       now - d->t2_at < (uint64_t)mac->cfg.t2.fallback_after * mac_ul_period_ticks(mac);
 }
 
 uint64_t mac_pt_t2_deadline(const struct onrp_mac *mac)

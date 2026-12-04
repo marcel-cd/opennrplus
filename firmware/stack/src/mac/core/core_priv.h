@@ -85,6 +85,9 @@ bool mac_due(const struct onrp_mac *mac, uint64_t t, uint64_t now);
 uint64_t mac_earliest(const struct onrp_mac *mac, uint64_t now, enum onrp_phy_op op);
 /* How far ahead of an operation the core wakes up to schedule it. */
 uint64_t mac_wake_ahead(const struct onrp_mac *mac, enum onrp_phy_op op);
+/* The radio's gap between two operations in its current profile (0
+ * unknown). */
+uint32_t mac_radio_gap(const struct onrp_mac *mac);
 uint64_t mac_now(const struct onrp_mac *mac);
 
 /* ---- tb.c ---------------------------------------------------------------------- */
@@ -229,9 +232,11 @@ uint8_t mac_pt_frame_sfn(const struct onrp_mac *mac, uint32_t f);
 /* RX window half-width around the predicted STF. */
 uint32_t mac_pt_grid_guard(const struct onrp_mac *mac, uint32_t frames);
 /* A Cluster Beacon of our FT was received: re-anchor, refine the drift,
- * fill *s (LOCKED or TRACKED). */
+ * fill *s (LOCKED or TRACKED). Or (T2 fresh) only what it carries. */
 void mac_pt_grid_update(struct onrp_mac *mac, const struct mac_beacon *b,
 			const struct onrp_phy_rx_info *rx, struct onrp_mac_sync *s);
+void mac_pt_grid_heard(struct onrp_mac *mac, const struct mac_beacon *b,
+		       const struct onrp_phy_rx_info *rx);
 
 /* keys.c: the two key pairs by Key Index (K2). */
 struct onrp_sec_iv;

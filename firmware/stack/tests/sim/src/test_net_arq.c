@@ -59,6 +59,10 @@ static void hook(struct ind_log *log, const struct onrp_mac_ind *ind)
 		s->done++;
 		s->last = t;
 	}
+	if (ind->type == ONRP_MAC_IND_ASSOC && ind->assoc.event == ONRP_MAC_ASSOC_ACCEPTED &&
+	    s->mac->role == ONRP_MAC_ROLE_PT) {
+		onrp_net_on_mac_assoc(&s->net, s->mac); /* what waited for it */
+	}
 }
 
 /* keep: the MAC gives a TB up after 2 transmissions and keeps the
@@ -173,23 +177,52 @@ ZTEST(net_arq, test_lifetime_over)
 	zassert_str_equal(fs.text, "next");
 }
 
-ZTEST(net_arq, test_not_again_after_the_association)
+/* Back after a blocked minute: a search and an association. */
+static void until_back(void)
+{
+	for (int s = 0; s < 90 && !(pt.state == ONRP_MAC_STATE_SYNCED &&
+				    pt.pt.as.state == ONRP_MAC_ASSOC_DONE); s++) {
+		onrp_sim_run_for(&w, MS(1000));
+	}
+	onrp_sim_run_for(&w, MS(3000));
+}
+
+ZTEST(net_arq, test_kept_for_the_next_association)
 {
 	world(64, 60000, false);
 	cut(true);
-	zassert_true(onrp_net_send(&ps.net, &pt, BACKEND, ONRP_CVG_EP_APP, "gone", 4) > 0);
+	zassert_true(onrp_net_send(&ps.net, &pt, BACKEND, ONRP_CVG_EP_APP, "kept", 4) > 0);
 	/* loss.max_missed occurrences without an answer: the PT gives the
-	 * link up, its buffers go with the association (-4 5.8.6). */
+	 * link up, the MAC's buffers go with the association (-4 5.8.6); the
+	 * DLC SDU waits for the next one, within its lifetime (-5 5.2.6,
+	 * 5.2.7.2; 4.5c-2: a router that moves keeps what it queued). */
 	onrp_sim_run_for(&w, MS(8000));
+	zassert_equal(ps.done, 0, "kept");
+	zassert_equal(ps.net.stats.lost, 0);
+	zassert_equal(pt.stats.data.failed, 0);
+	cut(false);
+	until_back();
+	zassert_equal(fs.n, 1, "sent over the next association");
+	zassert_str_equal(fs.text, "kept");
 	zassert_equal(ps.done, 1);
-	zassert_false(ps.last.delivered);
-	zassert_false(ps.last.expired);
-	zassert_equal(ps.net.stats.retx, 0, "flushed, not sent again");
+	zassert_true(ps.last.delivered);
+}
+
+ZTEST(net_arq, test_kept_no_longer_than_its_lifetime)
+{
+	world(65, 3000, false);
+	cut(true);
+	zassert_true(onrp_net_send(&ps.net, &pt, BACKEND, ONRP_CVG_EP_APP, "old", 3) > 0);
+	onrp_sim_run_for(&w, MS(8000));
+	cut(false);
+	until_back();
+	/* 5.2.7.2: 3 s after the DLC SDU was formed it is not sent again. */
+	zassert_equal(fs.n, 0, "not sent after its lifetime");
+	zassert_equal(ps.net.stats.expired, 1);
 	zassert_equal(ps.net.stats.lost, 1);
 	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
 		zassert_false(ps.net.tx[i].used);
 	}
-	zassert_equal(pt.stats.data.failed, 0);
 }
 
 ZTEST_SUITE(net_arq, NULL, NULL, NULL, NULL, NULL);
