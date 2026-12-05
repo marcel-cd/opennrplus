@@ -10,6 +10,7 @@ import type { onrp } from '../proto/generated/uplinks.js';
 
 export function decodeAirtime(a: onrp.cloud.IAirtimePolicies): AirtimePolicyReport[] {
   return (a.policies ?? []).map((p) => ({
+    id: p.id ?? 0,
     name: p.name ?? '',
     label: p.label ?? '',
     tunable: p.tunable ?? 0,

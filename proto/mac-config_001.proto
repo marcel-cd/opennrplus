@@ -1,0 +1,142 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+//
+// The MAC configuration of a network (doc/architecture.org C2, plan 01
+// 4.5d-3a; doc/stack/mac.org, Configuration): the timings and options a
+// running network may change within their safe ranges. Shaped like the
+// stack's struct onrp_mac_cfg (onrp/mac/config.h): a message per group,
+// every field numbered and optional — absent: the value the firmware was
+// built with (its settings file). The same message everywhere settings
+// travel: the cloud's NetworkConfig, the host link to the radio (`!C`),
+// the radio's settings report (its values and safe ranges, settings_001),
+// the Join Response and the updates to the nodes. Never names on a link
+// (the user 2026-12-05); people read the field names. Append-only once
+// shipped: a field is never renumbered or reused.
+
+syntax = "proto3";
+
+package onrp.cfg;
+
+// The cost a node counts for its link (rule A1, doc/stack/mesh.org 3).
+enum Cost {
+  COST_QUALITY = 0; // 8 per transmission a block needs, measured
+  COST_HOPS    = 1; // 8 per link, whatever the link
+}
+
+// A link's field an airtime policy lets the configuration set (plan 4.7;
+// struct onrp_airtime_link). The length is never one (plan 4.10).
+enum AirtimeField {
+  AIRTIME_NONE          = 0;
+  AIRTIME_REPETITION    = 1; // frames between its allocations
+  AIRTIME_LISTEN_EVERY  = 2; // the node listens in every n-th allocation
+  AIRTIME_ALWAYS_LISTEN = 3; // 0 / 1: its receiver on between operations
+}
+
+message Beacon {
+  optional uint32 cluster_period_ms = 1; // TS 103 636-4 6.4.2.3, Table 6.4.2.2-1
+  optional uint32 network_period_ms = 2; // 6.4.2.2
+  optional uint32 count_to_trigger  = 3; // 6.4.2.3, Table 6.4.2.3-1
+  optional uint32 rel_quality_db    = 4;
+  optional uint32 min_quality_db    = 5;
+}
+
+message Rach {
+  optional uint32 every_frames = 1; // RACH IE Repeat + Repetition (6.4.3.4)
+  optional uint32 cw_min_sig   = 2; // CW Min sig / CW Max sig
+  optional uint32 cw_max_sig   = 3;
+}
+
+message Assoc {
+  optional uint32 max_children  = 1;
+  optional uint32 reject_time_s = 2; // Table 6.4.2.5-2
+}
+
+message Mesh {
+  optional uint32 routers_per_parent = 1;  // rule E1
+  optional uint32 router_max_cost    = 2;  // A1
+  optional Cost   cost               = 3;
+  optional uint32 router_idle_s      = 4;  // E1
+  optional uint32 orphan_hold_s      = 5;  // H1
+  optional uint32 search_pause_max_s = 6;
+  optional uint32 scan_interval_s    = 7;  // a router looks around (5.7)
+  optional uint32 move_gain          = 8;
+  optional uint32 move_after_s       = 9;
+  optional uint32 sr_hop_limit       = 10; // D1, -4 6.4.3.16
+  optional uint32 sr_validity_s      = 11;
+}
+
+message Join {
+  optional uint32 max_pledges   = 1; // rule J1
+  optional uint32 pledge_time_s = 2;
+  optional uint32 window_s      = 3; // J2
+  optional uint32 session_s     = 4;
+  optional uint32 retry_after_s = 5;
+  optional uint32 reply_s       = 6;
+  optional uint32 attempts      = 7;
+  optional uint32 search_s      = 8;
+}
+
+message Rekey {
+  optional uint32 retry_s  = 1; // rule K2
+  optional uint32 switch_s = 2;
+  optional uint32 grace_s  = 3;
+}
+
+message Keepalive {
+  optional uint32 ul_period_s  = 1; // Association Control ULPeriod (6.4.3.18)
+  optional uint32 forget_after = 2;
+}
+
+message Radio {
+  optional sint32 tx_power_dbm = 1; // Table 6.2.1-3a
+  optional uint32 channel      = 2; // absolute carrier (TS 103 636-2); 0: scan
+}
+
+message Harq {
+  optional uint32 max_retx = 1;
+}
+
+message T2 {
+  optional uint32 guard_us       = 1; // rule T2
+  optional uint32 fallback_after = 2;
+}
+
+message Loss {
+  optional uint32 max_missed = 1;
+}
+
+// One field of one airtime policy (plan 4.7): the policy by its number
+// (the app's, 0 the stack's default). A firmware without that policy
+// skips it.
+message Airtime {
+  uint32       policy = 1;
+  AirtimeField field  = 2;
+  sint32       value  = 3;
+}
+
+// The values a field with a TS 103 636-4 code table takes, only these
+// (the settings report, settings_001). The field by its numbers: group,
+// its number in MacConfig (beacon 2, ...); field, its number in the group.
+message Coded {
+  uint32          group  = 1;
+  uint32          field  = 2;
+  repeated sint32 values = 3;
+}
+
+message MacConfig {
+  // The network configuration's version (the cloud's NetworkConfig
+  // version); 0 or absent: the firmware's.
+  optional uint32 version = 1;
+  Beacon    beacon    = 2;
+  Rach      rach      = 3;
+  Assoc     assoc     = 4;
+  Mesh      mesh      = 5;
+  Join      join      = 6;
+  Rekey     rekey     = 7;
+  Keepalive keepalive = 8;
+  Radio     radio     = 9;
+  Harq      harq      = 10;
+  T2        t2        = 11;
+  Loss      loss      = 12;
+  repeated Airtime airtime = 13;
+}

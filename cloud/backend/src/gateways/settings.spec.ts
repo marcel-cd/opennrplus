@@ -1,10 +1,17 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { changeProblems, type NetworkSettingsView } from '@opennrplus/shared';
+import {
+  AIRTIME_REPETITION,
+  changeProblems,
+  macApply,
+  macKnown,
+  type NetworkSettingsView,
+  settingsOf,
+} from '@opennrplus/shared';
 import { describe, expect, it } from 'vitest';
 
-/** A network whose gateway reported a few keys (plan 4.10b). */
+/** A network whose gateway reported a few settings (plan 4.10b, 4.5d-3a). */
 const view: NetworkSettingsView = {
   gateways: [{ code: 'GW-01', confName: 'dev', hostConfName: 'dev', reportedAt: null }],
   fixed: {
@@ -17,56 +24,117 @@ const view: NetworkSettingsView = {
     txBufs: 4,
     rxBufs: 4,
   },
-  keys: [
-    { name: 'radio.tx_power_dbm', initial: 10, value: 10, min: 0, max: 23, allowed: [] },
-    { name: 'radio.channel', initial: 0, value: 1671, min: 0, max: 0x1fff, allowed: [] },
-    {
-      name: 'beacon.cluster_period_ms',
-      initial: 2000,
-      value: 2000,
-      min: 10,
-      max: 32000,
-      allowed: [10, 50, 100, 500, 1000, 1500, 2000, 4000, 8000, 16000, 32000],
+  mac: {
+    initial: {
+      radio: { txPowerDbm: 10, channel: 0 },
+      beacon: { clusterPeriodMs: 2000 },
+      airtime: [{ policy: 1, field: AIRTIME_REPETITION, value: 250 }],
     },
-    { name: 'airtime.battery.repetition', initial: 250, value: 250, min: 0, max: 255, allowed: [] },
-  ],
-  app: [{ name: 'report_interval_s', initial: 60, value: 60, min: 10, max: 86400, allowed: [] }],
+    value: {
+      radio: { txPowerDbm: 10, channel: 1671 },
+      beacon: { clusterPeriodMs: 2000 },
+      airtime: [{ policy: 1, field: AIRTIME_REPETITION, value: 250 }],
+    },
+    min: {
+      radio: { txPowerDbm: 0, channel: 0 },
+      beacon: { clusterPeriodMs: 10 },
+      airtime: [{ policy: 1, field: AIRTIME_REPETITION, value: 0 }],
+    },
+    max: {
+      radio: { txPowerDbm: 23, channel: 0x1fff },
+      beacon: { clusterPeriodMs: 32000 },
+      airtime: [{ policy: 1, field: AIRTIME_REPETITION, value: 255 }],
+    },
+    coded: { beacon: { clusterPeriodMs: [10, 50, 100, 500, 1000, 1500, 2000, 4000, 8000] } },
+  },
+  app: {
+    initial: { reportIntervalS: 60, diagIntervalS: 30 },
+    value: { reportIntervalS: 60, diagIntervalS: 30 },
+    min: { reportIntervalS: 10, diagIntervalS: 10 },
+    max: { reportIntervalS: 86400, diagIntervalS: 3600 },
+  },
   mismatch: [],
 };
 
+describe("the gateways' settings", () => {
+  it('are rows by field, in the protobuf order, the codes with theirs', () => {
+    const rows = settingsOf(view);
+    expect(rows).toHaveLength(6);
+    expect(rows[0]).toEqual({
+      ref: { kind: 'mac', group: 'radio', field: 'txPowerDbm' },
+      initial: 10,
+      value: 10,
+      min: 0,
+      max: 23,
+      allowed: [],
+    });
+    expect(rows[2]?.allowed).toContain(2000);
+    expect(rows[3]?.ref).toEqual({ kind: 'airtime', policy: 1, field: AIRTIME_REPETITION });
+    expect(rows[5]?.ref).toEqual({ kind: 'app', field: 'diagIntervalS' });
+  });
+});
+
 describe("a change against the gateways' settings", () => {
-  it('takes keys they know, in their safe ranges and codes', () => {
+  it('takes fields they have, in their safe ranges and codes', () => {
     expect(
       changeProblems(view, {
         channel: 1665,
         reportIntervalS: 300,
-        mac: {
-          'radio.tx_power_dbm': 23,
-          'beacon.cluster_period_ms': 1000,
-          'airtime.battery.repetition': 100,
-        },
+        mac: { radio: { txPowerDbm: 23 }, beacon: { clusterPeriodMs: 1000 } },
+        airtime: [{ policy: 1, field: AIRTIME_REPETITION, value: 100 }],
       }),
     ).toEqual([]);
     // Back to the file's: always.
-    expect(changeProblems(view, { channel: null, mac: { 'radio.tx_power_dbm': null } })).toEqual(
+    expect(changeProblems(view, { channel: null, mac: { radio: { txPowerDbm: null } } })).toEqual(
       [],
     );
   });
 
-  it('refuses unknown keys, values out of range, values without a code', () => {
+  it('refuses unknown fields, values out of range, values without a code', () => {
     const p = changeProblems(view, {
       reportIntervalS: 5,
       mac: {
-        'radio.mcs': 3, // fixed since 4.10: no key
-        'radio.tx_power_dbm': -5,
-        'beacon.cluster_period_ms': 1234,
-        'radio.channel': 1665, // the network's channel field
+        radio: { mcs: 3, txPowerDbm: -5, channel: 1665 }, // mcs: fixed since 4.10
+        beacon: { clusterPeriodMs: 1234 },
       },
+      airtime: [{ policy: 9, field: AIRTIME_REPETITION, value: 5 }],
     });
-    expect(p).toHaveLength(5);
-    expect(p.join('\n')).toMatch(/radio\.mcs: no key/);
-    expect(p.join('\n')).toMatch(/radio\.tx_power_dbm: 0\.\.23/);
-    expect(p.join('\n')).toMatch(/beacon\.cluster_period_ms: one of/);
-    expect(p.join('\n')).toMatch(/report_interval_s: 10\.\.86400/);
+    expect(p).toHaveLength(6);
+    const all = p.join('\n');
+    expect(all).toMatch(/radio\.mcs: not a setting/);
+    expect(all).toMatch(/radio\.tx_power_dbm: 0\.\.23/);
+    expect(all).toMatch(/radio\.channel: set the network's channel/);
+    expect(all).toMatch(/beacon\.cluster_period_ms: one of/);
+    expect(all).toMatch(/airtime policy 9, field 1: not a setting/);
+    expect(all).toMatch(/report_interval_s: 10\.\.86400/);
+  });
+});
+
+describe('the stored MacConfig', () => {
+  it('takes a change field by field; null goes back to the file', () => {
+    const c = macApply(
+      { beacon: { clusterPeriodMs: 500 }, airtime: [{ policy: 1, field: 1, value: 50 }] },
+      { beacon: { clusterPeriodMs: null }, join: { windowS: 60 } },
+      [
+        { policy: 1, field: 1, value: null },
+        { policy: 2, field: 2, value: 3 },
+      ],
+    );
+    expect(c).toEqual({ join: { windowS: 60 }, airtime: [{ policy: 2, field: 2, value: 3 }] });
+  });
+
+  it('keeps only what the gateways have', () => {
+    const c = macKnown(
+      {
+        radio: { txPowerDbm: 5 },
+        harq: { maxRetx: 2 },
+        airtime: [
+          { policy: 1, field: 1, value: 9 },
+          { policy: 7, field: 1, value: 9 },
+        ],
+      },
+      view.mac?.max ?? null,
+    );
+    expect(c).toEqual({ radio: { txPowerDbm: 5 }, airtime: [{ policy: 1, field: 1, value: 9 }] });
   });
 });

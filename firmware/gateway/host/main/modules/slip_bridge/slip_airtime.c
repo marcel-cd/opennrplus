@@ -5,10 +5,12 @@
  * @file slip_airtime.c
  * @brief The radio's `!A`: its airtime policies (plan 4.7,
  *        doc/gateway/host-link.org) — the stack's default and the
- *        network app's, with their links and tunable fields. Kept for
- *        the gateway status (gw_status.c), which takes them to the cloud.
+ *        network app's, with their links and tunable fields; the
+ *        configuration sets them by the policy's id (plan 4.5d-3a), name
+ *        and label are for people. Kept for the gateway status
+ *        (gw_status.c), which takes them to the cloud.
  *
- * `!A` count(1) { name_len(1) name label_len(1) label tunable(1)
+ * `!A` count(1) { id(1) name_len(1) name label_len(1) label tunable(1)
  *                 repetition(1) length(1) listen_every(1) always_listen(1) } × count
  */
 
@@ -50,6 +52,10 @@ void slip_airtime_on_frame(const uint8_t *f, size_t len)
     memset(pol, 0, sizeof(pol));
     for (unsigned i = 0; i < n; i++) {
         slip_airtime_policy_t *p = &pol[i];
+        if (pos >= len) {
+            return;
+        }
+        p->id = f[pos++];
         if (!str(f, len, &pos, p->name, sizeof(p->name)) ||
             !str(f, len, &pos, p->label, sizeof(p->label)) || pos + 5 > len) {
             return; /* malformed: the last good report stays */

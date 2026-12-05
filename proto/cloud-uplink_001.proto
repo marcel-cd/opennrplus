@@ -227,7 +227,9 @@ message GatewayStatus {
 // One airtime policy: what a node's link gets (TS 103 636-4 6.4.3.3
 // Repetition and Length; the rest implementation-specific). The fields
 // whose bit is in `tunable` are set by the network configuration's
-// `airtime.<name>.<field>` keys; the values here are the firmware's.
+// airtime entries by the policy's number (onrp.cfg.Airtime, plan
+// 4.5d-3a); the values here are the firmware's. Name and label are for
+// people.
 message AirtimePolicy {
   string name          = 1; // [a-z0-9_], at most 15
   string label         = 2; // for the UI, at most 31
@@ -236,6 +238,7 @@ message AirtimePolicy {
   uint32 length        = 5; // subslots of its UL / DL part, 2..8
   uint32 listen_every  = 6; // the node listens in every n-th allocation
   bool   always_listen = 7; // its receiver on between operations
+  uint32 id            = 8; // its number (onrp.cfg.Airtime.policy); 0 the default
 }
 
 // One section of the gateway's diagnostics round (plan 6.2,

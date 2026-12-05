@@ -64,10 +64,10 @@ bool net_config_net_get(net_config_net_t *out)
 	return true;
 }
 
-/* CFG_RADIO_MAC holds the keys set only, not the whole array (NVS). */
+/* CFG_RADIO_MAC holds the message only, not the whole buffer (NVS). */
 static size_t mac_blob_len(const net_config_mac_t *m)
 {
-	return offsetof(net_config_mac_t, kv) + m->count * sizeof(m->kv[0]);
+	return offsetof(net_config_mac_t, pb) + m->len;
 }
 
 bool net_config_mac_get(net_config_mac_t *out)
@@ -76,7 +76,7 @@ bool net_config_mac_get(net_config_mac_t *out)
 
 	memset(out, 0, sizeof(*out));
 	if (config_get_blob(CFG_RADIO_MAC, out, sizeof(*out), &len) != ESP_OK ||
-	    out->count > NET_CONFIG_MAC_MAX || len != mac_blob_len(out)) {
+	    out->len > sizeof(out->pb) || len != mac_blob_len(out)) {
 		memset(out, 0, sizeof(*out));
 		return false;
 	}
@@ -109,16 +109,8 @@ static void push_mac(void)
 	if (!net_config_mac_get(&m)) {
 		return; /* never from the cloud: the radio keeps its own */
 	}
-	const char *keys[NET_CONFIG_MAC_MAX];
-	int32_t values[NET_CONFIG_MAC_MAX];
-
-	for (unsigned i = 0; i < m.count; i++) {
-		keys[i] = m.kv[i].key;
-		values[i] = m.kv[i].value;
-	}
-	ESP_LOGI(TAG, "MAC configuration v%u to the radio: %u key(s) set",
-	         (unsigned)m.version, (unsigned)m.count);
-	(void)slip_bridge_send_mac_config(m.version, keys, values, m.count);
+	ESP_LOGI(TAG, "MAC configuration to the radio: %u octets", (unsigned)m.len);
+	(void)slip_bridge_send_mac_config(m.pb, m.len);
 }
 
 static void push_all(void)

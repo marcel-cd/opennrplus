@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
+import type { MacConfig } from '@opennrplus/shared';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
@@ -62,16 +63,17 @@ export const network = pgTable(
     nextLongRdId: integer('next_long_rd_id').notNull().default(1),
     // The network configuration (rule C2, plan 2.4): its version, counted
     // up on every change; the operating channel (0 = the radio scans); the
-    // MAC configuration keys the operator set (doc/stack/mac.org,
-    // Configuration), by name. Channel and report interval NULL, a key
-    // not set: the gateways' settings file's (plan 4.10b).
+    // MAC configuration the operator set (doc/stack/mac.org, Configuration):
+    // an onrp.cfg.MacConfig as JSON, the fields by group, the airtime by
+    // policy number (plan 4.5d-3a). Channel and report interval NULL, a
+    // field not set: the gateways' settings file's (plan 4.10b).
     configVersion: integer('config_version').notNull().default(1),
     channel: integer('channel'),
     // How often the nodes report (C1, plan 01 5.3): to the gateways in the
     // NetworkConfig, from their join servers to each node in the Join
     // Response.
     reportIntervalS: integer('report_interval_s'),
-    macConfig: jsonb('mac_config').$type<Record<string, number>>().notNull().default({}),
+    macConfig: jsonb('mac_config').$type<MacConfig>().notNull().default({}),
     // Diagnostics On / Off (plan 01 6.3b), kept so on stays on over a
     // restart of the backend; the operator's interval, NULL: the settings
     // file's. The rounds themselves are never stored.

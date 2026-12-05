@@ -3,12 +3,14 @@
 
 /*
  * Airtime policies (plan 4.7): their tunable fields in the configuration
- * (C2) — the values set, kept by the key's hash; a link from a policy and
- * those values; set, get and list by name. The registry: cfg_airtime.c.
+ * (C2) — the values set, by policy number and field; a link from a policy
+ * and those values; set by numbers (the configuration's MacConfig), and
+ * by name for people (the shell). The registry: cfg_airtime.c.
  * Plain C, no MAC.
  */
 
 #include <errno.h>
+#include <string.h>
 
 #include <onrp/mac/airtime.h>
 #include <onrp/mac/config.h>
@@ -20,36 +22,31 @@ void onrp_mac_cfg_airtime_link(const struct onrp_mac_cfg *c, const struct onrp_a
 {
 	*out = p->link;
 	for (unsigned int i = 0; i < ONRP_AIRTIME_FIELDS; i++) {
-		uint32_t h;
-
 		if ((p->tunable & (1U << i)) == 0) {
 			continue;
 		}
-		h = mac_airtime_key_hash(p, i);
 		for (unsigned int k = 0; c != NULL && k < c->airtime.n; k++) {
-			if (c->airtime.kv[k].key == h) {
+			if (c->airtime.kv[k].policy == p->id && c->airtime.kv[k].field == (1U << i)) {
 				mac_airtime_field_set(out, i, c->airtime.kv[k].value);
 			}
 		}
 	}
 }
 
-int mac_cfg_airtime_key_set(struct onrp_mac_cfg *c, const char *key, int32_t value)
+int mac_cfg_airtime_set(struct onrp_mac_cfg *c, uint8_t policy, uint8_t field, int32_t value)
 {
-	uint32_t h = mac_airtime_hash(key);
-	unsigned int f;
-
-	if (mac_airtime_by_hash(h, &f) == NULL) {
-		return -ENOENT;
-	}
+	const struct onrp_airtime_policy *p = onrp_airtime_policy_by_id(policy);
 	int32_t lo, hi;
 
-	(void)onrp_airtime_field_range(1U << f, &lo, &hi);
+	if (p == NULL || (p->tunable & field) == 0 ||
+	    onrp_airtime_field_range(field, &lo, &hi) != 0) {
+		return -ENOENT;
+	}
 	if (value < lo || value > hi) {
 		return -ERANGE;
 	}
 	for (unsigned int i = 0; i < c->airtime.n; i++) {
-		if (c->airtime.kv[i].key == h) {
+		if (c->airtime.kv[i].policy == policy && c->airtime.kv[i].field == field) {
 			c->airtime.kv[i].value = value;
 			return 0;
 		}
@@ -57,19 +54,55 @@ int mac_cfg_airtime_key_set(struct onrp_mac_cfg *c, const char *key, int32_t val
 	if (c->airtime.n >= ONRP_MAC_AIRTIME_KV_MAX) {
 		return -ENOSPC;
 	}
-	c->airtime.kv[c->airtime.n].key = h;
+	c->airtime.kv[c->airtime.n].policy = policy;
+	c->airtime.kv[c->airtime.n].field = field;
 	c->airtime.kv[c->airtime.n].value = value;
 	c->airtime.n++;
 	return 0;
 }
 
+/* "airtime.<policy>.<field>" to the policy and the field's index. */
+static const struct onrp_airtime_policy *parse(const char *key, unsigned int *field)
+{
+	char name[ONRP_AIRTIME_NAME_MAX + 1];
+	const char *s, *dot;
+	size_t n;
+	int f;
+
+	if (strncmp(key, "airtime.", 8) != 0) {
+		return NULL;
+	}
+	s = key + 8;
+	dot = strchr(s, '.');
+	n = dot != NULL ? (size_t)(dot - s) : 0U;
+	if (n == 0U || n > ONRP_AIRTIME_NAME_MAX) {
+		return NULL;
+	}
+	memcpy(name, s, n);
+	name[n] = '\0';
+	f = mac_airtime_field_by_name(dot + 1);
+	if (f < 0) {
+		return NULL;
+	}
+	*field = (unsigned int)f;
+	return onrp_airtime_policy_find(name);
+}
+
+int mac_cfg_airtime_key_set(struct onrp_mac_cfg *c, const char *key, int32_t value)
+{
+	unsigned int f;
+	const struct onrp_airtime_policy *p = parse(key, &f);
+
+	return p == NULL ? -ENOENT : mac_cfg_airtime_set(c, p->id, (uint8_t)(1U << f), value);
+}
+
 int mac_cfg_airtime_key_get(const struct onrp_mac_cfg *c, const char *key, int32_t *value)
 {
 	unsigned int f;
-	const struct onrp_airtime_policy *p = mac_airtime_by_hash(mac_airtime_hash(key), &f);
+	const struct onrp_airtime_policy *p = parse(key, &f);
 	struct onrp_airtime_link l;
 
-	if (p == NULL) {
+	if (p == NULL || (p->tunable & (1U << f)) == 0) {
 		return -ENOENT;
 	}
 	onrp_mac_cfg_airtime_link(c, p, &l);

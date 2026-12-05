@@ -6,12 +6,14 @@
  * (firmware/conf/<name>.conf). The gateway reports what it holds, so the
  * cloud keeps no copy of the keys, their initial values or their ranges:
  * the file's name, the network's fixed settings (what a running network
- * cannot change), every runtime key with the file's value, the running
- * one and its safe range, and the apps' settings the network hands out.
+ * cannot change), every runtime setting — the MAC's (onrp.cfg.MacConfig)
+ * and the apps' the network hands out — with the file's value, the
+ * running one and its safe range, each by its numbered field.
  *
  * The radio sends its part in several Settings messages (`!S`,
  * doc/gateway/host-link.org), the host adds its own; the host publishes
- * their concatenation — protobuf merges it: the repeated fields add up —
+ * their concatenation — protobuf merges it: each singular field is in one
+ * part only, the repeated ones add up —
  * as onrp.cloud.UplinkEnvelope.gateway_settings, retained, on
  * tb/<gw>/gw/settings. Used by the radio (nanopb), the host (nanopb) and
  * the cloud (protobufjs). Append-only once shipped (proto/README.org).
@@ -20,6 +22,8 @@
 syntax = "proto3";
 
 package onrp.settings;
+
+import "mac-config_001.proto";
 
 // What a running network cannot change (struct onrp_mac_fixed and the
 // buffers; firmware/stack/Kconfig.conf).
@@ -37,20 +41,31 @@ message Fixed {
 // One runtime key the cloud may set (doc/stack/mac.org, Configuration;
 // "airtime.<policy>.<field>" for an airtime policy's tunable field;
 // "report_interval_s" for the apps').
-message Key {
-  string name    = 1;
-  sint32 initial = 2; // the settings file's
-  sint32 value   = 3; // the running one
-  sint32 min     = 4; // the safe range
-  sint32 max     = 5;
-  // A key with coded values (TS 103 636-4 code tables): only these.
-  repeated sint32 allowed = 6;
+// The apps' settings the network hands out (Kconfig.apps): named and
+// numbered as the MAC's (rule C2, never a name on a link).
+message AppConfig {
+  optional uint32 report_interval_s = 1; // a node reports every (C1)
+  optional uint32 diag_interval_s   = 2; // a diagnostics round every (plan 6.3b)
 }
 
+// Every setting by its field (plan 4.5d-3a): the settings file's value,
+// the running one and the safe range, each a whole message. The radio
+// sends them in several parts, the host its own: each field below is in
+// exactly one part, the coded lists add up.
 message Settings {
   string conf_name      = 1; // the radio's settings file
   Fixed  fixed          = 2;
-  repeated Key keys     = 3; // the MAC's runtime keys
+  reserved 3;                // keys by name (until 4.5d-3a)
   string host_conf_name = 4; // the host's settings file: the same name
-  repeated Key app      = 5; // the apps' settings the network hands out
+  reserved 5;                // the apps' keys by name (until 4.5d-3a)
+  onrp.cfg.MacConfig mac_initial = 6; // the settings file's
+  onrp.cfg.MacConfig mac_value   = 7; // the running one
+  onrp.cfg.MacConfig mac_min     = 8; // the safe range
+  onrp.cfg.MacConfig mac_max     = 9;
+  // A field with coded values (TS 103 636-4 code tables): only these.
+  repeated onrp.cfg.Coded mac_coded = 10;
+  AppConfig app_initial = 11; // the host's: its settings file's
+  AppConfig app_value   = 12; // the running one (the network's)
+  AppConfig app_min     = 13;
+  AppConfig app_max     = 14;
 }

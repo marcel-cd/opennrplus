@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { NetworkConfigChange, NetworkParamsImport } from '@opennrplus/shared';
+import { type MacConfig, NetworkConfigChange, NetworkParamsImport } from '@opennrplus/shared';
 import { onrp } from '@opennrplus/shared/proto';
 import { describe, expect, it } from 'vitest';
 import { newJoinKey } from '../gateways/join-network.js';
@@ -19,8 +19,17 @@ const config = {
   networkId: 0xb65f445c,
   version: 7,
   channel: 1665,
-  // radio.mcs: stored before plan 4.10 made it fixed, not sent.
-  mac: { 'radio.tx_power_dbm': 14, 'beacon.cluster_period_ms': 1000, 'radio.mcs': 3 },
+  // harq.max_retx: a field these gateways do not report (another
+  // firmware generation): not sent.
+  mac: {
+    radio: { txPowerDbm: 14 },
+    harq: { maxRetx: 3 },
+    beacon: { clusterPeriodMs: 1000 },
+    airtime: [
+      { policy: 2, field: 1, value: 40 },
+      { policy: 1, field: 2, value: 3 },
+    ],
+  } as MacConfig,
   reportIntervalS: 60,
   joinKeyFingerprint: null,
   keyIndex: 0,
@@ -28,9 +37,16 @@ const config = {
 };
 
 describe('NetworkConfig for a gateway', () => {
-  it('carries the network, its Long RD ID and the MAC keys set, sorted', () => {
-    // The keys the gateways report (plan 4.10b): radio.mcs no more.
-    const known = new Set(['radio.tx_power_dbm', 'beacon.cluster_period_ms']);
+  it('carries the network, its Long RD ID and the MacConfig set, numbered', () => {
+    // What the gateways report (plan 4.10b): no harq group.
+    const known: MacConfig = {
+      radio: { txPowerDbm: 23 },
+      beacon: { clusterPeriodMs: 32000 },
+      airtime: [
+        { policy: 1, field: 2, value: 255 },
+        { policy: 2, field: 1, value: 255 },
+      ],
+    };
     const c = buildNetworkConfig(params, config, 1, new Date(1_796_000_000_000), undefined, known);
     const bytes = onrp.cloud.DownlinkEnvelope.encode({ networkConfig: c }).finish();
     const back = onrp.cloud.DownlinkEnvelope.decode(bytes).networkConfig!;
@@ -40,9 +56,15 @@ describe('NetworkConfig for a gateway', () => {
     expect(back.channel).toBe(1665);
     expect(Buffer.from(back.macIntegrityKey!).toString('hex')).toBe('11'.repeat(16));
     expect(Buffer.from(back.macCipherKey!).toString('hex')).toBe('22'.repeat(16));
-    expect(back.mac!.map((m) => [m.key, m.value])).toEqual([
-      ['beacon.cluster_period_ms', 1000],
-      ['radio.tx_power_dbm', 14],
+    const mac = back.macConfig!;
+    expect(mac.version).toBe(7);
+    expect(mac.radio?.txPowerDbm).toBe(14);
+    expect(mac.beacon?.clusterPeriodMs).toBe(1000);
+    expect(onrp.cfg.Radio.toObject(mac.radio as onrp.cfg.Radio)).toEqual({ txPowerDbm: 14 });
+    // The airtime by policy number, sorted: the same bytes for the same configuration.
+    expect(mac.airtime?.map((a) => [a.policy, a.field, a.value])).toEqual([
+      [1, 2, 3],
+      [2, 1, 40],
     ]);
     // the nodes' report interval for the Join Response (C1, plan 5.3)
     expect(back.reportIntervalS).toBe(60);
@@ -58,8 +80,8 @@ describe('NetworkConfig for a gateway', () => {
     const back = onrp.cloud.NetworkConfig.decode(onrp.cloud.NetworkConfig.encode(c).finish());
     expect(back.channel ?? null).toBeNull();
     expect(back.reportIntervalS).toBe(0);
-    // Without a gateway's report (null): every key stored.
-    expect(back.mac!.length).toBe(3);
+    // Without a gateway's report (null): everything stored.
+    expect(back.macConfig?.harq?.maxRetx).toBe(3);
     // Channel 0 set by the operator: the radio scans (sent, not absent).
     const scan = buildNetworkConfig(params, { ...config, channel: 0 }, 1, new Date());
     const b2 = onrp.cloud.NetworkConfig.decode(onrp.cloud.NetworkConfig.encode(scan).finish());
@@ -103,37 +125,44 @@ describe('NetworkConfig for a gateway', () => {
   it('keeps negative values (sint32)', () => {
     const c = buildNetworkConfig(
       params,
-      { ...config, mac: { 'radio.tx_power_dbm': -12 } },
+      { ...config, mac: { radio: { txPowerDbm: -12 } } },
       1,
       new Date(),
     );
     const back = onrp.cloud.NetworkConfig.decode(onrp.cloud.NetworkConfig.encode(c).finish());
-    expect(back.mac![0]!.value).toBe(-12);
+    expect(back.macConfig?.radio?.txPowerDbm).toBe(-12);
   });
 });
 
 describe('what the operator may change', () => {
-  it('takes key names, null for the file, a channel', () => {
+  it('takes fields by group, null for the file, airtime by numbers, a channel', () => {
     expect(
       NetworkConfigChange.safeParse({
         channel: 1667,
         reportIntervalS: null,
-        mac: {
-          'beacon.cluster_period_ms': 1000,
-          'radio.tx_power_dbm': null,
-          // An airtime policy's field, of any policy (plan 4.7).
-          'airtime.sensor.repetition': 20,
-          'airtime.default.always_listen': 1,
-        },
+        mac: { beacon: { clusterPeriodMs: 1000 }, radio: { txPowerDbm: null } },
+        // An airtime policy's field by its numbers (plan 4.7, 4.5d-3a).
+        airtime: [
+          { policy: 4, field: 1, value: 20 },
+          { policy: 0, field: 3, value: null },
+        ],
       }).success,
     ).toBe(true);
   });
 
-  it('refuses what is no key name (which keys exist: the settings, settings.spec.ts)', () => {
-    for (const key of ['version', 'nodot', 'Upper.case', 'a.b.c.d', '.x', 'x.', 'beacon.Period']) {
-      expect(NetworkConfigChange.safeParse({ mac: { [key]: 1 } }).success, key).toBe(false);
+  it('refuses what is no structure (which fields exist: the settings, settings.spec.ts)', () => {
+    const bad = [
+      { mac: { 'beacon.cluster_period_ms': 1 } },
+      { mac: { beacon: 1 } },
+      { mac: { Beacon: { clusterPeriodMs: 1 } } },
+      { mac: { beacon: { cluster_period_ms: 1 } } },
+      { airtime: [{ policy: 'battery', field: 1, value: 1 }] },
+      { airtime: [{ policy: 1, field: 4, value: 1 }] },
+      { colour: 'red' },
+    ];
+    for (const b of bad) {
+      expect(NetworkConfigChange.safeParse(b).success, JSON.stringify(b)).toBe(false);
     }
-    expect(NetworkConfigChange.safeParse({ colour: 'red' }).success).toBe(false);
   });
 
   it('checks an import of the Network ID and keys', () => {

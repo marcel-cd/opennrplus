@@ -41,6 +41,7 @@ static uint8_t big[150];
 
 /* The network's part length (test_fixed): 2 subslots, as the firmware 4. */
 static const struct onrp_airtime_policy listening = {
+	.id = 11,
 	.name = "listening",
 	.label = "Always listening",
 	.link = {.repetition = 0,
@@ -50,18 +51,21 @@ static const struct onrp_airtime_policy listening = {
 };
 
 static const struct onrp_airtime_policy ra_only = {
+	.id = 12,
 	.name = "ra_only",
 	.label = "Random access only",
 	.link = {.repetition = 0, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1},
 };
 
 static const struct onrp_airtime_policy long5 = {
+	.id = 13,
 	.name = "long5",
 	.label = "Parts of 5 subslots",
 	.link = {.repetition = 100, .length = 5, .listen_every = 1},
 };
 
 static const struct onrp_airtime_policy sensor = {
+	.id = 14,
 	.name = "sensor",
 	.label = "Sensors",
 	.link = {.repetition = 50, .length = 3, .listen_every = 1},

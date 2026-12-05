@@ -10,8 +10,8 @@
  * at every link-up, `?F` and change (doc/gateway/host-link.org):
  *   - the network: Network ID, the sink's Long RD ID, the MAC keys, the
  *     channel — the `!F` frame;
- *   - the MAC configuration keys that differ from the firmware defaults
- *     (rule C2, doc/stack/mac.org) — `!C` frames;
+ *   - the MAC configuration (rule C2, doc/stack/mac.org): the cloud's
+ *     onrp.cfg.MacConfig as it came, the fields the operator set — `!C`;
  *   - the join part (plan 3.4c): the network's join key and this
  *     gateway's block of Long RD IDs, for the join server
  *     (net_config_join.c, NETCFG_EVENT_JOIN when it changes).
@@ -26,9 +26,9 @@
 
 #include "esp_err.h"
 
+#include <onrp/mac/config_pb.h>
+
 #define NET_CONFIG_KEY_LEN     16
-#define NET_CONFIG_MAC_MAX     64  /* configuration keys at most: 34 fixed and airtime policy fields (plan 4.7) */
-#define NET_CONFIG_MAC_KEY_MAX 40  /* characters of a key's name */
 
 /* The network part: `!F`. */
 typedef struct {
@@ -39,17 +39,12 @@ typedef struct {
 	uint16_t channel;    /* 0 = the radio scans */
 } net_config_net_t;
 
-/* One MAC configuration key by name ("beacon.cluster_period_ms"). */
+/* The MAC configuration part: `!C` (plan 4.5d-3a) — an encoded
+ * onrp.cfg.MacConfig, numbered, never by name; its version the
+ * NetworkConfig's. */
 typedef struct {
-	char    key[NET_CONFIG_MAC_KEY_MAX + 1];
-	int32_t value;
-} net_config_kv_t;
-
-/* The MAC configuration part: `!C`. */
-typedef struct {
-	uint32_t        version;  /* the cloud's configuration version, 0 = none */
-	uint8_t         count;
-	net_config_kv_t kv[NET_CONFIG_MAC_MAX];
+	uint16_t len; /* 0: none set, the firmware's */
+	uint8_t  pb[ONRP_MAC_CFG_PB_MAX];
 } net_config_mac_t;
 
 /* The join part (plan 3.4c), and what the join server tells each node

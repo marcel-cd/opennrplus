@@ -3,7 +3,9 @@
 The UART link between the gateway host (ESP32, =firmware/gateway/host=) and
 the gateway radio (nRF9151, =firmware/gateway/radio=): SLIP frames with a
 CRC-16, each starting with a one-byte frame type. This document lists every
-frame type. Link version: *7* (since 4.10b: =!S= the settings; version 6,
+frame type. Link version: *8* (since 4.5d-3a: =!C= and =!S= carry the
+settings as numbered protobuf messages, =!A= each policy's id; version 7,
+since 4.10b: =!S= the settings; version 6,
 since 6.2: =?D= / =!D= diagnostics; version 5, since 4.7: =!A= the airtime
 policies; version 4, since 5.5: =!K= the MAC key pairs by Key Index; version
 3, since 4.9: =!J= joining open / closed; version 2, since 4.3a: =M=, =D= and
@@ -41,24 +43,28 @@ the tag of an application frame. Multi-byte integers are little-endian.
   - /Meaning/: Link version, radio firmware version, modem firmware version.
     Also sent unsolicited at radio boot
 - radio → host :: - /Frame/: =!A=
-  - /Payload/: =count(1)= { =name_len(1)= =name= =label_len(1)= =label=
-    =tunable(1)= =repetition(1)= =length(1)= =listen_every(1)=
+  - /Payload/: =count(1)= { =id(1)= =name_len(1)= =name= =label_len(1)=
+    =label= =tunable(1)= =repetition(1)= =length(1)= =listen_every(1)=
     =always_listen(1)= } × count
   - /Meaning/: The radio's airtime policies (plan 4.7, =doc/stack/mac.org=
-    “Airtime policies”): the stack's =default= and the network app's, at most
-    8; name at most 15 characters, label 31; =tunable= bits 0 repetition, 1
-    length, 2 listen_every, 3 always_listen. After every =!V=. The host takes
-    them to the cloud in its =gw/status=
+    “Airtime policies”): the stack's =default= (id 0) and the network app's,
+    at most 8; =id= the policy's number in the configuration
+    (=onrp.cfg.Airtime=), name (at most 15 characters) and label (31) for
+    people; =tunable= bits 0 repetition, 1 length, 2 listen_every, 3
+    always_listen. After every =!V=. The host takes them to the cloud in its
+    =gw/status=
 - radio → host :: - /Frame/: =!S=
   - /Payload/: =index(1)= =total(1)= =part[]=
-  - /Meaning/: What the radio was built with (plan 4.10b,
+  - /Meaning/: What the radio was built with (plan 4.10b, 4.5d-3a;
     =doc/stack/settings.org=): =part= one encoded =onrp.settings.Settings=
-    (=proto/settings_001.proto=) — the first with the settings file's name
-    and the fixed settings, every part as many runtime keys (the file's value,
-    the running one, the safe range, a coded key's allowed values) as fit a
-    frame; =index= of =total=, in order. After every =!V= and after a =!C= was
-    applied. The host concatenates the parts (protobuf merges them), adds its
-    own and publishes =gw/settings=, retained
+    (=proto/settings_001.proto=) made of pieces, as many as fit a frame — the
+    settings file's name and the fixed settings; the MAC configuration as
+    four whole =onrp.cfg.MacConfig= (the file's, the running, the lowest and
+    the highest safe values); each coded field's values (=onrp.cfg.Coded=).
+    Every singular field is in one piece only; =index= of =total=, in order.
+    After every =!V= and after a =!C= was applied. The host concatenates the
+    parts (protobuf merges them), adds its own and publishes =gw/settings=,
+    retained
 - host → radio :: - /Frame/: =?D=
   - /Payload/: =seq(4)=
   - /Meaning/: Diagnostics (plan 6.2, =doc/stack/diagnostics.org=): a round,
@@ -78,7 +84,7 @@ the tag of an application frame. Multi-byte integers are little-endian.
   - /Meaning/: Network configuration
 - host → radio :: - /Frame/: =!C=
   - /Payload/: see below
-  - /Meaning/: MAC configuration keys (rule C2, plan 2.4)
+  - /Meaning/: The MAC configuration (rule C2, plan 2.4, 4.5d-3a)
 - host → radio :: - /Frame/: =!J=
   - /Payload/: =seconds(4)=
   - /Meaning/: Joining open for that long (plan 4.9, J1): 0 closed, 0xFFFFFFFF
@@ -116,31 +122,35 @@ Where the host has the values: the cloud's retained =NetworkConfig= on
 without cloud, the dev shell =radio-net set= — the next =NetworkConfig=
 replaces that.
 
-=!C=, the MAC configuration keys that differ from the firmware defaults
-(=doc/stack/mac.org=, Configuration), by name, in one or more frames:
+=!C=, the MAC configuration (=doc/stack/mac.org=, Configuration): the cloud's
+=onrp.cfg.MacConfig= (=proto/mac-config_001.proto=) as it came in
+=NetworkConfig.mac_config=, in one frame — never names:
 
 #+begin_example
- 0   1   2      3..6     7      then count × { key_len(1)  key[key_len]  value(4) }
-'!' 'C'  flags  version  count
+ 0   1   2..
+'!' 'C'  MacConfig (encoded, at most 384 octets)
 #+end_example
 
-- =flags=: bit 0 the first frame of a set — the radio starts from its
-  firmware defaults; bit 1 the last — the set is complete. The host keeps a
-  frame under 400 bytes.
-- =version=: the cloud's configuration version; every frame of a set has the
-  same.
-- =value=: signed, little-endian; =key=: ASCII, at most 40 characters.
+- The fields the operator set; an absent one is the firmware's (its settings
+  file's). Its =version= is the =NetworkConfig='s.
+- The airtime settings by the policy's id and the field's number
+  (=onrp.cfg.Airtime=, the ids of =!A=).
+- 384 octets (=ONRP_MAC_CFG_PB_MAX=) hold the largest valid configuration,
+  every field at its highest (299 octets, the stack's test); the host refuses
+  a larger one.
 
-The radio applies a complete set at runtime (=onrp_mac_config_set()=: new
-beacon periods from the next Cluster Beacon on) or, with the MAC down, at its
-next start. Refused as a whole when a value is out of range or the set does
-not validate (the running configuration stays); an unknown key is skipped with
-a warning — so is what a running network cannot change (MCS, door, security
-mode, a policy's length: the settings file, plan 4.10); =radio.channel= (comes
-with =!F=) and =version= are not taken. =!A= reports a policy's length as the
-link gets it (0, the network's, as the settings file's). The host sends the
-stored set after every =!F=; none stored (no =NetworkConfig= yet): no =!C=,
-the radio keeps its own (=mac set= on its shell).
+The radio puts the fields onto its firmware defaults and applies the result
+at runtime (=onrp_mac_config_set()=: new beacon periods from the next Cluster
+Beacon on) or, with the MAC down, at its next start. Refused as a whole when a
+value is out of its range or the result does not validate (the running
+configuration stays); an airtime setting of a policy the radio does not have
+is skipped with a warning. What a running network cannot change (MCS, door,
+security mode, a policy's length: the settings file, plan 4.10) has no field;
+=radio.channel= is not taken (it comes with =!F=). =!A= reports a policy's
+length as the link gets it (0, the network's, as the settings file's). The
+host sends the stored message after every =!F=; none stored (no
+=NetworkConfig= yet): no =!C=, the radio keeps its own (=mac set= on its
+shell).
 
 =!K= (68 bytes including the tag), right after every =!F=:
 

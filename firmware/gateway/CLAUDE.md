@@ -43,7 +43,9 @@ open` or the Olimex button BUT1) reaches the radio as `!J` (plan 4.9,
 link version 3; version 4 adds `!K`, the MAC key pairs by Key Index of
 a rekey, plan 5.5; version 5 `!A`, the airtime policies, plan 4.7;
 version 6 `?D` / `!D`, the diagnostics, plan 6.2; version 7 `!S`, what
-the radio was built with, plan 4.10b): only then do the beacons announce joining and the FT
+the radio was built with, plan 4.10b; version 8 `!C` / `!S` as numbered
+protobuf settings, `onrp.cfg.MacConfig`, and `!A` with each policy's id,
+plan 4.5d-3a): only then do the beacons announce joining and the FT
 take pledges (`mac status`: `joining open, … s left`). The operator
 opens joining from the UI too (Remote, plan 3.4d2: `tb/<gw>/join/cmd`,
 an unknown node waits as pending until approved); `join close` closes

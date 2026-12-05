@@ -38,7 +38,7 @@ esp_err_t slip_bridge_init(void);
  */
 esp_err_t slip_bridge_send(const uint8_t *data, size_t len);
 
-#define SLIP_LINK_VERSION       7u  /* 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define SLIP_LINK_VERSION       8u  /* 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define SLIP_NET_KEY_LEN        16u
 #define SLIP_RADIO_FW_MAX       24u   /* = GatewayStatus.radio_firmware */
 
@@ -50,14 +50,11 @@ esp_err_t slip_bridge_send(const uint8_t *data, size_t len);
  * channel (0 = scan). NULL keys go out as 16 zero bytes; with a zero ID
  * or zero keys the radio keeps its MAC down. Idempotent on the radio.
  */
-/* `!C` frames: the MAC configuration keys that differ from the radio's
- * defaults (doc/gateway/host-link.org), as many per frame as fit; the
- * first frame tells the radio to start from its defaults, the last one
- * to apply. n = 0: one frame, back to the defaults. Key names of up to
- * SLIP_MAC_KEY_MAX characters. */
-#define SLIP_MAC_KEY_MAX 40u
-esp_err_t slip_bridge_send_mac_config(uint32_t version, const char *const keys[],
-                                      const int32_t values[], unsigned n);
+/* `!C`: the MAC configuration, the cloud's encoded onrp.cfg.MacConfig
+ * (doc/gateway/host-link.org, plan 4.5d-3a), at most ONRP_MAC_CFG_PB_MAX
+ * octets; the radio puts its fields onto its defaults and applies them.
+ * len 0: back to the defaults. */
+esp_err_t slip_bridge_send_mac_config(const uint8_t *pb, size_t len);
 
 /* `!J`: joining open at the radio's FT for `seconds` — the Joining
  * Information IE in its beacons, pledges taken (plan 4.9, J1) — 0
@@ -117,7 +114,8 @@ void slip_bridge_radio_fw_version(char *out, size_t out_size);
 /** One of the radio's airtime policies from its `!A` (plan 4.7). */
 #define SLIP_AIRTIME_MAX 8u
 typedef struct {
-    char    name[16];         /* [a-z0-9_], the keys' `airtime.<name>.<field>` */
+    uint8_t id;               /* its number in the configuration (onrp.cfg.Airtime) */
+    char    name[16];         /* [a-z0-9_], for people */
     char    label[32];
     uint8_t tunable;          /* bit 0 repetition, 1 length, 2 listen_every, 3 always_listen */
     uint8_t repetition;       /* frames between allocations; 0: random access only */

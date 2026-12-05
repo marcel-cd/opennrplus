@@ -33,6 +33,19 @@ if(CONFIG_ONRP_STACK)
   endif()
   zephyr_library_sources_ifdef(CONFIG_ONRP_MAC_ZEPHYR ${ONRP_MAC_ZEPHYR_SOURCES})
 
+  # The MAC configuration as protobuf (rule C2, plan 4.5d-3a): the stack
+  # generates proto/mac-config_001.proto once; apps whose protos import it
+  # find mac-config_001.pb.h on the include path.
+  if(CONFIG_ONRP_MAC_CONFIG_PB)
+    list(APPEND CMAKE_MODULE_PATH ${ZEPHYR_BASE}/modules/nanopb)
+    include(nanopb)
+    set(NANOPB_IMPORT_DIRS ${CMAKE_CURRENT_LIST_DIR}/../../proto)
+    zephyr_nanopb_sources(${ZEPHYR_CURRENT_LIBRARY}
+      ${CMAKE_CURRENT_LIST_DIR}/../../proto/mac-config_001.proto)
+    zephyr_include_directories(${CMAKE_CURRENT_BINARY_DIR})
+    zephyr_library_sources(${CMAKE_CURRENT_LIST_DIR}/src/mac/config/cfg_pb.c)
+  endif()
+
   # DLC / CVG codecs and the data service on the MAC (plain C,
   # src/net/sources.cmake; 4.3a, doc/stack/dlc.org).
   include(${CMAKE_CURRENT_LIST_DIR}/src/net/sources.cmake)

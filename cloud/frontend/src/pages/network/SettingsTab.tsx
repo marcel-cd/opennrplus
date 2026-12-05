@@ -2,11 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  CHANNEL_KEY,
+  CHANNEL_REF,
   changeProblems,
+  macField,
   type NetworkConfigChange,
-  REPORT_INTERVAL_KEY,
-  type SettingKey,
+  REPORT_INTERVAL_REF,
+  type Setting,
+  type SettingRef,
+  sameRef,
+  settingsOf,
 } from '@opennrplus/shared';
 import { useState } from 'react';
 import { DiagIntervalCard } from '../../components/network/DiagIntervalCard.js';
@@ -21,8 +25,14 @@ import {
 import { ApiError } from '../../lib/api.js';
 import { GROUPS, groupOf, keyText } from '../../lib/keys.js';
 
-/** Drafts by key name: a value, or null back to the file's. */
-type Drafts = Record<string, number | null>;
+/** A setting not applied yet: a value, or null back to the file's. */
+interface Draft {
+  ref: SettingRef;
+  value: number | null;
+}
+/** The drafts by setting (React's keys only). */
+type Drafts = Record<string, Draft>;
+const keyOf = (r: SettingRef) => JSON.stringify(r);
 
 /** What the operator may change, and what is fixed in the firmware (plans 4.10, 4.10b, 6.3e). */
 export function SettingsTab() {
@@ -37,41 +47,49 @@ export function SettingsTab() {
         <Empty title="Loading…" />
       </Card>
     );
-  const label = (p: string) => policies.find((x) => x.name === p)?.label ?? p;
-  const report = view.app.find((k) => k.name === REPORT_INTERVAL_KEY);
-  const keys: SettingKey[] = [...view.keys, ...(report ? [report] : [])];
-  const current = (k: SettingKey) =>
-    k.name === CHANNEL_KEY
-      ? (net.channel ?? k.initial)
-      : k.name === REPORT_INTERVAL_KEY
-        ? (net.reportIntervalS ?? k.initial)
-        : (net.mac[k.name] ?? k.value);
-  const isSet = (k: SettingKey) =>
-    k.name === CHANNEL_KEY
-      ? net.channel != null
-      : k.name === REPORT_INTERVAL_KEY
-        ? net.reportIntervalS != null
-        : k.name in net.mac;
+  const label = (id: number) => policies.find((x) => x.id === id)?.label ?? `Policy ${id}`;
+  // The diagnostics interval has a card of its own.
+  const rows = settingsOf(view).filter(
+    (s) => s.ref.kind !== 'app' || sameRef(s.ref, REPORT_INTERVAL_REF),
+  );
+  /** What the operator stored for a setting, if anything. */
+  const stored = (r: SettingRef): number | undefined => {
+    if (sameRef(r, CHANNEL_REF)) return net.channel ?? undefined;
+    if (sameRef(r, REPORT_INTERVAL_REF)) return net.reportIntervalS ?? undefined;
+    if (r.kind === 'mac') return macField(net.mac, r.group, r.field);
+    if (r.kind === 'airtime') {
+      const a = net.mac.airtime?.find((x) => x.policy === r.policy && x.field === r.field);
+      return a?.value ?? undefined;
+    }
+    return undefined;
+  };
+  const own = (s: Setting) => sameRef(s.ref, CHANNEL_REF) || sameRef(s.ref, REPORT_INTERVAL_REF);
+  const current = (s: Setting) => stored(s.ref) ?? (own(s) ? s.initial : s.value);
+  const isSet = (s: Setting) => stored(s.ref) !== undefined;
   const toChange = (): NetworkConfigChange => {
     const c: NetworkConfigChange = {};
-    const mac: Record<string, number | null> = {};
-    for (const [name, v] of Object.entries(drafts)) {
-      if (name === CHANNEL_KEY) c.channel = v;
-      else if (name === REPORT_INTERVAL_KEY) c.reportIntervalS = v;
-      else mac[name] = v;
+    const mac: Record<string, Record<string, number | null>> = {};
+    const airtime: NonNullable<NetworkConfigChange['airtime']> = [];
+    for (const { ref, value } of Object.values(drafts)) {
+      if (sameRef(ref, CHANNEL_REF)) c.channel = value;
+      else if (sameRef(ref, REPORT_INTERVAL_REF)) c.reportIntervalS = value;
+      else if (ref.kind === 'mac') mac[ref.group] = { ...mac[ref.group], [ref.field]: value };
+      else if (ref.kind === 'airtime')
+        airtime.push({ policy: ref.policy, field: ref.field, value });
     }
     if (Object.keys(mac).length) c.mac = mac;
+    if (airtime.length) c.airtime = airtime;
     return c;
   };
   const n = Object.keys(drafts).length;
   const problems = n ? changeProblems(view, toChange()) : [];
   const err = apply.error instanceof ApiError ? apply.error.message : null;
   const f = view.fixed;
-  const draft = (name: string, v: number | null | undefined) =>
+  const draft = (ref: SettingRef, v: number | null | undefined) =>
     setDrafts((d) => {
       const next = { ...d };
-      if (v === undefined) delete next[name];
-      else next[name] = v;
+      if (v === undefined) delete next[keyOf(ref)];
+      else next[keyOf(ref)] = { ref, value: v };
       return next;
     });
 
@@ -116,20 +134,20 @@ export function SettingsTab() {
       </Card>
 
       {GROUPS.map((g) => {
-        const ks = keys.filter((k) => groupOf(k.name) === g.title);
+        const ks = rows.filter((s) => groupOf(s.ref) === g.title);
         if (!ks.length) return null;
         return (
           <Card flush key={g.title} title={g.title}>
-            {ks.map((k) => (
+            {ks.map((s) => (
               <SettingRow
-                key={k.name}
-                k={k}
-                text={keyText(k.name, label)}
-                current={current(k)}
-                set={isSet(k)}
-                draft={drafts[k.name]}
-                onDraft={(v) => draft(k.name, v)}
-                onReset={() => draft(k.name, isSet(k) ? null : undefined)}
+                key={keyOf(s.ref)}
+                k={s}
+                text={keyText(s.ref, label)}
+                current={current(s)}
+                set={isSet(s)}
+                draft={drafts[keyOf(s.ref)]?.value}
+                onDraft={(v) => draft(s.ref, v)}
+                onReset={() => draft(s.ref, isSet(s) ? null : undefined)}
               />
             ))}
           </Card>

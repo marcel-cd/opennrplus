@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
+import { AIRTIME_LISTEN_EVERY, AIRTIME_REPETITION } from '@opennrplus/shared';
 import { Link } from '@tanstack/react-router';
 import { FrameLegend, FrameStrip } from '../../components/network/FrameStrip.js';
 import { Card, Empty, Hint } from '../../components/ui/Page.js';
 import { useAirtimePolicies, useNetworkSettings } from '../../hooks/api/network.js';
 import { useNetworkModel } from '../../hooks/useNetworkModel.js';
-import { framePlan, keyValue, reserved, slotShare, total } from '../../lib/airtime.js';
+import { framePlan, policyValue, reserved, running, slotShare, total } from '../../lib/airtime.js';
 import { bool, num, obj, sec, str } from '../../lib/diag.js';
 import { frames, pct } from '../../lib/format.js';
 
@@ -34,9 +35,8 @@ export function AirtimeTab() {
     share: slotShare(plan, num(alloc, 'repeat') ?? 0),
   }));
   const all = [...res, ...slotRows];
-  const rep = (name: string, p: number) => keyValue(settings, `airtime.${name}.repetition`) ?? p;
-  const listen = (name: string, p: number) =>
-    keyValue(settings, `airtime.${name}.listen_every`) ?? p;
+  const rep = (id: number, p: number) => policyValue(settings, id, AIRTIME_REPETITION) ?? p;
+  const listen = (id: number, p: number) => policyValue(settings, id, AIRTIME_LISTEN_EVERY) ?? p;
   return (
     <>
       <Card
@@ -127,7 +127,7 @@ export function AirtimeTab() {
         </Card>
         <Card title="Room for nodes">
           <p>
-            The gateway's child table holds <b>{keyValue(settings, 'assoc.max_children') ?? 32}</b>{' '}
+            The gateway's child table holds <b>{running(settings)?.assoc?.maxChildren ?? 32}</b>{' '}
             nodes (<span className="mono">assoc.max_children</span>).
           </p>
           <Hint>
@@ -154,8 +154,8 @@ export function AirtimeTab() {
             </thead>
             <tbody>
               {policies.map((p) => {
-                const r = rep(p.name, p.repetition);
-                const l = listen(p.name, p.listenEvery);
+                const r = rep(p.id, p.repetition);
+                const l = listen(p.id, p.listenEvery);
                 const users = nodes.filter((n) => str(n.child, 'policy') === p.name);
                 return (
                   <tr key={p.name}>

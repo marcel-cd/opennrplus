@@ -113,6 +113,13 @@
       "when": 1796295413687,
       "tag": "0015_diag_on",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796460922939,
+      "tag": "0016_mac_config_structured",
+      "breakpoints": true
     }
   ]
 }

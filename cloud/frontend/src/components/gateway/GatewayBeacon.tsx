@@ -3,7 +3,7 @@
 
 import type { NetworkSettingsView } from '@opennrplus/shared';
 import type { ReactNode } from 'react';
-import { keyValue } from '../../lib/airtime.js';
+import { running } from '../../lib/airtime.js';
 import { hex16, hex32 } from '../../lib/format.js';
 import { Card } from '../ui/Page.js';
 
@@ -54,14 +54,9 @@ export function GatewayBeacon({
   frame: number | null;
 }) {
   const f = settings?.fixed;
-  const cw = (n: string, base: number) => {
-    const v = keyValue(settings, n);
-    return v == null ? '—' : String(base * v);
-  };
-  const ms = (n: string) => {
-    const v = keyValue(settings, n);
-    return v == null ? '—' : `${v / 1000} s`;
-  };
+  const mac = running(settings);
+  const cw = (v: number | null | undefined, base: number) => (v == null ? '—' : String(base * v));
+  const ms = (v: number | null | undefined) => (v == null ? '—' : `${v / 1000} s`);
   const nid = networkId == null ? null : networkId >>> 0;
   return (
     <Card
@@ -72,7 +67,7 @@ export function GatewayBeacon({
       <div className="row">
         <div className="stack" style={{ gap: 8 }}>
           <span style={{ fontWeight: 600 }}>
-            Cluster beacon <span className="hint">· every {ms('beacon.cluster_period_ms')}</span>
+            Cluster beacon <span className="hint">· every {ms(mac?.beacon?.clusterPeriodMs)}</span>
           </span>
           <L kind="phy" t="Physical header" clause="PLCF type 1, 40 bits, 6.2.1">
             <span className="fld">
@@ -85,8 +80,7 @@ export function GatewayBeacon({
                 }
               />{' '}
               · Transmitter Short RD ID <B v={hex16(shortId)} /> · TX power{' '}
-              <B v={`${keyValue(settings, 'radio.tx_power_dbm') ?? '—'} dBm`} /> · DF MCS{' '}
-              <B v={f?.mcs ?? '—'} />
+              <B v={`${mac?.radio?.txPowerDbm ?? '—'} dBm`} /> · DF MCS <B v={f?.mcs ?? '—'} />
             </span>
           </L>
           <L kind="mac" t="MAC Header Type" clause="6.3.2">
@@ -111,18 +105,18 @@ export function GatewayBeacon({
           <L kind="ie" t="Cluster Beacon IE" clause="6.4.2.3">
             <span className="fld">
               SFN <B v={frame == null ? '[frame mod 256]' : frame % 256} /> · network beacon every{' '}
-              <B v={ms('beacon.network_period_ms')} /> · cluster beacon every{' '}
-              <B v={ms('beacon.cluster_period_ms')} /> · count to trigger{' '}
-              <B v={keyValue(settings, 'beacon.count_to_trigger') ?? '—'} /> · relative quality{' '}
-              <B v={`${keyValue(settings, 'beacon.rel_quality_db') ?? '—'} dB`} /> · minimum quality{' '}
-              <B v={`${keyValue(settings, 'beacon.min_quality_db') ?? '—'} dB`} />
+              <B v={ms(mac?.beacon?.networkPeriodMs)} /> · cluster beacon every{' '}
+              <B v={ms(mac?.beacon?.clusterPeriodMs)} /> · count to trigger{' '}
+              <B v={mac?.beacon?.countToTrigger ?? '—'} /> · relative quality{' '}
+              <B v={`${mac?.beacon?.relQualityDb ?? '—'} dB`} /> · minimum quality{' '}
+              <B v={`${mac?.beacon?.minQualityDb ?? '—'} dB`} />
             </span>
           </L>
           <L kind="ie" t="Random Access Resource IE" clause="6.4.3.4">
             <span className="fld">
-              every <B v={`${keyValue(settings, 'rach.every_frames') ?? '—'} frames`} /> ·{' '}
+              every <B v={`${mac?.rach?.everyFrames ?? '—'} frames`} /> ·{' '}
               <B v={`${f?.door ?? '—'} subslots`} /> · valid <B v="until changed" /> · CW min{' '}
-              <B v={cw('rach.cw_min_sig', 8)} /> · CW max <B v={cw('rach.cw_max_sig', 256)} /> ·
+              <B v={cw(mac?.rach?.cwMinSig, 8)} /> · CW max <B v={cw(mac?.rach?.cwMaxSig, 256)} /> ·
               answer within <B v="4 subslots" />
             </span>
             <span className="hint">
@@ -154,7 +148,7 @@ export function GatewayBeacon({
         </div>
         <div className="stack" style={{ gap: 8 }}>
           <span style={{ fontWeight: 600 }}>
-            Network beacon <span className="hint">· every {ms('beacon.network_period_ms')}</span>
+            Network beacon <span className="hint">· every {ms(mac?.beacon?.networkPeriodMs)}</span>
           </span>
           <span className="hint">
             Same physical header, MAC Header Type and Beacon header. In place of the Cluster Beacon
@@ -162,8 +156,8 @@ export function GatewayBeacon({
           </span>
           <L kind="ie" t="Network Beacon IE" clause="6.4.2.2">
             <span className="fld">
-              network beacon every <B v={ms('beacon.network_period_ms')} /> · cluster beacon every{' '}
-              <B v={ms('beacon.cluster_period_ms')} /> · next cluster channel · time to the next
+              network beacon every <B v={ms(mac?.beacon?.networkPeriodMs)} /> · cluster beacon every{' '}
+              <B v={ms(mac?.beacon?.clusterPeriodMs)} /> · next cluster channel · time to the next
               cluster beacon
             </span>
             <span className="hint">

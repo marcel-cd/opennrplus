@@ -42,6 +42,7 @@ package onrp.cloud;
 import "google/protobuf/timestamp.proto";
 import "mesh-messages_001.proto";
 import "diagnostics_001.proto";
+import "mac-config_001.proto";
 
 // MQTT downlink wrapper. Symmetric with UplinkEnvelope on the uplink
 // side. Exactly one of `payload` is set per frame; the topic axis and
@@ -156,9 +157,7 @@ message NetworkConfig {
   // Absent (plan 4.10b): the operator set none, the gateway's settings
   // file's (radio.channel).
   optional uint32 channel  = 6;
-  // MAC configuration keys (doc/stack/mac.org, Configuration) that differ
-  // from the firmware defaults; every key not listed has its default.
-  repeated ConfigValue mac = 7;
+  reserved 7; // the MAC configuration by key names (until plan 4.5d-3a)
   google.protobuf.Timestamp generated_at = 8;
   // The network's join key (doc/architecture.org J3, K1; plan 3.4c): the
   // P-256 private key (32 bytes) of the join servers, the same at every
@@ -180,6 +179,11 @@ message NetworkConfig {
   // the nodes (index key_index + 1 mod 4), the previous one in the grace
   // after the switch (key_index - 1 mod 4). Absent: only fields 3 / 4.
   MacKeyPair other_key     = 14;
+  // The MAC configuration (doc/stack/mac.org, Configuration; rule C2):
+  // the fields the operator set, each absent one the firmware's (its
+  // settings file's); its version that of this message. The gateway
+  // hands it to its radio as it is (`!C`).
+  onrp.cfg.MacConfig mac_config = 15;
 }
 
 // One MAC key pair under its Key Index (TS 103 636-4 5.9.1, 6.4.3.1).
@@ -197,12 +201,6 @@ message MacKeyPair {
 message JoinCommand {
   // How long: seconds; 0 closes it; 0xFFFFFFFF until closed.
   uint32 open_s = 1;
-}
-
-// One configuration key by its name ("beacon.cluster_period_ms").
-message ConfigValue {
-  string key   = 1;
-  sint32 value = 2;
 }
 
 // Cloud → gateway → leaf frame. Carries the verbatim mesh envelope

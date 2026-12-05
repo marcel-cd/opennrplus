@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define LINK_VERSION       7U /* 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define LINK_VERSION       8U /* 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define LINK_EUI64_LEN     8U
 #define LINK_KEY_LEN       16U
 
@@ -34,18 +34,11 @@ struct link_net_cfg {
 	uint16_t channel;         /* 0 = scan (-4 5.1) */
 };
 
-/* One MAC configuration key from the host (`!C`, plan 2.4). */
-#define LINK_MAC_CFG_MAX     64U /* the fixed keys (34) and airtime policy fields (4.7) */
-#define LINK_MAC_KEY_MAX     40U
-struct link_mac_kv {
-	char key[LINK_MAC_KEY_MAX + 1];
-	int32_t value;
-};
-
-/* The last complete `!C` set: up to `cap` keys into out, *version the
- * cloud's configuration version. Returns the number of keys, or -1 if
- * none came yet. */
-int link_mac_cfg_get(struct link_mac_kv *out, size_t cap, uint32_t *version);
+/* The last `!C` (plan 2.4, 4.5d-3a): the cloud's MAC configuration, an
+ * encoded onrp.cfg.MacConfig, into out (at most ONRP_MAC_CFG_PB_MAX
+ * octets, <onrp/mac/config_pb.h>). Returns its length, or -1 if none
+ * came yet. */
+int link_mac_cfg_get(uint8_t *out, size_t cap);
 
 struct link_stats {
 	uint32_t rx_frames;   /* good frames (CRC ok) */

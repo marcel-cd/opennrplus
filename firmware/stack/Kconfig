@@ -111,6 +111,16 @@ source "subsys/logging/Kconfig.template.log_config"
 
 endif # ONRP_MAC_ZEPHYR
 
+config ONRP_MAC_CONFIG_PB
+	bool "The MAC configuration as protobuf (MacConfig)"
+	default y if ONRP_NODE
+	select NANOPB
+	help
+	  proto/mac-config_001.proto to and from struct onrp_mac_cfg
+	  (onrp/mac/config_pb.h; rule C2): how settings travel — the host
+	  link, the settings report, the Join Response. The stack generates
+	  the message; mac-config_001.pb.h is on the include path.
+
 menuconfig ONRP_NODE
 	bool "The node on Zephyr"
 	depends on ONRP_MAC_ZEPHYR && ONRP_PHY_NRF91

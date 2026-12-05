@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { type SettingKey, settingProblem } from '@opennrplus/shared';
+import { type Setting, settingName, settingProblem } from '@opennrplus/shared';
 import type { KeyText } from '../../lib/keys.js';
 
 /**
- * One key: its plain name and what it does, the settings file's value and
- * the safe range, the value in use, and a field for a new one. `set`:
+ * One setting: its plain name and what it does, the settings file's value
+ * and the safe range, the value in use, and a field for a new one. `set`:
  * the operator set it (the file's otherwise); `draft`: not applied yet.
  */
 export function SettingRow({
@@ -18,7 +18,7 @@ export function SettingRow({
   onDraft,
   onReset,
 }: {
-  k: SettingKey;
+  k: Setting;
   text: KeyText;
   current: number;
   set: boolean;
@@ -28,7 +28,8 @@ export function SettingRow({
 }) {
   const shown = draft === undefined ? current : draft === null ? k.initial : draft;
   const problem = draft != null ? settingProblem(k, draft) : null;
-  const id = `key-${k.name}`;
+  const name = settingName(k.ref);
+  const id = `setting-${name.replace(/[^a-z0-9_]+/g, '-')}`;
   const range = k.allowed.length ? `one of ${k.allowed.join(', ')}` : `${k.min} to ${k.max}`;
   return (
     <div className={`setting${draft !== undefined ? ' changed' : ''}`}>
@@ -39,7 +40,7 @@ export function SettingRow({
         </label>
         {text.help && <span className="hint">{text.help}</span>}
         <span className="hint">
-          {range}; the settings file says {k.initial}. <span className="mono">{k.name}</span>
+          {range}; the settings file says {k.initial}. <span className="mono">{name}</span>
         </span>
         {problem && <span className="error-text">{problem}</span>}
       </div>

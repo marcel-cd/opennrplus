@@ -61,7 +61,10 @@ enum onrp_airtime_field {
 #define ONRP_AIRTIME_ALL    0x0DU
 
 struct onrp_airtime_policy {
-	const char *name;              /* [a-z0-9_], at most ONRP_AIRTIME_NAME_MAX */
+	/* Its number in the configuration (MacConfig.airtime, rule C2): the
+	 * app's, unique among the registered ones; 0 the stack's default. */
+	uint8_t id;
+	const char *name;              /* [a-z0-9_], at most ONRP_AIRTIME_NAME_MAX: for people */
 	const char *label;             /* for the UI, at most ONRP_AIRTIME_LABEL_MAX */
 	struct onrp_airtime_link link; /* its values unless the configuration sets one */
 	uint8_t tunable;               /* enum onrp_airtime_field: set by configuration */
@@ -95,6 +98,8 @@ int onrp_airtime_policy_register(const struct onrp_airtime_policy *p);
  * the tests, between scenarios). The selector stays. */
 void onrp_airtime_policies_reset(void);
 const struct onrp_airtime_policy *onrp_airtime_policy_find(const char *name);
+const struct onrp_airtime_policy *onrp_airtime_policy_by_id(uint8_t id);
+const struct onrp_airtime_policy *onrp_airtime_policy_by_id(uint8_t id);
 /* The i-th registered (0: default); NULL past the last. */
 const struct onrp_airtime_policy *onrp_airtime_policy_at(unsigned int i);
 

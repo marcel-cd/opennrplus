@@ -60,8 +60,10 @@ void mac_pt_sr_tick(struct onrp_mac *mac, uint64_t now)
 	struct onrp_mac_pt_state *pt = &mac->pt;
 	bool changed = pt->sr_sink != pt->ft.route_sink || pt->sr_id != pt->ft.sr.id;
 
+	/* A pledge registers nothing: its join link carries the join only
+	 * (rule J1); it registers as a member, after the join. */
 	if (mac->state != ONRP_MAC_STATE_SYNCED || pt->as.state != ONRP_MAC_ASSOC_DONE ||
-	    !pt->ft.has_sr) {
+	    !pt->ft.has_sr || mac->pledge) {
 		return;
 	}
 	if (!pt->sr_new && !changed && !mac_due(mac, pt->sr_due, now)) {
@@ -88,7 +90,7 @@ uint64_t mac_pt_sr_wake(const struct onrp_mac *mac)
 	const struct onrp_mac_pt_state *pt = &mac->pt;
 
 	return mac->state == ONRP_MAC_STATE_SYNCED && pt->as.state == ONRP_MAC_ASSOC_DONE &&
-			       pt->ft.has_sr
+			       pt->ft.has_sr && !mac->pledge
 		       ? pt->sr_due
 		       : 0;
 }

@@ -9,8 +9,10 @@
  * Checked before it is taken: a Network ID with neither its 24 MSB nor
  * its 8 LSB zero (TS 103 636-4 4.2.3.1), a Long RD ID of the sink that is
  * not reserved (4.2.3.2), both keys set. A message that fails keeps the
- * stored configuration. The MAC configuration keys go to the radio as
- * they are; the radio checks names and ranges.
+ * stored configuration. The MAC configuration (an onrp.cfg.MacConfig,
+ * plan 4.5d-3a) is kept and goes to the radio as it came; the radio
+ * checks its fields, the join server takes its join.* ones (join_cfg.c).
+ * One larger than a valid one fails the message.
  */
 
 #include <string.h>
@@ -35,29 +37,24 @@ static const char *TAG = "net_config";
 
 static bool s_subscribed;
 
-/* One ConfigValue of the repeated `mac` field into the scratch config. */
-static bool decode_kv(pb_istream_t *stream, const pb_field_t *field, void **arg)
+/* The `mac_config` field: its octets as they came, unread. */
+static bool read_mac(pb_istream_t *stream, const pb_field_t *field, void **arg)
 {
 	net_config_mac_t *m = *arg;
-	onrp_cloud_ConfigValue v = onrp_cloud_ConfigValue_init_zero;
+	size_t n = stream->bytes_left;
 
 	(void)field;
-	if (!pb_decode(stream, onrp_cloud_ConfigValue_fields, &v)) {
+	if (n > sizeof(m->pb)) {
+		ESP_LOGW(TAG, "a MAC configuration of %u octets: larger than a valid one",
+		         (unsigned)n);
 		return false;
 	}
-	if (m->count >= NET_CONFIG_MAC_MAX) {
-		ESP_LOGW(TAG, "more than %u MAC keys: %s dropped", NET_CONFIG_MAC_MAX, v.key);
-		return true;
-	}
-	strncpy(m->kv[m->count].key, v.key, NET_CONFIG_MAC_KEY_MAX);
-	m->kv[m->count].key[NET_CONFIG_MAC_KEY_MAX] = '\0';
-	m->kv[m->count].value = v.value;
-	m->count++;
-	return true;
+	m->len = (uint16_t)n;
+	return pb_read(stream, m->pb, n);
 }
 
 /* nanopb chose the network_config variant and cleared it: attach the
- * `mac` decoder (the pattern of device_roster.c). */
+ * `mac_config` reader (the pattern of device_roster.c). */
 static bool setup_cb(pb_istream_t *s, const pb_field_t *field, void **arg)
 {
 	(void)s;
@@ -65,8 +62,8 @@ static bool setup_cb(pb_istream_t *s, const pb_field_t *field, void **arg)
 		return true;
 	}
 	onrp_cloud_NetworkConfig *nc = field->pData;
-	nc->mac.funcs.decode = decode_kv;
-	nc->mac.arg = *arg;
+	nc->mac_config.funcs.decode = read_mac;
+	nc->mac_config.arg = *arg;
 	return true;
 }
 
@@ -150,7 +147,6 @@ static void on_network(const char *topic, size_t topic_len, const void *data,
 	};
 	memcpy(net.key_cipher, nc->mac_cipher_key, NET_CONFIG_KEY_LEN);
 	memcpy(net.key_integrity, nc->mac_integrity_key, NET_CONFIG_KEY_LEN);
-	mac.version = nc->version;
 	join = (net_config_join_t){
 		.has_key = nc->join_key.size == NET_CONFIG_JOIN_KEY_LEN,
 		.long_first = nc->long_rd_first,
@@ -170,10 +166,10 @@ static void on_network(const char *topic, size_t topic_len, const void *data,
 	}
 	/* Never log the keys. */
 	ESP_LOGI(TAG, "NetworkConfig v%u from the cloud: Network ID 0x%08x, sink 0x%08x, "
-	              "channel %u, %u MAC key(s), join key %s, Long RD IDs 0x%04x-0x%04x, "
+	              "channel %u, MAC configuration %u octets, join key %s, Long RD IDs 0x%04x-0x%04x, "
 	              "reports every %u s, MAC keys under Key Index %u%s",
 	         (unsigned)nc->version, (unsigned)net.network_id,
-	         (unsigned)net.sink_long_rd_id, (unsigned)net.channel, (unsigned)mac.count,
+	         (unsigned)net.sink_long_rd_id, (unsigned)net.channel, (unsigned)mac.len,
 	         join.has_key ? "set" : "none", (unsigned)join.long_first,
 	         (unsigned)join.long_last, (unsigned)join.report_interval_s,
 	         (unsigned)keys.seal_index,

@@ -10,7 +10,6 @@ import {
   type NetworkSettingsView,
   type NodeRegistryEntry,
 } from '@opennrplus/shared';
-import { appValue } from './airtime.js';
 
 /**
  * A node as the UI shows it: its `devices` row (the API's name) and its
@@ -40,7 +39,7 @@ export function nodeViews(devices: Device[] = [], reg: NodeRegistryEntry[] = [])
 
 /** How often the nodes report: the operator's, else the settings file's. */
 export function reportIntervalS(c?: NetworkConfigView, s?: NetworkSettingsView): number {
-  return c?.reportIntervalS ?? appValue(s, 'report_interval_s') ?? 60;
+  return c?.reportIntervalS ?? s?.app?.value.reportIntervalS ?? 60;
 }
 
 /** Reporting: heard within 3 report intervals (Problems uses the same). */

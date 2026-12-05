@@ -5,6 +5,7 @@ import { BadRequestException, ConflictException, Inject, Injectable } from '@nes
 import {
   changeProblems,
   GatewaySettingsReport,
+  type MacConfig,
   type NetworkConfigChange,
   type NetworkSettingsView,
 } from '@opennrplus/shared';
@@ -14,11 +15,12 @@ import { DB } from '../db/db.module.js';
 import { gateways } from '../db/schema/gateways.js';
 
 /**
- * What the gateways were built with (plan 4.10b, doc/stack/settings.org):
- * their settings file, the network's fixed settings and every key the
- * operator may set with the file's value, the running one and its safe
- * range — from their retained gw/settings. The cloud keeps no copy of the
- * keys: it shows these and checks the operator's changes against them.
+ * What the gateways were built with (plan 4.10b, 4.5d-3a,
+ * doc/stack/settings.org): their settings file, the network's fixed
+ * settings and every setting the operator may change — as whole
+ * MacConfig / AppConfig messages: the file's, the running, the safe range
+ * — from their retained gw/settings. The cloud keeps no copy: it shows
+ * these and checks the operator's changes against them.
  */
 @Injectable()
 export class SettingsService {
@@ -42,8 +44,8 @@ export class SettingsService {
     const out: NetworkSettingsView = {
       gateways: [],
       fixed: null,
-      keys: [],
-      app: [],
+      mac: null,
+      app: null,
       mismatch: [],
     };
     let first: GatewaySettingsReport | null = null;
@@ -71,19 +73,18 @@ export class SettingsService {
         out.mismatch.push(`${out.gateways[0]?.code}: radio and host built from different files`);
       }
       out.fixed = first.fixed;
-      out.keys = first.keys;
+      out.mac = first.mac;
       out.app = first.app;
     }
     return out;
   }
 
-  /** The names of the keys the gateways know (`mac`), null before a report. */
-  async keyNames(): Promise<Set<string> | null> {
-    const v = await this.view();
-    return v.gateways.length === 0 ? null : new Set(v.keys.map((k) => k.name));
+  /** What the gateways' MAC configuration has (its highest values), null before a report. */
+  async known(): Promise<MacConfig | null> {
+    return (await this.view()).mac?.max ?? null;
   }
 
-  /** The change fits the gateways' keys and safe ranges, else 400 / 409. */
+  /** The change fits the gateways' settings and safe ranges, else 400 / 409. */
   async check(change: NetworkConfigChange): Promise<void> {
     const v = await this.view();
     if (v.gateways.length === 0) {

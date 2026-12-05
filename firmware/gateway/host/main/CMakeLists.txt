@@ -29,6 +29,7 @@ set(PROTO_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/proto_gen")
 # Schemas generated as plain nanopb (no external imports).
 set(PROTO_GENERATIONS
     diagnostics_001
+    mac-config_001
     settings_001
     mesh-messages_001
     cloud-enrol_001
@@ -138,12 +139,13 @@ idf_component_register(
         "modules/join_server/join_registry.c"
         "modules/join_server/join_report.c"
         "modules/join_server/join_shell.c"
-        # The MAC configuration keys (C2), for the join.* ones: the
-        # defaults, names and checks shared with the radio and the node.
+        # The MAC configuration (C2), for its join.* fields: the defaults,
+        # the protobuf codec and the checks shared with the radio and the
+        # node.
         "../../../stack/src/mac/config/cfg_defaults.c"
-        "../../../stack/src/mac/config/cfg_keys.c"
         "../../../stack/src/mac/config/cfg_airtime.c"
         "../../../stack/src/mac/config/cfg_airtime_keys.c"
+        "../../../stack/src/mac/config/cfg_pb.c"
         "../../../stack/src/mac/pdu/codes.c"
         "modules/slip_fleet/slip_fleet.c"
         ${PROTO_GEN_SRCS}

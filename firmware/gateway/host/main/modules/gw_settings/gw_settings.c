@@ -6,9 +6,11 @@
  * @brief What the gateway was built with, to the cloud (plan 4.10b,
  *        doc/stack/settings.org), which keeps no copy of the keys: the
  *        radio's `!S` parts — encoded onrp.settings.Settings, unread —
- *        concatenated (protobuf merges them: the repeated keys add up),
- *        then the host's own part (its settings file's name, the apps'
- *        settings its join server hands out), published retained as
+ *        concatenated (protobuf merges them: each singular field is in
+ *        one part, the repeated ones add up), then the host's own part
+ *        (its settings file's name, the apps' settings it hands out as
+ *        onrp.settings.AppConfig: the file's, the running, the safe
+ *        range; plan 4.5d-3a), published retained as
  *        UplinkEnvelope.gateway_settings on tb/<gw>/gw/settings. Again
  *        whenever the radio sends them again (after `!V` — asked for at
  *        every broker connect — and after a configuration applied). In
@@ -58,36 +60,29 @@ static uint8_t *parts; /* the slip_rx task's */
 static size_t used;
 static unsigned next;
 
-static bool enc_key(pb_ostream_t *s, const pb_field_t *f, const onrp_settings_Key *k)
+/* The apps' settings (Kconfig.apps): the file's values, the running ones
+ * and their ranges, by field (rule C2). */
+static void app_part(onrp_settings_Settings *m)
 {
-	return pb_encode_tag_for_field(s, f) && pb_encode_submessage(s, onrp_settings_Key_fields, k);
-}
-
-/* The apps' keys (Kconfig.apps): the file's values and their ranges. */
-static bool enc_app(pb_ostream_t *s, const pb_field_t *f, void *const *arg)
-{
-	onrp_settings_Key k = {
-		.initial = CONFIG_ONRP_APP_REPORT_INTERVAL_S,
-		.value = CONFIG_ONRP_APP_REPORT_INTERVAL_S,
-		.min = REPORT_INTERVAL_MIN,
-		.max = REPORT_INTERVAL_MAX,
-	};
-	onrp_settings_Key d = {
-		.initial = CONFIG_ONRP_APP_DIAG_INTERVAL_S,
-		.value = CONFIG_ONRP_APP_DIAG_INTERVAL_S,
-		.min = DIAG_INTERVAL_MIN,
-		.max = DIAG_INTERVAL_MAX,
-	};
 	net_config_join_t j;
+	uint32_t report = CONFIG_ONRP_APP_REPORT_INTERVAL_S;
 
-	(void)arg;
-	strncpy(k.name, "report_interval_s", sizeof(k.name) - 1);
-	strncpy(d.name, "diag.interval_s", sizeof(d.name) - 1);
 	if (net_config_join_get(&j) && j.report_interval_s != 0U) {
-		k.value = (int32_t)j.report_interval_s;
+		report = j.report_interval_s;
 	}
 	memset(&j, 0, sizeof(j)); /* it held the network's join key */
-	return enc_key(s, f, &k) && enc_key(s, f, &d);
+	m->has_app_initial = m->has_app_value = m->has_app_min = m->has_app_max = true;
+	m->app_initial = (onrp_settings_AppConfig){
+		.has_report_interval_s = true, .report_interval_s = CONFIG_ONRP_APP_REPORT_INTERVAL_S,
+		.has_diag_interval_s = true, .diag_interval_s = CONFIG_ONRP_APP_DIAG_INTERVAL_S};
+	m->app_value = m->app_initial;
+	m->app_value.report_interval_s = report;
+	m->app_min = (onrp_settings_AppConfig){
+		.has_report_interval_s = true, .report_interval_s = REPORT_INTERVAL_MIN,
+		.has_diag_interval_s = true, .diag_interval_s = DIAG_INTERVAL_MIN};
+	m->app_max = (onrp_settings_AppConfig){
+		.has_report_interval_s = true, .report_interval_s = REPORT_INTERVAL_MAX,
+		.has_diag_interval_s = true, .diag_interval_s = DIAG_INTERVAL_MAX};
 }
 
 static void gateway_code(char *out, size_t cap)
@@ -110,7 +105,7 @@ static void publish(void)
 
 	memset(&host, 0, sizeof(host));
 	strncpy(host.host_conf_name, CONFIG_ONRP_CONF_NAME, sizeof(host.host_conf_name) - 1);
-	host.app.funcs.encode = enc_app;
+	app_part(&host);
 	if (out == NULL || !pb_encode(&s, onrp_settings_Settings_fields, &host)) {
 		ESP_LOGW(TAG, "host part: %s", out == NULL ? "no memory" : PB_GET_ERROR(&s));
 		free(out);

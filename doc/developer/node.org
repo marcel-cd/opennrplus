@@ -492,7 +492,10 @@ What the hooks get:
 - =onrp_node_setting_info(i, info)= :: the settings and their safe ranges
 
 - =onrp_airtime_policy_register(policy)= :: sink: one of your airtime policies
-  (before the start)
+  (before the start). Each has its own number, =id= (1–255; 0 is the stack's
+  default): the network's configuration sets a policy's fields by it, so keep
+  a policy's number once it is in use; its name and label are only for
+  people
 
 Errors are negative =errno= values: =-EAGAIN= not now (no link yet),
 =-EMSGSIZE= too long, =-ENOBUFS= its buffers are full, =-EINVAL= a wrong

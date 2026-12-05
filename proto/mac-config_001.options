@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+#
+# nanopb sizes for mac-config_001.proto (plan 01, 4.5d-3a). Keep in sync
+# with it.
+
+* mangle_names:M_NONE
+
+# Every tunable field of every airtime policy: 8 policies
+# (ONRP_AIRTIME_POLICIES_MAX) x 3 fields (the settings report); a
+# configuration holds 16 (ONRP_MAC_AIRTIME_KV_MAX).
+onrp.cfg.MacConfig.airtime max_count:24
+# The longest TS 103 636-4 code table.
+onrp.cfg.Coded.values      max_count:16

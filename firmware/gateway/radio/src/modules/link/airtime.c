@@ -6,11 +6,13 @@
  * doc/gateway/host-link.org): the stack's default and the network app's
  * (mac/gw_airtime.c), for the cloud's UI. Sent after every `!V`; the
  * policies are code, so they change only with the firmware; a length
- * left to the network is reported as the network's (plan 4.10).
+ * left to the network is reported as the network's (plan 4.10). The
+ * configuration sets a policy's fields by its id (onrp.cfg.Airtime, plan
+ * 4.5d-3a); name and label are for people.
  *
- *   '!' 'A' count(1) { name_len(1) name label_len(1) label tunable(1)
- *                      repetition(1) length(1) listen_every(1)
- *                      always_listen(1) } × count
+ *   '!' 'A' count(1) { id(1) name_len(1) name label_len(1) label
+ *                      tunable(1) repetition(1) length(1)
+ *                      listen_every(1) always_listen(1) } × count
  */
 
 #include <string.h>
@@ -19,7 +21,7 @@
 
 #include "link_priv.h"
 
-#define ONE_MAX (2U + ONRP_AIRTIME_NAME_MAX + ONRP_AIRTIME_LABEL_MAX + 5U)
+#define ONE_MAX (3U + ONRP_AIRTIME_NAME_MAX + ONRP_AIRTIME_LABEL_MAX + 5U)
 BUILD_ASSERT(3U + ONRP_AIRTIME_POLICIES_MAX * ONE_MAX <= FRAME_MAX, "`!A` fits a link frame");
 
 static K_MUTEX_DEFINE(lock);
@@ -37,6 +39,7 @@ void link_airtime_announce(void)
 	for (unsigned int i = 0; (p = onrp_airtime_policy_at(i)) != NULL; i++) {
 		size_t nl = strlen(p->name), ll = strlen(p->label);
 
+		out[pos++] = p->id;
 		out[pos++] = (uint8_t)nl;
 		memcpy(&out[pos], p->name, nl);
 		pos += nl;

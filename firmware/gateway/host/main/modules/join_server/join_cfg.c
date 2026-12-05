@@ -2,14 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The join.* configuration keys (C2): the stack's defaults with the
- * cloud's NetworkConfig on top, validated like the radio and the node
- * do; an invalid set falls back to the defaults.
+ * The join.* settings (C2): the stack's defaults with the cloud's
+ * MacConfig (NetworkConfig, plan 4.5d-3a) on top, validated like the
+ * radio and the node do; an invalid one falls back to the defaults.
  */
+
+#include <errno.h>
 
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+
+#include <onrp/mac/config_pb.h>
 
 #include "join_priv.h"
 #include "modules/net_config/net_config.h"
@@ -28,21 +32,28 @@ esp_err_t join_cfg_init(void)
 
 void join_cfg(struct onrp_mac_cfg *c)
 {
-	static net_config_mac_t mac; /* 1.4 KB: not on a stack */
-	const char *why;
+	/* Not on a stack: 0.4 + 0.7 KB. */
+	static net_config_mac_t mac;
+	static onrp_cfg_MacConfig m;
+	const char *why = "it does not decode";
+	int err = 0;
 
 	onrp_mac_cfg_defaults(c);
 	if (s_lock == NULL) {
 		return;
 	}
 	xSemaphoreTake(s_lock, portMAX_DELAY);
-	if (net_config_mac_get(&mac)) {
-		for (uint8_t i = 0; i < mac.count; i++) {
-			(void)onrp_mac_cfg_key_set(c, mac.kv[i].key, mac.kv[i].value);
-		}
+	if (net_config_mac_get(&mac) && mac.len > 0) {
+		/* Airtime entries: the radio's policies, not the host's — skipped. */
+		err = onrp_mac_cfg_pb_decode(mac.pb, mac.len, &m);
+		err = err == 0 ? onrp_mac_cfg_from_pb(c, &m) : err;
+		why = err == -EBADMSG ? why : "a value out of its type";
 	}
 	xSemaphoreGive(s_lock);
-	if (onrp_mac_cfg_validate(c, &why) != 0) {
+	if (err < 0) {
+		ESP_LOGW(TAG, "the network's configuration: %s — the defaults", why);
+		onrp_mac_cfg_defaults(c);
+	} else if (onrp_mac_cfg_validate(c, &why) != 0) {
 		ESP_LOGW(TAG, "the network's configuration: %s — the defaults", why);
 		onrp_mac_cfg_defaults(c);
 	}

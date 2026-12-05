@@ -8914,6 +8914,9 @@ export namespace onrp {
             /** AirtimePolicy alwaysListen. */
             alwaysListen: boolean;
 
+            /** AirtimePolicy id. */
+            id: number;
+
             /**
              * Creates a new AirtimePolicy instance using the specified properties.
              * @param [properties] Properties to set
@@ -9018,6 +9021,9 @@ export namespace onrp {
 
                 /** AirtimePolicy alwaysListen */
                 alwaysListen?: (boolean|null);
+
+                /** AirtimePolicy id */
+                id?: (number|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -10538,9 +10544,6 @@ export namespace onrp {
             /** NetworkConfig channel. */
             channel?: (number|null);
 
-            /** NetworkConfig mac. */
-            mac: onrp.cloud.ConfigValue.$Properties[];
-
             /** NetworkConfig generatedAt. */
             generatedAt?: (google.protobuf.Timestamp.$Properties|null);
 
@@ -10561,6 +10564,9 @@ export namespace onrp {
 
             /** NetworkConfig otherKey. */
             otherKey?: (onrp.cloud.MacKeyPair.$Properties|null);
+
+            /** NetworkConfig macConfig. */
+            macConfig?: (onrp.cfg.MacConfig.$Properties|null);
 
             /**
              * Creates a new NetworkConfig instance using the specified properties.
@@ -10664,9 +10670,6 @@ export namespace onrp {
                 /** NetworkConfig channel */
                 channel?: (number|null);
 
-                /** NetworkConfig mac */
-                mac?: (onrp.cloud.ConfigValue.$Properties[]|null);
-
                 /** NetworkConfig generatedAt */
                 generatedAt?: (google.protobuf.Timestamp.$Properties|null);
 
@@ -10687,6 +10690,9 @@ export namespace onrp {
 
                 /** NetworkConfig otherKey */
                 otherKey?: (onrp.cloud.MacKeyPair.$Properties|null);
+
+                /** NetworkConfig macConfig */
+                macConfig?: (onrp.cfg.MacConfig.$Properties|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -10940,129 +10946,6 @@ export namespace onrp {
 
             /** Shape of a JoinCommand. */
             type $Shape = onrp.cloud.JoinCommand.$Properties;
-        }
-
-        /**
-         * Properties of a ConfigValue.
-         * @deprecated Use onrp.cloud.ConfigValue.$Properties instead.
-         */
-        interface IConfigValue extends onrp.cloud.ConfigValue.$Properties {
-        }
-
-        /** Represents a ConfigValue. */
-        class ConfigValue {
-
-            /**
-             * Constructs a new ConfigValue.
-             * @param [properties] Properties to set
-             */
-            constructor(properties?: onrp.cloud.ConfigValue.$Properties);
-
-            /** Unknown fields preserved while decoding when enabled */
-            $unknowns?: Uint8Array[];
-
-            /** ConfigValue key. */
-            key: string;
-
-            /** ConfigValue value. */
-            value: number;
-
-            /**
-             * Creates a new ConfigValue instance using the specified properties.
-             * @param [properties] Properties to set
-             * @returns ConfigValue instance
-             */
-            static create(properties: onrp.cloud.ConfigValue.$Shape): onrp.cloud.ConfigValue & onrp.cloud.ConfigValue.$Shape;
-            static create(properties?: onrp.cloud.ConfigValue.$Properties): onrp.cloud.ConfigValue;
-
-            /**
-             * Encodes the specified ConfigValue message. Does not implicitly {@link onrp.cloud.ConfigValue.verify|verify} messages.
-             * @param message ConfigValue message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encode(message: onrp.cloud.ConfigValue.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Encodes the specified ConfigValue message, length delimited. Does not implicitly {@link onrp.cloud.ConfigValue.verify|verify} messages.
-             * @param message ConfigValue message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encodeDelimited(message: onrp.cloud.ConfigValue.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Decodes a ConfigValue message from the specified reader or buffer.
-             * @param reader Reader or buffer to decode from
-             * @param [length] Message length if known beforehand
-             * @returns {onrp.cloud.ConfigValue & onrp.cloud.ConfigValue.$Shape} ConfigValue
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.ConfigValue & onrp.cloud.ConfigValue.$Shape;
-
-            /**
-             * Decodes a ConfigValue message from the specified reader or buffer, length delimited.
-             * @param reader Reader or buffer to decode from
-             * @returns {onrp.cloud.ConfigValue & onrp.cloud.ConfigValue.$Shape} ConfigValue
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.ConfigValue & onrp.cloud.ConfigValue.$Shape;
-
-            /**
-             * Verifies a ConfigValue message.
-             * @param message Plain object to verify
-             * @returns `null` if valid, otherwise the reason why it is not
-             */
-            static verify(message: { [k: string]: any }): (string|null);
-
-            /**
-             * Creates a ConfigValue message from a plain object. Also converts values to their respective internal types.
-             * @param object Plain object
-             * @returns ConfigValue
-             */
-            static fromObject(object: { [k: string]: any }): onrp.cloud.ConfigValue;
-
-            /**
-             * Creates a plain object from a ConfigValue message. Also converts values to other types if specified.
-             * @param message ConfigValue
-             * @param [options] Conversion options
-             * @returns Plain object
-             */
-            static toObject(message: onrp.cloud.ConfigValue, options?: $protobuf.IConversionOptions): { [k: string]: any };
-
-            /**
-             * Converts this ConfigValue to JSON.
-             * @returns JSON object
-             */
-            toJSON(): { [k: string]: any };
-
-            /**
-             * Gets the type url for ConfigValue
-             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns The type url
-             */
-            static getTypeUrl(prefix?: string): string;
-        }
-
-        namespace ConfigValue {
-
-            /** Properties of a ConfigValue. */
-            interface $Properties {
-
-                /** ConfigValue key */
-                key?: (string|null);
-
-                /** ConfigValue value */
-                value?: (number|null);
-
-                /** Unknown fields preserved while decoding when enabled */
-                $unknowns?: Uint8Array[];
-            }
-
-            /** Shape of a ConfigValue. */
-            type $Shape = onrp.cloud.ConfigValue.$Properties;
         }
 
         /**
@@ -13282,150 +13165,126 @@ export namespace onrp {
         }
 
         /**
-         * Properties of a Key.
-         * @deprecated Use onrp.settings.Key.$Properties instead.
+         * Properties of an AppConfig.
+         * @deprecated Use onrp.settings.AppConfig.$Properties instead.
          */
-        interface IKey extends onrp.settings.Key.$Properties {
+        interface IAppConfig extends onrp.settings.AppConfig.$Properties {
         }
 
-        /** Represents a Key. */
-        class Key {
+        /** Represents an AppConfig. */
+        class AppConfig {
 
             /**
-             * Constructs a new Key.
+             * Constructs a new AppConfig.
              * @param [properties] Properties to set
              */
-            constructor(properties?: onrp.settings.Key.$Properties);
+            constructor(properties?: onrp.settings.AppConfig.$Properties);
 
             /** Unknown fields preserved while decoding when enabled */
             $unknowns?: Uint8Array[];
 
-            /** Key name. */
-            name: string;
+            /** AppConfig reportIntervalS. */
+            reportIntervalS?: (number|null);
 
-            /** Key initial. */
-            initial: number;
-
-            /** Key value. */
-            value: number;
-
-            /** Key min. */
-            min: number;
-
-            /** Key max. */
-            max: number;
-
-            /** Key allowed. */
-            allowed: number[];
+            /** AppConfig diagIntervalS. */
+            diagIntervalS?: (number|null);
 
             /**
-             * Creates a new Key instance using the specified properties.
+             * Creates a new AppConfig instance using the specified properties.
              * @param [properties] Properties to set
-             * @returns Key instance
+             * @returns AppConfig instance
              */
-            static create(properties: onrp.settings.Key.$Shape): onrp.settings.Key & onrp.settings.Key.$Shape;
-            static create(properties?: onrp.settings.Key.$Properties): onrp.settings.Key;
+            static create(properties: onrp.settings.AppConfig.$Shape): onrp.settings.AppConfig & onrp.settings.AppConfig.$Shape;
+            static create(properties?: onrp.settings.AppConfig.$Properties): onrp.settings.AppConfig;
 
             /**
-             * Encodes the specified Key message. Does not implicitly {@link onrp.settings.Key.verify|verify} messages.
-             * @param message Key message or plain object to encode
+             * Encodes the specified AppConfig message. Does not implicitly {@link onrp.settings.AppConfig.verify|verify} messages.
+             * @param message AppConfig message or plain object to encode
              * @param [writer] Writer to encode to
              * @returns Writer
              */
-            static encode(message: onrp.settings.Key.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+            static encode(message: onrp.settings.AppConfig.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
 
             /**
-             * Encodes the specified Key message, length delimited. Does not implicitly {@link onrp.settings.Key.verify|verify} messages.
-             * @param message Key message or plain object to encode
+             * Encodes the specified AppConfig message, length delimited. Does not implicitly {@link onrp.settings.AppConfig.verify|verify} messages.
+             * @param message AppConfig message or plain object to encode
              * @param [writer] Writer to encode to
              * @returns Writer
              */
-            static encodeDelimited(message: onrp.settings.Key.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+            static encodeDelimited(message: onrp.settings.AppConfig.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
 
             /**
-             * Decodes a Key message from the specified reader or buffer.
+             * Decodes an AppConfig message from the specified reader or buffer.
              * @param reader Reader or buffer to decode from
              * @param [length] Message length if known beforehand
-             * @returns {onrp.settings.Key & onrp.settings.Key.$Shape} Key
+             * @returns {onrp.settings.AppConfig & onrp.settings.AppConfig.$Shape} AppConfig
              * @throws {Error} If the payload is not a reader or valid buffer
              * @throws {$protobuf.util.ProtocolError} If required fields are missing
              */
-            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.settings.Key & onrp.settings.Key.$Shape;
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.settings.AppConfig & onrp.settings.AppConfig.$Shape;
 
             /**
-             * Decodes a Key message from the specified reader or buffer, length delimited.
+             * Decodes an AppConfig message from the specified reader or buffer, length delimited.
              * @param reader Reader or buffer to decode from
-             * @returns {onrp.settings.Key & onrp.settings.Key.$Shape} Key
+             * @returns {onrp.settings.AppConfig & onrp.settings.AppConfig.$Shape} AppConfig
              * @throws {Error} If the payload is not a reader or valid buffer
              * @throws {$protobuf.util.ProtocolError} If required fields are missing
              */
-            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.settings.Key & onrp.settings.Key.$Shape;
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.settings.AppConfig & onrp.settings.AppConfig.$Shape;
 
             /**
-             * Verifies a Key message.
+             * Verifies an AppConfig message.
              * @param message Plain object to verify
              * @returns `null` if valid, otherwise the reason why it is not
              */
             static verify(message: { [k: string]: any }): (string|null);
 
             /**
-             * Creates a Key message from a plain object. Also converts values to their respective internal types.
+             * Creates an AppConfig message from a plain object. Also converts values to their respective internal types.
              * @param object Plain object
-             * @returns Key
+             * @returns AppConfig
              */
-            static fromObject(object: { [k: string]: any }): onrp.settings.Key;
+            static fromObject(object: { [k: string]: any }): onrp.settings.AppConfig;
 
             /**
-             * Creates a plain object from a Key message. Also converts values to other types if specified.
-             * @param message Key
+             * Creates a plain object from an AppConfig message. Also converts values to other types if specified.
+             * @param message AppConfig
              * @param [options] Conversion options
              * @returns Plain object
              */
-            static toObject(message: onrp.settings.Key, options?: $protobuf.IConversionOptions): { [k: string]: any };
+            static toObject(message: onrp.settings.AppConfig, options?: $protobuf.IConversionOptions): { [k: string]: any };
 
             /**
-             * Converts this Key to JSON.
+             * Converts this AppConfig to JSON.
              * @returns JSON object
              */
             toJSON(): { [k: string]: any };
 
             /**
-             * Gets the type url for Key
+             * Gets the type url for AppConfig
              * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
              * @returns The type url
              */
             static getTypeUrl(prefix?: string): string;
         }
 
-        namespace Key {
+        namespace AppConfig {
 
-            /** Properties of a Key. */
+            /** Properties of an AppConfig. */
             interface $Properties {
 
-                /** Key name */
-                name?: (string|null);
+                /** AppConfig reportIntervalS */
+                reportIntervalS?: (number|null);
 
-                /** Key initial */
-                initial?: (number|null);
-
-                /** Key value */
-                value?: (number|null);
-
-                /** Key min */
-                min?: (number|null);
-
-                /** Key max */
-                max?: (number|null);
-
-                /** Key allowed */
-                allowed?: (number[]|null);
+                /** AppConfig diagIntervalS */
+                diagIntervalS?: (number|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
             }
 
-            /** Shape of a Key. */
-            type $Shape = onrp.settings.Key.$Properties;
+            /** Shape of an AppConfig. */
+            type $Shape = onrp.settings.AppConfig.$Properties;
         }
 
         /**
@@ -13453,14 +13312,35 @@ export namespace onrp {
             /** Settings fixed. */
             fixed?: (onrp.settings.Fixed.$Properties|null);
 
-            /** Settings keys. */
-            keys: onrp.settings.Key.$Properties[];
-
             /** Settings hostConfName. */
             hostConfName: string;
 
-            /** Settings app. */
-            app: onrp.settings.Key.$Properties[];
+            /** Settings macInitial. */
+            macInitial?: (onrp.cfg.MacConfig.$Properties|null);
+
+            /** Settings macValue. */
+            macValue?: (onrp.cfg.MacConfig.$Properties|null);
+
+            /** Settings macMin. */
+            macMin?: (onrp.cfg.MacConfig.$Properties|null);
+
+            /** Settings macMax. */
+            macMax?: (onrp.cfg.MacConfig.$Properties|null);
+
+            /** Settings macCoded. */
+            macCoded: onrp.cfg.Coded.$Properties[];
+
+            /** Settings appInitial. */
+            appInitial?: (onrp.settings.AppConfig.$Properties|null);
+
+            /** Settings appValue. */
+            appValue?: (onrp.settings.AppConfig.$Properties|null);
+
+            /** Settings appMin. */
+            appMin?: (onrp.settings.AppConfig.$Properties|null);
+
+            /** Settings appMax. */
+            appMax?: (onrp.settings.AppConfig.$Properties|null);
 
             /**
              * Creates a new Settings instance using the specified properties.
@@ -13552,14 +13432,35 @@ export namespace onrp {
                 /** Settings fixed */
                 fixed?: (onrp.settings.Fixed.$Properties|null);
 
-                /** Settings keys */
-                keys?: (onrp.settings.Key.$Properties[]|null);
-
                 /** Settings hostConfName */
                 hostConfName?: (string|null);
 
-                /** Settings app */
-                app?: (onrp.settings.Key.$Properties[]|null);
+                /** Settings macInitial */
+                macInitial?: (onrp.cfg.MacConfig.$Properties|null);
+
+                /** Settings macValue */
+                macValue?: (onrp.cfg.MacConfig.$Properties|null);
+
+                /** Settings macMin */
+                macMin?: (onrp.cfg.MacConfig.$Properties|null);
+
+                /** Settings macMax */
+                macMax?: (onrp.cfg.MacConfig.$Properties|null);
+
+                /** Settings macCoded */
+                macCoded?: (onrp.cfg.Coded.$Properties[]|null);
+
+                /** Settings appInitial */
+                appInitial?: (onrp.settings.AppConfig.$Properties|null);
+
+                /** Settings appValue */
+                appValue?: (onrp.settings.AppConfig.$Properties|null);
+
+                /** Settings appMin */
+                appMin?: (onrp.settings.AppConfig.$Properties|null);
+
+                /** Settings appMax */
+                appMax?: (onrp.settings.AppConfig.$Properties|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -13567,6 +13468,1944 @@ export namespace onrp {
 
             /** Shape of a Settings. */
             type $Shape = onrp.settings.Settings.$Properties;
+        }
+    }
+
+    /** Namespace cfg. */
+    namespace cfg {
+
+        /** Cost enum. */
+        enum Cost {
+
+            /** COST_QUALITY value */
+            COST_QUALITY = 0,
+
+            /** COST_HOPS value */
+            COST_HOPS = 1
+        }
+
+        /** AirtimeField enum. */
+        enum AirtimeField {
+
+            /** AIRTIME_NONE value */
+            AIRTIME_NONE = 0,
+
+            /** AIRTIME_REPETITION value */
+            AIRTIME_REPETITION = 1,
+
+            /** AIRTIME_LISTEN_EVERY value */
+            AIRTIME_LISTEN_EVERY = 2,
+
+            /** AIRTIME_ALWAYS_LISTEN value */
+            AIRTIME_ALWAYS_LISTEN = 3
+        }
+
+        /**
+         * Properties of a Beacon.
+         * @deprecated Use onrp.cfg.Beacon.$Properties instead.
+         */
+        interface IBeacon extends onrp.cfg.Beacon.$Properties {
+        }
+
+        /** Represents a Beacon. */
+        class Beacon {
+
+            /**
+             * Constructs a new Beacon.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cfg.Beacon.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Beacon clusterPeriodMs. */
+            clusterPeriodMs?: (number|null);
+
+            /** Beacon networkPeriodMs. */
+            networkPeriodMs?: (number|null);
+
+            /** Beacon countToTrigger. */
+            countToTrigger?: (number|null);
+
+            /** Beacon relQualityDb. */
+            relQualityDb?: (number|null);
+
+            /** Beacon minQualityDb. */
+            minQualityDb?: (number|null);
+
+            /**
+             * Creates a new Beacon instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Beacon instance
+             */
+            static create(properties: onrp.cfg.Beacon.$Shape): onrp.cfg.Beacon & onrp.cfg.Beacon.$Shape;
+            static create(properties?: onrp.cfg.Beacon.$Properties): onrp.cfg.Beacon;
+
+            /**
+             * Encodes the specified Beacon message. Does not implicitly {@link onrp.cfg.Beacon.verify|verify} messages.
+             * @param message Beacon message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cfg.Beacon.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Beacon message, length delimited. Does not implicitly {@link onrp.cfg.Beacon.verify|verify} messages.
+             * @param message Beacon message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cfg.Beacon.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Beacon message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cfg.Beacon & onrp.cfg.Beacon.$Shape} Beacon
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cfg.Beacon & onrp.cfg.Beacon.$Shape;
+
+            /**
+             * Decodes a Beacon message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cfg.Beacon & onrp.cfg.Beacon.$Shape} Beacon
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cfg.Beacon & onrp.cfg.Beacon.$Shape;
+
+            /**
+             * Verifies a Beacon message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Beacon message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Beacon
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cfg.Beacon;
+
+            /**
+             * Creates a plain object from a Beacon message. Also converts values to other types if specified.
+             * @param message Beacon
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cfg.Beacon, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Beacon to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Beacon
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Beacon {
+
+            /** Properties of a Beacon. */
+            interface $Properties {
+
+                /** Beacon clusterPeriodMs */
+                clusterPeriodMs?: (number|null);
+
+                /** Beacon networkPeriodMs */
+                networkPeriodMs?: (number|null);
+
+                /** Beacon countToTrigger */
+                countToTrigger?: (number|null);
+
+                /** Beacon relQualityDb */
+                relQualityDb?: (number|null);
+
+                /** Beacon minQualityDb */
+                minQualityDb?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Beacon. */
+            type $Shape = onrp.cfg.Beacon.$Properties;
+        }
+
+        /**
+         * Properties of a Rach.
+         * @deprecated Use onrp.cfg.Rach.$Properties instead.
+         */
+        interface IRach extends onrp.cfg.Rach.$Properties {
+        }
+
+        /** Represents a Rach. */
+        class Rach {
+
+            /**
+             * Constructs a new Rach.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cfg.Rach.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Rach everyFrames. */
+            everyFrames?: (number|null);
+
+            /** Rach cwMinSig. */
+            cwMinSig?: (number|null);
+
+            /** Rach cwMaxSig. */
+            cwMaxSig?: (number|null);
+
+            /**
+             * Creates a new Rach instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Rach instance
+             */
+            static create(properties: onrp.cfg.Rach.$Shape): onrp.cfg.Rach & onrp.cfg.Rach.$Shape;
+            static create(properties?: onrp.cfg.Rach.$Properties): onrp.cfg.Rach;
+
+            /**
+             * Encodes the specified Rach message. Does not implicitly {@link onrp.cfg.Rach.verify|verify} messages.
+             * @param message Rach message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cfg.Rach.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Rach message, length delimited. Does not implicitly {@link onrp.cfg.Rach.verify|verify} messages.
+             * @param message Rach message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cfg.Rach.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Rach message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cfg.Rach & onrp.cfg.Rach.$Shape} Rach
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cfg.Rach & onrp.cfg.Rach.$Shape;
+
+            /**
+             * Decodes a Rach message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cfg.Rach & onrp.cfg.Rach.$Shape} Rach
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cfg.Rach & onrp.cfg.Rach.$Shape;
+
+            /**
+             * Verifies a Rach message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Rach message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Rach
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cfg.Rach;
+
+            /**
+             * Creates a plain object from a Rach message. Also converts values to other types if specified.
+             * @param message Rach
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cfg.Rach, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Rach to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Rach
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Rach {
+
+            /** Properties of a Rach. */
+            interface $Properties {
+
+                /** Rach everyFrames */
+                everyFrames?: (number|null);
+
+                /** Rach cwMinSig */
+                cwMinSig?: (number|null);
+
+                /** Rach cwMaxSig */
+                cwMaxSig?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Rach. */
+            type $Shape = onrp.cfg.Rach.$Properties;
+        }
+
+        /**
+         * Properties of an Assoc.
+         * @deprecated Use onrp.cfg.Assoc.$Properties instead.
+         */
+        interface IAssoc extends onrp.cfg.Assoc.$Properties {
+        }
+
+        /** Represents an Assoc. */
+        class Assoc {
+
+            /**
+             * Constructs a new Assoc.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cfg.Assoc.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Assoc maxChildren. */
+            maxChildren?: (number|null);
+
+            /** Assoc rejectTimeS. */
+            rejectTimeS?: (number|null);
+
+            /**
+             * Creates a new Assoc instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Assoc instance
+             */
+            static create(properties: onrp.cfg.Assoc.$Shape): onrp.cfg.Assoc & onrp.cfg.Assoc.$Shape;
+            static create(properties?: onrp.cfg.Assoc.$Properties): onrp.cfg.Assoc;
+
+            /**
+             * Encodes the specified Assoc message. Does not implicitly {@link onrp.cfg.Assoc.verify|verify} messages.
+             * @param message Assoc message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cfg.Assoc.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Assoc message, length delimited. Does not implicitly {@link onrp.cfg.Assoc.verify|verify} messages.
+             * @param message Assoc message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cfg.Assoc.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes an Assoc message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cfg.Assoc & onrp.cfg.Assoc.$Shape} Assoc
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cfg.Assoc & onrp.cfg.Assoc.$Shape;
+
+            /**
+             * Decodes an Assoc message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cfg.Assoc & onrp.cfg.Assoc.$Shape} Assoc
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cfg.Assoc & onrp.cfg.Assoc.$Shape;
+
+            /**
+             * Verifies an Assoc message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates an Assoc message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Assoc
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cfg.Assoc;
+
+            /**
+             * Creates a plain object from an Assoc message. Also converts values to other types if specified.
+             * @param message Assoc
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cfg.Assoc, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Assoc to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Assoc
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Assoc {
+
+            /** Properties of an Assoc. */
+            interface $Properties {
+
+                /** Assoc maxChildren */
+                maxChildren?: (number|null);
+
+                /** Assoc rejectTimeS */
+                rejectTimeS?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of an Assoc. */
+            type $Shape = onrp.cfg.Assoc.$Properties;
+        }
+
+        /**
+         * Properties of a Mesh.
+         * @deprecated Use onrp.cfg.Mesh.$Properties instead.
+         */
+        interface IMesh extends onrp.cfg.Mesh.$Properties {
+        }
+
+        /** Represents a Mesh. */
+        class Mesh {
+
+            /**
+             * Constructs a new Mesh.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cfg.Mesh.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Mesh routersPerParent. */
+            routersPerParent?: (number|null);
+
+            /** Mesh routerMaxCost. */
+            routerMaxCost?: (number|null);
+
+            /** Mesh cost. */
+            cost?: (onrp.cfg.Cost|null);
+
+            /** Mesh routerIdleS. */
+            routerIdleS?: (number|null);
+
+            /** Mesh orphanHoldS. */
+            orphanHoldS?: (number|null);
+
+            /** Mesh searchPauseMaxS. */
+            searchPauseMaxS?: (number|null);
+
+            /** Mesh scanIntervalS. */
+            scanIntervalS?: (number|null);
+
+            /** Mesh moveGain. */
+            moveGain?: (number|null);
+
+            /** Mesh moveAfterS. */
+            moveAfterS?: (number|null);
+
+            /** Mesh srHopLimit. */
+            srHopLimit?: (number|null);
+
+            /** Mesh srValidityS. */
+            srValidityS?: (number|null);
+
+            /**
+             * Creates a new Mesh instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Mesh instance
+             */
+            static create(properties: onrp.cfg.Mesh.$Shape): onrp.cfg.Mesh & onrp.cfg.Mesh.$Shape;
+            static create(properties?: onrp.cfg.Mesh.$Properties): onrp.cfg.Mesh;
+
+            /**
+             * Encodes the specified Mesh message. Does not implicitly {@link onrp.cfg.Mesh.verify|verify} messages.
+             * @param message Mesh message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cfg.Mesh.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Mesh message, length delimited. Does not implicitly {@link onrp.cfg.Mesh.verify|verify} messages.
+             * @param message Mesh message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cfg.Mesh.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Mesh message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cfg.Mesh & onrp.cfg.Mesh.$Shape} Mesh
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cfg.Mesh & onrp.cfg.Mesh.$Shape;
+
+            /**
+             * Decodes a Mesh message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cfg.Mesh & onrp.cfg.Mesh.$Shape} Mesh
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cfg.Mesh & onrp.cfg.Mesh.$Shape;
+
+            /**
+             * Verifies a Mesh message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Mesh message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Mesh
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cfg.Mesh;
+
+            /**
+             * Creates a plain object from a Mesh message. Also converts values to other types if specified.
+             * @param message Mesh
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cfg.Mesh, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Mesh to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Mesh
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Mesh {
+
+            /** Properties of a Mesh. */
+            interface $Properties {
+
+                /** Mesh routersPerParent */
+                routersPerParent?: (number|null);
+
+                /** Mesh routerMaxCost */
+                routerMaxCost?: (number|null);
+
+                /** Mesh cost */
+                cost?: (onrp.cfg.Cost|null);
+
+                /** Mesh routerIdleS */
+                routerIdleS?: (number|null);
+
+                /** Mesh orphanHoldS */
+                orphanHoldS?: (number|null);
+
+                /** Mesh searchPauseMaxS */
+                searchPauseMaxS?: (number|null);
+
+                /** Mesh scanIntervalS */
+                scanIntervalS?: (number|null);
+
+                /** Mesh moveGain */
+                moveGain?: (number|null);
+
+                /** Mesh moveAfterS */
+                moveAfterS?: (number|null);
+
+                /** Mesh srHopLimit */
+                srHopLimit?: (number|null);
+
+                /** Mesh srValidityS */
+                srValidityS?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Mesh. */
+            type $Shape = onrp.cfg.Mesh.$Properties;
+        }
+
+        /**
+         * Properties of a Join.
+         * @deprecated Use onrp.cfg.Join.$Properties instead.
+         */
+        interface IJoin extends onrp.cfg.Join.$Properties {
+        }
+
+        /** Represents a Join. */
+        class Join {
+
+            /**
+             * Constructs a new Join.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cfg.Join.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Join maxPledges. */
+            maxPledges?: (number|null);
+
+            /** Join pledgeTimeS. */
+            pledgeTimeS?: (number|null);
+
+            /** Join windowS. */
+            windowS?: (number|null);
+
+            /** Join sessionS. */
+            sessionS?: (number|null);
+
+            /** Join retryAfterS. */
+            retryAfterS?: (number|null);
+
+            /** Join replyS. */
+            replyS?: (number|null);
+
+            /** Join attempts. */
+            attempts?: (number|null);
+
+            /** Join searchS. */
+            searchS?: (number|null);
+
+            /**
+             * Creates a new Join instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Join instance
+             */
+            static create(properties: onrp.cfg.Join.$Shape): onrp.cfg.Join & onrp.cfg.Join.$Shape;
+            static create(properties?: onrp.cfg.Join.$Properties): onrp.cfg.Join;
+
+            /**
+             * Encodes the specified Join message. Does not implicitly {@link onrp.cfg.Join.verify|verify} messages.
+             * @param message Join message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cfg.Join.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Join message, length delimited. Does not implicitly {@link onrp.cfg.Join.verify|verify} messages.
+             * @param message Join message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cfg.Join.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Join message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cfg.Join & onrp.cfg.Join.$Shape} Join
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cfg.Join & onrp.cfg.Join.$Shape;
+
+            /**
+             * Decodes a Join message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cfg.Join & onrp.cfg.Join.$Shape} Join
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cfg.Join & onrp.cfg.Join.$Shape;
+
+            /**
+             * Verifies a Join message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Join message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Join
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cfg.Join;
+
+            /**
+             * Creates a plain object from a Join message. Also converts values to other types if specified.
+             * @param message Join
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cfg.Join, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Join to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Join
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Join {
+
+            /** Properties of a Join. */
+            interface $Properties {
+
+                /** Join maxPledges */
+                maxPledges?: (number|null);
+
+                /** Join pledgeTimeS */
+                pledgeTimeS?: (number|null);
+
+                /** Join windowS */
+                windowS?: (number|null);
+
+                /** Join sessionS */
+                sessionS?: (number|null);
+
+                /** Join retryAfterS */
+                retryAfterS?: (number|null);
+
+                /** Join replyS */
+                replyS?: (number|null);
+
+                /** Join attempts */
+                attempts?: (number|null);
+
+                /** Join searchS */
+                searchS?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Join. */
+            type $Shape = onrp.cfg.Join.$Properties;
+        }
+
+        /**
+         * Properties of a Rekey.
+         * @deprecated Use onrp.cfg.Rekey.$Properties instead.
+         */
+        interface IRekey extends onrp.cfg.Rekey.$Properties {
+        }
+
+        /** Represents a Rekey. */
+        class Rekey {
+
+            /**
+             * Constructs a new Rekey.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cfg.Rekey.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Rekey retryS. */
+            retryS?: (number|null);
+
+            /** Rekey switchS. */
+            switchS?: (number|null);
+
+            /** Rekey graceS. */
+            graceS?: (number|null);
+
+            /**
+             * Creates a new Rekey instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Rekey instance
+             */
+            static create(properties: onrp.cfg.Rekey.$Shape): onrp.cfg.Rekey & onrp.cfg.Rekey.$Shape;
+            static create(properties?: onrp.cfg.Rekey.$Properties): onrp.cfg.Rekey;
+
+            /**
+             * Encodes the specified Rekey message. Does not implicitly {@link onrp.cfg.Rekey.verify|verify} messages.
+             * @param message Rekey message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cfg.Rekey.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Rekey message, length delimited. Does not implicitly {@link onrp.cfg.Rekey.verify|verify} messages.
+             * @param message Rekey message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cfg.Rekey.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Rekey message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cfg.Rekey & onrp.cfg.Rekey.$Shape} Rekey
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cfg.Rekey & onrp.cfg.Rekey.$Shape;
+
+            /**
+             * Decodes a Rekey message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cfg.Rekey & onrp.cfg.Rekey.$Shape} Rekey
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cfg.Rekey & onrp.cfg.Rekey.$Shape;
+
+            /**
+             * Verifies a Rekey message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Rekey message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Rekey
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cfg.Rekey;
+
+            /**
+             * Creates a plain object from a Rekey message. Also converts values to other types if specified.
+             * @param message Rekey
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cfg.Rekey, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Rekey to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Rekey
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Rekey {
+
+            /** Properties of a Rekey. */
+            interface $Properties {
+
+                /** Rekey retryS */
+                retryS?: (number|null);
+
+                /** Rekey switchS */
+                switchS?: (number|null);
+
+                /** Rekey graceS */
+                graceS?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Rekey. */
+            type $Shape = onrp.cfg.Rekey.$Properties;
+        }
+
+        /**
+         * Properties of a Keepalive.
+         * @deprecated Use onrp.cfg.Keepalive.$Properties instead.
+         */
+        interface IKeepalive extends onrp.cfg.Keepalive.$Properties {
+        }
+
+        /** Represents a Keepalive. */
+        class Keepalive {
+
+            /**
+             * Constructs a new Keepalive.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cfg.Keepalive.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Keepalive ulPeriodS. */
+            ulPeriodS?: (number|null);
+
+            /** Keepalive forgetAfter. */
+            forgetAfter?: (number|null);
+
+            /**
+             * Creates a new Keepalive instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Keepalive instance
+             */
+            static create(properties: onrp.cfg.Keepalive.$Shape): onrp.cfg.Keepalive & onrp.cfg.Keepalive.$Shape;
+            static create(properties?: onrp.cfg.Keepalive.$Properties): onrp.cfg.Keepalive;
+
+            /**
+             * Encodes the specified Keepalive message. Does not implicitly {@link onrp.cfg.Keepalive.verify|verify} messages.
+             * @param message Keepalive message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cfg.Keepalive.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Keepalive message, length delimited. Does not implicitly {@link onrp.cfg.Keepalive.verify|verify} messages.
+             * @param message Keepalive message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cfg.Keepalive.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Keepalive message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cfg.Keepalive & onrp.cfg.Keepalive.$Shape} Keepalive
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cfg.Keepalive & onrp.cfg.Keepalive.$Shape;
+
+            /**
+             * Decodes a Keepalive message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cfg.Keepalive & onrp.cfg.Keepalive.$Shape} Keepalive
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cfg.Keepalive & onrp.cfg.Keepalive.$Shape;
+
+            /**
+             * Verifies a Keepalive message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Keepalive message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Keepalive
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cfg.Keepalive;
+
+            /**
+             * Creates a plain object from a Keepalive message. Also converts values to other types if specified.
+             * @param message Keepalive
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cfg.Keepalive, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Keepalive to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Keepalive
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Keepalive {
+
+            /** Properties of a Keepalive. */
+            interface $Properties {
+
+                /** Keepalive ulPeriodS */
+                ulPeriodS?: (number|null);
+
+                /** Keepalive forgetAfter */
+                forgetAfter?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Keepalive. */
+            type $Shape = onrp.cfg.Keepalive.$Properties;
+        }
+
+        /**
+         * Properties of a Radio.
+         * @deprecated Use onrp.cfg.Radio.$Properties instead.
+         */
+        interface IRadio extends onrp.cfg.Radio.$Properties {
+        }
+
+        /** Represents a Radio. */
+        class Radio {
+
+            /**
+             * Constructs a new Radio.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cfg.Radio.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Radio txPowerDbm. */
+            txPowerDbm?: (number|null);
+
+            /** Radio channel. */
+            channel?: (number|null);
+
+            /**
+             * Creates a new Radio instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Radio instance
+             */
+            static create(properties: onrp.cfg.Radio.$Shape): onrp.cfg.Radio & onrp.cfg.Radio.$Shape;
+            static create(properties?: onrp.cfg.Radio.$Properties): onrp.cfg.Radio;
+
+            /**
+             * Encodes the specified Radio message. Does not implicitly {@link onrp.cfg.Radio.verify|verify} messages.
+             * @param message Radio message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cfg.Radio.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Radio message, length delimited. Does not implicitly {@link onrp.cfg.Radio.verify|verify} messages.
+             * @param message Radio message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cfg.Radio.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Radio message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cfg.Radio & onrp.cfg.Radio.$Shape} Radio
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cfg.Radio & onrp.cfg.Radio.$Shape;
+
+            /**
+             * Decodes a Radio message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cfg.Radio & onrp.cfg.Radio.$Shape} Radio
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cfg.Radio & onrp.cfg.Radio.$Shape;
+
+            /**
+             * Verifies a Radio message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Radio message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Radio
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cfg.Radio;
+
+            /**
+             * Creates a plain object from a Radio message. Also converts values to other types if specified.
+             * @param message Radio
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cfg.Radio, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Radio to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Radio
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Radio {
+
+            /** Properties of a Radio. */
+            interface $Properties {
+
+                /** Radio txPowerDbm */
+                txPowerDbm?: (number|null);
+
+                /** Radio channel */
+                channel?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Radio. */
+            type $Shape = onrp.cfg.Radio.$Properties;
+        }
+
+        /**
+         * Properties of a Harq.
+         * @deprecated Use onrp.cfg.Harq.$Properties instead.
+         */
+        interface IHarq extends onrp.cfg.Harq.$Properties {
+        }
+
+        /** Represents a Harq. */
+        class Harq {
+
+            /**
+             * Constructs a new Harq.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cfg.Harq.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Harq maxRetx. */
+            maxRetx?: (number|null);
+
+            /**
+             * Creates a new Harq instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Harq instance
+             */
+            static create(properties: onrp.cfg.Harq.$Shape): onrp.cfg.Harq & onrp.cfg.Harq.$Shape;
+            static create(properties?: onrp.cfg.Harq.$Properties): onrp.cfg.Harq;
+
+            /**
+             * Encodes the specified Harq message. Does not implicitly {@link onrp.cfg.Harq.verify|verify} messages.
+             * @param message Harq message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cfg.Harq.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Harq message, length delimited. Does not implicitly {@link onrp.cfg.Harq.verify|verify} messages.
+             * @param message Harq message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cfg.Harq.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Harq message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cfg.Harq & onrp.cfg.Harq.$Shape} Harq
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cfg.Harq & onrp.cfg.Harq.$Shape;
+
+            /**
+             * Decodes a Harq message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cfg.Harq & onrp.cfg.Harq.$Shape} Harq
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cfg.Harq & onrp.cfg.Harq.$Shape;
+
+            /**
+             * Verifies a Harq message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Harq message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Harq
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cfg.Harq;
+
+            /**
+             * Creates a plain object from a Harq message. Also converts values to other types if specified.
+             * @param message Harq
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cfg.Harq, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Harq to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Harq
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Harq {
+
+            /** Properties of a Harq. */
+            interface $Properties {
+
+                /** Harq maxRetx */
+                maxRetx?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Harq. */
+            type $Shape = onrp.cfg.Harq.$Properties;
+        }
+
+        /**
+         * Properties of a T2.
+         * @deprecated Use onrp.cfg.T2.$Properties instead.
+         */
+        interface IT2 extends onrp.cfg.T2.$Properties {
+        }
+
+        /** Represents a T2. */
+        class T2 {
+
+            /**
+             * Constructs a new T2.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cfg.T2.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** T2 guardUs. */
+            guardUs?: (number|null);
+
+            /** T2 fallbackAfter. */
+            fallbackAfter?: (number|null);
+
+            /**
+             * Creates a new T2 instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns T2 instance
+             */
+            static create(properties: onrp.cfg.T2.$Shape): onrp.cfg.T2 & onrp.cfg.T2.$Shape;
+            static create(properties?: onrp.cfg.T2.$Properties): onrp.cfg.T2;
+
+            /**
+             * Encodes the specified T2 message. Does not implicitly {@link onrp.cfg.T2.verify|verify} messages.
+             * @param message T2 message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cfg.T2.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified T2 message, length delimited. Does not implicitly {@link onrp.cfg.T2.verify|verify} messages.
+             * @param message T2 message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cfg.T2.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a T2 message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cfg.T2 & onrp.cfg.T2.$Shape} T2
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cfg.T2 & onrp.cfg.T2.$Shape;
+
+            /**
+             * Decodes a T2 message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cfg.T2 & onrp.cfg.T2.$Shape} T2
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cfg.T2 & onrp.cfg.T2.$Shape;
+
+            /**
+             * Verifies a T2 message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a T2 message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns T2
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cfg.T2;
+
+            /**
+             * Creates a plain object from a T2 message. Also converts values to other types if specified.
+             * @param message T2
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cfg.T2, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this T2 to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for T2
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace T2 {
+
+            /** Properties of a T2. */
+            interface $Properties {
+
+                /** T2 guardUs */
+                guardUs?: (number|null);
+
+                /** T2 fallbackAfter */
+                fallbackAfter?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a T2. */
+            type $Shape = onrp.cfg.T2.$Properties;
+        }
+
+        /**
+         * Properties of a Loss.
+         * @deprecated Use onrp.cfg.Loss.$Properties instead.
+         */
+        interface ILoss extends onrp.cfg.Loss.$Properties {
+        }
+
+        /** Represents a Loss. */
+        class Loss {
+
+            /**
+             * Constructs a new Loss.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cfg.Loss.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Loss maxMissed. */
+            maxMissed?: (number|null);
+
+            /**
+             * Creates a new Loss instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Loss instance
+             */
+            static create(properties: onrp.cfg.Loss.$Shape): onrp.cfg.Loss & onrp.cfg.Loss.$Shape;
+            static create(properties?: onrp.cfg.Loss.$Properties): onrp.cfg.Loss;
+
+            /**
+             * Encodes the specified Loss message. Does not implicitly {@link onrp.cfg.Loss.verify|verify} messages.
+             * @param message Loss message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cfg.Loss.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Loss message, length delimited. Does not implicitly {@link onrp.cfg.Loss.verify|verify} messages.
+             * @param message Loss message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cfg.Loss.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Loss message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cfg.Loss & onrp.cfg.Loss.$Shape} Loss
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cfg.Loss & onrp.cfg.Loss.$Shape;
+
+            /**
+             * Decodes a Loss message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cfg.Loss & onrp.cfg.Loss.$Shape} Loss
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cfg.Loss & onrp.cfg.Loss.$Shape;
+
+            /**
+             * Verifies a Loss message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Loss message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Loss
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cfg.Loss;
+
+            /**
+             * Creates a plain object from a Loss message. Also converts values to other types if specified.
+             * @param message Loss
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cfg.Loss, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Loss to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Loss
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Loss {
+
+            /** Properties of a Loss. */
+            interface $Properties {
+
+                /** Loss maxMissed */
+                maxMissed?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Loss. */
+            type $Shape = onrp.cfg.Loss.$Properties;
+        }
+
+        /**
+         * Properties of an Airtime.
+         * @deprecated Use onrp.cfg.Airtime.$Properties instead.
+         */
+        interface IAirtime extends onrp.cfg.Airtime.$Properties {
+        }
+
+        /** Represents an Airtime. */
+        class Airtime {
+
+            /**
+             * Constructs a new Airtime.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cfg.Airtime.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Airtime policy. */
+            policy: number;
+
+            /** Airtime field. */
+            field: onrp.cfg.AirtimeField;
+
+            /** Airtime value. */
+            value: number;
+
+            /**
+             * Creates a new Airtime instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Airtime instance
+             */
+            static create(properties: onrp.cfg.Airtime.$Shape): onrp.cfg.Airtime & onrp.cfg.Airtime.$Shape;
+            static create(properties?: onrp.cfg.Airtime.$Properties): onrp.cfg.Airtime;
+
+            /**
+             * Encodes the specified Airtime message. Does not implicitly {@link onrp.cfg.Airtime.verify|verify} messages.
+             * @param message Airtime message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cfg.Airtime.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Airtime message, length delimited. Does not implicitly {@link onrp.cfg.Airtime.verify|verify} messages.
+             * @param message Airtime message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cfg.Airtime.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes an Airtime message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cfg.Airtime & onrp.cfg.Airtime.$Shape} Airtime
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cfg.Airtime & onrp.cfg.Airtime.$Shape;
+
+            /**
+             * Decodes an Airtime message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cfg.Airtime & onrp.cfg.Airtime.$Shape} Airtime
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cfg.Airtime & onrp.cfg.Airtime.$Shape;
+
+            /**
+             * Verifies an Airtime message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates an Airtime message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Airtime
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cfg.Airtime;
+
+            /**
+             * Creates a plain object from an Airtime message. Also converts values to other types if specified.
+             * @param message Airtime
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cfg.Airtime, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Airtime to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Airtime
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Airtime {
+
+            /** Properties of an Airtime. */
+            interface $Properties {
+
+                /** Airtime policy */
+                policy?: (number|null);
+
+                /** Airtime field */
+                field?: (onrp.cfg.AirtimeField|null);
+
+                /** Airtime value */
+                value?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of an Airtime. */
+            type $Shape = onrp.cfg.Airtime.$Properties;
+        }
+
+        /**
+         * Properties of a Coded.
+         * @deprecated Use onrp.cfg.Coded.$Properties instead.
+         */
+        interface ICoded extends onrp.cfg.Coded.$Properties {
+        }
+
+        /** Represents a Coded. */
+        class Coded {
+
+            /**
+             * Constructs a new Coded.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cfg.Coded.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** Coded group. */
+            group: number;
+
+            /** Coded field. */
+            field: number;
+
+            /** Coded values. */
+            values: number[];
+
+            /**
+             * Creates a new Coded instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns Coded instance
+             */
+            static create(properties: onrp.cfg.Coded.$Shape): onrp.cfg.Coded & onrp.cfg.Coded.$Shape;
+            static create(properties?: onrp.cfg.Coded.$Properties): onrp.cfg.Coded;
+
+            /**
+             * Encodes the specified Coded message. Does not implicitly {@link onrp.cfg.Coded.verify|verify} messages.
+             * @param message Coded message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cfg.Coded.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified Coded message, length delimited. Does not implicitly {@link onrp.cfg.Coded.verify|verify} messages.
+             * @param message Coded message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cfg.Coded.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a Coded message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cfg.Coded & onrp.cfg.Coded.$Shape} Coded
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cfg.Coded & onrp.cfg.Coded.$Shape;
+
+            /**
+             * Decodes a Coded message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cfg.Coded & onrp.cfg.Coded.$Shape} Coded
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cfg.Coded & onrp.cfg.Coded.$Shape;
+
+            /**
+             * Verifies a Coded message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a Coded message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns Coded
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cfg.Coded;
+
+            /**
+             * Creates a plain object from a Coded message. Also converts values to other types if specified.
+             * @param message Coded
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cfg.Coded, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this Coded to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for Coded
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace Coded {
+
+            /** Properties of a Coded. */
+            interface $Properties {
+
+                /** Coded group */
+                group?: (number|null);
+
+                /** Coded field */
+                field?: (number|null);
+
+                /** Coded values */
+                values?: (number[]|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a Coded. */
+            type $Shape = onrp.cfg.Coded.$Properties;
+        }
+
+        /**
+         * Properties of a MacConfig.
+         * @deprecated Use onrp.cfg.MacConfig.$Properties instead.
+         */
+        interface IMacConfig extends onrp.cfg.MacConfig.$Properties {
+        }
+
+        /** Represents a MacConfig. */
+        class MacConfig {
+
+            /**
+             * Constructs a new MacConfig.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cfg.MacConfig.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** MacConfig version. */
+            version?: (number|null);
+
+            /** MacConfig beacon. */
+            beacon?: (onrp.cfg.Beacon.$Properties|null);
+
+            /** MacConfig rach. */
+            rach?: (onrp.cfg.Rach.$Properties|null);
+
+            /** MacConfig assoc. */
+            assoc?: (onrp.cfg.Assoc.$Properties|null);
+
+            /** MacConfig mesh. */
+            mesh?: (onrp.cfg.Mesh.$Properties|null);
+
+            /** MacConfig join. */
+            join?: (onrp.cfg.Join.$Properties|null);
+
+            /** MacConfig rekey. */
+            rekey?: (onrp.cfg.Rekey.$Properties|null);
+
+            /** MacConfig keepalive. */
+            keepalive?: (onrp.cfg.Keepalive.$Properties|null);
+
+            /** MacConfig radio. */
+            radio?: (onrp.cfg.Radio.$Properties|null);
+
+            /** MacConfig harq. */
+            harq?: (onrp.cfg.Harq.$Properties|null);
+
+            /** MacConfig t2. */
+            t2?: (onrp.cfg.T2.$Properties|null);
+
+            /** MacConfig loss. */
+            loss?: (onrp.cfg.Loss.$Properties|null);
+
+            /** MacConfig airtime. */
+            airtime: onrp.cfg.Airtime.$Properties[];
+
+            /**
+             * Creates a new MacConfig instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns MacConfig instance
+             */
+            static create(properties: onrp.cfg.MacConfig.$Shape): onrp.cfg.MacConfig & onrp.cfg.MacConfig.$Shape;
+            static create(properties?: onrp.cfg.MacConfig.$Properties): onrp.cfg.MacConfig;
+
+            /**
+             * Encodes the specified MacConfig message. Does not implicitly {@link onrp.cfg.MacConfig.verify|verify} messages.
+             * @param message MacConfig message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cfg.MacConfig.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified MacConfig message, length delimited. Does not implicitly {@link onrp.cfg.MacConfig.verify|verify} messages.
+             * @param message MacConfig message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cfg.MacConfig.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a MacConfig message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cfg.MacConfig & onrp.cfg.MacConfig.$Shape} MacConfig
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cfg.MacConfig & onrp.cfg.MacConfig.$Shape;
+
+            /**
+             * Decodes a MacConfig message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cfg.MacConfig & onrp.cfg.MacConfig.$Shape} MacConfig
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cfg.MacConfig & onrp.cfg.MacConfig.$Shape;
+
+            /**
+             * Verifies a MacConfig message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a MacConfig message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns MacConfig
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cfg.MacConfig;
+
+            /**
+             * Creates a plain object from a MacConfig message. Also converts values to other types if specified.
+             * @param message MacConfig
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cfg.MacConfig, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this MacConfig to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for MacConfig
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace MacConfig {
+
+            /** Properties of a MacConfig. */
+            interface $Properties {
+
+                /** MacConfig version */
+                version?: (number|null);
+
+                /** MacConfig beacon */
+                beacon?: (onrp.cfg.Beacon.$Properties|null);
+
+                /** MacConfig rach */
+                rach?: (onrp.cfg.Rach.$Properties|null);
+
+                /** MacConfig assoc */
+                assoc?: (onrp.cfg.Assoc.$Properties|null);
+
+                /** MacConfig mesh */
+                mesh?: (onrp.cfg.Mesh.$Properties|null);
+
+                /** MacConfig join */
+                join?: (onrp.cfg.Join.$Properties|null);
+
+                /** MacConfig rekey */
+                rekey?: (onrp.cfg.Rekey.$Properties|null);
+
+                /** MacConfig keepalive */
+                keepalive?: (onrp.cfg.Keepalive.$Properties|null);
+
+                /** MacConfig radio */
+                radio?: (onrp.cfg.Radio.$Properties|null);
+
+                /** MacConfig harq */
+                harq?: (onrp.cfg.Harq.$Properties|null);
+
+                /** MacConfig t2 */
+                t2?: (onrp.cfg.T2.$Properties|null);
+
+                /** MacConfig loss */
+                loss?: (onrp.cfg.Loss.$Properties|null);
+
+                /** MacConfig airtime */
+                airtime?: (onrp.cfg.Airtime.$Properties[]|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a MacConfig. */
+            type $Shape = onrp.cfg.MacConfig.$Properties;
         }
     }
 }

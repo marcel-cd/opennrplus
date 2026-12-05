@@ -17,6 +17,7 @@
 #include "scenario.h"
 
 const struct onrp_airtime_policy test_battery = {
+	.id = 1,
 	.name = "battery",
 	.label = "Battery nodes",
 	.link = {.repetition = 250, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 4},
@@ -24,6 +25,7 @@ const struct onrp_airtime_policy test_battery = {
 };
 
 const struct onrp_airtime_policy test_router = {
+	.id = 2,
 	.name = "router",
 	.label = "Routers",
 	.link = {.repetition = 10, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1},
@@ -31,6 +33,7 @@ const struct onrp_airtime_policy test_router = {
 };
 
 const struct onrp_airtime_policy test_spare = {
+	.id = 3,
 	.name = "spare",
 	.label = "Spares that may route",
 	.link = {.repetition = 100, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1,

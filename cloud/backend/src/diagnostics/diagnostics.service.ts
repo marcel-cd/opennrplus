@@ -4,7 +4,6 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import {
   DIAG_INTERVAL_DEFAULT_S,
-  DIAG_INTERVAL_KEY,
   type DiagnosticsChange,
   type DiagnosticsState,
   type DiagUplink,
@@ -59,7 +58,7 @@ export class DiagnosticsService implements OnModuleInit {
   /** A gateway reported its settings: the file's interval may differ. */
   async settingsChanged(): Promise<void> {
     const v = await this.settings.view().catch(() => null);
-    this.fileIntervalS = v?.app.find((k) => k.name === DIAG_INTERVAL_KEY)?.value ?? null;
+    this.fileIntervalS = v?.app?.value.diagIntervalS ?? null;
   }
 
   async change(c: DiagnosticsChange, actorUserId: string): Promise<void> {

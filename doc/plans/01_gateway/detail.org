@@ -755,7 +755,24 @@ section 15, each with numbers; g is the boards.
   - *4.5d-3 Keys and settings with routers.* A key change and a setting change
     reaching every node through routers; a router seals to each child with
     that child's Key Index. Done when: both with routers in the tree, no link
-    lost.
+    lost. In three parts (the user's decisions 2026-12-05, C2 and K2):
+    - *4.5d-3a Settings as structures* (built 2026-12-05, bench open).
+      =MacConfig= (protobuf, numbered,
+      nested like =struct onrp_mac_cfg=) replaces every name / value list:
+      the cloud's =NetworkConfig= (field 7 retired), the =!C= frame, the =!S=
+      report (values and ranges as =MacConfig=), the cloud's store and UI; one
+      codec in the stack (nanopb struct ↔ =struct onrp_mac_cfg=); the airtime
+      policies by number. Done when: the operator changes a setting in the
+      UI and the gateway runs it; the report shows the same; no setting name
+      on any link.
+    - *4.5d-3b The key change in three phases* (K2): distribute, switch once
+      every node answered, drop after the grace — join server, node, radio.
+      Done when: in the simulator a key change with routers in the tree loses
+      no link; on the bench the Thingy follows it.
+    - *4.5d-3c Settings to every node*: =MacConfig= in the Join Response and
+      in the updates (repeated until answered, as the keys); a router runs
+      its cell on them. Done when: a change reaches a router and its cell
+      follows, in the simulator and on the bench.
 - *4.5e A cell changes its channel without a break (F1).* Done when: an
   interferer loads a cell's channel, the cell moves, and only the children
   that missed the announcement search.

@@ -3,9 +3,10 @@
 
 import { BadRequestException, Body, Controller, Get, Inject, Put, UseGuards } from '@nestjs/common';
 import {
-  DIAG_INTERVAL_KEY,
+  DIAG_INTERVAL_REF,
   DiagnosticsChange,
   type DiagnosticsState,
+  settingAt,
   settingProblem,
 } from '@opennrplus/shared';
 import { OperatorGuard, OperatorId } from '../common/operator.guard.js';
@@ -38,8 +39,8 @@ export class DiagnosticsController {
   ): Promise<DiagnosticsState> {
     if (body.intervalS != null) {
       // The gateways' safe range when they report one (plan 4.10b).
-      const key = (await this.settings.view()).app.find((k) => k.name === DIAG_INTERVAL_KEY);
-      const problem = key ? settingProblem(key, body.intervalS) : null;
+      const s = settingAt(await this.settings.view(), DIAG_INTERVAL_REF);
+      const problem = s ? settingProblem(s, body.intervalS) : null;
       if (problem) throw new BadRequestException(problem);
     }
     await this.diag.change(body, userId);

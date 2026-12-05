@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { NetworkSettingsView } from '@opennrplus/shared';
+import type { MacConfig, NetworkSettingsView } from '@opennrplus/shared';
 
 /**
  * The frame as the gateways' settings describe it (TS 103 636-4 4.3: a
@@ -12,13 +12,18 @@ import type { NetworkSettingsView } from '@opennrplus/shared';
 export const SUBSLOTS = 48;
 export const FRAME_MS = 10;
 
-/** A key's running value as the gateways report it. */
-export function keyValue(v: NetworkSettingsView | undefined, name: string): number | null {
-  return v?.keys.find((k) => k.name === name)?.value ?? null;
+/** The MAC configuration the gateways run, as they report it (onrp.cfg.MacConfig). */
+export function running(v: NetworkSettingsView | undefined): MacConfig | undefined {
+  return v?.mac?.value;
 }
 
-export function appValue(v: NetworkSettingsView | undefined, name: string): number | null {
-  return v?.app.find((k) => k.name === name)?.value ?? null;
+/** An airtime policy's field as the gateways run it: the policy's id, the field's number. */
+export function policyValue(
+  v: NetworkSettingsView | undefined,
+  id: number,
+  field: number,
+): number | null {
+  return v?.mac?.value.airtime?.find((a) => a.policy === id && a.field === field)?.value ?? null;
 }
 
 export interface FramePlan {
@@ -41,17 +46,18 @@ export interface FramePlan {
 export function framePlan(v: NetworkSettingsView | undefined, beaconLen = 4): FramePlan | null {
   const f = v?.fixed;
   if (!f) return null;
+  const mac = running(v);
   const pitch = 2 * f.partLen;
   return {
     partLen: f.partLen,
     pitch,
     doorStart: Math.ceil(beaconLen / pitch) * pitch,
     doorLen: f.door,
-    doorEvery: keyValue(v, 'rach.every_frames') ?? 10,
+    doorEvery: mac?.rach?.everyFrames ?? 10,
     beaconLen,
     respStart: SUBSLOTS - pitch,
-    clusterMs: keyValue(v, 'beacon.cluster_period_ms') ?? 2000,
-    networkMs: keyValue(v, 'beacon.network_period_ms') ?? 4000,
+    clusterMs: mac?.beacon?.clusterPeriodMs ?? 2000,
+    networkMs: mac?.beacon?.networkPeriodMs ?? 4000,
   };
 }
 

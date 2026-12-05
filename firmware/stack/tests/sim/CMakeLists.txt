@@ -41,3 +41,11 @@ target_sources(app PRIVATE
   ${test_sources}
 )
 target_include_directories(app PRIVATE ${ONRP_STACK}/include ${ONRP_SIM_INCLUDE} src)
+
+# The MAC configuration as protobuf (plan 4.5d-3a): generated here as the
+# stack module does it on a device.
+list(APPEND CMAKE_MODULE_PATH ${ZEPHYR_BASE}/modules/nanopb)
+include(nanopb)
+set(NANOPB_IMPORT_DIRS ${ONRP_STACK}/../../proto)
+zephyr_nanopb_sources(app ${ONRP_STACK}/../../proto/mac-config_001.proto)
+target_sources(app PRIVATE ${ONRP_STACK}/src/mac/config/cfg_pb.c)

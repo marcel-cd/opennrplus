@@ -1,18 +1,16 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { DIAG_INTERVAL_KEY } from '@opennrplus/shared';
 import { useState } from 'react';
 import { useChangeDiagnostics, useDiagnostics } from '../../hooks/api/diagnostics.js';
 import { useNetworkSettings } from '../../hooks/api/network.js';
-import { appValue } from '../../lib/airtime.js';
 import { ApiError } from '../../lib/api.js';
 import { Card } from '../ui/Page.js';
 
 /** The diagnostics interval (plan 6.3b): applies at once, not a network version. */
 export function DiagIntervalCard() {
   const d = useDiagnostics().data;
-  const file = appValue(useNetworkSettings().data, DIAG_INTERVAL_KEY);
+  const file = useNetworkSettings().data?.app?.initial.diagIntervalS;
   const change = useChangeDiagnostics();
   const [v, setV] = useState<string>('');
   const shown = v === '' ? String(d?.intervalS ?? '') : v;
@@ -30,7 +28,7 @@ export function DiagIntervalCard() {
           </span>
           <span className="hint">
             10 to 3600; the settings file says {file ?? '—'}.{' '}
-            <span className="mono">{DIAG_INTERVAL_KEY}</span>
+            <span className="mono">diag_interval_s</span>
           </span>
           {err && <span className="error-text">{err}</span>}
         </div>

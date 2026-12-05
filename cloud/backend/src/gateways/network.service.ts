@@ -3,6 +3,7 @@
 
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { type MacConfig, macApply, type NetworkConfigChange } from '@opennrplus/shared';
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
@@ -18,8 +19,8 @@ export interface NetworkConfigRow {
   version: number;
   /** null: the settings file's (plan 4.10b). */
   channel: number | null;
-  /** MAC configuration keys the operator set; the others the file's. */
-  mac: Record<string, number>;
+  /** The MAC configuration the operator set (onrp.cfg.MacConfig); the rest the file's. */
+  mac: MacConfig;
   /** How often the nodes report (C1, plan 5.3); null: the file's. */
   reportIntervalS: number | null;
   /** The network's join key as the nodes show it; null before it exists. */
@@ -127,21 +128,13 @@ export class NetworkService {
   }
 
   /**
-   * Change the configuration: a key to a value, `null` back to the
+   * Change the configuration: a field to a value, `null` back to the
    * settings file's (undefined: unchanged). The version counts up, also
    * when nothing changed (the operator asked for a push).
    */
-  async changeConfig(change: {
-    channel?: number | null;
-    mac?: Record<string, number | null>;
-    reportIntervalS?: number | null;
-  }): Promise<NetworkConfigRow> {
+  async changeConfig(change: NetworkConfigChange): Promise<NetworkConfigRow> {
     const row = await this.ensureRow();
-    const mac = { ...row.macConfig };
-    for (const [k, v] of Object.entries(change.mac ?? {})) {
-      if (v == null) delete mac[k];
-      else mac[k] = v;
-    }
+    const mac = macApply(row.macConfig, change.mac, change.airtime);
     await this.db
       .update(network)
       .set({

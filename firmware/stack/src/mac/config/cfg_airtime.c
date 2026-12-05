@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Airtime policies (plan 4.7, <onrp/mac/airtime.h>): the registry, the
- * app's selector, the fields and their keys "airtime.<policy>.<field>"
- * (hashed: FNV-1a, 32 bits). Their values in the configuration (C2):
- * cfg_airtime_keys.c. Plain C, no MAC.
+ * Airtime policies (plan 4.7, <onrp/mac/airtime.h>): the registry (each
+ * policy by its number, rule C2), the app's selector, the fields. Their
+ * values in the configuration — {policy, field, value} — and the names
+ * people type ("airtime.<policy>.<field>", the shell): cfg_airtime_keys.c.
+ * Plain C, no MAC.
  */
 
 #include <errno.h>
@@ -77,25 +78,6 @@ int onrp_airtime_key(const struct onrp_airtime_policy *p, unsigned int field, ch
 	return n < 0 || (size_t)n >= cap ? -ENOSPC : n;
 }
 
-uint32_t mac_airtime_hash(const char *key)
-{
-	uint32_t h = 2166136261U;
-
-	for (const char *s = key; *s != '\0'; s++) {
-		h ^= (uint8_t)*s;
-		h *= 16777619U;
-	}
-	return h;
-}
-
-uint32_t mac_airtime_key_hash(const struct onrp_airtime_policy *p, unsigned int i)
-{
-	char k[ONRP_AIRTIME_KEY_MAX + 1];
-
-	(void)onrp_airtime_key(p, 1U << i, k, sizeof(k));
-	return mac_airtime_hash(k);
-}
-
 int32_t mac_airtime_field_value(const struct onrp_airtime_link *l, unsigned int i)
 {
 	const int32_t v[ONRP_AIRTIME_FIELDS] = {l->repetition, l->length, l->listen_every,
@@ -122,17 +104,14 @@ void mac_airtime_field_set(struct onrp_airtime_link *l, unsigned int i, int32_t 
 	}
 }
 
-const struct onrp_airtime_policy *mac_airtime_by_hash(uint32_t h, unsigned int *field)
+int mac_airtime_field_by_name(const char *name)
 {
-	for (unsigned int p = 0; p < n_reg; p++) {
-		for (unsigned int i = 0; i < ONRP_AIRTIME_FIELDS; i++) {
-			if ((reg[p]->tunable & (1U << i)) != 0 && mac_airtime_key_hash(reg[p], i) == h) {
-				*field = i;
-				return reg[p];
-			}
+	for (unsigned int i = 0; name != NULL && i < ONRP_AIRTIME_FIELDS; i++) {
+		if (strcmp(field_names[i], name) == 0) {
+			return (int)i;
 		}
 	}
-	return NULL;
+	return -1;
 }
 
 static bool name_ok(const char *s, size_t max)
@@ -152,11 +131,9 @@ static bool name_ok(const char *s, size_t max)
 
 static bool policy_ok(const struct onrp_airtime_policy *p)
 {
-	unsigned int f;
-
 	if (!name_ok(p->name, ONRP_AIRTIME_NAME_MAX) || p->label == NULL ||
 	    strlen(p->label) > ONRP_AIRTIME_LABEL_MAX || (p->tunable & ~ONRP_AIRTIME_ALL) != 0 ||
-	    onrp_airtime_policy_find(p->name) != NULL) {
+	    onrp_airtime_policy_find(p->name) != NULL || onrp_airtime_policy_by_id(p->id) != NULL) {
 		return false;
 	}
 	for (unsigned int i = 0; i < ONRP_AIRTIME_FIELDS; i++) {
@@ -165,8 +142,7 @@ static bool policy_ok(const struct onrp_airtime_policy *p)
 		if (i == 1U && v == (int32_t)ONRP_AIRTIME_LENGTH_NETWORK) {
 			continue; /* the network's length */
 		}
-		if (v < field_min[i] || v > field_max[i] ||
-		    ((p->tunable & (1U << i)) != 0 && mac_airtime_by_hash(mac_airtime_key_hash(p, i), &f) != NULL)) {
+		if (v < field_min[i] || v > field_max[i]) {
 			return false;
 		}
 	}
@@ -202,6 +178,16 @@ const struct onrp_airtime_policy *onrp_airtime_policy_find(const char *name)
 {
 	for (unsigned int i = 0; name != NULL && i < n_reg; i++) {
 		if (strcmp(reg[i]->name, name) == 0) {
+			return reg[i];
+		}
+	}
+	return NULL;
+}
+
+const struct onrp_airtime_policy *onrp_airtime_policy_by_id(uint8_t id)
+{
+	for (unsigned int i = 0; i < n_reg; i++) {
+		if (reg[i]->id == id) {
 			return reg[i];
 		}
 	}

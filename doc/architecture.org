@@ -325,6 +325,16 @@ settings (A1, E1).
     the fixed ones from its FT too (MCS from the beacon, then the Association
     Response). Changes apply at runtime, without reflashing. Narrowed by the
     user 2026-12-03 (“an open stack has to be dummy proof”; plan 4.10).
+    *Settings are structures, never strings* (the user 2026-12-05: “never use
+    Strings for settings, name it in the protobuf, and also use structs”): one
+    protobuf message, =MacConfig= (=proto/mac-config_001.proto=), shaped like
+    =struct onrp_mac_cfg= — a nested message per group, every field numbered
+    and optional (absent: the build's value), choices as enums, the airtime
+    policies by number — carries them everywhere: the cloud's network
+    configuration, the host link to the radio, the radio's settings report
+    (its values and safe ranges as =MacConfig= too), the Join Response and the
+    updates to the nodes. Field numbers are append-only. Names only where
+    people read or type them (the shell, the UI's labels from the fields).
   - /Spec basis/: -4 6.4.2.3, 6.4.3.3, 6.4.3.4, 6.4.3.18 carry most of these
     per FT / per link; the values themselves are implementation choices
   - /Why/: One firmware for many installations; tuning airtime and latency
@@ -555,7 +565,18 @@ settings (A1, E1).
     =rekey.switch_s=), and in the grace of =rekey.grace_s= they open with the
     old pair and seal to a node that still uses it with it (instead of “until
     its counters roll”); the cloud runs the phases
-    (=doc/cloud/network-config.org=).
+    (=doc/cloud/network-config.org=). With routers, three phases driven by the
+    join server (decided by the user 2026-12-05: “isn't here a logic from the
+    gateway needed — switch after all routers received the key — with
+    QoS?”): /distribute/ — the new pair to every node, repeated until it
+    answers; it opens with both pairs and keeps sealing with the old one;
+    /switch/ — once every node answered (at the latest after
+    =rekey.switch_s=), the gateways and then every node, again repeated until
+    it answers, seal with the new pair; the order does not matter, every node
+    opens with both; /drop/ — after =rekey.grace_s= the old pair is forgotten.
+    A node that seals with the new pair before its router holds it cannot
+    happen; one that missed the switch is answered with its own pair until the
+    grace ends.
   - /Spec basis/: -4 5.9, 6.4.3.1 (Key Index); CRA Annex I Part I (2)(b)
     reset, (h)/(k) limit the impact of an incident, (m) removal
   - /Why/: All nodes share the network keys: a removed or lost node keeps them

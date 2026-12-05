@@ -32,6 +32,7 @@
 #define HW_THINGY91X 64U
 
 static const struct onrp_airtime_policy battery = {
+	.id = 1,
 	.name = "battery",
 	.label = "Battery nodes",
 	.link = {.repetition = 250, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 4},
@@ -39,6 +40,7 @@ static const struct onrp_airtime_policy battery = {
 };
 
 static const struct onrp_airtime_policy router = {
+	.id = 2,
 	.name = "router",
 	.label = "Routers",
 	.link = {.repetition = 10, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1},
@@ -46,6 +48,7 @@ static const struct onrp_airtime_policy router = {
 };
 
 static const struct onrp_airtime_policy listening = {
+	.id = 3,
 	.name = "listening",
 	.label = "Always listening",
 	.link = {.repetition = 0,

@@ -1,18 +1,18 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { NetworkConfigView } from '@opennrplus/shared';
+import type { MacConfig, NetworkConfigView } from '@opennrplus/shared';
 import type { NetworkConfigRow } from '../gateways/network.service.js';
 
 /** The firmware's defaults (firmware/stack/src/mac/config/cfg_defaults.c). */
 const SWITCH_S = 300;
 const GRACE_S = 600;
 
-/** How long the rekey's phases last (C2: the network's `rekey.*` keys). */
-export function rekeyTimes(mac: Record<string, number>): { switchS: number; graceS: number } {
+/** How long the rekey's phases last (C2: the network's MacConfig.rekey). */
+export function rekeyTimes(mac: MacConfig): { switchS: number; graceS: number } {
   return {
-    switchS: mac['rekey.switch_s'] ?? SWITCH_S,
-    graceS: mac['rekey.grace_s'] ?? GRACE_S,
+    switchS: mac.rekey?.switchS ?? SWITCH_S,
+    graceS: mac.rekey?.graceS ?? GRACE_S,
   };
 }
 

@@ -15,18 +15,18 @@
 #include <onrp/mac/airtime.h>
 #include <onrp/mac/config.h>
 
-/* A key's hash (FNV-1a, 32 bits); that of policy p's field i. */
-uint32_t mac_airtime_hash(const char *key);
-uint32_t mac_airtime_key_hash(const struct onrp_airtime_policy *p, unsigned int i);
-/* The tunable field (*field: its index) of a registered policy with
- * that key hash, or NULL. */
-const struct onrp_airtime_policy *mac_airtime_by_hash(uint32_t h, unsigned int *field);
+/* A field's index by its name ("repetition", ...), -1 none. */
+int mac_airtime_field_by_name(const char *name);
 /* Field i of a link (the order of ONRP_AIRTIME_REPETITION ...). */
 int32_t mac_airtime_field_value(const struct onrp_airtime_link *l, unsigned int i);
 void mac_airtime_field_set(struct onrp_airtime_link *l, unsigned int i, int32_t v);
 
-/* "airtime.<policy>.<field>" keys of the tunable fields: set / get by
- * name (-ENOENT: no registered policy has it; set: -ERANGE, -ENOSPC). */
+/* A tunable field of a registered policy, by numbers (the configuration):
+ * -ENOENT none such, -ERANGE, -ENOSPC. */
+int mac_cfg_airtime_set(struct onrp_mac_cfg *c, uint8_t policy, uint8_t field, int32_t value);
+/* "airtime.<policy>.<field>", the names people type (the shell): set /
+ * get by name (-ENOENT: no registered policy has it; set: -ERANGE,
+ * -ENOSPC). */
 int mac_cfg_airtime_key_set(struct onrp_mac_cfg *c, const char *key, int32_t value);
 int mac_cfg_airtime_key_get(const struct onrp_mac_cfg *c, const char *key, int32_t *value);
 /* The i-th one's name, in a buffer the next call overwrites; NULL past

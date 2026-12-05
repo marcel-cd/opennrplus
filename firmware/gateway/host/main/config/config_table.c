@@ -215,8 +215,11 @@ static const config_descriptor_t kDescriptors[CFG__COUNT] = {
 		.ns = NS_RADIO,
 		.nvs_key = "mac",
 		.secret = false,
-		/* net_config_mac_t up to its count: 64 keys × (41 + 4) + header. */
-		.max_size = 2900,
+		/* net_config_mac_t up to its length: the encoded MacConfig
+		 * (ONRP_MAC_CFG_PB_MAX) after its 2-octet length. An older
+		 * blob (keys by name) fails the length check: none, until the
+		 * cloud's retained NetworkConfig comes again. */
+		.max_size = 386,
 	},
 	[CFG_JOIN_NET] = {
 		.key = CFG_JOIN_NET,

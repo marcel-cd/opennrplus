@@ -43,7 +43,7 @@ export class NetworkOperatorController {
     return networkView(await this.network.config());
   }
 
-  /** The gateways' airtime policies (plan 4.7): their numbers are `mac`'s `airtime.*` keys. */
+  /** The gateways' airtime policies (plan 4.7): the configuration sets their fields by id (onrp.cfg.Airtime). */
   @Get('airtime')
   async airtimePolicies(): Promise<AirtimePolicyView[]> {
     return this.airtime.policies();

@@ -74,6 +74,7 @@ ZTEST(mac_core, test_fixed_check)
 }
 
 static const struct onrp_airtime_policy nobody = {
+	.id = 21,
 	.name = "nobody",
 	.label = "Not registered",
 	.link = {.repetition = 7, .length = 2, .listen_every = 1},
@@ -88,7 +89,8 @@ static const struct onrp_airtime_policy *give_nobody(const struct onrp_airtime_w
 ZTEST(mac_core, test_cfg_airtime)
 {
 	static const struct onrp_airtime_policy mine = {
-		.name = "mine",
+		.id = 22,
+	.name = "mine",
 		.label = "Mine",
 		.link = {.repetition = 0, .length = 4, .listen_every = 1, .always_listen = true},
 		.tunable = ONRP_AIRTIME_REPETITION | ONRP_AIRTIME_ALWAYS_LISTEN,
@@ -133,6 +135,8 @@ ZTEST(mac_core, test_cfg_airtime)
 	zassert_equal_ptr(onrp_airtime_policy_find("mine"), &mine);
 	/* Bad: a name taken, a bad name, a long label, a value out of range. */
 	zassert_equal(onrp_airtime_policy_register(&bad), -EINVAL, "name taken");
+	bad.name = "other";
+	zassert_equal(onrp_airtime_policy_register(&bad), -EINVAL, "number taken (C2)");
 	bad.name = "Mine";
 	zassert_equal(onrp_airtime_policy_register(&bad), -EINVAL, "upper case");
 	bad.name = "mine2";

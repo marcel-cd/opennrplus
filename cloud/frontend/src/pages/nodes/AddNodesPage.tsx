@@ -8,14 +8,14 @@ import { Card, Page } from '../../components/ui/Page.js';
 import { useDevices } from '../../hooks/api/devices.js';
 import { useNetworkSettings } from '../../hooks/api/network.js';
 import { useRegisteredNodes } from '../../hooks/api/registered-nodes.js';
-import { keyValue } from '../../lib/airtime.js';
+import { running } from '../../lib/airtime.js';
 import { nodeViews } from '../../lib/nodes.js';
 
 /** The three ways in (doc/architecture.org J2) and what came of them (plan 6.3c). */
 export function AddNodesPage() {
   const reg = useRegisteredNodes().data ?? [];
   const nodes = nodeViews(useDevices().data, reg);
-  const windowS = keyValue(useNetworkSettings().data, 'join.window_s') ?? 120;
+  const windowS = running(useNetworkSettings().data)?.join?.windowS ?? 120;
   const names = new Map(nodes.filter((n) => n.eui64).map((n) => [n.eui64 as string, n.name]));
   return (
     <Page

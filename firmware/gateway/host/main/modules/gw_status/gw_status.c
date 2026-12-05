@@ -67,6 +67,7 @@ static bool enc_policies(pb_ostream_t *s, const pb_field_t *f, void *const *arg)
 		const slip_airtime_policy_t *p = &s_pol[i];
 		onrp_cloud_AirtimePolicy m = onrp_cloud_AirtimePolicy_init_zero;
 
+		m.id = p->id;
 		strlcpy(m.name, p->name, sizeof(m.name));
 		strlcpy(m.label, p->label, sizeof(m.label));
 		m.tunable = p->tunable;

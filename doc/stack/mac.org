@@ -108,13 +108,20 @@ the build checks that they fit together.
 - =CONFIG_ONRP_PHY_RX_MAX_LEN=, =CONFIG_ONRP_NET_SDU_MAX=, =_TX_BUFS=,
   =_RX_BUFS= :: - /Default/: 256, 256, 4, 4
   - /On air/: — (buffers)
-*Runtime keys:* every value below is the *initial* value of the network
+*Runtime settings:* every value below is the *initial* value of the network
 configuration (=CONFIG_ONRP_CFG_<KEY>= in the file): versioned, held by the
 cloud, delivered to the gateway over the host link (built 2.4:
 =doc/cloud/network-config.org=, the radio applies it at runtime) and to every
-other node by unicast (C1; not built yet). The cloud may set a key only within
-its safe range (=src/mac/config/cfg_ranges.h=: no value in it breaks the
-network; the radio refuses a configuration outside, the build a file outside).
+other node by unicast (C1; not built yet). It travels only as the protobuf
+=onrp.cfg.MacConfig= (=proto/mac-config_001.proto=, plan 4.5d-3a): a message
+per group below, every field numbered, absent = the firmware's — never names
+on a link (C2, decided by the user 2026-12-05). The stack's codec
+=<onrp/mac/config_pb.h>= turns it into =struct onrp_mac_cfg= and back, and
+gives the safe ranges and the code tables' values for the settings report.
+The names below (group.field) are the protobuf's, for people; the shells take
+them (=mac set=). The cloud may set a field only within its safe range
+(=src/mac/config/cfg_ranges.h=: no value in it breaks the network; the radio
+refuses a configuration outside, the build a file outside).
 The FT computes its frame map and the values it signals over the air (beacon
 periods, RACH IE, Resource Allocation, Association Control) from it at
 runtime. “decided” = confirmed 2026-11-28; “default, tune in 6.1” = starting
@@ -144,10 +151,11 @@ value, set from the measurements of the end-to-end run.
 - =rach.cw_min_sig=, =rach.cw_max_sig= :: - /Default/: 1, 1 (CW 8 / 256)
   - /Status/: default, tune in 6.1
   - /On air/: RACH IE
-- =airtime.<policy>.<field>= :: - /Default/: the policy's own values (the
-    stack's =default=: repetition 100, the network's length, listen_every 1,
-    always_listen 0; the length is code, never a key (4.10); the gateway's:
-    “Airtime policies”)
+- =airtime= (policy id, field, value) :: - /Default/: the policy's own
+    values (the stack's =default=: repetition 100, the network's length,
+    listen_every 1, always_listen 0; the length is code, never a setting
+    (4.10); the gateway's: “Airtime policies”). On the shell
+    =airtime.<policy>.<field>=
   - /Status/: default, tune in 6.1
   - /On air/: Resource Allocation Repetition and Length; repetition 0: no
     Resource Allocation IE; the rest in the OpenNR+ airtime IE (“Airtime
@@ -364,16 +372,17 @@ network app.
   what the standard leaves to the implementation: =listen_every= (the node
   listens in every n-th allocation) and =always_listen= (its receiver is on
   between its operations).
-- *A policy* (=struct onrp_airtime_policy=): a name, a label for the UI, its
-  link and which fields are =tunable=. The stack derives the keys
-  =airtime.<name>.<field>= (field: =repetition=, =length=, =listen_every=,
-  =always_listen=), their ranges (0–255, 2–8, 1–255, 0–1) and hashes
-  (FNV-1a, how the configuration keeps them); the network configuration sets
-  them (C2), the radio gets them in =!C=. The stack has one, =default=
-  (repetition 100, length 4, every allocation, all tunable, always
+- *A policy* (=struct onrp_airtime_policy=): its number (=id=, the app's, 0
+  the stack's default), a name and a label for people, its link and which
+  fields are =tunable=. The network configuration sets a tunable field by the
+  policy's id and the field's number (=onrp.cfg.Airtime=: =repetition= 1,
+  =listen_every= 2, =always_listen= 3; ranges 0–255, 1–255, 0–1), the radio
+  gets them in =!C=; a firmware without that policy skips the setting. The
+  shell names them =airtime.<name>.<field>=. The stack has one, =default=
+  (id 0, repetition 100, length 4, every allocation, all tunable, always
   registered); the app registers its own at start-up
-  (=onrp_airtime_policy_register()=: a bad name or label, a value out of range
-  or a key hash taken refuse it).
+  (=onrp_airtime_policy_register()=: a bad name or label, a value out of
+  range, a name or an id taken refuse it).
 - *The selection is code* at the FT: the app's function
   (=onrp_airtime_selector_set()=) from the node's facts — its Association
   Request's Power Const and FT Mode (6.4.2.4), its Long RD ID, joining (no MAC

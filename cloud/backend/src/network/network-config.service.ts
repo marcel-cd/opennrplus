@@ -73,14 +73,7 @@ export class NetworkConfigService implements OnModuleInit {
     };
     this.publisher.publishNetworkConfig(
       code,
-      buildNetworkConfig(
-        params,
-        config,
-        longRdId,
-        new Date(),
-        join,
-        await this.settings.keyNames(),
-      ),
+      buildNetworkConfig(params, config, longRdId, new Date(), join, await this.settings.known()),
     );
     // Never log the keys.
     this.log.log(

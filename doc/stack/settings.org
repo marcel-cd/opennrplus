@@ -51,8 +51,8 @@ features (pins, battery, sensors: board files), the build mode
 - *Fixed* (=CONFIG_ONRP_NET_*=): what a running network cannot change — MCS,
   part length, random access door, MAC security mode — and the buffers. The
   MAC gets them once with its environment (=struct onrp_mac_fixed=,
-  =<onrp/mac/config.h>=): no configuration key, no =mac set=, not in =!C=, not
-  in the Web UI; =onrp_mac_init()= refuses ones that do not fit. A node takes
+  =<onrp/mac/config.h>=): no configuration field, no =mac set=, not in =!C=,
+  not in the Web UI; =onrp_mac_init()= refuses ones that do not fit. A node takes
   the network's over the air: it sends at the MCS of its FT's beacon until
   associated, then at the one the Association Response names (OpenNR+ airtime
   IE), at most its own (=CONFIG_ONRP_NET_MCS= on a node is its highest,
@@ -60,8 +60,8 @@ features (pins, battery, sensors: board files), the build mode
   Part length and door come in the Association Response and the RACH IE. An
   airtime policy's length is code; 0 is the network's.
 - *Initial* (=CONFIG_ONRP_CFG_*=, =CONFIG_ONRP_RADIO_NETWORK_ID=): the runtime
-  keys (=doc/stack/mac.org=, “Configuration”) and the Network ID. The cloud may
-  change a key within its *safe range*
+  settings (=doc/stack/mac.org=, “Configuration”) and the Network ID. The cloud
+  may change a setting within its *safe range*
   (=firmware/stack/src/mac/config/cfg_ranges.h=: no value in it breaks the
   network — e.g. TX power 0..23 dBm, a child dropped after 3 silent UL
   periods at the earliest); the radio refuses a configuration outside it. The
@@ -103,24 +103,29 @@ the compiler; =CONFIG_ONRP_PHY_RX_MAX_LEN=900= and an unknown
   implementation choices, not settings.
 
 ** The cloud: from the gateway (4.10b)
-The cloud keeps no copy of the keys, their initial values or their ranges. The
-radio sends what it was built with after every =!V= and after a configuration
-applied, in =!S= parts (=doc/gateway/host-link.org=;
-=proto/settings_001.proto=; the keys from the stack,
-=onrp_mac_cfg_key_ range()=): the file's name, the fixed settings, every
-runtime key with the file's value, the running one and its safe range or
-allowed values. The host concatenates them, adds its own (its file's name, the
-apps' settings: =report_interval_s= its join server hands out,
-=diag.interval_s= the cloud's diagnostics command carries) and publishes them
+The cloud keeps no copy of the settings, their initial values or their
+ranges. The radio sends what it was built with after every =!V= and after a
+configuration applied, in =!S= parts (=doc/gateway/host-link.org=;
+=proto/settings_001.proto=): the file's name, the fixed settings, and the MAC
+configuration as whole =onrp.cfg.MacConfig= messages
+(=proto/mac-config_001.proto=, from the stack's =<onrp/mac/config_pb.h>=) —
+the file's, the running one, the lowest and the highest safe values — with
+each coded field's allowed values. Settings are numbered and named by the
+protobuf, never by strings on a link (rule C2, decided by the user
+2026-12-05); an airtime policy's fields by the policy's id. The host
+concatenates the parts, adds its own (its file's name, the apps' settings as
+=onrp.settings.AppConfig=: =report_interval_s= its join server hands out,
+=diag_interval_s= the cloud's diagnostics command carries) and publishes them
 retained on =tb/<gw>/gw/settings=; at every broker connect it asks the radio
 for them again (=?V=), so none is lost before the connection. The cloud stores
-the last report per gateway (=gateways.settings=), shows them on Network ›
-Settings (the fixed values, the keys in groups with plain names, the file's
-value, the one in use and the range) and checks the operator's changes against
-them (=changeProblems()=, =GET /api/network/settings=); gateways built with
-another file or other fixed settings are flagged. Channel and report interval
-are stored only when the operator set them; else each gateway takes its
-file's.
+the last report per gateway (=gateways.settings=), shows it on Network ›
+Settings (the fixed values, the settings in groups with plain names, the
+file's value, the one in use and the range) and checks the operator's changes
+against it (=changeProblems()=, =GET /api/network/settings=); gateways built
+with another file or other fixed settings are flagged. What the operator set
+is stored as a =MacConfig= too (=network.mac_config=) and goes to the
+gateways in =NetworkConfig.mac_config=. Channel and report interval are
+stored only when the operator set them; else each gateway takes its file's.
 
 ** The stack's own constants
 What the standard fixes and the implementation chose — not settings — is

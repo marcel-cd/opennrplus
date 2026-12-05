@@ -2,14 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { z } from 'zod';
+import { type MacConfig, MacConfigJson, macField } from './mac-config.js';
 import type { NetworkConfigChange } from './network-config.js';
 
 /**
- * What a gateway was built with (plan 4.10b, doc/stack/settings.org;
+ * What a gateway was built with (plan 4.10b, 4.5d-3a; doc/stack/settings.org;
  * proto/settings_001.proto): its settings file, the network's fixed
- * settings, and every key the cloud may set with the file's value, the
- * running one and its safe range. The cloud keeps no copy of the keys:
- * it shows these and checks the operator's changes against them.
+ * settings, and every setting the cloud may change — the MAC's as whole
+ * onrp.cfg.MacConfig messages (the file's, the running, the safe range),
+ * the apps' as onrp.settings.AppConfig. The cloud keeps no copy: it shows
+ * these and checks the operator's changes against them. Settings are named
+ * and numbered by the protobuf, never by strings on a link (rule C2).
  */
 export const SettingsFixed = z.object({
   mcs: z.number().int(),
@@ -23,24 +26,41 @@ export const SettingsFixed = z.object({
 });
 export type SettingsFixed = z.infer<typeof SettingsFixed>;
 
-export const SettingKey = z.object({
-  name: z.string().min(1).max(48),
-  initial: z.number().int(),
-  value: z.number().int(),
-  min: z.number().int(),
-  max: z.number().int(),
-  // A key with coded values: only these.
-  allowed: z.array(z.number().int()),
+const AppConfigJson = z.object({
+  reportIntervalS: z.number().int().nullable().optional(),
+  diagIntervalS: z.number().int().nullable().optional(),
 });
-export type SettingKey = z.infer<typeof SettingKey>;
+
+/** The values of the MAC fields with code tables, by group and field. */
+const Coded = z.record(z.string(), z.record(z.string(), z.array(z.number().int())));
+
+export const MacSettings = z.object({
+  initial: MacConfigJson,
+  value: MacConfigJson,
+  min: MacConfigJson,
+  max: MacConfigJson,
+  coded: Coded,
+});
+export type MacSettings = z.infer<typeof MacSettings>;
+
+export const AppSettings = z.object({
+  initial: AppConfigJson,
+  value: AppConfigJson,
+  min: AppConfigJson,
+  max: AppConfigJson,
+});
+export type AppSettings = z.infer<typeof AppSettings>;
+/** The apps' settings the network hands out (onrp.settings.AppConfig). */
+export type AppConfig = AppSettings['max'];
+type AppField = keyof AppConfig & string;
 
 /** One gateway's report (gw/settings). */
 export const GatewaySettingsReport = z.object({
   confName: z.string(),
   hostConfName: z.string(),
   fixed: SettingsFixed.nullable(),
-  keys: z.array(SettingKey),
-  app: z.array(SettingKey),
+  mac: MacSettings.nullable(),
+  app: AppSettings.nullable(),
 });
 export type GatewaySettingsReport = z.infer<typeof GatewaySettingsReport>;
 
@@ -59,48 +79,149 @@ export const NetworkSettingsView = z.object({
     }),
   ),
   fixed: SettingsFixed.nullable(),
-  keys: z.array(SettingKey),
-  app: z.array(SettingKey),
+  mac: MacSettings.nullable(),
+  app: AppSettings.nullable(),
   mismatch: z.array(z.string()),
 });
 export type NetworkSettingsView = z.infer<typeof NetworkSettingsView>;
 
-/** Why a value does not fit a key, or null. */
-export function settingProblem(k: SettingKey, value: number): string | null {
-  if (!Number.isInteger(value)) return `${k.name}: not a whole number`;
-  if (k.allowed.length > 0 && !k.allowed.includes(value)) {
-    return `${k.name}: one of ${k.allowed.join(', ')}`;
+/**
+ * Where a setting is: a field of a MacConfig group, an airtime policy's
+ * field (by numbers, onrp.cfg.Airtime), an app's.
+ */
+export type SettingRef =
+  | { kind: 'mac'; group: string; field: string }
+  | { kind: 'airtime'; policy: number; field: number }
+  | { kind: 'app'; field: AppField };
+
+/** One setting with the file's value, the running one, its range and codes. */
+export interface Setting {
+  ref: SettingRef;
+  initial: number;
+  value: number;
+  min: number;
+  max: number;
+  allowed: number[];
+}
+
+export function sameRef(a: SettingRef, b: SettingRef): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function airtimeOf(c: MacConfig | undefined, policy: number, field: number): number | undefined {
+  return c?.airtime?.find((a) => a.policy === policy && a.field === field)?.value ?? undefined;
+}
+
+/** Every setting the gateways report, in the protobuf's order. */
+export function settingsOf(view: Pick<NetworkSettingsView, 'mac' | 'app'>): Setting[] {
+  const out: Setting[] = [];
+  const m = view.mac;
+  for (const [group, fields] of Object.entries(m?.max ?? {})) {
+    if (!m || group === 'version' || group === 'airtime' || fields == null) continue;
+    for (const [field, max] of Object.entries(fields as Record<string, number>)) {
+      const at = (c: MacConfig) => macField(c, group, field) ?? 0;
+      out.push({
+        ref: { kind: 'mac', group, field },
+        initial: at(m.initial),
+        value: at(m.value),
+        min: at(m.min),
+        max,
+        allowed: m.coded[group]?.[field] ?? [],
+      });
+    }
   }
-  if (value < k.min || value > k.max) return `${k.name}: ${k.min}..${k.max}`;
+  for (const a of m?.max.airtime ?? []) {
+    const p = a.policy ?? 0;
+    const f = a.field ?? 0;
+    out.push({
+      ref: { kind: 'airtime', policy: p, field: f },
+      initial: airtimeOf(m?.initial, p, f) ?? 0,
+      value: airtimeOf(m?.value, p, f) ?? 0,
+      min: airtimeOf(m?.min, p, f) ?? 0,
+      max: a.value ?? 0,
+      allowed: [],
+    });
+  }
+  const app = view.app;
+  for (const [field, max] of Object.entries(app?.max ?? {})) {
+    if (!app || max == null) continue;
+    const k = field as AppField;
+    out.push({
+      ref: { kind: 'app', field: k },
+      initial: app.initial[k] ?? 0,
+      value: app.value[k] ?? 0,
+      min: app.min[k] ?? 0,
+      max,
+      allowed: [],
+    });
+  }
+  return out;
+}
+
+/** The protobuf's name of a field, for people ("cluster_period_ms"). */
+export function protoName(camel: string): string {
+  return camel.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+}
+
+/** A setting's name for people, as the protobuf has it. */
+export function settingName(ref: SettingRef): string {
+  if (ref.kind === 'mac') return `${protoName(ref.group)}.${protoName(ref.field)}`;
+  if (ref.kind === 'app') return protoName(ref.field);
+  return `airtime policy ${ref.policy}, field ${ref.field}`;
+}
+
+/** Why a value does not fit a setting, or null. */
+export function settingProblem(s: Setting, value: number): string | null {
+  const name = settingName(s.ref);
+  if (!Number.isInteger(value)) return `${name}: not a whole number`;
+  if (s.allowed.length > 0 && !s.allowed.includes(value)) {
+    return `${name}: one of ${s.allowed.join(', ')}`;
+  }
+  if (value < s.min || value > s.max) return `${name}: ${s.min}..${s.max}`;
   return null;
 }
 
-/** The keys the operator sets through fields of their own, not `mac`. */
-export const CHANNEL_KEY = 'radio.channel';
-export const REPORT_INTERVAL_KEY = 'report_interval_s';
+/** The channel and the report interval: set through fields of their own. */
+export const CHANNEL_REF: SettingRef = { kind: 'mac', group: 'radio', field: 'channel' };
+export const REPORT_INTERVAL_REF: SettingRef = { kind: 'app', field: 'reportIntervalS' };
+export const DIAG_INTERVAL_REF: SettingRef = { kind: 'app', field: 'diagIntervalS' };
+
+/** The setting at ref in the gateways' report, if they have it. */
+export function settingAt(
+  view: Pick<NetworkSettingsView, 'mac' | 'app'>,
+  ref: SettingRef,
+): Setting | undefined {
+  return settingsOf(view).find((s) => sameRef(s.ref, ref));
+}
 
 /**
- * What in a change does not fit the network's settings: a key its
- * gateways do not know, a value out of its safe range or codes. Empty: it
+ * What in a change does not fit the network's settings: a field its
+ * gateways do not have, a value out of its safe range or codes. Empty: it
  * fits. Null values (back to the file's) always fit.
  */
 export function changeProblems(view: NetworkSettingsView, change: NetworkConfigChange): string[] {
-  const keys = new Map(view.keys.map((k) => [k.name, k]));
-  const app = new Map(view.app.map((k) => [k.name, k]));
+  const all = settingsOf(view);
   const out: string[] = [];
-  const one = (k: SettingKey | undefined, name: string, value: number | null | undefined) => {
+  const one = (ref: SettingRef, value: number | null | undefined) => {
     if (value == null) return;
-    if (!k) out.push(`${name}: no key of the network's gateways`);
+    const s = all.find((x) => sameRef(x.ref, ref));
+    if (!s) out.push(`${settingName(ref)}: not a setting of the network's gateways`);
     else {
-      const p = settingProblem(k, value);
+      const p = settingProblem(s, value);
       if (p) out.push(p);
     }
   };
-  for (const [name, value] of Object.entries(change.mac ?? {})) {
-    if (name === CHANNEL_KEY) out.push(`${name}: set the network's channel`);
-    else one(keys.get(name), name, value);
+  for (const [group, fields] of Object.entries(change.mac ?? {})) {
+    for (const [field, value] of Object.entries(fields)) {
+      const ref: SettingRef = { kind: 'mac', group, field };
+      if (sameRef(ref, CHANNEL_REF)) out.push(`${settingName(ref)}: set the network's channel`);
+      else one(ref, value);
+    }
   }
-  one(keys.get(CHANNEL_KEY), CHANNEL_KEY, change.channel);
-  one(app.get(REPORT_INTERVAL_KEY), REPORT_INTERVAL_KEY, change.reportIntervalS);
+  for (const a of change.airtime ?? []) {
+    one({ kind: 'airtime', policy: a.policy, field: a.field }, a.value);
+  }
+  one(CHANNEL_REF, change.channel);
+  one(REPORT_INTERVAL_REF, change.reportIntervalS);
   return out;
 }

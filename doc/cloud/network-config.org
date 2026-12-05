@@ -12,7 +12,7 @@ cloud (network table)
       └─ gateway host: checks, stores in NVS     (firmware/gateway/host/main/modules/net_config)
           ├─ `!F`  Network ID, its Long RD ID, MAC keys, channel
           ├─ `!K`  the MAC key pairs by Key Index (5.5)
-          ├─ `!C`  the MAC configuration keys set      (doc/gateway/host-link.org)
+          ├─ `!C`  the MacConfig set, as it came       (doc/gateway/host-link.org)
           │   └─ radio: onrp_mac_config_set() while it runs (gw_mac_cfg.c)
           └─ the join server: the network's join key, the Long RD ID block (3.4c)
 #+end_example
@@ -30,8 +30,12 @@ cloud (network table)
 
 - =channel= :: the operating channel, 0 = the radio scans
 
-- =mac= :: ={key, value}= for every MAC configuration key that differs from
-  the firmware default (names in =doc/stack/mac.org=, Configuration)
+- =mac_config= :: the MAC configuration as =onrp.cfg.MacConfig=
+  (=proto/mac-config_001.proto=; plan 4.5d-3a): the fields the operator set,
+  by group, each absent one the firmware's (=doc/stack/mac.org=,
+  Configuration); the airtime settings by the policy's id and the field's
+  number; its =version= this message's. Never names (rule C2). Field 7, the
+  keys by name, is retired
 
 - =join_key= :: the network's join key (plan 3.4c, J3): the join servers'
   P-256 private key, 32 octets, the same at every gateway, so the key a node
@@ -101,8 +105,8 @@ MAC configuration key with its default. The policies are code in the gateways'
 radio firmware, which report them in their =gw/status=
 (=GatewayStatus.airtime=: in the first status after connecting and after the
 radio reported them again); the page lists each with the gateways that run it
-and its tunable fields, the =airtime.<policy>.<field>= keys, with the
-firmware's value and range. Which node gets which policy is the gateway
+and its tunable fields — set by the policy's id (=onrp.cfg.Airtime=) — with
+the firmware's value and range. Which node gets which policy is the gateway
 firmware's choice, not configuration. The radio takes a change at once (=!C=);
 a node gets its new link when it associates again. Its API, with the
 operator's session: =GET /api/network=, =GET /api/network/airtime= (the
@@ -114,30 +118,35 @@ stays, with the bearer =PLATFORM_ADMIN_TOKEN= (=cloud/.env=):
 T=$(grep '^PLATFORM_ADMIN_TOKEN=' cloud/.env | cut -d= -f2-)
 curl -s -H "Authorization: Bearer $T" localhost:3000/api/admin/network
 curl -s -X PUT -H "Authorization: Bearer $T" -H 'content-type: application/json' \
-     -d '{"mac": {"beacon.cluster_period_ms": 1000}}' localhost:3000/api/admin/network
+     -d '{"mac": {"beacon": {"clusterPeriodMs": 1000}}}' localhost:3000/api/admin/network
 #+end_example
 
 - =PUT /api/admin/network=
-  ={"channel"?: n | null, "reportIntervalS"?: n | null, "mac"?: {"<key>": value | null}}=
-  — =null= puts a value back to the gateways' settings file's; the answer
-  says how many gateways got it. Which keys exist, the file's values and the
-  safe ranges: the gateways' reports (plan 4.10b, =GET /api/network/settings=;
-  retained =gw/settings=, =proto/settings_001.proto=) — the cloud keeps no
-  copy. A key they do not know, a value out of its range or codes: 400; no
-  gateway reported yet: 409. Not here: =radio.channel= (use =channel=),
-  =version=, nor what a running network cannot change — MCS, door, security
-  mode, a policy's part length are fixed in the settings file (plan 4.10,
-  =doc/stack/settings.org=). A gateway gets only the keys its gateways report
-  (one stored before it became fixed is not sent), the channel and the report
-  interval only when the operator set them (=NetworkConfig.channel= absent,
+  ={"channel"?: n | null, "reportIntervalS"?: n | null,
+  "mac"?: {"<group>": {"<field>": value | null}},
+  "airtime"?: [{"policy": id, "field": n, "value": value | null}]}= — groups
+  and fields as =MacConfig= names them in JSON (=clusterPeriodMs=), the
+  airtime as =onrp.cfg.Airtime=; =null= puts a value back to the gateways'
+  settings file's; the answer says how many gateways got it. Which fields
+  exist, the file's values and the safe ranges: the gateways' reports (plan
+  4.10b, =GET /api/network/settings=; retained =gw/settings=,
+  =proto/settings_001.proto=) — the cloud keeps no copy. A field they do not
+  have, a value out of its range or codes: 400; no gateway reported yet: 409.
+  Not here: =radio.channel= (use =channel=), =version=, nor what a running
+  network cannot change — MCS, door, security mode, a policy's part length
+  are fixed in the settings file (plan 4.10, =doc/stack/settings.org=). The
+  cloud stores what the operator set as a =MacConfig= (=network.mac_config=);
+  a gateway gets only the fields its gateways report (one another firmware
+  generation dropped is not sent), the channel and the report interval only
+  when the operator set them (=NetworkConfig.channel= absent,
   =report_interval_s= 0: the file's).
 - =PUT /api/admin/network/keys=
   ={"networkId": n, "macIntegrityKey": "<32 hex>", "macCipherKey": "<32 hex>"}=
   — replaces the Network ID and the keys (for example to take over the
   values a bench network already runs on). Every node with the old ones loses
   the network until it gets the new ones.
-- =GET /api/admin/network= — Network ID, version, channel, the keys set;
-  never the MAC keys.
+- =GET /api/admin/network= — Network ID, version, channel, the MacConfig
+  set; never the MAC keys.
 
 ** Bench test 2.4 (boards)
 Flash the host and the radio (new =!C= frame; the host also reads the roster's

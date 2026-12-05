@@ -116,16 +116,15 @@ onrp.cloud.DownlinkEnvelope.mesh_ota        submsg_callback:true
 onrp.cloud.DownlinkEnvelope.gateway_ota     submsg_callback:true
 
 # ── NetworkConfig ───────────────────────────────────────────────────
-# The keys as flat 16-byte arrays. `mac` stays FT_CALLBACK (a static
-# array would put ~1.5 KB into the DownlinkEnvelope union, on the stack
-# of every decoder of it); the host installs its decoder through the
-# submsg_callback hook, as for devices_roster, and takes each ConfigValue
-# with a static key of up to 40 characters (the longest: an airtime
-# policy's field, "airtime.<15 characters>.always_listen", 37).
+# The keys as flat 16-byte arrays. `mac_config` by callback (a static
+# MacConfig would put ~0.7 KB into the DownlinkEnvelope union, on the
+# stack of every decoder of it): the host installs its reader through the
+# submsg_callback hook, as for devices_roster, and keeps the encoded
+# message as it came (plan 4.5d-3a).
 onrp.cloud.DownlinkEnvelope.network_config  submsg_callback:true
+onrp.cloud.NetworkConfig.mac_config         type:FT_CALLBACK
 onrp.cloud.NetworkConfig.mac_integrity_key  max_size:16 fixed_length:true
 onrp.cloud.NetworkConfig.mac_cipher_key     max_size:16 fixed_length:true
-onrp.cloud.ConfigValue.key                  max_size:41
 # The network's join key (plan 3.4c): 32 bytes or empty.
 onrp.cloud.NetworkConfig.join_key           max_size:32
 onrp.cloud.MacKeyPair.integrity_key         max_size:16 fixed_length:true

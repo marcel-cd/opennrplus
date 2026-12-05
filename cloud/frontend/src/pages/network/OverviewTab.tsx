@@ -7,7 +7,7 @@ import { Card, Fact, Facts, Hint, Kpi } from '../../components/ui/Page.js';
 import { useNetwork, useNetworkSettings } from '../../hooks/api/network.js';
 import { usePendingClaims } from '../../hooks/api/pending-claims.js';
 import { useNetworkModel } from '../../hooks/useNetworkModel.js';
-import { framePlan, keyValue, reserved, total } from '../../lib/airtime.js';
+import { framePlan, reserved, running, total } from '../../lib/airtime.js';
 import { num, sec } from '../../lib/diag.js';
 import { pct } from '../../lib/format.js';
 import { gatewayOnline } from '../../lib/nodes.js';
@@ -24,7 +24,7 @@ export function OverviewTab() {
   const radio = gateways[0]?.radio;
   const f = settings?.fixed;
   const chosen = num(sec(radio, 'mac'), 'carrier');
-  const setCh = net?.channel ?? keyValue(settings, 'radio.channel') ?? 0;
+  const setCh = net?.channel ?? running(settings)?.radio?.channel ?? 0;
   return (
     <>
       <section className="grid-kpi">

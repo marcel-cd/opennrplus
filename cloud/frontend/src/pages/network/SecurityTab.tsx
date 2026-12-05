@@ -8,7 +8,7 @@ import { Card, Fact, Facts, Hint, Kpi } from '../../components/ui/Page.js';
 import { useJoinLog } from '../../hooks/api/join-log.js';
 import { useNetwork, useNetworkSettings, useRekey } from '../../hooks/api/network.js';
 import { useNetworkModel } from '../../hooks/useNetworkModel.js';
-import { keyValue } from '../../lib/airtime.js';
+import { running } from '../../lib/airtime.js';
 import { num, sec } from '../../lib/diag.js';
 import { dur, fmtDate, fmtDateTime, groupHex } from '../../lib/format.js';
 import { JOIN_HOW } from '../../lib/nodes.js';
@@ -26,7 +26,7 @@ export function SecurityTab() {
   const names = new Map(nodes.filter((n) => n.eui64).map((n) => [n.eui64 as string, n.name]));
   const bad = (k: string) => nodes.reduce((a, n) => a + (num(sec(n.live, 'macStats'), k) ?? 0), 0);
   const holding = nodes.filter((n) => n.device.keyIndex === net?.keyIndex).length;
-  const v = (k: string) => keyValue(settings, k);
+  const rk = running(settings)?.rekey;
   const doRekey = async () => {
     if (
       await confirm({
@@ -148,9 +148,8 @@ export function SecurityTab() {
           <Hint>
             The keys are made here and never shown. Gateways get them over TLS, nodes inside their
             join session. A change goes to every node one by one, then all switch: handed out{' '}
-            {dur(v('rekey.switch_s'))} ahead, the old ones still opened {dur(v('rekey.grace_s'))}{' '}
-            after, a silent node asked again every {dur(v('rekey.retry_s'))}. Removing a node
-            changes them by itself (K2).
+            {dur(rk?.switchS)} ahead, the old ones still opened {dur(rk?.graceS)} after, a silent
+            node asked again every {dur(rk?.retryS)}. Removing a node changes them by itself (K2).
           </Hint>
           <button
             type="button"

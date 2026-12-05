@@ -168,6 +168,7 @@ ZTEST(mesh_join, test_through_a_router)
 	zassert_mem_equal(s_p1.got, ans, sizeof(ans));
 	zassert_equal(router.net.stats.relay_up, 1);
 	zassert_equal(router.net.stats.relay_down, 1);
+	zassert_equal(p1.net.stats.reg_out, 0, "a pledge registers nothing (J1)");
 
 	/* Only to its own pledges: one naming the sink is dropped. */
 	onrp_id_pseudo_eui(SINK_ID, eui);

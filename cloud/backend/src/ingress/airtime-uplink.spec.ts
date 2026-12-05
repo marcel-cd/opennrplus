@@ -28,6 +28,7 @@ describe('decodeProtobufUplink — gw/status airtime', () => {
               listenEvery: 1,
             },
             {
+              id: 3,
               name: 'listening',
               label: 'Always listening',
               tunable: 2,
@@ -43,6 +44,7 @@ describe('decodeProtobufUplink — gw/status airtime', () => {
     if (decoded.kind !== 'gw/status') throw new Error(decoded.kind);
     expect(decoded.data.airtime).toEqual([
       {
+        id: 0,
         name: 'default',
         label: 'Default',
         tunable: 15,
@@ -52,6 +54,7 @@ describe('decodeProtobufUplink — gw/status airtime', () => {
         alwaysListen: false,
       },
       {
+        id: 3,
         name: 'listening',
         label: 'Always listening',
         tunable: 2,

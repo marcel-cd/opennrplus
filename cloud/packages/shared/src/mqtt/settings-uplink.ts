@@ -1,22 +1,55 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { GatewaySettingsReport, SettingKey } from '../entities/settings.js';
-import type { onrp } from '../proto/generated/uplinks.js';
+import $protobuf from 'protobufjs/minimal.js';
+import type { MacConfig } from '../entities/mac-config.js';
+import { macGroups } from '../entities/mac-config.js';
+import type { AppSettings, GatewaySettingsReport, MacSettings } from '../entities/settings.js';
+import { onrp } from '../proto/generated/uplinks.js';
 
 /**
- * A gateway's settings (plan 4.10b, gw/settings): the radio's parts and
- * the host's, merged by protobuf (proto/settings_001.proto).
+ * A gateway's settings (plan 4.10b, 4.5d-3a; gw/settings): the radio's
+ * parts and the host's, merged by protobuf (proto/settings_001.proto) —
+ * each singular field in one part, the coded lists added up.
  */
-function key(k: onrp.settings.IKey): SettingKey {
-  return {
-    name: k.name ?? '',
-    initial: k.initial ?? 0,
-    value: k.value ?? 0,
-    min: k.min ?? 0,
-    max: k.max ?? 0,
-    allowed: [...(k.allowed ?? [])],
-  };
+
+const OBJ = { enums: Number, longs: Number } as const;
+
+function mac(m: onrp.cfg.IMacConfig | null | undefined): MacConfig {
+  return m ? onrp.cfg.MacConfig.toObject(onrp.cfg.MacConfig.fromObject(m), OBJ) : {};
+}
+
+/**
+ * A MacConfig field by its numbers (onrp.cfg.Coded: group in MacConfig,
+ * field in the group), resolved by the protobuf itself: a message with
+ * only that field set, decoded. Null: no such field in this generation.
+ */
+export function macFieldByNumber(group: number, field: number): [string, string] | null {
+  const w = $protobuf.Writer.create();
+  w.uint32((group << 3) | 2)
+    .fork()
+    .uint32(field << 3)
+    .uint32(1)
+    .ldelim();
+  const o = onrp.cfg.MacConfig.toObject(onrp.cfg.MacConfig.decode(w.finish()), OBJ);
+  for (const [g, fields] of macGroups(o)) {
+    for (const f of Object.keys(fields)) return [g, f];
+  }
+  return null;
+}
+
+function coded(list: onrp.cfg.ICoded[] | null | undefined): MacSettings['coded'] {
+  const out: MacSettings['coded'] = {};
+  for (const c of list ?? []) {
+    const at = macFieldByNumber(c.group ?? 0, c.field ?? 0);
+    if (!at) continue;
+    out[at[0]] = { ...out[at[0]], [at[1]]: [...(c.values ?? [])] };
+  }
+  return out;
+}
+
+function app(a: onrp.settings.IAppConfig | null | undefined): AppSettings['initial'] {
+  return a ? onrp.settings.AppConfig.toObject(onrp.settings.AppConfig.fromObject(a), OBJ) : {};
 }
 
 export function decodeGatewaySettings(s: onrp.settings.ISettings): GatewaySettingsReport {
@@ -36,7 +69,22 @@ export function decodeGatewaySettings(s: onrp.settings.ISettings): GatewaySettin
           rxBufs: f.rxBufs ?? 0,
         }
       : null,
-    keys: (s.keys ?? []).map(key).filter((k) => k.name !== ''),
-    app: (s.app ?? []).map(key).filter((k) => k.name !== ''),
+    mac: s.macMax
+      ? {
+          initial: mac(s.macInitial),
+          value: mac(s.macValue),
+          min: mac(s.macMin),
+          max: mac(s.macMax),
+          coded: coded(s.macCoded),
+        }
+      : null,
+    app: s.appMax
+      ? {
+          initial: app(s.appInitial),
+          value: app(s.appValue),
+          min: app(s.appMin),
+          max: app(s.appMax),
+        }
+      : null,
   };
 }

@@ -13,14 +13,12 @@ import { z } from 'zod';
 export const DiagnosticsChange = z
   .object({
     on: z.boolean().optional(),
-    // A round every (s); null: the settings file's (DIAG_INTERVAL_KEY).
+    // A round every (s); null: the settings file's (AppConfig.diag_interval_s).
     intervalS: z.number().int().min(10).max(3_600).nullable().optional(),
   })
   .strict();
 export type DiagnosticsChange = z.infer<typeof DiagnosticsChange>;
 
-/** The app key the gateways report with the file's interval (Kconfig.apps). */
-export const DIAG_INTERVAL_KEY = 'diag.interval_s';
 /** Without a gateway's report and without the operator's value. */
 export const DIAG_INTERVAL_DEFAULT_S = 30;
 

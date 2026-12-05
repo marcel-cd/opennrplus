@@ -10,21 +10,29 @@ function part(p: onrp.settings.ISettings): Uint8Array {
   return onrp.settings.Settings.encode(p).finish();
 }
 
-describe('gw/settings (plan 4.10b)', () => {
+describe('gw/settings (plan 4.10b, 4.5d-3a)', () => {
   it("merges the radio's parts and the host's, as the host concatenates them", () => {
     const radio1 = part({
       confName: 'dev',
       fixed: { mcs: 3, partLen: 4, door: 8, security: 1, rxMaxLen: 256, sduMax: 256 },
-      keys: [{ name: 'radio.tx_power_dbm', initial: 10, value: 12, min: 0, max: 23 }],
+      macInitial: { radio: { txPowerDbm: 10 }, rach: { cwMinSig: 1 } },
     });
     const radio2 = part({
-      keys: [{ name: 'rach.cw_min_sig', initial: 1, value: 1, min: 0, max: 7 }],
+      macValue: { radio: { txPowerDbm: 12 }, rach: { cwMinSig: 1 } },
+      macMin: { radio: { txPowerDbm: 0 }, rach: { cwMinSig: 0 } },
+      macMax: { radio: { txPowerDbm: 23 }, rach: { cwMinSig: 7 } },
+      // beacon (2).cluster_period_ms (1), by numbers
+      macCoded: [{ group: 2, field: 1, values: [500, 1000, 2000] }],
     });
+    const radio3 = part({ macCoded: [{ group: 8, field: 1, values: [1, 5, 10] }] });
     const host = part({
       hostConfName: 'dev',
-      app: [{ name: 'report_interval_s', initial: 60, value: 60, min: 10, max: 86400 }],
+      appInitial: { reportIntervalS: 60, diagIntervalS: 30 },
+      appValue: { reportIntervalS: 120, diagIntervalS: 30 },
+      appMin: { reportIntervalS: 10, diagIntervalS: 10 },
+      appMax: { reportIntervalS: 86400, diagIntervalS: 3600 },
     });
-    const settings = new Uint8Array([...radio1, ...radio2, ...host]);
+    const settings = new Uint8Array([...radio1, ...radio2, ...radio3, ...host]);
     // The envelope as the host writes it: ts and code, then field 27 by
     // hand (tag (27 << 3) | 2 as a varint: 0xDA 0x01, the length).
     const head = onrp.cloud.UplinkEnvelope.encode({
@@ -40,9 +48,15 @@ describe('gw/settings (plan 4.10b)', () => {
     expect(d.data.confName).toBe('dev');
     expect(d.data.hostConfName).toBe('dev');
     expect(d.data.fixed?.mcs).toBe(3);
-    expect(d.data.keys.map((k) => k.name)).toEqual(['radio.tx_power_dbm', 'rach.cw_min_sig']);
-    expect(d.data.keys[0]?.value).toBe(12);
-    expect(d.data.app[0]?.name).toBe('report_interval_s');
+    expect(d.data.mac?.initial).toEqual({ radio: { txPowerDbm: 10 }, rach: { cwMinSig: 1 } });
+    expect(d.data.mac?.value.radio?.txPowerDbm).toBe(12);
+    expect(d.data.mac?.max.rach?.cwMinSig).toBe(7);
+    expect(d.data.mac?.coded).toEqual({
+      beacon: { clusterPeriodMs: [500, 1000, 2000] },
+      keepalive: { ulPeriodS: [1, 5, 10] },
+    });
+    expect(d.data.app?.value.reportIntervalS).toBe(120);
+    expect(d.data.app?.max.diagIntervalS).toBe(3600);
   });
 });
 

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
+import { type MacConfig, macKnown } from '@opennrplus/shared';
 import type { onrp } from '@opennrplus/shared/proto';
 import { blockRange } from '../gateways/join-network.js';
 import type { NetworkConfigRow, NetworkParams } from '../gateways/network.service.js';
@@ -13,10 +14,12 @@ export interface JoinPart {
 
 /**
  * What a gateway gets (onrp.cloud.NetworkConfig), from the network and its
- * own row. `known`: the keys its gateways report (plan 4.10b); a key the
- * operator stored that they no longer know (e.g. one fixed since plan
- * 4.10) is not sent. Channel and report interval only when the operator
- * set them: else the gateway's settings file's.
+ * own row. The MAC configuration as onrp.cfg.MacConfig (rule C2, plan
+ * 4.5d-3a), its version the NetworkConfig's. `known`: the highest values
+ * its gateways report (plan 4.10b) — a field the operator stored that they
+ * no longer have (e.g. one fixed since plan 4.10) is not sent. Channel and
+ * report interval only when the operator set them: else the gateway's
+ * settings file's.
  */
 export function buildNetworkConfig(
   params: NetworkParams,
@@ -24,8 +27,9 @@ export function buildNetworkConfig(
   sinkLongRdId: number,
   now: Date,
   join?: JoinPart,
-  known?: Set<string> | null,
+  known?: MacConfig | null,
 ): onrp.cloud.INetworkConfig {
+  const mac = macKnown(config.mac, known ?? null);
   const range = join?.block != null ? blockRange(join.block) : null;
   return {
     version: config.version,
@@ -45,11 +49,19 @@ export function buildNetworkConfig(
       : {}),
     sinkLongRdId,
     ...(config.channel != null ? { channel: config.channel } : {}),
-    // Sorted, so the same configuration gives the same bytes.
-    mac: Object.keys(config.mac)
-      .filter((key) => !known || known.has(key))
-      .sort()
-      .map((key) => ({ key, value: config.mac[key] })),
+    // The airtime sorted, so the same configuration gives the same bytes
+    // (the fields go in the protobuf's order anyway).
+    macConfig: {
+      ...mac,
+      version: config.version,
+      ...(mac.airtime
+        ? {
+            airtime: [...mac.airtime].sort(
+              (a, b) => (a.policy ?? 0) - (b.policy ?? 0) || (a.field ?? 0) - (b.field ?? 0),
+            ),
+          }
+        : {}),
+    },
     generatedAt: { seconds: Math.floor(now.getTime() / 1000), nanos: 0 },
     reportIntervalS: config.reportIntervalS ?? 0,
     ...(join ? { joinKey: join.joinKey } : {}),

@@ -85,11 +85,11 @@ struct onrp_mac_cfg {
 		uint8_t cw_max_sig;
 	} rach;
 	struct {
-		/* The airtime policy fields set (plan 4.7): the hash of
-		 * "airtime.<policy>.<field>" -> value. */
+		/* The airtime policy fields set (plan 4.7, C2): by numbers. */
 		uint8_t n;
 		struct {
-			uint32_t key;
+			uint8_t policy; /* struct onrp_airtime_policy id */
+			uint8_t field;  /* enum onrp_airtime_field */
 			int32_t value;
 		} kv[ONRP_MAC_AIRTIME_KV_MAX];
 	} airtime;
@@ -226,24 +226,13 @@ int onrp_mac_cfg_derive(const struct onrp_mac_cfg *c, struct onrp_mac_params *p,
 			const char **why);
 
 /* The keys by name, as in doc/stack/mac.org ("beacon.cluster_period_ms",
- * "radio.channel", …). set: -ENOENT unknown key, -ERANGE the value does
- * not fit the field (the whole configuration is checked only by
- * onrp_mac_cfg_validate()). name: the i-th key, NULL past the last; the
- * registered airtime policies' tunable fields come after the fixed keys,
- * their names in a buffer the next call overwrites. */
+ * "radio.channel", …): for people, the shells. Settings travel only as
+ * MacConfig (<onrp/mac/config_pb.h>, rule C2). set: -ENOENT unknown key,
+ * -ERANGE the value does not fit the field (the whole configuration is
+ * checked only by onrp_mac_cfg_validate()). name: the i-th key, NULL past
+ * the last; the registered airtime policies' tunable fields come after
+ * the fixed keys, their names in a buffer the next call overwrites. */
 int onrp_mac_cfg_key_set(struct onrp_mac_cfg *c, const char *key, int32_t value);
-
-/* What a key may hold (plan 4.10b; for the gateway's report to the
- * cloud): its safe range, and for a key with coded values the TS 103
- * 636-4 code table they come from (enum onrp_mac_code, <onrp/mac/
- * codes.h>; ONRP_MAC_CODE_COUNT: any value in the range) — a value is
- * valid only with a code there (onrp_mac_code_value() lists them).
- * -ENOENT: no such key, or one not set this way ("version"). */
-struct onrp_mac_cfg_key_range {
-	int32_t min, max;
-	uint8_t codes;
-};
-int onrp_mac_cfg_key_range(const char *key, struct onrp_mac_cfg_key_range *r);
 int onrp_mac_cfg_key_get(const struct onrp_mac_cfg *c, const char *key, int32_t *value);
 const char *onrp_mac_cfg_key_name(unsigned int i);
 
