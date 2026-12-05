@@ -38,7 +38,7 @@ int onrp_net_pdu_build(const struct onrp_net *n, uint32_t dst, uint16_t ep, uint
 	    off > len || (off == len && len != 0) || len > ONRP_NET_SDU_MAX) {
 		return -EINVAL;
 	}
-	if (onrp_net_ep_find(n, ep) == NULL) {
+	if (!net_ep_tx(n, ep)) {
 		return -ENOENT;
 	}
 	err = net_route_for(n, dst, ep, &r);

@@ -231,10 +231,13 @@ on_mesh_app_frame(const uint8_t *buf, size_t len, void *user)
         /* A pledge: the join server here (plan 2.5, J3), not the cloud. */
         join_server_handle_uplink(eui64, payload, plen);
         break;
-    case ONRP_CVG_EP_COJP_MGMT:
     case ONRP_CVG_EP_COJP_RELAY:
+        /* A pledge two hops away or more, through its router (4.5d-2). */
+        join_server_handle_relay(eui64, payload, plen);
+        break;
+    case ONRP_CVG_EP_COJP_MGMT:
         /* Not served: management goes with the join server's OSCORE
-         * context (C1, plan 5.5), a Join Proxy with multi-hop (4.5). */
+         * context (C1, plan 5.5). */
         ESP_LOGW(TAG, "%s: CoJP endpoint 0x%04x not served — dropped", eui_hex, ep);
         break;
     default:

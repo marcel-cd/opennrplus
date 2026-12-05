@@ -28,6 +28,10 @@ esp_err_t join_server_init(void);
 /* A pledge's message on the CoJP endpoint, named by the radio's pseudo
  * EUI-64 (mesh_relay, SLIP receive task): queued for the join task. */
 void join_server_handle_uplink(const uint8_t eui64[8], const uint8_t *payload, size_t len);
+/* A pledge's message a router relayed (the relay endpoint, plan 4.5d-2):
+ * {pledge EUI-64, message} from that router (mesh_relay); the answer goes
+ * back through it. */
+void join_server_handle_relay(const uint8_t router[8], const uint8_t *payload, size_t len);
 
 /* Local admission (J2): joining open at this gateway for one node, for
  * `seconds` (0: join.window_s). Close: both windows. */

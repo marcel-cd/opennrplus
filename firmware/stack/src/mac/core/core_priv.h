@@ -182,6 +182,10 @@ void mac_beacon_indicate(struct onrp_mac *mac, const struct mac_beacon *b,
 
 /* FT: joining open now (closes it, logged, once its time is up). */
 bool mac_ft_join_on(struct onrp_mac *mac, uint64_t now);
+/* A router's FT, on each beacon its PT heard from its parent (4.5d-2,
+ * rule J2): open while the parent's announces joining — until `until`,
+ * renewed with the next one — else closed at once. */
+void mac_ft_join_follow(struct onrp_mac *ft, bool parent_open, uint64_t until);
 /* The Joining Information IE of its beacons: the CoJP endpoint. */
 void mac_ft_joining_ie(struct onrp_mac_ie_val *v);
 /* A Joining Information IE that lists the CoJP endpoint (a pledge takes

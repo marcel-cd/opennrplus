@@ -80,8 +80,6 @@ the cloud's decision on (plan 3.4d1):
   - /The gateway/: admits it, if its key matches =key_fp=
 - blocked :: - /Rows/: blocked
   - /The gateway/: refuses it, takes it out of its registry
-- State :: - /Rows/: Rows
-  - /The gateway/: The gateway
 
 =key_fp= is the key's fingerprint (the first 16 octets of SHA-256(x‖y)). The
 gateway keeps 64 decided-on nodes; with more, the cloud sends the approved,
@@ -139,11 +137,6 @@ generation used for 802.15.4 parameters are reserved.
   - /In/: ok, if not 0
   - /Meaning/: the Key Index of keys 2 / 3 (TS 103 636-4 6.4.3.1; plan 5.5);
     absent: 0
-- Key :: - /Field/: Field
-  - /Type/: Type
-  - /In/: In
-  - /Meaning/: Meaning
-
 5, 6, 7, 9, 12: reserved (were fleet_id, serial, tenant_id, expires_at,
 slotframe). An =ok= response is about 63 octets of CBOR — it reaches the
 pledge in DECT NR+ segments (about 9 s for 80 octets to a mains pledge,

@@ -156,7 +156,10 @@ progress · =[X]= done
     the join through routers and open in the whole tree, keys and settings to
     routers — 4.5d-1 done 2026-12-04, simulator: a downlink over 3 hops by
     the path in 977 ms, flooded when unknown, a Route Error when a node left,
-    the hop limit
+    the hop limit; 4.5d-2 done 2026-12-05, simulator: a join two hops away
+    through the router's relay (0x1C71), closed at the gateway closed at the
+    router, a pledge out of range through the router made on its ask (106 s);
+    on a board with 4.5g (a router on the nRF91)
   - [ ] 4.5e A cell changes its channel without a break
   - [ ] 4.5f QoS 0 / 1 on CVG ARQ, the events' outbox in the node application
   - [ ] 4.5g Boards: Thingy 2 as router, the keys in the settings file and the

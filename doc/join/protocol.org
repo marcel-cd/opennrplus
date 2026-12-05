@@ -86,8 +86,6 @@ defaults:
   - /Default/: 30 s
 - join server :: - /What/: the Local window, one node (=join.window_s=, J2)
   - /Default/: 120 s
-- Who :: - /What/: What
-  - /Default/: Default
 
 Nothing is resent unchanged: the DLC sends a PDU again for up to 60 s
 (=doc/stack/dlc.org=), the CVG drops duplicates, and anything lost beyond that

@@ -30,8 +30,6 @@ candidates was uploaded):
 - DFE322520F-2R2M=P2 (Murata 2.2 µH) :: - /Now/: Murata DFE322520FD-2R2M=P2
     (2.2 µH, same size)
   - /Mouser stock/: 2 573
-- Was :: - /Now/: Now
-  - /Mouser stock/: Mouser stock
 
 The other four were chosen by the user from the distributors' sites the same
 day; their stock is *not* in the exports above:
@@ -48,9 +46,6 @@ day; their stock is *not* in the exports above:
     mA, 0603)
   - /Note/: other package: D102's footprint is now a 0603 diode. No SOD-323
     Schottky from the usual makers was in stock
-- Was :: - /Now/: Now
-  - /Note/: Note
-
 The table below is the snapshot before these seven replacements.
 
 ** All parts
@@ -344,8 +339,3 @@ The table below is the snapshot before these seven replacements.
   - /Mouser/: 1 647
   - /DigiKey/: 4 606
   - /Linked to/: Mouser
-- Part number :: - /Manufacturer/: Manufacturer
-  - /Per board/: Per board
-  - /Mouser/: Mouser
-  - /DigiKey/: DigiKey
-  - /Linked to/: Linked to

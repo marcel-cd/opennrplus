@@ -174,6 +174,12 @@ void mac_pt_grid_heard(struct onrp_mac *mac, const struct mac_beacon *b,
 	pt->ft.route_sink = b->has_route ? b->route.sink_addr : 0U;
 	pt->ft.has_sr = b->has_sr; /* a router hears it (CB_M 0, 4.5d) */
 	pt->ft.sr = b->sr;
+	pt->ft.joining = b->joining;
+	/* A router's cell joins while its parent's does (J2, 4.5d-2). */
+	if (pt->as.state == ONRP_MAC_ASSOC_DONE) {
+		mac_ft_join_follow(mac->router_ft, b->joining,
+				   rx->stf_time + (2U * pt->period + 1U) * ONRP_PHY_FRAME_TICKS);
+	}
 }
 
 uint32_t mac_pt_frame_of(const struct onrp_mac *mac, uint64_t t)

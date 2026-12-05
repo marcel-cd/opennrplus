@@ -90,10 +90,6 @@ the tag of an application frame. Multi-byte integers are little-endian.
   - /Payload/: —
   - /Meaning/: Radio booted: push =!F= and the fleet table (=F= HW_MODEL
     entries). Sent once at boot; the host treats it as “link up” too
-- Direction :: - /Frame/: Frame
-  - /Payload/: Payload
-  - /Meaning/: Meaning
-
 =!F= (44 bytes including the tag):
 
 #+begin_example
@@ -216,9 +212,6 @@ gateway status.
 - — :: - /Tag/: =O=, =G=
   - /Payload/: —
   - /Meaning/: Not used (mesh OTA and group downlink come later, M1 / O1)
-- Direction :: - /Tag/: Tag
-  - /Payload/: Payload
-  - /Meaning/: Meaning
 
 =cvg_endpoint= is little-endian like every integer on this link (on air it is
 big-endian, TS 103 636-5 6.3.3). The values (=<onrp/cvg/ep.h>=, shared by
@@ -237,11 +230,10 @@ radio, host and node; =doc/stack/dlc.org=, “Endpoints”):
   - /Payload/: OSCORE (management request / answer)
   - /Host/: not served (plan 5.5): logged, dropped
 - CoJP relay :: - /Value/: 0x1C71
-  - /Payload/: CBOR {pledge EUI-64, OSCORE} (RFC 9031 6, 4.5)
-  - /Host/: not served (plan 4.5): logged, dropped
-- Endpoint :: - /Value/: Value
-  - /Payload/: Payload
-  - /Host/: Host
+  - /Payload/: pledge EUI-64 (8 octets), then the CoJP message
+    (=<onrp/cvg/relay.h>=, plan 4.5d-2): a router's pledge, =M= from the router
+  - /Host/: the join server, as a pledge's own message; its answer a =D=
+    frame on 0x1C71 to the router, the same layout
 
 Each replaces a TinyFrame type of the old wire (0x10, 0x43, 0x45, 0x44); the
 =mesh_frame= and TinyFrame wrappers are gone.

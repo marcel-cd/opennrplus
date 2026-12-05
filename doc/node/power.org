@@ -27,8 +27,6 @@ own from power-on — nothing to type.
     nothing scheduled
 - console :: - /Command/: =make config BOARD=dk=
   - /What runs/: the normal build (UART, shell, logs) — for comparison only
-- Build :: - /Command/: Command
-  - /What runs/: What runs
 
 Flash with the same flags: =make flash BOARD=dk MEAS=idle=.
 
@@ -63,9 +61,6 @@ power-down (=app/src/app/board_sleep.c=); left alone its pins float.
     every 1 s
   - /Setup/: USB connected
   - /Average/: 28 mA
-- Date :: - /Build / state/: Build / state
-  - /Setup/: Setup
-  - /Average/: Average
 
 Findings:
 

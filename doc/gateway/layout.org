@@ -51,10 +51,6 @@ fully routed, DRC without errors, board and schematic match). KiCad project:
 - USB_90 :: - /Nets/: USB D+ / D−
   - /Track / gap/: pair 0.25 / 0.2 mm (≈ 95 Ω, full speed)
   - /Via/: —
-- Class :: - /Nets/: Nets
-  - /Track / gap/: Track / gap
-  - /Via/: Via
-
 - *Floor plan* (reworked 2026-11-28, user: DECT antenna left, Wi-Fi top, LTE
   right): the ESP32's pin sides decide the middle (radio pins left, W5500 SPI
   bottom, SD and UART0 right); the two radios sit at opposite ends.

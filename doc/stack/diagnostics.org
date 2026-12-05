@@ -107,11 +107,6 @@ blocks, 25 s of a battery node's 2.5 s allocations.
     (alive, version, heartbeat age, CRC errors, frames, radio resets, the
     radio's own counters); time sync, MQTT publishes and failures, node frames
     relayed and failed, joining, nodes in the registry
-- Section :: - /Node/: Node
-  - /Radio/: Radio
-  - /Host/: Host
-  - /From/: From
-
 Fields not filled yet (0): the heaps and the modem temperature of node and
 radio. A field more is a proto field and a line in the firmware; the cloud
 stores what arrives and needs no change for it.

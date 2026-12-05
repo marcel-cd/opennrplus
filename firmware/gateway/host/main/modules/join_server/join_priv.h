@@ -11,6 +11,7 @@
 
 #include "esp_err.h"
 
+#include <onrp/join/cojp.h>
 #include <onrp/join/jrc.h>
 #include <onrp/mac/config.h>
 
@@ -72,6 +73,26 @@ enum {
 	JOIN_ITEM_KEYS, /* new MAC keys in the NetworkConfig (plan 5.5) */
 	JOIN_ITEM_LAST = JOIN_ITEM_KEYS
 };
+/* One item of the join task's queue: a pledge's message names the
+ * pledge (eui64); relayed, the router it came through (via, plan 4.5d-2). */
+typedef struct {
+	uint8_t kind;
+	uint8_t eui64[8];
+	bool relayed;
+	uint8_t via[8];
+	uint16_t len;
+	uint8_t data[ONRP_COJP_MSG_MAX];
+} item_t;
+/* Into the join task's queue; false: full (the pledge repeats). */
+bool join_server_queue(const item_t *it);
+
+/* The radio's frames (join_frames.c): a pledge's message in (`M` on the
+ * CoJP endpoint, or relayed by a router on the relay endpoint), a child
+ * lost (`E`); the answer out — a `P` frame to a pledge of the gateway's
+ * own, a `D` frame on the relay endpoint to the router it came through. */
+esp_err_t join_frames_init(void);
+void join_frames_answer(const item_t *it, const uint8_t *msg, size_t len);
+
 /* Wake the join task with one of the kinds without data: any task, or
  * the button's interrupt. */
 void join_server_post(uint8_t kind);

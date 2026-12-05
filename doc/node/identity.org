@@ -16,9 +16,6 @@ below). The join client that uses it is task 5.2.
 - Serial :: - /Size/: =DNR-= + 1..12 of =[A-Z0-9]=
   - /Meaning/: Optional, as printed on the device; the lab tool sets it for
     Known nodes, a node without one gets its serial from the cloud at the join
-- Field :: - /Size/: Size
-  - /Meaning/: Meaning
-
 The hardware model (64 Thingy:91 X, 65 nRF9151 DK,
 =cloud/packages/shared/src/entities/hw-models.ts=) comes from the firmware
 build. *No Network ID:* a pledge looks for any network that announces joining

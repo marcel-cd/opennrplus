@@ -30,10 +30,11 @@
 /* CoJP management (cloud-initiated OSCORE requests to a bonded node and
  * their answers). Was TinyFrame type 0x45. */
 #define ONRP_CVG_EP_COJP_MGMT  0x1C70U
-/* CoJP relay: RFC 9031 6 stateless encapsulation between a joined node
- * acting as Join Proxy and the gateway (CBOR {pledge EUI-64, OSCORE}).
- * Was TinyFrame type 0x44; reserved for 4.5, which decides whether the
- * DLC routing makes it unnecessary. */
+/* CoJP relay: a router as RFC 9031's Join Proxy, stateless, between its
+ * pledges and the join server: {pledge EUI-64, CoJP message}
+ * (<onrp/cvg/relay.h>, plan 4.5d-2). Needed with the routing: a pledge's
+ * messages come over a plain link (J1) and must not go on as the
+ * router's authenticated uplinks. Was TinyFrame type 0x44. */
 #define ONRP_CVG_EP_COJP_RELAY 0x1C71U
 
 /* ETSI-registered values (portal "DECT-2020 NR Endpoint Multiplexing

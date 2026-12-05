@@ -28,9 +28,6 @@ power symbols; nets that cross sheets are global labels.
 - Add-on (LTE) :: - /Part/: mikroBUS socket for a Click board, e.g. an LTE
     Cat-1 click
   - /Sheet/: =mikrobus=
-- Block :: - /Part/: Part
-  - /Sheet/: Sheet
-
 ** Decisions
 - Power :: - /Choice/: USB-C only, no PoE on rev A
   - /Who/: user
@@ -72,9 +69,6 @@ power symbols; nets that cross sheets are global labels.
     cellular-band radios at opposite ends (DECT NR+ 1.88–1.90 GHz sits
     between LTE band 3 downlink and band 1 uplink)
   - /Who/: user (2026-11-28)
-- Topic :: - /Choice/: Choice
-  - /Who/: Who
-
 ** Power
 - *5 V* from USB-C through a 3 A polyfuse (F101) and an overvoltage switch
   (U105, TPS25200; added 2026-11-29, user's decision). The switch takes up to
@@ -162,9 +156,6 @@ console go through the CP2105.
   - /Use/: mikroBUS PWM
 - IO19 / IO20 :: - /Net/: MB_SCL / MB_SDA
   - /Use/: mikroBUS I²C, 4.7 kΩ pull-ups
-- GPIO :: - /Net/: Net
-  - /Use/: Use
-
 ** nRF9151 pins
 The pins differ from the nRF9151 DK setup: they were remapped (2026-11-28,
 user's decision) so the host-link tracks run straight. The SiP is rotated so
@@ -192,9 +183,6 @@ nRF GPIO can carry any UART signal; the radio firmware gets a board definition
     none either
 - GPS, AUX, SIM_/, MAGPIO/, COEX*, MIPI :: - /Net/: —
   - /Use/: unused, open (SIM_DET must float)
-- Pin :: - /Net/: Net
-  - /Use/: Use
-
 *Series resistors:* Nordic recommends 100 Ω--1 kΩ on GPIO lines. The inputs
 get 1 kΩ: the CP2105 drives 3.45 V (above VDD_GPIO 3.32 V), and lines can be
 high while VDD_GPIO is still off (the 30 ms delay, or JP101 cut) — the
@@ -290,8 +278,6 @@ typical values) and is the conducted test port.
   - /Frequency gap/: 500 MHz, uncritical
 - Wi-Fi ↔ LTE :: - /Distance on the board/: about 61 mm
   - /Frequency gap/: only LTE band 7 (2.5–2.69 GHz) is next to 2.4 GHz
-- Pair :: - /Distance on the board/: Distance on the board
-  - /Frequency gap/: Frequency gap
 
 Estimates (2026-11-28, free space, same polarisation, not measured): two
 antennas 10 cm apart are isolated by about 18 dB at 1.9 GHz, 20 cm by about 24

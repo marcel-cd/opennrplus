@@ -216,8 +216,6 @@ needed for what the simulation cannot show: real timing, radio quality, power.
     bit, “application defined”) = our allocated ID; Short RD ID (16 bit) is
     random per device, PHY header only
   - /Clause/: -4 4.2.3
-- 6TiSCH / RPL concept :: - /Release 2 mechanism/: Release 2 mechanism
-  - /Clause/: Clause
 
 Differences we accept: - *Multi-channel by design:* every router scans and
 picks its own channel (-4 5.1.2). A router listens on its parent's channel as
@@ -490,7 +488,8 @@ settings (A1, E1).
     key registered beforehand (lab, product line) is admitted whenever joining
     is open. Open at a gateway means open in its whole tree: its routers
     announce joining while their parent does, and pass the join messages on
-    (decided by the user 2026-12-03: “that's important”; =doc/stack/mesh.org=).
+    (decided by the user 2026-12-03: “that's important”; =doc/stack/mesh.org=;
+    built in 4.5d-2: the relay endpoint 0x1C71, RFC 9031's Join Proxy).
     Every admission, refusal and unknown attempt is logged (J3). Decided
     2026-12-01.
   - /Spec basis/: TS 103 636-1 7.2 (the network owner enables Secure Joining);
@@ -698,10 +697,6 @@ settings (A1, E1).
   - /Why/: Over several hops a hop's acknowledgement no longer proves the
     message arrived; what sat in a router that died is lost and the sender
     never learns it
-- ID :: - /Rule/: Rule
-  - /Spec basis/: Spec basis
-  - /Why/: Why
-
 Mandatory and therefore not a choice: random Short RD ID plus Long RD ID (-4
 4.2.3), the 8 LSB of the Network ID in the physical header (-4 4.2.3.1).
 
@@ -825,9 +820,6 @@ policies”.
     through the same interface
   - /Standard/: —
   - /State/: open
-- Rule :: - /What it puts into the timetable/: What it puts into the timetable
-  - /Standard/: Standard
-  - /State/: State
 
 What stays fixed whatever the rules: the binding choices above (who may tell
 whom what, and how: R1, S1, C1, ...), the regulatory limits, and one radio per
@@ -855,10 +847,6 @@ Its module reuses these rules; it is not a second timetable.
   - /Needs/: =cdd=; CVG SDUs of 1 280 octets
   - /Parts/: stack (endpoint 0x8007); host: fetches image blocks from the
     cloud on demand, so the radio needs no image store; cloud: image store
-- Module :: - /Standard/: Standard
-  - /Needs/: Needs
-  - /Parts/: Parts
-
 Dependencies point one way: =smcb= → =cdd= → core, =etsi-ota= → =cdd=. =cdd=
 and =etsi-ota= belong to the smart-city profile: in an OpenNR+ network they
 would break C1 and O1.
@@ -917,10 +905,6 @@ Extension points — new code keeps to them:
   - /OpenNR+/: application, CoJP
   - /Smart-city/: + the modules' handlers; another maker's endpoints reach the
     cloud raw
-- Point :: - /Contract/: Contract
-  - /OpenNR+/: OpenNR+
-  - /Smart-city/: Smart-city
-
 *IPv6 (TS 103 874-3) is not designed.* Its endpoints 0x8002 / 0x8003 stay
 reserved and nothing above blocks it, but it is more than a module: the
 gateway would route instead of translating to MQTT, and nodes get addresses
@@ -972,10 +956,6 @@ packet's slot.
   - /Between operations/: STANDBY / SLEEP, only RX or TX path on
   - /LBT/: no
   - /Use/: battery nodes on allocated resources
-- Profile :: - /nrf91 radio mode/: nrf91 radio mode
-  - /Between operations/: Between operations
-  - /LBT/: LBT
-  - /Use/: Use
 
 The MAC spec requires LBT only for random access (-4 5.3.1); scheduled
 resources are chosen by the router's scan. So a battery node can use the

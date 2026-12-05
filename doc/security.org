@@ -18,9 +18,6 @@ product release.
     takes over
   - /To what/: radio equipment that talks to the internet, also indirectly: a
     DECT NR+ node behind a gateway
-- Text :: - /Applies/: Applies
-  - /To what/: To what
-
 The manufacturer of a product is responsible for it, also for the open-source
 parts it contains (CRA Art. 13). OpenNR+ itself is free and open source; it
 aims to make conformity easy for whoever builds a product on it.
@@ -76,9 +73,6 @@ aims to make conformity easy for whoever builds a product on it.
 - (m) remove all data and settings securely :: - /OpenNR+/: node: keys and
     identity wiped, key pair new; gateway: network and registry wiped
   - /State/: designed
-- Requirement (CRA Annex I Part I (2)) :: - /OpenNR+/: OpenNR+
-  - /State/: State
-
 ** Annex I Part II: vulnerability handling
 - components identified, SBOM :: - /OpenNR+/: per firmware: Zephyr / NCS,
     ESP-IDF, nanopb, crypto libraries
@@ -93,9 +87,6 @@ aims to make conformity easy for whoever builds a product on it.
 - secure distribution of updates :: - /OpenNR+/: signed images (MCUboot,
     ESP-IDF secure boot in the release mode)
   - /State/: gateway release mode exists; nodes open
-- Requirement :: - /OpenNR+/: OpenNR+
-  - /State/: State
-
 ** EN 18031-1 (network protection), mechanisms to cover
 Authentication (no universal default credentials; the gateway's Bluetooth
 admin needs a per-device secret), secure storage of keys, secure

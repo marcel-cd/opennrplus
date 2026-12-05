@@ -52,16 +52,6 @@ void onrp_net_cfg_set(struct onrp_net *n, const struct onrp_net_cfg *cfg)
 	}
 }
 
-const struct onrp_net_ep *onrp_net_ep_find(const struct onrp_net *n, uint16_t ep)
-{
-	for (unsigned int i = 0; i < n->n_ep; i++) {
-		if (n->ep[i].ep == ep) {
-			return &n->ep[i];
-		}
-	}
-	return NULL;
-}
-
 /* QoS of the routing header by endpoint (Table 5.3.4-1; the mapping is
  * an implementation choice): CoJP is signalling, the rest low priority
  * data. Nothing ranks by it yet (one queue per link). */
@@ -74,6 +64,8 @@ static uint8_t qos_of(uint16_t ep)
 
 int net_route_for(const struct onrp_net *n, uint32_t dst, uint16_t ep, struct onrp_dlc_route *r)
 {
+	bool router = !n->sink && n->down != NULL;
+
 	/* 5.3.4: the originator counts its own hop (5.2.8.4.1 "hop count to
 	 * 1"). Hop-count / limit 01: the Hop-count alone (Table 5.3.4-1;
 	 * TS 103 874-2 Table 8.3.3-1 names the codes the other way round,
@@ -94,7 +86,10 @@ int net_route_for(const struct onrp_net *n, uint32_t dst, uint16_t ep, struct on
 		r->src = n->long_id;
 		return 0;
 	}
-	if (!n->sink || dst == NET_LONG_ID_NONE || dst >= NET_LONG_ID_BACKEND) {
+	/* A downlink: from the sink; at a router only the backend's join
+	 * answers it passes to its pledges (the relay, 4.5d-2). */
+	if ((!n->sink && !(router && ep == ONRP_CVG_EP_COJP)) || dst == NET_LONG_ID_NONE ||
+	    dst >= NET_LONG_ID_BACKEND) {
 		return -EINVAL;
 	}
 	/* 5.2.8.3, unicast with selective flooding: Dest_Add 011 (the source
@@ -111,7 +106,7 @@ size_t onrp_net_overhead(const struct onrp_net *n, uint32_t dst, uint16_t ep)
 {
 	struct onrp_dlc_route r;
 
-	if (onrp_net_ep_find(n, ep) == NULL || net_route_for(n, dst, ep, &r) != 0) {
+	if (!net_ep_tx(n, ep) || net_route_for(n, dst, ep, &r) != 0) {
 		return 0;
 	}
 	return (size_t)onrp_dlc_route_len(&r) + ONRP_CVG_DATA_EP_OVERHEAD;
@@ -130,7 +125,7 @@ static size_t pdu_room(const struct onrp_net *n, uint32_t dst, uint16_t ep, size
 	struct onrp_dlc_route r;
 	size_t h, fit;
 
-	if (onrp_net_ep_find(n, ep) == NULL || net_route_for(n, dst, ep, &r) != 0) {
+	if (!net_ep_tx(n, ep) || net_route_for(n, dst, ep, &r) != 0) {
 		return 0;
 	}
 	h = ONRP_DLC_HDR1_LEN + (size_t)onrp_dlc_route_len(&r);
@@ -155,6 +150,9 @@ size_t onrp_net_seg_max(const struct onrp_net *n, uint32_t dst, uint16_t ep, siz
  * sends others' uplinks). */
 static bool ours(const struct onrp_net *n, const struct onrp_net_rx *rx, uint8_t flags)
 {
+	if ((flags & NET_RX_RELAY) != 0) { /* a router's pledge: its own message only */
+		return rx->dst == NET_LONG_ID_BACKEND && rx->src == rx->peer;
+	}
 	if (n->sink) {
 		return rx->dst == NET_LONG_ID_BACKEND &&
 		       (rx->src == rx->peer || (flags & NET_RX_ROUTER) != 0);
@@ -197,7 +195,7 @@ static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool rout
 	out->sn = c.sn;
 	/* 6.2.4.2: an endpoint we do not support "may" be discarded; no Flow
 	 * Status IE back (impl.). No endpoint at all: the same. */
-	if (!c.has_ep || onrp_net_ep_find(n, c.ep) == NULL) {
+	if (!c.has_ep || !net_ep_rx(n, c.ep, flags)) {
 		n->stats.unknown_ep++;
 		return -ENOENT;
 	}

@@ -13,6 +13,12 @@
  * closed", so a host that goes away does not leave joining open (impl.).
  * Joining Beacons (6.4.2.10) are not sent: the access profile allows
  * the IE in Network and Cluster Beacons instead (TS 103 874-2 10.3.2).
+ *
+ * A router's FT is open while its parent's is (rule J2: open at a
+ * gateway means open in its whole tree, plan 4.5d-2): each beacon of
+ * the parent that announces joining keeps it open two beacon periods
+ * longer; one without, or no beacon for that long, closes it — one
+ * beacon period per level to reach the edge, and to end there.
  */
 
 #include <errno.h>
@@ -69,6 +75,22 @@ bool mac_ft_join_on(struct onrp_mac *mac, uint64_t now)
 		mac_log(mac, ONRP_MAC_LOG_INF, "FT: joining closed (its time is up)");
 	}
 	return mac->join_until != 0U;
+}
+
+void mac_ft_join_follow(struct onrp_mac *ft, bool parent_open, uint64_t until)
+{
+	if (ft == NULL || !ft->running) {
+		return;
+	}
+	if (parent_open) {
+		if (ft->join_until == 0U) {
+			mac_log(ft, ONRP_MAC_LOG_INF, "FT: joining open (its parent's)");
+		}
+		ft->join_until = until;
+	} else if (ft->join_until != 0U) {
+		ft->join_until = 0;
+		mac_log(ft, ONRP_MAC_LOG_INF, "FT: joining closed (its parent's)");
+	}
 }
 
 void mac_ft_joining_ie(struct onrp_mac_ie_val *v)

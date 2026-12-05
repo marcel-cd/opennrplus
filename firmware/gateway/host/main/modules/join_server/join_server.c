@@ -32,16 +32,6 @@ static const char *TAG = "join_server";
 #define TASK_STACK  10240U /* P-256 in mbedTLS, the message buffers */
 #define TASK_PRIO   3U
 #define QUEUE_LEN   3U
-#define P_HDR       (1U + 8U + 2U) /* 'P', EUI-64, CVG endpoint (host-link.md) */
-#define E_CHILD_LOST 0x02U
-
-
-typedef struct {
-	uint8_t kind;
-	uint8_t eui64[8];
-	uint16_t len;
-	uint8_t data[ONRP_COJP_MSG_MAX];
-} item_t;
 
 static QueueHandle_t s_q;
 static SemaphoreHandle_t s_lock; /* s_jrc, s_cfg */
@@ -59,22 +49,6 @@ static uint64_t peer_of(const uint8_t eui64[8])
 		p = (p << 8) | eui64[i];
 	}
 	return p;
-}
-
-static void send_p(const uint8_t eui64[8], const uint8_t *msg, size_t len)
-{
-	static uint8_t buf[P_HDR + ONRP_COJP_MSG_MAX];
-
-	buf[0] = 'P';
-	memcpy(&buf[1], eui64, 8);
-	buf[9] = (uint8_t)(ONRP_CVG_EP_COJP & 0xFFU);
-	buf[10] = (uint8_t)(ONRP_CVG_EP_COJP >> 8);
-	memcpy(&buf[P_HDR], msg, len);
-	esp_err_t err = slip_bridge_send(buf, P_HDR + len);
-
-	if (err != ESP_OK) {
-		ESP_LOGW(TAG, "to the radio: %s", esp_err_to_name(err));
-	}
 }
 
 static void on_jrc_event(void *user, uint64_t peer, enum onrp_jrc_event ev, int err)
@@ -151,7 +125,7 @@ static void handle(const item_t *it)
 		xSemaphoreGive(s_lock);
 		return;
 	}
-	if (join_rekey_on_uplink(it->eui64, it->data, it->len)) {
+	if (!it->relayed && join_rekey_on_uplink(it->eui64, it->data, it->len)) {
 		return; /* a member's answer to its Parameter Update (5.5) */
 	}
 	join_cfg(&c);
@@ -167,7 +141,7 @@ static void handle(const item_t *it)
 		 (unsigned int)n, (unsigned int)((esp_timer_get_time() - t0) / 1000));
 	if (err == 0 && n > 0U) {
 		s_answers++;
-		send_p(it->eui64, out, n);
+		join_frames_answer(it, out, n); /* to it, or through its router */
 	}
 }
 
@@ -193,36 +167,9 @@ static void task(void *arg)
 	}
 }
 
-/* 'E' from the radio: sub_type, EUI-64, Long RD ID (host-link.md). */
-static void on_e_frame(const uint8_t *payload, size_t len, void *user)
+bool join_server_queue(const item_t *it)
 {
-	static item_t it; /* the SLIP receive task's, like the uplink's */
-
-	(void)user;
-	if (len >= 1U + 8U && payload[0] == E_CHILD_LOST) {
-		it.kind = JOIN_ITEM_LOST;
-		it.len = 0;
-		memcpy(it.eui64, &payload[1], 8);
-		(void)xQueueSend(s_q, &it, 0);
-	}
-}
-
-/* Only the SLIP receive task calls it (4 KB of stack): the item is static. */
-void join_server_handle_uplink(const uint8_t eui64[8], const uint8_t *payload, size_t len)
-{
-	static item_t it;
-
-	if (s_q == NULL || len == 0U || len > sizeof(it.data)) {
-		ESP_LOGW(TAG, "CoJP message of %u B dropped", (unsigned int)len);
-		return;
-	}
-	it.kind = JOIN_ITEM_MSG;
-	it.len = (uint16_t)len;
-	memcpy(it.eui64, eui64, 8);
-	memcpy(it.data, payload, len);
-	if (xQueueSend(s_q, &it, 0) != pdTRUE) {
-		ESP_LOGW(TAG, "busy: a CoJP message dropped (the pledge repeats)");
-	}
+	return s_q != NULL && xQueueSend(s_q, it, 0) == pdTRUE;
 }
 
 void join_server_post(uint8_t kind)
@@ -292,7 +239,7 @@ esp_err_t join_server_init(void)
 	if (s_lock == NULL || s_q == NULL || onrp_jrc_init(&s_jrc, &s_cfg) != 0) {
 		return ESP_ERR_NO_MEM;
 	}
-	err = slip_bridge_register_app_handler('E', on_e_frame, NULL);
+	err = join_frames_init();
 	if (err != ESP_OK) {
 		return err;
 	}

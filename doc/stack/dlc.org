@@ -49,9 +49,6 @@ block 57 octets, TS 103 636-3 5.3):
 - MIC :: - /Octets/: 5
   - /Content/: MAC security mode 1 (-4 5.9.1)
 - *Total* :: - /Octets/: *57*
-- Layer :: - /Octets/: Octets
-  - /Content/: Content
-
 DLC + CVG take *19 octets* in front of a payload, on every endpoint — the
 figure of TS 103 874-2 (2 + 11 + 6); a later segment of a long payload takes
 21 (the offset). 4.3a took 13, the old wire (8-octet =mesh_frame= + 8-octet
@@ -102,10 +99,6 @@ octet 1   Hop-count/limit (0-1) | Dest_Add (2-4) | Routing type (5-7)
   - /Routing type/: 011 downlink selective flooding
   - /Fields/: destination, Hop-count 1, Delay
   - /Octets/: 11
-- We send :: - /Dest_Add/: Dest_Add
-  - /Routing type/: Routing type
-  - /Fields/: Fields
-  - /Octets/: Octets
 
 Received: every code the table defines (implied addresses filled in: backend
 0xFFFFFFFE, broadcast 0xFFFFFFFF); reserved Hop-count/limit, Dest_Add and
@@ -273,9 +266,6 @@ CVG Ext 11 discarded (6.3.2 “shall”); a Security IE first: not handled.
     Content; we hold none (configuration by unicast, C1). A CDD-capable PT
     would ask on 0x8004 and get no answer. A module of the smart-city profile
     (=doc/architecture.org=, “Profiles”).
-- Choice :: - /Clause/: Clause
-  - /Why/: Why
-
 *Access profile.* Of TS 103 874-2 V2.1.1 (Smart Metering, City and Buildings)
 OpenNR+ follows clauses 8 and 9 (DLC, CVG) as above, with one limit: the
 profile asks for CVG SDUs of 1 500 octets (9.2.6), the build default is 256
@@ -302,11 +292,10 @@ use range (=<onrp/cvg/ep.h>=):
   - /Carries/: cloud → bonded node OSCORE requests and answers
   - /Was (TinyFrame type)/: 0x45
 - CoJP relay :: - /Value/: 0x1C71
-  - /Carries/: RFC 9031 6 stateless encapsulation {pledge EUI-64, OSCORE}, 4.5
+  - /Carries/: a router's pledge's join message and its answer: pledge
+    EUI-64 (8 octets), then the CoJP message (RFC 9031's Join Proxy,
+    stateless; =<onrp/cvg/relay.h>=, plan 4.5d-2)
   - /Was (TinyFrame type)/: 0x44
-- Endpoint :: - /Value/: Value
-  - /Carries/: Carries
-  - /Was (TinyFrame type)/: Was (TinyFrame type)
 
 All four with CVG service type 2 (segmentation) and Duplicate Removal.
 
@@ -339,10 +328,6 @@ routing 11 + CVG 6 (a later segment: CVG 8):
   - /In one PDU up / down/: *180 / 173*
   - /In a later segment up / down/: 178 / 171
   - /PDUs for 100 octets up / down/: 1 / 1
-- Allocation part :: - /MAC SDU up / down/: MAC SDU up / down
-  - /In one PDU up / down/: In one PDU up / down
-  - /In a later segment up / down/: In a later segment up / down
-  - /PDUs for 100 octets up / down/: PDUs for 100 octets up / down
 
 The MCS is 3 with parts of 4 subslots by default since 4.6 (decided by the
 user 2026-12-03: 180 octets of payload in one PDU; MCS2 with 2 subslots from
@@ -440,8 +425,6 @@ field went:
     place/: CVG service type 2 segmentation (-5 6.2.7, 6.3.5; in 4.3a: DLC
     service type 1)
   - /Today/: built
-- Old field :: - /DECT NR+ place/: DECT NR+ place
-  - /Today/: Today
 
 QoS on the downlink path: only the host's CoJP relay set the bit (=P=: QoS 0,
 =D= — Join Proxy relay, management: QoS 1), and it went in plan 3.4a; the

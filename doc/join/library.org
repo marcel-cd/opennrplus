@@ -46,9 +46,6 @@ for a whole exchange (decided 2026-12-01).
     time; admission and log through callbacks
 - Pledge :: - /Files/: =pledge.h=, =src/pledge/=
   - /Scope/: the node's side: states, timers, trust on first use
-- Part :: - /Files/: Files
-  - /Scope/: Scope
-
 ** EDHOC, message driven
 Nothing blocks and nothing is sent by the library; the caller carries the
 messages (the join link, the host link, MQTT):

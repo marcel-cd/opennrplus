@@ -75,9 +75,6 @@ PT role” in one device. Choices the spec leaves open are marked “(impl.)”.
     up by the first uplink, then DATA headers, replays refused both ways;
     plain mode; same seed, same trace). Boards: “Bench test 4.2f” below, to
     run after flashing; then 2 Thingys, 24 h
-- Step :: - /Content/: Content
-  - /Test/: Test
-
 MAC security mode 1 (S1) is on from the start (decided 2026-11-28): 4.2b
 includes the security IEs and ciphering/MIC, 4.2e–f run encrypted. Until CoJP
 delivers the keys (4.3), they are pre-shared: the gateway gets them in =!F=,
@@ -111,9 +108,6 @@ the build checks that they fit together.
 - =CONFIG_ONRP_PHY_RX_MAX_LEN=, =CONFIG_ONRP_NET_SDU_MAX=, =_TX_BUFS=,
   =_RX_BUFS= :: - /Default/: 256, 256, 4, 4
   - /On air/: — (buffers)
-- Setting :: - /Default/: Default
-  - /On air/: On air
-
 *Runtime keys:* every value below is the *initial* value of the network
 configuration (=CONFIG_ONRP_CFG_<KEY>= in the file): versioned, held by the
 cloud, delivered to the gateway over the host link (built 2.4:
@@ -244,10 +238,6 @@ value, set from the measurements of the end-to-end run.
   - /Status/: default (impl., 4.2f)
   - /On air/: — (PT: UL periods without a correction until it follows the
     Cluster Beacons again)
-- Key :: - /Default/: Default
-  - /Status/: Status
-  - /On air/: On air
-
 *Appointments longer than 2.55 s.* The Resource Allocation repeats at most
 every 255 frames. A battery Thingy therefore gets an allocation every 250
 frames (2.5 s) and uses only every 4th occurrence (10 s): the FT sends
@@ -342,10 +332,6 @@ policies”):
   - /Positions/: 40
   - /Not given/: blocks 0, 1, 3: 1 each
   - /Usable/: 37
-- Policy :: - /Repetition/: Repetition
-  - /Positions/: Positions
-  - /Not given/: Not given
-  - /Usable/: Usable
 
 With parts of 2 subslots (4.2e–4.5): 6 blocks a frame, 1445 / 579 / 57
 usable. Across Repetitions an allocation blocks the phases of the other that
@@ -564,9 +550,6 @@ network app.
     time. =_OBERON=: nrfxlib's nrf_oberon, bitsliced, constant time, ≈ 1.75k
     cycles = 27 µs (estimate). MIC over a 20-octet PDU = 2 blocks: ≈ 25–32 µs
     portable, ≈ 58 µs nrf_oberon
-- Item :: - /Value/: Value
-  - /Note/: Note
-
 ** Random access and association (4.2e, as built)
 *PT* (=pt_ra.c=, =pt_ra_plan.c=, =pt_assoc.c=, =pt_resp.c=, =pt_listen.c=):
 
@@ -937,9 +920,6 @@ largest gap for every profile).
 - Beacon tracking :: - /Value/: offset ±173 ns (timestamp resolution ~20 ticks
     = 0.29 µs); DK ↔ Thingy drift 10–70 ppb
   - /Used for/: RX guards (50 µs), T2
-- What :: - /Value/: Value
-  - /Used for/: Used for
-
 ** Mesh (4.5)
 Rule T3 (=doc/architecture.org=): one plan per router frame, no collisions by
 construction. As built in 4.5a:

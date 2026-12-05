@@ -17,6 +17,7 @@ set(ONRP_DLC_CVG_SOURCES
 # The data service on top (onrp/net.h, onrp/id.h); net_mac.c needs the MAC core.
 set(ONRP_NET_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/net.c
+  ${CMAKE_CURRENT_LIST_DIR}/net_ep.c
   ${CMAKE_CURRENT_LIST_DIR}/net_flow.c
   ${CMAKE_CURRENT_LIST_DIR}/net_seg.c
   ${CMAKE_CURRENT_LIST_DIR}/net_fmt.c
@@ -30,4 +31,5 @@ set(ONRP_NET_MAC_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/net_route.c
   ${CMAKE_CURRENT_LIST_DIR}/net_down.c
   ${CMAKE_CURRENT_LIST_DIR}/net_dl.c
+  ${CMAKE_CURRENT_LIST_DIR}/net_relay.c
 )

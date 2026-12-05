@@ -105,9 +105,6 @@ marked “from RPL-lite” below.
   - /Here/: Route Register (D1)
 - Nothing in range :: - /RPL-lite/: scans without a pause
   - /Here/: pauses that grow (6) — ours
-- Question :: - /RPL-lite/: RPL-lite
-  - /Here/: Here
-
 ** Words
 - *Sink:* the gateway's radio, an FT with route cost 0.
 - *Router:* a node that is a PT towards its parent and an FT towards its own
@@ -196,9 +193,6 @@ always — in the simulator's application, the policy “spare”.
   - /What it does/: routers among them; 0: a network without routers. Never
     above =assoc.max_children=: the two are checked together — the build
     stops, and the cloud refuses a change that breaks it
-- Setting :: - /Default/: Default
-  - /What it does/: What it does
-
 With 3 routers per parent and three levels of routers below the gateway there
 are 40 cells: room for about 320 nodes at 8 children per parent, about 1280
 at 32.
@@ -400,9 +394,6 @@ Leaves cannot close a loop: nothing is below them.
 - Anyone :: - /How/: the link needs more than 4 transmissions per block
     (section 3)
   - /With the defaults/: as the average moves: some ten blocks
-- Who :: - /How/: How
-  - /With the defaults/: With the defaults
-
 *A leaf* then looks for its next parent (section 6).
 
 *A router* has children. As RPL-lite does, it *says so at once and stays*: its
@@ -467,9 +458,6 @@ With the defaults, from the last good moment to data flowing again:
 - A router's leaves :: - /With a backup/: 0 s, if the router finds a parent
     within the hold
   - /With a full search/: their own row above, after the hold
-- Who :: - /With a backup/: With a backup
-  - /With a full search/: With a full search
-
 *Built in 4.5c (simulator, 2026-12-04):* two backups, the next two FTs it
 would have chosen in its last search, their channels first in the first pass
 after a loss and taken there at once; the pauses — the second pass at once
@@ -563,10 +551,6 @@ its last cost. Numbers: section 8.
     plans its cell again, beacons; nodes for which it is better move back
   - /Who notices/: nobody at once
   - /With the defaults/: —
-- Event :: - /What the network does/: What the network does
-  - /Who notices/: Who notices
-  - /With the defaults/: With the defaults
-
 *Measured (simulator, 4.5c-1, 2026-12-04;* =test_mesh_heal.c=,
 =test_mesh_restart.c=; every run without an overlap on any radio, no loop):
 
@@ -618,6 +602,36 @@ plain link, for the join only.
   level to reach the edge and to end.
 - After the join the node has its keys and its Long RD ID and associates like
   any member, with the best parent.
+
+*Built in 4.5d-2 (simulator, 2026-12-05):*
+
+- A router's FT follows its parent's window: each parent beacon that
+  announces joining (the Joining Information IE) keeps it open two beacon
+  periods longer; one without, or none for that long, closes it. Its own
+  beacons then carry the IE, and it takes pledges as the gateway does (J1).
+- The relay is the router's data service (=net_relay.c=): a pledge child's
+  join message (the CoJP endpoint over its join link, to the backend) is
+  wrapped — the pledge's EUI-64 from the MAC peer, not from what the pledge
+  wrote — and sent as the router's own on the relay endpoint 0x1C71
+  (=<onrp/cvg/relay.h>=); a relay message for the router goes to the pledge it
+  names, only if that is its own pledge on a join link, only on the CoJP
+  endpoint, as from the backend. A router serves both endpoints itself,
+  whatever its app chose. Relayed: at most =ONRP_NET_SDU_MAX= − 8 octets (the
+  join's messages are 63 to 156 on the bench). The gateway host's join server
+  takes the relayed message as the pledge's own and answers through the
+  router (=doc/gateway/join-server.org=).
+- Found on the way: a router's own SDUs went only through its PT; the
+  relay's answers go through its FT. Each SDU in the send queue now names
+  its MAC instance; a result is matched by instance and handle.
+- Scenarios (=test_mesh_join.c=): a pledge that hears only a router set by
+  hand — associated on a join link, its message at the sink on 0x1C71 from
+  the router, the answer back to it; a relay message naming another node
+  dropped; joining closed at the sink, closed at the router within 6 s, a
+  second pledge gets no join link in a minute. A pledge out of range of
+  everything: it asks, the member that heard it is made a router on need
+  (E1), opens with its parent, and the pledge's join link comes after 106 s
+  (22 asks: its search pauses and the new cell's 2 s scan per channel); the
+  message and the answer through it.
 
 ** 10 Keys and settings over several hops
 - *Keys (K2).* The join server already sends each node the next key pair by
@@ -757,9 +771,6 @@ network's.
 - =mesh.search_pause_max_s= :: - /Default/: 600
   - /Range/: 0–86400
   - /Higher means/: a lost node receives less, and comes back later
-- Key :: - /Default/: Default
-  - /Range/: Range
-  - /Higher means/: Higher means
 
 Keys that exist and matter here: =beacon.cluster_period_ms= (how fast a loss
 is noticed and a backup answers), =loss.max_missed=, =keepalive.ul_period_s=,

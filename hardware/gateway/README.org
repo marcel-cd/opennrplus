@@ -22,9 +22,6 @@ the plan is =doc/plans/01_gateway/=.
     DK): Board Configurator (nRF Connect for Desktop) sets the nPM1300 VOUT1,
     which feeds VDD, VIO and VDD_GPIO, to 3.3 V; needs board controller
     firmware ≥ 1.1.0
-- Board :: - /Variant / revision/: Variant / revision
-  - /Notes/: Notes
-
 ** Wiring host ↔ radio
 UART at 1 Mbaud with RTS/CTS, plus the nRF reset, all on the Olimex UEXT
 connector (one 10-pin IDC cable). Only signals and GND are connected — *no
@@ -56,10 +53,6 @@ supply line between the boards* (UEXT 1, +3.3 V, stays open).
   - /nRF9151 DK/: P0.07, Arduino D7 (uart1 RX)
 - 1, 7, 8, 9 :: - /Olimex/: +3.3 V, GPIO15, GPIO2, GPIO14
   - /Signal/: not connected
-- UEXT :: - /Olimex/: Olimex
-  - /Signal/: Signal
-  - /Direction/: Direction
-  - /nRF9151 DK/: nRF9151 DK
 
 Why these pins: - *Olimex inputs:* the inputs (RX, CTS) sit on pins with no
 boot function: GPI36, and GPIO16, which is free on the WROOM (WROVER uses it
@@ -94,8 +87,6 @@ Olimex powers itself, ESP32 and Ethernet included.
   - /Note/: Two supplies, the gateway needs a socket next to the PoE switch
 - (c) :: - /Feeds the DK from/: a PoE splitter (5 V, ≥ 2 A) feeding both
   - /Note/: One cable; gives up the Olimex isolation
-- Option :: - /Feeds the DK from/: Feeds the DK from
-  - /Note/: Note
 
 Measured: /to do/ (Olimex with Ethernet up; DK as FT, RX on, TX bursts).
 Chosen: /to do/.

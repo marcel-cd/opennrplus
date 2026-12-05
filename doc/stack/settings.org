@@ -41,8 +41,6 @@ Each build takes its part by the settings' names
     command carries (6.3b)
 - any other =CONFIG_ONRP_*= :: - /Go to/: gateway host
   - /What/: enrol URL, broker, transport, region, status period
-- Names :: - /Go to/: Go to
-  - /What/: What
 
 Not in the file: secrets (Wi-Fi and MQTT passwords, enrol tokens: local files
 as before), a device's identity (gateway code, keys), the board's wiring and

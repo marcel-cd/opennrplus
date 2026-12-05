@@ -69,13 +69,11 @@ int onrp_net_on_mac_tx(struct onrp_net *n, struct onrp_mac *mac,
 		}
 		return 0;
 	}
-	if (n->up != NULL && mac != n->up) {
-		return 0; /* a router's own SDUs are in its PT */
-	}
 	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
 		struct onrp_net_txq *q = &n->tx[i];
 
-		if (q->used && q->mac_handle != 0 && q->mac_handle == t->handle) {
+		/* By instance and handle: a router's PT and FT count apart. */
+		if (q->used && q->mac == mac && q->mac_handle != 0 && q->mac_handle == t->handle) {
 			r = pdu_done(n, mac, q, t, done) ? 1 : 0;
 			break;
 		}

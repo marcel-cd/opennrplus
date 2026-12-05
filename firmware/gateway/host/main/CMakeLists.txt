@@ -123,6 +123,7 @@ idf_component_register(
         "modules/device_roster/device_roster_decode.c"
         "modules/device_roster/device_roster_decided.c"
         "modules/join_server/join_server.c"
+        "modules/join_server/join_frames.c"
         "modules/join_server/join_admit.c"
         "modules/join_server/join_window.c"
         "modules/join_server/join_osc.c"
@@ -142,6 +143,7 @@ idf_component_register(
         "../../../stack/src/mac/config/cfg_defaults.c"
         "../../../stack/src/mac/config/cfg_keys.c"
         "../../../stack/src/mac/config/cfg_airtime.c"
+        "../../../stack/src/mac/config/cfg_airtime_keys.c"
         "../../../stack/src/mac/pdu/codes.c"
         "modules/slip_fleet/slip_fleet.c"
         ${PROTO_GEN_SRCS}

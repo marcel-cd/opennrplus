@@ -19,8 +19,6 @@ While the node is a member of a network (=join=), on the application endpoint
 - =OnrpNodeEvent= motion (43) :: - /When/: the ADXL367's activity threshold,
     at most one per report interval
   - /Gateway topic/: =…/event=
-- Message :: - /When/: When
-  - /Gateway topic/: Gateway topic
 
 The *report interval* comes from the Join Response (key 14, C1): the network's
 =report_interval_s= (cloud: =network.report_interval_s=, default 60 s; to the
@@ -33,8 +31,6 @@ reports every 300 s.
   - /Unit/: 0.01 °C, 0.01 %, Pa
 - battery voltage, charging :: - /Source/: nPM1300 charger (=npm13xx_charger=)
   - /Unit/: mV; trickle, constant current or constant voltage
-- Field :: - /Source/: Source
-  - /Unit/: Unit
 
 A value the node could not read is left out of the report (proto3 =optional=);
 the cloud stores NULL.

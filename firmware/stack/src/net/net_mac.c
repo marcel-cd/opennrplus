@@ -80,15 +80,15 @@ static int push(struct onrp_net *n, struct onrp_mac *mac, struct onrp_net_txq *q
 
 	int k = onrp_net_pdu_build(n, q->dst, q->ep, q->cvg_sn, sn,
 				   waited > UINT32_MAX ? UINT32_MAX : (uint32_t)waited, q->sdu,
-				   q->len, q->off, room(mac, n->sink ? q->peer : 0U, dl.room), pdu,
-				   sizeof(pdu), &taken);
+				   q->len, q->off, room(mac, q->peer, dl.room), pdu, sizeof(pdu),
+				   &taken);
 
 	k = k < 0 || !n->sink ? k : net_dl_finish(n, mac, &dl, !q->pdu_live, pdu, k, sizeof(pdu));
 	if (k < 0) {
 		return k;
 	}
 
-	int h = onrp_mac_data_send(mac, n->sink ? q->peer : 0U, pdu, (size_t)k);
+	int h = onrp_mac_data_send(mac, q->peer, pdu, (size_t)k);
 
 	if (h <= 0) {
 		return h < 0 ? h : -EIO;
@@ -129,8 +129,8 @@ void net_pump(struct onrp_net *n, struct onrp_mac *mac)
 		struct onrp_net_txq *q;
 		bool busy;
 
-		if (!n->tx[i].used) {
-			continue;
+		if (!n->tx[i].used || n->tx[i].mac != mac) {
+			continue; /* none, or the other instance's (a router) */
 		}
 		q = link_head(n, n->tx[i].peer, &busy);
 		if (busy || q != &n->tx[i]) {
@@ -163,7 +163,7 @@ int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16
 	if (n == NULL || mac == NULL || (payload == NULL && len != 0)) {
 		return -EINVAL;
 	}
-	if (onrp_net_ep_find(n, ep) == NULL) {
+	if (!net_ep_tx(n, ep)) {
 		return -ENOENT;
 	}
 	net_pump(n, mac); /* what waited, and its lifetimes */
@@ -191,12 +191,13 @@ int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16
 	}
 	f = net_flow(n, dst, ep);
 	n->tx_seq = n->tx_seq >= 0x7FFFFFFFU ? 1U : n->tx_seq + 1U;
-	/* Single hop: the link is the destination's (PT: its FT, which the
-	 * MAC knows). 4.5 picks the next hop by route. */
+	/* The link: the sink's next hop (by route, 4.5d), a PT's parent (0),
+	 * a router's pledge (the relay, 4.5d-2). */
 	/* Field by field: no 256-octet temporary on the stack. */
 	q->used = true;
 	q->pdu_live = false;
-	q->peer = n->sink ? dst : 0U;
+	q->mac = mac;
+	q->peer = n->sink || (n->down != NULL && mac == n->down) ? dst : 0U;
 	q->dst = dst;
 	q->handle = n->tx_seq;
 	q->mac_handle = 0;
@@ -239,6 +240,11 @@ int onrp_net_on_mac_data(struct onrp_net *n, struct onrp_mac *mac,
 			return err;
 		}
 	}
+	/* A router's pledge: its join message, relayed (4.5d-2). */
+	err = net_relay_up(n, mac, d, (uint32_t)(now / 1000U));
+	if (err != -ENOENT) {
+		return err;
+	}
 	if (!n->sink && n->down != NULL && mac == n->up) {
 		err = net_down_rx(n, d->sdu, d->len, now);
 		if (err != -ENOENT) {
@@ -254,6 +260,13 @@ int onrp_net_on_mac_data(struct onrp_net *n, struct onrp_mac *mac,
 	}
 	err = net_rx(n, d->peer_long_id, d->sdu, d->len, (uint32_t)(now / 1000U), flags, out);
 	out->rssi_2 = d->rssi_2;
+	if (err == 0) {
+		int r = net_relay_down(n, out); /* an answer for one of its pledges */
+
+		if (r != -ENOENT) {
+			return r;
+		}
+	}
 	return err;
 }
 

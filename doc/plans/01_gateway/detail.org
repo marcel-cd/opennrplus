@@ -730,6 +730,18 @@ section 15, each with numbers; g is the boards.
     OSCORE}) and the answers back; the gateway host's join server serves the
     relay; a pledge out of range through the router made on its ask. Done
     when: a join two hops away, open yes, closed no; one out of range.
+    *Done (simulator, 2026-12-05):* the router's window follows its
+    parent's beacons (two beacon periods); the relay is the router's data
+    service ({pledge EUI-64, message} on 0x1C71, the name from the MAC peer;
+    answers only to its own pledge on a join link); the host's join server
+    takes relayed messages as the pledge's own and answers through the
+    router. A join two hops away — up, down, a relay message naming another
+    node dropped; closed at the gateway, closed at the router in 6 s, a second
+    pledge no join link; out of range: the router made on its ask, join link
+    after 106 s. Found on the way: a router's own SDUs went only through its
+    PT — the send queue names each SDU's MAC instance now; the host's build
+    had lacked =cfg_airtime_keys.c= since 4.5b. On a board: with 4.5g, when a
+    Thingy routes.
   - *4.5d-3 Keys and settings with routers.* A key change and a setting change
     reaching every node through routers; a router seals to each child with
     that child's Key Index. Done when: both with routers in the tree, no link

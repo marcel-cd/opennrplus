@@ -24,7 +24,9 @@ struct onrp_sim_node_env_cfg {
 	struct onrp_phy_cfg phy;     /* network ID, carrier, profile */
 	/* Trees set by hand (plan 4.5a): with `channels`, radio.channel of
 	 * the PT / a sink's FT [0] and of a member's FT [1] instead of the
-	 * node's (0: search / scan). */
+	 * node's (0: search / scan). Given when an instance is attached; one
+	 * the node sets up anew (a pledge's start, a new identity or role)
+	 * takes the node's own channel. */
 	bool channels;
 	uint16_t channel[2];
 };

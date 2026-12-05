@@ -40,6 +40,10 @@ struct onrp_net_stats {
 	uint32_t dl_flooded; /* sink / router: downlinks flooded */
 	uint32_t dl_fwd;     /* router: downlinks passed on */
 	uint32_t route_err;  /* router: Route Errors sent; sink: received */
+	/* Joining through routers (plan 4.5d-2, J1, J2) */
+	uint32_t relay_up;   /* router: pledges' join messages passed up */
+	uint32_t relay_down; /* router: answers passed to its pledges */
+	uint32_t relay_drop; /* router: relay messages dropped (not its pledge, bad) */
 };
 
 /* A CVG flow: the far end (the backend at a PT, a child at the sink), an
@@ -59,7 +63,8 @@ struct onrp_net_flow {
 struct onrp_net_txq {
 	bool used;
 	bool pdu_live;       /* a DLC SDU is formed: dlc_sn, pdu_since_us hold */
-	uint32_t peer;       /* the link: the MAC peer (next hop) */
+	const void *mac;     /* the MAC instance it goes through (a router has two) */
+	uint32_t peer;       /* the link: the MAC peer (next hop; 0 a PT's parent) */
 	uint32_t dst;        /* routing destination */
 	uint32_t handle;     /* ours, returned by onrp_net_send() */
 	uint32_t mac_handle; /* the PDU in the MAC, 0 none */

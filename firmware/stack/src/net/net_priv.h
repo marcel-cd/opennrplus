@@ -27,9 +27,23 @@
 #define NET_LONG_ID_BACKEND   0xFFFFFFFEU
 #define NET_LONG_ID_BROADCAST 0xFFFFFFFFU
 
-/* net_rx(): over a join link (4.3b); from a child that routes (4.5). */
+/* net_rx(): over a join link (4.3b); from a child that routes (4.5); a
+ * router's pledge, its join message for the backend to relay (4.5d-2). */
 #define NET_RX_JOIN   0x01U
 #define NET_RX_ROUTER 0x02U
+#define NET_RX_RELAY  0x04U
+
+/* We send on / take for ourselves endpoint ep: one the app serves, or at
+ * a router the relay's (CoJP to its pledges, the relay endpoint). */
+bool net_ep_tx(const struct onrp_net *n, uint16_t ep);
+bool net_ep_rx(const struct onrp_net *n, uint16_t ep, uint8_t flags);
+
+/* The relay at a router (net_relay.c, 4.5d-2): a pledge child's join
+ * message up to the backend; an answer for us down to that pledge.
+ * ONRP_NET_FORWARDED, -ENOENT not the relay's, < 0 dropped. */
+int net_relay_up(struct onrp_net *n, struct onrp_mac *mac, const struct onrp_mac_data_rx *d,
+		 uint32_t now_ms);
+int net_relay_down(struct onrp_net *n, const struct onrp_net_rx *rx);
 int net_rx(struct onrp_net *n, uint32_t peer, const uint8_t *pdu, size_t len, uint32_t now_ms,
 	   uint8_t flags, struct onrp_net_rx *out);
 

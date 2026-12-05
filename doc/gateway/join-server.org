@@ -10,8 +10,14 @@ opens joining from the UI, an unknown node waits as pending until approved
 The gateway host is the join server (=doc/architecture.org= J3): a pledge that
 reaches this gateway's radio directly sends its CoJP messages (=M= frames,
 CoJP endpoint) to the host, which answers with =P= frames — no cloud on the
-way. Code: =host/main/modules/join_server/=, on the join library
-(=firmware/join=, the PSA backend on ESP-IDF's mbedTLS).
+way. A pledge further away joins through a router (plan 4.5d-2, J2): the router
+relays its messages (=M= from the router on the relay endpoint 0x1C71: the
+pledge's EUI-64, then the message), and the answer goes back to the router
+(=D= on 0x1C71, the same layout), which hands it to its pledge over the join
+link. Same session, same admission: the pledge is named by its EUI-64 either
+way. Code: =host/main/modules/join_server/= (=join_frames.c=: the frames in
+and out), on the join library (=firmware/join=, the PSA backend on ESP-IDF's
+mbedTLS).
 
 ** What it holds
 - The network's join key pair :: - /Where/: the cloud's in the NetworkConfig
@@ -39,9 +45,6 @@ way. Code: =host/main/modules/join_server/=, on the join library
     (=join_osc.c=, plan 5.5)
   - /Note/: the OSCORE context of its join and the Key Index of the newest MAC
     pair it holds; written before each Parameter Update; goes with the node
-- What :: - /Where/: Where
-  - /Note/: Note
-
 *Rekey (plan 5.5, =join_rekey.c=).* When the NetworkConfig's MAC keys change,
 the join task hands the newest pair (the next one while the cloud hands it
 out) to every joined node that does not hold it: a Parameter Update over its
