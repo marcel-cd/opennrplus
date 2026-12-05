@@ -148,6 +148,13 @@ int onrp_mac_ind_format(const struct onrp_mac_ind *ind, char *buf, size_t cap)
 	case ONRP_MAC_IND_DATA:
 	case ONRP_MAC_IND_DATA_TX:
 		return mac_data_ind_format(ind, buf, cap);
+	case ONRP_MAC_IND_ROUTE:
+		return snprintf(buf, cap, "parent 0x%08x: %s", (unsigned int)ind->route.parent_long_id,
+				ind->route.route ? "route (E1)" : "routing ends");
+	case ONRP_MAC_IND_SOURCE_ROUTING:
+		return snprintf(buf, cap, "Route Register to sink 0x%08x: Source Routing ID %u, %u hop(s)%s",
+				(unsigned int)ind->sr.sink, (unsigned int)ind->sr.id,
+				ind->sr.hop_count, ind->sr.refresh ? ", validity over" : "");
 	default:
 		return snprintf(buf, cap, "indication %d", (int)ind->type);
 	}

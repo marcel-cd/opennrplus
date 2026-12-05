@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * node_mac — the OpenNR+ MAC core on the node (doc/stack/mac.org, bench
- * tests 4.2d / 4.2e): one instance on the board's radio, run as PT
- * (search, frame sync, association) or, for tests without a gateway, as
- * FT (scan, beacons, children).
+ * node_mac — the board's node (<onrp/node.h>, plan 4.5n): a member (PT:
+ * search, frame sync, association) or, for tests without a gateway, the
+ * sink (FT: scan, beacons, children). The stack brings the radio up and
+ * runs the MAC, its data service and its keys; this module is the app's
+ * side — its hooks, the LED's link events, the bench switches.
  * Started and stopped from the shell (`mac …`, node_mac_shell.c) or at
- * boot with stored keys (node_mac_store.h); logs every indication. Data
- * goes through DLC + CVG (node_data.h, 4.3a).
- * Shares the radio with the ping-pong tool: only one of them runs at a
- * time (`pp stop` / `mac stop`).
+ * boot with stored keys (node_mac_store.h); logs every indication. Data:
+ * node_data.h. Shares the radio with the ping-pong tool and `radio gap`:
+ * only one of them runs at a time (`pp stop` / `mac stop`).
  */
 
 #ifndef NODE_MAC_H_
@@ -22,16 +22,17 @@
 
 #include <onrp/mac/core.h>
 #include <onrp/mac/sec.h>
+#include <onrp/node.h>
 #include <onrp/phy.h>
 
-/* Set up the instance on `phy` (before onrp_phy_init()). */
-int node_mac_init(struct onrp_phy *phy);
+/* Set the node up and bring the radio up (blocking); `tap` gets every
+ * radio event too (the measurement tools, in the radio's thread). */
+int node_mac_init(onrp_phy_evt_cb_t tap);
+/* The node, for the data module. */
+struct onrp_node *node_mac_node(void);
 
-/* PHY event callback share (runs in the backend's event thread). */
-void node_mac_on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, void *user);
-
-/* Start in a role with node_mac_cfg(): -EBUSY ping-pong runs, -EAGAIN
- * radio not on, -EALREADY running. */
+/* Start in a role with node_mac_cfg(): -ECANCELED ping-pong runs or the
+ * radio is not on, -EALREADY running. */
 int node_mac_start(enum onrp_mac_role role);
 /* Start the PT as a pledge (4.3b): without keys, over a join link
  * without MAC security that carries the CoJP endpoint only, as a mains
@@ -68,34 +69,20 @@ uint32_t node_mac_network_id(void);
 
 /* MAC security mode 1 keys (S1): up to two pairs by Key Index (TS 103
  * 636-4 6.4.3.1; K2, plan 5.5), the one the node seals with and a second
- * one it opens with too. Taken at once and at every start. Held here in
- * RAM; node_mac_store.h keeps them across a reset. */
-struct node_mac_key {
-	uint8_t index;
-	uint8_t cipher[16];
-	uint8_t integrity[16];
-};
+ * one it opens with too. The node holds them and keeps them across a
+ * reset (CONFIG_ONRP_NODE_STORE). */
 
-struct node_mac_keyset {
-	uint8_t n;    /* pairs, 0..2 */
-	uint8_t seal; /* the one it seals with */
-	struct node_mac_key k[2];
-};
-
-/* One pair under Key Index 0 (`mac keys`, bench). */
+/* One pair under Key Index 0 alone (`mac keys`, bench). */
 int node_mac_keys_set(const uint8_t cipher[16], const uint8_t integrity[16]);
-/* One pair under its Key Index (the Join Response). */
+/* One pair under its Key Index alone (the Join Response). */
 int node_mac_keys_set_index(uint8_t index, const uint8_t cipher[16], const uint8_t integrity[16]);
 /* A second pair (a Parameter Update): the node seals with it from now
  * on — the gateway opens with it already — and keeps the old one. */
 int node_mac_keys_next(uint8_t index, const uint8_t cipher[16], const uint8_t integrity[16]);
-/* All of them, for the store; -EINVAL: not a valid set. */
-void node_mac_keys_get(struct node_mac_keyset *out);
-int node_mac_keys_put(const struct node_mac_keyset *in);
 /* The Key Index it seals with; -ENOENT: no keys. */
 int node_mac_keys_index(void);
-/* Forget them; a running instance keeps its copy until `mac stop`. */
-void node_mac_keys_clear(void);
+/* Forget them, in flash too; -EBUSY while the MAC runs (`mac stop`). */
+int node_mac_keys_clear(void);
 bool node_mac_have_keys(void);
 /* Their key check values (onrp_sec_key_check_value()) as hex,
  * "cccccc/iiiiii" (cipher / integrity): what to compare with the
@@ -103,14 +90,16 @@ bool node_mac_have_keys(void);
 #define NODE_MAC_KCV_STR_LEN (4U * ONRP_SEC_KCV_LEN + 2U)
 bool node_mac_keys_kcv(char out[NODE_MAC_KCV_STR_LEN]);
 
-/* The instance with the shell's lock held, for the data service
- * (node_data.c); NULL (and nothing to unlock) while the MAC is not
- * running. Not from an indication (the lock is held there already). */
+/* The running instance with the node's lock held (the shell's views);
+ * NULL (and nothing to unlock) while the MAC is not running. Not from a
+ * hook that holds it already. */
 struct onrp_mac *node_mac_lock(void);
 void node_mac_unlock(void);
 
-/* PT: associate once synced (default) or release and stay out (5.8.6). */
+/* PT: associate once synced (default) or release and stay out (5.8.6);
+ * the switch, given to the PT at each start (node_mac_ids.c). */
 int node_mac_assoc_set(bool on);
+bool node_mac_assoc_on(void);
 /* FT: its i-th child; -ENOENT past the last, -EINVAL not an FT. */
 int node_mac_child_get(unsigned int i, struct onrp_mac_child_info *c);
 

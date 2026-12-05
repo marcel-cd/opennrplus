@@ -19,13 +19,14 @@
 
 #include <onrp/mac/core.h>
 #include <onrp/net.h>
+#include <onrp/node.h>
 
-/* Set up the service for our Long RD ID (from node_mac_init()). */
-void node_data_init(uint32_t long_id);
+/* The endpoints the node serves (TS 103 636-5 6.2.4.2). */
+extern const struct onrp_node_ep node_data_eps[];
+extern const uint8_t node_data_n_eps;
 
-/* A MAC indication (node_mac.c, the MAC lock held): data in, segments
- * out, and the payload limits once associated. */
-void node_data_on_ind(struct onrp_mac *mac, const struct onrp_mac_ind *ind);
+/* The node's data hook (its thread): a message for one of them. */
+void node_data_on_msg(const struct onrp_node_msg *msg);
 
 /* A payload to the backend on endpoint `ep`, in CVG segments if longer
  * than one uplink: our handle (>= 1), or -EAGAIN not running / not

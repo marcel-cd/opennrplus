@@ -52,42 +52,42 @@ static uint64_t sys_to_phy(int64_t d)
 	return (uint64_t)((d / tps) * rate + ((d % tps) * rate) / tps);
 }
 
-static bool anchor(struct onrp_mac_zephyr *z)
+static bool anchor(struct onrp_mac_zephyr_port *p)
 {
 	int64_t s0 = k_uptime_ticks();
 	uint64_t p0;
 
-	if (onrp_phy_time_get(z->env.phy, &p0) != 0) {
+	if (onrp_phy_time_get(p->env.phy, &p0) != 0) {
 		return false;
 	}
-	z->clk_phy_t = p0;
-	z->clk_sys_t = s0;
-	z->clk_valid = true;
+	p->clk_phy_t = p0;
+	p->clk_sys_t = s0;
+	p->clk_valid = true;
 	return true;
 }
 
-uint64_t mac_zephyr_now(struct onrp_mac_zephyr *z)
+uint64_t mac_zephyr_now(struct onrp_mac_zephyr_port *p)
 {
-	if (!z->clk_valid ||
-	    k_uptime_ticks() - z->clk_sys_t > (int64_t)k_ms_to_ticks_ceil64(ANCHOR_MAX_MS)) {
-		if (!anchor(z) && !z->clk_valid) {
+	if (!p->clk_valid ||
+	    k_uptime_ticks() - p->clk_sys_t > (int64_t)k_ms_to_ticks_ceil64(ANCHOR_MAX_MS)) {
+		if (!anchor(p) && !p->clk_valid) {
 			LOG_WRN("no radio time");
 			return 0;
 		}
 	}
-	return z->clk_phy_t + sys_to_phy(k_uptime_ticks() - z->clk_sys_t);
+	return p->clk_phy_t + sys_to_phy(k_uptime_ticks() - p->clk_sys_t);
 }
 
-void mac_zephyr_clock_seen(struct onrp_mac_zephyr *z, uint64_t t)
+void mac_zephyr_clock_seen(struct onrp_mac_zephyr_port *p, uint64_t t)
 {
-	if (!z->clk_valid) {
+	if (!p->clk_valid) {
 		return;
 	}
 
 	int64_t s = k_uptime_ticks();
 
-	if (t > z->clk_phy_t + sys_to_phy(s - z->clk_sys_t)) {
-		z->clk_phy_t = t;
-		z->clk_sys_t = s;
+	if (t > p->clk_phy_t + sys_to_phy(s - p->clk_sys_t)) {
+		p->clk_phy_t = t;
+		p->clk_sys_t = s;
 	}
 }

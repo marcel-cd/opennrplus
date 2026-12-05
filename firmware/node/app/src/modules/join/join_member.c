@@ -67,11 +67,8 @@ void join_member_take(const struct onrp_pledge *p)
 	int err = onrp_pledge_network_key(p, m.x, m.y);
 
 	(void)node_mac_stop();
-	if (err == 0) {
+	if (err == 0) { /* the node keeps them (CONFIG_ONRP_NODE_STORE) */
 		err = node_mac_keys_set_index(r->key_index, r->mac_cipher_key, r->mac_integrity_key);
-	}
-	if (err == 0) {
-		err = node_mac_store_keys_save();
 	}
 	if (err == 0) {
 		err = join_store_save(&m);
@@ -101,7 +98,7 @@ int join_client_init(void)
 		join_member_fp(&m, fp);
 		LOG_INF("member of network 0x%08x as Long RD ID 0x%04x, the network's key %s%s",
 			m.network_id, m.long_rd_id, fp,
-			node_mac_store_have_keys() ? "" : " — but no MAC keys: 'join start'");
+			node_mac_have_keys() ? "" : " — but no MAC keys: 'join start'");
 	} else {
 		LOG_INF("no network joined: the button or 'join start'");
 	}
@@ -123,13 +120,6 @@ bool join_client_member(void)
 	return join_store_get(&m);
 }
 
-uint32_t join_client_network_id(uint32_t fallback)
-{
-	struct join_membership m;
-
-	return join_store_get(&m) ? m.network_id : fallback;
-}
-
 int join_client_forget(void)
 {
 	struct join_client_info info;
@@ -142,9 +132,8 @@ int join_client_forget(void)
 	(void)node_mac_stop();
 	err = join_store_clear();
 	(void)join_osc_clear();
-	node_mac_keys_clear();
 	if (err == 0 || err == -ENOENT) {
-		err = node_mac_store_keys_clear();
+		err = node_mac_keys_clear(); /* the node's, in flash too */
 	}
 	(void)node_mac_long_id_set(0);
 	(void)node_mac_network_id_set(CONFIG_ONRP_NODE_NETWORK_ID);

@@ -43,10 +43,10 @@ static struct mesh *setup(uint64_t seed, uint8_t hop_limit)
 	(void)mesh_capable(m, 80, 0, 0, 0);
 	(void)mesh_leaf(m, 120, 0, 0);
 	if (hop_limit != 15U) {
-		struct onrp_mac_cfg c = m->node[GW].dev.ft.cfg;
+		struct onrp_mac_cfg c = m->node[GW].dev.ft->cfg;
 
 		c.mesh.sr_hop_limit = hop_limit;
-		zassert_ok(onrp_mac_config_set(&m->node[GW].dev.ft, &c));
+		zassert_ok(onrp_mac_config_set(m->node[GW].dev.ft, &c));
 	}
 	onrp_sim_link_loss_set(&w, m->node[GW].ix, m->node[B].ix, ONRP_SIM_LOSS_BLOCKED);
 	onrp_sim_link_loss_set(&w, m->node[GW].ix, m->node[L].ix, ONRP_SIM_LOSS_BLOCKED);
@@ -70,7 +70,7 @@ static uint64_t down(struct mesh *m, const char *text)
 	uint32_t was = m->node[L].dl_got;
 	uint64_t t0 = onrp_sim_now(&w);
 
-	zassert_true(onrp_net_send(&m->node[GW].dev.net, &m->node[GW].dev.ft, m->node[L].long_id,
+	zassert_true(onrp_net_send(&m->node[GW].dev.net, m->node[GW].dev.ft, m->node[L].long_id,
 				   ONRP_CVG_EP_APP, (const uint8_t *)text, strlen(text)) > 0);
 	for (int s = 0; s < 20 && m->node[L].dl_got == was; s++) {
 		mesh_run(m, 1000, 5000);
@@ -117,10 +117,10 @@ ZTEST(mesh_down, test_node_gone)
 	uint64_t ms;
 
 	mesh_stop_node(m, L);
-	for (int s = 0; s < 120 && onrp_mac_child_is(&m->node[B].dev.ft, m->node[L].long_id); s += 5) {
+	for (int s = 0; s < 120 && onrp_mac_child_is(m->node[B].dev.ft, m->node[L].long_id); s += 5) {
 		mesh_run(m, 5000, 5000);
 	}
-	zassert_false(onrp_mac_child_is(&m->node[B].dev.ft, m->node[L].long_id), "B forgot L");
+	zassert_false(onrp_mac_child_is(m->node[B].dev.ft, m->node[L].long_id), "B forgot L");
 	(void)down(m, "gone");
 	mesh_run(m, 5000, 5000);
 	printf("mesh down, L gone: B sent %u Route Error(s), the gateway took %u\n",

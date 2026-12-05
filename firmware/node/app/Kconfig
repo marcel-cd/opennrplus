@@ -13,15 +13,6 @@ config ONRP_NODE_NETWORK_ID
 	  a ping-pong must use the same value. Neither the 24 MSB nor the
 	  8 LSB may be zero.
 
-config ONRP_NODE_CARRIER
-	int "Carrier"
-	default 1677
-	help
-	  Absolute carrier number (TS 103 636-2 5.4.2). 1677 is in EU band 1
-	  (1880–1900 MHz), the same default as Nordic's samples. Check the
-	  regulations where you operate before transmitting. Changeable at
-	  runtime within the same band group (`pp set carrier`).
-
 choice ONRP_NODE_PROFILE
 	prompt "PHY power profile at boot"
 	default ONRP_NODE_PROFILE_STANDBY_NO_LBT
@@ -61,15 +52,15 @@ config ONRP_NODE_MAC_STORE
 	select NVS
 	select SETTINGS
 	help
-	  `mac keys` stores the MAC security mode 1 keys (S1, pre-shared
-	  until CoJP) and `mac auto` the autostart flag with Zephyr
-	  settings on NVS, in the partition manager's settings_storage
-	  partition: nRF9151 DK internal flash, Thingy:91 X external flash
-	  (Nordic's factory layout). At boot the PT starts with stored keys
-	  unless `mac auto off` (modules/mac/node_mac_store.c). Plain flash,
-	  for the bench (doc/stack/mac.org, open points). Off in the
-	  measurement builds (meas.conf): no flash driver, no settings, no
-	  autostart.
+	  Zephyr settings on NVS, in the partition manager's
+	  settings_storage partition: nRF9151 DK internal flash, Thingy:91 X
+	  external flash (Nordic's factory layout). On them the node keeps
+	  its MAC keys (CONFIG_ONRP_NODE_STORE: `mac keys`, the join), this
+	  app `mac auto` and `mac power` (modules/mac/node_mac_store.c). At
+	  boot the PT starts with the node's keys unless `mac auto off`.
+	  Plain flash, for the bench (doc/stack/mac.org, open points). Off in
+	  the measurement builds (meas.conf): no flash driver, no settings,
+	  no autostart.
 
 config ONRP_NODE_IDENTITY_STORE
 	bool "Keep the node's identity (EUI-64, key pair, serial) in flash"

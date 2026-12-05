@@ -661,11 +661,39 @@ section 15, each with numbers; g is the boards.
     (=doc/stack/node.org=). 245 tests pass.
   - *4.5n-2 The Zephyr part*: the hooks' own thread with its time limit,
     the radio bring-up, storage in Zephyr's settings, logging.
+    *Built 2026-12-04.* The core posts its hooks as events: the simulator
+    runs them at once (its numbers unchanged), Zephyr's environment
+    (=<onrp/node_zephyr.h>=) queues them for the node's thread — the radio
+    never waits for a hook, so no time limit (Claude). The MAC's Zephyr
+    shell runs instances on /ports/ under the node's one lock; the radio
+    comes up in the role's profile; keys and own cost in =mac/keys=,
+    =mac/cost=. The node holds one MAC instance (38 KB) unless built to
+    route (=CONFIG_ONRP_NODE_ROUTING=: the simulator; the nRF91 with 4.5g):
+    the first build with two cost the gateway 44 KB of RAM.
   - *4.5n-3 The apps on it*: the node and gateway radio apps keep their
     own logic only (sensor, LED, buttons, host link, fleet, airtime
     policies); identity, key storage and the join client follow with
     4.5d-2. Done when: both build smaller and the bench (Thingy, DK
     gateway) works as before.
+    *Done 2026-12-04.* The gateway radio is a sink node:
+    =!F= → identity, settings, keys, start; children and data come as hooks
+    (RAM 119.8 KB, was 115.6: the node's queue and thread). The node
+    firmware is a member (=mac ft start=: the sink, =onrp_node_role_set()=);
+    its key table, data service and radio bring-up are gone, the join
+    client starts it as a pledge (=onrp_node_start_pledge()=), the tools
+    share the radio through the node's tap; its own settings moved to the
+    tree =app= (=app/auto=, =app/power=). Flash +3 KB, RAM +5.6 KB (DK):
+    the code left the apps but the node's queue is new; “smaller” holds
+    for the apps' sources (−375 lines), not the images. Bench (the DK
+    gateway, the Thingy on it, a second Thingy on the old firmware): the
+    first flash halted the gateway at the first uplink — the log line of a
+    data indication read its octets, which the node's event hook does not
+    pass on; fixed, and the node's test formats every indication. Then:
+    both Thingys associated (battery links), reports up as =M= frames, a
+    downlink delivered, the Thingy's stored keys kept (KCV d2d809/7e88d9),
+    =join forget= and =join start= — a pledge, EDHOC and the Join Response
+    in 5 s, back secured with Key Index 3 —, ping-pong on the node's tap
+    and =mac pt start= refused while it ran.
 
 - *4.5d Downlink, joining and keys over hops (D1, J2, K2).* Route Register and
   the gateway's tree, source routes, flooding and Route Error; the join

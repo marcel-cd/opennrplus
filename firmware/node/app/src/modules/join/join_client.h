@@ -32,8 +32,6 @@
 /* After node_mac_init() and node_mac_store_init(): the stored membership
  * (its Long RD ID to the MAC). */
 int join_client_init(void);
-/* The Network ID for the PHY: the joined network's, else `fallback`. */
-uint32_t join_client_network_id(uint32_t fallback);
 /* A member of a network (its membership stored). */
 bool join_client_member(void);
 /* The Join Response's report interval (C1, plan 5.3); 0: none given. */
@@ -75,11 +73,6 @@ void join_client_info(struct join_client_info *out);
 static inline int join_client_init(void)
 {
 	return 0;
-}
-
-static inline uint32_t join_client_network_id(uint32_t fallback)
-{
-	return fallback;
 }
 
 static inline void join_client_on_assoc(bool up)

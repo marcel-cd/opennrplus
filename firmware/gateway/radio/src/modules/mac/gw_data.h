@@ -26,20 +26,22 @@
 
 #include <onrp/mac/core.h>
 #include <onrp/net.h>
+#include <onrp/node.h>
+
+/* The endpoints the host handles (the node serves them). */
+extern const struct onrp_node_ep gw_data_eps[];
+extern const uint8_t gw_data_n_eps;
 
 /* Register with the link (before the host's first `D`). */
 void gw_data_init(void);
 
-/* The FT starts with this sink Long RD ID (gw_mac.c, the MAC reset and
- * not running yet): a fresh service, the payload limits logged. */
-void gw_data_start(struct onrp_mac *mac, uint32_t sink_long_id);
-/* A child (re)associated or left: its CVG flows start anew (6.1). */
-void gw_data_child(uint32_t long_id);
+/* The FT runs: the payload limits logged. */
+void gw_data_started(void);
 
-/* An ONRP_MAC_IND_DATA / _DATA_TX (gw_mac.c, the MAC lock held): data
- * in, the next segment out. */
-void gw_data_on_mac_data(struct onrp_mac *mac, const struct onrp_mac_data_rx *d);
-void gw_data_on_mac_tx(struct onrp_mac *mac, const struct onrp_mac_data_tx *t);
+/* The node's hooks (its thread): a message from a child, to the host as
+ * an `M` frame; the result of a downlink. */
+void gw_data_on_msg(const struct onrp_node_msg *msg);
+void gw_data_on_sent(int handle, bool delivered);
 
 /* A payload to a child on endpoint `ep`, in CVG segments if longer than
  * one DL. pledge: it is meant for a join link without MAC security (a

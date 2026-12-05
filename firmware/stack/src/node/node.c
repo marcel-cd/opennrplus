@@ -2,16 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The node (plan 4.5n, doc/stack/node.org): set up, run, stop, send, and
- * what it keeps across restarts.
+ * The node (plan 4.5n, doc/stack/node.org): its instances and identity.
  *
  *  - Instances by role: a member a PT on the radio; one that may route
  *    also an FT, both on the radio multiplexer, the FT following the PT
- *    (rule T3) and started on its parent's word (E1, node_ind.c); a sink
+ *    (rule T3) and started on its parent's word (E1, node_evt.c); a sink
  *    an FT on the radio. The data service on top (a router's: both).
- *  - Kept across restarts and given to every instance it sets up: the
- *    settings, the key pairs by Key Index and the one that seals (S1,
- *    K2), Power Const, the own cost (A1). An app sets them once.
+ *  - Given to every instance it sets up: the key pairs by Key Index and
+ *    the one that seals (S1, K2), Power Const, the own cost (A1) — what
+ *    it keeps across restarts (node_state.c). An app sets them once.
  */
 
 #include <errno.h>
@@ -27,21 +26,30 @@ static bool member(const struct onrp_node *n)
 	return n->cfg.role == ONRP_NODE_MEMBER;
 }
 
-/* What the node keeps, into one instance. */
 void node_give(struct onrp_node *n, struct onrp_mac *mac)
 {
-	for (unsigned int i = 0; i < ONRP_ARRAY_SIZE(n->key); i++) {
+	/* A pledge joins without keys and without Power Const (4.3b). */
+	for (unsigned int i = 0; !n->pledge && i < ONRP_ARRAY_SIZE(n->key); i++) {
 		if (n->key[i].valid) {
 			(void)onrp_mac_keys_add(mac, n->key[i].index, n->key[i].cipher,
 						n->key[i].integrity);
 		}
 	}
-	if (n->seal >= 0) {
+	if (n->seal >= 0 && !n->pledge) {
 		(void)onrp_mac_keys_use(mac, n->key[n->seal].index);
 	}
-	if (mac == &n->pt) {
-		(void)onrp_mac_power_constrained_set(mac, n->cfg.power_constrained);
+	if (mac == n->pt) {
+		(void)onrp_mac_power_constrained_set(mac, n->cfg.power_constrained && !n->pledge);
 		(void)onrp_mac_own_cost_set(mac, n->own_cost);
+	}
+}
+
+/* The data service on the instances (anew: flows, buffers). */
+static void net_init(struct onrp_node *n)
+{
+	onrp_net_init(&n->net, n->cfg.long_id, !member(n), n->eps, n->cfg.n_endpoints, NULL);
+	if (member(n) && n->cfg.may_route) {
+		onrp_net_router_set(&n->net, n->pt, n->ft);
 	}
 }
 
@@ -52,28 +60,25 @@ static int attach(struct onrp_node *n)
 	int err;
 
 	if (!member(n)) {
-		err = e->attach(e->ctx, 0, &n->ft, e->radio, ONRP_MAC_ROLE_FT, id, &n->settings);
-		node_give(n, &n->ft);
-		return err;
-	}
-	if (!n->cfg.may_route) {
-		err = e->attach(e->ctx, 0, &n->pt, e->radio, ONRP_MAC_ROLE_PT, id, &n->settings);
-		node_give(n, &n->pt);
-		return err;
-	}
-	onrp_phy_mux_init(&n->mux, e->radio);
-	err = e->attach(e->ctx, 0, &n->pt, onrp_phy_mux_user(&n->mux, 0), ONRP_MAC_ROLE_PT, id,
-			&n->settings);
-	if (err == 0) {
-		err = e->attach(e->ctx, 1, &n->ft, onrp_phy_mux_user(&n->mux, 1), ONRP_MAC_ROLE_FT,
+		err = e->attach(e->ctx, 0, n->ft, e->radio, ONRP_MAC_ROLE_FT, id, &n->settings);
+	} else if (!n->cfg.may_route) {
+		err = e->attach(e->ctx, 0, n->pt, e->radio, ONRP_MAC_ROLE_PT, id, &n->settings);
+	} else {
+#if ONRP_NODE_MACS > 1
+		onrp_phy_mux_init(&n->mux, e->radio);
+		err = e->attach(e->ctx, 0, n->pt, onrp_phy_mux_user(&n->mux, 0), ONRP_MAC_ROLE_PT,
 				id, &n->settings);
+		if (err == 0) {
+			err = e->attach(e->ctx, 1, n->ft, onrp_phy_mux_user(&n->mux, 1),
+					ONRP_MAC_ROLE_FT, id, &n->settings);
+		}
+		if (err == 0) {
+			err = onrp_mac_ft_follow(n->ft, n->pt); /* T3: its cell around its PT */
+		}
+#else
+		err = -ENOTSUP; /* one instance: CONFIG_ONRP_NODE_ROUTING */
+#endif
 	}
-	if (err == 0) {
-		err = onrp_mac_ft_follow(&n->ft, &n->pt); /* T3: its cell around its PT */
-	}
-	node_give(n, &n->pt);
-	node_give(n, &n->ft);
-	onrp_net_router_set(&n->net, &n->pt, &n->ft);
 	return err;
 }
 
@@ -81,10 +86,21 @@ int onrp_node_init_env(struct onrp_node *n, const struct onrp_node_cfg *cfg,
 		       const struct onrp_node_env *env)
 {
 	if (n == NULL || cfg == NULL || env == NULL || env->attach == NULL || env->radio == NULL ||
-	    cfg->n_endpoints > ONRP_NODE_EP_MAX || (cfg->n_endpoints != 0 && cfg->endpoints == NULL)) {
+	    cfg->n_endpoints > ONRP_NODE_EP_MAX || (cfg->n_endpoints != 0 && cfg->endpoints == NULL) ||
+	    (cfg->role == ONRP_NODE_SINK && cfg->may_route)) {
 		return -EINVAL;
 	}
+	if (cfg->may_route && ONRP_NODE_MACS < 2U) {
+		return -ENOTSUP;
+	}
 	memset(n, 0, sizeof(*n));
+	/* Its instances by role: a sink's FT, a member's PT, a router's FT. */
+	if (cfg->role == ONRP_NODE_SINK) {
+		n->ft = &n->mac[0];
+	} else {
+		n->pt = &n->mac[0];
+		n->ft = cfg->may_route ? &n->mac[ONRP_NODE_MACS - 1U] : NULL;
+	}
 	n->cfg = *cfg;
 	n->env = *env;
 	n->seal = -1;
@@ -99,101 +115,110 @@ int onrp_node_init_env(struct onrp_node *n, const struct onrp_node_cfg *cfg,
 	for (uint8_t i = 0; i < cfg->n_endpoints; i++) {
 		n->eps[i].ep = cfg->endpoints[i].ep;
 	}
-	onrp_net_init(&n->net, cfg->long_id, !member(n), n->eps, cfg->n_endpoints, NULL);
+	net_init(n);
 
 	int err = attach(n);
 
+	if (err == 0 && n->pt != NULL) {
+		node_give(n, n->pt);
+	}
+	if (err == 0 && n->ft != NULL) {
+		node_give(n, n->ft);
+	}
 	n->attached = err == 0;
 	return err;
 }
 
-int onrp_node_start(struct onrp_node *n)
+int onrp_node_identity_set(struct onrp_node *n, uint32_t long_id, uint32_t network_id)
 {
-	const struct onrp_node_hooks *h = n != NULL ? n->cfg.hooks : NULL;
-	int err;
+	int err = 0;
 
 	if (n == NULL || !n->attached) {
 		return -EINVAL;
 	}
+	node_lock(n);
 	if (n->running) {
-		return -EALREADY;
+		err = -EBUSY;
+	} else if (network_id != 0) {
+		err = onrp_phy_network_id_set(n->env.radio, network_id);
 	}
-	if (h != NULL && h->before_start != NULL && h->before_start(n->cfg.user) != ONRP_NODE_GO) {
-		return -ECANCELED;
+	if (err == 0 && long_id != 0 && long_id != n->cfg.long_id) {
+		n->cfg.long_id = long_id;
+		err = node_reinit(n);
+		net_init(n);
 	}
-	struct onrp_mac *mac = member(n) ? &n->pt : &n->ft;
-
-	/* A random first CVG sequence number (-5 6.1): after a restart ours
-	 * do not look like duplicates to a peer that kept its flow. */
-	onrp_net_sn_seed(&n->net, mac->env->random(mac->env->ctx));
-	err = onrp_mac_start(mac);
-	if (err) {
-		return err;
-	}
-	n->running = true;
-	if (h != NULL && h->started != NULL) {
-		h->started(n->cfg.user);
-	}
-	if (member(n)) {
-		node_link(n, ONRP_NODE_LINK_SEARCHING);
-	}
-	return 0;
+	node_unlock(n);
+	return err;
 }
 
-int onrp_node_stop(struct onrp_node *n)
+int onrp_node_role_set(struct onrp_node *n, enum onrp_node_role role)
 {
-	const struct onrp_node_hooks *h = n != NULL ? n->cfg.hooks : NULL;
+	int err = 0;
 
-	if (n == NULL || !n->running) {
-		return -EALREADY;
-	}
-	if (h != NULL && h->before_stop != NULL && h->before_stop(n->cfg.user) != ONRP_NODE_GO) {
-		return -ECANCELED;
-	}
-	if (n->ft.running) {
-		(void)onrp_mac_stop(&n->ft);
-	}
-	if (n->pt.running) {
-		(void)onrp_mac_stop(&n->pt);
-	}
-	n->running = false;
-	n->linked = false;
-	if (h != NULL && h->stopped != NULL) {
-		h->stopped(n->cfg.user, 0);
-	}
-	if (member(n)) {
-		node_link(n, ONRP_NODE_LINK_OFF);
-	}
-	return 0;
-}
-
-int onrp_node_send(struct onrp_node *n, uint32_t to, uint16_t ep, const void *data, size_t len)
-{
-	const struct onrp_node_hooks *h;
-	struct onrp_node_out out = {.to = to, .ep = ep, .data = data, .len = len};
-
-	if (n == NULL || !n->attached) {
+	if (n == NULL || !n->attached || (role == ONRP_NODE_SINK && n->cfg.may_route)) {
 		return -EINVAL;
 	}
-	h = n->cfg.hooks;
-	if (h != NULL && h->before_send != NULL && h->before_send(n->cfg.user, &out) != ONRP_NODE_GO) {
-		return -EPERM;
+	node_lock(n);
+	if (n->running) {
+		err = -EBUSY;
+	} else if (role != n->cfg.role) {
+		/* One instance changes its role (a router has none to spare). */
+		n->cfg.role = role;
+		n->pt = role == ONRP_NODE_MEMBER ? &n->mac[0] : NULL;
+		n->ft = role == ONRP_NODE_SINK ? &n->mac[0] : NULL;
+		n->linked = false;
+		n->pledge = false;
+		err = node_reinit(n);
+		net_init(n);
 	}
-	return onrp_net_send(&n->net, member(n) ? &n->pt : &n->ft, out.to, out.ep, out.data,
-			     out.len);
+	node_unlock(n);
+	return err;
+}
+
+int node_reinit(struct onrp_node *n)
+{
+	uint32_t id = n->cfg.long_id;
+	int err = 0;
+
+	if (n->pt != NULL) {
+		err = onrp_mac_init(n->pt, n->pt->env, ONRP_MAC_ROLE_PT, id, &n->settings);
+		node_give(n, n->pt);
+	}
+	if (err == 0 && n->ft != NULL) {
+		err = onrp_mac_init(n->ft, n->ft->env, ONRP_MAC_ROLE_FT, id, &n->settings);
+		node_give(n, n->ft);
+	}
+	if (err == 0 && n->pt != NULL && n->ft != NULL) {
+		err = onrp_mac_ft_follow(n->ft, n->pt);
+	}
+	return err;
 }
 
 struct onrp_mac *onrp_node_pt(struct onrp_node *n)
 {
-	return n != NULL && member(n) ? &n->pt : NULL;
+	return n != NULL ? n->pt : NULL;
 }
 
 struct onrp_mac *onrp_node_ft(struct onrp_node *n)
 {
-	return n != NULL && (!member(n) || n->cfg.may_route) ? &n->ft : NULL;
+	return n != NULL ? n->ft : NULL;
 }
 
 struct onrp_net *onrp_node_net(struct onrp_node *n)
 {
 	return n != NULL ? &n->net : NULL;
+}
+
+void onrp_node_lock(struct onrp_node *n)
+{
+	if (n != NULL) {
+		node_lock(n);
+	}
+}
+
+void onrp_node_unlock(struct onrp_node *n)
+{
+	if (n != NULL) {
+		node_unlock(n);
+	}
 }

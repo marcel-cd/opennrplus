@@ -1,0 +1,227 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * The node (plan 4.5n, doc/stack/node.org): running it — start, stop,
+ * send, new settings, the status. Callable from any thread: each takes
+ * the environment's lock; a before-hook runs first, in the caller's
+ * thread, without it; the after-hooks go to the node's thread.
+ */
+
+#include <errno.h>
+
+#include <onrp/node.h>
+
+#include "node_priv.h"
+
+static bool member(const struct onrp_node *n)
+{
+	return n->cfg.role == ONRP_NODE_MEMBER;
+}
+
+static bool before(int (*hook)(void *user), void *user)
+{
+	return hook == NULL || hook(user) == ONRP_NODE_GO;
+}
+
+static bool running(struct onrp_node *n)
+{
+	bool r;
+
+	node_lock(n);
+	r = n->running;
+	node_unlock(n);
+	return r;
+}
+
+static void post(struct onrp_node *n, enum onrp_node_evt_type type)
+{
+	const struct onrp_node_evt e = {.type = type};
+
+	node_post(n, &e);
+}
+
+/* Locked: the instance for this start — a pledge's anew without keys and
+ * Power Const, with the networks it searches (TS 103 636-4 5.1.4 at the
+ * MAC; plan 4.3b); the first start after one anew with them again. */
+static int prepare(struct onrp_node *n, bool pledge, const struct onrp_mac_pledge_search *s)
+{
+	bool was = n->pledge;
+	int err = 0;
+
+	n->pledge = pledge;
+	if (pledge || was) {
+		err = node_reinit(n); /* node_give() sees n->pledge */
+	}
+	if (err == 0 && pledge) {
+		err = onrp_mac_pledge_set(n->pt, true);
+		err = err ? err : onrp_mac_pledge_search_set(n->pt, s);
+	}
+	if (err == 0 && n->env.starting != NULL) {
+		n->env.starting(n->env.ctx, n->cfg.role); /* the radio's profile */
+	}
+	return err;
+}
+
+static int start(struct onrp_node *n, bool pledge, const struct onrp_mac_pledge_search *s)
+{
+	const struct onrp_node_hooks *h = n != NULL ? n->cfg.hooks : NULL;
+	struct onrp_mac *mac;
+	int err;
+
+	if (n == NULL || !n->attached || (pledge && !member(n))) {
+		return -EINVAL;
+	}
+	if (running(n)) {
+		return -EALREADY; /* nothing to decide */
+	}
+	if (h != NULL && !before(h->before_start, n->cfg.user)) {
+		return -ECANCELED;
+	}
+	node_lock(n);
+	mac = member(n) ? n->pt : n->ft;
+	if (n->running) {
+		err = -EALREADY;
+	} else {
+		err = prepare(n, pledge, s);
+		/* A random first CVG sequence number (-5 6.1): after a
+		 * restart ours do not look like duplicates to a peer that
+		 * kept its flow. */
+		onrp_net_sn_seed(&n->net, mac->env->random(mac->env->ctx));
+		err = err ? err : onrp_mac_start(mac);
+		n->running = err == 0;
+	}
+	node_unlock(n);
+	if (err == 0) {
+		post(n, ONRP_NODE_EVT_STARTED);
+		if (member(n)) {
+			node_link(n, ONRP_NODE_LINK_SEARCHING);
+		}
+	}
+	return err;
+}
+
+int onrp_node_start(struct onrp_node *n)
+{
+	return start(n, false, NULL);
+}
+
+int onrp_node_start_pledge(struct onrp_node *n, const struct onrp_mac_pledge_search *s)
+{
+	static const struct onrp_mac_pledge_search own; /* its own network only */
+
+	return start(n, true, s != NULL ? s : &own);
+}
+
+int onrp_node_stop(struct onrp_node *n)
+{
+	const struct onrp_node_hooks *h = n != NULL ? n->cfg.hooks : NULL;
+	bool was;
+
+	if (n == NULL || !n->attached) {
+		return -EINVAL;
+	}
+	if (!running(n)) {
+		return -EALREADY;
+	}
+	if (h != NULL && !before(h->before_stop, n->cfg.user)) {
+		return -ECANCELED;
+	}
+	node_lock(n);
+	was = n->running;
+	if (node_on(n->ft)) {
+		(void)onrp_mac_stop(n->ft);
+	}
+	if (node_on(n->pt)) {
+		(void)onrp_mac_stop(n->pt);
+	}
+	n->running = false;
+	n->linked = false;
+	node_unlock(n);
+	if (!was) {
+		return -EALREADY;
+	}
+	post(n, ONRP_NODE_EVT_STOPPED);
+	if (member(n)) {
+		node_link(n, ONRP_NODE_LINK_OFF);
+	}
+	return 0;
+}
+
+int onrp_node_send(struct onrp_node *n, uint32_t to, uint16_t ep, const void *data, size_t len)
+{
+	const struct onrp_node_hooks *h;
+	struct onrp_node_out out = {.to = to, .ep = ep, .data = data, .len = len};
+	int r;
+
+	if (n == NULL || !n->attached) {
+		return -EINVAL;
+	}
+	h = n->cfg.hooks;
+	if (h != NULL && h->before_send != NULL && h->before_send(n->cfg.user, &out) != ONRP_NODE_GO) {
+		return -EPERM;
+	}
+	node_lock(n);
+	r = onrp_net_send(&n->net, member(n) ? n->pt : n->ft, out.to, out.ep, out.data, out.len);
+	node_unlock(n);
+	return r;
+}
+
+int onrp_node_settings_set(struct onrp_node *n, const struct onrp_mac_cfg *cfg, const char **why)
+{
+	struct onrp_mac_cfg c;
+	int err;
+
+	if (n == NULL || cfg == NULL || !n->attached) {
+		return -EINVAL;
+	}
+	c = *cfg;
+	if (n->cfg.channel != 0) {
+		c.radio.channel = n->cfg.channel; /* the app's, over the settings' */
+	}
+	err = onrp_mac_cfg_validate(&c, why);
+	if (err) {
+		return err;
+	}
+	node_lock(n);
+	n->settings = c;
+	if (node_on(n->pt)) {
+		err = onrp_mac_config_set(n->pt, &c);
+	}
+	if (err == 0 && node_on(n->ft)) {
+		err = onrp_mac_config_set(n->ft, &c);
+	}
+	node_unlock(n);
+	return err;
+}
+
+int onrp_node_status(struct onrp_node *n, struct onrp_node_status *st)
+{
+	struct onrp_mac_status ms;
+
+	if (n == NULL || st == NULL || !n->attached) {
+		return -EINVAL;
+	}
+	node_lock(n);
+	*st = (struct onrp_node_status){
+		.role = n->cfg.role,
+		.running = n->running,
+		.linked = n->linked,
+		.pledge = n->pledge,
+		.routing = member(n) && node_on(n->ft),
+		.long_id = n->cfg.long_id,
+		.network_id = onrp_phy_network_id(n->env.radio),
+		.cost = 255,
+	};
+	if (member(n) && onrp_mac_status_get(n->pt, &ms) == 0 && n->linked) {
+		st->parent = ms.ft_long_id;
+		st->channel = ms.carrier;
+		st->cost = ms.route_cost >= ONRP_MAC_ROUTE_COST_NONE ? 255 : (uint8_t)ms.route_cost;
+	}
+	if (node_on(n->ft) && onrp_mac_status_get(n->ft, &ms) == 0) {
+		st->children = ms.children;
+		st->channel = member(n) ? st->channel : ms.carrier;
+	}
+	node_unlock(n);
+	return 0;
+}

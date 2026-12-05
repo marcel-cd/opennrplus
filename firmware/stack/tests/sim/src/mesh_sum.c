@@ -59,11 +59,11 @@ void mesh_sum(const struct mesh *m, struct mesh_shape *s)
 		}
 		s->at_depth[ONRP_MIN(d, MESH_DEPTH_MAX - 1)]++;
 		s->depth = ONRP_MAX(s->depth, d);
-		if (nd->kind == MESH_ROUTER && nd->dev.ft.running) {
+		if (nd->kind == MESH_ROUTER && nd->dev.ft->running) {
 			struct onrp_mac_child_info ci;
 
 			s->routers++;
-			s->idle += onrp_mac_child_get(&nd->dev.ft, 0, &ci) != 0;
+			s->idle += onrp_mac_child_get(nd->dev.ft, 0, &ci) != 0;
 		}
 	}
 }
@@ -82,7 +82,7 @@ int mesh_parent(const struct mesh *m, int i)
 {
 	struct onrp_mac_status st;
 
-	if (m->node[i].kind == MESH_GW || onrp_mac_status_get(&m->node[i].dev.pt, &st) != 0 ||
+	if (m->node[i].kind == MESH_GW || onrp_mac_status_get(m->node[i].dev.pt, &st) != 0 ||
 	    st.assoc != ONRP_MAC_ASSOC_DONE) {
 		return -1;
 	}
@@ -116,8 +116,8 @@ void mesh_print(const struct mesh *m)
 			       (unsigned int)nd->dev.net.stats.fwd_out,
 			       (unsigned int)nd->dev.net.stats.fwd_lost, (unsigned int)x->overlaps,
 			       (unsigned int)x->full, (unsigned int)x->stray,
-			       (unsigned int)nd->dev.ft.stats.plan_err, (unsigned int)nd->dev.ft.stats.late,
-			       (unsigned int)nd->dev.ft.stats.tx_err);
+			       (unsigned int)nd->dev.ft->stats.plan_err, (unsigned int)nd->dev.ft->stats.late,
+			       (unsigned int)nd->dev.ft->stats.tx_err);
 		}
 		printf("\n");
 	}
@@ -129,8 +129,8 @@ void mesh_check(const struct mesh *m)
 	for (int i = 0; i < m->n; i++) {
 		const struct mesh_node *nd = &m->node[i];
 		const struct onrp_mac *mac[2] = {
-			nd->kind != MESH_GW ? &nd->dev.pt : NULL,
-			nd->kind != MESH_LEAF ? &nd->dev.ft : NULL,
+			nd->kind != MESH_GW ? nd->dev.pt : NULL,
+			nd->kind != MESH_LEAF ? nd->dev.ft : NULL,
 		};
 
 		for (int k = 0; k < 2; k++) {

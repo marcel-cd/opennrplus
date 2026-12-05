@@ -2,14 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * node_mac — see node_mac.h. The MAC core runs in its Zephyr shell
- * (onrp/mac/zephyr.h): PHY events in the PHY event thread, timers on
- * the system work queue. Indications become log lines; while it
- * searches every beacon heard is logged, once synced the tracked Cluster
- * Beacons (SFN, offset, drift), then the association, then data (4.2f:
- * SDUs received, sent ones delivered or given up). The MAC keys (S1)
- * are kept in RAM (node_mac_keys.c) and given to the instance at every
- * start; node_mac_store.c loads them from flash at boot.
+ * node_mac — see node_mac.h. The board's node (<onrp/node.h>, plan 4.5n):
+ * the stack runs the radio, the MAC, the data service and the keys; the
+ * hooks below come in the node's thread. Indications become log lines —
+ * while it searches every beacon heard, once synced the tracked Cluster
+ * Beacons, then the association, then data. The LED and the sensor app
+ * follow the link (APP_EVENT_LINK_*), a pledge's join the association.
  */
 
 #include <errno.h>
@@ -20,42 +18,79 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/sys/atomic.h>
 
-#include <onrp/mac/zephyr.h>
+#include <onrp/node_zephyr.h>
 #include <tybus/tybus.h>
 
+#include "app.h"
 #include "events.h"
 #include "identity.h"
 #include "join_client.h"
 #include "node_data.h"
 #include "node_mac.h"
-#include "node_mac_priv.h"
 #include "node_mac_store.h"
 #include "pingpong.h"
 
 LOG_MODULE_REGISTER(node_mac, CONFIG_APP_LOG_LEVEL);
 
-static struct onrp_mac_zephyr z;
+static struct onrp_node node;
 static struct onrp_mac_cfg cfg;
-static struct onrp_phy *mac_phy;
-static uint32_t long_id;
-static atomic_t running;
 static atomic_t synced;
-static bool assoc_on = true;
-static bool pledge; /* the running (or last) start was a pledge's */
 
-/* The member's link for the LED and the sensor app (APP_EVENT_LINK_*). */
-static void link_event(const struct onrp_mac_ind *ind)
+/* ---- The node's hooks ---------------------------------------------------------------- */
+
+/* The caller's thread: the radio is the ping-pong tool's, or off; the
+ * bench switch `mac assoc` into the PT before it runs. */
+static int before_start(void *user)
 {
-	if (pledge || ind->type != ONRP_MAC_IND_ASSOC || ind->assoc.role != ONRP_MAC_ROLE_PT) {
-		return;
+	struct onrp_mac *pt;
+
+	ARG_UNUSED(user);
+	if (pingpong_role() != PINGPONG_IDLE || onrp_phy_power(app_phy()) != ONRP_PHY_POWER_ON) {
+		return ONRP_NODE_REFUSE;
 	}
-	tyBusPublish(ind->assoc.event == ONRP_MAC_ASSOC_ACCEPTED ? APP_EVENT_LINK_UP
-								 : APP_EVENT_LINK_SEARCH,
-		     NULL, 0);
+	onrp_node_lock(&node);
+	pt = onrp_node_pt(&node);
+	if (pt != NULL) {
+		(void)onrp_mac_pt_assoc_set(pt, node_mac_assoc_on());
+	}
+	onrp_node_unlock(&node);
+	atomic_set(&synced, 0);
+	return ONRP_NODE_GO;
 }
 
-/* Under the shell's lock, in the PHY event thread or the work queue. */
-static void on_ind(struct onrp_mac_zephyr *zz, const struct onrp_mac_ind *ind, void *user)
+static void on_link(void *user, enum onrp_node_link state)
+{
+	struct onrp_node_status st;
+
+	ARG_UNUSED(user);
+	if (state == ONRP_NODE_LINK_UP) {
+		join_client_on_assoc(true); /* only queued; a join that does not run ignores it */
+	}
+	if (state == ONRP_NODE_LINK_OFF) {
+		tyBusPublish(APP_EVENT_LINK_OFF, NULL, 0);
+		return;
+	}
+	if (onrp_node_status(&node, &st) != 0 || st.pledge || st.role != ONRP_NODE_MEMBER) {
+		return; /* the LED and the sensor app follow a member's link */
+	}
+	tyBusPublish(state == ONRP_NODE_LINK_UP ? APP_EVENT_LINK_UP : APP_EVENT_LINK_SEARCH, NULL,
+		     0);
+}
+
+static void on_data(void *user, const struct onrp_node_msg *msg)
+{
+	ARG_UNUSED(user);
+	node_data_on_msg(msg);
+}
+
+static void on_sent(void *user, int handle, bool delivered)
+{
+	ARG_UNUSED(user);
+	LOG_INF("data %d to the backend: %s", handle, delivered ? "delivered" : "lost");
+}
+
+/* Every MAC indication: a log line (data and PDUs at debug). */
+static void on_event(void *user, const struct onrp_mac_ind *ind)
 {
 	char line[200];
 
@@ -63,12 +98,6 @@ static void on_ind(struct onrp_mac_zephyr *zz, const struct onrp_mac_ind *ind, v
 	if (ind->type == ONRP_MAC_IND_SYNC) {
 		atomic_set(&synced, ind->sync.event != ONRP_MAC_SYNC_LOST);
 	}
-	if (ind->type == ONRP_MAC_IND_ASSOC && ind->assoc.role == ONRP_MAC_ROLE_PT) {
-		/* only queued; a join that does not run ignores it */
-		join_client_on_assoc(ind->assoc.event == ONRP_MAC_ASSOC_ACCEPTED);
-	}
-	link_event(ind);
-	node_data_on_ind(&zz->mac, ind);
 	(void)onrp_mac_ind_format(ind, line, sizeof(line));
 	switch (ind->type) {
 	case ONRP_MAC_IND_RX_PDU:
@@ -91,6 +120,15 @@ static void on_ind(struct onrp_mac_zephyr *zz, const struct onrp_mac_ind *ind, v
 	}
 }
 
+static const struct onrp_node_hooks hooks = {
+	.before_start = before_start,
+	.link = on_link,
+	.data = on_data,
+	.sent = on_sent,
+	.event = on_event,
+};
+
+/* The radio switched off (`radio off`): the MAC stops. */
 static void on_phy_down(const TyBusEvent *e)
 {
 	ARG_UNUSED(e);
@@ -103,129 +141,91 @@ static const TyBusStateTableRow table[] = {
 
 static TyBusSubscriber sub = TB_SUBSCRIBER("node_mac", table, TB_ROW_COUNT(table), NULL);
 
-int node_mac_init(struct onrp_phy *phy)
-{
-	mac_phy = phy;
-	/* TS 103 636-4 4.2.3.2: until the join server gives one (identity.h). */
-	long_id = identity_temp_long_id();
-	onrp_mac_cfg_defaults(&cfg);
-	node_data_init(long_id);
+/* ---- Setup, start, stop ----------------------------------------------------------------- */
 
-	const struct onrp_mac_zephyr_cfg zc = {
-		.role = ONRP_MAC_ROLE_PT,
-		.long_id = long_id,
-		.mac_cfg = &cfg,
-		.indicate = on_ind,
+int node_mac_init(onrp_phy_evt_cb_t tap)
+{
+	onrp_mac_cfg_defaults(&cfg);
+
+	/* TS 103 636-4 4.2.3.2: the device's until the join server gives one
+	 * (identity.h, join_member.c); the build's network until joined. */
+	const struct onrp_node_cfg nc = {
+		.role = ONRP_NODE_MEMBER,
+		.long_id = identity_temp_long_id(),
+		.network_id = CONFIG_ONRP_NODE_NETWORK_ID,
+		.power_constrained = node_mac_battery(),
+		.settings = &cfg,
+		.endpoints = node_data_eps,
+		.n_endpoints = node_data_n_eps,
+		.hooks = &hooks,
 	};
 
 	tyBusSubscribe(&sub);
-	return onrp_mac_zephyr_init(&z, phy, &zc);
+	(void)onrp_node_radio_tap(tap, NULL);
+	return onrp_node_init(&node, &nc);
 }
 
-void node_mac_on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, void *user)
+struct onrp_node *node_mac_node(void)
 {
-	ARG_UNUSED(user);
-	if (atomic_get(&running)) {
-		onrp_mac_zephyr_phy_evt(phy, evt, &z);
-	}
+	return &node;
 }
 
-static struct onrp_mac_pledge_search search; /* its networks (5.2c) */
-
-static int start(enum onrp_mac_role role, bool as_pledge);
-
-int node_mac_start(enum onrp_mac_role role)
+static int start(enum onrp_mac_role role, const struct onrp_mac_pledge_search *s, bool pledge)
 {
-	return start(role, false);
-}
-
-int node_mac_start_pledge(const struct onrp_mac_pledge_search *s)
-{
-	search = s != NULL ? *s : (struct onrp_mac_pledge_search){0};
-	return start(ONRP_MAC_ROLE_PT, true);
-}
-
-bool node_mac_pledge(void)
-{
-	return pledge && atomic_get(&running) != 0;
-}
-
-static int start(enum onrp_mac_role role, bool as_pledge)
-{
-	if (pingpong_role() != PINGPONG_IDLE) {
-		return -EBUSY;
-	}
-	if (onrp_phy_power(mac_phy) != ONRP_PHY_POWER_ON) {
-		return -EAGAIN;
-	}
-	if (atomic_get(&running)) {
-		return -EALREADY;
-	}
-
-	/* doc/stack/mac.org, fixed choices: FT immediate, PT standby with
-	 * LBT (random access from 4.2e). Set while nothing is scheduled. */
-	int err = onrp_phy_profile_set(mac_phy, role == ONRP_MAC_ROLE_FT
-							 ? ONRP_PHY_PROFILE_IMMEDIATE
-							 : ONRP_PHY_PROFILE_STANDBY_LBT);
+	int err = onrp_node_role_set(&node, role == ONRP_MAC_ROLE_FT ? ONRP_NODE_SINK
+								  : ONRP_NODE_MEMBER);
 
 	if (err == 0) {
-		err = onrp_mac_zephyr_reset(&z, role, long_id, &cfg);
+		err = pledge ? onrp_node_start_pledge(&node, s) : onrp_node_start(&node);
 	}
-	if (err == 0) {
-		struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
-
-		/* The instance is new: keys (S1), Power Const, the switch again. A
-		 * pledge (4.3b) has no keys and joins without Power Const. */
-		if (!as_pledge) {
-			err = node_mac_keys_give(m);
-		}
-		(void)onrp_mac_power_constrained_set(m, node_mac_battery() && !as_pledge);
-		if (role == ONRP_MAC_ROLE_PT) {
-			(void)onrp_mac_pledge_set(m, as_pledge);
-			(void)onrp_mac_pledge_search_set(m, &search);
-			(void)onrp_mac_pt_assoc_set(m, assoc_on);
-		}
-		pledge = as_pledge;
-		onrp_mac_zephyr_unlock(&z);
-	}
-	if (err == 0) {
-		atomic_set(&synced, 0);
-		atomic_set(&running, 1);
-		err = onrp_mac_zephyr_start(&z);
-		if (err) {
-			atomic_set(&running, 0);
-		} else if (role == ONRP_MAC_ROLE_PT && !as_pledge) {
-			tyBusPublish(APP_EVENT_LINK_SEARCH, NULL, 0);
-		}
-	}
-	if (err) {
+	if (err == -ECANCELED) {
+		LOG_WRN("MAC start refused: the radio is ping-pong's or off");
+	} else if (err) {
 		LOG_ERR("MAC start failed (%d)", err);
 	}
 	return err;
 }
 
+int node_mac_start(enum onrp_mac_role role)
+{
+	return start(role, NULL, false);
+}
+
+int node_mac_start_pledge(const struct onrp_mac_pledge_search *s)
+{
+	return start(ONRP_MAC_ROLE_PT, s, true);
+}
+
+bool node_mac_pledge(void)
+{
+	struct onrp_node_status st;
+
+	return onrp_node_status(&node, &st) == 0 && st.running && st.pledge;
+}
+
 int node_mac_stop(void)
 {
-	if (!atomic_get(&running)) {
-		return -EALREADY;
-	}
-
-	int err = onrp_mac_zephyr_stop(&z);
-
-	atomic_set(&running, 0);
 	atomic_set(&synced, 0);
-	tyBusPublish(APP_EVENT_LINK_OFF, NULL, 0);
-	return err;
+	return onrp_node_stop(&node);
 }
 
 bool node_mac_running(void)
 {
-	return atomic_get(&running) != 0;
+	struct onrp_node_status st;
+
+	return onrp_node_status(&node, &st) == 0 && st.running;
 }
 
 int node_mac_status(struct onrp_mac_status *st)
 {
-	return onrp_mac_zephyr_status(&z, st);
+	struct onrp_mac *m;
+	int err;
+
+	onrp_node_lock(&node);
+	m = onrp_node_pt(&node) != NULL ? onrp_node_pt(&node) : onrp_node_ft(&node);
+	err = onrp_mac_status_get(m, st);
+	onrp_node_unlock(&node);
+	return err;
 }
 
 struct onrp_mac_cfg *node_mac_cfg(void)
@@ -243,79 +243,5 @@ bool node_mac_battery(void)
 
 int node_mac_cfg_apply(const char **why)
 {
-	int err = onrp_mac_cfg_validate(&cfg, why);
-
-	if (err == 0 && atomic_get(&running)) {
-		err = onrp_mac_zephyr_config_set(&z, &cfg);
-	}
-	return err;
-}
-
-uint32_t node_mac_long_id(void)
-{
-	return long_id;
-}
-
-int node_mac_long_id_set(uint32_t id)
-{
-	if (atomic_get(&running)) {
-		return -EBUSY;
-	}
-	long_id = id != 0U ? id : identity_temp_long_id();
-	node_data_init(long_id); /* the CVG's own address */
-	return 0;
-}
-
-uint32_t node_mac_network_id(void)
-{
-	return onrp_phy_network_id(mac_phy);
-}
-
-int node_mac_network_id_set(uint32_t id)
-{
-	if (atomic_get(&running)) {
-		return -EBUSY;
-	}
-	return onrp_phy_network_id_set(mac_phy, id);
-}
-
-struct onrp_mac_zephyr *node_mac_zephyr(void)
-{
-	return &z;
-}
-
-int node_mac_child_get(unsigned int i, struct onrp_mac_child_info *c)
-{
-	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
-	int err = onrp_mac_child_get(m, i, c);
-
-	onrp_mac_zephyr_unlock(&z);
-	return err;
-}
-
-struct onrp_mac *node_mac_lock(void)
-{
-	if (!atomic_get(&running)) {
-		return NULL;
-	}
-	return onrp_mac_zephyr_lock(&z);
-}
-
-void node_mac_unlock(void)
-{
-	onrp_mac_zephyr_unlock(&z);
-}
-
-int node_mac_assoc_set(bool on)
-{
-	assoc_on = on;
-	if (!atomic_get(&running)) {
-		return 0;
-	}
-
-	struct onrp_mac *m = onrp_mac_zephyr_lock(&z);
-	int err = onrp_mac_pt_assoc_set(m, on);
-
-	onrp_mac_zephyr_unlock(&z);
-	return err;
+	return onrp_node_settings_set(&node, &cfg, why);
 }

@@ -37,23 +37,35 @@ static bool keys_get(struct link_keys *out)
 	return have;
 }
 
-int gw_mac_keys_give(struct onrp_mac *m, const struct link_net_cfg *c)
+/* The node holds exactly these: seal with one, open with the other too,
+ * forget the rest (Key Index 0..3). */
+static int put(struct onrp_node *n, uint8_t seal, const uint8_t *sc, const uint8_t *si,
+	       uint8_t other, const uint8_t *oc, const uint8_t *oi)
+{
+	int err = onrp_node_keys_set(n, seal, sc, si);
+
+	err = err ? err : onrp_node_keys_use(n, seal);
+	if (err == 0 && other != LINK_KEY_NONE && other != seal) {
+		err = onrp_node_keys_set(n, other, oc, oi);
+	}
+	for (uint8_t i = 0; err == 0 && i < 4U; i++) {
+		if (i != seal && i != other) {
+			(void)onrp_node_keys_drop(n, i); /* -ENOENT: none there */
+		}
+	}
+	return err;
+}
+
+int gw_mac_keys_give(struct onrp_node *n, const struct link_net_cfg *c)
 {
 	struct link_keys k;
 	int err;
 
 	if (!keys_get(&k)) {
-		return onrp_mac_keys_set(m, c->key_cipher, c->key_integrity);
+		return put(n, 0, c->key_cipher, c->key_integrity, LINK_KEY_NONE, NULL, NULL);
 	}
-	err = onrp_mac_keys_set(m, k.seal_cipher, k.seal_integrity); /* Key Index 0 */
-	if (err == 0 && k.seal_index != 0U) {
-		err = onrp_mac_keys_add(m, k.seal_index, k.seal_cipher, k.seal_integrity);
-		err = err ? err : onrp_mac_keys_use(m, k.seal_index);
-		(void)onrp_mac_keys_drop(m, 0);
-	}
-	if (err == 0 && k.other_index != LINK_KEY_NONE && k.other_index != k.seal_index) {
-		err = onrp_mac_keys_add(m, k.other_index, k.other_cipher, k.other_integrity);
-	}
+	err = put(n, k.seal_index, k.seal_cipher, k.seal_integrity, k.other_index, k.other_cipher,
+		  k.other_integrity);
 	memset(&k, 0, sizeof(k));
 	return err;
 }
@@ -72,14 +84,10 @@ static void on_keys(const struct link_keys *k)
 	}
 
 	struct link_net_cfg c;
-	struct onrp_mac *m = gw_mac_lock();
-	int err = 0;
+	int err;
 
 	(void)link_net_cfg_get(&c);
-	if (m != NULL) {
-		err = gw_mac_keys_give(m, &c);
-		gw_mac_unlock();
-	}
+	err = gw_mac_keys_give(gw_mac_node(), &c); /* the node keeps them for its next start */
 	memset(&c, 0, sizeof(c));
 	if (k->other_index == LINK_KEY_NONE) {
 		LOG_INF("MAC keys: Key Index %u (%d)", k->seal_index, err);

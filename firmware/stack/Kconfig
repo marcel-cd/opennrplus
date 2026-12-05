@@ -111,4 +111,48 @@ source "subsys/logging/Kconfig.template.log_config"
 
 endif # ONRP_MAC_ZEPHYR
 
+menuconfig ONRP_NODE
+	bool "The node on Zephyr"
+	depends on ONRP_MAC_ZEPHYR && ONRP_PHY_NRF91
+	help
+	  The node (onrp/node.h, onrp/node_zephyr.h; plan 4.5n): one object
+	  for the network on a device — the radio, the MAC instances, the
+	  data service, what it keeps across restarts — and the app's hooks
+	  on its own thread. doc/developer/node.org.
+
+if ONRP_NODE
+
+config ONRP_NODE_STORE
+	bool "Keep the MAC keys and the own cost in flash"
+	depends on SETTINGS
+	default y
+	help
+	  Zephyr's settings, tree "mac" ("mac/keys", "mac/cost"): loaded at
+	  onrp_node_init(), stored on every change. Off: in RAM only (the
+	  measurement builds have no flash driver).
+
+config ONRP_NODE_THREAD_STACK_SIZE
+	int "Stack of the node's thread (the app's hooks run on it)"
+	default 2048
+
+config ONRP_NODE_THREAD_PRIORITY
+	int "Priority of the node's thread"
+	default 7
+	help
+	  Preemptible and below the radio's event thread: the hooks never
+	  hold up radio-timed work.
+
+config ONRP_NODE_EVT_QUEUE_LEN
+	int "Events waiting for the node's thread"
+	default 8
+	help
+	  Each holds a message of up to ONRP_NET_SDU_MAX octets. One that
+	  does not fit is dropped and counted (onrp_node_zephyr_drops()).
+
+module = ONRP_NODE
+module-str = OpenNR+ node
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # ONRP_NODE
+
 endif # ONRP_STACK

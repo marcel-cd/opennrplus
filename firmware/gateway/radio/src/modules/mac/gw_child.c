@@ -21,17 +21,13 @@ struct child_evt {
 K_MSGQ_DEFINE(child_q, sizeof(struct child_evt), 8, 4);
 TB_EVENT_NAME(GWMAC, CHILD);
 
-void gw_child_on_assoc(const struct onrp_mac_assoc_ind *a)
+void gw_child_on_child(const struct onrp_node_child *c)
 {
-	struct child_evt e = {.long_id = a->peer_long_id};
+	const struct child_evt e = {
+		.long_id = c->long_id,
+		.ev = c->event == ONRP_NODE_CHILD_CAME ? LINK_CHILD_JOINED : LINK_CHILD_LOST,
+	};
 
-	if (a->event == ONRP_MAC_ASSOC_ACCEPTED) {
-		e.ev = LINK_CHILD_JOINED;
-	} else if (a->event == ONRP_MAC_ASSOC_RELEASED || a->event == ONRP_MAC_ASSOC_LOST) {
-		e.ev = LINK_CHILD_LOST;
-	} else {
-		return;
-	}
 	if (k_msgq_put(&child_q, &e, K_NO_WAIT) == 0) {
 		(void)tyBusPublish(GWMAC_EVENT_CHILD, NULL, 0);
 	}

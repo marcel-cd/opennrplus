@@ -4,14 +4,15 @@
 /*
  * app.c — composition root.
  *
- * Order matters: every module subscribes to tybus first, then the radio
- * comes up and APP_EVENT_PHY_UP tells them it's usable.
+ * Order matters: every module subscribes to tybus first, then the node
+ * (<onrp/node.h>, modules/mac) brings the radio up and APP_EVENT_PHY_UP
+ * tells them it's usable.
  *
- * Three modules use the radio, one at a time: the ping-pong tool, the
- * MAC (bench tests, `mac …`; the PT starts at boot when keys are
- * stored) and the guard experiment (`radio gap`). Each gets every PHY
- * event and ignores it unless it runs. Later the MAC owns the radio and
- * the apps sit on the OpenNR+ API.
+ * Three modules use the radio, one at a time: the node (`mac …`; it
+ * starts at boot with its keys), the ping-pong tool and the guard
+ * experiment (`radio gap`). The tools get every radio event through the
+ * node's tap and ignore it unless they run; the node's before_start keeps
+ * it off while one does.
  */
 
 #include <zephyr/kernel.h>
@@ -47,11 +48,10 @@ struct onrp_phy *app_phy(void)
 	return onrp_phy_nrf91();
 }
 
-/* The PHY event callback (the backend's event thread). */
+/* The tools' share of the radio's events (its event thread). */
 static void on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, void *user)
 {
 	pingpong_on_phy_evt(phy, evt, user);
-	node_mac_on_phy_evt(phy, evt, user);
 	radio_gap_on_phy_evt(evt); /* `radio gap`, bench test 4.2f */
 }
 
@@ -59,35 +59,28 @@ int app_init(void)
 {
 	struct onrp_phy *phy = app_phy();
 
+	int err;
+
 	pingpong_init(phy);
-	/* The identity first: the MAC's temporary Long RD ID comes from it. */
+	/* The identity first: the node's temporary Long RD ID comes from it. */
 	(void)identity_init();
-	if (node_mac_init(phy) != 0) {
-		LOG_ERR("MAC init failed");
-	} else {
-		/* The stored MAC keys and autostart flag (bench). */
-		(void)node_mac_store_init();
-		/* The network joined (5.2): its Long RD ID to the MAC. */
-		(void)join_client_init();
-		/* The demo node (5.3): the LED, reports and events. */
-		(void)led_init();
-		(void)sensor_app_init();
-	}
-
-	const struct onrp_phy_cfg cfg = {
-		/* the joined network's (5.2), else the build's */
-		.network_id = join_client_network_id(CONFIG_ONRP_NODE_NETWORK_ID),
-		.carrier = CONFIG_ONRP_NODE_CARRIER,
-		.profile = BOOT_PROFILE,
-	};
-
-	int err = onrp_phy_init(phy, &cfg, on_phy_evt, NULL);
-
+	/* The node, and with it the radio (its keys from flash). */
+	err = node_mac_init(on_phy_evt);
 	if (err) {
 		LOG_ERR("DECT PHY failed to start (%d)", err);
 		tyBusPublish(APP_EVENT_PHY_FAILED, NULL, 0);
 		return err;
 	}
+	/* The autostart flag and battery or mains (bench). */
+	(void)node_mac_store_init();
+	/* The network joined (5.2): its IDs to the node. */
+	(void)join_client_init();
+	/* The demo node (5.3): the LED, reports and events. */
+	(void)led_init();
+	(void)sensor_app_init();
+	/* Idle until something starts: the build's profile (MEAS=idle
+	 * measures it); the node sets its own at each start. */
+	(void)onrp_phy_profile_set(phy, BOOT_PROFILE);
 
 	tyBusPublish(APP_EVENT_PHY_UP, NULL, 0);
 	LOG_INF("ready — 'pp ping' on one board, 'pp pong' on the other; 'mac pt start' for the MAC");

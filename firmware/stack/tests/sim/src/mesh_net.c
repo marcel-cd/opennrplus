@@ -188,8 +188,8 @@ void mesh_stop_node(struct mesh *m, int i)
 
 	if (nd->dev.running) {
 		zassert_ok(onrp_node_stop(&nd->dev));
-	} else if (nd->by_hand && nd->dev.ft.running) {
-		zassert_ok(onrp_mac_stop(&nd->dev.ft));
+	} else if (nd->by_hand && nd->dev.ft->running) {
+		zassert_ok(onrp_mac_stop(nd->dev.ft));
 	}
 	nd->assoc = false;
 }

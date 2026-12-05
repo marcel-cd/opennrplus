@@ -8,7 +8,7 @@
  * The core is plain C: it holds the MAC instances, the radio multiplexer
  * of a node that may route and the data service, keeps their state across
  * restarts and calls the app's hooks. An environment runs it — the
- * simulator's (tests) or Zephyr's (onrp_node_init(), 4.5n-2).
+ * simulator's (<onrp/sim/node_env.h>) or Zephyr's (<onrp/node_zephyr.h>).
  */
 
 #ifndef ONRP_NODE_H_
@@ -28,9 +28,19 @@ extern "C" {
 #endif
 
 #define ONRP_NODE_BACKEND ONRP_MAC_LONG_ID_BACKEND /* where a member's messages go */
-#define ONRP_NODE_GO      0           /* a before-hook: go on */
-#define ONRP_NODE_REFUSE  1           /* ... refuse it */
+#define ONRP_NODE_GO      0                        /* a before-hook: go on */
+#define ONRP_NODE_REFUSE  1                        /* ... refuse it */
 #define ONRP_NODE_EP_MAX  8U
+
+/* MAC instances a node holds (each about 38 KB): two and the radio
+ * multiplexer for a node that may route (CONFIG_ONRP_NODE_ROUTING: the
+ * simulator's tests; on the nRF91 with plan 4.5g), else one — a sink's
+ * FT or a member's PT. */
+#if defined(CONFIG_ONRP_NODE_ROUTING)
+#define ONRP_NODE_MACS 2U
+#else
+#define ONRP_NODE_MACS 1U
+#endif
 
 enum onrp_node_role {
 	ONRP_NODE_MEMBER, /* joins a network: a PT (and an FT while it routes) */
@@ -79,9 +89,11 @@ struct onrp_node_child {
 	bool routes;
 };
 
-/* Every member optional (NULL: the node's default). doc/developer/node.org;
- * before_parent, before_child, airtime and the join's come with the MAC's
- * own hooks (4.5n). */
+/* Every member optional (NULL: the node's default). doc/developer/node.org.
+ * before_start, before_stop and before_send run in the thread that called
+ * the function; every other hook in the node's own thread (Zephyr), never
+ * in the radio's. before_parent, before_child, airtime and the join's
+ * come with the MAC's own questions (4.5n). */
 struct onrp_node_hooks {
 	int (*before_start)(void *user);
 	void (*started)(void *user);
@@ -96,6 +108,8 @@ struct onrp_node_hooks {
 	void (*data)(void *user, const struct onrp_node_msg *msg);
 	void (*forwarded)(void *user, uint32_t from, bool up);
 	void (*child)(void *user, const struct onrp_node_child *child);
+	/* Every MAC indication, for logs and diagnostics; the octets of a
+	 * PDU or an SDU are not kept (rx.pdu, data.sdu NULL). */
 	void (*event)(void *user, const struct onrp_mac_ind *ind);
 };
 
@@ -108,7 +122,8 @@ struct onrp_node_cfg {
 	bool may_route;              /* member */
 	bool power_constrained;      /* member: Power Const (-4 6.4.2.4) */
 	uint32_t long_id;            /* own Long RD ID */
-	uint16_t channel;            /* 0: scan / search */
+	uint32_t network_id;         /* Zephyr: the radio's (0: the build's) */
+	uint16_t channel;            /* 0: the settings' radio.channel */
 	const struct onrp_mac_cfg *settings; /* NULL: the build's */
 	const struct onrp_node_ep *endpoints;
 	uint8_t n_endpoints;
@@ -116,15 +131,7 @@ struct onrp_node_cfg {
 	void *user;
 };
 
-/* What runs the core: a MAC instance onto a radio interface, with its
- * timer and clock; its indications then to onrp_node_mac_ind(). Slot 0:
- * the PT or a sink's FT, slot 1: a member's FT. */
-struct onrp_node_env {
-	struct onrp_phy *radio;
-	int (*attach)(void *ctx, int slot, struct onrp_mac *mac, struct onrp_phy *phy,
-		      enum onrp_mac_role role, uint32_t long_id, const struct onrp_mac_cfg *cfg);
-	void *ctx;
-};
+#include <onrp/node_env.h>
 
 /* The fields are the node's; read them through the functions below. */
 struct onrp_node {
@@ -132,13 +139,17 @@ struct onrp_node {
 	struct onrp_node_env env;
 	struct onrp_mac_cfg settings;
 	struct onrp_net_ep eps[ONRP_NODE_EP_MAX];
-	struct onrp_mac pt;
-	struct onrp_mac ft;
+	struct onrp_mac mac[ONRP_NODE_MACS];
+	struct onrp_mac *pt; /* a member's: mac[0]; else NULL */
+	struct onrp_mac *ft; /* a sink's: mac[0]; a router's: mac[1]; else NULL */
+#if ONRP_NODE_MACS > 1
 	struct onrp_phy_mux mux;
+#endif
 	struct onrp_net net;
 	bool attached;
 	bool running;
 	bool linked;  /* a member: associated */
+	bool pledge;  /* this (or the last) start was a pledge's */
 	uint8_t own_cost;
 	/* MAC keys by Key Index (S1, K2): up to two pairs, one seals. */
 	struct {
@@ -150,30 +161,82 @@ struct onrp_node {
 	int8_t seal;  /* the slot that seals, -1 none */
 };
 
-/* Set up (nothing on air); env runs it. 0, -EINVAL. */
+/* What the app reads (onrp_node_status()). */
+struct onrp_node_status {
+	enum onrp_node_role role;
+	bool running;
+	bool linked;
+	bool pledge;         /* started as a pledge (onrp_node_start_pledge()) */
+	bool routing;
+	uint32_t long_id;
+	uint32_t network_id;
+	uint32_t parent;     /* its Long RD ID, 0: none */
+	uint16_t channel;    /* the parent's (member), its cell's (sink) */
+	uint8_t cost;        /* the parent's route cost (255: none) */
+	uint8_t children;
+};
+
+/* Set up (nothing on air); env runs it. 0, -EINVAL, -ENOTSUP (may_route
+ * without CONFIG_ONRP_NODE_ROUTING). */
 int onrp_node_init_env(struct onrp_node *n, const struct onrp_node_cfg *cfg,
 		       const struct onrp_node_env *env);
 /* Run / stop; what it keeps stays for the next start. */
 int onrp_node_start(struct onrp_node *n);
 int onrp_node_stop(struct onrp_node *n);
+/* A member: start as a pledge (plan 4.3b) — without MAC keys and Power
+ * Const, on a join link that carries the CoJP endpoint only, at an FT
+ * that announces joining in one of the networks s names (NULL: its own).
+ * The next onrp_node_start() starts it with its keys again. */
+int onrp_node_start_pledge(struct onrp_node *n, const struct onrp_mac_pledge_search *s);
+/* While stopped: a member or the sink, from the next start; the
+ * instance and the data service start anew. -EBUSY running, -EINVAL a
+ * sink that may route. */
+int onrp_node_role_set(struct onrp_node *n, enum onrp_node_role role);
 /* A message to `to` (ONRP_NODE_BACKEND, or at a sink a member): a
  * handle (> 0) for the sent hook, or < 0 (-EAGAIN no link now, -EPERM a
  * before_send refused, -EMSGSIZE, -ENOBUFS). */
 int onrp_node_send(struct onrp_node *n, uint32_t to, uint16_t ep, const void *data, size_t len);
-/* The environment: every indication of either MAC instance. */
-void onrp_node_mac_ind(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_mac_ind *ind);
-/* MAC keys (S1, K2) by Key Index: add a pair (opened from now on), seal
- * with one, forget one. Kept across restarts. */
+int onrp_node_status(struct onrp_node *n, struct onrp_node_status *st);
+/* While stopped: a new Long RD ID and Network ID (0: unchanged), from
+ * the next start; the data service starts anew. -EBUSY running. */
+int onrp_node_identity_set(struct onrp_node *n, uint32_t long_id, uint32_t network_id);
+/* New settings (onrp_mac_cfg_validate(); *why the reason), to the
+ * running instances at once (onrp_mac_config_set()). */
+int onrp_node_settings_set(struct onrp_node *n, const struct onrp_mac_cfg *cfg, const char **why);
+/* MAC keys (S1, K2) by Key Index 0..3, up to two pairs, kept across
+ * restarts. Set: a pair opened from now on — it replaces the one under
+ * its index, else the one not sealing (the first pair seals). Use: seal
+ * with it from now on (-ENOENT). Drop: forget one (-EBUSY the sealing
+ * one). Clear: forget all, while stopped (-EBUSY running). */
 int onrp_node_keys_set(struct onrp_node *n, uint8_t index, const uint8_t cipher[16],
 		       const uint8_t integrity[16]);
 int onrp_node_keys_use(struct onrp_node *n, uint8_t index);
 int onrp_node_keys_drop(struct onrp_node *n, uint8_t index);
+int onrp_node_keys_clear(struct onrp_node *n);
+/* The i-th pair (0, 1): its Key Index, whether it seals, and the key
+ * check values (AES-128 of zeros, 3 octets; never the keys). -ENOENT. */
+struct onrp_node_key_info {
+	uint8_t index;
+	bool seals;
+	uint8_t kcv_cipher[3];
+	uint8_t kcv_integrity[3];
+};
+int onrp_node_keys_info(struct onrp_node *n, unsigned int i, struct onrp_node_key_info *out);
 /* A member's own cost (rule A1); kept across restarts. */
 int onrp_node_cost_set(struct onrp_node *n, uint8_t cost);
-/* The building blocks, for apps and tests that need them. */
+/* A member: Power Const in its Association Requests (-4 6.4.2.4), from
+ * its next association. Why (a battery, say) is the app's. */
+int onrp_node_power_constrained_set(struct onrp_node *n, bool on);
+
+/* ---- The building blocks, for apps and tests that need them ------------------- */
+
+/* The instances (NULL: the role has none). Outside the environment's
+ * thread, only between onrp_node_lock() and onrp_node_unlock(). */
 struct onrp_mac *onrp_node_pt(struct onrp_node *n);
 struct onrp_mac *onrp_node_ft(struct onrp_node *n);
 struct onrp_net *onrp_node_net(struct onrp_node *n);
+void onrp_node_lock(struct onrp_node *n);
+void onrp_node_unlock(struct onrp_node *n);
 
 #ifdef __cplusplus
 }

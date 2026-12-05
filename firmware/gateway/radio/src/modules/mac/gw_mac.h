@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * gw_mac — the gateway radio as the network's FT and sink (OpenNR+ MAC
- * core, doc/stack/mac.org; 4.2d: channel selection and beacons; 4.2e:
- * association, allocations, MAC security mode 1). Network ID, own Long
+ * gw_mac — the gateway radio as the network's sink: a node (<onrp/node.h>,
+ * plan 4.5n) in the sink role, its FT the OpenNR+ MAC core
+ * (doc/stack/mac.org). Network ID, own Long
  * RD ID (= the sink's), channel and the MAC keys come from the host's
  * `!F` (doc/gateway/host-link.org). The FT runs only with a complete
  * configuration (link_net_cfg_get()); a changed `!F` restarts it (new
@@ -22,13 +22,12 @@
 #include <stdint.h>
 
 #include <onrp/mac/core.h>
-#include <onrp/phy.h>
+#include <onrp/node.h>
 
-/* Set up the instance on `phy` (before onrp_phy_init()). */
-int gw_mac_init(struct onrp_phy *phy);
-
-/* The PHY event callback (the backend's event thread). */
-void gw_mac_on_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, void *user);
+/* Set the node up and bring the radio up (onrp_node_init(), blocking). */
+int gw_mac_init(void);
+/* The node, for the data service's calls (gw_data.c). */
+struct onrp_node *gw_mac_node(void);
 
 bool gw_mac_running(void);
 int gw_mac_status(struct onrp_mac_status *st);
@@ -72,6 +71,6 @@ void gw_diag_init(void);
  * parts after every `!V` (init registers them) and when called. */
 void gw_settings_init(void);
 void gw_settings_announce(void);
-int gw_mac_keys_give(struct onrp_mac *m, const struct link_net_cfg *c);
+int gw_mac_keys_give(struct onrp_node *n, const struct link_net_cfg *c);
 
 #endif /* GW_MAC_H_ */

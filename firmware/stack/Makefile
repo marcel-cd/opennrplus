@@ -52,6 +52,10 @@ $(PLAIN_CONF): Kconfig.conf scripts/conf_header.py
 
 plain-check: $(PLAIN_CONF)
 	@for f in $(PLAIN_SRC); do \
+		$(HOST_CC) $(PLAIN_FLAGS) -DCONFIG_ONRP_NODE_ROUTING=1 -include $(PLAIN_CONF) \
+			-c -o /dev/null $$f || exit 1; \
+	done
+	@for f in src/node/*.c; do \
 		$(HOST_CC) $(PLAIN_FLAGS) -include $(PLAIN_CONF) -c -o /dev/null $$f || exit 1; \
 	done
 	@echo "plain C: $(words $(PLAIN_SRC)) files, no Zephyr headers"

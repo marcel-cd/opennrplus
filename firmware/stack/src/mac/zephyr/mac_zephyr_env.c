@@ -4,7 +4,7 @@
 /*
  * The MAC core's environment on Zephyr (struct onrp_mac_env): clock,
  * timer, randomness, logs and indications. Called by the core with
- * z->lock held.
+ * p->lock held.
  */
 
 #include <zephyr/kernel.h>
@@ -41,20 +41,20 @@ static uint64_t env_now(void *ctx)
 
 static void env_timer_start(void *ctx, uint64_t at)
 {
-	struct onrp_mac_zephyr *z = ctx;
+	struct onrp_mac_zephyr_port *p = ctx;
 	uint64_t now = env_now(ctx);
 	uint64_t d = at > now ? at - now : 0;
 
-	z->timer_armed = true;
-	(void)k_work_reschedule_for_queue(z->wq, &z->timer, K_USEC(ONRP_PHY_TICKS_TO_US(d)));
+	p->timer_armed = true;
+	(void)k_work_reschedule_for_queue(p->wq, &p->timer, K_USEC(ONRP_PHY_TICKS_TO_US(d)));
 }
 
 static void env_timer_stop(void *ctx)
 {
-	struct onrp_mac_zephyr *z = ctx;
+	struct onrp_mac_zephyr_port *p = ctx;
 
-	z->timer_armed = false;
-	(void)k_work_cancel_delayable(&z->timer);
+	p->timer_armed = false;
+	(void)k_work_cancel_delayable(&p->timer);
 }
 
 static uint32_t env_random(void *ctx)
@@ -103,18 +103,18 @@ static void env_log(void *ctx, enum onrp_mac_log_level lvl, const char *fmt, va_
 
 static void env_indicate(void *ctx, const struct onrp_mac_ind *ind)
 {
-	struct onrp_mac_zephyr *z = ctx;
+	struct onrp_mac_zephyr_port *p = ctx;
 
-	if (z->indicate != NULL) {
-		z->indicate(z, ind, z->user);
+	if (p->indicate != NULL) {
+		p->indicate(p, ind, p->user);
 	}
 }
 
-void mac_zephyr_env_fill(struct onrp_mac_zephyr *z, struct onrp_phy *phy)
+void mac_zephyr_env_fill(struct onrp_mac_zephyr_port *p, struct onrp_phy *phy)
 {
-	z->env = (struct onrp_mac_env){
+	p->env = (struct onrp_mac_env){
 		.phy = phy,
-		.ctx = z,
+		.ctx = p,
 		.now = env_now,
 		.timer_start = env_timer_start,
 		.timer_stop = env_timer_stop,

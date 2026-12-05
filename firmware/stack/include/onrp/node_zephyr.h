@@ -1,0 +1,56 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * The node on Zephyr (CONFIG_ONRP_NODE, plan 4.5n-2): onrp_node_init()
+ * brings the radio up and runs the node (<onrp/node.h>) on it.
+ *
+ *  - Radio: the nRF91's modem (onrp_phy_nrf91()), on cfg's Network ID, in
+ *    the power profile of its role (doc/stack/mac.org: an FT immediate, a
+ *    PT standby with LBT for its random access).
+ *  - MAC instances on ports of the MAC's Zephyr shell (<onrp/mac/zephyr.h>),
+ *    every input under the node's one lock; timers on the system work
+ *    queue. A node that may route needs the multiplexer on this radio,
+ *    whose HARQ responder runs in an interrupt (plan 4.5g): -ENOTSUP
+ *    until then.
+ *  - Hooks: on the node's own thread (CONFIG_ONRP_NODE_THREAD_*), from a
+ *    queue of CONFIG_ONRP_NODE_EVT_QUEUE_LEN events; one that does not
+ *    fit is dropped and counted (onrp_node_zephyr_drops()), the event
+ *    hook's first.
+ *  - Kept across restarts (CONFIG_ONRP_NODE_STORE): the MAC key pairs and
+ *    the own cost in Zephyr's settings ("mac/keys", "mac/cost"), loaded at
+ *    init, stored on every change. Never logged.
+ * One node per device.
+ */
+
+#ifndef ONRP_NODE_ZEPHYR_H_
+#define ONRP_NODE_ZEPHYR_H_
+
+#include <stdint.h>
+
+#include <onrp/node.h>
+#include <onrp/phy.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Set the node up on the radio and bring the radio up (blocking: from a
+ * thread, once). cfg->network_id is required. 0, -EALREADY (one node),
+ * -ENOTSUP (may_route, plan 4.5g), -EINVAL, or the radio's error. */
+int onrp_node_init(struct onrp_node *n, const struct onrp_node_cfg *cfg);
+
+/* A tool of the app's that uses the radio while the node is stopped (a
+ * measurement): every radio event goes to cb too, in the radio's event
+ * thread — it ignores what is not its own. The app's before_start keeps
+ * the node off while the tool runs. Returns the radio. */
+struct onrp_phy *onrp_node_radio_tap(onrp_phy_evt_cb_t cb, void *user);
+
+/* Events the node's thread could not take (queue full). */
+uint32_t onrp_node_zephyr_drops(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* ONRP_NODE_ZEPHYR_H_ */

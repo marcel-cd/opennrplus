@@ -21,6 +21,10 @@
  *   onrp_mac_zephyr_init(&z, phy, &cfg);
  *   onrp_phy_init(phy, &phy_cfg, onrp_mac_zephyr_phy_evt, &z);
  *   onrp_mac_zephyr_start(&z);
+ *
+ * Below it, a port (struct onrp_mac_zephyr_port): the same for a MAC
+ * instance the caller holds, under a mutex the caller gives — the node
+ * runs its instances on ports, both under its one lock (plan 4.5n).
  */
 
 #ifndef ONRP_MAC_ZEPHYR_H_
@@ -38,6 +42,40 @@ extern "C" {
 #endif
 
 struct onrp_mac_zephyr;
+struct onrp_mac_zephyr_port;
+struct onrp_mac_zephyr_cfg;
+
+/* An indication of a port's instance; runs with its mutex held. */
+typedef void (*onrp_mac_zephyr_port_ind_cb_t)(struct onrp_mac_zephyr_port *p,
+					      const struct onrp_mac_ind *ind, void *user);
+
+/* One instance on Zephyr: its environment, timer and clock. Allocated by
+ * the caller; the fields are private. */
+struct onrp_mac_zephyr_port {
+	struct onrp_mac *mac;
+	struct k_mutex *lock;
+	struct onrp_mac_env env;
+	struct k_work_delayable timer;
+	struct k_work_q *wq;
+	bool timer_armed;
+	onrp_mac_zephyr_port_ind_cb_t indicate;
+	void *user;
+	/* now(): PHY time `phy_t` was read at kernel tick `sys_t` or later. */
+	bool clk_valid;
+	uint64_t clk_phy_t;
+	int64_t clk_sys_t;
+};
+
+/* Set up `mac` on `phy` (not initialised yet) with its inputs under
+ * `lock`: the environment, then onrp_mac_init() with cfg's role, Long
+ * RD ID and configuration; cfg's indicate and user are not used here. */
+int onrp_mac_zephyr_port_init(struct onrp_mac_zephyr_port *p, struct onrp_mac *mac,
+			      struct k_mutex *lock, struct onrp_phy *phy,
+			      const struct onrp_mac_zephyr_cfg *cfg,
+			      onrp_mac_zephyr_port_ind_cb_t indicate, void *user);
+/* The PHY event callback of a port; register it with user = p. */
+void onrp_mac_zephyr_port_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt,
+				  void *user);
 
 /* An indication of the core; runs with the shell's mutex held. */
 typedef void (*onrp_mac_zephyr_ind_cb_t)(struct onrp_mac_zephyr *z,
@@ -55,17 +93,10 @@ struct onrp_mac_zephyr_cfg {
 /* One MAC on Zephyr. Allocated by the caller; the fields are private. */
 struct onrp_mac_zephyr {
 	struct onrp_mac mac;
-	struct onrp_mac_env env;
 	struct k_mutex lock;
-	struct k_work_delayable timer;
-	struct k_work_q *wq;
-	bool timer_armed;
+	struct onrp_mac_zephyr_port port;
 	onrp_mac_zephyr_ind_cb_t indicate;
 	void *user;
-	/* now(): PHY time `phy_t` was read at kernel tick `sys_t` or later. */
-	bool clk_valid;
-	uint64_t clk_phy_t;
-	int64_t clk_sys_t;
 };
 
 /* Set up the shell and its core for `phy` (not initialised yet). */

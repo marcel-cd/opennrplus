@@ -48,11 +48,11 @@ static int report(const struct shell *sh, int err)
 	switch (err) {
 	case 0:
 		break;
-	case -EBUSY:
-		shell_error(sh, "ping-pong runs — pp stop first");
+	case -ECANCELED:
+		shell_error(sh, "refused: ping-pong runs ('pp stop') or the radio is off ('radio on')");
 		break;
-	case -EAGAIN:
-		shell_error(sh, "radio not on ('radio on')");
+	case -EBUSY:
+		shell_error(sh, "the MAC runs in the other role — mac stop first");
 		break;
 	case -EALREADY:
 		shell_error(sh, "already %s", node_mac_running() ? "running — mac stop first"

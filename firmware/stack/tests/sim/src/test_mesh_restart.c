@@ -61,10 +61,10 @@ static uint64_t restart(struct mesh *m, uint32_t off_ms, uint16_t channel, const
 	mesh_stop_node(m, GW);
 	mesh_run(m, off_ms, 5000);
 	if (channel != 0) {
-		struct onrp_mac_cfg c = m->node[GW].dev.ft.cfg;
+		struct onrp_mac_cfg c = m->node[GW].dev.ft->cfg;
 
 		c.radio.channel = channel;
-		zassert_ok(onrp_mac_config_set(&m->node[GW].dev.ft, &c));
+		zassert_ok(onrp_mac_config_set(m->node[GW].dev.ft, &c));
 	}
 	mesh_start_node(m, GW);
 	for (int s = 0; s < 400 && (mesh_parent(m, A) != GW || mesh_parent(m, L2) != GW ||
@@ -75,7 +75,7 @@ static uint64_t restart(struct mesh *m, uint32_t off_ms, uint16_t channel, const
 	printf("mesh restart, %s: A back after %llu ms (let go %u), L1 lost %u under %d, "
 	       "L2 back after %llu ms\n",
 	       what, (unsigned long long)(back / ONRP_PHY_TICKS_PER_MS),
-	       (unsigned int)m->node[A].dev.ft.stats.let_go, (unsigned int)m->node[L1].dev.pt.stats.lost,
+	       (unsigned int)m->node[A].dev.ft->stats.let_go, (unsigned int)m->node[L1].dev.pt->stats.lost,
 	       mesh_parent(m, L1),
 	       (unsigned long long)((m->node[L2].assoc_at - t0) / ONRP_PHY_TICKS_PER_MS));
 	zassert_equal(mesh_parent(m, A), GW, "%s: A back with the gateway", what);
@@ -93,8 +93,8 @@ ZTEST(mesh_restart, test_10s)
 	struct mesh *m = setup(111);
 
 	(void)restart(m, 10000, 0, "10 s");
-	zassert_equal(m->node[L1].dev.pt.stats.lost, 0, "L1 held through it");
-	zassert_equal(m->node[A].dev.ft.stats.let_go, 0);
+	zassert_equal(m->node[L1].dev.pt->stats.lost, 0, "L1 held through it");
+	zassert_equal(m->node[A].dev.ft->stats.let_go, 0);
 }
 
 ZTEST(mesh_restart, test_60s)
@@ -107,7 +107,7 @@ ZTEST(mesh_restart, test_other_channel)
 	struct mesh *m = setup(113);
 
 	(void)restart(m, 10000, TEST_CHANNEL(3), "10 s, another channel");
-	zassert_equal(m->node[L1].dev.pt.stats.lost, 0, "L1 held through it");
+	zassert_equal(m->node[L1].dev.pt->stats.lost, 0, "L1 held through it");
 }
 
 /* Until node i's cost is (or is no longer, `no` false) "no route",
@@ -115,7 +115,7 @@ ZTEST(mesh_restart, test_other_channel)
 static uint64_t until_cost(struct mesh *m, int i, bool no, uint32_t ms)
 {
 	for (uint32_t t = 0; t < ms; t += 100) {
-		if ((m->node[i].dev.ft.ft.route_cost == ONRP_MAC_ROUTE_COST_NO) == no) {
+		if ((m->node[i].dev.ft->ft.route_cost == ONRP_MAC_ROUTE_COST_NO) == no) {
 			return onrp_sim_now(&w);
 		}
 		onrp_sim_run_for(&w, MS(100));
@@ -149,7 +149,7 @@ ZTEST(mesh_restart, test_no_route_down)
 	zassert_equal(mesh_parent(m, 3), 2, "L under B, B a router");
 	mesh_run(m, 20000, 5000);
 
-	uint8_t ca = m->node[A].dev.ft.ft.route_cost, cb = m->node[2].dev.ft.ft.route_cost;
+	uint8_t ca = m->node[A].dev.ft->ft.route_cost, cb = m->node[2].dev.ft->ft.route_cost;
 
 	t0 = onrp_sim_now(&w);
 	mesh_stop_node(m, GW);
@@ -167,11 +167,11 @@ ZTEST(mesh_restart, test_no_route_down)
 	zassert_true(ta != 0 && tb != 0, "a route again at A and B");
 	printf("mesh no route down: the gateway back — A a route again (cost %u), B (cost %u) "
 	       "%llu ms after A; L lost %u\n",
-	       m->node[A].dev.ft.ft.route_cost, m->node[2].dev.ft.ft.route_cost,
+	       m->node[A].dev.ft->ft.route_cost, m->node[2].dev.ft->ft.route_cost,
 	       (unsigned long long)((tb - ta) / ONRP_PHY_TICKS_PER_MS),
-	       (unsigned int)m->node[3].dev.pt.stats.lost);
+	       (unsigned int)m->node[3].dev.pt->stats.lost);
 	zassert_true(tb - ta <= MS(2500), "B within a beacon period");
-	zassert_equal(m->node[3].dev.pt.stats.lost, 0, "L held");
+	zassert_equal(m->node[3].dev.pt->stats.lost, 0, "L held");
 	zassert_equal(mesh_loops(m), 0);
 	mesh_run(m, 20000, 5000);
 	mesh_check(m);

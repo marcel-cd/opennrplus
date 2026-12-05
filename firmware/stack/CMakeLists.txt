@@ -42,4 +42,7 @@ if(CONFIG_ONRP_STACK)
   # doc/stack/node.org).
   include(${CMAKE_CURRENT_LIST_DIR}/src/node/sources.cmake)
   zephyr_library_sources(${ONRP_NODE_SOURCES})
+  # ... and on Zephyr: the radio, its thread, the store (4.5n-2).
+  include(${CMAKE_CURRENT_LIST_DIR}/src/node/sources_zephyr.cmake)
+  zephyr_library_sources_ifdef(CONFIG_ONRP_NODE ${ONRP_NODE_ZEPHYR_SOURCES})
 endif()

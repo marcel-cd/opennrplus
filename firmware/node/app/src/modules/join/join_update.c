@@ -46,13 +46,10 @@ void join_member_on_cojp(const uint8_t *data, size_t len)
 	}
 	err = join_osc_save(&o);
 	onrp_oscore_wipe(&o);
-	if (err == 0) {
+	if (err == 0) { /* the node keeps them (CONFIG_ONRP_NODE_STORE) */
 		err = node_mac_keys_next(u.key_index, u.mac_cipher_key, u.mac_integrity_key);
 	}
 	memset(&u, 0, sizeof(u));
-	if (err == 0) {
-		err = node_mac_store_keys_save();
-	}
 	if (err) {
 		LOG_ERR("the join server's MAC keys not taken (%d)", err);
 		return;

@@ -6,4 +6,10 @@
 
 rsource "../../Kconfig.conf"
 
+config ONRP_NODE_ROUTING
+	def_bool y
+	help
+	  The node with two MAC instances and the radio multiplexer
+	  (onrp/node.h): the scenarios' routers.
+
 source "Kconfig.zephyr"

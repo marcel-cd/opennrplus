@@ -187,6 +187,10 @@ while it routes.
 A node that says it is power constrained should not route: set =may_route=
 only on devices that can keep their receiver on.
 
+On the nRF9151 a node that may route comes with a later release:
+=onrp_node_init()= returns =-ENOTSUP= for it until then. The simulator runs
+routers today.
+
 ** Joining a network
 A new device has its identity (an EUI-64 and a key pair) but no network keys
 yet. It joins:
@@ -306,13 +310,19 @@ them), and the timing of the radio is never waited for a hook.
 ** Threads: where your code runs
 - Your *hooks run in the node's own thread*, never in the radio's. Keep them
   short; you may call any =onrp_node_*()= function from them, except
-  =onrp_node_init()= and, from a =before_…= hook, the function that called
-  it.
+  =onrp_node_init()=.
+- Three run in the thread that called the function instead, because they
+  decide about that call: =before_start=, =before_stop=, =before_send=. Don't
+  call the same function again from them.
 - Every =onrp_node_*()= function may be called from any thread.
 - The radio's timing work runs in the stack's threads; nothing your app does
-  can make it late. A =before_…= hook the node has to wait for gets a time
-  limit (=CONFIG_ONRP_NODE_HOOK_MS=); past it, the node goes on as if it said
-  =ONRP_NODE_GO=.
+  can make it late. The radio never waits for a hook: when your parent asks
+  the node to route, =before_route= runs in the node's thread and the node
+  acts on its answer afterwards.
+- The node's thread takes the hooks' events from a queue
+  (=CONFIG_ONRP_NODE_EVT_QUEUE_LEN=, each with a message of up to the largest
+  payload). A hook that takes too long fills it; what does not fit is
+  dropped and counted (=onrp_node_zephyr_drops()=), the =event= hook's first.
 
 ** What your app decides
 The stack does not know why a device behaves as it does. These are yours:
@@ -437,7 +447,14 @@ What the hooks get:
   (=ONRP_NODE_BACKEND=) or, at the sink, to a member; returns a handle for
   =sent=, or an error
 
-- =onrp_node_status(n, st)= :: role, link, parent, children, counters
+- =onrp_node_status(n, st)= :: role, running, link, routing, its IDs, parent,
+  channel, route cost, children
+
+- =onrp_node_identity_set(n, long_id, network_id)= :: while stopped: a new
+  Long RD ID and Network ID (0 keeps one), from the next start
+
+- =onrp_node_role_set(n, role)= :: while stopped: a member becomes the sink
+  or back (a test setup without a gateway, say)
 
 - =onrp_node_join(n)=, =onrp_node_leave(n)= :: member: join now; forget the
   network
@@ -450,12 +467,24 @@ What the hooks get:
 
 - =onrp_node_keys_use(n, index)=, =onrp_node_keys_drop(n, index)= :: sink:
   seal with that pair from now on; forget a pair. Your backend decides when
-  — once its members have the new pair — the node keeps up to two
+  — once its members have the new pair — the node keeps up to two; a new
+  pair replaces the one under its Key Index, else the one not sealing
+
+- =onrp_node_keys_clear(n)= :: while stopped: forget every pair (leaving the
+  network)
+
+- =onrp_node_keys_info(n, i, info)= :: the i-th pair's Key Index, whether it
+  seals, and its key check values — to compare with your backend, never the
+  keys
+
+- =onrp_node_power_constrained_set(n, on)= :: member: Power Const from its
+  next association
 
 - =onrp_node_cost_set(n, cost)= :: member: its own cost for routing through it
 
-- =onrp_node_setting_set(n, key, value)=, =onrp_node_settings_apply(n)= ::
-  runtime settings
+- =onrp_node_settings_set(n, settings, &why)= :: new runtime settings
+  (=struct onrp_mac_cfg=), checked (=why= says what is wrong), to the running
+  node at once
 
 - =onrp_node_setting_info(i, info)= :: the settings and their safe ranges
 
@@ -471,6 +500,11 @@ argument.
 
 - =CONFIG_ONRP_NODE_STORE= :: storage in Zephyr's settings
 
+- =CONFIG_ONRP_NODE_THREAD_STACK_SIZE=, =CONFIG_ONRP_NODE_THREAD_PRIORITY= ::
+  the node's thread, where your hooks run (2048 octets, priority 7)
+
+- =CONFIG_ONRP_NODE_EVT_QUEUE_LEN= :: events waiting for that thread (8)
+
 - =CONFIG_ONRP_NODE_JOIN= :: joining (needs the join library)
 
 - =CONFIG_ONRP_NODE_SHELL= :: the =onrp= shell commands: status, settings,
@@ -485,14 +519,24 @@ Use the building blocks directly — the node is made of them:
   - /For/: raw transmissions and receptions (a measurement tool)
 - MAC :: - /Header/: =<onrp/mac/core.h>=, =<onrp/mac/zephyr.h>=
   - /For/: one MAC instance with full control
-- Radio multiplexer :: - /Header/: =<onrp/mac/mux.h>=
+- Radio multiplexer :: - /Header/: =<onrp/phy/mux.h>=
   - /For/: two MAC instances on one radio
 - Data service :: - /Header/: =<onrp/net.h>=
   - /For/: messages over a MAC you run yourself
 - Join library :: - /Header/: =<onrp/join/…>=
   - /For/: EDHOC, OSCORE and the join messages
-- Block :: - /Header/: Header
-  - /For/: For
+
+A join client of your own starts the member as a pledge with
+=onrp_node_start_pledge(n, networks)=: without keys, on a join link that
+carries the join endpoint only; the next =onrp_node_start()= runs it with
+its keys again.
+
+Inside a node, its blocks are reachable too: =onrp_node_pt()=,
+=onrp_node_ft()=, =onrp_node_net()=, between =onrp_node_lock()= and
+=onrp_node_unlock()= (for a status line or a bench command). A tool that uses
+the radio while the node is stopped — a measurement — gets every radio event
+with =onrp_node_radio_tap(cb, user)=, in the radio's thread; your
+=before_start= keeps the node off while it runs.
 
 If you find yourself copying the same wiring into a second app, tell us: it
 probably belongs in the node.

@@ -1,0 +1,147 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * The node: its hooks, in its own thread (plan 4.5n, doc/stack/node.org).
+ * What the radio's context finds (node_ind.c) becomes an event; the
+ * environment queues it for the node's thread (Zephyr) or runs it at once
+ * (the simulator). Running it calls the hook and does what follows from
+ * the app's answer — on the parent's word (rule E1) before_route, then
+ * the FT started or stopped under the lock. The radio never waits for a
+ * hook.
+ */
+
+#include <string.h>
+
+#include <onrp/node.h>
+
+#include "node_priv.h"
+
+void node_lock(struct onrp_node *n)
+{
+	if (n->env.lock != NULL) {
+		n->env.lock(n->env.ctx);
+	}
+}
+
+void node_unlock(struct onrp_node *n)
+{
+	if (n->env.unlock != NULL) {
+		n->env.unlock(n->env.ctx);
+	}
+}
+
+void node_kept(struct onrp_node *n)
+{
+	if (n->env.kept != NULL) {
+		n->env.kept(n->env.ctx);
+	}
+}
+
+void node_post(struct onrp_node *n, const struct onrp_node_evt *e)
+{
+	if (n->env.post != NULL) {
+		n->env.post(n->env.ctx, e);
+	} else {
+		onrp_node_evt_run(n, e);
+	}
+}
+
+void node_link(struct onrp_node *n, enum onrp_node_link state)
+{
+	const struct onrp_node_evt e = {.type = ONRP_NODE_EVT_LINK, .link = state};
+
+	node_post(n, &e);
+}
+
+/* The parent's word (E1): unless before_route declines, the FT starts
+ * (or stops when the word ends); the role hook says what became of it. */
+static void route(struct onrp_node *n, bool on)
+{
+	const struct onrp_node_hooks *h = n->cfg.hooks;
+	void *u = n->cfg.user;
+	int err;
+
+	if (!n->cfg.may_route) {
+		return;
+	}
+	if (on && h != NULL && h->before_route != NULL && h->before_route(u) != ONRP_NODE_GO) {
+		return; /* declined: the appointment lapses (E1) */
+	}
+	node_lock(n);
+	if (on == node_on(n->ft) || (on && !n->running)) {
+		node_unlock(n);
+		return;
+	}
+	err = on ? onrp_mac_start(n->ft) : onrp_mac_stop(n->ft);
+	node_unlock(n);
+	if (err == 0 && h != NULL && h->role != NULL) {
+		h->role(u, on);
+	}
+}
+
+void onrp_node_evt_run(struct onrp_node *n, const struct onrp_node_evt *e)
+{
+	const struct onrp_node_hooks *h = n != NULL && e != NULL ? n->cfg.hooks : NULL;
+	void *u = n != NULL ? n->cfg.user : NULL;
+
+	if (e != NULL && e->type == ONRP_NODE_EVT_ROUTE) {
+		route(n, e->route);
+		return;
+	}
+	if (h == NULL) {
+		return;
+	}
+	switch (e->type) {
+	case ONRP_NODE_EVT_STARTED:
+		if (h->started != NULL) {
+			h->started(u);
+		}
+		break;
+	case ONRP_NODE_EVT_STOPPED:
+		if (h->stopped != NULL) {
+			h->stopped(u, 0);
+		}
+		break;
+	case ONRP_NODE_EVT_LINK:
+		if (h->link != NULL) {
+			h->link(u, e->link);
+		}
+		break;
+	case ONRP_NODE_EVT_PARENT:
+		if (h->parent != NULL) {
+			h->parent(u, &e->parent);
+		}
+		break;
+	case ONRP_NODE_EVT_SENT:
+		if (h->sent != NULL) {
+			h->sent(u, e->sent.handle, e->sent.delivered);
+		}
+		break;
+	case ONRP_NODE_EVT_DATA:
+		if (h->data != NULL) {
+			struct onrp_node_msg m = e->msg;
+
+			m.data = e->buf; /* the copy, wherever the event went */
+			h->data(u, &m);
+		}
+		break;
+	case ONRP_NODE_EVT_FORWARDED:
+		if (h->forwarded != NULL) {
+			h->forwarded(u, e->fwd.from, e->fwd.up);
+		}
+		break;
+	case ONRP_NODE_EVT_CHILD:
+		if (h->child != NULL) {
+			h->child(u, &e->child);
+		}
+		break;
+	case ONRP_NODE_EVT_MAC:
+		if (h->event != NULL) {
+			h->event(u, &e->mac);
+		}
+		break;
+	default:
+		break;
+	}
+}

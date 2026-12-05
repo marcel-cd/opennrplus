@@ -96,9 +96,13 @@ int mac_data_ind_format(const struct onrp_mac_ind *ind, char *buf, size_t cap)
 	}
 
 	const struct onrp_mac_data_rx *r = &ind->data;
-	size_t n = mac_fmt(buf, cap, 0, "data from 0x%08x (0x%04x), %u octets, RSSI %d dBm: \"",
+	size_t n = mac_fmt(buf, cap, 0, "data from 0x%08x (0x%04x), %u octets, RSSI %d dBm",
 			   (unsigned int)r->peer_long_id, r->peer_short_id, r->len, r->rssi_2 / 2);
 
+	if (r->sdu == NULL) {
+		return (int)n; /* a copy without its octets (the node's event hook) */
+	}
+	n += mac_fmt(buf, cap, n, ": \"");
 	/* The text as far as it is printable (shell tests send text). */
 	for (uint16_t i = 0; i < r->len && n + 2U < cap; i++) {
 		uint8_t c = r->sdu[i];

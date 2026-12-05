@@ -2,7 +2,8 @@
 
 Gateway firmware: `host/` (ESP-IDF 6.0, classic ESP32) bridges the
 mesh to the cloud's MQTT broker; `radio/` (Zephyr / NCS 3.3.0, nRF9151
-DK) runs the PHY and the link to the host, later the MAC (mesh root).
+DK) runs the stack's node as the mesh's sink (`<onrp/node.h>`: radio,
+FT, data service) and the link to the host.
 The link between them: `doc/gateway/host-link.org` — change code and
 spec together. The monorepo rules in `../../CLAUDE.md` apply.
 

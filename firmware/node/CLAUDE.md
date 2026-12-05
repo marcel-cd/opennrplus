@@ -1,9 +1,9 @@
 # CLAUDE.md — OpenNR+ node
 
 Node firmware (Zephyr, NCS 3.3.0) for nRF9151: nRF9151 DK and
-Thingy:91 X. Today it is the PHY bring-up and measurement tool
-(ping-pong); it becomes the mesh node once the MAC exists. The
-monorepo rules in `../../CLAUDE.md` apply (no commits / no flashing
+Thingy:91 X. It runs the stack's node (`<onrp/node.h>`: radio, MAC,
+data service, keys) with the demo sensor app, the join client and the
+measurement tool (ping-pong) on top. The monorepo rules in `../../CLAUDE.md` apply (no commits / no flashing
 without an explicit ask, the modem firmware never goes into git).
 
 ## Build
@@ -20,11 +20,12 @@ doc/stack/settings.org; or `CONF := dev` in `.makelocal`): no build
 without one. A node takes the network's MCS, part length and door from
 its FT; its part of the file is its own and its apps' settings.
 
-The PHY power profile is application logic, not a build option: each
-ping-pong role sets its own when it starts (ft / pong: immediate;
-pt / ping: standby without LBT). `pp set mode` overrides it. The radio
-is the nrf91 backend of the stack's PHY port (`app_phy()` in
-`app/app.c`).
+The PHY power profile: the node sets its own at each start (a member
+standby with LBT, the sink immediate); each ping-pong role sets its own
+when it starts (ft / pong: immediate; pt / ping: standby without LBT),
+`pp set mode` overrides it; idle after boot the build's
+(`CONFIG_ONRP_NODE_PROFILE_*`, what `MEAS=idle` measures). The node
+brings the radio up (the nrf91 backend, `app_phy()` in `app/app.c`).
 
 Builds land in `build-dk/` and `build-thingy/`. Probe serials and
 serial ports go in a gitignored `.makelocal` (see the Makefile header).
@@ -36,7 +37,7 @@ mac keys <cipher> <integrity>   once per board, as in the gateway's !F (32 hex
                                 digits each, optional 0x): stored in flash,
                                 printed back as key check values (KCV) only
 mac keys                        KCVs, stored or not, autostart
-mac keys clear                  delete the keys (flash and RAM)
+mac keys clear                  delete the keys (flash and RAM), after `mac stop`
 mac auto on|off                 start the PT at boot with the stored keys (default on)
 mac power battery|mains|default Power Const in its Association Request; the gateway's airtime policy decides its link from it (plan 4.7)
 mac status                      … last line: keys (KCV) and autostart
@@ -47,7 +48,9 @@ After each reset the node logs `autostart: PT with stored keys (KCV
 …` (refused while the MAC runs), `mac ft start` or `radio gap`. Never
 echo or log the keys. Storage: Zephyr settings on NVS in the
 `settings_storage` partition (DK internal flash, Thingy external flash),
-`CONFIG_ONRP_NODE_MAC_STORE`. Details: doc/stack/mac.org, "Bench setup".
+`CONFIG_ONRP_NODE_MAC_STORE`: the stack's node keeps `mac/keys` and
+`mac/cost` (`CONFIG_ONRP_NODE_STORE`), this app `app/auto` and
+`app/power`. Details: doc/stack/mac.org, "Bench setup".
 
 `mac pt pledge` starts the PT without keys instead (4.3b): a join link
 without MAC security that carries the CoJP endpoint only (`mac send`
@@ -122,13 +125,17 @@ app/src/
 │                           pledge), join_member.c (what a join stores,
 │                           boot), join_store.c (`join/net`), the button,
 │                           the `join` shell
-├── modules/mac/            the stack's MAC core + `mac` shell commands
-│                           (PT search / sync / association, `mac send`
-│                           data on the allocation, FT beacons and
-│                           children for tests); shares the radio with
-│                           ping-pong, one at a time
-│   ├── node_mac_store.c    keys + autostart flag in flash (settings),
-│                           the PT start at boot
+├── modules/mac/            the stack's node (<onrp/node.h>: radio, MAC,
+│                           data service, keys) as a member — or the
+│                           sink for tests (`mac ft start`) — its hooks
+│                           and the `mac` shell commands (PT search /
+│                           sync / association, `mac send`, FT beacons
+│                           and children); shares the radio with
+│                           ping-pong, one at a time (the node's tap)
+│   ├── node_mac_keys.c     the keys through the node: `mac keys`, the
+│                           Join Response, the Parameter Update
+│   ├── node_mac_store.c    autostart flag and battery/mains in flash
+│                           (settings tree `app`), the PT start at boot
 │   ├── node_mac_keys_shell.c  `mac keys`, `mac auto`, `mac power` (node_mac_shell.h)
 │   ├── node_data.c         application data through the stack's DLC + CVG
 │                           (doc/stack/dlc.org); node_data_shell.c: `mac

@@ -64,7 +64,7 @@ void node_mac_sh_keys_status(const struct shell *sh)
 		return;
 	}
 	shell_print(sh, "keys KCV %s (cipher/integrity), %s; autostart %s", kcv,
-		    node_mac_store_have_keys() ? "stored" : "RAM only", auto_str());
+		    IS_ENABLED(CONFIG_ONRP_NODE_STORE) ? "stored" : "RAM only", auto_str());
 }
 
 static int keys_set(const struct shell *sh, const char *cipher, const char *integrity)
@@ -72,8 +72,7 @@ static int keys_set(const struct shell *sh, const char *cipher, const char *inte
 	uint8_t c[16], k[16];
 	char kcv[NODE_MAC_KCV_STR_LEN];
 	bool parsed = parse_key(cipher, c) && parse_key(integrity, k);
-	int err = parsed ? node_mac_keys_set(c, k) : -EINVAL;
-	int store_err = err == 0 ? node_mac_store_keys_save() : 0;
+	int err = parsed ? node_mac_keys_set(c, k) : -EINVAL; /* the node stores them */
 
 	memset(c, 0, sizeof(c));
 	memset(k, 0, sizeof(k));
@@ -87,27 +86,25 @@ static int keys_set(const struct shell *sh, const char *cipher, const char *inte
 	}
 	/* Never echo the keys: their check values only. */
 	(void)node_mac_keys_kcv(kcv);
-	if (store_err) {
-		shell_warn(sh, "MAC keys set, KCV %s (cipher/integrity) — not stored (%d): "
-			   "RAM only, again after a reset", kcv, store_err);
-		return 0;
-	}
-	shell_print(sh, "MAC keys set and stored, KCV %s (cipher/integrity); autostart %s", kcv,
+	shell_print(sh, "MAC keys set%s, KCV %s (cipher/integrity); autostart %s",
+		    IS_ENABLED(CONFIG_ONRP_NODE_STORE) ? " and stored" : " (RAM only)", kcv,
 		    auto_str());
 	return 0;
 }
 
 static int keys_clear(const struct shell *sh)
 {
-	int err = node_mac_store_keys_clear();
+	int err = node_mac_keys_clear();
 
-	node_mac_keys_clear();
-	if (err != 0 && err != -ENOTSUP) {
-		shell_error(sh, "MAC keys gone from RAM, not from flash (%d)", err);
+	if (err == -EBUSY) {
+		shell_error(sh, "the MAC runs: 'mac stop' first");
 		return err;
 	}
-	shell_print(sh, "MAC keys deleted%s",
-		    node_mac_running() ? "; the running MAC keeps them until 'mac stop'" : "");
+	if (err) {
+		shell_error(sh, "MAC keys not deleted (%d)", err);
+		return err;
+	}
+	shell_print(sh, "MAC keys deleted");
 	return 0;
 }
 
@@ -173,6 +170,6 @@ int node_mac_cmd_auto(const struct shell *sh, size_t argc, char **argv)
 		}
 	}
 	shell_print(sh, "autostart %s%s", auto_str(),
-		    node_mac_store_have_keys() ? "" : " (no keys stored: nothing starts at boot)");
+		    node_mac_have_keys() ? "" : " (no keys: nothing starts at boot)");
 	return 0;
 }

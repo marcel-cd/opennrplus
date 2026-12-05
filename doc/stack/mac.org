@@ -1215,14 +1215,18 @@ The node keeps its MAC keys across a reset and joins by itself
 
 - =mac auto off= keeps the keys and starts nothing at boot (then
   =mac pt start= by hand); =mac auto on= again (the default). =mac keys clear=
-  deletes the keys from flash and RAM; a running MAC keeps its copy until
-  =mac stop=.
+  deletes the keys from flash and RAM, after =mac stop= (refused while the
+  MAC runs).
 
 - The radio is shared: =mac stop= before =pp …=, =mac ft start= or =radio gap=
   (=pp ping|pong|ft|pt= refuse while the MAC runs).
 
-- Storage: Zephyr settings on NVS, entries =mac/keys= (32 octets) and
-  =mac/auto= (1 octet), in the partition manager's =settings_storage= (8 KiB).
+- Storage: Zephyr settings on NVS, in the partition manager's
+  =settings_storage= (8 KiB). The node (=CONFIG_ONRP_NODE_STORE=, plan 4.5n)
+  keeps =mac/keys= (v2: up to two pairs by Key Index; boards with the
+  earlier one-pair entry keep it) and =mac/cost=; the node app =app/auto= and
+  =app/power= (1 octet each; until 4.5n =mac/auto= and =mac/power=, which it
+  no longer reads: autostart on and the board's power class again).
   nRF9151 DK: internal flash 0xF8000–0xFA000, the start of the non-secure
   storage region (the app partition ends there: 960 KiB instead of 992 KiB,
   one 32 KiB TrustZone region). Thingy:91 X: the partition of Nordic's factory

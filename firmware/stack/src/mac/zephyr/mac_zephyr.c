@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The MAC core's Zephyr shell: the instance, the upper-layer requests,
- * PHY events and timer expiries into the core — every input under
- * z->lock. Overview in onrp/mac/zephyr.h.
+ * The MAC core's Zephyr shell: one instance with its own mutex, on a port
+ * (mac_zephyr_port.c); the upper-layer requests under that mutex.
+ * Overview in onrp/mac/zephyr.h.
  */
 
 #include <errno.h>
@@ -15,18 +15,14 @@
 
 #include "mac_zephyr_priv.h"
 
-/* System or application work queue. */
-static void timer_handler(struct k_work *w)
+static void indicate(struct onrp_mac_zephyr_port *p, const struct onrp_mac_ind *ind, void *user)
 {
-	struct k_work_delayable *dw = k_work_delayable_from_work(w);
-	struct onrp_mac_zephyr *z = CONTAINER_OF(dw, struct onrp_mac_zephyr, timer);
+	struct onrp_mac_zephyr *z = user;
 
-	k_mutex_lock(&z->lock, K_FOREVER);
-	if (z->timer_armed) {
-		z->timer_armed = false;
-		onrp_mac_on_timer(&z->mac);
+	ARG_UNUSED(p);
+	if (z->indicate != NULL) {
+		z->indicate(z, ind, z->user);
 	}
-	k_mutex_unlock(&z->lock);
 }
 
 int onrp_mac_zephyr_init(struct onrp_mac_zephyr *z, struct onrp_phy *phy,
@@ -35,30 +31,19 @@ int onrp_mac_zephyr_init(struct onrp_mac_zephyr *z, struct onrp_phy *phy,
 	if (z == NULL || phy == NULL || cfg == NULL) {
 		return -EINVAL;
 	}
-
 	k_mutex_init(&z->lock);
-	k_work_init_delayable(&z->timer, timer_handler);
-	z->wq = cfg->wq != NULL ? cfg->wq : &k_sys_work_q;
-	z->timer_armed = false;
 	z->indicate = cfg->indicate;
 	z->user = cfg->user;
-	z->clk_valid = false;
-	mac_zephyr_env_fill(z, phy);
-	return onrp_mac_init(&z->mac, &z->env, cfg->role, cfg->long_id, cfg->mac_cfg);
+	return onrp_mac_zephyr_port_init(&z->port, &z->mac, &z->lock, phy, cfg, indicate, z);
 }
 
-/* The backend's event thread. */
 void onrp_mac_zephyr_phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, void *user)
 {
 	struct onrp_mac_zephyr *z = user;
 
-	if (z == NULL || phy != z->env.phy) {
-		return;
+	if (z != NULL) {
+		onrp_mac_zephyr_port_phy_evt(phy, evt, &z->port);
 	}
-	k_mutex_lock(&z->lock, K_FOREVER);
-	mac_zephyr_clock_seen(z, evt->time);
-	onrp_mac_on_phy_evt(&z->mac, evt);
-	k_mutex_unlock(&z->lock);
 }
 
 int onrp_mac_zephyr_start(struct onrp_mac_zephyr *z)
@@ -96,7 +81,8 @@ int onrp_mac_zephyr_reset(struct onrp_mac_zephyr *z, enum onrp_mac_role role, ui
 {
 	k_mutex_lock(&z->lock, K_FOREVER);
 
-	int err = z->mac.running ? -EBUSY : onrp_mac_init(&z->mac, &z->env, role, long_id, cfg);
+	int err = z->mac.running ? -EBUSY
+				 : onrp_mac_init(&z->mac, &z->port.env, role, long_id, cfg);
 
 	k_mutex_unlock(&z->lock);
 	return err;
