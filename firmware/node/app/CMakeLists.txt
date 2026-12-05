@@ -29,8 +29,8 @@ endif()
 if(NOT CONFIG_ONRP_NODE_MAC_STORE)
   list(FILTER app_sources EXCLUDE REGEX ".*/node_mac_store\\.c$")
 endif()
-# The key pair and its flash store only with CONFIG_ONRP_NODE_IDENTITY_STORE
-# (identity.h has the stubs).
+# The join button and shell only with the stack's joining
+# (CONFIG_ONRP_NODE_JOIN; join_button.h has the stub).
 if(NOT CONFIG_ONRP_NODE_JOIN)
   list(FILTER app_sources EXCLUDE REGEX ".*/modules/join/.*\\.c$")
 endif()

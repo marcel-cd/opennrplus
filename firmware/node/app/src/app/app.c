@@ -23,8 +23,7 @@
 
 #include "app.h"
 #include "events.h"
-#include "identity.h"
-#include "join_client.h"
+#include "join_button.h"
 #include "led.h"
 #include "node_mac.h"
 #include "node_mac_store.h"
@@ -62,9 +61,8 @@ int app_init(void)
 	int err;
 
 	pingpong_init(phy);
-	/* The identity first: the node's temporary Long RD ID comes from it. */
-	(void)identity_init();
-	/* The node, and with it the radio (its keys from flash). */
+	/* The node, and with it the radio: its identity, keys and membership
+	 * from flash. */
 	err = node_mac_init(on_phy_evt);
 	if (err) {
 		LOG_ERR("DECT PHY failed to start (%d)", err);
@@ -73,8 +71,8 @@ int app_init(void)
 	}
 	/* The autostart flag and battery or mains (bench). */
 	(void)node_mac_store_init();
-	/* The network joined (5.2): its IDs to the node. */
-	(void)join_client_init();
+	/* The user's join intent (the button, J2). */
+	(void)join_button_init();
 	/* The demo node (5.3): the LED, reports and events. */
 	(void)led_init();
 	(void)sensor_app_init();

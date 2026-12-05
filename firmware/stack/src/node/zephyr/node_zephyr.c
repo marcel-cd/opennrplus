@@ -13,6 +13,7 @@
 #include <zephyr/logging/log.h>
 
 #include <onrp/mac/zephyr.h>
+#include <onrp/node_id.h>
 #include <onrp/node_zephyr.h>
 #include <onrp/phy/nrf91.h>
 
@@ -126,18 +127,29 @@ static void phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, void *
 int onrp_node_init(struct onrp_node *n, const struct onrp_node_cfg *cfg)
 {
 	struct onrp_phy *radio = onrp_phy_nrf91();
+	struct onrp_node_cfg c;
 	int err;
 
 	if (node != NULL) {
 		return -EALREADY;
 	}
-	if (n == NULL || cfg == NULL || cfg->network_id == 0U) {
+	if (n == NULL || cfg == NULL || (cfg->role == ONRP_NODE_SINK && cfg->network_id == 0U)) {
 		return -EINVAL;
 	}
 	if (cfg->may_route) {
 		return -ENOTSUP;
 	}
 	k_mutex_init(&lock);
+#if defined(CONFIG_ONRP_NODE_JOIN)
+	(void)node_id_init(); /* its EUI-64 first: the temporary Long RD ID */
+#endif
+	c = *cfg;
+	if (c.long_id == 0U) {
+		c.long_id = onrp_node_id_temp_long_id(); /* until the join server gives one */
+	}
+	if (c.network_id == 0U) {
+		c.network_id = ONRP_NODE_NETWORK_NONE; /* until it joins */
+	}
 
 	const struct onrp_node_env env = {
 		.radio = radio,
@@ -150,7 +162,7 @@ int onrp_node_init(struct onrp_node *n, const struct onrp_node_cfg *cfg)
 		.ctx = n,
 	};
 
-	err = onrp_node_init_env(n, cfg, &env);
+	err = onrp_node_init_env(n, &c, &env);
 	if (err) {
 		return err;
 	}
@@ -158,7 +170,7 @@ int onrp_node_init(struct onrp_node *n, const struct onrp_node_cfg *cfg)
 	node_zephyr_store_load(n);
 
 	const struct onrp_phy_cfg pc = {
-		.network_id = cfg->network_id,
+		.network_id = c.network_id,
 		.carrier = n->settings.radio.channel != 0 ? n->settings.radio.channel
 							   : START_CARRIER,
 		.profile = profile_of(cfg->role),
@@ -167,8 +179,12 @@ int onrp_node_init(struct onrp_node *n, const struct onrp_node_cfg *cfg)
 	err = onrp_phy_init(radio, &pc, phy_evt, NULL);
 	if (err) {
 		LOG_ERR("radio failed to start (%d)", err);
+		return err;
 	}
-	return err;
+#if defined(CONFIG_ONRP_NODE_JOIN)
+	(void)node_join_init(n); /* a member: its stored IDs */
+#endif
+	return 0;
 }
 
 struct onrp_phy *onrp_node_radio_tap(onrp_phy_evt_cb_t cb, void *user)

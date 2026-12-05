@@ -27,7 +27,6 @@
 #include <onrp/cvg/ep.h>
 #include <onrp/diag_pb.h>
 
-#include "join_client.h"
 #include "mesh-messages_001.pb.h"
 #include "node_data.h"
 #include "node_diag_priv.h"
@@ -219,7 +218,7 @@ int node_diag_round(uint32_t seq, uint32_t interval_s)
 	bool full;
 	int err;
 
-	if (!join_client_member() || node_mac_status(&st) != 0) {
+	if (!node_mac_member() || node_mac_status(&st) != 0) {
 		LOG_INF("diagnostics round %u: no network", seq);
 		return -EAGAIN;
 	}

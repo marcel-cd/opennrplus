@@ -30,6 +30,7 @@ enum onrp_node_evt_type {
 	ONRP_NODE_EVT_FORWARDED,
 	ONRP_NODE_EVT_CHILD,
 	ONRP_NODE_EVT_MAC,       /* the event hook */
+	ONRP_NODE_EVT_JOINED,    /* the joined hook (a service's) */
 };
 
 struct onrp_node_evt {
@@ -49,6 +50,7 @@ struct onrp_node_evt {
 		} fwd;
 		struct onrp_node_child child;
 		struct onrp_mac_ind mac;
+		int joined;
 	};
 	uint8_t buf[ONRP_NET_SDU_MAX];
 };
@@ -78,6 +80,19 @@ struct onrp_node_env {
 	void (*starting)(void *ctx, enum onrp_node_role role);
 	void *ctx;
 };
+
+/* A service of the stack's own on the node (the join, CONFIG_ONRP_NODE_JOIN):
+ * the node's messages on its endpoint go to it instead of the app, and it
+ * hears the link; both in the node's thread, before the app's hooks. */
+struct onrp_node_svc {
+	uint16_t ep;
+	void (*msg)(void *ctx, const struct onrp_node_msg *m);
+	void (*link)(void *ctx, enum onrp_node_link state);
+	void *ctx;
+};
+void onrp_node_svc_set(struct onrp_node *n, const struct onrp_node_svc *svc);
+/* An event for the node's thread, from a service. */
+void onrp_node_post(struct onrp_node *n, const struct onrp_node_evt *e);
 
 /* Every indication of either MAC instance (the environment's lock held). */
 void onrp_node_mac_ind(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_mac_ind *ind);

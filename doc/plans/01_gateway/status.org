@@ -151,7 +151,8 @@ progress · =[X]= done
     2026-12-04: the node on Zephyr (its thread, its store), both apps on it;
     bench (DK gateway, Thingy, a second Thingy on the old firmware): both
     associated, reports up, a downlink, a join anew, the radio shared with
-    ping-pong
+    ping-pong. 4.5n-4 built 2026-12-05: the identity and the join in the
+    stack, the bench open
   - [-] 4.5d Downlink, joining and keys over hops: source routes and flooding,
     the join through routers and open in the whole tree, keys and settings to
     routers — 4.5d-1 done 2026-12-04, simulator: a downlink over 3 hops by

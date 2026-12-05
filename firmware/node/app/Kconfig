@@ -62,41 +62,6 @@ config ONRP_NODE_MAC_STORE
 	  the measurement builds (meas.conf): no flash driver, no settings,
 	  no autostart.
 
-config ONRP_NODE_IDENTITY_STORE
-	bool "Keep the node's identity (EUI-64, key pair, serial) in flash"
-	default y
-	select ONRP_JOIN
-	select FLASH
-	select FLASH_PAGE_LAYOUT
-	select FLASH_MAP
-	select NVS
-	select SETTINGS
-	help
-	  The identity created at the first start (the chip's EUI-64, a
-	  P-256 key pair from firmware/join; plan 01 5.1, doc/node/identity.org):
-	  settings tree "id" in the same settings_storage partition as the
-	  MAC keys, apart from them. Off in the measurement builds
-	  (meas.conf): no key pair, no join crypto there.
-
-config ONRP_NODE_JOIN
-	bool "Join a network: EDHOC and CoJP over the join link"
-	default y
-	depends on ONRP_NODE_IDENTITY_STORE && ONRP_NODE_MAC_STORE
-	help
-	  The join client (plan 01, 5.2; doc/join/protocol.org): the button
-	  (or `join start`) starts a join as a pledge; the Join Response's
-	  MAC keys, Network ID and Long RD ID are stored, the network's join
-	  key is pinned (doc/architecture.org K1), and the PT starts again,
-	  secured. Off in the measurement builds (no identity store).
-
-config ONRP_NODE_JOIN_STACK_SIZE
-	int "Join thread stack"
-	default 8192
-	depends on ONRP_NODE_JOIN
-	help
-	  P-256 with nrf_oberon and the join's message buffers. `join`
-	  shows how much of it was never used.
-
 config ONRP_NODE_DIAG
 	bool "Diagnostics on command"
 	default y

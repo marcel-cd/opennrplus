@@ -225,8 +225,6 @@ restarts. Where they are stored is yours to choose:
 
 - None :: neither: everything in RAM, lost at a reset (measurement builds)
 
-- Choice :: How
-
 Keys are never logged; logs and shells show key check values only.
 
 ** Settings
@@ -360,15 +358,21 @@ struct onrp_node_cfg {
     enum onrp_node_role role;           /* ONRP_NODE_MEMBER, ONRP_NODE_SINK */
     bool may_route;                     /* member: may become a router */
     bool power_constrained;             /* member: say so to the parent */
-    uint32_t network_id;                /* sink: its network; member: 0 (from the join) */
     uint32_t long_id;                   /* sink: its Long RD ID; member: 0 (from the join) */
-    uint16_t channel;                   /* sink: 0 = pick a quiet one */
+    uint32_t network_id;                /* sink: its network; member: 0 (from the join) */
+    uint8_t hw_model;                   /* member: your device's model, in its Join Request */
+    uint16_t channel;                   /* 0: search (member) or pick a quiet one (sink) */
+    const struct onrp_mac_cfg *settings; /* NULL: your build's */
     const struct onrp_node_ep *endpoints;
     uint8_t n_endpoints;
     const struct onrp_node_hooks *hooks;
     void *user;                         /* passed to every hook */
 };
 #+end_src
+
+A member with =long_id= 0 uses a temporary one made from its EUI-64 until it
+joins; with =network_id= 0 it has no network until it joins. A member that
+joined takes both from its membership at every start.
 
 *** Hooks
 =struct onrp_node_hooks=, every member optional (NULL: the node's default).
@@ -380,45 +384,34 @@ struct onrp_node_hooks {
 	int  (*before_start)(void *user);
 	void (*started)(void *user);
 	int  (*before_stop)(void *user);
-	void (*stopped)(void *user, int why);           /* 0: asked, else why it stopped */
-	/* radio and power */
-	void (*before_radio_on)(void *user);
-	void (*radio_off)(void *user);
-	void (*idle)(void *user, uint32_t until_ms);    /* nothing to do until then */
+	void (*stopped)(void *user, int why);
 	/* the link (a member) */
 	void (*link)(void *user, enum onrp_node_link state);
-	int  (*before_parent)(void *user, const struct onrp_node_ft *candidate);
 	void (*parent)(void *user, const struct onrp_node_ft *parent);
 	/* routing (a member that may route) */
 	int  (*before_route)(void *user);
 	void (*role)(void *user, bool routing);
 	/* messages */
 	int  (*before_send)(void *user, struct onrp_node_out *msg);   /* may change it */
-	void (*sent)(void *user, int handle, int result);
-	void (*uplink_soon)(void *user, uint32_t in_ms, size_t room);
+	void (*sent)(void *user, int handle, bool delivered);
 	void (*data)(void *user, const struct onrp_node_msg *msg);
-	void (*forwarded)(void *user, const struct onrp_node_msg *msg, bool up);
+	void (*forwarded)(void *user, uint32_t from, bool up);
 	/* members (a sink or a router) */
-	int  (*before_child)(void *user, const struct onrp_node_request *req);
-	const struct onrp_airtime_policy *(*airtime)(void *user,
-						      const struct onrp_node_request *req);
 	void (*child)(void *user, const struct onrp_node_child *child);
 	/* joining */
 	int  (*before_join)(void *user);
-	void (*joined)(void *user, int result);
-	int  (*admit)(void *user, const struct onrp_node_pledge *pledge);
-	/* settings and keys */
-	int  (*before_settings)(void *user, const struct onrp_mac_cfg *next);
-	void (*settings)(void *user);
-	void (*keys)(void *user, uint8_t index, enum onrp_node_keys_event ev);
-	/* storage (else CONFIG_ONRP_NODE_STORE) */
-	int  (*load)(void *user, const char *key, void *buf, size_t len);
-	int  (*save)(void *user, const char *key, const void *buf, size_t len);
-	int  (*erase)(void *user, const char *key);
-	/* everything, for logs and metrics */
-	void (*event)(void *user, const struct onrp_node_event *ev);
+	void (*joined)(void *user, int result);  /* 0 joined, -ETIMEDOUT, -EACCES, -ECANCELED */
+	/* every MAC indication, for logs and metrics (without the octets) */
+	void (*event)(void *user, const struct onrp_mac_ind *ind);
 };
 #+end_src
+
+Coming: =before_parent= (a parent it must not take), =before_child= and
+=airtime= (which members a sink or router takes, and their links), =admit= (a
+sink that decides admissions itself), =before_settings= / =settings= and =keys=
+(changes from your backend), =load= / =save= / =erase= (your own storage),
+=before_radio_on= / =radio_off= / =idle= and =uplink_soon= (power and timing).
+Until then the node does what the descriptions above call its default.
 
 What the hooks get:
 
@@ -456,8 +449,18 @@ What the hooks get:
 - =onrp_node_role_set(n, role)= :: while stopped: a member becomes the sink
   or back (a test setup without a gateway, say)
 
-- =onrp_node_join(n)=, =onrp_node_leave(n)= :: member: join now; forget the
-  network
+- =onrp_node_join(n)=, =onrp_node_join_stop(n)=, =onrp_node_leave(n)= ::
+  member: join now; end a running join; forget the network
+  (=<onrp/node_join.h>=)
+
+- =onrp_node_join_info(n, info)= :: member: joined (its network, Long RD ID,
+  the pinned key's fingerprint, the report interval it was given), a running
+  join's state
+
+- =onrp_node_id_eui64(eui)=, =onrp_node_id_fingerprint(fp)=,
+  =onrp_node_id_serial_set(s)=, =onrp_node_id_renew()= :: the device's identity
+  (=<onrp/node_id.h>=): its EUI-64, its key's fingerprint, the serial on its
+  label (yours to check, set once), a new key pair
 
 - =onrp_node_join_open(n, seconds)= :: sink: let devices in for that long (0
   closes)
@@ -505,12 +508,13 @@ argument.
 
 - =CONFIG_ONRP_NODE_EVT_QUEUE_LEN= :: events waiting for that thread (8)
 
-- =CONFIG_ONRP_NODE_JOIN= :: joining (needs the join library)
+- =CONFIG_ONRP_NODE_JOIN= :: joining and the device's key pair (needs the join
+  library, =CONFIG_ONRP_JOIN=, and =CONFIG_ONRP_NODE_STORE=); its thread's
+  stack =CONFIG_ONRP_NODE_JOIN_STACK_SIZE= (8192)
 
-- =CONFIG_ONRP_NODE_SHELL= :: the =onrp= shell commands: status, settings,
-  keys (check values only), join
-
-- =CONFIG_ONRP_NODE_DIAG= :: the stack's counters for your diagnostics
+- Coming :: =CONFIG_ONRP_NODE_SHELL= (the =onrp= shell commands: status,
+  settings, keys as check values, join) and the stack's counters for your
+  diagnostics
 
 ** When the node is not enough
 Use the building blocks directly — the node is made of them:

@@ -40,8 +40,6 @@ autonomous decision of the RD”.
 - Downlink: flooding down the tree, or a path written by the sink :: -5
   5.2.8.3, 5.2.9 (D1)
 
-- Given by the standard :: Clause
-
 Left to us — this document:
 
 | Open                                                         | Section |
@@ -166,8 +164,6 @@ two cases.
 
 - the ask came plain (a new node) :: only while joining is open (section 9)
 
-- At the parent :: It
-
 Nobody answers the asking node: it finds the new cell in its search — or
 not, and asks on. A node nobody can route for stays without a parent and is
 listed under Problems (the cloud has not heard from it); the pauses between
@@ -214,8 +210,6 @@ at 32.
 
 - No member that listens and may route near a lost node :: nobody can route
   for it: Problems
-
-- Event :: What happens
 
 An application that does not want its node to route gives it a high own cost
 (255: never). There is no separate “role” setting.
@@ -849,8 +843,6 @@ row of section 8 and per rule of section 4, each with numbers:
   them; no link breaks
 
 - The gateway is gone for a day :: the receiving time of a node that sleeps
-
-- Scenario :: Measured
 
 Built (4.5c-1): a router dies with another in range and with none, the gateway
 restarts after 10 s, after 60 s and on another channel. Built (4.5c-2): “no

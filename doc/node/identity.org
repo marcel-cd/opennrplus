@@ -32,7 +32,7 @@ four.
 
 *The credential* the node presents in EDHOC is a CCS (RFC 9528 3.5.2) with the
 EUI-64 as subject and as kid, and the public key as COSE_Key
-(=identity_cred()=).
+(the stack's identity, =node_id_key.c=).
 
 *The temporary Long RD ID* (TS 103 636-4 4.2.3.2: the value is the
 application's choice), until the join server gives one: a CRC-32 of the
@@ -51,9 +51,11 @@ The key pair is made with the join library's crypto (=firmware/join=,
 nrf_oberon in the application, random numbers from TF-M). Plain flash, like
 the MAC keys: a product locks the debug port (=doc/security.org=). On the
 Thingy it survives =make flash=; on the DK a full flash erases it (a new
-identity at the next start). Code: =firmware/node/app/src/modules/identity/=,
-=CONFIG_ONRP_NODE_IDENTITY_STORE= (off in the measurement builds: they have
-the chip's EUI-64 only).
+identity at the next start). Code: the stack's (=<onrp/node_id.h>=,
+=firmware/stack/src/node/zephyr/node_id.c=, =node_id_key.c=, since plan 4.5n),
+with =CONFIG_ONRP_NODE_JOIN= (off in the measurement builds: they have the
+chip's EUI-64 only); the node firmware keeps the serial's format and its
+hardware model (=app/src/modules/identity/=) and the =id= shell.
 
 ** Shell
 #+begin_example

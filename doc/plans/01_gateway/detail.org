@@ -694,6 +694,16 @@ section 15, each with numbers; g is the boards.
     =join forget= and =join start= — a pledge, EDHOC and the Join Response
     in 5 s, back secured with Key Index 3 —, ping-pong on the node's tap
     and =mac pt start= refused while it ran.
+  - *4.5n-4 The identity and the join in the stack.* Built 2026-12-05: the
+    identity (=<onrp/node_id.h>=: EUI-64, temporary Long RD ID, the key pair
+    and serial in =id/rec=) and the join (=<onrp/node_join.h>=: its thread,
+    the pledge run, the membership in =join/net= / =join/osc=, the Parameter
+    Update, leaving) moved from the node firmware; the node's =before_join=
+    / =joined= hooks, a service slot that takes CoJP before the app; a member
+    may start with Long RD ID and Network ID 0; the sink's
+    =onrp_node_join_open()= (the gateway uses it). The node firmware keeps the
+    button, the =join= / =id= shells, the serial's format and the hardware
+    model. Formats unchanged: boards keep identity and membership.
 
 - *4.5d Downlink, joining and keys over hops (D1, J2, K2).* Route Register and
   the gateway's tree, source routes, flooding and Route Error; the join

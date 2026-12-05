@@ -150,8 +150,6 @@ doc/
   CoJP join server, Thingy:91 X nodes and a router; one and two hops, end to
   end
 
-- Document :: Content
-
 Conventions:
 
 - One topic folder per area (=node/=, later =gateway/=, =proto/=, =hardware/=,

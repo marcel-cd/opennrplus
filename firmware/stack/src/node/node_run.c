@@ -167,6 +167,19 @@ int onrp_node_send(struct onrp_node *n, uint32_t to, uint16_t ep, const void *da
 	return r;
 }
 
+int onrp_node_join_open(struct onrp_node *n, uint32_t seconds)
+{
+	int err;
+
+	if (n == NULL || !n->attached || n->cfg.role != ONRP_NODE_SINK) {
+		return -EINVAL;
+	}
+	node_lock(n);
+	err = onrp_mac_join_open(n->ft, seconds);
+	node_unlock(n);
+	return err;
+}
+
 int onrp_node_settings_set(struct onrp_node *n, const struct onrp_mac_cfg *cfg, const char **why)
 {
 	struct onrp_mac_cfg c;

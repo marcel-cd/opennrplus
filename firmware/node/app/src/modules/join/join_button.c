@@ -19,11 +19,13 @@
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 
-#include "events.h"
-#include "join_client.h"
-#include "join_priv.h"
+#include <onrp/node_join.h>
 
-LOG_MODULE_DECLARE(join, CONFIG_APP_LOG_LEVEL);
+#include "events.h"
+#include "join_button.h"
+#include "node_mac.h"
+
+LOG_MODULE_REGISTER(join_button, CONFIG_APP_LOG_LEVEL);
 
 #define DEBOUNCE_MS 50
 #define HOLD_MS     3000 /* a member's press that starts a join */
@@ -36,9 +38,18 @@ static bool down; /* a debounced press, not yet released or held */
 
 static void join(void)
 {
-	int err = join_client_start();
+	int err = onrp_node_join(node_mac_node());
 
-	LOG_INF("button: %s", err == 0 ? "join" : "a join runs already");
+	LOG_INF("button: %s", err == 0 ? "join" : err == -EALREADY ? "a join runs already"
+								  : "no join now");
+}
+
+static bool member(void)
+{
+	struct onrp_node_join_info i;
+
+	onrp_node_join_info(node_mac_node(), &i);
+	return i.joined;
 }
 
 static void held(struct k_work *w)
@@ -58,7 +69,7 @@ static void settled(struct k_work *w)
 	bool pressed = gpio_pin_get_dt(&button) == 1;
 
 	if (pressed && !down) {
-		if (!join_client_member()) {
+		if (!member()) {
 			join();
 			return;
 		}

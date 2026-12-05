@@ -60,8 +60,6 @@ Decisions here are binding until changed in this file.
 
 - Licence :: Apache-2.0 (=LICENSE=, =NOTICE=).
 
-- Topic :: Decision
-
 ** Layers
 #+begin_example
 App (tybus modules)

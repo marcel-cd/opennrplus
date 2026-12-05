@@ -87,14 +87,16 @@ join forget    leave the network: MAC keys, IDs, pinned network key
 Joined: `mac/keys` and `join/net` (Network ID, Long RD ID, the network's
 join key pinned on first use) and `join/osc` (the OSCORE context of the
 join: the join server's Parameter Update, the next MAC pair of a rekey,
-comes over it, plan 5.5, `join_update.c`); the PT restarts secured with
+comes over it, plan 5.5); the PT restarts secured with
 its Long RD ID. `mac/keys` holds up to two pairs by Key Index (v2). A pledge takes only a gateway that announces joining (its window
 open, 4.9); one that is no member searches every network and excludes
 the ones that refused it (5.2c), a member only its own; `join.search_s`
-ends a join that found none. `join_client.c` is the thread and queue,
-`join_run.c` one join. The protocol runs on the join thread, never in the PHY event thread
-or the MAC's work queue. `CONFIG_ONRP_NODE_JOIN` (off in the measurement
-builds). doc/node/join.org, doc/join/protocol.org.
+ends a join that found none. The join is the stack's (`<onrp/node_join.h>`,
+`firmware/stack/src/node/zephyr/join/`, plan 4.5n): its own thread, never
+the radio's or the MAC's work queue; this app has the button and the
+`join` shell, and follows it through the node's `before_join` / `joined`
+hooks. `CONFIG_ONRP_NODE_JOIN` (with `CONFIG_ONRP_JOIN`; off in the
+measurement builds). doc/node/join.org, doc/join/protocol.org.
 
 ## Boards
 
@@ -117,14 +119,12 @@ app/src/
 │                           (onrp_phy_power_set) for floor measurements;
 │                           `radio gap`: TX → RX turnaround (radio_gap.c,
 │                           the frame-map guard, bench test 4.2f)
-├── modules/identity/       the node's identity (EUI-64, key pair, serial):
-│                           identity.c (EUI-64, temporary Long RD ID),
-│                           identity_key.c (key pair, serial),
-│                           identity_store.c (flash), the `id` shell
-├── modules/join/           the join client (5.2): join_client.c (thread,
-│                           pledge), join_member.c (what a join stores,
-│                           boot), join_store.c (`join/net`), the button,
-│                           the `join` shell
+├── modules/identity/       the product's part of the identity: the
+│                           serial's format, the hardware model, the `id`
+│                           shell (the identity: the stack's <onrp/node_id.h>)
+├── modules/join/           the join button (the user's intent, J2) and the
+│                           `join` shell (the join: the stack's
+│                           <onrp/node_join.h>)
 ├── modules/mac/            the stack's node (<onrp/node.h>: radio, MAC,
 │                           data service, keys) as a member — or the
 │                           sink for tests (`mac ft start`) — its hooks

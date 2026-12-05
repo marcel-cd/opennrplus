@@ -96,6 +96,11 @@ bool node_mac_keys_kcv(char out[NODE_MAC_KCV_STR_LEN]);
 struct onrp_mac *node_mac_lock(void);
 void node_mac_unlock(void);
 
+/* A member of a network (joined: CONFIG_ONRP_NODE_JOIN), and the report
+ * interval its Join Response gave (0: none). */
+bool node_mac_member(void);
+uint32_t node_mac_report_interval_s(void);
+
 /* PT: associate once synced (default) or release and stay out (5.8.6);
  * the switch, given to the PT at each start (node_mac_ids.c). */
 int node_mac_assoc_set(bool on);

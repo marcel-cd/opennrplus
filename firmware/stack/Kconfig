@@ -114,6 +114,7 @@ endif # ONRP_MAC_ZEPHYR
 menuconfig ONRP_NODE
 	bool "The node on Zephyr"
 	depends on ONRP_MAC_ZEPHYR && ONRP_PHY_NRF91
+	select HWINFO
 	help
 	  The node (onrp/node.h, onrp/node_zephyr.h; plan 4.5n): one object
 	  for the network on a device — the radio, the MAC instances, the
@@ -130,6 +131,28 @@ config ONRP_NODE_STORE
 	  Zephyr's settings, tree "mac" ("mac/keys", "mac/cost"): loaded at
 	  onrp_node_init(), stored on every change. Off: in RAM only (the
 	  measurement builds have no flash driver).
+
+config ONRP_NODE_JOIN
+	bool "Join a network: EDHOC and CoJP over the join link"
+	default y
+	depends on ONRP_NODE_STORE && ONRP_JOIN
+	help
+	  The node joins (onrp/node_join.h; rules J1, J2, K1;
+	  doc/join/protocol.org): as a pledge on a join link, EDHOC and CoJP
+	  with the network's join server; the Join Response's MAC keys,
+	  Network ID and Long RD ID stored, the network's join key pinned;
+	  later key changes from the join server taken. With it the
+	  device's identity (onrp/node_id.h): a P-256 key pair made at the
+	  first start, kept in flash ("id/rec"). Needs the join library
+	  (firmware/join) in the build.
+
+config ONRP_NODE_JOIN_STACK_SIZE
+	int "Join thread stack"
+	default 8192
+	depends on ONRP_NODE_JOIN
+	help
+	  P-256 and the join's message buffers. The join's info says how
+	  much of it was never used.
 
 config ONRP_NODE_THREAD_STACK_SIZE
 	int "Stack of the node's thread (the app's hooks run on it)"

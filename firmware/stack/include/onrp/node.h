@@ -108,6 +108,12 @@ struct onrp_node_hooks {
 	void (*data)(void *user, const struct onrp_node_msg *msg);
 	void (*forwarded)(void *user, uint32_t from, bool up);
 	void (*child)(void *user, const struct onrp_node_child *child);
+	/* Joining (CONFIG_ONRP_NODE_JOIN, <onrp/node_join.h>): may it join
+	 * now (the caller's thread); how a join ended — 0 joined, -ETIMEDOUT
+	 * no network took it, -EACCES refused, -ECANCELED stopped, else an
+	 * error. */
+	int (*before_join)(void *user);
+	void (*joined)(void *user, int result);
 	/* Every MAC indication, for logs and diagnostics; the octets of a
 	 * PDU or an SDU are not kept (rx.pdu, data.sdu NULL). */
 	void (*event)(void *user, const struct onrp_mac_ind *ind);
@@ -121,8 +127,9 @@ struct onrp_node_cfg {
 	enum onrp_node_role role;
 	bool may_route;              /* member */
 	bool power_constrained;      /* member: Power Const (-4 6.4.2.4) */
-	uint32_t long_id;            /* own Long RD ID */
-	uint32_t network_id;         /* Zephyr: the radio's (0: the build's) */
+	uint32_t long_id;            /* own Long RD ID (Zephyr, 0: the temporary one) */
+	uint32_t network_id;         /* Zephyr: the radio's, the build's network */
+	uint8_t hw_model;            /* joining: the device's model (its backend's table) */
 	uint16_t channel;            /* 0: the settings' radio.channel */
 	const struct onrp_mac_cfg *settings; /* NULL: the build's */
 	const struct onrp_node_ep *endpoints;
@@ -151,6 +158,7 @@ struct onrp_node {
 	bool linked;  /* a member: associated */
 	bool pledge;  /* this (or the last) start was a pledge's */
 	uint8_t own_cost;
+	const struct onrp_node_svc *svc; /* the stack's own service (the join) */
 	/* MAC keys by Key Index (S1, K2): up to two pairs, one seals. */
 	struct {
 		bool valid;
@@ -188,6 +196,10 @@ int onrp_node_stop(struct onrp_node *n);
  * that announces joining in one of the networks s names (NULL: its own).
  * The next onrp_node_start() starts it with its keys again. */
 int onrp_node_start_pledge(struct onrp_node *n, const struct onrp_mac_pledge_search *s);
+/* The sink: joining open for `seconds` (ONRP_MAC_JOIN_UNTIL_CLOSED: until
+ * closed), 0 closes (rule J2; its routers follow, 4.5d-2). Kept across a
+ * stop and start. -EINVAL not the sink. */
+int onrp_node_join_open(struct onrp_node *n, uint32_t seconds);
 /* While stopped: a member or the sink, from the next start; the
  * instance and the data service start anew. -EBUSY running, -EINVAL a
  * sink that may route. */

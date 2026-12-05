@@ -35,9 +35,15 @@
 extern "C" {
 #endif
 
+/* A member's Network ID before it has a network (cfg network_id 0): both
+ * parts non-zero, as the radio needs (TS 103 636-4 4.2.3.1); a join finds
+ * the real one, a member that joined takes its own at init. */
+#define ONRP_NODE_NETWORK_NONE 0x00000101U
+
 /* Set the node up on the radio and bring the radio up (blocking: from a
- * thread, once). cfg->network_id is required. 0, -EALREADY (one node),
- * -ENOTSUP (may_route, plan 4.5g), -EINVAL, or the radio's error. */
+ * thread, once). A sink needs its network_id; a member 0 until it joins.
+ * 0, -EALREADY (one node), -ENOTSUP (may_route, plan 4.5g), -EINVAL, or
+ * the radio's error. */
 int onrp_node_init(struct onrp_node *n, const struct onrp_node_cfg *cfg);
 
 /* A tool of the app's that uses the radio while the node is stopped (a

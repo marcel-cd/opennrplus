@@ -16,7 +16,6 @@
 #include <onrp/mac/data.h>
 #include <onrp/mac/hdr.h>
 
-#include "join_client.h"
 #include "node_data.h"
 #include "node_mac.h"
 #include "sensor_app.h"
@@ -25,7 +24,7 @@ LOG_MODULE_REGISTER(node_data, CONFIG_APP_LOG_LEVEL);
 
 /* The endpoints served (TS 103 636-5 6.2.4.2), others are dropped and
  * counted; all with CVG service type 2 and duplicate removal (6.2.2.4,
- * 6.2.5). CoJP goes to the join client while a pledge (5.2); CoJP
+ * 6.2.5). CoJP is the stack's join's (it takes them before the data hook); CoJP
  * management is logged until a node serves it. */
 const struct onrp_node_ep node_data_eps[] = {
 	{ONRP_CVG_EP_APP},
@@ -40,13 +39,6 @@ void node_data_on_msg(const struct onrp_node_msg *m)
 		LOG_INF("data from the backend, %u octets, %u hop(s), %d dBm", (unsigned int)m->len,
 			m->hops, m->rssi_dbm);
 		sensor_app_on_data(m->data, m->len); /* queued for the app's thread */
-	} else if (m->ep == ONRP_CVG_EP_COJP && node_mac_pledge()) {
-		LOG_DBG("CoJP, %u octets", (unsigned int)m->len);
-		join_client_on_cojp(m->data, m->len); /* queued for the join thread */
-	} else if (m->ep == ONRP_CVG_EP_COJP) {
-		/* a member: the join server's Parameter Update (5.5) */
-		LOG_INF("CoJP from the backend, %u octets", (unsigned int)m->len);
-		join_client_on_member_cojp(m->data, m->len);
 	} else {
 		LOG_INF("data on endpoint 0x%04x (%s), %u octets: not handled", m->ep,
 			onrp_cvg_ep_name(m->ep), (unsigned int)m->len);

@@ -85,8 +85,6 @@ fully routed, DRC without errors, board and schematic match). KiCad project:
   switch U105 and the TVS (nothing that switches at a frequency); 0 Ω SPI
   links above the socket
 
-- Area :: Parts
-
 - *Click sizes* (mikroBUS standard v2.00, “Add-on board size and shape”): 25.4
   mm wide; S 28.6, M 42.9, L 57.15 mm long. The headers sit at the click's
   bottom end (pin 8 is 3.81 mm from the bottom edge), so a click reaches 7.0 /

@@ -24,7 +24,6 @@
 #include "app.h"
 #include "events.h"
 #include "identity.h"
-#include "join_client.h"
 #include "node_data.h"
 #include "node_mac.h"
 #include "node_mac_store.h"
@@ -63,9 +62,6 @@ static void on_link(void *user, enum onrp_node_link state)
 	struct onrp_node_status st;
 
 	ARG_UNUSED(user);
-	if (state == ONRP_NODE_LINK_UP) {
-		join_client_on_assoc(true); /* only queued; a join that does not run ignores it */
-	}
 	if (state == ONRP_NODE_LINK_OFF) {
 		tyBusPublish(APP_EVENT_LINK_OFF, NULL, 0);
 		return;
@@ -120,8 +116,25 @@ static void on_event(void *user, const struct onrp_mac_ind *ind)
 	}
 }
 
+/* The join (the stack's, <onrp/node_join.h>): the LED and the sensor app
+ * follow it. */
+static int before_join(void *user)
+{
+	ARG_UNUSED(user);
+	tyBusPublish(APP_EVENT_JOIN_STARTED, NULL, 0);
+	return ONRP_NODE_GO;
+}
+
+static void on_joined(void *user, int result)
+{
+	ARG_UNUSED(user);
+	tyBusPublish(result == 0 ? APP_EVENT_JOINED : APP_EVENT_JOIN_ENDED, NULL, 0);
+}
+
 static const struct onrp_node_hooks hooks = {
 	.before_start = before_start,
+	.before_join = before_join,
+	.joined = on_joined,
 	.link = on_link,
 	.data = on_data,
 	.sent = on_sent,
@@ -147,12 +160,12 @@ int node_mac_init(onrp_phy_evt_cb_t tap)
 {
 	onrp_mac_cfg_defaults(&cfg);
 
-	/* TS 103 636-4 4.2.3.2: the device's until the join server gives one
-	 * (identity.h, join_member.c); the build's network until joined. */
+	/* Long RD ID 0: the device's temporary one until the join server
+	 * gives one (TS 103 636-4 4.2.3.2); the build's network until joined. */
 	const struct onrp_node_cfg nc = {
 		.role = ONRP_NODE_MEMBER,
-		.long_id = identity_temp_long_id(),
 		.network_id = CONFIG_ONRP_NODE_NETWORK_ID,
+		.hw_model = identity_hw_model(),
 		.power_constrained = node_mac_battery(),
 		.settings = &cfg,
 		.endpoints = node_data_eps,

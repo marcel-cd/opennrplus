@@ -130,8 +130,6 @@ nRF9151 DK with the Oberon backend (run them on a board with twister
   Join Response, no answer, all sessions busy, stray and garbled messages, a
   tampered message_3, a replayed Join Request, another token
 
-- Suite :: Checks
-
 =tests/common/rfc9529_trace2.h= is generated from the RFC text.
 
 ** Open

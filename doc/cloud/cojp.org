@@ -29,8 +29,6 @@ has none. Its =devices= row has the serial as =code=, or the EUI-64 in hex.
 
 - blocked :: rejected by the operator, with a reason
 
-- State :: Meaning
-
 *Joining opened by the operator* (Remote, plan 3.4d2;
 =nodes/joining.service.ts=): =POST /api/gateways/<id>/joining {seconds}=
 (60..28800, or null until closed), =…/joining/close=, and =POST /api/joining=

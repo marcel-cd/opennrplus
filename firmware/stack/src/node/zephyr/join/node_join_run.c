@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * One join (join thread only; see join_client.h): the MAC as a pledge,
- * the pledge's protocol over the join link, and what ends the join.
+ * One join (the join thread only; <onrp/node_join.h>): the node as a
+ * pledge, the pledge's protocol over the join link, and what ends it.
  *
  *  - A member searches only its own network (its Network ID, its key
  *    pinned). Otherwise the pledge searches every network that announces
@@ -12,8 +12,7 @@
  *    join and the search goes on (5.1.4), up to
  *    ONRP_MAC_PLEDGE_EXCLUDE_MAX networks.
  *  - No association within join.search_s of the start: the join ends
- *    (a battery node does not search for ever).
- * What a successful join leaves behind: join_member.c.
+ *    (a node on a battery does not search for ever).
  */
 
 #include <errno.h>
@@ -23,23 +22,22 @@
 #include <zephyr/logging/log.h>
 
 #include <onrp/cvg/ep.h>
-#include <onrp/mac/core.h>
+#include <onrp/node_id.h>
 
-#include "events.h"
-#include "identity.h"
-#include "join_client.h"
-#include "join_priv.h"
-#include "node_data.h"
-#include "node_mac.h"
+#include "../node_zephyr_priv.h"
+#include "node_join_priv.h"
 
-LOG_MODULE_DECLARE(join, CONFIG_APP_LOG_LEVEL);
+LOG_MODULE_DECLARE(onrp_node, CONFIG_ONRP_NODE_LOG_LEVEL);
 
+#define CRED_MAX 128U
+
+static struct onrp_node *node;
 static struct onrp_pledge pledge;
 static struct onrp_pledge_cfg pcfg;
-static uint8_t sk[IDENTITY_KEY_LEN], cred[IDENTITY_CRED_MAX], eui[IDENTITY_EUI64_LEN];
+static uint8_t sk[ONRP_NODE_KEY_LEN], cred[CRED_MAX], eui[ONRP_NODE_EUI64_LEN];
 static struct join_membership pin;
 static bool member;  /* pin is valid: only that network */
-static bool running; /* a join runs: the MAC is a pledge */
+static bool running; /* a join runs: the node is a pledge */
 static bool started; /* the pledge sent message_1 */
 static bool unsent;  /* the last message did not reach the MAC */
 static struct onrp_mac_pledge_search search;
@@ -58,17 +56,18 @@ bool join_run_running(void)
 
 static void send(size_t len)
 {
+	int h;
+
 	if (len == 0U) {
 		return;
 	}
-	int h = node_data_send(ONRP_CVG_EP_COJP, out, len); /* a handle, or -errno */
-
+	h = onrp_node_send(node, ONRP_NODE_BACKEND, ONRP_CVG_EP_COJP, out, len);
 	unsent = h < 0;
 	if (unsent) {
-		LOG_WRN("%s → %u octets not sent (%d)", onrp_pledge_state_str(onrp_pledge_state(&pledge)),
-			(unsigned int)len, h);
+		LOG_WRN("join: %s → %u octets not sent (%d)",
+			onrp_pledge_state_str(onrp_pledge_state(&pledge)), (unsigned int)len, h);
 	} else {
-		LOG_INF("%s → %u octets", onrp_pledge_state_str(onrp_pledge_state(&pledge)),
+		LOG_INF("join: %s → %u octets", onrp_pledge_state_str(onrp_pledge_state(&pledge)),
 			(unsigned int)len);
 	}
 }
@@ -76,11 +75,11 @@ static void send(size_t len)
 /* The pledge's configuration: identity, pinned key, join.* (C2). */
 static int load(void)
 {
-	const struct onrp_mac_cfg *c = node_mac_cfg();
-	int n = identity_cred(cred, sizeof(cred));
+	const struct onrp_mac_cfg *c = &node->settings;
+	int n = node_id_cred(cred, sizeof(cred));
 
-	member = join_member_get(&pin);
-	if (n < 0 || identity_private(sk) != 0 || !identity_rec_eui64(eui)) {
+	member = join_store_get(&pin);
+	if (n < 0 || node_id_private(sk) != 0 || !node_id_rec_eui64(eui)) {
 		return -ENOENT;
 	}
 	pcfg = (struct onrp_pledge_cfg){.sk = sk,
@@ -90,94 +89,92 @@ static int load(void)
 					.kid_len = sizeof(eui),
 					.pin_x = member ? pin.x : NULL,
 					.pin_y = member ? pin.y : NULL,
-					.hw_model = identity_hw_model(),
+					.hw_model = node->cfg.hw_model,
 					.reply_ms = (uint32_t)c->join.reply_s * 1000U,
 					.attempts = c->join.attempts};
 	return 0;
 }
 
-/* The MAC as a pledge again, with the networks it may take. */
+/* The node as a pledge again, with the networks it may take. */
 static int pledge_start(void)
 {
 	int err;
 
-	(void)node_mac_stop();
-	err = node_mac_long_id_set(0); /* the temporary one */
-	if (err == 0 && member) {
-		err = node_mac_network_id_set(pin.network_id);
-	}
-	if (err == 0) {
-		err = node_mac_start_pledge(&search);
-	}
+	(void)onrp_node_stop(node);
+	err = onrp_node_identity_set(node, onrp_node_id_temp_long_id(),
+				     member ? pin.network_id : 0U);
+	err = err ? err : onrp_node_start_pledge(node, &search);
 	running = err == 0;
 	started = false;
 	unsent = false;
 	return err;
 }
 
-void join_run_start(void)
+void join_run_start(struct onrp_node *n)
 {
-	int err = load();
+	int err;
 
+	node = n;
+	err = load();
 	search = (struct onrp_mac_pledge_search){.any = !member};
-	search_until = now_ms() + (uint32_t)node_mac_cfg()->join.search_s * 1000U;
-	if (err == 0) {
-		err = pledge_start();
-	}
+	search_until = now_ms() + (uint32_t)n->settings.join.search_s * 1000U;
+	err = err ? err : pledge_start();
 	if (err) {
 		LOG_ERR("join not started (%d)", err);
 		memset(sk, 0, sizeof(sk));
+		join_ended(n, err);
 		return;
 	}
 	if (member) {
 		LOG_INF("join: a pledge now, only network 0x%08x (its key pinned)", pin.network_id);
 	} else {
 		LOG_INF("join: a pledge now, every network that announces joining, for %u s",
-			node_mac_cfg()->join.search_s);
+			n->settings.join.search_s);
 	}
-	tyBusPublish(APP_EVENT_JOIN_STARTED, NULL, 0);
 }
 
-/* The join ended: the pledge and the key wiped, the MAC as before. */
-static void end(void)
+/* The join ended: the pledge and the key wiped, the node as before. */
+static void end(int result)
 {
 	running = false;
 	started = false;
 	onrp_pledge_wipe(&pledge);
 	memset(sk, 0, sizeof(sk));
-	(void)node_mac_stop();
-	join_member_resume();
-	tyBusPublish(APP_EVENT_JOIN_ENDED, NULL, 0);
+	(void)onrp_node_stop(node);
+	join_member_resume(node);
+	join_ended(node, result);
 }
 
 void join_run_stop(void)
 {
 	if (running) {
 		LOG_INF("join stopped");
-		end();
+		end(-ECANCELED);
 	}
 }
 
 /* Refused or failed there: another network, if one may still come. */
 static bool search_on(void)
 {
-	uint32_t nid = node_mac_network_id();
+	struct onrp_node_status st;
 	int32_t left = (int32_t)(search_until - now_ms());
 
-	if (member || search.n_exclude >= ONRP_MAC_PLEDGE_EXCLUDE_MAX || left <= 0) {
+	if (member || search.n_exclude >= ONRP_MAC_PLEDGE_EXCLUDE_MAX || left <= 0 ||
+	    onrp_node_status(node, &st) != 0) {
 		return false;
 	}
-	search.exclude[search.n_exclude++] = nid;
+	search.exclude[search.n_exclude++] = st.network_id;
 	onrp_pledge_wipe(&pledge);
-	LOG_INF("network 0x%08x excluded, searching on for %d s", nid, left / 1000);
+	LOG_INF("join: network 0x%08x excluded, searching on for %d s", st.network_id,
+		left / 1000);
 	return pledge_start() == 0;
 }
 
 void join_run_on_assoc_up(void)
 {
-	if (running && (!started || unsent)) {
-		size_t n = 0;
+	size_t n = 0;
 
+	if (running && (!started || unsent)) {
 		/* a new run when the last message never left */
 		started = onrp_pledge_start(&pledge, &pcfg, now_ms(), out, sizeof(out), &n) == 0;
 		send(n);
@@ -186,23 +183,25 @@ void join_run_on_assoc_up(void)
 
 void join_run_on_cojp(const uint8_t *data, size_t len)
 {
-	if (running && started) {
-		size_t n = 0;
-		int64_t t0 = k_uptime_get();
+	size_t n = 0;
+	int64_t t0 = k_uptime_get();
 
+	if (running && started) {
 		(void)onrp_pledge_rx(&pledge, data, len, now_ms(), out, sizeof(out), &n);
-		LOG_INF("← %u octets, %u ms", (unsigned int)len, (unsigned int)(k_uptime_get() - t0));
+		LOG_INF("join: ← %u octets, %u ms", (unsigned int)len,
+			(unsigned int)(k_uptime_get() - t0));
 		send(n);
 	}
 }
 
 int32_t join_run_wait_ms(void)
 {
+	int32_t d;
+
 	if (!running) {
 		return -1;
 	}
-	int32_t d = (int32_t)((started ? onrp_pledge_due(&pledge) : search_until) - now_ms());
-
+	d = (int32_t)((started ? onrp_pledge_due(&pledge) : search_until) - now_ms());
 	return d > 0 ? d : 0;
 }
 
@@ -216,8 +215,8 @@ void join_run_timer(void)
 	if (!started) {
 		if ((int32_t)(search_until - now_ms()) <= 0) {
 			LOG_WRN("join: no network that announces joining took it in %u s",
-				node_mac_cfg()->join.search_s);
-			end();
+				node->settings.join.search_s);
+			end(-ETIMEDOUT);
 		}
 		return;
 	}
@@ -233,19 +232,19 @@ void join_run_check(void)
 	}
 	switch (onrp_pledge_state(&pledge)) {
 	case ONRP_PLEDGE_JOINED:
-		join_member_take(&pledge);
+		join_member_take(node, &pledge);
 		running = false;
 		started = false;
 		onrp_pledge_wipe(&pledge);
 		memset(sk, 0, sizeof(sk));
-		tyBusPublish(APP_EVENT_JOINED, NULL, 0);
+		join_ended(node, 0);
 		break;
 	case ONRP_PLEDGE_REFUSED:
-		LOG_WRN("refused: %s (%s)",
+		LOG_WRN("join: refused: %s (%s)",
 			onrp_cojp_status_str(onrp_pledge_response(&pledge)->status),
 			onrp_pledge_response(&pledge)->reason);
 		if (!search_on()) {
-			end();
+			end(-EACCES);
 		}
 		break;
 	case ONRP_PLEDGE_FAILED:
@@ -255,7 +254,7 @@ void join_run_check(void)
 								   : "error",
 			onrp_pledge_error(&pledge));
 		if (!search_on()) {
-			end();
+			end(onrp_pledge_error(&pledge));
 		}
 		break;
 	default:
@@ -263,7 +262,7 @@ void join_run_check(void)
 	}
 }
 
-void join_run_info(struct join_client_info *info)
+void join_run_info(struct onrp_node_join_info *info)
 {
 	int32_t left = (int32_t)(search_until - now_ms());
 
@@ -271,6 +270,6 @@ void join_run_info(struct join_client_info *info)
 	info->searching = running && !started;
 	info->search_left_s = info->searching && left > 0 ? (uint32_t)left / 1000U : 0U;
 	info->excluded = search.n_exclude;
-	info->state = onrp_pledge_state(&pledge);
+	info->state = (uint8_t)onrp_pledge_state(&pledge);
 	info->err = onrp_pledge_error(&pledge);
 }

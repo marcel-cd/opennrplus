@@ -53,8 +53,6 @@ cloud (network table)
   rekey runs: the next one while it is handed out, the previous one in the
   grace after the switch; absent otherwise
 
-- Field :: Meaning
-
 *Rekey (K2, plan 5.5).* The cloud changes the MAC keys in three
 NetworkConfigs: 1. /handing out/: the next pair (Key Index + 1 mod 4) as
 =other_key=; the radio opens with both, each join server hands the next pair

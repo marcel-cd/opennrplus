@@ -1,0 +1,65 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/* The node's join, its files among themselves (plan 4.5n): not an API. */
+
+#ifndef ONRP_NODE_JOIN_PRIV_H_
+#define ONRP_NODE_JOIN_PRIV_H_
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include <zephyr/settings/settings.h>
+
+#include <onrp/join/oscore.h>
+#include <onrp/join/pledge.h>
+#include <onrp/node_join.h>
+
+/* The network this node joined. */
+struct join_membership {
+	uint32_t network_id;
+	uint32_t long_rd_id;
+	uint8_t x[32], y[32];       /* the network's join key, pinned */
+	uint32_t report_interval_s; /* the Join Response's (C1); 0: none given */
+};
+
+/* node_join_store.c: "join/net", "join/osc" (the OSCORE context of the
+ * join, saved after every message that changed it: a context that went
+ * back would take a replayed update, RFC 8613 B.1). */
+int join_store_init(void);
+bool join_store_get(struct join_membership *out);
+int join_store_save(const struct join_membership *m);
+int join_store_clear(void);
+bool join_osc_get(struct onrp_oscore *out);
+int join_osc_save(const struct onrp_oscore *o);
+int join_osc_clear(void);
+
+/* node_join_member.c: the membership — taken from a joined pledge, the
+ * node as it was after one that did not join, forgotten on leaving;
+ * the pinned key's fingerprint; one pair of keys alone. */
+void join_member_take(struct onrp_node *n, const struct onrp_pledge *p);
+void join_member_resume(struct onrp_node *n);
+void join_member_fp(const struct join_membership *m, char out[33]);
+int join_keys_alone(struct onrp_node *n, uint8_t index, const uint8_t c[16], const uint8_t i[16]);
+
+/* node_join_update.c: a member's message from the join server (the
+ * Parameter Update, plan 5.5). */
+void join_member_on_cojp(struct onrp_node *n, const uint8_t *data, size_t len);
+
+/* node_join_run.c: one join, on the join thread only. */
+bool join_run_running(void);
+void join_run_start(struct onrp_node *n);
+void join_run_stop(void);
+void join_run_on_assoc_up(void);
+void join_run_on_cojp(const uint8_t *data, size_t len);
+/* ms until join_run_timer() is due; -1: nothing runs. */
+int32_t join_run_wait_ms(void);
+void join_run_timer(void);
+/* After each message or timer: a joined, refused or failed pledge. */
+void join_run_check(void);
+void join_run_info(struct onrp_node_join_info *info);
+/* How it ended, to the node's joined hook. */
+void join_ended(struct onrp_node *n, int result);
+
+#endif /* ONRP_NODE_JOIN_PRIV_H_ */

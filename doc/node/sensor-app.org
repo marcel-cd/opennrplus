@@ -64,8 +64,6 @@ First match wins:
 
 - else :: the operator's colour, off by default
 
-- LED :: Meaning
-
 The link states come from the MAC's PT as =APP_EVENT_LINK_SEARCH=, =LINK_UP=,
 =LINK_OFF= (=node_mac.c=, not while a pledge); the sensor app sends an owed
 report on =LINK_UP=.

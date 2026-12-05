@@ -24,11 +24,11 @@
 #include <onrp/cvg/ep.h>
 
 #include "events.h"
-#include "join_client.h"
 #include "led.h"
 #include "mesh-messages_001.pb.h"
 #include "node_data.h"
 #include "node_diag.h"
+#include "node_mac.h"
 #include "sensor_app.h"
 #include "sensor_priv.h"
 
@@ -74,7 +74,7 @@ K_TIMER_DEFINE(timer, on_tick, NULL);
 
 static uint32_t interval_s(void)
 {
-	uint32_t s = join_client_report_interval_s();
+	uint32_t s = node_mac_report_interval_s();
 
 	return s != 0U ? s : DEFAULT_INTERVAL_S;
 }
@@ -107,7 +107,7 @@ static void report(void)
 	onrp_mesh_OnrpSensorReport *r = &env.payload.onrp_sensor_report;
 	struct sensor_values v;
 
-	if (!join_client_member()) {
+	if (!node_mac_member()) {
 		return;
 	}
 	sensor_read(&v);
@@ -138,7 +138,7 @@ static void event(onrp_mesh_OnrpNodeEvent_Kind kind)
 {
 	static onrp_mesh_Envelope env;
 
-	if (!join_client_member()) {
+	if (!node_mac_member()) {
 		return;
 	}
 	memset(&env, 0, sizeof(env));

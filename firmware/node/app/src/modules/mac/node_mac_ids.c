@@ -3,15 +3,18 @@
 
 /*
  * node_mac — see node_mac.h: the node's identity (the device's Long RD ID
- * until the join server gives one, the joined network's ID), and its
- * building blocks for the shell's views and bench switches.
+ * until the join server gives one, the joined network's ID), its
+ * membership, and its building blocks for the shell's views and bench
+ * switches.
  */
 
 #include <errno.h>
 
 #include <zephyr/kernel.h>
 
-#include "identity.h"
+#include <onrp/node_id.h>
+#include <onrp/node_join.h>
+
 #include "node_mac.h"
 
 static bool assoc_on = true;
@@ -20,6 +23,34 @@ bool node_mac_assoc_on(void)
 {
 	return assoc_on;
 }
+
+#if defined(CONFIG_ONRP_NODE_JOIN)
+bool node_mac_member(void)
+{
+	struct onrp_node_join_info i;
+
+	onrp_node_join_info(node_mac_node(), &i);
+	return i.joined;
+}
+
+uint32_t node_mac_report_interval_s(void)
+{
+	struct onrp_node_join_info i;
+
+	onrp_node_join_info(node_mac_node(), &i);
+	return i.report_interval_s;
+}
+#else
+bool node_mac_member(void)
+{
+	return false;
+}
+
+uint32_t node_mac_report_interval_s(void)
+{
+	return 0U;
+}
+#endif
 
 /* ---- Identity ----------------------------------------------------------------------------- */
 
@@ -32,7 +63,7 @@ uint32_t node_mac_long_id(void)
 
 int node_mac_long_id_set(uint32_t id)
 {
-	return onrp_node_identity_set(node_mac_node(), id != 0U ? id : identity_temp_long_id(), 0);
+	return onrp_node_identity_set(node_mac_node(), id != 0U ? id : onrp_node_id_temp_long_id(), 0);
 }
 
 uint32_t node_mac_network_id(void)

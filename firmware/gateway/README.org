@@ -11,5 +11,3 @@ Gateway firmware, split into a host and a radio:
   sink) comes with plan task 4.2
 
 - =Makefile= :: =make help=
-
-- Path :: What

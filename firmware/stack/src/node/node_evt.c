@@ -47,6 +47,20 @@ void node_post(struct onrp_node *n, const struct onrp_node_evt *e)
 	}
 }
 
+void onrp_node_post(struct onrp_node *n, const struct onrp_node_evt *e)
+{
+	if (n != NULL && e != NULL) {
+		node_post(n, e);
+	}
+}
+
+void onrp_node_svc_set(struct onrp_node *n, const struct onrp_node_svc *svc)
+{
+	if (n != NULL) {
+		n->svc = svc;
+	}
+}
+
 void node_link(struct onrp_node *n, enum onrp_node_link state)
 {
 	const struct onrp_node_evt e = {.type = ONRP_NODE_EVT_LINK, .link = state};
@@ -85,9 +99,22 @@ void onrp_node_evt_run(struct onrp_node *n, const struct onrp_node_evt *e)
 	const struct onrp_node_hooks *h = n != NULL && e != NULL ? n->cfg.hooks : NULL;
 	void *u = n != NULL ? n->cfg.user : NULL;
 
+	const struct onrp_node_svc *svc = n != NULL ? n->svc : NULL;
+
 	if (e != NULL && e->type == ONRP_NODE_EVT_ROUTE) {
 		route(n, e->route);
 		return;
+	}
+	/* The stack's service first: its endpoint is not the app's. */
+	if (svc != NULL && e->type == ONRP_NODE_EVT_DATA && e->msg.ep == svc->ep) {
+		struct onrp_node_msg m = e->msg;
+
+		m.data = e->buf;
+		svc->msg(svc->ctx, &m);
+		return;
+	}
+	if (svc != NULL && e->type == ONRP_NODE_EVT_LINK && svc->link != NULL) {
+		svc->link(svc->ctx, e->link);
 	}
 	if (h == NULL) {
 		return;
@@ -139,6 +166,11 @@ void onrp_node_evt_run(struct onrp_node *n, const struct onrp_node_evt *e)
 	case ONRP_NODE_EVT_MAC:
 		if (h->event != NULL) {
 			h->event(u, &e->mac);
+		}
+		break;
+	case ONRP_NODE_EVT_JOINED:
+		if (h->joined != NULL) {
+			h->joined(u, e->joined);
 		}
 		break;
 	default:

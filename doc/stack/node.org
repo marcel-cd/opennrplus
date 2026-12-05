@@ -157,6 +157,39 @@ that seals, in the node app's format (v1: one pair under Key Index 0; v2: up
 to two), so the bench boards keep theirs — and =mac/cost=. Loaded at
 =onrp_node_init()=, stored on every change (=kept=), never logged.
 
+** Identity and joining (4.5n-4)
+Moved from the node firmware with joining through routers (4.5d-2): every
+app that joins would copy them.
+
+- Identity (=<onrp/node_id.h>=) :: the EUI-64 (the recorded one, else the
+  chip's: IEEE 802c SLAP from the device ID) and the temporary Long RD ID
+  from it — a member configured with Long RD ID 0 uses that until it joins.
+  With joining: the P-256 key pair made at the first start, its fingerprint,
+  the credential (a CCS, kid the EUI-64), an opaque serial set once — all in
+  =id/rec=, the node firmware's format (boards keep their identity). The
+  serial's format and the hardware model are the product's (the app).
+- Joining (=<onrp/node_join.h>=, =CONFIG_ONRP_NODE_JOIN=) :: one join at a time
+  on its own thread (P-256 is slow; never the radio's or the MAC's work
+  queue): the node started as a pledge, the networks it may take (its own,
+  else any that announces joining; one that refuses it excluded), the
+  pledge's protocol over the join link, the end — joined, refused, failed,
+  no network in =join.search_s=, stopped. A joined pledge's keys go to the
+  node (Key Index alone), the membership to =join/net=, the join's OSCORE
+  context to =join/osc=; the node a member again. The join server's later
+  Parameter Update (5.5) over that context: the next pair, sealing with it.
+  =onrp_node_leave()= forgets it all. The node's =before_join= hook may
+  decline a join, =joined= tells how one ended (posted to the node's thread).
+- How it hears the node :: a /service/ of the node (=<onrp/node_env.h>=): the
+  CoJP endpoint's messages go to it before the app's =data= hook (a pledge's
+  join, else a member's message from the join server), and it hears the
+  link (the association that starts the pledge's protocol). Without
+  joining, an app that serves CoJP itself gets them.
+- A member's network :: =network_id= 0 for a member: the radio comes up on
+  =ONRP_NODE_NETWORK_NONE= (both parts non-zero, as the radio needs) until it
+  joins; a member that joined takes its Network ID and Long RD ID from
+  =join/net= at init. The sink: =onrp_node_join_open()= opens its window (its
+  routers follow, 4.5d-2).
+
 ** Files
 - =include/onrp/node.h= :: the API (developer page).
 - =include/onrp/node_env.h= :: the environment (not for apps).
@@ -167,7 +200,11 @@ to two), so the bench boards keep theirs — and =mac/cost=. Loaded at
 - =src/node/node_state.c= :: what is kept across restarts (keys, own cost).
 - =src/node/node_priv.h= :: the files among themselves.
 - =include/onrp/node_zephyr.h=, =src/node/zephyr/= :: Zephyr's environment
-  (=node_zephyr.c=) and store (=node_zephyr_store.c=).
+  (=node_zephyr.c=) and store (=node_zephyr_store.c=); the identity
+  (=node_id.c=, =node_id_key.c=, =<onrp/node_id.h>=); the join (=join/=,
+  =<onrp/node_join.h>=: =node_join.c= thread and calls, =node_join_run.c= one
+  join, =node_join_member.c= the membership, =node_join_store.c=,
+  =node_join_update.c= the Parameter Update).
 - =src/mac/zephyr/mac_zephyr_port.c= :: the MAC's Zephyr port.
 - =sim/src/sim_node_env.c= :: the simulator's environment.
 

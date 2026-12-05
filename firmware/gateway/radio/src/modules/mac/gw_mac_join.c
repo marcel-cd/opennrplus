@@ -41,15 +41,8 @@ static uint32_t left_s(void)
 
 void gw_mac_join_apply(void)
 {
-	uint32_t s = left_s();
-	struct onrp_mac *m = gw_mac_lock();
-	int err;
+	int err = onrp_node_join_open(gw_mac_node(), left_s()); /* kept across a restart */
 
-	if (m == NULL) {
-		return; /* applied at the next start */
-	}
-	err = onrp_mac_join_open(m, s);
-	gw_mac_unlock();
 	if (err) {
 		LOG_WRN("joining not applied (%d)", err);
 	}
