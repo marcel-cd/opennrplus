@@ -5,7 +5,9 @@
  * @brief  MQTT client module.
  *
  * Subscribes: NET_EVENT_UP, NET_EVENT_DOWN
- * Publishes:  MQTT_EVENT_CONNECTED, MQTT_EVENT_DISCONNECTED
+ * Publishes:  BROKER_EVENT_CONNECTED, BROKER_EVENT_DISCONNECTED (a
+ *             session ended), BROKER_EVENT_CONNECT_FAILED (an attempt
+ *             failed without a session, once per attempt)
  *
  * The client starts only when NET_UP fires; retries on drop. Broker URI,
  * credentials, and gateway code come from Kconfig.
@@ -22,7 +24,8 @@ esp_err_t mqtt_init(void);
 bool      mqtt_is_connected(void);
 
 /**
- * Publish JSON to "tb/{gw}/<suffix>" where {gw} = CONFIG_ONRP_GW_CODE.
+ * Publish JSON to "tb/{gw}/<suffix>" where {gw} is the gateway's code
+ * (the one its cloud gave it, identity.h).
  * Copied and queued, never waiting on the network (mqtt_pub.c): 0, or -1
  * if not connected, too long or the queue is full. QoS 1, retain=0, no
  * ACK awaited.
@@ -81,10 +84,10 @@ typedef void (*mqtt_data_handler_t)(const char   *topic,
 
 /**
  * Register interest in `tb/<gateway>/<suffix>` (e.g. suffix
- * "dev/+/flow"). The mqtt module fills in the gateway serial — the
+ * "dev/+/flow"). The mqtt module fills in the gateway's code — the
  * same one publishes use — and (re-)issues the SUBSCRIBE every time
  * the broker session connects, so callers know nothing about
- * reconnects or re-enrols (a new serial applies on the next connect).
+ * reconnects or a new cloud (a new code applies on the next connect).
  *
  * Static, no unsubscribe path. The `suffix` and `user` pointers must
  * remain valid for the lifetime of the program (typically a string

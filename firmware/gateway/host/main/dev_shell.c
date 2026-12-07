@@ -9,7 +9,7 @@
  * who tries to enable ONRP_DEV_SHELL alongside ONRP_GW_RELEASE.
  *
  * Command groups (all gated to dev builds), one file each:
- *   dev_shell_cloud.c   enrol, info, reset-enrol, restart, nvs-dump
+ *   dev_shell_cloud.c   cloud, info, restart, nvs-dump
  *   dev_shell_ping.c    ping <addr> [count]
  *   dev_shell_radio.c   radio-reset, radio-link, radio-net, radio-supervise
  *

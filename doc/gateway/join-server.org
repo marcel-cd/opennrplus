@@ -20,6 +20,11 @@ and out), on the join library (=firmware/join=, the PSA backend on ESP-IDF's
 mbedTLS).
 
 ** What it holds
+All of it belongs to the network of the gateway's cloud: when the gateway
+leaves that cloud (=doc/cloud/gateways.org=) the registry, the OSCORE
+contexts, the log's entries and the cloud's join key are wiped and both
+windows closed. Its own join key stays.
+
 - The network's join key pair :: - /Where/: the cloud's in the NetworkConfig
     (=join.net=, plan 3.4c), else its own in NVS =join/sk=
   - /Note/: what pledges pin (K1). A gateway of a cloud uses the network's, so

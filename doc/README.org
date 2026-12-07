@@ -57,6 +57,10 @@ doc/
   configuration cloud → gateway → radio (C2): the retained =NetworkConfig=,
   the admin API to change it, the bench test
 
+- [[file:cloud/gateways.org][cloud/gateways.org]] :: Adding a gateway
+  (G1): found in the LAN and added with a click, a pairing code from
+  another network, a board replaced; how it works and what protects it
+
 - [[file:cloud/cojp.org][cloud/cojp.org]] :: The CoJP join, cloud side: the way
   of a Join Request, OSCORE keys and identities, claim states, the Join
   Response with the OpenNR+ parameters (keys, Network ID, Long RD ID)
@@ -150,7 +154,7 @@ doc/
   (WebAssembly), its commands and events
 
 - [[file:plans/01_gateway/status.org][plans/01_gateway/]] :: Plan: demo
-  gateway (nRF9151 DK + Olimex ESP32-PoE-ISO), single-operator cloud with the
+  gateway (nRF9151 DK + Olimex ESP32-POE2), single-operator cloud with the
   CoJP join server, Thingy:91 X nodes and a router; one and two hops, end to
   end
 

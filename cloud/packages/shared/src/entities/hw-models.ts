@@ -22,7 +22,7 @@ export const HW_MODELS: ReadonlyArray<HwModelDef> = [
   {
     code: 1,
     slug: 'Gateway-DK-PoE',
-    description: 'nRF9151 DK radio + Olimex ESP32-PoE-ISO host',
+    description: 'nRF9151 DK radio + Olimex ESP32-POE2 host',
     kind: 'gateway',
   },
   { code: 64, slug: 'Node-Thingy91X', description: 'Thingy:91 X (nRF9151)', kind: 'node' },

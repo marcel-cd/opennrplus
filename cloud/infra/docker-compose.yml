@@ -6,7 +6,7 @@
 # the stack can run next to other local Postgres / Mosquitto instances;
 # data lives in ./data (gitignored).
 # Run infra/ca/make-dev-ca.sh first: Mosquitto's mTLS listener needs its
-# certificates.
+# certificates and the revocation list.
 name: opennrplus-cloud
 
 services:
@@ -33,6 +33,9 @@ services:
     image: eclipse-mosquitto:2
     container_name: opennrplus-mosquitto
     restart: unless-stopped
+    # Starts mosquitto and makes it read the revocation list (ca/crl.pem)
+    # again whenever the backend rewrote it.
+    entrypoint: ["/bin/sh", "/mosquitto/run.sh"]
     # 1883 = backend service connection, anonymous: loopback only.
     # 8883 = mTLS gateway listener (reachable from the LAN); client certs
     #        chain to the dev IoT CA. Host side: MQTT_PORT / MQTT_TLS_PORT
@@ -43,6 +46,7 @@ services:
     volumes:
       - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - ./acl.conf:/mosquitto/config/acl.conf:ro
+      - ./mosquitto-run.sh:/mosquitto/run.sh:ro
       - ./ca:/mosquitto/ca:ro
       - ./data/mosquitto/data:/mosquitto/data
       - ./data/mosquitto/log:/mosquitto/log

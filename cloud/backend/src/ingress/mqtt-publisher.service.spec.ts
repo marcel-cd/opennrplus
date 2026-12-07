@@ -88,3 +88,23 @@ describe('MqttPublisherService — roster', () => {
     );
   });
 });
+
+describe('MqttPublisherService — a gateway that is gone', () => {
+  it('clears what the cloud left retained for it', () => {
+    const sent: Array<{ topic: string; octets: number; retain?: boolean }> = [];
+    const svc = new MqttPublisherService();
+    Object.assign(svc, {
+      client: {
+        publish: (topic: string, bytes: Buffer, opts: { retain?: boolean }) =>
+          sent.push({ topic, octets: bytes.length, retain: opts.retain }),
+      },
+    });
+    svc.clearRetained('GW-01');
+    // Empty and retained: the broker forgets the topic.
+    expect(sent).toEqual([
+      { topic: 'tb/GW-01/network', octets: 0, retain: true },
+      { topic: 'tb/GW-01/devices/roster', octets: 0, retain: true },
+      { topic: 'tb/GW-01/gw/settings', octets: 0, retain: true },
+    ]);
+  });
+});

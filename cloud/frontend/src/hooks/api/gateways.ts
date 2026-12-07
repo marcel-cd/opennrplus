@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type {
-  ClaimGatewayInput,
   Gateway,
   GatewayAudit,
   ReorderGatewaysInput,
@@ -13,11 +12,12 @@ import { useEffect } from 'react';
 import { api } from '../../lib/api.js';
 import { getSocket } from '../../lib/socket.js';
 
-const key = ['gateways'] as const;
+export const gatewaysKey = ['gateways'] as const;
+const key = gatewaysKey;
 
 /**
  * Patches the gateway caches from the realtime `gateway:update` /
- * `gateway:remove` pushes (heartbeats, claim / enrol / release, edits), so
+ * `gateway:remove` pushes (heartbeats, added / released, edits), so
  * the Gateways page needs no poll. Mounted by the hooks below, so no
  * listener stays behind once nothing observes the list.
  */
@@ -73,15 +73,6 @@ export function useGateway(id: string | undefined) {
     queryKey: [...key, id],
     queryFn: () => api.get<Gateway>(`/gateways/${id}`),
     enabled: !!id,
-  });
-}
-
-/** Claim by serial + claim token; the cloud checks them against its gateway registry. */
-export function useClaimGateway() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: ClaimGatewayInput) => api.post<Gateway>('/gateways/claim', input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
   });
 }
 

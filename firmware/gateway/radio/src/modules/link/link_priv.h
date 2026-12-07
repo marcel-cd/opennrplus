@@ -8,7 +8,9 @@
  *   link.c    init, the link work queue, frame dispatch, counters
  *   uart.c    async UART: DMA buffers, RX ring, link_send()
  *   slip.c    SLIP + CRC-16 framing (encode, decode)
- *   ctrl.c    control frames (`?M`/`!M`, `?V`/`!V`, `!F`) and `!H`
+ *   ctrl.c    control frames (`?M`/`!M`, `?V`/`!V`, `!F`, `!J`, `!K`)
+ *   hb.c      `!H` the heartbeat
+ *   mac_cfg.c `!C` the MAC configuration (rule C2)
  *   airtime.c `!A` the airtime policies (plan 4.7)
  *   settings.c `!S` the settings (plan 4.10b)
  *   diag.c    `?D` / `!D` diagnostics (plan 6.2)
@@ -26,7 +28,7 @@
 
 #include "link.h"
 
-#define FRAME_MAX    CONFIG_ONRP_RADIO_LINK_FRAME_MAX
+#define FRAME_MAX    LINK_FRAME_MAX
 #define CRC_LEN      2U
 /* Worst case every byte escaped, plus two END delimiters. */
 #define TX_ENC_MAX   (2U * (FRAME_MAX + CRC_LEN) + 2U)
@@ -73,10 +75,13 @@ void link_slip_decode_byte(uint8_t b);
 
 /* ---- ctrl.c ------------------------------------------------------------------- */
 
-void link_ctrl_init(void);
 void link_ctrl_on_query(const uint8_t *f, size_t len);
 void link_ctrl_on_reply(const uint8_t *f, size_t len);
-/* Start the periodic `!H`. */
+
+/* ---- hb.c --------------------------------------------------------------------- */
+
+/* Its work and the tybus events it follows; then start the periodic `!H`. */
+void link_hb_init(void);
 void link_hb_start(void);
 
 /* ---- mac_cfg.c ---------------------------------------------------------------- */

@@ -2,15 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * mac_cfg.c — `!C` from the host: the cloud's MAC configuration (rule C2,
- * plan 2.4, 4.5d-3a; doc/gateway/host-link.org), numbered, never by name:
+ * mac_cfg.c — `!C` from the host: the network's MAC configuration (rule
+ * C2, plan 2.4, 4.5d-3a; doc/gateway/host-link.org), numbered, never by
+ * name:
  *
  *   '!' 'C' MacConfig (proto/mac-config_001.proto, encoded)
  *
- * The fields the operator set, its version that of the cloud's
- * NetworkConfig; one frame (a valid one is at most ONRP_MAC_CFG_PB_MAX
- * octets). Kept as it came and handed on (LINK_EVENT_MAC_CFG); the MAC
- * side decodes, checks and applies it.
+ * Every field, as the host worked it out (its starting values with the
+ * cloud's changes on top), under the cloud's version; one frame (a valid
+ * one is at most ONRP_MAC_CFG_PB_MAX octets). Without a MacConfig: the
+ * host has none. Kept as it came and handed on (LINK_EVENT_MAC_CFG); the
+ * MAC side decodes, checks and applies it (mac/gw_mac_cfg.c).
  */
 
 #include <string.h>
@@ -54,7 +56,9 @@ int link_mac_cfg_get(uint8_t *out, size_t cap)
 
 	k_mutex_lock(&lock, K_FOREVER);
 	n = last_len;
-	if (n > (int)cap) {
+	if (out == NULL) {
+		/* its length only */
+	} else if (n > (int)cap) {
 		n = -1;
 	} else if (n > 0) {
 		memcpy(out, last, (size_t)n);

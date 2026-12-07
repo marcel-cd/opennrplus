@@ -11,8 +11,8 @@
 #include "dev_shell.h"
 #include "hosts_override/hosts_override.h"
 #include "time_sync/time_sync.h"
-#include "cloud/auto_enrol.h"
-#include "cloud/reenrol_guard.h"
+#include "cloud/hello.h"
+#include "cloud/standing.h"
 #include "modules/net/net.h"
 #include "modules/mqtt/mqtt.h"
 #include "modules/boot_event/boot_event.h"
@@ -24,6 +24,7 @@
 #include "modules/device_roster/device_roster.h"
 #include "modules/join_server/join_server.h"
 #include "modules/net_config/net_config.h"
+#include "modules/setup_page/setup_page.h"
 #include "modules/slip_fleet/slip_fleet.h"
 
 #include "esp_err.h"
@@ -71,7 +72,8 @@ esp_err_t app_init(void)
 	/* Modules — each subscribes to the bus with its own state table.
 	 * Runtime coupling happens via events:
 	 *   net       publishes NET_UP/DOWN
-	 *   mqtt      subscribes to NET_*, publishes BROKER_CONNECTED/DISCONNECTED
+	 *   mqtt      subscribes to NET_*, publishes BROKER_CONNECTED/DISCONNECTED/
+ *             CONNECT_FAILED
 	 *   gw_status subscribes to BROKER_*, publishes GatewayStatusUplink */
 	ESP_ERROR_CHECK(mqtt_init());
 	ESP_ERROR_CHECK(gw_status_init());
@@ -80,13 +82,14 @@ esp_err_t app_init(void)
 	ESP_ERROR_CHECK(boot_event_init());
 	ESP_ERROR_CHECK(time_sync_init());
 
-	/* Auto-enrol — armed iff ONRP_DEV_AUTO_ENROL_* are non-empty.
-	 * Subscribes to NET_UP before net_init() fires it. */
-	ESP_ERROR_CHECK(auto_enrol_init());
+	/* The gateway's key and fingerprint, mDNS, and — without a
+	 * certificate — the hello task: it finds a cloud and asks to be
+	 * added there. Subscribes to NET_UP before net_init() fires it. */
+	ESP_ERROR_CHECK(hello_init());
 
-	/* Re-claim auto-recovery — wipes cert + reboots after a streak of
-	 * broker rejections. */
-	ESP_ERROR_CHECK(reenrol_guard_init());
+	/* An added gateway asks its cloud where it stands: when the broker
+	 * keeps failing, a minute after the start and once a day. */
+	ESP_ERROR_CHECK(standing_init());
 
 	/* Host ↔ radio SLIP transport on UART2, independent of the IP
 	 * transports. Up before net_init() so the boot-time `?M` reply lands
@@ -107,14 +110,19 @@ esp_err_t app_init(void)
 
 	/* net_config: the cloud's NetworkConfig (tb/<gw>/network) in NVS, to
 	 * the radio as `!F` (Network ID, our Long RD ID, MAC keys, channel)
-	 * and `!C` (MAC configuration keys) on SLIP_LINK_ALIVE, `?F` and
-	 * every change. The dev shell `radio-net set` sets the network part
-	 * by hand. */
+	 * and `!C` (the whole MAC configuration: the host's starting values
+	 * with the cloud's changes on top, rule C2) on SLIP_LINK_ALIVE, `?F`
+	 * and every change. The dev shell `radio-net set` sets the network
+	 * part by hand. */
 	ESP_ERROR_CHECK(net_config_init());
 
 	/* The join server (plan 2.5): pledges on the CoJP endpoint, without
 	 * the cloud. After slip_bridge, device_roster and net_config. */
 	ESP_ERROR_CHECK(join_server_init());
+
+	/* The setup page: opened by the gateway's button, held (the join
+	 * server's BUTTON_EVENT_HELD). */
+	ESP_ERROR_CHECK(setup_page_init());
 
 	ESP_ERROR_CHECK(net_init());   /* last: starts transport(s); fires events. */
 

@@ -1,21 +1,16 @@
 #+OPTIONS: ^:{}
 * OpenNR+ gateway hardware
-First gateway: nRF9151 DK (radio) + Olimex ESP32-PoE-ISO (host) in a
+First gateway: nRF9151 DK (radio) + Olimex ESP32-POE2 (host) in a
 3D-printed enclosure. Wiring, power path and board variants are recorded here;
 the plan is =doc/plans/01_gateway/=.
 
 ** Boards
-- Olimex ESP32-POE2 (ordered 2026-11-27, replaces the ISO) :: - /Variant /
-    revision/: ESP32-WROVER-E (4 MB flash, 8 MB PSRAM)
+- Olimex ESP32-POE2 :: - /Variant / revision/: ESP32-WROVER-E (4 MB flash,
+    8 MB PSRAM); revision /to record/ (printed on the PCB)
   - /Notes/: PoE output up to 25 W, enough to feed the DK as well; *not
-    isolated* (USB isolator when debugging on PoE). GPIO16/17 are taken by the
-    PSRAM: the UEXT pin plan below is redone when it arrives.
-- Olimex ESP32-PoE-ISO (until the POE2 arrives) :: - /Variant / revision/:
-    ESP32-WROOM-32D (4 MB flash, no PSRAM); revision /to record/ (printed on
-    the PCB)
-  - /Notes/: Latest revision O. Ethernet PHY LAN8710A (RMII, clock out on
-    GPIO17; GPIO0 on WROVER). Olimex provides files for a 3D-printed case:
-    =HARDWARE/3D printed case= in their GitHub repo.
+    isolated* (USB isolator when debugging on PoE). Ethernet PHY LAN8710A
+    (RMII, clock out of GPIO0). GPIO16 and GPIO17 are the PSRAM's: UEXT pin
+    5 is GPIO33.
 - nRF9151 DK :: - /Variant / revision/: /to record:/ board revision, board
     controller firmware
   - /Notes/: VDD_GPIO default 1.8 V. No physical switch (unlike the nRF9160
@@ -39,7 +34,7 @@ supply line between the boards* (UEXT 1, +3.3 V, stays open).
   - /Signal/: RX radio → host
   - /Direction/: nRF out → ESP in
   - /nRF9151 DK/: P0.02, Arduino D2 (uart1 TX)
-- 5 :: - /Olimex/: GPIO16 (WROOM only, 2.2k pull-up)
+- 5 :: - /Olimex/: GPIO33
   - /Signal/: CTS host ← nRF RTS
   - /Direction/: nRF out → ESP in
   - /nRF9151 DK/: P0.06, Arduino D6 (uart1 RTS)
@@ -55,8 +50,8 @@ supply line between the boards* (UEXT 1, +3.3 V, stays open).
   - /Signal/: not connected
 
 Why these pins: - *Olimex inputs:* the inputs (RX, CTS) sit on pins with no
-boot function: GPI36, and GPIO16, which is free on the WROOM (WROVER uses it
-for PSRAM). The pull-ups make CTS read “not clear” while the nRF is in
+boot function: GPI36 and GPIO33 (UEXT pin 5; GPIO16 is the PSRAM's on this
+module). The pull-ups make CTS read “not clear” while the nRF is in
 reset. - *Olimex reset:* GPIO13 has a pull-up and no boot glitch, so the nRF
 keeps running while the ESP boots. - *Olimex TX away from RX:* the first plan
 had host TX on UEXT 3, right next to RX (UEXT 4) in the flat cable. Measured
@@ -76,17 +71,16 @@ they are. - *Levels:* both sides run at 3.3 V once the DK's VDD_GPIO is set to
 despite the setting. If it stays at 1.8 V, a level shifter is needed.
 
 ** Power
-The Olimex +5 V and +3.3 V outputs together deliver at most *2 W (0.4 A at 5
-V)*, including the 3.3 V output (Olimex pinout). That is for everything the
-Olimex powers itself, ESP32 and Ethernet included.
+The ESP32-POE2's PoE converter delivers up to 25 W (802.3at), with 5 V for
+external circuits beside its 12 V / 24 V output. Whether its 5 V output
+carries the DK through the DECT transmit peaks is to be measured.
 
 - (a) :: - /Feeds the DK from/: Olimex +5 V
-  - /Note/: Only if the measurement leaves clear headroom; unlikely with DECT
-    TX peaks
+  - /Note/: One cable; if the measurement leaves clear headroom
 - (b) :: - /Feeds the DK from/: its own 5 V USB supply
   - /Note/: Two supplies, the gateway needs a socket next to the PoE switch
 - (c) :: - /Feeds the DK from/: a PoE splitter (5 V, ≥ 2 A) feeding both
-  - /Note/: One cable; gives up the Olimex isolation
+  - /Note/: One cable, a second converter
 
 Measured: /to do/ (Olimex with Ethernet up; DK as FT, RX on, TX bursts).
 Chosen: /to do/.

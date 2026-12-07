@@ -29,7 +29,9 @@ gitignored). The radio's shell is on VCOM0 (`make radio-monitor`):
 `link stats | cfg | fleet | test`, `mac status | children | release |
 move | send | send-q1 | cfg | set` (`mac move [channel]`: the cell changes
 its channel without a break, plan 4.5e; `mac send-q1`: with QoS 1, plan
-4.5f) (the FT, started by a complete `!F`, keys from it;
+4.5f) (the FT, started once the host gave both a usable `!F` — keys from
+it — and the whole MAC configuration, `!C`; `mac status` and `link cfg` say
+which one is missing;
 `mac send <long_id|eui64> <text>` / `send-len` send data to a child
 through DLC + CVG; data from children goes to the host as `M` frames,
 `D` frames from the host go down — layouts in doc/stack/dlc.org and
@@ -49,22 +51,56 @@ the radio was built with, plan 4.10b; version 8 `!C` / `!S` as numbered
 protobuf settings, `onrp.cfg.MacConfig`, and `!A` with each policy's id,
 plan 4.5d-3a; version 9 QoS 1: `M` / `D` on the endpoint 0x1C72, plan
 4.5f; version 10 frames of up to 1536 octets — a message of 1500, plan
-4.8): only then do the beacons announce joining and the FT
+4.8; version 11 `!C` as the whole MAC configuration, the radio has none of
+its own, plan 2.8): only then do the beacons announce joining and the FT
 take pledges (`mac status`: `joining open, … s left`). The operator
 opens joining from the UI too (Remote, plan 3.4d2: `tb/<gw>/join/cmd`,
 an unknown node waits as pending until approved); `join close` closes
 both. The
-radio's network (`!F`) and MAC configuration (`!C`) come from the
-cloud's retained `NetworkConfig` (`modules/net_config`,
-doc/cloud/network-config.org); `radio-net set` is for a bench without
-cloud and is replaced by the next `NetworkConfig`.
+radio's network (`!F`) comes from the cloud's retained `NetworkConfig`
+(`modules/net_config`, doc/cloud/network-config.org); `radio-net set` is
+for a bench without cloud and is replaced by the next `NetworkConfig`.
+
+The host is the master of the MAC configuration (rule C2): it holds the
+starting values (the settings file's `CONFIG_ONRP_CFG_*`, which the
+radio's build does not take), puts the cloud's changes on top in one
+place (`modules/net_config/net_config_cfg.c`; the join server takes it
+from there) and sends the radio every field as `!C` — always, also
+without a cloud. The radio has no values of its own and keeps its MAC
+down without it. The link's heartbeat period and frame size are no
+settings: constants next to the link version (the radio's `link.h`, the
+host's `slip_bridge.h`). `make host-test` checks that path too (`t_cfg`,
+`t_initial`: they need the host built).
+
+## Cloud
+
+A gateway without a certificate says hello to a cloud until an operator
+adds it there (G1, plan 2.7, `doc/cloud/gateways.org`; `host/main/cloud/`:
+`hello*.c`, `discover.c`): the address from a pairing code first, then
+`CONFIG_ONRP_CLOUD_URL` (a maker's), then the cloud that announces
+`_opennrplus._tcp` in the LAN. The answer brings its certificate and its
+code (`identity_get_code()`: the root of its topics; never built in).
+Shell: `cloud` (state, fingerprint, code, its cloud), `cloud check`,
+`cloud forget`, `cloud pair <address> <code>`. BUT1 held for 3 s opens
+the setup page (`modules/setup_page`, `http://onrp-gw-xxxxxx.local/`) for
+ten minutes; a short press opens joining as before. Never log a pairing
+code.
+
+Once added, the gateway asks its cloud where it stands (`hello_check()`,
+`cloud/standing.c`: three failed broker connections, a minute after
+start, daily; plan 3.5): not listed there any more, it forgets and says
+hello again. It keeps the CA of the cloud that added it and takes
+certificates from that one only (`enrol_pin.c`) until a person lets it go
+(Disconnect, `cloud forget`, a pairing code). Every forget publishes
+`CLOUD_EVENT_FORGOTTEN`: a module that holds anything of the cloud's
+network clears it there (net_config, device_roster, join_server, mqtt).
+Native tests of that logic: `make host-test`.
 
 ## Hardware
 
 | Board | Notes |
 |---|---|
-| Olimex ESP32-PoE-ISO, WROOM-32D (now) | 4 MB flash, no PSRAM. Ethernet: internal EMAC + LAN8710A. Radio UART + nRF reset on UEXT. |
-| Olimex ESP32-POE2 (next) | WROVER-E, 8 MB PSRAM; GPIO16/17 are PSRAM — the radio pin plan changes. |
+| Olimex ESP32-POE2, WROVER-E | 4 MB flash, 8 MB PSRAM (on). Ethernet: internal EMAC + LAN8710A, clock out of GPIO0. Radio UART + nRF reset on UEXT; CTS on GPIO33 (GPIO16/17 are the PSRAM's). |
 | nRF9151 DK | Radio. uart1 on Arduino D2/D3/D6/D7, VDD_GPIO 3.3 V. |
 
 Wiring and power: `hardware/gateway/README.org`. Pins in code:
@@ -92,8 +128,9 @@ Wiring and power: `hardware/gateway/README.org`. Pins in code:
   in the host shell first.
 - **The modem firmware (`mfw-nr+*`) never goes into the tree**;
   `make radio-modem-flash` takes it from the repo root or ~/Downloads.
-- **Without PSRAM, RAM is tight**: Wi-Fi and BLE stay off; no new
-  large static buffers without checking `make host-size`. A node's
+- **RAM**: the PSRAM is part of the heap (blocks under 4 KiB stay
+  internal); internal RAM is still the scarce one: no new large static
+  buffers without checking `make host-size`. A node's
   message (up to 1500 octets) is a callback field in the cloud envelopes:
   encode it from, decode it into the link frame (`mesh_relay.c`,
   `mesh_down.c`) — never a static field of that size.

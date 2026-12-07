@@ -5,10 +5,10 @@ Guidance for Claude Code when working in `cloud/`. The repo rules in
 
 ## Project
 
-The OpenNR+ cloud: gateway enrolment, the network's policy and record
-(node registry, approvals, the roster to the gateways; the join itself
-runs at the gateways' join servers, `../doc/cloud/cojp.org`) and the
-operator UI. One operator account, one network, no tenants, no master
+The OpenNR+ cloud: adding gateways (`../doc/cloud/gateways.org`), the
+network's policy and record (node registry, approvals, the roster to the
+gateways; the join itself runs at the gateways' join servers,
+`../doc/cloud/cojp.org`) and the operator UI. One operator account, one network, no tenants, no master
 view, no product modules, no OTA, no HSM. Plan and scope:
 `../doc/plans/01_gateway/detail.org`, section 3.
 
@@ -29,7 +29,7 @@ admin API `/api/admin/network`), not in the enrol response.
 | `backend/` | NestJS + Fastify + Drizzle, `/api/*`. |
 | `frontend/` | Vite + React + TanStack Router / Query, English only: Home, Nodes (adding them), Gateways, Network (overview, mesh, traffic, airtime, settings, security, diagnostics), Problems (plan 6.3). |
 | `packages/shared/` | `@opennrplus/shared` — Zod schemas, MQTT topic builders, protobuf codecs (generated bindings in `src/proto/generated/`). |
-| `tools/factory-cli/` | Gateway / node registry tool (direct Postgres). |
+| `tools/factory-cli/` | Node registry tool (direct Postgres). |
 | `tools/mqtt-tap/` | Decodes the MQTT bus to JSON. |
 | `infra/` | docker-compose (Postgres, Mosquitto), Mosquitto config + ACL, dev CA bootstrap. |
 
@@ -58,17 +58,23 @@ path `/api/realtime`) to the backend on :3000.
   `db:generate`, hand-edit the output, keep the journal in step.
 - **Auth surfaces.** Operator UI → `OperatorGuard` (Better-Auth session
   cookie; sign-up disabled, the account is seeded from `OPERATOR_*` at
-  boot). Registry (`/api/admin/registry/*`) → `PlatformAdminGuard`
-  (bearer `PLATFORM_ADMIN_TOKEN`). Gateway enrol → the (serial, claim
-  token) pair.
-- **Audit security-relevant events** through `gateway_audit` (claim,
-  enrol, release, online / offline, spoof_attempt, node release /
+  boot). Node registry and network admin (`/api/admin/*`) →
+  `PlatformAdminGuard` (bearer `PLATFORM_ADMIN_TOKEN`). A gateway's hello
+  (`POST /api/gateways/hello`) → no session: a pairing code, or a direct
+  connection from the LAN and an operator's Add (G1).
+- **Audit security-relevant events** through `gateway_audit` (added,
+  replaced, released, online / offline, spoof_attempt, node release /
   unprovision, …), with the operator's user id for operator actions.
+- **A gateway's certificate is revoked** at its release, at a board's
+  replacement and at a renewal (`gateways/revocation.service.ts`): the
+  signed list (CRL) goes to `MQTT_CRL_PATH`, the dev broker re-reads it
+  (`infra/mosquitto-run.sh`), and the gateway's session is ended by a
+  connection with its client ID (`broker-session.service.ts`).
 - **Time is UTC**: `timestamptz` in the DB, UTC on the wire.
 - **Keys are generated, never committed**: the dev CA by
-  `infra/ca/make-dev-ca.sh`, network keys by the backend at the first
-  enrol; a node makes its own key pair (K1), the lab tool registers only
-  its public key.
+  `infra/ca/make-dev-ca.sh`, network keys by the backend when the first
+  gateway is added; a node makes its own key pair (K1), the lab tool
+  registers only its public key.
 - **Comments explain why**, short, no emoji. Cite ETSI TS 103 636 clauses
   where a field or procedure comes from the spec.
 

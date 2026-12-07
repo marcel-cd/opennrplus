@@ -13,10 +13,7 @@
  *                          up to 256 octets, CVG segments): in the answer
  *                          to its next uplink or its next listen occurrence
  *   mac send-len <long_id|eui64> <n>  n generated octets the same way
- *   mac cfg                the MAC configuration (C2) by key
- *   mac set <key> <value>  change one key; applies at once (C2). The
- *                          channel comes from `!F` (radio.channel is
- *                          replaced at the next start).
+ *   mac cfg, mac set       the MAC configuration (C2): gw_mac_cfg_shell.c
  */
 
 #include <errno.h>
@@ -32,6 +29,7 @@
 
 #include "gw_data.h"
 #include "gw_mac.h"
+#include "gw_mac_shell.h"
 #include "link.h"
 
 static int cmd_status(const struct shell *sh, size_t argc, char **argv)
@@ -42,7 +40,7 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 	ARG_UNUSED(argc);
 	ARG_UNUSED(argv);
 	if (!gw_mac_running()) {
-		shell_print(sh, "MAC down (no complete `!F` yet — 'link cfg')");
+		gw_mac_shell_waits(sh); /* `!F`, `!C` or both */
 	}
 	if (gw_mac_status(&st) != 0) {
 		return -ENODEV;
@@ -226,54 +224,6 @@ static int cmd_send_len(const struct shell *sh, size_t argc, char **argv)
 	return send_to(sh, argv[1], sdu, n);
 }
 
-static int cmd_cfg(const struct shell *sh, size_t argc, char **argv)
-{
-	const struct onrp_mac_cfg *c = gw_mac_cfg();
-	const char *k;
-	int32_t v;
-
-	ARG_UNUSED(argc);
-	ARG_UNUSED(argv);
-	for (unsigned int i = 0; (k = onrp_mac_cfg_key_name(i)) != NULL; i++) {
-		if (onrp_mac_cfg_key_get(c, k, &v) == 0) {
-			shell_print(sh, "%-34s %d", k, (int)v);
-		}
-	}
-	return 0;
-}
-
-static int cmd_set(const struct shell *sh, size_t argc, char **argv)
-{
-	struct onrp_mac_cfg *c = gw_mac_cfg();
-	struct onrp_mac_cfg old = *c;
-	const char *why = NULL;
-	char *end;
-	long v = strtol(argv[2], &end, 0);
-
-	ARG_UNUSED(argc);
-	if (*argv[2] == '\0' || *end != '\0') {
-		shell_error(sh, "not a number: %s", argv[2]);
-		return -EINVAL;
-	}
-
-	int err = onrp_mac_cfg_key_set(c, argv[1], (int32_t)v);
-
-	if (err == -ENOENT) {
-		shell_error(sh, "unknown key %s ('mac cfg' lists them)", argv[1]);
-		return err;
-	}
-	if (err == 0) {
-		err = gw_mac_cfg_apply(&why);
-	}
-	if (err) {
-		*c = old;
-		shell_error(sh, "refused: %s", why ? why : "value out of range");
-		return err;
-	}
-	shell_print(sh, "%s = %ld", argv[1], v);
-	return 0;
-}
-
 SHELL_STATIC_SUBCMD_SET_CREATE(mac_cmds,
 			       SHELL_CMD(status, NULL, "FT state, channel, counters", cmd_status),
 			       SHELL_CMD(children, NULL, "children and their allocations", cmd_children),
@@ -288,8 +238,9 @@ SHELL_STATIC_SUBCMD_SET_CREATE(mac_cmds,
 					     cmd_send_q1, 3, 16),
 			       SHELL_CMD_ARG(send-len, NULL, "<long_id|eui64> <n>: n generated octets",
 					     cmd_send_len, 3, 0),
-			       SHELL_CMD(cfg, NULL, "the configuration (C2) by key", cmd_cfg),
-			       SHELL_CMD_ARG(set, NULL, "<key> <value>: change one key", cmd_set, 3, 0),
+			       SHELL_CMD(cfg, NULL, "the configuration (C2) by key", gw_mac_shell_cfg),
+			       SHELL_CMD_ARG(set, NULL, "<key> <value>: change one key",
+					     gw_mac_shell_set, 3, 0),
 			       SHELL_SUBCMD_SET_END);
 
 SHELL_CMD_REGISTER(mac, &mac_cmds, "OpenNR+ MAC FT (doc/stack/mac.org)", cmd_status);

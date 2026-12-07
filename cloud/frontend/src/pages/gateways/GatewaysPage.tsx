@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link } from '@tanstack/react-router';
+import { FoundNotice } from '../../components/gateway/FoundNotice.js';
 import { IconPlus } from '../../components/ui/Icons.js';
 import { LiveMark } from '../../components/ui/Live.js';
 import { Card, Empty, Page, Status } from '../../components/ui/Page.js';
@@ -35,6 +36,7 @@ export function GatewaysPage() {
         </>
       }
     >
+      <FoundNotice />
       <Card flush>
         {rows.length === 0 ? (
           <Empty title={gateways.isLoading ? 'Loading…' : 'No gateway yet'}>
@@ -79,9 +81,7 @@ export function GatewaysPage() {
                         <span className="sub mono">{g.code}</span>
                       </td>
                       <td>
-                        {!g.enrolledAt ? (
-                          <Status tone="warn">Claimed, not enrolled</Status>
-                        ) : gatewayOnline(g) ? (
+                        {gatewayOnline(g) ? (
                           <Status tone="ok">Online</Status>
                         ) : (
                           <Status tone="err">Offline</Status>

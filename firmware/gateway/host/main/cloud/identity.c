@@ -12,14 +12,9 @@
 
 static const char *TAG = "identity";
 
-esp_err_t identity_get_serial(char *out, size_t out_size)
+esp_err_t identity_get_code(char *out, size_t out_size)
 {
-	return config_get_str(CFG_FACTORY_SERIAL, out, out_size, NULL);
-}
-
-esp_err_t identity_get_claim_token(char *out, size_t out_size)
-{
-	return config_get_str(CFG_FACTORY_CLAIM_TOKEN, out, out_size, NULL);
+	return config_get_str(CFG_GW_CODE, out, out_size, NULL);
 }
 
 esp_err_t identity_get_cert_pem(void *out, size_t out_size, size_t *written)
@@ -53,21 +48,45 @@ esp_err_t identity_get_broker_port(uint16_t *out)
 	return ESP_OK;
 }
 
+esp_err_t identity_get_cloud_url(char *out, size_t out_size)
+{
+	return config_get_str(CFG_CLOUD_URL, out, out_size, NULL);
+}
+
+esp_err_t identity_set_cloud_url(const char *url)
+{
+	if (!url || !*url) {
+		return ESP_ERR_INVALID_ARG;
+	}
+	return config_set_str(CFG_CLOUD_URL, url);
+}
+
+bool identity_has_pin(void)
+{
+	size_t sz = 0;
+
+	return config_blob_size(CFG_CLOUD_CHAIN_PEM, &sz) == ESP_OK && sz > 0;
+}
+
 bool identity_is_enrolled(void)
 {
 	size_t sz = 0;
-	if (config_blob_size(CFG_CLOUD_CERT_PEM, &sz) != ESP_OK) return false;
-	return sz > 0;
+	char code[17] = {0};
+
+	if (config_blob_size(CFG_CLOUD_CERT_PEM, &sz) != ESP_OK || sz == 0) {
+		return false;
+	}
+	/* A certificate without a code is not one of a cloud that named
+	 * this gateway: it says hello and gets both. */
+	return identity_get_code(code, sizeof(code)) == ESP_OK && code[0] != '\0';
 }
 
-esp_err_t identity_set_factory(const char *serial, const char *claim_token)
+esp_err_t identity_set_code(const char *code)
 {
-	if (!serial || !*serial || !claim_token || !*claim_token) {
+	if (!code || !*code) {
 		return ESP_ERR_INVALID_ARG;
 	}
-	esp_err_t err = config_set_str(CFG_FACTORY_SERIAL, serial);
-	if (err != ESP_OK) return err;
-	return config_set_str(CFG_FACTORY_CLAIM_TOKEN, claim_token);
+	return config_set_str(CFG_GW_CODE, code);
 }
 
 esp_err_t identity_persist_cloud_bundle(
@@ -96,20 +115,31 @@ esp_err_t identity_persist_cloud_bundle(
 	err = config_set_u32(CFG_CLOUD_BROKER_PORT, broker_port);
 	if (err != ESP_OK) return err;
 
-	err = config_set_str(CFG_CLOUD_CERT_FINGERPRINT, fingerprint);
-	if (err != ESP_OK) return err;
-
 	if (valid_until && *valid_until) {
 		err = config_set_str(CFG_CLOUD_CERT_VALID_UNTIL, valid_until);
 		if (err != ESP_OK) return err;
 	}
+
+	/* The fingerprint last: on file, it says the whole bundle is (a
+	 * check compares it with the cloud's answer, enrol_store.c). */
+	err = config_set_str(CFG_CLOUD_CERT_FINGERPRINT, fingerprint);
+	if (err != ESP_OK) return err;
 
 	ESP_LOGI(TAG, "cloud bundle persisted (broker=%s:%u, fp=%.16s…)",
 	         broker_host, broker_port, fingerprint);
 	return ESP_OK;
 }
 
-esp_err_t identity_clear_claim_token(void)
+void identity_forget_cloud(bool keep_pin)
 {
-	return config_erase(CFG_FACTORY_CLAIM_TOKEN);
+	(void)config_erase(CFG_CLOUD_CERT_PEM);
+	(void)config_erase(CFG_CLOUD_BROKER_HOST);
+	(void)config_erase(CFG_CLOUD_BROKER_PORT);
+	(void)config_erase(CFG_CLOUD_CERT_FINGERPRINT);
+	(void)config_erase(CFG_CLOUD_CERT_VALID_UNTIL);
+	(void)config_erase(CFG_GW_CODE);
+	if (!keep_pin) {
+		(void)config_erase(CFG_CLOUD_CHAIN_PEM);
+		(void)config_erase(CFG_CLOUD_URL);
+	}
 }

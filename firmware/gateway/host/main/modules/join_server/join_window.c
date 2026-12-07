@@ -25,6 +25,7 @@
 #include "join_log.h"
 #include "join_priv.h"
 #include "join_server.h"
+#include "modules/net_config/net_config.h"
 #include "modules/slip_bridge/slip_bridge.h"
 
 static const char *TAG = "join_window";
@@ -184,7 +185,7 @@ void join_server_open(uint32_t seconds)
 	struct onrp_mac_cfg c;
 
 	if (seconds == 0U) {
-		join_cfg(&c);
+		net_config_cfg(&c);
 		seconds = c.join.window_s;
 	}
 	join_window_open(JOIN_HOW_LOCAL, seconds);

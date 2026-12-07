@@ -20,6 +20,7 @@ import './styles/tables.css';
 import './styles/forms.css';
 import './styles/frames.css';
 import './styles/auth.css';
+import './styles/adding.css';
 import { routeTree } from './routeTree.gen.js';
 
 const queryClient = new QueryClient({

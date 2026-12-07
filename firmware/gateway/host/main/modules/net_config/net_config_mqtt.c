@@ -10,8 +10,9 @@
  * its 8 LSB zero (TS 103 636-4 4.2.3.1), a Long RD ID of the sink that is
  * not reserved (4.2.3.2), both keys set. A message that fails keeps the
  * stored configuration. The MAC configuration (an onrp.cfg.MacConfig,
- * plan 4.5d-3a) is kept and goes to the radio as it came; the radio
- * checks its fields, the join server takes its join.* ones (join_cfg.c).
+ * plan 4.5d-3a: what the cloud changed) is kept as it came;
+ * net_config_cfg.c puts it onto the host's starting values and checks
+ * the result — for the radio (`!C`) and the join server alike (rule C2).
  * One larger than a valid one fails the message.
  */
 
@@ -103,21 +104,19 @@ static bool zero(const uint8_t *p, size_t n)
 	return true;
 }
 
-static void on_network(const char *topic, size_t topic_len, const void *data,
-                       size_t data_len, void *user)
+/* What a NetworkConfig is decoded into: too large for the esp-mqtt
+ * task's stack. One message at a time; zeroed after each (they hold the
+ * network's keys). */
+static onrp_cloud_DownlinkEnvelope env;
+static net_config_mac_t mac;
+static net_config_join_t join;
+static net_config_keys_t keys;
+
+static void take(const void *data, size_t data_len)
 {
-	/* esp-mqtt task, one message at a time. */
-	static onrp_cloud_DownlinkEnvelope env;
-	static net_config_mac_t mac;
-	static net_config_join_t join;
-	static net_config_keys_t keys;
+	struct onrp_mac_cfg start;
 	net_config_net_t net;
 
-	(void)topic;
-	(void)topic_len;
-	(void)user;
-	memset(&env, 0, sizeof(env));
-	memset(&mac, 0, sizeof(mac));
 	env.cb_payload.funcs.decode = setup_cb;
 	env.cb_payload.arg = &mac;
 
@@ -160,11 +159,12 @@ static void on_network(const char *topic, size_t topic_len, const void *data,
 		         zero(nc->mac_integrity_key, NET_CONFIG_KEY_LEN) ? "missing" : "set");
 		return;
 	}
+	net_config_cfg_initial(&start);
 	net = (net_config_net_t){
 		.network_id = nc->network_id,
 		.sink_long_rd_id = nc->sink_long_rd_id,
-		/* Plan 4.10b: none from the cloud — the settings file's. */
-		.channel = (uint16_t)(nc->has_channel ? nc->channel : CONFIG_ONRP_CFG_RADIO_CHANNEL),
+		/* Plan 4.10b: none from the cloud — the host's starting value. */
+		.channel = (uint16_t)(nc->has_channel ? nc->channel : start.radio.channel),
 	};
 	memcpy(net.key_cipher, nc->mac_cipher_key, NET_CONFIG_KEY_LEN);
 	memcpy(net.key_integrity, nc->mac_integrity_key, NET_CONFIG_KEY_LEN);
@@ -199,10 +199,21 @@ static void on_network(const char *topic, size_t topic_len, const void *data,
 	         : keys.other_index == ((keys.seal_index + 1u) & 3u) ? ", the next handed out"
 	                                                             : ", the previous still opened");
 	(void)net_config_set(&net, &mac, &join, &keys);
+	memset(&net, 0, sizeof(net));
+}
+
+static void on_network(const char *topic, size_t topic_len, const void *data,
+                       size_t data_len, void *user)
+{
+	(void)topic;
+	(void)topic_len;
+	(void)user;
+	take(data, data_len);
+	/* Taken or refused: no copy of it stays in RAM. */
+	memset(&env, 0, sizeof(env));
+	memset(&mac, 0, sizeof(mac));
 	memset(&join, 0, sizeof(join));
 	memset(&keys, 0, sizeof(keys));
-	memset(&net, 0, sizeof(net));
-	memset(&env, 0, sizeof(env));
 }
 
 static void subscribe(void)

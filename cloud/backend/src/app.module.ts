@@ -8,7 +8,6 @@ import { env } from './config/env.js';
 import { DbModule } from './db/db.module.js';
 import { DevicesModule } from './devices/devices.module.js';
 import { DiagnosticsModule } from './diagnostics/diagnostics.module.js';
-import { GatewayRegistryModule } from './gateway-registry/gateway-registry.module.js';
 import { GatewaysModule } from './gateways/gateways.module.js';
 import { HealthModule } from './health/health.module.js';
 import { MqttIngressModule } from './ingress/mqtt-ingress.module.js';
@@ -33,7 +32,6 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     AuthModule,
     RealtimeModule,
     HealthModule,
-    GatewayRegistryModule,
     GatewaysModule,
     NetworkModule,
     DiagnosticsModule,

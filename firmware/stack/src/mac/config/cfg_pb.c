@@ -208,6 +208,14 @@ void onrp_mac_cfg_to_pb(const struct onrp_mac_cfg *c, onrp_cfg_MacConfig *m)
 	onrp_mac_cfg_diff_pb(c, NULL, m);
 }
 
+bool onrp_mac_cfg_pb_complete(const onrp_cfg_MacConfig *m)
+{
+#define HAS(g, f) && m->has_##g && m->g.has_##f
+	return m != NULL && m->has_version FIELDS(HAS) && m->radio.has_tx_power_dbm &&
+	       m->mesh.has_cost;
+#undef HAS
+}
+
 int onrp_mac_cfg_pb_decode(const uint8_t *buf, size_t len, onrp_cfg_MacConfig *m)
 {
 	pb_istream_t s = pb_istream_from_buffer(buf, len);

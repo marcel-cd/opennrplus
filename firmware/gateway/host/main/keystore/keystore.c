@@ -28,6 +28,7 @@
  * x509write_csr expects.
  */
 #include "keystore.h"
+#include "keystore_priv.h"
 
 #include "config/config.h"
 #include "config/config_keys.h"
@@ -154,19 +155,13 @@ esp_err_t keystore_init(void)
 	ESP_LOGI(TAG, "EC P-256 soft keystore (dev — PEM in NVS, "
 	              "no platform hardening; not for production)");
 #endif
-	return ensure_keypair();
+	esp_err_t err = ensure_keypair();
+
+	return err == ESP_OK ? keystore_fp_compute() : err;
 }
 
-/* Set up a CSR writer with the on-disk keypair + Subject CN=<serial>.
- * Caller owns lifetime: must mbedtls_x509write_csr_free + mbedtls_pk_free
- * regardless of return. Returns 0 on success, mbedtls negative or -1 on
- * failure (already logged). */
-static int csr_prepare(const char *serial,
-                       mbedtls_x509write_csr *csr,
-                       mbedtls_pk_context *pk)
+int keystore_load_pk(mbedtls_pk_context *pk)
 {
-	int rc;
-
 	char pem[KEY_PEM_MAX] = {0};
 	size_t pem_len = 0;
 	esp_err_t err = config_get_blob(CFG_CLOUD_PRIV_KEY_PEM,
@@ -175,14 +170,28 @@ static int csr_prepare(const char *serial,
 		ESP_LOGE(TAG, "no keypair on disk: %s", esp_err_to_name(err));
 		return -1;
 	}
-	rc = mbedtls_pk_parse_key(pk,
-	                          (const unsigned char *)pem, pem_len,
-	                          NULL, 0);
+	int rc = mbedtls_pk_parse_key(pk,
+	                              (const unsigned char *)pem, pem_len,
+	                              NULL, 0);
 	memset(pem, 0, sizeof(pem));
-	if (rc != 0) { log_mbedtls_err("pk_parse_key", rc); return rc; }
+	if (rc != 0) { log_mbedtls_err("pk_parse_key", rc); }
+	return rc;
+}
+
+/* Set up a CSR writer with the on-disk keypair + Subject CN=<cn>.
+ * Caller owns lifetime: must mbedtls_x509write_csr_free + mbedtls_pk_free
+ * regardless of return. Returns 0 on success, mbedtls negative or -1 on
+ * failure (already logged). */
+static int csr_prepare(const char *cn,
+                       mbedtls_x509write_csr *csr,
+                       mbedtls_pk_context *pk)
+{
+	int rc = keystore_load_pk(pk);
+
+	if (rc != 0) { return rc; }
 
 	char subject[64];
-	int n = snprintf(subject, sizeof(subject), "CN=%s", serial);
+	int n = snprintf(subject, sizeof(subject), "CN=%s", cn);
 	if (n < 0 || n >= (int)sizeof(subject)) {
 		ESP_LOGE(TAG, "subject name overflow");
 		return -1;
@@ -193,18 +202,16 @@ static int csr_prepare(const char *serial,
 	mbedtls_x509write_csr_set_md_alg(csr, MBEDTLS_MD_SHA256);
 	mbedtls_x509write_csr_set_key(csr, pk);
 
-	/* TODO: SAN URI=onrp://<serial> — Phase-1 PkiService just
-	 * SHA-256s the CSR (PEM or DER body) so SAN isn't validated yet.
-	 * Add via mbedtls_x509write_csr_set_subject_alternative_name when
-	 * the cloud's real CA lands. */
+	/* No SAN: the cloud takes the public key and the proof of its
+	 * possession from the request and names the gateway itself. */
 	return 0;
 }
 
-esp_err_t keystore_build_csr_pem(const char *serial,
+esp_err_t keystore_build_csr_pem(const char *cn,
                                  char *out, size_t out_size,
                                  size_t *written)
 {
-	if (!serial || !*serial || !out || out_size == 0) {
+	if (!cn || !*cn || !out || out_size == 0) {
 		return ESP_ERR_INVALID_ARG;
 	}
 
@@ -215,7 +222,7 @@ esp_err_t keystore_build_csr_pem(const char *serial,
 	mbedtls_x509write_csr_init(&csr);
 	mbedtls_pk_init(&pk);
 
-	rc = csr_prepare(serial, &csr, &pk);
+	rc = csr_prepare(cn, &csr, &pk);
 	if (rc != 0) goto cleanup;
 
 	rc = mbedtls_x509write_csr_pem(&csr,
@@ -230,11 +237,11 @@ cleanup:
 	return rc == 0 ? ESP_OK : ESP_FAIL;
 }
 
-esp_err_t keystore_build_csr_der(const char *serial,
+esp_err_t keystore_build_csr_der(const char *cn,
                                  uint8_t *out, size_t out_size,
                                  size_t *written)
 {
-	if (!serial || !*serial || !out || out_size == 0 || !written) {
+	if (!cn || !*cn || !out || out_size == 0 || !written) {
 		return ESP_ERR_INVALID_ARG;
 	}
 
@@ -245,7 +252,7 @@ esp_err_t keystore_build_csr_der(const char *serial,
 	mbedtls_x509write_csr_init(&csr);
 	mbedtls_pk_init(&pk);
 
-	rc = csr_prepare(serial, &csr, &pk);
+	rc = csr_prepare(cn, &csr, &pk);
 	if (rc != 0) goto cleanup;
 
 	/* mbedtls_x509write_csr_der writes from the END of the buffer

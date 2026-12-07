@@ -1,0 +1,108 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/* hello internals shared by its files (not an API). */
+
+#pragma once
+
+#include <stdbool.h>
+
+#include "cloud_url.h"
+
+/* A pairing code as the request carries it (HelloRequest.pairing_code),
+ * with its NUL. */
+#define HELLO_CODE_MAX 17
+
+/* ---- hello_state.c: what the gateway is doing about its cloud -------- */
+
+/* Each has its sentence in hello_state_text(). */
+typedef enum {
+	HELLO_NO_NET,      /* not on the network yet */
+	HELLO_LOOKING,     /* looking for a cloud in this network */
+	HELLO_WAITING,     /* a cloud answered: waiting to be added there */
+	HELLO_PAIRING,     /* asking a cloud with the pairing code */
+	HELLO_REFUSED,     /* the cloud refused */
+	HELLO_UNREACHABLE, /* no answer from the cloud */
+	HELLO_ADDED,       /* added: the code and the certificate are stored */
+	HELLO_UNLISTED,    /* its own cloud no longer lists it */
+	HELLO_NOT_OURS,    /* added by a cloud that is not its own: nothing taken */
+} hello_state_t;
+
+/* The state and the cloud's host it is about ("" where none); a change
+ * goes to the log as its sentence. Any task. */
+void hello_state_set(hello_state_t st, const char *host);
+
+/* ---- hello_ask.c: one hello and its answer --------------------------- */
+
+typedef enum {
+	HELLO_ANSWER_NONE, /* no answer, or one that is none (logged) */
+	HELLO_ANSWER_PENDING,
+	HELLO_ANSWER_ADDED,    /* and the code and certificate are stored */
+	HELLO_ANSWER_SAME,     /* added, with the certificate the gateway has */
+	HELLO_ANSWER_REFUSED,
+	HELLO_ANSWER_NOT_OURS, /* added, but the pin says no: nothing stored */
+} hello_answer_t;
+
+/* What a hello works with — the request, the answer, their encoded
+ * forms: 11 KB from the heap (the PSRAM where there is one), for as
+ * long as the task says hello. NULL: no memory. */
+typedef struct hello_ask hello_ask_t;
+hello_ask_t *hello_ask_new(void);
+void hello_ask_free(hello_ask_t *a);
+
+/* POST <url>/gateways/hello with the pairing code ("" none); blocks for
+ * up to the HTTP timeout, before an https request also for the time. */
+hello_answer_t hello_ask(hello_ask_t *a, const char *url, const char *code);
+
+/* ---- hello_pair.c: the address and pairing code a person gave -------- */
+
+/* The pair into url (CLOUD_URL_MAX) and code (HELLO_CODE_MAX); false:
+ * none is waiting. */
+bool hello_pair_get(char *url, char *code);
+/* Used or refused: forgotten — unless a person gave another since. */
+void hello_pair_drop(const char *url, const char *code);
+
+/* ---- hello_where.c: where a hello goes, one round of asking ---------- */
+
+/* Who was asked, in the order of hello.h. */
+typedef enum {
+	HELLO_AT_NONE, /* nobody: no cloud to ask */
+	HELLO_AT_PAIR,
+	HELLO_AT_OWN,
+	HELLO_AT_BUILT_IN,
+	HELLO_AT_LAN,
+} hello_at_t;
+
+typedef struct {
+	hello_answer_t answer;
+	hello_at_t     at;                   /* who gave it, or was asked last */
+	char           url[CLOUD_URL_MAX];   /* its address */
+	char           host[CLOUD_HOST_MAX]; /* its host, for the texts */
+} hello_round_t;
+
+/**
+ * One round on the hello task: a hello to the first address of the
+ * order, and — where the gateway's own cloud gives no answer — one to
+ * the next (the cloud may have moved). with_pair: an address a person
+ * gave comes first and alone. The address that answers "added" is kept
+ * as the cloud's. Blocks for up to two HTTP timeouts and a look into
+ * the LAN.
+ */
+void hello_round(hello_ask_t *ask, bool with_pair, hello_round_t *r);
+
+/* ---- hello_check.c: where an added gateway stands -------------------- */
+
+/* One check and what follows from its answer. The hello task. */
+void hello_check_run(hello_ask_t *ask);
+
+/* ---- hello.c ---------------------------------------------------------- */
+
+/* The next hello now: ends the task's pause, starts the task if the
+ * gateway has no certificate and none runs. Any task. */
+void hello_kick(void);
+
+/* The gateway's own cloud no longer lists it: the certificate and the
+ * code are wiped and CLOUD_EVENT_FORGOTTEN is published, the pin and
+ * the cloud's address stay. The hello task, which then says hello
+ * until the gateway is added again. */
+void hello_unlisted(const char *host);

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -10,111 +9,46 @@ import {
   Header,
   HttpCode,
   Inject,
-  Logger,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
-  Req,
   Res,
+  ServiceUnavailableException,
   UseGuards,
 } from '@nestjs/common';
-import {
-  ClaimGatewayInput,
-  EnrolGatewayInput,
-  ReorderGatewaysInput,
-  UpdateGatewayInput,
-} from '@opennrplus/shared';
-import { onrp } from '@opennrplus/shared/proto';
-import type { FastifyReply, FastifyRequest } from 'fastify';
+import { ReorderGatewaysInput, UpdateGatewayInput } from '@opennrplus/shared';
+import type { FastifyReply } from 'fastify';
 import { OperatorGuard, OperatorId } from '../common/operator.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
-import { env } from '../config/env.js';
 import { GatewayAuditService } from './audit.service.js';
 import { GatewaysService } from './gateways.service.js';
-import { PkiService } from './pki.service.js';
+import { RevocationService } from './revocation.service.js';
 
 @Controller('gateways')
 export class GatewaysController {
-  private readonly log = new Logger('GatewaysController');
-
   constructor(
     @Inject(GatewaysService) private readonly gateways: GatewaysService,
-    @Inject(PkiService) private readonly pki: PkiService,
+    @Inject(RevocationService) private readonly revocations: RevocationService,
     @Inject(GatewayAuditService) private readonly audit: GatewayAuditService,
   ) {}
 
-  // === Gateway-facing endpoints, no session ===
+  // Gateway-facing, no session. (A gateway's way in: adding.controller.ts.)
 
   /**
-   * Enrolment: the gateway POSTs serial + claim token + CSR and gets an
-   * mTLS client cert. The (serial, token) pair is the credential, hence no
-   * session. Protobuf (proto/cloud-enrol_001.proto), the gateway's only
-   * HTTPS call; it keeps a JSON parser out of the gateway image.
-   */
-  @Post('enrol')
-  async enrol(@Req() req: FastifyRequest, @Res() res: FastifyReply): Promise<void> {
-    // Non-passthrough Res: with `passthrough` + a returned Buffer, Nest sent
-    // the cert DER instead of the envelope (`30 82` on the wire).
-    const body = req.body;
-    if (!Buffer.isBuffer(body)) {
-      throw new BadRequestException(
-        'enrol expects application/x-protobuf; resend with the right Content-Type',
-      );
-    }
-
-    // protobufjs defaults omitted fields, so Zod still checks the shape
-    // before anything reaches the registry.
-    let decoded: onrp.cloud.EnrolRequest;
-    try {
-      decoded = onrp.cloud.EnrolRequest.decode(body);
-    } catch (err) {
-      throw new BadRequestException(`malformed enrol body: ${(err as Error).message}`);
-    }
-    const parsed: EnrolGatewayInput = EnrolGatewayInput.parse({
-      serial: decoded.serial,
-      claimToken: decoded.claimToken,
-      csrDer:
-        decoded.csrDer instanceof Uint8Array ? decoded.csrDer : new Uint8Array(decoded.csrDer),
-    });
-
-    const result = await this.gateways.enrol(parsed);
-
-    // The network (ID, keys, its Long RD ID, the configuration) is not in
-    // the enrol response: the retained NetworkConfig on tb/<gw>/network
-    // carries it (plan 2.4), published at the enrol (GatewaysService).
-    const response = onrp.cloud.EnrolResponse.create({
-      certDer: result.cert.certDer,
-      chainCertsDer: result.cert.chainCertsDer,
-      brokerHost: env.MQTT_HOST,
-      brokerPort: env.MQTT_TLS_PORT,
-      validUntilUnix: Math.floor(result.cert.validUntil.getTime() / 1000),
-    });
-    const encoded = onrp.cloud.EnrolResponse.encode(response).finish();
-    const responseBuf = Buffer.from(encoded);
-
-    // Starts with `0a` (field 1, cert_der) when correct; visible without a tcpdump.
-    this.log.debug(
-      `enrol response: ${responseBuf.byteLength} B, first 16: ${responseBuf
-        .subarray(0, 16)
-        .toString('hex')}`,
-    );
-
-    await res
-      .code(200)
-      .type('application/x-protobuf')
-      .header('Content-Length', responseBuf.byteLength)
-      .send(responseBuf);
-  }
-
-  /**
-   * PEM-encoded certificate revocation list. Brokers (Mosquitto / EMQX)
-   * fetch this on a timer and refuse connections from listed serials.
+   * The certificate revocation list, PEM: the gateway certificates the
+   * broker refuses. The dev broker reads it as a file (`MQTT_CRL_PATH`);
+   * a broker that cannot fetches it here on a timer.
    */
   @Get('crl.pem')
   @Header('Content-Type', 'application/x-pem-file')
   async crl(@Res({ passthrough: true }) res: FastifyReply) {
-    const pem = await this.pki.crlPem();
+    let pem: string;
+    try {
+      pem = await this.revocations.crlPem();
+    } catch (err) {
+      throw new ServiceUnavailableException(`no revocation list: ${(err as Error).message}`);
+    }
     res.header('Cache-Control', 'public, max-age=60');
     return pem;
   }
@@ -133,16 +67,6 @@ export class GatewaysController {
   @HttpCode(204)
   async reorder(@Body(new ZodValidationPipe(ReorderGatewaysInput)) input: ReorderGatewaysInput) {
     await this.gateways.reorder(input);
-  }
-
-  /** Operator claim with the gateway's (serial, claimToken), checked against the registry. */
-  @Post('claim')
-  @UseGuards(OperatorGuard)
-  claim(
-    @OperatorId() userId: string,
-    @Body(new ZodValidationPipe(ClaimGatewayInput)) input: ClaimGatewayInput,
-  ) {
-    return this.gateways.claim(input, userId);
   }
 
   @Get(':id')

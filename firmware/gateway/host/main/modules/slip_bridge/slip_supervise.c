@@ -28,7 +28,6 @@
 
 static const char *TAG = "slip_bridge";
 
-#define HEARTBEAT_PERIOD_MS     2000u
 #define HEARTBEAT_MISSED_MAX    3u
 #define HOUSEKEEPING_PERIOD_MS  1000u
 /* Log the radio's heartbeat summary this often while it's healthy. */
@@ -94,7 +93,7 @@ supervise(void)
 
     if (atomic_load(&s_supervision_armed) &&
         esp_timer_get_time() - last >
-            (int64_t)HEARTBEAT_MISSED_MAX * HEARTBEAT_PERIOD_MS * 1000) {
+            (int64_t)HEARTBEAT_MISSED_MAX * SLIP_HEARTBEAT_MS * 1000) {
         reset_radio("missed 3 heartbeats");
     }
 }

@@ -179,6 +179,7 @@ slip_bridge_send_keys(uint8_t seal_index, const uint8_t *seal_cipher,
 
 /* `!C`: the encoded onrp.cfg.MacConfig after the tag (plan 4.5d-3a). */
 #define MAC_CFG_HDR 2u
+_Static_assert(MAC_CFG_HDR + ONRP_MAC_CFG_PB_MAX <= SLIP_FRAME_MAX, "`!C` fits a link frame");
 
 esp_err_t
 slip_bridge_send_mac_config(const uint8_t *pb, size_t len)

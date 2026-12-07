@@ -22,7 +22,6 @@
 #include "pb_encode.h"
 
 #include "cloud/identity.h"
-#include "config/config.h"
 #include "gw_diag_priv.h"
 #include "modules/join_server/join_server.h"
 #include "modules/mesh_relay/mesh_relay.h"
@@ -59,14 +58,6 @@ static bool enc_host(pb_ostream_t *s, const pb_field_t *f, void *const *arg)
 	       pb_encode_submessage(s, onrp_diag_HostDiag_fields, *arg);
 }
 
-static void gateway_code(char *out, size_t cap)
-{
-	if (identity_is_enrolled() && identity_get_serial(out, cap) == ESP_OK && out[0] != '\0') {
-		return;
-	}
-	(void)config_get_str(CFG_GW_CODE, out, cap, NULL);
-}
-
 static void publish(onrp_cloud_UplinkEnvelope *env, uint8_t *buf, size_t cap, uint32_t seq)
 {
 	time_t now = 0;
@@ -74,7 +65,7 @@ static void publish(onrp_cloud_UplinkEnvelope *env, uint8_t *buf, size_t cap, ui
 	time(&now);
 	env->has_ts = true;
 	env->ts.seconds = (int64_t)now;
-	gateway_code(env->gateway_code, sizeof(env->gateway_code));
+	(void)identity_get_code(env->gateway_code, sizeof(env->gateway_code));
 	env->which_payload = onrp_cloud_UplinkEnvelope_gateway_diag_tag;
 
 	pb_ostream_t out = pb_ostream_from_buffer(buf, cap);

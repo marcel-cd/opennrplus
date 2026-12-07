@@ -26,12 +26,14 @@ Each build takes its part by the settings' names
     host
   - /What/: the network's fixed settings and buffers
     (=firmware/stack/Kconfig.conf=)
-- =CONFIG_ONRP_CFG_*= :: - /Go to/: radio, node, host
-  - /What/: the runtime keys' initial values (=firmware/stack/Kconfig.conf=)
+- =CONFIG_ONRP_CFG_*= :: - /Go to/: node, host
+  - /What/: the runtime keys' initial values (=firmware/stack/Kconfig.conf=).
+    Not to the gateway's radio: its host gives it the whole configuration
+    (=!C=)
 - other =CONFIG_ONRP_PHY_*=, =CONFIG_ONRP_MAC_*= :: - /Go to/: radio, node
   - /What/: the stack's build options
 - =CONFIG_ONRP_RADIO_*= :: - /Go to/: gateway radio
-  - /What/: initial Network ID, start carrier, host link, fleet size
+  - /What/: initial Network ID, fleet size, the buffer towards the host
 - =CONFIG_ONRP_NODE_*= :: - /Go to/: node
   - /What/: the node's own
 - =CONFIG_ONRP_APP_*= :: - /Go to/: node, gateway host
@@ -39,12 +41,14 @@ Each build takes its part by the settings' names
     interval the network hands out, the diagnostics interval the cloud's
     command carries (6.3b)
 - any other =CONFIG_ONRP_*= :: - /Go to/: gateway host
-  - /What/: enrol URL, broker, transport, region, status period
+  - /What/: a cloud's address built in, broker, transport, region, status
+    period
 
-Not in the file: secrets (Wi-Fi and MQTT passwords, enrol tokens: local files
-as before), a device's identity (gateway code, keys), the board's wiring and
+Not in the file: secrets (Wi-Fi and MQTT passwords: local files as before), a device's identity (gateway code, keys), the board's wiring and
 features (pins, battery, sensors: board files), the build mode
-(=MODE=dev|release=, the host's eFuses).
+(=MODE=dev|release=, the host's eFuses), the parameters of the link between
+the gateway's host and its radio (heartbeat period, largest frame: constants
+fixed with the link's version, =doc/gateway/host-link.org=).
 
 ** Fixed, initial, the rest
 - *Fixed* (=CONFIG_ONRP_NET_*=): what a running network cannot change — MCS,
@@ -59,12 +63,20 @@ features (pins, battery, sensors: board files), the build mode
   Part length and door come in the Association Response and the RACH IE. An
   airtime policy's length is code; 0 is the network's.
 - *Initial* (=CONFIG_ONRP_CFG_*=, =CONFIG_ONRP_RADIO_NETWORK_ID=): the runtime
-  settings (=doc/stack/mac.org=, “Configuration”) and the Network ID. The cloud
+  settings (=doc/stack/mac.org=, “Configuration”) and the Network ID. The
+  initial values are the nodes' and the gateway host's: the host is the
+  master of the gateway's configuration (rule C2) — it puts the cloud's
+  changes on top and gives its radio the whole (=!C=,
+  =doc/gateway/host-link.org=); the radio is built without them, has none of
+  its own and does not start its MAC without the host's. The cloud
   may change a setting within its *safe range*
   (=firmware/stack/src/mac/config/cfg_ranges.h=: no value in it breaks the
   network — e.g. TX power 0..23 dBm, a child dropped after 3 silent UL
-  periods at the earliest); the radio refuses a configuration outside it. The
-  Network ID and the channel come from the cloud as before (=!F=).
+  periods at the earliest); changes outside it the host does not take — the
+  network then runs on the initial values, said once in its log — and the
+  radio refuses a configuration outside it. The Network ID and the channel
+  come from the cloud as before (=!F=); without a channel from the cloud, the
+  host's initial one.
 - *The rest*: the gateway's and the nodes' own settings.
 
 ** What the build checks
@@ -103,15 +115,18 @@ the compiler; =CONFIG_ONRP_PHY_RX_MAX_LEN=900= and an unknown
 
 ** The cloud: from the gateway (4.10b)
 The cloud keeps no copy of the settings, their initial values or their
-ranges. The radio sends what it was built with after every =!V= and after a
-configuration applied, in =!S= parts (=doc/gateway/host-link.org=;
-=proto/settings_001.proto=): the file's name, the fixed settings, and the MAC
-configuration as whole =onrp.cfg.MacConfig= messages
-(=proto/mac-config_001.proto=, from the stack's =<onrp/mac/config_pb.h>=) —
-the file's, the running one, the lowest and the highest safe values — with
-each coded field's allowed values. Settings are numbered and named by the
-protobuf, never by strings on a link (rule C2, decided 2026-12-05); an airtime policy's fields by the policy's id. The host
-concatenates the parts, adds its own (its file's name, the apps' settings as
+ranges. The radio sends what it was built with and what it runs after every
+=!V= and after a configuration applied, in =!S= parts
+(=doc/gateway/host-link.org=; =proto/settings_001.proto=): the file's name,
+the fixed settings, and the MAC configuration as whole =onrp.cfg.MacConfig=
+messages (=proto/mac-config_001.proto=, from the stack's
+=<onrp/mac/config_pb.h>=) — the running one, the lowest and the highest safe
+values — with each coded field's allowed values. Settings are numbered and
+named by the protobuf, never by strings on a link (rule C2, decided
+2026-12-05); an airtime policy's fields by the policy's id. The host
+concatenates the parts, adds its own (its file's name; the MAC settings'
+initial values as a =MacConfig= too — its own, with each airtime policy's
+fields as the radio names them in =!A=; the apps' settings as
 =onrp.settings.AppConfig=: =report_interval_s= its join server hands out,
 =diag_interval_s= the cloud's diagnostics command carries; the largest
 =MacConfig= its join server hands to a node, =node_mac_config_max=) and

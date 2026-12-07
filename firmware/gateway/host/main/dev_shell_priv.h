@@ -12,7 +12,7 @@
 /** Register a table of commands (ESP_ERROR_CHECK on each). */
 void dev_shell_register(const esp_console_cmd_t *cmds, size_t n);
 
-/** enrol, info, reset-enrol, restart, nvs-dump (dev_shell_cloud.c). */
+/** cloud, info, restart, nvs-dump (dev_shell_cloud.c). */
 void dev_shell_cloud_register(void);
 
 /** ping (dev_shell_ping.c). */

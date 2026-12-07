@@ -34,7 +34,6 @@
 #include <onrp/cvg/ep.h>
 
 #include "cloud/identity.h"
-#include "config/config.h"
 #include "modules/join_server/join_server.h"
 #include "modules/mqtt/mqtt.h"
 #include "modules/slip_bridge/slip_bridge.h"
@@ -67,19 +66,6 @@ eui64_to_hex(const uint8_t eui64[8], char out[17])
         out[i * 2 + 1] = hex[ eui64[i]       & 0xF];
     }
     out[16] = '\0';
-}
-
-/* Mirror of gw_status.c — gateway_code from identity post-enrol,
- * CFG_GW_CODE pre-enrol. */
-static void
-resolve_gateway_code(char *out, size_t out_sz)
-{
-    if (identity_is_enrolled() &&
-        identity_get_serial(out, out_sz) == ESP_OK &&
-        out[0] != '\0') {
-        return;
-    }
-    (void)config_get_str(CFG_GW_CODE, out, out_sz, NULL);
 }
 
 /* The Envelope's `which_payload` picks the topic axis (status / event);
@@ -136,7 +122,7 @@ forward_device_frame(const uint8_t eui64[8],
     env.ts.seconds = (int64_t)now;
     env.ts.nanos   = 0;
 
-    resolve_gateway_code(env.gateway_code, sizeof(env.gateway_code));
+    (void)identity_get_code(env.gateway_code, sizeof(env.gateway_code));
 
     env.which_payload = onrp_cloud_UplinkEnvelope_device_frame_tag;
     onrp_cloud_GatewayDeviceFrame *df = &env.payload.device_frame;

@@ -6,7 +6,11 @@ mainmenu "OpenNR+ gateway radio"
 menu "OpenNR+ gateway radio"
 
 # Set in the settings file, firmware/conf/<name>.conf (plan 4.10): the
-# radio's part is every CONFIG_ONRP_RADIO_* there.
+# radio's part is every CONFIG_ONRP_RADIO_* there, with the network's
+# fixed settings. Not the starting values of the changeable ones
+# (CONFIG_ONRP_CFG_*): the host holds them and sends the radio the whole
+# configuration (`!C`, rule C2). Not the host link's parameters either:
+# src/modules/link/link.h.
 
 config ONRP_RADIO_NETWORK_ID
 	hex "Network ID until the host pushes one"
@@ -16,23 +20,6 @@ config ONRP_RADIO_NETWORK_ID
 	  with: the network's initial one. The host's `!F` (doc/gateway/
 	  host-link.org, from the cloud) replaces it when the MAC starts.
 	  Neither the 24 MSB nor the 8 LSB may be zero.
-
-config ONRP_RADIO_LINK_HEARTBEAT_MS
-	int "Heartbeat period towards the host (ms)"
-	default 2000
-	help
-	  `!H` period. The host resets the radio after 3 missed heartbeats
-	  (doc/gateway/host-link.org), so keep it at 2000 unless both sides
-	  change together.
-
-config ONRP_RADIO_LINK_FRAME_MAX
-	int "Largest link frame (bytes, before SLIP, without CRC)"
-	default 1536
-	help
-	  Frames longer than this are dropped on receive and refused on send.
-	  At least the largest message (ONRP_NET_SDU_MAX) and the 11 octets
-	  before it in an `M` / `D` frame (the build checks); the host's
-	  SLIP_RX_FRAME_MAX holds it with the CRC.
 
 config ONRP_RADIO_UP_BYTES
 	int "Messages from the mesh waiting for the host link (bytes)"

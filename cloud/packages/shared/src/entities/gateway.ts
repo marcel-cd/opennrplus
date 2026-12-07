@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { z } from 'zod';
-import { KnownGatewayHwModelCode, KnownHwModelCode } from './hw-models.js';
 import { GatewayCode, GatewayId } from './ids.js';
 import { JoinHow } from './join-log.js';
 
-export const GatewayStatus = z.enum(['claimed', 'active', 'revoked', 'expired']);
+export const GatewayStatus = z.enum(['active', 'revoked', 'expired']);
 export type GatewayStatus = z.infer<typeof GatewayStatus>;
 
 export const Gateway = z.object({
@@ -32,10 +31,12 @@ export const Gateway = z.object({
   joiningHow: JoinHow.nullable(),
   region: z.string().nullable(),
   sortOrder: z.number().int().nonnegative().default(0),
-  // What the gateway proves with its X.509 cert; `code` is the topic name.
-  serial: z.string().nullable(),
-  status: GatewayStatus.default('claimed'),
-  claimedAt: z.coerce.date().nullable(),
+  // Its key's fingerprint as the operator saw it at Add; `code` is the
+  // topic name and its certificate's CN.
+  keyFingerprint: z.string().nullable(),
+  status: GatewayStatus.default('active'),
+  addedAt: z.coerce.date().nullable(),
+  // Since when it has its present certificate (a board replaced: later).
   enrolledAt: z.coerce.date().nullable(),
   revokedAt: z.coerce.date().nullable(),
   certSerial: z.string().nullable(),
@@ -45,18 +46,6 @@ export const Gateway = z.object({
   updatedAt: z.coerce.date(),
 });
 export type Gateway = z.infer<typeof Gateway>;
-
-// Unauthenticated enrol handshake (proto/cloud-enrol_001.proto). These
-// validate the *decoded* protobuf before it reaches the service.
-export const EnrolGatewayInput = z.object({
-  serial: z.string().min(3).max(24),
-  claimToken: z.string().min(8).max(32),
-  // DER PKCS#10 CSR; an EC P-256 CSR with one CN is ~110 bytes.
-  csrDer: z.instanceof(Uint8Array).refine((b) => b.length >= 64 && b.length <= 256, {
-    message: 'csr_der must be 64..256 bytes',
-  }),
-});
-export type EnrolGatewayInput = z.infer<typeof EnrolGatewayInput>;
 
 export const EnrolGatewayResult = z.object({
   certDer: z.instanceof(Uint8Array),
@@ -88,8 +77,13 @@ export const EnrolGatewayResult = z.object({
 export type EnrolGatewayResult = z.infer<typeof EnrolGatewayResult>;
 
 export const GatewayAuditEvent = z.enum([
+  // Before plan 2.7 (serial and claim token); only in old audit rows.
   'claimed',
   'enrolled',
+  // Plan 2.7 (G1): an operator added a gateway that said hello, or made
+  // it the new board of an existing one.
+  'added',
+  'replaced',
   'connected',
   'disconnected',
   // Heartbeat liveness: a gw/status after more than
@@ -102,8 +96,8 @@ export const GatewayAuditEvent = z.enum([
   'ota_progress',
   'error',
   'spoof_attempt',
-  // The operator removed the gateway; its cert is revoked, the registry
-  // entry stays so the same claim token works again.
+  // The operator removed the gateway; its cert is revoked. It says hello
+  // again and can be added like a new one.
   'released',
   'revoked',
   'cert_renewed',
@@ -155,51 +149,6 @@ export const GatewayAudit = z.object({
 });
 export type GatewayAudit = z.infer<typeof GatewayAudit>;
 
-/** Operator claim: serial + claim token from the gateway's sticker / console. */
-export const ClaimGatewayInput = z.object({
-  serial: z.string().min(3).max(120),
-  claimToken: z.string().min(8).max(128),
-  code: GatewayCode.optional(),
-  name: z.string().min(1).max(120).optional(),
-  description: z.string().max(4000).optional(),
-  color: z
-    .string()
-    .regex(/^#[0-9a-fA-F]{6}$/)
-    .optional(),
-});
-export type ClaimGatewayInput = z.infer<typeof ClaimGatewayInput>;
-
-/** One `gateway_registry` row: serial + SHA-256 of its claim token. */
-export const GatewayRegistry = z.object({
-  serial: z.string().min(3).max(120),
-  claimTokenHash: z.string().regex(/^[a-f0-9]{64}$/),
-  manufacturedAt: z.coerce.date(),
-  hardwareRev: z.string().max(120).nullable(),
-  hwModel: KnownHwModelCode.nullable(),
-  batchId: z.string().max(120).nullable(),
-  notes: z.string().max(4000).nullable(),
-  disabledAt: z.coerce.date().nullable(),
-  disabledReason: z.string().max(500).nullable(),
-  createdAt: z.coerce.date(),
-});
-export type GatewayRegistry = z.infer<typeof GatewayRegistry>;
-
-/** Registry entry input; the cloud stores only the token's hash. */
-export const RegisterGatewayInput = z.object({
-  serial: z.string().min(3).max(120),
-  claimToken: z.string().min(8).max(128),
-  hardwareRev: z.string().max(120).optional(),
-  hwModel: KnownGatewayHwModelCode.optional(),
-  batchId: z.string().max(120).optional(),
-  notes: z.string().max(4000).optional(),
-});
-export type RegisterGatewayInput = z.infer<typeof RegisterGatewayInput>;
-
-export const DisableGatewayInput = z.object({
-  reason: z.string().min(1).max(500),
-});
-export type DisableGatewayInput = z.infer<typeof DisableGatewayInput>;
-
 export const UpdateGatewayInput = z.object({
   name: z.string().min(1).max(120).nullable().optional(),
   description: z.string().max(4000).nullable().optional(),
@@ -224,3 +173,35 @@ export const OpenJoiningInput = z.object({
   seconds: z.number().int().min(60).max(28_800).nullable(),
 });
 export type OpenJoiningInput = z.infer<typeof OpenJoiningInput>;
+
+/** A gateway that said hello and waits to be added (plan 2.7, rule G1). */
+export const FoundGateway = z.object({
+  id: z.string().uuid(),
+  /** Its public key's fingerprint as the gateway shows it: `3F9A-2C71-88B0-E4D2`. */
+  fingerprint: z.string(),
+  hwModel: z.number().int().nullable(),
+  firmware: z.string().nullable(),
+  remoteIp: z.string().nullable(),
+  firstSeenAt: z.coerce.date(),
+  lastSeenAt: z.coerce.date(),
+});
+export type FoundGateway = z.infer<typeof FoundGateway>;
+
+/** What the operator chooses at Add, or with a pairing code. */
+export const AddGatewayInput = z.object({
+  /** Its name in topics (`tb/<code>/…`); empty: the next free `GW-nn`. */
+  code: GatewayCode.optional(),
+  name: z.string().min(1).max(120).optional(),
+  /** It is the new board of this gateway: the record and its nodes stay. */
+  replacesId: z.string().uuid().optional(),
+});
+export type AddGatewayInput = z.infer<typeof AddGatewayInput>;
+
+export const PairingCode = z.object({
+  /** `K7QP-M2XD`, shown once. */
+  code: z.string(),
+  expiresAt: z.coerce.date(),
+  /** What the gateway's setup page asks for beside the code. */
+  cloudAddress: z.string(),
+});
+export type PairingCode = z.infer<typeof PairingCode>;

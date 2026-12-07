@@ -112,18 +112,23 @@ the build checks that they fit together.
     firmware holds is its own, =doc/stack/dlc.org= “Payload limits”)
 *Runtime settings:* every value below is the *initial* value of the network
 configuration (=CONFIG_ONRP_CFG_<KEY>= in the file): versioned, held by the
-cloud, delivered to the gateway over the host link (built 2.4:
-=doc/cloud/network-config.org=, the radio applies it at runtime) and to every
-other node by unicast (C1; not built yet). It travels only as the protobuf
-=onrp.cfg.MacConfig= (=proto/mac-config_001.proto=, plan 4.5d-3a): a message
-per group below, every field numbered, absent = the firmware's — never names
-on a link (C2, decided 2026-12-05). The stack's codec
+cloud, delivered to the gateway (built 2.4: =doc/cloud/network-config.org=)
+and to every other node by unicast (C1; not built yet). In a gateway the host
+holds the initial values, puts the cloud's changes on top and gives its radio
+the whole configuration over the host link (=!C=,
+=doc/gateway/host-link.org=): the radio has none of its own, applies the
+host's at runtime and does not start the FT without it. It travels only as
+the protobuf =onrp.cfg.MacConfig= (=proto/mac-config_001.proto=, plan
+4.5d-3a): a message per group below, every field numbered, absent = the
+firmware's (to a gateway's radio none is absent) — never names on a link (C2,
+decided 2026-12-05). The stack's codec
 =<onrp/mac/config_pb.h>= turns it into =struct onrp_mac_cfg= and back, and
 gives the safe ranges and the code tables' values for the settings report.
 The names below (group.field) are the protobuf's, for people; the shells take
 them (=mac set=). The cloud may set a field only within its safe range
-(=src/mac/config/cfg_ranges.h=: no value in it breaks the network; the radio
-refuses a configuration outside, the build a file outside).
+(=src/mac/config/cfg_ranges.h=: no value in it breaks the network; a gateway
+does not take a configuration outside — its host stays on the initial values,
+its radio refuses one —, the build stops on a file outside).
 The FT computes its frame map and the values it signals over the air (beacon
 periods, RACH IE, Resource Allocation, Association Control) from it at
 runtime. “decided” = confirmed 2026-11-28; “default, tune in 6.1” = starting
@@ -453,7 +458,9 @@ network app.
   fields are =tunable=. The network configuration sets a tunable field by the
   policy's id and the field's number (=onrp.cfg.Airtime=: =repetition= 1,
   =listen_every= 2, =always_listen= 3; ranges 0–255, 1–255, 0–1), the radio
-  gets them in =!C=; a firmware without that policy skips the setting. The
+  gets them in =!C= as the cloud sent them; a firmware without that policy
+  skips the setting, and one that cannot take a setting of a policy it has
+  (out of its range, or more than 16) runs every policy on its own values. The
   shell names them =airtime.<name>.<field>=. The stack has one, =default=
   (id 0, repetition 100, length 4, every allocation, all tunable, always
   registered); the app registers its own at start-up

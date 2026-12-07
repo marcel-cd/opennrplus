@@ -18,7 +18,7 @@ the settings file's).
   operator's value in the network row (=diag_interval_s=). Changed while on,
   the command goes out again at once.
 - *On* is =onrp.diag.DiagCommand {seconds = 3600, interval_s}= to every
-  enrolled gateway (=tb/<gw>/diag/cmd=, not retained) and to every joined
+  gateway (=tb/<gw>/diag/cmd=, not retained) and to every joined
   node, in an =onrp.mesh.Envelope= through its gateway (=DeviceCommandFrame=,
   as the LED); told again every 30 min while on. The hour is a lease, not
   shown in the UI: a device whose Off got lost, or whose cloud is gone, stops

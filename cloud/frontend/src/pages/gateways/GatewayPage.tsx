@@ -53,7 +53,7 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
       await confirm({
         title: `Remove ${g.name ?? g.code}?`,
         message:
-          'Its certificate is revoked; it has to be claimed again. Its nodes join another gateway of the network.',
+          'Its certificate is revoked and the broker cuts it off at once. If it is still in this network, it shows up under “Found in your network” again. Its nodes join another gateway of the network.',
         confirmLabel: 'Remove',
         danger: true,
       })
@@ -121,10 +121,11 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
       <div className="row">
         <Card title="Certificate and cloud" hint="How this cloud knows it is this gateway.">
           <Facts>
-            <Fact k="Serial">
-              <span className="mono">{g.serial ?? '—'}</span>
+            <Fact k="Key fingerprint">
+              <span className="mono">{g.keyFingerprint ?? '—'}</span>
             </Fact>
-            <Fact k="Enrolled">{fmtDate(g.enrolledAt)}</Fact>
+            <Fact k="Added">{fmtDate(g.addedAt)}</Fact>
+            <Fact k="Certificate from">{fmtDate(g.enrolledAt)}</Fact>
             <Fact k="Certificate valid until">{fmtDate(g.certExpiresAt)}</Fact>
             <Fact k="Certificate fingerprint">
               {g.certFingerprint ? (

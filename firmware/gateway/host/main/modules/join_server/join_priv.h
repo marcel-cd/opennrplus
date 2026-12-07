@@ -56,6 +56,8 @@ void join_window_tick(void);
  * the registry; sync on the join task after each roster. */
 void join_roster_init(void);
 void join_roster_sync(void);
+/* What it noted of the cloud's roster, out. */
+void join_roster_clear(void);
 /* A node out of the registry: logged, reported; `join remove` also tells
  * the radio. ESP_ERR_NOT_FOUND if not registered. */
 esp_err_t join_remove(const uint8_t eui64[8], join_removed_t who);
@@ -99,11 +101,22 @@ void join_frames_answer(const item_t *it, const uint8_t *msg, size_t len);
 void join_server_post(uint8_t kind);
 void join_server_post_from_isr(uint8_t kind);
 
+/* The gateway's cloud is forgotten (CLOUD_EVENT_FORGOTTEN, join_events.c):
+ * the join task clears what the join server holds of that cloud's
+ * network before it looks at anything else. Any task. */
+void join_server_forget(void);
+/* That clearing (join_forget.c), on the join task; the pledges in the
+ * middle of a join are join_server.c's to drop. */
+void join_forget_network(void);
+void join_server_drop_sessions(void);
+
 /* The gateway's button (join_button.c, plan 4.9): its interrupt queues
  * a press for the join task, which opens the Local window if it is still
- * held. */
+ * held — and has the button watched: held for 3 seconds it publishes
+ * BUTTON_EVENT_HELD (the setup page). */
 esp_err_t join_button_init(void);
 bool join_button_pressed(void);
+void join_button_watch_hold(void);
 
 /* The bus events the join server follows (join_events.c): the radio's
  * boot, the NetworkConfig's join part, the roster. */
@@ -112,10 +125,9 @@ void join_events_init(void);
 /* The operator's JoinCommand on tb/<gw>/join/cmd (join_cmd.c, plan 3.4d2). */
 void join_cmd_init(void);
 
-/* The join.* configuration keys: the defaults and the cloud's
- * NetworkConfig (join_cfg.c; init before the first join_cfg()). */
-esp_err_t join_cfg_init(void);
-void join_cfg(struct onrp_mac_cfg *c);
+/* The join.* and rekey.* settings: the join server takes the network's
+ * MAC configuration from net_config_cfg() (rule C2: worked out in one
+ * place, modules/net_config/net_config_cfg.c), never by itself. */
 
 /* Each node's OSCORE context of its join and what it has (join_osc.c,
  * plan 5.5, 4.5d-3): the pair it holds, the one it seals with, the
@@ -128,6 +140,8 @@ esp_err_t join_osc_take(uint32_t long_rd_id, struct onrp_oscore *o,
 /* What it has; false: no context stored. */
 bool join_osc_state(uint32_t long_rd_id, struct onrp_member_state *st);
 void join_osc_remove(uint32_t long_rd_id);
+/* Every node's, out of NVS. */
+void join_osc_clear(void);
 
 /* The updates to the members (join_update.c, plan 5.5, 4.5d-3), on the
  * join task: the jrc's joined() callback; new keys or settings (scan
@@ -136,6 +150,8 @@ void join_osc_remove(uint32_t long_rd_id);
 void join_update_on_joined(void *user, const struct onrp_jrc_node *node,
 			   const struct onrp_oscore *osc);
 void join_update_kick(void);
+/* No update under way and none due: the members are gone. */
+void join_update_clear(void);
 uint32_t join_update_wait_ms(void);
 void join_update_tick(void);
 bool join_update_on_uplink(const uint8_t eui64[8], const uint8_t *data, size_t len);

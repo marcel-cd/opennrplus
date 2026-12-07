@@ -14,11 +14,14 @@
 # the host adds it to SDKCONFIG_DEFAULTS. conf_verify.cmake checks after
 # Kconfig that every value ended up in the build as written.
 #
-# The parts: the stack's settings (CONFIG_ONRP_CONF_NAME, _NET_, _CFG_,
-# _PHY_, _MAC_) go to radio, node and sim, those of its Kconfig.conf to
-# the host too; CONFIG_ONRP_RADIO_* to the radio; CONFIG_ONRP_NODE_* to
-# the node; CONFIG_ONRP_APP_* (Kconfig.apps) to the node and the host;
-# every other CONFIG_ONRP_* to the host.
+# The parts: the stack's settings (CONFIG_ONRP_CONF_NAME, _NET_, _PHY_,
+# _MAC_) go to radio, node and sim, those of its Kconfig.conf to the host
+# too; the starting values of the changeable settings (CONFIG_ONRP_CFG_*)
+# to node, sim and host, not to the gateway radio — its host holds them
+# and sends it the whole configuration (rule C2, doc/gateway/
+# host-link.org `!C`); CONFIG_ONRP_RADIO_* to the radio;
+# CONFIG_ONRP_NODE_* to the node; CONFIG_ONRP_APP_* (Kconfig.apps) to the
+# node and the host; every other CONFIG_ONRP_* to the host.
 # Nothing but CONFIG_ONRP_* settings and comments.
 
 set(ONRP_CONF_DIR ${CMAKE_CURRENT_LIST_DIR})
@@ -38,12 +41,15 @@ endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ONRP_CONF_FILE})
 
 set(_stack "^CONFIG_ONRP_(CONF_NAME=|NET_|CFG_|PHY_|MAC_)")
+# The radio: the stack's settings without the changeable ones' starting
+# values (C2: the host's).
+set(_stack_fixed "^CONFIG_ONRP_(CONF_NAME=|NET_|PHY_|MAC_)")
 # The host sources the stack's settings (Kconfig.conf) and the apps'
 # (Kconfig.apps), not the rest.
 set(_stack_conf "^CONFIG_ONRP_(CONF_NAME=|NET_|CFG_|PHY_RX_MAX_LEN=|APP_)")
 set(_others "^CONFIG_ONRP_(RADIO|NODE|APP)_")
 if(ONRP_CONF_PART STREQUAL "radio")
-  set(_mine "${_stack}|^CONFIG_ONRP_RADIO_")
+  set(_mine "${_stack_fixed}|^CONFIG_ONRP_RADIO_")
 elseif(ONRP_CONF_PART STREQUAL "node")
   set(_mine "${_stack}|^CONFIG_ONRP_(NODE|APP)_")
 elseif(ONRP_CONF_PART STREQUAL "sim")

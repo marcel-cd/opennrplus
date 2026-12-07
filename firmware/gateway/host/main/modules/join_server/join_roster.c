@@ -113,6 +113,12 @@ void join_roster_sync(void)
 	}
 }
 
+void join_roster_clear(void)
+{
+	memset(s_listed, 0, sizeof(s_listed));
+	s_n_listed = 0;
+}
+
 void join_roster_init(void)
 {
 	join_roster_sync(); /* the roster from NVS: a block that came before the reset holds */

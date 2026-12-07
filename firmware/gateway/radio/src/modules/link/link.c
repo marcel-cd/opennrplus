@@ -68,7 +68,7 @@ int link_init(void)
 	k_work_queue_start(&link_wq, link_wq_stack, K_THREAD_STACK_SIZEOF(link_wq_stack),
 			   K_PRIO_PREEMPT(5), &(struct k_work_queue_config){.name = "link"});
 	link_uart_work_init();
-	link_ctrl_init(); /* heartbeat work, tybus */
+	link_hb_init(); /* heartbeat work, tybus */
 
 	int err = link_uart_start();
 

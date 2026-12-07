@@ -7,7 +7,14 @@
  *
  * Triggers: SLIP_EVENT_LINK_ALIVE (first answer of the radio after host
  * boot), SLIP_EVENT_FLEET_REQUESTED (`?F`: the radio rebooted), and
- * every set. The radio applies `!F` and `!C` idempotently.
+ * every set. Each time `!F`, `!K` and `!C` — the radio starts its MAC
+ * only with both a network and the whole MAC configuration (rule C2:
+ * net_config_cfg.c works it out, the radio has none of its own), so `!C`
+ * goes out also when the cloud changed nothing or there is no cloud: the
+ * host's starting values then. The radio applies them idempotently.
+ *
+ * CLOUD_EVENT_FORGOTTEN: the network was that cloud's — all of it goes,
+ * and the radio stops it.
  */
 
 #include "net_config.h"
@@ -102,21 +109,10 @@ static void push_net(void)
 	memset(&n, 0, sizeof(n));
 }
 
-static void push_mac(void)
-{
-	static net_config_mac_t m; /* tybus / mqtt task: one at a time */
-
-	if (!net_config_mac_get(&m)) {
-		return; /* never from the cloud: the radio keeps its own */
-	}
-	ESP_LOGI(TAG, "MAC configuration to the radio: %u octets", (unsigned)m.len);
-	(void)slip_bridge_send_mac_config(m.pb, m.len);
-}
-
 static void push_all(void)
 {
 	push_net();
-	push_mac();
+	net_config_cfg_push(); /* `!C`: the whole MAC configuration (C2) */
 }
 
 esp_err_t net_config_net_set(const net_config_net_t *net)
@@ -134,7 +130,7 @@ esp_err_t net_config_net_set(const net_config_net_t *net)
 		err = config_set_blob(CFG_RADIO_NET, blob, sizeof(blob));
 	}
 	if (err == ESP_OK) {
-		push_net();
+		push_all(); /* a radio that has no `!C` yet would not start */
 	}
 	return err;
 }
@@ -154,6 +150,7 @@ esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *ma
 	memset(&was, 0, sizeof(was));
 	mac_changed = !net_config_mac_get(&was_mac) || was_mac.version != mac->version ||
 		      was_mac.len != mac->len || memcmp(was_mac.pb, mac->pb, mac->len) != 0;
+	memset(&was_mac, 0, sizeof(was_mac));
 	pack(net, blob);
 	err = config_set_blob(CFG_RADIO_NET, blob, sizeof(blob));
 	memset(blob, 0, sizeof(blob));
@@ -174,6 +171,9 @@ esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *ma
 		         esp_err_to_name(err));
 		return err;
 	}
+	if (mac_changed) {
+		net_config_cfg_changed();
+	}
 	push_all();
 	if (join_changed) {
 		tyBusPublish(NETCFG_EVENT_JOIN, NULL, 0);
@@ -193,9 +193,32 @@ static void on_event(const TyBusEvent *e)
 	push_all();
 }
 
+/* The gateway's cloud is forgotten: the network was that cloud's, and
+ * nothing of it stays. Its four parts leave NVS (RAM holds none between
+ * uses); the radio gets the all-zero `!F` that keeps its MAC down
+ * (doc/gateway/host-link.org: no network) and an empty `!C`: no MAC
+ * configuration, it forgets that network's. The join server follows
+ * NETCFG_EVENT_JOIN back to the gateway's own join key. mqtt.c dropped
+ * its client on the same event before (app.c: it follows first), so no
+ * NetworkConfig arrives in between. */
+static void on_forgotten(const TyBusEvent *e)
+{
+	(void)e;
+	(void)config_erase(CFG_RADIO_NET);
+	(void)config_erase(CFG_NET_KEYS);
+	(void)config_erase(CFG_RADIO_MAC);
+	(void)config_erase(CFG_JOIN_NET);
+	net_config_cfg_changed();
+	ESP_LOGW(TAG, "the cloud is forgotten: its network is erased, the radio stops it");
+	push_net();
+	(void)slip_bridge_send_mac_config(NULL, 0);
+	tyBusPublish(NETCFG_EVENT_JOIN, NULL, 0);
+}
+
 static const TyBusStateTableRow kTable[] = {
-	{ NULL, SLIP_EVENT_LINK_ALIVE,      NULL, on_event, NULL, NULL, false },
-	{ NULL, SLIP_EVENT_FLEET_REQUESTED, NULL, on_event, NULL, NULL, false },
+	{ NULL, SLIP_EVENT_LINK_ALIVE,      NULL, on_event,     NULL, NULL, false },
+	{ NULL, SLIP_EVENT_FLEET_REQUESTED, NULL, on_event,     NULL, NULL, false },
+	{ NULL, CLOUD_EVENT_FORGOTTEN,      NULL, on_forgotten, NULL, NULL, false },
 };
 
 static TyBusSubscriber s_sub = TB_SUBSCRIBER(
@@ -203,6 +226,11 @@ static TyBusSubscriber s_sub = TB_SUBSCRIBER(
 
 esp_err_t net_config_init(void)
 {
+	esp_err_t err = net_config_cfg_init();
+
+	if (err != ESP_OK) {
+		return err;
+	}
 	tyBusSubscribe(&s_sub);
 	net_config_mqtt_init();
 	ESP_LOGI(TAG, "armed (radio link up / ?F / cloud NetworkConfig)");

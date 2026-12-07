@@ -20,22 +20,9 @@
 #include "cloud-uplink_001.pb.h"
 
 #include "cloud/identity.h"
-#include "config/config.h"
-#include "config/config_keys.h"
 #include "modules/mqtt/mqtt.h"
 
 static const char *TAG = "gw_event";
-
-static void
-resolve_gateway_code(char *out, size_t out_sz)
-{
-    if (identity_is_enrolled() &&
-        identity_get_serial(out, out_sz) == ESP_OK &&
-        out[0] != '\0') {
-        return;
-    }
-    (void)config_get_str(CFG_GW_CODE, out, out_sz, NULL);
-}
 
 esp_err_t
 gw_event_publish(onrp_cloud_GatewayEvent_Type type,
@@ -49,7 +36,7 @@ gw_event_publish(onrp_cloud_GatewayEvent_Type type,
     env.ts.seconds = (int64_t)now;
     env.ts.nanos   = 0;
 
-    resolve_gateway_code(env.gateway_code, sizeof(env.gateway_code));
+    (void)identity_get_code(env.gateway_code, sizeof(env.gateway_code));
 
     env.which_payload = onrp_cloud_UplinkEnvelope_gateway_event_tag;
     onrp_cloud_GatewayEvent *ev = &env.payload.gateway_event;

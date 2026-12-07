@@ -1,7 +1,7 @@
 #
 # Dev-mode defaults (MODE=dev — the Makefile default).
 #
-# Permits the UART enrol shell and plain mqtt://. Not CRA-compliant
+# Permits the UART dev shell and plain mqtt://. Not CRA-compliant
 # (no flash encryption / secure boot); not suitable for shipping. See
 # sdkconfig.defaults.release for the production-ready knob set. The
 # soft keystore (KEYSTORE_SOFT=y) is the same in both modes — the

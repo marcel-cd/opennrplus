@@ -40,9 +40,9 @@ Decisions here are binding until changed in this file.
   (BME688, ADXL367, nPM1300, button, RGB LED).
 
 - Gateway :: ESP32 host + nRF9151 radio: Ethernet + PoE + Wi-Fi, LTE as add-on
-  module. First gateway (2026-11-27): nRF9151 DK as radio + Olimex
-  ESP32-PoE-ISO as host (classic ESP32, Ethernet on its EMAC, isolated 802.3af
-  PoE), both CE-marked, in a 3D-printed enclosure — plan
+  module. First gateway: nRF9151 DK as radio + Olimex ESP32-POE2 as host
+  (classic ESP32 with PSRAM, Ethernet on its EMAC, PoE up to 25 W, not
+  isolated), both CE-marked, in a 3D-printed enclosure — plan
   =doc/plans/01_gateway/=. A custom board (ESP32-S3 + nRF9151 SiP,
   =hardware/gateway/=) comes later.
 
@@ -323,11 +323,17 @@ settings (A1, E1).
     the fixed ones from its FT too (the network's MCS from the Association
     Response). Changes apply at runtime, without reflashing. Narrowed
     2026-12-03 (plan 4.10): what would break a running network is not a
-    runtime setting.
+    runtime setting. *In a gateway the host is the master of that
+    configuration* (2026-12-07, plan 2.8): it holds the initial values,
+    takes the cloud's changes, and gives its radio the complete
+    configuration; the radio has none of its own and does not start a
+    network without it. The link between host and radio is no setting of a
+    network: its parameters are fixed with its version.
     *Settings are structures, never strings*: one
     protobuf message, =MacConfig= (=proto/mac-config_001.proto=), shaped like
     =struct onrp_mac_cfg= — a nested message per group, every field numbered
-    and optional (absent: the build's value), choices as enums, the airtime
+    and optional (absent: the build's value; to a gateway's radio none is
+    absent), choices as enums, the airtime
     policies by number — carries them everywhere: the cloud's network
     configuration, the host link to the radio, the radio's settings report
     (its values and safe ranges as =MacConfig= too), the Join Response and the
@@ -511,19 +517,22 @@ settings (A1, E1).
   - /Why/: Open stack, unknown use cases: an installation must work without a
     backend, and one join server implementation serves both
 - G1 :: - /Rule/: *Adding a gateway to a cloud: three ways, no secret on the
-    label.* The gateway generates its own key pair; the enrolment (certificate
-    request, mTLS client certificate, =cloud-enrol_001.proto=) stays, only how
-    the gateway proves itself and finds the cloud changes. *Pairing code:* the
-    operator clicks “Add gateway”, the cloud shows a one-time code (15 min)
-    that carries the cloud's address; the user gives it to the gateway through
-    the Bluetooth app, or through a setup page in the LAN that only opens for
-    a few minutes after the gateway button is pressed. *Same LAN:* the gateway
-    finds a cloud in its LAN by itself (mDNS / DNS-SD) and waits as pending
-    until the operator approves it, comparing the fingerprint on its label.
-    *Known:* a maker builds the cloud's address in and registers the gateway's
-    public key beforehand; the user scans the label's QR code in the UI. The
-    claim token on the sticker and the factory gateway registry as the only
-    way go. Decided 2026-12-01.
+    label.* The gateway generates its own key pair and asks the cloud for a
+    certificate (=cloud-enrol_001.proto=); the cloud gives it the certificate
+    and its name there (its code), once an operator has added it. *Same LAN:*
+    the gateway finds a cloud in its LAN by itself (DNS-SD) and waits until
+    the operator adds it, comparing the fingerprint of its key with the one
+    the gateway shows. *Pairing code:* the operator gets a one-time code
+    (15 min) and gives it, with the cloud's address, to the gateway on a
+    setup page in the LAN that only opens for a few minutes after the
+    gateway's button is held (through the Bluetooth app: later). *Known:* a
+    maker builds the cloud's address in and registers the gateway's public
+    key beforehand; the operator scans the label's QR code in the UI (later). A
+    board is replaced by adding the new one in the old one's place: the
+    record and its nodes stay. The claim token on the sticker and the
+    factory gateway registry go. Decided 2026-12-01; the name from the
+    cloud and the replacement 2026-12-07. Use and mechanics:
+    =doc/cloud/gateways.org=.
   - /Spec basis/: CRA Annex I Part I (2)(b) secure by default, (d)
     authentication; EN 18031-1: no universal default credentials
   - /Why/: A self-hosted cloud has no factory registry, and a secret printed

@@ -8,6 +8,7 @@ import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { gateways } from '../db/schema/gateways.js';
 import { type NodeRegistryRow, nodeRegistry } from '../db/schema/node-registry.js';
+import { GatewaysService } from '../gateways/gateways.service.js';
 import { NetworkService } from '../gateways/network.service.js';
 import { MqttPublisherService } from '../ingress/mqtt-publisher.service.js';
 import { keyFingerprint } from './registry-code.js';
@@ -34,8 +35,10 @@ const DECIDED_ORDER: Record<Exclude<DeviceRosterState, 'joined'>, number> = {
  * node by its EUI-64 with them; and the ones its join server needs the
  * cloud's decision on — Known (registered by the lab tool, not joined
  * since: `admitted_at` empty), approved (Remote), blocked — the first two
- * with their key's fingerprint. Published after every change and at
- * start; best-effort per gateway, the next change heals a failed publish.
+ * with their key's fingerprint. Published after every change, at start,
+ * and to a gateway when it is added or comes online (a gateway that was
+ * removed has none left at the broker); best-effort per gateway, the next
+ * change heals a failed publish.
  */
 @Injectable()
 export class RosterService implements OnApplicationBootstrap {
@@ -45,11 +48,31 @@ export class RosterService implements OnApplicationBootstrap {
     @Inject(DB) private readonly db: Db,
     @Inject(MqttPublisherService) private readonly publisher: MqttPublisherService,
     @Inject(NetworkService) private readonly network: NetworkService,
+    @Inject(GatewaysService) private readonly gatewaysSvc: GatewaysService,
   ) {}
 
   /** Once at start: a change made straight in the database (factory-cli) reaches the gateways. */
   async onApplicationBootstrap(): Promise<void> {
+    this.gatewaysSvc.addLifecycleListener({
+      enrolled: (id) => this.publishTo(id),
+      online: (id) => this.publishTo(id),
+    });
     await this.publishNetworkRoster();
+  }
+
+  /** To one gateway (by id). */
+  async publishTo(gatewayId: string): Promise<void> {
+    const [g] = await this.db
+      .select({ code: gateways.code })
+      .from(gateways)
+      .where(eq(gateways.id, gatewayId));
+    if (!g) return;
+    const [roster, net] = await Promise.all([this.entries(), this.network.ensureRow()]);
+    await this.publisher.publishDevicesRoster(g.code, {
+      networkId: net.id,
+      generatedAt: new Date(),
+      devices: roster,
+    });
   }
 
   async publishNetworkRoster(): Promise<void> {

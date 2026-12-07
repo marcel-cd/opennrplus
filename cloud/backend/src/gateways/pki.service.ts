@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import * as x509 from '@peculiar/x509';
 import { env } from '../config/env.js';
+import type { RevocationReason } from '../db/schema/revoked-certificates.js';
 
 // @peculiar/x509 reaches for WebCrypto via this provider. Node 22+ ships
 // `globalThis.crypto` but we wire the explicit handle so the binding is
@@ -15,6 +16,26 @@ x509.cryptoProvider.set(webcrypto as unknown as webcrypto.Crypto);
 
 // clientAuth EKU; spelled out so the OID is self-documenting.
 const OID_CLIENT_AUTH = '1.3.6.1.5.5.7.3.2';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+// A broker refuses every client once its list's nextUpdate has passed. The
+// list is rewritten daily; this far ahead, a cloud that is down for weeks
+// locks no gateway out.
+const CRL_VALID_DAYS = 400;
+// RFC 5280 5.3.1 reason codes: a released gateway's certificate is no
+// longer needed, a replaced or renewed one has a successor.
+const CRL_REASON: Record<RevocationReason, x509.X509CrlReason> = {
+  released: x509.X509CrlReason.cessationOfOperation,
+  replaced: x509.X509CrlReason.superseded,
+  renewed: x509.X509CrlReason.superseded,
+};
+
+/** One entry of the revocation list. */
+export interface RevokedCertificate {
+  serial: string;
+  reason: RevocationReason;
+  revokedAt: Date;
+}
 
 export interface SignedCertificate {
   // PEM is the canonical storage form (DB columns, cert.pem on disk).
@@ -33,8 +54,7 @@ export interface SignedCertificate {
  * IoT PKI: loads the ECDSA P-256 issuing CA that `infra/ca/make-dev-ca.sh`
  * generated locally and signs gateway CSRs with it (@peculiar/x509 +
  * WebCrypto, no openssl at runtime). Dev keys only; an HSM-backed signer
- * is out of scope for now, `signCsr` / `revoke` / `crlPem` are where it
- * would plug in.
+ * is out of scope for now, `signAs` / `crlPem` are where it would plug in.
  */
 @Injectable()
 export class PkiService implements OnModuleInit {
@@ -45,7 +65,6 @@ export class PkiService implements OnModuleInit {
   // Same chain split into per-cert DER blobs — pre-computed at boot so
   // the hot enrol path doesn't re-parse the PEM on every call.
   private chainCertsDer: Uint8Array[] | null = null;
-  private revokedSerials = new Set<string>();
 
   async onModuleInit(): Promise<void> {
     const caCertPath = resolve(env.IOT_CA_CERT_PATH);
@@ -74,33 +93,36 @@ export class PkiService implements OnModuleInit {
   }
 
   /**
-   * Sign a CSR with the IoT issuing CA. Validates that the CSR's CN
-   * matches `serial`, then issues an ECDSA P-256 client certificate
-   * with `clientAuth` EKU + `URI:onrp://<serial>` SAN (the gateway
-   * host's cert profile).
-   *
-   * Accepts either a PEM string (legacy / debug paths) or DER bytes
-   * (the protobuf enrol wire). @peculiar/x509's Pkcs10CertificateRequest
-   * ctor handles both shapes.
+   * A certificate for a gateway the cloud names itself (plan 2.7, rule
+   * G1): the request only proves that the gateway holds the key; the
+   * subject is the cloud's — `CN=<code>`, the gateway's topic root.
    */
-  async signCsr(
+  async signAs(code: string, csr: Uint8Array, ttlDays = 365): Promise<SignedCertificate> {
+    const csrObj = new x509.Pkcs10CertificateRequest(csr);
+    if (!(await csrObj.verify())) throw new Error('the request is not signed with its own key');
+    return this.issue(code, `CN=${code}`, csrObj, ttlDays);
+  }
+
+  /** SHA-256 of the request's public key (SubjectPublicKeyInfo), hex; throws on a request that does not verify. */
+  async keyFingerprint(csr: Uint8Array): Promise<string> {
+    const csrObj = new x509.Pkcs10CertificateRequest(csr);
+    if (!(await csrObj.verify())) throw new Error('the request is not signed with its own key');
+    return createHash('sha256').update(new Uint8Array(csrObj.publicKey.rawData)).digest('hex');
+  }
+
+  /** The chain as the enrol response carries it. */
+  chainDer(): Uint8Array[] {
+    return this.chainCertsDer ?? [];
+  }
+
+  private async issue(
     serial: string,
-    csr: string | Uint8Array,
-    ttlDays = 365,
+    subject: string,
+    csrObj: x509.Pkcs10CertificateRequest,
+    ttlDays: number,
   ): Promise<SignedCertificate> {
     if (!this.caCert || !this.caKey || !this.chainPem) {
-      throw new Error(
-        'IoT CA not loaded — set IOT_CA_CERT_PATH / IOT_CA_KEY_PATH or run infra/ca/make-dev-ca.sh',
-      );
-    }
-
-    const csrObj = new x509.Pkcs10CertificateRequest(csr);
-    // Backend already verified the claim token; the CN check stops a
-    // confused-deputy bug where a gateway with a valid claim for serial
-    // A submits a CSR for serial B.
-    const cn = this.cnFromSubject(csrObj.subject);
-    if (cn !== serial) {
-      throw new Error(`CSR CN ${cn ?? '<missing>'} does not match serial ${serial}`);
+      throw new Error('IoT CA not loaded');
     }
 
     // 64-bit positive serial — leading bit cleared so the ASN.1 INTEGER
@@ -111,12 +133,12 @@ export class PkiService implements OnModuleInit {
     const serialHex = Buffer.from(serialBytes).toString('hex');
 
     const notBefore = new Date();
-    const notAfter = new Date(notBefore.getTime() + ttlDays * 24 * 60 * 60 * 1000);
+    const notAfter = new Date(notBefore.getTime() + ttlDays * DAY_MS);
 
     const publicKey = await csrObj.publicKey.export();
     const cert = await x509.X509CertificateGenerator.create({
       serialNumber: serialHex,
-      subject: csrObj.subject,
+      subject,
       issuer: this.caCert.subject,
       notBefore,
       notAfter,
@@ -155,29 +177,37 @@ export class PkiService implements OnModuleInit {
     };
   }
 
-  async revoke(certSerial: string): Promise<void> {
-    this.revokedSerials.add(certSerial);
-    this.log.log(`revoked cert serial=${certSerial}`);
-  }
-
   /**
-   * Empty placeholder CRL. The broker/frontend can fetch unconditionally
-   * without 404 handling. Real CRL signing is a Phase-4 nicety once
-   * revocation matters in practice; until then the in-memory set above
-   * + `gateways.status='revoked'` + the backend ingress identity check
-   * stop a revoked cert from ingressing data.
+   * The certificate revocation list (RFC 5280 5) with these certificates,
+   * signed by the issuing CA, PEM. Which certificates: revocation.service.ts.
    */
-  async crlPem(): Promise<string> {
-    return '-----BEGIN X509 CRL-----\n# CRL UNAVAILABLE\n-----END X509 CRL-----\n';
+  async crlPem(revoked: readonly RevokedCertificate[]): Promise<string> {
+    if (!this.caCert || !this.caKey) throw new Error('IoT CA not loaded');
+    const now = new Date();
+    // The CA's own key identifier where it has one, so the two match bit
+    // for bit; else the usual one (SHA-1 of its public key).
+    const ski = this.caCert.getExtension(x509.SubjectKeyIdentifierExtension);
+    const aki = ski
+      ? new x509.AuthorityKeyIdentifierExtension(ski.keyId)
+      : await x509.AuthorityKeyIdentifierExtension.create(this.caCert.publicKey);
+    const crl = await x509.X509CrlGenerator.create({
+      issuer: this.caCert.subjectName,
+      thisUpdate: now,
+      nextUpdate: new Date(now.getTime() + CRL_VALID_DAYS * DAY_MS),
+      signingKey: this.caKey,
+      signingAlgorithm: { name: 'ECDSA', hash: 'SHA-256' },
+      extensions: [aki],
+      entries: revoked.map((r) => ({
+        serialNumber: r.serial,
+        revocationDate: r.revokedAt,
+        reason: CRL_REASON[r.reason],
+      })),
+    });
+    // The label OpenSSL (the broker) reads; the library's own is "CRL".
+    return `${x509.PemConverter.encode(crl.rawData, 'X509 CRL')}\n`;
   }
 
   // --- internals ---
-
-  private cnFromSubject(subject: string): string | null {
-    // @peculiar/x509 renders subject as RFC 4514: "CN=GW-…, O=…".
-    const m = subject.match(/CN\s*=\s*([^,]+)/);
-    return m ? m[1]!.trim() : null;
-  }
 
   private splitChainPem(pem: string): Uint8Array[] {
     // The chain file is a concatenation of `-----BEGIN CERTIFICATE-----`

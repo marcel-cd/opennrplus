@@ -18,7 +18,7 @@ export const gateways = pgTable(
   'gateways',
   {
     id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
-    // Topic name (`tb/<code>/…`); defaults to the serial at claim.
+    // Topic name (`tb/<code>/…`) and the certificate's CN; given when it is added.
     code: text('code').notNull(),
     name: text('name'),
     description: text('description'),
@@ -28,7 +28,7 @@ export const gateways = pgTable(
     // Gateway-reported `ts`; diverges from last_seen_at without NTP / RTC.
     reportedAt: timestamp('reported_at', { withTimezone: true }),
     firmware: text('firmware'),
-    // Registered hardware model, copied from `gateway_registry` at claim.
+    // The hardware model it said in its hello when it was added.
     hwModel: smallint('hw_model'),
     // The model the gateway itself reports in gw/status; NULL / 0 = unset.
     // A disagreement with `hw_model` is audited as `hw_model_mismatch`.
@@ -49,15 +49,16 @@ export const gateways = pgTable(
     settingsAt: timestamp('settings_at', { withTimezone: true }),
     region: text('region'),
     sortOrder: integer('sort_order').notNull().default(0),
-    // Its Long RD ID (the sink's) from the network counter, allocated at the
-    // first enrol and sent in the enrol response.
+    // Its Long RD ID (the sink's) from the network counter, allocated when
+    // it is added; it gets it in the NetworkConfig.
     longRdId: integer('long_rd_id'),
     // Its block of Long RD IDs for the nodes it admits (plan 3.4c,
     // gateways/join-network.ts): block b is b × 0x100 .. b × 0x100 + 0xFF.
     longRdBlock: integer('long_rd_block'),
-    serial: text('serial'),
-    status: text('status').notNull().default('claimed'),
-    claimedAt: timestamp('claimed_at', { withTimezone: true }),
+    // Its key's fingerprint as shown when it was added (`3F9A-2C71-88B0-E4D2`).
+    keyFingerprint: text('key_fingerprint'),
+    status: text('status').notNull().default('active'),
+    addedAt: timestamp('added_at', { withTimezone: true }),
     enrolledAt: timestamp('enrolled_at', { withTimezone: true }),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     certSerial: text('cert_serial'),
@@ -69,7 +70,6 @@ export const gateways = pgTable(
   },
   (t) => ({
     codeUnique: uniqueIndex('gateways_code').on(t.code),
-    serialUnique: uniqueIndex('gateways_serial').on(t.serial).where(sql`${t.serial} IS NOT NULL`),
     longRdIdUnique: uniqueIndex('gateways_long_rd_id')
       .on(t.longRdId)
       .where(sql`${t.longRdId} IS NOT NULL`),

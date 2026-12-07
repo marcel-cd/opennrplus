@@ -59,6 +59,10 @@ esp_err_t join_registry_set_hw_model(const uint8_t eui64[8], uint16_t hw_model);
 /* ESP_ERR_NOT_FOUND if not there. */
 esp_err_t join_registry_remove(const uint8_t eui64[8]);
 
+/* Every node out, in RAM and NVS, and the Long RD IDs drawn from the
+ * start again: the network they were admitted to is forgotten. */
+void join_registry_clear(void);
+
 /* Every entry (a copy each), until visit returns false. Any task. */
 typedef bool (*join_registry_visit_fn)(const join_registry_entry_t *e, void *user);
 void join_registry_iter(join_registry_visit_fn visit, void *user);

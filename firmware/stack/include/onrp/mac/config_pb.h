@@ -41,6 +41,12 @@ void onrp_mac_cfg_to_pb(const struct onrp_mac_cfg *c, onrp_cfg_MacConfig *m);
 /* Only the fields in which c differs from base (what a network changed). */
 void onrp_mac_cfg_diff_pb(const struct onrp_mac_cfg *c, const struct onrp_mac_cfg *base,
 			  onrp_cfg_MacConfig *m);
+/* Whether m names a whole configuration: its version and every field of
+ * every group, as onrp_mac_cfg_to_pb() writes them. For a receiver with
+ * no values of its own to put the fields onto (the gateway radio, `!C`).
+ * The airtime entries do not count: a policy's field without one is the
+ * policy's own. */
+bool onrp_mac_cfg_pb_complete(const onrp_cfg_MacConfig *m);
 /* The safe ranges (onrp_mac_cfg_validate()'s, the code tables' ends, the
  * airtime fields' of every registered policy): the lowest into min, the
  * highest into max; either may be NULL. */

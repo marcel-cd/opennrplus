@@ -2,61 +2,73 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * @file   enrol.h
- * @brief  Phase-1 cloud enrolment — POST /gateways/enrol.
- *
- * One synchronous entry point: gateway_enrol(serial, claim_token).
- * Builds a CSR (DER) via keystore, encodes a cloud-enrol_001
- * EnrolRequest, POSTs it to CONFIG_ONRP_ENROL_URL with
- * Content-Type: application/x-protobuf, decodes the EnrolResponse,
- * persists the cloud-issued bundle (cert + chain + broker host:port +
- * validity + cert fingerprint) via identity, and publishes
- * CLOUD_EVENT_ENROLLED on the tybus.
- *
- * Caller is responsible for picking a task with adequate stack and
- * for not blocking critical paths — typical use is a short-lived
- * worker spawned by the BLE EnrolRequest handler.
- *
- * See cloud/docs/gateway-firmware-contract.md §2.
+ * @brief  The two ends of getting a certificate from a cloud: the
+ *         HTTP(S) request that carries the protobuf messages of
+ *         cloud-enrol_001.proto (enrol_http.c), and what the cloud
+ *         answered into the gateway's identity (enrol_store.c), if the
+ *         gateway's pin allows it (enrol_pin.c). The conversation itself:
+ *         hello.c.
  */
 #ifndef CLOUD_ENROL_H
 #define CLOUD_ENROL_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "cloud-enrol_001.pb.h"
+#include "esp_err.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+/**
+ * POST a protobuf body (Content-Type application/x-protobuf) and
+ * collect the answer's body. "http://…" is plain HTTP, "https://…" TLS
+ * against the certificate bundle (the caller waits for the wall clock
+ * first). Blocks for up to the HTTP timeout.
+ *
+ * @return ESP_OK: the server answered — *status is its HTTP status,
+ *         rx[0..*rx_len) the body. ESP_ERR_INVALID_SIZE: the body is
+ *         longer than rx_cap. Else: no answer (DNS, TCP, TLS).
+ */
+esp_err_t enrol_http_post(const char *url, const uint8_t *body, size_t body_len,
+                          uint8_t *rx, size_t rx_cap, size_t *rx_len, int *status);
+
+/* What became of a cloud's "added" answer. */
 typedef enum {
-	GATEWAY_ENROL_OK              =  0,
-	GATEWAY_ENROL_BAD_INPUT       = -1,  /* malformed serial/token */
-	GATEWAY_ENROL_NO_NETWORK      = -2,  /* DNS/TCP/TLS failure */
-	/* Halt-worthy 4xx failures (operator action required). Per contract
-	 * §7: red LED + halt; the sticker is wrong, the manufacturer killed
-	 * the serial, or the token doesn't match the registry hash. */
-	GATEWAY_ENROL_TOKEN_REJECTED  = -3,  /* HTTP 403 invalid-token / disabled */
-	GATEWAY_ENROL_NOT_REGISTERED  = -4,  /* HTTP 404 + body says "not registered" */
-	GATEWAY_ENROL_PROTOCOL        = -5,  /* unexpected response shape */
-	GATEWAY_ENROL_INTERNAL        = -6,  /* keystore / NVS / OOM */
-	/* Retryable: 404 + body says "not yet claimed by any tenant".
-	 * gateway_enrol() handles this internally via a 60 s retry loop
-	 * (contract §2 step 4 — fresh-out-of-box state, may last hours).
-	 * Surfaces as a return value only if the caller injected a max-
-	 * retries cap or the device shut down mid-loop. */
-	GATEWAY_ENROL_NOT_CLAIMED     = -7,
-} gateway_enrol_result_t;
+	ENROL_STORED,    /* its code and certificate are stored */
+	ENROL_UNCHANGED, /* the certificate the gateway has: nothing written */
+	ENROL_NOT_OURS,  /* the gateway belongs to another cloud: nothing written */
+	ENROL_FAILED,    /* the answer misses a part, or the storage failed (logged) */
+} enrol_result_t;
 
 /**
- * Run the full enrolment dance synchronously. Blocks for up to ~30 s
- * (HTTP timeout). On success, publishes CLOUD_EVENT_ENROLLED and
- * returns GATEWAY_ENROL_OK. Otherwise returns a negative result code
- * and publishes CLOUD_EVENT_ENROL_FAILED.
+ * The cloud added this gateway: its code and the certificate bundle of
+ * the answer into NVS (identity.h) — the certificates from DER to PEM,
+ * which the mbedtls / esp-mqtt consumers take, and the certificate's
+ * SHA-256 fingerprint. identity_is_enrolled() is true afterwards.
+ *
+ * The first answer's CA chain becomes the gateway's pin (identity.h).
+ * While one is stored, a certificate is taken only if the pin allows it
+ * (enrol_pin_allows()), and the stored chain stays.
+ *
+ * ENROL_FAILED when the storage fails: a gateway that had no
+ * certificate has none afterwards (never half of one) and asks again;
+ * one that had one keeps what is on file, and its next check stores
+ * the answer again.
  */
-int gateway_enrol(const char *serial, const char *claim_token);
+enrol_result_t enrol_store(const char *gateway_code, const onrp_cloud_EnrolResponse *resp);
 
 /**
- * Map a gateway_enrol_result_t to a short human string for log lines
- * and ConfigSetResponse.error_message. Never returns NULL.
+ * Whether the certificate of an answer is one of the cloud this gateway
+ * belongs to (enrol_pin.c): signed below the pinned CA chain, and for
+ * the gateway's own key. Its validity dates are not looked at — the
+ * gateway may have no clock yet, and a cloud does not become another
+ * one by time.
  */
-const char *gateway_enrol_strerror(int rc);
+bool enrol_pin_allows(const onrp_cloud_EnrolResponse *resp);
 
 #ifdef __cplusplus
 }

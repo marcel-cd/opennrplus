@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../db/client.js';
 import { gateways } from '../db/schema/gateways.js';
 import { nodeRegistry } from '../db/schema/node-registry.js';
+import type { GatewayLifecycleListener, GatewaysService } from '../gateways/gateways.service.js';
 import type { NetworkService } from '../gateways/network.service.js';
 import type { MqttPublisherService } from '../ingress/mqtt-publisher.service.js';
 import { deviceCodeOf, keyFingerprint } from './registry-code.js';
@@ -49,6 +50,9 @@ function row(eui64Hex: string, fields: Record<string, unknown>) {
   };
 }
 
+// Not asked in these tests: who is told when a gateway is added or comes online.
+const noGateways = { addLifecycleListener: () => {} } as unknown as GatewaysService;
+
 describe('RosterService.publishNetworkRoster', () => {
   it('sends the joined nodes to every gateway, one without a serial too', async () => {
     const db = stubDb(
@@ -71,6 +75,7 @@ describe('RosterService.publishNetworkRoster', () => {
       db,
       { publishDevicesRoster } as unknown as MqttPublisherService,
       network,
+      noGateways,
     );
 
     await expect(roster.publishNetworkRoster()).resolves.toBeUndefined();
@@ -114,7 +119,7 @@ describe('RosterService.entries (plan 3.4d1)', () => {
         ],
       ]),
     );
-    const roster = new RosterService(db, {} as MqttPublisherService, network);
+    const roster = new RosterService(db, {} as MqttPublisherService, network, noGateways);
     const out = await roster.entries();
     expect(out.map((e) => [e.eui64Hex.slice(-1), e.state, e.keyFpHex, e.longRdId])).toEqual([
       ['3', 'joined', undefined, 0x0104],
@@ -133,7 +138,12 @@ describe('RosterService.entries (plan 3.4d1)', () => {
       }),
     );
     const db = stubDb(new Map<unknown, unknown[]>([[nodeRegistry, known]]));
-    const out = await new RosterService(db, {} as MqttPublisherService, network).entries();
+    const out = await new RosterService(
+      db,
+      {} as MqttPublisherService,
+      network,
+      noGateways,
+    ).entries();
     expect(out).toHaveLength(ROSTER_DECIDED_MAX);
     expect(out[0]?.eui64Hex).toBe((ROSTER_DECIDED_MAX + 1).toString(16).padStart(16, '0'));
   });
@@ -144,5 +154,37 @@ describe('deviceCodeOf', () => {
     const eui64 = Buffer.from('128567378726f2b2', 'hex');
     expect(deviceCodeOf({ serial: 'DNR-0001', eui64 })).toBe('DNR-0001');
     expect(deviceCodeOf({ serial: null, eui64 })).toBe('128567378726f2b2');
+  });
+});
+
+describe('RosterService: a gateway added or back online', () => {
+  it('gets the roster by itself: none is left at the broker for a gateway that was removed', async () => {
+    const db = stubDb(
+      new Map<unknown, unknown[]>([
+        [gateways, [{ code: 'GW-07' }]],
+        [nodeRegistry, [row('128567378726f2b2', { hwModel: 64, longRdId: 0x0103 })]],
+      ]),
+    );
+    const publishDevicesRoster = vi.fn(async (_code: string, _roster: unknown) => {});
+    let told: GatewayLifecycleListener | undefined;
+    const gws = {
+      addLifecycleListener: (l: GatewayLifecycleListener) => {
+        told = l;
+      },
+    } as unknown as GatewaysService;
+    const roster = new RosterService(
+      db,
+      { publishDevicesRoster } as unknown as MqttPublisherService,
+      network,
+      gws,
+    );
+    await roster.onApplicationBootstrap();
+    publishDevicesRoster.mockClear();
+
+    await told?.enrolled('the-id-of-gw-07');
+    expect(publishDevicesRoster).toHaveBeenCalledTimes(1);
+    expect(publishDevicesRoster.mock.calls[0]?.[0]).toBe('GW-07');
+    await told?.online('the-id-of-gw-07');
+    expect(publishDevicesRoster).toHaveBeenCalledTimes(2);
   });
 });

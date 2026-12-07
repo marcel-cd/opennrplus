@@ -15,7 +15,8 @@
  *
  * Both in NVS, so they hold from boot on, before the broker is up; a
  * push replaces them whole. ROSTER_EVENT_CHANGED after each push.
- * EUI-64s MSB first, as in the topics.
+ * EUI-64s MSB first, as in the topics. Both erased when the gateway's
+ * cloud is forgotten (CLOUD_EVENT_FORGOTTEN).
  */
 
 #pragma once

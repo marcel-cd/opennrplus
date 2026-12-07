@@ -3,21 +3,35 @@
 
 import { Module } from '@nestjs/common';
 import { DbModule } from '../db/db.module.js';
-import { GatewayRegistryModule } from '../gateway-registry/gateway-registry.module.js';
+import { MqttPublisherModule } from '../ingress/mqtt-publisher.module.js';
+import { GatewayAddingController } from './adding.controller.js';
+import { GatewayAddingService } from './adding.service.js';
 import { AirtimeService } from './airtime.service.js';
 import { GatewayAuditService } from './audit.service.js';
+import { BrokerSessionService } from './broker-session.service.js';
+import { CertRenewalService } from './cert-renewal.service.js';
 import { GatewaysController } from './gateways.controller.js';
 import { GatewaysService } from './gateways.service.js';
+import { LanAnnounceService } from './lan-announce.service.js';
 import { NetworkService } from './network.service.js';
+import { PairingCodesService } from './pairing-codes.service.js';
 import { PkiService } from './pki.service.js';
+import { RevocationService } from './revocation.service.js';
 import { SettingsService } from './settings.service.js';
 
 @Module({
-  imports: [DbModule, GatewayRegistryModule],
-  controllers: [GatewaysController],
+  // The publisher: a released gateway's retained messages are cleared.
+  imports: [DbModule, MqttPublisherModule],
+  controllers: [GatewayAddingController, GatewaysController],
   providers: [
     GatewaysService,
+    GatewayAddingService,
+    PairingCodesService,
+    LanAnnounceService,
     PkiService,
+    RevocationService,
+    BrokerSessionService,
+    CertRenewalService,
     GatewayAuditService,
     NetworkService,
     AirtimeService,

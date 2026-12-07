@@ -13,16 +13,19 @@
  *     STARTING ──(NET_DOWN)───────> STOPPED
  *     CONNECTED ──(MQTT_DISCONN)─> STARTING      (publish BROKER_DISCONNECTED)
  *     CONNECTED ──(NET_DOWN)──────> STOPPED      (publish BROKER_DISCONNECTED)
+ *     STARTING ──(MQTT_DISCONN)──> STARTING      (publish BROKER_CONNECT_FAILED:
+ *                                                 an attempt failed, once each)
  *
  * Identity-aware behaviour (gateway-firmware-contract §3):
- *   - clientId = identity.serial when enrolled, else CFG_GW_CODE.
+ *   - clientId = the code the cloud gave the gateway (identity.h).
  *   - Topic prefix `tb/<id>/...` uses the same value.
  *   - Every PUBLISH carries a v5 user property
  *     `cert-fingerprint=<sha256-hex>` once a cert is on file.
  *
  * URI / username / password come from the config registry. On
- * CONFIG_EVENT_COMMITTED or CLOUD_EVENT_ENROLLED we re-read everything;
- * if any field changed we tear down + rebuild the esp-mqtt client.
+ * CONFIG_EVENT_COMMITTED, CLOUD_EVENT_ENROLLED or CLOUD_EVENT_FORGOTTEN
+ * we re-read everything; if any field changed we tear down + rebuild
+ * the esp-mqtt client (none while the gateway has no certificate).
  *
  * Release-build hardening (gateway-firmware-contract §7,
  * CRA Annex I.E.3): plain `mqtt://` URIs are refused at boot — the
@@ -50,6 +53,10 @@ TB_STATE_NAME(MQTT, CONNECTED);
 /* Module-private events translating esp-mqtt callbacks into bus events. */
 TB_EVENT_NAME(MQTT, CLIENT_CONNECTED);
 TB_EVENT_NAME(MQTT, CLIENT_DISCONNECTED);
+
+/* The data of the MQTT_EVENT_CLIENT_DISCONNECTED this file makes itself
+ * after it rebuilt the client: tells it from esp-mqtt's (no data). */
+static char s_rebuilt;
 
 /* Forward decl: defined alongside the other esp-mqtt glue at the
  * bottom of this file, but referenced from act_on_config_commit when
@@ -133,7 +140,8 @@ static void act_notify_connected(const TyBusEvent *e)
 
 static void act_notify_disconnected(const TyBusEvent *e)
 {
-	(void)e;
+	bool session_ended = s_connected;
+
 	if (s_connected) {
 		s_connected = false;
 		tyBusPublish(BROKER_EVENT_DISCONNECTED, NULL, 0);
@@ -146,6 +154,12 @@ static void act_notify_disconnected(const TyBusEvent *e)
 	if (esp_timer_is_active(s_reconnect_timer)) {
 		return;
 	}
+	/* An attempt that failed without a session — a handshake the broker
+	 * refused, no route — is told too: nobody else would learn that
+	 * the broker does not take this gateway (cloud/standing.c). */
+	if (!session_ended && e->data != &s_rebuilt) {
+		tyBusPublish(BROKER_EVENT_CONNECT_FAILED, NULL, 0);
+	}
 	/* Schedule next attempt with exponential backoff. */
 	schedule_reconnect();
 	if (s_failure_count < 30) {
@@ -153,10 +167,11 @@ static void act_notify_disconnected(const TyBusEvent *e)
 	}
 }
 
-/* Triggered by CONFIG_EVENT_COMMITTED *and* CLOUD_EVENT_ENROLLED.
- * Re-read the registry; if any MQTT key or identity-derived field
- * changed, tear down + recreate the client and synthesise a disconnect
- * event so the state machine moves out of CONNECTED. */
+/* Triggered by CONFIG_EVENT_COMMITTED, CLOUD_EVENT_ENROLLED *and*
+ * CLOUD_EVENT_FORGOTTEN. Re-read the registry; if any MQTT key or
+ * identity-derived field changed, tear down + recreate the client and
+ * synthesise a disconnect event so the state machine moves out of
+ * CONNECTED. */
 static void act_on_config_commit(const TyBusEvent *e)
 {
 	(void)e;
@@ -179,31 +194,37 @@ static void act_on_config_commit(const TyBusEvent *e)
 	}
 	s_failure_count = 0;
 
-	/* Build fresh client with the new config. NULL is acceptable
-	 * here only if we deliberately deferred (mqtts:// without
-	 * material yet) — caller is the bus event ENROLLED itself,
-	 * which is what was supposed to deliver the material, so log
-	 * loudly if that happens. */
+	/* Build fresh client with the new config. */
 	s_client = mqtt_cfg_build_client();
-	if (!s_client) {
-		ESP_LOGE(TAG, "esp_mqtt_client_init failed during rebuild "
-		              "(uri=%s%s)",
-		         mqtt_cfg_uri(), mqtt_cfg_mtls_ready() ? "" : " no mTLS material");
-		return;
+	if (s_client) {
+		ESP_ERROR_CHECK(esp_mqtt_client_register_event(
+			s_client, ESP_EVENT_ANY_ID, &on_mqtt_event, NULL));
 	}
-	ESP_ERROR_CHECK(esp_mqtt_client_register_event(
-		s_client, ESP_EVENT_ANY_ID, &on_mqtt_event, NULL));
 
 	/* Move the state machine out of CONNECTED if needed. The synthetic
 	 * MQTT_EVENT_CLIENT_DISCONNECTED runs act_notify_disconnected,
 	 * which would normally publish BROKER_DISCONNECTED — but we
 	 * already cleared s_connected by tearing down the client, so the
 	 * notify path is a no-op for the bus side. The schedule_reconnect
-	 * timer it sets gets stopped immediately below before it can fire. */
+	 * timer it sets gets stopped immediately below before it can fire
+	 * (without a client its callback does nothing). */
 	if (was_connected) {
 		s_connected = false;
 		tyBusPublish(BROKER_EVENT_DISCONNECTED, NULL, 0);
-		tyBusPublish(MQTT_EVENT_CLIENT_DISCONNECTED, NULL, 0);
+		tyBusPublish(MQTT_EVENT_CLIENT_DISCONNECTED, &s_rebuilt, 0);
+	}
+
+	/* No client: the certificate was wiped (CLOUD_EVENT_FORGOTTEN) —
+	 * the next CLOUD_EVENT_ENROLLED builds one. Anything else is a
+	 * fault: an enrolled gateway whose material does not load. */
+	if (!s_client) {
+		if (identity_is_enrolled()) {
+			ESP_LOGE(TAG, "esp_mqtt_client_init failed during rebuild "
+			              "(uri=%s%s)",
+			         mqtt_cfg_uri(),
+			         mqtt_cfg_mtls_ready() ? "" : " no mTLS material");
+		}
+		return;
 	}
 
 	/* If the network is up, start the new client right away so the
@@ -235,6 +256,7 @@ static const TyBusStateTableRow kMqttTable[] = {
 	 * MQTT_EVENT_CLIENT_DISCONNECTED for the state machine to follow. */
 	{ NULL,                    CONFIG_EVENT_COMMITTED,         NULL,  act_on_config_commit,     NULL,                  NULL, false },
 	{ NULL,                    CLOUD_EVENT_ENROLLED,           NULL,  act_on_config_commit,     NULL,                  NULL, false },
+	{ NULL,                    CLOUD_EVENT_FORGOTTEN,          NULL,  act_on_config_commit,     NULL,                  NULL, false },
 };
 
 static TyBusSubscriber s_sub = TB_SUBSCRIBER(

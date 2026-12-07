@@ -5,6 +5,7 @@
 
 #include "join_server.h"
 
+#include <stdatomic.h>
 #include <string.h>
 
 #include "esp_log.h"
@@ -40,6 +41,7 @@ static struct onrp_jrc_cfg s_cfg;
 static struct onrp_jrc s_jrc;
 static uint32_t s_answers;
 static TaskHandle_t s_task;
+static atomic_bool s_forget; /* the cloud is forgotten: clear its network first */
 
 static uint64_t peer_of(const uint8_t eui64[8])
 {
@@ -104,6 +106,7 @@ static void handle(const item_t *it)
 		if (join_button_pressed()) { /* still: not a glitch */
 			ESP_LOGI(TAG, "the gateway's button");
 			join_server_open(0);
+			join_button_watch_hold();
 		}
 		return;
 	}
@@ -128,7 +131,7 @@ static void handle(const item_t *it)
 	if (!it->relayed && join_update_on_uplink(it->eui64, it->data, it->len)) {
 		return; /* a member's answer to its Parameter Update (5.5) */
 	}
-	join_cfg(&c);
+	net_config_cfg(&c);
 	int64_t t0 = esp_timer_get_time();
 
 	xSemaphoreTake(s_lock, portMAX_DELAY);
@@ -145,6 +148,22 @@ static void handle(const item_t *it)
 	}
 }
 
+void join_server_drop_sessions(void)
+{
+	xSemaphoreTake(s_lock, portMAX_DELAY);
+	onrp_jrc_wipe(&s_jrc);
+	(void)onrp_jrc_init(&s_jrc, &s_cfg);
+	xSemaphoreGive(s_lock);
+}
+
+void join_server_forget(void)
+{
+	/* A flag, not an item: the queue may be full, and this must not
+	 * get lost. The task sees it whenever it comes round. */
+	atomic_store(&s_forget, true);
+	join_server_post(JOIN_ITEM_WAKE);
+}
+
 static void task(void *arg)
 {
 	static item_t it;
@@ -158,8 +177,14 @@ static void task(void *arg)
 		ms = rk > 0U && rk < ms ? rk : ms;
 
 		TickType_t wait = ms != UINT32_MAX ? pdMS_TO_TICKS(ms) : portMAX_DELAY;
+		bool got = xQueueReceive(s_q, &it, wait) == pdTRUE;
 
-		if (xQueueReceive(s_q, &it, wait) == pdTRUE) {
+		/* Before the item: a message that waited is not answered for
+		 * a network the gateway has forgotten. */
+		if (atomic_exchange(&s_forget, false)) {
+			join_forget_network();
+		}
+		if (got) {
 			handle(&it);
 		}
 		join_window_tick();
@@ -215,7 +240,7 @@ esp_err_t join_server_init(void)
 {
 	esp_err_t err;
 
-	if (onrp_join_crypto_init() != 0 || join_cfg_init() != ESP_OK) {
+	if (onrp_join_crypto_init() != 0) {
 		return ESP_FAIL;
 	}
 	err = join_report_init();

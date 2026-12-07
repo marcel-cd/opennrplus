@@ -3,7 +3,7 @@
 /**
  * @file   boot_event.c
  *
- * Topic: tb/<serial>/gw/event (QoS 1) — gateway-event channel,
+ * Topic: tb/<gw>/gw/event (QoS 1) — gateway-event channel,
  * separate from dev/<eui64hex>/event. Cloud ingest persists as
  * gateway_audit rows.
  *
@@ -28,7 +28,6 @@
 #include "bus/events.h"
 #include "bus/tybus.h"
 #include "cloud/identity.h"
-#include "config/config.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
@@ -79,16 +78,6 @@ static bool boot_is_post_ota(void)
 	return state == ESP_OTA_IMG_PENDING_VERIFY;
 }
 
-static void resolve_gateway_code(char *out, size_t out_sz)
-{
-	if (identity_is_enrolled() &&
-	    identity_get_serial(out, out_sz) == ESP_OK &&
-	    out[0] != '\0') {
-		return;
-	}
-	(void)config_get_str(CFG_GW_CODE, out, out_sz, NULL);
-}
-
 static void publish_boot_event(void)
 {
 	const char *reason = boot_is_post_ota()
@@ -103,7 +92,7 @@ static void publish_boot_event(void)
 	env.ts.seconds = (int64_t)now;
 	env.ts.nanos   = 0;
 
-	resolve_gateway_code(env.gateway_code, sizeof(env.gateway_code));
+	(void)identity_get_code(env.gateway_code, sizeof(env.gateway_code));
 
 	env.which_payload = onrp_cloud_UplinkEnvelope_gateway_event_tag;
 	onrp_cloud_GatewayEvent *ev = &env.payload.gateway_event;

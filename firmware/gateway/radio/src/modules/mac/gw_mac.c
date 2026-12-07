@@ -5,11 +5,13 @@
  * gw_mac — see gw_mac.h. The radio is a node (<onrp/node.h>, plan 4.5n)
  * in the sink role: the stack brings the radio up and runs the FT, its
  * data service and what follows from them; the hooks below come in the
- * node's thread. Start / stop follow tybus (the tybus thread): the
- * host's `!F` (LINK_EVENT_NET_CFG) once the radio is up. A child that
- * joins or leaves (also when it is forgotten after keepalive.forget_after
- * UL periods, 4.2f) goes to the host as an `E` frame (gw_child.c), its
- * data as `M` frames (gw_data.c).
+ * node's thread. Start / stop follow tybus (the tybus thread): the FT
+ * runs once the radio is up and the host gave both the network (`!F`,
+ * LINK_EVENT_NET_CFG) and its MAC configuration (`!C`, gw_mac_cfg.c) —
+ * the radio has no configuration of its own to start on (rule C2). A
+ * child that joins or leaves (also when it is forgotten after
+ * keepalive.forget_after UL periods, 4.2f) goes to the host as an `E`
+ * frame (gw_child.c), its data as `M` frames (gw_data.c).
  */
 
 #include <errno.h>
@@ -32,7 +34,6 @@
 LOG_MODULE_REGISTER(gw_mac, CONFIG_APP_LOG_LEVEL);
 
 static struct onrp_node node;
-static struct onrp_mac_cfg cfg;
 static atomic_t running;
 static bool phy_up;
 /* What the running FT was started with (`!F` fields it uses). */
@@ -82,7 +83,7 @@ static const struct onrp_node_hooks hooks = {
 	.event = on_event,
 };
 
-/* ---- Following the host's `!F` (tybus thread) ------------------------------------- */
+/* ---- Following the host's `!F` and `!C` (tybus thread) ---------------------------- */
 
 static void ft_stop(void)
 {
@@ -114,13 +115,14 @@ static void apply_net_cfg(void)
 {
 	struct link_net_cfg c;
 	bool usable = link_net_cfg_get(&c);
+	bool have_cfg = gw_mac_cfg_get(NULL);
 	const char *why = NULL;
 	int err;
 
 	if (!phy_up) {
 		return; /* APP_EVENT_PHY_UP comes back here */
 	}
-	if (atomic_get(&running) && usable && c.network_id == run_network_id &&
+	if (atomic_get(&running) && usable && have_cfg && c.network_id == run_network_id &&
 	    c.sink_long_rd_id == run_sink && c.channel == run_channel) {
 		if (!keys_same(&c)) {
 			/* New keys only: the running FT takes them. */
@@ -130,16 +132,25 @@ static void apply_net_cfg(void)
 	}
 	ft_stop();
 	if (!usable) {
-		LOG_INF("MAC down: no complete network configuration (`!F`)");
+		/* Also what a gateway that left its cloud sends: nothing of that
+		 * network's keys stays. */
+		gw_mac_keys_forget(&node);
+		memset(run_keys, 0, sizeof(run_keys));
+		LOG_INF("MAC down: no usable network from the host (`!F`)%s",
+			have_cfg ? "" : ", no MAC configuration (`!C`)");
+		return;
+	}
+	if (!have_cfg) {
+		/* Nothing of its own to run on (C2): the host's comes first. */
+		LOG_INF("MAC down: no MAC configuration from the host (`!C`): %s",
+			gw_mac_cfg_missing(NULL));
 		return;
 	}
 	/* TS 103 636-4 4.2.3.1: the network's ID for every operation; the
-	 * sink's Long RD ID is ours. */
+	 * sink's Long RD ID is ours. The host's configuration on `!F`'s
+	 * channel (0 = scan band 1). */
 	err = onrp_node_identity_set(&node, c.sink_long_rd_id, c.network_id);
-	if (err == 0) {
-		cfg.radio.channel = c.channel; /* 0 = scan band 1 */
-		err = onrp_node_settings_set(&node, &cfg, &why);
-	}
+	err = err ? err : gw_mac_cfg_give(&node, c.channel, &why);
 	err = err ? err : keys_apply(&c);
 	err = err ? err : onrp_node_start(&node);
 	if (err) {
@@ -177,6 +188,11 @@ static void on_phy_up(const TyBusEvent *e)
 	apply_net_cfg();
 }
 
+void gw_mac_follow(void)
+{
+	apply_net_cfg();
+}
+
 static const TyBusStateTableRow table[] = {
 	{NULL, LINK_EVENT_NET_CFG, NULL, on_net_cfg, NULL, NULL, false},
 	{NULL, APP_EVENT_PHY_UP, NULL, on_phy_up, NULL, NULL, false},
@@ -186,15 +202,15 @@ static TyBusSubscriber sub = TB_SUBSCRIBER("gw_mac", table, TB_ROW_COUNT(table),
 
 int gw_mac_init(void)
 {
-	onrp_mac_cfg_defaults(&cfg);
-
 	/* Long RD ID 1 until the first `!F` (onrp_node_identity_set()); the
-	 * network's initial ID until then. */
+	 * network's initial ID until then. No settings: the node sets itself
+	 * up on the stack's own, which never run — the FT starts on the
+	 * host's only (gw_mac_cfg_give(), rule C2). */
 	const struct onrp_node_cfg nc = {
 		.role = ONRP_NODE_SINK,
 		.long_id = 1,
 		.network_id = CONFIG_ONRP_RADIO_NETWORK_ID,
-		.settings = &cfg,
+		.settings = NULL,
 		.endpoints = gw_data_eps,
 		.n_endpoints = gw_data_n_eps,
 		.hooks = &hooks,
@@ -230,11 +246,6 @@ int gw_mac_status(struct onrp_mac_status *st)
 
 	onrp_node_unlock(&node);
 	return err;
-}
-
-struct onrp_mac_cfg *gw_mac_cfg(void)
-{
-	return &cfg;
 }
 
 int gw_mac_child_get(unsigned int i, struct onrp_mac_child_info *c)
@@ -274,7 +285,13 @@ void gw_mac_unlock(void)
 	onrp_node_unlock(&node);
 }
 
-int gw_mac_cfg_apply(const char **why)
+int gw_mac_cfg_apply(const struct onrp_mac_cfg *c, const char **why)
 {
-	return onrp_node_settings_set(&node, &cfg, why);
+	if (!phy_up) {
+		/* The host answers the link's first frame at once, before the
+		 * modem has started: checked now, taken with the start
+		 * (apply_net_cfg()). */
+		return onrp_mac_cfg_validate(c, why);
+	}
+	return onrp_node_settings_set(&node, c, why);
 }

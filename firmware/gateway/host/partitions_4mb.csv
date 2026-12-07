@@ -1,5 +1,5 @@
 # ESP32 partition table for the OpenNR+ gateway host.
-# Target: Olimex ESP32-PoE-ISO, ESP32-WROOM-32D (4 MB flash, no PSRAM).
+# Target: Olimex ESP32-POE2, ESP32-WROVER-E (4 MB flash, 8 MB PSRAM).
 #
 # Layout:
 #   nvs         24 KB   config registry, keystore, Wi-Fi creds

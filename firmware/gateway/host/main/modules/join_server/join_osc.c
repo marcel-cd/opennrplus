@@ -123,3 +123,11 @@ void join_osc_remove(uint32_t long_rd_id)
 		}
 	}
 }
+
+void join_osc_clear(void)
+{
+	/* The namespace holds nothing else. */
+	if (s_open && nvs_erase_all(s_nvs) == ESP_OK) {
+		(void)nvs_commit(s_nvs);
+	}
+}

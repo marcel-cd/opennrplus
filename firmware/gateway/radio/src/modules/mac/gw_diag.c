@@ -70,9 +70,9 @@ static void system_of(onrp_diag_System *o)
 static void mac_of(uint32_t seq, const struct onrp_mac_status *st)
 {
 	static onrp_diag_MacState m;
-	const struct onrp_mac_cfg *c = gw_mac_cfg();
 	struct onrp_mac *mac = gw_mac_lock();
 	int ki = mac != NULL ? onrp_mac_keys_index(mac) : -1;
+	int32_t tx_power = 0;
 
 	if (mac != NULL) {
 		gw_mac_unlock();
@@ -80,7 +80,8 @@ static void mac_of(uint32_t seq, const struct onrp_mac_status *st)
 	memset(&m, 0, sizeof(m));
 	onrp_diag_mac_state(&m, st);
 	m.key_index = ki >= 0 ? (uint32_t)ki : 0U;
-	m.tx_power_dbm = c->radio.tx_power_dbm;
+	(void)gw_mac_cfg_key_get("radio.tx_power_dbm", &tx_power);
+	m.tx_power_dbm = tx_power;
 	send(seq, &rep.mac, onrp_diag_MacState_fields, &m);
 }
 

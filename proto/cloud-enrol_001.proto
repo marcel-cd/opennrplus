@@ -92,3 +92,44 @@ message EnrolResponse {
   // plan 2.4), so a change reaches it without a re-enrol.
   reserved 6;
 }
+
+// ── Adding a gateway without a factory registration (rule G1, plan 2.7) ──
+//
+//   POST /api/gateways/hello
+//     Body:  HelloRequest      Reply: HelloResponse
+//
+// A gateway without a certificate asks the cloud it found in its LAN (or
+// the one a pairing code names) to add it, and asks again every few
+// seconds with the same request until the answer carries its certificate.
+// Its key pair is its own; the request's signature proves it holds the
+// key. The cloud answers PENDING until an operator adds the gateway — at
+// once with a valid pairing code — and gives it its name in this cloud.
+message HelloRequest {
+  // PKCS#10, DER. The subject is not used: the cloud names the gateway.
+  bytes csr_der = 1;
+
+  // HwModel code (cloud/packages/shared/src/entities/hw-models.ts), 0: unset.
+  uint32 hw_model = 2;
+
+  // The firmware's version string, for the operator to recognise it.
+  string firmware = 3;
+
+  // The one-time code of the operator's "Add a gateway"; empty: wait to
+  // be added by an operator who sees this gateway in the cloud's LAN.
+  string pairing_code = 4;
+}
+
+message HelloResponse {
+  enum State {
+    PENDING = 0;  // seen; an operator has not added it yet
+    ADDED   = 1;  // `gateway_code` and `enrol` are set
+    REFUSED = 2;  // not from this cloud's LAN and no valid pairing code
+  }
+  State state = 1;
+
+  // Its name in this cloud: the topic root (tb/<code>/…) and its
+  // certificate's CN.
+  string gateway_code = 2;
+
+  EnrolResponse enrol = 3;
+}

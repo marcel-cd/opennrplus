@@ -26,7 +26,7 @@ LOG_MODULE_DECLARE(link, CONFIG_LINK_LOG_LEVEL);
 #define APP_HDR (1U + LINK_EUI64_LEN + 2U) /* tag, EUI-64, endpoint */
 BUILD_ASSERT(APP_HDR + CONFIG_ONRP_NET_SDU_MAX <= FRAME_MAX,
 	     "the largest message (CONFIG_ONRP_NET_SDU_MAX) must fit a link frame "
-	     "(CONFIG_ONRP_RADIO_LINK_FRAME_MAX)");
+	     "(LINK_FRAME_MAX)");
 
 static atomic_t echo_replies;
 static link_down_cb_t down_cb;

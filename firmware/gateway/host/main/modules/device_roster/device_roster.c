@@ -8,6 +8,9 @@
  * the radio's fleet (slip_fleet must learn a new node's Long RD ID
  * before the node uses it), then copied over the cache and stored. The
  * decided-on part: device_roster_decided.c.
+ *
+ * CLOUD_EVENT_FORGOTTEN: the roster was that cloud's — both parts go,
+ * and the radio's fleet table with them.
  */
 
 #include "device_roster.h"
@@ -31,6 +34,10 @@ static const char *TAG = "device_roster";
 
 static struct roster_blob s_cache;
 static _Atomic uint16_t s_count;
+/* A push decoded, before it replaces the cache: 6.5 KB, not on the MQTT
+ * task's stack. */
+static struct roster_blob s_next;
+static struct roster_decided_list s_next_dec;
 static bool s_subscribed;
 static device_roster_change_fn s_change_cb;
 
@@ -104,33 +111,53 @@ static void diff(const struct roster_blob *next)
 
 static void apply(const uint8_t *body, size_t len)
 {
-	static struct roster_blob next; /* 6.5 KB: not on the MQTT task's stack */
-	static struct roster_decided_list dec;
-
-	if (!roster_decode(body, len, &next, &dec)) {
+	if (!roster_decode(body, len, &s_next, &s_next_dec)) {
 		return;
 	}
 	/* "<": a replay of the same roster installs again (a restored cloud) */
-	if (next.hdr.generated_at_unix_s != 0U &&
-	    next.hdr.generated_at_unix_s < s_cache.hdr.generated_at_unix_s) {
+	if (s_next.hdr.generated_at_unix_s != 0U &&
+	    s_next.hdr.generated_at_unix_s < s_cache.hdr.generated_at_unix_s) {
 		ESP_LOGW(TAG, "roster of %llu older than the one of %llu: ignored",
-			 (unsigned long long)next.hdr.generated_at_unix_s,
+			 (unsigned long long)s_next.hdr.generated_at_unix_s,
 			 (unsigned long long)s_cache.hdr.generated_at_unix_s);
 		return;
 	}
-	diff(&next);
-	memcpy(&s_cache, &next, sizeof(next));
-	atomic_store(&s_count, next.hdr.count);
+	diff(&s_next);
+	memcpy(&s_cache, &s_next, sizeof(s_next));
+	atomic_store(&s_count, s_next.hdr.count);
 	esp_err_t err = store();
 
 	if (err != ESP_OK) {
 		ESP_LOGW(TAG, "not stored: %s (the RAM copy holds)", esp_err_to_name(err));
 	}
-	bool dec_changed = roster_decided_set(&dec);
+	bool dec_changed = roster_decided_set(&s_next_dec);
 
-	ESP_LOGI(TAG, "roster: %u joined, %u decided on%s", (unsigned int)next.hdr.count,
-		 (unsigned int)dec.count, dec_changed ? " (changed)" : "");
+	ESP_LOGI(TAG, "roster: %u joined, %u decided on%s", (unsigned int)s_next.hdr.count,
+		 (unsigned int)s_next_dec.count, dec_changed ? " (changed)" : "");
 	tyBusPublish(ROSTER_EVENT_CHANGED, NULL, 0);
+}
+
+/* The gateway's cloud is forgotten: its nodes are no longer this
+ * gateway's. An empty roster takes the place of the stored one — the
+ * change listener takes every node out of the radio's fleet table — and
+ * both parts leave RAM and NVS; the next cloud's roster is the first
+ * (no generated_at to be older than). mqtt.c dropped its client on the
+ * same event before (app.c: it follows first), so no push runs
+ * meanwhile. No ROSTER_EVENT_CHANGED: the join server clears its own
+ * part on the event that brought this. */
+static void on_forgotten(const TyBusEvent *e)
+{
+	unsigned int n = atomic_load(&s_count);
+
+	(void)e;
+	memset(&s_next, 0, sizeof(s_next));
+	memset(&s_next_dec, 0, sizeof(s_next_dec));
+	diff(&s_next);
+	atomic_store(&s_count, 0);
+	memset(&s_cache, 0, sizeof(s_cache));
+	(void)config_erase(CFG_DEVICE_ROSTER);
+	roster_decided_clear();
+	ESP_LOGW(TAG, "the cloud is forgotten: its roster of %u joined node(s) is erased", n);
 }
 
 bool device_roster_joined(const uint8_t eui64[8])
@@ -182,6 +209,7 @@ static void on_enrolled(const TyBusEvent *e)
 
 static const TyBusStateTableRow kTable[] = {
 	{NULL, CLOUD_EVENT_ENROLLED, NULL, on_enrolled, NULL, NULL, false},
+	{NULL, CLOUD_EVENT_FORGOTTEN, NULL, on_forgotten, NULL, NULL, false},
 };
 
 static TyBusSubscriber s_sub =

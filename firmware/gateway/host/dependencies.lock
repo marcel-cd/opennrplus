@@ -1,14 +1,4 @@
 dependencies:
-  espressif/cjson:
-    component_hash: e788323270d90738662d66fffa910bfe1fba019bba087f01557e70c40485b469
-    dependencies:
-    - name: idf
-      require: private
-      version: '>=5.0'
-    source:
-      registry_url: https://components.espressif.com/
-      type: service
-    version: 1.7.19~2
   espressif/lan87xx:
     component_hash: 085305ca93c456f6731f38459f56b585c41c8c752a09a11f3cb55ea1a27c71e9
     dependencies:
@@ -23,6 +13,16 @@ dependencies:
     - esp32p4
     - esp32s31
     version: 1.1.0
+  espressif/mdns:
+    component_hash: 2fa43caa78cc170842255bc7bf71f306bc815cae12e9496bfb12372423019ac7
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.15.1
   espressif/mqtt:
     component_hash: fb18bc3b65aa8c94693a9811ffc322cca8a65d92d5ec84983d3e385080e3969c
     dependencies:
@@ -45,11 +45,11 @@ dependencies:
       type: service
     version: 0.4.9~2
 direct_dependencies:
-- espressif/cjson
 - espressif/lan87xx
+- espressif/mdns
 - espressif/mqtt
 - idf
 - livekit/nanopb
-manifest_hash: 234cf61549501e36b7187021c4b68dd69f22950f551c14ea945cab9694660740
+manifest_hash: 290afa554cd7f74551bf144dd4427f04eca9c4a6db5a64bc94195a8711667f39
 target: esp32
 version: 3.0.0

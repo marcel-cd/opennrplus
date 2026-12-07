@@ -1,0 +1,139 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/* cloud/hello_check.c (with hello_where.c): what a check of an added
+ * gateway makes of the answers — who is asked, what is kept, when the
+ * gateway takes itself for no longer listed. The world: hello_script.c. */
+
+#include <string.h>
+
+#include "check.h"
+#include "hello_script.h"
+
+static bool nothing_changed(const char *own)
+{
+	return seen.unlisted == 0 && seen.enrolled == 0 && strcmp(seen.own, own) == 0;
+}
+
+static void at_its_own_address(void)
+{
+	CASE("its cloud answers with the certificate it has: nothing to do");
+	script_reset(OWN);
+	script_cloud(OWN, HELLO_ANSWER_SAME);
+	script_lan(LAN, LAN);
+	hello_check_run(NULL);
+	CHECK(seen.n_asked == 1 && script_asked(0, OWN) && seen.looks == 0);
+	CHECK(nothing_changed(OWN) && seen.state == HELLO_ADDED);
+
+	CASE("its cloud answers with a new certificate: MQTT is told");
+	script_reset(OWN);
+	script_cloud(OWN, HELLO_ANSWER_ADDED);
+	hello_check_run(NULL);
+	CHECK(seen.n_asked == 1 && seen.enrolled == 1 && seen.unlisted == 0);
+	CHECK(seen.state == HELLO_ADDED);
+
+	CASE("its cloud answers pending: no longer listed, the address stays");
+	script_reset(OWN);
+	script_cloud(OWN, HELLO_ANSWER_PENDING);
+	script_lan(LAN, LAN);
+	hello_check_run(NULL);
+	CHECK(seen.n_asked == 1 && seen.unlisted == 1 && seen.enrolled == 0);
+	CHECK(strcmp(seen.unlisted_host, "192.168.1.10") == 0 && strcmp(seen.own, OWN) == 0);
+
+	CASE("its cloud answers refused: no longer listed");
+	script_reset(OWN);
+	script_cloud(OWN, HELLO_ANSWER_REFUSED);
+	hello_check_run(NULL);
+	CHECK(seen.n_asked == 1 && seen.unlisted == 1);
+
+	CASE("the network is down: nobody is asked");
+	script_reset(OWN);
+	script_cloud(OWN, HELLO_ANSWER_PENDING);
+	script_net(false);
+	hello_check_run(NULL);
+	CHECK(seen.n_asked == 0 && nothing_changed(OWN));
+
+	CASE("a pairing code waits: a check does not use it");
+	script_reset(OWN);
+	script_cloud(OWN, HELLO_ANSWER_SAME);
+	script_pair(FAR, "K7QPM2XD");
+	hello_check_run(NULL);
+	CHECK(seen.n_asked == 1 && script_asked(0, OWN) && seen.code[0] == '\0');
+	CHECK(seen.pair_dropped == 0);
+}
+
+static void no_answer_at_its_address(void)
+{
+	CASE("the cloud in the LAN has its certificate: that is its cloud, the address moves");
+	script_reset(OWN);
+	script_cloud(LAN, HELLO_ANSWER_SAME);
+	script_lan(LAN, LAN);
+	hello_check_run(NULL);
+	CHECK(seen.n_asked == 2 && script_asked(0, OWN) && script_asked(1, LAN));
+	CHECK(seen.unlisted == 0 && seen.enrolled == 0 && strcmp(seen.own, LAN) == 0);
+
+	CASE("the cloud in the LAN has a new certificate for it: taken, the address moves");
+	script_reset(OWN);
+	script_cloud(LAN, HELLO_ANSWER_ADDED);
+	script_lan(LAN, LAN);
+	hello_check_run(NULL);
+	CHECK(seen.enrolled == 1 && seen.unlisted == 0 && strcmp(seen.own, LAN) == 0);
+
+	CASE("a cloud in the LAN says pending: not its cloud's word, nothing changes");
+	script_reset(OWN);
+	script_cloud(LAN, HELLO_ANSWER_PENDING);
+	script_lan(LAN, LAN);
+	hello_check_run(NULL);
+	CHECK(seen.n_asked == 2 && nothing_changed(OWN));
+
+	CASE("a cloud in the LAN says refused: nothing changes");
+	script_reset(OWN);
+	script_cloud(LAN, HELLO_ANSWER_REFUSED);
+	script_lan(LAN, LAN);
+	hello_check_run(NULL);
+	CHECK(seen.n_asked == 2 && nothing_changed(OWN));
+
+	CASE("a cloud in the LAN added it with a certificate the pin does not allow: nothing taken");
+	script_reset(OWN);
+	script_cloud(LAN, HELLO_ANSWER_NOT_OURS);
+	script_lan(LAN, LAN);
+	hello_check_run(NULL);
+	CHECK(nothing_changed(OWN));
+	CHECK(seen.state == HELLO_NOT_OURS && strcmp(seen.state_host, "192.168.1.77") == 0);
+
+	CASE("no cloud in the LAN either: nothing changes");
+	script_reset(OWN);
+	hello_check_run(NULL);
+	CHECK(seen.n_asked == 1 && seen.looks == 1 && nothing_changed(OWN));
+}
+
+/* A gateway added by a firmware that did not keep the address. */
+static void no_address_on_file(void)
+{
+	CASE("no address on file, the LAN's cloud has its certificate: its address is kept");
+	script_reset("");
+	script_cloud(LAN, HELLO_ANSWER_SAME);
+	script_lan(LAN, LAN);
+	hello_check_run(NULL);
+	CHECK(seen.n_asked == 1 && seen.unlisted == 0 && strcmp(seen.own, LAN) == 0);
+
+	CASE("no address on file, the LAN's cloud says pending: its cloud, no longer listed");
+	script_reset("");
+	script_cloud(LAN, HELLO_ANSWER_PENDING);
+	script_lan(LAN, LAN);
+	hello_check_run(NULL);
+	CHECK(seen.n_asked == 1 && seen.unlisted == 1 && strcmp(seen.own, LAN) == 0);
+
+	CASE("no address on file, no cloud anywhere: nothing changes");
+	script_reset("");
+	hello_check_run(NULL);
+	CHECK(seen.n_asked == 0 && nothing_changed(""));
+}
+
+int main(void)
+{
+	at_its_own_address();
+	no_answer_at_its_address();
+	no_address_on_file();
+	return t_result("t_check");
+}

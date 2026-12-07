@@ -14,6 +14,10 @@
 #   test-client.pem   EC P-256, 1-year test gateway client cert, signed
 #                     by the IoT CA. Lets us verify the full chain with
 #                     mosquitto_pub before the real enrolment flow is up.
+#   crl.pem           A first, empty certificate revocation list of the
+#                     IoT CA, so Mosquitto (`crlfile`) starts before the
+#                     backend ran. The backend rewrites it at every start
+#                     and whenever a gateway's certificate is revoked.
 #
 # Plus the convenience bundle:
 #   ca-chain.pem      iot.pem + root.pem — what Mosquitto loads as
@@ -105,6 +109,22 @@ openssl x509 -req -in test-client.csr -CA iot.pem -CAkey iot-key.pem \
     -out test-client.pem -sha256
 rm test-client.csr test-client.ext
 
+# --- First revocation list (empty, issued by the IoT CA) ---
+# 400 days like the backend's (pki.service.ts): a broker refuses every
+# client once its list's nextUpdate has passed.
+echo "==> revocation list of the IoT CA (empty, 400 days)"
+: > crl-index.txt
+cat > crl.cnf <<'EOF'
+[ca]
+default_ca = iot
+[iot]
+database = crl-index.txt
+default_md = sha256
+EOF
+openssl ca -gencrl -config crl.cnf -cert iot.pem -keyfile iot-key.pem \
+    -crldays 400 -out crl.pem
+rm -f crl.cnf crl-index.txt crl-index.txt.attr
+
 # --- Bundle for Mosquitto's cafile ---
 cat iot.pem root.pem > ca-chain.pem
 
@@ -114,7 +134,7 @@ cat iot.pem root.pem > ca-chain.pem
 # user. Acceptable for a dev PKI (gitignored, one per clone).
 chmod 600 root-key.pem iot-key.pem test-client-key.pem
 chmod 644 broker-key.pem
-chmod 644 root.pem iot.pem broker.pem test-client.pem ca-chain.pem
+chmod 644 root.pem iot.pem broker.pem test-client.pem ca-chain.pem crl.pem
 
 echo
 echo "PKI ready in $DIR:"
@@ -123,6 +143,7 @@ echo "  iot.pem             5y IoT issuing CA, signed by root (P-256)"
 echo "  broker.pem          1y broker TLS cert, CN=localhost (P-256)"
 echo "  test-client.pem     1y test gateway cert, CN=GW-TEST-01 (P-256)"
 echo "  ca-chain.pem        cafile bundle (iot + root) for Mosquitto"
+echo "  crl.pem             revocation list of the IoT CA, empty"
 echo
 echo "Next: docker-compose mounts $DIR into /mosquitto/ca/, mosquitto.conf"
 echo "      switches to listener 8883 with require_certificate true."

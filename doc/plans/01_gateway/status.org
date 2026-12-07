@@ -5,10 +5,10 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 =[ ]= open · =[-]= in progress · =[X]= done
 
 ** 1 Hardware
-- [-] 1.1 Wire DK ↔ Olimex and settle the power path
+- [X] 1.1 Wire DK ↔ Olimex
 
 ** 2 Host: the gateway host on the Olimex
-- [-] 2.1 Port the gateway host to the ESP32-PoE-ISO
+- [X] 2.1 Port the gateway host to the Olimex ESP32-POE2
 - [X] 2.2 The OpenNR+ radio link in place of the EFR link
 - [X] 2.3 Enrol at the cloud, MQTT over mTLS, status and roster
 - [X] 2.4 Network configuration (C2): cloud → host → radio, at runtime
@@ -16,7 +16,8 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 - [X] 2.5b Join server on the gateway host (J3, K1)
 - [X] 2.5c Remote and Known at the gateway
 - [ ] 2.6 Standalone gateway: its own network without a cloud
-- [ ] 2.7 Adding a gateway to a cloud (G1)
+- [X] 2.7 Adding a gateway to a cloud (G1)
+- [-] 2.8 The host is the master of the network's configuration (C2)
 
 ** 3 Cloud: single-operator cloud
 - [X] 3.1 Strip =cloud/= to one operator
@@ -28,6 +29,7 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 - [X] 3.4d1 Known and the operator's decisions at the gateway
 - [X] 3.4d2 Remote: joining opened from the UI, pending nodes approved
 - [X] 3.4e Large downlinks over MQTT
+- [X] 3.5 A gateway after it was added: removed, replaced, renewed
 
 ** 4 Radio: gateway firmware on the DK
 - [X] 4.1 Radio app with the host link
@@ -84,6 +86,7 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 - [ ] 8.3 What the mesh costs it when something happens
 - [ ] 8.4 Below the activated floor
 - [ ] 8.5 The range per MCS
+- [ ] 8.6 The gateway's power: both boards from PoE
 
 ** 9 Simulator
 - [X] 9.1 The simulator as a program of its own, in the browser

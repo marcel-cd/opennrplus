@@ -8,7 +8,7 @@
  * reset it) even while the modem is still starting or failed to start.
  * Then the node (mac/gw_mac.c, <onrp/node.h>) brings the radio up as the
  * network's sink — an FT in the immediate power profile; it starts once
- * the host's `!F` is complete.
+ * the host gave the network (`!F`) and its MAC configuration (`!C`).
  */
 
 #include <zephyr/kernel.h>

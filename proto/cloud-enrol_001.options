@@ -45,3 +45,8 @@ onrp.cloud.EnrolResponse.chain_certs_der         max_size:1024 max_count:4
 # separate field today).
 onrp.cloud.EnrolResponse.broker_host             max_size:64
 
+# ── HelloRequest / HelloResponse (plan 2.7) ─────────────────────────
+onrp.cloud.HelloRequest.csr_der        max_size:256
+onrp.cloud.HelloRequest.firmware       max_size:48
+onrp.cloud.HelloRequest.pairing_code   max_size:17
+onrp.cloud.HelloResponse.gateway_code  max_size:17

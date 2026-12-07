@@ -1,0 +1,49 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+import { type FoundGateway, hwModelLabel } from '@opennrplus/shared';
+import { useState } from 'react';
+import { useIgnoreFoundGateway } from '../../hooks/api/gateway-adding.js';
+import { ago } from '../../lib/format.js';
+import { shownAddress } from '../../lib/gateway-adding.js';
+import { Hint } from '../ui/Page.js';
+import { AddFoundForm } from './AddFoundForm.js';
+
+/** One gateway that waits to be added: what it says about itself, Add and Ignore. */
+export function FoundGatewayRow({ gateway: g }: { gateway: FoundGateway }) {
+  const [adding, setAdding] = useState(false);
+  const ignore = useIgnoreFoundGateway();
+  return (
+    <div className="card found">
+      <div className="head">
+        <div className="what">
+          <span className="fingerprint" title="The fingerprint of its key">
+            {g.fingerprint}
+          </span>
+          <Hint>
+            {g.hwModel ? `${hwModelLabel(g.hwModel)} · ` : ''}
+            firmware <span className="mono">{g.firmware ?? 'not known'}</span> · address{' '}
+            <span className="mono">{shownAddress(g.remoteIp)}</span> · found {ago(g.firstSeenAt)}
+          </Hint>
+        </div>
+        {!adding && (
+          <div className="acts">
+            <button
+              type="button"
+              className="btn"
+              title="Hides it for a day"
+              disabled={ignore.isPending}
+              onClick={() => ignore.mutate(g.id)}
+            >
+              Ignore
+            </button>
+            <button type="button" className="btn primary" onClick={() => setAdding(true)}>
+              Add
+            </button>
+          </div>
+        )}
+      </div>
+      {adding && <AddFoundForm gateway={g} onCancel={() => setAdding(false)} />}
+    </div>
+  );
+}

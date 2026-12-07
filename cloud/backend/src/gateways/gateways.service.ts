@@ -3,7 +3,6 @@
 
 import {
   BadRequestException,
-  ConflictException,
   Inject,
   Injectable,
   Logger,
@@ -12,7 +11,6 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import {
-  type ClaimGatewayInput,
   GATEWAY_ONLINE_THRESHOLD_MS,
   type Gateway,
   hwModelMismatch,
@@ -20,15 +18,14 @@ import {
   type UpdateGatewayInput,
 } from '@opennrplus/shared';
 import { and, asc, eq, isNotNull, lt } from 'drizzle-orm';
-import { hasPgCode } from '../common/pg-error.js';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { type GatewayRow, gateways } from '../db/schema/gateways.js';
-import { GatewayRegistryService } from '../gateway-registry/gateway-registry.service.js';
+import { MqttPublisherService } from '../ingress/mqtt-publisher.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { GatewayAuditService } from './audit.service.js';
 import { type NetworkParams, NetworkService } from './network.service.js';
-import { PkiService } from './pki.service.js';
+import { RevocationService } from './revocation.service.js';
 
 /**
  * What happens to a gateway that others act on (the network configuration
@@ -43,27 +40,30 @@ export interface GatewayLifecycleListener {
 export class GatewaysService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('GatewaysService');
   private livenessTimer: NodeJS.Timeout | null = null;
-  private lifecycle: GatewayLifecycleListener | null = null;
+  private readonly lifecycle: GatewayLifecycleListener[] = [];
 
   constructor(
     @Inject(DB) private readonly db: Db,
-    @Inject(PkiService) private readonly pki: PkiService,
+    @Inject(RevocationService) private readonly revocations: RevocationService,
     @Inject(GatewayAuditService) private readonly audit: GatewayAuditService,
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
-    @Inject(GatewayRegistryService) private readonly registry: GatewayRegistryService,
     @Inject(NetworkService) private readonly network: NetworkService,
+    @Inject(MqttPublisherService) private readonly publisher: MqttPublisherService,
   ) {}
 
-  setLifecycleListener(l: GatewayLifecycleListener): void {
-    this.lifecycle = l;
+  /** Whoever has something for a gateway that was added or came online. */
+  addLifecycleListener(l: GatewayLifecycleListener): void {
+    this.lifecycle.push(l);
   }
 
   /** A listener's failure is logged, never the caller's. */
   private async tell(event: keyof GatewayLifecycleListener, gatewayId: string): Promise<void> {
-    try {
-      await this.lifecycle?.[event](gatewayId);
-    } catch (err) {
-      this.log.error(`${event} listener for gateway=${gatewayId}: ${(err as Error).message}`);
+    for (const l of this.lifecycle) {
+      try {
+        await l[event](gatewayId);
+      } catch (err) {
+        this.log.error(`${event} listener for gateway=${gatewayId}: ${(err as Error).message}`);
+      }
     }
   }
 
@@ -99,151 +99,42 @@ export class GatewaysService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Operator claim: verify (serial, claimToken) against `gateway_registry`,
-   * then insert a `gateways` row in status `claimed`. A serial already held
-   * must be released first.
+   * After a gateway got its certificate (adding.service.ts): its
+   * place in the network — keys, its Long RD ID — and the word to the
+   * listeners, which publish its NetworkConfig. A failure here does not
+   * undo the certificate: the gateway's next hello tries again.
    */
-  async claim(input: ClaimGatewayInput, actorUserId: string): Promise<GatewayRow> {
-    let registryRow: Awaited<ReturnType<GatewayRegistryService['verifyToken']>>;
-    try {
-      registryRow = await this.registry.verifyToken(input.serial, input.claimToken);
-    } catch (err) {
-      // Only a wrong token is an attack on a real claim; 404 / disabled are not.
-      if (
-        (err as { status?: number }).status === 403 &&
-        (err as Error).message === 'invalid claim token'
-      ) {
-        await this.audit.record({
-          event: 'spoof_attempt',
-          detail: { reason: 'claim-token-mismatch', serial: input.serial },
-        });
-      }
-      throw err;
-    }
-
-    const [held] = await this.db
-      .select({ id: gateways.id })
-      .from(gateways)
-      .where(eq(gateways.serial, input.serial))
-      .limit(1);
-    if (held) throw new ConflictException('already claimed — release it first');
-
-    const code = input.code ?? input.serial;
-    let row: GatewayRow | undefined;
-    try {
-      [row] = await this.db
-        .insert(gateways)
-        .values({
-          code,
-          serial: input.serial,
-          name: input.name ?? null,
-          description: input.description ?? null,
-          ...(input.color ? { color: input.color } : {}),
-          hwModel: registryRow.hwModel ?? null,
-          status: 'claimed',
-          claimedAt: new Date(),
-        })
-        .returning();
-    } catch (err) {
-      if (hasPgCode(err, '23505')) {
-        throw new ConflictException(`gateway code ${code} already exists`);
-      }
-      throw err;
-    }
-    if (!row) throw new Error('insert returned no row');
-    await this.audit.record({
-      gatewayId: row.id,
-      event: 'claimed',
-      detail: { serial: input.serial, code: row.code, actorUserId },
-    });
-    this.broadcastUpdate(row);
-    return row;
-  }
-
-  /**
-   * Bootstrap handshake, reached by the gateway before it has proven
-   * anything: the (serial, claim token) pair is the credential. Signs the
-   * CSR with the IoT CA, flips the row to `active` and returns the cert
-   * plus the network binding.
-   */
-  async enrol(input: { serial: string; claimToken: string; csrDer: Uint8Array }) {
-    // Defense in depth: also blocks a path that skips /claim.
-    try {
-      await this.registry.verifyToken(input.serial, input.claimToken);
-    } catch (err) {
-      if (
-        (err as { status?: number }).status === 403 &&
-        (err as Error).message === 'invalid claim token'
-      ) {
-        const [maybe] = await this.db
-          .select({ id: gateways.id })
-          .from(gateways)
-          .where(eq(gateways.serial, input.serial))
-          .limit(1);
-        await this.audit.record({
-          gatewayId: maybe?.id ?? null,
-          event: 'spoof_attempt',
-          detail: { reason: 'enrol-token-mismatch', serial: input.serial },
-        });
-      }
-      throw err;
-    }
-
-    const [row] = await this.db
-      .select()
-      .from(gateways)
-      .where(and(eq(gateways.serial, input.serial), eq(gateways.status, 'claimed')))
-      .limit(1);
-    if (!row) {
-      // Valid token, not claimed yet: the firmware retries every 60 s while
-      // the operator gets to the UI.
-      throw new NotFoundException('serial not yet claimed');
-    }
-
-    const cert = await this.pki.signCsr(input.serial, input.csrDer);
-    const now = new Date();
-    const [updated] = await this.db
-      .update(gateways)
-      .set({
-        status: 'active',
-        enrolledAt: now,
-        certPem: cert.certPem,
-        certSerial: cert.serial,
-        certFingerprint: cert.fingerprint,
-        certExpiresAt: cert.validUntil,
-        updatedAt: now,
-      })
-      .where(eq(gateways.id, row.id))
-      .returning();
-    if (!updated) throw new Error('enrol update returned no row');
-    await this.audit.record({ gatewayId: row.id, event: 'enrolled', certFp: cert.fingerprint });
-    this.broadcastUpdate(updated);
-
-    // A failure here must not undo the enrolment: the gateway runs on its
-    // Kconfig defaults and the next enrol retries.
+  async bring(gatewayId: string): Promise<(NetworkParams & { gatewayLongRdId: number }) | null> {
     let net: NetworkParams | null = null;
     try {
       net = await this.network.getOrAllocate();
     } catch (err) {
-      this.log.error(`network keys unavailable for gateway=${row.id}: ${(err as Error).message}`);
+      this.log.error(
+        `network keys unavailable for gateway=${gatewayId}: ${(err as Error).message}`,
+      );
     }
     // 0 on the wire = none.
     let gatewayLongRdId: number | null = null;
     if (net) {
       try {
-        gatewayLongRdId = await this.network.gatewayLongRdId(row.id);
+        gatewayLongRdId = await this.network.gatewayLongRdId(gatewayId);
         if (gatewayLongRdId == null) {
-          this.log.error(`no Long RD ID left for gateway=${row.id}; enrolled without one`);
+          this.log.error(`no Long RD ID left for gateway=${gatewayId}; enrolled without one`);
         }
       } catch (err) {
         this.log.error(
-          `Long RD ID allocation failed for gateway=${row.id}: ${(err as Error).message}`,
+          `Long RD ID allocation failed for gateway=${gatewayId}: ${(err as Error).message}`,
         );
       }
     }
+    if (!net || gatewayLongRdId == null) return null;
+    await this.tell('enrolled', gatewayId);
+    return { ...net, gatewayLongRdId };
+  }
 
-    if (net && gatewayLongRdId != null) await this.tell('enrolled', row.id);
-    return { gateway: updated, cert, network: net && { ...net, gatewayLongRdId } };
+  /** A row changed outside this service (added as found, replaced). */
+  announce(row: GatewayRow): void {
+    this.broadcastUpdate(row);
   }
 
   /** Lookup by cert fingerprint, for the ingress identity check. */
@@ -268,23 +159,28 @@ export class GatewaysService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Release: revoke the cert and delete the row; the registry entry stays
-   * so the same claim token works again. Audited as `released`.
+   * Release: its certificate revoked — the broker cuts it off and refuses
+   * it from then on —, what the cloud left retained for it at the broker
+   * cleared (the network's keys are in there), the row deleted. The
+   * gateway says hello again and is found like a new one. Audited as
+   * `released`.
    */
   async remove(id: string, actorUserId: string) {
     const target = await this.get(id);
-    if (target.certSerial) await this.pki.revoke(target.certSerial);
+    await this.revocations.revoke(target, 'released');
     await this.audit.record({
       gatewayId: id,
       event: 'released',
       certFp: target.certFingerprint,
-      detail: { code: target.code, serial: target.serial, actorUserId },
+      detail: { code: target.code, key: target.keyFingerprint, actorUserId },
     });
     const [row] = await this.db
       .delete(gateways)
       .where(eq(gateways.id, id))
       .returning({ id: gateways.id });
     if (!row) throw new NotFoundException(`gateway ${id} not found`);
+    // After the row: nothing publishes for it again.
+    this.publisher.clearRetained(target.code);
     this.realtime.publishGatewayRemove(id);
   }
 

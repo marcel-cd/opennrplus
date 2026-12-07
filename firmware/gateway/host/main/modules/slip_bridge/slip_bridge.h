@@ -38,7 +38,13 @@ esp_err_t slip_bridge_init(void);
  */
 esp_err_t slip_bridge_send(const uint8_t *data, size_t len);
 
-#define SLIP_LINK_VERSION       10u /* 10: frames of up to 1536 octets, a message of 1500 (4.8); 9: QoS 1 — `M` / `D` on the endpoint 0x1C72 (4.5f); 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define SLIP_LINK_VERSION       11u /* 11: `!C` the whole MAC configuration — the radio has none of its own (C2); 10: frames of up to 1536 octets, a message of 1500 (4.8); 9: QoS 1 — `M` / `D` on the endpoint 0x1C72 (4.5f); 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+/* The link's own parameters, the same on both sides (the radio's link.h)
+ * and no network's choice: not in the settings file. The radio's `!H`
+ * period; the largest frame, before SLIP and without its CRC — a message
+ * of 1500 octets with the 11 before it in an `M` / `D` frame. */
+#define SLIP_HEARTBEAT_MS       2000u
+#define SLIP_FRAME_MAX          1536u
 #define SLIP_NET_KEY_LEN        16u
 #define SLIP_RADIO_FW_MAX       24u   /* = GatewayStatus.radio_firmware */
 
@@ -50,10 +56,12 @@ esp_err_t slip_bridge_send(const uint8_t *data, size_t len);
  * channel (0 = scan). NULL keys go out as 16 zero bytes; with a zero ID
  * or zero keys the radio keeps its MAC down. Idempotent on the radio.
  */
-/* `!C`: the MAC configuration, the cloud's encoded onrp.cfg.MacConfig
- * (doc/gateway/host-link.org, plan 4.5d-3a), at most ONRP_MAC_CFG_PB_MAX
- * octets; the radio puts its fields onto its defaults and applies them.
- * len 0: back to the defaults. */
+/* `!C`: the network's MAC configuration, an encoded onrp.cfg.MacConfig
+ * with every field (rule C2; doc/gateway/host-link.org, plan 4.5d-3a;
+ * net_config_cfg.c makes it), at most ONRP_MAC_CFG_PB_MAX octets; the
+ * radio runs it as a whole — it has no values of its own — and does not
+ * start its MAC without one. len 0: none (the gateway left its cloud),
+ * the radio forgets the one it has. */
 esp_err_t slip_bridge_send_mac_config(const uint8_t *pb, size_t len);
 
 /* `!J`: joining open at the radio's FT for `seconds` — the Joining

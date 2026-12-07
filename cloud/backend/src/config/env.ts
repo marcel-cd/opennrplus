@@ -26,6 +26,21 @@ const envSchema = z.object({
     .string()
     .default('false')
     .transform((s) => s === 'true' || s === '1'),
+  // Adding a gateway (rule G1, plan 2.7). A gateway in the cloud's LAN may
+  // say hello and wait for the operator's Add; a cloud on the internet
+  // turns this off and takes gateways by pairing code only.
+  GATEWAY_LAN_ADDING: z
+    .string()
+    .default('true')
+    .transform((s) => s === 'true' || s === '1'),
+  // The cloud announces itself in its LAN (mDNS, _opennrplus._tcp) so a
+  // gateway there finds it without an address.
+  GATEWAY_LAN_ANNOUNCE: z
+    .string()
+    .default('true')
+    .transform((s) => s === 'true' || s === '1'),
+  // What a user types at a gateway beside the pairing code; unset: PUBLIC_URL.
+  GATEWAY_CLOUD_ADDRESS: z.string().optional(),
   // Broker address returned to a gateway in its enrol response.
   MQTT_HOST: z.string().default('localhost'),
   MQTT_TLS_PORT: z.coerce.number().int().positive().default(8883),
@@ -35,6 +50,10 @@ const envSchema = z.object({
   IOT_CA_CERT_PATH: z.string().default('../infra/ca/iot.pem'),
   IOT_CA_KEY_PATH: z.string().default('../infra/ca/iot-key.pem'),
   IOT_CA_CHAIN_PATH: z.string().default('../infra/ca/ca-chain.pem'),
+  // Where the backend writes the certificate revocation list the broker
+  // reads (`crlfile`), relative to `backend/` too. Not writable (a broker
+  // elsewhere): that broker fetches `GET /api/gateways/crl.pem`.
+  MQTT_CRL_PATH: z.string().default('../infra/ca/crl.pem'),
 
   AUTH_SECRET: z
     .string()

@@ -59,6 +59,10 @@ void join_log_add(join_log_event_t ev, const uint8_t eui64[8], int detail);
 /* A window opened (for seconds; 0xFFFFFFFF until closed) or closed; how:
  * join_how_t, Local or Remote (plan 3.4d2). */
 void join_log_window(bool open, uint8_t how, uint32_t seconds);
+/* The entries out, in RAM and NVS (they name the nodes of a network the
+ * gateway has forgotten); the count stays, so a later entry's seq is
+ * not one a cloud has seen. */
+void join_log_clear(void);
 /* Oldest first, until visit returns false. */
 void join_log_iter(bool (*visit)(const join_log_entry_t *e, uint32_t seq, void *user), void *user);
 const char *join_log_event_str(uint8_t event);

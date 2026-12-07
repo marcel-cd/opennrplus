@@ -2,17 +2,25 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * gw_mac_cfg — the cloud's MAC configuration (`!C`, rule C2, plan 2.4,
- * 4.5d-3a) onto the MAC: the encoded MacConfig decoded, its fields onto
- * the firmware defaults (onrp_mac_cfg_from_pb(); an airtime entry for a
- * policy this firmware lacks skipped), checked as a whole
- * (onrp_mac_cfg_validate()) and applied at runtime if the FT runs
- * (onrp_mac_config_set(): new beacon periods from the next Cluster
- * Beacon on), else at its next start. A configuration that fails leaves
- * the one the radio runs. radio.channel is not taken from it: the
- * channel comes with `!F`. What a running network cannot change (MCS,
- * door, security mode, a policy's length: the settings file, plan 4.10)
- * has no field. A `mac set` on the shell holds until the next `!C`.
+ * gw_mac_cfg — the MAC configuration the FT runs on (rule C2, plan 2.4,
+ * 4.5d-3a): the host's, whole. The gateway's host works it out — its
+ * starting values with the cloud's changes on top — and sends every field
+ * (`!C`, doc/gateway/host-link.org). The radio has no values of its own
+ * to put a missing field onto: a `!C` that lacks one is refused
+ * (onrp_mac_cfg_pb_complete()). A complete one replaces the configuration
+ * as a whole: checked (onrp_mac_cfg_validate()) and applied at runtime if
+ * the FT runs (onrp_mac_config_set(): new beacon periods from the next
+ * Cluster Beacon on), else kept for its start — which waits for it
+ * (gw_mac.c). One that fails leaves what the radio has, or none. An empty
+ * `!C`: the host has none (the gateway left its cloud) — forgotten.
+ *
+ * Not from the message: radio.channel (the channel comes with `!F`), and
+ * an airtime policy's field without an entry — the policies are this
+ * firmware's code (gw_airtime.c), the entries what the network set; one
+ * for a policy this firmware lacks is skipped. What a running network
+ * cannot change (MCS, door, security mode, a policy's length: the
+ * settings file, plan 4.10) has no field. A `mac set` on the shell holds
+ * until the next `!C`.
  */
 
 #include <errno.h>
@@ -30,57 +38,196 @@
 
 LOG_MODULE_DECLARE(gw_mac, CONFIG_APP_LOG_LEVEL);
 
-static void on_mac_cfg(const TyBusEvent *e)
+/* cfg and why there is none: written on the tybus thread (and by `mac
+ * set`), read by the shell and the settings report. */
+static K_MUTEX_DEFINE(lock);
+static struct onrp_mac_cfg cfg; /* the host's; valid while missing == NULL */
+static const char *missing = "none from the host yet";
+static const char *refused_why; /* of the last `!C` that failed; NULL: none failed since */
+static bool seen;               /* a `!C` was looked at (tybus thread) */
+
+bool gw_mac_cfg_get(struct onrp_mac_cfg *out)
 {
-	/* tybus thread only */
+	bool have;
+
+	k_mutex_lock(&lock, K_FOREVER);
+	have = missing == NULL;
+	if (have && out != NULL) {
+		*out = cfg;
+	}
+	k_mutex_unlock(&lock);
+	return have;
+}
+
+const char *gw_mac_cfg_missing(const char **refused)
+{
+	if (refused != NULL) {
+		*refused = refused_why;
+	}
+	return missing;
+}
+
+int gw_mac_cfg_give(struct onrp_node *n, uint16_t channel, const char **why)
+{
+	int err = -ENODATA;
+
+	k_mutex_lock(&lock, K_FOREVER);
+	if (missing == NULL) {
+		cfg.radio.channel = channel; /* `!F`'s; 0 = scan band 1 */
+		err = onrp_node_settings_set(n, &cfg, why);
+	}
+	k_mutex_unlock(&lock);
+	return err;
+}
+
+int gw_mac_cfg_key_set(const char *key, int32_t value, const char **why)
+{
+	struct onrp_mac_cfg next;
+	int err = -ENODATA;
+
+	k_mutex_lock(&lock, K_FOREVER);
+	if (missing == NULL) {
+		next = cfg;
+		err = onrp_mac_cfg_key_set(&next, key, value);
+		err = err ? err : gw_mac_cfg_apply(&next, why);
+		if (err == 0) {
+			cfg = next;
+		}
+	} else if (why != NULL) {
+		*why = "no MAC configuration from the host (`!C`) to change";
+	}
+	k_mutex_unlock(&lock);
+	return err;
+}
+
+int gw_mac_cfg_key_get(const char *key, int32_t *value)
+{
+	int err = -ENODATA;
+
+	k_mutex_lock(&lock, K_FOREVER);
+	if (missing == NULL) {
+		err = onrp_mac_cfg_key_get(&cfg, key, value);
+	}
+	k_mutex_unlock(&lock);
+	return err;
+}
+
+static void refused(uint32_t version, const char *why)
+{
+	bool have = gw_mac_cfg_get(NULL);
+
+	refused_why = why;
+	LOG_ERR("MAC configuration v%u refused: %s — %s", version, why,
+		have ? "kept the one the radio has" : "the radio has none, the MAC stays down");
+}
+
+/* An empty `!C`: the host has no configuration (it left its cloud, with
+ * an all-zero `!F`). Nothing to run on: an FT still running stops. */
+static void forget(void)
+{
+	k_mutex_lock(&lock, K_FOREVER);
+	memset(&cfg, 0, sizeof(cfg));
+	missing = "the host has none (an empty `!C`)";
+	k_mutex_unlock(&lock);
+	refused_why = NULL;
+	LOG_INF("MAC configuration: none — the host has none any more");
+	gw_mac_follow();
+	gw_settings_announce(); /* no running values any more (4.10b) */
+}
+
+/* The link's last `!C` (tybus thread). */
+static void take(void)
+{
 	static uint8_t buf[ONRP_MAC_CFG_PB_MAX];
 	static onrp_cfg_MacConfig m;
-	static struct onrp_mac_cfg old;
-	struct onrp_mac_cfg *cfg = gw_mac_cfg();
+	static struct onrp_mac_cfg next;
 	const char *why = NULL;
 	int n = link_mac_cfg_get(buf, sizeof(buf));
 	int skipped;
+	unsigned int dropped = 0;
 
-	ARG_UNUSED(e);
 	if (n < 0) {
+		return; /* none came */
+	}
+	seen = true;
+	if (n == 0) {
+		forget();
 		return;
 	}
 	if (onrp_mac_cfg_pb_decode(buf, (size_t)n, &m) != 0) {
-		LOG_ERR("MAC configuration does not decode (%d octets) — kept the running one", n);
+		refused(0, "it does not decode");
 		return;
 	}
-	old = *cfg;
-	onrp_mac_cfg_defaults(cfg);
-	m.radio.has_channel = false; /* `!F`'s */
-	skipped = onrp_mac_cfg_from_pb(cfg, &m);
-	cfg->radio.channel = old.radio.channel;
-	if (skipped < 0) {
-		*cfg = old;
-		LOG_ERR("MAC configuration v%u refused: a value out of its range (%d) — kept the "
-			"running one", m.version, skipped);
+	if (!onrp_mac_cfg_pb_complete(&m)) {
+		/* Only what a network changed: a host before link version 11. */
+		refused(m.version, "not every field is in it");
 		return;
+	}
+	/* Every field from the message, onto nothing (C2). */
+	memset(&next, 0, sizeof(next));
+	next.format = ONRP_MAC_CFG_FORMAT;
+	skipped = onrp_mac_cfg_from_pb(&next, &m);
+	if (skipped < 0 && m.airtime_count > 0) {
+		/* The host checked every other field with the same code; the
+		 * airtime policies are this firmware's own, and an entry it
+		 * cannot take must not keep the network down: without the
+		 * entries the policies run on their own values. */
+		dropped = m.airtime_count;
+		m.airtime_count = 0;
+		memset(&next, 0, sizeof(next));
+		next.format = ONRP_MAC_CFG_FORMAT;
+		skipped = onrp_mac_cfg_from_pb(&next, &m);
+	}
+	if (skipped < 0) {
+		refused(m.version, "a value out of its range");
+		return;
+	}
+	/* `!F`'s: of the last start, until the next one names it again. */
+	next.radio.channel = gw_mac_cfg_get(NULL) ? cfg.radio.channel : 0U;
+	if (gw_mac_cfg_apply(&next, &why) != 0) {
+		refused(m.version, why != NULL ? why : "invalid");
+		return;
+	}
+	k_mutex_lock(&lock, K_FOREVER);
+	cfg = next;
+	missing = NULL;
+	k_mutex_unlock(&lock);
+	refused_why = NULL;
+	if (dropped > 0U) {
+		LOG_ERR("MAC configuration v%u: its %u airtime setting(s) not taken (one out of "
+			"its range, or too many) — the policies run on their own values",
+			m.version, dropped);
 	}
 	if (skipped > 0) {
 		/* Another firmware's policies: the rest still counts. */
 		LOG_WRN("MAC configuration v%u: %d airtime setting(s) for policies this firmware "
 			"lacks — skipped", m.version, skipped);
 	}
-
-	int err = gw_mac_cfg_apply(&why);
-
-	if (err) {
-		*cfg = old;
-		LOG_ERR("MAC configuration v%u refused: %s — kept the running one", m.version,
-			why ? why : "invalid");
-		return;
-	}
 	LOG_INF("MAC configuration v%u (%d octets): %s", m.version, n,
-		gw_mac_running() ? "applied" : "for the next start");
+		gw_mac_running() ? "applied" : "for the start");
+	gw_mac_follow();        /* a start that waited for it */
 	gw_settings_announce(); /* its running values to the cloud (4.10b) */
+}
+
+static void on_mac_cfg(const TyBusEvent *e)
+{
+	ARG_UNUSED(e);
+	take();
+}
+
+/* One that came before this module listened is taken with the radio's
+ * start, as the link's last `!F` is. */
+static void on_phy_up(const TyBusEvent *e)
+{
+	ARG_UNUSED(e);
+	if (!seen) {
+		take();
+	}
 }
 
 static const TyBusStateTableRow table[] = {
 	{NULL, LINK_EVENT_MAC_CFG, NULL, on_mac_cfg, NULL, NULL, false},
+	{NULL, APP_EVENT_PHY_UP, NULL, on_phy_up, NULL, NULL, false},
 };
 
 static TyBusSubscriber sub = TB_SUBSCRIBER("gw_mac_cfg", table, TB_ROW_COUNT(table), NULL);

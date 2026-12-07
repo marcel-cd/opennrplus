@@ -1,0 +1,141 @@
+#+OPTIONS: ^:{}
+* Adding a gateway
+How a gateway gets into a cloud (rule G1 in =doc/architecture.org=, plan
+2.7). There is no serial to type and no secret on a label: the gateway makes
+its own key, and an operator adds it in the UI.
+
+** For the operator
+*** The gateway is in the same network as the cloud
+1. Plug the gateway into Ethernet.
+2. Open Gateways → Add a gateway. Within a few seconds it is listed under
+   “Found in your network”, with its fingerprint.
+3. Compare the fingerprint with the one the gateway shows (its setup page,
+   its log) and click Add. It gets its certificate and the network; its
+   radio starts.
+
+*** The gateway is in another network
+1. Add a gateway → Get a pairing code. The page shows the cloud's address
+   and a code that is valid for 15 minutes and works once.
+2. Hold the gateway's button for 3 seconds. Its setup page opens for 10
+   minutes: =http://onrp-gw-xxxxxx.local/= (the last six digits of its
+   Ethernet address), or its IP address.
+3. Enter the address and the code there. The gateway is added at once.
+
+*** A gateway's board is replaced
+At Add (or with the pairing code) choose “It replaces …” and the gateway it
+stands in for. The record, its name and its nodes stay; the old board's
+certificate is revoked.
+
+*** Not this one
+Ignore hides a found gateway for a day.
+
+*** A gateway is removed
+Gateways → the gateway → Remove. Its certificate is revoked, the broker cuts
+it off within seconds, and what was kept for it at the broker is deleted.
+The gateway asks the cloud, learns that it is no longer listed, forgets its
+certificate, its name and the network (its radio network stops) and waits:
+in the cloud's network it is back under “Found in your network” after about
+a minute.
+
+A removed gateway knew the network's keys. If the board is no longer
+trusted, change them (Network → Security).
+
+*** A gateway moves to another cloud
+A gateway belongs to the cloud that added it first: another cloud cannot add
+it. Remove it in its cloud, then hold its button, open its setup page and
+choose Disconnect. In this order: a cloud that still lists the gateway gives
+it its certificate back at its next hello.
+
+** How it works
+- The key :: The gateway makes a P-256 key pair at its first start and
+  keeps it. Its fingerprint is the SHA-256 of the public key, shown as the
+  first 16 hex digits in four groups (=3F9A-2C71-88B0-E4D2=).
+- Finding the cloud :: A cloud announces itself in its LAN by DNS-SD,
+  service =_opennrplus._tcp=, with its port and the path of its API. A
+  gateway without a cloud looks for that; an address its maker built in
+  (=CONFIG_ONRP_CLOUD_URL=) or one entered on its setup page comes first.
+- Hello :: The gateway posts a certificate request for its key to
+  =POST /api/gateways/hello= (=proto/cloud-enrol_001.proto=) every 5 s. The
+  cloud answers pending until the gateway is added, then with its
+  certificate, the broker's address and its name in this cloud (its code,
+  =GW-01=: the root of its MQTT topics and its certificate's name).
+- Without a pairing code the cloud takes a hello only when it reached the
+  cloud directly (no proxy in between) from a private address that is not
+  the cloud's own host, and only while =GATEWAY_LAN_ADDING= is on. A cloud
+  on the internet turns it off and adds gateways by pairing code.
+- A pairing code is kept as a hash; a wrong one leaves nothing behind
+  except a line in the audit log.
+- Every Add and every replacement is in the gateway's audit log, with the
+  key's fingerprint and the operator.
+
+** After it was added
+- Revoked certificates :: the cloud keeps the certificates that are out
+  before their time (a gateway removed, a board replaced, a certificate
+  renewed) and signs the list of them with the CA that issued them (a CRL),
+  at every change, at every start and daily. =GET /api/gateways/crl.pem=
+  serves it; the cloud also writes it where its broker reads it
+  (=MQTT_CRL_PATH=).
+- The broker :: refuses a certificate on the list. The dev broker reads a
+  changed list within 2 seconds (=cloud/infra/mosquitto-run.sh=). A session
+  that is already open is ended by the cloud, which connects once with the
+  gateway's client ID.
+- Where a gateway stands :: a gateway with a certificate asks its cloud
+  again, by a hello with its key: after three failed connections to the
+  broker, a minute after its start and once a day. The answer decides: its
+  certificate (nothing changes), a new one, or not listed — then it forgets
+  its certificate, its name and the network, and says hello until it is
+  added again. “Not listed” counts only from the address its cloud had when
+  it was added: another cloud in the network knows no gateway of this one.
+- Renewal :: a certificate lasts a year. A hello in its last 60 days is
+  answered with a new one; the old one is revoked.
+- Its cloud :: with its first certificate a gateway keeps the cloud's CA,
+  and from then on takes a certificate from that CA only. Only a person at
+  the gateway lets it go: Disconnect, or a pairing code typed on its setup
+  page.
+
+** At the gateway
+- Its button :: a short press opens joining for nodes, as before; held for
+  3 seconds it opens the setup page for 10 minutes.
+- Its setup page :: the fingerprint, what the gateway is doing about its
+  cloud in a sentence, the form for an address and a pairing code while it
+  has no certificate, and Disconnect while it belongs to a cloud. A form
+  sent from another site's page is refused.
+- Its shell :: =cloud= (the same sentence, fingerprint, code, its cloud),
+  =cloud pair <address> <code>=, =cloud check= (ask the cloud now),
+  =cloud forget= (as Disconnect).
+- What it says :: “looking for a cloud in this network”, “found a cloud at
+  …: waiting to be added there”, “asking the cloud at … with the pairing
+  code”, “the cloud at … refused: …”, “cannot reach the cloud at …”, “added
+  to the cloud as GW-01”.
+- A cloud that announces several addresses (a host with containers) is
+  asked at the one in the gateway's own network first, then at the next.
+- =CONFIG_ONRP_CLOUD_URL= :: a maker's cloud, built in: asked instead of
+  looking in the LAN.
+
+** Settings of the cloud
+- =GATEWAY_LAN_ADDING= (true) :: gateways in the cloud's LAN may say hello
+  and wait to be added
+- =GATEWAY_LAN_ANNOUNCE= (true) :: the cloud announces itself in its LAN. In
+  a container it is only heard with the host's network
+- =GATEWAY_CLOUD_ADDRESS= :: the address shown with a pairing code; unset:
+  where the operator's browser reached the cloud, and instead of
+  =localhost= the host's address in its network
+- =MQTT_CRL_PATH= (=../infra/ca/crl.pem=) :: where the cloud writes the list
+  of revoked certificates for its broker
+
+** What protects it
+- A gateway in the LAN is only listed; nothing is given to it before an
+  operator adds it, and the fingerprint tells the operator which one it is.
+- A device that only copies another gateway's hello gets that gateway's
+  certificate, which is public, and cannot use it without the key.
+- At most 20 gateways wait at a time; one that stopped saying hello drops
+  off the list after a minute.
+- A gateway that was added once is not taken over by a false cloud: it
+  takes certificates of its cloud's CA only. A false answer in the LAN can
+  make it forget its certificate; its cloud gives it back at the next hello.
+- A hello can be sent again by whoever saw it. In a certificate's last 60
+  days that renews it early: the gateway is cut off for some seconds and
+  gets the new certificate with its next hello.
+- Not covered: a false cloud in the LAN can answer a new gateway first. That
+  gateway then never appears in the real cloud; it gets no keys of the real
+  network.

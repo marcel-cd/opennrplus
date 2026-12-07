@@ -64,6 +64,14 @@ bool roster_decided_set(const struct roster_decided_list *dec)
 	return changed;
 }
 
+void roster_decided_clear(void)
+{
+	xSemaphoreTake(s_lock, portMAX_DELAY);
+	memset(&s_dec, 0, sizeof(s_dec));
+	xSemaphoreGive(s_lock);
+	(void)config_erase(CFG_ROSTER_DECIDED);
+}
+
 bool device_roster_decision(const uint8_t eui64[8], device_roster_decision_t *out)
 {
 	bool found = false;

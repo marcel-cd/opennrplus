@@ -156,7 +156,7 @@ static void pending(const struct onrp_jrc_node *node, const uint8_t fp[],
 	struct onrp_mac_cfg c;
 	char eui[17];
 
-	join_cfg(&c);
+	net_config_cfg(&c);
 	resp->status = ONRP_COJP_PENDING;
 	resp->retry_after_s = c.join.retry_after_s;
 	if (node->again) {

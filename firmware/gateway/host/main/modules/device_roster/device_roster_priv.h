@@ -66,3 +66,5 @@ bool roster_decode(const uint8_t *body, size_t len, struct roster_blob *next,
 void roster_decided_init(void);
 /* Replace it, in RAM and NVS; true if it changed. MQTT task. */
 bool roster_decided_set(const struct roster_decided_list *dec);
+/* None any more, in RAM and NVS (the cloud is forgotten). */
+void roster_decided_clear(void);

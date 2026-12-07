@@ -18,7 +18,6 @@
 #include "bus/tybus.h"
 #include "cloud-uplink_001.pb.h"
 #include "cloud/identity.h"
-#include "config/config.h"
 #include "modules/mqtt/mqtt.h"
 
 static const char *TAG = "join_report";
@@ -31,15 +30,6 @@ static onrp_cloud_UplinkEnvelope s_env;
 static uint8_t s_buf[192];
 static SemaphoreHandle_t s_lock;
 
-/* As gw_status: the enrolled serial, else the pre-enrol code. */
-static void gateway_code(char *out, size_t out_sz)
-{
-	if (identity_is_enrolled() && identity_get_serial(out, out_sz) == ESP_OK && out[0] != '\0') {
-		return;
-	}
-	(void)config_get_str(CFG_GW_CODE, out, out_sz, NULL);
-}
-
 static void begin(pb_size_t tag)
 {
 	time_t now = time(NULL);
@@ -47,7 +37,7 @@ static void begin(pb_size_t tag)
 	s_env = (onrp_cloud_UplinkEnvelope)onrp_cloud_UplinkEnvelope_init_zero;
 	s_env.has_ts = true;
 	s_env.ts.seconds = (int64_t)now;
-	gateway_code(s_env.gateway_code, sizeof(s_env.gateway_code));
+	(void)identity_get_code(s_env.gateway_code, sizeof(s_env.gateway_code));
 	s_env.which_payload = tag;
 }
 

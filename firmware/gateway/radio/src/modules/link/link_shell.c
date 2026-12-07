@@ -3,7 +3,8 @@
 
 /*
  * `link` shell commands (uart0 console): counters, the host's network
- * config, the fleet table, and an echo test against the host.
+ * config and whether its MAC configuration came, the fleet table, and an
+ * echo test against the host.
  */
 
 #include <stdlib.h>
@@ -46,21 +47,30 @@ static int cmd_cfg(const struct shell *sh, size_t argc, char **argv)
 	ARG_UNUSED(argc);
 	ARG_UNUSED(argv);
 	struct link_net_cfg c;
-
-	if (!link_net_cfg_received()) {
-		shell_print(sh, "no !F from the host yet");
-		return 0;
-	}
 	bool usable = link_net_cfg_get(&c);
+	int n = link_mac_cfg_get(NULL, 0);
 
-	/* Keys are shown as set / unset only. */
-	shell_print(sh, "network id 0x%08x, sink Long RD ID 0x%08x, channel %u%s",
-		    c.network_id, c.sink_long_rd_id, c.channel,
-		    c.channel ? "" : " (scan)");
-	shell_print(sh, "cipher key %s, integrity key %s — MAC %s",
-		    key_set(c.key_cipher) ? "set" : "unset",
-		    key_set(c.key_integrity) ? "set" : "unset",
-		    usable ? "could run" : "stays down");
+	/* The MAC starts with both (C2): the network and its configuration. */
+	if (!link_net_cfg_received()) {
+		shell_print(sh, "network (!F): none from the host yet");
+	} else {
+		/* Keys are shown as set / unset only. */
+		shell_print(sh, "network (!F): id 0x%08x, sink Long RD ID 0x%08x, channel %u%s",
+			    c.network_id, c.sink_long_rd_id, c.channel, c.channel ? "" : " (scan)");
+		shell_print(sh, "  cipher key %s, integrity key %s — %s",
+			    key_set(c.key_cipher) ? "set" : "unset",
+			    key_set(c.key_integrity) ? "set" : "unset",
+			    usable ? "usable" : "not usable");
+	}
+	if (n < 0) {
+		shell_print(sh, "MAC configuration (!C): none from the host yet");
+	} else if (n == 0) {
+		shell_print(sh, "MAC configuration (!C): an empty one — the host has none");
+	} else {
+		shell_print(sh, "MAC configuration (!C): %d octets ('mac status': taken or not)", n);
+	}
+	shell_print(sh, "MAC %s", !usable ? "stays down: no usable !F"
+				  : n <= 0 ? "stays down: no !C" : "could run");
 	return 0;
 }
 
@@ -106,7 +116,7 @@ static int cmd_test(const struct shell *sh, size_t argc, char **argv)
 
 SHELL_STATIC_SUBCMD_SET_CREATE(link_cmds,
 	SHELL_CMD(stats, NULL, "Link counters", cmd_stats),
-	SHELL_CMD(cfg, NULL, "Network config from the host (!F)", cmd_cfg),
+	SHELL_CMD(cfg, NULL, "What the host gave: network (!F), MAC configuration (!C)", cmd_cfg),
 	SHELL_CMD(fleet, NULL, "Fleet table (EUI-64 <-> Long RD ID)", cmd_fleet),
 	SHELL_CMD_ARG(test, NULL, "Echo test: link test [count=100] [len=200]",
 		      cmd_test, 1, 2),

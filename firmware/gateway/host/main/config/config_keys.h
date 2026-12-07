@@ -13,7 +13,7 @@
 #define CONFIG_CONFIG_KEYS_H
 
 typedef enum {
-	CFG_GW_CODE,
+	CFG_GW_CODE,         /* str ≤16: the gateway's code, given by its cloud */
 	CFG_GW_REGION,
 	CFG_WIFI_SSID,
 	CFG_WIFI_PASSWORD,
@@ -22,18 +22,19 @@ typedef enum {
 	CFG_MQTT_PASSWORD,
 	CFG_COMMISSIONED,    /* bool: has the gateway been provisioned at least once? */
 
-	/* Identity (factory-stamped via BLE EnrolRequest or UART shell). */
-	CFG_FACTORY_SERIAL,        /* str ≤12  ("GW-…") */
-	CFG_FACTORY_CLAIM_TOKEN,   /* str 16   (single-use; wiped on success) */
-
-	/* Cloud-assigned identity bundle (post-enrolment). */
+	/* What the cloud gave when it added this gateway (cloud/hello.c),
+	 * and the gateway's own key pair (keystore/). */
 	CFG_CLOUD_CERT_PEM,        /* blob, ~2 KB */
-	CFG_CLOUD_CHAIN_PEM,       /* blob, ~2 KB */
-	CFG_CLOUD_PRIV_KEY_PEM,    /* blob, dev-only — production lives in SE */
+	CFG_CLOUD_CHAIN_PEM,       /* blob, ~2 KB: the CA chain of the cloud this
+	                            * gateway belongs to (its pin, identity.h) */
+	CFG_CLOUD_PRIV_KEY_PEM,    /* blob: the gateway's own key pair */
 	CFG_CLOUD_BROKER_HOST,     /* str  ≤64 */
 	CFG_CLOUD_BROKER_PORT,     /* u32 */
 	CFG_CLOUD_CERT_FINGERPRINT,/* str  64 hex chars */
 	CFG_CLOUD_CERT_VALID_UNTIL,/* str  ISO-8601 */
+	/* Where the cloud answered that added this gateway: asked there
+	 * first where it stands (cloud/hello_check.c). */
+	CFG_CLOUD_URL,             /* str  ≤127: the base URL of its API */
 
 	/* Cloud-pushed roster of EUI-64 → device_code mappings, retained
 	 * on `tb/<gw>/devices/roster`. Binary packing (header + entries)
@@ -52,8 +53,9 @@ typedef enum {
 	 * keys, channel — from the cloud's NetworkConfig (plan 2.4), or by
 	 * hand with the dev shell `radio-net`. */
 	CFG_RADIO_NET,             /* blob  42 bytes — see modules/net_config */
-	/* The MAC configuration keys of the cloud's NetworkConfig, pushed to
-	 * the radio as `!C` (net_config_mac_t). */
+	/* What the cloud's NetworkConfig changed in the MAC configuration
+	 * (net_config_mac_t); the radio gets the whole configuration made
+	 * of it as `!C` (net_config_cfg.c). */
 	CFG_RADIO_MAC,             /* blob  — see modules/net_config */
 	/* The join part of the cloud's NetworkConfig (plan 3.4c): the
 	 * network's join key, this gateway's Long RD ID block and the

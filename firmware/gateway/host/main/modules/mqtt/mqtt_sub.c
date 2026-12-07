@@ -6,7 +6,8 @@
  *
  * Subscriptions are registered as a suffix below `tb/<gateway>/` and
  * expanded with the current client ID — at registration and again on
- * every connect (a re-enrol changes the serial and rebuilds the client).
+ * every connect (another cloud gives another code and the client is
+ * rebuilt).
  *
  * esp-mqtt hands a message longer than its buffer (1 KB) over in pieces:
  * one MQTT_EVENT_DATA each, the topic only in the first, with

@@ -605,7 +605,7 @@ together* (new formats and MCS2 on both sides; an old one does not understand
 a new one); the host is unchanged since 4.3a. The Thingy keeps its stored keys
 (=doc/stack/mac.org=, “Bench setup”). Cloud: =pnpm infra:up= and =pnpm dev= in
 =cloud/= (MQTT plain listener localhost:1884, Postgres 5433, see
-=cloud/.env.example= and your =.env=); the gateway (here GW-01) enrolled and
+=cloud/.env.example= and your =.env=); the gateway (here GW-01) added and
 online. The node is not joined in the cloud (4.3b): it appears under its
 pseudo EUI-64.
 

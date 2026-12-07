@@ -18,9 +18,13 @@ TB_EVENT_GLOBAL(NET, UP);    /* IP acquired */
 TB_EVENT_GLOBAL(NET, DOWN);  /* link lost or not yet up */
 
 /* BROKER_* — broker session lifecycle. Tag renamed from MQTT to avoid
- * colliding with esp-mqtt's `MQTT_EVENT_CONNECTED` enum constant. */
+ * colliding with esp-mqtt's `MQTT_EVENT_CONNECTED` enum constant.
+ * DISCONNECTED: a session ended. CONNECT_FAILED: an attempt to connect
+ * failed while there was no session (no route, a refused handshake) —
+ * once per attempt. No payload. */
 TB_EVENT_GLOBAL(BROKER, CONNECTED);
 TB_EVENT_GLOBAL(BROKER, DISCONNECTED);
+TB_EVENT_GLOBAL(BROKER, CONNECT_FAILED);
 
 /* GW_* — periodic tick from gw_status, mesh snapshot updates. */
 TB_EVENT_GLOBAL(GW, TICK);
@@ -42,10 +46,22 @@ TB_EVENT_GLOBAL(BLE, LINK_DOWN);
 TB_EVENT_GLOBAL(COMMISSION, WINDOW_OPEN);
 TB_EVENT_GLOBAL(COMMISSION, WINDOW_CLOSED);
 
-/* CLOUD_* — enrolment lifecycle. Subscribers (mqtt.c in Slice 2)
- * react to ENROLLED by switching to the cloud-issued cert / broker. */
+/* CLOUD_* — the gateway and its cloud (cloud/hello.c). ENROLLED: a
+ * cloud added the gateway, or gave it a new certificate; its code and
+ * certificate are stored — mqtt.c builds its client with them, the
+ * modules subscribe below the topic root. FORGOTTEN: the certificate
+ * and the code were wiped (the cloud no longer lists the gateway, or a
+ * person let it go) — mqtt.c drops its client, and every module that
+ * holds something of that cloud's network clears it (net_config,
+ * device_roster, the join server); the gateway says hello again. No
+ * payload. */
 TB_EVENT_GLOBAL(CLOUD, ENROLLED);
-TB_EVENT_GLOBAL(CLOUD, ENROL_FAILED);
+TB_EVENT_GLOBAL(CLOUD, FORGOTTEN);
+
+/* BUTTON_HELD — emitted by the join server when the gateway's button
+ * was held for 3 seconds (join_button.c): the setup page opens. No
+ * payload. */
+TB_EVENT_GLOBAL(BUTTON, HELD);
 
 /* TIME_* — emitted by time_sync.c after the first SNTP sync since
  * boot. Wall-clock-dependent code (TLS cert validation, ISO-8601

@@ -38604,6 +38604,744 @@ export const onrp = $root.onrp = (() => {
             return EnrolResponse;
         })();
 
+        cloud.HelloRequest = (function() {
+
+            /**
+             * Properties of a HelloRequest.
+             * @typedef {Object} onrp.cloud.HelloRequest.$Properties
+             * @property {Uint8Array|null} [csrDer] HelloRequest csrDer
+             * @property {number|null} [hwModel] HelloRequest hwModel
+             * @property {string|null} [firmware] HelloRequest firmware
+             * @property {string|null} [pairingCode] HelloRequest pairingCode
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a HelloRequest.
+             * @memberof onrp.cloud
+             * @interface IHelloRequest
+             * @augments onrp.cloud.HelloRequest.$Properties
+             * @deprecated Use onrp.cloud.HelloRequest.$Properties instead.
+             */
+
+            /**
+             * Shape of a HelloRequest.
+             * @typedef {onrp.cloud.HelloRequest.$Properties} onrp.cloud.HelloRequest.$Shape
+             */
+
+            /**
+             * Constructs a new HelloRequest.
+             * @memberof onrp.cloud
+             * @classdesc Represents a HelloRequest.
+             * @constructor
+             * @param {onrp.cloud.HelloRequest.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const HelloRequest = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * HelloRequest csrDer.
+             * @member {Uint8Array} csrDer
+             * @memberof onrp.cloud.HelloRequest
+             * @instance
+             */
+            HelloRequest.prototype.csrDer = $util.newBuffer([]);
+
+            /**
+             * HelloRequest hwModel.
+             * @member {number} hwModel
+             * @memberof onrp.cloud.HelloRequest
+             * @instance
+             */
+            HelloRequest.prototype.hwModel = 0;
+
+            /**
+             * HelloRequest firmware.
+             * @member {string} firmware
+             * @memberof onrp.cloud.HelloRequest
+             * @instance
+             */
+            HelloRequest.prototype.firmware = "";
+
+            /**
+             * HelloRequest pairingCode.
+             * @member {string} pairingCode
+             * @memberof onrp.cloud.HelloRequest
+             * @instance
+             */
+            HelloRequest.prototype.pairingCode = "";
+
+            /**
+             * Creates a new HelloRequest instance using the specified properties.
+             * @function create
+             * @memberof onrp.cloud.HelloRequest
+             * @static
+             * @param {onrp.cloud.HelloRequest.$Properties=} [properties] Properties to set
+             * @returns {onrp.cloud.HelloRequest} HelloRequest instance
+             * @type {{
+             *   (properties: onrp.cloud.HelloRequest.$Shape): onrp.cloud.HelloRequest & onrp.cloud.HelloRequest.$Shape;
+             *   (properties?: onrp.cloud.HelloRequest.$Properties): onrp.cloud.HelloRequest;
+             * }}
+             */
+            HelloRequest.create = function(properties) {
+                return new HelloRequest(properties);
+            };
+
+            /**
+             * Encodes the specified HelloRequest message. Does not implicitly {@link onrp.cloud.HelloRequest.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.cloud.HelloRequest
+             * @static
+             * @param {onrp.cloud.HelloRequest.$Properties} message HelloRequest message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            HelloRequest.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.csrDer != null && $Object.hasOwnProperty.call(message, "csrDer") && message.csrDer.length)
+                    writer.uint32(/* id 1, wireType 2 =*/10).bytes(message.csrDer);
+                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel") && message.hwModel !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.hwModel);
+                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware") && message.firmware !== "")
+                    writer.uint32(/* id 3, wireType 2 =*/26).string(message.firmware);
+                if (message.pairingCode != null && $Object.hasOwnProperty.call(message, "pairingCode") && message.pairingCode !== "")
+                    writer.uint32(/* id 4, wireType 2 =*/34).string(message.pairingCode);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified HelloRequest message, length delimited. Does not implicitly {@link onrp.cloud.HelloRequest.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.cloud.HelloRequest
+             * @static
+             * @param {onrp.cloud.HelloRequest.$Properties} message HelloRequest message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            HelloRequest.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a HelloRequest message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.cloud.HelloRequest
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.cloud.HelloRequest & onrp.cloud.HelloRequest.$Shape} HelloRequest
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            HelloRequest.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.cloud.HelloRequest();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.bytes()).length)
+                                message.csrDer = value;
+                            else
+                                delete message.csrDer;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.hwModel = value;
+                            else
+                                delete message.hwModel;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.firmware = value;
+                            else
+                                delete message.firmware;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.pairingCode = value;
+                            else
+                                delete message.pairingCode;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a HelloRequest message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.cloud.HelloRequest
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.cloud.HelloRequest & onrp.cloud.HelloRequest.$Shape} HelloRequest
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            HelloRequest.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a HelloRequest message.
+             * @function verify
+             * @memberof onrp.cloud.HelloRequest
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            HelloRequest.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.csrDer != null && $Object.hasOwnProperty.call(message, "csrDer"))
+                    if (!(message.csrDer && typeof message.csrDer.length === "number" || $util.isString(message.csrDer)))
+                        return "csrDer: buffer expected";
+                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel"))
+                    if (!$util.isInteger(message.hwModel))
+                        return "hwModel: integer expected";
+                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
+                    if (!$util.isString(message.firmware))
+                        return "firmware: string expected";
+                if (message.pairingCode != null && $Object.hasOwnProperty.call(message, "pairingCode"))
+                    if (!$util.isString(message.pairingCode))
+                        return "pairingCode: string expected";
+                return null;
+            };
+
+            /**
+             * Creates a HelloRequest message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.cloud.HelloRequest
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.cloud.HelloRequest} HelloRequest
+             */
+            HelloRequest.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.cloud.HelloRequest)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.cloud.HelloRequest: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.cloud.HelloRequest();
+                if (object.csrDer != null)
+                    if (object.csrDer.length)
+                        if (typeof object.csrDer === "string")
+                            $util.base64.decode(object.csrDer, message.csrDer = $util.newBuffer($util.base64.length(object.csrDer)), 0);
+                        else if (object.csrDer.length >= 0)
+                            message.csrDer = object.csrDer;
+                if (object.hwModel != null)
+                    if ($Number(object.hwModel) !== 0)
+                        message.hwModel = object.hwModel >>> 0;
+                if (object.firmware != null)
+                    if (typeof object.firmware !== "string" || object.firmware.length)
+                        message.firmware = $String(object.firmware);
+                if (object.pairingCode != null)
+                    if (typeof object.pairingCode !== "string" || object.pairingCode.length)
+                        message.pairingCode = $String(object.pairingCode);
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a HelloRequest message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.cloud.HelloRequest
+             * @static
+             * @param {onrp.cloud.HelloRequest} message HelloRequest
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            HelloRequest.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    if (options.bytes === $String)
+                        object.csrDer = "";
+                    else {
+                        object.csrDer = [];
+                        if (options.bytes !== $Array)
+                            object.csrDer = $util.newBuffer(object.csrDer);
+                    }
+                    object.hwModel = 0;
+                    object.firmware = "";
+                    object.pairingCode = "";
+                }
+                if (message.csrDer != null && $Object.hasOwnProperty.call(message, "csrDer"))
+                    object.csrDer = options.bytes === $String ? $util.base64.encode(message.csrDer, 0, message.csrDer.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.csrDer) : message.csrDer;
+                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel"))
+                    object.hwModel = message.hwModel;
+                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
+                    object.firmware = message.firmware;
+                if (message.pairingCode != null && $Object.hasOwnProperty.call(message, "pairingCode"))
+                    object.pairingCode = message.pairingCode;
+                return object;
+            };
+
+            /**
+             * Converts this HelloRequest to JSON.
+             * @function toJSON
+             * @memberof onrp.cloud.HelloRequest
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            HelloRequest.prototype.toJSON = function() {
+                return HelloRequest.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for HelloRequest
+             * @function getTypeUrl
+             * @memberof onrp.cloud.HelloRequest
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            HelloRequest.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.cloud.HelloRequest";
+            };
+
+            return HelloRequest;
+        })();
+
+        cloud.HelloResponse = (function() {
+
+            /**
+             * Properties of a HelloResponse.
+             * @typedef {Object} onrp.cloud.HelloResponse.$Properties
+             * @property {onrp.cloud.HelloResponse.State|null} [state] HelloResponse state
+             * @property {string|null} [gatewayCode] HelloResponse gatewayCode
+             * @property {onrp.cloud.EnrolResponse.$Properties|null} [enrol] HelloResponse enrol
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a HelloResponse.
+             * @memberof onrp.cloud
+             * @interface IHelloResponse
+             * @augments onrp.cloud.HelloResponse.$Properties
+             * @deprecated Use onrp.cloud.HelloResponse.$Properties instead.
+             */
+
+            /**
+             * Shape of a HelloResponse.
+             * @typedef {onrp.cloud.HelloResponse.$Properties} onrp.cloud.HelloResponse.$Shape
+             */
+
+            /**
+             * Constructs a new HelloResponse.
+             * @memberof onrp.cloud
+             * @classdesc Represents a HelloResponse.
+             * @constructor
+             * @param {onrp.cloud.HelloResponse.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const HelloResponse = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * HelloResponse state.
+             * @member {onrp.cloud.HelloResponse.State} state
+             * @memberof onrp.cloud.HelloResponse
+             * @instance
+             */
+            HelloResponse.prototype.state = 0;
+
+            /**
+             * HelloResponse gatewayCode.
+             * @member {string} gatewayCode
+             * @memberof onrp.cloud.HelloResponse
+             * @instance
+             */
+            HelloResponse.prototype.gatewayCode = "";
+
+            /**
+             * HelloResponse enrol.
+             * @member {onrp.cloud.EnrolResponse.$Properties|null|undefined} enrol
+             * @memberof onrp.cloud.HelloResponse
+             * @instance
+             */
+            HelloResponse.prototype.enrol = null;
+
+            /**
+             * Creates a new HelloResponse instance using the specified properties.
+             * @function create
+             * @memberof onrp.cloud.HelloResponse
+             * @static
+             * @param {onrp.cloud.HelloResponse.$Properties=} [properties] Properties to set
+             * @returns {onrp.cloud.HelloResponse} HelloResponse instance
+             * @type {{
+             *   (properties: onrp.cloud.HelloResponse.$Shape): onrp.cloud.HelloResponse & onrp.cloud.HelloResponse.$Shape;
+             *   (properties?: onrp.cloud.HelloResponse.$Properties): onrp.cloud.HelloResponse;
+             * }}
+             */
+            HelloResponse.create = function(properties) {
+                return new HelloResponse(properties);
+            };
+
+            /**
+             * Encodes the specified HelloResponse message. Does not implicitly {@link onrp.cloud.HelloResponse.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.cloud.HelloResponse
+             * @static
+             * @param {onrp.cloud.HelloResponse.$Properties} message HelloResponse message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            HelloResponse.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.state != null && $Object.hasOwnProperty.call(message, "state") && message.state !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).int32(message.state);
+                if (message.gatewayCode != null && $Object.hasOwnProperty.call(message, "gatewayCode") && message.gatewayCode !== "")
+                    writer.uint32(/* id 2, wireType 2 =*/18).string(message.gatewayCode);
+                if (message.enrol != null && $Object.hasOwnProperty.call(message, "enrol"))
+                    $root.onrp.cloud.EnrolResponse.encode(message.enrol, writer.uint32(/* id 3, wireType 2 =*/26).fork(), _depth + 1).ldelim();
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified HelloResponse message, length delimited. Does not implicitly {@link onrp.cloud.HelloResponse.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.cloud.HelloResponse
+             * @static
+             * @param {onrp.cloud.HelloResponse.$Properties} message HelloResponse message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            HelloResponse.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a HelloResponse message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.cloud.HelloResponse
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.cloud.HelloResponse & onrp.cloud.HelloResponse.$Shape} HelloResponse
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            HelloResponse.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.cloud.HelloResponse();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.int32())
+                                message.state = value;
+                            else
+                                delete message.state;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.gatewayCode = value;
+                            else
+                                delete message.gatewayCode;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 2)
+                                break;
+                            message.enrol = $root.onrp.cloud.EnrolResponse.decode(reader, reader.size(), $undefined, _depth + 1, message.enrol);
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a HelloResponse message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.cloud.HelloResponse
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.cloud.HelloResponse & onrp.cloud.HelloResponse.$Shape} HelloResponse
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            HelloResponse.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a HelloResponse message.
+             * @function verify
+             * @memberof onrp.cloud.HelloResponse
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            HelloResponse.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.state != null && $Object.hasOwnProperty.call(message, "state"))
+                    if (typeof message.state !== "number" || (message.state | 0) !== message.state)
+                        return "state: enum value expected";
+                if (message.gatewayCode != null && $Object.hasOwnProperty.call(message, "gatewayCode"))
+                    if (!$util.isString(message.gatewayCode))
+                        return "gatewayCode: string expected";
+                if (message.enrol != null && $Object.hasOwnProperty.call(message, "enrol")) {
+                    let error = $root.onrp.cloud.EnrolResponse.verify(message.enrol, _depth + 1);
+                    if (error)
+                        return "enrol." + error;
+                }
+                return null;
+            };
+
+            /**
+             * Creates a HelloResponse message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.cloud.HelloResponse
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.cloud.HelloResponse} HelloResponse
+             */
+            HelloResponse.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.cloud.HelloResponse)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.cloud.HelloResponse: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.cloud.HelloResponse();
+                if (object.state !== 0 && (typeof object.state !== "string" || $root.onrp.cloud.HelloResponse.State[object.state] !== 0))
+                    switch (object.state) {
+                    case "PENDING":
+                    case 0:
+                        message.state = 0;
+                        break;
+                    case "ADDED":
+                    case 1:
+                        message.state = 1;
+                        break;
+                    case "REFUSED":
+                    case 2:
+                        message.state = 2;
+                        break;
+                    default:
+                        if (typeof object.state === "number" && (object.state | 0) === object.state)
+                            message.state = object.state;
+                    }
+                if (object.gatewayCode != null)
+                    if (typeof object.gatewayCode !== "string" || object.gatewayCode.length)
+                        message.gatewayCode = $String(object.gatewayCode);
+                if (object.enrol != null) {
+                    if (!$util.isObject(object.enrol))
+                        throw $TypeError(".onrp.cloud.HelloResponse.enrol: object expected");
+                    message.enrol = $root.onrp.cloud.EnrolResponse.fromObject(object.enrol, _depth + 1);
+                }
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a HelloResponse message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.cloud.HelloResponse
+             * @static
+             * @param {onrp.cloud.HelloResponse} message HelloResponse
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            HelloResponse.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.state = options.enums === $String ? "PENDING" : 0;
+                    object.gatewayCode = "";
+                    object.enrol = null;
+                }
+                if (message.state != null && $Object.hasOwnProperty.call(message, "state"))
+                    object.state = options.enums === $String ? $root.onrp.cloud.HelloResponse.State[message.state] === $undefined ? message.state : $root.onrp.cloud.HelloResponse.State[message.state] : message.state;
+                if (message.gatewayCode != null && $Object.hasOwnProperty.call(message, "gatewayCode"))
+                    object.gatewayCode = message.gatewayCode;
+                if (message.enrol != null && $Object.hasOwnProperty.call(message, "enrol"))
+                    object.enrol = $root.onrp.cloud.EnrolResponse.toObject(message.enrol, options, _depth + 1);
+                return object;
+            };
+
+            /**
+             * Converts this HelloResponse to JSON.
+             * @function toJSON
+             * @memberof onrp.cloud.HelloResponse
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            HelloResponse.prototype.toJSON = function() {
+                return HelloResponse.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for HelloResponse
+             * @function getTypeUrl
+             * @memberof onrp.cloud.HelloResponse
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            HelloResponse.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.cloud.HelloResponse";
+            };
+
+            /**
+             * State enum.
+             * @name onrp.cloud.HelloResponse.State
+             * @enum {number}
+             * @property {number} PENDING=0 PENDING value
+             * @property {number} ADDED=1 ADDED value
+             * @property {number} REFUSED=2 REFUSED value
+             */
+            HelloResponse.State = (function() {
+                const valuesById = $Object.create(null), values = $Object.create(valuesById);
+                values[valuesById[0] = "PENDING"] = 0;
+                values[valuesById[1] = "ADDED"] = 1;
+                values[valuesById[2] = "REFUSED"] = 2;
+                return values;
+            })();
+
+            return HelloResponse;
+        })();
+
         return cloud;
     })();
 

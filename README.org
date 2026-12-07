@@ -37,7 +37,7 @@ them is one commit.
 - =firmware/gateway/= :: Gateway firmware: =host/= (ESP-IDF, ESP32) + =radio/=
   (Zephyr, nRF9151 DK: PHY + host link; MAC / mesh root to come)
 
-- =cloud/= :: Cloud (Node.js / TypeScript): gateway enrolment, CoJP join
+- =cloud/= :: Cloud (Node.js / TypeScript): adding gateways, CoJP join
   server, MQTT ingress, operator UI; single operator, one network
 
 - =proto/= :: Protobuf schema (nanopb) shared by node, gateway and backend —

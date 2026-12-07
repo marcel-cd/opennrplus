@@ -154,6 +154,9 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
+    // Nothing in it: a retained topic being cleared (a gateway was removed).
+    if (payload.length === 0) return;
+
     // Every uplink is a protobuf UplinkEnvelope.
     if (!isProtobufContentType(contentType)) {
       this.log.warn(`drop ${topic}: content-type '${contentType ?? '(none)'}' — protobuf only`);

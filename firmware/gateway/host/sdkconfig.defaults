@@ -1,6 +1,6 @@
 #
-# OpenNR+ gateway host — ESP-IDF defaults for the Olimex ESP32-PoE-ISO
-# (ESP32-WROOM-32D: 4 MB flash, no PSRAM; LAN8710A Ethernet on the
+# OpenNR+ gateway host — ESP-IDF defaults for the Olimex ESP32-POE2
+# (ESP32-WROVER-E: 4 MB flash, 8 MB PSRAM; LAN8710A Ethernet on the
 # internal EMAC; nRF9151 DK radio on UART2 via UEXT — see radio_pins.h
 # and hardware/gateway/README.org).
 #
@@ -18,9 +18,17 @@ CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_4mb.csv"
 
 # --- PSRAM ---
-# None on the WROOM-32D. (The ESP32-POE2 that replaces this board has a
-# WROVER-E with 8 MB PSRAM.)
-# CONFIG_SPIRAM is not set
+# 8 MB, part of the heap. Blocks under 4 KiB stay in internal RAM, and
+# 32 KiB of it are kept back for what must be there (stacks, drivers'
+# buffers that interrupts touch). A board whose PSRAM does not answer
+# still starts. GPIO16 and GPIO17 are the PSRAM's.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_USE_MALLOC=y
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=4096
+CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=32768
+CONFIG_SPIRAM_IGNORE_NOTFOUND=y
+# The WROVER-E's chip is revision 3: no workaround for the PSRAM's cache.
+CONFIG_ESP32_REV_MIN_3=y
 
 # --- CPU ---
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
@@ -42,7 +50,7 @@ CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200
 # --- Wi-Fi ---
 # Buildable as a transport (ONRP_GW_TRANSPORT_WIFI / _BOTH), but the
 # default transport is Ethernet only, so the Wi-Fi driver never starts.
-# Buffers trimmed for a board without PSRAM.
+# Buffers kept small.
 CONFIG_ESP_WIFI_ENABLED=y
 CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=6
 CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=16
@@ -51,8 +59,7 @@ CONFIG_ESP_WIFI_STATIC_TX_BUFFER_NUM=0
 CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM=16
 
 # --- Bluetooth ---
-# Off until the RAM budget without PSRAM is known (BLE provisioning comes
-# later).
+# Off (BLE provisioning comes later).
 # CONFIG_BT_ENABLED is not set
 
 # --- MQTT (esp-mqtt) ---
@@ -64,13 +71,18 @@ CONFIG_MQTT_TRANSPORT_WEBSOCKET=n
 # --- mbedtls — CSR generation for cloud enrolment ---
 CONFIG_MBEDTLS_X509_CREATE_C=y
 CONFIG_MBEDTLS_X509_CSR_WRITE_C=y
-# TLS record buffers sized on demand instead of 2 × 16 KB per session —
-# matters without PSRAM.
+# TLS record buffers sized on demand instead of 2 × 16 KB per session.
 CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
 
-# --- TLS CA bundle (HTTPS POST to /gateways/enrol) ---
+# --- TLS CA bundle (HTTPS POST to /gateways/hello) ---
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
+
+# --- mDNS (espressif/mdns) ---
+# The gateway's name in the LAN and one question for a cloud
+# (cloud/discover.c): no standing browse, no console commands.
+CONFIG_MDNS_ENABLE_BROWSE=n
+CONFIG_MDNS_ENABLE_CONSOLE_CLI=n
 
 # --- UART ISR in IRAM ---
 # Keeps the radio UART draining while the flash cache is disabled (NVS

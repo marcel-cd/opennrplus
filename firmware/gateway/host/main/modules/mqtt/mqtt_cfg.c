@@ -3,9 +3,9 @@
 /**
  * @file   mqtt_cfg.c
  * @brief  The MQTT client's configuration: broker URI, credentials,
- *         client ID (the gateway's serial once enrolled, else
- *         CFG_GW_CODE), the mTLS material, the cert-fingerprint user
- *         property, and building the esp-mqtt client from them.
+ *         client ID (the code the cloud gave the gateway), the mTLS
+ *         material, the cert-fingerprint user property, and building
+ *         the esp-mqtt client from them.
  */
 #include "mqtt.h"
 #include "mqtt_priv.h"
@@ -26,7 +26,7 @@ static const char *TAG = "mqtt";
 static char s_uri      [128 + 1];
 static char s_user     [64  + 1];
 static char s_pass     [64  + 1];
-static char s_client_id[32  + 1];   /* identity.serial, else CFG_GW_CODE */
+static char s_client_id[32  + 1];   /* the gateway's code, "" before a cloud added it */
 static char s_fp       [64  + 1];   /* cert fingerprint hex, "" pre-enrol */
 
 /* mTLS material loaded from the post-enrol identity bundle. esp-mqtt
@@ -125,11 +125,11 @@ bool mqtt_cfg_load(void)
 	(void)config_get_str(CFG_MQTT_USERNAME, new_user, sizeof(new_user), NULL);
 	(void)config_get_str(CFG_MQTT_PASSWORD, new_pass, sizeof(new_pass), NULL);
 
-	/* ClientID + topic prefix: prefer cloud-issued serial once we're
-	 * enrolled; fall back to CFG_GW_CODE for the dev-only path. */
-	if (identity_is_enrolled() &&
-	    identity_get_serial(new_id, sizeof(new_id)) == ESP_OK &&
-	    new_id[0] != '\0') {
+	/* ClientID + topic prefix: the code the cloud gave the gateway, the
+	 * CN of its certificate ("" before a cloud added it: no client). */
+	new_id[0] = '\0';
+	(void)identity_get_code(new_id, sizeof(new_id));
+	if (identity_is_enrolled()) {
 		(void)identity_get_cert_fingerprint(new_fp, sizeof(new_fp));
 		build_enrolled_uri(new_uri, sizeof(new_uri));
 		/* Mosquitto's `use_identity_as_username` derives username
@@ -139,7 +139,6 @@ bool mqtt_cfg_load(void)
 		new_pass[0] = '\0';
 	} else {
 		(void)config_get_str(CFG_MQTT_URI, new_uri, sizeof(new_uri), NULL);
-		(void)config_get_str(CFG_GW_CODE,  new_id, sizeof(new_id),  NULL);
 		new_fp[0] = '\0';
 	}
 
@@ -179,9 +178,9 @@ esp_mqtt_client_handle_t mqtt_cfg_build_client(void)
 
 	if (!identity_is_enrolled()) {
 		ESP_LOGI(TAG,
-		         "deferring client init: gateway not enrolled yet — "
-		         "MQTT will start after gateway_enrol() persists the "
-		         "cert bundle (CLOUD_EVENT_ENROLLED triggers a rebuild)");
+		         "no client: no cloud has added this gateway yet — "
+		         "MQTT starts with its certificate "
+		         "(CLOUD_EVENT_ENROLLED triggers a rebuild)");
 		return NULL;
 	}
 

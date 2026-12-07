@@ -14,7 +14,7 @@ menu "OpenNR+ Gateway"
         config ONRP_GW_DEV
             bool "Development"
             help
-                Permits soft EC keys, the UART enrol shell, and plain
+                Permits soft EC keys, the UART dev shell, and plain
                 mqtt:// connections. Not CRA-compliant. Picked by
                 `make MODE=dev` (the default).
 
@@ -59,57 +59,30 @@ menu "OpenNR+ Gateway"
         depends on ONRP_GW_DEV
         help
             Interactive REPL on the console UART (CH340) with commands
-            for driving enrolment, inspecting identity state, wiping the
-            cert bundle, and restarting — without a re-flash cycle.
+            for the cloud (state, pairing, forgetting the certificate),
+            inspecting identity state, and restarting — without a
+            re-flash cycle.
             Disallowed in release builds.
 
-    config ONRP_DEV_AUTO_ENROL_SERIAL
-        string "Auto-enrol serial (DEV ONLY — fires gateway_enrol on first NET_UP)"
+    config ONRP_CLOUD_URL
+        string "Cloud address built in (empty: found in the LAN)"
         default ""
-        depends on ONRP_GW_DEV
         help
-            When non-empty (paired with ONRP_DEV_AUTO_ENROL_TOKEN),
-            the firmware calls gateway_enrol() automatically on the
-            first NET_UP after boot, *unless* identity_is_enrolled()
-            already returned true. Bypasses the dev shell entirely —
-            useful when esp_console can't drive the UART for some
-            reason. Wipe the values from menuconfig once enrolment
-            succeeds (the token is single-use anyway).
-
-    config ONRP_DEV_AUTO_ENROL_TOKEN
-        string "Auto-enrol claim token (16 base32 chars; expires 7 days after issue)"
-        default ""
-        depends on ONRP_GW_DEV
-
-    config ONRP_ENROL_URL
-        string "Cloud enrolment URL"
-        default "http://mosquitto:3000/api/gateways/enrol"
-        help
-            Full URL of the POST /api/gateways/enrol endpoint. Path is
-            fixed by the cloud contract (NestJS global prefix `/api`);
-            only the host + scheme vary between deployments.
-
-            Default uses `http://` because the dev cloud's NestJS
-            server runs plain HTTP on :3000 — connecting `https://`
-            against it would hit a plaintext listener and reset
-            mid-handshake. The `mosquitto` hostname rides on the
-            ONRP_HOSTS_OVERRIDE_* lwIP entry so it resolves to the
-            same LAN IP as the broker.
-
-            Production deployments override this to
-            `https://<cloud-host>/api/gateways/enrol`,
-            terminated by a real TLS reverse proxy. Tunneled dev
-            (cloudflared / ngrok) gets HTTPS via the tunnel host
-            (`https://<random>.trycloudflare.com/api/gateways/enrol`).
+            The base URL of the cloud's API this gateway asks to be added
+            to, e.g. "https://cloud.example/api": a maker's fixed cloud.
+            Empty: the gateway looks for a cloud in its LAN (DNS-SD
+            service _opennrplus._tcp). An address given with a pairing
+            code on the setup page comes before both. http:// is plain
+            HTTP, https:// TLS against the certificate bundle.
 
     config ONRP_BROKER_HOST_OVERRIDE
         string "MQTT broker host override (optional)"
         default "mosquitto"
         help
-            If non-empty, overrides the brokerHost returned by the
-            enrol endpoint. Useful when developing against a tunnel
-            whose hostname doesn't match what the cloud reports back.
-            Leave empty in production.
+            If non-empty, overrides the broker host the cloud names
+            when it adds the gateway. Useful when developing against a
+            tunnel whose hostname doesn't match what the cloud reports
+            back. Leave empty in production.
 
             Default "mosquitto" pairs with ONRP_HOSTS_OVERRIDE_HOST
             below: the cert's SAN includes DNS:mosquitto, so connecting
@@ -117,7 +90,7 @@ menu "OpenNR+ Gateway"
             the static hosts entry routes it to the right LAN IP.
 
     config ONRP_BROKER_PORT_OVERRIDE
-        int "MQTT broker port override (0 = use enrol response)"
+        int "MQTT broker port override (0 = the port the cloud names)"
         default 0
         range 0 65535
 
@@ -168,20 +141,15 @@ menu "OpenNR+ Gateway"
             bool "Both (Ethernet preferred)"
     endchoice
 
-    config ONRP_GW_CODE
-        string "Gateway code"
-        default "GW-01"
-        help
-            Gateway identifier. Appears as {gw} in tb/{gw}/... topics.
-
     config ONRP_GW_HW_MODEL
         int "Gateway hardware-model code (0..255)"
         range 0 255
-        default 0
+        default 1
         help
-            This gateway's hardware-model code, reported in
-            GatewayStatus.hw_model. 0 = unspecified (the cloud derives
-            the model from its registry).
+            This gateway's hardware-model code, as the cloud lists them
+            (cloud/packages/shared/src/entities/hw-models.ts): said in
+            its hello and in GatewayStatus.hw_model. 1: the Olimex
+            ESP32-POE2 with the nRF9151 DK as its radio. 0: not said.
 
     config ONRP_GW_FIRMWARE_VERSION
         string "Reported firmware version"
@@ -222,17 +190,17 @@ menu "OpenNR+ Gateway"
 
         config ONRP_GW_ETH_PIN_RMII_CLK
             int "RMII 50 MHz clock output GPIO (0, 16 or 17)"
-            default 17
+            default 0
             help
                 The ESP32 generates the RMII clock and drives it to the
-                PHY. Olimex ESP32-PoE-ISO (WROOM): GPIO17, the 180°
-                output. WROVER boards use GPIO0 (GPIO16/17 go to PSRAM).
+                PHY. Olimex ESP32-POE2 (WROVER-E): GPIO0 — GPIO16 and
+                GPIO17 are the PSRAM's.
 
         config ONRP_GW_ETH_PIN_PHY_POWER
             int "PHY power-enable GPIO (-1 = none)"
             default 12
             help
-                Driven high before the PHY init. Olimex ESP32-PoE-ISO:
+                Driven high before the PHY init. Olimex ESP32-POE2:
                 GPIO12 switches the PHY (and its oscillator) on.
 
     endmenu
@@ -257,7 +225,10 @@ menu "OpenNR+ Gateway"
 
         config ONRP_GW_RADIO_PIN_CTS
             int "UART CTS GPIO (from nRF RTS)"
-            default 16
+            default 33
+            help
+                UEXT pin 5: GPIO33 on the ESP32-POE2 (GPIO16 is the
+                PSRAM's).
 
         config ONRP_GW_RADIO_PIN_RESET
             int "nRF nRESET GPIO (open drain, active low)"
@@ -272,7 +243,7 @@ menu "OpenNR+ Gateway"
         help
             The gateway's button opens joining for one node (Local,
             join.window_s; plan 4.9), as `join open` does. Olimex
-            ESP32-PoE-ISO: BUT1 on GPIO34 (input only, pull-up on the
+            ESP32-POE2: BUT1 on GPIO34 (input only, pull-up on the
             board, low while pressed).
 
     menu "MQTT"

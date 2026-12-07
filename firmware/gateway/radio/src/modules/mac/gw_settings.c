@@ -2,18 +2,20 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * gw_settings — what the radio was built with, to the cloud (plan 4.10b,
- * 4.5d-3a; doc/stack/settings.org), which keeps no copy: the settings
- * file's name, the network's fixed settings and the MAC configuration as
- * onrp.cfg.MacConfig, each a whole message — the file's (the stack's
- * initial configuration), the running one (gw_mac_cfg()), the safe range
- * (onrp_mac_cfg_range_pb()) — and the values of each field with a code
- * table (onrp_mac_cfg_coded_pb()). As onrp.settings.Settings pieces, as
- * many as fit a `!S` part (link/settings.c): each piece is a Settings of
- * its own, so a part — and all of them one after the other — is one too,
- * every singular field in one piece. After every `!V` and after a
- * configuration was applied. Its own lock: the link work queue and the
- * tybus thread call it.
+ * gw_settings — what the radio was built with and what it runs, to the
+ * cloud (plan 4.10b, 4.5d-3a; doc/stack/settings.org), which keeps no
+ * copy: the settings file's name, the network's fixed settings and the
+ * MAC configuration as onrp.cfg.MacConfig, each a whole message — the
+ * running one (gw_mac_cfg_get(): the host's `!C`; none yet: left out),
+ * the safe range (onrp_mac_cfg_range_pb()) — and the values of each field
+ * with a code table (onrp_mac_cfg_coded_pb()). Not the starting values
+ * of the changeable settings: they are the host's, which adds them
+ * (rule C2). As onrp.settings.Settings pieces, as many as fit a `!S`
+ * part (link/settings.c): each piece is a Settings of its own, so a part
+ * — and all of them one after the other — is one too, every singular
+ * field in one piece. After every `!V` and after a configuration was
+ * applied. Its own lock: the link work queue and the tybus thread call
+ * it.
  */
 
 #include <string.h>
@@ -34,11 +36,12 @@ LOG_MODULE_DECLARE(gw_mac, CONFIG_APP_LOG_LEVEL);
 
 #define PARTS_MAX 16U
 
-/* The pieces: the head, the four configurations, then the coded fields. */
-enum { P_HEAD, P_INITIAL, P_VALUE, P_MIN, P_MAX, P_CODED };
+/* The pieces: the head, the three configurations, then the coded fields. */
+enum { P_HEAD, P_VALUE, P_MIN, P_MAX, P_CODED };
 
 static K_MUTEX_DEFINE(lock);
-static struct onrp_mac_cfg initial; /* the settings file's */
+static struct onrp_mac_cfg value; /* the running one, as this report began */
+static bool have_value;
 static onrp_settings_Settings msg;
 static onrp_cfg_MacConfig mac;
 static onrp_cfg_Coded coded;
@@ -77,13 +80,12 @@ static bool piece(unsigned int i)
 			.rx_bufs = CONFIG_ONRP_NET_RX_BUFS,
 		};
 		return true;
-	case P_INITIAL:
-		onrp_mac_cfg_to_pb(&initial, &mac);
-		msg.mac_initial.funcs.encode = enc_mac;
-		return true;
 	case P_VALUE:
-		onrp_mac_cfg_to_pb(gw_mac_cfg(), &mac);
-		msg.mac_value.funcs.encode = enc_mac;
+		/* Without a configuration from the host: an empty piece. */
+		if (have_value) {
+			onrp_mac_cfg_to_pb(&value, &mac);
+			msg.mac_value.funcs.encode = enc_mac;
+		}
 		return true;
 	case P_MIN:
 		onrp_mac_cfg_range_pb(&mac, NULL);
@@ -116,7 +118,7 @@ void gw_settings_announce(void)
 	size_t used = 0;
 
 	k_mutex_lock(&lock, K_FOREVER);
-	onrp_mac_cfg_defaults(&initial);
+	have_value = gw_mac_cfg_get(&value);
 	/* The parts: as many pieces as fit each. */
 	for (size_t sz; (sz = piece_size(n)) != SIZE_MAX; n++) {
 		if (sz > sizeof(buf)) {

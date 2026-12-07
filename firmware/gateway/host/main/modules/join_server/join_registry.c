@@ -279,6 +279,24 @@ esp_err_t join_registry_remove(const uint8_t eui64[8])
 	return err;
 }
 
+void join_registry_clear(void)
+{
+	char key[8];
+
+	xSemaphoreTake(s_lock, portMAX_DELAY);
+	/* Every slot's key: also a record this firmware did not load. */
+	for (unsigned int i = 0; i < JOIN_REGISTRY_MAX; i++) {
+		slot_key(i, key);
+		(void)nvs_erase_key(s_nvs, key);
+	}
+	(void)nvs_erase_key(s_nvs, KEY_NEXT);
+	(void)nvs_commit(s_nvs);
+	memset(s_tab, 0, sizeof(s_tab));
+	memset(s_used, 0, sizeof(s_used));
+	s_next = JOIN_REGISTRY_LONG_ID_FIRST;
+	xSemaphoreGive(s_lock);
+}
+
 void join_registry_iter(join_registry_visit_fn visit, void *user)
 {
 	for (unsigned int i = 0; i < JOIN_REGISTRY_MAX; i++) {

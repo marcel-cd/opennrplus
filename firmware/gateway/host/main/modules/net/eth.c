@@ -6,7 +6,7 @@
  *         for the net orchestrator.
  *
  * Pins come from Kconfig (OpenNR+ Gateway -> Ethernet (EMAC + LAN87xx));
- * the defaults are the Olimex ESP32-PoE-ISO wiring (PHY LAN8710A,
+ * the defaults are the Olimex ESP32-POE2 wiring (PHY LAN8710A,
  * address 0, MDC 23, MDIO 18, 50 MHz RMII clock out on GPIO17, PHY
  * power enable on GPIO12).
  */

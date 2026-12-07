@@ -12,7 +12,8 @@ cloud (network table)
       └─ gateway host: checks, stores in NVS     (firmware/gateway/host/main/modules/net_config)
           ├─ `!F`  Network ID, its Long RD ID, MAC keys, channel
           ├─ `!K`  the MAC key pairs by Key Index (5.5)
-          ├─ `!C`  the MacConfig set, as it came       (doc/gateway/host-link.org)
+          ├─ `!C`  the whole MAC configuration: the host's initial
+          │        values, the MacConfig set on top      (doc/gateway/host-link.org)
           │   └─ radio: onrp_mac_config_set() while it runs (gw_mac_cfg.c)
           └─ the join server: the network's join key, the Long RD ID block (3.4c)
 #+end_example
@@ -32,11 +33,13 @@ cloud (network table)
 
 - =mac_config= :: the MAC configuration as =onrp.cfg.MacConfig=
   (=proto/mac-config_001.proto=; plan 4.5d-3a): the fields the operator set,
-  by group, each absent one the firmware's (=doc/stack/mac.org=,
-  Configuration); the airtime settings by the policy's id and the field's
-  number; its own =version=, counted up only when the operator changes the
-  MAC settings or the airtime (a key phase or a channel change leaves it):
-  the join servers send a node settings only when that version moved.
+  by group, each absent one the initial value of who takes it — the gateway's
+  host, which gives its radio the whole configuration (rule C2), or a node
+  (=doc/stack/mac.org=, Configuration); the airtime settings by the policy's
+  id and the field's number; its own =version=, counted up only when the
+  operator changes the MAC settings or the airtime (a key phase or a channel
+  change leaves it): the join servers send a node settings only when that
+  version moved.
   Never names (rule C2). Field 7, the
   keys by name, is retired
 
@@ -91,11 +94,12 @@ IDs (the sinks') come from the network counter, 0x0001..0x00FF; block /b/
 NetworkConfig) is /b/ × 0x100 .. /b/ × 0x100 + 0xFF, so no two gateways hand
 out the same ID.
 
-The cloud publishes it at a gateway's enrol, when a gateway comes online after
+The cloud publishes it when a gateway is added, when a gateway comes online after
 a gap, and to every gateway on a change. Retained, so a gateway gets the
-latest at every (re-)connect; it keeps the last one in NVS and gives it to the
-radio at every radio start. The enrol response no longer carries a network
-block (its field 6 is reserved).
+latest at every (re-)connect; it keeps the last one in NVS and gives the
+radio its network (=!F=) and the MAC configuration made of it (=!C=) at every
+radio start. The answer with the certificate carries no
+network block (field 6 of =EnrolResponse= is reserved).
 
 The other nodes get their configuration by unicast (C1): today only what the
 Join Response carries (=doc/cloud/cojp.org=); the rest of C2 for nodes comes
@@ -170,19 +174,21 @@ renamed fields). Cloud: =pnpm --filter @opennrplus/backend db:migrate=
 2. *A key at runtime.* =PUT /api/admin/network= with
    ={"mac": {"beacon.cluster_period_ms": 1000}}=. Host:
    =NetworkConfig v… 1 MAC key(s)=,
-   =MAC configuration v… to the radio: 1 key(s) set=; radio:
-   =MAC configuration v…: 1 key(s) set, applied=, =mac cfg= shows
+   =MAC configuration to the radio: v…, every field, … octets=; radio:
+   =MAC configuration v… (… octets): applied=, =mac cfg= shows
    =beacon.cluster_period_ms 1000=. On air: the Thingy, synced but not
    associated (=mac pt release=, =mac pt start=; =mac pt assoc= takes it back
    in), logs =tracking FT …= every 1 s, the SFN 100 frames on, instead of
    every 2 s — without a reboot. (Associated, a battery PT runs on its own
    grid, “grid by T2”, and does not log Cluster Beacons.)
-3. *Back.* ={"mac": {"beacon.cluster_period_ms": null}}=: =0 key(s)=, the
-   radio back at 2000 ms.
-4. *Refused.* ={"mac": {"beacon.cluster_period_ms": 1234}}= (not a Cluster
-   Beacon period of TS 103 636-4): the cloud takes it, the radio logs
-   =MAC configuration v… refused: beacon.cluster_period_ms has no Cluster Beacon period code — kept the running one=.
-   Put it back with =null=, or every reconnect brings the refused set again.
+3. *Back.* ={"mac": {"beacon.cluster_period_ms": null}}=: the radio back at
+   2000 ms, the host's initial value.
+4. *Not valid.* A =mac_config= with =beacon.cluster_period_ms= 1234 (not a
+   Cluster Beacon period of TS 103 636-4): the host does not take it and logs
+   once
+   =the cloud's MAC configuration v… is not valid: beacon.cluster_period_ms has no Cluster Beacon period code — the network runs on the starting values=;
+   the radio gets the initial values (=mac cfg=: 2000). Put it back with
+   =null=.
 5. *After a host reboot* the host logs the stored NetworkConfig going to the
    radio at link-up, and the broker replays the retained one.
 
@@ -191,5 +197,6 @@ renamed fields). Cloud: =pnpm --filter @opennrplus/backend db:migrate=
 - The configuration of the other nodes (C1: a management message).
 - The data service's options (=routing.*=, =dlc.tx_discard_ms=,
   =cvg.rx_discard_ms=, =doc/stack/dlc.org=) are not keys of it yet.
-- A key the radio refuses is only in the radio's log; the cloud does not learn
-  it (a report in the gateway status would).
+- Changes the host does not take, or a =!C= the radio refuses, are only in
+  their logs; the cloud does not learn it (a report in the gateway status
+  would).

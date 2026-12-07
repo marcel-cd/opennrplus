@@ -1,7 +1,7 @@
 # ==============================================================================
 # OpenNR+ gateway — host (ESP32, ESP-IDF) and radio (nRF9151 DK, Zephyr).
 #
-# Host now: Olimex ESP32-PoE-ISO (WROOM-32D). Radio: nRF9151 DK.
+# Host: Olimex ESP32-POE2 (ESP32-WROVER-E). Radio: nRF9151 DK.
 #
 #   make host-build                  build (first run configures)
 #   make host-flash                  flash over the board's CH340
@@ -73,7 +73,7 @@ IDF_RUN = set -e; source $(IDF_PATH)/export.sh >/dev/null; export SDKCONFIG_DEFA
 
 .DEFAULT_GOAL := help
 
-.PHONY: help host-config host-build host-size host-flash host-monitor host-shell \
+.PHONY: help host-config host-build host-size host-test host-flash host-monitor host-shell \
         host-menuconfig host-clean host-fullclean host-distclean \
         radio-config radio-build radio-flash radio-reset radio-recover radio-modem-flash \
         radio-monitor radio-clean probes
@@ -81,6 +81,7 @@ IDF_RUN = set -e; source $(IDF_PATH)/export.sh >/dev/null; export SDKCONFIG_DEFA
 help:
 	@echo "make host-build      [MODE=dev|release]  build the host (first run configures)"
 	@echo "make host-size                           image and memory usage"
+	@echo "make host-test                           the host's plain logic on the PC (cc; no ESP-IDF)"
 	@echo "make host-flash                          flash over $(or $(HOST_PORT),<no unique CH340 port>)"
 	@echo "make host-monitor                        serial log (idf.py monitor, exit: Ctrl-])"
 	@echo "make host-shell                          dev shell (picocom, exit: Ctrl-A Ctrl-X)"
@@ -107,6 +108,11 @@ host-build:
 
 host-size:
 	$(IDF_RUN) && idf.py -C host size
+
+# The host's plain logic on the PC (host/test/run.sh says what and what
+# it needs): no ESP-IDF, no settings file.
+host-test:
+	@sh host/test/run.sh
 
 host-flash:
 	$(need-port)

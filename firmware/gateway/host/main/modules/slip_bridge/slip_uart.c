@@ -117,7 +117,8 @@ write_uart(const uint8_t *buf, size_t len)
 esp_err_t
 slip_bridge_send(const uint8_t *data, size_t len)
 {
-    if (data == NULL || len == 0 || len > SLIP_RX_FRAME_MAX - CRC_LEN) {
+    /* A frame longer than the link's largest: the radio would drop it. */
+    if (data == NULL || len == 0 || len > SLIP_FRAME_MAX) {
         return ESP_ERR_INVALID_ARG;
     }
     if (s_tx_mutex == NULL) {

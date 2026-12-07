@@ -8,12 +8,12 @@ import {
   type DecodedNodeEvent,
   type DecodedSensorReport,
 } from '@opennrplus/shared/mqtt/encoding';
+import { onrp } from '@opennrplus/shared/proto';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { devices } from '../db/schema/devices.js';
 import { nodeEvents, sensorReadings } from '../db/schema/sensor-readings.js';
-import { onrp } from '@opennrplus/shared/proto';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { MqttPublisherService } from './mqtt-publisher.service.js';
 

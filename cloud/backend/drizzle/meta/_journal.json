@@ -134,6 +134,41 @@
       "when": 1796629813058,
       "tag": "0018_events_outbox",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796654632877,
+      "tag": "0019_gateway_adding",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796655366377,
+      "tag": "0020_gateway_registry_gone",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796655445576,
+      "tag": "0021_gateway_key_fingerprint",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796655513066,
+      "tag": "0022_gateway_added_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796660788082,
+      "tag": "0023_revoked_certificates",
+      "breakpoints": true
     }
   ]
 }

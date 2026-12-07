@@ -97,20 +97,6 @@ static bool enc_airtime(pb_ostream_t *s, const pb_field_t *f, void *const *arg)
 /* Payload builder                                                     */
 /* ------------------------------------------------------------------ */
 
-/* Post-enrol the gateway_code in the payload must match the topic
- * prefix / cert CN (see gateway-firmware-contract §3.3 + §4.1).
- * Cloud ingress drops frames where they disagree. Fall back to
- * CFG_GW_CODE only on the dev pre-enrol path. */
-static void resolve_gateway_code(char *out, size_t out_sz)
-{
-	if (identity_is_enrolled() &&
-	    identity_get_serial(out, out_sz) == ESP_OK &&
-	    out[0] != '\0') {
-		return;
-	}
-	(void)config_get_str(CFG_GW_CODE, out, out_sz, NULL);
-}
-
 /* Encode a onrp.cloud.UplinkEnvelope carrying a GatewayStatus payload
  * into `buf`; *airtime: the report it carries, 0 none. Returns the
  * encoded length, or 0 on failure. */
@@ -128,7 +114,10 @@ static size_t build_status_proto(uint8_t *buf, size_t buf_sz, uint32_t *airtime)
 	env.ts.seconds = (int64_t)now;
 	env.ts.nanos   = 0;
 
-	resolve_gateway_code(env.gateway_code, sizeof(env.gateway_code));
+	/* The gateway_code in the payload must match the topic prefix and
+	 * the certificate's CN: the cloud's ingress drops frames where they
+	 * disagree. All three are the code the cloud gave this gateway. */
+	(void)identity_get_code(env.gateway_code, sizeof(env.gateway_code));
 
 	env.which_payload = onrp_cloud_UplinkEnvelope_gateway_status_tag;
 	onrp_cloud_GatewayStatus *st = &env.payload.gateway_status;

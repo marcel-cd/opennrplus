@@ -1,7 +1,7 @@
 #+OPTIONS: ^:{}
 * 01 Gateway — details
 Goal: a demo gateway — the *nRF9151 DK* (DECT NR+ radio, the network's sink)
-with the *Olimex ESP32-PoE-ISO* (host) — and a *single-operator cloud*.
+with the *Olimex ESP32-POE2* (host) — and a *single-operator cloud*.
 *Thingy:91 X* nodes join and send sensor data end to end, over one and two
 hops. Progress: [[file:status.org][status.org]].
 
@@ -10,7 +10,7 @@ open. How things work is in the topic documents under =doc/=; how they were
 built is in the git history.
 
 ** 1 Hardware
-*** 1.1 Wiring and power
+*** 1.1 Wiring
 Link the Olimex and the DK by a UART with RTS/CTS, the nRF reset line and
 common GND. Set the DK's VDD_GPIO to 3.3 V in Board Configurator and measure
 it.
@@ -20,9 +20,8 @@ it.
 - Decided :: the pins (=hardware/gateway/README.org=): DK uart1 remapped to
   the free Arduino pins D2/D3/D6/D7; on the Olimex, pins that Olimex marks
   as free, away from the EMAC.
-- Open :: the power path. The Olimex PoE converter delivers only 2 W
-  (5 V / 400 mA): measure both boards with the Joulescope, then put the DK
-  on that rail, on its own supply, or on a PoE splitter that feeds both.
+- Result :: 2026-12-07: the ESP32-POE2 and a new DK are wired by that table
+  (CTS on GPIO33) and the link runs without an error. The power path: 8.6.
 
 ** 2 Host: the gateway host on the Olimex
 *** 2.1 Port
@@ -33,8 +32,9 @@ relays (assignment, flow, participant, team, project state).
 
 - Done when :: the host boots on PoE and is on Ethernet.
 - Decided :: Wi-Fi and BLE stay off until the RAM budget is known.
-- Open :: the memory check: the board is a WROOM-32D with 4 MB flash and no
-  PSRAM; the host was written for an ESP32-S3 with 16 MB / 2 MB PSRAM.
+- Result :: 2026-12-07, on the ESP32-POE2 (WROVER-E, 4 MB flash, 8 MB
+  PSRAM): Ethernet with its clock on GPIO0 and the radio link with CTS on
+  GPIO33 work. Fed by PoE: 8.6.
 
 *** 2.2 Radio link
 =slip_bridge=, =efr_ctrl= and =mesh_relay= were written for an EFR32 radio.
@@ -67,6 +67,8 @@ held by the cloud and applied at runtime (C2). Its keys: =doc/stack/mac.org=.
   by a link frame (=doc/gateway/host-link.org=); other nodes by unicast (C1).
 - Result :: 2026-11-30, bench: cluster period 1000 ms on air without a
   reboot, back to the default; the radio refused an invalid period.
+  2026-12-07: a radio that restarts alone dropped the configuration (it
+  came before the modem was up); it is now kept for the start.
 - Open :: the nodes' part (C1), later.
 
 *** 2.5 Join server on the gateway host
@@ -91,23 +93,58 @@ Long RD IDs.
 - Decided :: admission Local only (J2).
   - wiping the gateway removes the network (=doc/security.org= (m))
   - admin without a cloud by a Bluetooth app comes later, on a gateway with
-    the RAM for Bluetooth (ESP32-POE2 or the custom board); the
-    ESP32-PoE-ISO keeps Bluetooth off
+    the RAM for Bluetooth (the ESP32-POE2 has it, the custom board too)
   - into a cloud later: the cloud gives new keys, the network rekeys (5.5)
 
 *** 2.7 Adding a gateway to a cloud
-A gateway gets into a cloud by a pairing code, by approval in the same LAN,
-or as a Known gateway (G1, decided 2026-12-01).
+A gateway gets into a cloud without a factory registration: found in the
+cloud's LAN and added with a click, or by a pairing code from another
+network (G1, decided 2026-12-01). How to use it and how it works:
+=doc/cloud/gateways.org=.
 
-- Done when :: a gateway joins a self-hosted cloud by a pairing code, and in
-  a second run by approval in the LAN, without a factory registration.
-- Decided :: the gateway generates its key pair; the enrolment protocol stays.
-  - pairing code: one-time (15 min), made in the UI with the cloud's
-    address, taken on a LAN setup page open a few minutes after the button
-  - same LAN: the gateway finds a cloud by mDNS / DNS-SD and enrols as
-    pending; the operator approves it by its fingerprint
-  - Known: public key registered beforehand (factory CLI), label scanned
-  - the claim token and its sticker go (=doc/security.org=)
+- Done when :: a gateway joins a self-hosted cloud by approval in the LAN,
+  and in a second run by a pairing code, without a factory registration.
+- Decided ::
+  - The gateway makes its key pair; the cloud names it (its code) and
+    gives it its certificate (2026-12-01; the code from the cloud
+    2026-12-07).
+  - Same LAN: the cloud announces itself by DNS-SD, the gateway says hello
+    and waits; the operator compares the fingerprint and adds it.
+  - Pairing code: one-time, 15 min, entered with the cloud's address on
+    the gateway's setup page, which opens for 10 min after its button was
+    held.
+  - A board is replaced by adding the new one in the old one's place: the
+    record and its nodes stay (2026-12-07).
+  - The serial, the claim token and the factory registry for gateways go.
+  - Known (a maker registers the public key beforehand): later.
+- Result :: 2026-12-07, bench: same LAN — a new board found the cloud, was
+  listed with its fingerprint and added; certificate, name, MQTT and the
+  network followed. Pairing code — removed, then added again from its setup
+  page; online 6 s later, both nodes back.
+
+*** 2.8 The host is the master
+In a gateway only the host works the network's configuration out (C2): the
+file's initial values with the cloud's changes on top. Until now the radio
+and the host's join server each did that for themselves.
+
+- Done when :: the radio starts its network only with the complete
+  configuration from the host, and a change from the cloud reaches radio
+  and join server from that one place.
+- Decided (2026-12-07) ::
+  - The host sends the radio every changeable setting, not the changes.
+  - The radio takes no initial values from the settings file; the fixed
+    settings and buffers stay compiled in.
+  - The link's heartbeat and frame size are fixed with the link's version,
+    not settings of a network.
+  - An airtime entry the radio cannot take does not keep the network down:
+    it runs without the entries.
+- Result :: 2026-12-07, bench (link version 11): the radio started its
+  network with the host's complete configuration (117 octets); the
+  settings report names the host's initial values.
+- Open ::
+  - A change from the cloud, on the bench.
+  - A node still applies the network's changes over its own build's
+    initial values.
 
 ** 3 Cloud: single-operator cloud
 *** 3.1 Strip
@@ -170,6 +207,33 @@ the node registry, the audit of every gateway's join log and the commands.
   - 3.4d1 :: a Known Thingy joined; blocked, it left in 1 s and was refused
   - 3.4d2 :: an unknown Thingy was pending; approved, it joined 21 s later
   - 3.4e :: a roster of 2245 octets arrived in pieces and was decoded whole
+
+*** 3.5 A gateway after it was added: removed, replaced, renewed
+What happens to a gateway that is in a cloud already
+(=doc/cloud/gateways.org=, “After it was added”).
+
+- Done when :: a removed or replaced board is refused by the broker and
+  learns it by itself; a certificate is renewed before it expires; a
+  gateway that left its cloud keeps nothing of that network.
+- Decided (2026-12-07) ::
+  - The cloud signs a list of revoked certificates (CRL); the broker
+    re-reads it within seconds, and the cloud ends the open session by a
+    connection with the gateway's client ID.
+  - A gateway asks its cloud where it stands, by a hello with its key:
+    after three failed broker connections, a minute after start, daily.
+    Not listed: it forgets and says hello until it is added again.
+  - A hello in a certificate's last 60 days gets a new one.
+  - A gateway belongs to the cloud that added it first (its CA is kept):
+    only Disconnect or a pairing code at the gateway lets it go.
+  - Every forget wipes the network's keys, join key and node list at the
+    gateway and stops its radio network.
+  - A gateway gets the node list when it is added or comes online: none
+    is left at the broker for one that was removed.
+- Result :: 2026-12-07, bench: removed in the cloud, the gateway was cut
+  off, forgot and said hello as a new one 19 s later; added again, the
+  nodes' data came back with the node list. The broker refused a revoked
+  test certificate 1.5 s after the list changed.
+- Open :: a board replaced and a certificate renewed: by tests only.
 
 ** 4 Radio: gateway firmware on the DK
 *** 4.1 Radio app
@@ -591,6 +655,15 @@ reference sensitivity (−99.7 dBm), not one per MCS, and link adaptation
   sends: MCS 0–4, packets of 2, 4 and 8 subslots, power stepped from 19 down
   to −40 dBm, 200 pings each (=doc/node/pingpong.org=). About 20 minutes per
   receiver; DK and Thingy.
+
+*** 8.6 The gateway's power
+How host and radio are fed in a gateway (from 1.1 and 2.1).
+
+- Done when :: both boards run from the Ethernet cable, and what they draw
+  is in =hardware/gateway/README.org=.
+- Steps :: the ESP32-POE2's converter delivers up to 25 W: measure both
+  boards with the Joulescope, then put the DK on that rail, on its own
+  supply, or on a PoE splitter that feeds both.
 
 ** 9 Simulator
 A simulated network to try in the browser: for developers who want to see a

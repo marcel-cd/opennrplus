@@ -30,7 +30,7 @@ export class NetworkConfigService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.gateways.setLifecycleListener({
+    this.gateways.addLifecycleListener({
       enrolled: async (id) => {
         await this.publishFor(id);
       },

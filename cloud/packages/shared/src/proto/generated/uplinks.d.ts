@@ -13042,6 +13042,283 @@ export namespace onrp {
             /** Shape of an EnrolResponse. */
             type $Shape = onrp.cloud.EnrolResponse.$Properties;
         }
+
+        /**
+         * Properties of a HelloRequest.
+         * @deprecated Use onrp.cloud.HelloRequest.$Properties instead.
+         */
+        interface IHelloRequest extends onrp.cloud.HelloRequest.$Properties {
+        }
+
+        /** Represents a HelloRequest. */
+        class HelloRequest {
+
+            /**
+             * Constructs a new HelloRequest.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cloud.HelloRequest.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** HelloRequest csrDer. */
+            csrDer: Uint8Array;
+
+            /** HelloRequest hwModel. */
+            hwModel: number;
+
+            /** HelloRequest firmware. */
+            firmware: string;
+
+            /** HelloRequest pairingCode. */
+            pairingCode: string;
+
+            /**
+             * Creates a new HelloRequest instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns HelloRequest instance
+             */
+            static create(properties: onrp.cloud.HelloRequest.$Shape): onrp.cloud.HelloRequest & onrp.cloud.HelloRequest.$Shape;
+            static create(properties?: onrp.cloud.HelloRequest.$Properties): onrp.cloud.HelloRequest;
+
+            /**
+             * Encodes the specified HelloRequest message. Does not implicitly {@link onrp.cloud.HelloRequest.verify|verify} messages.
+             * @param message HelloRequest message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cloud.HelloRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified HelloRequest message, length delimited. Does not implicitly {@link onrp.cloud.HelloRequest.verify|verify} messages.
+             * @param message HelloRequest message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cloud.HelloRequest.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a HelloRequest message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cloud.HelloRequest & onrp.cloud.HelloRequest.$Shape} HelloRequest
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.HelloRequest & onrp.cloud.HelloRequest.$Shape;
+
+            /**
+             * Decodes a HelloRequest message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cloud.HelloRequest & onrp.cloud.HelloRequest.$Shape} HelloRequest
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.HelloRequest & onrp.cloud.HelloRequest.$Shape;
+
+            /**
+             * Verifies a HelloRequest message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a HelloRequest message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns HelloRequest
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cloud.HelloRequest;
+
+            /**
+             * Creates a plain object from a HelloRequest message. Also converts values to other types if specified.
+             * @param message HelloRequest
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cloud.HelloRequest, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this HelloRequest to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for HelloRequest
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace HelloRequest {
+
+            /** Properties of a HelloRequest. */
+            interface $Properties {
+
+                /** HelloRequest csrDer */
+                csrDer?: (Uint8Array|null);
+
+                /** HelloRequest hwModel */
+                hwModel?: (number|null);
+
+                /** HelloRequest firmware */
+                firmware?: (string|null);
+
+                /** HelloRequest pairingCode */
+                pairingCode?: (string|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a HelloRequest. */
+            type $Shape = onrp.cloud.HelloRequest.$Properties;
+        }
+
+        /**
+         * Properties of a HelloResponse.
+         * @deprecated Use onrp.cloud.HelloResponse.$Properties instead.
+         */
+        interface IHelloResponse extends onrp.cloud.HelloResponse.$Properties {
+        }
+
+        /** Represents a HelloResponse. */
+        class HelloResponse {
+
+            /**
+             * Constructs a new HelloResponse.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cloud.HelloResponse.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** HelloResponse state. */
+            state: onrp.cloud.HelloResponse.State;
+
+            /** HelloResponse gatewayCode. */
+            gatewayCode: string;
+
+            /** HelloResponse enrol. */
+            enrol?: (onrp.cloud.EnrolResponse.$Properties|null);
+
+            /**
+             * Creates a new HelloResponse instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns HelloResponse instance
+             */
+            static create(properties: onrp.cloud.HelloResponse.$Shape): onrp.cloud.HelloResponse & onrp.cloud.HelloResponse.$Shape;
+            static create(properties?: onrp.cloud.HelloResponse.$Properties): onrp.cloud.HelloResponse;
+
+            /**
+             * Encodes the specified HelloResponse message. Does not implicitly {@link onrp.cloud.HelloResponse.verify|verify} messages.
+             * @param message HelloResponse message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cloud.HelloResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified HelloResponse message, length delimited. Does not implicitly {@link onrp.cloud.HelloResponse.verify|verify} messages.
+             * @param message HelloResponse message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cloud.HelloResponse.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a HelloResponse message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cloud.HelloResponse & onrp.cloud.HelloResponse.$Shape} HelloResponse
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.HelloResponse & onrp.cloud.HelloResponse.$Shape;
+
+            /**
+             * Decodes a HelloResponse message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cloud.HelloResponse & onrp.cloud.HelloResponse.$Shape} HelloResponse
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.HelloResponse & onrp.cloud.HelloResponse.$Shape;
+
+            /**
+             * Verifies a HelloResponse message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a HelloResponse message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns HelloResponse
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cloud.HelloResponse;
+
+            /**
+             * Creates a plain object from a HelloResponse message. Also converts values to other types if specified.
+             * @param message HelloResponse
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cloud.HelloResponse, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this HelloResponse to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for HelloResponse
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace HelloResponse {
+
+            /** Properties of a HelloResponse. */
+            interface $Properties {
+
+                /** HelloResponse state */
+                state?: (onrp.cloud.HelloResponse.State|null);
+
+                /** HelloResponse gatewayCode */
+                gatewayCode?: (string|null);
+
+                /** HelloResponse enrol */
+                enrol?: (onrp.cloud.EnrolResponse.$Properties|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a HelloResponse. */
+            type $Shape = onrp.cloud.HelloResponse.$Properties;
+
+            /** State enum. */
+            enum State {
+
+                /** PENDING value */
+                PENDING = 0,
+
+                /** ADDED value */
+                ADDED = 1,
+
+                /** REFUSED value */
+                REFUSED = 2
+            }
+        }
     }
 
     /** Namespace settings. */

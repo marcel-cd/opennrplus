@@ -21,7 +21,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define LINK_VERSION       10U /* 10: frames of up to 1536 octets, a message of 1500 (4.8); 9: QoS 1 — `M` / `D` on the endpoint 0x1C72 (4.5f); 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define LINK_VERSION       11U /* 11: `!C` the whole MAC configuration — the radio has none of its own (C2); 10: frames of up to 1536 octets, a message of 1500 (4.8); 9: QoS 1 — `M` / `D` on the endpoint 0x1C72 (4.5f); 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+/* The link's own parameters, the same on both sides (the host's
+ * slip_bridge.h) and no network's choice: not in the settings file. */
+#define LINK_HEARTBEAT_MS  2000U /* `!H` period; the host resets the radio after 3 missed */
+/* The largest frame, before SLIP and without its CRC: a message of 1500
+ * octets with the 11 before it in an `M` / `D` frame. A longer one is
+ * dropped on receive and refused on send. */
+#define LINK_FRAME_MAX     1536U
 #define LINK_EUI64_LEN     8U
 #define LINK_KEY_LEN       16U
 
@@ -34,10 +41,12 @@ struct link_net_cfg {
 	uint16_t channel;         /* 0 = scan (-4 5.1) */
 };
 
-/* The last `!C` (plan 2.4, 4.5d-3a): the cloud's MAC configuration, an
- * encoded onrp.cfg.MacConfig, into out (at most ONRP_MAC_CFG_PB_MAX
- * octets, <onrp/mac/config_pb.h>). Returns its length, or -1 if none
- * came yet. */
+/* The last `!C` (rule C2; plan 2.4, 4.5d-3a): the network's MAC
+ * configuration as the host worked it out, an encoded onrp.cfg.MacConfig
+ * with every field, into out (at most ONRP_MAC_CFG_PB_MAX octets,
+ * <onrp/mac/config_pb.h>). Returns its length — 0: an empty one, the
+ * host has none — or -1 if none came yet (or it does not fit cap).
+ * out NULL: its length only. */
 int link_mac_cfg_get(uint8_t *out, size_t cap);
 
 struct link_stats {
@@ -79,7 +88,7 @@ void link_announce_version(void);
  * an encoded onrp.settings.Settings each, at most LINK_SETTINGS_PART_MAX
  * octets, index of total — after every `!V`; link_settings_announce()
  * runs it at other times (a configuration applied). */
-#define LINK_SETTINGS_PART_MAX (CONFIG_ONRP_RADIO_LINK_FRAME_MAX - 4U)
+#define LINK_SETTINGS_PART_MAX (LINK_FRAME_MAX - 4U)
 typedef void (*link_settings_cb_t)(void);
 void link_settings_set(link_settings_cb_t cb);
 void link_settings_announce(void);

@@ -67,7 +67,7 @@ static uint32_t retry_ms(void)
 {
 	struct onrp_mac_cfg c;
 
-	join_cfg(&c);
+	net_config_cfg(&c);
 	return (uint32_t)c.rekey.retry_s * 1000U;
 }
 
@@ -141,6 +141,13 @@ void join_update_on_joined(void *user, const struct onrp_jrc_node *node,
 void join_update_kick(void)
 {
 	s_due_ms = now_ms();
+}
+
+void join_update_clear(void)
+{
+	memset(s_fl, 0, sizeof(s_fl)); /* they hold the members' keys */
+	memset(&s_mac, 0, sizeof(s_mac));
+	s_due_ms = 0;
 }
 
 uint32_t join_update_wait_ms(void)

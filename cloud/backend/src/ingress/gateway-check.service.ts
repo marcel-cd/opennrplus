@@ -48,19 +48,19 @@ export class GatewayCheckService {
         this.log.warn(`drop ${topic}: fingerprint not active`);
         return null;
       }
-      if (gateway.serial !== parsed.gatewayCode) {
+      if (gateway.code !== parsed.gatewayCode) {
         await this.gatewayAudit.record({
           gatewayId: gateway.id,
           event: 'spoof_attempt',
           certFp: certFingerprint,
           detail: {
             reason: 'cn-topic-mismatch',
-            expected: gateway.serial,
+            expected: gateway.code,
             got: parsed.gatewayCode,
           },
         });
         this.log.warn(
-          `drop ${topic}: cert serial ${gateway.serial} != topic ${parsed.gatewayCode}`,
+          `drop ${topic}: certificate of ${gateway.code} != topic ${parsed.gatewayCode}`,
         );
         return null;
       }

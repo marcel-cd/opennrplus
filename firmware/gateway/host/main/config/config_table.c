@@ -14,7 +14,6 @@
  * pairing` could wipe it independently of user prefs (future-proofing
  * — today config_erase_all() iterates every distinct namespace). */
 #define NS_DEFAULT "cfg"
-#define NS_FACTORY "factory"
 #define NS_CLOUD   "cloud"
 #define NS_FLEET   "fleet"
 #define NS_RADIO   "radio"
@@ -22,14 +21,15 @@
 /* Designated-initialiser table; `[CFG_KEY] = { ... }` keeps the
  * descriptor array in sync with the enum even as keys are reordered. */
 static const config_descriptor_t kDescriptors[CFG__COUNT] = {
+	/* The gateway's code: only the cloud that added it gives one
+	 * (HelloResponse.gateway_code) — no default. */
 	[CFG_GW_CODE] = {
 		.key = CFG_GW_CODE,
 		.name = "gw.code",
 		.type = CFG_TYPE_STR,
-		.ns = NS_DEFAULT,
+		.ns = NS_CLOUD,
 		.nvs_key = "gw_code",
 		.max_size = 16 + 1,
-		.default_str = CONFIG_ONRP_GW_CODE,
 	},
 	[CFG_GW_REGION] = {
 		.key = CFG_GW_REGION,
@@ -96,26 +96,7 @@ static const config_descriptor_t kDescriptors[CFG__COUNT] = {
 		.default_bool = false,
 	},
 
-	/* ---- Identity (operator-supplied via BLE EnrolRequest) ---- */
-	[CFG_FACTORY_SERIAL] = {
-		.key = CFG_FACTORY_SERIAL,
-		.name = "factory.serial",
-		.type = CFG_TYPE_STR,
-		.ns = NS_FACTORY,
-		.nvs_key = "serial",
-		.max_size = 12 + 1,
-	},
-	[CFG_FACTORY_CLAIM_TOKEN] = {
-		.key = CFG_FACTORY_CLAIM_TOKEN,
-		.name = "factory.claim_token",
-		.type = CFG_TYPE_STR,
-		.ns = NS_FACTORY,
-		.nvs_key = "claim_token",
-		.secret = true,
-		.max_size = 16 + 1,
-	},
-
-	/* ---- Cloud-assigned (from /gateways/enrol response) ---- */
+	/* ---- Cloud-assigned (from the answer to /gateways/hello) ---- */
 	[CFG_CLOUD_CERT_PEM] = {
 		.key = CFG_CLOUD_CERT_PEM,
 		.name = "cloud.cert_pem",
@@ -172,6 +153,14 @@ static const config_descriptor_t kDescriptors[CFG__COUNT] = {
 		.ns = NS_CLOUD,
 		.nvs_key = "cert_until",
 		.max_size = 32,
+	},
+	[CFG_CLOUD_URL] = {
+		.key = CFG_CLOUD_URL,
+		.name = "cloud.url",
+		.type = CFG_TYPE_STR,
+		.ns = NS_CLOUD,
+		.nvs_key = "url",
+		.max_size = 128, /* CLOUD_URL_MAX, cloud/cloud_url.h */
 	},
 
 	[CFG_DEVICE_ROSTER] = {

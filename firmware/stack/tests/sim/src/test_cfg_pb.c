@@ -5,7 +5,8 @@
  * The MAC configuration as protobuf (<onrp/mac/config_pb.h>, rule C2,
  * plan 4.5d-3a): the whole configuration and back, only what changed, a
  * value out of its range, an airtime setting by policy number (another
- * firmware's skipped), the safe ranges and the coded values.
+ * firmware's skipped), the safe ranges and the coded values; a whole
+ * configuration told from a part of one.
  */
 
 #include <errno.h>
@@ -179,6 +180,51 @@ ZTEST(cfg_pb, test_every_field_ranged)
 		} while (pb_field_iter_next(&x) && pb_field_iter_next(&y) && pb_field_iter_next(&z));
 	} while (pb_field_iter_next(&a) && pb_field_iter_next(&b) && pb_field_iter_next(&h));
 	zassert_equal(n, 41, "every field of MacConfig: %u", n);
+}
+
+/* A whole configuration — what the gateway radio takes from its host
+ * (`!C`) — has its version and every field; without any one of them, or
+ * with only what a network changed, it is a part. */
+ZTEST(cfg_pb, test_complete)
+{
+	static onrp_cfg_MacConfig m;
+	struct onrp_mac_cfg c, base;
+	pb_field_iter_t g, f;
+	unsigned int n = 0;
+
+	onrp_mac_cfg_defaults(&c);
+	onrp_mac_cfg_to_pb(&c, &m);
+	zassert_true(onrp_mac_cfg_pb_complete(&m));
+	m.airtime_count = 0;
+	zassert_true(onrp_mac_cfg_pb_complete(&m), "the airtime entries do not count");
+	zassert_true(pb_field_iter_begin(&g, onrp_cfg_MacConfig_fields, &m));
+	do {
+		if (PB_HTYPE(g.type) == PB_HTYPE_REPEATED) {
+			continue; /* airtime */
+		}
+		*(bool *)g.pSize = false; /* the version, or a whole group */
+		zassert_false(onrp_mac_cfg_pb_complete(&m), "without %u", g.tag);
+		*(bool *)g.pSize = true;
+		if (PB_LTYPE(g.type) != PB_LTYPE_SUBMESSAGE) {
+			continue;
+		}
+		zassert_true(pb_field_iter_begin(&f, g.submsg_desc, g.pData));
+		do {
+			*(bool *)f.pSize = false;
+			zassert_false(onrp_mac_cfg_pb_complete(&m), "without %u.%u", g.tag, f.tag);
+			*(bool *)f.pSize = true;
+			n++;
+		} while (pb_field_iter_next(&f));
+	} while (pb_field_iter_next(&g));
+	zassert_equal(n, 41, "every field of MacConfig: %u", n);
+	zassert_true(onrp_mac_cfg_pb_complete(&m), "all back");
+
+	base = c;
+	c.version = 3;
+	c.beacon.cluster_period_ms = 500;
+	onrp_mac_cfg_diff_pb(&c, &base, &m);
+	zassert_false(onrp_mac_cfg_pb_complete(&m), "what a network changed");
+	zassert_false(onrp_mac_cfg_pb_complete(NULL));
 }
 
 ZTEST(cfg_pb, test_coded)

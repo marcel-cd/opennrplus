@@ -11,7 +11,8 @@
 # Schemas linked into the gateway (see proto/README.org):
 #   mesh-messages_<gen>   — mesh Envelope (node → gateway, carried over
 #                           the SLIP transport).
-#   cloud-enrol_<gen>     — enrolment request/response (HTTPS).
+#   cloud-enrol_<gen>     — the hello and its answer with the
+#                           certificate (HTTP/HTTPS).
 #   cloud-uplink_<gen>    — UplinkEnvelope for MQTT publishes
 #                           (gateway → cloud). Depends on
 #                           google.protobuf.Timestamp; the .proto
@@ -80,11 +81,22 @@ idf_component_register(
         "config/config_table.c"
         "framing/jp_relay_cbor.c"
         "keystore/keystore.c"
+        "keystore/keystore_fp.c"
         "cloud/identity.c"
-        "cloud/enrol.c"
+        "cloud/cloud_url.c"
+        "cloud/discover.c"
+        "cloud/enrol_http.c"
+        "cloud/enrol_pin.c"
+        "cloud/enrol_store.c"
+        "cloud/hello.c"
+        "cloud/hello_ask.c"
+        "cloud/hello_check.c"
+        "cloud/hello_pair.c"
+        "cloud/hello_state.c"
+        "cloud/hello_where.c"
         "cloud/gw_event.c"
-        "cloud/auto_enrol.c"
-        "cloud/reenrol_guard.c"
+        "cloud/standing.c"
+        "cloud/standing_rule.c"
         "dev_shell.c"
         "dev_shell_cloud.c"
         "dev_shell_ping.c"
@@ -102,6 +114,7 @@ idf_component_register(
         "modules/gw_diag/gw_diag.c"
         "modules/gw_diag/gw_diag_pub.c"
         "modules/gw_settings/gw_settings.c"
+        "modules/gw_settings/gw_settings_mac.c"
         "modules/boot_event/boot_event.c"
         "modules/slip_bridge/slip_bridge.c"
         "modules/slip_bridge/slip_codec.c"
@@ -115,6 +128,7 @@ idf_component_register(
         # Radio nRESET on one open-drain GPIO (radio_pins.h).
         "modules/radio_ctrl/radio_ctrl_gpio.c"
         "modules/net_config/net_config.c"
+        "modules/net_config/net_config_cfg.c"
         "modules/net_config/net_config_mqtt.c"
         "modules/net_config/net_config_join.c"
         "modules/net_config/net_config_keys.c"
@@ -132,16 +146,19 @@ idf_component_register(
         "modules/join_server/join_roster.c"
         "modules/join_server/join_cmd.c"
         "modules/join_server/join_button.c"
-        "modules/join_server/join_cfg.c"
         "modules/join_server/join_events.c"
+        "modules/join_server/join_forget.c"
         "modules/join_server/join_key.c"
         "modules/join_server/join_log.c"
         "modules/join_server/join_registry.c"
         "modules/join_server/join_report.c"
         "modules/join_server/join_shell.c"
-        # The MAC configuration (C2), for its join.* fields: the defaults,
-        # the protobuf codec and the checks shared with the radio and the
-        # node.
+        "modules/setup_page/setup_page.c"
+        "modules/setup_page/setup_page_html.c"
+        # The MAC configuration (C2): the host works the network's out
+        # (modules/net_config/net_config_cfg.c) — the starting values,
+        # the protobuf codec and the checks, shared with the radio and
+        # the node.
         "../../../stack/src/mac/config/cfg_defaults.c"
         "../../../stack/src/mac/config/cfg_airtime.c"
         "../../../stack/src/mac/config/cfg_airtime_keys.c"
@@ -159,9 +176,10 @@ idf_component_register(
     REQUIRES
         app_update
         console
-        espressif__cjson
         esp_app_format
         esp_http_client
+        esp_http_server
+        espressif__mdns
         mbedtls
         esp_driver_gpio
         esp_driver_uart

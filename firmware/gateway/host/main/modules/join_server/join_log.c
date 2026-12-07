@@ -88,6 +88,21 @@ void join_log_window(bool open, uint8_t how, uint32_t seconds)
 	add(open ? JOIN_LOG_WINDOW_OPEN : JOIN_LOG_WINDOW_CLOSED, NULL, detail, how);
 }
 
+void join_log_clear(void)
+{
+	xSemaphoreTake(s_lock, portMAX_DELAY);
+	memset(s_log.e, 0, sizeof(s_log.e));
+	esp_err_t err = nvs_set_blob(s_nvs, KEY, &s_log, sizeof(s_log));
+
+	if (err == ESP_OK) {
+		err = nvs_commit(s_nvs);
+	}
+	xSemaphoreGive(s_lock);
+	if (err != ESP_OK) {
+		ESP_LOGW(TAG, "not stored: %s", esp_err_to_name(err));
+	}
+}
+
 void join_log_iter(bool (*visit)(const join_log_entry_t *e, uint32_t seq, void *user), void *user)
 {
 	xSemaphoreTake(s_lock, portMAX_DELAY);
@@ -101,7 +116,8 @@ void join_log_iter(bool (*visit)(const join_log_entry_t *e, uint32_t seq, void *
 		xSemaphoreTake(s_lock, portMAX_DELAY);
 		e = s_log.e[i % JOIN_LOG_MAX];
 		xSemaphoreGive(s_lock);
-		if (!visit(&e, i, user)) {
+		/* event 0: cleared (join_log_clear()) */
+		if (e.event != 0U && !visit(&e, i, user)) {
 			return;
 		}
 	}

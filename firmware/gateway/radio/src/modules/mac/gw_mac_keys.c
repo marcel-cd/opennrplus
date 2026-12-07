@@ -70,6 +70,19 @@ int gw_mac_keys_give(struct onrp_node *n, const struct link_net_cfg *c)
 	return err;
 }
 
+/* The host has no network any more (an `!F` that is not usable): the
+ * `!K` pairs and the node's copies go, so that no key of a network the
+ * gateway left stays in RAM. */
+void gw_mac_keys_forget(struct onrp_node *n)
+{
+	k_spinlock_key_t key = k_spin_lock(&lock);
+
+	memset(&keys, 0, sizeof(keys));
+	have_keys = false;
+	k_spin_unlock(&lock, key);
+	(void)onrp_node_keys_clear(n);
+}
+
 /* `!K` (link work queue). */
 static void on_keys(const struct link_keys *k)
 {

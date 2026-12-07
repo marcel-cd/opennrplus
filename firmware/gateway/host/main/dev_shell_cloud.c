@@ -2,13 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * @file   dev_shell_cloud.c
- * @brief  Dev shell: identity and enrolment commands — DEV ONLY.
+ * @brief  Dev shell: the gateway and its cloud — DEV ONLY.
  *
- *   enrol <serial> <token>   spawn worker, run gateway_enrol(...)
- *   info                     dump identity state (serial, fp, broker, …)
- *   reset-enrol              wipe cert + chain + key so next boot re-enrols
- *   restart                  esp_restart() with 100 ms grace for log flush
- *   nvs-dump                 print every config registry entry (secrets masked)
+ *   cloud                        what the gateway is doing, its
+ *                                fingerprint, code and cloud, and the
+ *                                cloud it belongs to
+ *   cloud check                  ask the cloud now where the gateway
+ *                                stands (hello_check())
+ *   cloud forget                 let the gateway go from its cloud, as
+ *                                the setup page's Disconnect: certificate,
+ *                                code, pin and that cloud's network
+ *   cloud pair <address> <code>  a cloud's address and a pairing code,
+ *                                as the setup page's form
+ *   info                         dump identity state (code, cert, broker, …)
+ *   restart                      esp_restart() with 100 ms grace for log flush
+ *   nvs-dump                     print every config registry entry (secrets masked)
  */
 #include "sdkconfig.h"
 
@@ -16,73 +24,101 @@
 
 #include "dev_shell_priv.h"
 
-#include "cloud/enrol.h"
+#include "cloud/cloud_url.h"
+#include "cloud/discover.h"
+#include "cloud/hello.h"
 #include "cloud/identity.h"
 #include "config/config.h"
-#include "esp_log.h"
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "keystore/keystore.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
-static const char *TAG = "dev_shell";
-
-typedef struct {
-	char serial[16];
-	char token [20];
-} enrol_args_t;
-
-static void enrol_worker(void *arg)
+static void cloud_show(void)
 {
-	enrol_args_t *a = arg;
-	ESP_LOGI(TAG, "enrol worker started");
-	int rc = gateway_enrol(a->serial, a->token);
-	ESP_LOGI(TAG, "enrol worker done: rc=%d (%s)",
-	         rc, gateway_enrol_strerror(rc));
-	free(a);
-	vTaskDelete(NULL);
+	char text[HELLO_TEXT_MAX];
+	char url[CLOUD_URL_MAX];
+	char code[17] = {0};
+	char host[65] = {0};
+	uint16_t port = 0;
+
+	hello_state_text(text, sizeof(text));
+	hello_cloud_url(url, sizeof(url));
+	(void)identity_get_code(code, sizeof(code));
+	printf("state        %s\n", text);
+	printf("fingerprint  %s\n", keystore_fingerprint());
+	printf("code         %s\n", code[0] ? code : "(none: not added to a cloud)");
+	if (url[0] != '\0') {
+		printf("cloud        %s\n", url);
+	} else if (identity_is_enrolled()) {
+		/* Added before this start: no hello was said, the broker is
+		 * what is left of the cloud's address. */
+		(void)identity_get_broker_host(host, sizeof(host));
+		(void)identity_get_broker_port(&port);
+		printf("cloud        its broker: %s:%u\n", host, port);
+	} else {
+		printf("cloud        (none found yet)\n");
+	}
+	/* The pin: whose certificates it takes, added there or not. */
+	url[0] = '\0';
+	(void)identity_get_cloud_url(url, sizeof(url));
+	if (identity_has_pin()) {
+		printf("belongs to   %s%s\n", url[0] != '\0' ? url : "a cloud (address not kept)",
+		       identity_is_enrolled() ? "" : " (not listed there now)");
+	} else {
+		printf("belongs to   (no cloud: any may add it)\n");
+	}
+	printf("setup page   http://%s.local/ (hold the button for 3 s)\n", discover_hostname());
 }
 
-static int cmd_enrol(int argc, char **argv)
+static int cmd_cloud(int argc, char **argv)
 {
-	if (argc != 3) {
-		printf("usage: enrol <serial> <claim_token>\n");
-		return 1;
+	if (argc == 1) {
+		cloud_show();
+		return 0;
 	}
-	enrol_args_t *a = malloc(sizeof(*a));
-	if (!a) {
-		printf("OOM\n");
-		return 1;
-	}
-	strlcpy(a->serial, argv[1], sizeof(a->serial));
-	strlcpy(a->token,  argv[2], sizeof(a->token));
+	if (argc == 2 && strcmp(argv[1], "check") == 0) {
+		esp_err_t err = hello_check();
 
-	BaseType_t ok = xTaskCreate(enrol_worker, "enrol",
-	                            /*stack=*/16 * 1024, a,
-	                            tskIDLE_PRIORITY + 3, NULL);
-	if (ok != pdPASS) {
-		free(a);
-		printf("xTaskCreate failed\n");
-		return 1;
+		printf("%s\n", err == ESP_OK ? "asking the cloud: the log and `cloud` show the answer"
+		             : err == ESP_ERR_INVALID_STATE
+		                     ? "no certificate: the gateway says hello anyway"
+		                     : "the hello task did not start");
+		return err == ESP_OK ? 0 : 1;
 	}
-	printf("enrol started for serial=%s — watch the log\n", a->serial);
-	return 0;
+	if (argc == 2 && strcmp(argv[1], "forget") == 0) {
+		hello_forget();
+		printf("let go: certificate, code, pin and the cloud's network are wiped; "
+		       "the gateway says hello again\n");
+		return 0;
+	}
+	if (argc == 4 && strcmp(argv[1], "pair") == 0) {
+		esp_err_t err = hello_pair(argv[2], argv[3]);
+
+		printf("%s\n", err == ESP_OK ? "asking that cloud: `cloud` shows how it goes"
+		             : err == ESP_ERR_INVALID_STATE
+		                     ? "added to a cloud already: `cloud forget` first"
+		                     : "not a cloud's address and a pairing code");
+		return err == ESP_OK ? 0 : 1;
+	}
+	printf("usage: cloud | cloud check | cloud forget | cloud pair <address> <code>\n");
+	return 1;
 }
 
 static int cmd_info(int argc, char **argv)
 {
 	(void)argc; (void)argv;
-	char serial[33] = {0};
+	char code  [17] = {0};
 	char fp    [65] = {0};
 	char host  [65] = {0};
 	char until [33] = {0};
 	bool committed = false;
 	uint16_t port = 0;
 
-	(void)identity_get_serial         (serial, sizeof(serial));
+	(void)identity_get_code           (code,  sizeof(code));
 	(void)identity_get_cert_fingerprint(fp,    sizeof(fp));
 	(void)identity_get_broker_host    (host,  sizeof(host));
 	(void)identity_get_broker_port    (&port);
@@ -91,7 +127,8 @@ static int cmd_info(int argc, char **argv)
 	(void)config_get_bool(CFG_COMMISSIONED, &committed);
 
 	printf("identity\n");
-	printf("  serial         %s\n", serial[0] ? serial : "(unset)");
+	printf("  key fp         %s\n", keystore_fingerprint());
+	printf("  code           %s\n", code[0] ? code : "(unset)");
 	printf("  enrolled       %s\n",
 	       identity_is_enrolled() ? "yes" : "no");
 	printf("  cert fp        %s\n", fp[0] ? fp : "(unset)");
@@ -100,21 +137,6 @@ static int cmd_info(int argc, char **argv)
 	       host[0] ? host : "(unset)", port);
 	printf("  commissioned   %s\n", committed ? "yes" : "no");
 	printf("  firmware       %s\n", CONFIG_ONRP_GW_FIRMWARE_VERSION);
-	return 0;
-}
-
-static int cmd_reset_enrol(int argc, char **argv)
-{
-	(void)argc; (void)argv;
-	(void)config_erase(CFG_CLOUD_CERT_PEM);
-	(void)config_erase(CFG_CLOUD_CHAIN_PEM);
-	(void)config_erase(CFG_CLOUD_PRIV_KEY_PEM);
-	(void)config_erase(CFG_CLOUD_BROKER_HOST);
-	(void)config_erase(CFG_CLOUD_BROKER_PORT);
-	(void)config_erase(CFG_CLOUD_CERT_FINGERPRINT);
-	(void)config_erase(CFG_CLOUD_CERT_VALID_UNTIL);
-	(void)config_erase(CFG_FACTORY_CLAIM_TOKEN);
-	printf("cleared cert + chain + key + claim token; restart to re-enrol\n");
 	return 0;
 }
 
@@ -138,16 +160,14 @@ static int cmd_nvs_dump(int argc, char **argv)
 void dev_shell_cloud_register(void)
 {
 	static const esp_console_cmd_t cmds[] = {
-		{ .command = "enrol",
-		  .help    = "enrol <serial> <claim_token> — drive cloud enrolment",
-		  .hint    = "<serial> <claim_token>",
-		  .func    = cmd_enrol },
+		{ .command = "cloud",
+		  .help    = "the gateway and its cloud: cloud | cloud check | "
+		             "cloud forget | cloud pair <address> <code>",
+		  .hint    = "[check | forget | pair <address> <code>]",
+		  .func    = cmd_cloud },
 		{ .command = "info",
 		  .help    = "show current identity state",
 		  .func    = cmd_info },
-		{ .command = "reset-enrol",
-		  .help    = "wipe cert + chain + key + claim token (re-enrol on next boot)",
-		  .func    = cmd_reset_enrol },
 		{ .command = "restart",
 		  .help    = "soft restart the gateway",
 		  .func    = cmd_restart },

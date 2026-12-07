@@ -82,6 +82,28 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * A gateway is gone: the broker forgets what is retained under its code —
+   * its NetworkConfig (the network's keys) and the roster from the cloud,
+   * its settings report from the gateway itself — on an empty retained
+   * message (MQTT 5.0, 3.3.1.3).
+   */
+  clearRetained(gatewayCode: string): void {
+    for (const topic of [
+      topics.network(gatewayCode),
+      topics.devicesRoster(gatewayCode),
+      topics.gatewaySettings(gatewayCode),
+    ]) {
+      if (!this.client) {
+        this.log.error(`clearing ${topic} dropped: client not connected`);
+        continue;
+      }
+      this.client.publish(topic, Buffer.alloc(0), { qos: 1, retain: true }, (err) => {
+        if (err) this.log.error(`clearing ${topic} failed: ${err.message}`);
+      });
+    }
+  }
+
+  /**
    * Joining opened (`openS` seconds, 0xFFFFFFFF until closed) or closed (0) by the operator
    * (plan 3.4d2). Not retained: a gateway that reconnects must not open again.
    */

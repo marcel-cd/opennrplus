@@ -8,6 +8,13 @@
 /* Subscribe to tb/<gw>/network once enrolled (net_config_mqtt.c). */
 void net_config_mqtt_init(void);
 
+/* net_config_cfg.c: its lock; `!C` — the network's configuration, every
+ * field, to the radio; the stored changes were replaced or erased (ones
+ * that are not valid are said again). */
+esp_err_t net_config_cfg_init(void);
+void net_config_cfg_push(void);
+void net_config_cfg_changed(void);
+
 /* Store the join part; *changed if it differs from the stored one
  * (net_config_join.c). */
 esp_err_t net_config_join_store(const net_config_join_t *join, bool *changed);
