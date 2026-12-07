@@ -4,8 +4,8 @@
 /*
  * The MAC configuration as protobuf (rule C2, plan 4.5d-3a): MacConfig of
  * proto/mac-config_001.proto, nanopb's struct, to and from struct
- * onrp_mac_cfg. Settings travel only so — numbered, nested, never by name
- * (the user 2026-12-05). Needs nanopb (CONFIG_NANOPB; the gateway host's
+ * onrp_mac_cfg. Settings travel only so — numbered, nested, never by name.
+ * Needs nanopb (CONFIG_NANOPB; the gateway host's
  * own generation).
  */
 

@@ -9,9 +9,8 @@
  *    Capability IE names both modes (while its cost allows, mesh_cost.c).
  *  - Once a Cluster Beacon period, while fewer than mesh.routers_per_parent
  *    children route or are asked to — and none gave the role back, which
- *    shows the edge needs none: then routers on need only (below; the
- *    user's choice b, 2026-12-03) — the FT asks the one at the
- *    edge of its cell: of the children that may route, associated a period at
+ *    shows the edge needs none: then routers on need only (below) — the
+ *    FT asks the one at the edge of its cell: of the children that may route, associated a period at
  *    least and heard well — their UL TBs need 2 transmissions or fewer on
  *    average — the one with the weakest RSSI-2 (impl. of "the ones it
  *    hears weakest but still well").
@@ -25,7 +24,7 @@
  *    cell to keep off: all cells run on one frame grid, two on a channel
  *    collide (simulator, a hall of 30: a router two levels down took the
  *    gateway's channel; a one-frame scan does not see sparse beacons).
- *  - On need first (4.5b, the user's choice "a", 2026-12-03): a child
+ *  - On need first (4.5b): a child
  *    that passed on a node's "route for me" (pt_ask.c) within the last
  *    two periods, and is eligible as above, is asked before the edge —
  *    of several, the one that heard the asker best — also after a router
@@ -73,7 +72,7 @@ void mac_ft_route_take(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	} else if (c->route == ONRP_MAC_ROUTE_ROUTER) {
 		/* It gave the role back, without a child (mesh.router_idle_s):
 		 * routers on need only from now on — the next at the edge
-		 * would be idle too (the user's choice b, 2026-12-03). */
+		 * would be idle too. */
 		c->route = ONRP_MAC_ROUTE_NONE;
 		if (!mac->ft.by_need) {
 			mac->ft.by_need = true;

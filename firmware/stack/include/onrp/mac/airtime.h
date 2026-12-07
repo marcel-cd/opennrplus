@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Airtime policies (doc/architecture.org "Airtime rules", plan 4.7;
- * decided by the user 2026-12-02). The network decides which airtime a
+ * Airtime policies (doc/architecture.org "Airtime rules", plan 4.7). The
+ * network decides which airtime a
  * node's link gets — the FT, with the network app's code (the gateway) —
  * and the node follows (TS 103 636-4 5.8.5: the FT allocates). Plain C.
  *

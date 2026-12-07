@@ -268,7 +268,7 @@ struct onrp_mac_route_ie {
 
 /* OpenNR+ "route for me" IE (plan 4.5b, rule E1) — proprietary: a node
  * that finds no parent asks for a router in an RD Broadcast (-4 6.3.3.4)
- * that names nobody (doc/stack/mesh.org section 1, the user's choice "a");
+ * that names nobody (doc/stack/mesh.org section 1);
  * a member that heard it and may route passes it to its parent in its
  * next uplink, which decides. On air (impl.): ONRP_MAC_IE_ESCAPE (length
  * 7): sub-type octet ONRP_MAC_PROP_ASK, then Plain (1 bit: the asker's

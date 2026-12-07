@@ -14,7 +14,7 @@ import { framePlan, reserved, total } from '../../lib/airtime.js';
 import { ago, dur, fmtDateTime, hex32, plural } from '../../lib/format.js';
 import { gatewayOnline, nodeReporting, reportIntervalS } from '../../lib/nodes.js';
 
-/** The first screen: the network's statistics and information (the user 2026-12-03). */
+/** The first screen: the network's statistics and information. */
 export function HomePage() {
   const { nodes, gateways } = useNetworkModel();
   const net = useNetwork().data;

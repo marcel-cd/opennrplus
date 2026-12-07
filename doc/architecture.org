@@ -75,7 +75,7 @@ App (tybus modules)
           └─ (later) other DECT NR+ hardware, SDR
 #+end_example
 
-Decided 2026-11-28 (“clean architecture”; the hardware must be exchangeable):
+Decided 2026-11-28 (the hardware must be exchangeable):
 
 - *Dependencies only point down.* No layer knows the ones above it. No Nordic
   header is included anywhere above the =nrf91= backend; no Zephyr header in
@@ -228,8 +228,7 @@ They are the OpenNR+ profile; the smart-city profile may differ where TS 103
 874-2 requires it (P1). Common thread: a node that sleeps between its slots
 does not listen to beacons once it is synced (it syncs through the ACK, T2),
 so nothing it needs may arrive only in a beacon or broadcast. The stack knows
-no power source (decided by the user 2026-12-03: “there is no such thing as
-battery in the stack”): whether a node sleeps is its airtime policy, and what
+no power source: whether a node sleeps is its airtime policy, and what
 an application knows about its device it gives the stack as a cost and as
 settings (A1, E1).
 
@@ -286,10 +285,9 @@ settings (A1, E1).
     used yet counts as 2 to 3), a parent whose link needs more than 4 is no
     parent, and a node moves to another parent only for a gain above
     =mesh.move_gain= or one that lasted =mesh.move_after_s= (as RPL-lite's
-    MRHOF, read 2026-12-03; =doc/stack/mesh.org=). Decided by the user
-    2026-12-02 (the formulas proposed by Claude); reworded 2026-12-03 — it
-    said “a router on battery adds a penalty”, the user: “we have a cost, so a
-    node with high cost should not become a router node”.
+    MRHOF, read 2026-12-03; =doc/stack/mesh.org=). Decided 2026-12-02; reworded 2026-12-03: the
+    stack knows no power source, a node with a high cost does not become a
+    router.
   - /Spec basis/: -4 6.4.3.10 is optional
   - /Why/: Route cost + link quality is what RPL-lite uses; fewer beacon bytes
 - C1 :: - /Rule/: *Configuration by unicast.* Network configuration reaches
@@ -323,10 +321,10 @@ settings (A1, E1).
     standard signals over the air (beacon periods, RACH IE, Resource
     Allocation, Association Control) are taken from it by the FT; a node takes
     the fixed ones from its FT too (MCS from the beacon, then the Association
-    Response). Changes apply at runtime, without reflashing. Narrowed by the
-    user 2026-12-03 (“an open stack has to be dummy proof”; plan 4.10).
-    *Settings are structures, never strings* (the user 2026-12-05: “never use
-    Strings for settings, name it in the protobuf, and also use structs”): one
+    Response). Changes apply at runtime, without reflashing. Narrowed
+    2026-12-03 (plan 4.10): what would break a running network is not a
+    runtime setting.
+    *Settings are structures, never strings*: one
     protobuf message, =MacConfig= (=proto/mac-config_001.proto=), shaped like
     =struct onrp_mac_cfg= — a nested message per group, every field numbered
     and optional (absent: the build's value), choices as enums, the airtime
@@ -380,10 +378,9 @@ settings (A1, E1).
     parent's Cluster Beacon window — a slot it cannot plan around (a parent
     that ignores Time to next) leaves it a leaf. Children's slots and the
     scans use only what is left. While it has its slot, the PT sends only in
-    it. Decided by the user 2026-12-03 (“a production ready mesh and no
-    hotfix-junk”; the plan proposed by Claude, replacing a first version that
-    arbitrated at runtime). *Healing (4.5c), added by the user 2026-12-04 (“1:
-    yes”, proposed by Claude):* (a) while the cell runs, every other operation
+    it. Decided 2026-12-03 (the plan replaces a first version that
+    arbitrated at runtime). *Healing (4.5c), added 2026-12-04:* (a) while the
+    cell runs, every other operation
     of the PT — search and backup windows, a new parent's beacons, random
     access, “route for me” — goes only into time the cell does not use: the
     PT claims it from its FT, which grants only subslots outside its beacons,
@@ -393,8 +390,7 @@ settings (A1, E1).
     the slot's). Subslots, not whole frames: the cell's busy frames repeat
     with periods that divide the beacon period, so whole frames would hide
     about a quarter of the parents for good, their beacons locked onto those
-    frames (refined by Claude while building it; confirmed by the user
-    2026-12-04, “1: ok”); (b) a router that changes its parent keeps its
+    frames; (b) a router that changes its parent keeps its
     cell's frames: the new parent's grid lies at an offset (frames and a part
     of one), the cell follows only its rate, its children notice nothing; (c)
     a child whose slot meets the router's new reservations gets a new slot in
@@ -418,8 +414,7 @@ settings (A1, E1).
     hop limit of the Source Routing IE is a setting (C2): off (no IE: no
     registrations, every downlink flooded down the tree), N (source routing
     for the first N hops, below them the router at hop N floods its branch, -4
-    5.13.2) or the whole tree. Group and broadcast traffic: M1. Decided by the
-    user 2026-12-02 (plan 4.4). As built (4.5d-1, Claude's): a node also
+    5.13.2) or the whole tree. Group and broadcast traffic: M1. Decided 2026-12-02 (plan 4.4). As built (4.5d-1): a node also
     registers after every new association (a gateway that restarted lost its
     table); defaults hop limit 15 (the whole tree), validity 30 min; the
     gateway keeps an entry two validity times, and a Route Error removes one
@@ -444,8 +439,8 @@ settings (A1, E1).
     random block of the Annex A Free use range: 0x1C6E application, 0x1C6F
     CoJP, 0x1C70 CoJP management, 0x1C71 CoJP relay. History: 4.3a
     (2026-11-28) had DLC service type 1 with segmentation per link and CVG
-    service type 1; the user chose the profile's data plane on 2026-11-29
-    (4.3c, built 2026-11-30).
+    service type 1; the profile's data plane was chosen on 2026-11-29 (4.3c,
+    built 2026-11-30).
   - /Spec basis/: -5 4.3.1.4, 5.2.3, 5.2.6, 5.2.7.2, 5.2.8.2, 5.2.8.3,
     5.3.3.1, 5.3.4, 6.2.2.4, 6.2.4.2, 6.2.5, 6.2.7, 6.2.8, 6.3.5, Annex A; TS
     103 874-2 clauses 8 and 9; RD Capability IE DLC service type 2 (-4
@@ -495,9 +490,7 @@ settings (A1, E1).
     shows its key fingerprint to compare with the label. *Known* — a public
     key registered beforehand (lab, product line) is admitted whenever joining
     is open. Open at a gateway means open in its whole tree: its routers
-    announce joining while their parent does, and pass the join messages on
-    (decided by the user 2026-12-03: “that's important”; =doc/stack/mesh.org=;
-    built in 4.5d-2: the relay endpoint 0x1C71, RFC 9031's Join Proxy).
+    announce joining while their parent does, and pass the join messages on.
     Every admission, refusal and unknown attempt is logged (J3). Decided
     2026-12-01.
   - /Spec basis/: TS 103 636-1 7.2 (the network owner enables Secure Joining);
@@ -558,7 +551,7 @@ settings (A1, E1).
     a new key in use”) and accepts the old index until its counters roll. A
     node that missed it joins again (K1, no approval needed). Removing a node
     always changes the network keys. Decided 2026-12-01. As built (plan 5.5,
-    2026-12-02, proposed by Claude, confirmed by the user 2026-12-02): no
+    2026-12-02): no
     switch time to the node — the gateways open with the next pair from the
     start, so a node seals with it as soon as it has it; the gateways seal
     with it once every joined node holds it (at the latest after
@@ -566,9 +559,7 @@ settings (A1, E1).
     old pair and seal to a node that still uses it with it (instead of “until
     its counters roll”); the cloud runs the phases
     (=doc/cloud/network-config.org=). With routers, three phases driven by the
-    join server (decided by the user 2026-12-05: “isn't here a logic from the
-    gateway needed — switch after all routers received the key — with
-    QoS?”): /distribute/ — the new pair to every node, repeated until it
+    join server: /distribute/ — the new pair to every node, repeated until it
     answers; it opens with both pairs and keeps sealing with the old one;
     /switch/ — once every node answered (at the latest after
     =rekey.switch_s=), the gateways and then every node, again repeated until
@@ -582,7 +573,7 @@ settings (A1, E1).
     lacks in its Parameter Update — the pair to hold, then the switch, both
     repeated until answered (=onrp_member_plan()=); the node drops its old
     pair =rekey.grace_s= after its own switch, at once after a reset in the
-    grace (Claude: no third message per node).
+    grace.
   - /Spec basis/: -4 5.9, 6.4.3.1 (Key Index); CRA Annex I Part I (2)(b)
     reset, (h)/(k) limit the impact of an incident, (m) removal
   - /Why/: All nodes share the network keys: a removed or lost node keeps them
@@ -619,14 +610,11 @@ settings (A1, E1).
     and =mesh.routers_per_parent= (never above the first; checked together). A
     router without a child for =mesh.router_idle_s= gives the role back
     (re-associates as PT only); its parent then appoints on need only (“route
-    for me”): the next at the edge would be idle too (decided by the user
-    2026-12-03, “yes b”, after a simulated hall where 14 of 19 routers had no
-    child). A router made on need (the route IE says so) waits for its first
+    for me”): the next at the edge would be idle too. A router made on need (the route IE says so) waits for its first
     child at least =mesh.search_pause_max_s= and two search passes instead:
-    the asker may pause that long between passes (decided by the user
-    2026-12-04, “a”; with 300 s an asker could miss router after router). A
+    the asker may pause that long between passes. A
     node without a parent asks with “route for me”, an RD Broadcast
-    that names nobody (decided by the user 2026-12-03, “1a”); members that
+    that names nobody; members that
     listen always and may route pass it on, the parent appoints the one that
     heard it best — one router per asker, the limit holds. The parent names
     the channels near it in the appointment — its own, its parent's, its
@@ -634,13 +622,11 @@ settings (A1, E1).
     a channel collide, and a scan of one frame does not see sparse beacons
     (T3). So the new router also measures every channel for one Cluster Beacon
     period (2 s), not one frame, before it chooses: it then sees the cells of
-    other branches too (decided by the user 2026-12-04; two cousins on one
-    channel had cut off the end of a hall). Never used: a role chosen from how
+    other branches too. Never used: a role chosen from how
     many routers a node hears, from a count of the network's routers, or by
-    overhearing a join nobody answered. Decided by the user 2026-12-03 (the
-    scheme proposed by Claude after the user rejected “every node routes”; the
-    children per parent as a setting and “based on the next parent” by the
-    user).
+    overhearing a join nobody answered. Decided 2026-12-03: not every node routes; the
+    children per parent are a setting; a node deals with its next parent
+    only.
   - /Spec basis/: -1 5.3.1 (“an autonomous decision of the RD”); -4 5.2.2 (any
     RD may broadcast once it chose a channel), 6.4.3.5; the two messages are
     OpenNR+ IEs (-4 6.3.4)
@@ -653,16 +639,12 @@ settings (A1, E1).
     cluster beacon period per possible level) it takes only an FT whose cost
     is not higher than its own last cost; afterwards any. A packet's hop limit
     ends a circle, and a router that gets an uplink packet from its own
-    parent, or its own packet back, leaves that parent. Decided by the user
-    2026-12-03 (proposed by Claude; stricter than RPL-lite, which lets a node
-    sink and repairs). *The cost comes down in beacons (4.5c-2):* a router
+    parent, or its own packet back, leaves that parent. Decided 2026-12-03. *The cost comes down in beacons (4.5c-2):* a router
     associates with CB_M 0 and keeps receiving its parent's Cluster Beacons
     — the Route Info IE is carried only there — so a change, “no route”
     too, reaches the next level within a beacon period (2 s) without any
     traffic, and a dead parent is noticed after =loss.max_missed= beacons;
-    leaves keep CB_M 1 (they forward nothing). Decided by the user 2026-12-04,
-    “yes” (proposed by Claude: until then every node used CB_M 1 and a router
-    two levels down never heard its parent's cost change).
+    leaves keep CB_M 1 (they forward nothing). Decided 2026-12-04.
   - /Spec basis/: -4 6.4.3.2 (route cost 0–255, a tree needs at most 254: 255
     is ours; the IE in beacons), 5.8.4 / 6.4.3.18 (CB_M); -5 5.3.4 (hop limit)
   - /Why/: A circle carries nothing to the gateway and raises costs for ever
@@ -672,9 +654,9 @@ settings (A1, E1).
     show the same. Its leaves are not told for =mesh.orphan_hold_s=: it
     answers them, keeps their data and says “memory full” when its buffers
     are; after the hold it ends their associations (cause “not operating in FT
-    mode”) and searches as a plain node. Decided by the user 2026-12-03 (the
-    hold as a setting; proposed by Claude from RPL-lite's “infinite rank, then
-    leave after a delay”).
+    mode”) and searches as a plain node. Decided 2026-12-03 (the
+    hold as a setting; after RPL-lite's “infinite rank, then leave after a
+    delay”).
   - /Spec basis/: -4 6.4.2.6 (release causes), 6.4.3.13 (RD Status IE)
   - /Why/: A gap its router rides out costs a leaf nothing — a search is its
     expensive event; a branch that cannot be saved lets go after a known time
@@ -682,8 +664,7 @@ settings (A1, E1).
     re-measures its channel while it runs and chooses again when it is loaded;
     it announces the next channel in its Cluster Beacons, tells the nodes that
     sleep by unicast, and all change at the same frame; slots, keys and time
-    stay. No restart of the cell as a first version (the user 2026-12-03: “why
-    not seamless? we do now something, which we have to change after?”).
+    stay. No restart of the cell as a first version.
     As built (4.5e, =doc/stack/mesh.org= section 12): announced for
     =mesh.channel_lead_s= in every Cluster Beacon (Next Cluster Channel, Time
     to next) and, for children that hear no beacons, by the same IE in the
@@ -706,9 +687,8 @@ settings (A1, E1).
     moment of “route for me”, the pauses between searches. Periods inside a
     cell stay multiples of each other (the plan needs it); between cells
     sharing a channel a pair of slots that meets once meets every time, which
-    only moving one of them ends (-4 5.4.3). Decided by the user 2026-12-04
-    (“it sounds like bad design when things align too easy ... most things are
-    random based, e.g. the MAC address”), after every router of one level
+    only moving one of them ends (-4 5.4.3). Decided 2026-12-04,
+    after every router of one level
     beaconed in the same frame and two cells on one channel destroyed each
     other's beacons.
   - /Spec basis/: -4 5.4.2, 5.4.3
@@ -720,8 +700,7 @@ settings (A1, E1).
     lifetime ends, duplicates are dropped; unicast only. QoS 1 is a CVG flow
     of service type 4 (W1's type 2 stays for QoS 0). Events that must not be
     lost are kept by the node application in flash until the cloud confirmed
-    each; that is the application's, not the stack's. Decided by the user
-    2026-12-03 (the two levels and the events' ring as the earlier product had
+    each; that is the application's, not the stack's. Decided 2026-12-03 (the two levels and the events' ring as the earlier product had
     them).
     As built (4.5f, =doc/stack/dlc.org= “QoS 1”, =doc/node/sensor-app.org=):
     QoS 1 on the endpoint 0x1C72; the receiver's ARQ Feedback for every copy,
@@ -797,8 +776,7 @@ decides, as with the rules of Contiki-NG's Orchestra. An *airtime rule* is a
 small unit that puts entries into the node's timetable (=sched=); a *device
 class* is a named list of rules with their parameters, held in the network
 configuration (C2) and given to a node when it joins. The classes “battery”,
-“mains” and “router” are defaults, not code. *As built (4.7), decided by the
-user 2026-12-02: the AirtimePolicy, decided by the network.* The airtime
+“mains” and “router” are defaults, not code. *As built (4.7), decided 2026-12-02: the AirtimePolicy, decided by the network.* The airtime
 belongs to the network: the FT allocates (-4 5.8.5), the gateway is the
 network app, the node defines nothing and follows. A link is described in the
 standard's terms — Repetition and Length of its Resource Allocation, or none
@@ -814,7 +792,7 @@ the link in the Association Response (Resource Allocation IE and the OpenNR+
 airtime IE). The gateway reports its policies to the cloud, which shows them;
 a router gets its children's links from the gateway (built with the mesh
 routing). A policy's own mechanism in the frame needs the timetable with
-priorities: with 4.5 (proposed by Claude). =doc/stack/mac.org=, “Airtime
+priorities: with 4.5. =doc/stack/mac.org=, “Airtime
 policies”.
 
 - Beacons :: - /What it puts into the timetable/: the FT's Cluster and Network

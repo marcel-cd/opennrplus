@@ -85,15 +85,13 @@ flash, and the PT starts by itself after a reset (“Bench setup”).
 
 ** Configuration (C2)
 All values come from the settings file, =firmware/conf/<name>.conf= (plan
-4.10, =doc/stack/settings.org=). Two kinds (C2 as narrowed by the user
-2026-12-03: “an open stack has to be dummy proof”):
+4.10, =doc/stack/settings.org=). Two kinds (rule C2):
 
 *Fixed:* what a running network cannot change without breaking it. Set when
 building, given to the MAC once (=struct onrp_mac_fixed=), no key, no setter;
 the build checks that they fit together.
 
-- =CONFIG_ONRP_NET_MCS= :: - /Default/: 3 (decided by the user 2026-12-03;
-    MCS2 4.3c–4.5)
+- =CONFIG_ONRP_NET_MCS= :: - /Default/: 3
   - /On air/: PLCF MCS of everything the FT sends, the link's in the OpenNR+
     airtime IE. A PT: the highest it takes (RD Capability Max MCS); it sends
     at its FT's beacon MCS until associated, then at the link's; an FT rejects
@@ -115,7 +113,7 @@ cloud, delivered to the gateway over the host link (built 2.4:
 other node by unicast (C1; not built yet). It travels only as the protobuf
 =onrp.cfg.MacConfig= (=proto/mac-config_001.proto=, plan 4.5d-3a): a message
 per group below, every field numbered, absent = the firmware's — never names
-on a link (C2, decided by the user 2026-12-05). The stack's codec
+on a link (C2, decided 2026-12-05). The stack's codec
 =<onrp/mac/config_pb.h>= turns it into =struct onrp_mac_cfg= and back, and
 gives the safe ranges and the code tables' values for the settings report.
 The names below (group.field) are the protobuf's, for people; the shells take
@@ -222,8 +220,7 @@ value, set from the measurements of the end-to-end run.
 - =keepalive.forget_after= :: - /Default/: 3 × UL period (safe: at least 3)
   - /Status/: decided
   - /On air/: — (4.2f: the FT drops a child without an uplink for that long)
-- =radio.tx_power_dbm= :: - /Default/: 10 (safe: 0..23 dBm, decided by the
-    user 2026-12-03)
+- =radio.tx_power_dbm= :: - /Default/: 10 (safe: 0..23 dBm, decided 2026-12-03)
   - /Status/: decided
   - /On air/: PLCF TX power, Clusters Max TX Power
 - =radio.channel= :: - /Default/: 0 = scan band 1
@@ -362,7 +359,7 @@ next occurrence. The policy: “Airtime policies” below.
 
 ** Airtime policies (4.7, as built)
 The network decides which airtime a node's link gets, the node follows
-(=doc/architecture.org=, “Airtime rules”; decided by the user 2026-12-02,
+(=doc/architecture.org=, “Airtime rules”; decided 2026-12-02,
 =include/onrp/mac/airtime.h=). The FT allocates (-4 5.8.5), the gateway is the
 network app.
 
@@ -406,11 +403,10 @@ network app.
   (=GatewayStatus.airtime=), where the Network page shows them with their
   tunable fields. On a node, =mac power battery|mains|default= sets its Power
   Const (stored; default: the board).
-- *Routers* (decided by the user 2026-12-02, built with the mesh routing): a
+- *Routers*: a
   router gets its children's links from the gateway — it admits a new child
   with =default=, reports its facts upward, the gateway's selection answers,
-  the router changes the link by the standard's Reconfiguration (-4 5.10;
-  proposed by Claude).
+  the router changes the link by the standard's Reconfiguration (-4 5.10).
 - *Part length.* Parts of L subslots have blocks of their own pitch, UL L |
   gap D | DL L | guard G (L = 5: 14, three a frame); an allocation is a
   subslot range every =repeat= frames, a clash an overlap of two ranges (guard
@@ -456,7 +452,7 @@ network app.
   dedicated slots, always listening — and a policy's link switches them. A
   policy's own mechanism (its own entries in the frame) needs the timetable
   that settles conflicts by priority: with 4.5, where a router first runs both
-  sides at once (proposed by Claude).
+  sides at once.
 
 ** Fixed choices (not configuration)
 - Channel scan :: - /Value/: band 1, RSSI-1 per subslot over one frame per
@@ -1399,8 +1395,7 @@ counts the MIC errors), with it all pass.
 What the simulator cannot show: the HARQ fast path on the modem
 (=nrf_modem_dect_phy_tx_harq= from the PCC interrupt with a buffer sealed in
 the thread), the real STF timestamps and chain delays under T2, the radio's
-real turnaround, the stacks of the threads. The user flashes (never the
-agent). Setup as in 4.2e: gateway radio
+real turnaround, the stacks of the threads. Flashing is done by hand. Setup as in 4.2e: gateway radio
 (=make -C firmware/gateway radio-build=, flash), =!F= with keys from the host
 shell, a Thingy:91 X (=make -C firmware/node build BOARD=thingy=,
 =make flash BOARD=thingy=, battery class) with =mac keys …= once (stored; the

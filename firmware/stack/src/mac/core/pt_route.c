@@ -59,7 +59,7 @@ void mac_pt_route_ie(struct onrp_mac *mac, const struct onrp_mac_route_ie *ie)
 /* How long its cell waits without a child (E1): mesh.router_idle_s. Made
  * for a node that asked (the route IE's Need), it waits for its first
  * child at least the longest pause between search passes and two passes
- * (the user 2026-12-04, "a"): the asker's pass may have gone by its
+ * (E1): the asker's pass may have gone by its
  * channel before the cell opened, then pause up to
  * mesh.search_pause_max_s; within that it comes by once more. */
 static uint64_t idle_limit(const struct onrp_mac *mac)
@@ -72,9 +72,8 @@ static uint64_t idle_limit(const struct onrp_mac *mac)
 	return as->avoid.need && !as->had_child ? ONRP_MAX(t, need) : t;
 }
 
-/* Its cell without a child for idle_limit(): the role back (the user's
- * choice b, 2026-12-03) — the node stops its FT, the mode change says PT
- * only. */
+/* Its cell without a child for idle_limit(): the role back — the node
+ * stops its FT, the mode change says PT only. */
 static bool idle(struct onrp_mac *mac, const struct onrp_mac *ft, uint64_t now)
 {
 	struct onrp_mac_pt_assoc *as = &mac->pt.as;

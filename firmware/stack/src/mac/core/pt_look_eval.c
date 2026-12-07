@@ -23,8 +23,8 @@
  *    search (setup cause "mobility", 6.4.2.4). 5.7 allows associating
  *    first; one association at a time is simpler, the gap a few
  *    seconds. Its cell keeps its frames (T3 b, c) and its last cost
- *    meanwhile (ft_follow.c; the user 2026-12-04: "no route" would send
- *    the routers below it away for nothing). A move that fails —
+ *    meanwhile (ft_follow.c: "no route" would send the routers below it
+ *    away for nothing). A move that fails —
  *    refused, beacons lost, random access failed — is a loss (section
  *    5): a search, its old parent's channel first (mac_pt_look_stop()).
  *  - Backups: the cheapest two FTs its looks heard, kept fresh.

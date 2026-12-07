@@ -6,7 +6,7 @@ how it is built: what it holds, which environment runs it, how a MAC's
 indication becomes the data service's work and an app's hook.
 
 ** Why
-Developers work on the app code only (the user, 2026-12-04). Whatever a new
+Developers work on the app code only. Whatever a new
 app would copy from an existing one belongs in the stack; the stack knows
 no gateway, only FTs. The inspection of the node and gateway apps
 (4.5n in the plan) found the MAC's Zephyr glue, the data service's
@@ -87,7 +87,6 @@ restarted does not look like a duplicate to a sink that kept its flow.
 Before the node, the node app reset its flow at each association, which
 dropped what waited for the parent; a reset at a router would have
 dropped all its flows (the data service resets a PT's flows all at once).
-Decided by Claude while building the node (2026-12-04).
 
 QoS 1 (plan 4.5f): the node maps the app's endpoint and QoS onto the endpoint
 the message travels on (=ep_q1=) and back, drives the data service's ARQ
@@ -112,8 +111,7 @@ timer. =doc/stack/dlc.org=, “QoS 1”.
 
 With that the radio's timing never depends on an app, and no time limit is
 needed: the developer page's draft had =CONFIG_ONRP_NODE_HOOK_MS= for a
-=before_…= hook the radio would wait for; there is none (Claude, building it,
-2026-12-04). The simulator runs each event at once, where it was posted: its
+=before_…= hook the radio would wait for; there is none. The simulator runs each event at once, where it was posted: its
 scenarios print the same numbers with the events as without.
 
 In the core now: =before_start=, =started=, =before_stop=, =stopped=, =link=,

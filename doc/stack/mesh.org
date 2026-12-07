@@ -1,14 +1,12 @@
 #+OPTIONS: ^:{}
 * The mesh: how it forms and how it heals
-Plan 01, 4.5. *The design, decided point by point with the user on 2026-12-03
-(section 17); nothing of it is built.* Asked for by the user 2026-12-03:
-multi-hop “is not only about PT / FT, it is also about forming the mesh and
-healing it”, and how fast and how large “should be configurable, different use
-cases have different requirements”. Proposed by Claude and corrected by the
-user where section 17 says so; the binding form of the rules is in
-=doc/architecture.org= (“Implementation choices”: E1, L1, H1, F1, Q1, A1).
+Plan 01, 4.5: the design, decided point by point on 2026-12-03 (section 17)
+and built since. Multi-hop is not only PT and FT, it is forming the mesh and
+healing it; how fast and how large is configurable, because use cases
+differ. The binding form of the rules is in =doc/architecture.org=
+(“Implementation choices”: E1, L1, H1, F1, Q1, A1).
 
-Order of work (decided by the user 2026-12-03): this document, then the
+Order of work: this document, then the
 simulator, then boards.
 
 ** What the standard gives, and what it leaves to us
@@ -57,7 +55,7 @@ Left to us — this document:
 ** What Contiki-NG's RPL-lite does
 Our architecture reimplements RPL-lite as an algorithm, so its answers were
 read in the source (=os/net/routing/rpl-lite/=, =os/net/ link-stats.c=, the
-TSCH defaults) on 2026-12-03, after the user asked. No code is taken over. The
+TSCH defaults) on 2026-12-03. No code is taken over. The
 first draft of this document had not looked; what changed because of it is
 marked “from RPL-lite” below.
 
@@ -114,20 +112,17 @@ marked “from RPL-lite” below.
   beacons, the other wakes only for its own slots and keeps time through the
   ACK (T2) — so nothing it needs may arrive only in a beacon. Which it is,
   is its airtime policy, chosen by the network's application. *The stack knows
-  no power source* (the user 2026-12-03: “there is no such thing as battery in
-  the stack”); what an application knows about its device it gives the stack
+  no power source*; what an application knows about its device it gives the stack
   as a cost and as settings.
 - *Own cost:* a number the application gives its node's stack
   (=mesh.own_cost=, default 0), added to the cost the node would advertise as
   a router. A node whose cost is high does not become a router (section 1).
 
 ** 1 Who routes
-Proposed 2026-12-03, from the user's corrections: *not every node routes*; the
-routers are to be spread evenly; no election by measuring how many routers are
-nearby; the children per parent are a setting (the user: “a config value to
-set max child nodes per parent” — it exists, =assoc.max_children=). The
-limit on routers per parent is Claude's addition. Written up with the user's
-yes of 2026-12-03; the rule itself is decided with section 17.
+Decided 2026-12-03: *not every node routes*; the routers are to be spread
+evenly; no election by measuring how many routers are nearby; the children per
+parent are a setting (=assoc.max_children=), and so are the routers per
+parent.
 
 *One rule: only a parent makes one of its children a router.* It does so in
 two cases.
@@ -135,8 +130,7 @@ two cases.
 1. *By its own choice.* A node that can route says so when it associates: its
    RD Capability IE names both modes (-4 6.4.3.5). It says so only while *its
    cost is not too high* — its parent's cost
-   - its link's + its own cost, at most =mesh.router_max_cost= (the user
-     2026-12-03: “a node with high cost should not become a router node”). As
+   - its link's + its own cost, at most =mesh.router_max_cost=. As
      such children associate, the parent gives the router role to those *at
      the edge of its cell* — the ones it hears weakest but still well — up
      to =mesh.routers_per_parent=. The others stay ordinary members: the
@@ -146,8 +140,8 @@ two cases.
    listens there: “route for me”, in a broadcast frame that names nobody (any
    device may broadcast once it has chosen a channel, -4 5.2.2). It cannot
    name a member: a member's uplinks are HARQ packets (format 000), which a
-   searching receiver does not get on the nRF9151 — the user chose the ask
-   without a name (“1a”, 2026-12-03). Every member that listens always, may
+   searching receiver does not get on the nRF9151 — so the ask names nobody.
+   Every member that listens always, may
    route and does not route passes it on in its next uplink, with the RSSI it
    heard it at, and its parent decides:
 
@@ -238,7 +232,7 @@ limits leave nodes without a parent that a spare could have served.
   many answers. The route IE says *Need* when the router is made for a node
   that asked (one of its reserved bits, 4.5n): such a router waits longer for
   its first child (below).
-- *Idle routers give the role back* (the user 2026-12-03, choice “b”): in a
+- *Idle routers give the role back*: in a
   first run most appointed routers had nobody to serve — 30 nodes in a hall
   with 2, 3 and 4 routers per parent gave 8, 9 and 19 routers, of them 5, 7
   and 14 without a child; in one room every router was idle. A router without
@@ -247,8 +241,7 @@ limits leave nodes without a parent that a spare could have served.
   too — and routers come on need only (“route for me”). With that: the hall
   ends with 2 routers, both serving, every node with a parent, 3 levels (12,
   12, 5 nodes); the room with none.
-- *A router made on need waits for its first child* (the user 2026-12-04,
-  “a”): at least =mesh.search_pause_max_s= and two search passes (600 s + 2 ×
+- *A router made on need waits for its first child*: at least =mesh.search_pause_max_s= and two search passes (600 s + 2 ×
   20 s with the defaults), not =mesh.router_idle_s= (300 s); after its first
   child, =mesh.router_idle_s= as before. Why: its cell opens some 30 s after
   the ask (a scan of 2 s per channel); the asker's pass may have gone by that
@@ -281,8 +274,8 @@ elects routers dynamically and brought their share from 34 % to 15 % of 700
 nodes, with 5–8 % of nodes left unconnected in its indoor model (arXiv
 2610.12671); the smart-city profile asks an FT to place its beacon evenly
 between those it hears (TS 103 874-2 7.2.1.5.3). The first drafts of this
-section had “every mains node offers itself”, as RPL-lite does; the user
-rejected that.
+section had “every mains node offers itself”, as RPL-lite does; that was
+rejected.
 
 ** 2 How a network comes up
 1. *The gateway* scans, takes a channel, sends beacons with route cost 0
@@ -298,9 +291,9 @@ rejected that.
    listening to its parent's cluster beacons: that is how a new cost, “no
    route” (section 4) and “joining is open” (section 9) reach it within one
    beacon period. *It opens its cell on its parent's word* — the appointment
-   of section 1 — and on nothing further up: the user 2026-12-03, “not based
-   on gateway, based on the next parent (which could be the gateway of
-   course)”. A node deals with its next parent only; so a branch forms and
+   of section 1 — and on nothing further up: not the gateway's word, its next
+   parent's (which may be the gateway). A node deals with its next parent
+   only; so a branch forms and
    heals the same way however far the gateway is.
 4. *Nodes out of the gateway's range* hear only that router and associate with
    it. And so on, level by level.
@@ -462,8 +455,7 @@ random moment of the first 200 ms of a channel's window — nodes that lost
 their parent together do not search and ask in step (in the hall all far
 nodes' asks had collided). The lost parent's channel comes right after the
 backups', in every pass, and an FT heard there is taken at once like a backup:
-a parent that restarts is back there (the user 2026-12-04, “ok”; a 10 s
-gateway restart: its router back after 25 s instead of 46).
+a parent that restarts is back there.
 
 Later, not in the first version: the parent passing on what it knows about
 other FTs (Neighbouring IE), so a sleeping node's backups stay fresh without
@@ -489,9 +481,8 @@ scanning.
   the backups of its last search (section 6).
 
 *Built in 4.5c-2 (simulator, 2026-12-04):* routers only look around — for a
-battery leaf the receiver time costs more than a better parent saves (2 s at
-47 mA a look: 3.5 mA on average every 27 s, 26 µA once an hour; the user
-2026-12-04: “3.5mA is huge for a battery device”, then “yes”). A look: one
+leaf that sleeps the receiver time costs more than a better parent saves (2 s
+at 47 mA a look: 3.5 mA on average every 27 s, 26 µA once an hour). A look: one
 channel, a Cluster Beacon period + 2 frames, in the time its cell leaves; its
 FTs refresh the backups. The count of 5.7 is kept, its rule is the cost (a
 stronger parent one level deeper is worse). During its own move a router keeps
@@ -667,15 +658,14 @@ out: their downlinks are flooded until then.
   of the cells its PT heard in its last search. Its parent asks one child at a
   time, so two do not choose at once. Only when every channel is taken does it
   share one, the quietest; the scan's map of busy subslots and the check
-  before each window (-4 5.1.3, built) then do what they can. *4.5c (the user
-  2026-12-04):* told is not enough — two routers of different branches
+  before each window (-4 5.1.3, built) then do what they can. *4.5c:* told is not enough — two routers of different branches
   (cousins) know nothing of each other; in a hall of 30 two pairs took one
   channel each and the five nodes at the far end heard only destroyed beacons.
   So a new router also measures every channel for one Cluster Beacon period (2
   s, in frames its PT does not use) before it chooses: any cell beaconing in
   range shows. Its cell starts about 20 s later. Two routers appointed within
   the same 20 s can still meet; then the next point keeps their beacons apart.
-- *Draw, don't align* (rule N1, the user 2026-12-04): a router's beacon frame,
+- *Draw, don't align* (rule N1): a router's beacon frame,
   the offset of its frames to its parent's (whole subslots, within half a
   frame) and its door's phase are drawn from a hash of its Long RD ID — as
   Orchestra places a node's beacon slot by a hash of its address. Before,
@@ -897,155 +887,131 @@ An own cost that changes while the node runs (A1); the Neighbouring IE; nodes
 that move all the time (5.7 is used only to settle on a better parent); group
 and broadcast traffic (M1); software update (7.1).
 
-** 17 Decided, and still to decide
-Decided by the user 2026-12-03:
+** 17 What was decided
+The rules are recorded in =doc/architecture.org= (E1, L1, H1, F1, Q1, N1; A1:
+a cost, no power source), the steps in the plan (4.5a–g). Decided 2026-12-03
+unless a date says otherwise.
 
-- *Who routes* (section 1): written up with the user's yes; the children per
-  parent are a setting (=assoc.max_children=).
+*The design*
 
-- *The hold* (section 5): yes, as a setting (=mesh.orphan_hold_s=).
+- *Who routes* (section 1): not every node; the children per parent are a
+  setting (=assoc.max_children=), and so are the routers per parent
+  (=mesh.routers_per_parent=, never above =assoc.max_children=, the two
+  checked together).
 
-- *No power source in the stack* (Words, sections 1, 7): “you mix up
-  application and stack logic”; a cost instead — “a node with high cost
-  should not become a router node”.
+- *The hold* (section 5): a setting (=mesh.orphan_hold_s=).
 
-- *Joining* (section 9): open at a gateway means open in its whole tree —
-  “correct, that's important”.
+- *No power source in the stack* (Words, sections 1, 7): the stack has a cost;
+  a node with a high cost does not become a router. Why a node's cost is
+  high is its application's.
 
-- *Cost* (section 3): the formula is a setting, as rule A1 already says; not
-  asked again.
+- *Joining* (section 9): open at a gateway means open in its whole tree.
+
+- *Cost* (section 3): the formula is a setting (rule A1).
 
 - *Taking children* (section 2): on the next parent's word, not the gateway's.
 
-- *Loops* (section 4): the four rules, with cost 255 as “no route” — “ok”.
+- *Loops* (section 4): the four rules, with cost 255 as “no route”.
 
-- *Routers per parent* (section 1): “a setting of its own, this depends also
-  on the settings of max children”: =mesh.routers_per_parent=, never above
-  =assoc.max_children=, the two checked together.
-
-- *A cell changes its channel without a break* (section 12): in 4.5, not a
-  restart first — the user: “why not seamless? we do now something, which we
-  have to change after?” The standard carries it: an FT re-measures its
-  channel while it runs (scanStatusValid, 300 s; built) and should choose
-  again when 80 % of the subslots are busy (CHANNEL_LOADED, -4 5.1.2); the
-  Cluster Beacon says “the next period is on channel c” (Next Cluster Channel,
-  -4 6.4.2.3). So: the FT announces the move in its beacons for some periods,
-  tells the nodes that sleep by unicast in their slots, and all change at the
-  same frame; slots, keys and time stay. A node that missed it finds its
-  parent as after a loss (section 6).
+- *A cell changes its channel without a break* (section 12): seamless from
+  the start, not a restart first that would have to be replaced later. The
+  standard carries it: an FT re-measures its channel while it runs
+  (scanStatusValid, 300 s) and should choose again when 80 % of the subslots
+  are busy (CHANNEL_LOADED, -4 5.1.2); the Cluster Beacon names the next
+  channel (-4 6.4.2.3).
 
 - *QoS, and the acknowledgement from end to end:* the application chooses QoS
-  0 (best effort) or 1 (exactly once) per message, as the earlier product did;
-  QoS 1 is carried by the standard's CVG ARQ (service type 4, -5 6.2.10: the
-  receiving CVG's feedback, repeats until it came, a lifetime, duplicates
-  dropped — built already). The reason, in the earlier product's words: over
-  several hops a hop's acknowledgement “is false confidence”. Unicast only.
-  The last step of 4.5 — “yes”.
+  0 (best effort) or 1 (exactly once) per message; QoS 1 is the standard's CVG
+  ARQ (service type 4, -5 6.2.10). Over several hops a hop's acknowledgement
+  proves nothing about the end. Unicast only.
 
 - *Events kept until the cloud confirmed each* (a ring in flash, a few in
   flight, repeated until confirmed, across restarts and outages; what a full
-  ring dropped is counted): in 4.5 too, in the node application, not in the
-  stack — “yes” (read as: part of 4.5).
+  ring dropped is counted): in the node application, not in the stack.
 
 - *Idle routers give the role back* (4.5b, section 1): a router without a
   child for =mesh.router_idle_s= (300 s) re-associates as PT only; its parent
-  then makes routers on need only — the user: “yes b” (proposed by Claude
-  after the first hall run: 14 of 19 routers had no child).
+  then makes routers on need only.
 
 - *A router made on need waits for its first child* (4.5n, section 1): the
-  longest search pause and two passes, then =mesh.router_idle_s= — the user:
-  “a” (proposed by Claude, against “b”: an asker pausing at most half of
-  =mesh.router_idle_s=, which costs a lonely node's battery).
+  longest search pause and two passes, then =mesh.router_idle_s=.
 
 - *A router's channel is told, not measured* (4.5b, section 12): its parent
-  names the channels near it in the route IE; proposed by Claude after the
-  hall run lost nodes to two cells on one channel.
+  names the channels near it in the route IE — a hall run had lost nodes to
+  two cells on one channel.
 
 - *“Route for me” names nobody* (4.5b, section 1): a broadcast that every
-  member listening always passes on, the parent chooses — the user: “1a”
-  (proposed by Claude: a searching receiver does not get the members' HARQ
-  uplinks, so the asking node cannot learn whom to name).
+  member listening always passes on; the parent chooses.
 
-- Claude's, in building it (4.5b): one router per asking node; at its limit
-  the parent waits until a router without children gives the role back,
-  instead of taking it from one (the first draft's “need beats spare” — with
-  idle routers giving the role back it costs at most =mesh.router_idle_s=, and
-  the parent needs no child counts of its routers); an appointment lapses
-  after =keepalive.forget_after= UL periods, not a fixed 30 s; which members
-  listen always is their airtime policy, the selector is told who may route
-  (the gateway's application gets such a policy with 4.5g).
+- *Draw, don't align* (2026-12-04, sections 6 and 12, rule N1): what does not
+  have to coincide is drawn from a hash of the Long RD ID or at random.
+  Whatever lines up by default collides by default.
 
-- *Draw, don't align* (4.5c, sections 6 and 12): what does not have to
-  coincide is drawn from a hash of the Long RD ID or at random — the user,
-  2026-12-04: “it sounds like bad design when things align too easy ... most
-  things are random based, e.g. the MAC address” (rule N1).
+- *A new router measures each channel 2 s* (2026-12-04, section 12): cousins
+  on one channel had cut off a hall's end.
 
-- *A new router measures each channel 2 s* (section 12) — the user,
-  2026-12-04, “yes”, after cousins on one channel cut off a hall's end.
-
-- *A slot that keeps failing is moved* (section 12, -4 5.4.3) — the user,
-  2026-12-04, “yes”.
-
-- Claude's, in building it (4.5c): a slot that repeats with the door (its
-  period a multiple of the door's) never sits in a door frame or the frame
-  after — there a child's random access and its answer go, and a router
-  giving its role back while it keeps its slot could otherwise never send its
-  request (the two met every period); a last-minute scan planned before a new
-  slot existed moves off it; a Cluster Beacon window planned before T2
-  re-anchored the grid is planned again (its guard grew with the older anchor
-  and it opened too late); random access while the PT keeps its slot keeps off
-  that slot.
+- *A slot that keeps failing is moved* (2026-12-04, section 12, -4 5.4.3).
 
 - *The PT's claims are subslots*, not whole frames as T3 a first said (whole
-  frames would hide about a quarter of the parents for good) — proposed by
-  Claude while building 4.5c-1, the user 2026-12-04: “ok”.
+  frames would hide about a quarter of the parents for good; 2026-12-04).
 
-- *The lost parent's channel first in every pass* (section 6) — the user
-  2026-12-04, “ok” (proposed by Claude after the gateway restart scenario).
+- *The lost parent's channel first in every pass* (2026-12-04, section 6).
 
-- *Routers follow their parent's beacons* (CB_M 0; rule L1, section 5) — the
-  user 2026-12-04, “yes” (proposed by Claude: the cost travels only in
-  beacons, and a router two levels down never heard it change).
+- *Routers follow their parent's beacons* (2026-12-04; CB_M 0; rule L1,
+  section 5).
 
-- *Only routers look around* (section 7) — the user 2026-12-04, “yes”
-  (“3.5mA is huge for a battery device”); leaves never.
+- *Only routers look around* (2026-12-04, section 7): for a node that sleeps
+  a look costs more than a better parent saves; leaves never.
 
-- Claude's, in building 4.5c-2: a child's HARQ answer goes in its block's DL
-  part (from the reception's end, a child 25 µs late after its router took a
-  new parent's rate was answered a subslot late); the room a router keeps for
-  its parent's beacon is the window, the radio's gap and a subslot either
-  side; SDUs flushed with an association wait for the next one within their
-  lifetime (=doc/stack/dlc.org=); the stale-cost scenario of the plan became
-  “its own uplink back” (a loop cannot come from looking around).
+- *A router keeps its last cost during its own move* (2026-12-04, section 7,
+  a few seconds): “no route” would send the routers below it with a backup
+  away for nothing; a move that fails is a loss (section 5).
 
-- *A router keeps its last cost during its own move* (section 7, a few
-  seconds): “no route” would send the routers below it with a backup away for
-  nothing; a move that fails is a loss (section 5) — the user 2026-12-04,
-  “yes keep” (proposed by Claude).
+*Settled while building*
 
-- Claude's, in building it (4.5c-1): a router without a parent keeps
-  re-anchoring its clock at its last rate (its children's answers had slipped
-  a subslot); a restarted cell starts with neither the old channel nor the old
-  let-go.
+- 4.5b: one router per asking node; at its limit the parent waits until a
+  router without children gives the role back, instead of taking it from one
+  (with idle routers giving the role back it costs at most
+  =mesh.router_idle_s=, and the parent needs no child counts of its
+  routers); an appointment lapses after =keepalive.forget_after= UL periods,
+  not a fixed 30 s; which members listen always is their airtime policy, the
+  selector is told who may route.
 
-Nothing is left to decide here. The rules are recorded in
-=doc/architecture.org= (E1, L1, H1, F1, Q1; A1 reworded: a cost, no power
-source), the steps in the plan (4.5a–g).
+- 4.5c: a slot that repeats with the door (its period a multiple of the
+  door's) never sits in a door frame or the frame after — there a child's
+  random access and its answer go, and a router giving its role back while it
+  keeps its slot could otherwise never send its request (the two met every
+  period); a last-minute scan planned before a new slot existed moves off it;
+  a Cluster Beacon window planned before T2 re-anchored the grid is planned
+  again (its guard grew with the older anchor and it opened too late); random
+  access while the PT keeps its slot keeps off that slot.
 
-- Claude's, in building it (4.5e): the announcement is the standard's two
-  beacon fields repeated in every beacon of the lead time, not only in the
-  last one — a third-party receiver reads “the next period I must be in”,
-  ours follows both; the same IE by unicast for sleeping children rather
-  than a Resource Allocation IE with its channel field (its 8-bit SFN names
-  a frame at most 2.5 s ahead); the cell leaves only a channel that is
-  loaded by the standard's measure, never for one that merely looks
-  quieter; a child that missed it is not chased on the old channel.
+- 4.5c-1: a router without a parent keeps re-anchoring its clock at its last
+  rate (its children's answers had slipped a subslot); a restarted cell starts
+  with neither the old channel nor the old let-go.
 
-- Claude's, in building it (4.5f): QoS 1 on an endpoint of its own
-  (0x1C72) because a CVG flow has one service type; the sender repeats on
-  silence (15 s, doubling) instead of polling — one round trip less for a
-  sleeping node; the receiver confirms every copy at once; the window is the
-  send buffers (3 of 4); the lifetime 5 min, longer than the mesh takes to
-  heal; the ARQ's timers on the MAC's own timer, no periodic wake-up. The
-  events' outbox: 16 events in flash, numbered per ring, confirmed by the
-  backend one by one, a full ring drops its oldest.
+- 4.5c-2: a child's HARQ answer goes in its block's DL part (from the
+  reception's end, a child 25 µs late after its router took a new parent's
+  rate was answered a subslot late); the room a router keeps for its parent's
+  beacon is the window, the radio's gap and a subslot either side; SDUs
+  flushed with an association wait for the next one within their lifetime
+  (=doc/stack/dlc.org=); the stale-cost scenario of the plan became “its own
+  uplink back” (a loop cannot come from looking around).
+
+- 4.5e: the announcement is the standard's two beacon fields repeated in
+  every beacon of the lead time, not only in the last one — a third-party
+  receiver reads “the next period I must be in”, ours follows both; the same
+  IE by unicast for sleeping children rather than a Resource Allocation IE
+  with its channel field (its 8-bit SFN names a frame at most 2.5 s ahead);
+  the cell leaves only a channel that is loaded by the standard's measure,
+  never one that merely looks less quiet; a child that missed it is not
+  chased on the old channel.
+
+- 4.5f: QoS 1 on an endpoint of its own (0x1C72) because a CVG flow has one
+  service type; the sender repeats on silence (15 s, doubling) instead of
+  polling — one round trip less for a node that sleeps; the receiver confirms
+  every copy at once; the window is the send buffers (3 of 4); the lifetime 5
+  min, longer than the mesh takes to heal; the ARQ's timers on the MAC's own
+  timer, no periodic wake-up. The events' outbox: 16 events in flash, numbered
+  per ring, confirmed by the backend one by one, a full ring drops its
+  oldest.

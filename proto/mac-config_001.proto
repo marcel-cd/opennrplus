@@ -9,8 +9,8 @@
 // built with (its settings file). The same message everywhere settings
 // travel: the cloud's NetworkConfig, the host link to the radio (`!C`),
 // the radio's settings report (its values and safe ranges, settings_001),
-// the Join Response and the updates to the nodes. Never names on a link
-// (the user 2026-12-05); people read the field names. Append-only once
+// the Join Response and the updates to the nodes. Never names on a link;
+// people read the field names. Append-only once
 // shipped: a field is never renumbered or reused.
 
 syntax = "proto3";

@@ -152,8 +152,7 @@ server the client — with what the member lacks, each part only when sent:
   the old one is dropped =rekey.grace_s= later (K2's three phases)
 - ={14: {2: MacConfig}}= :: the network's MAC configuration, an encoded
   =onrp.cfg.MacConfig= (=proto/mac-config_001.proto=) of at most 160 octets
-  so that the update fits one message (Claude 2026-12-05; the cloud refuses
-  a larger one)
+  so that the update fits one message
 
 The member answers 2.04 without a payload, or 4.00 for a configuration it
 refuses (the join server does not send that version again). The largest

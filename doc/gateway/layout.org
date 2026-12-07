@@ -129,8 +129,8 @@ fully routed, DRC without errors, board and schematic match). KiCad project:
 
 ** Routing (finished 2026-11-29)
 The critical parts (supplies, RF, USB, Ethernet front end) were routed by
-script on 2026-11-28; the user routed everything else by hand and reworked
-parts of it. Track length: F.Cu 1.24 m, B.Cu 0.54 m, In1 0.38 m, In2 0.74 m.
+script on 2026-11-28; everything else was routed by hand, parts of the
+scripted routing reworked. Track length: F.Cu 1.24 m, B.Cu 0.54 m, In1 0.38 m, In2 0.74 m.
 
 - *Ground:* In1 and In2 GND planes, GND pours on F.Cu and B.Cu; 369 GND vias
   (at the GND pads, in the thermal pads, stitching). *78 of them along the
@@ -158,7 +158,7 @@ parts of it. Track length: F.Cu 1.24 m, B.Cu 0.54 m, In1 0.38 m, In2 0.74 m.
   and along the top edge (away from the RF feed, two GND planes in between) →
   bulk caps C401–C403 → FB401 → C404 → pin 14, R401 to ENABLE; VDD_GPIO from
   U103 on F.Cu to pin 65 past C405 / C406 / R411.
-- *RF* (as on Nordic's nRF9151 SMA DK, user's decisions 2026-11-28): ANT pad →
+- *RF* (as on Nordic's nRF9151 SMA DK, 2026-11-28): ANT pad →
   1 mm neck (0.3 mm) between the SiP's ground pads → one straight 1.27 mm line
   (the SMA centre pad's width) to J402, 9.8 mm in all, no parts in it.
   Coplanar: F.Cu ground 0.25 mm beside it (=opennrplus-gateway.kicad_dru=), a
@@ -193,8 +193,7 @@ parts of it. Track length: F.Cu 1.24 m, B.Cu 0.54 m, In1 0.38 m, In2 0.74 m.
     side stay on F.Cu. Load capacitors 18 pF as in WIZnet's reference (data
     sheet figure 3);
   - AGND / DGND are *not* split (the guide suggests it, but also says to merge
-    them when the AGND area cannot be large; here: common GND, user's decision
-    against islands).
+    them when the AGND area cannot be large; here: common GND, no islands).
 - *Under the coils:* L101 / L102 (Murata DFE, metal alloy core) have a rule
   area between their pads on F.Cu: no ground fill, no track, no via there
   (Murata spec; the core's insulation resistance is low).
@@ -294,8 +293,8 @@ checklist):
   mm. D2 / D3 are 1.8–1.9 mm longer than CLK, 0.6 mm over the guide's window
   (about 4 ps).
 - UART0: keep U0TXD / U0RXD short with GND around them. R306 (499 Ω) in series
-  on U0TXD at the module pin against 80 MHz harmonics (Espressif's checklist;
-  user's decision 2a, 2026-11-28).
+  on U0TXD at the module pin against 80 MHz harmonics (Espressif's checklist,
+  2026-11-28).
 - Module antenna placement rules do not apply (WROOM-1U has a U.FL).
 
 ** Rev B (in work, =hardware/gateway/revB/=)

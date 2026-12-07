@@ -2,8 +2,7 @@
 * Gateway board (rev A) — BOM stock check
 Stock snapshot of the parts in
 =hardware/gateway/revA/opennrplus-gateway-bom.csv=, taken *2026-11-28* from
-the BOM tools of Mouser and DigiKey (the user uploaded the list to both; the
-exports give stock per line). Stock changes daily: repeat the upload before
+the BOM tools of Mouser and DigiKey. Stock changes daily: repeat the upload before
 ordering. BOM rules and the parts themselves: =hardware.org=, “Bill of
 materials”.
 
@@ -31,8 +30,7 @@ candidates was uploaded):
     (2.2 µH, same size)
   - /Mouser stock/: 2 573
 
-The other four were chosen by the user from the distributors' sites the same
-day; their stock is *not* in the exports above:
+The other four were chosen from the distributors' sites the same day; their stock is *not* in the exports above:
 
 - GRM21BR61E226ME44L (22 µF 25 V 0805) :: - /Now/: KEMET C0805C226M8PACTU (22
     µF 10 V)

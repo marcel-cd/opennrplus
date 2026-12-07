@@ -1,11 +1,10 @@
 #+OPTIONS: ^:{}
 * Diagnostics on command
-Plan 01, 6.2 and 6.3b. Decided by the user 2026-12-02: a command lets the
+Plan 01, 6.2 and 6.3b. Decided 2026-12-02: a command lets the
 network and all its nodes send diagnostics — everything we can get — for
-the complete network, periodically. 2026-12-03 (6.3b): *live only* (“show
-diagnostics data only when diagnostics is running ... only do realtime”) and
-*On / Off* (“not a timeout etc.”); the interval is a setting. How it is built:
-proposed by Claude.
+the complete network, periodically. 2026-12-03 (6.3b): *live only* — the data
+is shown while diagnostics run, nothing is stored — and *On / Off*, no
+timeout; the interval is a setting.
 
 ** The switch
 The operator turns diagnostics on or off on Network › Diagnostics (or
@@ -23,7 +22,7 @@ the settings file's).
   node, in an =onrp.mesh.Envelope= through its gateway (=DeviceCommandFrame=,
   as the LED); told again every 30 min while on. The hour is a lease, not
   shown in the UI: a device whose Off got lost, or whose cloud is gone, stops
-  by itself within it, so no battery drains (impl., proposed by Claude). A
+  by itself within it, so no device keeps reporting for nothing (impl.). A
   battery node gets the command at its next listen (≤ 10 s with the gateway's
   =battery= policy), a listening node at once.
 - A gateway or node heard from while on that has had no command, or has sent

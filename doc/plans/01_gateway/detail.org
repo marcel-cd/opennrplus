@@ -346,8 +346,7 @@ kept per router. Record the decision in =doc/architecture.org= (D1).
 
 Done when: D1 is decided and recorded.
 
-Decided 2026-12-02 (the user; options and pros / cons discussed in the chat,
-recommended by Claude): *Selective Source Routing, RPL-lite style* (D1 in
+Decided 2026-12-02: *Selective Source Routing, RPL-lite style* (D1 in
 =doc/architecture.org=). Every node registers its parent with the gateway
 (Route Register), the gateway writes the path into each downlink to one node
 (Next Hop Address IEs); unknown destination or a Route Error: flooding down
@@ -385,13 +384,13 @@ and a class written only in the configuration — a mains node on random
 access that always listens — works in the simulator and on the boards
 without a new firmware.
 
-*Block 2026-12-02 (with the part length of 4.6; the user: “yes go”).* Reworked
-twice the same day. A first build had a fixed table of four classes — the
-user: “that is hard-coded, for an open stack very bad”. A second had
-AirtimePolicies with built-in =battery=, =router_parent=, =listening=,
-=random_access= and the same selection on gateway and node — the user:
-“Battery is not something DECT NR+ has”, and “the nodes define the policies?”.
-Decided by the user 2026-12-02: *the network decides, the node follows; the
+*Block 2026-12-02 (with the part length of 4.6).* Reworked twice the same
+day. A first build had a fixed table of four classes: hard-coded, wrong for an
+open stack. A second had AirtimePolicies with built-in =battery=,
+=router_parent=, =listening=, =random_access= and the same selection on
+gateway and node: a power source is not something DECT NR+ has, and the nodes
+must not define the policies.
+Decided 2026-12-02: *the network decides, the node follows; the
 gateway is the network app; routers get the policies from the gateway.* - *A
 link in the standard's terms* (=struct onrp_airtime_link=): Repetition and
 Length of the Resource Allocation (6.4.3.3; Repetition 0: none, random access
@@ -413,8 +412,8 @@ Power Const, by the fleet table: no allocation, always listening), else
 =GatewayStatus.airtime= (first status after connecting, after a new report),
 the Network page lists each policy with its gateways and tunable fields
 (=GET /api/network/airtime=); the hand-kept list in the cloud is gone. -
-*Routers* (the user: “routers should receive the policies from the gateway”;
-how: proposed by Claude, built with the mesh routing): a router admits a new
+*Routers* (they get the policies from the gateway; built with the mesh
+routing): a router admits a new
 child with =default=, reports its facts upward, the gateway decides, the
 router changes the link by Reconfiguration. - *Node:*
 =mac power battery|mains|default= sets its Power Const. - *Part length (from
@@ -491,17 +490,16 @@ for the 3-door retransmission.
 
 *** 4.5 Multi-hop
 Builds on 4.2 and 4.3a / 4.3b. *The design is =doc/stack/mesh.org=*, decided
-point by point with the user on 2026-12-03 (“it's not only about PT/FT, its
-also about forming the mesh and healing it”; how fast and how large “should be
-configurable, different use cases have different requirements”); its rules are
+point by point on 2026-12-03 (not only PT and FT: forming the mesh and healing
+it; how fast and how large is configurable, use cases differ); its rules are
 binding in =doc/architecture.org=: E1 (routers are appointed by their parent,
 not every node routes), L1 (no loops), H1 (a lost parent), F1 (a cell changes
 its channel without a break), Q1 (QoS 0 / 1), A1 (cost; the stack knows no
 power source), J2 (joining open in a gateway's whole tree), D1 (downlink).
-Order of work, decided by the user: the design, then the simulator, then
+Order of work, decided: the design, then the simulator, then
 boards.
 
-What was read for it, after the user asked for it: Contiki-NG's RPL-lite, the
+What was read for it: Contiki-NG's RPL-lite, the
 earlier product's firmware (parent choice, transmit power, QoS and the events'
 outbox), ETSI's evaluation report, a 2026 study of DECT NR+ topology
 construction, Thread, and the patents on electing routers
@@ -516,9 +514,9 @@ its children follow only the router (T2). A parent change does not move the
 router's frames. - *Forwarding:* up towards the sink hop by hop (-5 5.2.8.2),
 down by source routing (D1, -5 5.2.8.3) with flooding as the fallback. -
 *Router hardware:* the second Thingy:91 X (its own J-Link 823001637), on USB
-power (the user 2026-12-03: “use one of the thingy as router”).
+power.
 
-Steps, proposed by Claude 2026-12-03 — four cycles (a+b, c+d, e+f, g); a to
+Steps (2026-12-03) — four cycles (a+b, c+d, e+f, g); a to
 f are proven in the simulator, one scenario per case of =doc/stack/mesh.org=
 section 15, each with numbers; g is the boards.
 
@@ -556,13 +554,13 @@ section 15, each with numbers; g is the boards.
   choice by it; the mesh keys (=mesh.routers_per_parent=,
   =mesh.router_max_cost=, =mesh.cost=, =mesh.router_idle_s=; the first never
   above =assoc.max_children=, checked at validation and build); the
-  appointment and its re-association; idle routers giving the role back (the
-  user's choice b); a router's channel off the channels near it. “30 in one
+  appointment and its re-association; idle routers giving the role back; a
+  router's channel off the channels near it. “30 in one
   room”, 2 / 3 / 4 per parent: every router gives the role back, all 29 stay
   with the gateway. “30 over a hall”: 2 routers remain, both serving, every
   node with a parent, 3 levels, 348 / 348 reports in 2 min. Every test checks
   rule T3 (no overlap, nothing late, no window refused). “Route for me”
-  without a name (the user's “1a”): a node out of every router's range, a
+  without a name: a node out of every router's range, a
   member near it that may route — it joins that member's new cell 44.5 s
   after its start (11 asks, its reports over 2 hops); without such a member it
   asks on and nothing else changes; a pledge's ask makes a router only while
@@ -573,7 +571,7 @@ section 15, each with numbers; g is the boards.
   simulator's app has it: “spare”). Dropped: routers reporting their child
   count — at its limit a parent waits until an idle router gives the role
   back (section 17 of the design).
-- *4.5c Healing (L1, H1, T3 a–c).* In two cycles (the user 2026-12-04):
+- *4.5c Healing (L1, H1, T3 a–c).* In two cycles:
   - *4.5c-1 Losing and finding a parent.* “No route” at once; the four loop
     rules; the hold (=mesh.orphan_hold_s=) with “memory full” (RD Status IE)
     and the release after it; two backups from the last search; pauses that
@@ -590,13 +588,13 @@ section 15, each with numbers; g is the boards.
     claimed frames), when to move (=mesh.move_gain=, =mesh.move_after_s=), the
     move keeping the cell. Done when: a stale cost forced by hand and two
     equal parents under a noisy signal give their numbers. First, from
-    4.5c-1's numbers (the user 2026-12-04, “ok”): the lost parent's channel
+    4.5c-1's numbers: the lost parent's channel
     right after the backups' in every pass, taken at once — a gateway
     restart of 10 s: its router back after 25 s instead of 46; of 60 s: 62 s
     instead of 84. *Done (simulator, 2026-12-04):* a router keeps receiving
-    its parent's beacons (CB_M 0, the user: “yes”) — “no route” two routers
-    down 1.4 s behind the first, without traffic; only routers look around
-    (the user: “yes”); a better parent (16 against 18) taken after 950 s,
+    its parent's beacons (CB_M 0) — “no route” two routers
+    down 1.4 s behind the first, without traffic; only routers look around;
+    a better parent (16 against 18) taken after 950 s,
     once, nothing lost; two equal parents under fading ±6 dB never traded in
     30 min. The stale cost became “its own uplink back”: a loop cannot come
     from looking around (a node below shows the router's cost plus 8 a hop,
@@ -606,7 +604,7 @@ section 15, each with numbers; g is the boards.
     block's DL part, claims across frame edges, a re-plan's last-minute scan,
     a move's queued SDUs kept (=doc/stack/dlc.org=). *4.5c-1 done (simulator,
     2026-12-04):* “no route”, the loop rules, the hold and its release,
-    “memory full”, backups, pauses; rule N1 (the user: “draw, don't align”)
+    “memory full”, backups, pauses; rule N1 (draw, don't align)
     — a router's beacon frame, frame offset and door drawn from its ID, the
     search's channel, ask and pauses at random; a new router's 2 s scan per
     channel (a hall's far end had been cut off by cousins on one channel); a
@@ -626,7 +624,7 @@ section 15, each with numbers; g is the boards.
     last of it: the door's window opening into a claim, the router's HARQ grid
     drifting without a parent, its kept uplinks flushed at re-association, a
     restarted cell stopped by the old one's let-go.
-- *4.5n The stack node.* Decided by the user 2026-12-04: developers work on
+- *4.5n The stack node.* Decided 2026-12-04: developers work on
   the app code only; whatever a new app would copy from an existing one
   belongs in the stack — general enough for other use cases ("simple for
   the developer, but not simpler than needed"), entered through hooks
@@ -651,11 +649,11 @@ section 15, each with numbers; g is the boards.
     simulator's random numbers move and showed a gap in E1: a node out of
     range asked, the router made for it gave the role back after 300 s
     before the asker's next pass (pauses up to 600 s), a second was made —
-    joined after 232 s. Fixed by the user's choice “a”: a router made on
+    joined after 232 s. Fixed: a router made on
     need (the route IE's Need bit) waits for its first child the longest
     search pause and two passes; now one router, joined after 154 s; the
     hall judged after 15 min (three such routers give back at 840 s and
-    960 s). Decided by Claude: a member keeps its data flow (CVG sequence
+    960 s). A member keeps its data flow (CVG sequence
     numbers, the SDUs it holds) across parents; only the sink starts a
     child's flow anew when that child associates with it
     (=doc/stack/node.org=). 245 tests pass.
@@ -664,7 +662,7 @@ section 15, each with numbers; g is the boards.
     *Built 2026-12-04.* The core posts its hooks as events: the simulator
     runs them at once (its numbers unchanged), Zephyr's environment
     (=<onrp/node_zephyr.h>=) queues them for the node's thread — the radio
-    never waits for a hook, so no time limit (Claude). The MAC's Zephyr
+    never waits for a hook, so no time limit. The MAC's Zephyr
     shell runs instances on /ports/ under the node's one lock; the radio
     comes up in the role's profile; keys and own cost in =mac/keys=,
     =mac/cost=. The node holds one MAC instance (38 KB) unless built to
@@ -712,8 +710,7 @@ section 15, each with numbers; g is the boards.
   for me” (4.5b); a router sealing to each child with the Key Index that child
   uses; configuration changes reaching routers. Done when: a downlink over 3
   hops, a join two hops away (open: yes, closed: no), a key change and a
-  setting change with routers in the tree. In three cycles (Claude,
-  2026-12-04):
+  setting change with routers in the tree. In three cycles:
   - *4.5d-1 Downlink over hops.* The Source Routing IE (-4 6.4.3.16): the
     gateway's in its beacons, a router's with its own ID one hop further (its
     parent's copied past the hop limit), to a leaf in its Association
@@ -755,7 +752,7 @@ section 15, each with numbers; g is the boards.
   - *4.5d-3 Keys and settings with routers.* A key change and a setting change
     reaching every node through routers; a router seals to each child with
     that child's Key Index. Done when: both with routers in the tree, no link
-    lost. In three parts (the user's decisions 2026-12-05, C2 and K2):
+    lost. In three parts (decided 2026-12-05, C2 and K2):
     - *4.5d-3a Settings as structures* (built 2026-12-05, bench open).
       =MacConfig= (protobuf, numbered,
       nested like =struct onrp_mac_cfg=) replaces every name / value list:
@@ -765,9 +762,7 @@ section 15, each with numbers; g is the boards.
       policies by number. Done when: the operator changes a setting in the
       UI and the gateway runs it; the report shows the same; no setting name
       on any link.
-    - *4.5d-3b + 4.5d-3c + 4.5g in one cycle* (the user 2026-12-05: “do
-      we make too small steps?” — merged; keys and settings share one
-      mechanism, and one flash tests all that is open on the boards). The
+    - *4.5d-3b + 4.5d-3c + 4.5g in one cycle*. The
       join server's Parameter Update carries what a node lacks, repeated
       until it answers: the next key pair (hold, do not seal), the switch
       (seal with it), the network's =MacConfig= (in the configuration map,
@@ -787,9 +782,7 @@ section 15, each with numbers; g is the boards.
         same path); the node checks it, keeps it (=mac/cfg=, as protobuf:
         only what differs from its build) and runs it on both instances; a
         refused one is answered 4.00 and not sent again. Its size: at most
-        =ONRP_MAC_CFG_NODE_MAX= octets so that an update fits one message
-        (Claude 2026-12-05: about 40 changed fields; more belongs in the
-        settings file) — the gateway reports the limit, the cloud refuses a
+        =ONRP_MAC_CFG_NODE_MAX= octets so that an update fits one message — the gateway reports the limit, the cloud refuses a
         larger change. Done when: a change reaches a router and its cell
         follows, in the simulator and on the bench.
       - *4.5g Boards* (below) in the same cycle.
@@ -833,7 +826,7 @@ section 15, each with numbers; g is the boards.
   restart.
 
 *** 4.6 MCS and packet length
-The user 2026-12-02: “our payload is definitely too small”. At MCS2 with a
+2026-12-02: the payload per block is too small. At MCS2 with a
 2-subslot part an uplink transport block of 57 octets carries 26–28 octets of
 payload: MAC 10 (header, sequence, multiplexing header, MIC), DLC / CVG 19
 (=doc/stack/dlc.org=). The levers here: a longer part per policy
@@ -846,15 +839,14 @@ MCS1 with 2 subslots leaves 14 octets of application payload up and 7 down per
 PDU (4.3a, =doc/stack/dlc.org=); MCS2 was the default from 4.3c on (decided
 2026-11-29).
 
-*Decided by the user 2026-12-03:* about 180 octets of payload in one block as
+*Decided 2026-12-03:* about 180 octets of payload in one block as
 the target, and *MCS3 with parts of 4 subslots* as the default for everything
 the MAC sends (=radio.mcs= 3, the stack's =default= and the gateway's
 =battery=, =router=, =listening= with length 4): a 209-octet transport block,
 180 octets of payload up, 173 down. MCS3 (16-QAM 1/2) needs a few dB more than
 MCS2 (QPSK 3/4) for the same loss, so less range; the bench links have 24–27
 dB SNR (diagnostics 2026-12-02). One =radio.mcs= for beacons, association and
-data: a node that hears the network can carry its data. Built 2026-12-03
-(proposed by Claude): - =rach.length_slots= 4: a door of 8 subslots, so a link
+data: a node that hears the network can carry its data. Built 2026-12-03: - =rach.length_slots= 4: a door of 8 subslots, so a link
 without an allocation sends 4-subslot parts by random access (half the
 door). - The frame map counts the guard after the door as door (=fmap.c=):
 with the door ending on a block boundary (8–15), the FT's Association
@@ -868,8 +860,8 @@ block fits 256 octets: at MCS3 that is 4 (the dev network's
 (=cfg_firmware()=) run in =test_net_data.c= (180 / 173 in one PDU; 250 octets
 in 2 segments either way: mains 1.9 s up / 2.9 s down, battery 4.9 s / 17.4 s)
 and =test_airtime.c= (a listening node, 150 octets up by random access and
-down, one PDU each). Still open here: the range per MCS measured, the power of
-the longer parts on the battery Thingy, link adaptation. - *Measure:* packet
+down, one PDU each). Still open here: the range per MCS measured, link
+adaptation (the power of the longer parts: section 8). - *Measure:* packet
 loss over distance / attenuation per MCS (1–4) and per length (2, 4, 8
 subslots), DK and Thingy, at the same TX power. TS 103 636-2 Table 7.2-1 gives
 one reference sensitivity (−99.7 dBm), not one per MCS. - *Choose:* default
@@ -951,20 +943,18 @@ opens a Local window of =join.window_s=, like =join open=. Bench: a pledge
 finds the gateway only in the window.
 
 *** 4.10 One settings file: what a running network cannot change
-Decided by the user 2026-12-03, after =radio.mcs= turned out to be settable
-from the cloud, the shell and the API: - “Every change to a network which
-breaks communication should not be possible from the Web UI or dynamic in code
-— an open stack has to be dummy proof.” Values like the MCS are set before
-compiling. Rule C2 (all timings and options at runtime) is narrowed to that
-(=doc/architecture.org=). - *One file* for all settings of a network (the user:
-“we spoke of ONE file”): the network's, the gateway's (radio and host), the
+Decided 2026-12-03, after =radio.mcs= turned out to be settable
+from the cloud, the shell and the API: - A change to a network that breaks
+its communication is not possible from the Web UI or in running code. Values
+like the MCS are set before compiling. Rule C2 (all timings and options at runtime) is narrowed to that
+(=doc/architecture.org=). - *One file* for all settings of a network: the network's, the gateway's (radio and host), the
 nodes' and their apps'. Every firmware build takes its part from it and stops
 without it. - *Network ID:* not fixed. The file gives the initial one; the
 cloud (or later a local web page on the gateway) sets it as today (=!F=). -
 *Buffer sizes* in the file too. - *Nodes* read their part of it (their own and
 their app's settings); the network's settings still reach them over the air,
 so a node that joins another network follows that one. - *The master file for
-all settings* (the user, same day: “much easier for a user of the stack”):
+all settings*:
 besides the fixed ones it holds the initial value of everything changeable at
 runtime (Network ID, channel, report interval, every MAC timing) and the
 gateway's own settings. The stack defines what exists (name, safe range,
@@ -980,7 +970,7 @@ explained in one header, out of the =.c= files. - *App settings* (a Thingy's
 report interval) are the app's, not the stack's: in the same file; the stack
 never reads them.
 
-How (proposed by Claude): - *File:* =firmware/conf/<name>.conf=, Kconfig lines
+How: - *File:* =firmware/conf/<name>.conf=, Kconfig lines
 (=CONFIG_…=…=), selected by =NETWORK=<name>= (command line or =.makelocal=).
 Every =make … config= stops without it, and each build checks it again (the
 stack's CMake for radio and node, the host's for the host): no settings file,
@@ -1015,13 +1005,12 @@ Association Request (RD Capability IE, TS 103 636-4 6.4.3.5); the FT gives a
 link within them or rejects. The node sends its Association Request at the MCS
 of the FT's beacons (every PLCF names its MCS), then at the MCS the
 Association Response names (the OpenNR+ airtime IE gets the MCS next to the
-length; decided by the user 2026-12-03): 4.6's per-link MCS later only changes
+length; decided 2026-12-03): 4.6's per-link MCS later only changes
 that value. Part length and door come as today (Association Response, RACH
 IE), the Network ID at join. - *The other runtime keys* are checked one by
 one: can any value in its range break communication? Then the range is
 narrowed or the key moves into the file. Known so far: =radio.tx_power_dbm=
-(−40 dBm is allowed; stays at runtime with a safe range, decided by the user
-2026-12-03), =keepalive.forget_after= (1: a node is dropped after one missed
+(−40 dBm is allowed; stays at runtime with a safe range, decided 2026-12-03), =keepalive.forget_after= (1: a node is dropped after one missed
 keep-alive), the channel (every node searches again; like the Network ID an
 initial value in the file that the cloud can change, within the band). - *The
 cloud* shows the fixed settings read-only: the gateway reports them in its
@@ -1055,10 +1044,10 @@ in one message (2 / 1 blocks), the rounds between 50–52 octets in one block
 =airtime.listening.length=: the radio skipped it as unknown. Still open: the
 cloud takes the keys, values and ranges from the gateway's report instead of
 its copy (=MAC_CONFIG_DEFAULTS=); the stack's own constants into one header
-(next block, decided by the user 2026-12-03).
+(next block, decided 2026-12-03).
 
-*4.10b The cloud from the gateway* (started 2026-12-03, the user: the cloud
-keeps no copy; how: proposed by Claude): - The radio sends its settings after
+*4.10b The cloud from the gateway* (started 2026-12-03; the cloud keeps no
+copy): - The radio sends its settings after
 every =!V= in =!S= frames (link version 7): the file's name and the fixed
 settings, then every runtime key — its value from the file, the running one,
 its safe range, for a coded key its allowed values — and the airtime
@@ -1333,10 +1322,10 @@ Results with their date go into =doc/gateway/=.
 Done when: the report is written.
 
 *** 6.2 Diagnostics on command
-Decided by the user 2026-12-02: a command with a time lets the network and all
+Decided 2026-12-02: a command with a time lets the network and all
 its nodes send diagnostics, everything we can get; for the complete network,
 periodically, kept 7 days in the cloud with a JSON download. Before 6.1 (the
-24 h run reads them) and 6.3 (the UI shows them). How, proposed by Claude: -
+24 h run reads them) and 6.3 (the UI shows them). How: -
 *The command* (=onrp.diag.DiagCommand=: seconds, 0 stops; interval): the
 operator starts it in the UI for the whole network. The cloud sends it to
 every gateway (=tb/<gw>/diag/cmd=) and to every node (=DeviceCommandFrame=
@@ -1382,9 +1371,8 @@ Bench 2026-12-02 (10 min, every 30 s): 20 rounds of every device, every
 section of each — host 20, radio 160 (two children), nodes 200 — and each
 device stopped by itself. But a node's round was about 200 octets in 5
 messages: 10 transport blocks of 26–28 octets of payload each, 25 s of the
-battery Thingy's allocations. The user: “We need really work on payload size”
-— decided: smaller diagnostics now, the payload per block with 4.6. Reworked
-the same day (proposed by Claude): a node packs its round into as few Reports
+low-power Thingy's allocations. Decided: smaller diagnostics now, the payload per block with 4.6. Reworked
+the same day: a node packs its round into as few Reports
 as fit, sends a full round every 10th and in between only what changed —
 =sync= (the moving values), =mac= / =system= when changed, counters as their
 rise; the cloud adds the rises up and marks rows =approx= after a missing
@@ -1396,10 +1384,9 @@ totals the cloud added up meet each full round, no row approximate; =mac= and
 =system= only in the full rounds.
 
 *** 6.3 The web UI for developers
-The user 2026-12-02: “the UI is terrible (from the whole network section). We
-will have here a lot of data”. 2026-12-03: “the complete web site is made for
-very technical people, not nice, not user friendly.” Decided by the user
-2026-12-03: - *For whom:* (future) OpenNR+ developers without any knowledge of
+2026-12-02: the network section of the UI does not hold the amount of data
+that will come. 2026-12-03: the whole site was made for very technical people
+and is not friendly to use. Decided 2026-12-03: - *For whom:* (future) OpenNR+ developers without any knowledge of
 the stack or of OpenNR+. The web is their base to make tests and to build
 their own products on. - *First screen:* statistics and information about the
 network. - *Mockups first*, five screens: Home, Devices (the list and one
@@ -1408,32 +1395,28 @@ settings in plain words), Problems. - *Look:* not the brand it has now (it
 follows another product): its icon and colour scheme go; a light look of its
 own. - *English only* (the German texts go).
 
-Decided by the user on the mockups, 2026-12-03: - *Nodes, not devices*, and
+Decided on the mockups, 2026-12-03: - *Nodes, not devices*, and
 *Gateways as a section of their own*. Navigation: Home, Nodes, Gateways,
 Network, Problems. - *The more information, the better*, for developers
 learning DECT NR+: a node's routing, link, MAC state, time sync, security and
 traffic; a gateway's radio (FT), channel choice, frame, host, the link between
 them, join server, cloud connection; each item explained, with its clause.
 Network tabs: Overview, Mesh, Traffic, Airtime, Settings, Security,
-Diagnostics. No drawing of the gateway's hardware (“it sits on the table”). -
-*Diagnostics are live only*: “show diagnostics data only when diagnostics is
-running, and not log it to files to get older logs etc. Only do realtime.” The
-statistics (Mesh, Traffic, a node's and a gateway's counters) show while a run
+Diagnostics. No drawing of the gateway's hardware. -
+*Diagnostics are live only*: the data is shown while diagnostics run; nothing
+is logged for later. The statistics (Mesh, Traffic, a node's and a gateway's counters) show while a run
 is on and are empty otherwise; nothing is stored, no download. This replaces
 6.2's “kept 7 days in the cloud with a JSON download”: the =diagnostics=
-table, its clean-up and =GET /api/diagnostics/export= go with 6.3 (how,
-proposed by Claude: the cloud keeps each device's latest round in memory, the
-page shows it as it comes). Claude's proposal of counters sent continuously
-with every reading: rejected (“too complicated”). - *Diagnostics On / Off*,
-“not a timeout etc.”: no duration, no time left, no extending. The interval of
-the rounds is a setting (asked “where can I set the diagnostics interval?”;
-proposed by Claude: in the settings file like the report interval, changed on
-Network › Settings).
+table, its clean-up and =GET /api/diagnostics/export= go with 6.3 (the
+cloud keeps each device's latest round in memory, the page shows it as it
+comes). Counters sent continuously with every reading: rejected, too
+complicated. - *Diagnostics On / Off*: no duration, no time left, no
+extending. The interval of the rounds is a setting (in the settings file like
+the report interval, changed on Network › Settings).
 
-The plan, proposed by Claude 2026-12-03 — three build cycles of two items
-each (6.3a+b, c+d, e+f); every cycle: cloud tests, typecheck, lint, the
-screens walked through in a browser, the user looks; the firmwares built when
-they are touched. Files ≤ 300 lines.
+The plan (2026-12-03) — three build cycles of two items each (6.3a+b, c+d,
+e+f); every cycle: cloud tests, typecheck, lint, the screens walked through
+in a browser and reviewed; the firmwares built when they are touched. Files ≤ 300 lines.
 
 *6.3a The base: look, shell, routes, English only* (frontend). - The look of
 the mockup: colour and type tokens, Inter and JetBrains Mono bundled from npm
@@ -1442,13 +1425,13 @@ small files per area (tokens, base, shell, tables, forms, cards). The old
 brand goes: its icon, colours, the per-gateway colour in the UI. - Sidebar:
 Home, Nodes, Gateways, Network, Problems; Docs links to =doc/= in the
 repository (a URL from the build's env, hidden without). - English only:
-i18next and both locale files go, the texts sit in the components (proposed by
-Claude: one language needs no keys). - Routes: =/=, =/nodes=, =/nodes/$id=,
+i18next and both locale files go, the texts sit in the components (one
+language needs no keys). - Routes: =/=, =/nodes=, =/nodes/$id=,
 =/nodes/add=, =/gateways=, =/gateways/$id=, =/gateways/add=,
 =/network/{overview, mesh, traffic,   airtime, settings, security, diagnostics}=,
 =/problems=. The old pages (devices, registered nodes, pending claims, join
 log, network) go; what they do moves into the new ones. The API keeps its
-paths (=/api/devices=); the UI says nodes (proposed by Claude). - Done when:
+paths (=/api/devices=); the UI says nodes. - Done when:
 every route renders in the new shell with its title and tabs, nothing of the
 old brand is left, =pnpm typecheck= / =lint= clean.
 
@@ -1460,7 +1443,7 @@ changes it, while on the command goes out again at once. - The wire stays
 (=DiagCommand {seconds, interval_s}=). On: the cloud sends 1 h and again every
 30 min, and tells a device heard without a command (as now); Off: 0. A device
 whose Off got lost, or whose cloud is gone, stops by itself within the hour,
-so no battery drains (proposed by Claude; not shown in the UI). - Live only:
+so no battery drains. - Live only:
 the cloud keeps each device's latest round in memory — per section the
 values, the counters as the totals =DiagTotals= adds up, the time of its last
 round, the rounds received. A migration drops the =diagnostics= table,
@@ -1518,7 +1501,7 @@ to check first.
 Not in 6.3: the frame log (needs a trace in the stack), counters for bytes and
 airtime used (stack), gateway pairing (2.7).
 
-Built 2026-12-03 (all six items in one cycle, the user: “do full 6.3”). Cloud:
+Built 2026-12-03 (all six items in one cycle). Cloud:
 =diagnostics/= live (=DiagLiveStore=, =DiagTell=: On as a 1-hour lease told
 again every 30 min, Off told again to one still reporting), migrations 0014 /
 0015 (the table and the window gone, =diag_on=),
@@ -1531,13 +1514,13 @@ gone), 123 backend tests (7 new). Host: =diag.interval_s= reported
 on the bench with the running firmware (2026-12-03): every device's live round
 in the UI 15 s after On; the interval changed to 20 s while on, every device
 then every 20 s; Off: in the 80 s after it the bus carried no diagnostics.
-Asked by the user on the screens: the content uses the window's width (no
+From the review of the screens: the content uses the window's width (no
 fixed 1200 px), table cells wrap. Bench 2026-12-03 with the host flashed: it
 reports =diag.interval_s= with the file's 30 s and its range 10–3600; 5 s and
 4000 s refused with the reason (shown in the UI); on, host, radio and both
 Thingys live within 25 s; off, nothing more.
 
-The first idea for the Network section (proposed by Claude, 2026-12-02), now
+The first idea for the Network section, now
 one part of it: tabs Overview (health, airtime used, errors), Links (one row
 per node: parent, policy, link in words, RSSI / SNR, last seen, T2, queued),
 Airtime (the policies, per gateway the frame map), Diagnostics (6.2's data
@@ -1546,8 +1529,7 @@ ranges, a pending-changes bar, the versions), Security (Network ID, join key,
 Key Index, rekey).
 
 ** 7 Software update
-Added 2026-12-02 at the user's request; the split into three tasks is Claude's
-proposal. The design is in =doc/architecture.org=: O1 (commit without a time),
+Added 2026-12-02, in three tasks. The design is in =doc/architecture.org=: O1 (commit without a time),
 R2 (one window for all children, given by unicast), M1 (each block once per
 hop), and the open point on the modem firmware.
 
@@ -1590,3 +1572,42 @@ reaches DK and Thingys (for example: the operator uploads the image to their
 own cloud, which sends it like 7.1; or only by cable).
 
 Done when: decided and recorded in =doc/architecture.org=.
+
+** 8 Low power
+Added 2026-12-07. What a node that
+sleeps costs was spread over the items it touched — the longer parts in 4.6,
+the cost of healing in 4.5 — and came up again with each of them. It is one
+subject with one tool (the power profiler, flag builds without UART, shell or
+logs: =doc/node/power.org=), so it has its own section; the other items do not
+carry power questions.
+
+The stack knows no battery (rule A1): it knows a node that sleeps between its
+slots — its airtime policy says how often it sends and listens — and a cost.
+“Low-power node” here means such a node; why it has to save power is its
+application's.
+
+*** 8.1 The floors
+Done 2026-11-27 (=doc/node/power.org=): 2.2 µA with the modem off, 2.0 mA with
+the DECT PHY activated and nothing scheduled (mfw-nr+ 2.0.0; Nordic: no lower
+mode planned). Every figure below is on top of the activated floor.
+
+*** 8.2 A low-power node in a running cell
+One report cycle (wake, uplink, the answer with T2), the keep-alive, the
+listening its policy asks for; each per period and per part length (2, 4 and 8
+subslots — the longer parts of 4.6). Done when: the table is in
+=doc/node/power.org= as average µA and mAh per year for the gateway's
+low-power policy, and the default part length is confirmed or changed by it.
+
+*** 8.3 What the mesh costs it when something happens
+A lost parent — the answers not received, the wait on a backup's channel, a
+full search pass, the association (=doc/stack/mesh.org= section 13, from
+4.5); following a channel change (4.5e: nothing but the announcement in an
+answer); a QoS 1 message repeated (4.5f: one uplink and one listen per
+repeat). Done when: each is measured once on a Thingy and written into
+=doc/node/power.org= with how often it may happen per day before it matters.
+
+*** 8.4 Below the activated floor
+The PHY deactivated between exchanges brings µA, at 40–80 ms to come back
+(Nordic). Decide whether the stack offers it and for which nodes: a node that
+is gone between its slots cannot be reached, and its time sync (T2) has to
+survive the gap. Not started; a decision first.

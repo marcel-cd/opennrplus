@@ -5,7 +5,7 @@
  * MAC core, FT: the background scan (TS 103 636-4 5.1.2). Each
  * candidate channel (chan.c) is measured for SCAN_MEAS_DURATION, one
  * frame (7.2) — a router's first scan for one Cluster Beacon period
- * (impl., decided by the user 2026-12-04: a frame does not see the
+ * (impl.: a frame does not see the
  * beacons of cells nearby, which come once in 1-2 s; two cells of other
  * branches on one channel had cut off the end of a hall, simulator
  * 4.5c). Each subslot by its highest RSSI-1 over the measurement (step

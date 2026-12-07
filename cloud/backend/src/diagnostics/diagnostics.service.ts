@@ -19,7 +19,7 @@ import { DiagLiveStore } from './diag-live.js';
 import { DiagTell } from './diag-tell.js';
 
 /**
- * Diagnostics On / Off, live only (plan 6.3b; the user 2026-12-03). The
+ * Diagnostics On / Off, live only (plan 6.3b). The
  * switch and the operator's interval live in the network row (on stays on
  * over a backend restart); the rounds only in memory (DiagLiveStore),
  * pushed to the UI as they come. Who is told what and when: DiagTell.

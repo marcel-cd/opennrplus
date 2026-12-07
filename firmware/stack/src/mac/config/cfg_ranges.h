@@ -20,8 +20,7 @@
 
 /* Safe since 4.10: a child is dropped after 3 silent UL periods at the
  * earliest, a link lost after 2 missed appointments; TX power 0..23 dBm
- * (Table 6.2.1-3a goes down to -40: a network of a few metres; decided
- * by the user 2026-12-03). */
+ * (Table 6.2.1-3a goes down to -40: a network of a few metres). */
 #define ONRP_CFG_RANGES(X)                                                                         \
 	X(RACH_EVERY_FRAMES, rach.every_frames, 1, 255)                                            \
 	X(RACH_CW_MIN_SIG, rach.cw_min_sig, 0, 7)                                                  \

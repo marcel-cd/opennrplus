@@ -4,8 +4,7 @@
 import { z } from 'zod';
 
 /**
- * Diagnostics, live only (plan 01 6.3b; decided by the user 2026-12-03:
- * "Diagnostics On / Off", "only do realtime"). While on, every gateway
+ * Diagnostics, live only (plan 01 6.3b). While on, every gateway
  * (radio, host) and every node reports a round every interval; the cloud
  * keeps each one's latest round in memory and pushes it (`diag:update`).
  * Nothing is stored.

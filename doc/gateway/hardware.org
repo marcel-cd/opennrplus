@@ -71,7 +71,7 @@ power symbols; nets that cross sheets are global labels.
   - /Who/: user (2026-11-28)
 ** Power
 - *5 V* from USB-C through a 3 A polyfuse (F101) and an overvoltage switch
-  (U105, TPS25200; added 2026-11-29, user's decision). The switch takes up to
+  (U105, TPS25200; added 2026-11-29). The switch takes up to
   20 V at its input, holds its output at 5.4 V and switches off above 7.6 V
   in; the regulators and load switches behind it allow 6 V at most. Current
   limit 2.4 A typical (R111 40.2 kΩ), below the fuse's 3 A hold current. EN is
@@ -88,7 +88,7 @@ power symbols; nets that cross sheets are global labels.
   level 13 (19 dBm) averages 235 mA, RX 47 mA (nRF9151 PS, DECT NR+ current
   table). For current measurements cut JP101 and put the ammeter on J101.
 - *Load-switch input capacitors:* C111 (U103) and C112 (U104), 1 µF at VIN
-  (added 2026-11-28, user's decision; value as recalled from TI's TPS22917
+  (added 2026-11-28; value as recalled from TI's TPS22917
   data sheet — confirm with the other TPS22917 values, see checks).
 - *VDD_GPIO_NRF* (U103, load switch from +3V3): the nRF's I/O supply. Nordic's
   hardware design guidelines require VDD_GPIO at least 6 ms after VDD/ENABLE
@@ -157,8 +157,8 @@ console go through the CP2105.
 - IO19 / IO20 :: - /Net/: MB_SCL / MB_SDA
   - /Use/: mikroBUS I²C, 4.7 kΩ pull-ups
 ** nRF9151 pins
-The pins differ from the nRF9151 DK setup: they were remapped (2026-11-28,
-user's decision) so the host-link tracks run straight. The SiP is rotated so
+The pins differ from the nRF9151 DK setup: they were remapped (2026-11-28) so the
+host-link tracks run straight. The SiP is rotated so
 its ANT side faces the left board edge; the side facing the ESP32 then carries
 P0.13–P0.19 and P0.08, and the host link follows the ESP32's pin order there.
 The console is on the DK's pins (side facing the bottom edge); the LEDs are on
@@ -311,7 +311,7 @@ lines, 149 parts; J401 and JP101 are copper only and excluded). Rules (user,
 fit, everything sold by Mouser or DigiKey.
 
 - *Checked 2026-11-28* with the BOM tools of Mouser and DigiKey (list uploaded
-  by the user): 51 of 58 different parts are in stock at one of them, and the
+  by hand): 51 of 58 different parts are in stock at one of them, and the
   BOM links each to a distributor that had it. Seven were in stock at neither.
   Three got equivalents that are in stock (47 µF: Samsung CL21A476MQYNNNE, 6.3
   V; 4.7 µF: Murata GRM155R60J475ME47D, 6.3 V; inductor: Murata
@@ -319,8 +319,7 @@ fit, everything sold by Mouser or DigiKey.
   datasheet). The other four were chosen by hand: 22 µF KEMET
   C0805C226M8PACTU, 1 µF KEMET C0402C105M9PAC (6.3 V; the two positions on 5
   V, C202 and C112, get the 10 V C0402C105K8PACTU), 10 µF Yageo
-  CC0603MPX5R5BB106 (6.3 V) and the diode Comchip CDBU0340-HF — all chosen
-  by the user. Numbers and the open parts: =bom-stock.org=.
+  CC0603MPX5R5BB106 (6.3 V) and the diode Comchip CDBU0340-HF. Numbers and the open parts: =bom-stock.org=.
 
 - *From Nordic's nRF9151 SMA DK BOM:* the ferrite BLM18SD220SN1D. The kit's 10
   µF, 4.7 µF and 1 µF parts were the first choice too, but had no stock at

@@ -179,8 +179,7 @@ CVG Ext 11 discarded (6.3.2 “shall”); a Security IE first: not handled.
     5.2.7.2). An SDU whose association ended (=flushed=, -4 5.8.6: the MAC's
     buffers go with it), or one the MAC refuses for want of an association,
     waits for the next one within its lifetime (4.5c-2: a router that moves or
-    loses its parent keeps what it queued; before, it was lost — Claude's,
-    2026-12-04). A PT gives its link up after =loss.max_missed= (3)
+    loses its parent keeps what it queued; before, it was lost). A PT gives its link up after =loss.max_missed= (3)
     occurrences without an answer, before =harq.max_retx= (3) is used up.
 - One PDU per link in the MAC at a time; the next when it is delivered :: - /Clause/:
     -5 4.3.3
@@ -397,8 +396,7 @@ routing 11 + CVG 6 (a later segment: CVG 8):
   - /In a later segment up / down/: 178 / 171
   - /PDUs for 100 octets up / down/: 1 / 1
 
-The MCS is 3 with parts of 4 subslots by default since 4.6 (decided by the
-user 2026-12-03: 180 octets of payload in one PDU; MCS2 with 2 subslots from
+The MCS is 3 with parts of 4 subslots by default since 4.6 (decided 2026-12-03: 180 octets of payload in one PDU; MCS2 with 2 subslots from
 4.3c, 2026-11-29), fixed in the settings file since 4.10
 (=CONFIG_ONRP_NET_MCS=, =CONFIG_ONRP_NET_PART_LEN=; =doc/stack/settings.org=);
 4.6 measures the range per MCS. MCS3 needs a few dB more than MCS2 for the
@@ -539,7 +537,7 @@ What the simulator cannot show: the host link, the host and the cloud, the
 real stacks. 4.3a ran on the boards 2026-11-29 (uplink text, report and 100
 octets in 5 segments up to the host; the cloud then rejected the report for
 its missing firmware field — fixed); 4.3c changes every octet on the air, so
-the same steps again. The user flashes (never the agent). Builds:
+the same steps again. Flashing is done by hand. Builds:
 =make -C firmware/gateway radio-build host-build=,
 =make -C firmware/node build BOARD=thingy=. Flash the *radio and the Thingy
 together* (new formats and MCS2 on both sides; an old one does not understand

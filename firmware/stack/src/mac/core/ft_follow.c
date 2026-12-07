@@ -154,7 +154,7 @@ void mac_ft_route_update(struct onrp_mac *mac, uint64_t now)
 	const struct onrp_mac *pt = ft->follow;
 
 	if (pt->pt.look.moving) {
-		return; /* its own move: the last cost meanwhile (4.5c-2, the user 2026-12-04) */
+		return; /* its own move: the last cost meanwhile (4.5c-2) */
 	}
 	bool up = pt->state == ONRP_MAC_STATE_SYNCED && pt->pt.as.state == ONRP_MAC_ASSOC_DONE;
 	uint16_t cost = up ? mac_pt_cost_through(pt, &pt->pt.ft, true) : ONRP_MAC_ROUTE_COST_NONE;

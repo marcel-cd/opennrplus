@@ -61,7 +61,7 @@ const SECTIONS: [string, string, string, string, string][] = [
   ],
 ];
 
-/** Diagnostics On / Off, live only (plan 6.3b; the user 2026-12-03). */
+/** Diagnostics On / Off, live only (plan 6.3b). */
 export function DiagnosticsTab() {
   const d = useDiagnostics().data;
   const change = useChangeDiagnostics();

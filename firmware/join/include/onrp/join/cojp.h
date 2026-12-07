@@ -76,8 +76,8 @@ int onrp_cojp_resp_decode(const uint8_t *in, size_t len, struct onrp_cojp_resp *
  *    one is dropped after the grace);
  *  - the network's MAC configuration {14: {2: onrp.cfg.MacConfig}}, at
  *    most ONRP_COJP_MAC_CFG_MAX octets so that the update fits one
- *    message (Claude 2026-12-05: about 40 changed fields; more belongs in
- *    the settings file).
+ *    message (about 40 changed fields; more belongs in the settings
+ *    file).
  * The member answers 2.04, or 4.00 for a configuration it refuses.
  */
 #define ONRP_COJP_MAC_CFG_MAX 160U

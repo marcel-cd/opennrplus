@@ -15,7 +15,7 @@ import { registryDeviceCode } from '../nodes/registry-code.js';
 /**
  * On is a DiagCommand for LEASE_S, told again every RENEW_MS while on: a
  * device whose Off got lost, or whose cloud is gone, stops by itself
- * within the hour, so no battery drains (plan 6.3b, proposed by Claude;
+ * within the hour, so no device keeps reporting for nothing (plan 6.3b;
  * the UI shows only On / Off). The wire stays 6.2's (`seconds`, 0 = off).
  */
 export const LEASE_S = 3600;

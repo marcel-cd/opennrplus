@@ -12,8 +12,8 @@
  *  - a hall (450 × 50 m, the radio reaches about 180 m): the tree grows
  *    level by level; no node is left without a parent;
  *  - in both, a router without a child for mesh.router_idle_s (300 s)
- *    gives the role back, its parent then makes routers on need only (the
- *    user's choice b): in the end every router has a child.
+ *    gives the role back, its parent then makes routers on need only: in
+ *    the end every router has a child.
  * Every node reports every 10 s; nothing may collide (T3).
  */
 

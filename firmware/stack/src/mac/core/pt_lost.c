@@ -13,8 +13,7 @@
  *  - The last parent's channel comes next, in every pass, taken at once
  *    as theirs: a parent that restarts (a gateway's update, a power cut)
  *    is back there, and a random place in the pass found it up to a pass
- *    later (simulator, gateway restart: 46 s for a 10 s outage; the user
- *    2026-12-04).
+ *    later (simulator, gateway restart: 46 s for a 10 s outage).
  *  - A pass that found nothing: the next one at once — it asks for a
  *    router in it (pt_ask.c) — then a pause of one pass, doubling each
  *    time up to mesh.search_pause_max_s (0: none), drawn between half and

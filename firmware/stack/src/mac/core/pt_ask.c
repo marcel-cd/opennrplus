@@ -3,8 +3,7 @@
 
 /*
  * MAC core, PT: "route for me" (plan 4.5b, rule E1; doc/stack/mesh.org
- * section 1, case 2, the user's choice "a" of 2026-12-03: an ask that
- * names nobody).
+ * section 1, case 2: an ask that names nobody).
  *
  *  - Without a parent: after a search pass that found no FT of its
  *    network, it asks in every later pass, on each channel right before
