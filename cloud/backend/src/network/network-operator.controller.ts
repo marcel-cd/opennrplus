@@ -60,7 +60,8 @@ export class NetworkOperatorController {
     @OperatorId() userId: string,
     @Body(new ZodValidationPipe(NetworkConfigChange)) change: NetworkConfigChange,
   ): Promise<NetworkConfigView & { gateways: number }> {
-    await this.settings.check(change);
+    const now = await this.network.config();
+    await this.settings.check(change, now.mac, now.macVersion + 1);
     const c = await this.network.changeConfig(change);
     await this.audit.record({
       gatewayId: null,

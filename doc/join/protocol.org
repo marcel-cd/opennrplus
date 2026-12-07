@@ -113,9 +113,14 @@ finished EDHOC.
 Both sides keep the OSCORE context of the join (plan 5.5, K2): the join
 server's =joined()= callback hands it over after the “ok”, the pledge's
 =onrp_pledge_oscore()= until its wipe. With it the join server sends a member
-the next MAC key pair (=onrp_member_update_request()=, POST =/j= ={2, 3, 15}=,
-=doc/cloud/cojp.org=); the member opens it (=onrp_member_update_serve()=), and
-its 2.04 goes back (=onrp_member_update_answer()=). The callers store the
+what it lacks (=onrp_member_update_request()=, POST =/j=, =doc/cloud/cojp.org=):
+a MAC key pair to hold, the switch to it, the network's MAC configuration —
+=onrp_member_plan()= decides which from the network's two Key Indexes and
+configuration version and the member's record (K2's three phases: hold while
+the next pair is handed out, switch once the gateways seal with it). The member
+opens it (=onrp_member_update_serve()=, its =take()= callback applies it), and
+its 2.04 — or 4.00 for a configuration it refuses — goes back
+(=onrp_member_update_answer()=). The callers store the
 context after every call that changed it — the sender's sequence number, the
 receiver's replay window — or a context that went back after a reset would
 repeat a nonce or take a replay (RFC 8613 B.1). A replayed update is refused.

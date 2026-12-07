@@ -25,6 +25,8 @@ enum {
 	K_CFG = 14,
 	K_KEY_INDEX = 15,         /* the MAC keys' Key Index (K2) */
 	KC_REPORT_INTERVAL_S = 1, /* inside cfg */
+	KC_MAC_CFG = 2,           /* inside cfg: onrp.cfg.MacConfig (4.5d-3c) */
+	K_SEAL = 16,              /* update: seal with K_KEY_INDEX now (K2) */
 	KQ_HW_MODEL = 15,         /* Join Request */
 };
 

@@ -84,9 +84,12 @@ void join_report_node(join_report_change_t change, const join_registry_entry_t *
 	n->hw_model = e->hw_model;
 	n->how = (onrp_cloud_JoinNode_How)e->how;
 	if (change != JOIN_REPORT_REMOVED) {
-		uint8_t k = join_osc_index(e->long_rd_id);
+		struct onrp_member_state st;
 
-		n->key_index = k == JOIN_OSC_NO_INDEX ? 0U : k;
+		/* The newest pair it holds (the cloud's switch waits for all). */
+		n->key_index = join_osc_state(e->long_rd_id, &st) && st.hold != ONRP_MEMBER_NONE
+				       ? st.hold
+				       : 0U;
 	}
 	send();
 	xSemaphoreGive(s_lock);

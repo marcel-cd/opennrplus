@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Each joined node's OSCORE context of its join and the Key Index of the
- * newest MAC pair it holds (plan 5.5, doc/architecture.org K2): NVS
- * namespace "joinosc", key "o<Long RD ID in hex>", the context as this
- * firmware lays it out (only the host reads it back). Written before
- * every message that uses it (the sender's sequence number, RFC 8613
- * B.1). The keys in it never reach the log.
+ * Each joined node's OSCORE context of its join and what it has (plan
+ * 5.5, 4.5d-3; doc/architecture.org K2, C1): the Key Index of the newest
+ * MAC pair it holds, of the one it seals with, the configuration version
+ * it runs. NVS namespace "joinosc", key "o<Long RD ID in hex>", the
+ * context as this firmware lays it out (only the host reads it back);
+ * version 1 had one Key Index (held and sealing, no configuration).
+ * Written before every message that uses it (the sender's sequence
+ * number, RFC 8613 B.1). The keys in it never reach the log.
  */
 
 #include <stdio.h>
@@ -18,13 +20,22 @@
 #include "join_priv.h"
 
 #define NS      "joinosc"
-#define REC_VER 1U
+#define REC_VER 2U
 
+typedef struct __attribute__((packed)) {
+	uint8_t ver;
+	uint8_t hold;
+	uint8_t seal;
+	uint32_t cfg_version;
+	uint8_t osc[sizeof(struct onrp_oscore)];
+} rec_t;
+
+/* Version 1: one Key Index. */
 typedef struct __attribute__((packed)) {
 	uint8_t ver;
 	uint8_t key_index;
 	uint8_t osc[sizeof(struct onrp_oscore)];
-} rec_t;
+} rec1_t;
 
 static nvs_handle_t s_nvs;
 static bool s_open;
@@ -42,7 +53,8 @@ esp_err_t join_osc_init(void)
 	return err;
 }
 
-esp_err_t join_osc_put(uint32_t long_rd_id, const struct onrp_oscore *o, uint8_t key_index)
+esp_err_t join_osc_put(uint32_t long_rd_id, const struct onrp_oscore *o,
+		       const struct onrp_member_state *st)
 {
 	static rec_t r; /* the join task's */
 	char key[8];
@@ -52,7 +64,9 @@ esp_err_t join_osc_put(uint32_t long_rd_id, const struct onrp_oscore *o, uint8_t
 		return ESP_ERR_INVALID_STATE;
 	}
 	r.ver = REC_VER;
-	r.key_index = key_index;
+	r.hold = st->hold;
+	r.seal = st->seal;
+	r.cfg_version = st->cfg_version;
 	memcpy(r.osc, o, sizeof(r.osc));
 	key_of(long_rd_id, key);
 	err = nvs_set_blob(s_nvs, key, &r, sizeof(r));
@@ -60,10 +74,14 @@ esp_err_t join_osc_put(uint32_t long_rd_id, const struct onrp_oscore *o, uint8_t
 	return err == ESP_OK ? nvs_commit(s_nvs) : err;
 }
 
-esp_err_t join_osc_take(uint32_t long_rd_id, struct onrp_oscore *o, uint8_t *key_index)
+esp_err_t join_osc_take(uint32_t long_rd_id, struct onrp_oscore *o,
+			struct onrp_member_state *st)
 {
-	static rec_t r;
-	size_t len = sizeof(r);
+	static union {
+		rec_t r;
+		rec1_t r1;
+	} u;
+	size_t len = sizeof(u);
 	char key[8];
 	esp_err_t err;
 
@@ -71,25 +89,27 @@ esp_err_t join_osc_take(uint32_t long_rd_id, struct onrp_oscore *o, uint8_t *key
 		return ESP_ERR_INVALID_STATE;
 	}
 	key_of(long_rd_id, key);
-	err = nvs_get_blob(s_nvs, key, &r, &len);
-	if (err == ESP_OK && (len != sizeof(r) || r.ver != REC_VER)) {
+	err = nvs_get_blob(s_nvs, key, &u, &len);
+	if (err == ESP_OK && len == sizeof(u.r) && u.r.ver == REC_VER) {
+		*st = (struct onrp_member_state){u.r.hold, u.r.seal, u.r.cfg_version};
+		if (o != NULL) {
+			memcpy(o, u.r.osc, sizeof(*o));
+		}
+	} else if (err == ESP_OK && len == sizeof(u.r1) && u.r1.ver == 1U) {
+		*st = (struct onrp_member_state){u.r1.key_index, u.r1.key_index, 0U};
+		if (o != NULL) {
+			memcpy(o, u.r1.osc, sizeof(*o));
+		}
+	} else if (err == ESP_OK) {
 		err = ESP_ERR_INVALID_VERSION;
 	}
-	if (err == ESP_OK) {
-		if (o != NULL) {
-			memcpy(o, r.osc, sizeof(*o));
-		}
-		*key_index = r.key_index;
-	}
-	memset(&r, 0, sizeof(r));
+	memset(&u, 0, sizeof(u));
 	return err;
 }
 
-uint8_t join_osc_index(uint32_t long_rd_id)
+bool join_osc_state(uint32_t long_rd_id, struct onrp_member_state *st)
 {
-	uint8_t k = JOIN_OSC_NO_INDEX;
-
-	return join_osc_take(long_rd_id, NULL, &k) == ESP_OK ? k : JOIN_OSC_NO_INDEX;
+	return join_osc_take(long_rd_id, NULL, st) == ESP_OK;
 }
 
 void join_osc_remove(uint32_t long_rd_id)

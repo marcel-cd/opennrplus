@@ -100,6 +100,12 @@ blocks, 25 s of a battery node's 2.5 s allocations.
   - /Host/: —
   - /From/: =onrp_mac_child_info=: IDs, Power Const, FT Mode, policy, link,
     link security, pledge, allocation, last seen, RSSI-2, SNR, T2, queued
+- =cell= :: - /Node/: a router (plan 4.5g)
+  - /Radio/: —
+  - /Host/: —
+  - /From/: the router's FT, as =mac= is its PT's: its children, its
+    channel, joining; sent when it changed. Its parent is =mac.ft_long_id=:
+    the cloud draws the tree from that (Network › Mesh)
 - =host= :: - /Node/: —
   - /Radio/: —
   - /Host/: yes

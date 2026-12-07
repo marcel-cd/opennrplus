@@ -8223,6 +8223,9 @@ export namespace onrp {
             /** Report sync. */
             sync?: (onrp.diag.Sync.$Properties|null);
 
+            /** Report cell. */
+            cell?: (onrp.diag.MacState.$Properties|null);
+
             /**
              * Creates a new Report instance using the specified properties.
              * @param [properties] Properties to set
@@ -8339,6 +8342,9 @@ export namespace onrp {
 
                 /** Report sync */
                 sync?: (onrp.diag.Sync.$Properties|null);
+
+                /** Report cell */
+                cell?: (onrp.diag.MacState.$Properties|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -13342,6 +13348,9 @@ export namespace onrp {
             /** Settings appMax. */
             appMax?: (onrp.settings.AppConfig.$Properties|null);
 
+            /** Settings nodeMacConfigMax. */
+            nodeMacConfigMax: number;
+
             /**
              * Creates a new Settings instance using the specified properties.
              * @param [properties] Properties to set
@@ -13461,6 +13470,9 @@ export namespace onrp {
 
                 /** Settings appMax */
                 appMax?: (onrp.settings.AppConfig.$Properties|null);
+
+                /** Settings nodeMacConfigMax */
+                nodeMacConfigMax?: (number|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];

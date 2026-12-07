@@ -270,4 +270,7 @@ message Report {
   Child     child     = 16;
   HostDiag  host      = 17;
   Sync      sync      = 18;
+  // A router's FT, its cell (plan 4.5g): its children, its channel. The
+  // node's parent is mac.ft_long_id.
+  MacState  cell      = 19;
 }

@@ -96,6 +96,11 @@ TB_EVENT_GLOBAL(NETCFG, JOIN);
  * 5.5). The join server hands the newest pair to its nodes. No payload. */
 TB_EVENT_GLOBAL(NETCFG, KEYS);
 
+/* NETCFG_MAC — emitted by net_config when the MAC configuration of the
+ * cloud's NetworkConfig changed (plan 4.5d-3c): the join server hands it
+ * to every node. No payload. */
+TB_EVENT_GLOBAL(NETCFG, MAC);
+
 /* ROSTER_CHANGED — emitted by device_roster after it took a roster from
  * the cloud (the joined nodes, the ones the cloud decided on; plan
  * 3.4d1). The join server drops the nodes the cloud released or blocked.

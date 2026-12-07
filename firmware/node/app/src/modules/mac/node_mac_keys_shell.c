@@ -173,3 +173,55 @@ int node_mac_cmd_auto(const struct shell *sh, size_t argc, char **argv)
 		    node_mac_have_keys() ? "" : " (no keys: nothing starts at boot)");
 	return 0;
 }
+
+int node_mac_cmd_route(const struct shell *sh, size_t argc, char **argv)
+{
+	if (argc == 2) {
+		bool on = strcmp(argv[1], "on") == 0;
+
+		if (!on && strcmp(argv[1], "off") != 0) {
+			shell_error(sh, "mac route on|off");
+			return -EINVAL;
+		}
+
+		int err = !IS_ENABLED(CONFIG_ONRP_NODE_ROUTING) ? -ENOTSUP
+								: node_mac_store_route_set(on);
+
+		if (err) {
+			shell_error(sh, "not stored (%d)%s", err,
+				    err == -ENOTSUP ? ": a build without CONFIG_ONRP_NODE_ROUTING" : "");
+			return err;
+		}
+		shell_print(sh, "routing %s from the next restart", on ? "on" : "off");
+		return 0;
+	}
+	shell_print(sh, "routing %s (stored: %s)", node_mac_node()->cfg.may_route ? "on" : "off",
+		    node_mac_store_route() ? "on" : "off");
+	return 0;
+}
+
+int node_mac_cmd_ignore(const struct shell *sh, size_t argc, char **argv)
+{
+	if (argc == 2) {
+		char *end = NULL;
+		unsigned long id = strcmp(argv[1], "off") == 0 ? 0UL : strtoul(argv[1], &end, 16);
+		int err;
+
+		if (id > UINT32_MAX || (end != NULL && *end != '\0')) {
+			shell_error(sh, "mac ignore <Long RD ID, hex>|off");
+			return -EINVAL;
+		}
+		err = node_mac_store_ignore_set((uint32_t)id);
+		if (err) {
+			shell_error(sh, "not stored (%d)", err);
+			return err;
+		}
+	}
+	if (node_mac_store_ignore() == 0U) {
+		shell_print(sh, "no FT ignored");
+	} else {
+		shell_print(sh, "FT 0x%08x ignored: never this node's parent (development)",
+			    node_mac_store_ignore());
+	}
+	return 0;
+}

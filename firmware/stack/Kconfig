@@ -31,9 +31,14 @@ config ONRP_PHY_NRF91_EVT_QUEUE_LEN
 
 config ONRP_PHY_NRF91_THREAD_STACK_SIZE
 	int "Event thread stack size"
-	default 2048
+	default 6144 if ONRP_NODE_ROUTING
+	default 3072
 	help
-	  The instance's event callback runs on this stack.
+	  The instance's event callback runs on this stack: the MAC core —
+	  building and sealing an association PDU takes about 1.3 KiB —
+	  and, on a router, the data it passes on from its PT to its FT
+	  (plan 4.5g: 3 KiB overflowed on the bench). `kernel thread stacks`
+	  shows what it used.
 
 config ONRP_PHY_NRF91_THREAD_PRIORITY
 	int "Event thread priority"
@@ -133,6 +138,14 @@ menuconfig ONRP_NODE
 
 if ONRP_NODE
 
+config ONRP_NODE_ROUTING
+	bool "The node may route: two MAC instances on the radio multiplexer"
+	help
+	  A member that may route (onrp_node_cfg.may_route; rules E1, T3;
+	  plan 4.5g) runs a PT towards its parent and an FT for its
+	  children on one radio (onrp/phy/mux.h): about 38 KB more RAM.
+	  Off: a leaf or a sink only.
+
 config ONRP_NODE_STORE
 	bool "Keep the MAC keys and the own cost in flash"
 	depends on SETTINGS
@@ -146,6 +159,7 @@ config ONRP_NODE_JOIN
 	bool "Join a network: EDHOC and CoJP over the join link"
 	default y
 	depends on ONRP_NODE_STORE && ONRP_JOIN
+	select ONRP_MAC_CONFIG_PB
 	help
 	  The node joins (onrp/node_join.h; rules J1, J2, K1;
 	  doc/join/protocol.org): as a pledge on a join link, EDHOC and CoJP
@@ -167,6 +181,22 @@ config ONRP_NODE_JOIN_STACK_SIZE
 config ONRP_NODE_THREAD_STACK_SIZE
 	int "Stack of the node's thread (the app's hooks run on it)"
 	default 2048
+
+config ONRP_NODE_MAC_WQ_STACK_SIZE
+	int "Stack of the node's MAC work queue (its instances' timers)"
+	default 6144 if ONRP_NODE_ROUTING
+	default 3072
+	help
+	  The MAC instances' timers run on the node's own work queue, not
+	  on Zephyr's system one: their stack is the stack's to size. A
+	  router passes data on from them too (plan 4.5g).
+
+config ONRP_NODE_MAC_WQ_PRIORITY
+	int "Priority of the node's MAC work queue"
+	default -1
+	help
+	  Cooperative, below the radio's event thread (-4): the timers'
+	  radio-timed work, as on the system work queue before.
 
 config ONRP_NODE_THREAD_PRIORITY
 	int "Priority of the node's thread"

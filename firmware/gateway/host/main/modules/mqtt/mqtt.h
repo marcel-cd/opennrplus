@@ -23,8 +23,9 @@ bool      mqtt_is_connected(void);
 
 /**
  * Publish JSON to "tb/{gw}/<suffix>" where {gw} = CONFIG_ONRP_GW_CODE.
- * Returns the esp-mqtt msg_id, or -1 if not connected / topic overflow.
- * QoS 1, retain=0, no ACK awaited.
+ * Copied and queued, never waiting on the network (mqtt_pub.c): 0, or -1
+ * if not connected, too long or the queue is full. QoS 1, retain=0, no
+ * ACK awaited.
  *
  * `len = 0` means strlen(json_payload).
  *

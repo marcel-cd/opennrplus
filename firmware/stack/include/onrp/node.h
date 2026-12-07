@@ -158,6 +158,7 @@ struct onrp_node {
 	bool linked;  /* a member: associated */
 	bool pledge;  /* this (or the last) start was a pledge's */
 	uint8_t own_cost;
+	uint32_t ignore_ft; /* development: onrp_node_ignore_ft() */
 	const struct onrp_node_svc *svc; /* the stack's own service (the join) */
 	/* MAC keys by Key Index (S1, K2): up to two pairs, one seals. */
 	struct {
@@ -213,7 +214,8 @@ int onrp_node_status(struct onrp_node *n, struct onrp_node_status *st);
  * the next start; the data service starts anew. -EBUSY running. */
 int onrp_node_identity_set(struct onrp_node *n, uint32_t long_id, uint32_t network_id);
 /* New settings (onrp_mac_cfg_validate(); *why the reason), to the
- * running instances at once (onrp_mac_config_set()). */
+ * running instances at once (onrp_mac_config_set()), and kept across a
+ * restart (Zephyr: "mac/cfg", what differs from the build). */
 int onrp_node_settings_set(struct onrp_node *n, const struct onrp_mac_cfg *cfg, const char **why);
 /* MAC keys (S1, K2) by Key Index 0..3, up to two pairs, kept across
  * restarts. Set: a pair opened from now on — it replaces the one under
@@ -236,6 +238,10 @@ struct onrp_node_key_info {
 int onrp_node_keys_info(struct onrp_node *n, unsigned int i, struct onrp_node_key_info *out);
 /* A member's own cost (rule A1); kept across restarts. */
 int onrp_node_cost_set(struct onrp_node *n, uint8_t cost);
+/* Development (plan 4.5g): an FT (Long RD ID) the member never takes as
+ * its parent — boards on one desk all hear each other; 0: none. Not kept
+ * across restarts (the app's). */
+int onrp_node_ignore_ft(struct onrp_node *n, uint32_t long_id);
 /* A member: Power Const in its Association Requests (-4 6.4.2.4), from
  * its next association. Why (a battery, say) is the app's. */
 int onrp_node_power_constrained_set(struct onrp_node *n, bool on);

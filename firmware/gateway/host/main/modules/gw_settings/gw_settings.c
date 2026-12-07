@@ -32,6 +32,8 @@
 #include "pb_encode.h"
 #include "settings_001.pb.h"
 
+#include <onrp/join/cojp.h>
+
 #include "bus/events.h"
 #include "bus/tybus.h"
 #include "cloud/identity.h"
@@ -106,6 +108,7 @@ static void publish(void)
 	memset(&host, 0, sizeof(host));
 	strncpy(host.host_conf_name, CONFIG_ONRP_CONF_NAME, sizeof(host.host_conf_name) - 1);
 	app_part(&host);
+	host.node_mac_config_max = ONRP_COJP_MAC_CFG_MAX; /* join_update.c (4.5d-3c) */
 	if (out == NULL || !pb_encode(&s, onrp_settings_Settings_fields, &host)) {
 		ESP_LOGW(TAG, "host part: %s", out == NULL ? "no memory" : PB_GET_ERROR(&s));
 		free(out);

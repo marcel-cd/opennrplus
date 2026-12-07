@@ -82,6 +82,13 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 		buf = e->tb;
 	} else {
 		uint8_t hk = mac_ft_hdr_kind(mac, c);
+		struct onrp_mac_route_ie ch;
+
+		/* E1: a child without a slot (random access only, always
+		 * listening — one that may route) hears its parent's word here. */
+		mac_ft_route_channels(mac, &ch);
+		ch.need = c->route_for != 0U;
+
 		const struct mac_dpdu_tx in = {
 			.hdr = hk == MAC_DH_DATA && mac_link_sec(mac, c) ? MAC_DH_ONE_TIME : hk,
 			.plain = !mac_link_sec(mac, c),
@@ -89,6 +96,8 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 			.subslots = c->alloc.part,
 			.key_pref = d->key_pref,
 			.mem_full = mac->ft.mem_full, /* H1 */
+			.route = mac_ft_route_ie(c),
+			.route_ch = &ch,
 		};
 		uint16_t sn;
 		uint32_t hpc;

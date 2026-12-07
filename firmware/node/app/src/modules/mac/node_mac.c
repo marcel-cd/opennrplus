@@ -164,6 +164,8 @@ int node_mac_init(onrp_phy_evt_cb_t tap)
 	 * gives one (TS 103 636-4 4.2.3.2); the build's network until joined. */
 	const struct onrp_node_cfg nc = {
 		.role = ONRP_NODE_MEMBER,
+		/* A router: two instances on the radio (plan 4.5g). */
+		.may_route = IS_ENABLED(CONFIG_ONRP_NODE_ROUTING) && node_mac_store_route(),
 		.network_id = CONFIG_ONRP_NODE_NETWORK_ID,
 		.hw_model = identity_hw_model(),
 		.power_constrained = node_mac_battery(),
@@ -175,7 +177,14 @@ int node_mac_init(onrp_phy_evt_cb_t tap)
 
 	tyBusSubscribe(&sub);
 	(void)onrp_node_radio_tap(tap, NULL);
-	return onrp_node_init(&node, &nc);
+
+	int err = onrp_node_init(&node, &nc);
+
+	if (err == 0 && node_mac_store_ignore() != 0U) {
+		LOG_WRN("development: FT 0x%08x ignored ('mac ignore off')", node_mac_store_ignore());
+		err = onrp_node_ignore_ft(&node, node_mac_store_ignore());
+	}
+	return err;
 }
 
 struct onrp_node *node_mac_node(void)
@@ -237,6 +246,20 @@ int node_mac_status(struct onrp_mac_status *st)
 	onrp_node_lock(&node);
 	m = onrp_node_pt(&node) != NULL ? onrp_node_pt(&node) : onrp_node_ft(&node);
 	err = onrp_mac_status_get(m, st);
+	onrp_node_unlock(&node);
+	return err;
+}
+
+int node_mac_cell_status(struct onrp_mac_status *st)
+{
+	struct onrp_mac *m;
+	int err = -ENODEV;
+
+	onrp_node_lock(&node);
+	m = onrp_node_pt(&node) != NULL ? onrp_node_ft(&node) : NULL;
+	if (m != NULL && m->running) {
+		err = onrp_mac_status_get(m, st);
+	}
 	onrp_node_unlock(&node);
 	return err;
 }

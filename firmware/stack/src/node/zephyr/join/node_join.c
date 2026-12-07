@@ -6,7 +6,7 @@
  * the calls, and its place on the node — the CoJP endpoint's messages and
  * the link come to it before the app (a service, <onrp/node_env.h>). One
  * join: node_join_run.c; the membership: node_join_member.c; the join
- * server's key changes: node_join_update.c.
+ * server's updates: node_join_update.c, its key changes node_join_keys.c.
  */
 
 #include <errno.h>
@@ -122,12 +122,16 @@ static void join_thread(void *a, void *b, void *c)
 	ARG_UNUSED(c);
 	for (;;) {
 		int32_t d = join_run_wait_ms();
-		k_timeout_t wait = d < 0 ? K_FOREVER : K_MSEC(d);
+		int32_t kd = join_keys_wait_ms();
+		k_timeout_t wait;
 
+		d = d < 0 ? kd : kd < 0 ? d : MIN(d, kd);
+		wait = d < 0 ? K_FOREVER : K_MSEC(d);
 		if (k_msgq_get(&join_q, &m, wait) == 0) {
 			handle(&m);
 		} else {
 			join_run_timer();
+			join_keys_timer(node);
 		}
 		join_run_check();
 	}
@@ -144,6 +148,7 @@ int node_join_init(struct onrp_node *n)
 
 	node = n;
 	onrp_node_svc_set(n, &svc);
+	join_keys_init(n); /* a pair left from a switch before the reset */
 	if (join_store_get(&m)) {
 		(void)onrp_node_identity_set(n, m.long_rd_id, m.network_id);
 		join_member_fp(&m, fp);

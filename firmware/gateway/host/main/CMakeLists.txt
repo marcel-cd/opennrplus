@@ -128,7 +128,7 @@ idf_component_register(
         "modules/join_server/join_admit.c"
         "modules/join_server/join_window.c"
         "modules/join_server/join_osc.c"
-        "modules/join_server/join_rekey.c"
+        "modules/join_server/join_update.c"
         "modules/join_server/join_roster.c"
         "modules/join_server/join_cmd.c"
         "modules/join_server/join_button.c"

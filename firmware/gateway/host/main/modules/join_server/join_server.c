@@ -115,8 +115,8 @@ static void handle(const item_t *it)
 		join_roster_sync();
 		return;
 	}
-	if (it->kind == JOIN_ITEM_KEYS) {
-		join_rekey_kick();
+	if (it->kind == JOIN_ITEM_UPDATE) {
+		join_update_kick();
 		return;
 	}
 	if (it->kind == JOIN_ITEM_LOST) {
@@ -125,7 +125,7 @@ static void handle(const item_t *it)
 		xSemaphoreGive(s_lock);
 		return;
 	}
-	if (!it->relayed && join_rekey_on_uplink(it->eui64, it->data, it->len)) {
+	if (!it->relayed && join_update_on_uplink(it->eui64, it->data, it->len)) {
 		return; /* a member's answer to its Parameter Update (5.5) */
 	}
 	join_cfg(&c);
@@ -152,7 +152,7 @@ static void task(void *arg)
 	(void)arg;
 	for (;;) {
 		uint32_t next = join_window_next_s();
-		uint32_t rk = join_rekey_wait_ms();
+		uint32_t rk = join_update_wait_ms();
 		uint32_t ms = next > 0U ? next * 1000U : UINT32_MAX;
 
 		ms = rk > 0U && rk < ms ? rk : ms;
@@ -163,7 +163,7 @@ static void task(void *arg)
 			handle(&it);
 		}
 		join_window_tick();
-		join_rekey_tick();
+		join_update_tick();
 	}
 }
 
@@ -232,7 +232,7 @@ esp_err_t join_server_init(void)
 	s_cfg = (struct onrp_jrc_cfg){.sk = s_key.sk, .cred = s_key.cred,
 				      .cred_len = s_key.cred_len, .kid = &s_key.kid,
 				      .kid_len = 1, .admit = join_admit, .event = on_jrc_event,
-				      .joined = join_rekey_on_joined,
+				      .joined = join_update_on_joined,
 				      .session_ms = 180000U};
 	s_lock = xSemaphoreCreateMutex();
 	s_q = xQueueCreate(QUEUE_LEN, sizeof(item_t));

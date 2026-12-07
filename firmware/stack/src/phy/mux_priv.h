@@ -8,6 +8,19 @@
 
 #include <onrp/phy/mux.h>
 
+/* The table's lock (onrp_phy_mux_lock_set()); none: 0. */
+static inline unsigned int mux_lock(struct onrp_phy_mux *m)
+{
+	return m->lock != NULL ? m->lock() : 0U;
+}
+
+static inline void mux_unlock(struct onrp_phy_mux *m, unsigned int key)
+{
+	if (m->unlock != NULL) {
+		m->unlock(key);
+	}
+}
+
 struct onrp_phy_mux_op *mux_op_by_id(struct onrp_phy_mux *m, uint32_t id);
 struct onrp_phy_mux_op *mux_op_new(struct onrp_phy_mux *m, uint8_t u, uint32_t handle);
 

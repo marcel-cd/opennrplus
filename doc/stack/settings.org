@@ -115,7 +115,9 @@ protobuf, never by strings on a link (rule C2, decided by the user
 2026-12-05); an airtime policy's fields by the policy's id. The host
 concatenates the parts, adds its own (its file's name, the apps' settings as
 =onrp.settings.AppConfig=: =report_interval_s= its join server hands out,
-=diag_interval_s= the cloud's diagnostics command carries) and publishes them
+=diag_interval_s= the cloud's diagnostics command carries; the largest
+=MacConfig= its join server hands to a node, =node_mac_config_max=) and
+publishes them
 retained on =tb/<gw>/gw/settings=; at every broker connect it asks the radio
 for them again (=?V=), so none is lost before the connection. The cloud stores
 the last report per gateway (=gateways.settings=), shows it on Network ›

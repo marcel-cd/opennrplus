@@ -21,6 +21,7 @@
 
 #include "pb_decode.h"
 #include "cloud-downlink_001.pb.h"
+#include "mac-config_001.pb.h"
 
 #include "bus/events.h"
 #include "bus/tybus.h"
@@ -51,6 +52,26 @@ static bool read_mac(pb_istream_t *stream, const pb_field_t *field, void **arg)
 	}
 	m->len = (uint16_t)n;
 	return pb_read(stream, m->pb, n);
+}
+
+/* The MacConfig's own version (field 1; the cloud counts it up only when
+ * the MAC settings change, plan 4.5d-3c), 0 if it has none. */
+static uint32_t mac_version(const net_config_mac_t *m)
+{
+	pb_istream_t s = pb_istream_from_buffer(m->pb, m->len);
+	pb_wire_type_t wt;
+	uint32_t tag, v;
+	bool eof;
+
+	while (pb_decode_tag(&s, &wt, &tag, &eof)) {
+		if (tag == onrp_cfg_MacConfig_version_tag && wt == PB_WT_VARINT) {
+			return pb_decode_varint32(&s, &v) ? v : 0U;
+		}
+		if (!pb_skip_field(&s, wt)) {
+			break;
+		}
+	}
+	return 0U;
 }
 
 /* nanopb chose the network_config variant and cleared it: attach the
@@ -147,6 +168,7 @@ static void on_network(const char *topic, size_t topic_len, const void *data,
 	};
 	memcpy(net.key_cipher, nc->mac_cipher_key, NET_CONFIG_KEY_LEN);
 	memcpy(net.key_integrity, nc->mac_integrity_key, NET_CONFIG_KEY_LEN);
+	mac.version = mac_version(&mac);
 	join = (net_config_join_t){
 		.has_key = nc->join_key.size == NET_CONFIG_JOIN_KEY_LEN,
 		.long_first = nc->long_rd_first,

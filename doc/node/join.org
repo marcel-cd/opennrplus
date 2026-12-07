@@ -30,9 +30,18 @@ A node without a network joins one (=doc/architecture.org= J1, J2, K1):
 (=join/osc=, written after every message) and up to two MAC pairs by Key Index
 (=mac/keys= v2; the Join Response's Key Index, key 15). A Parameter Update
 from the join server (the CoJP endpoint, as a member) is opened on the join
-thread: the context stored, the pair taken — the node seals with it at once,
-the gateway opens with it already — then the 2.04 back; the log shows
-=MAC keys from the join server: Key Index n (KCV …)=. =join forget= drops the
+thread and carries what the node lacks (plan 4.5d-3, K2's three phases):
+- a pair: held, opened with, not sealed with —
+  =MAC keys under Key Index n held, sealing with the old ones until the switch=;
+- the switch: it seals with that pair, the old one is opened
+  =rekey.grace_s= more and then dropped (=join/old= names it: a reset in the
+  grace drops it at once) —
+  =sealing with Key Index n; Key Index m opened 600 s more=;
+- the network's settings (=MacConfig=): checked, run on both instances and
+  kept (=mac/cfg=, only what differs from the build) —
+  =settings v31 from the join server: running and kept=; one it refuses is
+  answered 4.00.
+Then the context is stored and the answer goes back. =join forget= drops the
 context too.
 
 *Trust on first use (K1):* the first join pins the network's join key; later

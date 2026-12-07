@@ -18,4 +18,5 @@ set(ONRP_NODE_JOIN_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/zephyr/join/node_join_member.c
   ${CMAKE_CURRENT_LIST_DIR}/zephyr/join/node_join_store.c
   ${CMAKE_CURRENT_LIST_DIR}/zephyr/join/node_join_update.c
+  ${CMAKE_CURRENT_LIST_DIR}/zephyr/join/node_join_keys.c
 )

@@ -68,19 +68,34 @@ int onrp_cojp_req_decode(const uint8_t *in, size_t len, struct onrp_cojp_req *re
 int onrp_cojp_resp_decode(const uint8_t *in, size_t len, struct onrp_cojp_resp *resp);
 
 /*
- * The Parameter Update (plan 5.5, K2; RFC 9031 8.4.2 in our CBOR map):
- * the join server's POST /j to a member over the OSCORE context of its
- * join, the next MAC key pair and its Key Index, {2, 3, 15}
- * (doc/cloud/cojp.org). The member answers 2.04 without a payload.
+ * The Parameter Update (plan 5.5, 4.5d-3; K2, C1; RFC 9031 8.4.2 in our
+ * CBOR map): the join server's POST /j to a member over the OSCORE context
+ * of its join, what the member lacks (doc/cloud/cojp.org):
+ *  - a MAC key pair and its Key Index {2, 3, 15}: hold it;
+ *  - the switch {15, 16: 1}: seal with that pair from now on (K2: the old
+ *    one is dropped after the grace);
+ *  - the network's MAC configuration {14: {2: onrp.cfg.MacConfig}}, at
+ *    most ONRP_COJP_MAC_CFG_MAX octets so that the update fits one
+ *    message (Claude 2026-12-05: about 40 changed fields; more belongs in
+ *    the settings file).
+ * The member answers 2.04, or 4.00 for a configuration it refuses.
  */
+#define ONRP_COJP_MAC_CFG_MAX 160U
+
 struct onrp_cojp_update {
+	bool has_keys;
 	uint8_t mac_integrity_key[ONRP_COJP_KEY_LEN];
 	uint8_t mac_cipher_key[ONRP_COJP_KEY_LEN];
-	uint8_t key_index;
+	uint8_t key_index; /* of the keys, or the pair to seal with */
+	bool seal;
+	uint16_t mac_cfg_len; /* 0: no configuration */
+	uint8_t mac_cfg[ONRP_COJP_MAC_CFG_MAX];
 };
 
 int onrp_cojp_update_encode(const struct onrp_cojp_update *u, uint8_t *out, size_t cap);
-/* -EBADMSG: not a map with all three (u then zeroed). */
+/* -EBADMSG: keys without both halves or without their index, a switch
+ * without its index, a configuration too long, or nothing (u then
+ * zeroed). */
 int onrp_cojp_update_decode(const uint8_t *in, size_t len, struct onrp_cojp_update *u);
 
 const char *onrp_cojp_status_str(enum onrp_cojp_status s);

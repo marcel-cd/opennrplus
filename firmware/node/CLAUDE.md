@@ -40,6 +40,8 @@ mac keys                        KCVs, stored or not, autostart
 mac keys clear                  delete the keys (flash and RAM), after `mac stop`
 mac auto on|off                 start the PT at boot with the stored keys (default on)
 mac power battery|mains|default Power Const in its Association Request; the gateway's airtime policy decides its link from it (plan 4.7)
+mac route on|off                the node may route (plan 4.5g): its PT and an FT on the radio's multiplexer, from the next restart (CONFIG_ONRP_NODE_ROUTING)
+mac ignore <Long RD ID>|off     development: an FT this node never takes as its parent (boards on one desk all hear each other)
 mac status                      … last line: keys (KCV) and autostart
 ```
 
@@ -49,8 +51,9 @@ After each reset the node logs `autostart: PT with stored keys (KCV
 echo or log the keys. Storage: Zephyr settings on NVS in the
 `settings_storage` partition (DK internal flash, Thingy external flash),
 `CONFIG_ONRP_NODE_MAC_STORE`: the stack's node keeps `mac/keys` and
-`mac/cost` (`CONFIG_ONRP_NODE_STORE`), this app `app/auto` and
-`app/power`. Details: doc/stack/mac.org, "Bench setup".
+`mac/cost` (`CONFIG_ONRP_NODE_STORE`; and `mac/cfg`, the network's settings from the
+join server), this app `app/auto`, `app/power`, `app/route` and
+`app/ignore`. Details: doc/stack/mac.org, "Bench setup".
 
 `mac pt pledge` starts the PT without keys instead (4.3b): a join link
 without MAC security that carries the CoJP endpoint only (`mac send`

@@ -22,6 +22,7 @@ export const DIAG_SECTIONS = [
   'fmap',
   'child',
   'host',
+  'cell',
 ] as const;
 
 export interface DecodedDiag {

@@ -2,9 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The node on Zephyr (plan 4.5n-2, <onrp/node_zephyr.h>): the radio, the
- * MAC instances on ports of the MAC's Zephyr shell under one lock, the
- * node's thread for its hooks.
+ * The node on Zephyr (plan 4.5n-2, 4.5g; <onrp/node_zephyr.h>): the radio,
+ * the MAC instances on ports of the MAC's Zephyr shell under one lock, the
+ * node's thread for its hooks. A node that may route
+ * (CONFIG_ONRP_NODE_ROUTING) runs its PT and its FT on the radio's
+ * multiplexer (<onrp/phy/mux.h>): the node brings the radio up and hands
+ * its events to the multiplexer, which gives each port its own; the
+ * table's lock is irq_lock(), the modem's HARQ responder being an
+ * interrupt.
  */
 
 #include <errno.h>
@@ -28,7 +33,11 @@ LOG_MODULE_REGISTER(onrp_node, CONFIG_ONRP_NODE_LOG_LEVEL);
 
 static struct onrp_node *node;
 static struct k_mutex lock;
-static struct onrp_mac_zephyr_port port;
+static struct onrp_mac_zephyr_port port[ONRP_NODE_MACS];
+/* The instances' timers: the node's own work queue (its stack the
+ * stack's to size, CONFIG_ONRP_NODE_MAC_WQ_STACK_SIZE). */
+K_THREAD_STACK_DEFINE(mac_wq_stack, CONFIG_ONRP_NODE_MAC_WQ_STACK_SIZE);
+static struct k_work_q mac_wq;
 static onrp_phy_evt_cb_t tap;
 static void *tap_user;
 static atomic_t drops;
@@ -78,18 +87,27 @@ static void unlock_fn(void *ctx)
 	k_mutex_unlock(&lock);
 }
 
-/* The radio for the role (doc/stack/mac.org): an FT immediate, a PT
- * standby with LBT for its random access; set while it is idle. */
-static enum onrp_phy_profile profile_of(enum onrp_node_role role)
+/* A member that may route: its PT and FT on the multiplexer. */
+static bool muxed(const struct onrp_node_cfg *c)
 {
-	return role == ONRP_NODE_SINK ? ONRP_PHY_PROFILE_IMMEDIATE : ONRP_PHY_PROFILE_STANDBY_LBT;
+	return ONRP_NODE_MACS > 1U && c->role == ONRP_NODE_MEMBER && c->may_route;
+}
+
+/* The radio for the role (doc/stack/mac.org): an FT immediate — a router's
+ * too, its cell answers random access in time; it keeps LBT for its PT —,
+ * a PT standby with LBT for its random access; set while it is idle. */
+static enum onrp_phy_profile profile_of(const struct onrp_node_cfg *c, enum onrp_node_role role)
+{
+	return role == ONRP_NODE_SINK || (role == ONRP_NODE_MEMBER && muxed(c))
+		       ? ONRP_PHY_PROFILE_IMMEDIATE
+		       : ONRP_PHY_PROFILE_STANDBY_LBT;
 }
 
 static void starting(void *ctx, enum onrp_node_role role)
 {
-	ARG_UNUSED(ctx);
+	struct onrp_node *n = ctx;
 
-	int err = onrp_phy_profile_set(onrp_phy_nrf91(), profile_of(role));
+	int err = onrp_phy_profile_set(onrp_phy_nrf91(), profile_of(&n->cfg, role));
 
 	if (err) {
 		LOG_WRN("radio profile for the %s: %d", role == ONRP_NODE_SINK ? "sink" : "member",
@@ -106,22 +124,48 @@ static void indicate(struct onrp_mac_zephyr_port *p, const struct onrp_mac_ind *
 static int attach(void *ctx, int slot, struct onrp_mac *mac, struct onrp_phy *phy,
 		  enum onrp_mac_role role, uint32_t long_id, const struct onrp_mac_cfg *cfg)
 {
-	const struct onrp_mac_zephyr_cfg zc = {.role = role, .long_id = long_id, .mac_cfg = cfg};
+	const struct onrp_mac_zephyr_cfg zc = {
+		.role = role, .long_id = long_id, .mac_cfg = cfg, .wq = &mac_wq};
 
-	if (slot != 0) {
-		return -ENOTSUP; /* two instances: the multiplexer (plan 4.5g) */
+	if (slot < 0 || slot >= (int)ONRP_NODE_MACS) {
+		return -ENOTSUP;
 	}
-	return onrp_mac_zephyr_port_init(&port, mac, &lock, phy, &zc, indicate, ctx);
+	if (phy != onrp_phy_nrf91()) {
+		/* A user of the multiplexer: the radio is up already (below). */
+		const struct onrp_phy_cfg pc = {.carrier = START_CARRIER};
+		int err = onrp_phy_init(phy, &pc, onrp_mac_zephyr_port_phy_evt, &port[slot]);
+
+		if (err && err != -EALREADY) {
+			return err;
+		}
+	}
+	return onrp_mac_zephyr_port_init(&port[slot], mac, &lock, phy, &zc, indicate, ctx);
 }
 
-/* The radio's event thread. */
+/* The radio's event thread: to the multiplexer (a router) or the port. */
 static void phy_evt(struct onrp_phy *phy, const struct onrp_phy_evt *evt, void *user)
 {
 	ARG_UNUSED(user);
 	if (tap != NULL) {
 		tap(phy, evt, tap_user);
 	}
-	onrp_mac_zephyr_port_phy_evt(phy, evt, &port);
+#if ONRP_NODE_MACS > 1
+	if (node != NULL && muxed(&node->cfg)) {
+		onrp_phy_mux_radio_evt(phy, evt, &node->mux);
+		return;
+	}
+#endif
+	onrp_mac_zephyr_port_phy_evt(phy, evt, &port[0]);
+}
+
+static unsigned int mux_lock(void)
+{
+	return irq_lock();
+}
+
+static void mux_unlock(unsigned int key)
+{
+	irq_unlock(key);
 }
 
 int onrp_node_init(struct onrp_node *n, const struct onrp_node_cfg *cfg)
@@ -136,10 +180,11 @@ int onrp_node_init(struct onrp_node *n, const struct onrp_node_cfg *cfg)
 	if (n == NULL || cfg == NULL || (cfg->role == ONRP_NODE_SINK && cfg->network_id == 0U)) {
 		return -EINVAL;
 	}
-	if (cfg->may_route) {
-		return -ENOTSUP;
-	}
 	k_mutex_init(&lock);
+	k_work_queue_init(&mac_wq);
+	k_work_queue_start(&mac_wq, mac_wq_stack, K_THREAD_STACK_SIZEOF(mac_wq_stack),
+			   CONFIG_ONRP_NODE_MAC_WQ_PRIORITY,
+			   &(struct k_work_queue_config){.name = "onrp_mac"});
 #if defined(CONFIG_ONRP_NODE_JOIN)
 	(void)node_id_init(); /* its EUI-64 first: the temporary Long RD ID */
 #endif
@@ -159,28 +204,33 @@ int onrp_node_init(struct onrp_node *n, const struct onrp_node_cfg *cfg)
 		.unlock = unlock_fn,
 		.kept = node_zephyr_store_save,
 		.starting = starting,
+		.mux_lock = mux_lock,
+		.mux_unlock = mux_unlock,
 		.ctx = n,
 	};
+	struct onrp_mac_cfg build;
 
+	onrp_mac_cfg_defaults(&build);
+
+	const uint16_t ch = (c.settings != NULL ? c.settings : &build)->radio.channel;
+	const struct onrp_phy_cfg pc = {
+		.network_id = c.network_id,
+		.carrier = ch != 0 ? ch : START_CARRIER,
+		.profile = profile_of(&c, c.role),
+	};
+
+	/* The radio first: a router's instances come up on its multiplexer. */
+	err = onrp_phy_init(radio, &pc, phy_evt, NULL);
+	if (err) {
+		LOG_ERR("radio failed to start (%d)", err);
+		return err;
+	}
 	err = onrp_node_init_env(n, &c, &env);
 	if (err) {
 		return err;
 	}
 	node = n;
 	node_zephyr_store_load(n);
-
-	const struct onrp_phy_cfg pc = {
-		.network_id = c.network_id,
-		.carrier = n->settings.radio.channel != 0 ? n->settings.radio.channel
-							   : START_CARRIER,
-		.profile = profile_of(cfg->role),
-	};
-
-	err = onrp_phy_init(radio, &pc, phy_evt, NULL);
-	if (err) {
-		LOG_ERR("radio failed to start (%d)", err);
-		return err;
-	}
 #if defined(CONFIG_ONRP_NODE_JOIN)
 	(void)node_join_init(n); /* a member: its stored IDs */
 #endif

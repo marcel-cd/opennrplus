@@ -20,3 +20,4 @@ onrp.diag.Report.fmap       type:FT_CALLBACK
 onrp.diag.Report.child      type:FT_CALLBACK
 onrp.diag.Report.host       type:FT_CALLBACK
 onrp.diag.Report.sync       type:FT_CALLBACK
+onrp.diag.Report.cell       type:FT_CALLBACK

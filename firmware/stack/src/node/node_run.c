@@ -205,6 +205,9 @@ int onrp_node_settings_set(struct onrp_node *n, const struct onrp_mac_cfg *cfg, 
 		err = onrp_mac_config_set(n->ft, &c);
 	}
 	node_unlock(n);
+	if (err == 0) {
+		node_kept(n); /* the network's settings across a restart (4.5d-3c) */
+	}
 	return err;
 }
 

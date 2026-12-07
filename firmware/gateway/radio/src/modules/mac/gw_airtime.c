@@ -5,16 +5,18 @@
  * The network app's airtime policies (plan 4.7, <onrp/mac/airtime.h>;
  * doc/architecture.org "Airtime rules"): the gateway decides which link
  * each of its children gets, a node only follows (the Association
- * Response carries the link). Their numbers are the network
- * configuration's `airtime.<policy>.<field>` keys (`!C`); the host shows
- * them in the cloud (`!A`, link/airtime.c).
+ * Response carries the link). The network configuration sets their
+ * fields by each one's id (onrp.cfg.Airtime, `!C`; plan 4.5d-3a); the host
+ * shows them in the cloud (`!A`, link/airtime.c).
  *
- *   battery    a node with Power Const: an allocation every 250 frames
- *              (2.5 s), listened to in every 4th (10 s)
  *   router     a node in FT Mode: every 10 frames (0.1 s), its link
  *              carries its children's traffic
- *   listening  a Thingy:91 X without Power Const: no allocation, the
- *              uplink by random access, always listening — DL at once
+ *   listening  a node that may route (a spare: its parent can make it a
+ *              router at once, rule E1; plan 4.5g), or a Thingy:91 X
+ *              without Power Const: no allocation, the uplink by random
+ *              access, always listening — DL at once
+ *   battery    a node with Power Const: an allocation every 250 frames
+ *              (2.5 s), listened to in every 4th (10 s)
  *   default    the others and every pledge (the stack's: 1 s)
  *
  * All with the network's part length (the settings file, plan 4.10).
@@ -85,6 +87,9 @@ static const struct onrp_airtime_policy *select_policy(const struct onrp_airtime
 	}
 	if (who->ft_mode) {
 		return &router;
+	}
+	if (who->can_route) {
+		return &listening;
 	}
 	if (who->power_const) {
 		return &battery;

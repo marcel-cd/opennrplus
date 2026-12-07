@@ -30,6 +30,8 @@ const config = {
       { policy: 1, field: 2, value: 3 },
     ],
   } as MacConfig,
+  // Its own version: a key phase or a channel change leaves it (plan 4.5d-3c).
+  macVersion: 5,
   reportIntervalS: 60,
   joinKeyFingerprint: null,
   keyIndex: 0,
@@ -57,7 +59,7 @@ describe('NetworkConfig for a gateway', () => {
     expect(Buffer.from(back.macIntegrityKey!).toString('hex')).toBe('11'.repeat(16));
     expect(Buffer.from(back.macCipherKey!).toString('hex')).toBe('22'.repeat(16));
     const mac = back.macConfig!;
-    expect(mac.version).toBe(7);
+    expect(mac.version).toBe(5);
     expect(mac.radio?.txPowerDbm).toBe(14);
     expect(mac.beacon?.clusterPeriodMs).toBe(1000);
     expect(onrp.cfg.Radio.toObject(mac.radio as onrp.cfg.Radio)).toEqual({ txPowerDbm: 14 });

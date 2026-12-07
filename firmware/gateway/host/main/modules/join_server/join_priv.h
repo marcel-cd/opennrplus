@@ -13,6 +13,7 @@
 
 #include <onrp/join/cojp.h>
 #include <onrp/join/jrc.h>
+#include <onrp/join/member.h>
 #include <onrp/mac/config.h>
 
 #include "join_log.h"
@@ -70,8 +71,8 @@ enum {
 	JOIN_ITEM_BUTTON,
 	JOIN_ITEM_NETWORK,
 	JOIN_ITEM_ROSTER,
-	JOIN_ITEM_KEYS, /* new MAC keys in the NetworkConfig (plan 5.5) */
-	JOIN_ITEM_LAST = JOIN_ITEM_KEYS
+	JOIN_ITEM_UPDATE, /* new MAC keys or settings in the NetworkConfig (5.5, 4.5d-3) */
+	JOIN_ITEM_LAST = JOIN_ITEM_UPDATE
 };
 /* One item of the join task's queue: a pledge's message names the
  * pledge (eui64); relayed, the router it came through (via, plan 4.5d-2). */
@@ -116,24 +117,28 @@ void join_cmd_init(void);
 esp_err_t join_cfg_init(void);
 void join_cfg(struct onrp_mac_cfg *c);
 
-/* Each node's OSCORE context of its join and the Key Index it holds
- * (join_osc.c, plan 5.5); JOIN_OSC_NO_INDEX: none stored. */
-#define JOIN_OSC_NO_INDEX 0xFFu
+/* Each node's OSCORE context of its join and what it has (join_osc.c,
+ * plan 5.5, 4.5d-3): the pair it holds, the one it seals with, the
+ * configuration version it runs (struct onrp_member_state). */
 esp_err_t join_osc_init(void);
-esp_err_t join_osc_put(uint32_t long_rd_id, const struct onrp_oscore *o, uint8_t key_index);
-esp_err_t join_osc_take(uint32_t long_rd_id, struct onrp_oscore *o, uint8_t *key_index);
-uint8_t join_osc_index(uint32_t long_rd_id);
+esp_err_t join_osc_put(uint32_t long_rd_id, const struct onrp_oscore *o,
+		       const struct onrp_member_state *st);
+esp_err_t join_osc_take(uint32_t long_rd_id, struct onrp_oscore *o,
+			struct onrp_member_state *st);
+/* What it has; false: no context stored. */
+bool join_osc_state(uint32_t long_rd_id, struct onrp_member_state *st);
 void join_osc_remove(uint32_t long_rd_id);
 
-/* The rekey (join_rekey.c, plan 5.5), on the join task: the jrc's
- * joined() callback; new keys (scan now); the time to the next scan (0:
- * none) and the scan; a member's answer (true: it was one). */
-void join_rekey_on_joined(void *user, const struct onrp_jrc_node *node,
-			  const struct onrp_oscore *osc);
-void join_rekey_kick(void);
-uint32_t join_rekey_wait_ms(void);
-void join_rekey_tick(void);
-bool join_rekey_on_uplink(const uint8_t eui64[8], const uint8_t *data, size_t len);
+/* The updates to the members (join_update.c, plan 5.5, 4.5d-3), on the
+ * join task: the jrc's joined() callback; new keys or settings (scan
+ * now); the time to the next scan (0: none) and the scan; a member's
+ * answer (true: it was one). */
+void join_update_on_joined(void *user, const struct onrp_jrc_node *node,
+			   const struct onrp_oscore *osc);
+void join_update_kick(void);
+uint32_t join_update_wait_ms(void);
+void join_update_tick(void);
+bool join_update_on_uplink(const uint8_t eui64[8], const uint8_t *data, size_t len);
 
 /* "1285…f2b2"-style hex of an EUI-64, 17 chars with the NUL. */
 void join_eui64_str(const uint8_t eui64[8], char out[17]);

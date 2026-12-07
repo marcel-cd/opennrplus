@@ -41,6 +41,7 @@ void node_give(struct onrp_node *n, struct onrp_mac *mac)
 	if (mac == n->pt) {
 		(void)onrp_mac_power_constrained_set(mac, n->cfg.power_constrained && !n->pledge);
 		(void)onrp_mac_own_cost_set(mac, n->own_cost);
+		(void)onrp_mac_pt_ignore_set(mac, n->ignore_ft);
 	}
 }
 
@@ -66,6 +67,7 @@ static int attach(struct onrp_node *n)
 	} else {
 #if ONRP_NODE_MACS > 1
 		onrp_phy_mux_init(&n->mux, e->radio);
+		onrp_phy_mux_lock_set(&n->mux, e->mux_lock, e->mux_unlock);
 		err = e->attach(e->ctx, 0, n->pt, onrp_phy_mux_user(&n->mux, 0), ONRP_MAC_ROLE_PT,
 				id, &n->settings);
 		if (err == 0) {

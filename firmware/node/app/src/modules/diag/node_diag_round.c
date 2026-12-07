@@ -37,7 +37,7 @@ LOG_MODULE_DECLARE(node_diag, CONFIG_APP_LOG_LEVEL);
 #define FULL_EVERY 10U
 
 /* The order they are packed in. */
-enum { S_SYNC, S_MAC, S_SYSTEM, S_MAC_STATS, S_DATA, S_NET, S_N };
+enum { S_SYNC, S_MAC, S_SYSTEM, S_MAC_STATS, S_DATA, S_NET, S_CELL, S_N };
 
 /* The counter messages are uint32 fields only: risen field by field. */
 BUILD_ASSERT(sizeof(onrp_diag_MacStats) % sizeof(uint32_t) == 0);
@@ -48,6 +48,8 @@ BUILD_ASSERT(sizeof(onrp_diag_NetStats) % sizeof(uint32_t) == 0);
 static struct {
 	onrp_diag_Sync sync;
 	onrp_diag_MacState mac, mac_sent;
+	onrp_diag_MacState cell, cell_sent; /* a router's FT (4.5g) */
+	bool routes;
 	onrp_diag_System sys, sys_sent;
 	onrp_diag_MacStats ms, ms_prev, ms_out;
 	onrp_diag_DataStats ds, ds_prev, ds_out;
@@ -110,6 +112,15 @@ static void collect(const struct onrp_mac_status *st)
 	m->route_cost = m->candidates = m->frame = 0;
 	m->alloc.next_sfn = 0;
 	node_diag_system(&r.sys, y);
+	/* A router: its cell, without what moves (4.5g). */
+	static struct onrp_mac_status ft;
+
+	memset(&r.cell, 0, sizeof(r.cell));
+	r.routes = node_mac_cell_status(&ft) == 0;
+	if (r.routes) {
+		onrp_diag_mac_state(&r.cell, &ft);
+		r.cell.frame = 0;
+	}
 	memset(&r.ms, 0, sizeof(r.ms));
 	memset(&r.ds, 0, sizeof(r.ds));
 	memset(&r.ns, 0, sizeof(r.ns));
@@ -137,12 +148,14 @@ static bool choose(uint32_t seq)
 	sec[S_MAC_STATS] = (struct onrp_diag_sec){onrp_diag_MacStats_fields, full ? &r.ms : &r.ms_out};
 	sec[S_DATA] = (struct onrp_diag_sec){onrp_diag_DataStats_fields, full ? &r.ds : &r.ds_out};
 	sec[S_NET] = (struct onrp_diag_sec){onrp_diag_NetStats_fields, full ? &r.ns : &r.ns_out};
+	sec[S_CELL] = (struct onrp_diag_sec){onrp_diag_MacState_fields, &r.cell};
 	on[S_SYNC] = true;
 	on[S_MAC] = full || memcmp(&r.mac, &r.mac_sent, sizeof(r.mac)) != 0;
 	on[S_SYSTEM] = full || memcmp(&r.sys, &r.sys_sent, sizeof(r.sys)) != 0;
 	on[S_MAC_STATS] = full || a > 0;
 	on[S_DATA] = full || b > 0;
 	on[S_NET] = full || c > 0;
+	on[S_CELL] = r.routes && (full || memcmp(&r.cell, &r.cell_sent, sizeof(r.cell)) != 0);
 	return full;
 }
 
@@ -150,8 +163,8 @@ static bool choose(uint32_t seq)
 static void envelope(uint32_t seq, bool full, uint32_t mask)
 {
 	onrp_diag_Report *rep = &env.payload.onrp_diag;
-	pb_callback_t *cb[S_N] = {&rep->sync, &rep->mac, &rep->system,
-				  &rep->mac_stats, &rep->data, &rep->net};
+	pb_callback_t *cb[S_N] = {&rep->sync,	   &rep->mac,  &rep->system, &rep->mac_stats,
+				  &rep->data, &rep->net, &rep->cell};
 
 	memset(&env, 0, sizeof(env));
 	env.which_payload = onrp_mesh_Envelope_onrp_diag_tag;
@@ -231,6 +244,7 @@ int node_diag_round(uint32_t seq, uint32_t interval_s)
 		return err;
 	}
 	r.mac_sent = r.mac;
+	r.cell_sent = r.cell;
 	r.sys_sent = r.sys;
 	r.ms_prev = r.ms;
 	r.ds_prev = r.ds;

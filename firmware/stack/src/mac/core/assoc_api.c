@@ -45,6 +45,15 @@ int onrp_mac_pledge_set(struct onrp_mac *mac, bool on)
 	return 0;
 }
 
+int onrp_mac_pt_ignore_set(struct onrp_mac *mac, uint32_t long_id)
+{
+	if (!ok(mac) || mac->role != ONRP_MAC_ROLE_PT) {
+		return -EINVAL;
+	}
+	mac->ignore_ft = long_id;
+	return 0;
+}
+
 int onrp_mac_pledge_search_set(struct onrp_mac *mac, const struct onrp_mac_pledge_search *s)
 {
 	if (!ok(mac) || s == NULL || mac->role != ONRP_MAC_ROLE_PT || mac->running ||

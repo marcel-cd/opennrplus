@@ -40,10 +40,11 @@ typedef struct {
 } net_config_net_t;
 
 /* The MAC configuration part: `!C` (plan 4.5d-3a) — an encoded
- * onrp.cfg.MacConfig, numbered, never by name; its version the
- * NetworkConfig's. */
+ * onrp.cfg.MacConfig, numbered, never by name; its version its own field
+ * (up only when the MAC settings change: what the nodes are sent by). */
 typedef struct {
-	uint16_t len; /* 0: none set, the firmware's */
+	uint32_t version; /* the MacConfig's, 0: none from the cloud */
+	uint16_t len;     /* 0: none set, the firmware's */
 	uint8_t  pb[ONRP_MAC_CFG_PB_MAX];
 } net_config_mac_t;
 
@@ -90,6 +91,7 @@ bool net_config_keys_newest(uint8_t *index, uint8_t cipher[NET_CONFIG_KEY_LEN],
                             uint8_t integrity[NET_CONFIG_KEY_LEN]);
 
 /* Store all four parts (from the cloud), push `!F`, `!K` and `!C`, and
- * publish NETCFG_EVENT_JOIN / NETCFG_EVENT_KEYS if those parts changed. */
+ * publish NETCFG_EVENT_JOIN / NETCFG_EVENT_KEYS / NETCFG_EVENT_MAC if
+ * those parts changed. */
 esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *mac,
                          const net_config_join_t *join, const net_config_keys_t *keys);

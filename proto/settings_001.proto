@@ -68,4 +68,7 @@ message Settings {
   AppConfig app_value   = 12; // the running one (the network's)
   AppConfig app_min     = 13;
   AppConfig app_max     = 14;
+  // The host's: the largest MacConfig its join server hands to a node in
+  // one update (octets; plan 4.5d-3c) — the cloud refuses a larger one.
+  uint32 node_mac_config_max = 15;
 }

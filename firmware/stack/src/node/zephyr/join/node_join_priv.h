@@ -12,6 +12,7 @@
 
 #include <zephyr/settings/settings.h>
 
+#include <onrp/join/cojp.h>
 #include <onrp/join/oscore.h>
 #include <onrp/join/pledge.h>
 #include <onrp/node_join.h>
@@ -34,6 +35,10 @@ int join_store_clear(void);
 bool join_osc_get(struct onrp_oscore *out);
 int join_osc_save(const struct onrp_oscore *o);
 int join_osc_clear(void);
+/* "join/old": the pair to drop after a switch (K2); JOIN_NO_INDEX none. */
+#define JOIN_NO_INDEX 0xFFU
+uint8_t join_old_get(void);
+int join_old_save(uint8_t index);
 
 /* node_join_member.c: the membership — taken from a joined pledge, the
  * node as it was after one that did not join, forgotten on leaving;
@@ -44,8 +49,15 @@ void join_member_fp(const struct join_membership *m, char out[33]);
 int join_keys_alone(struct onrp_node *n, uint8_t index, const uint8_t c[16], const uint8_t i[16]);
 
 /* node_join_update.c: a member's message from the join server (the
- * Parameter Update, plan 5.5). */
+ * Parameter Update, plan 5.5, 4.5d-3). */
 void join_member_on_cojp(struct onrp_node *n, const uint8_t *data, size_t len);
+/* node_join_keys.c, on the join thread: a pair to hold, the switch to
+ * one (the other dropped after rekey.grace_s); at init a pair left from a
+ * switch before a reset is dropped at once. */
+int join_keys_take(struct onrp_node *n, const struct onrp_cojp_update *u);
+void join_keys_init(struct onrp_node *n);
+int32_t join_keys_wait_ms(void); /* -1: nothing due */
+void join_keys_timer(struct onrp_node *n);
 
 /* node_join_run.c: one join, on the join thread only. */
 bool join_run_running(void);

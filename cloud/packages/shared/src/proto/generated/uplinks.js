@@ -24200,6 +24200,7 @@ export const onrp = $root.onrp = (() => {
              * @property {onrp.diag.Child.$Properties|null} [child] Report child
              * @property {onrp.diag.HostDiag.$Properties|null} [host] Report host
              * @property {onrp.diag.Sync.$Properties|null} [sync] Report sync
+             * @property {onrp.diag.MacState.$Properties|null} [cell] Report cell
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -24320,6 +24321,14 @@ export const onrp = $root.onrp = (() => {
             Report.prototype.sync = null;
 
             /**
+             * Report cell.
+             * @member {onrp.diag.MacState.$Properties|null|undefined} cell
+             * @memberof onrp.diag.Report
+             * @instance
+             */
+            Report.prototype.cell = null;
+
+            /**
              * Creates a new Report instance using the specified properties.
              * @function create
              * @memberof onrp.diag.Report
@@ -24373,6 +24382,8 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.diag.HostDiag.encode(message.host, writer.uint32(/* id 17, wireType 2 =*/138).fork(), _depth + 1).ldelim();
                 if (message.sync != null && $Object.hasOwnProperty.call(message, "sync"))
                     $root.onrp.diag.Sync.encode(message.sync, writer.uint32(/* id 18, wireType 2 =*/146).fork(), _depth + 1).ldelim();
+                if (message.cell != null && $Object.hasOwnProperty.call(message, "cell"))
+                    $root.onrp.diag.MacState.encode(message.cell, writer.uint32(/* id 19, wireType 2 =*/154).fork(), _depth + 1).ldelim();
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -24502,6 +24513,12 @@ export const onrp = $root.onrp = (() => {
                             message.sync = $root.onrp.diag.Sync.decode(reader, reader.size(), $undefined, _depth + 1, message.sync);
                             continue;
                         }
+                    case 19: {
+                            if (wireType !== 2)
+                                break;
+                            message.cell = $root.onrp.diag.MacState.decode(reader, reader.size(), $undefined, _depth + 1, message.cell);
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -24601,6 +24618,11 @@ export const onrp = $root.onrp = (() => {
                     if (error)
                         return "sync." + error;
                 }
+                if (message.cell != null && $Object.hasOwnProperty.call(message, "cell")) {
+                    let error = $root.onrp.diag.MacState.verify(message.cell, _depth + 1);
+                    if (error)
+                        return "cell." + error;
+                }
                 return null;
             };
 
@@ -24673,6 +24695,11 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.diag.Report.sync: object expected");
                     message.sync = $root.onrp.diag.Sync.fromObject(object.sync, _depth + 1);
                 }
+                if (object.cell != null) {
+                    if (!$util.isObject(object.cell))
+                        throw $TypeError(".onrp.diag.Report.cell: object expected");
+                    message.cell = $root.onrp.diag.MacState.fromObject(object.cell, _depth + 1);
+                }
                 return message;
             };
 
@@ -24705,6 +24732,7 @@ export const onrp = $root.onrp = (() => {
                     object.child = null;
                     object.host = null;
                     object.sync = null;
+                    object.cell = null;
                 }
                 if (message.seq != null && $Object.hasOwnProperty.call(message, "seq"))
                     object.seq = message.seq;
@@ -24728,6 +24756,8 @@ export const onrp = $root.onrp = (() => {
                     object.host = $root.onrp.diag.HostDiag.toObject(message.host, options, _depth + 1);
                 if (message.sync != null && $Object.hasOwnProperty.call(message, "sync"))
                     object.sync = $root.onrp.diag.Sync.toObject(message.sync, options, _depth + 1);
+                if (message.cell != null && $Object.hasOwnProperty.call(message, "cell"))
+                    object.cell = $root.onrp.diag.MacState.toObject(message.cell, options, _depth + 1);
                 return object;
             };
 
@@ -39207,6 +39237,7 @@ export const onrp = $root.onrp = (() => {
              * @property {onrp.settings.AppConfig.$Properties|null} [appValue] Settings appValue
              * @property {onrp.settings.AppConfig.$Properties|null} [appMin] Settings appMin
              * @property {onrp.settings.AppConfig.$Properties|null} [appMax] Settings appMax
+             * @property {number|null} [nodeMacConfigMax] Settings nodeMacConfigMax
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -39336,6 +39367,14 @@ export const onrp = $root.onrp = (() => {
             Settings.prototype.appMax = null;
 
             /**
+             * Settings nodeMacConfigMax.
+             * @member {number} nodeMacConfigMax
+             * @memberof onrp.settings.Settings
+             * @instance
+             */
+            Settings.prototype.nodeMacConfigMax = 0;
+
+            /**
              * Creates a new Settings instance using the specified properties.
              * @function create
              * @memberof onrp.settings.Settings
@@ -39392,6 +39431,8 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.settings.AppConfig.encode(message.appMin, writer.uint32(/* id 13, wireType 2 =*/106).fork(), _depth + 1).ldelim();
                 if (message.appMax != null && $Object.hasOwnProperty.call(message, "appMax"))
                     $root.onrp.settings.AppConfig.encode(message.appMax, writer.uint32(/* id 14, wireType 2 =*/114).fork(), _depth + 1).ldelim();
+                if (message.nodeMacConfigMax != null && $Object.hasOwnProperty.call(message, "nodeMacConfigMax") && message.nodeMacConfigMax !== 0)
+                    writer.uint32(/* id 15, wireType 0 =*/120).uint32(message.nodeMacConfigMax);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -39529,6 +39570,15 @@ export const onrp = $root.onrp = (() => {
                             message.appMax = $root.onrp.settings.AppConfig.decode(reader, reader.size(), $undefined, _depth + 1, message.appMax);
                             continue;
                         }
+                    case 15: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.nodeMacConfigMax = value;
+                            else
+                                delete message.nodeMacConfigMax;
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -39637,6 +39687,9 @@ export const onrp = $root.onrp = (() => {
                     if (error)
                         return "appMax." + error;
                 }
+                if (message.nodeMacConfigMax != null && $Object.hasOwnProperty.call(message, "nodeMacConfigMax"))
+                    if (!$util.isInteger(message.nodeMacConfigMax))
+                        return "nodeMacConfigMax: integer expected";
                 return null;
             };
 
@@ -39719,6 +39772,9 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.settings.Settings.appMax: object expected");
                     message.appMax = $root.onrp.settings.AppConfig.fromObject(object.appMax, _depth + 1);
                 }
+                if (object.nodeMacConfigMax != null)
+                    if ($Number(object.nodeMacConfigMax) !== 0)
+                        message.nodeMacConfigMax = object.nodeMacConfigMax >>> 0;
                 return message;
             };
 
@@ -39753,6 +39809,7 @@ export const onrp = $root.onrp = (() => {
                     object.appValue = null;
                     object.appMin = null;
                     object.appMax = null;
+                    object.nodeMacConfigMax = 0;
                 }
                 if (message.confName != null && $Object.hasOwnProperty.call(message, "confName"))
                     object.confName = message.confName;
@@ -39781,6 +39838,8 @@ export const onrp = $root.onrp = (() => {
                     object.appMin = $root.onrp.settings.AppConfig.toObject(message.appMin, options, _depth + 1);
                 if (message.appMax != null && $Object.hasOwnProperty.call(message, "appMax"))
                     object.appMax = $root.onrp.settings.AppConfig.toObject(message.appMax, options, _depth + 1);
+                if (message.nodeMacConfigMax != null && $Object.hasOwnProperty.call(message, "nodeMacConfigMax"))
+                    object.nodeMacConfigMax = message.nodeMacConfigMax;
                 return object;
             };
 

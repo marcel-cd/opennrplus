@@ -164,6 +164,10 @@ int onrp_mac_power_constrained_set(struct onrp_mac *mac, bool on);
  * before the start; off again (with keys) for the secured start after
  * the join. */
 int onrp_mac_pledge_set(struct onrp_mac *mac, bool on);
+/* Development (plan 4.5g): an FT (Long RD ID) the PT never takes as its
+ * parent — boards on one desk all hear each other; 0: none. Not on air,
+ * no setting of the network. */
+int onrp_mac_pt_ignore_set(struct onrp_mac *mac, uint32_t long_id);
 /* PT, a pledge (plan 5.2c, J1): the networks it searches. any: every
  * network that announces joining, not only the PHY's Network ID — while
  * searching the PHY receives without the Short Network ID filter, and

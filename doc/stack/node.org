@@ -118,10 +118,21 @@ it.
 ** Sized by role
 A MAC instance is about 38 KB. The node holds =ONRP_NODE_MACS= of them: two
 and the radio multiplexer with =CONFIG_ONRP_NODE_ROUTING= (a node that may
-route: the simulator's tests now, the nRF91 with 4.5g), else one — a sink's
-FT or a member's PT, =pt= and =ft= pointing into it by role. Without the
-option =may_route= is refused (=-ENOTSUP=). The gateway radio's node is
-44.8 KB: one instance, the data service, the node.
+route: the simulator's tests, the nRF91 since 4.5g), else one — a sink's FT
+or a member's PT, =pt= and =ft= pointing into it by role. Without the option
+=may_route= is refused (=-ENOTSUP=). The gateway radio's node is 44.8 KB: one
+instance, the data service, the node. On Zephyr a router's two instances run
+on two ports under the node's one lock; the node brings the radio up (its tap
+stays) and hands its events to the multiplexer
+(=onrp_phy_mux_radio_evt()=), whose table the environment's =mux_lock= keeps
+whole — =irq_lock()=, the modem's HARQ responder being an interrupt that takes
+an entry for its response. A router's radio runs in the immediate profile:
+its cell answers random access in time; its PT keeps LBT. The stack sizes
+its threads: the radio's event thread (=CONFIG_ONRP_PHY_NRF91_THREAD_STACK_SIZE=,
+3 KiB, 6 KiB for a router — it passes data from its PT to its FT there; 3 KiB
+overflowed on the bench) and the node's own work queue for the instances'
+timers (=CONFIG_ONRP_NODE_MAC_WQ_STACK_SIZE=, the same); =kernel thread
+stacks= shows their use.
 
 ** For the apps (4.5n-3)
 - Role :: =onrp_node_role_set()= while stopped: a member becomes the sink
@@ -176,7 +187,10 @@ app that joins would copy them.
   no network in =join.search_s=, stopped. A joined pledge's keys go to the
   node (Key Index alone), the membership to =join/net=, the join's OSCORE
   context to =join/osc=; the node a member again. The join server's later
-  Parameter Update (5.5) over that context: the next pair, sealing with it.
+  Parameter Updates (5.5, 4.5d-3) over that context: a pair to hold, the
+  switch to it (the old one dropped =rekey.grace_s= later, =join/old=), the
+  network's settings (run and kept as =mac/cfg=, =node_join_keys.c=,
+  =node_join_update.c=).
   =onrp_node_leave()= forgets it all. The node's =before_join= hook may
   decline a join, =joined= tells how one ended (posted to the node's thread).
 - How it hears the node :: a /service/ of the node (=<onrp/node_env.h>=): the
@@ -204,7 +218,8 @@ app that joins would copy them.
   (=node_id.c=, =node_id_key.c=, =<onrp/node_id.h>=); the join (=join/=,
   =<onrp/node_join.h>=: =node_join.c= thread and calls, =node_join_run.c= one
   join, =node_join_member.c= the membership, =node_join_store.c=,
-  =node_join_update.c= the Parameter Update).
+  =node_join_update.c= the Parameter Update,
+  =node_join_keys.c= the key change's phases).
 - =src/mac/zephyr/mac_zephyr_port.c= :: the MAC's Zephyr port.
 - =sim/src/sim_node_env.c= :: the simulator's environment.
 

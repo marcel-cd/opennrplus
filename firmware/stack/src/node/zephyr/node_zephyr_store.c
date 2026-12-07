@@ -11,6 +11,10 @@
  *             integrity}. Written as v2; boards keep what the node app
  *             stored before.
  *   mac/cost  a member's own cost (rule A1), 1 octet.
+ *   mac/cfg   the settings as onrp.cfg.MacConfig (plan 4.5d-3c, rule C2):
+ *             only what differs from the build, never the channel (the
+ *             app's or the parent's) — a firmware with other defaults
+ *             still takes it (CONFIG_ONRP_MAC_CONFIG_PB).
  *
  * The keys are never logged. Deleting overwrites nothing on plain flash
  * (NVS marks the entry deleted): protected storage replaces it later
@@ -25,6 +29,9 @@
 #include <zephyr/settings/settings.h>
 
 #include <onrp/node.h>
+#if defined(CONFIG_ONRP_MAC_CONFIG_PB)
+#include <onrp/mac/config_pb.h>
+#endif
 
 #include "node_zephyr_priv.h"
 
@@ -43,6 +50,10 @@ static size_t keys_len;
 static uint8_t cost;
 static bool have_cost;
 static bool loading;
+#if defined(CONFIG_ONRP_MAC_CONFIG_PB)
+static uint8_t cfg_pb[ONRP_MAC_CFG_PB_MAX];
+static size_t cfg_len;
+#endif
 
 static int on_set(const char *name, size_t len, settings_read_cb read_cb, void *cb_arg)
 {
@@ -60,10 +71,53 @@ static int on_set(const char *name, size_t len, settings_read_cb read_cb, void *
 		have_cost = len == 1U && read_cb(cb_arg, &cost, 1) == 1;
 		return have_cost ? 0 : -EINVAL;
 	}
+#if defined(CONFIG_ONRP_MAC_CONFIG_PB)
+	if (settings_name_steq(name, "cfg", &next) && next == NULL) {
+		cfg_len = len <= sizeof(cfg_pb) && read_cb(cb_arg, cfg_pb, len) == (ssize_t)len
+				  ? len
+				  : 0U;
+		return 0;
+	}
+#endif
 	return -ENOENT;
 }
 
 SETTINGS_STATIC_HANDLER_DEFINE(onrp_node, "mac", NULL, on_set, NULL, NULL);
+
+#if defined(CONFIG_ONRP_MAC_CONFIG_PB)
+/* The stored settings onto the build's (before the first start). */
+static void give_cfg(struct onrp_node *n)
+{
+	static onrp_cfg_MacConfig m;
+	struct onrp_mac_cfg c;
+	const char *why = NULL;
+	int err = onrp_mac_cfg_pb_decode(cfg_pb, cfg_len, &m);
+
+	onrp_mac_cfg_defaults(&c);
+	err = err ? err : onrp_mac_cfg_from_pb(&c, &m);
+	err = err < 0 ? err : onrp_node_settings_set(n, &c, &why);
+	if (err) {
+		LOG_WRN("stored settings not taken (%d, %s): the build's", err, why ? why : "");
+	} else {
+		LOG_INF("settings v%u from flash", c.version);
+	}
+}
+
+/* What differs from the build, without the channel; 0: nothing differs. */
+static size_t cfg_of(const struct onrp_mac_cfg *s, uint8_t *out, size_t cap)
+{
+	static onrp_cfg_MacConfig m;
+	struct onrp_mac_cfg base;
+	int n;
+
+	onrp_mac_cfg_defaults(&base);
+	onrp_mac_cfg_diff_pb(s, &base, &m);
+	m.radio.has_channel = false;
+	m.has_radio = m.radio.has_tx_power_dbm;
+	n = onrp_mac_cfg_pb_encode(&m, out, cap);
+	return n > 0 ? (size_t)n : 0U;
+}
+#endif
 
 /* The stored pairs into the node; 0 or -EINVAL. */
 static int give_keys(struct onrp_node *n)
@@ -108,6 +162,11 @@ void node_zephyr_store_load(struct onrp_node *n)
 	if (have_cost && n->cfg.role == ONRP_NODE_MEMBER) {
 		(void)onrp_node_cost_set(n, cost);
 	}
+#if defined(CONFIG_ONRP_MAC_CONFIG_PB)
+	if (cfg_len != 0U) {
+		give_cfg(n);
+	}
+#endif
 	loading = false;
 	memset(keys, 0, sizeof(keys));
 }
@@ -146,6 +205,18 @@ void node_zephyr_store_save(void *ctx)
 	if (err == 0 && n->cfg.role == ONRP_NODE_MEMBER) {
 		err = settings_save_one("mac/cost", &c, sizeof(c));
 	}
+#if defined(CONFIG_ONRP_MAC_CONFIG_PB)
+	if (err == 0) {
+		struct onrp_mac_cfg s;
+
+		onrp_node_lock(n);
+		s = n->settings;
+		onrp_node_unlock(n);
+		cfg_len = cfg_of(&s, cfg_pb, sizeof(cfg_pb));
+		err = cfg_len != 0U ? settings_save_one("mac/cfg", cfg_pb, cfg_len)
+				    : settings_delete("mac/cfg");
+	}
+#endif
 	if (err) {
 		LOG_ERR("keeping the node's state failed (%d)", err);
 	}

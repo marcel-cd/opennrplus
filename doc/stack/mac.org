@@ -940,6 +940,13 @@ construction. As built in 4.5a:
   is a bug, refused and counted (the tests require 0). The router associates
   as a router (FT Mode in its Association Request, -4 6.4.2.4) once its FT has
   chosen its channel; its parent gives it the router policy (every 10 frames).
+  On the nRF91 (4.5g) the modem's HARQ responder runs in an interrupt and takes
+  an entry of the multiplexer's table for its response: the environment's
+  lock (=onrp_phy_mux_lock_set()=, =irq_lock()=) keeps the thread's changes of
+  the table whole. A node that may route but is no router yet gets an
+  always-listening link from the gateway (its parent can appoint it at once,
+  E1). For tests on a desk, =onrp_mac_pt_ignore_set()= keeps a PT from an FT
+  (development).
 - *The cell's clock* (=ft_follow.c=). Frame n of the router's cell starts near
   where its PT expects the parent's frame n + off, so the parent's slot stays
   at one place in the router's frame. Every 100 ms, after a frame's work: the

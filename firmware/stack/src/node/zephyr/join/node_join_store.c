@@ -9,6 +9,8 @@
  *             key's x, y (32 each), the report interval (LE 32, plan 5.3);
  *             version 1 without it
  *   join/osc  version 1, then struct onrp_oscore (the join's context)
+ *   join/old  the Key Index of the pair to drop after a switch (rule K2,
+ *             plan 4.5d-3b), 1 octet: a reset in the grace drops it at once
  */
 
 #include <errno.h>
@@ -32,6 +34,7 @@ static struct join_membership mem;
 static bool have_mem;
 static struct onrp_oscore osc;
 static bool have_osc;
+static uint8_t old = JOIN_NO_INDEX;
 
 static int load_net(size_t len, settings_read_cb read_cb, void *cb_arg)
 {
@@ -77,6 +80,12 @@ static int on_set(const char *name, size_t len, settings_read_cb read_cb, void *
 	}
 	if (settings_name_steq(name, "osc", &next) && next == NULL) {
 		return load_osc(len, read_cb, cb_arg);
+	}
+	if (settings_name_steq(name, "old", &next) && next == NULL) {
+		if (len != 1U || read_cb(cb_arg, &old, 1) != 1 || old > 3U) {
+			old = JOIN_NO_INDEX;
+		}
+		return 0;
 	}
 	return -ENOENT;
 }
@@ -152,5 +161,21 @@ int join_osc_clear(void)
 
 	onrp_oscore_wipe(&osc);
 	have_osc = false;
+	return err;
+}
+
+uint8_t join_old_get(void)
+{
+	return old;
+}
+
+int join_old_save(uint8_t index)
+{
+	int err = index == JOIN_NO_INDEX ? settings_delete("join/old")
+					 : settings_save_one("join/old", &index, 1);
+
+	if (err == 0) {
+		old = index;
+	}
 	return err;
 }

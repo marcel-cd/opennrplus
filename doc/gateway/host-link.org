@@ -132,7 +132,8 @@ replaces that.
 #+end_example
 
 - The fields the operator set; an absent one is the firmware's (its settings
-  file's). Its =version= is the =NetworkConfig='s.
+  file's). Its own =version=: the cloud counts it up only when the MAC
+  settings or the airtime change.
 - The airtime settings by the policy's id and the field's number
   (=onrp.cfg.Airtime=, the ids of =!A=).
 - 384 octets (=ONRP_MAC_CFG_PB_MAX=) hold the largest valid configuration,
@@ -181,7 +182,12 @@ Closed after the radio's boot.
 
 *Supervision:* if the host misses 3 heartbeats (6 s), or the link versions
 don't match, it pulses the nRF reset line (GPIO13) and reports it in the
-gateway status.
+gateway status. The host's receive task never waits on the network: what it
+publishes to the cloud (=M= frames, the radio's settings) goes into the MQTT
+module's queue (16 messages, 12 KB; full: dropped and counted in the
+diagnostics), and the module's own task hands it to the MQTT client. A
+receive task blocked on a slow connection let the heartbeats go unread, and
+supervision reset a healthy radio every 7 s (bench 2026-12-06).
 
 *** Application frames
 - radio → host :: - /Tag/: =M=

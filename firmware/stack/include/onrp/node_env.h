@@ -68,7 +68,10 @@ struct onrp_node_evt {
  *  - kept: what the node keeps across restarts changed (store it); NULL:
  *    nothing is stored.
  *  - starting: before each start (locked, the radio idle): the radio for
- *    the role (its power profile); NULL: nothing to do. */
+ *    the role (its power profile); NULL: nothing to do.
+ *  - mux_lock / mux_unlock: a router's radio multiplexer's table lock
+ *    (<onrp/phy/mux.h>: the responder may run in an interrupt); NULL: one
+ *    context (the simulator). */
 struct onrp_node_env {
 	struct onrp_phy *radio;
 	int (*attach)(void *ctx, int slot, struct onrp_mac *mac, struct onrp_phy *phy,
@@ -78,6 +81,8 @@ struct onrp_node_env {
 	void (*unlock)(void *ctx);
 	void (*kept)(void *ctx);
 	void (*starting)(void *ctx, enum onrp_node_role role);
+	onrp_phy_mux_lock_t mux_lock;
+	onrp_phy_mux_unlock_t mux_unlock;
 	void *ctx;
 };
 

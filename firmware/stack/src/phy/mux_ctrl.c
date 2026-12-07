@@ -38,11 +38,12 @@ static int init(struct onrp_phy *phy, const struct onrp_phy_cfg *cfg, onrp_phy_e
 		return -EALREADY;
 	}
 	/* The first user brings the radio up, with its configuration; the
-	 * second shares it as it is. */
+	 * second shares it as it is. One its environment brought up already
+	 * hands its events to onrp_phy_mux_radio_evt(). */
 	if (!m->radio_up) {
 		int err = onrp_phy_init(m->radio, cfg, mux_evt, m);
 
-		if (err) {
+		if (err && err != -EALREADY) {
 			return err;
 		}
 		m->radio_up = true;
@@ -185,4 +186,16 @@ void onrp_phy_mux_init(struct onrp_phy_mux *m, struct onrp_phy *radio)
 struct onrp_phy *onrp_phy_mux_user(struct onrp_phy_mux *m, unsigned int ix)
 {
 	return ix < ONRP_PHY_MUX_USERS ? &m->user[ix].phy : NULL;
+}
+
+void onrp_phy_mux_lock_set(struct onrp_phy_mux *m, onrp_phy_mux_lock_t lock,
+			   onrp_phy_mux_unlock_t unlock)
+{
+	m->lock = lock;
+	m->unlock = unlock;
+}
+
+void onrp_phy_mux_radio_evt(struct onrp_phy *radio, const struct onrp_phy_evt *evt, void *mux)
+{
+	mux_evt(radio, evt, mux);
 }

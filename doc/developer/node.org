@@ -187,9 +187,14 @@ while it routes.
 A node that says it is power constrained should not route: set =may_route=
 only on devices that can keep their receiver on.
 
-On the nRF9151 a node that may route comes with a later release:
-=onrp_node_init()= returns =-ENOTSUP= for it until then. The simulator runs
-routers today.
+Build it with =CONFIG_ONRP_NODE_ROUTING=y=: the node then holds a second
+instance for its cell (about 38 KB more RAM); without it =onrp_node_init()=
+returns =-ENOTSUP= for =may_route=. The gateway gives a node that may route
+an always-listening link, so its parent can make it a router at once.
+
+On a desk every board hears every other. For a test of hops,
+=onrp_node_ignore_ft(n, long_id)= keeps a member from ever taking that FT as
+its parent (development only; not kept across a restart).
 
 ** Joining a network
 A new device has its identity (an EUI-64 and a key pair) but no network keys

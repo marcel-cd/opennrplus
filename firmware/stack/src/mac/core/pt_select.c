@@ -21,6 +21,8 @@
  *  for one Cluster Beacon period per possible level
  *  (mesh.router_max_cost / 8), an FT whose cost is higher than its own
  *  was before — that one could be below it.
+ *  Never either: the FT ignored by hand (onrp_mac_pt_ignore_set(),
+ *  development).
  *  A pledge (onrp_mac_pledge_set()) takes only FTs whose last beacon
  *  announced joining with the CoJP endpoint (J1, TS 103 874-2 7.2.1.4);
  *  searching every network (5.2c) it notes FTs by Network ID and Long
@@ -168,8 +170,9 @@ bool mac_pt_allowed(const struct onrp_mac *mac, const struct onrp_mac_ft_seen *c
 {
 	const struct onrp_mac *ft = mac->router_ft;
 
-	if (c->route_cost == ONRP_MAC_ROUTE_COST_NO) {
-		return false;
+	if (c->route_cost == ONRP_MAC_ROUTE_COST_NO ||
+	    (mac->ignore_ft != 0U && c->long_id == mac->ignore_ft)) {
+		return false; /* no route; one ignored by hand (development, 4.5g) */
 	}
 	if (ft == NULL || !ft->running) {
 		return true; /* nothing below it */

@@ -16,7 +16,18 @@ import { onrp } from '../proto/generated/uplinks.js';
 const OBJ = { enums: Number, longs: Number } as const;
 
 function mac(m: onrp.cfg.IMacConfig | null | undefined): MacConfig {
-  return m ? onrp.cfg.MacConfig.toObject(onrp.cfg.MacConfig.fromObject(m), OBJ) : {};
+  if (!m) return {};
+  const o = onrp.cfg.MacConfig.toObject(onrp.cfg.MacConfig.fromObject(m), OBJ);
+  // proto3 leaves out a scalar equal to 0: the default policy (id 0) and a
+  // value 0 come without the field.
+  if (o.airtime) {
+    o.airtime = o.airtime.map((a: onrp.cfg.IAirtime) => ({
+      policy: a.policy ?? 0,
+      field: a.field ?? 0,
+      value: a.value ?? 0,
+    }));
+  }
+  return o;
 }
 
 /**
@@ -78,6 +89,7 @@ export function decodeGatewaySettings(s: onrp.settings.ISettings): GatewaySettin
           coded: coded(s.macCoded),
         }
       : null,
+    nodeMacConfigMax: s.nodeMacConfigMax ? s.nodeMacConfigMax : null,
     app: s.appMax
       ? {
           initial: app(s.appInitial),

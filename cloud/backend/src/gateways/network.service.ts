@@ -21,6 +21,8 @@ export interface NetworkConfigRow {
   channel: number | null;
   /** The MAC configuration the operator set (onrp.cfg.MacConfig); the rest the file's. */
   mac: MacConfig;
+  /** Its version: up only when the MAC settings or the airtime change. */
+  macVersion: number;
   /** How often the nodes report (C1, plan 5.3); null: the file's. */
   reportIntervalS: number | null;
   /** The network's join key as the nodes show it; null before it exists. */
@@ -117,6 +119,7 @@ export class NetworkService {
       version: row.configVersion,
       channel: row.channel,
       mac: row.macConfig,
+      macVersion: row.macVersion,
       reportIntervalS: row.reportIntervalS,
       joinKeyFingerprint: row.joinKey ? joinKeyFingerprint(row.joinKey) : null,
       keyIndex: row.keyIndex,
@@ -130,7 +133,8 @@ export class NetworkService {
   /**
    * Change the configuration: a field to a value, `null` back to the
    * settings file's (undefined: unchanged). The version counts up, also
-   * when nothing changed (the operator asked for a push).
+   * when nothing changed (the operator asked for a push); the MAC
+   * configuration's only when the change has MAC settings or airtime.
    */
   async changeConfig(change: NetworkConfigChange): Promise<NetworkConfigRow> {
     const row = await this.ensureRow();
@@ -143,6 +147,9 @@ export class NetworkService {
         reportIntervalS:
           change.reportIntervalS === undefined ? row.reportIntervalS : change.reportIntervalS,
         configVersion: sql`${network.configVersion} + 1`,
+        ...(change.mac !== undefined || change.airtime !== undefined
+          ? { macVersion: sql`${network.macVersion} + 1` }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(network.singleton, 1));

@@ -12,7 +12,8 @@
 #include <onrp/join/member.h>
 #include <onrp/join/oscore.h>
 
-#define UPDATE_BODY_MAX 48U /* {2: bstr16, 3: bstr16, 15: n}: 41 */
+/* {2: bstr16, 3: bstr16, 14: {2: bstr(160)}, 15: n, 16: 1}: 213. */
+#define UPDATE_BODY_MAX (48U + 8U + ONRP_COJP_MAC_CFG_MAX)
 
 int onrp_member_update_request(struct onrp_oscore *o, const struct onrp_cojp_update *u,
 			       uint16_t mid, uint8_t *out, size_t cap, size_t *len,
@@ -53,12 +54,14 @@ int onrp_member_update_answer(struct onrp_oscore *o, const struct onrp_oscore_bi
 	if (err != 0) {
 		return -EBADMSG;
 	}
-	return plain.code == ONRP_COAP_CHANGED ? 0 : -EBADMSG;
+	return plain.code == ONRP_COAP_CHANGED       ? 0
+	       : plain.code == ONRP_COAP_BAD_REQUEST ? -EACCES
+						     : -EBADMSG;
 }
 
 int onrp_member_update_serve(struct onrp_oscore *o, const uint8_t *in, size_t len,
-			     struct onrp_cojp_update *u, uint8_t *out, size_t cap,
-			     size_t *out_len)
+			     struct onrp_cojp_update *u, onrp_member_take_t take, void *ctx,
+			     uint8_t *out, size_t cap, size_t *out_len)
 {
 	uint8_t work[ONRP_OSCORE_PT_MAX];
 	struct onrp_coap req, resp;
@@ -80,7 +83,7 @@ int onrp_member_update_serve(struct onrp_oscore *o, const uint8_t *in, size_t le
 	memset(&resp, 0, sizeof(resp));
 	resp.type = ONRP_COAP_NON;
 	resp.mid = req.mid;
-	resp.code = ONRP_COAP_CHANGED;
+	resp.code = take == NULL || take(ctx, u) == 0 ? ONRP_COAP_CHANGED : ONRP_COAP_BAD_REQUEST;
 	resp.tkl = req.tkl;
 	memcpy(resp.token, req.token, req.tkl);
 	return onrp_oscore_protect_response(o, &bind, &resp, out, cap, out_len);

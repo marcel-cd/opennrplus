@@ -2,20 +2,28 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link } from '@tanstack/react-router';
+import { MeshKids } from '../../components/network/MeshKids.js';
 import { LiveOff } from '../../components/ui/Live.js';
 import { Card, Hint } from '../../components/ui/Page.js';
 import { useNetworkModel } from '../../hooks/useNetworkModel.js';
-import { bool, dbm, num, obj, sec, snrDb, str, ticksUs } from '../../lib/diag.js';
+import { bool, dbm, num, obj, sec, snrDb, ticksUs } from '../../lib/diag.js';
 import { frames } from '../../lib/format.js';
 
 /** Who talks to whom, and how well (plan 6.3e); the links live. */
 export function MeshTab() {
   const { on, nodes, gateways } = useNetworkModel();
+  /** Its parent: a gateway's sink or a router; else the gateway that admitted it. */
+  const parentName = (n: (typeof nodes)[number]) => {
+    const g = gateways.find((x) => x.sink != null && x.sink === n.parent)?.gateway;
+    const r = nodes.find((x) => x.longId != null && x.longId === n.parent);
+    const a = g ?? n.gateway;
+    return r ? `${r.name} (router)` : (a?.name ?? a?.code ?? '—');
+  };
   return (
     <>
       <Card
         title="The mesh"
-        hint="Each gateway is the root of its tree; a node hangs from the FT it chose."
+        hint="Each gateway is the root of its tree; a node hangs from the FT it chose — the gateway or a router, which has its own below it."
       >
         {gateways.map((g) => (
           <div key={g.gateway.id} className="tree">
@@ -31,30 +39,7 @@ export function MeshTab() {
               </Hint>
               <Hint>{g.nodes.length} node(s) · route cost 0</Hint>
             </Link>
-            {g.nodes.length > 0 && <div className="wire" />}
-            <div className="kids">
-              {g.nodes.map((n) => (
-                <div key={n.device.id} className="kid">
-                  <div className="wire" />
-                  {on && (
-                    <span className="mono hint">
-                      ↓ {dbm(num(sec(n.live, 'sync'), 'rssi_2'))} · ↑ {dbm(num(n.child, 'rssi_2'))}{' '}
-                      · {snrDb(num(n.child, 'snr'))} margin
-                    </span>
-                  )}
-                  <div className="wire" style={{ height: 12 }} />
-                  <Link to="/nodes/$nodeId" params={{ nodeId: n.device.id }} className="box">
-                    <b>{n.name}</b>
-                    <Hint>{n.model}</Hint>
-                    {on && (
-                      <Hint>
-                        {str(n.child, 'policy') ?? '—'} · {n.hops ?? '—'} hop(s)
-                      </Hint>
-                    )}
-                  </Link>
-                </div>
-              ))}
-            </div>
+            <MeshKids under={g.sink} nodes={nodes} orphans={g.nodes} on={on} />
           </div>
         ))}
         {on && (
@@ -105,7 +90,7 @@ export function MeshTab() {
                             {n.name}
                           </Link>
                         </td>
-                        <td>{n.gateway?.name ?? n.gateway?.code ?? '—'}</td>
+                        <td>{parentName(n)}</td>
                         <td>{n.hops ?? '—'}</td>
                         <td className="mono">
                           {dbm(num(sync, 'rssi_2'))} / {dbm(num(n.child, 'rssi_2'))}

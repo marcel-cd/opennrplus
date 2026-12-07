@@ -119,56 +119,33 @@ progress · =[X]= done
   TBs by random access answered, three LED downlinks delivered 149–205 ms
   after the radio queued them; =airtime.listening.length= 5 from the UI; the
   timetable with priorities in 4.5, detail.org)
-- [ ] 4.5 Multi-hop: forming and healing the mesh — the design decided with
-  the user 2026-12-03 (=doc/stack/mesh.org=; architecture E1, L1, H1, F1, Q1,
-  A1): routers appointed by their parent, not every node; no loops; a lost
-  parent said at once, the leaves held; a cell changes its channel without a
-  break; QoS 0 / 1; the stack knows no power source. Simulator first, then
-  boards
-  - [X] 4.5a Router mechanics and uplink over hops: the simulator to 64 nodes,
-    FT and PT on one radio planned without collisions (rule T3), forwarding up
-    — line of 5 and grid of 30 report over up to 4 hops, nothing lost
-    (2026-12-03)
-  - [X] 4.5b Who routes, and cost: measured link cost, own cost, the parent
-    appoints (the edge first, the two limits), a node without a parent asks
-    — 2026-12-03, simulator
-  - [X] 4.5c-1 Losing and finding a parent: “no route”, the loop rules, the
-    hold and its release, “memory full”, backups, growing pauses; a router
-    keeps its cell through a new parent (T3 a–c) — 2026-12-04, simulator: a
-    router dying and the gateway restarting (10 s, 60 s, another channel),
-    leaves held, nothing lost, no overlap, no loop
-  - [X] 4.5c-2 A better parent: the look around, when to move — 2026-12-04,
-    simulator: routers follow their parent's beacons (the cost comes down a
-    level within 2 s), only routers look around, a better parent taken once
-    (after 950 s), equal parents never traded, a router's own uplink back
-    caught; no overlap, nothing lost
-  - [-] 4.5n The stack node: one object for the network on a device, with hooks
-    (=doc/developer/node.org=); the node and gateway apps keep only their own
-    logic — before 4.5d-2. 4.5n-1 done 2026-12-04: every simulator scenario
-    runs on the node (with the old sequence numbers every printed number as
-    before); a member keeps its data flow across parents; a router made on
-    need waits for its first child (E1, the user: “a”). 4.5n-2 and -3 done
-    2026-12-04: the node on Zephyr (its thread, its store), both apps on it;
-    bench (DK gateway, Thingy, a second Thingy on the old firmware): both
-    associated, reports up, a downlink, a join anew, the radio shared with
-    ping-pong. 4.5n-4 built 2026-12-05: the identity and the join in the
-    stack, the bench open
-  - [-] 4.5d Downlink, joining and keys over hops: source routes and flooding,
-    the join through routers and open in the whole tree, keys and settings to
-    routers — 4.5d-1 done 2026-12-04, simulator: a downlink over 3 hops by
-    the path in 977 ms, flooded when unknown, a Route Error when a node left,
-    the hop limit; 4.5d-2 done 2026-12-05, simulator: a join two hops away
-    through the router's relay (0x1C71), closed at the gateway closed at the
-    router, a pledge out of range through the router made on its ask (106 s);
-    on a board with 4.5g (a router on the nRF91). 4.5d-3a built 2026-12-05:
-    settings only as the numbered protobuf =MacConfig= (stack codec, =!C= /
-    =!S= link version 8, host, cloud store with migration, UI by structure;
-    airtime policies by id); stack, cloud tests and the API pass, the bench
-    open (UI change → radio runs it → report shows it)
-  - [ ] 4.5e A cell changes its channel without a break
-  - [ ] 4.5f QoS 0 / 1 on CVG ARQ, the events' outbox in the node application
-  - [ ] 4.5g Boards: Thingy 2 as router, the keys in the settings file and the
-    UI, the bench
+- [-] 4.5 Multi-hop: forming and healing the mesh [8/10] — design: =doc/stack/mesh.org=
+  (E1, L1, H1, F1, Q1, A1); the story of each step: =detail.org=
+  - [X] 4.5a Routers and uplink over hops (simulator) — 2026-12-03
+  - [X] 4.5b Who routes, and cost (simulator) — 2026-12-03
+  - [X] 4.5c Healing: lost parent, loops, a better parent (simulator) — 2026-12-04
+  - [X] 4.5n The stack node, the apps on it (simulator, bench) — 2026-12-05
+  - [X] 4.5d-1 Downlink over hops (simulator) — 2026-12-04
+  - [X] 4.5d-2 Joining through routers (simulator) — 2026-12-05
+  - [X] 4.5d-3a Settings as structures (bench) — 2026-12-05
+  - [X] 4.5d-3b/c + 4.5g Keys, settings, the Thingy as router — bench
+    2026-12-06 [7/7]
+    - [X] settings to every node (both Thingys, v33)
+    - [X] a spare made a router; a Thingy through it, data up and down over 2 hops
+    - [X] a key change through the router, no link lost; old pair dropped
+    - [X] the router restarted: the leaf back through it in 2.5 min
+    - [X] the router's radio thread: peak 3320 of 6144 bytes
+    - [X] found and fixed: the route word without a slot; the radio thread's
+      stack; the first scan skipping channels; settings sent to every node on
+      each key phase (the MacConfig has its own version now)
+    - [X] the gateway's reset loop after a key change: the host's receive
+      task waited on MQTT; publishes now queued (a key change to its end
+      again: no reset, 12 of 12 reports delivered)
+  - [ ] 4.5e A cell changes its channel without a break — next cycle, with 4.5f
+  - [ ] 4.5f QoS 0 / 1 on CVG ARQ, the events' outbox
+  - open, small: a router's first scan still takes its PT's windows (T3 a);
+    the cost of healing measured (=doc/node/power.org=, needs the power
+    profiler)
 - [ ] 4.6 MCS and packet length: range per MCS measured, default from the
   measurement, MCS / length per link (link adaptation); the part length per
   link, the MAC SDU cap with it (done with 4.7, 2026-12-02: a policy's

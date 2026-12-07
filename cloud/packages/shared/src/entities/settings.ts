@@ -61,6 +61,9 @@ export const GatewaySettingsReport = z.object({
   fixed: SettingsFixed.nullable(),
   mac: MacSettings.nullable(),
   app: AppSettings.nullable(),
+  // The largest MacConfig the host's join server hands to a node (octets,
+  // plan 4.5d-3c); null: not reported.
+  nodeMacConfigMax: z.number().int().nullable().default(null),
 });
 export type GatewaySettingsReport = z.infer<typeof GatewaySettingsReport>;
 
@@ -81,6 +84,7 @@ export const NetworkSettingsView = z.object({
   fixed: SettingsFixed.nullable(),
   mac: MacSettings.nullable(),
   app: AppSettings.nullable(),
+  nodeMacConfigMax: z.number().int().nullable(),
   mismatch: z.array(z.string()),
 });
 export type NetworkSettingsView = z.infer<typeof NetworkSettingsView>;

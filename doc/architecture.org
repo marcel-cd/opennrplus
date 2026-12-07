@@ -576,7 +576,13 @@ settings (A1, E1).
     opens with both; /drop/ — after =rekey.grace_s= the old pair is forgotten.
     A node that seals with the new pair before its router holds it cannot
     happen; one that missed the switch is answered with its own pair until the
-    grace ends.
+    grace ends. As built (plan 4.5d-3b, 2026-12-05): the cloud's phases
+    stay (handing out, the switch when every node holds the pair or after
+    =rekey.switch_s=, the grace); the join server gives each node what it
+    lacks in its Parameter Update — the pair to hold, then the switch, both
+    repeated until answered (=onrp_member_plan()=); the node drops its old
+    pair =rekey.grace_s= after its own switch, at once after a reset in the
+    grace (Claude: no third message per node).
   - /Spec basis/: -4 5.9, 6.4.3.1 (Key Index); CRA Annex I Part I (2)(b)
     reset, (h)/(k) limit the impact of an incident, (m) removal
   - /Why/: All nodes share the network keys: a removed or lost node keeps them

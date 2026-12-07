@@ -15,7 +15,8 @@ export interface JoinPart {
 /**
  * What a gateway gets (onrp.cloud.NetworkConfig), from the network and its
  * own row. The MAC configuration as onrp.cfg.MacConfig (rule C2, plan
- * 4.5d-3a), its version the NetworkConfig's. `known`: the highest values
+ * 4.5d-3a), with its own version (up only when it changes: a node gets
+ * settings only then, plan 4.5d-3c). `known`: the highest values
  * its gateways report (plan 4.10b) — a field the operator stored that they
  * no longer have (e.g. one fixed since plan 4.10) is not sent. Channel and
  * report interval only when the operator set them: else the gateway's
@@ -53,7 +54,7 @@ export function buildNetworkConfig(
     // (the fields go in the protobuf's order anyway).
     macConfig: {
       ...mac,
-      version: config.version,
+      version: config.macVersion,
       ...(mac.airtime
         ? {
             airtime: [...mac.airtime].sort(

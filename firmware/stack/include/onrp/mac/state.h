@@ -274,6 +274,7 @@ struct onrp_mac {
 	bool assoc_off;        /* PT: do not associate (onrp_mac_pt_assoc_set()) */
 	bool power_const;      /* PT: Power Const (onrp_mac_power_constrained_set(), 6.4.2.4) */
 	bool pledge;           /* PT: joins without MAC security (onrp_mac_pledge_set()) */
+	uint32_t ignore_ft;    /* PT, development: an FT it never takes, 0 none (4.5g) */
 	uint64_t join_until;   /* FT: joining open until then, 0 closed, UINT64_MAX until
 				* closed (onrp_mac_join_open(), 4.9) */
 	struct onrp_mac_pledge_search pledge_search; /* PT (5.2c) */

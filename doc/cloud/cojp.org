@@ -140,13 +140,26 @@ slotframe). An =ok= response is about 63 octets of CBOR — it reaches the
 pledge in DECT NR+ segments (about 9 s for 80 octets to a mains pledge,
 =doc/stack/mac.org=), so nothing rides in it that the node does not need.
 
-The *Parameter Update* (plan 5.5, K2; RFC 9031 8.4.2 in this map): after the
-join both sides keep the OSCORE context of the join; the join server POSTs
-=/j= to the member over it — the roles turned, the join server the client
-— with ={2: mac_integrity_key, 3: mac_cipher_key, 15: key_index}=, the next
-pair; the member stores it, seals with it from then on, and answers 2.04
-without a payload. 62 octets as OSCORE request (=firmware/join= tests), on the
-CoJP endpoint over the secured link.
+The *Parameter Update* (plan 5.5, 4.5d-3; K2, C1; RFC 9031 8.4.2 in this
+map): after the join both sides keep the OSCORE context of the join; the
+join server POSTs =/j= to the member over it — the roles turned, the join
+server the client — with what the member lacks, each part only when sent:
+
+- ={2: mac_integrity_key, 3: mac_cipher_key, 15: key_index}= :: a MAC key
+  pair to hold: the member opens with it and keeps sealing with its old
+  one (its router may not hold the new one yet)
+- ={15: key_index, 16: 1}= :: the switch: seal with that pair from now on;
+  the old one is dropped =rekey.grace_s= later (K2's three phases)
+- ={14: {2: MacConfig}}= :: the network's MAC configuration, an encoded
+  =onrp.cfg.MacConfig= (=proto/mac-config_001.proto=) of at most 160 octets
+  so that the update fits one message (Claude 2026-12-05; the cloud refuses
+  a larger one)
+
+The member answers 2.04 without a payload, or 4.00 for a configuration it
+refuses (the join server does not send that version again). The largest
+update — a pair, the switch and a configuration at its limit — is 229 octets
+as OSCORE request, one CVG SDU (=firmware/join= tests); on the CoJP endpoint
+over the secured link.
 
 The *Join Request* is ={15: hw_model}= (RFC 9031 8.4.1 allows ={}=). With the
 response the node knows the network's keys and its own address: it ends the

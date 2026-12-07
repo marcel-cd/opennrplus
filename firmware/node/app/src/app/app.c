@@ -61,6 +61,9 @@ int app_init(void)
 	int err;
 
 	pingpong_init(phy);
+	/* The autostart flag, battery or mains, routing (bench): the node is
+	 * set up with them. */
+	(void)node_mac_store_init();
 	/* The node, and with it the radio: its identity, keys and membership
 	 * from flash. */
 	err = node_mac_init(on_phy_evt);
@@ -69,8 +72,6 @@ int app_init(void)
 		tyBusPublish(APP_EVENT_PHY_FAILED, NULL, 0);
 		return err;
 	}
-	/* The autostart flag and battery or mains (bench). */
-	(void)node_mac_store_init();
 	/* The user's join intent (the button, J2). */
 	(void)join_button_init();
 	/* The demo node (5.3): the LED, reports and events. */

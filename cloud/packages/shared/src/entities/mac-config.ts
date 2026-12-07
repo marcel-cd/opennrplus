@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { z } from 'zod';
-import type { onrp } from '../proto/generated/uplinks.js';
+import { onrp } from '../proto/generated/uplinks.js';
 
 /**
  * The MAC configuration (rule C2, plan 4.5d-3a; proto/mac-config_001.proto):
@@ -116,4 +116,10 @@ export function macKnown(c: MacConfig, max: MacConfig | null): MacConfig {
   );
   if (air.length > 0) out.airtime = air;
   return out as MacConfig;
+}
+
+/** Its size on the wire with a version (what a node's update carries). */
+export function macEncodedSize(c: MacConfig, version: number): number {
+  return onrp.cfg.MacConfig.encode(onrp.cfg.MacConfig.fromObject({ ...c, version })).finish()
+    .length;
 }

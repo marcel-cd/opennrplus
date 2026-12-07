@@ -18,6 +18,9 @@
 
 #include <stdbool.h>
 
+/* The publish queue and its task (mqtt_pub.c), from mqtt_init(). */
+esp_err_t mqtt_pub_init(void);
+
 /* The live client, NULL before enrolment (mqtt.c). */
 esp_mqtt_client_handle_t mqtt_priv_client(void);
 

@@ -33,12 +33,13 @@ export class NetworkController {
     return networkView(await this.network.config());
   }
 
-  /** `{"mac": {"beacon.cluster_period_ms": 1000}}`; `null` = back to the settings file's. */
+  /** `{"mac": {"beacon": {"clusterPeriodMs": 1000}}}`; `null` = back to the settings file's. */
   @Put()
   async change(
     @Body(new ZodValidationPipe(NetworkConfigChange)) change: NetworkConfigChange,
   ): Promise<NetworkConfigView & { gateways: number }> {
-    await this.settings.check(change);
+    const now = await this.network.config();
+    await this.settings.check(change, now.mac, now.macVersion + 1);
     const c = await this.network.changeConfig(change);
     return { ...networkView(c), gateways: await this.config.publishAll() };
   }

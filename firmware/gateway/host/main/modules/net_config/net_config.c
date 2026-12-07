@@ -142,15 +142,18 @@ esp_err_t net_config_net_set(const net_config_net_t *net)
 esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *mac,
                          const net_config_join_t *join, const net_config_keys_t *keys)
 {
+	static net_config_mac_t was_mac; /* the mqtt task's */
 	uint8_t blob[NET_BLOB_LEN];
 	net_config_net_t was;
-	bool join_changed = false, keys_changed = false;
+	bool join_changed = false, keys_changed = false, mac_changed;
 	bool had = net_config_net_get(&was);
 	esp_err_t err;
 
 	keys_changed = !had || memcmp(was.key_cipher, net->key_cipher, NET_CONFIG_KEY_LEN) != 0 ||
 	               memcmp(was.key_integrity, net->key_integrity, NET_CONFIG_KEY_LEN) != 0;
 	memset(&was, 0, sizeof(was));
+	mac_changed = !net_config_mac_get(&was_mac) || was_mac.version != mac->version ||
+		      was_mac.len != mac->len || memcmp(was_mac.pb, mac->pb, mac->len) != 0;
 	pack(net, blob);
 	err = config_set_blob(CFG_RADIO_NET, blob, sizeof(blob));
 	memset(blob, 0, sizeof(blob));
@@ -177,6 +180,9 @@ esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *ma
 	}
 	if (keys_changed) {
 		tyBusPublish(NETCFG_EVENT_KEYS, NULL, 0);
+	}
+	if (mac_changed) {
+		tyBusPublish(NETCFG_EVENT_MAC, NULL, 0);
 	}
 	return ESP_OK;
 }

@@ -6,6 +6,8 @@ import {
   changeProblems,
   GatewaySettingsReport,
   type MacConfig,
+  macApply,
+  macEncodedSize,
   type NetworkConfigChange,
   type NetworkSettingsView,
 } from '@opennrplus/shared';
@@ -46,6 +48,7 @@ export class SettingsService {
       fixed: null,
       mac: null,
       app: null,
+      nodeMacConfigMax: null,
       mismatch: [],
     };
     let first: GatewaySettingsReport | null = null;
@@ -75,6 +78,7 @@ export class SettingsService {
       out.fixed = first.fixed;
       out.mac = first.mac;
       out.app = first.app;
+      out.nodeMacConfigMax = first.nodeMacConfigMax;
     }
     return out;
   }
@@ -84,13 +88,24 @@ export class SettingsService {
     return (await this.view()).mac?.max ?? null;
   }
 
-  /** The change fits the gateways' settings and safe ranges, else 400 / 409. */
-  async check(change: NetworkConfigChange): Promise<void> {
+  /**
+   * The change fits the gateways' settings and safe ranges, and the
+   * resulting MacConfig (`current` with the change, version `next`) fits a
+   * node's update (plan 4.5d-3c); else 400 / 409.
+   */
+  async check(change: NetworkConfigChange, current: MacConfig, next: number): Promise<void> {
     const v = await this.view();
     if (v.gateways.length === 0) {
       throw new ConflictException('no gateway has reported its settings yet');
     }
     const problems = changeProblems(v, change);
+    const size = macEncodedSize(macApply(current, change.mac, change.airtime), next);
+    if (v.nodeMacConfigMax != null && size > v.nodeMacConfigMax) {
+      problems.push(
+        `the settings changed here take ${size} octets, a node takes ${v.nodeMacConfigMax}: ` +
+          'put the rest into the settings file',
+      );
+    }
     if (problems.length > 0) throw new BadRequestException(problems.join('; '));
   }
 }

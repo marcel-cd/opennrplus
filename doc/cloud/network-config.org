@@ -34,7 +34,10 @@ cloud (network table)
   (=proto/mac-config_001.proto=; plan 4.5d-3a): the fields the operator set,
   by group, each absent one the firmware's (=doc/stack/mac.org=,
   Configuration); the airtime settings by the policy's id and the field's
-  number; its =version= this message's. Never names (rule C2). Field 7, the
+  number; its own =version=, counted up only when the operator changes the
+  MAC settings or the airtime (a key phase or a channel change leaves it):
+  the join servers send a node settings only when that version moved.
+  Never names (rule C2). Field 7, the
   keys by name, is retired
 
 - =join_key= :: the network's join key (plan 3.4c, J3): the join servers'
@@ -135,6 +138,9 @@ curl -s -X PUT -H "Authorization: Bearer $T" -H 'content-type: application/json'
   Not here: =radio.channel= (use =channel=), =version=, nor what a running
   network cannot change — MCS, door, security mode, a policy's part length
   are fixed in the settings file (plan 4.10, =doc/stack/settings.org=). The
+  whole =MacConfig= must fit a node's update: at most the octets the
+  gateways report (=node_mac_config_max=, 160; about 40 changed fields), else
+  400 — more belongs in the settings file (plan 4.5d-3c). The
   cloud stores what the operator set as a =MacConfig= (=network.mac_config=);
   a gateway gets only the fields its gateways report (one another firmware
   generation dropped is not sent), the channel and the report interval only

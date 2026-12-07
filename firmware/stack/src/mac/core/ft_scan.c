@@ -18,6 +18,7 @@
  * only renews scanStatusValid.
  */
 
+#include <errno.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -115,13 +116,18 @@ static uint16_t scan_frames(const struct onrp_mac *mac)
 		       : 1U;
 }
 
+/* A refused measurement starts a frame later, at most this often. */
+#define SCAN_WAIT_FRAMES 50U
+
 /* Measure the current channel (on), or finish. */
 static void scan_next(struct onrp_mac *mac, uint64_t now)
 {
 	struct onrp_mac_ft_state *ft = &mac->ft;
 
+	uint64_t later = 0; /* a refused start: this much later (frames' ticks) */
+
 	while (ft->scan_ix < ft->n_chan) {
-		uint64_t t = mac_earliest(mac, now, ONRP_PHY_OP_RSSI);
+		uint64_t t = mac_earliest(mac, now, ONRP_PHY_OP_RSSI) + later;
 		uint16_t run = 1;
 
 		if (ft->scan_left == 0) {
@@ -158,10 +164,18 @@ static void scan_next(struct onrp_mac *mac, uint64_t now)
 			ft->scan_run = run;
 			return;
 		}
+		/* A router's PT holds the radio there (its random access, plan
+		 * 4.5g): the measurement waits for it, a frame at a time, rather
+		 * than the channel going unmeasured. */
+		if (err == -EBUSY && later < SCAN_WAIT_FRAMES * ONRP_PHY_FRAME_TICKS) {
+			later += ONRP_PHY_FRAME_TICKS;
+			continue;
+		}
 		mac_log(mac, ONRP_MAC_LOG_WRN, "scan: channel %u refused (%d), skipped", r.carrier,
 			err);
 		ft->scan_left = 0;
 		ft->scan_ix++;
+		later = 0;
 	}
 	scan_finish(mac, now);
 }

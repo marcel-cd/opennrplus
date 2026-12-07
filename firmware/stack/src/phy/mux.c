@@ -95,28 +95,30 @@ static struct onrp_phy_mux_op *take(struct onrp_phy *phy, uint32_t handle, uint6
 {
 	struct onrp_phy_mux_user *us = phy->ctx;
 	struct onrp_phy_mux *m = us->mux;
-	struct onrp_phy_mux_op *o;
+	struct onrp_phy_mux_op *o = NULL;
+	unsigned int key;
 
 	*err = 0;
 	if (!m->radio_up) {
 		*err = -EAGAIN;
 		return NULL;
 	}
+	/* Whole against the responder, which takes entries too. */
+	key = mux_lock(m);
 	if (by_handle(m, us->ix, handle) != NULL) {
 		*err = -EINVAL; /* the handle is in use (port: unique while not done) */
-		return NULL;
+	} else {
+		*err = admit(m, us->ix, from, end);
 	}
-	*err = admit(m, us->ix, from, end);
-	if (*err) {
-		return NULL;
+	if (*err == 0) {
+		o = mux_op_new(m, us->ix, handle);
+		*err = o == NULL ? -ENOMEM : 0;
 	}
-	o = mux_op_new(m, us->ix, handle);
-	if (o == NULL) {
-		*err = -ENOMEM;
-		return NULL;
+	if (o != NULL) {
+		o->from = from;
+		o->end = end;
 	}
-	o->from = from;
-	o->end = end;
+	mux_unlock(m, key);
 	return o;
 }
 

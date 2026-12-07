@@ -43,16 +43,27 @@ mbedTLS).
     (3.4d1)
 - Each node's join context :: - /Where/: NVS =joinosc/o<Long RD ID>=
     (=join_osc.c=, plan 5.5)
-  - /Note/: the OSCORE context of its join and the Key Index of the newest MAC
-    pair it holds; written before each Parameter Update; goes with the node
-*Rekey (plan 5.5, =join_rekey.c=).* When the NetworkConfig's MAC keys change,
-the join task hands the newest pair (the next one while the cloud hands it
-out) to every joined node that does not hold it: a Parameter Update over its
+  - /Note/: the OSCORE context of its join and what the node has: the Key
+    Index of the newest pair it holds, of the one it seals with, the
+    settings version it runs (record version 2; version 1 had one Key
+    Index); written before each Parameter Update; goes with the node
+*Updates (plan 5.5, 4.5d-3; =join_update.c=; K2, C1).* When the NetworkConfig's
+MAC keys or settings change, and after each join, the join task gives every
+joined node what it lacks — =onrp_member_plan()= decides from the network's
+Key Indexes (the next pair while the cloud hands it out, the sealing one),
+its settings version and the node's record: the next pair to hold (it keeps
+sealing with the old one, its router may lack the new one); once the gateways
+seal with it, the switch (with the pair, if it still lacks it); the
+=MacConfig= of another version (its own, not the NetworkConfig's: a key
+phase or a channel change sends no settings; at most 160 octets; the host reports the
+limit in its settings part, =node_mac_config_max=). A Parameter Update over its
 join context (=doc/cloud/cojp.org=), a =D= frame on the CoJP endpoint, up to 4
-at a time, again every =rekey.retry_s= until it answers. Its 2.04 (an =M= on
-the CoJP endpoint from a member) is matched before the pledges' messages; the
-node's Key Index is stored and reported (JoinNode =CHANGE_KEYS=). The Join
-Response carries the sealing pair's Key Index (key 15).
+at a time, again every =rekey.retry_s= until it answers. Its answer (an =M= on
+the CoJP endpoint from a member) is matched before the pledges' messages: 2.04
+— or 4.00, a refused configuration, not sent again — updates the record; a new
+pair is reported (JoinNode =CHANGE_KEYS=: the cloud switches when every node
+holds it). The Join Response carries the sealing pair's Key Index (key 15),
+no settings: they follow by the same path.
 
 The Network ID and MAC keys it hands out are the network's (=!F=,
 =modules/net_config=).

@@ -5,6 +5,7 @@ import {
   AIRTIME_REPETITION,
   changeProblems,
   macApply,
+  macEncodedSize,
   macKnown,
   type NetworkSettingsView,
   settingsOf,
@@ -53,6 +54,7 @@ const view: NetworkSettingsView = {
     min: { reportIntervalS: 10, diagIntervalS: 10 },
     max: { reportIntervalS: 86400, diagIntervalS: 3600 },
   },
+  nodeMacConfigMax: 160,
   mismatch: [],
 };
 
@@ -111,6 +113,12 @@ describe("a change against the gateways' settings", () => {
 });
 
 describe('the stored MacConfig', () => {
+  it('has its size on the wire, what a node update must carry (4.5d-3c)', () => {
+    expect(macEncodedSize({}, 0)).toBe(2); // the version alone: optional, so sent
+    // version 31 (2) + beacon {cluster_period_ms 1000} (2 + 3)
+    expect(macEncodedSize({ beacon: { clusterPeriodMs: 1000 } }, 31)).toBe(7);
+  });
+
   it('takes a change field by field; null goes back to the file', () => {
     const c = macApply(
       { beacon: { clusterPeriodMs: 500 }, airtime: [{ policy: 1, field: 1, value: 50 }] },

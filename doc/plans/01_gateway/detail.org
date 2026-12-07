@@ -765,14 +765,42 @@ section 15, each with numbers; g is the boards.
       policies by number. Done when: the operator changes a setting in the
       UI and the gateway runs it; the report shows the same; no setting name
       on any link.
-    - *4.5d-3b The key change in three phases* (K2): distribute, switch once
-      every node answered, drop after the grace — join server, node, radio.
-      Done when: in the simulator a key change with routers in the tree loses
-      no link; on the bench the Thingy follows it.
-    - *4.5d-3c Settings to every node*: =MacConfig= in the Join Response and
-      in the updates (repeated until answered, as the keys); a router runs
-      its cell on them. Done when: a change reaches a router and its cell
-      follows, in the simulator and on the bench.
+    - *4.5d-3b + 4.5d-3c + 4.5g in one cycle* (the user 2026-12-05: “do
+      we make too small steps?” — merged; keys and settings share one
+      mechanism, and one flash tests all that is open on the boards). The
+      join server's Parameter Update carries what a node lacks, repeated
+      until it answers: the next key pair (hold, do not seal), the switch
+      (seal with it), the network's =MacConfig= (in the configuration map,
+      key 14). Per node it keeps the pair it holds, the one it seals with
+      and the configuration version it runs; one function in the join
+      library decides what to send.
+      - *Keys in three phases (K2).* Distribute: the node holds the next
+        pair and keeps sealing with the old; the cloud switches when every
+        node holds it (at the latest after =rekey.switch_s=), as now; then
+        each node gets the switch, repeated until it answers; a node drops
+        the old pair =rekey.grace_s= after its switch (its join service;
+        after a reset at once). Done when: in the simulator a key change
+        through a router, in either order of switching, loses no link; on
+        the bench both Thingys follow it.
+      - *Settings to every node.* The update carries the network's
+        =MacConfig= (not the Join Response: right after the join, by the
+        same path); the node checks it, keeps it (=mac/cfg=, as protobuf:
+        only what differs from its build) and runs it on both instances; a
+        refused one is answered 4.00 and not sent again. Its size: at most
+        =ONRP_MAC_CFG_NODE_MAX= octets so that an update fits one message
+        (Claude 2026-12-05: about 40 changed fields; more belongs in the
+        settings file) — the gateway reports the limit, the cloud refuses a
+        larger change. Done when: a change reaches a router and its cell
+        follows, in the simulator and on the bench.
+      - *4.5g Boards* (below) in the same cycle.
+      - *Bench 2026-12-06, done.* Two findings fixed on the way: the
+        gateway's host reset a healthy radio every 7 s after a key change —
+        its receive task waited on the MQTT client's lock while publishing,
+        the heartbeats went unread; the host's publishes are queued now and
+        sent by the MQTT module's own task. And every NetworkConfig change
+        (each key phase) sent the settings to every node: the =MacConfig=
+        has its own version now, counted up only when the MAC settings or
+        the airtime change.
 - *4.5e A cell changes its channel without a break (F1).* Done when: an
   interferer loads a cell's channel, the cell moves, and only the children
   that missed the announcement search.

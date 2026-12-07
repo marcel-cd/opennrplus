@@ -34,9 +34,19 @@ enum { NODE_MAC_POWER_DEFAULT = 0, NODE_MAC_POWER_BATTERY = 1, NODE_MAC_POWER_MA
 
 #if defined(CONFIG_ONRP_NODE_MAC_STORE)
 
-/* Load the autostart flag and the power setting (the latter into the
- * node). After node_mac_init(). */
+/* Load the autostart flag, the power setting and whether the node may
+ * route. Before node_mac_init(): the node is set up with them. */
 int node_mac_store_init(void);
+
+/* May the node route (plan 4.5g; CONFIG_ONRP_NODE_ROUTING): a second MAC
+ * instance, its cell. Stored at once; from the next restart. */
+int node_mac_store_route_set(bool on);
+bool node_mac_store_route(void);
+
+/* Development (plan 4.5g): an FT the node never takes as its parent —
+ * boards on one desk all hear each other; 0: none. Stored, at once. */
+int node_mac_store_ignore_set(uint32_t long_id);
+uint32_t node_mac_store_ignore(void);
 
 /* Start the PT at boot (default on); stored at once. */
 int node_mac_store_auto_set(bool on);
@@ -61,6 +71,28 @@ static inline int node_mac_store_auto_set(bool on)
 {
 	(void)on;
 	return -ENOTSUP;
+}
+
+static inline int node_mac_store_route_set(bool on)
+{
+	(void)on;
+	return -ENOTSUP;
+}
+
+static inline bool node_mac_store_route(void)
+{
+	return false;
+}
+
+static inline int node_mac_store_ignore_set(uint32_t long_id)
+{
+	(void)long_id;
+	return -ENOTSUP;
+}
+
+static inline uint32_t node_mac_store_ignore(void)
+{
+	return 0;
 }
 
 static inline bool node_mac_store_auto(void)

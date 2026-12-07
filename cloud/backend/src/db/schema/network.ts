@@ -68,6 +68,11 @@ export const network = pgTable(
     // policy number (plan 4.5d-3a). Channel and report interval NULL, a
     // field not set: the gateways' settings file's (plan 4.10b).
     configVersion: integer('config_version').notNull().default(1),
+    // The MacConfig's own version (its `version` field): counted up only
+    // when the operator changes the MAC settings or the airtime, so a node
+    // gets settings only when they changed — not on every key phase or
+    // channel change (plan 4.5d-3c).
+    macVersion: integer('mac_version').notNull().default(1),
     channel: integer('channel'),
     // How often the nodes report (C1, plan 01 5.3): to the gateways in the
     // NetworkConfig, from their join servers to each node in the Join

@@ -216,3 +216,19 @@ int onrp_node_cost_set(struct onrp_node *n, uint8_t cost)
 	node_kept(n);
 	return err;
 }
+
+int onrp_node_ignore_ft(struct onrp_node *n, uint32_t long_id)
+{
+	int err = 0;
+
+	if (n == NULL || n->cfg.role != ONRP_NODE_MEMBER) {
+		return -EINVAL;
+	}
+	node_lock(n);
+	n->ignore_ft = long_id;
+	if (n->attached) {
+		err = onrp_mac_pt_ignore_set(n->pt, long_id);
+	}
+	node_unlock(n);
+	return err;
+}

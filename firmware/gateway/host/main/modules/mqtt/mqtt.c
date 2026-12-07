@@ -280,6 +280,7 @@ static void on_mqtt_event(void *handler_args, esp_event_base_t base,
 esp_err_t mqtt_init(void)
 {
 	tyBusSubscribe(&s_sub);
+	ESP_ERROR_CHECK(mqtt_pub_init());
 
 	const esp_timer_create_args_t targs = {
 		.callback = &reconnect_cb,

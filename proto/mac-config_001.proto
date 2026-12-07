@@ -124,8 +124,9 @@ message Coded {
 }
 
 message MacConfig {
-  // The network configuration's version (the cloud's NetworkConfig
-  // version); 0 or absent: the firmware's.
+  // This configuration's version: the cloud counts it up when the MAC
+  // settings or the airtime change, not with every NetworkConfig (a node
+  // gets settings only when it moved); 0 or absent: the firmware's.
   optional uint32 version = 1;
   Beacon    beacon    = 2;
   Rach      rach      = 3;
