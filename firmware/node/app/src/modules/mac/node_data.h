@@ -41,9 +41,12 @@ size_t node_data_max(void);
 /* The DLC / CVG counters. */
 void node_data_stats(struct onrp_net_stats *out);
 
-/* `mac report`: an onrp.mesh.Envelope with an OnrpStatusReport (uptime,
- * RSSI of the FT, depth 1) on the application endpoint. The handle or a
- * negative errno; *len: the encoded Envelope. node_report.c. */
-int node_report_send(size_t *len);
+/* `mac report [n]`: an onrp.mesh.Envelope with an OnrpStatusReport
+ * (uptime, RSSI of the FT, depth 1) on the application endpoint; pad_to
+ * not 0: padded to that many octets with a field every reader skips — a
+ * long message that the host and the backend still take (bench, plan
+ * 4.8). The handle or a negative errno (-EINVAL: pad_to too short or
+ * past the largest message); *len: the encoded Envelope. node_report.c. */
+int node_report_send(size_t pad_to, size_t *len);
 
 #endif /* NODE_DATA_H_ */

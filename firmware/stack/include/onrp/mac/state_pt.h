@@ -149,6 +149,7 @@ struct onrp_mac_pt_state {
 	uint8_t ask_pdu[ONRP_MAC_TB_MAX];
 	struct onrp_mac_ask_ie ask;
 	bool ask_pending;
+	bool mem_full;        /* "memory full" in our uplinks (onrp_mac_memory_full_set()) */
 	uint64_t orphan_poll; /* a router without a route: is its hold over? (4.5c) */
 	struct onrp_mac_pt_look look;
 	/* Its last registration (-5 5.2.9.3, mesh_sr.c): with whom, when

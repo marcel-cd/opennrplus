@@ -40,15 +40,19 @@ static size_t slip_put(uint8_t *out, size_t pos, uint8_t b)
 	return pos;
 }
 
-size_t link_slip_encode(uint8_t *out, const uint8_t *frame, size_t len)
+size_t link_slip_encode(uint8_t *out, const uint8_t *frame, size_t len, const uint8_t *more,
+			size_t more_len)
 {
 	/* CRC-16/CCITT-FALSE over the unescaped frame, little-endian. */
-	uint16_t crc = crc16_itu_t(0xFFFF, frame, len);
+	uint16_t crc = crc16_itu_t(crc16_itu_t(0xFFFF, frame, len), more, more_len);
 	size_t pos = 0;
 
 	out[pos++] = SLIP_END;
 	for (size_t i = 0; i < len; i++) {
 		pos = slip_put(out, pos, frame[i]);
+	}
+	for (size_t i = 0; i < more_len; i++) {
+		pos = slip_put(out, pos, more[i]);
 	}
 	pos = slip_put(out, pos, (uint8_t)(crc & 0xFFU));
 	pos = slip_put(out, pos, (uint8_t)(crc >> 8));

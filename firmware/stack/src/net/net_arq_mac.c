@@ -61,6 +61,20 @@ static bool finished(struct onrp_net *n, struct onrp_net_txq *q, struct onrp_net
 	return true;
 }
 
+/* The ARQ Poll IE for a long SDU whose feedback has not come (net_arq.c);
+ * sent or not (no buffer, no way there now), the next one after the
+ * doubled wait. */
+static void ask(struct onrp_net *n, struct onrp_net_txq *q, struct onrp_mac *mac, uint64_t now)
+{
+	uint8_t cvg[ONRP_CVG_ARQ_POLL_LEN];
+
+	(void)onrp_cvg_arq_poll_encode(q->ep, q->cvg_sn, cvg, sizeof(cvg));
+	if (net_ctl_send(n, mac, q->dst, q->ep, cvg, sizeof(cvg)) == 0) {
+		n->stats.arq_polls++;
+	}
+	net_arq_wait(n, q, now);
+}
+
 int onrp_net_arq_poll(struct onrp_net *n, struct onrp_net_tx *done)
 {
 	if (n == NULL || done == NULL) {
@@ -86,8 +100,13 @@ int onrp_net_arq_poll(struct onrp_net *n, struct onrp_net_tx *done)
 			return 1;
 		}
 		if (q->arq == NET_ARQ_WAIT && now >= q->arq_due_us) {
-			q->arq = NET_ARQ_SEND;
 			q->arq_tries += q->arq_tries < UINT8_MAX ? 1U : 0U;
+			if (q->arq_long && !q->arq_nack) {
+				ask(n, q, mac, now); /* a long one: is it there? */
+				continue;
+			}
+			q->arq = NET_ARQ_SEND;
+			q->arq_nack = false;
 			n->stats.arq_retx++;
 			net_pump(n, mac);
 		}

@@ -56,7 +56,8 @@ bool mac_pt_ul_wanted(const struct onrp_mac *mac, uint32_t f)
 		queued |= d->q[i].used; /* not while its FT has no room (H1) */
 	}
 	return d->tb || queued || d->fb_pending || d->resync || d->release || ka_due(d, f) ||
-	       mac->pt.ask_pending; /* "route for me" to pass on (4.5b) */
+	       mac->pt.ask_pending || /* "route for me" to pass on (4.5b) */
+	       d->mem_told != mac->pt.mem_full; /* our memory, full or free again (4.8) */
 }
 
 static void tb_end(struct onrp_mac *mac, enum mac_data_end end);
@@ -118,6 +119,7 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 		.release = d->release,
 		.rel_cause = d->rel_cause,
 		.keepalive = e == NULL && !d->release && ka_due(d, f),
+		.mem_full = mac->pt.mem_full && !d->release, /* H1, to the parent (4.8) */
 		.ask = ask ? &mac->pt.ask : NULL,
 		.sdu = e != NULL ? e->sdu : NULL,
 		.sdu_len = e != NULL ? e->len : 0U,
@@ -139,6 +141,7 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 	d->tb_len = (uint16_t)len;
 	d->tb_q = e != NULL ? (uint8_t)(e - d->q) : MAC_NO_IX;
 	d->tb_resync = resync;
+	d->tb_mem = in.mem_full;
 	d->tb_ka = in.keepalive;
 	d->tb_rel = d->release;
 	d->ndi ^= 1U; /* a new TB on the process (5.5.1) */
@@ -203,6 +206,7 @@ void mac_pt_ul_acked(struct onrp_mac *mac, uint32_t f)
 		mac_log(mac, ONRP_MAC_LOG_INF, "PT: link HPC with 0x%08x set up (HPC %u)",
 			(unsigned int)mac->pt.ft.long_id, (unsigned int)d->tb_hpc);
 	}
+	d->mem_told = d->tb_mem; /* the FT read it */
 	tb_end(mac, MAC_DATA_DELIVERED);
 	d->ka_frame = f + mac_ul_period_frames(mac); /* answered (5.8.7) */
 }

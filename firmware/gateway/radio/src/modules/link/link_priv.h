@@ -64,7 +64,9 @@ int link_uart_start(void);
 
 /* CRC + SLIP-encode `frame` into `out` (TX_ENC_MAX bytes). Returns the
  * encoded length. */
-size_t link_slip_encode(uint8_t *out, const uint8_t *frame, size_t len);
+/* The frame, then `more` (a frame's payload behind its header; none: 0). */
+size_t link_slip_encode(uint8_t *out, const uint8_t *frame, size_t len, const uint8_t *more,
+			size_t more_len);
 /* Feed one received byte to the decoder; a complete frame with a good
  * CRC goes to link_dispatch(). Link work queue only. */
 void link_slip_decode_byte(uint8_t b);

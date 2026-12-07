@@ -48,7 +48,8 @@ version 6 `?D` / `!D`, the diagnostics, plan 6.2; version 7 `!S`, what
 the radio was built with, plan 4.10b; version 8 `!C` / `!S` as numbered
 protobuf settings, `onrp.cfg.MacConfig`, and `!A` with each policy's id,
 plan 4.5d-3a; version 9 QoS 1: `M` / `D` on the endpoint 0x1C72, plan
-4.5f): only then do the beacons announce joining and the FT
+4.5f; version 10 frames of up to 1536 octets — a message of 1500, plan
+4.8): only then do the beacons announce joining and the FT
 take pledges (`mac status`: `joining open, … s left`). The operator
 opens joining from the UI too (Remote, plan 3.4d2: `tb/<gw>/join/cmd`,
 an unknown node waits as pending until approved); `join close` closes
@@ -92,7 +93,10 @@ Wiring and power: `hardware/gateway/README.org`. Pins in code:
 - **The modem firmware (`mfw-nr+*`) never goes into the tree**;
   `make radio-modem-flash` takes it from the repo root or ~/Downloads.
 - **Without PSRAM, RAM is tight**: Wi-Fi and BLE stay off; no new
-  large static buffers without checking `make host-size`.
+  large static buffers without checking `make host-size`. A node's
+  message (up to 1500 octets) is a callback field in the cloud envelopes:
+  encode it from, decode it into the link frame (`mesh_relay.c`,
+  `mesh_down.c`) — never a static field of that size.
 - Licence header on every source file: `SPDX-License-Identifier:
   Apache-2.0` plus the copyright line `SPDX-FileCopyrightText:
   Copyright 2026 Marcel Graber <marcel@clever.design>`. Docs only in

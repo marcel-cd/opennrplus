@@ -74,10 +74,35 @@ bool mac_ft_let_go_done(const struct onrp_mac *mac, uint64_t now)
 	       (mac_ft_child_count(mac) == 0 || now - ft->letgo_at >= bound);
 }
 
+/* A child's uplink says its memory is full, or no longer (-4 6.4.3.13):
+ * its downlinks wait here meanwhile (mac_ft_dl_build()). */
+void mac_ft_child_held(struct onrp_mac *mac, struct onrp_mac_child *c, bool held)
+{
+	struct onrp_mac_child_data *d = &c->d;
+
+	if (d->held == held) {
+		return;
+	}
+	d->held = held;
+	mac_log(mac, ONRP_MAC_LOG_INF, "0x%08x %s", (unsigned int)c->long_id,
+		held ? "has no room: its SDUs wait" : "has room again");
+	mac_ft_resp_prepare(mac, c); /* its next answer: with its TB, or without */
+	if (!held && c->lk.always_listen && d->dl_state == MAC_DL_READY) {
+		d->dl_try = mac_now(mac); /* at once, by the FT's timer (ft_ra.c) */
+	}
+}
+
 int onrp_mac_memory_full_set(struct onrp_mac *mac, bool full)
 {
-	if (mac == NULL || mac->role != ONRP_MAC_ROLE_FT) {
+	if (mac == NULL) {
 		return -EINVAL;
+	}
+	if (mac->role == ONRP_MAC_ROLE_PT) {
+		if (full != mac->pt.mem_full) {
+			mac->pt.mem_full = full; /* the next uplink says so (pt_harq.c) */
+			mac_log(mac, ONRP_MAC_LOG_INF, "PT: memory %s", full ? "full" : "free again");
+		}
+		return 0;
 	}
 	if (full != mac->ft.mem_full) {
 		mac->ft.mem_full = full;

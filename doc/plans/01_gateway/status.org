@@ -1,312 +1,86 @@
 #+OPTIONS: ^:{}
 * 01 Gateway — status
-Details per task: [[file:detail.org][detail.org]]. =[ ]= open · =[-]= in
-progress · =[X]= done
+The checklist only: one line per task. What a task is, how it was built and
+what the tests and the bench showed: [[file:detail.org][detail.org]].
+=[ ]= open · =[-]= in progress · =[X]= done
 
 ** 1 Hardware
 - [-] 1.1 Wire DK ↔ Olimex and settle the power path
 
 ** 2 Host: the gateway host on the Olimex
-- [-] 2.1 Port the gateway host (=firmware/gateway/host=) to the ESP32-PoE-ISO
-- [X] 2.2 Replace the EFR link with the OpenNR+ radio link (incl. CoJP relay)
+- [-] 2.1 Port the gateway host to the ESP32-PoE-ISO
+- [X] 2.2 The OpenNR+ radio link in place of the EFR link
 - [X] 2.3 Enrol at the cloud, MQTT over mTLS, status and roster
-- [X] 2.4 Network configuration (C2): cloud → host → radio, applied at runtime
-  (bench 2026-11-30: cloud keys taken by the running FT, cluster period 1000
-  ms on air without a reboot, back to the default, an invalid period refused
-  by the radio; the nodes' part with C1 later)
-- [X] 2.5a Join protocol for both sides in =firmware/join=: EDHOC over CoAP,
-  message_3 with the first Join Request (RFC 9668), CoJP codec, join server
-  and pledge cores (2026-12-01, 37 PC tests; doc/join/protocol.org)
-- [X] 2.5b Join server on the gateway host (J3, K1): node registry and Long RD
-  IDs in NVS, Local admission (=join open=), join log, =join= dev shell; the
-  =join.*= timers in the configuration (C2) (bench 2026-12-01: a Thingy
-  admitted Local by =join open= and =join start= without the cloud, Long RD ID
-  0x0100, in the radio's fleet table; a rejoin with joining closed admitted,
-  after =join remove= refused “joining closed”, the log holds each decision;
-  0.9 s of crypto on the host, heap 139 KB lowest)
-- [X] 2.5c Remote and Known at the gateway: the host asks the cloud for
-  unknown nodes, the operator approves; Known keys from the cloud (with 3.4d1,
-  3.4d2; bench 2026-12-01 there)
-- [ ] 2.6 Standalone gateway: its own network without a cloud (Local only);
-  Bluetooth admin app later
-- [ ] 2.7 Adding a gateway to a cloud (G1): pairing code, approval in the LAN,
-  Known; no claim token on the sticker
+- [X] 2.4 Network configuration (C2): cloud → host → radio, at runtime
+- [X] 2.5a Join protocol for both sides (=firmware/join=)
+- [X] 2.5b Join server on the gateway host (J3, K1)
+- [X] 2.5c Remote and Known at the gateway
+- [ ] 2.6 Standalone gateway: its own network without a cloud
+- [ ] 2.7 Adding a gateway to a cloud (G1)
 
 ** 3 Cloud: single-operator cloud
-- [X] 3.1 Strip =cloud/= to one operator: drop tenants, master and the product
-  modules
-- [X] 3.2 JRC for OpenNR+: registry, claim approval, Join Response with
-  OpenNR+ parameters (MAC keys, Network ID, Long RD ID; unit tests 2026-11-30;
-  the network configuration beyond the report interval comes with 2.4)
-- [X] 3.3 Operator UI: gateways, pending joins, devices, sensor values, LED
-  command, network configuration (registered nodes list built 2026-12-01;
-  joining controls and pending joins with the key 2026-12-01; devices with the
-  inspector — sensor values, charts, events, LED — 2026-12-02; the Network
-  page 2026-12-02 — bench: a cluster period change at the radio 1 s after
-  the save, audited; all 34 MAC keys set reached the radio, applied)
-- [X] 3.4a The cloud's own JRC and the PSK go (OSCORE / CoJP code, management
-  requests, PSK columns, the host's CoJP relay); the node registry keyed by
-  EUI-64, the serial optional; approvals and the roster in a registry module
-  of their own (2026-12-01, migration 0005; the lab-registered Thingy kept)
-- [X] 3.4b Nodes the gateway admitted reach the cloud: the host reports its
-  registry and join log (MQTT), the cloud keeps them in its node registry,
-  makes the devices and audits the decisions; data from a Local-joined node
-  arrives (bench 2026-12-01: after the host's connect the Thingy committed
-  with its key, Long RD ID and “Local”, its device made, the 17 log entries in
-  the join log; its status report stored; =join remove= released it at once, a
-  new Local join 56 s later committed it again as 0x0103, the log entries
-  live)
-- [X] 3.4c The network from the cloud: the network's join key and a block of
-  Long RD IDs per gateway in the NetworkConfig; the host takes them (its own
-  key and IDs only standalone, 2.6) (bench 2026-12-01: the host loads the
-  cloud's key 92c92a75... from NVS at boot, NetworkConfig v8 with block
-  0x0100-0x01FF; the Thingy still pinning the gateway's old key refused it at
-  message_2 in 39 ms; after =join forget= it joined in 56 s, pinned the
-  cloud's key, Long RD ID 0x0104 from the block; a second gateway row got
-  block 2 against the dev database)
-- [X] 3.4d Remote and Known (with 2.5c), in two steps:
-- [X] 3.4d1 Known and the operator's decisions at the gateway: the roster
-  lists Known, approved and blocked nodes with their key's fingerprint; Known
-  admitted whenever joining is open, blocked refused; a node released or
-  blocked in the cloud leaves the gateway's registry (bench 2026-12-01:
-  “Delete device” took the Thingy out of the gateway's registry 1 s later;
-  registered again by the lab tool it reached the gateway as Known, joined in
-  a Local window (=join start=, 46 s) as Known, 0x0105, the window still open
-  after it (57 s left at host and radio); blocked in the UI it left the
-  registry 1 s later and its next join in an open window was refused
-  “blocked”; the cloud's join log has each step)
-- [X] 3.4d2 Remote: the operator opens joining at a gateway or everywhere from
-  the UI (MQTT command), an unknown node waits as pending and is reported,
-  approved in the UI it is admitted (bench 2026-12-01: opened for 600 s
-  through the API, host, radio and the cloud's gateway status had it within 1
-  s; the unknown Thingy waited as pending 44 s after =join start=, in the
-  cloud with its key's fingerprint e80246e2...; approved, the roster reached
-  the gateway the same second and the node's next Join Request 21 s later was
-  admitted Remote, 0x0106; closed through the API within 1 s; the log has each
-  window with Local / Remote, the audit the operator's open and close)
-- [X] 3.4e Large downlinks: the host reassembles MQTT messages over 1 KB (the
-  roster of more than about 60 nodes, a large NetworkConfig); =mqtt.c= split
-  (bench 2026-12-02: a roster of 2245 octets with 45 test nodes arrived in
-  pieces and was decoded whole; host and radio take 48 MAC keys, the cloud
-  sends 34)
+- [X] 3.1 Strip =cloud/= to one operator
+- [X] 3.2 JRC for OpenNR+
+- [X] 3.3 Operator UI
+- [X] 3.4a The cloud's own JRC and the PSK go
+- [X] 3.4b Nodes the gateway admitted reach the cloud
+- [X] 3.4c The network's join key and Long RD ID blocks from the cloud
+- [X] 3.4d1 Known and the operator's decisions at the gateway
+- [X] 3.4d2 Remote: joining opened from the UI, pending nodes approved
+- [X] 3.4e Large downlinks over MQTT
 
 ** 4 Radio: gateway firmware on the DK
-- [X] 4.1 Radio app =firmware/gateway/radio= with the host link
-- [X] 4.2 Single-hop MAC in the stack (beacons, association, allocation, data
-  + ACK correction), encrypted from the start
-- [X] 4.3a Data path node → radio → host → MQTT → cloud and back: DLC (routing
-  header, segmentation) + CVG (endpoints, sequence numbers) in the stack
-  (bench 2026-11-29: uplink text, report and 100 octets in 5 segments up to
-  the host; its formats were replaced by 4.3c, whose bench test covers the
-  cloud log and the downlink)
-- [X] 4.3c The access profile's data plane: DLC service type 2, Delay and
-  Hop-count in the routing header, segmentation in the CVG (service type 2);
-  MCS2 as default (bench 2026-11-30: text, report into the cloud log, 100
-  octets up in 4 and down in 6 segments)
-- [X] 4.3b Join path for pledges without MAC security (bench 2026-11-30:
-  pledge association, CoJP up and down, other endpoints refused, released
-  after 120 s, secured again with the stored keys; the keys from CoJP come
-  with 5.2 / 3.2)
-- [X] 4.4 Decide downlink routing (D1): Selective Source Routing, RPL-lite
-  style, flooding down the tree as the fallback
-- [X] 4.7 Airtime policies, decided by the network: the gateway (the network
-  app) chooses each node's link from its facts, the node follows; dedicated
-  slots, random access for data, always listening — before 4.5 (bench
-  2026-12-02, third round: the radio's four policies in the cloud; the battery
-  Thingy on =battery= with its allocation of before; the second Thingy,
-  rejoined, on =listening= by its hardware model — no allocation, 27 of 27
-  TBs by random access answered, three LED downlinks delivered 149–205 ms
-  after the radio queued them; =airtime.listening.length= 5 from the UI; the
-  timetable with priorities in 4.5, detail.org)
-- [X] 4.5 Multi-hop: forming and healing the mesh [9/9] — design: =doc/stack/mesh.org=
-  (E1, L1, H1, F1, Q1, A1); the story of each step: =detail.org=
-  - [X] 4.5a Routers and uplink over hops (simulator) — 2026-12-03
-  - [X] 4.5b Who routes, and cost (simulator) — 2026-12-03
-  - [X] 4.5c Healing: lost parent, loops, a better parent (simulator) — 2026-12-04
-  - [X] 4.5n The stack node, the apps on it (simulator, bench) — 2026-12-05
-  - [X] 4.5d-1 Downlink over hops (simulator) — 2026-12-04
-  - [X] 4.5d-2 Joining through routers (simulator) — 2026-12-05
-  - [X] 4.5d-3a Settings as structures (bench) — 2026-12-05
-  - [X] 4.5d-3b/c + 4.5g Keys, settings, the Thingy as router — bench
-    2026-12-06 [7/7]
-    - [X] settings to every node (both Thingys, v33)
-    - [X] a spare made a router; a Thingy through it, data up and down over 2 hops
-    - [X] a key change through the router, no link lost; old pair dropped
-    - [X] the router restarted: the leaf back through it in 2.5 min
-    - [X] the router's radio thread: peak 3320 of 6144 bytes
-    - [X] found and fixed: the route word without a slot; the radio thread's
-      stack; the first scan skipping channels; settings sent to every node on
-      each key phase (the MacConfig has its own version now)
-    - [X] the gateway's reset loop after a key change: the host's receive
-      task waited on MQTT; publishes now queued (a key change to its end
-      again: no reset, 12 of 12 reports delivered)
-  - [X] 4.5e + 4.5f Channel change, QoS 1, the events' outbox — simulator
-    and bench 2026-12-07 [8/8]
-    - [X] a cell changes its channel on command and when loaded; children and
-      routers follow, nobody loses its parent (simulator)
-    - [X] a child that missed the announcement searches and is back (simulator)
-    - [X] QoS 1 up and down over two hops, each message once (simulator)
-    - [X] a router dies holding QoS 1 messages: each arrives once; the QoS 0
-      ones are lost (simulator)
-    - [X] events' outbox in the node app; the cloud takes each event once and
-      confirms it (builds, cloud tests)
-    - [X] bench: the gateway's cell (1657 → 1659) and the router's cell
-      (1669 → 1661) changed by =mac move=; router and sleeping leaf followed
-      at the frame, no link lost
-    - [X] bench: QoS 1 up and down over 2 hops, confirmed in 2.8 s / 2.4 s; one
-      sent while the router restarted arrived once, 1.2 s after the leaf was
-      back (97 s)
-    - [X] bench: two events raised with the gateway offline, the node
-      restarted: both confirmed by the backend afterwards, each in the
-      database once (sent 5 times each)
-  - open, small: a router's first scan still takes its PT's windows (T3 a);
-    a loaded channel is noticed at the next re-scan only (up to
-    300 s); the result of a QoS 1 downlink is not reported to the cloud; an
-    event's time after a node restart is its arrival (the node's clock
-    started anew)
-- [X] 4.6 MCS and packet length [4/4] — =doc/stack/mac.org=, “Link adaptation”
-  - [X] the part length per link, the MAC SDU cap with it (with 4.7,
-    2026-12-02); MCS3 with 4-subslot parts the default: 180 octets up / 173
-    down in one block (2026-12-03)
-  - [X] beacons and association at MCS1 (decided 2026-12-07): the network
-    reaches as far as MCS1 carries
-  - [X] link adaptation: each link's data between MCS1 and the network's MCS,
-    by the standard's CQI and its own blocks' outcome (simulator 2026-12-07:
-    near MCS3, at the edge MCS1, a link that turns bad falls back and comes
-    back, nothing lost)
-  - [X] bench 2026-12-07: both cells beacon at MCS1, the Thingys associate
-    over it; both links at MCS3 with the parent's CQI (MCS-4) in its HARQ
-    feedback, SNR 24 dB; QoS 1 both ways, an event through the outbox and a
-    channel change as before; 33 of 33 blocks at their first transmission
-- [ ] 4.8 Long messages: up to 1500 octets through segmentation (IPv6 MTU),
-  buffer pool, host link, per-class discard timers
-- [X] 4.9a Joining announced in the stack: the Joining Information IE (CoJP
-  endpoint) in the Network and Cluster Beacons only while joining is open,
-  plain Association Requests refused while closed, a pledge picks only FTs
-  that announce joining (J1; simulator 2026-12-01: closed after init, a pledge
-  does not even ask; open → associated within 5 s; the window ends by itself;
-  pledges kept and secured nodes unaffected when closing; a refused pledge
-  searches again)
-- [X] 4.9b Joining opened at the gateway: =!J= on the host link from the join
-  server's window, the gateway's button (Local, =join.window_s=), =join open=;
-  the radio closes by itself when the time is up (bench 2026-12-01, link
-  version 3: closed after boot, a member still associates; open 1 s after
-  =join open= and after the Olimex button, closed 0.2 s after the admission; a
-  20 s window closed after 20.0 s; the button's window closed by the radio
-  itself at its end; a radio reset in a 60 s window reopened it for the 55 s
-  left)
-- [ ] 4.10 One settings file: what a running network cannot change (decided
-  2026-12-03) — ONE file per
-  network with all settings: the network's (fixed: MCS, part length, door,
-  buffers; initial: Network ID, channel, timings — the cloud can change
-  those), the gateway's (radio, host), the nodes' and their apps'; every build
-  stops without it and checks that the values fit; the cloud keeps no copy
-  (the gateway reports keys, values, ranges); MCS, part length and door leave
-  the runtime configuration, nodes take the network's over the air; the
-  stack's own constants in one header; the other runtime keys get safe ranges
-  (C2 narrowed) — built 2026-12-03 (sim 215/215, cloud 112, all firmwares
-  build with =CONF=dev=, bad files refused); bench 2026-12-03: both Thingys at
-  MCS3 with 4-subslot parts, 180 octets up and 173 down in one segment each,
-  the listening one through the 8-subslot door, diagnostics rounds between
-  50–52 octets in one block; 4.10b built 2026-12-03: the gateway reports its
-  settings (=!S=, retained =gw/settings=), the cloud shows and checks against
-  them and keeps no copy, channel and report interval the file's unless the
-  operator set them, the MAC's constants in one header (sim 217/217, cloud
-  116); bench 2026-12-03: the report in the cloud 0.3 s after the broker
-  connect, out-of-range changes refused with the reason, a valid one applied
-  and its running value back in 1 s
+- [X] 4.1 Radio app with the host link
+- [X] 4.2 Single-hop MAC in the stack, encrypted
+- [X] 4.3a Data path node → radio → host → MQTT → cloud and back
+- [X] 4.3c The access profile's data plane (DLC, CVG)
+- [X] 4.3b Join path for pledges without MAC security
+- [X] 4.4 Downlink routing decided (D1)
+- [X] 4.7 Airtime policies, decided by the network
+- [X] 4.5 Multi-hop: forming and healing the mesh [9/9]
+  - [X] 4.5a Routers and uplink over hops
+  - [X] 4.5b Who routes, and cost
+  - [X] 4.5c Healing: lost parent, loops, a better parent
+  - [X] 4.5n The stack node, the apps on it
+  - [X] 4.5d-1 Downlink over hops
+  - [X] 4.5d-2 Joining through routers
+  - [X] 4.5d-3a Settings as structures
+  - [X] 4.5d-3b/c + 4.5g Keys, settings, the Thingy as router
+  - [X] 4.5e + 4.5f Channel change, QoS 1, the events' outbox
+- [X] 4.6 MCS and packet length, link adaptation
+- [X] 4.8 Long messages: up to 1500 octets
+- [X] 4.9a Joining announced in the stack
+- [X] 4.9b Joining opened at the gateway
+- [ ] 4.10 One settings file: what a running network cannot change
 
 ** 5 Demo node: Thingy:91 X
-- [X] 5.1 Identity and lab registration: EUI-64, a key pair the node makes at
-  the first start, optional serial; the lab tool registers a Known node's
-  public key (reworked 2026-12-01 for K1 with the shared EDHOC / OSCORE
-  library =firmware/join/=; bench 2026-12-01: PSK record converted with the
-  serial kept, key kept across a reset, registered by the tool, same
-  fingerprint in the UI, =id renew= detected as another key)
-- [X] 5.2a The pledge's side of the protocol: EDHOC initiator, Join Request,
-  retries, pending, trust on first use (with 2.5a)
-- [X] 5.2b Join client on the node: the button / =join start= as join intent,
-  the join thread, keys / Network ID / Long RD ID stored, the network's key
-  pinned (K1), secured restart with its Long RD ID (bench 2026-12-01 with
-  2.5b: joined in 30 s from the association, 0.1 s of crypto, back as a
-  secured battery child with its Long RD ID, membership kept across a reset,
-  the network's key pinned)
-- [X] 5.2c Pledge search over every network that announces joining, the
-  strongest first (J1, with 4.9): the PHY without the Short Network ID filter
-  while searching, the chosen network's ID taken, networks that refused
-  excluded, =join.search_s= (simulator: another network's gateway taken when
-  only it announces joining, the stronger of two, an excluded one skipped;
-  bench 2026-12-01: a Thingy built for network 0x00b0b001 heard the gateway's
-  0x00dece01 beacons and did not ask while closed, joined it 29 s after
-  =join open= (search pass) + 31 s, Long RD ID 0x0102; as a member its button
-  searched only 0x00dece01 and it was admitted again)
-- [X] 5.3 Sensor app: reports, events, LED by downlink (2026-12-02; no gas
-  resistance until a BME688 driver; doc/node/sensor-app.org)
-- [X] 5.4 Demo messages in =proto/= (2026-12-02)
-- [X] 5.5 Rekey by Key Index; removing a node changes the network keys (K2)
-  (bench 2026-12-02, switch and grace 60 s: the Thingy took the next pair 28 s
-  after “Change network keys”, the cloud switched 34 s in as it reported it,
-  the old pair went 60 s later, its reports went on with nothing resent;
-  released, it got no pair, the rekey switched 4 s later, it lost the network
-  31 s after the old pair went and its requests then failed the MIC; open: a
-  member's way back after a missed rekey, detail.org)
+- [X] 5.1 Identity and lab registration
+- [X] 5.2a The pledge's side of the join protocol
+- [X] 5.2b Join client on the node
+- [X] 5.2c Pledge search over every network that announces joining
+- [X] 5.3 Sensor app: reports, events, LED by downlink
+- [X] 5.4 Demo messages in =proto/=
+- [X] 5.5 Rekey by Key Index (K2)
 
 ** 6 End to end
-- [ ] 6.1 Fresh Thingy → join approved → data over two hops, 24 h run, results
-  documented
-- [X] 6.2 Diagnostics on command: the
-  operator turns them on for the complete network for a time; every gateway
-  (host, radio) and every node reports all it has every interval until then;
-  the cloud keeps them 7 days, JSON download (bench 2026-12-02, 10 min every
-  30 s: 20 rounds of every device, complete; a node's round in one message,
-  48–52 octets between full rounds of 165–205 — 2.6 transport blocks a
-  round, was 10)
-- [ ] 6.3 The web UI for developers — for OpenNR+ developers
-  who know neither the stack nor OpenNR+, their base for tests and own
-  products; first screen: the network's statistics; mockups first; a light
-  look of its own, not the current brand; English only. On the mockups: Nodes
-  and Gateways as sections, as much information as we have; diagnostics live
-  only (nothing stored, no download — replaces 6.2's 7 days and JSON), On /
-  Off without a time, the interval a setting
-  - [X] 6.3a The base: the mockup's look, sidebar, routes, English only, the
-    old brand and pages gone
-  - [X] 6.3b Diagnostics live and On / Off: interval in the settings file
-    (host reports it), the cloud keeps the latest round in memory and pushes
-    it, table and export gone — built 2026-12-03; on, interval and off tried
-    on the bench with the running firmware; bench with the host flashed
-    2026-12-03: it reports =diag.interval_s= 30 (10–3600), 5 and 4000 refused
-    with the reason, on: all four devices live within 25 s, off: none reports
-  - [X] 6.3c Nodes: list, one node (always and live), adding (three ways,
-    register by the operator, block, join log)
-  - [X] 6.3d Gateways: list, one gateway (always, live, the beacons field by
-    field), adding (claim)
-  - [X] 6.3e Network: Overview, Mesh, Traffic, Airtime, Settings, Security,
-    Diagnostics
+- [ ] 6.1 Fresh Thingy → join approved → data over two hops, 24 h run
+- [X] 6.2 Diagnostics on command
+- [ ] 6.3 The web UI for developers
+  - [X] 6.3a The base: look, sidebar, routes
+  - [X] 6.3b Diagnostics live, On / Off
+  - [X] 6.3c Nodes
+  - [X] 6.3d Gateways
+  - [X] 6.3e Network
   - [X] 6.3f Home and Problems
 
-** 7 Software update (added 2026-12-02)
-- [ ] 7.1 Node OTA over the mesh (O1, R2, M1): signed image from the cloud,
-  each block once per hop, repair by unicast, two-phase commit — after 4.5,
-  4.6, 4.7, 4.8
-- [ ] 7.2 Gateway update: host and radio from the cloud, rollback on a failed
-  boot
-- [ ] 7.3 Decide how a modem firmware update reaches the devices (=mfw-nr+= is
-  never in the repo)
+** 7 Software update
+- [ ] 7.1 Node OTA over the mesh (O1, R2, M1)
+- [ ] 7.2 Gateway update: host and radio from the cloud
+- [ ] 7.3 Decide how a modem firmware update reaches the devices
 
-** 8 Low power (added 2026-12-07)
-Everything about what a node that sleeps costs, and the range measurement —
-what has to be measured on the boards by hand — in one place: the other
-items carry no such questions. Power with the power profiler and flag builds
-(=doc/node/power.org=); the story: =detail.org=.
-- [X] 8.1 The floors: 2.2 µA with the modem off, 2.0 mA with the DECT PHY
-  activated and nothing scheduled (2026-11-27)
-- [ ] 8.2 A low-power node in a running cell: one report cycle, the keep-alive,
-  the listening its airtime policy asks for — per period and per part length
-  (2 / 4 / 8 subslots, from 4.6)
-- [ ] 8.3 What the mesh costs it when something happens: a lost parent and the
-  search (from 4.5), following a channel change (4.5e), a QoS 1 repeat (4.5f)
-- [ ] 8.4 Below the activated floor: the PHY deactivated between exchanges
-  (40–80 ms to come back) — decide whether and for which nodes
-- [ ] 8.5 The range per MCS (from 4.6): the SNR each MCS needs measured on
-  the boards with the ping-pong tool, link adaptation's thresholds and the
-  default MCS from it
+** 8 Low power
+- [X] 8.1 The floors: modem off, PHY activated
+- [ ] 8.2 A low-power node in a running cell
+- [ ] 8.3 What the mesh costs it when something happens
+- [ ] 8.4 Below the activated floor
+- [ ] 8.5 The range per MCS

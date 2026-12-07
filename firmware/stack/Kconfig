@@ -126,10 +126,15 @@ config ONRP_MAC_CONFIG_PB
 	  link, the settings report, the Join Response. The stack generates
 	  the message; mac-config_001.pb.h is on the include path.
 
+# The data service's buffers by size (plan 4.8): the firmware's own, not the
+# network's settings.
+rsource "Kconfig.net"
+
 menuconfig ONRP_NODE
 	bool "The node on Zephyr"
 	depends on ONRP_MAC_ZEPHYR && ONRP_PHY_NRF91
 	select HWINFO
+	select RING_BUFFER
 	help
 	  The node (onrp/node.h, onrp/node_zephyr.h; plan 4.5n): one object
 	  for the network on a device — the radio, the MAC instances, the
@@ -209,8 +214,16 @@ config ONRP_NODE_EVT_QUEUE_LEN
 	int "Events waiting for the node's thread"
 	default 8
 	help
-	  Each holds a message of up to ONRP_NET_SDU_MAX octets. One that
-	  does not fit is dropped and counted (onrp_node_zephyr_drops()).
+	  One that does not fit is dropped and counted
+	  (onrp_node_zephyr_drops()).
+
+config ONRP_NODE_MSG_BYTES
+	int "Received messages waiting for the node's thread (octets)"
+	default 2048
+	help
+	  The payloads of the data events in that queue, in a ring: at least
+	  ONRP_NET_SDU_MAX. A message that does not fit is dropped and
+	  counted with the events.
 
 module = ONRP_NODE
 module-str = OpenNR+ node

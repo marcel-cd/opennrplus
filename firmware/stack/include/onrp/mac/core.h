@@ -200,9 +200,11 @@ int onrp_mac_join_open(struct onrp_mac *mac, uint32_t seconds);
  * ONRP_MAC_JOIN_UNTIL_CLOSED when open until closed. */
 uint32_t onrp_mac_join_left_s(const struct onrp_mac *mac);
 
-/* FT of a router: its data service has no room for its children's
- * uplinks (rule H1) — "memory full" (RD Status IE) in every answer while
- * so; its children hold their SDUs back. */
+/* A router's data service has no room for more to pass on (rule H1):
+ * "memory full" (RD Status IE, -4 6.4.3.13) while so — its FT in every
+ * answer, its children hold their SDUs back; its PT in every uplink, and
+ * one at the next occasion when it changes: its parent holds the
+ * downlinks for it (plan 4.8). */
 int onrp_mac_memory_full_set(struct onrp_mac *mac, bool full);
 
 /* PT: leave its parent and search — a loop (rule L1, 4: the data

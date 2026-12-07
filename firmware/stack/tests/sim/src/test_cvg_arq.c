@@ -52,4 +52,20 @@ ZTEST(cvg_arq, test_what_it_takes)
 	zassert_equal(onrp_cvg_arq_decode(&up_to[3], 4, &a), -ENOENT);
 }
 
+/* 6.3.10: the ARQ Poll IE behind the EP Mux IE — Reserved (4) | Sequence
+ * number (12); sent for an SDU that went out in several segments. */
+ZTEST(cvg_arq, test_poll_ie)
+{
+	static const uint8_t want[] = {0x00, 0x1C, 0x72, 0x07, 0x0A, 0xBC};
+	uint8_t b[ONRP_CVG_ARQ_POLL_LEN];
+	struct onrp_cvg_arq a;
+
+	zassert_equal(onrp_cvg_arq_poll_encode(0x1C72, 0xABC, b, sizeof(b)), sizeof(b));
+	zassert_mem_equal(b, want, sizeof(want));
+	zassert_ok(onrp_cvg_arq_decode(b, sizeof(b), &a));
+	zassert_true(a.poll && !a.nack && a.ep == 0x1C72 && a.sn == 0xABC);
+	zassert_equal(onrp_cvg_arq_poll_encode(0x1C72, 0x1000, b, sizeof(b)), -EINVAL);
+	zassert_equal(onrp_cvg_arq_poll_encode(0x1C72, 1, b, sizeof(b) - 1U), -ENOBUFS);
+}
+
 ZTEST_SUITE(cvg_arq, NULL, NULL, NULL, NULL, NULL);

@@ -197,11 +197,14 @@ CVG Ext 11 discarded (6.3.2 “shall”); a Security IE first: not handled.
     further on may carry less than the first one (the DL has 7 octets less;
     another MCS) — the cut then has to follow the smallest link of the path.
 - Reassembly per (source, endpoint, CVG sequence number), any order;
-  =cvg.rx_discard_ms= = 180 s from the first segment (impl.) :: - /Clause/: -5
+  =cvg.rx_discard_ms= = 180 s after the last new segment (impl.) :: - /Clause/: -5
     6.2.8 names no limit
-  - /Why/: The largest SDU (14 segments at MCS2) down to a battery PT takes
-    ~140 s (Timing). In the settings file (=CONFIG_ONRP_NET_RX_DISCARD_MS=,
-    plan 4.10).
+  - /Why/: A message of 1500 octets down to a node that listens every 10 s
+    takes minutes (Timing); a limit from the first segment would have to
+    cover the largest message over the slowest link. From the last new
+    segment it only has to be longer than a listen period and a router's
+    wait for room, whatever the length. In the settings file
+    (=CONFIG_ONRP_NET_RX_DISCARD_MS=, plan 4.10).
 - SLI 0: no SDU length in the IE :: - /Clause/: TS 103 874-2 Table 9.3.4-1
   - /Why/: The last segment gives the length. Received with SLI 1 too.
 - Duplicate Removal on every endpoint: a complete SDU by its number, a segment
@@ -328,9 +331,9 @@ no TX Services Config IE is sent.
 How it runs (=net_arq.c=, =net_arq_mac.c=, =cvg_arq.c=):
 
 - The sender keeps the message in its send buffer after its link took it. Of
-  the 4 buffers one always stays free for other traffic: at most 3 QoS 1
-  messages wait at a time (the transmission window, 6.2.9), a fourth is
-  refused (-ENOBUFS).
+  its buffers (Payload limits) one always stays free for other traffic: with
+  4 short ones and a long one at most 4 QoS 1 messages wait at a time (the
+  transmission window, 6.2.9), the next is refused (-ENOBUFS).
 - The receiver answers every complete QoS 1 message — the first copy and
   each repeat — with an ARQ Feedback IE (6.3.9, format 1): 6 octets of CVG,
   =00 1c 72 06= + ACK / “a complete SDU” / its 12-bit sequence number. It
@@ -341,8 +344,16 @@ How it runs (=net_arq.c=, =net_arq_mac.c=, =cvg_arq.c=):
   Without a link it waits for one instead of failing.
 - =cvg.arq_life_ms= (5 min, CVG_TX_discard_timer) after it was handed over
   it is given up; the =sent= hook says so.
-- A NACK is taken (the message again at once); an ARQ Poll IE (6.3.10) is
-  answered with ACK or NACK for the number it names. OpenNR+ sends neither.
+- A message that went out in several segments is asked about instead of
+  sent again (plan 4.8): when its wait is over the sender sends an ARQ Poll
+  IE (6.3.10; 6 octets, =00 1c 72 07= + the sequence number) and waits
+  again. The poll travels behind the segments — every hop passes on in the
+  order of arrival — so the far end has the whole message when the poll
+  arrives, or a segment was lost: it answers ACK or NACK for the number the
+  poll names. A NACK brings the whole message again at once; what the far
+  end holds of it stays, the repeat fills it. Why: 1500 octets down to a
+  node that listens every 10 s take 100 s over the last hop; sending them
+  again after 15 s, 30 s and 60 s would triple that node's work.
 
 Where the standard leaves the choice: 6.2.10 names the NACK that asks for a
 repeat and leaves the receiver's feedback timing open. Here the receiver
@@ -405,18 +416,53 @@ later segment, so nothing longer than 1 octet goes down there
 (=onrp_net_send()= refuses it, =-EMSGSIZE=). The beacons and the association
 go at the same MCS.
 
-With segmentation a payload holds up to =ONRP_NET_SDU_MAX= = *256 octets* (2
-PDUs either way at the default; 10 up, 14 down at MCS2 with 2 subslots);
-longer is refused (=-EMSGSIZE=, counted “too long”). Up to =ONRP_NET_TX_BUFS=
-= 4 SDUs wait to be sent, =ONRP_NET_RX_BUFS= = 4 are reassembled at a time
-(all sources together; a fifth is dropped and counted “discarded”).
+With segmentation a payload holds up to =ONRP_NET_SDU_MAX= = *1500 octets*
+(TS 103 874-2 9.2.6; an IPv6 packet fits, its smallest MTU is 1280): 10 PDUs
+at the default (MCS3, parts of 4 subslots); longer is refused (=-EMSGSIZE=,
+counted “too long”).
 
-RAM per instance (=struct onrp_net=): 3.4 KiB — 40 CVG flows 800 B, 4 TX
-buffers 1.2 KiB, 4 RX buffers 1.25 KiB. The radio adds its queues to the host
-link (4 uplinks, 2 downlinks of 272 B) and three working copies: about 6.3 KiB
-in all. Four RX buffers for up to 32 children: four children can be in the
-middle of a long uplink at once; each more buffer is 312 B
-(=-DONRP_NET_RX_BUFS=…=).
+*Buffers of two sizes (plan 4.8).* Most messages are short, and a buffer of
+1500 octets for each would cost a node 12 KiB. So a message of up to
+=ONRP_NET_SDU_SHORT= = 256 octets takes a short buffer, a longer one a long
+one of 1500:
+
+- short :: =ONRP_NET_TX_BUFS= = 4 to send, =ONRP_NET_RX_BUFS= = 4 to
+  reassemble — the network's (the settings file).
+- long :: =CONFIG_ONRP_NET_TX_LONG_BUFS=, =CONFIG_ONRP_NET_RX_LONG_BUFS= —
+  each firmware's own (=Kconfig.net=): a node 1 and 1, the gateway radio 2
+  and 4. With 0 a firmware sends or takes short messages only.
+
+A short message takes a long buffer when no short one is free. The length of
+an incoming message is known only with its last segment (SLI 0), so its
+reassembly starts in a short buffer and moves to a long one when a segment
+reaches past 256 octets; with no long one free the message is dropped and
+counted “discarded” (with QoS 1 its sender is told and sends it again). A
+second long message to send while the long buffer is taken is refused
+(=-ENOBUFS=): the application waits for the =sent= of the first.
+
+RAM, measured (builds of 2026-12-07, before → after the long messages):
+
+| Firmware               | Long buffers  | RAM before | RAM after | of      |
+|------------------------+---------------+------------+-----------+---------|
+| node (Thingy, routing) | 1 TX, 1 RX    | 165.3 KB   | 172.3 KB  | 227 KB  |
+| gateway radio          | 2 TX, 4 RX    | 117.2 KB   | 143.3 KB  | 211 KB  |
+| gateway host           | (frames only) | 91.8 KB    | 91.6 KB   | 180 KB  |
+
+A node: the two long buffers 3.2 KiB, received messages waiting for the
+node's thread 2 KiB (a ring, =CONFIG_ONRP_NODE_MSG_BYTES=, in place of a
+copy in each queued event) and one working copy. The radio: six long buffers
+9.8 KiB, the rings to the node's thread and to the host link 4 KiB each, the
+link's frame buffers for 1536 octets. The host: the node's message is
+encoded from and decoded into the link frame (a callback field), so its
+envelopes hold no copy and it uses no more RAM than before.
+
+*A router and long messages* (rule H1): a long message arrives faster than a
+slower link further on takes it. A router's 8 forwarding buffers are for both
+directions; from 6 taken it says “memory full” to its children (in its
+answers) and to its parent (in its uplinks), until 4 are free: the children
+hold their uplinks, the parent its downlinks for this router
+(=doc/stack/mac.org=, “Memory full”). Nothing is lost on the way; the sender
+simply gets its segments out more slowly.
 
 ** Timing
 Segments ride on the allocation occurrences, one MAC SDU per occurrence and
@@ -438,6 +484,21 @@ occurrence (=doc/stack/mac.org=, open points).
 A PDU the MAC gave up costs =harq.max_retx= + 1 occurrences before the DLC
 hands it over again; an FT that does not hear its child at all gets no
 feedback and keeps the TB until the child's next uplink (=doc/stack/mac.org=).
+
+1500 octets (simulator, =tests/sim/src/test_mesh_long.c=, the default
+configuration with MCS3 and parts of 4 subslots, 2026-12-07; 10 segments):
+
+| Path                                               | Up     | Down   |
+|----------------------------------------------------+--------+--------|
+| one hop, a slot every second                       | 10.5 s | 17.0 s |
+| two hops, the same                                 | 9.1 s  | 18.9 s |
+| two hops, QoS 1, the leaf listening every 10 s     |        | 99 s   |
+
+The last one: the sender asked twice (ARQ Poll IE) while the router passed
+the segments on, and sent nothing again. Two leaves sending 1500 octets with
+QoS 1 at once to a sink with one long buffer: the second is dropped there,
+its sender asks, is told no and sends it again — both in after 29 s, each
+once.
 
 Ways to send the remaining segments sooner (not built, open point):
 
@@ -550,9 +611,9 @@ pseudo EUI-64.
 
 *1. Association and limits.* As in 4.2e / 4.2f; the beacon line says =MCS2=.
 The radio logs at the FT start
-=data: up to 256 octets of application payload to a child, 21 of them in one DL (MAC SDU 40 - DLC 2 - routing/CVG 17); longer in CVG segments=,
+=data: up to 1500 octets of application payload to a child, 21 of them in one DL (MAC SDU 40 - DLC 2 - routing/CVG 17); longer in CVG segments=,
 the Thingy after =associated=
-=data: up to 256 octets of application payload, 28 of them in one uplink (MAC SDU 47 - DLC 2 - routing/CVG 17)=.
+=data: up to 1500 octets of application payload, 28 of them in one uplink (MAC SDU 47 - DLC 2 - routing/CVG 17)=.
 Note the Thingy's Long RD ID (=mac status=, first line): its pseudo EUI-64 is
 =024f4e52= + the 8 hex digits, e.g. =024f4e52a1b2c3d4=.
 
@@ -629,11 +690,10 @@ NACKs: the edge of the range).
   next uplink (MAC, =doc/stack/mac.org=).
 - CVG ARQ (service type 4): built with 4.5f (“QoS 1” above). Open there: the
   result of a QoS 1 downlink is logged at the gateway's radio, not reported
-  to the cloud; flow control beyond the buffers (W_MAX by TX Services Config)
-  is not needed at these rates. CVG security (6.2.13) is not planned (OSCORE end to end for CoJP, MAC security
+  to the cloud; flow control beyond the buffers and a router's “memory full”
+  (W_MAX by TX Services Config; CVG service type 3) is not needed: the hops
+  hold each other back (Payload limits). CVG security (6.2.13) is not planned (OSCORE end to end for CoJP, MAC security
   per hop).
-- CVG SDUs of 1 500 octets (TS 103 874-2 9.2.6): the build default is 256
-  (=ONRP_NET_SDU_MAX=), RAM per buffer.
 - The rest of the access profile TS 103 874-2 — its MAC and Configuration
   Data Distribution (-5 Annex C) — are optional modules, not built (P1 and
   “Profiles” in =doc/architecture.org=).

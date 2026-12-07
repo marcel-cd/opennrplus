@@ -144,6 +144,7 @@ void mac_ft_data_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
  * its Association Release (5.8.6). */
 void mac_ft_link_setup(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t hpc, uint16_t sn);
 void mac_ft_released(struct onrp_mac *mac, struct onrp_mac_child *c, uint8_t cause);
+void mac_ft_child_held(struct onrp_mac *mac, struct onrp_mac_child *c, bool held);
 /* The header the child's next PDU gets (S1). */
 uint8_t mac_ft_hdr_kind(const struct onrp_mac *mac, const struct onrp_mac_child *c);
 

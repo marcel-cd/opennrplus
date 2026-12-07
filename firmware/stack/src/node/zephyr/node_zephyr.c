@@ -16,6 +16,7 @@
 
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/ring_buffer.h>
 
 #include <onrp/mac/zephyr.h>
 #include <onrp/node_id.h>
@@ -43,18 +44,31 @@ static void *tap_user;
 static atomic_t drops;
 
 K_MSGQ_DEFINE(evtq, sizeof(struct onrp_node_evt), CONFIG_ONRP_NODE_EVT_QUEUE_LEN, 4);
+/* The messages of the data events in evtq, in their order (plan 4.8: a
+ * message is up to ONRP_NET_SDU_MAX octets; the events stay small). post()
+ * puts a message before its event, the node's thread takes it after. */
+RING_BUF_DECLARE(msg_ring, CONFIG_ONRP_NODE_MSG_BYTES);
+K_MUTEX_DEFINE(post_mutex); /* threads only: no interrupt posts an event */
+BUILD_ASSERT(CONFIG_ONRP_NODE_MSG_BYTES >= CONFIG_ONRP_NET_SDU_MAX,
+	     "CONFIG_ONRP_NODE_MSG_BYTES must hold the largest message");
 
 static void thread_main(void *a, void *b, void *c)
 {
 	static struct onrp_node_evt e;
+	static uint8_t msg[CONFIG_ONRP_NET_SDU_MAX];
 
 	ARG_UNUSED(a);
 	ARG_UNUSED(b);
 	ARG_UNUSED(c);
 	for (;;) {
-		if (k_msgq_get(&evtq, &e, K_FOREVER) == 0) {
-			onrp_node_evt_run(node, &e);
+		if (k_msgq_get(&evtq, &e, K_FOREVER) != 0) {
+			continue;
 		}
+		if (e.type == ONRP_NODE_EVT_DATA) {
+			(void)ring_buf_get(&msg_ring, msg, (uint32_t)e.msg.len);
+			e.msg.data = msg;
+		}
+		onrp_node_evt_run(node, &e);
 	}
 }
 
@@ -65,9 +79,25 @@ K_THREAD_DEFINE(onrp_node_thread, CONFIG_ONRP_NODE_THREAD_STACK_SIZE, thread_mai
  * hook leaves room for the app's own. */
 static void post(void *ctx, const struct onrp_node_evt *e)
 {
+	bool ok;
+
 	ARG_UNUSED(ctx);
-	if ((e->type == ONRP_NODE_EVT_MAC && k_msgq_num_free_get(&evtq) < 2U) ||
-	    k_msgq_put(&evtq, e, K_NO_WAIT) != 0) {
+	bool data = e->type == ONRP_NODE_EVT_DATA;
+
+	/* Posts come from several threads; a message and its event go in
+	 * together, or neither. */
+	(void)k_mutex_lock(&post_mutex, K_FOREVER);
+	ok = !(e->type == ONRP_NODE_EVT_MAC && k_msgq_num_free_get(&evtq) < 2U) &&
+	     k_msgq_num_free_get(&evtq) != 0U &&
+	     (!data || ring_buf_space_get(&msg_ring) >= e->msg.len);
+	if (ok && data) {
+		(void)ring_buf_put(&msg_ring, e->msg.data, (uint32_t)e->msg.len);
+	}
+	if (ok) {
+		(void)k_msgq_put(&evtq, e, K_NO_WAIT);
+	}
+	(void)k_mutex_unlock(&post_mutex);
+	if (!ok) {
 		if (atomic_inc(&drops) % 100 == 0) {
 			LOG_WRN("node thread behind: %u events dropped",
 				(unsigned int)atomic_get(&drops));

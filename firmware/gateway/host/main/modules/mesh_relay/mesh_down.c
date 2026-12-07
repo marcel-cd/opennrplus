@@ -39,26 +39,62 @@ static const char *TAG = "mesh_down";
 
 static bool s_subscribed;
 
+/* The message for the node, read straight into the `D` frame behind its
+ * header (plan 4.8: up to MESH_MSG_MAX; no copy in the envelope). */
+struct msg_in {
+	uint8_t *buf;
+	size_t cap, len;
+	bool too_long;
+};
+
+static bool on_msg(pb_istream_t *stream, const pb_field_t *field, void **arg)
+{
+	struct msg_in *in = *arg;
+	size_t n = stream->bytes_left;
+
+	(void)field;
+	in->too_long = n > in->cap;
+	in->len = in->too_long ? 0U : n;
+	return pb_read(stream, in->too_long ? NULL : in->buf, n);
+}
+
+/* The oneof's hook: nanopb clears the variant before it decodes it. */
+static bool on_variant(pb_istream_t *stream, const pb_field_t *field, void **arg)
+{
+	(void)stream;
+	if (field->tag == onrp_cloud_DownlinkEnvelope_device_command_tag) {
+		onrp_cloud_DeviceCommandFrame *c = field->pData;
+
+		c->mesh_envelope.funcs.decode = on_msg;
+		c->mesh_envelope.arg = *arg;
+	}
+	return true;
+}
+
 static void on_cmd(const char *topic, size_t topic_len, const void *data, size_t data_len,
 		   void *user)
 {
 	/* esp-mqtt task, one message at a time */
 	static onrp_cloud_DownlinkEnvelope env;
-	static uint8_t frame[D_HDR + sizeof(env.payload.device_command.mesh_envelope.bytes)];
+	static uint8_t frame[D_HDR + MESH_MSG_MAX];
+	struct msg_in in = {.buf = &frame[D_HDR], .cap = MESH_MSG_MAX};
 	pb_istream_t stream = pb_istream_from_buffer(data, data_len);
 
 	(void)user;
 	memset(&env, 0, sizeof(env));
+	env.cb_payload.funcs.decode = on_variant;
+	env.cb_payload.arg = &in;
 	if (!pb_decode(&stream, onrp_cloud_DownlinkEnvelope_fields, &env) ||
 	    env.which_payload != onrp_cloud_DownlinkEnvelope_device_command_tag) {
 		ESP_LOGW(TAG, "%.*s: not a DeviceCommandFrame", (int)topic_len, topic);
 		return;
 	}
 	const onrp_cloud_DeviceCommandFrame *c = &env.payload.device_command;
-	size_t n = c->mesh_envelope.size;
+	size_t n = in.len;
 
-	if (n == 0U) {
-		ESP_LOGW(TAG, "%.*s: no Envelope", (int)topic_len, topic);
+	if (n == 0U || in.too_long) {
+		ESP_LOGW(TAG, "%.*s: %s", (int)topic_len, topic,
+			 in.too_long ? "longer than the network's largest message" : "no Envelope");
 		return;
 	}
 	frame[0] = 'D';
@@ -68,7 +104,6 @@ static void on_cmd(const char *topic, size_t topic_len, const void *data, size_t
 
 	frame[9] = (uint8_t)(ep & 0xFFU);
 	frame[10] = (uint8_t)(ep >> 8);
-	memcpy(&frame[D_HDR], c->mesh_envelope.bytes, n);
 	esp_err_t err = slip_bridge_send(frame, D_HDR + n);
 
 	ESP_LOGI(TAG, "%02x%02x%02x%02x%02x%02x%02x%02x: %u octets to the radio, QoS %u%s%s",

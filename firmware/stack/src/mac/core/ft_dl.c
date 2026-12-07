@@ -21,6 +21,8 @@
  *    the child would refuse its HPC.
  */
 
+#include <errno.h>
+
 #include <onrp/mac/core.h>
 #include <onrp/util.h>
 
@@ -76,6 +78,9 @@ void mac_ft_dl_next(struct onrp_mac *mac, struct onrp_mac_child *c)
 
 int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_mac_sdu_q *e)
 {
+	if (c->d.held) {
+		return -EAGAIN; /* its memory is full: not now (ft_hold.c, H1) */
+	}
 	if (e->built && e->epoch == c->d.epoch) {
 		return e->tb_len;
 	}
@@ -94,6 +99,16 @@ int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_
 				 mac_la_pick(&d->la, mac_la_floor(mac, true, c->alloc.part, ceil),
 					     ceil),
 				 hdr, d->t2_valid, c->alloc.part, e->len);
+
+	if (hdr == MAC_DH_ONE_TIME &&
+	    mac_dpdu_room(mac, mcs, hdr, d->t2_valid, c->alloc.part) < (int)e->len) {
+		/* Sized for the link HPC's shorter header, and this link has
+		 * none (yet, or the child associated again): the child sets it
+		 * up when asked (5.9.1.3), the SDU goes then (impl.). */
+		d->hpc_req = true;
+		return -EAGAIN;
+	}
+
 	const struct mac_dpdu_tx in = {
 		.hdr = hdr,
 		.mcs = mcs,

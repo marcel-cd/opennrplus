@@ -82,7 +82,9 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 		len = mac_ft_dl_build(mac, c, e);
 		buf = e->tb;
 		mcs = e->tb_mcs;
-	} else {
+		dl = len > 0; /* else it waits for the link HPC (ft_dl.c) */
+	}
+	if (!dl) {
 		uint8_t hk = mac_ft_hdr_kind(mac, c);
 		struct onrp_mac_route_ie ch;
 		struct onrp_mac_ie_val cb, rach;
@@ -119,6 +121,7 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 		uint32_t hpc;
 
 		len = mac_dpdu_build(mac, &c->tx, &in, pdu, sizeof(pdu), &sn, &hpc);
+		buf = pdu;
 		mcs = in.mcs;
 	}
 	if (len < 0 || mac_ft_utx_send(mac, MAC_UTX_DATA, c->long_id, c->short_id, buf,
@@ -187,6 +190,7 @@ static void ra_data(struct onrp_mac *mac, struct onrp_mac_child *c,
 	mac_la_heard(&d->la, rx->snr); /* 4.6 */
 	mac_st(&d->cqi_pub, mac_la_cqi(&d->la));
 	mac->stats.data.keepalive += dp.keepalive;
+	mac_ft_child_held(mac, c, dp.mem_full); /* H1, from a router below (4.8) */
 	if (dp.has_ask) {
 		mac_ft_route_ask(mac, c, &dp.ask, rx->stf_time); /* 4.5b */
 	}

@@ -43,7 +43,11 @@ struct onrp_node_evt {
 			int handle;
 			bool delivered;
 		} sent;
-		struct onrp_node_msg msg; /* its data in buf */
+		/* Its data is the data service's: valid during post() only. An
+		 * environment that queues the event copies msg.len octets and
+		 * sets msg.data to its copy for onrp_node_evt_run() (plan 4.8:
+		 * a message is up to ONRP_NET_SDU_MAX octets, the event small). */
+		struct onrp_node_msg msg;
 		struct {
 			uint32_t from;
 			bool up;
@@ -52,7 +56,6 @@ struct onrp_node_evt {
 		struct onrp_mac_ind mac;
 		int joined;
 	};
-	uint8_t buf[ONRP_NET_SDU_MAX];
 };
 
 /* What runs the core; every callback gets ctx.

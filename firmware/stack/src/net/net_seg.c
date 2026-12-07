@@ -114,28 +114,70 @@ static void expire(struct onrp_net *n, uint32_t now_ms)
 	for (unsigned int i = 0; i < ONRP_NET_RX_BUFS; i++) {
 		struct onrp_net_rxq *e = &n->rx[i];
 
-		if (e->used && now_ms - e->since_ms >= n->cfg.rx_discard_ms) {
+		if (e->used && now_ms - e->last_ms >= n->cfg.rx_discard_ms) {
 			e->used = false;
 			n->stats.discarded++;
 		}
 	}
 }
 
+/* The reassembly of that SDU, or NULL. */
 static struct onrp_net_rxq *entry(struct onrp_net *n, uint32_t src, uint16_t ep, uint16_t sn)
 {
-	struct onrp_net_rxq *free_e = NULL;
-
 	for (unsigned int i = 0; i < ONRP_NET_RX_BUFS; i++) {
 		struct onrp_net_rxq *e = &n->rx[i];
 
 		if (e->used && e->src == src && e->ep == ep && e->sn == sn) {
 			return e;
 		}
-		if (!e->used && free_e == NULL) {
-			free_e = e;
+	}
+	return NULL;
+}
+
+/* A free buffer that holds `need` octets, a short one before a long one
+ * (plan 4.8: the entries are in that order). */
+static struct onrp_net_rxq *buf_free(struct onrp_net *n, size_t need)
+{
+	for (unsigned int i = 0; i < ONRP_NET_RX_BUFS; i++) {
+		if (!n->rx[i].used && n->rx[i].cap >= need) {
+			return &n->rx[i];
 		}
 	}
-	return free_e;
+	return NULL;
+}
+
+/* e as a new, empty reassembly; its buffer stays. */
+static void fresh_entry(struct onrp_net_rxq *e, uint32_t src, uint16_t ep, uint16_t sn,
+			uint32_t now_ms)
+{
+	e->used = true;
+	e->src = src;
+	e->ep = ep;
+	e->sn = sn;
+	e->total = 0;
+	e->got = 0;
+	e->segs = 0;
+	e->last_ms = now_ms;
+	memset(e->seen, 0, ((size_t)e->cap + 7U) / 8U);
+}
+
+/* The SDU grew past its short buffer (its length is not known before its
+ * last segment, 6.3.4: SLI 0): into a long one, if one is free. */
+static struct onrp_net_rxq *grow(struct onrp_net *n, struct onrp_net_rxq *e, size_t need)
+{
+	struct onrp_net_rxq *l = buf_free(n, need);
+
+	if (l == NULL) {
+		return NULL;
+	}
+	fresh_entry(l, e->src, e->ep, e->sn, e->last_ms);
+	l->total = e->total;
+	l->got = e->got;
+	l->segs = e->segs;
+	memcpy(l->sdu, e->sdu, e->cap);
+	memcpy(l->seen, e->seen, ((size_t)e->cap + 7U) / 8U);
+	e->used = false;
+	return l;
 }
 
 static bool seen(const struct onrp_net_rxq *e, size_t i)
@@ -151,20 +193,28 @@ int net_reasm(struct onrp_net *n, uint32_t src, const struct onrp_cvg_sdu *c, ui
 	uint16_t fresh = 0;
 
 	expire(n, now_ms);
-	if (c->len == 0 || off + c->len > ONRP_NET_SDU_MAX ||
-	    (c->has_total && c->total > ONRP_NET_SDU_MAX)) {
+	if (c->len == 0 || off + c->len > ONRP_NET_RX_MAX ||
+	    (c->has_total && c->total > ONRP_NET_RX_MAX)) {
 		n->stats.too_long++;
 		return -EMSGSIZE;
 	}
 	e = entry(n, src, c->ep, c->sn);
 	if (e == NULL) {
+		e = buf_free(n, off + c->len);
+		if (e != NULL) {
+			fresh_entry(e, src, c->ep, c->sn, now_ms);
+		}
+	} else if (off + c->len > e->cap) {
+		struct onrp_net_rxq *l = grow(n, e, off + c->len);
+
+		if (l == NULL) {
+			e->used = false; /* no long buffer free: this SDU is lost */
+		}
+		e = l;
+	}
+	if (e == NULL) {
 		n->stats.discarded++; /* every buffer in use: this SDU is lost */
 		return -ENOBUFS;
-	}
-	if (!e->used) {
-		*e = (struct onrp_net_rxq){
-			.used = true, .src = src, .ep = c->ep, .sn = c->sn, .since_ms = now_ms,
-		};
 	}
 	for (size_t i = 0; i < c->len; i++) {
 		size_t k = off + i;
@@ -180,6 +230,7 @@ int net_reasm(struct onrp_net *n, uint32_t src, const struct onrp_cvg_sdu *c, ui
 	}
 	e->got += fresh;
 	e->segs++;
+	e->last_ms = now_ms; /* cvg.rx_discard_ms runs from its last new segment */
 	if (c->si == ONRP_CVG_SI_LAST) {
 		e->total = (uint16_t)(off + c->len);
 	}

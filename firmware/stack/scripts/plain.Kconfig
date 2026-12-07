@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+#
+# What the plain-C check takes its defaults from (Makefile, conf_header.py):
+# the network's settings and the data service's buffers.
+
+rsource "../Kconfig.conf"
+rsource "../Kconfig.net"

@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+#
+# The data service's buffers by size (plan 4.8, doc/stack/dlc.org "Payload
+# limits"): what a firmware gives the messages it sends and takes. The
+# largest message itself is the network's (Kconfig.conf, ONRP_NET_SDU_MAX).
+# Sourced by the stack's Kconfig and by the tests' (which take the sources
+# without the module).
+
+config ONRP_NET_SDU_SHORT
+	int "A short message (octets)"
+	default 256
+	help
+	  Messages up to this long take one of the short buffers
+	  (ONRP_NET_TX_BUFS, ONRP_NET_RX_BUFS in the settings file): most of
+	  what a network carries. Longer ones, up to ONRP_NET_SDU_MAX, take a
+	  long buffer below (plan 4.8).
+
+config ONRP_NET_TX_LONG_BUFS
+	int "Long messages waiting to be sent"
+	default 1
+	help
+	  Each ONRP_NET_SDU_MAX octets of RAM. 0: this firmware sends short
+	  messages only.
+
+config ONRP_NET_RX_LONG_BUFS
+	int "Long messages reassembled at a time"
+	default 1
+	help
+	  Each ONRP_NET_SDU_MAX octets and a bit per octet. A gateway that
+	  several nodes send long messages to at once wants more. 0: this
+	  firmware takes short messages only.

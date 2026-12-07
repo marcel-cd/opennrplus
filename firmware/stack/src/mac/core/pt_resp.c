@@ -106,7 +106,8 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 	mac->pt.d.t2_only = mac->pt.d.t2_only && as->cb_skip;
 	if (as->mode_change != MAC_MODE_NONE) {
 		/* 4.5, a change of operating mode: the new slot; link, HARQ and
-		 * queue go on (the FT kept them for the known child). */
+		 * queue go on (the FT began anew and asks for the link HPC
+		 * again, ft_assoc.c). */
 		as->mode_change = MAC_MODE_NONE;
 		mac_log(mac, ONRP_MAC_LOG_INF, "PT: 0x%08x took the change: %s, a slot every %u frames",
 			(unsigned int)mac->pt.ft.long_id, as->ft_mode ? "a router" : "PT only",

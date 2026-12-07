@@ -43,6 +43,30 @@ void onrp_net_init(struct onrp_net *n, uint32_t long_id, bool sink,
 	if (eps != NULL) {
 		memcpy(n->ep, eps, n->n_ep * sizeof(n->ep[0]));
 	}
+	/* Each entry its buffer: the short ones first, then the long ones
+	 * (plan 4.8). */
+	for (unsigned int i = 0; i < ONRP_NET_TX_SHORT; i++) {
+		n->tx[i].sdu = n->tx_short[i];
+		n->tx[i].cap = (uint16_t)ONRP_NET_SDU_SHORT;
+	}
+	for (unsigned int i = 0; i < ONRP_NET_RX_SHORT; i++) {
+		n->rx[i].sdu = n->rx_short[i];
+		n->rx[i].seen = n->rx_short_seen[i];
+		n->rx[i].cap = (uint16_t)ONRP_NET_SDU_SHORT;
+	}
+#if CONFIG_ONRP_NET_TX_LONG_BUFS > 0
+	for (unsigned int i = 0; i < ONRP_NET_TX_LONG; i++) {
+		n->tx[ONRP_NET_TX_SHORT + i].sdu = n->tx_long[i];
+		n->tx[ONRP_NET_TX_SHORT + i].cap = (uint16_t)ONRP_NET_SDU_MAX;
+	}
+#endif
+#if CONFIG_ONRP_NET_RX_LONG_BUFS > 0
+	for (unsigned int i = 0; i < ONRP_NET_RX_LONG; i++) {
+		n->rx[ONRP_NET_RX_SHORT + i].sdu = n->rx_long[i];
+		n->rx[ONRP_NET_RX_SHORT + i].seen = n->rx_long_seen[i];
+		n->rx[ONRP_NET_RX_SHORT + i].cap = (uint16_t)ONRP_NET_SDU_MAX;
+	}
+#endif
 }
 
 void onrp_net_cfg_set(struct onrp_net *n, const struct onrp_net_cfg *cfg)
@@ -116,7 +140,7 @@ size_t onrp_net_overhead(const struct onrp_net *n, uint32_t dst, uint16_t ep)
 
 size_t onrp_net_payload_max(const struct onrp_net *n, uint32_t dst, uint16_t ep)
 {
-	return onrp_net_overhead(n, dst, ep) != 0 ? ONRP_NET_SDU_MAX : 0;
+	return onrp_net_overhead(n, dst, ep) != 0 ? ONRP_NET_TX_MAX : 0;
 }
 
 /* 5.2.3.1: the two-octet DLC header, the routing header, one Data EP IE
@@ -132,7 +156,7 @@ static size_t pdu_room(const struct onrp_net *n, uint32_t dst, uint16_t ep, size
 	}
 	h = ONRP_DLC_HDR1_LEN + (size_t)onrp_dlc_route_len(&r);
 	fit = mac_max > h ? onrp_cvg_data_ep_room(mac_max - h, with_offset) : 0;
-	return fit < ONRP_NET_SDU_MAX ? fit : ONRP_NET_SDU_MAX;
+	return fit < ONRP_NET_TX_MAX ? fit : ONRP_NET_TX_MAX;
 }
 
 size_t onrp_net_one_pdu_max(const struct onrp_net *n, uint32_t dst, uint16_t ep,

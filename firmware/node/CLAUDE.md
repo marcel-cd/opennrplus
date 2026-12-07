@@ -45,6 +45,8 @@ mac ignore <Long RD ID>|off     development: an FT this node never takes as its 
 mac move [channel]              a router's cell changes its channel without a break (plan 4.5e); no channel: the quietest other one
 mac send-q1 <text>              to the backend with QoS 1 (plan 4.5f): repeated until the gateway's radio confirmed it
 mac event                       as a short press of the button: an event through the outbox (bench)
+mac send-len <n>                n generated octets to the backend, up to 1500 (plan 4.8: in CVG segments)
+mac report [n]                  a status report Envelope; n: padded to n octets with a field every reader skips — a long message the host and the backend take (bench)
 mac status                      … last line: keys (KCV) and autostart
 ```
 

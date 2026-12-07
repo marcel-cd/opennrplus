@@ -20,6 +20,13 @@
  *    receiver's feedback timing open; a lost SDU and a lost ACK both look
  *    like silence at the sender, and the receiver's Duplicate Removal
  *    makes the repeat harmless. A NACK is taken too: at once.
+ *  - An SDU that went out in several segments is asked about instead
+ *    (ARQ Poll IE, 6.3.10; plan 4.8): it may still be on its way over a
+ *    slow last hop, and sending 1500 octets again costs that hop minutes.
+ *    The poll travels behind the segments — every hop passes on in the
+ *    order of arrival — so when it arrives and the SDU is not complete, a
+ *    segment was lost: NACK, and the whole SDU goes again at once (what
+ *    the far end holds of it stays, the repeat fills it).
  *  - cvg.arq_life_ms after it was handed over (CVG_TX_discard_timer,
  *    6.2.11) it is given up.
  *  - Receiving: every complete SDU of such a flow — the first copy and
@@ -53,6 +60,8 @@ void net_arq_begin(const struct onrp_net *n, struct onrp_net_txq *q, uint64_t no
 {
 	q->arq = net_ep_arq(n, q->ep) ? NET_ARQ_SEND : NET_ARQ_NO;
 	q->arq_tries = 0;
+	q->arq_segs = 0;
+	q->arq_long = q->arq_nack = false;
 	q->arq_due_us = 0;
 	q->arq_end_us = now_us + (uint64_t)n->cfg.arq_life_ms * 1000U;
 }
@@ -63,6 +72,10 @@ void net_arq_wait(struct onrp_net *n, struct onrp_net_txq *q, uint64_t now_us)
 			<< ONRP_MIN((unsigned int)q->arq_tries, BACKOFF_MAX);
 	uint64_t half = base / 2U;
 
+	if (q->arq_segs != 0U) {
+		q->arq_long = q->arq_segs > 1U; /* the pass that just went out */
+		q->arq_segs = 0;
+	}
 	q->arq = NET_ARQ_WAIT;
 	q->mac_handle = 0;
 	q->pdu_live = false;
@@ -100,6 +113,7 @@ void net_arq_in(struct onrp_net *n, uint32_t src, const struct onrp_cvg_arq *a)
 			q->arq = NET_ARQ_OK; /* reported by onrp_net_arq_poll() */
 		} else if (q->arq == NET_ARQ_WAIT) {
 			q->arq_due_us = 0; /* again, now */
+			q->arq_nack = true;
 		}
 	}
 }

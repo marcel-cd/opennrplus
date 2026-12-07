@@ -13,7 +13,7 @@
  *  - Down: a relay message for the router names one of its pledges; the
  *    answer goes to that pledge over its join link on the CoJP endpoint,
  *    as from the backend. Not its pledge, or not a pledge: dropped.
- * A relayed message is at most ONRP_NET_SDU_MAX - 8 octets (the join's
+ * A relayed message is at most ONRP_NET_SDU_SHORT - 8 octets (the join's
  * are 63 to 156 on the bench, 4.5n); a longer one is dropped and counted.
  */
 
@@ -30,7 +30,7 @@
 int net_relay_up(struct onrp_net *n, struct onrp_mac *mac, const struct onrp_mac_data_rx *d,
 		 uint32_t now_ms)
 {
-	uint8_t buf[ONRP_NET_SDU_MAX];
+	uint8_t buf[ONRP_NET_SDU_SHORT]; /* a join message is short (plan 4.8) */
 	uint8_t eui[ONRP_ID_EUI64_LEN];
 	struct onrp_net_rx rx = {.peer = d->peer_long_id};
 	int k, h;

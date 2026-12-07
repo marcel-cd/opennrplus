@@ -116,6 +116,7 @@ struct onrp_mac_child_data {
 	struct onrp_sec_rx_ctr rx; /* the child's PDUs */
 	bool link;              /* link HPC set up by its Resynchronizing HPC */
 	bool hpc_req;           /* ask it again (One time HPC with HPC request) */
+	bool held;              /* it said "memory full": its SDUs wait here (4.8, H1) */
 	uint8_t epoch;          /* bumped when the link HPC changes */
 	/* DL HARQ TX (one process, impl.) */
 	uint8_t dl_ix;          /* DL queue entry in flight, 0xFF none */
@@ -175,6 +176,7 @@ struct onrp_mac_pt_data {
 	/* DL HARQ RX: feedback for the FT's process in our next UL */
 	bool fb_pending, fb_ack;
 	bool held;              /* its FT said "memory full": SDUs wait (4.5c, H1) */
+	bool mem_told, tb_mem;  /* our own memory as the FT last heard it, as the TB says (4.8) */
 	uint8_t fb_process;
 	struct onrp_mac_harq_rx dl_rx; /* the FT's DL TBs accepted */
 	/* Link security (S1) */

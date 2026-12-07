@@ -35,7 +35,9 @@ static struct k_work rx_restart_work;
 
 static uint8_t rx_dma[2][RX_DMA_LEN];
 static uint8_t rx_dma_next;
-RING_BUF_DECLARE(rx_ring, 2048);
+/* What the host sends while the work queue is busy: a frame of FRAME_MAX
+ * with every octet escaped. */
+RING_BUF_DECLARE(rx_ring, 2U * (FRAME_MAX + CRC_LEN) + 2U);
 static struct k_spinlock rx_lock;
 
 static K_MUTEX_DEFINE(tx_mutex);
@@ -124,7 +126,13 @@ static void rx_handler(struct k_work *work)
 
 int link_send(const uint8_t *frame, size_t len)
 {
-	if (frame == NULL || len == 0 || len > FRAME_MAX) {
+	return link_send2(frame, len, NULL, 0);
+}
+
+int link_send2(const uint8_t *frame, size_t len, const uint8_t *more, size_t more_len)
+{
+	if (frame == NULL || len == 0 || len + more_len > FRAME_MAX ||
+	    (more == NULL && more_len != 0)) {
 		link_counters.tx_errors++;
 		return -EINVAL;
 	}
@@ -134,7 +142,7 @@ int link_send(const uint8_t *frame, size_t len)
 
 	k_mutex_lock(&tx_mutex, K_FOREVER);
 
-	size_t pos = link_slip_encode(tx_enc, frame, len);
+	size_t pos = link_slip_encode(tx_enc, frame, len, more, more_len);
 
 	k_sem_reset(&tx_done);
 	int err = uart_tx(uart, tx_enc, pos, SYS_FOREVER_US);

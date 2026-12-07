@@ -152,7 +152,9 @@ message Envelope {
   }
 
   // Removed variants: OnrpScreenButton (41), OnrpScreenStateUpdate (50).
-  reserved 41, 50;
+  // 1000: padding in test messages (a field no reader knows and every
+  // reader skips: a long message through every layer, plan 4.8).
+  reserved 41, 50, 1000;
 }
 
 // ════════════════════════════════════════════════════════════════════

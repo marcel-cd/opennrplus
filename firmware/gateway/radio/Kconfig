@@ -27,9 +27,20 @@ config ONRP_RADIO_LINK_HEARTBEAT_MS
 
 config ONRP_RADIO_LINK_FRAME_MAX
 	int "Largest link frame (bytes, before SLIP, without CRC)"
-	default 600
+	default 1536
 	help
 	  Frames longer than this are dropped on receive and refused on send.
+	  At least the largest message (ONRP_NET_SDU_MAX) and the 11 octets
+	  before it in an `M` / `D` frame (the build checks); the host's
+	  SLIP_RX_FRAME_MAX holds it with the CRC.
+
+config ONRP_RADIO_UP_BYTES
+	int "Messages from the mesh waiting for the host link (bytes)"
+	default 4096
+	help
+	  A ring between the node's thread and the link: each message with 8
+	  octets before it. At least one of the largest (ONRP_NET_SDU_MAX);
+	  one that does not fit is dropped and logged.
 
 config ONRP_RADIO_FLEET_SIZE
 	int "Fleet table entries"

@@ -73,8 +73,20 @@ struct onrp_mac_data_tx;
  * SDUs waiting to be sent / being reassembled, all peers together. The
  * settings file's (plan 4.10, Kconfig.conf). */
 #define ONRP_NET_SDU_MAX ((unsigned int)CONFIG_ONRP_NET_SDU_MAX)
-#define ONRP_NET_TX_BUFS ((unsigned int)CONFIG_ONRP_NET_TX_BUFS)
-#define ONRP_NET_RX_BUFS ((unsigned int)CONFIG_ONRP_NET_RX_BUFS)
+/* Buffers of two sizes (plan 4.8): short ones for messages up to
+ * ONRP_NET_SDU_SHORT octets — most — and a few long ones of
+ * ONRP_NET_SDU_MAX, the firmware's choice (0: short messages only). A
+ * short message takes a long buffer when no short one is free. */
+#define ONRP_NET_SDU_SHORT ((unsigned int)CONFIG_ONRP_NET_SDU_SHORT)
+#define ONRP_NET_TX_SHORT  ((unsigned int)CONFIG_ONRP_NET_TX_BUFS)
+#define ONRP_NET_RX_SHORT  ((unsigned int)CONFIG_ONRP_NET_RX_BUFS)
+#define ONRP_NET_TX_LONG   ((unsigned int)CONFIG_ONRP_NET_TX_LONG_BUFS)
+#define ONRP_NET_RX_LONG   ((unsigned int)CONFIG_ONRP_NET_RX_LONG_BUFS)
+#define ONRP_NET_TX_BUFS   (ONRP_NET_TX_SHORT + ONRP_NET_TX_LONG)
+#define ONRP_NET_RX_BUFS   (ONRP_NET_RX_SHORT + ONRP_NET_RX_LONG)
+/* The longest message this firmware sends / takes. */
+#define ONRP_NET_TX_MAX (ONRP_NET_TX_LONG != 0U ? ONRP_NET_SDU_MAX : ONRP_NET_SDU_SHORT)
+#define ONRP_NET_RX_MAX (ONRP_NET_RX_LONG != 0U ? ONRP_NET_SDU_MAX : ONRP_NET_SDU_SHORT)
 #define ONRP_NET_EP_MAX   8U
 /* CVG flows (6.1: one per peer CVG entity and endpoint) with sequence
  * numbers; the least recently used one is forgotten when full. */
@@ -180,7 +192,7 @@ void onrp_net_peer_reset(struct onrp_net *n, uint32_t peer);
  * to `dst` (ONRP_MAC_LONG_ID_BACKEND: uplink) on `ep`; 0 if we cannot
  * send there. A later segment takes 2 more (the offset). */
 size_t onrp_net_overhead(const struct onrp_net *n, uint32_t dst, uint16_t ep);
-/* The largest payload: ONRP_NET_SDU_MAX (0 if we cannot send there). */
+/* The largest payload: ONRP_NET_TX_MAX (0 if we cannot send there). */
 size_t onrp_net_payload_max(const struct onrp_net *n, uint32_t dst, uint16_t ep);
 /* ... that still fits one MAC SDU of `mac_max` octets (no segmentation). */
 size_t onrp_net_one_pdu_max(const struct onrp_net *n, uint32_t dst, uint16_t ep,

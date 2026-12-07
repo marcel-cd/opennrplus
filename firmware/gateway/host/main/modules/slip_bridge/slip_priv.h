@@ -28,8 +28,12 @@
 
 #define CRC_LEN      2u
 
-/* Largest frame (payload + CRC) the decoder accepts. */
-#define SLIP_RX_FRAME_MAX  1280
+/* Largest frame (payload + CRC) the decoder accepts: the radio's largest
+ * (its CONFIG_ONRP_RADIO_LINK_FRAME_MAX, 1536: the largest message and
+ * what stands before it in an `M` / `D` frame) with room to spare. */
+#define SLIP_RX_FRAME_MAX  1600
+_Static_assert(SLIP_RX_FRAME_MAX >= CONFIG_ONRP_NET_SDU_MAX + 11 + CRC_LEN,
+               "a frame with the largest message (CONFIG_ONRP_NET_SDU_MAX) must fit");
 
 /* ------------------------------------------------------------------ */
 /* Shared state (slip_bridge.c)                                        */

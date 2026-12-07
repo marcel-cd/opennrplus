@@ -18,9 +18,14 @@
  *    went round one. Dropped, counted; on its own uplink back the router
  *    leaves its parent (onrp_mac_parent_leave(), 4.5c).
  *  - Without a parent (rule H1, 4.5c) they wait in the buffers until their
- *    lifetime is over (net_fwdq.c). All buffers taken: "memory full" to
- *    the children (onrp_mac_memory_full_set()), until half are free
- *    again.
+ *    lifetime is over (net_fwdq.c).
+ *  - The buffers are for both directions. All but NET_FWD_MARGIN taken:
+ *    "memory full" to the children and to the parent
+ *    (onrp_mac_memory_full_set()), until half are free again — the
+ *    children hold their uplinks, the parent its downlinks for us (plan
+ *    4.8: a long message comes in faster than a slower link below or
+ *    above takes it). The margin is for what is on its way when the other
+ *    side reads it.
  */
 
 #include <errno.h>
@@ -34,16 +39,28 @@
 
 _Static_assert(ONRP_NET_FWD_LEN == ONRP_MAC_SDU_MAX, "a forwarded SDU is one MAC SDU");
 
-/* "Memory full" while every buffer is taken, until half are free (H1). */
+#define NET_FWD_MARGIN 2U /* SDUs on their way when "memory full" is read (impl.) */
+_Static_assert(ONRP_NET_FWD_BUFS / 2U + NET_FWD_MARGIN < ONRP_NET_FWD_BUFS,
+	       "memory full must be above free again");
+
+/* "Memory full" from all but the margin taken, until half are free (H1). */
 void net_fwd_room(struct onrp_net *n)
 {
 	unsigned int used = 0;
+	bool full;
 
 	for (unsigned int i = 0; i < ONRP_NET_FWD_BUFS; i++) {
 		used += n->fwd[i].used;
 	}
-	if (n->down != NULL && (used == ONRP_NET_FWD_BUFS || used <= ONRP_NET_FWD_BUFS / 2U)) {
-		(void)onrp_mac_memory_full_set(n->down, used == ONRP_NET_FWD_BUFS);
+	full = used + NET_FWD_MARGIN >= ONRP_NET_FWD_BUFS;
+	if (!full && used > ONRP_NET_FWD_BUFS / 2U) {
+		return; /* between the two: as it is */
+	}
+	if (n->down != NULL) {
+		(void)onrp_mac_memory_full_set(n->down, full);
+	}
+	if (n->up != NULL) {
+		(void)onrp_mac_memory_full_set(n->up, full);
 	}
 }
 

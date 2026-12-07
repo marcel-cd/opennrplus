@@ -37,8 +37,10 @@ and the router's composition in app code.
     MAC's Zephyr shell (=<onrp/mac/zephyr.h>=: environment, work-queue timer,
     clock for an instance the caller holds, under the caller's mutex) —
     every input under the node's one lock. The node's thread takes events
-    from a queue (=CONFIG_ONRP_NODE_EVT_QUEUE_LEN=, each with room for one
-    message); one that does not fit is dropped and counted, the event hook's
+    from a queue (=CONFIG_ONRP_NODE_EVT_QUEUE_LEN=); a received message
+    waits beside it in a ring (=CONFIG_ONRP_NODE_MSG_BYTES=, 2 KiB: a
+    message is up to 1500 octets, most are far shorter). An event or a
+    message that does not fit is dropped and counted, the event hook's
     when fewer than two places are free. The store: Zephyr's settings, the
     tree =mac= (below). A node that may route needs the multiplexer on this
     radio, whose HARQ responder runs in an interrupt: a lock around its table

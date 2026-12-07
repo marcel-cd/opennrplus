@@ -5,6 +5,7 @@
 # compiled in directly (CMakeLists.txt), not through the stack module.
 
 rsource "../../Kconfig.conf"
+rsource "../../Kconfig.net"
 
 config ONRP_NODE_ROUTING
 	def_bool y

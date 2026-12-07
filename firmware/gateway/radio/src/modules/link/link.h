@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define LINK_VERSION       9U /* 9: QoS 1 — `M` / `D` on the endpoint 0x1C72 (4.5f); 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define LINK_VERSION       10U /* 10: frames of up to 1536 octets, a message of 1500 (4.8); 9: QoS 1 — `M` / `D` on the endpoint 0x1C72 (4.5f); 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define LINK_EUI64_LEN     8U
 #define LINK_KEY_LEN       16U
 
@@ -88,6 +88,9 @@ int link_settings_send(uint8_t index, uint8_t total, const uint8_t *part, size_t
 /* Send one frame (unframed; the link adds CRC + SLIP). Blocks until it
  * is on the wire or times out. Not from ISRs. */
 int link_send(const uint8_t *frame, size_t len);
+/* The same for a frame in two parts — its header, then `more` (a long
+ * payload where it lies): no copy of the two into one. */
+int link_send2(const uint8_t *frame, size_t len, const uint8_t *more, size_t more_len);
 
 /* The last `!F`; false if none arrived or it can't run a MAC (zero ID
  * or all-zero keys — the spec's "keep the MAC down"). */

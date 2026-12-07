@@ -18,7 +18,8 @@
  *                          octets, in CVG segments); what comes back (DL)
  *                          is logged
  *   mac send-len <n>       n generated octets the same way (bench)
- *   mac report             an OnrpStatusReport Envelope the same way
+ *   mac report [n]         an OnrpStatusReport Envelope the same way; n: padded
+ *                          to n octets (a long message the backend takes)
  *   mac ft start           scan (or radio.channel), beacons, children
  *   mac ft children        the FT's children
  *   mac stop               either role
@@ -252,8 +253,10 @@ SHELL_STATIC_SUBCMD_SET_CREATE(mac_cmds,
 					     node_mac_cmd_send_len, 2, 0),
 			       SHELL_CMD(event, NULL, "as a short press of the button (bench, 4.5f)",
 					 node_mac_cmd_event),
-			       SHELL_CMD(report, NULL, "a status report Envelope to the backend",
-					 node_mac_cmd_report),
+			       SHELL_CMD_ARG(report, NULL,
+					     "[n]: a status report Envelope to the backend; n: padded "
+					     "to n octets (bench, 4.8)",
+					     node_mac_cmd_report, 1, 1),
 			       SHELL_CMD(stop, NULL, "stop the MAC", cmd_stop),
 			       SHELL_CMD(status, NULL, "MAC state and counters", cmd_status),
 			       SHELL_CMD(cfg, NULL, "the configuration (C2) by key", cmd_cfg),

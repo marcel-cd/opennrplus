@@ -117,6 +117,7 @@ static int push(struct onrp_net *n, struct onrp_mac *mac, struct onrp_net_txq *q
 	q->dlc_sn = sn;
 	q->pdu_since_us = now;
 	q->segs++;
+	q->arq_segs++;
 	n->dlc_sn = (uint16_t)((n->dlc_sn + 1U) & ONRP_DLC_SN_MASK);
 	n->stats.pdu_out++;
 	return 0;
@@ -169,9 +170,11 @@ void net_pump(struct onrp_net *n, struct onrp_mac *mac)
 	}
 }
 
-/* A free TX buffer; for a QoS 1 SDU only while another stays free — its
- * feedback and other traffic must still get out (the window, 6.2.9). */
-static struct onrp_net_txq *buf_take(struct onrp_net *n, bool arq)
+/* A free TX buffer that holds len octets, a short one before a long one
+ * (plan 4.8: the entries are in that order); for a QoS 1 SDU only while
+ * another stays free — its feedback and other traffic must still get out
+ * (the window, 6.2.9). */
+static struct onrp_net_txq *buf_take(struct onrp_net *n, bool arq, size_t len)
 {
 	struct onrp_net_txq *q = NULL;
 	unsigned int n_free = 0;
@@ -179,7 +182,7 @@ static struct onrp_net_txq *buf_take(struct onrp_net *n, bool arq)
 	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
 		if (!n->tx[i].used) {
 			n_free++;
-			q = q != NULL ? q : &n->tx[i];
+			q = q == NULL && n->tx[i].cap >= len ? &n->tx[i] : q;
 		}
 	}
 	return arq && n_free < 2U ? NULL : q;
@@ -209,13 +212,13 @@ int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16
 	}
 	/* Past the reassembly buffer, or more than one PDU where the MAC SDU
 	 * leaves no room for a later segment (MCS1 down, 2 subslots). */
-	if (len > ONRP_NET_SDU_MAX ||
+	if (len > ONRP_NET_TX_MAX ||
 	    (len > onrp_net_send_one_max(n, mac, dst, ep) &&
 	     onrp_net_seg_max(n, dst, ep, onrp_mac_data_max_to(mac, dst)) == 0)) {
 		n->stats.too_long++;
 		return -EMSGSIZE;
 	}
-	q = buf_take(n, net_ep_arq(n, ep));
+	q = buf_take(n, net_ep_arq(n, ep), len);
 	if (q == NULL) {
 		return -ENOBUFS;
 	}
@@ -260,7 +263,7 @@ int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16
 int net_ctl_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,
 		 const uint8_t *cvg, size_t len)
 {
-	struct onrp_net_txq *q = buf_take(n, false);
+	struct onrp_net_txq *q = buf_take(n, false, len);
 	bool busy;
 
 	if (q == NULL) {

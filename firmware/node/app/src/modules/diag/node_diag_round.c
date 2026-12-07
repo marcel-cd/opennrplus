@@ -12,7 +12,8 @@
  *    the counters as totals.
  *  - Else sync always; mac and system when they changed; the counters as
  *    the rise since the last round sent, left out when none rose.
- *  - Packed: as many sections into one Envelope as fit ONRP_NET_SDU_MAX.
+ *  - Packed: as many sections into one Envelope as fit a short message
+ *    (ONRP_NET_SDU_SHORT; plan 4.8: a round stays a few transport blocks).
  * On a node the moving values are in sync, not in mac and system.
  */
 
@@ -60,7 +61,7 @@ static struct {
 static struct onrp_diag_sec sec[S_N];
 static bool on[S_N];
 static onrp_mesh_Envelope env;
-static uint8_t buf[ONRP_NET_SDU_MAX];
+static uint8_t buf[ONRP_NET_SDU_SHORT];
 
 void node_diag_round_reset(void)
 {

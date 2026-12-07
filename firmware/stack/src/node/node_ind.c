@@ -73,13 +73,14 @@ static void data(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_ma
 	int r = onrp_net_on_mac_data(&n->net, mac, d, &rx);
 	struct onrp_node_evt e;
 
-	if (r == 0 && rx.len <= sizeof(e.buf)) {
+	if (r == 0) {
 		e.type = ONRP_NODE_EVT_DATA;
-		e.msg = (struct onrp_node_msg){.from = rx.src, .len = rx.len,
+		/* The data service's buffer: the environment copies it if it
+		 * queues the event (node_env.h). */
+		e.msg = (struct onrp_node_msg){.from = rx.src, .data = rx.data, .len = rx.len,
 					       .rssi_dbm = (int16_t)(rx.rssi_2 / 2),
 					       .hops = rx.route.hop_count};
 		e.msg.ep = app_ep(n, rx.ep, &e.msg.qos);
-		memcpy(e.buf, rx.data, rx.len);
 		node_post(n, &e);
 	} else if (r == ONRP_NET_FORWARDED) {
 		e.type = ONRP_NODE_EVT_FORWARDED;

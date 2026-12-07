@@ -4,10 +4,12 @@
 /*
  * gw_data — see gw_data.h. The node (plan 4.5n) runs the data service
  * (DLC + CVG); this file carries its messages to and from the host. An
- * uplink comes in the node's thread and is queued; the tybus thread
- * names the node (fleet table or pseudo EUI-64) and sends the `M` frame
- * (link_send() blocks). A `D` / `P` frame arrives on the link work queue
- * and goes to the node (onrp_node_send(), any thread).
+ * uplink comes in the node's thread and is queued — in a ring, each
+ * message as long as it is (plan 4.8: up to ONRP_NET_SDU_MAX, most far
+ * shorter); the tybus thread names the node (fleet table or pseudo
+ * EUI-64) and sends the `M` frame (link_send2() blocks). A `D` / `P`
+ * frame arrives on the link work queue and goes to the node
+ * (onrp_node_send(), any thread).
  */
 
 #include <errno.h>
@@ -15,6 +17,7 @@
 
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/ring_buffer.h>
 
 #include <onrp/cvg.h>
 #include <onrp/mac/data.h>
@@ -40,15 +43,18 @@ const struct onrp_node_ep gw_data_eps[] = {
 };
 const uint8_t gw_data_n_eps = ARRAY_SIZE(gw_data_eps);
 
-struct data_msg {
-	uint32_t long_id; /* uplink: the source */
+/* What stands before each message in the ring. */
+struct up_hdr {
+	uint32_t long_id; /* the source */
 	uint16_t ep;
 	uint16_t len;
-	uint8_t data[ONRP_NET_SDU_MAX];
 };
 
-/* 4 messages of up to ONRP_NET_SDU_MAX: ~1 KiB. */
-K_MSGQ_DEFINE(up_q, sizeof(struct data_msg), 4, 4);
+/* One writer (the node's thread), one reader (the tybus thread): the
+ * ring needs no lock. */
+RING_BUF_DECLARE(up_ring, CONFIG_ONRP_RADIO_UP_BYTES);
+BUILD_ASSERT(CONFIG_ONRP_RADIO_UP_BYTES >= CONFIG_ONRP_NET_SDU_MAX + sizeof(struct up_hdr),
+	     "CONFIG_ONRP_RADIO_UP_BYTES must hold the largest message");
 TB_EVENT_NAME(GWDATA, UP);
 
 /* The endpoint a message of that QoS travels on (the host's view), and
@@ -79,32 +85,46 @@ static uint16_t app_ep(uint16_t wire, enum onrp_node_qos *qos)
 
 void gw_data_on_msg(const struct onrp_node_msg *msg)
 {
-	static struct data_msg m; /* the node's thread only */
+	const struct up_hdr h = {.long_id = msg->from, .ep = wire_ep(msg->ep, msg->qos),
+				 .len = (uint16_t)msg->len};
 
 	LOG_INF("data from 0x%08x, endpoint 0x%04x (%s), %u octets, %u hop(s), %d dBm",
 		msg->from, msg->ep, onrp_cvg_ep_name(msg->ep), (unsigned int)msg->len, msg->hops,
 		msg->rssi_dbm);
-	m = (struct data_msg){.long_id = msg->from, .ep = wire_ep(msg->ep, msg->qos),
-			      .len = (uint16_t)msg->len};
-	memcpy(m.data, msg->data, msg->len);
-	if (k_msgq_put(&up_q, &m, K_NO_WAIT) != 0) {
+	if (ring_buf_space_get(&up_ring) < sizeof(h) + msg->len) {
 		LOG_WRN("uplink queue full: data from 0x%08x dropped", msg->from);
 		return;
 	}
+	(void)ring_buf_put(&up_ring, (const uint8_t *)&h, sizeof(h));
+	(void)ring_buf_put(&up_ring, msg->data, (uint32_t)msg->len);
 	(void)tyBusPublish(GWDATA_EVENT_UP, NULL, 0);
+}
+
+/* The next message out of the ring; false: none, or its octets are still
+ * being written (its event comes after them). */
+static bool up_next(struct up_hdr *h, uint8_t *data)
+{
+	if (ring_buf_peek(&up_ring, (uint8_t *)h, sizeof(*h)) != sizeof(*h) ||
+	    ring_buf_size_get(&up_ring) < sizeof(*h) + h->len) {
+		return false;
+	}
+	(void)ring_buf_get(&up_ring, NULL, sizeof(*h));
+	(void)ring_buf_get(&up_ring, data, h->len);
+	return true;
 }
 
 /* tybus thread: `M` frames. */
 static void on_up(const TyBusEvent *ev)
 {
-	static struct data_msg m; /* tybus thread only */
+	static uint8_t data[ONRP_NET_SDU_MAX]; /* tybus thread only */
+	struct up_hdr m;
 	uint8_t eui[LINK_EUI64_LEN];
 
 	ARG_UNUSED(ev);
-	while (k_msgq_get(&up_q, &m, K_NO_WAIT) == 0) {
+	while (up_next(&m, data)) {
 		link_eui_of(m.long_id, eui);
 
-		int err = link_uplink(eui, m.ep, m.data, m.len);
+		int err = link_uplink(eui, m.ep, data, m.len);
 
 		LOG_INF("M to the host: %02x%02x%02x%02x%02x%02x%02x%02x, endpoint 0x%04x, "
 			"%u octets%s", eui[0], eui[1], eui[2], eui[3], eui[4], eui[5], eui[6],

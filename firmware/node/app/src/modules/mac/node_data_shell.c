@@ -77,9 +77,10 @@ static int sent(const struct shell *sh, int h, size_t n, const char *what)
 	return 0;
 }
 
+static uint8_t sdu[ONRP_NET_SDU_MAX + 1]; /* the shell's thread only */
+
 int node_mac_cmd_send(const struct shell *sh, size_t argc, char **argv)
 {
-	static uint8_t sdu[ONRP_NET_SDU_MAX + 1];
 	size_t n = join(argc, argv, sdu, sizeof(sdu));
 
 	return sent(sh, node_data_send(text_ep(), ONRP_NODE_QOS_0, sdu, n), n, "text");
@@ -88,7 +89,6 @@ int node_mac_cmd_send(const struct shell *sh, size_t argc, char **argv)
 /* The same with QoS 1 (plan 4.5f): repeated until the gateway confirmed. */
 int node_mac_cmd_send_q1(const struct shell *sh, size_t argc, char **argv)
 {
-	static uint8_t sdu[ONRP_NET_SDU_MAX + 1];
 	size_t n = join(argc, argv, sdu, sizeof(sdu));
 
 	return sent(sh, node_data_send(ONRP_CVG_EP_APP, ONRP_NODE_QOS_1, sdu, n), n, "text, QoS 1");
@@ -96,7 +96,6 @@ int node_mac_cmd_send_q1(const struct shell *sh, size_t argc, char **argv)
 
 int node_mac_cmd_send_len(const struct shell *sh, size_t argc, char **argv)
 {
-	static uint8_t sdu[ONRP_NET_SDU_MAX + 1];
 	char *end;
 	unsigned long n = strtoul(argv[1], &end, 0);
 
@@ -117,10 +116,12 @@ int node_mac_cmd_report(const struct shell *sh, size_t argc, char **argv)
 	size_t n;
 	int h;
 
-	ARG_UNUSED(argc);
-	ARG_UNUSED(argv);
-	h = node_report_send(&n);
-	return sent(sh, h, n, "OnrpStatusReport Envelope");
+	h = node_report_send(argc > 1 ? strtoul(argv[1], NULL, 0) : 0U, &n);
+	if (h == -EINVAL) {
+		shell_error(sh, "a padded report: 40 .. %u octets", (unsigned int)ONRP_NET_SDU_MAX);
+		return h;
+	}
+	return sent(sh, h, n, argc > 1 ? "OnrpStatusReport Envelope, padded" : "OnrpStatusReport Envelope");
 }
 
 /* As a short press of the button (bench: an event without hands, 4.5f). */

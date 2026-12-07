@@ -410,7 +410,9 @@ hold and the letting go (cause 12, “not operating in FT mode”, in each child
 next listen occurrence; then the node stops the FT); the forwarded uplinks
 kept in the router's 8 buffers until their lifetime ends, “memory full” (RD
 Status IE, -4 6.4.3.13) in every answer while all are taken, until half are
-free — a child holds its SDUs while its FT's last answer said so. The
+free — a child holds its SDUs while its FT's last answer said so. (Since
+4.8: from 6 of the 8 taken, and to the parent as well, which holds its
+downlinks for the router — =doc/stack/dlc.org=, “Payload limits”.) The
 router's search runs in the time its cell leaves, at the subslot level (rule
 T3 a); with a new parent its cell keeps its frames, the parent's grid at an
 offset (T3 b), and children in the way move (T3 c). Numbers: section 8.
@@ -601,7 +603,7 @@ plain link, for the join only.
   (=<onrp/cvg/relay.h>=); a relay message for the router goes to the pledge it
   names, only if that is its own pledge on a join link, only on the CoJP
   endpoint, as from the backend. A router serves both endpoints itself,
-  whatever its app chose. Relayed: at most =ONRP_NET_SDU_MAX= − 8 octets (the
+  whatever its app chose. Relayed: at most =ONRP_NET_SDU_SHORT= − 8 octets (the
   join's messages are 63 to 156 on the bench). The gateway host's join server
   takes the relayed message as the pledge's own and answers through the
   router (=doc/gateway/join-server.org=).

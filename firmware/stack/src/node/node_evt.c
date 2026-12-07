@@ -107,10 +107,7 @@ void onrp_node_evt_run(struct onrp_node *n, const struct onrp_node_evt *e)
 	}
 	/* The stack's service first: its endpoint is not the app's. */
 	if (svc != NULL && e->type == ONRP_NODE_EVT_DATA && e->msg.ep == svc->ep) {
-		struct onrp_node_msg m = e->msg;
-
-		m.data = e->buf;
-		svc->msg(svc->ctx, &m);
+		svc->msg(svc->ctx, &e->msg);
 		return;
 	}
 	if (svc != NULL && e->type == ONRP_NODE_EVT_LINK && svc->link != NULL) {
@@ -147,10 +144,7 @@ void onrp_node_evt_run(struct onrp_node *n, const struct onrp_node_evt *e)
 		break;
 	case ONRP_NODE_EVT_DATA:
 		if (h->data != NULL) {
-			struct onrp_node_msg m = e->msg;
-
-			m.data = e->buf; /* the copy, wherever the event went */
-			h->data(u, &m);
+			h->data(u, &e->msg); /* its data: the environment's copy */
 		}
 		break;
 	case ONRP_NODE_EVT_FORWARDED:

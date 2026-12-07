@@ -24,6 +24,11 @@
 #include <stdint.h>
 
 #include "esp_err.h"
+#include "sdkconfig.h"
+
+/* The largest message of a node, up or down: the network's (the settings
+ * file, plan 4.8). */
+#define MESH_MSG_MAX ((size_t)CONFIG_ONRP_NET_SDU_MAX)
 
 esp_err_t mesh_relay_init(void);
 

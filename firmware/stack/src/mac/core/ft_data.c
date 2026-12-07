@@ -36,6 +36,9 @@ void mac_ft_link_setup(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t 
 	d->link = onrp_sec_tx_adopt(&c->tx, hpc) == 0;
 	d->hpc_req = !d->link; /* ours is higher (impl.): it must resync again */
 	d->epoch++;
+	if (d->link && c->lk.always_listen && d->dl_state == MAC_DL_READY) {
+		d->dl_try = mac_now(mac); /* a TB that waited for the link (ft_dl.c) */
+	}
 	c->sec = d->link ? ONRP_MAC_LINK_HPC : ONRP_MAC_LINK_MODE1;
 	mac_log(mac, ONRP_MAC_LOG_INF, "link HPC with 0x%08x %s (HPC %u)", (unsigned int)c->long_id,
 		d->link ? "set up" : "refused, ours is higher", (unsigned int)hpc);
@@ -119,6 +122,7 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	mac->ft.t2_last = d->t2_corr;
 	mac->stats.data.t2++;
 	mac->stats.data.keepalive += dp.keepalive;
+	mac_ft_child_held(mac, c, dp.mem_full); /* H1, from a router below (4.8) */
 	if (dp.has_ask) {
 		mac_ft_route_ask(mac, c, &dp.ask, rx->stf_time); /* 4.5b */
 	}

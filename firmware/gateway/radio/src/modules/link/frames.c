@@ -24,6 +24,9 @@ LOG_MODULE_DECLARE(link, CONFIG_LINK_LOG_LEVEL);
 #define TEST_ECHO_REP 0x02U
 
 #define APP_HDR (1U + LINK_EUI64_LEN + 2U) /* tag, EUI-64, endpoint */
+BUILD_ASSERT(APP_HDR + CONFIG_ONRP_NET_SDU_MAX <= FRAME_MAX,
+	     "the largest message (CONFIG_ONRP_NET_SDU_MAX) must fit a link frame "
+	     "(CONFIG_ONRP_RADIO_LINK_FRAME_MAX)");
 
 static atomic_t echo_replies;
 static link_down_cb_t down_cb;
@@ -33,16 +36,15 @@ static link_down_cb_t down_cb;
 int link_uplink(const uint8_t eui64[LINK_EUI64_LEN], uint16_t ep, const uint8_t *payload,
 		size_t len)
 {
-	uint8_t out[FRAME_MAX];
+	uint8_t hdr[APP_HDR];
 
-	if (len + APP_HDR > sizeof(out)) {
+	if (len + APP_HDR > FRAME_MAX) {
 		return -EMSGSIZE;
 	}
-	out[0] = TAG_MESH_UP;
-	memcpy(&out[1], eui64, LINK_EUI64_LEN);
-	sys_put_le16(ep, &out[1 + LINK_EUI64_LEN]);
-	memcpy(&out[APP_HDR], payload, len);
-	return link_send(out, APP_HDR + len);
+	hdr[0] = TAG_MESH_UP;
+	memcpy(&hdr[1], eui64, LINK_EUI64_LEN);
+	sys_put_le16(ep, &hdr[1 + LINK_EUI64_LEN]);
+	return link_send2(hdr, sizeof(hdr), payload, len);
 }
 
 int link_child_event(enum link_child_event ev,
@@ -95,11 +97,9 @@ void link_frames_on_test(const uint8_t *frame, size_t len)
 		return;
 	}
 	if (frame[1] == TEST_ECHO_REQ) {
-		uint8_t out[FRAME_MAX];
+		const uint8_t hdr[2] = {frame[0], TEST_ECHO_REP};
 
-		memcpy(out, frame, len);
-		out[1] = TEST_ECHO_REP;
-		(void)link_send(out, len);
+		(void)link_send2(hdr, sizeof(hdr), &frame[2], len - 2U);
 	} else if (frame[1] == TEST_ECHO_REP) {
 		atomic_inc(&echo_replies);
 		link_counters.echo_rx++;

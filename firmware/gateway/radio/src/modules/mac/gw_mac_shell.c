@@ -184,9 +184,10 @@ static int send_to(const struct shell *sh, const char *who, const uint8_t *data,
 	return 0;
 }
 
+static uint8_t sdu[ONRP_NET_SDU_MAX + 1]; /* the shell's thread only */
+
 static int cmd_send(const struct shell *sh, size_t argc, char **argv)
 {
-	static uint8_t sdu[ONRP_NET_SDU_MAX + 1];
 	size_t n = 0;
 
 	for (size_t i = 2; i < argc; i++) { /* the words joined by spaces */
@@ -210,7 +211,6 @@ static int cmd_send_q1(const struct shell *sh, size_t argc, char **argv)
 
 static int cmd_send_len(const struct shell *sh, size_t argc, char **argv)
 {
-	static uint8_t sdu[ONRP_NET_SDU_MAX + 1];
 	char *end;
 	unsigned long n = strtoul(argv[2], &end, 0);
 

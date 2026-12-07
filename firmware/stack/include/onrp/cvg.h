@@ -153,6 +153,10 @@ struct onrp_cvg_arq {
 #define ONRP_CVG_ARQ_FB_LEN 6U
 /* Octets written (6), -ENOBUFS, -EINVAL (sn past 12 bits). */
 int onrp_cvg_arq_fb_encode(uint16_t ep, bool nack, uint16_t sn, uint8_t *buf, size_t cap);
+/* EP Mux IE + ARQ Poll IE (6.3.10): "has the SDU sn arrived?" — the same
+ * length and results. */
+#define ONRP_CVG_ARQ_POLL_LEN ONRP_CVG_ARQ_FB_LEN
+int onrp_cvg_arq_poll_encode(uint16_t ep, uint16_t sn, uint8_t *buf, size_t cap);
 /* A CVG PDU that is ARQ signalling: 0 and *out; -ENOENT it is not (a
  * data IE first, or neither), -ENOTSUP feedback of another format
  * (segments, ranges: OpenNR+ acknowledges complete SDUs); else as

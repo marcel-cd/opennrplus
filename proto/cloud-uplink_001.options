@@ -18,13 +18,10 @@
 onrp.cloud.UplinkEnvelope.gateway_code     max_size:17
 
 # ── GatewayDeviceFrame ──────────────────────────────────────────────
-# `mesh_envelope` carries the verbatim onrp.mesh.Envelope bytes. The
-# worst-case mesh oneof variant today is OnrpOtaResult (~190 B with
-# signature + framing); 512 leaves headroom for future additions and
-# matches cloud-downlink's DeviceCommandFrame.mesh_envelope. Hard
-# upper bound stays TF_MAX_PAYLOAD (1024) since the bytes traversed
-# exactly one TinyFrame on the way in.
-onrp.cloud.GatewayDeviceFrame.mesh_envelope          max_size:512
+# `mesh_envelope` carries the node's message as it came, up to the
+# network's largest (1500 octets, plan 4.8). No max_size: a callback
+# field — the host encodes it from the link frame where it lies; a static
+# field of that size would be in every UplinkEnvelope the host holds.
 
 # EUI-64 is a fixed 8-byte identifier. fixed_length:true keeps it as
 # a flat byte array on the C side, matching every other EUI-64 we

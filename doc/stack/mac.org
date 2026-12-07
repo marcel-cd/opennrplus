@@ -106,8 +106,10 @@ the build checks that they fit together.
 - =CONFIG_ONRP_NET_SECURITY= :: - /Default/: 1 (S1)
   - /On air/: MAC header, Security Info IE
 - =CONFIG_ONRP_PHY_RX_MAX_LEN=, =CONFIG_ONRP_NET_SDU_MAX=, =_TX_BUFS=,
-  =_RX_BUFS= :: - /Default/: 256, 256, 4, 4
-  - /On air/: — (buffers)
+  =_RX_BUFS= :: - /Default/: 256, 1500, 4, 4
+  - /On air/: — (buffers: the largest transport block, the largest message,
+    the short messages sent and reassembled at a time; how many long ones a
+    firmware holds is its own, =doc/stack/dlc.org= “Payload limits”)
 *Runtime settings:* every value below is the *initial* value of the network
 configuration (=CONFIG_ONRP_CFG_<KEY>= in the file): versioned, held by the
 cloud, delivered to the gateway over the host link (built 2.4:
@@ -953,6 +955,16 @@ open if the bench shows the delay matters.
   sends “One time HPC with HPC request”; the PT, on that or on a DL it cannot
   open, sends a new Resynchronizing HPC. A DL TB sealed before a link change
   is sealed again as a new TB (new NDI).
+- *A child that associates again* (a change of its operating mode, 4.5: it
+  keeps its link; the FT begins the child's data state anew): the FT asks it
+  for the link HPC again with its next answer (“One time HPC with HPC
+  request”), the child's next uplink sets it up. Without that the FT's
+  downlinks to it kept the Unicast header with a One time HPC — 15 octets
+  less room — for good (found with the long messages, 4.8).
+- *An SDU sized for the DATA header while the link has no HPC:* it does not
+  fit the Unicast header. The FT keeps it, asks the child for the link HPC
+  and sends it when that is set up (the PT does the same from its side: its
+  first uplink sets the link up, the SDU goes in the next).
 - Plain mode (=CONFIG_ONRP_NET_SECURITY= 0): DATA headers without MIC, no link
   HPC.
 
@@ -1104,9 +1116,14 @@ construction. As built in 4.5a:
   its children (cause 12); its PT then has the node stop it. Backups, pauses,
   the random first channel: section 6 of the mesh design.
   =onrp_mac_parent_leave()=: the data service saw its own uplink come back.
-- *Memory full* (4.5c, H1): =onrp_mac_memory_full_set()= from the data
-  service; the RD Status IE in every answer while set; a PT holds its SDUs
-  (keep-alives still go) while its FT's last answer carried it.
+- *Memory full* (4.5c, 4.8, H1): =onrp_mac_memory_full_set()= from the data
+  service, on a router's FT and on its PT. The FT: the RD Status IE (-4
+  6.4.3.13) in every answer while set; a PT holds its SDUs (keep-alives
+  still go) while its FT's last answer carried it. The PT: the IE in every
+  uplink while set, and an uplink of its own at the next occurrence when it
+  changes (full, or free again); the FT holds that child's downlinks — no
+  DL TB in its answers, none in its listen occurrences — until an uplink of
+  the child comes without the IE (=ft_hold.c=, =pt_harq.c=).
 - *A slot moves* (4.5c; =ft_move.c=, =pt_move.c=; -4 5.4.2, 5.4.3): the new
   slot drawn at random among the free ones (hash ^ a random salt), in none of
   the old one's frames; the Resource Allocation IE in every answer, its SFN

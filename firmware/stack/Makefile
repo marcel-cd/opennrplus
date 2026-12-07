@@ -43,13 +43,14 @@ help:
 	@echo "make plain-check                    compile the portable code without Zephyr"
 	@echo "make test-clean                     remove $(TEST_OUT)/"
 
-# The settings' defaults (Kconfig.conf, plan 4.10) as a header: Zephyr
-# builds get them from Kconfig.
+# The settings' defaults (Kconfig.conf, plan 4.10) and the data service's
+# buffers (Kconfig.net, plan 4.8) as a header: Zephyr builds get them from
+# Kconfig.
 PLAIN_CONF := $(TEST_OUT)/plain/onrp_conf.h
 
-$(PLAIN_CONF): Kconfig.conf scripts/conf_header.py
+$(PLAIN_CONF): Kconfig.conf Kconfig.net scripts/plain.Kconfig scripts/conf_header.py
 	@mkdir -p $(dir $@)
-	@$(PYTHON3) scripts/conf_header.py $(ZEPHYR_BASE)/scripts/kconfig Kconfig.conf $@
+	@$(PYTHON3) scripts/conf_header.py $(ZEPHYR_BASE)/scripts/kconfig scripts/plain.Kconfig $@
 
 plain-check: $(PLAIN_CONF)
 	@for f in $(PLAIN_SRC); do \

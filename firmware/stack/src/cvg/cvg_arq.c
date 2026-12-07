@@ -6,8 +6,9 @@
  * (6.3.9) in its format 1 — A/N (1) | Feedback info (3) | Sequence
  * number (12) — for a complete SDU (000) or all up to one (101), behind
  * the EP Mux IE of its flow (6.2.4.2, Figure 6.2.4.2-1); the ARQ Poll IE
- * (6.3.10) is read. Formats 2 to 4 (segments, ranges) are not sent and
- * not taken: the data service acknowledges complete SDUs.
+ * (6.3.10) — Reserved (4) | Sequence number (12) — the same way. Formats
+ * 2 to 4 (segments, ranges) are not sent and not taken: the data service
+ * acknowledges complete SDUs.
  */
 
 #include <errno.h>
@@ -30,6 +31,17 @@ int onrp_cvg_arq_fb_encode(uint16_t ep, bool nack, uint16_t sn, uint8_t *buf, si
 	buf[4] = (uint8_t)((nack ? 0x80U : 0U) | (ONRP_CVG_FB_SDU << 4) | (sn >> 8));
 	buf[5] = (uint8_t)sn;
 	return (int)ONRP_CVG_ARQ_FB_LEN;
+}
+
+int onrp_cvg_arq_poll_encode(uint16_t ep, uint16_t sn, uint8_t *buf, size_t cap)
+{
+	int n = onrp_cvg_arq_fb_encode(ep, false, sn, buf, cap);
+
+	if (n > 0) {
+		buf[3] = (uint8_t)((ONRP_CVG_EXT_NONE << 6) | ONRP_CVG_IE_ARQ_POLL);
+		buf[4] = (uint8_t)(sn >> 8); /* its first four bits reserved */
+	}
+	return n;
 }
 
 int onrp_cvg_arq_decode(const uint8_t *buf, size_t len, struct onrp_cvg_arq *out)

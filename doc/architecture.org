@@ -656,7 +656,10 @@ settings (A1, E1).
     are; after the hold it ends their associations (cause “not operating in FT
     mode”) and searches as a plain node. Decided 2026-12-03 (the
     hold as a setting; after RPL-lite's “infinite rank, then leave after a
-    delay”).
+    delay”). Since 2026-12-07 a router says “memory full” to its parent as
+    well, in its uplinks, and the parent holds the downlinks for it: a long
+    message (1500 octets) comes down faster than a node that sleeps takes
+    it, and the hops hold each other back instead of dropping segments.
   - /Spec basis/: -4 6.4.2.6 (release causes), 6.4.3.13 (RD Status IE)
   - /Why/: A gap its router rides out costs a leaf nothing — a search is its
     expensive event; a branch that cannot be saved lets go after a known time
@@ -909,7 +912,7 @@ Extension points — new code keeps to them:
     fields in the routing header, CVG service type 2 (Data EP IE, segmentation
     in the CVG): W1, built in 4.3c. The largest SDU is build configuration
     (=ONRP_NET_SDU_MAX=)
-  - /OpenNR+/: 256 octets
+  - /OpenNR+/: 1 500 octets
   - /Smart-city/: 1 500 (=etsi-ota=: 1 280)
 - Gateway :: - /Contract/: The host link (=M= / =D=) and MQTT carry the CVG
     endpoint through. The host has one handler per endpoint it knows; an SDU

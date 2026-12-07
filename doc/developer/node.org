@@ -104,7 +104,8 @@ void every_minute(void)
     uint8_t reading[4];
 
     read_sensor(reading);                 /* your code */
-    (void)onrp_node_send(&node, ONRP_NODE_BACKEND, EP_SENSOR, reading, sizeof(reading));
+    (void)onrp_node_send(&node, ONRP_NODE_BACKEND, EP_SENSOR, ONRP_NODE_QOS_0, reading,
+                         sizeof(reading));
 }
 #+end_src
 
@@ -156,7 +157,7 @@ int radio_run(const struct host_network *h)
 /* A message from your host for a member: */
 int radio_downlink(uint32_t long_id, uint16_t ep, const uint8_t *data, size_t len)
 {
-    return onrp_node_send(&node, long_id, ep, data, len);
+    return onrp_node_send(&node, long_id, ep, ONRP_NODE_QOS_0, data, len);
 }
 #+end_src
 
@@ -293,7 +294,7 @@ static void uplink_soon(void *user, uint32_t in_ms, size_t room)
 	uint8_t v[4];
 
 	read_sensor(v);                       /* your code */
-	(void)onrp_node_send(&node, ONRP_NODE_BACKEND, EP_SENSOR, v, sizeof(v));
+	(void)onrp_node_send(&node, ONRP_NODE_BACKEND, EP_SENSOR, ONRP_NODE_QOS_0, v, sizeof(v));
 }
 #+end_src
 
@@ -323,9 +324,10 @@ them), and the timing of the radio is never waited for a hook.
   the node to route, =before_route= runs in the node's thread and the node
   acts on its answer afterwards.
 - The node's thread takes the hooks' events from a queue
-  (=CONFIG_ONRP_NODE_EVT_QUEUE_LEN=, each with a message of up to the largest
-  payload). A hook that takes too long fills it; what does not fit is
-  dropped and counted (=onrp_node_zephyr_drops()=), the =event= hook's first.
+  (=CONFIG_ONRP_NODE_EVT_QUEUE_LEN=); received messages wait beside it
+  (=CONFIG_ONRP_NODE_MSG_BYTES= octets in all). A hook that takes too long
+  fills them; what does not fit is dropped and counted
+  (=onrp_node_zephyr_drops()=), the =event= hook's first.
 
 ** What your app decides
 The stack does not know why a device behaves as it does. These are yours:
@@ -447,8 +449,14 @@ What the hooks get:
   the way confirms it, a message that sat in a router that died is lost;
   =ONRP_NODE_QOS_1=, the far end confirms it and the node repeats it until
   then (for 5 minutes), a repeat is not delivered twice. QoS 1 needs an
-  endpoint declared with its second number (={ep, ep_q1}=); at most three such
-  messages wait at a time. The =sent= hook then means: the far end has it
+  endpoint declared with its second number (={ep, ep_q1}=); at most four such
+  messages wait at a time. The =sent= hook then means: the far end has it.
+  A message holds up to 1500 octets. About 170 go in one radio block; a
+  longer one is cut into blocks and put together at the far end, one block
+  per slot of the node — 1500 octets take about 10 s with a slot every
+  second, and minutes down to a node that sleeps. Four messages of up to 256
+  octets wait at a time, and one longer one: a second long one is refused
+  (=-ENOBUFS=) until the first is =sent=
 
 - =onrp_node_channel_move(n, channel)= :: the node's cell (a sink's, a
   router's) changes its channel without a break, 0: to the quietest other

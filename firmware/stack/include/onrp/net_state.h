@@ -47,6 +47,7 @@ struct onrp_net_stats {
 	/* QoS 1 (plan 4.5f, rule Q1) */
 	uint32_t arq_ok;     /* SDUs the far end confirmed */
 	uint32_t arq_retx;   /* ... sent again, whole */
+	uint32_t arq_polls;  /* ... asked about instead (a long one, ARQ Poll IE) */
 	uint32_t arq_lost;   /* ... given up: cvg.arq_life_ms over */
 	uint32_t fb_out;     /* ARQ Feedback sent */
 	uint32_t fb_in;      /* ARQ Feedback taken */
@@ -82,6 +83,9 @@ struct onrp_net_txq {
 	uint16_t off;        /* sent and delivered so far */
 	uint16_t next;       /* ... once the PDU in the MAC is */
 	uint8_t segs;        /* DLC SDUs formed */
+	uint8_t arq_segs;    /* ... of them for this pass of a QoS 1 SDU (net_arq.c) */
+	bool arq_long;       /* it went out in several: asked about before sent again */
+	bool arq_nack;       /* the far end has not got it: again, whole */
 	uint8_t retx;        /* PDUs sent again */
 	bool ctl;            /* sdu is a CVG PDU of ARQ signalling, no payload */
 	uint8_t arq;         /* QoS 1: enum net_arq (net_priv.h), 0 none */
@@ -90,7 +94,8 @@ struct onrp_net_txq {
 	uint64_t arq_end_us; /* ... CVG_TX_discard_timer over (6.2.11) */
 	uint64_t in_us;      /* when the SDU came (the Delay field) */
 	uint64_t pdu_since_us; /* when the DLC SDU was formed (5.2.7.2) */
-	uint8_t sdu[ONRP_NET_SDU_MAX];
+	uint8_t *sdu;        /* its buffer, short or long (onrp_net_init()) */
+	uint16_t cap;        /* ... and how much that holds */
 };
 
 /* A DLC SDU (routing header + CVG PDU, or a DLC Extension header chain,
@@ -139,9 +144,10 @@ struct onrp_net_rxq {
 	uint16_t total;    /* known once the last segment came; 0 before */
 	uint16_t got;      /* octets received */
 	uint8_t segs;      /* segments taken */
-	uint32_t since_ms; /* the first segment (cvg.rx_discard_ms) */
-	uint8_t seen[(ONRP_NET_SDU_MAX + 7U) / 8U]; /* bit per octet received */
-	uint8_t sdu[ONRP_NET_SDU_MAX];
+	uint32_t last_ms;  /* its last new segment (cvg.rx_discard_ms from then) */
+	uint8_t *seen;     /* bit per octet received */
+	uint8_t *sdu;      /* its buffer, short or long (onrp_net_init()) */
+	uint16_t cap;      /* ... and how much that holds */
 };
 
 struct onrp_net {
@@ -155,8 +161,19 @@ struct onrp_net {
 	uint32_t clock;
 	uint32_t tx_seq;
 	struct onrp_net_flow flow[ONRP_NET_FLOW_MAX];
+	/* The short ones first, then the long ones. */
 	struct onrp_net_txq tx[ONRP_NET_TX_BUFS];
 	struct onrp_net_rxq rx[ONRP_NET_RX_BUFS];
+	uint8_t tx_short[ONRP_NET_TX_SHORT][ONRP_NET_SDU_SHORT];
+	uint8_t rx_short[ONRP_NET_RX_SHORT][ONRP_NET_SDU_SHORT];
+	uint8_t rx_short_seen[ONRP_NET_RX_SHORT][(ONRP_NET_SDU_SHORT + 7U) / 8U];
+#if CONFIG_ONRP_NET_TX_LONG_BUFS > 0
+	uint8_t tx_long[ONRP_NET_TX_LONG][ONRP_NET_SDU_MAX];
+#endif
+#if CONFIG_ONRP_NET_RX_LONG_BUFS > 0
+	uint8_t rx_long[ONRP_NET_RX_LONG][ONRP_NET_SDU_MAX];
+	uint8_t rx_long_seen[ONRP_NET_RX_LONG][(ONRP_NET_SDU_MAX + 7U) / 8U];
+#endif
 	struct onrp_net_fb fb[ONRP_NET_FB_MAX];
 	/* A router (onrp_net_router_set()): its PT towards the sink, its FT
 	 * for its children, what it forwards. */

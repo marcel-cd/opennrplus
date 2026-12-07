@@ -101,6 +101,22 @@ topic_axis_for_payload(uint32_t which_payload)
     }
 }
 
+/* The node's message from where it lies (the link frame) into the
+ * GatewayDeviceFrame: no copy of it in the envelope (plan 4.8). */
+struct span {
+    const uint8_t *ptr;
+    size_t         len;
+};
+
+static bool
+encode_span(pb_ostream_t *stream, const pb_field_t *field, void *const *arg)
+{
+    const struct span *s = *arg;
+
+    return pb_encode_tag_for_field(stream, field) &&
+           pb_encode_string(stream, s->ptr, s->len);
+}
+
 static void
 forward_device_frame(const uint8_t eui64[8],
                      const uint8_t *envelope_bytes, size_t envelope_len,
@@ -125,14 +141,15 @@ forward_device_frame(const uint8_t eui64[8],
     env.which_payload = onrp_cloud_UplinkEnvelope_device_frame_tag;
     onrp_cloud_GatewayDeviceFrame *df = &env.payload.device_frame;
 
-    if (envelope_len > sizeof(df->mesh_envelope.bytes)) {
+    struct span msg = {.ptr = envelope_bytes, .len = envelope_len};
+
+    if (envelope_len > MESH_MSG_MAX) {
         ESP_LOGW(TAG, "mesh envelope too large (%u > %u) — dropping",
-                 (unsigned)envelope_len,
-                 (unsigned)sizeof(df->mesh_envelope.bytes));
+                 (unsigned)envelope_len, (unsigned)MESH_MSG_MAX);
         return;
     }
-    memcpy(df->mesh_envelope.bytes, envelope_bytes, envelope_len);
-    df->mesh_envelope.size = (pb_size_t)envelope_len;
+    df->mesh_envelope.funcs.encode = encode_span;
+    df->mesh_envelope.arg = &msg;
 
     df->has_received_at = true;
     df->received_at.seconds = (int64_t)received_at;
@@ -142,7 +159,9 @@ forward_device_frame(const uint8_t eui64[8],
      * stay unset: the `M` frame does not carry the radio's link values
      * yet (4.5). */
 
-    static uint8_t buf[768];
+    /* The slip_rx task only: the message and what stands around it
+     * (gateway code, two timestamps, the tags). */
+    static uint8_t buf[MESH_MSG_MAX + 96];
     pb_ostream_t stream = pb_ostream_from_buffer(buf, sizeof(buf));
     if (!pb_encode(&stream, onrp_cloud_UplinkEnvelope_fields, &env)) {
         ESP_LOGW(TAG, "UplinkEnvelope encode failed: %s",

@@ -3,7 +3,9 @@
 The UART link between the gateway host (ESP32, =firmware/gateway/host=) and
 the gateway radio (nRF9151, =firmware/gateway/radio=): SLIP frames with a
 CRC-16, each starting with a one-byte frame type. This document lists every
-frame type. Link version: *8* (since 4.5d-3a: =!C= and =!S= carry the
+frame type. Link version: *10* (since 4.8: frames of up to 1536 octets, a
+message of 1500 in =M= / =D=; version 9, since 4.5f: QoS 1 as the endpoint
+0x1C72 in =M= / =D=; version 8, since 4.5d-3a: =!C= and =!S= carry the
 settings as numbered protobuf messages, =!A= each policy's id; version 7,
 since 4.10b: =!S= the settings; version 6,
 since 6.2: =?D= / =!D= diagnostics; version 5, since 4.7: =!A= the airtime
@@ -20,6 +22,11 @@ RFC 1055 SLIP, plus a *CRC-16* at the end of every frame. The CRC is
 CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, no reflection, xorout 0). It
 covers the unescaped frame and is appended little-endian before escaping. A
 frame with a wrong CRC is dropped and counted (=crc_errors= in the heartbeat).
+The largest frame is 1536 octets before escaping, without the CRC (the
+radio's =CONFIG_ONRP_RADIO_LINK_FRAME_MAX= in the settings file; the host
+takes up to 1598): the largest message of a node, 1500 octets, with the 11
+octets before it in an =M= or =D= frame. A longer one is dropped by the
+receiver and refused by the sender.
 Frames before the first good one after boot or after a radio reset are dropped
 without counting: the line carries noise while the radio is in reset.
 
@@ -203,7 +210,7 @@ counted each failure twice before, bench 2026-12-07).
   - /Meaning/: (The cloud's commands to a node: a =DeviceCommandFrame= on
     =tb/<gw>/dev/<eui64>/cmd=, its Envelope on the application endpoint,
     =mesh_down.c=, plan 5.3.) To a node, MAC-secured, through DLC + CVG on
-    that endpoint (in CVG segments if longer than one DL; up to 256 octets of
+    that endpoint (in CVG segments if longer than one DL; up to 1500 octets of
     payload on every endpoint). Dropped and logged by the radio: an EUI-64 it
     cannot map, an endpoint it does not serve, too long, MAC down
 - host → radio :: - /Tag/: =P=

@@ -199,14 +199,15 @@ ZTEST(net_seg, test_lost_segment_discarded)
 		}
 	}
 	zassert_equal(sink.stats.discarded, 0);
-	/* cvg.rx_discard_ms after the first segment, not the last. */
-	zassert_equal(feed(PT_ID, &s, 2, t, &rx), -EINPROGRESS, "late: a new, incomplete SDU");
+	/* cvg.rx_discard_ms after the last new segment (the one at 3000 ms). */
+	zassert_equal(feed(PT_ID, &s, 2, 3000 + t, &rx), -EINPROGRESS,
+		      "late: a new, incomplete SDU");
 	zassert_equal(sink.stats.discarded, 1);
 	zassert_equal(sink.stats.in, 0);
 	/* The other three again: complete with the late one. */
-	zassert_equal(feed(PT_ID, &s, 0, t + 10, &rx), -EINPROGRESS);
-	zassert_equal(feed(PT_ID, &s, 1, t + 10, &rx), -EINPROGRESS);
-	zassert_ok(feed(PT_ID, &s, 3, t + 10, &rx));
+	zassert_equal(feed(PT_ID, &s, 0, 3000 + t + 10, &rx), -EINPROGRESS);
+	zassert_equal(feed(PT_ID, &s, 1, 3000 + t + 10, &rx), -EINPROGRESS);
+	zassert_ok(feed(PT_ID, &s, 3, 3000 + t + 10, &rx));
 	check_payload(&rx);
 }
 

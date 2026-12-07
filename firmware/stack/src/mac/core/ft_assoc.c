@@ -237,9 +237,14 @@ static void request(struct onrp_mac *mac, const struct mac_updu *u,
 
 	if (vd.ok) {
 		struct onrp_mac_child_info ci;
+		bool had = c->used;
 
 		take(mac, c, u, rx, &vd);
 		mac_ft_data_begin(mac, c, f); /* 4.2f: its occurrences, the first answer */
+		/* A child we had (a change of its operating mode, 4.5): it goes
+		 * on with the link HPC it has, our side began anew — it sets the
+		 * link up again when asked (5.9.1.3; impl.). */
+		c->d.hpc_req = had && mac_link_sec(mac, c);
 		mac->stats.assoc_ok++;
 		mac_ft_child_info(mac, c, &ci);
 		a.alloc = ci.alloc;

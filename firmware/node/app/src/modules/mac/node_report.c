@@ -12,6 +12,7 @@
  */
 
 #include <errno.h>
+#include <string.h>
 
 #include <zephyr/kernel.h>
 
@@ -21,12 +22,16 @@
 #include "node_data.h"
 #include "node_mac.h"
 
-int node_report_send(size_t *len)
+/* Field 1000 of the Envelope, a length of two octets: no reader knows
+ * it, every protobuf reader skips it (proto/mesh-messages_001.proto). */
+#define PAD_HDR 4U
+
+int node_report_send(size_t pad_to, size_t *len)
 {
+	static uint8_t buf[ONRP_NET_SDU_MAX]; /* the shell's thread only */
 	onrp_mesh_Envelope env = onrp_mesh_Envelope_init_zero;
 	onrp_mesh_OnrpStatusReport *r = &env.payload.onrp_status_report;
 	struct onrp_mac_status st;
-	uint8_t buf[onrp_mesh_OnrpStatusReport_size + 8];
 	pb_ostream_t out = pb_ostream_from_buffer(buf, sizeof(buf));
 
 	*len = 0;
@@ -42,5 +47,19 @@ int node_report_send(size_t *len)
 		return -ENOBUFS;
 	}
 	*len = out.bytes_written;
-	return node_data_send(ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, buf, out.bytes_written);
+	if (pad_to != 0U) {
+		size_t pad;
+
+		if (pad_to < *len + PAD_HDR || pad_to > sizeof(buf)) {
+			return -EINVAL;
+		}
+		pad = pad_to - *len - PAD_HDR;
+		buf[(*len)++] = 0xC2; /* (1000 << 3) | 2: a length-delimited field */
+		buf[(*len)++] = 0x3E;
+		buf[(*len)++] = (uint8_t)(0x80U | (pad & 0x7FU));
+		buf[(*len)++] = (uint8_t)(pad >> 7);
+		memset(&buf[*len], 0xA5, pad);
+		*len += pad;
+	}
+	return node_data_send(ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, buf, *len);
 }
