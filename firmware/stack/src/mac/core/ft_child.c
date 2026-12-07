@@ -116,6 +116,7 @@ void mac_ft_child_info(const struct onrp_mac *mac, const struct onrp_mac_child *
 		.last_seen_ms = (uint32_t)((now - c->last_seen) / ONRP_PHY_TICKS_PER_MS),
 		.rssi_2 = c->rssi_2,
 		.snr = c->snr,
+		.mcs = mac_ft_link_mcs(mac, c),
 		.t2_valid = c->d.t2_valid,
 		.t2_corr = c->d.t2_corr,
 		.queued = mac_ft_dl_queued(mac, c->long_id),

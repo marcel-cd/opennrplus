@@ -85,9 +85,18 @@ int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_
 		c->d.dl_tx = 0;
 	}
 
-	const struct onrp_mac_child_data *d = &c->d;
+	struct onrp_mac_child_data *d = &c->d;
+	uint8_t hdr = !mac_link_sec(mac, c) || d->link ? MAC_DH_DATA : MAC_DH_ONE_TIME;
+	/* 4.6: a new block takes the link's MCS now — or the lowest that
+	 * still carries an SDU sized for more (la.c). */
+	uint8_t ceil = (uint8_t)ONRP_MAX(c->mcs_max, mac_sig_mcs(mac));
+	uint8_t mcs = mac_la_fit(mac,
+				 mac_la_pick(&d->la, mac_la_floor(mac, true, c->alloc.part, ceil),
+					     ceil),
+				 hdr, d->t2_valid, c->alloc.part, e->len);
 	const struct mac_dpdu_tx in = {
-		.hdr = !mac_link_sec(mac, c) || d->link ? MAC_DH_DATA : MAC_DH_ONE_TIME,
+		.hdr = hdr,
+		.mcs = mcs,
 		.plain = !mac_link_sec(mac, c),
 		.peer = c->long_id,
 		.t2 = d->t2_valid,
@@ -107,6 +116,7 @@ int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_
 		e->built = true;
 		e->epoch = d->epoch;
 		e->tb_len = (uint16_t)len;
+		e->tb_mcs = mcs;
 	}
 	return len;
 }
@@ -153,6 +163,9 @@ void mac_ft_dl_feedback(struct onrp_mac *mac, struct onrp_mac_child *c, bool has
 	}
 	if (has && ack) {
 		mac->stats.data.acked++;
+		/* 4.6: at its first transmission, or after more. An uplink
+		 * without feedback for it meanwhile is no failure of the block. */
+		mac_la_result(&c->d.la, c->d.dl_tx <= 1U);
 		finish(mac, c, true);
 		return;
 	}
@@ -161,6 +174,7 @@ void mac_ft_dl_feedback(struct onrp_mac *mac, struct onrp_mac_child *c, bool has
 		mac->stats.data.failed++;
 		mac_log(mac, ONRP_MAC_LOG_WRN, "DL to 0x%08x: lost after %u transmissions",
 			(unsigned int)c->long_id, c->d.dl_tx);
+		mac_la_result(&c->d.la, false); /* 4.6: given up */
 		finish(mac, c, false);
 		return;
 	}
@@ -186,7 +200,7 @@ bool mac_ft_dl_occasion(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t
 		.handle = MAC_HANDLE(mac, MAC_H_FT_DLO, ((++d->dlo_seq & 0x7FFFFU) << 5) | (uint32_t)ix),
 		.carrier = mac_ft_carrier(mac, f),
 		.receiver_id = c->short_id,
-		.mcs = mac->par.mcs,
+		.mcs = e->tb_mcs,
 		.tx_power = mac->par.tx_power_code,
 		.hdr = ONRP_PHY_HDR_T2_HARQ, /* the child answers in its next UL */
 		.harq = {.process = MAC_DL_PROCESS, .ndi = d->dl_ndi, .rv = mac_rv(d->dl_tx)},

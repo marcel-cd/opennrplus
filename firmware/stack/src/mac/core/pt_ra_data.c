@@ -68,7 +68,8 @@ void mac_pt_ra_data_tick(struct onrp_mac *mac, uint64_t now)
 	}
 	memcpy(ra->pdu, d->tb_buf, (size_t)len);
 	ra->len = (uint16_t)len;
-	ra->subslots = (uint8_t)onrp_phy_subslots_for(mac->par.mcs, ra->len);
+	ra->mcs = d->tb_mcs;
+	ra->subslots = (uint8_t)onrp_phy_subslots_for(ra->mcs, ra->len);
 	d->ra_tb = true;
 	mac_pt_ra_begin(mac, MAC_RA_DATA, now);
 }

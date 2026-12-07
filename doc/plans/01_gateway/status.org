@@ -164,12 +164,20 @@ progress · =[X]= done
     300 s); the result of a QoS 1 downlink is not reported to the cloud; an
     event's time after a node restart is its arrival (the node's clock
     started anew)
-- [-] 4.6 MCS and packet length: range per MCS measured, default from the
-  measurement, MCS / length per link (link adaptation); the part length per
-  link, the MAC SDU cap with it (done with 4.7, 2026-12-02: a policy's
-  =length=); the payload per block; *MCS3 with 4-subslot
-  parts the default* — open: link adaptation, beacons and association at
-  MCS1 (decided 2026-12-07); the range per MCS measured later
+- [X] 4.6 MCS and packet length [4/4] — =doc/stack/mac.org=, “Link adaptation”
+  - [X] the part length per link, the MAC SDU cap with it (with 4.7,
+    2026-12-02); MCS3 with 4-subslot parts the default: 180 octets up / 173
+    down in one block (2026-12-03)
+  - [X] beacons and association at MCS1 (decided 2026-12-07): the network
+    reaches as far as MCS1 carries
+  - [X] link adaptation: each link's data between MCS1 and the network's MCS,
+    by the standard's CQI and its own blocks' outcome (simulator 2026-12-07:
+    near MCS3, at the edge MCS1, a link that turns bad falls back and comes
+    back, nothing lost)
+  - [X] bench 2026-12-07: both cells beacon at MCS1, the Thingys associate
+    over it; both links at MCS3 with the parent's CQI (MCS-4) in its HARQ
+    feedback, SNR 24 dB; QoS 1 both ways, an event through the outbox and a
+    channel change as before; 33 of 33 blocks at their first transmission
 - [ ] 4.8 Long messages: up to 1500 octets through segmentation (IPv6 MTU),
   buffer pool, host link, per-class discard timers
 - [X] 4.9a Joining announced in the stack: the Joining Information IE (CoJP
@@ -286,9 +294,10 @@ progress · =[X]= done
   never in the repo)
 
 ** 8 Low power (added 2026-12-07)
-Everything about what a node that sleeps costs, in one place: the other
-items carry no power questions. Measured with the power profiler and flag
-builds (=doc/node/power.org=); the story: =detail.org=.
+Everything about what a node that sleeps costs, and the range measurement —
+what has to be measured on the boards by hand — in one place: the other
+items carry no such questions. Power with the power profiler and flag builds
+(=doc/node/power.org=); the story: =detail.org=.
 - [X] 8.1 The floors: 2.2 µA with the modem off, 2.0 mA with the DECT PHY
   activated and nothing scheduled (2026-11-27)
 - [ ] 8.2 A low-power node in a running cell: one report cycle, the keep-alive,
@@ -298,3 +307,6 @@ builds (=doc/node/power.org=); the story: =detail.org=.
   search (from 4.5), following a channel change (4.5e), a QoS 1 repeat (4.5f)
 - [ ] 8.4 Below the activated floor: the PHY deactivated between exchanges
   (40–80 ms to come back) — decide whether and for which nodes
+- [ ] 8.5 The range per MCS (from 4.6): the SNR each MCS needs measured on
+  the boards with the ping-pong tool, link adaptation's thresholds and the
+  default MCS from it

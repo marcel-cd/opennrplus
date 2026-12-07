@@ -220,7 +220,10 @@ struct onrp_mac_status {
 	uint32_t long_id;
 	uint16_t short_id;
 	uint16_t carrier;      /* FT: cluster channel; PT: the FT's (0 = none) */
-	uint8_t mcs;           /* it sends at (FT: the network's; PT: its FT's, 4.10) */
+	uint8_t mcs;           /* the network's: the highest a link's data takes (4.10) */
+	uint8_t sig_mcs;       /* beacons and association (4.6) */
+	uint8_t link_mcs;      /* PT: its uplink's now (link adaptation, 4.6) */
+	uint8_t link_cqi;      /* PT: its FT's last CQI (Table 6.2.2-3 code), 0 none */
 	/* FT */
 	uint32_t frame;        /* frame of the next beacon */
 	uint64_t frame0;       /* start of frame 0 of its grid */

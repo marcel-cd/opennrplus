@@ -135,6 +135,10 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 		(void)onrp_mac_code_value(ONRP_MAC_CODE_UL_PERIOD_S, u->ctrl.ul_period, &ul_s);
 	}
 	mac_pt_data_begin(mac, now, u->hpc, u->hdr.sn, (uint16_t)ul_s);
+	/* A new link: its data from the signalling MCS up, with what its
+	 * response showed of the FT's signal here (4.6, la.c). */
+	mac_la_reset(&mac->pt.d.la, mac_sig_mcs(mac));
+	mac_la_heard(&mac->pt.d.la, rx->snr);
 
 	struct onrp_mac_assoc_ind a = {
 		.event = ONRP_MAC_ASSOC_ACCEPTED,

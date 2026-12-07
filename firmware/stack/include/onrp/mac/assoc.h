@@ -104,6 +104,7 @@ struct onrp_mac_child_info {
 	uint32_t last_seen_ms;  /* since its last PDU */
 	int16_t rssi_2;         /* 0.5 dBm */
 	int16_t snr;            /* 0.25 dB */
+	uint8_t mcs;            /* the downlink's MCS to it now (link adaptation, 4.6) */
 	bool t2_valid;          /* a correction measured on its uplink */
 	int32_t t2_corr;        /* the last one, ticks (> 0: the child was late) */
 	uint8_t queued;         /* DL SDUs waiting for it */

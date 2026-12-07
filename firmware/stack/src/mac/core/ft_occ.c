@@ -33,6 +33,11 @@ void mac_ft_data_begin(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t 
 	memset(d, 0, sizeof(*d));
 	d->dl_ix = MAC_NO_IX;
 	d->dl_busy = UINT32_MAX;
+	/* A new link: its data from the signalling MCS up, with what its
+	 * request showed of its signal here (4.6, la.c). */
+	mac_la_reset(&d->la, mac_sig_mcs(mac));
+	mac_la_heard(&d->la, c->snr);
+	mac_st(&d->cqi_pub, mac_la_cqi(&d->la));
 	onrp_sec_rx_init(&d->rx);
 	if (c->sec != ONRP_MAC_LINK_PLAIN) {
 		/* The request's (HPC, SN): the child's later PDUs are newer. */

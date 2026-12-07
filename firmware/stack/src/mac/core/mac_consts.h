@@ -29,6 +29,13 @@
 
 /* ---- Implementation choices (impl.) ---------------------------------------------- */
 
+/* The MCS of everything a node needs before it has a link, and of what
+ * every node in a cell must hear: beacons, association, "route for me"
+ * (plan 4.6). QPSK 1/2: the network reaches as far as this carries; a
+ * link's data adapts between it and radio.mcs (la.c). A network built with
+ * a lower radio.mcs uses that (mac_sig_mcs()). */
+#define MAC_SIG_MCS 1U
+
 /* Beacon area: the first 2 slots (4 subslots), only in frames with a
  * beacon; a Cluster Beacon of 39 octets takes 3 at MCS1. */
 #define MAC_BEACON_AREA 4U

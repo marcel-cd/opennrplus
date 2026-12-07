@@ -68,6 +68,7 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 	const uint8_t *buf = pdu;
 	uint32_t f;
 	uint8_t blk;
+	uint8_t mcs = mac_sig_mcs(mac);
 	int len;
 
 	if (!mac_ft_utx_slot(mac, from, open + ONRP_PHY_FRAME_TICKS, c->alloc.part, &f, &blk)) {
@@ -80,6 +81,7 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 
 		len = mac_ft_dl_build(mac, c, e);
 		buf = e->tb;
+		mcs = e->tb_mcs;
 	} else {
 		uint8_t hk = mac_ft_hdr_kind(mac, c);
 		struct onrp_mac_route_ie ch;
@@ -102,6 +104,7 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 
 		const struct mac_dpdu_tx in = {
 			.hdr = hk == MAC_DH_DATA && mac_link_sec(mac, c) ? MAC_DH_ONE_TIME : hk,
+			.mcs = mac_ft_link_mcs(mac, c),
 			.plain = !mac_link_sec(mac, c),
 			.peer = c->long_id,
 			.subslots = c->alloc.part,
@@ -116,9 +119,11 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 		uint32_t hpc;
 
 		len = mac_dpdu_build(mac, &c->tx, &in, pdu, sizeof(pdu), &sn, &hpc);
+		mcs = in.mcs;
 	}
 	if (len < 0 || mac_ft_utx_send(mac, MAC_UTX_DATA, c->long_id, c->short_id, buf,
-				       (uint16_t)len, f, blk, mac_fmap_ul(&mac->ft.fm, blk)) != 0) {
+				       (uint16_t)len, mcs, f, blk,
+				       mac_fmap_ul(&mac->ft.fm, blk)) != 0) {
 		mac_log(mac, ONRP_MAC_LOG_WRN, "answer to 0x%08x: not sent (%d)",
 			(unsigned int)c->long_id, len);
 		return;
@@ -143,6 +148,9 @@ static void ra_data(struct onrp_mac *mac, struct onrp_mac_child *c,
 	struct mac_dpdu_rx dp;
 	int err;
 
+	if (has) {
+		mac_la_fb(&d->la, ONRP_PHY_FB1_CQI(fb->info)); /* 4.6 */
+	}
 	/* Its feedback for our DL TB, wherever that went (none: NACK). */
 	mac_ft_dl_feedback(mac, c, has, has && fb->format == ONRP_PHY_FB_FORMAT_1 &&
 					   ONRP_PHY_FB1_ACK(fb->info));
@@ -176,6 +184,8 @@ static void ra_data(struct onrp_mac *mac, struct onrp_mac_child *c,
 	c->last_seen = rx->stf_time;
 	c->rssi_2 = rx->rssi_2;
 	c->snr = rx->snr;
+	mac_la_heard(&d->la, rx->snr); /* 4.6 */
+	mac_st(&d->cqi_pub, mac_la_cqi(&d->la));
 	mac->stats.data.keepalive += dp.keepalive;
 	if (dp.has_ask) {
 		mac_ft_route_ask(mac, c, &dp.ask, rx->stf_time); /* 4.5b */
@@ -228,7 +238,8 @@ void mac_ft_ra_dl(struct onrp_mac *mac, struct onrp_mac_child *c)
 	int len = mac_ft_dl_build(mac, c, e);
 
 	if (len < 0 || mac_ft_utx_send(mac, MAC_UTX_DATA, c->long_id, c->short_id, e->tb,
-				       (uint16_t)len, f, blk, mac_fmap_ul(&mac->ft.fm, blk)) != 0) {
+				       (uint16_t)len, e->tb_mcs, f, blk,
+				       mac_fmap_ul(&mac->ft.fm, blk)) != 0) {
 		return;
 	}
 	d->dl_ra = true;

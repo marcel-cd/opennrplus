@@ -117,8 +117,9 @@ int onrp_mac_child_format(const struct onrp_mac_child_info *c, char *buf, size_t
 		     c->sec != ONRP_MAC_LINK_PLAIN ? "mode 1" : c->pledge ? "pledge, plain" : "plain",
 		     c->alloc.block);
 	n += alloc_fmt(&c->alloc, buf, cap, n);
-	n += mac_fmt(buf, cap, n, "; seen %u ms ago, RSSI %d dBm%s", (unsigned int)c->last_seen_ms,
-		     c->rssi_2 / 2, c->release_pending ? ", release pending" : "");
+	n += mac_fmt(buf, cap, n, "; seen %u ms ago, RSSI %d dBm, SNR %d dB, downlink MCS%u%s",
+		     (unsigned int)c->last_seen_ms, c->rssi_2 / 2, c->snr / 4, c->mcs,
+		     c->release_pending ? ", release pending" : "");
 	if (c->sec == ONRP_MAC_LINK_HPC) {
 		n += mac_fmt(buf, cap, n, ", link HPC");
 	}

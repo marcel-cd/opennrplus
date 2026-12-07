@@ -159,7 +159,7 @@ static int build(const struct onrp_mac *mac, uint8_t kind, uint32_t f, uint32_t 
 		err = onrp_mac_pdu_add(&b, &v);
 	}
 	if (err >= 0) {
-		err = mac_tb_fill(&b, mac->par.mcs, 0);
+		err = mac_tb_fill(&b, mac_sig_mcs(mac), 0);
 	}
 	return err < 0 ? err : (int)onrp_mac_pdu_len(&b);
 }
@@ -168,7 +168,7 @@ int mac_ft_beacon_build(const struct onrp_mac *mac, uint8_t kind, uint32_t frame
 			uint32_t nonce, uint8_t *buf, size_t cap)
 {
 	int len = build(mac, kind, frame, nonce, buf, cap);
-	int ss = len > 0 ? onrp_phy_subslots_for(mac->par.mcs, (size_t)len) : 0;
+	int ss = len > 0 ? onrp_phy_subslots_for(mac_sig_mcs(mac), (size_t)len) : 0;
 
 	/* The beacon area is 2 slots (decision c); a longer beacon would run
 	 * into block 0 of this frame. */

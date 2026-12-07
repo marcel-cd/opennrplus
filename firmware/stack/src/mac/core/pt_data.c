@@ -153,14 +153,16 @@ static bool ul_send(struct onrp_mac *mac, uint64_t now, uint64_t t)
 		.handle = MAC_HANDLE(mac, MAC_H_PT_UL, ++d->ul_seq),
 		.carrier = mac_pt_carrier(mac, t),
 		.receiver_id = mac->pt.ft.short_id,
-		.mcs = mac->par.mcs,
+		.mcs = d->tb_mcs,
 		.tx_power = mac->par.tx_power_code,
 		.hdr = ONRP_PHY_HDR_T2_HARQ,
 		.harq = h,
-		/* 5.5.1: feedback for the FT's DL TB "in the next packet". */
+		/* 5.5.1: feedback for the FT's DL TB "in the next packet", with
+		 * the CQI of what we hear from it (4.6, Table 6.2.2-3). */
 		.fb = d->fb_pending ? (struct onrp_phy_fb){.format = ONRP_PHY_FB_FORMAT_1,
-							   .info = onrp_phy_fb1_info(d->fb_process,
-										     d->fb_ack, 0, 0)}
+							   .info = onrp_phy_fb1_info(
+								   d->fb_process, d->fb_ack, 0,
+								   mac_la_cqi(&d->la))}
 				    : (struct onrp_phy_fb){0},
 		.data = d->tb_buf,
 		.len = (uint16_t)len,

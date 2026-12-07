@@ -52,6 +52,27 @@ uint8_t mac_rv(uint8_t transmission);
 
 /* Shared with the HARQ responder (interrupt context): loads acquire,
  * stores release (GCC / Clang builtins; one core, aligned words). */
+/* la.c: link adaptation (plan 4.6). A new link at `mcs`; a packet of the
+ * peer heard with that SNR (0.25 dB); the CQI to report for it (Table
+ * 6.2.2-3, 0: none); the peer's CQI; one of our blocks is done, at its
+ * first transmission or not; the MCS of the next new block within
+ * [floor, ceil]; the lowest MCS from `mcs` up whose block of `subslots`
+ * carries an SDU of len octets (else mcs). */
+uint8_t mac_ft_link_mcs(const struct onrp_mac *mac, const struct onrp_mac_child *c);
+uint8_t mac_pt_link_mcs(const struct onrp_mac *mac);
+void mac_la_reset(struct onrp_mac_la *la, uint8_t mcs);
+void mac_la_heard(struct onrp_mac_la *la, int16_t snr_q2);
+uint8_t mac_la_cqi(const struct onrp_mac_la *la);
+void mac_la_fb(struct onrp_mac_la *la, uint8_t cqi);
+void mac_la_result(struct onrp_mac_la *la, bool first_try);
+uint8_t mac_la_pick(struct onrp_mac_la *la, uint8_t floor, uint8_t ceil);
+/* ... the same without taking the step (the room promised upward); the
+ * floor of a link whose blocks are `subslots` long. */
+uint8_t mac_la_peek(const struct onrp_mac_la *la, uint8_t floor, uint8_t ceil);
+uint8_t mac_la_floor(const struct onrp_mac *mac, bool t2, uint8_t subslots, uint8_t ceil);
+uint8_t mac_la_fit(const struct onrp_mac *mac, uint8_t mcs, uint8_t hdr, bool t2, uint8_t subslots,
+		   size_t len);
+
 static inline uint32_t mac_ld(const uint32_t *p)
 {
 	return __atomic_load_n(p, __ATOMIC_ACQUIRE);

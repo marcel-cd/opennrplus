@@ -98,6 +98,11 @@ uint64_t mac_now(const struct onrp_mac *mac);
  * needs. Returns that packet length in subslots, or a negative errno
  * (-EMSGSIZE: no packet holds it, -ENOBUFS: no room in b). */
 int mac_tb_fill(struct onrp_mac_pdu_builder *b, uint8_t mcs, size_t tail);
+/* The signalling MCS (mac_consts.h): the build's own if that is lower. */
+static inline uint8_t mac_sig_mcs(const struct onrp_mac *mac)
+{
+	return MAC_SIG_MCS < mac->env->fixed.mcs ? (uint8_t)MAC_SIG_MCS : mac->env->fixed.mcs;
+}
 /* The same to the TBS of `subslots` (data on the allocation fills its
  * part, impl.: the answer then always lands in the DL part); -EMSGSIZE
  * if it does not fit. */

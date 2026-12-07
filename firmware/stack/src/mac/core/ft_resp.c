@@ -71,12 +71,24 @@ bool mac_ft_harq_responder(struct onrp_phy *phy, const struct onrp_phy_harq_req 
 		resp->tx_power = r->tx_power;
 		resp->hdr = (enum onrp_phy_hdr)r->hdr;
 		resp->harq = r->harq;
+		/* 4.6: the CQI of its uplinks, in the feedback the radio
+		 * writes for this one (Table 6.2.2-3). */
+		resp->fb.info = (uint16_t)(mac_ld(&d->cqi_pub) & 0xFU);
 		resp->data = r->buf;
 		resp->len = r->len;
 		mac_st(&d->taken, r->handle);
 		return true;
 	}
 	return false;
+}
+
+/* The MCS of what goes to this child now, no new block started (4.6). */
+uint8_t mac_ft_link_mcs(const struct onrp_mac *mac, const struct onrp_mac_child *c)
+{
+	uint8_t ceil = (uint8_t)ONRP_MAX(c->mcs_max, mac_sig_mcs(mac));
+	uint8_t part = c->lk.length != 0 ? c->lk.length : ONRP_MAC_PART_MIN;
+
+	return mac_la_peek(&c->d.la, mac_la_floor(mac, true, part, ceil), ceil);
 }
 
 /* Which header the child's next PDU gets (S1, dpdu.c). */
@@ -123,6 +135,7 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 
 	const struct mac_dpdu_tx in = {
 		.hdr = mac_ft_hdr_kind(mac, c),
+		.mcs = mac_ft_link_mcs(mac, c),
 		.plain = !mac_link_sec(mac, c),
 		.peer = c->long_id,
 		.t2 = d->t2_valid,
@@ -144,6 +157,7 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 
 	r->hdr = ONRP_PHY_HDR_T2_NO_HARQ;
 	r->harq = (struct onrp_phy_harq){0};
+	r->mcs = in.mcs;
 	return len;
 }
 
@@ -170,6 +184,7 @@ void mac_ft_resp_prepare(struct onrp_mac *mac, struct onrp_mac_child *c)
 		len = mac_ft_dl_build(mac, c, e);
 		if (len > 0) {
 			memcpy(r->buf, e->tb, (size_t)len);
+			r->mcs = e->tb_mcs;
 			r->hdr = ONRP_PHY_HDR_T2_HARQ;
 			r->harq = (struct onrp_phy_harq){
 				.process = MAC_DL_PROCESS, .ndi = d->dl_ndi, .rv = mac_rv(d->dl_tx)};
@@ -186,7 +201,6 @@ void mac_ft_resp_prepare(struct onrp_mac *mac, struct onrp_mac_child *c)
 	}
 	r->len = (uint16_t)len;
 	r->carrier = mac->ft.mv_on ? mac_ft_carrier(mac, d->move_ref) : mac->ft.carrier;
-	r->mcs = mac->par.mcs;
 	r->tx_power = mac->par.tx_power_code;
 	d->resp_ctr = (d->resp_ctr + 1U) & 0x3FFFFU;
 	r->handle = MAC_HANDLE(mac, MAC_H_FT_RESP, (d->resp_ctr << 6) | ((uint32_t)ix << 1) | b);

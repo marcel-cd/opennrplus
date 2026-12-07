@@ -39,11 +39,11 @@ static const uint8_t iv_of[] = {
 	[MAC_DH_HPC_REQ] = ONRP_MAC_IV_ONE_TIME_HPC_REQ,
 };
 
-int mac_dpdu_room(const struct onrp_mac *mac, uint8_t hdr, bool t2, uint8_t subslots)
+int mac_dpdu_room(const struct onrp_mac *mac, uint8_t mcs, uint8_t hdr, bool t2, uint8_t subslots)
 {
 	bool sec = mac_sec_on(mac);
 	bool uni = sec && hdr != MAC_DH_DATA;
-	int n = onrp_phy_tbs_bytes(mac->par.mcs, subslots);
+	int n = onrp_phy_tbs_bytes(mcs, subslots);
 
 	n -= uni ? (int)(ONRP_MAC_HDR_LEN_UNICAST + SEC_IE_LEN) : (int)ONRP_MAC_HDR_LEN_DATA;
 	n -= (t2 ? (int)T2_IE_LEN : 0) + (int)SDU_HDR + (sec ? (int)ONRP_SEC_MIC_LEN : 0);
@@ -151,7 +151,7 @@ int mac_dpdu_build(const struct onrp_mac *mac, struct onrp_sec_tx_ctr *tx,
 		err = content(&b, in, uni, h, kidx);
 	}
 	if (err == 0) {
-		err = mac_tb_fill_to(&b, mac->par.mcs, mic, in->subslots);
+		err = mac_tb_fill_to(&b, in->mcs, mic, in->subslots);
 	}
 	if (err < 0) {
 		return err == -ENOBUFS ? -EMSGSIZE : err;

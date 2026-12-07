@@ -112,8 +112,9 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 		reject(v, ONRP_MAC_REJECT_NON_SECURED, t);
 	} else if (!u->has_cap) {
 		reject(v, ONRP_MAC_REJECT_OTHER, t); /* 6.4.2.4: it must follow */
-	} else if (u->cap.phy.max_mcs < mac->par.mcs) {
-		/* Plan 4.10: it cannot take the network's MCS (impl.). */
+	} else if (u->cap.phy.max_mcs < mac_sig_mcs(mac)) {
+		/* It cannot take the signalling MCS (impl.; its own highest
+		 * bounds its link, plan 4.6). */
 		reject(v, ONRP_MAC_REJECT_NO_RADIO_CAPACITY, t);
 	} else if (!nonce_ok(mac, u)) {
 		reject(v, ONRP_MAC_REJECT_SECURITY_ERROR, t);
@@ -149,6 +150,8 @@ static void take(struct onrp_mac *mac, struct onrp_mac_child *c, const struct ma
 	if (!c->used || (c->sec == ONRP_MAC_LINK_PLAIN) != (sec == ONRP_MAC_LINK_PLAIN)) {
 		c->since = rx->stf_time;
 	}
+	/* Its link's highest MCS: its own, the network's (4.6). */
+	c->mcs_max = (uint8_t)ONRP_MIN(u->cap.phy.max_mcs, mac->par.mcs);
 	c->used = true;
 	c->long_id = u->hdr.tx_addr;
 	c->short_id = rx->plcf.transmitter_id;
@@ -181,7 +184,7 @@ static void request(struct onrp_mac *mac, const struct mac_updu *u,
 	uint64_t grid = mac_ft_frame_time(mac, mac_ft_frame_of(mac, rx->stf_time));
 	uint64_t open = onrp_phy_harq_resp_time(rx->stf_time, rx->plcf.subslots, grid, d);
 	uint64_t from = ONRP_MAX(open, mac_earliest(mac, mac_now(mac), ONRP_PHY_OP_TX));
-	uint8_t need = (uint8_t)onrp_phy_subslots_for(mac->par.mcs, ONRP_MAC_PDU_MAX);
+	uint8_t need = (uint8_t)onrp_phy_subslots_for(mac_sig_mcs(mac), ONRP_MAC_PDU_MAX);
 	uint8_t pdu[ONRP_MAC_TB_MAX];
 	struct mac_ft_verdict vd;
 	uint32_t f;
@@ -208,7 +211,8 @@ static void request(struct onrp_mac *mac, const struct mac_updu *u,
 					  sizeof(pdu));
 	int err = len < 0 ? len
 			  : mac_ft_utx_send(mac, MAC_UTX_RESP, u->hdr.tx_addr, rx->plcf.transmitter_id,
-					    pdu, (uint16_t)len, f, blk, mac_fmap_ul(&mac->ft.fm, blk));
+					    pdu, (uint16_t)len, mac_sig_mcs(mac), f, blk,
+					    mac_fmap_ul(&mac->ft.fm, blk));
 
 	if (err) {
 		mac_log(mac, ONRP_MAC_LOG_WRN, "response to 0x%08x: not sent (%d)",

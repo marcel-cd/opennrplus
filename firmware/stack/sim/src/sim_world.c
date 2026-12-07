@@ -71,8 +71,14 @@ int onrp_sim_node_add(struct onrp_sim *w, const struct onrp_sim_node_cfg *nc)
 		n->caps = *nc->caps;
 	}
 	/* Every node draws from its own stream, so adding a node does not
-	 * change what the others draw. */
-	n->rng = w->cfg.seed ^ (0x9E3779B97F4A7C15ULL * (uint64_t)(n->ix + 1));
+	 * change what the others draw. The stream's state steps by one
+	 * constant: seeds that differ by a multiple of it are one stream,
+	 * shifted — two nodes then draw the same numbers for good (their
+	 * random access met every time, plan 4.6). So a node's state is the
+	 * mixer's output for its number, not a multiple of that constant. */
+	uint64_t s = w->cfg.seed ^ (0xD1B54A32D192ED03ULL * (uint64_t)(n->ix + 1));
+
+	n->rng = sim_rand64(&s);
 	return w->n_nodes++;
 }
 

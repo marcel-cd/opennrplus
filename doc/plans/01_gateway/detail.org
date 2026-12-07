@@ -860,8 +860,18 @@ block fits 256 octets: at MCS3 that is 4 (the dev network's
 (=cfg_firmware()=) run in =test_net_data.c= (180 / 173 in one PDU; 250 octets
 in 2 segments either way: mains 1.9 s up / 2.9 s down, battery 4.9 s / 17.4 s)
 and =test_airtime.c= (a listening node, 150 octets up by random access and
-down, one PDU each). Still open here: the range per MCS measured, link
-adaptation (the power of the longer parts: section 8). - *Measure:* packet
+down, one PDU each). The range per MCS measured and the power of the longer
+parts: section 8.
+
+*Link adaptation, built 2026-12-07* (=doc/stack/mac.org=, “Link adaptation”).
+Decided 2026-12-07: beacons and association at MCS1, a link's data between
+MCS1 and the network's MCS — with one MCS for everything a fallback would
+only ride out a bad moment, because the node still had to hear MCS3 beacons.
+Each end follows the CQI in the other's HARQ feedback (-4 Table 6.2.2-3) and
+the outcome of its own blocks; the thresholds are typical figures until the
+boards are measured. Found on the way: the simulator seeded neighbouring
+nodes' random streams one step apart, two nodes drew the same numbers and
+collided in every random access (fixed in the simulator). - *Measure:* packet
 loss over distance / attenuation per MCS (1–4) and per length (2, 4, 8
 subslots), DK and Thingy, at the same TX power. TS 103 636-2 Table 7.2-1 gives
 one reference sensitivity (−99.7 dBm), not one per MCS. - *Choose:* default
@@ -1611,3 +1621,16 @@ The PHY deactivated between exchanges brings µA, at 40–80 ms to come back
 (Nordic). Decide whether the stack offers it and for which nodes: a node that
 is gone between its slots cannot be reached, and its time sync (T2) has to
 survive the gap. Not started; a decision first.
+
+*** 8.5 The range per MCS
+From 4.6. TS 103 636-2 Table 7.2-1 gives one reference sensitivity (−99.7
+dBm), not one per MCS; link adaptation (=doc/stack/mac.org=) runs on typical
+figures until this is measured. One board answers pings on its own, some 15 m
+or two rooms away, so that a sweep of the transmit power reaches the point
+where packets fail; the other, at the computer, sends: MCS 0–4, packets of 2,
+4 and 8 subslots, the power stepped from 19 down to −40 dBm, 200 pings each
+(=doc/node/pingpong.org=: the tool sets MCS, power and size and reports loss,
+RSSI and SNR at both ends). About 20 minutes per receiver; DK and Thingy.
+Done when: the SNR and RSSI each MCS needs at 10 % loss are in
+=doc/stack/mac.org=, =la.c= takes its thresholds from them, and the default
+MCS is confirmed or changed by it.

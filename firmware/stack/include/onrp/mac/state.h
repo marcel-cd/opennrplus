@@ -95,6 +95,7 @@ struct onrp_mac_child {
 	uint8_t release_cause;
 	bool power_const;       /* its Association Request (6.4.2.4) */
 	bool ft_mode;
+	uint8_t mcs_max;        /* the highest MCS of its link: its own, the network's (4.6) */
 	/* Its airtime policy and the link it gave (plan 4.7); always_listen:
 	 * its DL goes at once (ft_ra.c). */
 	const struct onrp_airtime_policy *pol;

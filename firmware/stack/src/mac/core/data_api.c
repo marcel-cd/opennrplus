@@ -85,6 +85,17 @@ void mac_data_ind_tx(const struct onrp_mac *mac, uint32_t peer, uint32_t handle,
 	mac_indicate(mac, &ind);
 }
 
+/* The MCS of the PT's next block, none started (4.6). */
+uint8_t mac_pt_link_mcs(const struct onrp_mac *mac)
+{
+	uint8_t ceil = (uint8_t)ONRP_MAX(mac->par.mcs, mac_sig_mcs(mac));
+	uint8_t n = mac_pt_ra_ul(mac)	      ? mac_pt_ra_len(mac)
+		    : mac->pt.as.alloc.valid ? mac->pt.as.len
+					     : ONRP_MAC_PART_MIN;
+
+	return mac_la_peek(&mac->pt.d.la, mac_la_floor(mac, false, n, ceil), ceil);
+}
+
 size_t onrp_mac_data_max(const struct onrp_mac *mac)
 {
 	if (mac == NULL || mac->env == NULL) {
@@ -98,9 +109,14 @@ size_t onrp_mac_data_max(const struct onrp_mac *mac)
 			    : mac->pt.as.alloc.valid ? mac->pt.as.len
 						     : ONRP_MAC_PART_MIN;
 
-		return (size_t)mac_dpdu_room(mac, MAC_DH_DATA, false, n);
+		/* At the link's MCS now (4.6): an SDU sized for more than a
+		 * later block carries goes out with the MCS it needs. */
+		return (size_t)mac_dpdu_room(mac, mac_pt_link_mcs(mac), MAC_DH_DATA, false, n);
 	}
-	return (size_t)mac_dpdu_room(mac, MAC_DH_DATA, true, ONRP_MAC_PART_MIN);
+	/* No child named: the shortest part at the network's MCS, as before
+	 * 4.6 — the next hop of a path is not known here; a block for a link
+	 * that is lower just now goes out with the MCS it needs (la.c). */
+	return (size_t)mac_dpdu_room(mac, mac->par.mcs, MAC_DH_DATA, true, ONRP_MAC_PART_MIN);
 }
 
 size_t onrp_mac_data_max_to(const struct onrp_mac *mac, uint32_t peer)
@@ -114,7 +130,7 @@ size_t onrp_mac_data_max_to(const struct onrp_mac *mac, uint32_t peer)
 	if (c == NULL) {
 		return onrp_mac_data_max(mac);
 	}
-	return (size_t)mac_dpdu_room(mac, MAC_DH_DATA, true,
+	return (size_t)mac_dpdu_room(mac, mac_ft_link_mcs(mac, c), MAC_DH_DATA, true,
 				     c->lk.length != 0 ? c->lk.length : ONRP_MAC_PART_MIN);
 }
 

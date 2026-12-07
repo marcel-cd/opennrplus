@@ -107,7 +107,7 @@ static void ft_send(struct onrp_mac *mac, uint8_t kind, uint32_t f)
 		.start_time = mac_ft_frame_time(mac, f),
 		.handle = MAC_HANDLE(mac, MAC_H_FT_TX, ++ft->seq),
 		.carrier = mac_ft_carrier(mac, f),
-		.mcs = mac->par.mcs,
+		.mcs = mac_sig_mcs(mac), /* every node must hear it (4.6) */
 		.tx_power = mac->par.tx_power_code,
 		.hdr = ONRP_PHY_HDR_T1, /* beacons: PLCF type 1 (5.2.3, 6.2.1) */
 		.data = ft->buf,
@@ -162,10 +162,10 @@ void mac_ft_begin(struct onrp_mac *mac, uint64_t now)
 
 	mac_log(mac, ONRP_MAC_LOG_INF,
 		"FT 0x%08x (short 0x%04x) on channel %u: Cluster Beacon every %u frames, "
-		"Network Beacon every %u, MCS%u, power code %u",
+		"Network Beacon every %u, at MCS%u; data up to MCS%u per link, power code %u",
 		(unsigned int)mac->long_id, onrp_phy_short_id(mac->env->phy), ft->carrier,
 		(unsigned int)mac->par.cluster_period_frames,
-		(unsigned int)mac->par.network_period_frames, mac->par.mcs,
+		(unsigned int)mac->par.network_period_frames, mac_sig_mcs(mac), mac->par.mcs,
 		mac->par.tx_power_code);
 	mac_ft_work_begin(mac);
 }

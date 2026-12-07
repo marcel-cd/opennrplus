@@ -110,7 +110,7 @@ uint64_t mac_pt_ask(struct onrp_mac *mac, uint64_t now, uint64_t t, uint64_t unt
 		.handle = MAC_HANDLE(mac, MAC_H_PT_ASK, ++pt->ask_seq),
 		.carrier = carrier,
 		.receiver_id = ONRP_PHY_SHORT_ID_BROADCAST,
-		.mcs = mac->par.mcs,
+		.mcs = mac_sig_mcs(mac),
 		.tx_power = mac->par.tx_power_code,
 		.lbt_period = MAC_STF_GI_TICKS, /* MINIMUM_LBT_PERIOD (7.2) */
 		.lbt_threshold_dbm = mac_chan_thr_max(c, carrier),
@@ -118,7 +118,7 @@ uint64_t mac_pt_ask(struct onrp_mac *mac, uint64_t now, uint64_t t, uint64_t unt
 		.data = pt->ask_pdu,
 		.len = (uint16_t)len,
 	};
-	int ss = onrp_phy_subslots_for(mac->par.mcs, (size_t)len);
+	int ss = onrp_phy_subslots_for(mac_sig_mcs(mac), (size_t)len);
 
 	if (ss <= 0 || onrp_phy_tx(phy, &tx) != 0) {
 		return t;

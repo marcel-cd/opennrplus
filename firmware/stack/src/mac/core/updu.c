@@ -89,7 +89,7 @@ int mac_updu_end(const struct onrp_mac *mac, struct onrp_mac_pdu_builder *b, uin
 		return -EMSGSIZE;
 	}
 
-	int ss = mac_tb_fill(b, mac->par.mcs, mic);
+	int ss = mac_tb_fill(b, mac_sig_mcs(mac), mic); /* association: signalling (4.6) */
 
 	if (ss < 0 || !sec) {
 		return ss < 0 ? ss : (int)onrp_mac_pdu_len(b);

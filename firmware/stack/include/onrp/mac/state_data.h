@@ -45,8 +45,21 @@ struct onrp_mac_sdu_q {
 	uint32_t peer;          /* FT: the child's Long RD ID */
 	uint16_t len;
 	uint16_t tb_len;
+	uint8_t tb_mcs;         /* FT: the MCS tb was built for (4.6) */
 	uint8_t sdu[ONRP_MAC_SDU_MAX];
 	uint8_t tb[ONRP_MAC_TB_MAX];
+};
+
+/* Link adaptation, one end of a link (plan 4.6; la.c): the MCS its data
+ * goes out with, between the signalling MCS and radio.mcs. */
+struct onrp_mac_la {
+	uint8_t mcs;       /* the MCS of the next new transport block */
+	uint8_t peer_cqi;  /* the peer's last CQI (Table 6.2.2-3 code), 0: none yet */
+	uint8_t good;      /* blocks in a row delivered at their first transmission */
+	uint8_t hold;      /* blocks to go before the next step up, after a failure */
+	bool burnt;        /* a block failed on this link: up one step at a time */
+	bool heard;        /* snr_q2 holds */
+	int16_t snr_q2;    /* the peer's signal here, smoothed (0.25 dB) */
 };
 
 /* FT: one response prepared for the HARQ fast path (onrp/phy/harq.h). */
@@ -84,6 +97,8 @@ struct onrp_mac_child_data {
 	bool ul_old;            /* the UL window open is the old slot's */
 	uint8_t bad;            /* uplinks in a row that failed or came again (5.4.3) */
 	uint8_t mv_told;        /* answers that named the cell's next channel (F1) */
+	struct onrp_mac_la la;  /* the DL's MCS to this child (4.6) */
+	uint32_t cqi_pub;       /* its UL's CQI for the HARQ responder (atomic) */
 	uint32_t ul_frame;      /* frame of the UL window with the PHY */
 	uint64_t resp_at;       /* ... its block's DL part: the HARQ answer's time */
 	uint32_t ul_seq;
@@ -150,6 +165,8 @@ struct onrp_mac_pt_data {
 	uint32_t tb_hpc;
 	uint16_t tb_sn;
 	uint16_t tb_len;
+	uint8_t tb_mcs;         /* the MCS tb_buf was built for (4.6) */
+	struct onrp_mac_la la;  /* the UL's MCS (4.6) */
 	uint8_t ndi, rv_ix;     /* rv_ix: transmissions so far */
 	bool ra_tb;             /* the TB goes by random access (4.7) */
 	uint64_t ra_hold;       /* ... not again before then (a TB failed to build) */

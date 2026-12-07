@@ -93,7 +93,15 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 		 * value" — above the FT's too, so it can adopt it. */
 		(void)onrp_sec_tx_adopt(&as->tx, ONRP_MAX(as->tx.hpc, d->rx.hpc) + 1U);
 	}
-	int room = mac_dpdu_room(mac, hdr, false, n);
+	/* 4.6: a new block takes the link's MCS now — or the lowest that
+	 * still carries an SDU sized for more (la.c). */
+	uint8_t ceil = (uint8_t)ONRP_MAX(mac->par.mcs, mac_sig_mcs(mac));
+	uint8_t mcs = mac_la_pick(&d->la, mac_la_floor(mac, false, n, ceil), ceil);
+
+	if (e != NULL) {
+		mcs = mac_la_fit(mac, mcs, hdr, false, n, e->len);
+	}
+	int room = mac_dpdu_room(mac, mcs, hdr, false, n);
 	/* "Route for me" to pass on (4.5b): beside the SDU if both fit, else
 	 * in the next TB; not in a release. */
 	bool ask = mac->pt.ask_pending && !d->release &&
@@ -105,6 +113,7 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 
 	const struct mac_dpdu_tx in = {
 		.hdr = hdr,
+		.mcs = mcs,
 		.peer = mac->pt.ft.long_id,
 		.release = d->release,
 		.rel_cause = d->rel_cause,
@@ -126,6 +135,7 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 		mac->stats.asks_passed++;
 	}
 	d->tb = true;
+	d->tb_mcs = mcs;
 	d->tb_len = (uint16_t)len;
 	d->tb_q = e != NULL ? (uint8_t)(e - d->q) : MAC_NO_IX;
 	d->tb_resync = resync;
@@ -171,6 +181,8 @@ static void tb_end(struct onrp_mac *mac, enum mac_data_end end)
 		mac_data_ind_tx(mac, e->peer, e->handle, end, (uint8_t)(d->rv_ix + 1U));
 	}
 	if (end != MAC_DATA_FLUSHED) {
+		/* 4.6: delivered at its first transmission, or not. */
+		mac_la_result(&d->la, end == MAC_DATA_DELIVERED && d->rv_ix == 0U);
 		/* Given up: one more than it took (impl.). */
 		mac_pt_link_count(mac, d->rv_ix + 1U + (end == MAC_DATA_GIVEN_UP ? 1U : 0U));
 	}

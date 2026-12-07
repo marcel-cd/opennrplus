@@ -83,7 +83,7 @@ uint64_t mac_pt_ra_window_open(const struct onrp_mac *mac, uint32_t f, uint64_t 
 
 uint64_t mac_pt_ra_window_len(const struct onrp_mac *mac)
 {
-	int n = onrp_phy_subslots_for(mac->par.mcs, ONRP_MAC_PDU_MAX);
+	int n = onrp_phy_subslots_for(mac_sig_mcs(mac), ONRP_MAC_PDU_MAX);
 
 	/* Data (4.7): the answer fills the link's length. */
 	if (mac->pt.ra.job == MAC_RA_DATA) {

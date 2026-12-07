@@ -128,7 +128,8 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 		return err;
 	}
 	ra->len = (uint16_t)err;
-	ra->subslots = (uint8_t)onrp_phy_subslots_for(mac->par.mcs, ra->len);
+	ra->subslots = (uint8_t)onrp_phy_subslots_for(mac_sig_mcs(mac), ra->len);
+	ra->mcs = mac_sig_mcs(mac);
 	ra->req_hpc = hpc;
 	ra->pdu_nonce = ra->nonce;
 	return 0;
@@ -158,7 +159,8 @@ void mac_pt_assoc_release(struct onrp_mac *mac, uint64_t now)
 	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_RELEASING);
 	mac_pt_data_end(mac);
 	ra->len = (uint16_t)len;
-	ra->subslots = (uint8_t)onrp_phy_subslots_for(mac->par.mcs, ra->len);
+	ra->subslots = (uint8_t)onrp_phy_subslots_for(mac_sig_mcs(mac), ra->len);
+	ra->mcs = mac_sig_mcs(mac);
 	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_RELEASING);
 	mac_pt_ra_begin(mac, MAC_RA_RELEASE, now);
 }

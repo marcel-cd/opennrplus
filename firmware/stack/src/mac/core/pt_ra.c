@@ -151,7 +151,7 @@ static void send(struct onrp_mac *mac, uint64_t now)
 		.handle = MAC_HANDLE(mac, MAC_H_PT_RA, ++ra->tx_seq),
 		.carrier = ra->rach.channel ? ra->rach.channel_no : mac_pt_carrier(mac, ra->tx_time),
 		.receiver_id = mac->pt.ft.short_id,
-		.mcs = mac->par.mcs,
+		.mcs = ra->mcs, /* a request: signalling; data: the link's (4.6) */
 		.tx_power = mac->par.tx_power_code,
 		.lbt_period = MAC_STF_GI_TICKS, /* MINIMUM_LBT_PERIOD (7.2) */
 		.lbt_threshold_dbm = mac_chan_thr_max(onrp_phy_caps(phy), mac->pt.ft.carrier),
@@ -159,7 +159,7 @@ static void send(struct onrp_mac *mac, uint64_t now)
 		/* 5.5.1: feedback for the FT's DL TB "in the next packet". */
 		.fb = fb ? (struct onrp_phy_fb){.format = ONRP_PHY_FB_FORMAT_1,
 						.info = onrp_phy_fb1_info(d->fb_process, d->fb_ack, 0,
-									  0)}
+									  mac_la_cqi(&d->la))}
 			 : (struct onrp_phy_fb){0},
 		.data = ra->pdu,
 		.len = ra->len,

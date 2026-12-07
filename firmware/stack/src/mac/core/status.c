@@ -39,6 +39,7 @@ int onrp_mac_status_get(const struct onrp_mac *mac, struct onrp_mac_status *st)
 		.long_id = mac->long_id,
 		.short_id = onrp_phy_short_id(mac->env->phy),
 		.mcs = mac->par.mcs,
+		.sig_mcs = mac_sig_mcs(mac),
 		.stats = mac->stats,
 	};
 	if (mac->role == ONRP_MAC_ROLE_FT) {
@@ -56,6 +57,8 @@ int onrp_mac_status_get(const struct onrp_mac *mac, struct onrp_mac_status *st)
 	st->candidates = pt->n_cand;
 	if (pt->as.state == ONRP_MAC_ASSOC_DONE) {
 		st->link = pt->lk; /* as the FT gave it (4.7) */
+		st->link_mcs = mac_pt_link_mcs(mac);
+		st->link_cqi = pt->d.la.peer_cqi;
 	}
 	if (synced) {
 		st->carrier = pt->ft.carrier;
@@ -185,10 +188,11 @@ int onrp_mac_status_format(const struct onrp_mac_status *st, char *buf, size_t c
 		q1_str(st->rssi_2, r);
 		n += mac_fmt(buf, cap, n,
 			     "PT 0x%08x (0x%04x) %s, FT 0x%08x on channel %u, SFN %u, drift %d ppb, "
-			     "RSSI %s dBm, cost %u, link %u\n",
+			     "RSSI %s dBm, cost %u, link %u, uplink MCS%u of %u (its CQI %u)\n",
 			     (unsigned int)st->long_id, st->short_id, onrp_mac_state_str(st->state),
 			     (unsigned int)st->ft_long_id, st->carrier, st->anchor_sfn,
-			     (int)st->drift_ppb, r, st->route_cost, st->link_cost);
+			     (int)st->drift_ppb, r, st->route_cost, st->link_cost, st->link_mcs,
+			     st->mcs, st->link_cqi);
 		n += mac_fmt(buf, cap, n,
 			     "beacons %u, missed %u, syncs %u, lost %u, FTs in last pass %u, "
 			     "RX errors %u\n",

@@ -92,10 +92,12 @@ building, given to the MAC once (=struct onrp_mac_fixed=), no key, no setter;
 the build checks that they fit together.
 
 - =CONFIG_ONRP_NET_MCS= :: - /Default/: 3
-  - /On air/: PLCF MCS of everything the FT sends, the link's in the OpenNR+
-    airtime IE. A PT: the highest it takes (RD Capability Max MCS); it sends
-    at its FT's beacon MCS until associated, then at the link's; an FT rejects
-    a PT below its MCS (“no radio capacity”, impl.)
+  - /On air/: the highest PLCF MCS a link's data takes (“Link adaptation”
+    below), named to each node in the OpenNR+ airtime IE of its Association
+    Response; the buffers and the longest part are sized for it. Beacons and
+    association run at MCS1 whatever it is. A PT: the highest it takes (RD
+    Capability Max MCS); an FT rejects a PT that cannot take MCS1 (“no radio
+    capacity”, impl.)
 - =CONFIG_ONRP_NET_PART_LEN= :: - /Default/: 4 subslots
   - /On air/: a link's UL / DL part where its airtime policy leaves the length
     open (0); at MCS3 a 209-octet block, 180 octets of payload up, 173 down
@@ -356,6 +358,81 @@ part. Position = hash(Long RD ID) (MurmurHash3 finaliser) mod (repeat × blocks
 of that part length's grid), on a clash the next free position; a child that
 associates again keeps its place while its link is unchanged, named by its
 next occurrence. The policy: “Airtime policies” below.
+
+** Link adaptation (4.6, as built)
+Two kinds of MCS (decided 2026-12-07):
+
+- *Signalling: MCS1* (=MAC_SIG_MCS=, QPSK 1/2) for everything a node needs
+  before it has a link and everything a whole cell must hear: Network and
+  Cluster Beacons, Association Request and Response, Association Release,
+  “route for me”. The network reaches as far as MCS1 carries. A network built
+  with =CONFIG_ONRP_NET_MCS= 0 uses that.
+- *Data: per link*, each end for what it sends, between MCS1 and the
+  network's MCS (=CONFIG_ONRP_NET_MCS=, 3). A node near its parent sends
+  209-octet blocks, one at the edge 103-octet ones in the same slot:
+
+| MCS | Block, 4 subslots | Payload up / down |
+|-----+-------------------+-------------------|
+| 1   | 103 octets        | 74 / 67           |
+| 2   | 157               | 128 / 121         |
+| 3   | 209               | 180 / 173         |
+
+How a link chooses (=la.c=; nothing is sent for it that the standard does not
+have):
+
+- *The report.* Every HARQ feedback carries a Channel Quality Indicator —
+  the highest MCS the receiver can take at a block error rate of 10 % (-4
+  6.2.2, Table 6.2.2-3). Each end fills it from the signal of what it
+  received from the other: the SNR, smoothed (a quarter of each new packet),
+  less a margin of 3 dB, against what each MCS needs (0 / 3 / 6 / 9 / 12 dB
+  for MCS0–4 — typical figures, to be replaced by the bench's). The FT's
+  goes out in the answer to every uplink, the PT's with its feedback for a
+  downlink block.
+- *The sender follows it:* down at once; up to it at once while no block
+  ever failed on the link.
+- *Its own blocks count too:* one that needed a retransmission or was given
+  up takes the link one MCS down; after that it climbs one MCS at a time,
+  after 2 blocks delivered at their first transmission and not within 16
+  blocks of the failure.
+- *Before the first report* — the first block, a link by random access
+  (whose answers carry no HARQ feedback) — the same estimate from the
+  other's signal here, one MCS lower: both ends send with one power.
+- *A block keeps its MCS* through its retransmissions (5.5.1: the same
+  transport block).
+- *The room promised upward* (=onrp_mac_data_max()=) is that of the link's
+  MCS now, so the layer above forms segments that fit. A segment formed for
+  more than the link carries a moment later goes out with the lowest MCS
+  that still holds it; if that fails, the DLC forms it again for the room
+  there is.
+- *The floor.* MCS1 — or, with short parts, the lowest MCS at which a block
+  still carries 32 octets of SDU (a 2-subslot part at MCS1 has 20: such a
+  network's data starts at MCS2).
+- A node's own highest MCS (its RD Capability) bounds its link.
+
+Seen: =mac status= (“uplink MCS3 of 3 (its CQI 5)”), =mac children=
+(“SNR 25 dB, downlink MCS3”), the FT's start line (“at MCS1; data up to MCS3
+per link”).
+
+Simulator (=test_mesh_la.c=, the path loss set by hand): at 25 dB SNR both
+directions run at MCS3 from the first blocks; at 6 dB the node hears the MCS1
+beacons, associates and carries its data at MCS1, the link holds (an MCS3
+beacon needs 9 dB: before, that node was out of reach); a link that falls from
+25 to 7 dB at once loses the one block on its way at MCS3, sends it again
+lower, drops to MCS1, delivers 12 of 12 messages each way and keeps its
+association; back at 25 dB it is at MCS3 again within 40 messages. In the hall
+of 30 nodes (=test_mesh_who.c=) the tree is 2 levels deep where it was 3: 18
+nodes with the gateway, the far ones at MCS1 and MCS2, 11 behind 2 routers;
+348 of 348 reports.
+
+Bench 2026-12-07 (gateway, a Thingy as router, a Thingy behind it, on one
+desk): both cells beacon at MCS1 and the Thingys associate over it; both links
+run at MCS3 with the parent's CQI 5 (MCS-4) arriving in its HARQ feedback —
+the modem carries the field — at 24 dB SNR; 33 of 33 uplink blocks at their
+first transmission. A weak link cannot be made on a desk: the fallback is the
+simulator's result until the range is measured.
+
+Open: the SNR each MCS needs, and with it the range per MCS, measured on the
+boards (plan 8.5).
 
 ** Airtime policies (4.7, as built)
 The network decides which airtime a node's link gets, the node follows

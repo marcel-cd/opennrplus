@@ -320,7 +320,7 @@ settings (A1, E1).
     by unicast (C1: Join Response, later management messages); values the
     standard signals over the air (beacon periods, RACH IE, Resource
     Allocation, Association Control) are taken from it by the FT; a node takes
-    the fixed ones from its FT too (MCS from the beacon, then the Association
+    the fixed ones from its FT too (the network's MCS from the Association
     Response). Changes apply at runtime, without reflashing. Narrowed
     2026-12-03 (plan 4.10): what would break a running network is not a
     runtime setting.

@@ -119,7 +119,8 @@ bool mac_ft_utx_slot(struct onrp_mac *mac, uint64_t from, uint64_t until, uint8_
 }
 
 int mac_ft_utx_send(struct onrp_mac *mac, uint8_t kind, uint32_t peer, uint16_t peer_short,
-		    const uint8_t *pdu, uint16_t len, uint32_t f, uint8_t blk, uint8_t ss)
+		    const uint8_t *pdu, uint16_t len, uint8_t mcs, uint32_t f, uint8_t blk,
+		    uint8_t ss)
 {
 	struct onrp_mac_ft_state *ft = &mac->ft;
 	unsigned int i;
@@ -135,7 +136,7 @@ int mac_ft_utx_send(struct onrp_mac *mac, uint8_t kind, uint32_t peer, uint16_t 
 	*u = (struct onrp_mac_ft_tx){
 		.kind = kind, .seq = ++ft->utx_seq, .frame = f, .block = blk, .peer = peer, .len = len,
 		.span = tx_span(&ft->fm, ss,
-				(uint32_t)onrp_phy_subslots_for(mac->par.mcs, len)),
+				(uint32_t)onrp_phy_subslots_for(mcs, len)),
 	};
 	memcpy(u->buf, pdu, len);
 
@@ -145,7 +146,7 @@ int mac_ft_utx_send(struct onrp_mac *mac, uint8_t kind, uint32_t peer, uint16_t 
 		.handle = MAC_HANDLE(mac, MAC_H_FT_UTX, (u->seq << 1) | i),
 		.carrier = mac_ft_carrier(mac, f),
 		.receiver_id = peer_short,
-		.mcs = mac->par.mcs,
+		.mcs = mcs, /* a response, a release: signalling; data: the link's */
 		.tx_power = mac->par.tx_power_code,
 		.hdr = ONRP_PHY_HDR_T2_NO_HARQ,
 		.data = u->buf,
@@ -238,7 +239,7 @@ void mac_ft_release_due(struct onrp_mac *mac, uint32_t f)
 		uint8_t blk = c->alloc.block;
 		int err = len < 0 ? len
 				  : mac_ft_utx_send(mac, MAC_UTX_RELEASE, c->long_id, c->short_id, pdu,
-						    (uint16_t)len, c->release_frame, blk,
+						    (uint16_t)len, mac_sig_mcs(mac), c->release_frame, blk,
 						    mac_alloc_dl(&mac->ft.fm, &c->alloc));
 
 		if (err) {

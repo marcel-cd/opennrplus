@@ -187,7 +187,8 @@ bool mac_ft_utx_slot(struct onrp_mac *mac, uint64_t from, uint64_t until, uint8_
 		     uint32_t *frame, uint8_t *blk);
 /* Hand a unicast PDU to the PHY at subslot `ss` of frame f. */
 int mac_ft_utx_send(struct onrp_mac *mac, uint8_t kind, uint32_t peer, uint16_t peer_short,
-		    const uint8_t *pdu, uint16_t len, uint32_t f, uint8_t blk, uint8_t ss);
+		    const uint8_t *pdu, uint16_t len, uint8_t mcs, uint32_t f, uint8_t blk,
+		    uint8_t ss);
 void mac_ft_utx_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
 /* Pending releases whose occurrence is frame f: send them. */
 void mac_ft_release_due(struct onrp_mac *mac, uint32_t f);

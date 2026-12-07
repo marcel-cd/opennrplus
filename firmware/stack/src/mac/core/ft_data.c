@@ -106,6 +106,8 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	c->last_seen = rx->stf_time;
 	c->rssi_2 = rx->rssi_2;
 	c->snr = rx->snr;
+	mac_la_heard(&d->la, rx->snr); /* 4.6: the CQI of the next answers */
+	mac_st(&d->cqi_pub, mac_la_cqi(&d->la));
 	/* T2: the STF against the block start, in the next answer. */
 	d->t2_valid = true;
 	d->t2_sn = dp.hdr.sn;
@@ -152,6 +154,9 @@ static void ul_rx(struct onrp_mac *mac, struct onrp_mac_child *c, const struct o
 	bool has = (fb->format == ONRP_PHY_FB_FORMAT_1 || fb->format == ONRP_PHY_FB_FORMAT_6) &&
 		   ONRP_PHY_FB1_PROCESS(fb->info) == MAC_DL_PROCESS;
 
+	if (has) {
+		mac_la_fb(&c->d.la, ONRP_PHY_FB1_CQI(fb->info)); /* 4.6: what it can take */
+	}
 	mac_ft_dl_feedback(mac, c, has, has && fb->format == ONRP_PHY_FB_FORMAT_1 &&
 					   ONRP_PHY_FB1_ACK(fb->info));
 	mac_ft_resp_taken(mac, c);

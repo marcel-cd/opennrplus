@@ -53,7 +53,8 @@ struct mac_dpdu_tx {
 	const struct onrp_mac_ie_val *cb_rach;
 	const uint8_t *sdu;    /* user plane flow 1 */
 	uint16_t sdu_len;
-	uint8_t subslots;      /* fill the part: TBS of this length at radio.mcs */
+	uint8_t subslots;      /* fill the part: TBS of this length at mcs */
+	uint8_t mcs;           /* the block's MCS (the link's, la.c) */
 	uint8_t key_pref;      /* 1 + the Key Index to seal with if held; 0: the sealing pair */
 };
 
@@ -63,8 +64,10 @@ struct mac_dpdu_tx {
 int mac_dpdu_build(const struct onrp_mac *mac, struct onrp_sec_tx_ctr *tx,
 		   const struct mac_dpdu_tx *in, uint8_t *buf, size_t cap, uint16_t *sn,
 		   uint32_t *hpc);
-/* Octets left for an SDU in a PDU of that header, with / without T2. */
-int mac_dpdu_room(const struct onrp_mac *mac, uint8_t hdr, bool t2, uint8_t subslots);
+/* Octets left for an SDU in a PDU of that header at that MCS, with /
+ * without T2. */
+int mac_dpdu_room(const struct onrp_mac *mac, uint8_t mcs, uint8_t hdr, bool t2,
+		  uint8_t subslots);
 
 /* A received data PDU, opened. */
 struct mac_dpdu_rx {

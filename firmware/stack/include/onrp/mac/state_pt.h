@@ -39,6 +39,7 @@ struct onrp_mac_pt_ra {
 	uint8_t pdu[ONRP_MAC_TB_MAX];
 	uint16_t len;
 	uint8_t subslots;
+	uint8_t mcs;          /* of this transmission: signalling, or the link's (4.6) */
 	uint32_t req_hpc;     /* HPC of the request: the Association Nonce expected back */
 	uint32_t pdu_nonce;   /* the Beacon Nonce the request carries */
 	bool req_ft_mode;     /* the request says FT Mode (4.5) */

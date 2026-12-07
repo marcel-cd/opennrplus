@@ -98,6 +98,12 @@ void mac_pt_dl_rx(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	mac->stats.rx_err += !ok;
 	d->occ_heard = true;
 	d->missed = 0;
+	/* 4.6: its signal here (for our CQI); in its feedback, what it can
+	 * take from us. */
+	mac_la_heard(&d->la, rx->snr);
+	if (fb->format == ONRP_PHY_FB_FORMAT_1 || fb->format == ONRP_PHY_FB_FORMAT_6) {
+		mac_la_fb(&d->la, ONRP_PHY_FB1_CQI(fb->info));
+	}
 
 	bool tb = rx->plcf.format == ONRP_PHY_FMT_HARQ;
 	bool mine = d->occ_ul &&
