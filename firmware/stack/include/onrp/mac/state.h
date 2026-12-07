@@ -115,6 +115,7 @@ struct onrp_mac_child {
 	 * modes); its appointment (enum onrp_mac_route) and since when; its
 	 * UL link's cost × 8 as measured here (A1, mesh_cost.c). */
 	bool can_route;
+	bool route_lapsed;      /* asked, did not take it up: the others first (ft_route.c) */
 	uint8_t route;
 	uint64_t route_at;
 	uint16_t link_q;

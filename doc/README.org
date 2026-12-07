@@ -145,6 +145,10 @@ doc/
 - [[file:stack/sim.org][stack/sim.org]] :: The simulator: run it, write a
   scenario, what the channel model does and does not
 
+- [[file:simulator/engine.org][simulator/engine.org]] :: The simulator as
+  a program (plan 9.1): a network from the command line or in a web page
+  (WebAssembly), its commands and events
+
 - [[file:plans/01_gateway/status.org][plans/01_gateway/]] :: Plan: demo
   gateway (nRF9151 DK + Olimex ESP32-PoE-ISO), single-operator cloud with the
   CoJP join server, Thingy:91 X nodes and a router; one and two hops, end to

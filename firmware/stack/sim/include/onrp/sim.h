@@ -69,6 +69,10 @@ struct onrp_sim_node_cfg {
 /* Add a node; returns its index or -ENOMEM (-EINVAL: clock_ppb). */
 int onrp_sim_node_add(struct onrp_sim *w, const struct onrp_sim_node_cfg *nc);
 
+/* Move a node (a simulator's user drags it): the path loss to every other
+ * node follows, except where onrp_sim_link_loss_set() fixed it. -EINVAL. */
+int onrp_sim_node_move(struct onrp_sim *w, int node, int32_t x_mm, int32_t y_mm);
+
 /* ---- Clocks ------------------------------------------------------------------ */
 
 /* A node's clock runs (1 + ppb / 1e9) times as fast as the world's:
@@ -149,6 +153,11 @@ int onrp_sim_mac_attach_phy(struct onrp_sim *w, int node, int slot, struct onrp_
 			    struct onrp_phy *phy, const struct onrp_sim_mac_cfg *mc);
 
 /* ---- Trace ---------------------------------------------------------------------- */
+
+/* A watcher of the air: every transmission as it is put on the medium,
+ * every reception as it ends at a node (struct onrp_sim_air, state.h). It
+ * looks on: the run and its trace hash are the same with and without it. */
+void onrp_sim_air_watch(struct onrp_sim *w, onrp_sim_air_cb_t cb, void *user);
 
 /* Every transmission put on the medium and every event handed to a
  * radio's callback goes into a running hash: same seed and scenario,

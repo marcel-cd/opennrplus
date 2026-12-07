@@ -83,6 +83,15 @@ int sim_medium_put(struct onrp_sim *w, struct sim_node *n, const struct sim_op *
 	sim_trace(w, rec, sizeof(rec));
 	sim_trace(w, t->plcf, (size_t)hlen);
 	sim_trace(w, t->data, t->len);
+	if (w->air != NULL) {
+		const struct onrp_sim_air a = {
+			.kind = ONRP_SIM_AIR_TX, .node = t->node, .peer = t->node,
+			.plcf_type = t->plcf_type, .carrier = t->carrier, .len = t->len,
+			.start = t->start, .end = t->end,
+		};
+
+		w->air(w->air_user, &a);
+	}
 
 	for (int r = 0; r < w->n_nodes; r++) {
 		if (r != n->ix) {

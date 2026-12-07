@@ -591,3 +591,50 @@ reference sensitivity (−99.7 dBm), not one per MCS, and link adaptation
   sends: MCS 0–4, packets of 2, 4 and 8 subslots, power stepped from 19 down
   to −40 dBm, 200 pings each (=doc/node/pingpong.org=). About 20 minutes per
   receiver; DK and Thingy.
+
+** 9 Simulator
+A simulated network to try in the browser: for developers who want to see a
+mesh form, carry their messages and heal, and for work on the stack itself.
+
+*** 9.1 The simulator as a program of its own, in the browser
+Today a simulated network exists only inside a C test file. It becomes a
+program that a web page loads (WebAssembly) and drives, and that runs the
+same scenario from the command line.
+
+- Done when :: the examples (a line of 5, 30 nodes in a hall, a router
+  dies) run in a browser tab faster than real time; a page builds a network,
+  runs, pauses and steps it, switches a node off, moves one, sends a message,
+  and reads each node's state, the radio's operations and the log; the same
+  scenario gives the same result from the command line.
+- Decided :: 2026-12-07
+  - A web app with the simulator compiled to WebAssembly (Emscripten):
+    nothing to install. A desktop app (Flutter) was weighed and dropped.
+  - Built-in apps for the first version: a node that reports, the sink. A
+    developer's own app in the simulator comes later.
+  - One interface for the page and the command line: a scenario and
+    commands in, events out. It lives in =simulator/=.
+- Result :: 2026-12-07, =doc/simulator/engine.org=
+  - The three examples give the same events on the PC and in WebAssembly,
+    and run in a browser (Chromium); 300 s of the hall with 31 nodes take
+    0.24 s on the PC, 0.57 s in WebAssembly (over 500 times real time)
+  - A line of 5 forms over five hops; a router switched off: the node behind
+    it is back through another one after 23 s, nothing lost; 1500 octets
+    over two hops in 1.1 s
+  - Found with it and fixed in the stack: a parent asked the same child to
+    route for ever although it refused, and never the next one
+
+*** 9.2 The simulator's web app
+One screen: the network on a map, time like a video player, a panel for
+what is selected. Friendlier than the simulators of other stacks: no
+windows to arrange, no firmware to compile.
+
+- Done when :: someone who has never seen the stack opens the page, sees a
+  network run, switches a router off and sees it heal; for the same run the
+  radio view shows a node's slots, what it sent and received, and its MAC
+  log; a scenario is passed on as a link.
+- Proposed :: 2026-12-07, shown as a clickable mockup; to be confirmed
+  - Examples first: a network runs when the page opens; changes are made on
+    the map (drag, switch off, make it sleep, send a message).
+  - Events in plain words; the numbers that matter as small figures.
+  - One switch, Network / Radio, for the two kinds of users.
+  - The developer UI's look (=cloud/frontend=), so both read as one product.

@@ -1,0 +1,93 @@
+#+OPTIONS: ^:{}
+* The simulator as a program
+A network of the stack's nodes in one simulated world, as a program: the
+same code runs from the command line and, compiled to WebAssembly, in a web
+page (=simulator/engine/=, plan 9.1). It runs the real MAC, data service and
+node code; only the radio is simulated (=doc/stack/sim.org=). Text commands
+go in, events come out.
+
+** Build and run
+#+begin_src sh
+cd simulator/engine
+make cli      # build/onrp-sim, with the PC's compiler
+make wasm     # build/onrp-sim.mjs + .wasm, with Emscripten
+make check    # every example gives the same events from both
+make test     # the examples do what their stories say
+build/onrp-sim scenarios/hall30.sim
+#+end_src
+
+A scenario is a text file of commands. Three come with it:
+
+- =line5.sim= :: a line of 5 in a building; the last node is five hops from
+  the gateway
+- =hall30.sim= :: 30 nodes in a hall of 100 m by 60 m, six of them sleeping
+- =router-dies.sim= :: a router is switched off, the nodes behind it find
+  another way (23 s), nothing is lost
+
+Speed: 300 s of the hall with 31 nodes take 0.24 s on the PC and 0.57 s in
+WebAssembly — more than 500 times real time.
+
+** Commands
+One per line; names up to 11 characters; distances in metres.
+
+- =reset [seed] [fading_db] [exp]= :: an empty world. =exp= is ten times
+  the path-loss exponent: 30 open ground (a link carries about 250 m), 45
+  a building with walls (about 40 m)
+- =node <name> <x> <y> [sink|sleepy]= :: a node. =sink=: the gateway's
+  radio. =sleepy=: it sleeps between its slots (one every 2.5 s, listening
+  every 10 s) and routes for nobody
+- =start= :: every node on; a node added later starts at once
+- =run <ms>= :: simulated time
+- =off <name>=, =on <name>= :: its power
+- =move <name> <x> <y>= ::
+- =sleepy <name> on|off= :: it associates anew with the other kind of link
+- =send <from> <to> <octets> [q1]= :: one message, a node to =backend= or
+  the sink to a node, up to 1500 octets; =q1=: confirmed by the far end
+- =pace <s>= :: how often every node reports (default 10)
+- =radio on|off= :: every transmission and reception as an event
+- =log on|off= :: the MAC's log lines as events
+- =state= :: one line per node and one for the network
+
+** Events
+JSON objects, one per line, each with =ev= and the world time =t= in ms.
+
+- =link= :: =node=, =up=, =after= (ms since it was switched on or lost its
+  link)
+- =parent= :: =node=, =parent=, =ch= (the parent's channel), =rssi= (dBm),
+  =cost=
+- =role= :: =node=, =router= (it routes for others, or gave that up)
+- =data= :: a report at the sink: =from=, =hops=, =lat= (ms on its way),
+  =len=
+- =msg= :: a message of =send= arrived: =node=, =from=, =len=, =hops=, =lat=,
+  =qos=
+- =sent= :: what became of a =send=: =node=, =ok=
+- =air= :: with =radio on=: =k= (=tx=, =rx=, =rx_err=), =node=, =peer=, =t0= and
+  =t1= (µs), =ch=, =beacon=, =len=, =rssi=
+- =log= :: with =log on=: =node=, =s=
+- =node= :: its state: position (mm), =on=, =sink=, =sleepy=, =linked=,
+  =router=, =parent=, =ch=, =rssi=, =mcs=, =children=, reports =sent= / =got= at the
+  sink / =lost=, =fwd= (passed on for others)
+- =net= :: =nodes=, =linked=, =routers=, reports =delivered= and =lost=,
+  =dropped= (events that did not fit the output buffer)
+- =err= :: =s=: why a command was refused
+
+** In a web page
+#+begin_src js
+import createSim from './onrp-sim.mjs';
+const sim = await createSim();
+const exec = sim.cwrap('eng_exec', 'number', ['string']);
+const out = sim.cwrap('eng_out', 'string', []);
+exec('node gw 0 0 sink'); exec('node a 25 0'); exec('start'); exec('run 30000');
+for (const line of out().split('\n')) if (line) console.log(JSON.parse(line));
+#+end_src
+
+=test/page.html= does this for a scenario file; =out()= returns what
+happened since the last call.
+
+** What it is not
+- The radio is a model: path loss by distance, noise, capture, optional
+  fading. It shows how the protocol behaves, not the range in a real
+  building.
+- The nodes run two built-in apps (one that reports, the sink). A
+  developer's own app in the simulator is not built.
+- Up to 64 nodes (=ONRP_SIM_MAX_NODES=).

@@ -51,7 +51,7 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 - [X] 4.8 Long messages: up to 1500 octets
 - [X] 4.9a Joining announced in the stack
 - [X] 4.9b Joining opened at the gateway
-- [ ] 4.10 One settings file: what a running network cannot change
+- [X] 4.10 One settings file: what a running network cannot change
 
 ** 5 Demo node: Thingy:91 X
 - [X] 5.1 Identity and lab registration
@@ -84,3 +84,7 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 - [ ] 8.3 What the mesh costs it when something happens
 - [ ] 8.4 Below the activated floor
 - [ ] 8.5 The range per MCS
+
+** 9 Simulator
+- [X] 9.1 The simulator as a program of its own, in the browser
+- [ ] 9.2 The simulator's web app

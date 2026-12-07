@@ -31,6 +31,25 @@ typedef void (*onrp_sim_ind_cb_t)(struct onrp_sim *w, int node, const struct onr
 				  void *user);
 typedef void (*onrp_sim_log_cb_t)(void *user, int node, const char *fmt, va_list ap);
 
+/* What a watcher of the air sees (onrp_sim_air_watch()): a transmission
+ * put on the medium, or the end of a reception at one node. World time. */
+enum onrp_sim_air_kind {
+	ONRP_SIM_AIR_TX,
+	ONRP_SIM_AIR_RX,     /* decoded */
+	ONRP_SIM_AIR_RX_ERR, /* locked on, the payload failed */
+};
+struct onrp_sim_air {
+	uint8_t kind;      /* enum onrp_sim_air_kind */
+	uint8_t node;      /* who sent / who received */
+	uint8_t peer;      /* a reception: the sender */
+	uint8_t plcf_type; /* ONRP_PHY_PLCF_TYPE_*: 1 a beacon, 2 unicast */
+	uint16_t carrier;
+	uint16_t len;      /* the transport block, octets */
+	uint64_t start, end;
+	int16_t rssi_q1;   /* a reception: its level, 0.5 dBm */
+};
+typedef void (*onrp_sim_air_cb_t)(void *user, const struct onrp_sim_air *a);
+
 /* A background interferer on one carrier (not a node): heard at every
  * node with the same level, on for `on` ticks of every `period` from
  * `phase` (period 0: always on). World time. */
@@ -184,6 +203,8 @@ struct onrp_sim {
 	uint32_t overflows;     /* event queue or medium full (a scenario bug) */
 	onrp_sim_log_cb_t log;
 	void *log_user;
+	onrp_sim_air_cb_t air; /* onrp_sim_air_watch(): looks on, changes nothing */
+	void *air_user;
 };
 
 #endif /* ONRP_SIM_STATE_H_ */

@@ -229,7 +229,9 @@ limits leave nodes without a parent that a spare could have served.
   its cell starts — rule T3); that keeps the child's link, HARQ and queue,
   only its slot changes. Not taken up within =keepalive.forget_after= UL
   periods (30 s) it lapses: the child sends at least once each, so it had that
-  many answers. The route IE says *Need* when the router is made for a node
+  many answers. A child that lapsed is passed over until every other one that
+  may route had its turn — else the parent would ask the same child for ever
+  (its app refuses, it finds no channel) and its cell never grow. The route IE says *Need* when the router is made for a node
   that asked (one of its reserved bits, 4.5n): such a router waits longer for
   its first child (below).
 - *Idle routers give the role back*: in a

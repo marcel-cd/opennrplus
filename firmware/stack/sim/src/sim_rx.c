@@ -132,6 +132,16 @@ static void ev_end(struct onrp_sim *w, struct sim_node *r, uint32_t slot, uint32
 
 	rx_evt_init(&e, ok ? ONRP_PHY_EVT_RX : ONRP_PHY_EVT_RX_ERR, r->ops[op].handle, r, t, &q);
 	e.rx.plcf = h;
+	if (w->air != NULL) {
+		const struct onrp_sim_air a = {
+			.kind = ok ? ONRP_SIM_AIR_RX : ONRP_SIM_AIR_RX_ERR, .node = r->ix,
+			.peer = t->node, .plcf_type = t->plcf_type, .carrier = t->carrier,
+			.len = t->len, .start = t->start, .end = t->end,
+			.rssi_q1 = (int16_t)e.rx.rssi_2,
+		};
+
+		w->air(w->air_user, &a);
+	}
 	if (ok) {
 		e.rx.len = (uint16_t)ONRP_MIN((size_t)t->len, sizeof(e.rx.data));
 		e.rx.truncated = t->len > e.rx.len;

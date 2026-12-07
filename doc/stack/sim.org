@@ -133,3 +133,10 @@ stay 0 (fixed tables: 64 nodes, 16 operations per radio, 192 transmissions on
 the medium, 4096 events, 16 interferers; plan 4.5 raised them for meshes).
 Clocks and interferers are set, not drawn: with offset 0 and no drift a node's
 time is the world's, and old traces stay the same.
+
+** For a program around the simulator
+Two functions for a simulator's user interface (=simulator/engine/=,
+=doc/simulator/engine.org=): =onrp_sim_node_move()= moves a node, the path
+loss follows; =onrp_sim_air_watch()= reports every transmission and every
+reception as it happens. The watcher changes nothing: the run and its trace
+hash are the same with and without it.

@@ -1,0 +1,36 @@
+<!doctype html>
+<!--
+  SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+  SPDX-License-Identifier: Apache-2.0
+
+  The WebAssembly build in a browser tab (plan 9.1): runs a scenario given
+  as ?s=<file> and writes what it took into the page. Serve the engine's
+  folder (python3 -m http.server) and open test/page.html?s=hall30.sim.
+-->
+<meta charset="utf-8">
+<title>onrp-sim in the browser</title>
+<pre id="out">running…</pre>
+<script type="module">
+import createSim from '../build/onrp-sim.mjs';
+
+const name = new URLSearchParams(location.search).get('s') || 'hall30.sim';
+const lines = (await (await fetch('../scenarios/' + name)).text()).split('\n');
+const sim = await createSim();
+const exec = sim.cwrap('eng_exec', 'number', ['string']);
+const out = sim.cwrap('eng_out', 'string', []);
+let events = 0, simMs = 0, net = '';
+const t0 = performance.now();
+for (const line of lines) {
+  exec(line);
+  for (const ev of out().split('\n')) {
+    if (!ev) continue;
+    events++;
+    if (ev.startsWith('{"ev":"net"')) { net = ev; simMs = JSON.parse(ev).t; }
+  }
+}
+const ms = performance.now() - t0;
+document.getElementById('out').textContent =
+  `${name}: ${events} events, ${simMs / 1000} s simulated in ${ms.toFixed(0)} ms ` +
+  `(${Math.round(simMs / ms)}x real time)\n${net}`;
+document.title = 'done';
+</script>

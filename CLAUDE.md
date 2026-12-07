@@ -3,7 +3,10 @@
 OpenNR+ monorepo — DECT NR+ mesh for Zephyr. See `README.org` for the
 layout and `doc/architecture.org` for the design. Each firmware has its
 own CLAUDE.md with its rules (`firmware/node/`, `firmware/gateway/`),
-and so has `cloud/`; they apply when working there.
+and so has `cloud/`; they apply when working there. `simulator/` is the
+simulator as a program (`doc/simulator/engine.org`): it compiles the
+stack's portable code, so a stack change is checked there too
+(`make -C simulator/engine check test`).
 
 ## Rules
 

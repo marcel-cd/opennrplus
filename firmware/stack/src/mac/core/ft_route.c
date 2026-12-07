@@ -19,7 +19,10 @@
  *    (-4 6.4.2.4, "change operating mode"); not taken up within
  *    keepalive.forget_after UL periods — the child sends at least once
  *    each, so it had as many answers — it lapses (counted) and the next
- *    one is asked. One at a time. The IE lists the channels near this cell — its own, its
+ *    one is asked: a child that lapsed (its app refused, it found no
+ *    channel) is passed over until every other one had its turn, else
+ *    the weakest child would be asked for ever and the cell never grow
+ *    (impl.; found with the simulator, plan 9.1). One at a time. The IE lists the channels near this cell — its own, its
  *    parent's, its routers' (from their FT Mode requests) — for the new
  *    cell to keep off: all cells run on one frame grid, two on a channel
  *    collide (simulator, a hall of 30: a router two levels down took the
@@ -134,8 +137,8 @@ void mac_ft_link_count(struct onrp_mac_child *c, uint8_t rv)
 static bool eligible(const struct onrp_mac *mac, const struct onrp_mac_child *c, uint64_t now,
 		     uint64_t settle)
 {
-	return c->used && c->can_route && c->route == ONRP_MAC_ROUTE_NONE && mac_link_sec(mac, c) &&
-	       now - c->since >= settle && c->link_q <= WELL_Q;
+	return c->used && c->can_route && !c->route_lapsed && c->route == ONRP_MAC_ROUTE_NONE &&
+	       mac_link_sec(mac, c) && now - c->since >= settle && c->link_q <= WELL_Q;
 }
 
 void mac_ft_route_ask(struct onrp_mac *mac, struct onrp_mac_child *c,
@@ -172,7 +175,7 @@ void mac_ft_route_tick(struct onrp_mac *mac, uint64_t now)
 	struct onrp_mac_child *edge = NULL, *need = NULL;
 	uint64_t lapse = (uint64_t)mac->cfg.keepalive.forget_after * mac_ul_period_ticks(mac);
 	unsigned int n = 0;
-	bool asked = false;
+	bool asked = false, lapsed = false;
 
 	if (now < ft->route_next) {
 		return;
@@ -186,12 +189,14 @@ void mac_ft_route_tick(struct onrp_mac *mac, uint64_t now)
 		}
 		if (c->route == ONRP_MAC_ROUTE_ASKED && now - c->route_at > lapse + period) {
 			c->route = ONRP_MAC_ROUTE_NONE;
+			c->route_lapsed = true;
 			mac->stats.appoint_lapsed++;
 			mac_log(mac, ONRP_MAC_LOG_WRN, "0x%08x did not take up routing",
 				(unsigned int)c->long_id);
 		}
 		n += c->route == ONRP_MAC_ROUTE_ASKED || c->route == ONRP_MAC_ROUTE_ROUTER;
 		asked |= c->route == ONRP_MAC_ROUTE_ASKED;
+		lapsed |= c->route_lapsed;
 		if (!eligible(mac, c, now, period)) {
 			continue;
 		}
@@ -201,6 +206,12 @@ void mac_ft_route_tick(struct onrp_mac *mac, uint64_t now)
 		if (asked_for(mac, c, now, 2U * period) &&
 		    (need == NULL || c->ask_rssi > need->ask_rssi)) {
 			need = c;
+		}
+	}
+	if (edge == NULL && lapsed && !asked) {
+		/* Everyone who may route had a turn: theirs comes again. */
+		for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
+			ft->child[i].route_lapsed = false;
 		}
 	}
 	/* One ask at a time: the next learns the channel this one takes.

@@ -1,0 +1,128 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/* The engine's commands (sim_engine.h lists them): one text line each. */
+
+#include <errno.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "eng_priv.h"
+#include "sim_engine.h"
+
+#define ARGS 6
+
+static bool ready;
+
+static int fail(int err, const char *why)
+{
+	out("{\"ev\":\"err\",\"t\":%u,\"s\":%s}", eng_ms(), out_q(why));
+	return err;
+}
+
+/* Metres with decimals to mm, without floating point (the same digits on
+ * every machine). */
+static int32_t mm(const char *s)
+{
+	bool neg = *s == '-';
+	int32_t v = 0, frac = 0, scale = 100;
+
+	for (s += neg; *s >= '0' && *s <= '9'; s++) {
+		v = v * 10 + (*s - '0');
+	}
+	if (*s == '.') {
+		for (s++; *s >= '0' && *s <= '9' && scale > 0; s++, scale /= 10) {
+			frac += (*s - '0') * scale;
+		}
+	}
+	v = v * 1000 + frac;
+	return neg ? -v : v;
+}
+
+static int on_off(const char *s)
+{
+	return strcmp(s, "on") == 0 ? 1 : strcmp(s, "off") == 0 ? 0 : -1;
+}
+
+static int run(int argc, char **a)
+{
+	struct eng_node *nd = argc > 1 ? net_find(a[1]) : NULL;
+	int v;
+
+	if (strcmp(a[0], "reset") == 0) {
+		net_reset(argc > 1 ? strtoull(a[1], NULL, 0) : 1U,
+			  argc > 2 ? (unsigned int)strtoul(a[2], NULL, 0) : 0U,
+			  argc > 3 ? (unsigned int)strtoul(a[3], NULL, 0) : 0U);
+		return 0;
+	}
+	if (strcmp(a[0], "node") == 0 && argc >= 4) {
+		v = net_add(a[1], mm(a[2]), mm(a[3]), argc > 4 && strcmp(a[4], "sink") == 0,
+			    argc > 4 && strcmp(a[4], "sleepy") == 0);
+		return v ? fail(v, "node: a new name, at most 11 characters; one sink; 64 nodes") : 0;
+	}
+	if (strcmp(a[0], "start") == 0) {
+		return net_start();
+	}
+	if (strcmp(a[0], "run") == 0 && argc >= 2) {
+		net_run((uint32_t)strtoul(a[1], NULL, 0));
+		return 0;
+	}
+	if (strcmp(a[0], "state") == 0) {
+		net_state();
+		return 0;
+	}
+	if (strcmp(a[0], "pace") == 0 && argc >= 2 && strtoul(a[1], NULL, 0) > 0) {
+		eng.pace_ms = (uint32_t)strtoul(a[1], NULL, 0) * 1000U;
+		return 0;
+	}
+	if ((strcmp(a[0], "radio") == 0 || strcmp(a[0], "log") == 0) && argc >= 2 &&
+	    (v = on_off(a[1])) >= 0) {
+		*(a[0][0] == 'r' ? &eng.radio : &eng.log) = v != 0;
+		return 0;
+	}
+	if (argc >= 2 && nd == NULL) {
+		return fail(-ENOENT, "no node of that name");
+	}
+	if ((strcmp(a[0], "on") == 0 || strcmp(a[0], "off") == 0) && argc >= 2) {
+		return net_power(nd, a[0][1] == 'n');
+	}
+	if (strcmp(a[0], "move") == 0 && argc >= 4) {
+		return net_move(nd, mm(a[2]), mm(a[3]));
+	}
+	if (strcmp(a[0], "sleepy") == 0 && argc >= 3 && (v = on_off(a[2])) >= 0) {
+		return net_sleepy(nd, v != 0);
+	}
+	if (strcmp(a[0], "send") == 0 && argc >= 4) {
+		struct eng_node *to = strcmp(a[2], "backend") == 0 ? NULL : net_find(a[2]);
+
+		if (to == NULL && strcmp(a[2], "backend") != 0) {
+			return fail(-ENOENT, "send: no node of that name to send to");
+		}
+		v = net_send(nd, to, strtoul(a[3], NULL, 0), argc > 4 && strcmp(a[4], "q1") == 0);
+		return v ? fail(v, "send: a node to backend or the sink to a node, up to 1500 "
+				   "octets, while it has a way there and a free buffer") : 0;
+	}
+	return fail(-EINVAL, "unknown command or too few words");
+}
+
+int eng_exec(const char *line)
+{
+	char copy[160];
+	char *a[ARGS];
+	int argc = 0;
+
+	if (!ready) {
+		ready = true;
+		out_reset();
+		net_reset(1, 0, 0);
+	}
+	strncpy(copy, line, sizeof(copy) - 1U);
+	copy[sizeof(copy) - 1U] = '\0';
+	for (char *t = strtok(copy, " \t\r\n"); t != NULL && argc < ARGS; t = strtok(NULL, " \t\r\n")) {
+		a[argc++] = t;
+	}
+	if (argc == 0 || a[0][0] == '#') {
+		return 0;
+	}
+	return run(argc, a);
+}

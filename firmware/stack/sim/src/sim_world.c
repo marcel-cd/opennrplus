@@ -98,6 +98,22 @@ void onrp_sim_link_loss_set(struct onrp_sim *w, int a, int b, int16_t loss_q1)
 	w->loss_set[b][a] = true;
 }
 
+int onrp_sim_node_move(struct onrp_sim *w, int node, int32_t x_mm, int32_t y_mm)
+{
+	if (w == NULL || node < 0 || node >= w->n_nodes) {
+		return -EINVAL;
+	}
+	w->node[node].x_mm = x_mm;
+	w->node[node].y_mm = y_mm;
+	return 0;
+}
+
+void onrp_sim_air_watch(struct onrp_sim *w, onrp_sim_air_cb_t cb, void *user)
+{
+	w->air = cb;
+	w->air_user = user;
+}
+
 /* splitmix64. */
 uint64_t sim_rand64(uint64_t *state)
 {

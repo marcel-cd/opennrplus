@@ -43,6 +43,9 @@ them is one commit.
 - =proto/= :: Protobuf schema (nanopb) shared by node, gateway and backend —
   not started
 
+- =simulator/= :: The simulator as a program: a simulated network on the
+  command line and in a web page (WebAssembly)
+
 - =hardware/gateway/= :: Gateway hardware: wiring of the first gateway
   (nRF9151 DK + Olimex) and the custom board (KiCad), one folder per revision
   (=revA/=)
