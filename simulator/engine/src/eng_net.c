@@ -13,7 +13,6 @@
 #include <string.h>
 
 #include <onrp/cvg.h>
-#include <onrp/mac/airtime.h>
 #include <onrp/mac/config.h>
 
 #include "eng_priv.h"
@@ -25,29 +24,6 @@ static const uint8_t key_c[16] = {0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77
 static const uint8_t key_i[16] = {0x0F, 0x0E, 0x0D, 0x0C, 0x0B, 0x0A, 0x09, 0x08,
 				  0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0x01, 0x00};
 static const struct onrp_node_ep eps[] = {{ONRP_CVG_EP_APP, ONRP_CVG_EP_APP_Q1}};
-
-static const struct onrp_airtime_policy pol_sleepy = {
-	.id = 1, .name = "battery", .label = "Nodes that sleep",
-	.link = {.repetition = 250, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 4},
-};
-static const struct onrp_airtime_policy pol_router = {
-	.id = 2, .name = "router", .label = "Routers",
-	.link = {.repetition = 10, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1},
-};
-static const struct onrp_airtime_policy pol_listening = {
-	.id = 3, .name = "listening", .label = "Always listening",
-	.link = {.repetition = 0, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1,
-		 .always_listen = true},
-};
-
-static const struct onrp_airtime_policy *select_policy(const struct onrp_airtime_who *who)
-{
-	return who->pledge	   ? NULL
-	       : who->power_const ? &pol_sleepy
-	       : who->ft_mode	   ? &pol_router
-	       : who->can_route   ? &pol_listening
-				   : NULL;
-}
 
 uint32_t eng_ms(void)
 {
@@ -62,12 +38,10 @@ uint64_t eng_us(uint64_t ticks)
 /* pl_exp_x10: how fast the signal falls with distance, ten times the
  * path-loss exponent — 30 the simulator's (open ground: a link carries
  * about 250 m), 45 a building with walls (about 40 m); 0: 30. */
-void net_reset(uint64_t seed, unsigned int fading_db, unsigned int pl_exp_x10)
+static void world(uint64_t seed, unsigned int fading_db, unsigned int pl_exp_x10)
 {
 	struct onrp_sim_cfg c;
 
-	memset(&eng, 0, sizeof(eng));
-	eng.pace_ms = 10000;
 	onrp_sim_cfg_defaults(&c);
 	c.seed = seed;
 	c.fading_db = (uint8_t)fading_db;
@@ -75,12 +49,23 @@ void net_reset(uint64_t seed, unsigned int fading_db, unsigned int pl_exp_x10)
 		c.pl_exp_x10 = (uint8_t)pl_exp_x10;
 	}
 	onrp_sim_init(&eng.w, &c);
-	onrp_airtime_policies_reset();
-	(void)onrp_airtime_policy_register(&pol_sleepy);
-	(void)onrp_airtime_policy_register(&pol_router);
-	(void)onrp_airtime_policy_register(&pol_listening);
-	onrp_airtime_selector_set(select_policy);
 	eng_watch();
+}
+
+void net_reset(uint64_t seed, unsigned int fading_db, unsigned int pl_exp_x10)
+{
+	memset(&eng, 0, sizeof(eng));
+	conf_reset();
+	world(seed, fading_db, pl_exp_x10);
+}
+
+int net_world(uint64_t seed, unsigned int fading_db, unsigned int pl_exp_x10)
+{
+	if (eng.n > 0) {
+		return -EBUSY;
+	}
+	world(seed, fading_db, pl_exp_x10);
+	return 0;
 }
 
 struct eng_node *net_find(const char *name)
@@ -117,16 +102,19 @@ static int power_on(struct eng_node *nd)
 	if (err == 0) {
 		nd->on = true;
 		nd->since = onrp_sim_now(&eng.w);
+		/* Each node its own phase: they do not all report at once (N1). */
 		nd->next_report = nd->since + ONRP_PHY_MS_TO_TICKS(1000U + 137U * (uint32_t)nd->ix);
+		nd->next_down = nd->since + ONRP_PHY_MS_TO_TICKS(5000U + 211U * (uint32_t)nd->ix);
+		nd->m.unlinked_from = nd->sink ? 0U : nd->since;
 	}
 	return err;
 }
 
-int net_add(const char *name, int32_t x_mm, int32_t y_mm, bool sink, bool sleepy)
+int net_add(const char *name, int32_t x_mm, int32_t y_mm, bool sink, int kind)
 {
 	const struct onrp_sim_node_cfg sc = {.x_mm = x_mm, .y_mm = y_mm};
 	struct eng_node *nd = &eng.node[eng.n];
-	struct onrp_mac_cfg cfg;
+	struct onrp_mac_cfg cfg = eng.cfg;
 	int ix, err;
 
 	if (eng.n >= ENG_NODES) {
@@ -147,10 +135,9 @@ int net_add(const char *name, int32_t x_mm, int32_t y_mm, bool sink, bool sleepy
 	nd->x_mm = x_mm;
 	nd->y_mm = y_mm;
 	nd->sink = sink;
-	nd->sleepy = sleepy && !sink;
+	nd->kind = (uint8_t)(sink || kind < 0 ? 0 : kind);
+	nd->sleepy = !sink && eng.kind[nd->kind].sleepy;
 	nd->long_id = sink ? ENG_GW_ID : 0x00000100U + (uint32_t)eng.n;
-	onrp_mac_cfg_defaults(&cfg);
-	cfg.radio.channel = 0;
 
 	const struct onrp_node_cfg nc = {
 		.role = sink ? ONRP_NODE_SINK : ONRP_NODE_MEMBER,
@@ -165,7 +152,7 @@ int net_add(const char *name, int32_t x_mm, int32_t y_mm, bool sink, bool sleepy
 		.user = nd,
 	};
 	const struct onrp_sim_node_env_cfg ec = {
-		.fixed = {.mcs = 3, .part_len = 4, .door = 8, .security = 1},
+		.fixed = eng.fixed,
 		.phy = {.network_id = ENG_NET_ID, .carrier = ENG_CELL,
 			.profile = ONRP_PHY_PROFILE_IMMEDIATE},
 	};
@@ -204,6 +191,7 @@ int net_power(struct eng_node *nd, bool on)
 	}
 	err = onrp_node_stop(&nd->dev);
 	nd->on = false;
+	meas_link(nd, false, onrp_sim_now(&eng.w)); /* off: no time without a link counts */
 	nd->linked = nd->routing = false;
 	nd->parent = 0;
 	return err;
@@ -256,46 +244,20 @@ void net_run(uint32_t ms)
 		(void)onrp_sim_run_for(&eng.w, ONRP_PHY_MS_TO_TICKS(step));
 		ms -= step;
 		now = onrp_sim_now(&eng.w);
-		for (int i = 0; i < eng.n; i++) {
-			struct eng_node *nd = &eng.node[i];
-
-			if (nd->on && !nd->sink && nd->linked && now >= nd->next_report) {
-				eng_report(nd);
-				nd->next_report = now + ONRP_PHY_MS_TO_TICKS(eng.pace_ms);
-			}
-		}
+		traffic_tick(now);
 	}
 }
 
-void net_state(void)
+/* Hops to the sink along the parents, -1: no way there. */
+int net_hops(const struct eng_node *nd)
 {
-	unsigned int linked = 0, routers = 0;
-
-	for (int i = 0; i < eng.n; i++) {
-		struct eng_node *nd = &eng.node[i];
-		struct onrp_node_status st = {0};
-		struct onrp_mac_status ms = {0};
-
-		(void)onrp_node_status(&nd->dev, &st);
-		if (!nd->sink && nd->on && nd->dev.pt != NULL) {
-			(void)onrp_mac_status_get(nd->dev.pt, &ms);
+	for (int h = 0; h <= ENG_NODES; h++) {
+		if (nd->sink) {
+			return h;
 		}
-		linked += nd->linked;
-		routers += nd->routing;
-		out("{\"ev\":\"node\",\"t\":%u,\"name\":%s,\"id\":%u,\"x\":%d,\"y\":%d,\"on\":%s,"
-		    "\"sink\":%s,\"sleepy\":%s,\"linked\":%s,\"router\":%s,\"parent\":%s,\"ch\":%u,"
-		    "\"rssi\":%d,\"mcs\":%u,\"children\":%u,\"sent\":%u,\"got\":%u,\"lost\":%u,\"fwd\":%u}",
-		    eng_ms(), out_q(nd->name), (unsigned int)nd->long_id, (int)nd->x_mm, (int)nd->y_mm,
-		    nd->on ? "true" : "false", nd->sink ? "true" : "false",
-		    nd->sleepy ? "true" : "false", nd->linked ? "true" : "false",
-		    nd->routing ? "true" : "false",
-		    out_q(nd->linked && nd->parent != 0 ? net_name(nd->parent) : ""),
-		    nd->sink ? st.channel : nd->channel, nd->linked ? nd->rssi_dbm : 0,
-		    nd->linked ? ms.link_mcs : 0U, st.children, (unsigned int)nd->seq,
-		    (unsigned int)nd->got, (unsigned int)nd->lost, (unsigned int)nd->fwd);
+		if (!nd->on || !nd->linked || (nd = net_by_id(nd->parent)) == NULL) {
+			return -1;
+		}
 	}
-	out("{\"ev\":\"net\",\"t\":%u,\"nodes\":%d,\"linked\":%u,\"routers\":%u,\"delivered\":%u,"
-	    "\"lost\":%u,\"dropped\":%u,\"overflows\":%u}",
-	    eng_ms(), eng.n, linked, routers, (unsigned int)eng.delivered, (unsigned int)eng.lost,
-	    (unsigned int)out_dropped(), (unsigned int)onrp_sim_overflows(&eng.w));
+	return -1;
 }

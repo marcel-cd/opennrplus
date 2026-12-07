@@ -43,7 +43,19 @@ void sim_op_finish(struct sim_node *n, int ix, uint8_t result)
 {
 	struct sim_op *o = &n->ops[ix];
 	uint32_t handle = o->handle;
+	uint64_t now = n->w->now;
 
+	if (o->active && now > o->start) {
+		/* The radio's on-time (onrp_sim_node_radio()). */
+		uint64_t on = ONRP_MIN(now, o->end) - o->start;
+
+		*(o->kind == SIM_OP_TX ? &n->radio.tx_ticks : &n->radio.rx_ticks) += on;
+		if (n->radio.wakes == 0 ||
+		    o->start > n->radio_off_at + ONRP_PHY_MS_TO_TICKS(ONRP_SIM_WAKE_GAP_MS)) {
+			n->radio.wakes++;
+		}
+		n->radio_off_at = ONRP_MAX(n->radio_off_at, now);
+	}
 	o->kind = SIM_OP_FREE;
 	o->active = false;
 	o->closing = false;

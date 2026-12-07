@@ -15,7 +15,9 @@ STACK_SRC := $(filter-out $(STACK)/src/mac/config/cfg_pb.c $(STACK)/src/mac/sec/
                           $(STACK)/src/mac/core/*.c $(STACK)/src/mac/sec/*.c $(STACK)/src/dlc/*.c \
                           $(STACK)/src/cvg/*.c $(STACK)/src/net/*.c $(STACK)/src/node/*.c \
                           $(STACK)/sim/src/*.c))
-ENG_SRC := src/eng_out.c src/eng_hooks.c src/eng_net.c src/eng_cmd.c
+ENG_SRC := src/eng_out.c src/eng_hooks.c src/eng_net.c src/eng_cmd.c src/eng_conf.c \
+           src/eng_traffic.c src/eng_metrics.c src/eng_report.c src/eng_findings.c \
+           src/eng_state.c
 ENG_HDR := src/eng_priv.h include/sim_engine.h
 CONF    := $(STACK)/build-test/plain/onrp_conf.h
 FLAGS   := -std=c11 -O2 -Wall -Wextra -Wno-unused-parameter -I$(STACK)/include -I$(STACK)/sim/include \

@@ -108,6 +108,11 @@ int onrp_sim_node_move(struct onrp_sim *w, int node, int32_t x_mm, int32_t y_mm)
 	return 0;
 }
 
+void onrp_sim_node_radio(const struct onrp_sim *w, int node, struct onrp_sim_radio *r)
+{
+	*r = node >= 0 && node < w->n_nodes ? w->node[node].radio : (struct onrp_sim_radio){0};
+}
+
 void onrp_sim_air_watch(struct onrp_sim *w, onrp_sim_air_cb_t cb, void *user)
 {
 	w->air = cb;

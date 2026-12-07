@@ -27,6 +27,11 @@ int onrp_sim_interferer_add(struct onrp_sim *w, const struct onrp_sim_interferer
 	return w->n_interf++;
 }
 
+void onrp_sim_interferers_clear(struct onrp_sim *w)
+{
+	w->n_interf = 0;
+}
+
 /* Interferer i is on somewhere in [t0, t1). */
 static bool on_during(const struct onrp_sim_interferer *i, uint64_t t0, uint64_t t1)
 {

@@ -10,7 +10,7 @@
 #include "eng_priv.h"
 #include "sim_engine.h"
 
-#define ARGS 6
+#define ARGS 9
 
 static bool ready;
 
@@ -55,10 +55,68 @@ static int run(int argc, char **a)
 			  argc > 3 ? (unsigned int)strtoul(a[3], NULL, 0) : 0U);
 		return 0;
 	}
+	if (strcmp(a[0], "world") == 0) {
+		v = net_world(argc > 1 ? strtoull(a[1], NULL, 0) : 1U,
+			      argc > 2 ? (unsigned int)strtoul(a[2], NULL, 0) : 0U,
+			      argc > 3 ? (unsigned int)strtoul(a[3], NULL, 0) : 0U);
+		return v ? fail(v, "world: before the first node") : 0;
+	}
+	if (strncmp(a[0], "CONFIG_", 7) == 0) {
+		v = conf_line(a[0]);
+		return v ? fail(v, "a settings-file line the simulator cannot take: out of its "
+				   "range, or MCS / part / door after the first node") : 0;
+	}
+	if (strcmp(a[0], "kind") == 0 && argc >= 2) {
+		v = conf_kind(argc, a);
+		return v ? fail(v, "kind <name> [link=listen|slot|sleep] [size=octets] [every=s] "
+				   "[qos=0|1] [down=s] [down_size=octets]; 8 kinds, 1500 octets") : 0;
+	}
+	if (strcmp(a[0], "set") == 0 && argc >= 3) {
+		v = conf_set(a[1], a[2]);
+		return v ? fail(v, "set: no such setting, a value out of its range, or mcs / part "
+				   "/ door after the first node") : 0;
+	}
+	if (strcmp(a[0], "power") == 0) {
+		v = conf_power(argc, a);
+		return v ? fail(v, "power [tx_ma=] [rx_ma=] [floor_on_ua=] [floor_off_ua=] "
+				   "[wake_ms=] [wake_ma=] [battery_mah=]") : 0;
+	}
 	if (strcmp(a[0], "node") == 0 && argc >= 4) {
-		v = net_add(a[1], mm(a[2]), mm(a[3]), argc > 4 && strcmp(a[4], "sink") == 0,
-			    argc > 4 && strcmp(a[4], "sleepy") == 0);
+		bool sink = argc > 4 && strcmp(a[4], "sink") == 0;
+		int kind = argc > 4 && !sink ? conf_kind_find(a[4]) : 0;
+
+		if (kind < 0) {
+			return fail(-ENOENT, "node: no kind of that name (define it with `kind`)");
+		}
+		v = net_add(a[1], mm(a[2]), mm(a[3]), sink, kind);
 		return v ? fail(v, "node: a new name, at most 11 characters; one sink; 64 nodes") : 0;
+	}
+	if (strcmp(a[0], "mark") == 0) {
+		meas_mark();
+		return 0;
+	}
+	if (strcmp(a[0], "report") == 0) {
+		report_all();
+		return 0;
+	}
+	if (strcmp(a[0], "expect") == 0) {
+		v = report_expect(argc, a);
+		return v == -EINVAL ? fail(v, "expect <delivered_pm|lat_p95|lat_max|linked|unlinked|"
+					      "up_s|lost|problems|hints|routers|deepest> <>=|<=|==> "
+					      "<number>") : v;
+	}
+	if (strcmp(a[0], "jam") == 0 && argc >= 3) {
+		const struct onrp_sim_interferer j = {
+			.carrier = (uint16_t)strtoul(a[1], NULL, 0),
+			.power_q1 = (int16_t)(2 * strtol(a[2], NULL, 0)),
+		};
+
+		v = onrp_sim_interferer_add(&eng.w, &j);
+		return v < 0 ? fail(v, "jam <channel> <dBm at every node>: at most 16") : 0;
+	}
+	if (strcmp(a[0], "unjam") == 0) {
+		onrp_sim_interferers_clear(&eng.w);
+		return 0;
 	}
 	if (strcmp(a[0], "start") == 0) {
 		return net_start();
@@ -72,7 +130,8 @@ static int run(int argc, char **a)
 		return 0;
 	}
 	if (strcmp(a[0], "pace") == 0 && argc >= 2 && strtoul(a[1], NULL, 0) > 0) {
-		eng.pace_ms = (uint32_t)strtoul(a[1], NULL, 0) * 1000U;
+		/* The built-in kinds' report period. */
+		eng.kind[0].every_ms = eng.kind[1].every_ms = (uint32_t)strtoul(a[1], NULL, 0) * 1000U;
 		return 0;
 	}
 	if ((strcmp(a[0], "radio") == 0 || strcmp(a[0], "log") == 0) && argc >= 2 &&
@@ -82,6 +141,10 @@ static int run(int argc, char **a)
 	}
 	if (argc >= 2 && nd == NULL) {
 		return fail(-ENOENT, "no node of that name");
+	}
+	if (strcmp(a[0], "status") == 0) {
+		net_status(nd);
+		return 0;
 	}
 	if ((strcmp(a[0], "on") == 0 || strcmp(a[0], "off") == 0) && argc >= 2) {
 		return net_power(nd, a[0][1] == 'n');

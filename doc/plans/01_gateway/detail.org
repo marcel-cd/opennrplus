@@ -623,18 +623,51 @@ same scenario from the command line.
   - Found with it and fixed in the stack: a parent asked the same child to
     route for ever although it refused, and never the next one
 
-*** 9.2 The simulator's web app
-One screen: the network on a map, time like a video player, a panel for
-what is selected. Friendlier than the simulators of other stacks: no
-windows to arrange, no firmware to compile.
+*** 9.2 A developer's own network, traffic and settings; results and advice
+The simulator's job is to help a developer set a system up correctly: they
+describe their network, traffic and settings, run it, and read whether it
+works and what to change. In the engine, so the command line and the web
+app give the same answers.
 
-- Done when :: someone who has never seen the stack opens the page, sees a
-  network run, switches a router off and sees it heal; for the same run the
-  radio view shows a node's slots, what it sent and received, and its MAC
-  log; a scenario is passed on as a link.
-- Proposed :: 2026-12-07, shown as a clickable mockup; to be confirmed
-  - Examples first: a network runs when the page opens; changes are made on
-    the map (drag, switch off, make it sleep, send a message).
-  - Events in plain words; the numbers that matter as small figures.
-  - One switch, Network / Radio, for the two kinds of users.
-  - The developer UI's look (=cloud/frontend=), so both read as one product.
+- Done when :: from a scenario file a developer gets, for their own
+  nodes, traffic and settings file: the time until the network is up,
+  delivery and latency per node, routers and hops, the load of each router
+  and channel, each node's radio on-time and a rough current; the same
+  after a fault they scripted; findings in plain words that name what to
+  change; limits that make a run pass or fail.
+- Decided :: 2026-12-07
+  - What matters, in this order: the developer's own network, own traffic,
+    the real settings file, numbers back, faults on purpose.
+  - Advice, not only numbers: each finding says what to change.
+  - A current estimate per node from its radio on-time: rough, with the
+    measured floors (=doc/node/power.org=) as defaults the developer can
+    change.
+  - Built-in apps with traffic the developer sets; their own app code in
+    the simulator is not part of it.
+- Result :: 2026-12-07, =doc/simulator/engine.org=
+  - =warehouse.sim= with the firmware's settings file: 26 nodes, 45 min in
+    1 s; up after 158 s, 1320 of 1320 reports, 95 % within 1.6 s; a router
+    off for 5 min: nothing lost; its limits met
+  - A tag that sleeps: radio on 0.5 s in 30 min; about 2.0 mA with the
+    radio left activated, 0.46 mA switched off between exchanges
+  - Sensors by random access against slots: a third of their sends without
+    an answer against none
+  - A bad setup is told: the node out of reach by name, the crowded random
+    access; its limits fail and the program's exit code says so
+- Open :: in the stack, not the simulator: with a dozen always-listening
+  nodes in one cell, a third to a half of their random-access sends get no
+  answer (nothing is lost; they repeat) — also when all hear each other
+
+*** 9.3 The simulator's web app: set up, run, results
+A workbench, not a demo: set up (nodes on a map and in a table, traffic,
+settings, faults), run, results (the numbers and findings of 9.2 first; the
+tree, a table per node, a node's timeline and log to dig in), two runs side
+by side.
+
+- Done when :: a developer sets up their network in the page, runs it and
+  reads the same results as from the command line; a scenario is passed on
+  as a link or a file.
+- Decided :: 2026-12-07
+  - A web app with the engine as WebAssembly; the developer UI's look.
+  - The first mockup (an animated mesh to play with) was dropped: it showed
+    the mesh and answered no developer's question.

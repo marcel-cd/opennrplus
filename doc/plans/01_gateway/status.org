@@ -87,4 +87,5 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 
 ** 9 Simulator
 - [X] 9.1 The simulator as a program of its own, in the browser
-- [ ] 9.2 The simulator's web app
+- [X] 9.2 A developer's own network, traffic and settings; results and advice
+- [ ] 9.3 The simulator's web app: set up, run, results

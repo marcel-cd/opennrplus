@@ -139,4 +139,7 @@ Two functions for a simulator's user interface (=simulator/engine/=,
 =doc/simulator/engine.org=): =onrp_sim_node_move()= moves a node, the path
 loss follows; =onrp_sim_air_watch()= reports every transmission and every
 reception as it happens. The watcher changes nothing: the run and its trace
-hash are the same with and without it.
+hash are the same with and without it. =onrp_sim_node_radio()= gives how
+long a node's radio transmitted and received and how often it came on (what
+a current estimate starts from); =onrp_sim_interferers_clear()= frees a
+jammed channel again.

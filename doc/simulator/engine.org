@@ -16,59 +16,146 @@ make test     # the examples do what their stories say
 build/onrp-sim scenarios/hall30.sim
 #+end_src
 
-A scenario is a text file of commands. Three come with it:
+A scenario is a text file of commands. Four come with it:
 
 - =line5.sim= :: a line of 5 in a building; the last node is five hops from
   the gateway
 - =hall30.sim= :: 30 nodes in a hall of 100 m by 60 m, six of them sleeping
 - =router-dies.sim= :: a router is switched off, the nodes behind it find
   another way (23 s), nothing is lost
+- =warehouse.sim= :: a developer's own system with its traffic, the
+  firmware's settings, a fault and limits (below)
 
 Speed: 300 s of the hall with 31 nodes take 0.24 s on the PC and 0.57 s in
 WebAssembly — more than 500 times real time.
 
-** Commands
-One per line; names up to 11 characters; distances in metres.
+** A developer's own system
+What the simulator is for (plan 9.2): describe your network, your traffic
+and your settings, run it, and read whether it works and what to change.
+=scenarios/warehouse.sim= is such a system — 18 sensors on mains and 8 tags
+that sleep in a warehouse — run behind the firmware's settings file:
 
-- =reset [seed] [fading_db] [exp]= :: an empty world. =exp= is ten times
+#+begin_src sh
+build/onrp-sim ../../firmware/conf/dev.conf scenarios/warehouse.sim
+#+end_src
+
+45 minutes of it take one second. It answers, per run:
+
+- how long until every node has its way to the gateway (here 158 s)
+- how many reports arrived and how long they took, per node and in all
+  (1320 of 1320; half within 0.5 s, 95 % within 1.6 s)
+- which nodes route, how deep the tree is, how busy each channel is
+- each node's radio on-time and a rough current (below)
+- the same again after a fault you script (a router off for five minutes:
+  nothing lost)
+- findings in plain words, and whether your limits (=expect=) hold; the
+  program's exit code is 0 only if all hold, so a scenario can run in CI
+
+Findings name what to change. A =problem= is something that does not work,
+a =hint= something to know before it becomes one:
+
+- nodes without a way to the gateway
+- reports lost on the way; a router that dropped what it should pass on
+- a node's own buffers full (its link takes messages more slowly than
+  they come)
+- links at the edge of their reach
+- random access crowded: nodes that send without a slot get no answer
+- many transmissions per block; many nodes behind one router
+- slow reports; messages from the backend that reach a sleeping node late
+- the gateway's radio without room for confirmed messages
+- a channel on air more than 30 % of the time; a network slow to form
+
+** The current estimate
+Per node, from its radio's on-time in the run: the time it transmits and
+receives times what the radio draws then, plus what it draws in between —
+once with the radio left activated between its exchanges (as the firmware
+does today), once switched off between them, with what waking it costs
+added per wake-up. With =battery_mah= set, the days a battery lasts.
+
+It is an estimate from a model, not a measurement: good for comparing two
+set-ups (a tag that reports every 60 s against every 10 s), not for a data
+sheet. The defaults are the floors measured (=doc/node/power.org=) and the
+datasheet's currents at full power; =power= changes them.
+
+- =tx_ma= 235, =rx_ma= 47 :: while transmitting, while receiving
+- =floor_on_ua= 2000 :: between, the radio left activated
+- =floor_off_ua= 2 :: between, the radio switched off
+- =wake_ms= 60, =wake_ma= 37 :: switching it on again
+- =battery_mah= 0 :: no lifetime
+
+** Commands
+One per line; names up to 11 characters; distances in metres. Lines of a
+settings file (=CONFIG_ONRP_...=) are commands too: the network's MCS, part
+length, door and the initial values of its runtime settings are taken, the
+rest is not the simulator's.
+
+- =reset [seed] [fading_db] [exp]= :: everything anew. =exp= is ten times
   the path-loss exponent: 30 open ground (a link carries about 250 m), 45
   a building with walls (about 40 m)
-- =node <name> <x> <y> [sink|sleepy]= :: a node. =sink=: the gateway's
-  radio. =sleepy=: it sleeps between its slots (one every 2.5 s, listening
-  every 10 s) and routes for nobody
+- =world [seed] [fading_db] [exp]= :: the same world settings, keeping the
+  settings and kinds given before; before the first node
+- =set <key> <value>= :: a setting: =mcs=, =part=, =door= (before the first
+  node) or a runtime key of the stack (=mesh.orphan_hold_s=,
+  =airtime.battery.listen_every=, ...)
+- =kind <name> [link=listen|slot|sleep] [size=] [every=] [qos=0|1] [down=] [down_size=]= ::
+  a kind of node: its link — always listening and sending by random access,
+  a slot every second, or sleeping with a slot every 2.5 s — its report
+  (octets, period in s, confirmed or not) and a message from the backend
+  to each such node (period in s, octets)
+- =node <name> <x> <y> [sink|<kind>]= :: a node; =sink= the gateway's radio
 - =start= :: every node on; a node added later starts at once
 - =run <ms>= :: simulated time
 - =off <name>=, =on <name>= :: its power
 - =move <name> <x> <y>= ::
 - =sleepy <name> on|off= :: it associates anew with the other kind of link
+- =jam <channel> <dBm>=, =unjam= :: an interferer on a channel, heard by
+  every node at that level; all of them off
 - =send <from> <to> <octets> [q1]= :: one message, a node to =backend= or
   the sink to a node, up to 1500 octets; =q1=: confirmed by the far end
-- =pace <s>= :: how often every node reports (default 10)
-- =radio on|off= :: every transmission and reception as an event
-- =log on|off= :: the MAC's log lines as events
-- =state= :: one line per node and one for the network
+- =mark= :: the measurement starts here (after the network formed, before
+  a fault)
+- =report= :: the results since the mark
+- =expect <what> <>=|<=|==> <number>= :: a limit: =delivered_pm= (per
+  mille), =lat_p95=, =lat_max= (ms), =linked=, =unlinked=, =up_s=, =lost=,
+  =problems=, =hints=, =routers=, =deepest=
+- =power key=value ...= :: what the current estimate assumes
+- =state= :: one line per node and one for the network, as it stands
+- =status <name>= :: its MAC status, in the words =mac status= prints on a
+  board
+- =radio on|off=, =log on|off= :: every transmission and reception, the
+  MAC's log lines, as events
+- =pace <s>= :: the report period of the built-in kinds =node= and =sleepy=
 
 ** Events
-JSON objects, one per line, each with =ev= and the world time =t= in ms.
+JSON objects, one per line; those that happen at a time carry =t= in ms.
 
 - =link= :: =node=, =up=, =after= (ms since it was switched on or lost its
   link)
-- =parent= :: =node=, =parent=, =ch= (the parent's channel), =rssi= (dBm),
-  =cost=
-- =role= :: =node=, =router= (it routes for others, or gave that up)
-- =data= :: a report at the sink: =from=, =hops=, =lat= (ms on its way),
-  =len=
-- =msg= :: a message of =send= arrived: =node=, =from=, =len=, =hops=, =lat=,
-  =qos=
-- =sent= :: what became of a =send=: =node=, =ok=
-- =air= :: with =radio on=: =k= (=tx=, =rx=, =rx_err=), =node=, =peer=, =t0= and
+- =parent= :: =node=, =parent=, =ch=, =rssi= (dBm), =cost=
+- =role= :: =node=, =router=
+- =data= :: a report at the sink or a message from the backend at a node:
+  =node=, =from=, =hops=, =lat= (ms on its way), =len=, =qos=
+- =msg=, =sent= :: a message of =send= arrived; what became of it
+- =summary= :: of =report=: =nodes=, =linked=, =up_s=, =routers=, =deepest=,
+  =sent=, =delivered=, =lost=, =delivered_pm=, =lat_p50=, =lat_p95=, =lat_max=,
+  =problems=, =hints=
+- =result= :: of =report=, per node: its place in the tree (=hops=, =parent=,
+  =rssi=, =mcs=, =router=, =children=), its link's history (=first_link_s=,
+  =link_losses=, =unlinked_s=), its reports (=sent=, =got=, =lost=, =refused=,
+  =lat_p50=, =lat_p95=, =lat_max=), the backend's messages (=dl_sent=,
+  =dl_got=, =dl_refused=, =dl_lat_avg=, =dl_lat_max=), its radio (=tries_x10=:
+  transmissions per block times ten; =ra=, =ra_noresp=: sends by random
+  access and those without an answer; =tx_ms=, =rx_ms=, =wakes=), what it
+  passed on (=fwd=, =fwd_lost=) and its current (=ua_on=, =ua_off= in µA,
+  =days_on=, =days_off=)
+- =channel= :: of =report=: =ch=, =busy_pm= (on air, per mille)
+- =finding= :: of =report=: =level= (=problem=, =hint=), =s=
+- =expect= :: =what=, =op=, =limit=, =value=, =ok=
+- =node=, =net= :: of =state=
+- =status= :: of =status=: =node=, =s=
+- =air= :: with =radio on=: =k= (=tx=, =rx=, =rx_err=), =node=, =peer=, =t0=,
   =t1= (µs), =ch=, =beacon=, =len=, =rssi=
 - =log= :: with =log on=: =node=, =s=
-- =node= :: its state: position (mm), =on=, =sink=, =sleepy=, =linked=,
-  =router=, =parent=, =ch=, =rssi=, =mcs=, =children=, reports =sent= / =got= at the
-  sink / =lost=, =fwd= (passed on for others)
-- =net= :: =nodes=, =linked=, =routers=, reports =delivered= and =lost=,
-  =dropped= (events that did not fit the output buffer)
 - =err= :: =s=: why a command was refused
 
 ** In a web page

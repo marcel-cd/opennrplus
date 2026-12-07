@@ -102,6 +102,8 @@ int16_t onrp_sim_link_loss(const struct onrp_sim *w, int a, int b);
  * <onrp/sim/state.h>): RSSI-1, LBT and receptions on its carrier see
  * it; up to SIM_MAX_INTERF. Returns its index, -ENOMEM or -EINVAL. */
 int onrp_sim_interferer_add(struct onrp_sim *w, const struct onrp_sim_interferer *i);
+/* Every interferer off (a jammed channel is free again). */
+void onrp_sim_interferers_clear(struct onrp_sim *w);
 
 /* Fault injection: the payload of the next n transmissions of `node`
  * fails at every receiver (CRC error, the header still decodes): a HARQ
@@ -153,6 +155,10 @@ int onrp_sim_mac_attach_phy(struct onrp_sim *w, int node, int slot, struct onrp_
 			    struct onrp_phy *phy, const struct onrp_sim_mac_cfg *mc);
 
 /* ---- Trace ---------------------------------------------------------------------- */
+
+/* A node's radio on-time since the world began (struct onrp_sim_radio,
+ * state.h): what an estimate of its current starts from. */
+void onrp_sim_node_radio(const struct onrp_sim *w, int node, struct onrp_sim_radio *r);
 
 /* A watcher of the air: every transmission as it is put on the medium,
  * every reception as it ends at a node (struct onrp_sim_air, state.h). It

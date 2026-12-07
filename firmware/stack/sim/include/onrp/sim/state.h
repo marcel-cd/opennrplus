@@ -50,6 +50,16 @@ struct onrp_sim_air {
 };
 typedef void (*onrp_sim_air_cb_t)(void *user, const struct onrp_sim_air *a);
 
+/* How long a node's radio was on (onrp_sim_node_radio()): transmitting,
+ * with its receiver on (reception windows, RSSI measurements), and how
+ * often it came on after more than ONRP_SIM_WAKE_GAP_MS off. World ticks. */
+#define ONRP_SIM_WAKE_GAP_MS 5U
+struct onrp_sim_radio {
+	uint64_t tx_ticks;
+	uint64_t rx_ticks;
+	uint32_t wakes;
+};
+
 /* A background interferer on one carrier (not a node): heard at every
  * node with the same level, on for `on` ticks of every `period` from
  * `phase` (period 0: always on). World time. */
@@ -181,6 +191,8 @@ struct sim_node {
 	/* MAC instances hosted on this node (onrp_sim_mac_attach*()) */
 	struct sim_host host[SIM_MAX_HOSTS];
 	uint64_t rng;
+	struct onrp_sim_radio radio; /* its on-time (sim_ops.c) */
+	uint64_t radio_off_at;       /* its last operation ended */
 };
 
 struct onrp_sim {

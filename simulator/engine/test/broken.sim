@@ -1,0 +1,24 @@
+# A system set up badly, for the tests: one node out of everyone's reach,
+# and sensors by random access crowding the gateway's cell.
+world 5 0 45
+kind sensor link=listen size=24 every=5
+node gw 0 0 sink
+node far 150 0 sensor
+node a 10 0 sensor
+node b 10 8 sensor
+node c 10 -8 sensor
+node d 18 4 sensor
+node e 18 -4 sensor
+node f 6 14 sensor
+node g 6 -14 sensor
+node h 20 12 sensor
+node i 20 -12 sensor
+node j 14 16 sensor
+node k 14 -16 sensor
+start
+run 300000
+mark
+run 600000
+report
+expect unlinked == 0
+expect problems == 0

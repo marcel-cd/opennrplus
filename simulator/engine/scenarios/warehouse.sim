@@ -1,0 +1,53 @@
+# A developer's own system: a warehouse of 80 m by 50 m with walls, the
+# gateway at the office end. 18 mains-powered sensors report 24 octets
+# every 30 s; 8 tags that sleep report 16 octets every 60 s (confirmed)
+# and get a 20-octet message from the backend every 5 minutes.
+#
+# Its settings are the firmware's: run it behind the settings file,
+#   build/onrp-sim ../../firmware/conf/dev.conf scenarios/warehouse.sim
+world 21 0 45
+kind sensor link=slot size=24 every=30
+kind tag link=sleep size=16 every=60 qos=1 down=300 down_size=20
+power battery_mah=2600
+node gw 2 25 sink
+node s1 14 8 sensor
+node s2 14 25 sensor
+node s3 14 42 sensor
+node s4 28 12 sensor
+node s5 28 38 sensor
+node s6 40 6 sensor
+node s7 40 25 sensor
+node s8 40 44 sensor
+node s9 52 14 sensor
+node s10 52 36 sensor
+node s11 64 6 sensor
+node s12 64 25 sensor
+node s13 64 44 sensor
+node s14 74 16 sensor
+node s15 74 34 sensor
+node s16 20 30 sensor
+node s17 46 30 sensor
+node s18 58 20 sensor
+node t1 10 16 tag
+node t2 24 22 tag
+node t3 34 32 tag
+node t4 44 16 tag
+node t5 56 40 tag
+node t6 62 12 tag
+node t7 70 26 tag
+node t8 78 44 tag
+start
+# Let it form, then measure half an hour of normal work.
+run 600000
+mark
+run 1800000
+report
+expect unlinked == 0
+expect delivered_pm >= 990
+expect problems == 0
+# A fault on purpose: the busiest router fails for five minutes.
+mark
+off s7
+run 300000
+report
+on s7
