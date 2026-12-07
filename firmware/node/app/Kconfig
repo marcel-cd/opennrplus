@@ -101,6 +101,14 @@ endchoice
 config ADXL367_INACTIVITY_DETECTION_MODE
 	default n
 
+config ONRP_NODE_OUTBOX_SIZE
+	int "Events kept until the backend confirmed them"
+	default 16
+	range 2 64
+	help
+	  The events' outbox (plan 01 4.5f, rule Q1): a ring in flash; a
+	  full one drops its oldest event, counted and reported.
+
 endif
 
 config ONRP_NODE_FLOOR

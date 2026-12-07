@@ -59,6 +59,8 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_hold.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_claim.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_move.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_chmove.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_chmove.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_route.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_ask.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_lost.c

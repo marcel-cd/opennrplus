@@ -108,8 +108,8 @@ static bool both_ways(const char *step)
 	static const uint8_t up[] = "up", down[] = "down";
 	unsigned int s = at_sink, l = at_leaf;
 
-	zassert_true(onrp_node_send(&leaf, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, up, 2) > 0);
-	zassert_true(onrp_node_send(&sink, LEAF_ID, ONRP_CVG_EP_APP, down, 4) > 0);
+	zassert_true(onrp_node_send(&leaf, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, up, 2) > 0);
+	zassert_true(onrp_node_send(&sink, LEAF_ID, ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, down, 4) > 0);
 	onrp_sim_run_for(&w, MS(12000));
 	TC_PRINT("%s: up %s, down %s\n", step, at_sink > s ? "yes" : "NO",
 		 at_leaf > l ? "yes" : "NO");

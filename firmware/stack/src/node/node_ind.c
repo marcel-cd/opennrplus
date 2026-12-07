@@ -29,6 +29,44 @@
 
 #include "node_priv.h"
 
+/* QoS 1 (rule Q1): what the data service's ARQ finished to the sent hook,
+ * and its next wake-up from the MAC — after every indication and send. */
+void node_arq(struct onrp_node *n)
+{
+	struct onrp_mac *m = n->pt != NULL ? n->pt : n->ft;
+	struct onrp_net_tx done;
+	uint64_t due;
+
+	if (m == NULL) {
+		return;
+	}
+	while (onrp_net_arq_poll(&n->net, &done) == 1) {
+		struct onrp_node_evt e = {.type = ONRP_NODE_EVT_SENT};
+
+		e.sent.handle = (int)done.handle;
+		e.sent.delivered = done.delivered;
+		node_post(n, &e);
+	}
+	due = onrp_net_arq_due_us(&n->net);
+	if (due != n->arq_due) {
+		n->arq_due = due;
+		onrp_mac_wake_at(m, due * ONRP_PHY_TICKS_PER_MS / 1000U);
+	}
+}
+
+/* The app's endpoint behind the one a message travelled on, and its QoS. */
+static uint16_t app_ep(const struct onrp_node *n, uint16_t wire, uint8_t *qos)
+{
+	*qos = ONRP_NODE_QOS_0;
+	for (uint8_t i = 0; i < n->cfg.n_endpoints; i++) {
+		if (n->cfg.endpoints[i].ep_q1 == wire && wire != 0U) {
+			*qos = ONRP_NODE_QOS_1;
+			return n->cfg.endpoints[i].ep;
+		}
+	}
+	return wire;
+}
+
 static void data(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_mac_data_rx *d)
 {
 	struct onrp_net_rx rx;
@@ -37,9 +75,10 @@ static void data(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_ma
 
 	if (r == 0 && rx.len <= sizeof(e.buf)) {
 		e.type = ONRP_NODE_EVT_DATA;
-		e.msg = (struct onrp_node_msg){.ep = rx.ep, .from = rx.src, .len = rx.len,
+		e.msg = (struct onrp_node_msg){.from = rx.src, .len = rx.len,
 					       .rssi_dbm = (int16_t)(rx.rssi_2 / 2),
 					       .hops = rx.route.hop_count};
+		e.msg.ep = app_ep(n, rx.ep, &e.msg.qos);
 		memcpy(e.buf, rx.data, rx.len);
 		node_post(n, &e);
 	} else if (r == ONRP_NET_FORWARDED) {
@@ -160,4 +199,5 @@ void onrp_node_mac_ind(struct onrp_node *n, struct onrp_mac *mac, const struct o
 	default:
 		break;
 	}
+	node_arq(n);
 }

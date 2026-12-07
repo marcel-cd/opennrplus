@@ -48,6 +48,9 @@ static struct onrp_net_txq *link_head(struct onrp_net *n, uint32_t peer, bool *b
 			*busy = true;
 			return q;
 		}
+		if (q->arq >= NET_ARQ_WAIT) {
+			continue; /* QoS 1: out, waiting for the far end (net_arq.c) */
+		}
 		if (best == NULL || (int32_t)(q->handle - best->handle) < 0) {
 			best = q;
 		}
@@ -78,10 +81,18 @@ static int push(struct onrp_net *n, struct onrp_mac *mac, struct onrp_net_txq *q
 		return -EAGAIN; /* no path, no router: no such child (as before) */
 	}
 
-	int k = onrp_net_pdu_build(n, q->dst, q->ep, q->cvg_sn, sn,
-				   waited > UINT32_MAX ? UINT32_MAX : (uint32_t)waited, q->sdu,
-				   q->len, q->off, room(mac, q->peer, dl.room), pdu, sizeof(pdu),
-				   &taken);
+	uint32_t delay = waited > UINT32_MAX ? UINT32_MAX : (uint32_t)waited;
+	int k;
+
+	if (q->ctl) { /* ARQ signalling: the CVG PDU as it is */
+		k = net_pdu_build_raw(n, q->dst, q->ep, sn, delay, q->sdu, q->len,
+				      room(mac, q->peer, dl.room), pdu, sizeof(pdu));
+		taken = q->len;
+	} else {
+		k = onrp_net_pdu_build(n, q->dst, q->ep, q->cvg_sn, sn, delay, q->sdu, q->len,
+				       q->off, room(mac, q->peer, dl.room), pdu, sizeof(pdu),
+				       &taken);
+	}
 
 	k = k < 0 || !n->sink ? k : net_dl_finish(n, mac, &dl, !q->pdu_live, pdu, k, sizeof(pdu));
 	if (k < 0) {
@@ -137,7 +148,8 @@ void net_pump(struct onrp_net *n, struct onrp_mac *mac)
 			continue;
 		}
 
-		if (expired(n, mac, q)) {
+		/* QoS 1 waits out its own lifetime (6.2.11, net_arq_mac.c). */
+		if (q->arq == NET_ARQ_NO && expired(n, mac, q)) {
 			q->used = false; /* 5.2.7.2, waiting for a parent */
 			n->stats.expired++;
 			n->stats.lost++;
@@ -147,10 +159,30 @@ void net_pump(struct onrp_net *n, struct onrp_mac *mac)
 		int err = push(n, mac, q);
 
 		if (err && err != -ENOBUFS && err != -EAGAIN) {
+			if (q->arq != NET_ARQ_NO) {
+				q->arq = NET_ARQ_LOST; /* reported (onrp_net_arq_poll()) */
+				continue;
+			}
 			q->used = false;
 			n->stats.lost++;
 		}
 	}
+}
+
+/* A free TX buffer; for a QoS 1 SDU only while another stays free — its
+ * feedback and other traffic must still get out (the window, 6.2.9). */
+static struct onrp_net_txq *buf_take(struct onrp_net *n, bool arq)
+{
+	struct onrp_net_txq *q = NULL;
+	unsigned int n_free = 0;
+
+	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
+		if (!n->tx[i].used) {
+			n_free++;
+			q = q != NULL ? q : &n->tx[i];
+		}
+	}
+	return arq && n_free < 2U ? NULL : q;
 }
 
 int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,
@@ -183,9 +215,7 @@ int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16
 		n->stats.too_long++;
 		return -EMSGSIZE;
 	}
-	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS && q == NULL; i++) {
-		q = n->tx[i].used ? NULL : &n->tx[i];
-	}
+	q = buf_take(n, net_ep_arq(n, ep));
 	if (q == NULL) {
 		return -ENOBUFS;
 	}
@@ -206,16 +236,20 @@ int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16
 	q->len = (uint16_t)len;
 	q->off = q->next = 0;
 	q->segs = q->retx = 0;
+	q->ctl = false;
 	q->in_us = net_now_us(mac);
+	net_arq_begin(n, q, q->in_us); /* QoS 1 on a service type 4 endpoint */
 	if (len != 0) {
 		memcpy(q->sdu, payload, len);
 	}
 	if (link_head(n, q->peer, &busy) == q) {
 		int err = push(n, mac, q);
 
-		if (err && err != -ENOBUFS) {
+		/* QoS 1 waits for a link (its lifetime runs); else -EAGAIN: not
+		 * associated / no such child. */
+		if (err && err != -ENOBUFS && !(err == -EAGAIN && q->arq != NET_ARQ_NO)) {
 			q->used = false;
-			return err; /* -EAGAIN: not associated / no such child */
+			return err;
 		}
 	}
 	/* 6.2.7: the next SDU of the flow one higher. */
@@ -223,56 +257,39 @@ int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16
 	return (int)q->handle;
 }
 
-int onrp_net_on_mac_data(struct onrp_net *n, struct onrp_mac *mac,
-			 const struct onrp_mac_data_rx *d, struct onrp_net_rx *out)
+int net_ctl_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,
+		 const uint8_t *cvg, size_t len)
 {
-	uint64_t now = net_now_us(mac);
-	uint8_t flags = d->pledge ? NET_RX_JOIN : 0U;
-	int err;
+	struct onrp_net_txq *q = buf_take(n, false);
+	bool busy;
 
-	*out = (struct onrp_net_rx){.peer = d->peer_long_id, .rssi_2 = d->rssi_2};
-	/* A router (4.5): a child's uplink goes on to the parent; a downlink
-	 * not its own on to a child (4.5d). The sink: a Route Register or a
-	 * Route Error (4.5d). */
-	if (!n->sink && n->down != NULL && mac == n->down && !d->pledge) {
-		err = net_fwd_rx(n, d->sdu, d->len, now);
-		if (err != -ENOENT) {
-			return err;
+	if (q == NULL) {
+		return -ENOBUFS;
+	}
+	n->tx_seq = n->tx_seq >= 0x7FFFFFFFU ? 1U : n->tx_seq + 1U;
+	q->used = true;
+	q->ctl = true;
+	q->arq = NET_ARQ_NO;
+	q->pdu_live = false;
+	q->mac = mac;
+	q->peer = n->sink || (n->down != NULL && mac == n->down) ? dst : 0U;
+	q->dst = dst;
+	q->handle = n->tx_seq;
+	q->mac_handle = 0;
+	q->ep = ep;
+	q->cvg_sn = 0;
+	q->len = (uint16_t)len;
+	q->off = q->next = 0;
+	q->segs = q->retx = 0;
+	q->in_us = net_now_us(mac);
+	memcpy(q->sdu, cvg, len);
+	if (link_head(n, q->peer, &busy) == q) {
+		int err = push(n, mac, q);
+
+		if (err && err != -ENOBUFS) {
+			q->used = false;
+			return err; /* no way there now */
 		}
 	}
-	/* A router's pledge: its join message, relayed (4.5d-2). */
-	err = net_relay_up(n, mac, d, (uint32_t)(now / 1000U));
-	if (err != -ENOENT) {
-		return err;
-	}
-	if (!n->sink && n->down != NULL && mac == n->up) {
-		err = net_down_rx(n, d->sdu, d->len, now);
-		if (err != -ENOENT) {
-			return err;
-		}
-	}
-	if (n->sink && !d->pledge && net_route_rx(n, mac, d->sdu, d->len) == 0) {
-		return ONRP_NET_FORWARDED; /* taken; nothing for the application */
-	}
-	/* The sink: a router's child sends others' uplinks. */
-	if (n->sink && !d->pledge && onrp_mac_child_routes(mac, d->peer_long_id)) {
-		flags |= NET_RX_ROUTER;
-	}
-	err = net_rx(n, d->peer_long_id, d->sdu, d->len, (uint32_t)(now / 1000U), flags, out);
-	out->rssi_2 = d->rssi_2;
-	if (err == 0) {
-		int r = net_relay_down(n, out); /* an answer for one of its pledges */
-
-		if (r != -ENOENT) {
-			return r;
-		}
-	}
-	return err;
-}
-
-size_t onrp_net_send_one_max(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst,
-			     uint16_t ep)
-{
-	/* The link's MAC SDU: a child's link length decides it (plan 4.6). */
-	return onrp_net_one_pdu_max(n, dst, ep, onrp_mac_data_max_to(mac, dst));
+	return 0;
 }

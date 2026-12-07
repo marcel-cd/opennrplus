@@ -214,9 +214,12 @@ ZTEST(cvg, test_decode_rejects)
 	FAILS(-EBADMSG, 0xC3, 'x');
 	/* A Security IE (5 octets after its header) before the data. */
 	FAILS(-ENOTSUP, 0x04, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x1C, 0x6E, 0x03, 'x');
-	/* An ARQ Poll IE without a length cannot be skipped ... */
-	FAILS(-ENOTSUP, 0x07, 0x00, 0x1C, 0x6E, 0x03, 'x');
-	/* ... with one it is. */
+	/* An IE the codec does not know, without a length, cannot be skipped ... */
+	FAILS(-ENOTSUP, 0x09, 0x00, 0x1C, 0x6E, 0x03, 'x');
+	/* ... an ARQ Poll IE can: 2 octets (6.3.10; plan 4.5f) ... */
+	DECODES(0x1C6E, ONRP_CVG_IE_DATA_TRANSPARENT, "x", 0x07, 0x00, 0x05, 0x00, 0x1C, 0x6E, 0x03,
+		'x');
+	/* ... and anything with a length. */
 	DECODES(0x1C6E, ONRP_CVG_IE_DATA_TRANSPARENT, "x", 0x47, 0x01, 0xAA, 0x00, 0x1C, 0x6E, 0x03,
 		'x');
 	/* No data IE; an EP Mux IE cut short. */

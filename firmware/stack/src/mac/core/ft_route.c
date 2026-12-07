@@ -110,6 +110,9 @@ void mac_ft_route_channels(const struct onrp_mac *mac, struct onrp_mac_route_ie 
 {
 	*r = (struct onrp_mac_route_ie){0};
 	add_ch(r, mac->ft.carrier);
+	if (mac->ft.mv_on) {
+		add_ch(r, mac->ft.mv_carrier); /* where its cell goes (F1) */
+	}
 	if (mac->ft.follow != NULL) {
 		add_ch(r, mac->ft.follow->pt.ft.carrier); /* its parent's */
 	}

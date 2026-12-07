@@ -93,6 +93,12 @@ static int content(struct onrp_mac_pdu_builder *b, const struct mac_dpdu_tx *in,
 	if (err == 0 && in->alloc != NULL) {
 		err = onrp_mac_pdu_add(b, in->alloc);
 	}
+	if (err == 0 && in->cb != NULL) {
+		err = onrp_mac_pdu_add(b, in->cb);
+		if (err == 0 && in->cb_rach != NULL) {
+			err = onrp_mac_pdu_add(b, in->cb_rach);
+		}
+	}
 	if (err == 0 && in->mem_full) {
 		/* -4 6.4.3.13: memory full, for how long unknown (11). */
 		const struct onrp_mac_ie_val v = {

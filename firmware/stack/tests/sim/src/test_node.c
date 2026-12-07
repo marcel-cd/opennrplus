@@ -189,12 +189,12 @@ ZTEST(node, test_hooks_and_messages)
 	zassert_equal(s_sink.child, MEMBER_ID);
 
 	/* Up, rewritten by before_send; down to the member. */
-	zassert_true(onrp_node_send(&member, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, up, 2) > 0);
+	zassert_true(onrp_node_send(&member, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, up, 2) > 0);
 	onrp_sim_run_for(&w, MS(3000));
 	zassert_equal(s_sink.got_from, MEMBER_ID);
 	zassert_mem_equal(s_sink.got, "changed", 8);
 	zassert_true(s_member.sent_ok && s_member.sent_handle > 0);
-	zassert_true(onrp_node_send(&sink, MEMBER_ID, ONRP_CVG_EP_APP, up, 2) > 0);
+	zassert_true(onrp_node_send(&sink, MEMBER_ID, ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, up, 2) > 0);
 	onrp_sim_run_for(&w, MS(3000));
 	zassert_equal(s_member.got_from, ONRP_NODE_BACKEND);
 	zassert_mem_equal(s_member.got, "changed", 8);
@@ -203,7 +203,7 @@ ZTEST(node, test_hooks_and_messages)
 
 	/* Refused by the app. */
 	s_member.refuse_send = true;
-	zassert_equal(onrp_node_send(&member, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, up, 2), -EPERM);
+	zassert_equal(onrp_node_send(&member, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, up, 2), -EPERM);
 
 	/* Stop: stopped, the link off; no new identity while running. */
 	zassert_equal(onrp_node_identity_set(&sink, 0x300, 0), -EBUSY);

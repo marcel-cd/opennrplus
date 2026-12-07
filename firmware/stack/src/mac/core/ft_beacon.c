@@ -34,13 +34,15 @@
 #include "assoc_priv.h"
 
 
-static void cluster_beacon(const struct onrp_mac *mac, uint32_t f, struct onrp_mac_ie_val *v)
+void mac_ft_cb_ie(const struct onrp_mac *mac, uint32_t f, uint32_t off_us,
+		  struct onrp_mac_ie_val *v)
 {
 	*v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_CLUSTER_BEACON};
 	/* SFN = frame number mod 256 (8-bit field; the wrap is implied,
 	 * digest 9.6). No Clusters Max TX Power: then the beacon's PLCF TX
 	 * power is the maximum (5.1.6), which is radio.tx_power_dbm. No
-	 * Frame Offset (slot 0), Next Channel or Time to next: the next
+	 * Frame Offset (slot 0). Next Channel and Time to next only while a
+	 * channel change is announced (rule F1, ft_chmove.c): else the next
 	 * Cluster Beacon follows the period signalled here (ft.c). */
 	v->cb.sfn = (uint8_t)f;
 	v->cb.nb_period = mac->par.nb_period_code;
@@ -48,12 +50,13 @@ static void cluster_beacon(const struct onrp_mac *mac, uint32_t f, struct onrp_m
 	v->cb.count_to_trigger = mac->par.count_to_trigger_code;
 	v->cb.rel_quality = mac->par.rel_quality_code;
 	v->cb.min_quality = mac->par.min_quality_code;
+	(void)mac_ft_chmove_ie(mac, f, off_us, &v->cb);
 }
 
 /* The door (doc/stack/mac.org, frame map): every rach.every_frames frames
  * from frame door_phase (a router's from its plan, T3), the announced part
  * of the door area. */
-static void rach(const struct onrp_mac *mac, uint32_t f, struct onrp_mac_ie_val *v)
+void mac_ft_rach_ie(const struct onrp_mac *mac, uint32_t f, struct onrp_mac_ie_val *v)
 {
 	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
 	uint32_t every = mac->cfg.rach.every_frames;
@@ -92,7 +95,8 @@ static void network_beacon(const struct onrp_mac *mac, uint32_t f, struct onrp_m
 	*v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_NETWORK_BEACON};
 	v->nb.nb_period = mac->par.nb_period_code;
 	v->nb.cb_period = mac->par.cb_period_code;
-	v->nb.next_cluster_channel = mac->ft.carrier; /* the cluster stays here */
+	/* Where that Cluster Beacon is: here, or after a channel change (F1). */
+	v->nb.next_cluster_channel = mac_ft_carrier(mac, mac->ft.next_cb);
 	/* From the start of this packet (= frame f) to the next Cluster
 	 * Beacon (6.4.2.2); frames are 10 ms. */
 	v->nb.time_to_next_us = (mac->ft.next_cb - f) * 10000U;
@@ -115,10 +119,10 @@ static int build(const struct onrp_mac *mac, uint8_t kind, uint32_t f, uint32_t 
 	int err = onrp_mac_pdu_begin(&b, buf, cap, &h);
 
 	if (err >= 0 && kind == ONRP_MAC_BEACON_CLUSTER) {
-		cluster_beacon(mac, f, &v);
+		mac_ft_cb_ie(mac, f, 0, &v);
 		err = onrp_mac_pdu_add(&b, &v);
 		if (err >= 0) {
-			rach(mac, f, &v);
+			mac_ft_rach_ie(mac, f, &v);
 			err = onrp_mac_pdu_add(&b, &v);
 		}
 	} else if (err >= 0) {

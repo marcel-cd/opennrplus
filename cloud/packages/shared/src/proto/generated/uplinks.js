@@ -878,6 +878,8 @@ export const onrp = $root.onrp = (() => {
              * @property {number|null} [batteryMv] OnrpSensorReport batteryMv
              * @property {boolean|null} [charging] OnrpSensorReport charging
              * @property {number|null} [uptimeS] OnrpSensorReport uptimeS
+             * @property {number|null} [outboxPending] OnrpSensorReport outboxPending
+             * @property {number|null} [outboxLost] OnrpSensorReport outboxLost
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -965,6 +967,22 @@ export const onrp = $root.onrp = (() => {
              */
             OnrpSensorReport.prototype.uptimeS = 0;
 
+            /**
+             * OnrpSensorReport outboxPending.
+             * @member {number|null|undefined} outboxPending
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @instance
+             */
+            OnrpSensorReport.prototype.outboxPending = null;
+
+            /**
+             * OnrpSensorReport outboxLost.
+             * @member {number|null|undefined} outboxLost
+             * @memberof onrp.mesh.OnrpSensorReport
+             * @instance
+             */
+            OnrpSensorReport.prototype.outboxLost = null;
+
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
@@ -1001,6 +1019,18 @@ export const onrp = $root.onrp = (() => {
             // Virtual OneOf for proto3 optional field
             $Object.defineProperty(OnrpSensorReport.prototype, "_charging", {
                 get: $util.oneOfGetter($oneOfFields = ["charging"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            $Object.defineProperty(OnrpSensorReport.prototype, "_outboxPending", {
+                get: $util.oneOfGetter($oneOfFields = ["outboxPending"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            $Object.defineProperty(OnrpSensorReport.prototype, "_outboxLost", {
+                get: $util.oneOfGetter($oneOfFields = ["outboxLost"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -1050,6 +1080,10 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 6, wireType 0 =*/48).bool(message.charging);
                 if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS") && message.uptimeS !== 0)
                     writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.uptimeS);
+                if (message.outboxPending != null && $Object.hasOwnProperty.call(message, "outboxPending"))
+                    writer.uint32(/* id 8, wireType 0 =*/64).uint32(message.outboxPending);
+                if (message.outboxLost != null && $Object.hasOwnProperty.call(message, "outboxLost"))
+                    writer.uint32(/* id 9, wireType 0 =*/72).uint32(message.outboxLost);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -1158,6 +1192,20 @@ export const onrp = $root.onrp = (() => {
                                 delete message.uptimeS;
                             continue;
                         }
+                    case 8: {
+                            if (wireType !== 0)
+                                break;
+                            message.outboxPending = reader.uint32();
+                            message._outboxPending = "outboxPending";
+                            continue;
+                        }
+                    case 9: {
+                            if (wireType !== 0)
+                                break;
+                            message.outboxLost = reader.uint32();
+                            message._outboxLost = "outboxLost";
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -1240,6 +1288,16 @@ export const onrp = $root.onrp = (() => {
                 if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS"))
                     if (!$util.isInteger(message.uptimeS))
                         return "uptimeS: integer expected";
+                if (message.outboxPending != null && $Object.hasOwnProperty.call(message, "outboxPending")) {
+                    properties._outboxPending = 1;
+                    if (!$util.isInteger(message.outboxPending))
+                        return "outboxPending: integer expected";
+                }
+                if (message.outboxLost != null && $Object.hasOwnProperty.call(message, "outboxLost")) {
+                    properties._outboxLost = 1;
+                    if (!$util.isInteger(message.outboxLost))
+                        return "outboxLost: integer expected";
+                }
                 return null;
             };
 
@@ -1276,6 +1334,10 @@ export const onrp = $root.onrp = (() => {
                 if (object.uptimeS != null)
                     if ($Number(object.uptimeS) !== 0)
                         message.uptimeS = object.uptimeS >>> 0;
+                if (object.outboxPending != null)
+                    message.outboxPending = object.outboxPending >>> 0;
+                if (object.outboxLost != null)
+                    message.outboxLost = object.outboxLost >>> 0;
                 return message;
             };
 
@@ -1312,6 +1374,10 @@ export const onrp = $root.onrp = (() => {
                     object.charging = message.charging;
                 if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS"))
                     object.uptimeS = message.uptimeS;
+                if (message.outboxPending != null && $Object.hasOwnProperty.call(message, "outboxPending"))
+                    object.outboxPending = message.outboxPending;
+                if (message.outboxLost != null && $Object.hasOwnProperty.call(message, "outboxLost"))
+                    object.outboxLost = message.outboxLost;
                 return object;
             };
 
@@ -1350,6 +1416,9 @@ export const onrp = $root.onrp = (() => {
              * @typedef {Object} onrp.mesh.OnrpNodeEvent.$Properties
              * @property {onrp.mesh.OnrpNodeEvent.Kind|null} [kind] OnrpNodeEvent kind
              * @property {number|null} [uptimeS] OnrpNodeEvent uptimeS
+             * @property {number|null} [outboxEpoch] OnrpNodeEvent outboxEpoch
+             * @property {number|null} [seq] OnrpNodeEvent seq
+             * @property {number|null} [ageS] OnrpNodeEvent ageS
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -1398,6 +1467,39 @@ export const onrp = $root.onrp = (() => {
             OnrpNodeEvent.prototype.uptimeS = 0;
 
             /**
+             * OnrpNodeEvent outboxEpoch.
+             * @member {number} outboxEpoch
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @instance
+             */
+            OnrpNodeEvent.prototype.outboxEpoch = 0;
+
+            /**
+             * OnrpNodeEvent seq.
+             * @member {number} seq
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @instance
+             */
+            OnrpNodeEvent.prototype.seq = 0;
+
+            /**
+             * OnrpNodeEvent ageS.
+             * @member {number|null|undefined} ageS
+             * @memberof onrp.mesh.OnrpNodeEvent
+             * @instance
+             */
+            OnrpNodeEvent.prototype.ageS = null;
+
+            // OneOf field names bound to virtual getters and setters
+            let $oneOfFields;
+
+            // Virtual OneOf for proto3 optional field
+            $Object.defineProperty(OnrpNodeEvent.prototype, "_ageS", {
+                get: $util.oneOfGetter($oneOfFields = ["ageS"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            /**
              * Creates a new OnrpNodeEvent instance using the specified properties.
              * @function create
              * @memberof onrp.mesh.OnrpNodeEvent
@@ -1433,6 +1535,12 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 1, wireType 0 =*/8).int32(message.kind);
                 if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS") && message.uptimeS !== 0)
                     writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.uptimeS);
+                if (message.outboxEpoch != null && $Object.hasOwnProperty.call(message, "outboxEpoch") && message.outboxEpoch !== 0)
+                    writer.uint32(/* id 3, wireType 5 =*/29).fixed32(message.outboxEpoch);
+                if (message.seq != null && $Object.hasOwnProperty.call(message, "seq") && message.seq !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.seq);
+                if (message.ageS != null && $Object.hasOwnProperty.call(message, "ageS"))
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.ageS);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -1508,6 +1616,31 @@ export const onrp = $root.onrp = (() => {
                                 delete message.uptimeS;
                             continue;
                         }
+                    case 3: {
+                            if (wireType !== 5)
+                                break;
+                            if (value = reader.fixed32())
+                                message.outboxEpoch = value;
+                            else
+                                delete message.outboxEpoch;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.seq = value;
+                            else
+                                delete message.seq;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            message.ageS = reader.uint32();
+                            message._ageS = "ageS";
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -1556,12 +1689,24 @@ export const onrp = $root.onrp = (() => {
                     _depth = 0;
                 if (_depth > $util.recursionLimit)
                     return "max depth exceeded";
+                let properties = {};
                 if (message.kind != null && $Object.hasOwnProperty.call(message, "kind"))
                     if (typeof message.kind !== "number" || (message.kind | 0) !== message.kind)
                         return "kind: enum value expected";
                 if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS"))
                     if (!$util.isInteger(message.uptimeS))
                         return "uptimeS: integer expected";
+                if (message.outboxEpoch != null && $Object.hasOwnProperty.call(message, "outboxEpoch"))
+                    if (!$util.isInteger(message.outboxEpoch))
+                        return "outboxEpoch: integer expected";
+                if (message.seq != null && $Object.hasOwnProperty.call(message, "seq"))
+                    if (!$util.isInteger(message.seq))
+                        return "seq: integer expected";
+                if (message.ageS != null && $Object.hasOwnProperty.call(message, "ageS")) {
+                    properties._ageS = 1;
+                    if (!$util.isInteger(message.ageS))
+                        return "ageS: integer expected";
+                }
                 return null;
             };
 
@@ -1604,6 +1749,14 @@ export const onrp = $root.onrp = (() => {
                 if (object.uptimeS != null)
                     if ($Number(object.uptimeS) !== 0)
                         message.uptimeS = object.uptimeS >>> 0;
+                if (object.outboxEpoch != null)
+                    if ($Number(object.outboxEpoch) !== 0)
+                        message.outboxEpoch = object.outboxEpoch >>> 0;
+                if (object.seq != null)
+                    if ($Number(object.seq) !== 0)
+                        message.seq = object.seq >>> 0;
+                if (object.ageS != null)
+                    message.ageS = object.ageS >>> 0;
                 return message;
             };
 
@@ -1627,11 +1780,19 @@ export const onrp = $root.onrp = (() => {
                 if (options.defaults) {
                     object.kind = options.enums === $String ? "KIND_UNSPECIFIED" : 0;
                     object.uptimeS = 0;
+                    object.outboxEpoch = 0;
+                    object.seq = 0;
                 }
                 if (message.kind != null && $Object.hasOwnProperty.call(message, "kind"))
                     object.kind = options.enums === $String ? $root.onrp.mesh.OnrpNodeEvent.Kind[message.kind] === $undefined ? message.kind : $root.onrp.mesh.OnrpNodeEvent.Kind[message.kind] : message.kind;
                 if (message.uptimeS != null && $Object.hasOwnProperty.call(message, "uptimeS"))
                     object.uptimeS = message.uptimeS;
+                if (message.outboxEpoch != null && $Object.hasOwnProperty.call(message, "outboxEpoch"))
+                    object.outboxEpoch = message.outboxEpoch;
+                if (message.seq != null && $Object.hasOwnProperty.call(message, "seq"))
+                    object.seq = message.seq;
+                if (message.ageS != null && $Object.hasOwnProperty.call(message, "ageS"))
+                    object.ageS = message.ageS;
                 return object;
             };
 
@@ -32644,6 +32805,7 @@ export const onrp = $root.onrp = (() => {
              * @typedef {Object} onrp.cloud.DeviceCommandFrame.$Properties
              * @property {Uint8Array|null} [targetEui64] DeviceCommandFrame targetEui64
              * @property {Uint8Array|null} [meshEnvelope] DeviceCommandFrame meshEnvelope
+             * @property {number|null} [qos] DeviceCommandFrame qos
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -32692,6 +32854,14 @@ export const onrp = $root.onrp = (() => {
             DeviceCommandFrame.prototype.meshEnvelope = $util.newBuffer([]);
 
             /**
+             * DeviceCommandFrame qos.
+             * @member {number} qos
+             * @memberof onrp.cloud.DeviceCommandFrame
+             * @instance
+             */
+            DeviceCommandFrame.prototype.qos = 0;
+
+            /**
              * Creates a new DeviceCommandFrame instance using the specified properties.
              * @function create
              * @memberof onrp.cloud.DeviceCommandFrame
@@ -32727,6 +32897,8 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 1, wireType 2 =*/10).bytes(message.targetEui64);
                 if (message.meshEnvelope != null && $Object.hasOwnProperty.call(message, "meshEnvelope") && message.meshEnvelope.length)
                     writer.uint32(/* id 2, wireType 2 =*/18).bytes(message.meshEnvelope);
+                if (message.qos != null && $Object.hasOwnProperty.call(message, "qos") && message.qos !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.qos);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -32802,6 +32974,15 @@ export const onrp = $root.onrp = (() => {
                                 delete message.meshEnvelope;
                             continue;
                         }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.qos = value;
+                            else
+                                delete message.qos;
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -32856,6 +33037,9 @@ export const onrp = $root.onrp = (() => {
                 if (message.meshEnvelope != null && $Object.hasOwnProperty.call(message, "meshEnvelope"))
                     if (!(message.meshEnvelope && typeof message.meshEnvelope.length === "number" || $util.isString(message.meshEnvelope)))
                         return "meshEnvelope: buffer expected";
+                if (message.qos != null && $Object.hasOwnProperty.call(message, "qos"))
+                    if (!$util.isInteger(message.qos))
+                        return "qos: integer expected";
                 return null;
             };
 
@@ -32889,6 +33073,9 @@ export const onrp = $root.onrp = (() => {
                             $util.base64.decode(object.meshEnvelope, message.meshEnvelope = $util.newBuffer($util.base64.length(object.meshEnvelope)), 0);
                         else if (object.meshEnvelope.length >= 0)
                             message.meshEnvelope = object.meshEnvelope;
+                if (object.qos != null)
+                    if ($Number(object.qos) !== 0)
+                        message.qos = object.qos >>> 0;
                 return message;
             };
 
@@ -32924,11 +33111,14 @@ export const onrp = $root.onrp = (() => {
                         if (options.bytes !== $Array)
                             object.meshEnvelope = $util.newBuffer(object.meshEnvelope);
                     }
+                    object.qos = 0;
                 }
                 if (message.targetEui64 != null && $Object.hasOwnProperty.call(message, "targetEui64"))
                     object.targetEui64 = options.bytes === $String ? $util.base64.encode(message.targetEui64, 0, message.targetEui64.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.targetEui64) : message.targetEui64;
                 if (message.meshEnvelope != null && $Object.hasOwnProperty.call(message, "meshEnvelope"))
                     object.meshEnvelope = options.bytes === $String ? $util.base64.encode(message.meshEnvelope, 0, message.meshEnvelope.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.meshEnvelope) : message.meshEnvelope;
+                if (message.qos != null && $Object.hasOwnProperty.call(message, "qos"))
+                    object.qos = message.qos;
                 return object;
             };
 
@@ -41008,6 +41198,7 @@ export const onrp = $root.onrp = (() => {
              * @property {number|null} [moveAfterS] Mesh moveAfterS
              * @property {number|null} [srHopLimit] Mesh srHopLimit
              * @property {number|null} [srValidityS] Mesh srValidityS
+             * @property {number|null} [channelLeadS] Mesh channelLeadS
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -41127,6 +41318,14 @@ export const onrp = $root.onrp = (() => {
              */
             Mesh.prototype.srValidityS = null;
 
+            /**
+             * Mesh channelLeadS.
+             * @member {number|null|undefined} channelLeadS
+             * @memberof onrp.cfg.Mesh
+             * @instance
+             */
+            Mesh.prototype.channelLeadS = null;
+
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
@@ -41196,6 +41395,12 @@ export const onrp = $root.onrp = (() => {
                 set: $util.oneOfSetter($oneOfFields)
             });
 
+            // Virtual OneOf for proto3 optional field
+            $Object.defineProperty(Mesh.prototype, "_channelLeadS", {
+                get: $util.oneOfGetter($oneOfFields = ["channelLeadS"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
             /**
              * Creates a new Mesh instance using the specified properties.
              * @function create
@@ -41250,6 +41455,8 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 10, wireType 0 =*/80).uint32(message.srHopLimit);
                 if (message.srValidityS != null && $Object.hasOwnProperty.call(message, "srValidityS"))
                     writer.uint32(/* id 11, wireType 0 =*/88).uint32(message.srValidityS);
+                if (message.channelLeadS != null && $Object.hasOwnProperty.call(message, "channelLeadS"))
+                    writer.uint32(/* id 12, wireType 0 =*/96).uint32(message.channelLeadS);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -41384,6 +41591,13 @@ export const onrp = $root.onrp = (() => {
                             message._srValidityS = "srValidityS";
                             continue;
                         }
+                    case 12: {
+                            if (wireType !== 0)
+                                break;
+                            message.channelLeadS = reader.uint32();
+                            message._channelLeadS = "channelLeadS";
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -41488,6 +41702,11 @@ export const onrp = $root.onrp = (() => {
                     if (!$util.isInteger(message.srValidityS))
                         return "srValidityS: integer expected";
                 }
+                if (message.channelLeadS != null && $Object.hasOwnProperty.call(message, "channelLeadS")) {
+                    properties._channelLeadS = 1;
+                    if (!$util.isInteger(message.channelLeadS))
+                        return "channelLeadS: integer expected";
+                }
                 return null;
             };
 
@@ -41542,6 +41761,8 @@ export const onrp = $root.onrp = (() => {
                     message.srHopLimit = object.srHopLimit >>> 0;
                 if (object.srValidityS != null)
                     message.srValidityS = object.srValidityS >>> 0;
+                if (object.channelLeadS != null)
+                    message.channelLeadS = object.channelLeadS >>> 0;
                 return message;
             };
 
@@ -41584,6 +41805,8 @@ export const onrp = $root.onrp = (() => {
                     object.srHopLimit = message.srHopLimit;
                 if (message.srValidityS != null && $Object.hasOwnProperty.call(message, "srValidityS"))
                     object.srValidityS = message.srValidityS;
+                if (message.channelLeadS != null && $Object.hasOwnProperty.call(message, "channelLeadS"))
+                    object.channelLeadS = message.channelLeadS;
                 return object;
             };
 

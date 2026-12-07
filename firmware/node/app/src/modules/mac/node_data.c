@@ -27,7 +27,8 @@ LOG_MODULE_REGISTER(node_data, CONFIG_APP_LOG_LEVEL);
  * 6.2.5). CoJP is the stack's join's (it takes them before the data hook); CoJP
  * management is logged until a node serves it. */
 const struct onrp_node_ep node_data_eps[] = {
-	{ONRP_CVG_EP_APP},
+	/* ... with QoS 1 on a flow of its own (rule Q1, the stack's ARQ). */
+	{ONRP_CVG_EP_APP, ONRP_CVG_EP_APP_Q1},
 	{ONRP_CVG_EP_COJP},
 	{ONRP_CVG_EP_COJP_MGMT},
 };
@@ -45,9 +46,9 @@ void node_data_on_msg(const struct onrp_node_msg *m)
 	}
 }
 
-int node_data_send(uint16_t ep, const uint8_t *data, size_t len)
+int node_data_send(uint16_t ep, enum onrp_node_qos qos, const uint8_t *data, size_t len)
 {
-	return onrp_node_send(node_mac_node(), ONRP_NODE_BACKEND, ep, data, len);
+	return onrp_node_send(node_mac_node(), ONRP_NODE_BACKEND, ep, qos, data, len);
 }
 
 size_t node_data_max(void)

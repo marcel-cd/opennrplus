@@ -5,7 +5,8 @@
  * The demo node's application (plan 01 5.3, doc/node/sensor-app.org):
  * while joined, an OnrpSensorReport every report interval (the Join
  * Response's, C1) — BME688 (no gas yet) and nPM1300 charger; an OnrpNodeEvent for the
- * button and for motion (ADXL367, at most one per interval); the
+ * button and for motion (ADXL367, at most one per interval), each through
+ * the events' outbox (outbox.h: kept until the backend confirmed it); the
  * operator's OnrpLedSet to the LED; the operator's DiagCommand to the
  * diagnostics (plan 01 6.2, node_diag.h). Its own thread; only with
  * CONFIG_ONRP_NODE_SENSOR_APP, stubs otherwise.
@@ -26,8 +27,16 @@ int sensor_app_init(void);
 void sensor_app_on_data(const uint8_t *data, size_t len);
 /* The battery from the last report: false if none was read. */
 bool sensor_app_battery(uint32_t *mv, bool *charging);
+/* The node's sent hook (its thread): for the events' outbox. */
+void sensor_app_on_sent(int handle, bool delivered);
 
 #else
+
+static inline void sensor_app_on_sent(int handle, bool delivered)
+{
+	(void)handle;
+	(void)delivered;
+}
 
 static inline int sensor_app_init(void)
 {

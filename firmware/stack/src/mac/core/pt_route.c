@@ -109,13 +109,17 @@ void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now)
 		return;
 	}
 
+	/* Its cell changed the channel (rule F1): the parent keeps its own
+	 * and its other routers' cells off it, so it is told again. */
+	bool cell = routes && as->ft_mode && as->told_cell != ft->ft.carrier;
+
 	if (as->state != ONRP_MAC_ASSOC_DONE || as->mode_change != MAC_MODE_NONE ||
-	    routes == as->ft_mode) {
+	    (routes == as->ft_mode && !cell)) {
 		return;
 	}
 	as->mode_change = MAC_MODE_WANT;
-	mac_log(mac, ONRP_MAC_LOG_INF, "PT: tells 0x%08x it %s", (unsigned int)mac->pt.ft.long_id,
-		routes ? "routes" : "no longer routes");
+	mac_log(mac, ONRP_MAC_LOG_INF, "PT: tells 0x%08x %s", (unsigned int)mac->pt.ft.long_id,
+		cell ? "its cell's new channel" : routes ? "it routes" : "it no longer routes");
 	mac_pt_cb_resume(mac, now); /* a fresh Beacon Nonce, the RACH IE */
 }
 

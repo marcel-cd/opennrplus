@@ -41,6 +41,16 @@ static int unsized(uint8_t type, size_t rest, size_t *len)
 	case ONRP_CVG_IE_SECURITY:
 		*len = SECURITY_LEN;
 		break;
+	case ONRP_CVG_IE_ARQ_FEEDBACK: /* format 1 (6.3.9: "default format") */
+	case ONRP_CVG_IE_ARQ_POLL:     /* 6.3.10 */
+		*len = 2;
+		break;
+	case ONRP_CVG_IE_TX_SERVICES_CFG: /* 6.3.8 */
+		*len = 4;
+		break;
+	case ONRP_CVG_IE_FLOW_STATUS: /* 6.3.11 */
+		*len = 1;
+		break;
 	case ONRP_CVG_IE_DATA:
 	case ONRP_CVG_IE_DATA_EP:
 	case ONRP_CVG_IE_DATA_TRANSPARENT:

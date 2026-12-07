@@ -30,7 +30,9 @@ void mac_ft_lms_measure(struct onrp_mac *mac, uint64_t start, uint32_t frame)
 	const struct onrp_phy_rssi r = {
 		.start_time = start,
 		.handle = MAC_HANDLE(mac, MAC_H_FT_LMS, ++ft->lms_seq),
-		.carrier = ft->carrier,
+		/* For the frames it is valid in: two on, the next channel's
+		 * before the cell changes (rule F1). */
+		.carrier = frame == UINT32_MAX ? ft->carrier : mac_ft_carrier(mac, frame + 2U),
 		.subslots = ONRP_PHY_SUBSLOTS_PER_FRAME,
 		.interval = ONRP_PHY_RSSI_FRAME,
 	};

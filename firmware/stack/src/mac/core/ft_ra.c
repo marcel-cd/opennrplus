@@ -83,6 +83,17 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 	} else {
 		uint8_t hk = mac_ft_hdr_kind(mac, c);
 		struct onrp_mac_route_ie ch;
+		struct onrp_mac_ie_val cb, rach;
+		/* F1: the cell's next channel, as in an answer on a slot. */
+		bool mv = mac->ft.mv_on && f < mac->ft.mv_frame;
+
+		if (mv) {
+			mac_ft_cb_ie(mac, f,
+				     (uint32_t)mac_fmap_ul(&mac->ft.fm, blk) * 10000U /
+					     ONRP_PHY_SUBSLOTS_PER_FRAME,
+				     &cb);
+			mac_ft_rach_ie(mac, f, &rach);
+		}
 
 		/* E1: a child without a slot (random access only, always
 		 * listening — one that may route) hears its parent's word here. */
@@ -98,6 +109,8 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 			.mem_full = mac->ft.mem_full, /* H1 */
 			.route = mac_ft_route_ie(c),
 			.route_ch = &ch,
+			.cb = mv ? &cb : NULL,
+			.cb_rach = mv ? &rach : NULL,
 		};
 		uint16_t sn;
 		uint32_t hpc;

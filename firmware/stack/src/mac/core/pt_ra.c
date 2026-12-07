@@ -149,7 +149,7 @@ static void send(struct onrp_mac *mac, uint64_t now)
 	const struct onrp_phy_tx tx = {
 		.start_time = ra->tx_time,
 		.handle = MAC_HANDLE(mac, MAC_H_PT_RA, ++ra->tx_seq),
-		.carrier = ra->rach.channel ? ra->rach.channel_no : mac->pt.ft.carrier,
+		.carrier = ra->rach.channel ? ra->rach.channel_no : mac_pt_carrier(mac, ra->tx_time),
 		.receiver_id = mac->pt.ft.short_id,
 		.mcs = mac->par.mcs,
 		.tx_power = mac->par.tx_power_code,

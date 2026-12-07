@@ -44,6 +44,13 @@ struct onrp_net_stats {
 	uint32_t relay_up;   /* router: pledges' join messages passed up */
 	uint32_t relay_down; /* router: answers passed to its pledges */
 	uint32_t relay_drop; /* router: relay messages dropped (not its pledge, bad) */
+	/* QoS 1 (plan 4.5f, rule Q1) */
+	uint32_t arq_ok;     /* SDUs the far end confirmed */
+	uint32_t arq_retx;   /* ... sent again, whole */
+	uint32_t arq_lost;   /* ... given up: cvg.arq_life_ms over */
+	uint32_t fb_out;     /* ARQ Feedback sent */
+	uint32_t fb_in;      /* ARQ Feedback taken */
+	uint32_t fb_drop;    /* ... owed but dropped: the table full */
 };
 
 /* A CVG flow: the far end (the backend at a PT, a child at the sink), an
@@ -76,6 +83,11 @@ struct onrp_net_txq {
 	uint16_t next;       /* ... once the PDU in the MAC is */
 	uint8_t segs;        /* DLC SDUs formed */
 	uint8_t retx;        /* PDUs sent again */
+	bool ctl;            /* sdu is a CVG PDU of ARQ signalling, no payload */
+	uint8_t arq;         /* QoS 1: enum net_arq (net_priv.h), 0 none */
+	uint8_t arq_tries;   /* ... times the whole SDU went out */
+	uint64_t arq_due_us; /* ... waiting for the feedback: again then */
+	uint64_t arq_end_us; /* ... CVG_TX_discard_timer over (6.2.11) */
 	uint64_t in_us;      /* when the SDU came (the Delay field) */
 	uint64_t pdu_since_us; /* when the DLC SDU was formed (5.2.7.2) */
 	uint8_t sdu[ONRP_NET_SDU_MAX];
@@ -107,6 +119,17 @@ struct onrp_net_reg {
 	uint32_t at_s;
 };
 
+/* ARQ Feedback owed (QoS 1): for the SDU sn of dst's flow on ep, back
+ * over the MAC it came through. */
+struct onrp_net_fb {
+	bool used;
+	bool nack;
+	struct onrp_mac *mac;
+	uint32_t dst;
+	uint16_t ep;
+	uint16_t sn;
+};
+
 /* A CVG SDU coming in, segment by segment. */
 struct onrp_net_rxq {
 	bool used;
@@ -134,6 +157,7 @@ struct onrp_net {
 	struct onrp_net_flow flow[ONRP_NET_FLOW_MAX];
 	struct onrp_net_txq tx[ONRP_NET_TX_BUFS];
 	struct onrp_net_rxq rx[ONRP_NET_RX_BUFS];
+	struct onrp_net_fb fb[ONRP_NET_FB_MAX];
 	/* A router (onrp_net_router_set()): its PT towards the sink, its FT
 	 * for its children, what it forwards. */
 	struct onrp_mac *up;

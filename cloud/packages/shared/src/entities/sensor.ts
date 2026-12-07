@@ -15,6 +15,9 @@ export const SensorReading = z.object({
   gasOhm: z.number().int().nullable(),
   batteryMv: z.number().int().nullable(),
   charging: z.boolean().nullable(),
+  /** The node's events' outbox (plan 4.5f): waiting for the backend; dropped by a full ring. */
+  outboxPending: z.number().int().nullable(),
+  outboxLost: z.number().int().nullable(),
 });
 export type SensorReading = z.infer<typeof SensorReading>;
 

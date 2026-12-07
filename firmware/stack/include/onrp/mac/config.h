@@ -106,6 +106,9 @@ struct onrp_mac_cfg {
 		 * user 2026-12-03: "yes b"); one made on need waits for its
 		 * first child search_pause_max_s and two passes (E1, 4.5n). */
 		uint16_t router_idle_s;
+		/* A cell announces a channel change this long before it changes
+		 * (rule F1, ft_chmove.c). */
+		uint16_t channel_lead_s;
 		/* A router that lost its parent holds its children this long
 		 * before it lets them go (rule H1). */
 		uint16_t orphan_hold_s;

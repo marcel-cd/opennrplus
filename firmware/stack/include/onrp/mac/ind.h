@@ -63,6 +63,7 @@ enum onrp_mac_ind_type {
 	ONRP_MAC_IND_DATA_TX, /* both: an SDU sent was delivered or given up */
 	ONRP_MAC_IND_ROUTE,   /* PT: its parent made it a router, or ended that (4.5, E1) */
 	ONRP_MAC_IND_SOURCE_ROUTING, /* PT: register with the sink (-4 5.13.3, D1) */
+	ONRP_MAC_IND_WAKE,    /* the time onrp_mac_wake_at() named has come */
 };
 
 struct onrp_mac_rx_pdu {
@@ -88,6 +89,8 @@ struct onrp_mac_tx_done {
 struct onrp_mac_channel_sel {
 	uint16_t carrier;      /* the cluster channel */
 	bool scanned;          /* false: radio.channel set it */
+	bool moved;            /* the running cell changed to it (rule F1), from `was` */
+	uint16_t was;
 	uint8_t channels;      /* channels measured */
 	/* Subslots of the chosen channel's frame (5.1.2 step 3). */
 	uint8_t free, possible, busy;
@@ -193,6 +196,7 @@ struct onrp_mac_stats {
 	uint32_t moves;    /* PT: moves to a better parent (5.7) */
 	uint32_t claim_skip; /* PT: beacon windows its cell had the time of (T3 a) */
 	uint32_t scans;    /* FT: channel scans run */
+	uint32_t ch_moves; /* FT: its cell changed the channel; PT: followed its parent's (F1) */
 	uint32_t beacons;  /* PT: beacons of its network decoded */
 	uint32_t missed;   /* PT: expected Cluster Beacons not received */
 	uint32_t syncs;    /* PT: times it locked to an FT */

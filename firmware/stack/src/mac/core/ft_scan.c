@@ -25,7 +25,7 @@
 #include <onrp/mac/core.h>
 #include <onrp/util.h>
 
-#include "core_priv.h"
+#include "data_priv.h"
 
 
 void mac_ft_channel_indicate(struct onrp_mac *mac, const struct onrp_mac_chan *ch)
@@ -55,6 +55,21 @@ static const struct onrp_mac_chan *measured(const struct onrp_mac_ft_state *ft, 
 	return NULL;
 }
 
+/* The scan's choice among the channels the cell is not on, or NULL. */
+static const struct onrp_mac_chan *best_other(const struct onrp_mac_ft_state *ft)
+{
+	struct onrp_mac_chan tmp[ONRP_MAC_CHAN_MAX];
+	int n = 0, k;
+
+	for (int i = 0; i < ft->n_chan; i++) {
+		if (ft->chan[i].carrier != ft->carrier) {
+			tmp[n++] = ft->chan[i];
+		}
+	}
+	k = mac_chan_select(tmp, n);
+	return k >= 0 ? measured(ft, tmp[k].carrier) : NULL;
+}
+
 void mac_ft_scan_done(struct onrp_mac *mac, int ix, uint64_t now)
 {
 	struct onrp_mac_ft_state *ft = &mac->ft;
@@ -63,19 +78,10 @@ void mac_ft_scan_done(struct onrp_mac *mac, int ix, uint64_t now)
 	/* 5.1.2 step 6: the result is valid for scanStatusValid. */
 	ft->scan_valid_until = now + ONRP_PHY_MS_TO_TICKS(MAC_SCAN_STATUS_VALID_MS);
 	if (ft->rescan) {
-		const struct onrp_mac_chan *cur = measured(ft, ft->carrier);
-
 		ft->rescan = false;
-		/* Only a strictly better class counts, not a quieter level
-		 * among equals (all free on a quiet bench). Moving the cluster
-		 * needs Next Cluster Channel in the beacons first (6.4.2.2 /
-		 * 6.4.2.3): not implemented. */
-		if (ch != NULL && ch->carrier != ft->carrier &&
-		    (cur == NULL || mac_chan_better(ch, cur))) {
-			mac_log(mac, ONRP_MAC_LOG_INF,
-				"re-scan: channel %u now looks better than %u (staying)",
-				ch->carrier, ft->carrier);
-		}
+		/* Loaded, or asked for: the cell changes to the best other
+		 * channel (rule F1, ft_chmove.c). */
+		mac_ft_chmove_scanned(mac, best_other(ft), measured(ft, ft->carrier));
 		return;
 	}
 	ft->scanned = true;
@@ -203,6 +209,18 @@ static bool in_use(const struct onrp_mac *mac, uint16_t carrier)
 {
 	const struct onrp_mac *pt = mac->ft.follow;
 
+	/* A re-scan: never its own (it is measured for its load, F1), always
+	 * its routers' cells (the sink's too). */
+	if (mac->state == ONRP_MAC_STATE_BEACON) {
+		if (carrier == mac->ft.carrier) {
+			return false;
+		}
+		for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
+			if (mac->ft.child[i].used && mac->ft.child[i].cell == carrier) {
+				return true;
+			}
+		}
+	}
 	if (pt == NULL) {
 		return false;
 	}

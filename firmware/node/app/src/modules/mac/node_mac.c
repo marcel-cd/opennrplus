@@ -28,6 +28,7 @@
 #include "node_mac.h"
 #include "node_mac_store.h"
 #include "pingpong.h"
+#include "sensor_app.h"
 
 LOG_MODULE_REGISTER(node_mac, CONFIG_APP_LOG_LEVEL);
 
@@ -83,6 +84,7 @@ static void on_sent(void *user, int handle, bool delivered)
 {
 	ARG_UNUSED(user);
 	LOG_INF("data %d to the backend: %s", handle, delivered ? "delivered" : "lost");
+	sensor_app_on_sent(handle, delivered); /* the events' outbox (4.5f) */
 }
 
 /* Every MAC indication: a log line (data and PDUs at debug). */

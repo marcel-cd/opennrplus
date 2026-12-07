@@ -187,7 +187,9 @@ publishes to the cloud (=M= frames, the radio's settings) goes into the MQTT
 module's queue (16 messages, 12 KB; full: dropped and counted in the
 diagnostics), and the module's own task hands it to the MQTT client. A
 receive task blocked on a slow connection let the heartbeats go unread, and
-supervision reset a healthy radio every 7 s (bench 2026-12-06).
+supervision reset a healthy radio every 7 s (bench 2026-12-06). The host's
+MQTT reconnect pause doubles once per failed attempt (5, 10, 20 … 300 s; it
+counted each failure twice before, bench 2026-12-07).
 
 *** Application frames
 - radio → host :: - /Tag/: =M=
@@ -250,6 +252,15 @@ radio, host and node; =doc/stack/dlc.org=, “Endpoints”):
     (=<onrp/cvg/relay.h>=, plan 4.5d-2): a router's pledge, =M= from the router
   - /Host/: the join server, as a pledge's own message; its answer a =D=
     frame on 0x1C71 to the router, the same layout
+
+- application, QoS 1 :: - /Value/: 0x1C72
+  - /Payload/: as the application endpoint
+  - /Host/: as the application endpoint. Link version 9 (plan 4.5f): to the
+    host a message's QoS is the endpoint it travelled on — an =M= on 0x1C72
+    came with QoS 1 (the radio confirmed it to the node); a =D= on 0x1C72
+    goes out with QoS 1 (the radio repeats it until the node confirmed it,
+    =doc/stack/dlc.org=, “QoS 1”). The cloud's =DeviceCommandFrame.qos= = 1
+    chooses it.
 
 Each replaces a TinyFrame type of the old wire (0x10, 0x43, 0x45, 0x44); the
 =mesh_frame= and TinyFrame wrappers are gone.

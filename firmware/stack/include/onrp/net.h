@@ -91,10 +91,17 @@ struct onrp_mac_data_tx;
 #define ONRP_NET_HOP_LIMIT 32U
 /* onrp_net_on_mac_data(): a child's uplink, gone on towards the sink. */
 #define ONRP_NET_FORWARDED 1
+/* ARQ Feedback owed to peers (QoS 1), until a TX buffer takes each. */
+#define ONRP_NET_FB_MAX    4U
 
-/* An endpoint served: CVG service type 2 with Duplicate Removal on all. */
+/* An endpoint served: CVG service type 2 with Duplicate Removal — or,
+ * arq, service type 4: QoS 1 (rule Q1, net_arq.c). A flow has one type
+ * (-5 6.2.2), so QoS 1 has endpoints of its own; which, both ends know
+ * (impl.: a system configuration, as 6.2.9.1 and 6.2.11 allow for the
+ * window and the lifetime; no TX Services Config IE). */
 struct onrp_net_ep {
 	uint16_t ep;
+	bool arq;
 };
 
 /* Options (C2: defaults here, values from the network configuration). */
@@ -111,6 +118,12 @@ struct onrp_net_cfg {
 	/* cvg.rx_discard_ms: an incomplete CVG SDU is dropped this long
 	 * after its first segment (impl.: 6.2.8 names no limit). */
 	uint32_t rx_discard_ms;
+	/* cvg.arq_retry_ms: a QoS 1 SDU the far end has not confirmed is
+	 * sent again after this, doubling (impl.: 6.2.10 names the feedback
+	 * that asks for it; none at all is what a lost SDU looks like end
+	 * to end). cvg.arq_life_ms: CVG_TX_discard_timer (6.2.11). */
+	uint32_t arq_retry_ms;
+	uint32_t arq_life_ms;
 };
 
 void onrp_net_cfg_defaults(struct onrp_net_cfg *cfg);
@@ -137,8 +150,11 @@ struct onrp_net_rx {
 struct onrp_net_tx {
 	uint32_t handle;
 	uint32_t dst;
-	bool delivered;   /* every segment ACKed (HARQ); false: lost */
-	bool expired;     /* lost because dlc.tx_discard_ms was over */
+	bool delivered;   /* every segment ACKed (HARQ); QoS 1: the far end's CVG
+			   * confirmed it (ARQ Feedback); false: lost */
+	bool expired;     /* lost because dlc.tx_discard_ms was over (QoS 1:
+			   * cvg.arq_life_ms) */
+	bool arq;         /* QoS 1 */
 	uint8_t segs;
 	uint8_t retx;     /* DLC PDUs sent again */
 };
@@ -235,6 +251,13 @@ void onrp_net_on_mac_assoc(struct onrp_net *n, struct onrp_mac *mac);
 struct onrp_mac_sr_ind;
 void onrp_net_on_mac_sr(struct onrp_net *n, struct onrp_mac *mac,
 			const struct onrp_mac_sr_ind *ind);
+/* QoS 1 (net_arq.c): what is due now — SDUs sent again, feedback owed —
+ * and the next SDU that is finished into *done (1; 0: none: call until
+ * then). After every indication of the MAC, and when the time
+ * onrp_net_arq_due_us() gave has come (the MAC's clock in µs; 0: nothing
+ * waits). */
+int onrp_net_arq_poll(struct onrp_net *n, struct onrp_net_tx *done);
+uint64_t onrp_net_arq_due_us(const struct onrp_net *n);
 /* A payload of this size fits one MAC SDU now (no segmentation). */
 size_t onrp_net_send_one_max(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst,
 			     uint16_t ep);

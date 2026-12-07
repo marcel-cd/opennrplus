@@ -49,9 +49,10 @@ void gw_data_on_sent(int handle, bool delivered);
  * -EAGAIN MAC down / no such child, -EPERM the child's link is not of
  * that kind, or not the CoJP endpoint over a join link, -EMSGSIZE longer
  * than *max (the reassembly limit), -ENOBUFS too many waiting, or
- * another negative errno. */
-int gw_data_send(uint32_t long_id, uint16_t ep, const uint8_t *data, size_t len, bool pledge,
-		 size_t *max);
+ * another negative errno. qos: ONRP_NODE_QOS_1 on the application's
+ * endpoint only (-ENOTSUP). */
+int gw_data_send(uint32_t long_id, uint16_t ep, enum onrp_node_qos qos, const uint8_t *data,
+		 size_t len, bool pledge, size_t *max);
 /* The child is a pledge on a join link (4.3b). */
 bool gw_data_is_pledge(uint32_t long_id);
 

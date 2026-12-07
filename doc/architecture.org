@@ -684,8 +684,13 @@ settings (A1, E1).
     sleep by unicast, and all change at the same frame; slots, keys and time
     stay. No restart of the cell as a first version (the user 2026-12-03: “why
     not seamless? we do now something, which we have to change after?”).
+    As built (4.5e, =doc/stack/mesh.org= section 12): announced for
+    =mesh.channel_lead_s= in every Cluster Beacon (Next Cluster Channel, Time
+    to next) and, for children that hear no beacons, by the same IE in the
+    answers to their uplinks; a router tells its parent its cell's new
+    channel.
   - /Spec basis/: -4 5.1.2 (scanStatusValid, CHANNEL_LOADED 80 %), 6.4.2.3
-    (Next Cluster Channel)
+    (Next Cluster Channel, Time to next, the unicast Cluster Beacon message)
   - /Why/: A cell stuck on a channel that turned bad is not a reliable mesh,
     and a restart throws every child out
 - N1 :: - /Rule/: *Draw, don't align.* What does not have to coincide must
@@ -718,6 +723,11 @@ settings (A1, E1).
     each; that is the application's, not the stack's. Decided by the user
     2026-12-03 (the two levels and the events' ring as the earlier product had
     them).
+    As built (4.5f, =doc/stack/dlc.org= “QoS 1”, =doc/node/sensor-app.org=):
+    QoS 1 on the endpoint 0x1C72; the receiver's ARQ Feedback for every copy,
+    the sender repeats on silence (15 s, doubling) for 5 min; exactly once
+    while both ends keep their flow state — across a receiver's restart the
+    application's own numbers decide, as the outbox's do.
   - /Spec basis/: -5 6.2.2 (service type 4), 6.2.5, 6.2.10, 6.2.11, 6.3.9
   - /Why/: Over several hops a hop's acknowledgement no longer proves the
     message arrived; what sat in a router that died is lost and the sender

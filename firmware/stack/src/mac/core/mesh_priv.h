@@ -156,6 +156,32 @@ bool mac_rssi_weak(uint8_t min_quality, int16_t rssi_2);
  * 5.4.3): a new one, the old one served too until it is heard in the new
  * one (moved); an uplink in its slot failed or came again (bad), or came
  * clean. */
+/* ft_chmove.c, pt_chmove.c: a cell changes its channel (rule F1). The
+ * carrier of the FT's frame f; whether a measured channel is loaded
+ * (5.1.2); the announcement into a Cluster Beacon IE of a packet off_us
+ * into frame f (false: none); start one; the frame work reached f; a
+ * re-scan ended (best: the best other channel, cur: its own); a child's
+ * first answers name the channel before DL data. */
+uint16_t mac_ft_carrier(const struct onrp_mac *mac, uint32_t f);
+bool mac_ft_chan_loaded(const struct onrp_mac_chan *c);
+bool mac_ft_chmove_ie(const struct onrp_mac *mac, uint32_t f, uint32_t off_us,
+		      struct onrp_mac_cluster_beacon *cb);
+int mac_ft_chmove_start(struct onrp_mac *mac, uint16_t carrier, const char *why);
+void mac_ft_chmove_tick(struct onrp_mac *mac, uint32_t f, uint64_t now);
+void mac_ft_chmove_scanned(struct onrp_mac *mac, const struct onrp_mac_chan *best,
+			   const struct onrp_mac_chan *cur);
+bool mac_ft_chmove_first(const struct onrp_mac *mac, const struct onrp_mac_child *c);
+/* ft_beacon.c: the Cluster Beacon IE and the Random Access Resource IE of
+ * frame f (a beacon, or an answer off_us into it). */
+void mac_ft_cb_ie(const struct onrp_mac *mac, uint32_t f, uint32_t off_us,
+		  struct onrp_mac_ie_val *v);
+void mac_ft_rach_ie(const struct onrp_mac *mac, uint32_t f, struct onrp_mac_ie_val *v);
+/* The PT: its FT's Cluster Beacon IE (a beacon, or by unicast) in a packet
+ * that started at t0; the carrier of an operation at t; the timer. */
+void mac_pt_chmove_take(struct onrp_mac *mac, const struct onrp_mac_cluster_beacon *cb,
+			uint64_t t0);
+uint16_t mac_pt_carrier(const struct onrp_mac *mac, uint64_t t);
+void mac_pt_chmove_tick(struct onrp_mac *mac, uint64_t now);
 int mac_ft_move(struct onrp_mac *mac, struct onrp_mac_child *c, const char *why);
 void mac_ft_moved(struct onrp_mac *mac, struct onrp_mac_child *c);
 void mac_ft_slot_quality(struct onrp_mac *mac, struct onrp_mac_child *c, bool bad, int16_t rssi_2);

@@ -48,7 +48,8 @@ void node_give(struct onrp_node *n, struct onrp_mac *mac)
 /* The data service on the instances (anew: flows, buffers). */
 static void net_init(struct onrp_node *n)
 {
-	onrp_net_init(&n->net, n->cfg.long_id, !member(n), n->eps, n->cfg.n_endpoints, NULL);
+	onrp_net_init(&n->net, n->cfg.long_id, !member(n), n->eps, n->n_eps, NULL);
+	n->arq_due = 0;
 	if (member(n) && n->cfg.may_route) {
 		onrp_net_router_set(&n->net, n->pt, n->ft);
 	}
@@ -114,8 +115,18 @@ int onrp_node_init_env(struct onrp_node *n, const struct onrp_node_cfg *cfg,
 	if (cfg->channel != 0) {
 		n->settings.radio.channel = cfg->channel;
 	}
+	/* Each endpoint, and the one its QoS 1 messages travel on (Q1). */
+	n->n_eps = 0;
 	for (uint8_t i = 0; i < cfg->n_endpoints; i++) {
-		n->eps[i].ep = cfg->endpoints[i].ep;
+		const struct onrp_node_ep *e = &cfg->endpoints[i];
+
+		if (n->n_eps + (e->ep_q1 != 0U ? 2U : 1U) > ONRP_NODE_EP_MAX) {
+			return -EINVAL;
+		}
+		n->eps[n->n_eps++] = (struct onrp_net_ep){.ep = e->ep};
+		if (e->ep_q1 != 0U) {
+			n->eps[n->n_eps++] = (struct onrp_net_ep){.ep = e->ep_q1, .arq = true};
+		}
 	}
 	net_init(n);
 

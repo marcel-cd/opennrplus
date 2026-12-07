@@ -804,11 +804,24 @@ section 15, each with numbers; g is the boards.
 - *4.5e A cell changes its channel without a break (F1).* Done when: an
   interferer loads a cell's channel, the cell moves, and only the children
   that missed the announcement search.
+  - /Built 2026-12-07/ (=doc/stack/mesh.org= section 12): the re-scan's
+    result starts it when the channel is loaded (80 % busy), or a command
+    does; announced 30 s (=mesh.channel_lead_s=) in every Cluster Beacon and,
+    for sleeping children, in the answers to their uplinks; a router tells
+    its parent its cell's new channel. Simulator: on command, when loaded
+    (226 s after the interferer came), a child that missed it.
 - *4.5f QoS and the events' outbox (Q1).* A CVG flow of service type 4; QoS 0
   / 1 per message in the node's, the gateway's and the cloud's sending; the
   node application's ring of events with the cloud's confirmation. Done when:
   a router dies holding QoS 1 messages and each still arrives once; an event
   survives a gateway outage and a node restart.
+  - /Built 2026-12-07/ (=doc/stack/dlc.org= “QoS 1”, =doc/node/sensor-app.org=):
+    QoS 1 on the endpoint 0x1C72 with the standard's ARQ Feedback; the node's
+    send takes the QoS; host link version 9 (QoS = the endpoint in =M= / =D=);
+    the cloud's device command has a QoS (the LED: 1); the node app's outbox
+    (16 events in flash) and the cloud's confirmation per event. Simulator:
+    the router dies holding them — QoS 1 once each, QoS 0 lost. Open: the
+    result of a QoS 1 downlink is not reported to the cloud.
 - *4.5g Boards.* Thingy 2 as router, Thingy 1 kept from the gateway (a
   development-only list of FTs a node ignores, or distance); the new keys in
   the settings file, reported and shown (Network › Settings); the gateway's

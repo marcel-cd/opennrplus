@@ -44,7 +44,7 @@ void mac_ft_door_open(struct onrp_mac *mac, uint32_t f)
 		.handle = MAC_HANDLE(mac, MAC_H_FT_DOOR, ++ft->door_seq),
 		.duration = (uint32_t)ft->fm.door_len * ONRP_PHY_SUBSLOT_TICKS + early +
 			    MAC_RX_GUARD_TICKS,
-		.carrier = ft->carrier,
+		.carrier = mac_ft_carrier(mac, f),
 		.mode = ONRP_PHY_RX_CONTINUOUS,
 		.receiver_filter = onrp_phy_short_id(mac->env->phy),
 	};
@@ -143,7 +143,7 @@ int mac_ft_utx_send(struct onrp_mac *mac, uint8_t kind, uint32_t peer, uint16_t 
 	const struct onrp_phy_tx tx = {
 		.start_time = ss_time(mac, f, ss),
 		.handle = MAC_HANDLE(mac, MAC_H_FT_UTX, (u->seq << 1) | i),
-		.carrier = ft->carrier,
+		.carrier = mac_ft_carrier(mac, f),
 		.receiver_id = peer_short,
 		.mcs = mac->par.mcs,
 		.tx_power = mac->par.tx_power_code,

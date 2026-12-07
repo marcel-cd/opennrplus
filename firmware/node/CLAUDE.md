@@ -42,6 +42,9 @@ mac auto on|off                 start the PT at boot with the stored keys (defau
 mac power battery|mains|default Power Const in its Association Request; the gateway's airtime policy decides its link from it (plan 4.7)
 mac route on|off                the node may route (plan 4.5g): its PT and an FT on the radio's multiplexer, from the next restart (CONFIG_ONRP_NODE_ROUTING)
 mac ignore <Long RD ID>|off     development: an FT this node never takes as its parent (boards on one desk all hear each other)
+mac move [channel]              a router's cell changes its channel without a break (plan 4.5e); no channel: the quietest other one
+mac send-q1 <text>              to the backend with QoS 1 (plan 4.5f): repeated until the gateway's radio confirmed it
+mac event                       as a short press of the button: an event through the outbox (bench)
 mac status                      … last line: keys (KCV) and autostart
 ```
 
@@ -53,7 +56,8 @@ echo or log the keys. Storage: Zephyr settings on NVS in the
 `CONFIG_ONRP_NODE_MAC_STORE`: the stack's node keeps `mac/keys` and
 `mac/cost` (`CONFIG_ONRP_NODE_STORE`; and `mac/cfg`, the network's settings from the
 join server), this app `app/auto`, `app/power`, `app/route` and
-`app/ignore`. Details: doc/stack/mac.org, "Bench setup".
+`app/ignore`, the sensor app's events' outbox `ob/meta` and `ob/e/<n>`
+(doc/node/sensor-app.org). Details: doc/stack/mac.org, "Bench setup".
 
 `mac pt pledge` starts the PT without keys instead (4.3b): a join link
 without MAC security that carries the CoJP endpoint only (`mac send`
@@ -147,7 +151,10 @@ app/src/
 │                           OnrpStatusReport (nanopb)
 ├── modules/sensor_app/     the demo node (5.3, doc/node/sensor-app.org):
 │                           its thread — sensor reports every interval,
-│                           button and motion events, LED downlinks;
+│                           button and motion events through the events'
+│                           outbox (outbox.c, outbox_store.c: kept in flash
+│                           until the backend confirmed each, 4.5f), what
+│                           comes from the backend (sensor_down.c);
 │                           sensor_read.c (BME688, nPM1300), sensor_motion.c
 │                           (ADXL367); CONFIG_ONRP_NODE_SENSOR_APP
 ├── modules/diag/           diagnostics on command (plan 6.2,

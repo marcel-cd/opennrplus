@@ -240,7 +240,7 @@ ZTEST(net, test_rx_dropped)
 ZTEST(net, test_text)
 {
 	struct onrp_net_rx rx;
-	char line[240];
+	char line[320];
 
 	zassert_ok(onrp_net_rx(&sink, PT_ID, net_hello_up, sizeof(net_hello_up), 0, &rx));
 	rx.rssi_2 = -120;
@@ -257,7 +257,8 @@ ZTEST(net, test_text)
 	zassert_str_equal(line, "DLC/CVG: in 1, out 0, PDUs out 0 (+0 again), segments in 0, "
 				"unknown endpoint 0, too long 0, bad header 0, not ours 0, "
 				"duplicates 0, discarded 0, not join 0, expired 0, lost 0; "
-				"relayed up 0, down 0, dropped 0");
+				"relayed up 0, down 0, dropped 0; QoS 1: confirmed 0, sent again 0, "
+				"given up 0, feedback out 0, in 0");
 }
 
 ZTEST_SUITE(net, NULL, NULL, net_test_setup, NULL, NULL);

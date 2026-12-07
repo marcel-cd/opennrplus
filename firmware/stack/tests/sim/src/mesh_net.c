@@ -209,7 +209,7 @@ static void report(struct mesh_node *nd)
 
 	sys_put_le32(nd->long_id, p);
 	sys_put_le32(nd->seq, &p[4]);
-	if (onrp_node_send(&nd->dev, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, p, sizeof(p)) > 0) {
+	if (onrp_node_send(&nd->dev, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, p, sizeof(p)) > 0) {
 		nd->seq++;
 	}
 }

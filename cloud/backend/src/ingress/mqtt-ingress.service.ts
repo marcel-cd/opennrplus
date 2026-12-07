@@ -263,7 +263,12 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
       if (decoded.kind === 'dev/sensor') {
         await this.nodeData.onSensor(device.id, gatewayId, decoded.data);
       } else {
-        await this.nodeData.onEvent(device.id, gatewayId, decoded.data);
+        await this.nodeData.onEvent(
+          device.id,
+          { id: gatewayId, code: parsed.gatewayCode },
+          parsed.eui64Hex,
+          decoded.data,
+        );
       }
     }
   }

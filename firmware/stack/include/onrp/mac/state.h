@@ -222,6 +222,12 @@ struct onrp_mac_ft_state {
 	bool scanned;         /* channel from a scan (else radio.channel) */
 	uint32_t scan_seq;
 	uint64_t scan_valid_until; /* scanStatusValid expiry */
+	/* A channel change (rule F1, ft_chmove.c): announced, then every
+	 * operation from frame mv_frame on is on mv_carrier. */
+	bool mv_on;
+	bool mv_want;         /* the re-scan running chooses the channel to move to */
+	uint16_t mv_carrier;
+	uint32_t mv_frame;
 	/* Beacon content */
 	uint32_t nonce[ONRP_MAC_NONCES]; /* the last Beacon Nonces, newest first */
 	uint32_t route_sink;
@@ -262,6 +268,7 @@ struct onrp_mac {
 	uint8_t state;         /* enum onrp_mac_state */
 	uint32_t long_id;      /* own Long RD ID (TS 103 636-4 4.2.3.2) */
 	bool running;
+	uint64_t wake_at;      /* onrp_mac_wake_at(): an ONRP_MAC_IND_WAKE then, 0 none */
 	uint8_t gen;           /* bumped by start / stop, part of every handle */
 	struct onrp_mac_stats stats;
 	/* MAC security mode 1 key pairs (S1), two by Key Index (cl. 6.4.3.1,

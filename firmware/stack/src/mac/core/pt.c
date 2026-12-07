@@ -26,9 +26,11 @@
 
 #define RETRY_TICKS ((uint64_t)MAC_RX_RETRY_FRAMES * ONRP_PHY_FRAME_TICKS)
 
-static uint16_t rx_carrier(const struct onrp_mac *mac)
+/* The search's channel; else its FT's at t (rule F1: it may change). */
+static uint16_t rx_carrier(const struct onrp_mac *mac, uint64_t t)
 {
-	return mac->state == ONRP_MAC_STATE_SEARCH ? mac->pt.chan[mac->pt.ch_ix] : mac->pt.ft.carrier;
+	return mac->state == ONRP_MAC_STATE_SEARCH ? mac->pt.chan[mac->pt.ch_ix]
+						   : mac_pt_carrier(mac, t);
 }
 
 void mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur)
@@ -42,7 +44,9 @@ void mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur)
 		.handle = MAC_HANDLE(mac, MAC_H_PT_RX,
 				     mac->pt.rx_seq = (mac->pt.rx_seq + 1U) & (MAC_LOOK_SEQ - 1U)),
 		.duration = dur,
-		.carrier = rx_carrier(mac),
+		/* A Cluster Beacon window: by its middle, where the beacon is
+		 * expected (it opens early by its guard). */
+		.carrier = rx_carrier(mac, start + dur / 2U),
 		.mode = ONRP_PHY_RX_CONTINUOUS,
 		/* Beacons (type 1) carry no Receiver ID: no filter, the MAC
 		 * checks the Beacon header (impl.). */
@@ -96,6 +100,7 @@ void mac_pt_on_timer(struct onrp_mac *mac)
 	uint64_t now = mac_now(mac);
 
 	mac_pt_orphan_tick(mac, now); /* H1 */
+	mac_pt_chmove_tick(mac, now); /* F1 */
 	if (mac_due(mac, pt->t_cb, now)) {
 		pt->t_cb = 0;
 		if (mac->state == ONRP_MAC_STATE_SEARCH) {
@@ -118,7 +123,7 @@ static void on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 {
 	struct onrp_mac_ind ind = {.type = ONRP_MAC_IND_RX_PDU};
 	struct mac_beacon b;
-	uint16_t carrier = rx_carrier(mac);
+	uint16_t carrier = rx_carrier(mac, rx->stf_time);
 
 	if (rx->truncated || mac_rx_decode(rx->data, rx->len, onrp_phy_network_id(mac->env->phy),
 					   mac_pt_search_any(mac), &ind.rx.hdr, &b) != 0) {
@@ -146,6 +151,9 @@ static void on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 	}
 	if (b.ft_long_id != mac->pt.ft.long_id) {
 		return;
+	}
+	if (b.kind == ONRP_MAC_BEACON_CLUSTER) {
+		mac_pt_chmove_take(mac, &b.cb, rx->stf_time); /* F1: its cell changes the channel */
 	}
 	if (b.kind == ONRP_MAC_BEACON_CLUSTER && !mac->pt.got && mac_pt_t2_fresh(mac, rx->stf_time)) {
 		mac_pt_grid_heard(mac, &b, rx); /* a router's (CB_M 0): T2 keeps the time */

@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define LINK_VERSION       8U /* 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define LINK_VERSION       9U /* 9: QoS 1 — `M` / `D` on the endpoint 0x1C72 (4.5f); 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define LINK_EUI64_LEN     8U
 #define LINK_KEY_LEN       16U
 

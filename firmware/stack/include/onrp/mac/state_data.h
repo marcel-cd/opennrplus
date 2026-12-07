@@ -57,6 +57,7 @@ struct onrp_mac_resp {
 	uint8_t mcs, tx_power;  /* PLCF codes */
 	uint8_t hdr;            /* enum onrp_phy_hdr */
 	uint8_t dl_ix;          /* DL queue entry it carries, 0xFF none */
+	bool mv;                /* it names the cell's next channel (F1) */
 	struct onrp_phy_harq harq;
 	uint8_t buf[ONRP_MAC_TB_MAX];
 };
@@ -82,6 +83,7 @@ struct onrp_mac_child_data {
 	uint32_t move_ref;      /* the frame the next answer goes in (its SFN, 4.5c) */
 	bool ul_old;            /* the UL window open is the old slot's */
 	uint8_t bad;            /* uplinks in a row that failed or came again (5.4.3) */
+	uint8_t mv_told;        /* answers that named the cell's next channel (F1) */
 	uint32_t ul_frame;      /* frame of the UL window with the PHY */
 	uint64_t resp_at;       /* ... its block's DL part: the HARQ answer's time */
 	uint32_t ul_seq;

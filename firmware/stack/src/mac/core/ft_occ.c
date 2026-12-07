@@ -96,7 +96,7 @@ static void ul_window(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f
 		.start_time = t - early,
 		.handle = MAC_HANDLE(mac, MAC_H_FT_UL, ((++d->ul_seq & 0x7FFFFU) << 5) | (uint32_t)ix),
 		.duration = early + a->part * ONRP_PHY_SUBSLOT_TICKS + mac_t2_guard(mac),
-		.carrier = mac->ft.carrier,
+		.carrier = mac_ft_carrier(mac, f),
 		.mode = ONRP_PHY_RX_SEMICONTINUOUS,
 		.receiver_filter = onrp_phy_short_id(mac->env->phy),
 	};
@@ -123,12 +123,15 @@ static void occurrence(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t 
 		return;
 	}
 	/* A child that listens gets its DL at once instead (ft_ra.c). */
-	if (!c->moving && mac_alloc_listen(&c->alloc, f) && d->dl_state == MAC_DL_READY &&
+	if (!c->moving && !mac_ft_chmove_first(mac, c) && mac_alloc_listen(&c->alloc, f) &&
+	    d->dl_state == MAC_DL_READY &&
 	    !d->dlo_open && !c->lk.always_listen && mac_ft_dl_occasion(mac, c, f)) {
 		return;
 	}
-	if (c->moving) {
-		d->move_ref = f; /* the answer names its new slot from here */
+	if (c->moving || mac->ft.mv_on) {
+		/* The answer names its new slot from here (4.5c), the cell's
+		 * next channel and the time to it (F1). */
+		d->move_ref = f;
 		mac_ft_resp_prepare(mac, c);
 	}
 	ul_window(mac, c, f, now, a);

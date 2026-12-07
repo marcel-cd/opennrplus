@@ -110,6 +110,11 @@ void mac_pt_lis_tick(struct onrp_mac *mac, uint64_t now)
 	/* At most a Cluster Beacon period at a time (no next operation:
 	 * keep-alive by random access comes within UL_PERIOD anyway). */
 	end = ONRP_MIN(end, start + (uint64_t)mac->pt.period * ONRP_PHY_FRAME_TICKS);
+	/* F1: its FT's cell changes the channel in there — up to that
+	 * frame, the next window on the new one. */
+	if (mac->pt.mv_on && start < mac_pt_frame_start(mac, mac->pt.mv_frame)) {
+		end = ONRP_MIN(end, mac_pt_frame_start(mac, mac->pt.mv_frame));
+	}
 	if (end < start + LIS_MIN) {
 		d->lis_wake = end == UINT64_MAX ? 0 : start + LIS_MIN; /* after that one */
 		return;
@@ -119,7 +124,7 @@ void mac_pt_lis_tick(struct onrp_mac *mac, uint64_t now)
 		.start_time = start,
 		.handle = MAC_HANDLE(mac, MAC_H_PT_LIS, ++d->lis_seq),
 		.duration = (uint32_t)ONRP_MIN(end - start, (uint64_t)UINT32_MAX),
-		.carrier = mac->pt.ft.carrier,
+		.carrier = mac_pt_carrier(mac, start),
 		.mode = ONRP_PHY_RX_CONTINUOUS,
 		.receiver_filter = onrp_phy_short_id(mac->env->phy),
 	};

@@ -63,15 +63,18 @@ static void on_cmd(const char *topic, size_t topic_len, const void *data, size_t
 	}
 	frame[0] = 'D';
 	memcpy(&frame[1], c->target_eui64, 8);
-	frame[9] = (uint8_t)(ONRP_CVG_EP_APP & 0xFFU);
-	frame[10] = (uint8_t)(ONRP_CVG_EP_APP >> 8);
+	/* QoS 1 (rule Q1): on the endpoint the radio runs the ARQ on. */
+	const uint16_t ep = c->qos == 1U ? ONRP_CVG_EP_APP_Q1 : ONRP_CVG_EP_APP;
+
+	frame[9] = (uint8_t)(ep & 0xFFU);
+	frame[10] = (uint8_t)(ep >> 8);
 	memcpy(&frame[D_HDR], c->mesh_envelope.bytes, n);
 	esp_err_t err = slip_bridge_send(frame, D_HDR + n);
 
-	ESP_LOGI(TAG, "%02x%02x%02x%02x%02x%02x%02x%02x: %u octets to the radio%s%s",
+	ESP_LOGI(TAG, "%02x%02x%02x%02x%02x%02x%02x%02x: %u octets to the radio, QoS %u%s%s",
 		 c->target_eui64[0], c->target_eui64[1], c->target_eui64[2], c->target_eui64[3],
 		 c->target_eui64[4], c->target_eui64[5], c->target_eui64[6], c->target_eui64[7],
-		 (unsigned int)n, err == ESP_OK ? "" : " — not sent: ",
+		 (unsigned int)n, c->qos == 1U ? 1U : 0U, err == ESP_OK ? "" : " — not sent: ",
 		 err == ESP_OK ? "" : esp_err_to_name(err));
 }
 

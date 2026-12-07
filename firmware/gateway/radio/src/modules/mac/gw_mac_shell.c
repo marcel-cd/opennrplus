@@ -96,6 +96,28 @@ static int cmd_release(const struct shell *sh, size_t argc, char **argv)
 	return 0;
 }
 
+/* The cell changes its channel without a break (rule F1, plan 4.5e). */
+static int cmd_move(const struct shell *sh, size_t argc, char **argv)
+{
+	unsigned long ch = argc > 1 ? strtoul(argv[1], NULL, 0) : 0UL;
+	struct onrp_mac *m = gw_mac_lock();
+	int err;
+
+	if (m == NULL) {
+		shell_error(sh, "MAC down");
+		return -EAGAIN;
+	}
+	err = onrp_mac_ft_channel_move(m, (uint16_t)ch);
+	gw_mac_unlock();
+	if (err) {
+		shell_error(sh, "%s (%d)", err == -EALREADY ? "a change is under way" : "refused", err);
+		return err;
+	}
+	shell_print(sh, "the cell changes its channel (%s): announced now, see the log",
+		    ch != 0UL ? "as given" : "the best other one of a scan");
+	return 0;
+}
+
 /* A Long RD ID (0x… or decimal), or an EUI-64 (16 hex digits, ':' / '-'
  * allowed): the fleet table's or a pseudo one (doc/gateway/host-link.org). */
 static bool child_id(const char *arg, uint32_t *id)
@@ -121,8 +143,12 @@ static bool child_id(const char *arg, uint32_t *id)
 	return *arg != '\0' && *end == '\0';
 }
 
+/* `mac send-q1` (plan 4.5f): the next send_to() goes with QoS 1. */
+static enum onrp_node_qos send_qos = ONRP_NODE_QOS_0;
+
 static int send_to(const struct shell *sh, const char *who, const uint8_t *data, size_t n)
 {
+	enum onrp_node_qos qos = send_qos;
 	uint32_t id;
 	size_t max;
 
@@ -135,7 +161,10 @@ static int send_to(const struct shell *sh, const char *who, const uint8_t *data,
 	 * the only one that passes there. */
 	bool pledge = gw_data_is_pledge(id);
 	uint16_t ep = pledge ? ONRP_CVG_EP_COJP : ONRP_CVG_EP_APP;
-	int h = gw_data_send(id, ep, data, n, pledge, &max);
+	int h;
+
+	send_qos = ONRP_NODE_QOS_0;
+	h = gw_data_send(id, ep, pledge ? ONRP_NODE_QOS_0 : qos, data, n, pledge, &max);
 
 	if (h == -EMSGSIZE) {
 		shell_error(sh, "%u octets, at most %u (the reassembly buffer)", (unsigned int)n,
@@ -147,9 +176,11 @@ static int send_to(const struct shell *sh, const char *who, const uint8_t *data,
 				 : h == -ENOBUFS ? "too many messages waiting" : "refused", h);
 		return h;
 	}
-	shell_print(sh, "data %d: %u octets for 0x%08x on the %s endpoint (its next uplink or "
+	shell_print(sh, "data %d: %u octets for 0x%08x on the %s endpoint%s (its next uplink or "
 			"listen occurrence; longer ones in CVG segments)", h, (unsigned int)n, id,
-		    pledge ? "CoJP (pledge, no MAC security)" : "application");
+		    pledge ? "CoJP (pledge, no MAC security)" : "application",
+		    !pledge && qos == ONRP_NODE_QOS_1 ? ", QoS 1: repeated until the node confirms"
+						      : "");
 	return 0;
 }
 
@@ -169,6 +200,12 @@ static int cmd_send(const struct shell *sh, size_t argc, char **argv)
 		n += l;
 	}
 	return send_to(sh, argv[1], sdu, n);
+}
+
+static int cmd_send_q1(const struct shell *sh, size_t argc, char **argv)
+{
+	send_qos = ONRP_NODE_QOS_1;
+	return cmd_send(sh, argc, argv);
 }
 
 static int cmd_send_len(const struct shell *sh, size_t argc, char **argv)
@@ -241,8 +278,14 @@ SHELL_STATIC_SUBCMD_SET_CREATE(mac_cmds,
 			       SHELL_CMD(status, NULL, "FT state, channel, counters", cmd_status),
 			       SHELL_CMD(children, NULL, "children and their allocations", cmd_children),
 			       SHELL_CMD_ARG(release, NULL, "<long_id>: release a child", cmd_release, 2, 0),
+			       SHELL_CMD_ARG(move, NULL,
+					     "[channel]: the cell changes its channel without a break",
+					     cmd_move, 1, 1),
 			       SHELL_CMD_ARG(send, NULL, "<long_id|eui64> <text>: to a child", cmd_send,
 					     3, 17),
+			       SHELL_CMD_ARG(send-q1, NULL,
+					     "<long_id|eui64> <text>: the same with QoS 1 (4.5f)",
+					     cmd_send_q1, 3, 16),
 			       SHELL_CMD_ARG(send-len, NULL, "<long_id|eui64> <n>: n generated octets",
 					     cmd_send_len, 3, 0),
 			       SHELL_CMD(cfg, NULL, "the configuration (C2) by key", cmd_cfg),

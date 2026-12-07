@@ -297,11 +297,79 @@ use range (=<onrp/cvg/ep.h>=):
     stateless; =<onrp/cvg/relay.h>=, plan 4.5d-2)
   - /Was (TinyFrame type)/: 0x44
 
-All four with CVG service type 2 (segmentation) and Duplicate Removal.
+- application, QoS 1 :: - /Value/: 0x1C72
+  - /Carries/: the same as the application endpoint, on a flow of its own
+    with CVG service type 4 (ARQ; “QoS 1” below, plan 4.5f)
+  - /Was (TinyFrame type)/: 0x10 with the QoS bit
 
-The radio passes these four to the host and takes =D= frames for them; the
-node serves the application, CoJP and CoJP management endpoints. A company
+The first four with CVG service type 2 (segmentation) and Duplicate Removal.
+
+The radio passes these to the host and takes =D= frames for them; the node
+serves the application (both), CoJP and CoJP management endpoints. A company
 block from ETSI would replace the values before a public release (open point).
+
+** QoS 1: the CVG's ARQ (plan 4.5f, rule Q1)
+A message is sent with QoS 0 or 1, chosen per message
+(=onrp_node_send(n, to, ep, qos, data, len)=).
+
+- *QoS 0* is what was built before: every link on the way confirms a PDU
+  (HARQ) and repeats it for =dlc.tx_discard_ms=. What sat in a router that
+  died is lost, and its sender was told “delivered”.
+- *QoS 1* is confirmed by the far end — the sink for a node's message, the
+  node for the sink's — and repeated until then. It is the standard's CVG
+  service type 4 (-5 6.2.2.6): ARQ (6.2.10), lifetime (6.2.11), duplicate
+  removal (6.2.5).
+
+A CVG flow has one service type (-5 6.2.2), so QoS 1 travels on an endpoint of
+its own, 0x1C72; the application sees its own endpoint both ways, with the
+QoS in the message. Which endpoints run type 4 both ends know (a system
+configuration, as 6.2.9.1 and 6.2.11 allow for the window and the lifetime):
+no TX Services Config IE is sent.
+
+How it runs (=net_arq.c=, =net_arq_mac.c=, =cvg_arq.c=):
+
+- The sender keeps the message in its send buffer after its link took it. Of
+  the 4 buffers one always stays free for other traffic: at most 3 QoS 1
+  messages wait at a time (the transmission window, 6.2.9), a fourth is
+  refused (-ENOBUFS).
+- The receiver answers every complete QoS 1 message — the first copy and
+  each repeat — with an ARQ Feedback IE (6.3.9, format 1): 6 octets of CVG,
+  =00 1c 72 06= + ACK / “a complete SDU” / its 12-bit sequence number. It
+  travels back as a message of its own, routed like any other.
+- No feedback after =cvg.arq_retry_ms= (15 s): the whole message again with
+  the same sequence number; then after 30 s, 60 s … up to 16 times the first
+  wait, each at a random point in the second half of the wait (rule N1).
+  Without a link it waits for one instead of failing.
+- =cvg.arq_life_ms= (5 min, CVG_TX_discard_timer) after it was handed over
+  it is given up; the =sent= hook says so.
+- A NACK is taken (the message again at once); an ARQ Poll IE (6.3.10) is
+  answered with ACK or NACK for the number it names. OpenNR+ sends neither.
+
+Where the standard leaves the choice: 6.2.10 names the NACK that asks for a
+repeat and leaves the receiver's feedback timing open. Here the receiver
+confirms at once, and the sender repeats on silence — a lost message and a
+lost confirmation look the same from the far end, and duplicate removal makes
+the repeat harmless.
+
+The timers ride on the MAC's own timer (=onrp_mac_wake_at()=): a sleeping
+node wakes for a repeat only while a QoS 1 message waits, never periodically.
+
+*Exactly once* holds while both ends keep their flow state. A receiver that
+restarted takes a repeat for new; where that matters the application numbers
+its messages, as the events' outbox does (=doc/node/sensor-app.org=).
+
+Bench 2026-12-07 (two Thingys, the leaf behind the router): =mac send-q1= up —
+at the radio on 0x1C72, the leaf told “delivered” 2.8 s later; down — at the
+leaf over 2 hops, the gateway told 2.4 s later; one sent while the router
+restarted arrived once, 1.2 s after the leaf had its parent back (97 s).
+=mac status= counts it (“QoS 1: confirmed, sent again, given up, feedback out,
+in”).
+
+Measured (simulator, =test_mesh_qos.c=): three QoS 1 messages up and one down
+over two hops — each once, 3 feedback PDUs, no repeat. A router dies holding
+three QoS 1 and three QoS 0 messages it had confirmed on its link: the leaf
+finds the other router, the QoS 1 ones arrive once each (4 repeats), the QoS 0
+ones are gone. The sink off: given up after 5 min, the sender told.
 
 ** Payload limits
 MAC SDU room of a part: TBS − 10 up (MAC header 1, DATA header 2, mux header
@@ -561,8 +629,10 @@ NACKs: the edge of the range).
   join the network configuration with 2.4 (C2).
 - An FT without any feedback from a child keeps its DL TB until the child's
   next uplink (MAC, =doc/stack/mac.org=).
-- CVG ARQ (service type 4) for “exactly once” end to end (the old QoS 1); CVG
-  security (6.2.13) is not planned (OSCORE end to end for CoJP, MAC security
+- CVG ARQ (service type 4): built with 4.5f (“QoS 1” above). Open there: the
+  result of a QoS 1 downlink is logged at the gateway's radio, not reported
+  to the cloud; flow control beyond the buffers (W_MAX by TX Services Config)
+  is not needed at these rates. CVG security (6.2.13) is not planned (OSCORE end to end for CoJP, MAC security
   per hop).
 - CVG SDUs of 1 500 octets (TS 103 874-2 9.2.6): the build default is 256
   (=ONRP_NET_SDU_MAX=), RAM per buffer.

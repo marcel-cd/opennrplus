@@ -27,7 +27,9 @@ without one. The host takes a changed file only with `make host-config`
 The DK's J-Link serial goes into `.makelocal` (`RADIO_JLINK_SERIAL`,
 gitignored). The radio's shell is on VCOM0 (`make radio-monitor`):
 `link stats | cfg | fleet | test`, `mac status | children | release |
-send | cfg | set` (the FT, started by a complete `!F`, keys from it;
+move | send | send-q1 | cfg | set` (`mac move [channel]`: the cell changes
+its channel without a break, plan 4.5e; `mac send-q1`: with QoS 1, plan
+4.5f) (the FT, started by a complete `!F`, keys from it;
 `mac send <long_id|eui64> <text>` / `send-len` send data to a child
 through DLC + CVG; data from children goes to the host as `M` frames,
 `D` frames from the host go down — layouts in doc/stack/dlc.org and
@@ -45,7 +47,8 @@ a rekey, plan 5.5; version 5 `!A`, the airtime policies, plan 4.7;
 version 6 `?D` / `!D`, the diagnostics, plan 6.2; version 7 `!S`, what
 the radio was built with, plan 4.10b; version 8 `!C` / `!S` as numbered
 protobuf settings, `onrp.cfg.MacConfig`, and `!A` with each policy's id,
-plan 4.5d-3a): only then do the beacons announce joining and the FT
+plan 4.5d-3a; version 9 QoS 1: `M` / `D` on the endpoint 0x1C72, plan
+4.5f): only then do the beacons announce joining and the FT
 take pledges (`mac status`: `joining open, … s left`). The operator
 opens joining from the UI too (Remote, plan 3.4d2: `tb/<gw>/join/cmd`,
 an unknown node waits as pending until approved); `join close` closes

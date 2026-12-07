@@ -85,7 +85,8 @@ export class DeviceDataService {
     if (!row) throw new NotFoundException('no joined node with a gateway for this device');
     const eui64Hex = Buffer.from(row.eui64).toString('hex');
     const envelope = onrp.mesh.Envelope.encode({ onrpLedSet: led }).finish();
-    this.publisher.publishDeviceCommand(row.gatewayCode, eui64Hex, envelope);
+    // The operator's command: confirmed by the node (QoS 1, rule Q1).
+    this.publisher.publishDeviceCommand(row.gatewayCode, eui64Hex, envelope, 1);
     this.log.log(`LED of ${eui64Hex} via ${row.gatewayCode}: ${led.red} ${led.green} ${led.blue}`);
     await this.audit.record({
       gatewayId: row.gatewayId,
@@ -104,5 +105,7 @@ function toReading(r: typeof sensorReadings.$inferSelect): SensorReading {
     gasOhm: r.gasOhm,
     batteryMv: r.batteryMv,
     charging: r.charging,
+    outboxPending: r.outboxPending,
+    outboxLost: r.outboxLost,
   };
 }

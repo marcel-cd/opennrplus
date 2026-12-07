@@ -172,6 +172,11 @@ export function NodePage({ nodeId }: { nodeId: string }) {
             <Fact k="Last event">
               {events[0] ? `${events[0].kind}, ${ago(events[0].ts)}` : '—'}
             </Fact>
+            <Fact k="Events not confirmed yet">
+              {last?.outboxPending != null
+                ? `${last.outboxPending} kept at the node${last.outboxLost ? `, ${last.outboxLost} dropped by a full outbox` : ''}`
+                : '—'}
+            </Fact>
           </Facts>
         </Card>
       </div>

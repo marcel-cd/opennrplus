@@ -167,6 +167,7 @@ int onrp_mac_stop(struct onrp_mac *mac)
 		return -EALREADY;
 	}
 	mac->running = false;
+	mac->wake_at = 0;
 	mac->state = ONRP_MAC_STATE_IDLE;
 	mac->gen++; /* events of the operations below are ignored */
 	mac->ft.tx_busy = false;
@@ -226,10 +227,34 @@ void onrp_mac_on_phy_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	}
 }
 
+void onrp_mac_wake_at(struct onrp_mac *mac, uint64_t at)
+{
+	if (mac == NULL || mac->env == NULL) {
+		return;
+	}
+	mac->wake_at = at;
+	if (!mac->running) {
+		return;
+	}
+	/* An FT outside its frame work (scanning, waiting for its PT) is
+	 * woken by that; the wake-up follows at its next timer. */
+	if (mac->role == ONRP_MAC_ROLE_PT) {
+		mac_pt_timer_arm(mac);
+	} else if (mac->state == ONRP_MAC_STATE_BEACON) {
+		mac_ft_arm(mac);
+	}
+}
+
 void onrp_mac_on_timer(struct onrp_mac *mac)
 {
 	if (mac == NULL || mac->env == NULL || !mac->running) {
 		return;
+	}
+	if (mac->wake_at != 0 && mac->env->now(mac->env->ctx) >= mac->wake_at) {
+		const struct onrp_mac_ind ind = {.type = ONRP_MAC_IND_WAKE};
+
+		mac->wake_at = 0;
+		mac_indicate(mac, &ind);
 	}
 	if (mac->role == ONRP_MAC_ROLE_FT) {
 		mac_ft_on_timer(mac);

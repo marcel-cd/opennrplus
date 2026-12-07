@@ -34,6 +34,7 @@
 	X(mesh, routers_per_parent) X(mesh, router_max_cost) X(mesh, router_idle_s)                \
 	X(mesh, orphan_hold_s) X(mesh, search_pause_max_s) X(mesh, scan_interval_s)                \
 	X(mesh, move_gain) X(mesh, move_after_s) X(mesh, sr_hop_limit) X(mesh, sr_validity_s)      \
+	X(mesh, channel_lead_s)                                                                    \
 	X(join, max_pledges) X(join, pledge_time_s) X(join, window_s) X(join, session_s)           \
 	X(join, retry_after_s) X(join, reply_s) X(join, attempts) X(join, search_s)                \
 	X(rekey, retry_s) X(rekey, switch_s) X(rekey, grace_s)                                     \

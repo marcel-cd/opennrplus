@@ -159,13 +159,23 @@ export interface DecodedSensorReport {
   batteryMv?: number;
   charging?: boolean;
   uptimeSec: number;
+  /** The events' outbox (plan 4.5f): events waiting, events a full ring dropped. */
+  outboxPending?: number;
+  outboxLost?: number;
 }
 
-/** A button press or motion at the node (OnrpNodeEvent, plan 5.4). */
+/**
+ * A button press or motion at the node (OnrpNodeEvent, plan 5.4). From the
+ * node's outbox (plan 4.5f, rule Q1) it has the ring's name and its
+ * number in it — a repeat carries the same two — and, while the node's
+ * clock still knows, its age when this copy was sent.
+ */
 export interface DecodedNodeEvent {
   ts: Date;
   kind: 'button' | 'motion';
   uptimeSec: number;
+  outbox?: { epoch: number; seq: number };
+  ageSec?: number;
 }
 
 export type DecodedUplink =
@@ -269,7 +279,18 @@ export function decodeProtobufUplink(topic: ParsedTopic, payload: Uint8Array): D
     if (!ev) throw new Error('expected onrp_node_event inside mesh envelope');
     const kind = NODE_EVENT_KINDS[ev.kind ?? 0];
     if (!kind) throw new Error(`onrp_node_event.kind ${ev.kind} unknown`);
-    return { kind: 'dev/node-event', data: { ts, kind, uptimeSec: ev.uptimeS ?? 0 } };
+    const outbox =
+      ev.outboxEpoch && ev.seq ? { outbox: { epoch: ev.outboxEpoch >>> 0, seq: ev.seq } } : {};
+    return {
+      kind: 'dev/node-event',
+      data: {
+        ts,
+        kind,
+        uptimeSec: ev.uptimeS ?? 0,
+        ...outbox,
+        ...(present(ev.ageS) ? { ageSec: ev.ageS } : {}),
+      },
+    };
   }
 
   if (topic.kind === 'gw' && topic.leaf === 'diag') {
@@ -312,6 +333,8 @@ function decodeSensorReport(r: onrp.mesh.IOnrpSensorReport, ts: Date): DecodedSe
     ...(present(r.gasOhm) ? { gasOhm: r.gasOhm } : {}),
     ...(present(r.batteryMv) ? { batteryMv: r.batteryMv } : {}),
     ...(present(r.charging) ? { charging: r.charging } : {}),
+    ...(present(r.outboxPending) ? { outboxPending: r.outboxPending } : {}),
+    ...(present(r.outboxLost) ? { outboxLost: r.outboxLost } : {}),
     uptimeSec: r.uptimeS ?? 0,
   };
 }

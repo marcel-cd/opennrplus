@@ -698,9 +698,41 @@ out: their downlinks are flooded until then.
   start. Orphaned, it runs on at its last rate, re-anchored every 100 ms as
   before (the radio's HARQ timing counts from the anchor), and its children
   follow it as before.
-- *A cell can change its channel while it runs* (section 17): the beacon
-  announces the next channel, the nodes that sleep are told by unicast, all
-  change at the same frame.
+- *A cell changes its channel while it runs* (rule F1, 4.5e; =ft_chmove.c=,
+  =pt_chmove.c=).
+  - /When:/ its re-scan (every 300 s, scanStatusValid) finds 80 % of its
+    channel's subslots busy (CHANNEL_LOADED, -4 5.1.2) and another channel
+    better; or on command (=onrp_node_channel_move()=, =mac move= on the
+    shells).
+  - /Where to:/ the scan's best channel that no cell near it uses — not its
+    parent's, not its routers' (a re-scan leaves those out; the sink's too).
+  - /Announced/ for =mesh.channel_lead_s= (30 s): every Cluster Beacon
+    carries the standard's Next Cluster Channel and Time to next (-4
+    6.4.2.3), the start of the first beacon period on the new channel. A
+    child that sleeps hears no beacons (T2): it gets the same Cluster Beacon
+    IE by unicast in every answer to its uplinks (the standard allows a
+    unicast Cluster Beacon message), the first two before any downlink data.
+  - /The change:/ from one frame on, parent and children are on the new
+    channel; frames, slots, keys, HARQ and queues go on. The child keeps the
+    moment as a frame of its parent's grid, so its time corrections move it
+    along.
+  - /A router/ follows its parent's change with its PT only; when its own
+    cell changed it tells its parent the new channel (its association
+    request again), so the parent keeps other cells off it.
+  - /Missed:/ a child that heard no announcement loses its parent and
+    searches, as after any loss.
+  - Simulator (=test_mesh_chmove.c=): the gateway's cell and then a router's
+    changed on command, nobody lost its parent, the reports went on; an
+    interferer at −68 dBm on the gateway's channel — the cell left it 226 s
+    later (the re-scan, then the 30 s), nobody lost; a leaf that heard
+    nothing lost its parent once and was back.
+  - Bench 2026-12-07 (=mac move=): the gateway's cell 1657 → 1659, the
+    router (always listening) followed from the beacons; the router's cell
+    1669 → 1661, the leaf (asleep between its slots) followed from an answer
+    to its uplink, 28.9 s ahead; the router told the gateway its new channel;
+    no link lost, the reports went on.
+  - Open: the reaction takes up to 300 s (the standard's re-scan period); a
+    quicker look when the cell's own uplinks start to fail is not built.
 
 How the two roles share one radio in the code (two MAC instances behind one
 arbiter, or one instance with both states) is decided when the rules above
@@ -744,6 +776,11 @@ network's.
   - /Higher means/: a router without a child keeps its cell longer before it
     gives the role back (choice b, 4.5b); one made on need waits for its first
     child at least =mesh.search_pause_max_s= and two search passes (4.5n)
+- =mesh.channel_lead_s= :: - /Default/: 30
+  - /Range/: 4–600
+  - /Higher means/: a cell announces a channel change longer before it
+    changes: more of its sleeping children hear it (it must exceed their
+    keep-alive, 10 s), the cell stays longer on a bad channel
 - =mesh.orphan_hold_s= :: - /Default/: 60
   - /Range/: 0–600
   - /Higher means/: children ride out longer gaps, but wait longer for a
@@ -994,3 +1031,21 @@ Decided by the user 2026-12-03:
 Nothing is left to decide here. The rules are recorded in
 =doc/architecture.org= (E1, L1, H1, F1, Q1; A1 reworded: a cost, no power
 source), the steps in the plan (4.5a–g).
+
+- Claude's, in building it (4.5e): the announcement is the standard's two
+  beacon fields repeated in every beacon of the lead time, not only in the
+  last one — a third-party receiver reads “the next period I must be in”,
+  ours follows both; the same IE by unicast for sleeping children rather
+  than a Resource Allocation IE with its channel field (its 8-bit SFN names
+  a frame at most 2.5 s ahead); the cell leaves only a channel that is
+  loaded by the standard's measure, never for one that merely looks
+  quieter; a child that missed it is not chased on the old channel.
+
+- Claude's, in building it (4.5f): QoS 1 on an endpoint of its own
+  (0x1C72) because a CVG flow has one service type; the sender repeats on
+  silence (15 s, doubling) instead of polling — one round trip less for a
+  sleeping node; the receiver confirms every copy at once; the window is the
+  send buffers (3 of 4); the lifetime 5 min, longer than the mesh takes to
+  heal; the ARQ's timers on the MAC's own timer, no periodic wake-up. The
+  events' outbox: 16 events in flash, numbered per ring, confirmed by the
+  backend one by one, a full ring drops its oldest.

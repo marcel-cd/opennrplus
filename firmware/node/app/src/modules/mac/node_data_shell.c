@@ -15,7 +15,9 @@
 #include <zephyr/shell/shell.h>
 
 #include <onrp/net.h>
+#include <tybus/tybus.h>
 
+#include "events.h"
 #include "node_data.h"
 #include "node_mac.h"
 #include "node_mac_shell.h"
@@ -80,7 +82,16 @@ int node_mac_cmd_send(const struct shell *sh, size_t argc, char **argv)
 	static uint8_t sdu[ONRP_NET_SDU_MAX + 1];
 	size_t n = join(argc, argv, sdu, sizeof(sdu));
 
-	return sent(sh, node_data_send(text_ep(), sdu, n), n, "text");
+	return sent(sh, node_data_send(text_ep(), ONRP_NODE_QOS_0, sdu, n), n, "text");
+}
+
+/* The same with QoS 1 (plan 4.5f): repeated until the gateway confirmed. */
+int node_mac_cmd_send_q1(const struct shell *sh, size_t argc, char **argv)
+{
+	static uint8_t sdu[ONRP_NET_SDU_MAX + 1];
+	size_t n = join(argc, argv, sdu, sizeof(sdu));
+
+	return sent(sh, node_data_send(ONRP_CVG_EP_APP, ONRP_NODE_QOS_1, sdu, n), n, "text, QoS 1");
 }
 
 int node_mac_cmd_send_len(const struct shell *sh, size_t argc, char **argv)
@@ -98,7 +109,7 @@ int node_mac_cmd_send_len(const struct shell *sh, size_t argc, char **argv)
 	for (unsigned long i = 0; i < n; i++) {
 		sdu[i] = (uint8_t)"0123456789abcdef"[i % 16U];
 	}
-	return sent(sh, node_data_send(text_ep(), sdu, n), n, "generated");
+	return sent(sh, node_data_send(text_ep(), ONRP_NODE_QOS_0, sdu, n), n, "generated");
 }
 
 int node_mac_cmd_report(const struct shell *sh, size_t argc, char **argv)
@@ -110,4 +121,14 @@ int node_mac_cmd_report(const struct shell *sh, size_t argc, char **argv)
 	ARG_UNUSED(argv);
 	h = node_report_send(&n);
 	return sent(sh, h, n, "OnrpStatusReport Envelope");
+}
+
+/* As a short press of the button (bench: an event without hands, 4.5f). */
+int node_mac_cmd_event(const struct shell *sh, size_t argc, char **argv)
+{
+	ARG_UNUSED(argc);
+	ARG_UNUSED(argv);
+	tyBusPublish(APP_EVENT_BUTTON, NULL, 0);
+	shell_print(sh, "a button press: through the events' outbox while joined");
+	return 0;
 }

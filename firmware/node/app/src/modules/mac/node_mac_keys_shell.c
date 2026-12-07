@@ -225,3 +225,19 @@ int node_mac_cmd_ignore(const struct shell *sh, size_t argc, char **argv)
 	}
 	return 0;
 }
+
+/* A router's (or a test sink's) cell changes its channel (plan 4.5e). */
+int node_mac_cmd_move(const struct shell *sh, size_t argc, char **argv)
+{
+	unsigned long ch = argc > 1 ? strtoul(argv[1], NULL, 0) : 0UL;
+	int err = onrp_node_channel_move(node_mac_node(), (uint16_t)ch);
+
+	if (err) {
+		shell_error(sh, "%s (%d)",
+			    err == -EALREADY ? "a change is under way" : "no cell runs here", err);
+		return err;
+	}
+	shell_print(sh, "the cell changes its channel (%s): announced now, see the log",
+		    ch != 0UL ? "as given" : "the best other one of a scan");
+	return 0;
+}

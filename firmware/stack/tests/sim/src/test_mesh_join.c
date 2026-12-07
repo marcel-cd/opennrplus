@@ -150,7 +150,7 @@ ZTEST(mesh_join, test_through_a_router)
 	zassert_true(onrp_mac_link_pledge(onrp_node_ft(&router), P1_ID));
 
 	/* Up: at the sink on the relay endpoint, from the router, naming it. */
-	zassert_true(onrp_node_send(&p1, ONRP_NODE_BACKEND, ONRP_CVG_EP_COJP, req, sizeof(req)) > 0);
+	zassert_true(onrp_node_send(&p1, ONRP_NODE_BACKEND, ONRP_CVG_EP_COJP, ONRP_NODE_QOS_0, req, sizeof(req)) > 0);
 	onrp_sim_run_for(&w, MS(5000));
 	zassert_equal(s_sink.n, 1);
 	zassert_equal(s_sink.ep, ONRP_CVG_EP_COJP_RELAY);
@@ -160,7 +160,7 @@ ZTEST(mesh_join, test_through_a_router)
 
 	/* Down: the answer to the router, which hands it to its pledge. */
 	k = onrp_relay_encode(eui, ans, sizeof(ans), buf, sizeof(buf));
-	zassert_true(onrp_node_send(&sink, ROUTER_ID, ONRP_CVG_EP_COJP_RELAY, buf, (size_t)k) > 0);
+	zassert_true(onrp_node_send(&sink, ROUTER_ID, ONRP_CVG_EP_COJP_RELAY, ONRP_NODE_QOS_0, buf, (size_t)k) > 0);
 	onrp_sim_run_for(&w, MS(8000));
 	zassert_equal(s_p1.n, 1, "the pledge got the answer");
 	zassert_equal(s_p1.ep, ONRP_CVG_EP_COJP);
@@ -173,7 +173,7 @@ ZTEST(mesh_join, test_through_a_router)
 	/* Only to its own pledges: one naming the sink is dropped. */
 	onrp_id_pseudo_eui(SINK_ID, eui);
 	k = onrp_relay_encode(eui, ans, sizeof(ans), buf, sizeof(buf));
-	zassert_true(onrp_node_send(&sink, ROUTER_ID, ONRP_CVG_EP_COJP_RELAY, buf, (size_t)k) > 0);
+	zassert_true(onrp_node_send(&sink, ROUTER_ID, ONRP_CVG_EP_COJP_RELAY, ONRP_NODE_QOS_0, buf, (size_t)k) > 0);
 	onrp_sim_run_for(&w, MS(8000));
 	zassert_equal(router.net.stats.relay_drop, 1);
 	zassert_equal(s_p1.n, 1);
@@ -234,12 +234,12 @@ ZTEST(mesh_join, test_out_of_range)
 	zassert_true(onrp_mac_link_pledge(router.ft, P1_ID));
 	idle_s = 0;
 
-	zassert_true(onrp_node_send(&p1, ONRP_NODE_BACKEND, ONRP_CVG_EP_COJP, req, sizeof(req)) > 0);
+	zassert_true(onrp_node_send(&p1, ONRP_NODE_BACKEND, ONRP_CVG_EP_COJP, ONRP_NODE_QOS_0, req, sizeof(req)) > 0);
 	onrp_sim_run_for(&w, MS(5000));
 	zassert_equal(s_sink.ep, ONRP_CVG_EP_COJP_RELAY);
 	zassert_ok(onrp_relay_decode(s_sink.got, s_sink.len, eui, &msg, &len));
 	k = onrp_relay_encode(eui, ans, sizeof(ans), buf, sizeof(buf));
-	zassert_true(onrp_node_send(&sink, ROUTER_ID, ONRP_CVG_EP_COJP_RELAY, buf, (size_t)k) > 0);
+	zassert_true(onrp_node_send(&sink, ROUTER_ID, ONRP_CVG_EP_COJP_RELAY, ONRP_NODE_QOS_0, buf, (size_t)k) > 0);
 	onrp_sim_run_for(&w, MS(8000));
 	zassert_equal(s_p1.n, 1, "the pledge got the answer");
 	zassert_mem_equal(s_p1.got, ans, sizeof(ans));

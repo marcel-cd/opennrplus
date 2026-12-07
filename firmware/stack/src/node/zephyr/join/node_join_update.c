@@ -93,7 +93,7 @@ void join_member_on_cojp(struct onrp_node *n, const uint8_t *data, size_t len)
 		LOG_ERR("the join's context not kept (%d): no answer", err);
 		return;
 	}
-	err = onrp_node_send(n, ONRP_NODE_BACKEND, ONRP_CVG_EP_COJP, out, k);
+	err = onrp_node_send(n, ONRP_NODE_BACKEND, ONRP_CVG_EP_COJP, ONRP_NODE_QOS_0, out, k);
 	if (err < 0) {
 		LOG_WRN("its answer not sent (%d): the join server asks again", err);
 	}

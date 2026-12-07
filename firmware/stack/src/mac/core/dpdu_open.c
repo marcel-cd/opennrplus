@@ -80,6 +80,12 @@ static void take(struct mac_dpdu_rx *d, const struct onrp_mac_ie *ie)
 			d->alloc = v.res_alloc;
 		}
 		break;
+	case ONRP_MAC_IE_CLUSTER_BEACON:
+		if (onrp_mac_ie_parse(ie, &v) == 0) {
+			d->has_cb = true;
+			d->cb = v.cb;
+		}
+		break;
 	case ONRP_MAC_IE_RD_STATUS:
 		if (onrp_mac_ie_parse(ie, &v) == 0) {
 			d->mem_full = v.rd_status.status == ONRP_MAC_RD_STATUS_MEMORY_FULL;

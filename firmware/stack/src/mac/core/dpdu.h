@@ -47,6 +47,10 @@ struct mac_dpdu_tx {
 	const struct onrp_mac_ask_ie *ask; /* PT: "route for me" it heard (4.5b), or NULL */
 	bool mem_full;         /* FT: RD Status IE "memory full" (4.5c, H1) */
 	const struct onrp_mac_ie_val *alloc; /* FT: a Resource Allocation IE, a move (4.5c) */
+	/* FT: its cell's next channel (F1) — a Cluster Beacon IE and the
+	 * Random Access Resource IE after it (6.4.2.3). */
+	const struct onrp_mac_ie_val *cb;
+	const struct onrp_mac_ie_val *cb_rach;
 	const uint8_t *sdu;    /* user plane flow 1 */
 	uint16_t sdu_len;
 	uint8_t subslots;      /* fill the part: TBS of this length at radio.mcs */
@@ -81,6 +85,8 @@ struct mac_dpdu_rx {
 	bool mem_full;         /* PT: its FT says "memory full" (RD Status IE, 4.5c) */
 	bool has_alloc;        /* PT: a new slot from its FT (Resource Allocation IE, 4.5c) */
 	struct onrp_mac_res_alloc alloc;
+	bool has_cb;           /* PT: its FT's Cluster Beacon IE by unicast (F1) */
+	struct onrp_mac_cluster_beacon cb;
 	bool has_ask;          /* FT: a member passes on "route for me" (4.5b) */
 	struct onrp_mac_ask_ie ask;
 	const uint8_t *sdu;    /* into buf */

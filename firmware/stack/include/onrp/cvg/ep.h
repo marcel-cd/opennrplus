@@ -37,6 +37,12 @@
  * router's authenticated uplinks. Was TinyFrame type 0x44. */
 #define ONRP_CVG_EP_COJP_RELAY 0x1C71U
 
+/* The application's messages with QoS 1 (rule Q1, plan 4.5f): the same
+ * content as on ONRP_CVG_EP_APP, on a flow of its own — a CVG flow has
+ * one service type (-5 6.2.2), and this one runs type 4 (ARQ, 6.2.2.6).
+ * The next value after the block drawn 2026-11-28. */
+#define ONRP_CVG_EP_APP_Q1     0x1C72U
+
 /* ETSI-registered values (portal "DECT-2020 NR Endpoint Multiplexing
  * Addresses", read 2026-11-28), for reference: not handled in 4.3a. */
 #define ONRP_CVG_EP_IPV6       0x8002U /* IPv6 datagrams (RFC 8200) */

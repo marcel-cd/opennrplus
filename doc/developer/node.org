@@ -441,9 +441,18 @@ What the hooks get:
 - =onrp_node_start(n)=, =onrp_node_stop(n)= :: runs or stops it; keys,
   identity and settings stay
 
-- =onrp_node_send(n, to, ep, data, len)= :: a message to the backend
+- =onrp_node_send(n, to, ep, qos, data, len)= :: a message to the backend
   (=ONRP_NODE_BACKEND=) or, at the sink, to a member; returns a handle for
-  =sent=, or an error
+  =sent=, or an error. =qos=: =ONRP_NODE_QOS_0=, best effort — each link on
+  the way confirms it, a message that sat in a router that died is lost;
+  =ONRP_NODE_QOS_1=, the far end confirms it and the node repeats it until
+  then (for 5 minutes), a repeat is not delivered twice. QoS 1 needs an
+  endpoint declared with its second number (={ep, ep_q1}=); at most three such
+  messages wait at a time. The =sent= hook then means: the far end has it
+
+- =onrp_node_channel_move(n, channel)= :: the node's cell (a sink's, a
+  router's) changes its channel without a break, 0: to the quietest other
+  one. Its children are told for 30 s and change with it
 
 - =onrp_node_status(n, st)= :: role, running, link, routing, its IDs, parent,
   channel, route cost, children

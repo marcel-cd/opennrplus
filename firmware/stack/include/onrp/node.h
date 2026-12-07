@@ -56,6 +56,17 @@ enum onrp_node_link {
 
 enum onrp_node_child_event { ONRP_NODE_CHILD_CAME, ONRP_NODE_CHILD_WENT };
 
+/* How sure a message is (rule Q1), chosen per message. */
+enum onrp_node_qos {
+	/* Best effort: each link on the way confirms it (and repeats it for
+	 * a while); one that sat in a router that died is lost. */
+	ONRP_NODE_QOS_0,
+	/* Confirmed by the far end — the sink for a member's, the member for
+	 * the sink's — and repeated until then, for cvg.arq_life_ms; a
+	 * repeat is not delivered twice. On an endpoint served with ep_q1. */
+	ONRP_NODE_QOS_1,
+};
+
 /* A message for one of the app's endpoints. */
 struct onrp_node_msg {
 	uint16_t ep;
@@ -64,12 +75,14 @@ struct onrp_node_msg {
 	size_t len;
 	int16_t rssi_dbm;
 	uint8_t hops;        /* Hop-count it came with */
+	uint8_t qos;         /* enum onrp_node_qos it was sent with */
 };
 
 /* One the app sends; a before_send may replace data and len. */
 struct onrp_node_out {
 	uint32_t to;
 	uint16_t ep;
+	uint8_t qos;         /* enum onrp_node_qos */
 	const uint8_t *data;
 	size_t len;
 };
@@ -119,8 +132,12 @@ struct onrp_node_hooks {
 	void (*event)(void *user, const struct onrp_mac_ind *ind);
 };
 
+/* An endpoint the app serves, and the endpoint its QoS 1 messages travel
+ * on (a flow of its own with the standard's ARQ, rule Q1; 0: QoS 0
+ * only). The app sees `ep` both ways. */
 struct onrp_node_ep {
 	uint16_t ep;
+	uint16_t ep_q1;
 };
 
 struct onrp_node_cfg {
@@ -145,7 +162,9 @@ struct onrp_node {
 	struct onrp_node_cfg cfg;
 	struct onrp_node_env env;
 	struct onrp_mac_cfg settings;
-	struct onrp_net_ep eps[ONRP_NODE_EP_MAX];
+	struct onrp_net_ep eps[ONRP_NODE_EP_MAX]; /* the data service's: with the QoS 1 ones */
+	uint8_t n_eps;
+	uint64_t arq_due;    /* the wake-up asked of the MAC for QoS 1 (µs, 0 none) */
 	struct onrp_mac mac[ONRP_NODE_MACS];
 	struct onrp_mac *pt; /* a member's: mac[0]; else NULL */
 	struct onrp_mac *ft; /* a sink's: mac[0]; a router's: mac[1]; else NULL */
@@ -206,9 +225,13 @@ int onrp_node_join_open(struct onrp_node *n, uint32_t seconds);
  * sink that may route. */
 int onrp_node_role_set(struct onrp_node *n, enum onrp_node_role role);
 /* A message to `to` (ONRP_NODE_BACKEND, or at a sink a member): a
- * handle (> 0) for the sent hook, or < 0 (-EAGAIN no link now, -EPERM a
- * before_send refused, -EMSGSIZE, -ENOBUFS). */
-int onrp_node_send(struct onrp_node *n, uint32_t to, uint16_t ep, const void *data, size_t len);
+ * handle (> 0) for the sent hook, or < 0 (-EAGAIN no link now — QoS 1
+ * waits for one instead —, -EPERM a before_send refused, -EMSGSIZE,
+ * -ENOBUFS, -ENOTSUP QoS 1 on an endpoint without ep_q1). The sent hook:
+ * QoS 0, its link took it; QoS 1, the far end confirmed it — or not
+ * within cvg.arq_life_ms. */
+int onrp_node_send(struct onrp_node *n, uint32_t to, uint16_t ep, enum onrp_node_qos qos,
+		   const void *data, size_t len);
 int onrp_node_status(struct onrp_node *n, struct onrp_node_status *st);
 /* While stopped: a new Long RD ID and Network ID (0: unchanged), from
  * the next start; the data service starts anew. -EBUSY running. */
@@ -236,6 +259,12 @@ struct onrp_node_key_info {
 	uint8_t kcv_integrity[3];
 };
 int onrp_node_keys_info(struct onrp_node *n, unsigned int i, struct onrp_node_key_info *out);
+/* The node's cell — the sink's, a router's — changes its channel without
+ * a break (rule F1): to `channel`, 0: to the best other one of a scan it
+ * runs now. Announced for mesh.channel_lead_s, then every child that
+ * heard it changes with it. -EALREADY one is under way, -EINVAL no cell
+ * runs. */
+int onrp_node_channel_move(struct onrp_node *n, uint16_t channel);
 /* A member's own cost (rule A1); kept across restarts. */
 int onrp_node_cost_set(struct onrp_node *n, uint8_t cost);
 /* Development (plan 4.5g): an FT (Long RD ID) the member never takes as

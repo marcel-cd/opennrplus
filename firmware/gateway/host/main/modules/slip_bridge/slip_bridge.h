@@ -38,7 +38,7 @@ esp_err_t slip_bridge_init(void);
  */
 esp_err_t slip_bridge_send(const uint8_t *data, size_t len);
 
-#define SLIP_LINK_VERSION       8u  /* 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define SLIP_LINK_VERSION       9u  /* 9: QoS 1 — `M` / `D` on the endpoint 0x1C72 (4.5f); 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 #define SLIP_NET_KEY_LEN        16u
 #define SLIP_RADIO_FW_MAX       24u   /* = GatewayStatus.radio_firmware */
 

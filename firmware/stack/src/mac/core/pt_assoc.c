@@ -105,6 +105,7 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 	v.assoc_req.harq_rx = v.assoc_req.harq_tx;
 	ft_mode_fill(mac, &v.assoc_req);
 	ra->req_ft_mode = v.assoc_req.ft_mode;
+	ra->req_cell = v.assoc_req.ft_mode ? v.assoc_req.next_cluster_channel : 0U;
 	err = add(&b, &v, err);
 	mac_rd_cap_fill(mac, &v);
 	err = add(&b, &v, err);

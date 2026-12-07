@@ -42,5 +42,5 @@ int node_report_send(size_t *len)
 		return -ENOBUFS;
 	}
 	*len = out.bytes_written;
-	return node_data_send(ONRP_CVG_EP_APP, buf, out.bytes_written);
+	return node_data_send(ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, buf, out.bytes_written);
 }

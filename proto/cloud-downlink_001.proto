@@ -227,6 +227,10 @@ message DeviceCommandFrame {
   // opaquely over TF_TYPE_COJP (0x43) as OSCORE-wrapped CBOR
   // (RFC 9031).
   bytes mesh_envelope = 2;
+
+  // How sure (rule Q1): 0 best effort, 1 confirmed by the node and
+  // repeated by the gateway's radio until then (the mesh's QoS 1).
+  uint32 qos = 3;
 }
 
 // Cloud → leaf flow deploy, via gateway TF TYPE 0x13 chunked transport.

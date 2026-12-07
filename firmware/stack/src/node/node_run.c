@@ -148,10 +148,26 @@ int onrp_node_stop(struct onrp_node *n)
 	return 0;
 }
 
-int onrp_node_send(struct onrp_node *n, uint32_t to, uint16_t ep, const void *data, size_t len)
+/* The endpoint a message of `qos` on the app's `ep` travels on; 0: none. */
+static uint16_t wire_ep(const struct onrp_node *n, uint16_t ep, uint8_t qos)
+{
+	if (qos == ONRP_NODE_QOS_0) {
+		return ep;
+	}
+	for (uint8_t i = 0; i < n->cfg.n_endpoints; i++) {
+		if (n->cfg.endpoints[i].ep == ep) {
+			return n->cfg.endpoints[i].ep_q1;
+		}
+	}
+	return 0;
+}
+
+int onrp_node_send(struct onrp_node *n, uint32_t to, uint16_t ep, enum onrp_node_qos qos,
+		   const void *data, size_t len)
 {
 	const struct onrp_node_hooks *h;
-	struct onrp_node_out out = {.to = to, .ep = ep, .data = data, .len = len};
+	struct onrp_node_out out = {.to = to, .ep = ep, .qos = (uint8_t)qos, .data = data, .len = len};
+	uint16_t wire;
 	int r;
 
 	if (n == NULL || !n->attached) {
@@ -161,8 +177,13 @@ int onrp_node_send(struct onrp_node *n, uint32_t to, uint16_t ep, const void *da
 	if (h != NULL && h->before_send != NULL && h->before_send(n->cfg.user, &out) != ONRP_NODE_GO) {
 		return -EPERM;
 	}
+	wire = wire_ep(n, out.ep, out.qos);
+	if (wire == 0U || out.qos > ONRP_NODE_QOS_1) {
+		return -ENOTSUP;
+	}
 	node_lock(n);
-	r = onrp_net_send(&n->net, member(n) ? n->pt : n->ft, out.to, out.ep, out.data, out.len);
+	r = onrp_net_send(&n->net, member(n) ? n->pt : n->ft, out.to, wire, out.data, out.len);
+	node_arq(n); /* QoS 1: its first wake-up */
 	node_unlock(n);
 	return r;
 }

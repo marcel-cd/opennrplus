@@ -213,6 +213,18 @@ int onrp_mac_parent_leave(struct onrp_mac *mac);
  * associated sends an Association Release over random access (5.8.6). */
 int onrp_mac_pt_assoc_set(struct onrp_mac *mac, bool on);
 
+/* One wake-up for the layer above (the data service's QoS 1 timers): an
+ * ONRP_MAC_IND_WAKE once the MAC's clock has reached `at` (its ticks; 0:
+ * none). It rides on the MAC's own timer — no second one, nothing
+ * periodic. A later call replaces the time; a stop forgets it. */
+void onrp_mac_wake_at(struct onrp_mac *mac, uint64_t at);
+
+/* FT: its cell changes to `carrier` without a break (rule F1), 0: to the
+ * best other channel of a scan it runs now. Announced for
+ * mesh.channel_lead_s, then every child that heard it changes with it.
+ * -EALREADY one is under way, -EINVAL not a running FT. */
+int onrp_mac_ft_channel_move(struct onrp_mac *mac, uint16_t carrier);
+
 /* FT: release a child (5.8.6). The Association Release goes into its
  * next DL listen occurrence; the child is removed once it was sent.
  * -ENOENT: no such child. */

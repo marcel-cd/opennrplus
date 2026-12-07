@@ -17,6 +17,7 @@
 
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/byteorder.h>
 
 #include <pb_decode.h>
 #include <pb_encode.h>
@@ -29,6 +30,7 @@
 #include "node_data.h"
 #include "node_diag.h"
 #include "node_mac.h"
+#include "outbox.h"
 #include "sensor_app.h"
 #include "sensor_priv.h"
 
@@ -40,7 +42,16 @@ LOG_MODULE_REGISTER(sensor_app, CONFIG_APP_LOG_LEVEL);
 #define STACK_SIZE         2048
 #define PRIO               10
 
-enum { MSG_TICK, MSG_BUTTON, MSG_MOTION, MSG_DATA, MSG_LINK_UP, MSG_JOINED };
+enum {
+	MSG_TICK,
+	MSG_BUTTON,
+	MSG_MOTION,
+	MSG_DATA,
+	MSG_LINK_UP,
+	MSG_JOINED,
+	MSG_OUTBOX, /* the outbox's timer */
+	MSG_SENT,   /* the node's sent hook: handle (4), delivered (1) in data */
+};
 
 struct msg {
 	uint8_t kind;
@@ -91,7 +102,7 @@ static int send(onrp_mesh_Envelope *env, const char *what)
 	int err = pb_encode(&out, onrp_mesh_Envelope_fields, env) ? 0 : -ENOBUFS;
 
 	if (err == 0) {
-		err = node_data_send(ONRP_CVG_EP_APP, buf, out.bytes_written);
+		err = node_data_send(ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, buf, out.bytes_written);
 	}
 	if (err < 0) {
 		LOG_WRN("%s not sent (%d)", what, err);
@@ -127,6 +138,9 @@ static void report(void)
 	r->battery_mv = v.battery_mv;
 	r->has_charging = v.has_charging;
 	r->charging = v.charging;
+	/* The events' outbox: what waits, what a full ring dropped. */
+	r->has_outbox_pending = r->has_outbox_lost = true;
+	outbox_counts(&r->outbox_pending, &r->outbox_lost);
 	LOG_INF("%d.%02d °C, %u.%02u %%, %u Pa, %u mV%s", v.temperature_cc / 100,
 		(v.temperature_cc < 0 ? -v.temperature_cc : v.temperature_cc) % 100,
 		v.humidity_cpct / 100, v.humidity_cpct % 100, v.pressure_pa, v.battery_mv,
@@ -134,18 +148,13 @@ static void report(void)
 	owed = send(&env, "sensor report") < 0;
 }
 
+/* A button press, motion: through the outbox — kept in flash, sent with
+ * QoS 1, repeated until the backend confirmed it (plan 4.5f, rule Q1). */
 static void event(onrp_mesh_OnrpNodeEvent_Kind kind)
 {
-	static onrp_mesh_Envelope env;
-
-	if (!node_mac_member()) {
-		return;
+	if (node_mac_member()) {
+		outbox_put((uint8_t)kind);
 	}
-	memset(&env, 0, sizeof(env));
-	env.which_payload = onrp_mesh_Envelope_onrp_node_event_tag;
-	env.payload.onrp_node_event.kind = kind;
-	env.payload.onrp_node_event.uptime_s = (uint32_t)(k_uptime_get() / 1000);
-	(void)send(&env, kind == onrp_mesh_OnrpNodeEvent_Kind_KIND_BUTTON ? "button" : "motion");
 }
 
 /* At most one motion event per report interval. */
@@ -158,35 +167,6 @@ static void motion(void)
 	}
 	last_motion_ms = now;
 	event(onrp_mesh_OnrpNodeEvent_Kind_KIND_MOTION);
-}
-
-static uint8_t byte_of(uint32_t v)
-{
-	return v > 255U ? 255U : (uint8_t)v;
-}
-
-static void downlink(const uint8_t *data, size_t len)
-{
-	static onrp_mesh_Envelope env;
-	pb_istream_t in = pb_istream_from_buffer(data, len);
-
-	memset(&env, 0, sizeof(env));
-	if (!pb_decode(&in, onrp_mesh_Envelope_fields, &env)) {
-		LOG_WRN("downlink, %u octets: not an Envelope", (unsigned int)len);
-		return;
-	}
-	if (env.which_payload == onrp_mesh_Envelope_onrp_diag_cmd_tag) {
-		node_diag_command(env.payload.onrp_diag_cmd.seconds,
-				  env.payload.onrp_diag_cmd.interval_s);
-		return;
-	}
-	if (env.which_payload != onrp_mesh_Envelope_onrp_led_set_tag) {
-		LOG_INF("downlink: variant %u not served", (unsigned int)env.which_payload);
-		return;
-	}
-	const onrp_mesh_OnrpLedSet *l = &env.payload.onrp_led_set;
-
-	led_set_user(byte_of(l->red), byte_of(l->green), byte_of(l->blue));
 }
 
 static void run(void *a, void *b, void *c)
@@ -212,13 +192,20 @@ static void run(void *a, void *b, void *c)
 			if (owed) {
 				report();
 			}
+			outbox_link_up();
+			break;
+		case MSG_OUTBOX:
+			outbox_run();
+			break;
+		case MSG_SENT:
+			outbox_sent((int)sys_get_le32(m.data), m.data[4] != 0U);
 			break;
 		case MSG_JOINED:
 			owed = true; /* the new interval; a report once associated */
 			restart_timer();
 			break;
 		default:
-			downlink(m.data, m.len);
+			sensor_downlink(m.data, m.len);
 			break;
 		}
 	}
@@ -256,6 +243,20 @@ void sensor_app_on_data(const uint8_t *data, size_t len)
 	(void)k_msgq_put(&q, &m, K_NO_WAIT);
 }
 
+void sensor_app_outbox_tick(void)
+{
+	post(MSG_OUTBOX);
+}
+
+void sensor_app_on_sent(int handle, bool delivered)
+{
+	struct msg m = {.kind = MSG_SENT, .len = 5};
+
+	sys_put_le32((uint32_t)handle, m.data);
+	m.data[4] = delivered ? 1U : 0U;
+	(void)k_msgq_put(&q, &m, K_NO_WAIT);
+}
+
 static void on_button(const TyBusEvent *e)
 {
 	ARG_UNUSED(e);
@@ -289,6 +290,7 @@ int sensor_app_init(void)
 {
 	sensor_read_init();
 	sensor_motion_init();
+	outbox_init();
 	tyBusSubscribe(&sub);
 	restart_timer();
 	LOG_INF("reports every %u s while joined", (unsigned int)interval_s());

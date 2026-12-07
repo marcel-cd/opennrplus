@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { sql } from 'drizzle-orm';
-import { boolean, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { devices } from './devices.js';
 import { gateways } from './gateways.js';
 
@@ -25,6 +25,10 @@ export const sensorReadings = pgTable(
     gasOhm: integer('gas_ohm'),
     batteryMv: integer('battery_mv'),
     charging: boolean('charging'),
+    // The node's events' outbox (plan 4.5f): events waiting for the
+    // backend's confirmation, events a full ring dropped so far.
+    outboxPending: integer('outbox_pending'),
+    outboxLost: integer('outbox_lost'),
     nodeUptimeSec: integer('node_uptime_sec'),
     ts: timestamp('ts', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -44,10 +48,17 @@ export const nodeEvents = pgTable(
     gatewayId: uuid('gateway_id').references(() => gateways.id, { onDelete: 'set null' }),
     kind: text('kind').notNull(), // button | motion
     nodeUptimeSec: integer('node_uptime_sec'),
+    // From the node's outbox (plan 4.5f, rule Q1): the ring's name (a
+    // fixed32) and the event's number in it. The node repeats an event
+    // until it got our confirmation; the unique index takes each once.
+    outboxEpoch: bigint('outbox_epoch', { mode: 'number' }),
+    outboxSeq: integer('outbox_seq'),
+    // When it happened: the frame's time less the age the node gave.
     ts: timestamp('ts', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
     byDeviceTs: index('node_events_device_ts').on(t.deviceId, t.ts.desc()),
+    once: uniqueIndex('node_events_outbox_once').on(t.deviceId, t.outboxEpoch, t.outboxSeq),
   }),
 );
 

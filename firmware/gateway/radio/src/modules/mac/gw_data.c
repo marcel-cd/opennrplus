@@ -27,10 +27,13 @@
 
 LOG_MODULE_REGISTER(gw_data, CONFIG_APP_LOG_LEVEL);
 
-/* The endpoints the host handles (doc/gateway/host-link.org), all with
- * CVG service type 2 and duplicate removal (TS 103 636-5 6.2.2.4, 6.2.5). */
+/* The endpoints the host handles (doc/gateway/host-link.org), with CVG
+ * service type 2 and duplicate removal (TS 103 636-5 6.2.2.4, 6.2.5); the
+ * application's also with QoS 1 (rule Q1: service type 4, on
+ * ONRP_CVG_EP_APP_Q1). To the host a message's QoS is the endpoint it
+ * travelled on, in `M` and in `D`. */
 const struct onrp_node_ep gw_data_eps[] = {
-	{ONRP_CVG_EP_APP},
+	{ONRP_CVG_EP_APP, ONRP_CVG_EP_APP_Q1},
 	{ONRP_CVG_EP_COJP},
 	{ONRP_CVG_EP_COJP_MGMT},
 	{ONRP_CVG_EP_COJP_RELAY},
@@ -48,6 +51,30 @@ struct data_msg {
 K_MSGQ_DEFINE(up_q, sizeof(struct data_msg), 4, 4);
 TB_EVENT_NAME(GWDATA, UP);
 
+/* The endpoint a message of that QoS travels on (the host's view), and
+ * back: the app's endpoint and the QoS behind one from the host. */
+static uint16_t wire_ep(uint16_t ep, uint8_t qos)
+{
+	for (unsigned int i = 0; qos == ONRP_NODE_QOS_1 && i < ARRAY_SIZE(gw_data_eps); i++) {
+		if (gw_data_eps[i].ep == ep && gw_data_eps[i].ep_q1 != 0U) {
+			return gw_data_eps[i].ep_q1;
+		}
+	}
+	return ep;
+}
+
+static uint16_t app_ep(uint16_t wire, enum onrp_node_qos *qos)
+{
+	*qos = ONRP_NODE_QOS_0;
+	for (unsigned int i = 0; i < ARRAY_SIZE(gw_data_eps); i++) {
+		if (gw_data_eps[i].ep_q1 == wire && wire != 0U) {
+			*qos = ONRP_NODE_QOS_1;
+			return gw_data_eps[i].ep;
+		}
+	}
+	return wire;
+}
+
 /* ---- Uplink: child → host ------------------------------------------------------- */
 
 void gw_data_on_msg(const struct onrp_node_msg *msg)
@@ -57,7 +84,8 @@ void gw_data_on_msg(const struct onrp_node_msg *msg)
 	LOG_INF("data from 0x%08x, endpoint 0x%04x (%s), %u octets, %u hop(s), %d dBm",
 		msg->from, msg->ep, onrp_cvg_ep_name(msg->ep), (unsigned int)msg->len, msg->hops,
 		msg->rssi_dbm);
-	m = (struct data_msg){.long_id = msg->from, .ep = msg->ep, .len = (uint16_t)msg->len};
+	m = (struct data_msg){.long_id = msg->from, .ep = wire_ep(msg->ep, msg->qos),
+			      .len = (uint16_t)msg->len};
 	memcpy(m.data, msg->data, msg->len);
 	if (k_msgq_put(&up_q, &m, K_NO_WAIT) != 0) {
 		LOG_WRN("uplink queue full: data from 0x%08x dropped", msg->from);
@@ -88,11 +116,12 @@ static void on_up(const TyBusEvent *ev)
 
 void gw_data_on_sent(int handle, bool delivered)
 {
+	/* QoS 0: its link took it; QoS 1: the node's CVG confirmed it. */
 	LOG_INF("data %d: %s", handle, delivered ? "delivered" : "lost");
 }
 
-int gw_data_send(uint32_t long_id, uint16_t ep, const uint8_t *data, size_t len, bool pledge,
-		 size_t *max)
+int gw_data_send(uint32_t long_id, uint16_t ep, enum onrp_node_qos qos, const uint8_t *data,
+		 size_t len, bool pledge, size_t *max)
 {
 	struct onrp_mac *m = gw_mac_lock();
 	struct onrp_mac_child_info ci;
@@ -114,7 +143,7 @@ int gw_data_send(uint32_t long_id, uint16_t ep, const uint8_t *data, size_t len,
 	}
 	*max = onrp_net_payload_max(onrp_node_net(gw_mac_node()), long_id, ep);
 	gw_mac_unlock();
-	return onrp_node_send(gw_mac_node(), long_id, ep, data, len);
+	return onrp_node_send(gw_mac_node(), long_id, ep, qos, data, len);
 }
 
 bool gw_data_is_pledge(uint32_t long_id)
@@ -134,6 +163,7 @@ static void on_down(const uint8_t eui64[LINK_EUI64_LEN], uint16_t ep, const uint
 {
 	const char tag = pledge ? 'P' : 'D';
 	const uint8_t *e = eui64;
+	enum onrp_node_qos qos;
 	uint32_t id;
 	size_t max;
 	int h;
@@ -144,10 +174,12 @@ static void on_down(const uint8_t eui64[LINK_EUI64_LEN], uint16_t ep, const uint
 			e[6], e[7]);
 		return;
 	}
-	h = gw_data_send(id, ep, payload, len, pledge, &max);
+	/* QoS 1: the host names the endpoint it travels on (link version 9). */
+	ep = app_ep(ep, &qos);
+	h = gw_data_send(id, ep, qos, payload, len, pledge, &max);
 	if (h > 0) {
-		LOG_INF("%c to 0x%08x, endpoint 0x%04x, %u octets: data %d queued", tag, id, ep,
-			(unsigned int)len, h);
+		LOG_INF("%c to 0x%08x, endpoint 0x%04x, QoS %u, %u octets: data %d queued", tag, id,
+			ep, (unsigned int)qos, (unsigned int)len, h);
 	} else if (h == -EMSGSIZE) {
 		LOG_WRN("%c to 0x%08x: %u octets, at most %u (the reassembly buffer)", tag, id,
 			(unsigned int)len, (unsigned int)max);

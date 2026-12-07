@@ -106,7 +106,7 @@ static void ft_send(struct onrp_mac *mac, uint8_t kind, uint32_t f)
 	const struct onrp_phy_tx tx = {
 		.start_time = mac_ft_frame_time(mac, f),
 		.handle = MAC_HANDLE(mac, MAC_H_FT_TX, ++ft->seq),
-		.carrier = ft->carrier,
+		.carrier = mac_ft_carrier(mac, f),
 		.mcs = mac->par.mcs,
 		.tx_power = mac->par.tx_power_code,
 		.hdr = ONRP_PHY_HDR_T1, /* beacons: PLCF type 1 (5.2.3, 6.2.1) */

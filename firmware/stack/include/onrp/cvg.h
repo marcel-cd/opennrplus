@@ -13,7 +13,9 @@
  *        length field (CVG Ext 01 / 10) as the access profile
  *        TS 103 874-2 9.3.4 sets it. The transparent procedure (6.2.3:
  *        EP Mux IE + Data Transparent IE) is kept in the codec, OpenNR+
- *        does not send it. No flow control, ARQ or security.
+ *        does not send it. ARQ (service type 4, 6.2.10) on the flows
+ *        the data service runs with it (rule Q1): the ARQ Feedback IE
+ *        (6.3.9), format 1. No CVG security.
  *   RX   the IEs of header format 1 and 2 (6.3.2); the first SDU or
  *        segment of a CVG PDU and the endpoint it belongs to: a Data
  *        Transparent IE, a Data IE or a Data EP IE (6.3.4, 6.3.5).
@@ -129,6 +131,33 @@ struct onrp_cvg_sdu {
  * -ENOTSUP a Security IE before it (CVG security: not built), otherwise
  * as onrp_cvg_ie_next(). */
 int onrp_cvg_decode(const uint8_t *buf, size_t len, struct onrp_cvg_sdu *out);
+
+/* ---- ARQ (6.2.10, 6.3.9, 6.3.10; cvg_arq.c) ---------------------------------- */
+
+/* Feedback info (Table 6.3.9-2), format 1. */
+#define ONRP_CVG_FB_SDU   0U /* a complete SDU */
+#define ONRP_CVG_FB_UP_TO 5U /* complete SDUs up to this one */
+
+/* An ARQ Feedback IE's first element, or an ARQ Poll IE, and the endpoint
+ * in front of it (6.2.4.2). */
+struct onrp_cvg_arq {
+	uint16_t ep;
+	bool poll;   /* an ARQ Poll IE: sn the last SDU sent */
+	bool nack;   /* A/N 1: not received */
+	uint8_t info;
+	uint16_t sn;
+};
+
+/* EP Mux IE + ARQ Feedback IE, format 1 without a length (CVG Ext 00):
+ * ACK or NACK of the complete SDU sn. */
+#define ONRP_CVG_ARQ_FB_LEN 6U
+/* Octets written (6), -ENOBUFS, -EINVAL (sn past 12 bits). */
+int onrp_cvg_arq_fb_encode(uint16_t ep, bool nack, uint16_t sn, uint8_t *buf, size_t cap);
+/* A CVG PDU that is ARQ signalling: 0 and *out; -ENOENT it is not (a
+ * data IE first, or neither), -ENOTSUP feedback of another format
+ * (segments, ranges: OpenNR+ acknowledges complete SDUs); else as
+ * onrp_cvg_ie_next(). */
+int onrp_cvg_arq_decode(const uint8_t *buf, size_t len, struct onrp_cvg_arq *out);
 
 /* "application", "CoJP", …, or "?" for one OpenNR+ does not know. */
 const char *onrp_cvg_ep_name(uint16_t ep);

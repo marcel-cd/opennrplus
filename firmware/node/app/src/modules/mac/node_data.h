@@ -31,8 +31,10 @@ void node_data_on_msg(const struct onrp_node_msg *msg);
 /* A payload to the backend on endpoint `ep`, in CVG segments if longer
  * than one uplink: our handle (>= 1), or -EAGAIN not running / not
  * associated, -EMSGSIZE longer than node_data_max(), -ENOBUFS too many
- * waiting, or another negative errno. */
-int node_data_send(uint16_t ep, const uint8_t *data, size_t len);
+ * waiting, or another negative errno. qos: ONRP_NODE_QOS_1 (the
+ * application endpoint only) is repeated until the gateway's radio
+ * confirmed it, and waits for a link instead of -EAGAIN (rule Q1). */
+int node_data_send(uint16_t ep, enum onrp_node_qos qos, const uint8_t *data, size_t len);
 /* The largest application payload (the reassembly limit, 256 octets). */
 size_t node_data_max(void);
 

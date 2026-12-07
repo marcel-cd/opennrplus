@@ -27,6 +27,8 @@ void onrp_net_cfg_defaults(struct onrp_net_cfg *cfg)
 		.delay = true,
 		.tx_discard_ms = TX_DISCARD_MS_DEFAULT,
 		.rx_discard_ms = RX_DISCARD_MS_DEFAULT,
+		.arq_retry_ms = (uint32_t)CONFIG_ONRP_NET_ARQ_RETRY_MS,
+		.arq_life_ms = (uint32_t)CONFIG_ONRP_NET_ARQ_LIFE_MS,
 	};
 }
 
@@ -167,6 +169,8 @@ static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool rout
 {
 	struct onrp_net_flow *f = NULL;
 	struct onrp_cvg_sdu c;
+	struct onrp_cvg_arq arq;
+	bool q1;
 	int err;
 
 	if (routed) {
@@ -184,6 +188,15 @@ static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool rout
 	if (!ours(n, out, flags)) {
 		n->stats.not_ours++;
 		return -EHOSTUNREACH;
+	}
+	/* 6.2.10: ARQ signalling of a QoS 1 flow of ours, no data (net_arq.c). */
+	if (onrp_cvg_arq_decode(sdu, len, &arq) == 0) {
+		if (!net_ep_rx(n, arq.ep, flags) || !net_ep_arq(n, arq.ep)) {
+			n->stats.unknown_ep++;
+			return -ENOENT;
+		}
+		net_arq_in(n, out->src, &arq);
+		return -EINPROGRESS;
 	}
 	err = onrp_cvg_decode(sdu, len, &c);
 	if (err) {
@@ -218,6 +231,10 @@ static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool rout
 		n->stats.seg_in++;
 		if (net_flow_rx_seen(f, c.sn)) {
 			n->stats.dup++;
+			/* QoS 1: its feedback got lost — again, once per repeat. */
+			if (c.si == ONRP_CVG_SI_LAST && net_ep_arq(n, c.ep)) {
+				net_arq_owe(n, out->src, c.ep, c.sn, false);
+			}
 			return -EALREADY;
 		}
 		err = net_reasm(n, out->src, &c, now_ms, &out->data, &out->len, &out->segs);
@@ -225,6 +242,12 @@ static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool rout
 			n->stats.dup += err == -EALREADY ? 1U : 0U;
 			return err;
 		}
+	}
+	/* QoS 1 (service type 4): every complete SDU is confirmed, a
+	 * duplicate too — its feedback got lost (6.2.10, net_arq.c). */
+	q1 = f != NULL && net_ep_arq(n, c.ep);
+	if (q1) {
+		net_arq_owe(n, out->src, c.ep, c.sn, false);
 	}
 	if (f != NULL && net_flow_rx_dup(f, c.sn)) {
 		n->stats.dup++;

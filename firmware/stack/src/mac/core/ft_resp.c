@@ -95,8 +95,21 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 {
 	const struct onrp_mac_child_data *d = &c->d;
 	struct onrp_mac_route_ie ch;
-	struct onrp_mac_ie_val alloc;
+	struct onrp_mac_ie_val alloc, cb, rach;
 	struct onrp_mac_alloc next = c->alloc;
+	/* F1: the cell's next channel, for a child that hears no beacons — a
+	 * Cluster Beacon message by unicast (6.4.2.3), the Random Access
+	 * Resource IE after it as always. The answer goes in frame move_ref,
+	 * in its block's DL part. */
+	uint32_t off_us = (uint32_t)mac_alloc_dl(&mac->ft.fm, &c->alloc) * 10000U /
+			  ONRP_PHY_SUBSLOTS_PER_FRAME;
+	bool mv = mac->ft.mv_on && d->move_ref < mac->ft.mv_frame;
+
+	if (mv) {
+		mac_ft_cb_ie(mac, d->move_ref, off_us, &cb);
+		mac_ft_rach_ie(mac, d->move_ref, &rach);
+	}
+	r->mv = mv;
 
 	mac_ft_route_channels(mac, &ch);
 	ch.need = c->route_for != 0U; /* made for a node that asked (E1) */
@@ -120,6 +133,8 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 		.route_ch = &ch,
 		.mem_full = mac->ft.mem_full, /* H1 */
 		.alloc = c->moving ? &alloc : NULL,
+		.cb = mv ? &cb : NULL,
+		.cb_rach = mv ? &rach : NULL,
 		.subslots = c->alloc.part,
 		.key_pref = d->key_pref,
 	};
@@ -146,8 +161,10 @@ void mac_ft_resp_prepare(struct onrp_mac *mac, struct onrp_mac_child *c)
 	}
 	r->dl_ix = MAC_NO_IX;
 	/* A child that listens gets its DL at once instead (ft_ra.c). */
+	r->mv = false;
 	if (d->dl_state == MAC_DL_READY && d->dl_ix != MAC_NO_IX && !c->lk.always_listen &&
-	    !c->moving) { /* moving: the answer names the new slot first (4.5c) */
+	    !c->moving && /* moving: the answer names the new slot first (4.5c) */
+	    !mac_ft_chmove_first(mac, c)) { /* ... the cell's next channel (F1) */
 		struct onrp_mac_sdu_q *e = &mac->ft.dlq[d->dl_ix];
 
 		len = mac_ft_dl_build(mac, c, e);
@@ -168,7 +185,7 @@ void mac_ft_resp_prepare(struct onrp_mac *mac, struct onrp_mac_child *c)
 		return; /* the published one stays */
 	}
 	r->len = (uint16_t)len;
-	r->carrier = mac->ft.carrier;
+	r->carrier = mac->ft.mv_on ? mac_ft_carrier(mac, d->move_ref) : mac->ft.carrier;
 	r->mcs = mac->par.mcs;
 	r->tx_power = mac->par.tx_power_code;
 	d->resp_ctr = (d->resp_ctr + 1U) & 0x3FFFFU;
@@ -192,6 +209,10 @@ void mac_ft_resp_taken(struct onrp_mac *mac, struct onrp_mac_child *c)
 	d->seen = t;
 
 	const struct onrp_mac_resp *r = &d->resp[MAC_H_SEQ(t) & 1U];
+
+	if (r->handle == t && r->mv && d->mv_told < UINT8_MAX) {
+		d->mv_told++; /* it named the cell's next channel (F1) */
+	}
 
 	/* It carried the DL TB: on air now, feedback in the next UL. */
 	if (r->handle == t && r->dl_ix != MAC_NO_IX && r->dl_ix == d->dl_ix &&

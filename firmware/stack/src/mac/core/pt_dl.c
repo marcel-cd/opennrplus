@@ -56,6 +56,9 @@ int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	if (dp.has_route) {
 		mac_pt_route_ie(mac, &dp.route_ie); /* E1 */
 	}
+	if (dp.has_cb) {
+		mac_pt_chmove_take(mac, &dp.cb, rx->stf_time); /* F1: its cell changes the channel */
+	}
 	if (dp.has_alloc) {
 		mac_pt_alloc_moved(mac, &dp.alloc, mac_pt_frame_of(mac, rx->stf_time), now); /* 4.5c */
 	}

@@ -95,6 +95,33 @@ int net_fwd_done(struct onrp_net *n, const struct onrp_mac *mac, const struct on
 
 /* The flow with `peer` on `ep`, made if new (the least recently used
  * one gives way). Never NULL. */
+/* QoS 1 (net_arq.c). Where an SDU of a service type 4 flow stands. */
+enum net_arq {
+	NET_ARQ_NO,
+	NET_ARQ_SEND, /* on its way over the link (again) */
+	NET_ARQ_WAIT, /* out: waiting for the far end's feedback */
+	NET_ARQ_OK,   /* confirmed: onrp_net_arq_poll() reports it */
+	NET_ARQ_LOST, /* given up: the same */
+};
+bool net_ep_arq(const struct onrp_net *n, uint16_t ep);
+/* A new SDU on a service type 4 endpoint: its lifetime starts. */
+void net_arq_begin(const struct onrp_net *n, struct onrp_net_txq *q, uint64_t now_us);
+/* It is through its link, or the link gave it up: waits for the far end. */
+void net_arq_wait(struct onrp_net *n, struct onrp_net_txq *q, uint64_t now_us);
+/* ARQ signalling from src (a CVG PDU without data, cvg_arq.c). */
+void net_arq_in(struct onrp_net *n, uint32_t src, const struct onrp_cvg_arq *a);
+/* Feedback owed for the SDU sn of dst's flow; sent by net_arq_flush()
+ * over mac, the one the SDU came through. */
+void net_arq_owe(struct onrp_net *n, uint32_t dst, uint16_t ep, uint16_t sn, bool nack);
+void net_arq_flush(struct onrp_net *n, struct onrp_mac *mac);
+/* net_mac.c: a CVG PDU of signalling to dst as an SDU of its own (no
+ * sequence number of the flow): 0, -ENOBUFS no TX buffer, or the MAC's. */
+int net_ctl_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,
+		 const uint8_t *cvg, size_t len);
+/* net_seg.c: as onrp_net_pdu_build() with the CVG PDU given. */
+int net_pdu_build_raw(const struct onrp_net *n, uint32_t dst, uint16_t ep, uint16_t dlc_sn,
+		      uint32_t delay_us, const uint8_t *cvg, size_t len, size_t mac_max,
+		      uint8_t *out, size_t cap);
 struct onrp_net_flow *net_flow(struct onrp_net *n, uint32_t peer, uint16_t ep);
 
 /* 6.2.5: sn of the flow already received in the current cycle? Records it

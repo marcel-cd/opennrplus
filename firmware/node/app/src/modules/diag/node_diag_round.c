@@ -186,7 +186,7 @@ static int send(uint32_t seq, bool full, uint32_t mask, int64_t deadline, size_t
 	}
 	*octets += out.bytes_written;
 	for (;;) {
-		h = node_data_send(ONRP_CVG_EP_APP, buf, out.bytes_written);
+		h = node_data_send(ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, buf, out.bytes_written);
 		if (h != -ENOBUFS || k_uptime_get() >= deadline) {
 			return h < 0 ? h : 0;
 		}

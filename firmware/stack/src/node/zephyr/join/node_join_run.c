@@ -61,7 +61,7 @@ static void send(size_t len)
 	if (len == 0U) {
 		return;
 	}
-	h = onrp_node_send(node, ONRP_NODE_BACKEND, ONRP_CVG_EP_COJP, out, len);
+	h = onrp_node_send(node, ONRP_NODE_BACKEND, ONRP_CVG_EP_COJP, ONRP_NODE_QOS_0, out, len);
 	unsent = h < 0;
 	if (unsent) {
 		LOG_WRN("join: %s → %u octets not sent (%d)",

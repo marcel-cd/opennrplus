@@ -102,10 +102,17 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
   /**
    * A command to one node (plan 5.3): its mesh Envelope in a DeviceCommandFrame on
    * `tb/<gw>/dev/<eui64>/cmd`, which the gateway sends down. Not retained.
+   * qos (rule Q1): 1, the gateway's radio repeats it until the node
+   * confirmed it; 0, best effort.
    */
-  publishDeviceCommand(gatewayCode: string, eui64Hex: string, meshEnvelope: Uint8Array): void {
+  publishDeviceCommand(
+    gatewayCode: string,
+    eui64Hex: string,
+    meshEnvelope: Uint8Array,
+    qos: 0 | 1 = 0,
+  ): void {
     this.publishProto(topics.deviceCommand(gatewayCode, eui64Hex), {
-      deviceCommand: { targetEui64: hexToBytes(eui64Hex), meshEnvelope },
+      deviceCommand: { targetEui64: hexToBytes(eui64Hex), meshEnvelope, qos },
     });
   }
 

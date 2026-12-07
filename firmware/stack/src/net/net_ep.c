@@ -22,6 +22,13 @@ const struct onrp_net_ep *onrp_net_ep_find(const struct onrp_net *n, uint16_t ep
 	return NULL;
 }
 
+bool net_ep_arq(const struct onrp_net *n, uint16_t ep)
+{
+	const struct onrp_net_ep *e = onrp_net_ep_find(n, ep);
+
+	return e != NULL && e->arq;
+}
+
 /* A router serves the relay itself, whatever its app's endpoints. */
 static bool router(const struct onrp_net *n)
 {

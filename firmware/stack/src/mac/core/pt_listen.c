@@ -47,6 +47,7 @@ void mac_pt_timer_arm(struct onrp_mac *mac)
 		synced ? mac->pt.look.wake : 0, /* 4.5c-2 */
 		mac_pt_sr_wake(mac),           /* 4.5d */
 		mac_pt_orphan_wake(mac, mac_now(mac)), /* H1 */
+		mac->wake_at,                  /* onrp_mac_wake_at(): cleared when it fires */
 	};
 	uint64_t at = 0;
 

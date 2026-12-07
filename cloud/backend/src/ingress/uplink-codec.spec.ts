@@ -228,6 +228,32 @@ describe('decodeProtobufUplink — the demo node (plan 5.4)', () => {
     }
   });
 
+  it('decodes an event from the outbox: its ring, its number, its age', () => {
+    const d = decodeProtobufUplink(
+      event,
+      frameOf({
+        onrpNodeEvent: {
+          kind: onrp.mesh.OnrpNodeEvent.Kind.KIND_BUTTON,
+          uptimeS: 100,
+          outboxEpoch: 0xdeadbeef,
+          seq: 7,
+          ageS: 42,
+        },
+      }),
+    );
+    expect(d).toMatchObject({
+      kind: 'dev/node-event',
+      data: { kind: 'button', outbox: { epoch: 0xdeadbeef, seq: 7 }, ageSec: 42 },
+    });
+    // Without the numbers: not from an outbox, no age known.
+    const plain = decodeProtobufUplink(
+      event,
+      frameOf({ onrpNodeEvent: { kind: onrp.mesh.OnrpNodeEvent.Kind.KIND_MOTION } }),
+    );
+    expect(plain.kind === 'dev/node-event' && plain.data.outbox).toBeUndefined();
+    expect(plain.kind === 'dev/node-event' && plain.data.ageSec).toBeUndefined();
+  });
+
   it('refuses an event of an unknown kind and a status frame on the event axis', () => {
     expect(() => decodeProtobufUplink(event, frameOf({ onrpNodeEvent: { kind: 0 } }))).toThrow(
       /kind/,

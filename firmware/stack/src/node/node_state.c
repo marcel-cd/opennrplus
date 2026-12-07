@@ -232,3 +232,18 @@ int onrp_node_ignore_ft(struct onrp_node *n, uint32_t long_id)
 	node_unlock(n);
 	return err;
 }
+
+int onrp_node_channel_move(struct onrp_node *n, uint16_t channel)
+{
+	int err = -EINVAL;
+
+	if (n == NULL) {
+		return -EINVAL;
+	}
+	node_lock(n);
+	if (n->attached && n->running && n->ft != NULL && n->ft->running) {
+		err = onrp_mac_ft_channel_move(n->ft, channel);
+	}
+	node_unlock(n);
+	return err;
+}

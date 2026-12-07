@@ -63,6 +63,7 @@ message Mesh {
   optional uint32 move_after_s       = 9;
   optional uint32 sr_hop_limit       = 10; // D1, -4 6.4.3.16
   optional uint32 sr_validity_s      = 11;
+  optional uint32 channel_lead_s     = 12; // F1: a channel change announced
 }
 
 message Join {

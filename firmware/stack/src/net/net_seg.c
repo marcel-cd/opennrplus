@@ -23,6 +23,8 @@
 #include <errno.h>
 #include <string.h>
 
+#include <onrp/util.h>
+
 #include "net_priv.h"
 
 int onrp_net_pdu_build(const struct onrp_net *n, uint32_t dst, uint16_t ep, uint16_t cvg_sn,
@@ -79,6 +81,32 @@ int onrp_net_pdu_build(const struct onrp_net *n, uint32_t dst, uint16_t ep, uint
 	}
 	*taken = k;
 	return (int)h + c;
+}
+
+int net_pdu_build_raw(const struct onrp_net *n, uint32_t dst, uint16_t ep, uint16_t dlc_sn,
+		      uint32_t delay_us, const uint8_t *cvg, size_t len, size_t mac_max,
+		      uint8_t *out, size_t cap)
+{
+	struct onrp_dlc_route r;
+	size_t h;
+	int err = net_route_for(n, dst, ep, &r);
+	int b;
+
+	if (err) {
+		return err;
+	}
+	r.delay_us = delay_us;
+	h = ONRP_DLC_HDR1_LEN + (size_t)onrp_dlc_route_len(&r);
+	if (h + len > ONRP_MIN(mac_max, cap)) {
+		return -EMSGSIZE; /* signalling is not segmented */
+	}
+	(void)onrp_dlc_hdr1_encode(true, ONRP_DLC_SI_COMPLETE, dlc_sn, 0, out, cap);
+	b = onrp_dlc_route_encode(&r, &out[ONRP_DLC_HDR1_LEN], cap - ONRP_DLC_HDR1_LEN);
+	if (b < 0) {
+		return b;
+	}
+	memcpy(&out[h], cvg, len);
+	return (int)(h + len);
 }
 
 static void expire(struct onrp_net *n, uint32_t now_ms)

@@ -126,8 +126,8 @@ ZTEST(mesh_spare, test_spare_without_a_slot_made_a_router)
 	zassert_true(spare.ft->running, "the sink's word reached the spare without a slot");
 	zassert_true(leaf_up && leaf.pt->pt.ft.long_id == SPARE_ID, "the leaf on the spare's cell");
 
-	zassert_true(onrp_node_send(&leaf, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, up, 2) > 0);
-	zassert_true(onrp_node_send(&sink, LEAF_ID, ONRP_CVG_EP_APP, down, 4) > 0);
+	zassert_true(onrp_node_send(&leaf, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, up, 2) > 0);
+	zassert_true(onrp_node_send(&sink, LEAF_ID, ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, down, 4) > 0);
 	onrp_sim_run_for(&w, MS(15000));
 	zassert_true(at_sink == 1 && at_leaf == 1, "up %u, down %u over two hops", at_sink, at_leaf);
 	/* Its first scan measured every channel: a measurement its PT's

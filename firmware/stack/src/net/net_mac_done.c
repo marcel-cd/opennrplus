@@ -28,6 +28,9 @@ static bool pdu_done(struct onrp_net *n, struct onrp_mac *mac, struct onrp_net_t
 	bool expired = false;
 
 	q->mac_handle = 0;
+	if (q->arq == NET_ARQ_OK || q->arq == NET_ARQ_LOST) {
+		return false; /* QoS 1, settled meanwhile: onrp_net_arq_poll() */
+	}
 	if (t->delivered) {
 		q->pdu_live = false;
 		q->off = q->next;
@@ -41,7 +44,17 @@ static bool pdu_done(struct onrp_net *n, struct onrp_mac *mac, struct onrp_net_t
 		if (!expired) {
 			return false;
 		}
-		n->stats.expired++;
+		n->stats.expired += q->arq == NET_ARQ_NO ? 1U : 0U;
+	}
+	if (q->ctl) {
+		q->used = false; /* ARQ signalling: nobody waits for it */
+		return false;
+	}
+	if (q->arq == NET_ARQ_SEND) {
+		/* QoS 1: through its link, or given up there — the far end's
+		 * feedback decides (net_arq.c). */
+		net_arq_wait(n, q, net_now_us(mac));
+		return false;
 	}
 	*done = (struct onrp_net_tx){
 		.handle = q->handle, .dst = q->dst, .delivered = t->delivered,

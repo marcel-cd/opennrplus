@@ -96,7 +96,9 @@ void mac_ft_arm(struct onrp_mac *mac)
 	uint64_t ra = mac_ft_ra_wake(mac); /* data off the allocation (4.7) */
 
 	t = t > ahead ? t - ahead : 0;
-	mac->env->timer_start(mac->env->ctx, ra != 0 && ra < t ? ra : t);
+	t = ra != 0 && ra < t ? ra : t;
+	/* onrp_mac_wake_at(): the layer above's wake-up. */
+	mac->env->timer_start(mac->env->ctx, mac->wake_at != 0 && mac->wake_at < t ? mac->wake_at : t);
 }
 
 void mac_ft_work_begin(struct onrp_mac *mac)
@@ -138,6 +140,7 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 
 	mac_ft_ra_tick(mac, now);
 	f = next_work(mac);
+	mac_ft_chmove_tick(mac, f, now); /* F1 */
 	/* Woken for data off the allocation only: the frame work later. */
 	if (mac_ft_frame_time(mac, f) >
 	    now + mac_wake_ahead(mac, ONRP_PHY_OP_TX) + mac->env->margin) {

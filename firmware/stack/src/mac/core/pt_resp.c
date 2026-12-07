@@ -95,6 +95,7 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 	as->rx_sn = u->hdr.sn;
 	as->was_assoc = true;
 	as->ft_mode = mac->pt.ra.req_ft_mode;
+	as->told_cell = mac->pt.ra.req_cell;
 	if (u->has_sr) {
 		mac->pt.ft.has_sr = true; /* -4 5.13.2: unicast to a member (4.5d) */
 		mac->pt.ft.sr = u->sr;

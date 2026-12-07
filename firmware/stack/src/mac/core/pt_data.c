@@ -151,7 +151,7 @@ static bool ul_send(struct onrp_mac *mac, uint64_t now, uint64_t t)
 	const struct onrp_phy_tx tx = {
 		.start_time = t,
 		.handle = MAC_HANDLE(mac, MAC_H_PT_UL, ++d->ul_seq),
-		.carrier = mac->pt.ft.carrier,
+		.carrier = mac_pt_carrier(mac, t),
 		.receiver_id = mac->pt.ft.short_id,
 		.mcs = mac->par.mcs,
 		.tx_power = mac->par.tx_power_code,
@@ -205,7 +205,7 @@ static void run(struct onrp_mac *mac, uint64_t now)
 			.start_time = at - early,
 			.handle = MAC_HANDLE(mac, MAC_H_PT_DL, ++d->dl_seq),
 			.duration = early + as->len * ONRP_PHY_SUBSLOT_TICKS + mac_t2_guard(mac),
-			.carrier = mac->pt.ft.carrier,
+			.carrier = mac_pt_carrier(mac, at),
 			.mode = ONRP_PHY_RX_SEMICONTINUOUS,
 			.receiver_filter = onrp_phy_short_id(mac->env->phy),
 		};

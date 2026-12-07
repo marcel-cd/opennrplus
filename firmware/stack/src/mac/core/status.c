@@ -103,6 +103,10 @@ int onrp_mac_ind_format(const struct onrp_mac_ind *ind, char *buf, size_t cap)
 				(unsigned int)ind->tx.frame, (unsigned int)(ind->tx.frame & 0xFFU),
 				onrp_phy_result_str(ind->tx.result));
 	case ONRP_MAC_IND_CHANNEL:
+		if (ind->channel.moved) {
+			return snprintf(buf, cap, "cluster channel %u now, changed from %u without a break",
+					ind->channel.carrier, ind->channel.was);
+		}
 		if (!ind->channel.scanned) {
 			return snprintf(buf, cap, "cluster channel %u (radio.channel)",
 					ind->channel.carrier);
@@ -155,6 +159,8 @@ int onrp_mac_ind_format(const struct onrp_mac_ind *ind, char *buf, size_t cap)
 		return snprintf(buf, cap, "Route Register to sink 0x%08x: Source Routing ID %u, %u hop(s)%s",
 				(unsigned int)ind->sr.sink, (unsigned int)ind->sr.id,
 				ind->sr.hop_count, ind->sr.refresh ? ", validity over" : "");
+	case ONRP_MAC_IND_WAKE:
+		return snprintf(buf, cap, "wake-up for the data service");
 	default:
 		return snprintf(buf, cap, "indication %d", (int)ind->type);
 	}

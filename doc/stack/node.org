@@ -89,6 +89,13 @@ dropped what waited for the parent; a reset at a router would have
 dropped all its flows (the data service resets a PT's flows all at once).
 Decided by Claude while building the node (2026-12-04).
 
+QoS 1 (plan 4.5f): the node maps the app's endpoint and QoS onto the endpoint
+the message travels on (=ep_q1=) and back, drives the data service's ARQ
+after every MAC indication (=node_arq()=: finished messages to the =sent=
+hook) and asks the MAC for one wake-up at the ARQ's next deadline
+(=onrp_mac_wake_at()=, an =ONRP_MAC_IND_WAKE=) — the node itself has no
+timer. =doc/stack/dlc.org=, “QoS 1”.
+
 ** Hooks and the node's thread
 =struct onrp_node_hooks= as on the developer page. =before_…= hooks return
 =ONRP_NODE_GO= or =ONRP_NODE_REFUSE=. The radio never waits for a hook:

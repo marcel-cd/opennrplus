@@ -43,6 +43,7 @@ static const struct key keys[] = {
 	KEY("mesh.router_max_cost", mesh.router_max_cost),
 	KEY("mesh.cost", mesh.cost),
 	KEY("mesh.router_idle_s", mesh.router_idle_s),
+	KEY("mesh.channel_lead_s", mesh.channel_lead_s),
 	KEY("mesh.orphan_hold_s", mesh.orphan_hold_s),
 	KEY("mesh.search_pause_max_s", mesh.search_pause_max_s),
 	KEY("mesh.scan_interval_s", mesh.scan_interval_s),

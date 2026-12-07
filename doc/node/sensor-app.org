@@ -20,6 +20,39 @@ While the node is a member of a network (=join=), on the application endpoint
     at most one per report interval
   - /Gateway topic/: =…/event=
 
+*Events go through the outbox* (plan 4.5f, rule Q1; =outbox.c=,
+=outbox_store.c=). A button press or motion must not get lost, so:
+
+- The event gets the next number of the node's ring and is written to flash
+  (settings tree =ob=: 16 places, =CONFIG_ONRP_NODE_OUTBOX_SIZE=) before it
+  is sent.
+- It is sent with QoS 1 (=doc/stack/dlc.org=, “QoS 1”): the stack repeats it
+  until the gateway's radio confirmed it. At most two are on their way at a
+  time.
+- It is done only when the backend's =OnrpEventAck= (42) with its two
+  numbers came back. None 30 s after the radio's confirmation — the gateway
+  was offline, its host restarted — or QoS 1 gave up after its 5 minutes: it
+  goes again after a pause that doubles from 60 s up to 1 h; at once when the
+  node associates.
+- After a restart the ring is read from flash and what was not confirmed
+  goes out again.
+- A full ring drops its oldest event and counts it. The sensor report says
+  how many wait (=outbox_pending=) and how many were dropped since the ring
+  was made (=outbox_lost=); the cloud shows both on the node's page.
+
+Each event carries =outbox_epoch= (the ring's name, drawn when it was made)
+and =seq=; a repeat carries the same two and the backend stores each once.
+=age_s= is how long ago it happened when this copy left; after a restart the
+node no longer knows and leaves it out. The backend's time for the event is
+the frame's time less that age.
+
+Bench 2026-12-07: with the gateway offline (its MQTT broker stopped) two
+events were raised (=mac event=, as a press of the button), then the node was
+restarted — “2 kept from before”; it sent them again after 30 s, 60 s and 120
+s, and once the gateway was back both were confirmed. The database has each
+once; the node had sent each five times. After a restart the node cannot say
+how old an event is: the backend's time for it is then its arrival.
+
 The *report interval* comes from the Join Response (key 14, C1): the network's
 =report_interval_s= (cloud: =network.report_interval_s=, default 60 s; to the
 gateways in the NetworkConfig) — the node keeps it with its membership
@@ -42,7 +75,10 @@ in every report on the bench). The field stays in the message (=gas_ohm=) for
 a BME688 driver; an IAQ index would need Bosch BSEC, which is closed.
 
 ** What it receives
-=OnrpLedSet= (52) from the inspector of the cloud's devices page: the gateway
+=OnrpEventAck= (42): the backend's confirmation of one event of the outbox.
+
+=OnrpLedSet= (52), with QoS 1 (the radio repeats it until the node confirmed
+it), from the inspector of the cloud's devices page: the gateway
 gets a =DeviceCommandFrame= on =tb/<gw>/dev/<eui64>/cmd= and sends its
 Envelope down as a =D= frame (=doc/gateway/host-link.org=); the radio delivers
 it at the node's next listen (the gateway's =battery= airtime policy:

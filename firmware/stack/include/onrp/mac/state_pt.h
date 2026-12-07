@@ -42,6 +42,7 @@ struct onrp_mac_pt_ra {
 	uint32_t req_hpc;     /* HPC of the request: the Association Nonce expected back */
 	uint32_t pdu_nonce;   /* the Beacon Nonce the request carries */
 	bool req_ft_mode;     /* the request says FT Mode (4.5) */
+	uint16_t req_cell;    /* ... and this channel of its cell */
 };
 
 /* PT: its association (5.8). */
@@ -55,6 +56,7 @@ enum onrp_mac_mode_change {
 struct onrp_mac_pt_assoc {
 	uint8_t state;        /* enum onrp_mac_assoc_state */
 	bool ft_mode;         /* this association was asked for with FT Mode (a router) */
+	uint16_t told_cell;   /* ... its cell's channel in that request (F1: told again) */
 	bool cb_skip;         /* CB_M 1 granted: no Cluster Beacons while T2 (6.4.3.18) */
 	uint8_t mode_change;  /* enum onrp_mac_mode_change */
 	bool appointed;       /* the parent made it a router (route IE, E1) */
@@ -101,6 +103,11 @@ struct onrp_mac_pt_state {
 	bool dwell_wait;      /* ... nothing left free in it: on at its end */
 	uint8_t n_first;      /* channels first, an FT heard there taken at once (4.5c) */
 	uint16_t parent_carrier; /* the last parent's channel: next in every pass (4.5c) */
+	/* Its parent's cell changes the channel (rule F1, pt_chmove.c): from
+	 * frame mv_frame (our count of its frames) on mv_carrier. */
+	bool mv_on;
+	uint16_t mv_carrier;
+	uint32_t mv_frame;
 	struct onrp_mac_ft_seen backup[ONRP_MAC_BACKUPS]; /* the next FTs it would take (4.5c) */
 	uint8_t n_backup;
 	struct onrp_mac_ft_seen cand[ONRP_MAC_CAND_MAX];

@@ -184,12 +184,13 @@ ZTEST(mac_scan, test_rescan_tie_quiet)
 	zassert_equal(better_lines, 0, "a tie is not better");
 }
 
-ZTEST(mac_scan, test_rescan_own_channel_busy)
+ZTEST(mac_scan, test_rescan_own_channel_loaded)
 {
 	uint16_t own;
 
-	/* The own channel turns busy after the first scan: the re-scan says
-	 * so (and stays, no channel move). */
+	/* The own channel turns busy after the first scan: the re-scan finds
+	 * it loaded (CHANNEL_LOADED, 5.1.2) and the cell changes to another
+	 * one, mesh.channel_lead_s (30 s) later (rule F1, plan 4.5e). */
 	world_init(&w, 6, 0);
 	better_lines = 0;
 	onrp_sim_log_set(&w, count_better, NULL);
@@ -197,8 +198,11 @@ ZTEST(mac_scan, test_rescan_own_channel_busy)
 	interferer(&w, own, -60);
 	onrp_sim_run_for(&w, MS(310000));
 	zassert_equal(onrp_mac_stats(&ft)->scans, 2);
-	zassert_equal(better_lines, 1);
-	zassert_equal(ft_log.chan.carrier, own, "staying");
+	zassert_equal(ft_log.chan.carrier, own, "announced, not changed yet");
+	onrp_sim_run_for(&w, MS(40000));
+	zassert_equal(better_lines, 0);
+	zassert_equal(onrp_mac_stats(&ft)->ch_moves, 1);
+	zassert_true(ft_log.chan.carrier != own, "the cell left the loaded channel");
 }
 
 ZTEST_SUITE(mac_scan, NULL, NULL, NULL, NULL, NULL);

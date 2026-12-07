@@ -273,6 +273,12 @@ export namespace onrp {
             /** OnrpSensorReport uptimeS. */
             uptimeS: number;
 
+            /** OnrpSensorReport outboxPending. */
+            outboxPending?: (number|null);
+
+            /** OnrpSensorReport outboxLost. */
+            outboxLost?: (number|null);
+
             /**
              * Creates a new OnrpSensorReport instance using the specified properties.
              * @param [properties] Properties to set
@@ -378,6 +384,12 @@ export namespace onrp {
                 /** OnrpSensorReport uptimeS */
                 uptimeS?: (number|null);
 
+                /** OnrpSensorReport outboxPending */
+                outboxPending?: (number|null);
+
+                /** OnrpSensorReport outboxLost */
+                outboxLost?: (number|null);
+
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
             }
@@ -410,6 +422,15 @@ export namespace onrp {
 
             /** OnrpNodeEvent uptimeS. */
             uptimeS: number;
+
+            /** OnrpNodeEvent outboxEpoch. */
+            outboxEpoch: number;
+
+            /** OnrpNodeEvent seq. */
+            seq: number;
+
+            /** OnrpNodeEvent ageS. */
+            ageS?: (number|null);
 
             /**
              * Creates a new OnrpNodeEvent instance using the specified properties.
@@ -500,6 +521,15 @@ export namespace onrp {
 
                 /** OnrpNodeEvent uptimeS */
                 uptimeS?: (number|null);
+
+                /** OnrpNodeEvent outboxEpoch */
+                outboxEpoch?: (number|null);
+
+                /** OnrpNodeEvent seq */
+                seq?: (number|null);
+
+                /** OnrpNodeEvent ageS */
+                ageS?: (number|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -10979,6 +11009,9 @@ export namespace onrp {
             /** DeviceCommandFrame meshEnvelope. */
             meshEnvelope: Uint8Array;
 
+            /** DeviceCommandFrame qos. */
+            qos: number;
+
             /**
              * Creates a new DeviceCommandFrame instance using the specified properties.
              * @param [properties] Properties to set
@@ -11068,6 +11101,9 @@ export namespace onrp {
 
                 /** DeviceCommandFrame meshEnvelope */
                 meshEnvelope?: (Uint8Array|null);
+
+                /** DeviceCommandFrame qos */
+                qos?: (number|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -13957,6 +13993,9 @@ export namespace onrp {
             /** Mesh srValidityS. */
             srValidityS?: (number|null);
 
+            /** Mesh channelLeadS. */
+            channelLeadS?: (number|null);
+
             /**
              * Creates a new Mesh instance using the specified properties.
              * @param [properties] Properties to set
@@ -14073,6 +14112,9 @@ export namespace onrp {
 
                 /** Mesh srValidityS */
                 srValidityS?: (number|null);
+
+                /** Mesh channelLeadS */
+                channelLeadS?: (number|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];

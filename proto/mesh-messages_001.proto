@@ -171,6 +171,11 @@ message OnrpSensorReport {
   optional uint32 battery_mv     = 5;  // battery voltage, mV
   optional bool   charging       = 6;  // the charger is charging
   uint32          uptime_s       = 7;
+  // The events' outbox (plan 01 4.5f, rule Q1): events kept until the
+  // backend confirmed each, and those a full ring dropped since the
+  // ring was made.
+  optional uint32 outbox_pending = 8;
+  optional uint32 outbox_lost    = 9;
 }
 
 // A button press or motion at the node (5.3 / 5.4).
@@ -181,7 +186,17 @@ message OnrpNodeEvent {
     KIND_MOTION      = 2;  // the accelerometer's activity threshold
   }
   Kind   kind     = 1;
-  uint32 uptime_s = 2;
+  uint32 uptime_s = 2;  // the node's uptime at the event
+  // From the node's outbox (plan 01 4.5f, rule Q1): kept in flash and
+  // sent again until the backend's OnrpEventAck with the same two
+  // numbers came. outbox_epoch names the ring (drawn when it was made),
+  // seq counts its events from 1; 0 / 0: not from an outbox. A repeat
+  // carries the same numbers: the backend takes each once.
+  fixed32 outbox_epoch = 3;
+  uint32  seq          = 4;
+  // Seconds since the event when this copy was sent; absent when the
+  // node restarted in between (its clock started anew).
+  optional uint32 age_s = 5;
 }
 
 // Cloud → node: the RGB LED (5.3 / 5.4); 0, 0, 0 is off. The join's own

@@ -13,7 +13,9 @@ import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { devices } from '../db/schema/devices.js';
 import { nodeEvents, sensorReadings } from '../db/schema/sensor-readings.js';
+import { onrp } from '@opennrplus/shared/proto';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
+import { MqttPublisherService } from './mqtt-publisher.service.js';
 
 /**
  * The demo node's data (plan 01 5.3 / 5.4): each sensor report a row in
@@ -29,6 +31,7 @@ export class NodeDataService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
+    @Inject(MqttPublisherService) private readonly publisher: MqttPublisherService,
   ) {}
 
   async onSensor(deviceId: string, gatewayId: string, r: DecodedSensorReport): Promise<void> {
@@ -41,6 +44,8 @@ export class NodeDataService {
       gasOhm: r.gasOhm ?? null,
       batteryMv: r.batteryMv ?? null,
       charging: r.charging ?? null,
+      outboxPending: r.outboxPending ?? null,
+      outboxLost: r.outboxLost ?? null,
       nodeUptimeSec: r.uptimeSec,
       ts: r.ts,
     });
@@ -59,11 +64,43 @@ export class NodeDataService {
     this.realtime.publishCacheInvalidate(['device-readings', deviceId]);
   }
 
-  async onEvent(deviceId: string, gatewayId: string, e: DecodedNodeEvent): Promise<void> {
-    await this.db
+  /**
+   * An event. One from the node's outbox (plan 4.5f, rule Q1) is taken
+   * once — the node repeats it until our OnrpEventAck with its numbers
+   * reached it — and confirmed every time, a repeat too (the confirmation
+   * before got lost). Its time: the frame's, less the age the node gave.
+   */
+  async onEvent(
+    deviceId: string,
+    gateway: { id: string; code: string },
+    eui64Hex: string,
+    e: DecodedNodeEvent,
+  ): Promise<void> {
+    const ts = e.ageSec != null ? new Date(e.ts.getTime() - e.ageSec * 1000) : e.ts;
+    const added = await this.db
       .insert(nodeEvents)
-      .values({ deviceId, gatewayId, kind: e.kind, nodeUptimeSec: e.uptimeSec, ts: e.ts });
-    this.log.log(`device ${deviceId}: ${e.kind}`);
+      .values({
+        deviceId,
+        gatewayId: gateway.id,
+        kind: e.kind,
+        nodeUptimeSec: e.uptimeSec,
+        outboxEpoch: e.outbox?.epoch ?? null,
+        outboxSeq: e.outbox?.seq ?? null,
+        ts,
+      })
+      .onConflictDoNothing()
+      .returning({ id: nodeEvents.id });
+    if (e.outbox) {
+      const ack = onrp.mesh.Envelope.encode({
+        onrpEventAck: { outboxEpoch: e.outbox.epoch, seq: e.outbox.seq },
+      }).finish();
+      this.publisher.publishDeviceCommand(gateway.code, eui64Hex, ack);
+    }
+    if (added.length === 0) {
+      this.log.debug(`device ${deviceId}: ${e.kind} ${e.outbox?.seq} again — confirmed again`);
+      return;
+    }
+    this.log.log(`device ${deviceId}: ${e.kind}${e.outbox ? ` (event ${e.outbox.seq})` : ''}`);
     this.realtime.publishCacheInvalidate(['device-events', deviceId]);
   }
 }

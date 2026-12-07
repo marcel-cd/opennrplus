@@ -184,7 +184,7 @@ bool mac_ft_dl_occasion(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t
 	const struct onrp_phy_tx tx = {
 		.start_time = mac_ft_frame_time(mac, f) + mac_alloc_dl(&mac->ft.fm, &c->alloc) * S,
 		.handle = MAC_HANDLE(mac, MAC_H_FT_DLO, ((++d->dlo_seq & 0x7FFFFU) << 5) | (uint32_t)ix),
-		.carrier = mac->ft.carrier,
+		.carrier = mac_ft_carrier(mac, f),
 		.receiver_id = c->short_id,
 		.mcs = mac->par.mcs,
 		.tx_power = mac->par.tx_power_code,

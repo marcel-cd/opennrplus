@@ -23,6 +23,9 @@ int node_mac_cmd_auto(const struct shell *sh, size_t argc, char **argv);
 int node_mac_cmd_power(const struct shell *sh, size_t argc, char **argv);
 int node_mac_cmd_route(const struct shell *sh, size_t argc, char **argv);
 int node_mac_cmd_ignore(const struct shell *sh, size_t argc, char **argv);
+int node_mac_cmd_move(const struct shell *sh, size_t argc, char **argv);
+int node_mac_cmd_send_q1(const struct shell *sh, size_t argc, char **argv);
+int node_mac_cmd_event(const struct shell *sh, size_t argc, char **argv);
 /* node_data_shell.c */
 int node_mac_cmd_send(const struct shell *sh, size_t argc, char **argv);
 int node_mac_cmd_send_len(const struct shell *sh, size_t argc, char **argv);

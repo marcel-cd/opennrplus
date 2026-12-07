@@ -138,6 +138,14 @@ static void act_notify_disconnected(const TyBusEvent *e)
 		s_connected = false;
 		tyBusPublish(BROKER_EVENT_DISCONNECTED, NULL, 0);
 	}
+	/* One failed attempt counts once: esp-mqtt reports it twice (the
+	 * transport error, then the disconnect), which doubled the pause
+	 * twice — 20, 80, 300 s instead of 10, 20, 40 (bench 2026-12-07: back
+	 * 60 s late after a broker outage). The second finds the retry
+	 * scheduled already. */
+	if (esp_timer_is_active(s_reconnect_timer)) {
+		return;
+	}
 	/* Schedule next attempt with exponential backoff. */
 	schedule_reconnect();
 	if (s_failure_count < 30) {
