@@ -31,6 +31,9 @@ export const Gateway = z.object({
   joiningHow: JoinHow.nullable(),
   region: z.string().nullable(),
   sortOrder: z.number().int().nonnegative().default(0),
+  // Its address in the cloud's own network, from its last hello there;
+  // null when it is in another network.
+  lanAddress: z.string().nullable(),
   // Its key's fingerprint as the operator saw it at Add; `code` is the
   // topic name and its certificate's CN.
   keyFingerprint: z.string().nullable(),

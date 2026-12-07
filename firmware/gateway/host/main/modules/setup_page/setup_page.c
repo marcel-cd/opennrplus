@@ -18,6 +18,7 @@
 #include "cloud/hello.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "modules/net/net.h"
 
 static const char *TAG = "setup_page";
 
@@ -172,8 +173,13 @@ static void on_button_held(const TyBusEvent *e)
 		(void)httpd_register_uri_handler(s_server, &forget);
 	}
 	(void)esp_timer_start_once(s_timer, OPEN_US);
-	ESP_LOGI(TAG, "the setup page is open for ten minutes: http://%s.local/",
-	         discover_hostname());
+	char ip[16] = "its IP address";
+
+	(void)net_ip_str(ip, sizeof(ip));
+	/* The name by mDNS (.local), by the router's own DNS (plain), or the
+	 * address: a PC without mDNS still gets there. */
+	ESP_LOGI(TAG, "the setup page is open for ten minutes: http://%s/ — or http://%s.local/, "
+	              "http://%s/", ip, discover_hostname(), discover_hostname());
 }
 
 static void on_timeout(const TyBusEvent *e)

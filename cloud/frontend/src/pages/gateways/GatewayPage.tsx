@@ -124,6 +124,25 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
             <Fact k="Key fingerprint">
               <span className="mono">{g.keyFingerprint ?? '—'}</span>
             </Fact>
+            <Fact k="Address">
+              {g.lanAddress ? (
+                <>
+                  <a
+                    className="mono"
+                    href={`http://${g.lanAddress}/`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {g.lanAddress}
+                  </a>{' '}
+                  <Hint>
+                    · its setup page, open for 10 minutes after its button was held for 3 s
+                  </Hint>
+                </>
+              ) : (
+                <Hint>not in this cloud's network</Hint>
+              )}
+            </Fact>
             <Fact k="Added">{fmtDate(g.addedAt)}</Fact>
             <Fact k="Certificate from">{fmtDate(g.enrolledAt)}</Fact>
             <Fact k="Certificate valid until">{fmtDate(g.certExpiresAt)}</Fact>

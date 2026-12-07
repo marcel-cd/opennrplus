@@ -18,6 +18,7 @@
  *   restart                      esp_restart() with 100 ms grace for log flush
  *   nvs-dump                     print every config registry entry (secrets masked)
  */
+#include "modules/net/net.h"
 #include "sdkconfig.h"
 
 #if defined(CONFIG_ONRP_DEV_SHELL)
@@ -71,7 +72,11 @@ static void cloud_show(void)
 	} else {
 		printf("belongs to   (no cloud: any may add it)\n");
 	}
-	printf("setup page   http://%s.local/ (hold the button for 3 s)\n", discover_hostname());
+	char ip[16] = "its IP address";
+
+	(void)net_ip_str(ip, sizeof(ip));
+	printf("setup page   http://%s/ or http://%s.local/ (hold the button for 3 s)\n", ip,
+	       discover_hostname());
 }
 
 static int cmd_cloud(int argc, char **argv)

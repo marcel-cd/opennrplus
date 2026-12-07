@@ -23,7 +23,20 @@ export function FoundGatewayRow({ gateway: g }: { gateway: FoundGateway }) {
           <Hint>
             {g.hwModel ? `${hwModelLabel(g.hwModel)} · ` : ''}
             firmware <span className="mono">{g.firmware ?? 'not known'}</span> · address{' '}
-            <span className="mono">{shownAddress(g.remoteIp)}</span> · found {ago(g.firstSeenAt)}
+            {g.remoteIp ? (
+              <a
+                className="mono"
+                href={`http://${shownAddress(g.remoteIp)}/`}
+                target="_blank"
+                rel="noreferrer"
+                title="Its setup page shows the fingerprint: open for 10 minutes after its button was held for 3 s"
+              >
+                {shownAddress(g.remoteIp)}
+              </a>
+            ) : (
+              <span className="mono">{shownAddress(g.remoteIp)}</span>
+            )}{' '}
+            · found {ago(g.firstSeenAt)}
           </Hint>
         </div>
         {!adding && (

@@ -31,6 +31,7 @@ import { added, type HelloInput, type HelloResult } from './adding.hello.js';
 import {
   IGNORE_MS,
   isLanAddress,
+  lanAddressOf,
   nextGatewayCode,
   REQUEST_FRESH_MS,
   shortFingerprint,
@@ -76,6 +77,7 @@ export class GatewayAddingService {
     if (req?.state === 'added' && req.gatewayId) {
       const [gw] = await this.db.select().from(gateways).where(eq(gateways.id, req.gatewayId));
       const again = added(gw && (await this.renewal.current(gw, input.csrDer, fingerprint)));
+      if (gw && again) await this.heardAt(gw, lanAddressOf(input.remoteIp, input.direct));
       if (again) return again;
     }
 
@@ -93,6 +95,7 @@ export class GatewayAddingService {
         },
         pc.createdBy ?? 'pairing-code',
       );
+      await this.heardAt(gw, lanAddressOf(input.remoteIp, input.direct));
       return added(gw) ?? { state: 'refused' };
     }
 
@@ -188,7 +191,21 @@ export class GatewayAddingService {
       .from(gatewayRequests)
       .where(and(eq(gatewayRequests.id, requestId), eq(gatewayRequests.state, 'pending')));
     if (!req) throw new NotFoundException('that gateway no longer waits to be added');
-    return this.make(req, input, actorUserId);
+    const gw = await this.make(req, input, actorUserId);
+    // A gateway waits here only after a hello straight from the LAN.
+    return this.heardAt(gw, lanAddressOf(req.remoteIp, true));
+  }
+
+  /** Where the gateway is in the cloud's network (its setup page is there); kept when it changed. */
+  private async heardAt(gw: GatewayRow, address: string | null): Promise<GatewayRow> {
+    if (gw.lanAddress === address) return gw;
+    const [row] = await this.db
+      .update(gateways)
+      .set({ lanAddress: address })
+      .where(eq(gateways.id, gw.id))
+      .returning();
+    if (row) this.gws.announce(row);
+    return row ?? gw;
   }
 
   async ignore(requestId: string): Promise<void> {

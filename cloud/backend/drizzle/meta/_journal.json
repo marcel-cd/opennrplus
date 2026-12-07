@@ -169,6 +169,13 @@
       "when": 1796660788082,
       "tag": "0023_revoked_certificates",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796670149896,
+      "tag": "0024_gateway_lan_address",
+      "breakpoints": true
     }
   ]
 }

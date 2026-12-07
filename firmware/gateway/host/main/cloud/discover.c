@@ -10,8 +10,8 @@
 
 #include "cloud_url.h"
 #include "esp_log.h"
-#include "esp_mac.h"
 #include "mdns.h"
+#include "modules/net/net.h"
 
 static const char *TAG = "cloud.discover";
 
@@ -25,33 +25,27 @@ static const char *TAG = "cloud.discover";
 /* A host's IPv4 addresses that are looked at. */
 #define MAX_ADDRS   8
 
-static char s_hostname[sizeof("onrp-gw-xxxxxx")];
 static bool s_failing; /* the last question could not be asked */
 
 esp_err_t discover_init(void)
 {
-	uint8_t mac[6] = {0};
-	esp_err_t err = esp_read_mac(mac, ESP_MAC_ETH);
+	const char *name = net_hostname();
+	esp_err_t err = name[0] != '\0' ? mdns_init() : ESP_ERR_INVALID_STATE;
 
 	if (err == ESP_OK) {
-		snprintf(s_hostname, sizeof(s_hostname), "onrp-gw-%02x%02x%02x", mac[3], mac[4],
-		         mac[5]);
-		err = mdns_init();
-	}
-	if (err == ESP_OK) {
-		err = mdns_hostname_set(s_hostname);
+		err = mdns_hostname_set(name);
 	}
 	if (err != ESP_OK) {
 		ESP_LOGE(TAG, "mDNS not started: %s", esp_err_to_name(err));
 		return err;
 	}
-	ESP_LOGI(TAG, "this gateway's name in the LAN: %s.local", s_hostname);
+	ESP_LOGI(TAG, "this gateway's name in the LAN: %s (mDNS: %s.local)", name, name);
 	return ESP_OK;
 }
 
 const char *discover_hostname(void)
 {
-	return s_hostname;
+	return net_hostname();
 }
 
 /* One of the answer's IPv4 addresses. A host announces those of all its

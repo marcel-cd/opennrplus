@@ -26,6 +26,11 @@ export function isLanAddress(ip: string | undefined): boolean {
   );
 }
 
+/** A gateway's address in the cloud's own network: of a hello that came straight from there. */
+export function lanAddressOf(remoteIp: string | undefined | null, direct: boolean): string | null {
+  return direct && remoteIp && isLanAddress(remoteIp) ? remoteIp.replace(/^::ffff:/i, '') : null;
+}
+
 /** A request a proxy passed on says so in one of these headers. */
 export function cameDirect(headers: Record<string, unknown>): boolean {
   return !('x-forwarded-for' in headers || 'forwarded' in headers || 'x-real-ip' in headers);

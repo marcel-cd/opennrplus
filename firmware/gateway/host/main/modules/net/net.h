@@ -16,8 +16,19 @@
 #include <stdbool.h>
 #include "esp_err.h"
 
+#include <stddef.h>
+
 esp_err_t net_init(void);
 
 bool net_is_up(void);
+
+/* The gateway's name in its network: "onrp-gw-" and the last three
+ * octets of its Ethernet address. Given to the DHCP server (a router
+ * that keeps its devices' names answers for it) and to mDNS (.local).
+ * Any time, before net_init() too. */
+const char *net_hostname(void);
+
+/* Its IPv4 address as text ("192.168.1.59"); false: none yet. */
+bool net_ip_str(char *out, size_t cap);
 
 #endif /* MOD_NET_H */

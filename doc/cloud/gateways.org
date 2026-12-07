@@ -17,8 +17,9 @@ its own key, and an operator adds it in the UI.
 1. Add a gateway → Get a pairing code. The page shows the cloud's address
    and a code that is valid for 15 minutes and works once.
 2. Hold the gateway's button for 3 seconds. Its setup page opens for 10
-   minutes: =http://onrp-gw-xxxxxx.local/= (the last six digits of its
-   Ethernet address), or its IP address.
+   minutes at its IP address, and under its name =onrp-gw-xxxxxx= (the last
+   six digits of its Ethernet address): =http://onrp-gw-xxxxxx.local/=, or
+   =http://onrp-gw-xxxxxx/= where the router knows its devices' names.
 3. Enter the address and the code there. The gateway is added at once.
 
 *** A gateway's board is replaced
@@ -96,6 +97,15 @@ it its certificate back at its next hello.
 ** At the gateway
 - Its button :: a short press opens joining for nodes, as before; held for
   3 seconds it opens the setup page for 10 minutes.
+- Its address :: the IP address always works. For a gateway in the cloud's
+  own network the cloud shows it as a link to the setup page: in the found
+  list and on the gateway's page (from its last hello). The gateway's log
+  names it when the page opens.
+- Its name :: =onrp-gw-xxxxxx=. The gateway announces it by mDNS (=.local=)
+  and says it to the DHCP server, so the router lists it under that name.
+  A PC resolves =.local= names only with its mDNS resolver running (Linux:
+  =avahi-daemon=); the name without =.local= works only where the router
+  answers name lookups for its devices, which many do not.
 - Its setup page :: the fingerprint, what the gateway is doing about its
   cloud in a sentence, the form for an address and a pairing code while it
   has no certificate, and Disconnect while it belongs to a cloud. A form

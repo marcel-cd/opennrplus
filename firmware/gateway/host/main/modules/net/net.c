@@ -19,8 +19,11 @@
 #include "bus/tybus.h"
 
 #include <stdatomic.h>
+#include <stdio.h>
 #include "esp_err.h"
 #include "esp_log.h"
+#include "esp_mac.h"
+#include "esp_netif.h"
 #include "sdkconfig.h"
 
 static const char *TAG = "net";
@@ -60,6 +63,13 @@ void net_transport_register_netif(net_transport_t which, esp_netif_t *netif)
 {
 	if (which < NET_TRANSPORT_COUNT) {
 		s_netif[which] = netif;
+	}
+	/* Before the interface starts: its DHCP client says this name, so a
+	 * router that keeps its devices' names answers for the gateway — on
+	 * a PC without mDNS too. */
+	if (netif != NULL && esp_netif_set_hostname(netif, net_hostname()) != ESP_OK) {
+		ESP_LOGW(TAG, "the %s interface did not take the name %s", transport_name(which),
+		         net_hostname());
 	}
 }
 
@@ -109,6 +119,29 @@ void net_transport_down(net_transport_t which)
 		         transport_name(which));
 		tyBusPublish(NET_EVENT_DOWN, NULL, 0);
 	}
+}
+
+const char *net_hostname(void)
+{
+	static char name[sizeof("onrp-gw-xxxxxx")];
+	uint8_t mac[6] = {0};
+
+	if (name[0] == '\0' && esp_read_mac(mac, ESP_MAC_ETH) == ESP_OK) {
+		snprintf(name, sizeof(name), "onrp-gw-%02x%02x%02x", mac[3], mac[4], mac[5]);
+	}
+	return name;
+}
+
+bool net_ip_str(char *out, size_t cap)
+{
+	esp_netif_ip_info_t ip = {0};
+	esp_netif_t *netif = esp_netif_get_default_netif();
+
+	if (netif == NULL || esp_netif_get_ip_info(netif, &ip) != ESP_OK || ip.ip.addr == 0U) {
+		return false;
+	}
+	snprintf(out, cap, IPSTR, IP2STR(&ip.ip));
+	return true;
 }
 
 bool net_is_up(void)

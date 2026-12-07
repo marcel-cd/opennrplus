@@ -55,6 +55,9 @@ export const gateways = pgTable(
     // Its block of Long RD IDs for the nodes it admits (plan 3.4c,
     // gateways/join-network.ts): block b is b × 0x100 .. b × 0x100 + 0xFF.
     longRdBlock: integer('long_rd_block'),
+    // Where it was last heard in the cloud's own network (a hello straight
+    // from a private address); NULL: elsewhere. Its setup page is there.
+    lanAddress: text('lan_address'),
     // Its key's fingerprint as shown when it was added (`3F9A-2C71-88B0-E4D2`).
     keyFingerprint: text('key_fingerprint'),
     status: text('status').notNull().default('active'),

@@ -9,6 +9,7 @@ import {
   hashPairingCode,
   isLanAddress,
   isLocalUrl,
+  lanAddressOf,
   newPairingCode,
   nextGatewayCode,
   normalisePairingCode,
@@ -59,6 +60,13 @@ describe('adding a gateway: the rules (G1)', () => {
     }
     expect(isLocalUrl('https://cloud.example')).toBe(false);
     expect(isLocalUrl('http://192.168.1.10:3000')).toBe(false);
+  });
+
+  it("keeps a gateway's address only when it is in the cloud's own network", () => {
+    expect(lanAddressOf('::ffff:192.168.1.59', true)).toBe('192.168.1.59');
+    expect(lanAddressOf('192.168.1.59', false)).toBeNull(); // a proxy's, not the gateway's
+    expect(lanAddressOf('84.20.1.7', true)).toBeNull();
+    expect(lanAddressOf(undefined, true)).toBeNull();
   });
 
   it('shows a fingerprint in four groups', () => {
