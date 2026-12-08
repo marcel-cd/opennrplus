@@ -17,6 +17,7 @@
 #include <onrp/mac/assoc.h>
 #include <onrp/mac/data.h>
 #include <onrp/mac/hdr.h>
+#include <onrp/mac/win.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -64,6 +65,7 @@ enum onrp_mac_ind_type {
 	ONRP_MAC_IND_ROUTE,   /* PT: its parent made it a router, or ended that (4.5, E1) */
 	ONRP_MAC_IND_SOURCE_ROUTING, /* PT: register with the sink (-4 5.13.3, D1) */
 	ONRP_MAC_IND_WAKE,    /* the time onrp_mac_wake_at() named has come */
+	ONRP_MAC_IND_WIN_TX,  /* FT: an SDU of its broadcast window went or was dropped (7.1b) */
 };
 
 struct onrp_mac_rx_pdu {
@@ -166,6 +168,7 @@ struct onrp_mac_ind {
 		struct onrp_mac_data_tx data_tx;
 		struct onrp_mac_route_ind route;
 		struct onrp_mac_sr_ind sr;
+		struct onrp_mac_win_tx win_tx;
 	};
 };
 

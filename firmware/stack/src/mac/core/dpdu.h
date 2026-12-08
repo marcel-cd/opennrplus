@@ -88,6 +88,8 @@ struct mac_dpdu_rx {
 	bool mem_full;         /* PT: its FT says "memory full" (RD Status IE, 4.5c) */
 	bool has_alloc;        /* PT: a new slot from its FT (Resource Allocation IE, 4.5c) */
 	struct onrp_mac_res_alloc alloc;
+	bool has_win;          /* PT: its FT's broadcast window (Add 1, DL; 7.1b) */
+	struct onrp_mac_res_alloc win;
 	bool has_cb;           /* PT: its FT's Cluster Beacon IE by unicast (F1) */
 	struct onrp_mac_cluster_beacon cb;
 	bool has_ask;          /* FT: a member passes on "route for me" (4.5b) */
@@ -98,7 +100,8 @@ struct mac_dpdu_rx {
 };
 
 /* Open a PDU from `peer` against its counter rx (not updated: the
- * caller accepts). plain_ok: the link has no MAC security (security.mode
+ * caller accepts) — also its RD Broadcast (6.3.3.4), the broadcast
+ * window's (7.1b). plain_ok: the link has no MAC security (security.mode
  * 0, or a join link, 4.3b). 0; -ENOMSG not a data PDU for us; -EACCES
  * plain on a secured link, sealed on a join link, or no keys; -ENOENT no
  * HPC known for a DATA header; -EALREADY replay; -EBADMSG MIC wrong

@@ -19,6 +19,10 @@
  *    sent after that"); none there counts as NACK. A TB sealed in an
  *    older link security state is sealed again as a new TB (new NDI):
  *    the child would refuse its HPC.
+ *  - The broadcast window's IE (7.1b, ft_win_tell.c) goes in a TB of its
+ *    own (an entry without an SDU, ctl): sealed for the frame it goes in
+ *    (its SFN), so again before each try; never retransmitted — a NACK
+ *    ends it, the next one is sealed anew. It indicates nothing.
  */
 
 #include <errno.h>
@@ -50,7 +54,7 @@ uint8_t mac_ft_dl_queued(const struct onrp_mac *mac, uint32_t peer)
 	uint8_t n = 0;
 
 	for (unsigned int i = 0; i < ONRP_MAC_DL_QUEUE; i++) {
-		n += mac->ft.dlq[i].used && mac->ft.dlq[i].peer == peer;
+		n += mac->ft.dlq[i].used && mac->ft.dlq[i].peer == peer && !mac->ft.dlq[i].ctl;
 	}
 	return n;
 }
@@ -58,6 +62,12 @@ uint8_t mac_ft_dl_queued(const struct onrp_mac *mac, uint32_t peer)
 void mac_ft_dl_next(struct onrp_mac *mac, struct onrp_mac_child *c)
 {
 	struct onrp_mac_sdu_q *e = head(mac, c->long_id);
+
+	/* The window's IE no longer to tell (7.1b): it goes. */
+	while (e != NULL && e->ctl && c->win != ONRP_MAC_WIN_ADD && c->win != ONRP_MAC_WIN_END) {
+		e->used = false;
+		e = head(mac, c->long_id);
+	}
 
 	c->d.dl_tx = 0;
 	c->d.dl_ra = false;
@@ -81,16 +91,19 @@ int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_
 	if (c->d.held) {
 		return -EAGAIN; /* its memory is full: not now (ft_hold.c, H1) */
 	}
-	if (e->built && e->epoch == c->d.epoch) {
+	if (e->built && e->epoch == c->d.epoch && (!e->ctl || e->win_ref == c->d.move_ref)) {
 		return e->tb_len;
 	}
-	if (e->built) {
+	if (e->built && !e->ctl) { /* ctl: never sent before it is sealed again */
 		/* The bits change: no HARQ retransmission, a new TB. */
 		c->d.dl_ndi ^= 1U;
 		c->d.dl_tx = 0;
 	}
 
 	struct onrp_mac_child_data *d = &c->d;
+	struct onrp_mac_ie_val win;
+	uint8_t kind = 0;
+	bool ie = e->ctl && mac_ft_win_ie(mac, c, d->move_ref, &win, &kind);
 	uint8_t hdr = !mac_link_sec(mac, c) || d->link ? MAC_DH_DATA : MAC_DH_ONE_TIME;
 	/* 4.6: a new block takes the link's MCS now — or the lowest that
 	 * still carries an SDU sized for more (la.c). */
@@ -100,8 +113,9 @@ int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_
 					     ceil),
 				 hdr, d->t2_valid, c->alloc.part, e->len);
 
+	/* The window's IE takes the room of an SDU of 9 octets (7.1b). */
 	if (hdr == MAC_DH_ONE_TIME &&
-	    mac_dpdu_room(mac, mcs, hdr, d->t2_valid, c->alloc.part) < (int)e->len) {
+	    mac_dpdu_room(mac, mcs, hdr, d->t2_valid, c->alloc.part) < (int)e->len + (ie ? 9 : 0)) {
 		/* Sized for the link HPC's shorter header, and this link has
 		 * none (yet, or the child associated again): the child sets it
 		 * up when asked (5.9.1.3), the SDU goes then (impl.). */
@@ -122,6 +136,7 @@ int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_
 		.sdu_len = e->len,
 		.subslots = c->alloc.part,
 		.key_pref = d->key_pref,
+		.alloc = ie ? &win : NULL, /* the broadcast window's (7.1b) */
 	};
 	uint16_t sn;
 	uint32_t hpc;
@@ -132,6 +147,9 @@ int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_
 		e->epoch = d->epoch;
 		e->tb_len = (uint16_t)len;
 		e->tb_mcs = mcs;
+		e->win = kind;
+		e->win_gen = mac->ft.win.gen;
+		e->win_ref = d->move_ref;
 	}
 	return len;
 }
@@ -166,8 +184,13 @@ static void finish(struct onrp_mac *mac, struct onrp_mac_child *c, bool delivere
 	struct onrp_mac_sdu_q *e = &mac->ft.dlq[c->d.dl_ix];
 
 	e->used = false;
-	mac_data_ind_tx(mac, c->long_id, e->handle,
-			delivered ? MAC_DATA_DELIVERED : MAC_DATA_GIVEN_UP, c->d.dl_tx);
+	if (e->win != 0) {
+		mac_ft_win_done(mac, c, e, delivered); /* told, or the next try (7.1b) */
+	}
+	if (!e->ctl) {
+		mac_data_ind_tx(mac, c->long_id, e->handle,
+				delivered ? MAC_DATA_DELIVERED : MAC_DATA_GIVEN_UP, c->d.dl_tx);
+	}
 	mac_ft_dl_next(mac, c);
 }
 
@@ -185,6 +208,10 @@ void mac_ft_dl_feedback(struct onrp_mac *mac, struct onrp_mac_child *c, bool has
 		return;
 	}
 	mac->stats.data.nacked++;
+	if (mac->ft.dlq[c->d.dl_ix].ctl) {
+		finish(mac, c, false); /* the window's IE: sealed anew for the next try */
+		return;
+	}
 	if (c->d.dl_tx > mac->cfg.harq.max_retx) {
 		mac->stats.data.failed++;
 		mac_log(mac, ONRP_MAC_LOG_WRN, "DL to 0x%08x: lost after %u transmissions",
@@ -203,9 +230,10 @@ bool mac_ft_dl_occasion(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t
 {
 	struct onrp_mac_child_data *d = &c->d;
 	struct onrp_mac_sdu_q *e = &mac->ft.dlq[d->dl_ix];
-	int len = mac_ft_dl_build(mac, c, e);
-	int ix = mac_ft_child_ix(mac, c);
+	int len, ix = mac_ft_child_ix(mac, c);
 
+	d->move_ref = f; /* the frame it goes in (a window's IE, 7.1b) */
+	len = mac_ft_dl_build(mac, c, e);
 	if (len < 0) {
 		return false;
 	}
@@ -260,8 +288,10 @@ void mac_ft_dl_flush(struct onrp_mac *mac, struct onrp_mac_child *c)
 
 		if (e->used && e->peer == c->long_id) {
 			e->used = false;
-			mac_data_ind_tx(mac, c->long_id, e->handle, MAC_DATA_FLUSHED,
-					i == c->d.dl_ix ? c->d.dl_tx : 0U);
+			if (!e->ctl) {
+				mac_data_ind_tx(mac, c->long_id, e->handle, MAC_DATA_FLUSHED,
+						i == c->d.dl_ix ? c->d.dl_tx : 0U);
+			}
 		}
 	}
 	c->d.dl_ix = MAC_NO_IX;

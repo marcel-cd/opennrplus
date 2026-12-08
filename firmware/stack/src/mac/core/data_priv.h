@@ -21,6 +21,7 @@
  *   pt_harq.c     PT: UL HARQ, keep-alive, loss; what the FT sent
  *   pt_t2.c       PT: the grid by T2 (anchor + drift), beacon fallback
  *   status_data.c status and text of the above
+ * The broadcast window (7.1b): win_priv.h.
  */
 
 #ifndef ONRP_MAC_DATA_PRIV_H_
@@ -84,6 +85,7 @@ static inline void mac_st(uint32_t *p, uint32_t v)
 }
 
 #include "dpdu.h"
+#include "win_priv.h"
 
 /* ---- data_api.c ---------------------------------------------------------------- */
 
@@ -192,7 +194,8 @@ int mac_pt_ul_tb_ra(struct onrp_mac *mac, uint32_t f, uint8_t n);
 void mac_pt_ul_acked(struct onrp_mac *mac, uint32_t f);
 void mac_pt_ul_nacked(struct onrp_mac *mac, bool rv0);
 /* Open a PDU from the FT (T2, SDU up, release, HPC request): MAC_DL_*
- * or 0; *sdu: it carried one. */
+ * or 0; *sdu: it carried one, or the broadcast window's IE (7.1b) —
+ * either wants feedback. */
 enum { MAC_DL_OPENED = 1, MAC_DL_DUP = 2 };
 int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint64_t now,
 		   bool *sdu);

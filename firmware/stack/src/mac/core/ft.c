@@ -103,9 +103,11 @@ static void ft_send(struct onrp_mac *mac, uint8_t kind, uint32_t f)
 		return;
 	}
 
+	ft->seq = (ft->seq + 1U) & (MAC_WIN_SEQ - 1U); /* above: the broadcast window's (7.1b) */
+
 	const struct onrp_phy_tx tx = {
 		.start_time = mac_ft_frame_time(mac, f),
-		.handle = MAC_HANDLE(mac, MAC_H_FT_TX, ++ft->seq),
+		.handle = MAC_HANDLE(mac, MAC_H_FT_TX, ft->seq),
 		.carrier = mac_ft_carrier(mac, f),
 		.mcs = mac_sig_mcs(mac), /* every node must hear it (4.6) */
 		.tx_power = mac->par.tx_power_code,
@@ -198,6 +200,7 @@ void mac_ft_start(struct onrp_mac *mac, uint64_t now)
 	ft->noroute_at = 0; /* H1: a new cell, on its PT's route (E1) */
 	ft->letgo_at = 0;
 	memset(ft->dlq, 0, sizeof(ft->dlq));
+	memset(&ft->win, 0, sizeof(ft->win)); /* no broadcast window (7.1b) */
 	ft->t2_valid = false;
 	ft->fm = (struct onrp_mac_fmap_info){0};
 	/* 5.9.1.1: a true random start for the counter of the rejects. */
@@ -288,7 +291,9 @@ void mac_ft_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 		mac_ft_data_on_evt(mac, evt);
 		break;
 	case MAC_H_FT_TX:
-		if (evt->type == ONRP_PHY_EVT_OP_DONE &&
+		if ((MAC_H_SEQ(evt->handle) & MAC_WIN_SEQ) != 0) {
+			mac_ft_win_on_evt(mac, evt); /* its broadcast window (7.1b) */
+		} else if (evt->type == ONRP_PHY_EVT_OP_DONE &&
 		    MAC_H_SEQ(evt->handle) == (mac->ft.seq & 0xFFFFFFU)) {
 			tx_done(mac, evt);
 		}

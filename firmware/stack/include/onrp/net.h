@@ -67,6 +67,7 @@ extern "C" {
 struct onrp_mac;
 struct onrp_mac_data_rx;
 struct onrp_mac_data_tx;
+struct onrp_mac_win_tx;
 
 /* The largest CVG SDU (application payload) segmented or reassembled;
  * the buffers below are of this size. TS 103 874-2 9.2.6 asks for 1 500.
@@ -105,6 +106,9 @@ struct onrp_mac_data_tx;
 #define ONRP_NET_FORWARDED 1
 /* ARQ Feedback owed to peers (QoS 1), until a TX buffer takes each. */
 #define ONRP_NET_FB_MAX    4U
+/* The sink's SDUs to all waiting in its broadcast window (as the MAC's
+ * queue, ONRP_MAC_WIN_QUEUE). */
+#define ONRP_NET_ALL_Q     4U
 
 /* An endpoint served: CVG service type 2 with Duplicate Removal — or,
  * arq, service type 4: QoS 1 (rule Q1, net_arq.c). A flow has one type
@@ -146,7 +150,7 @@ void onrp_net_cfg_defaults(struct onrp_net_cfg *cfg);
 struct onrp_net_rx {
 	uint32_t peer;    /* the MAC peer it came from */
 	uint32_t src;     /* routing header source (0xFFFFFFFE: the backend) */
-	uint32_t dst;     /* routing header destination */
+	uint32_t dst;     /* routing header destination (0xFFFFFFFF: to all, 7.1b) */
 	uint16_t ep;
 	bool has_sn;      /* CVG service types 1-4: the sequence number */
 	uint16_t sn;
@@ -273,6 +277,27 @@ uint64_t onrp_net_arq_due_us(const struct onrp_net *n);
 /* A payload of this size fits one MAC SDU now (no segmentation). */
 size_t onrp_net_send_one_max(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst,
 			     uint16_t ep);
+
+/* ---- To all: the broadcast window (plan 7.1b, rule M1; net_bcast.c) ---------------- */
+
+/* The sink: a payload to every node, sent once per hop — routing type 011
+ * with Dest_Add 100 (backend to broadcast, both addresses left out, -5
+ * Table 5.3.4-1), the Hop-count; DLC service type 0 (5.2.3: no repeat, no
+ * ARQ); CVG service type 2 on a flow of its own (Duplicate Removal,
+ * 6.2.5), one PDU, no segments — into the broadcast window of `mac`, its
+ * FT (<onrp/mac/win.h>). A handle (>= 1, onrp_net_on_mac_win_tx()), or
+ * -EINVAL not the sink, -ENOENT an endpoint not served, -ENOTSUP a QoS 1
+ * endpoint, -EMSGSIZE longer than onrp_net_send_all_max(), -EAGAIN no
+ * window open, -ENOBUFS its queue full. Received: delivered on the
+ * endpoint with dst 0xFFFFFFFF; a router whose own window is open passes
+ * it on into it once (Hop-count + 1). */
+int onrp_net_send_all(struct onrp_net *n, struct onrp_mac *mac, uint16_t ep,
+		      const uint8_t *payload, size_t len);
+size_t onrp_net_send_all_max(const struct onrp_net *n, const struct onrp_mac *mac, uint16_t ep);
+/* An ONRP_MAC_IND_WIN_TX: 1 and *done (delivered: it went out) when it
+ * was one of onrp_net_send_all(); 0 else (a router's passed on). */
+int onrp_net_on_mac_win_tx(struct onrp_net *n, const struct onrp_mac_win_tx *t,
+			   struct onrp_net_tx *done);
 
 /* ---- Text (net_fmt.c) -------------------------------------------------------------- */
 

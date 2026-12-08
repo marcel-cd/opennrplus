@@ -11,8 +11,9 @@ profile's; the MAC underneath is the OpenNR+ profile's (=doc/architecture.org=,
 “Profiles”; =doc/stack/mac.org=). The binding rule is W1 in
 =doc/architecture.org=. Choices the spec leaves open are marked “(impl.)”. Not
 built: the join path for pledges and keys from CoJP (4.3b), forwarding down
-(4.5d), multicast (M1), CVG ARQ, CVG security. Built with 4.5a: a router
-forwards its children's uplinks (Choices).
+(4.5d), multicast to groups (M1), CVG ARQ, CVG security. Built with 4.5a: a
+router forwards its children's uplinks (Choices); with 7.1b: to all through
+the broadcast windows (below).
 
 Code: =firmware/stack= — =<onrp/dlc.h>= (=src/dlc/=: DLC header, routing
 header), =<onrp/cvg.h>= and =<onrp/cvg/ep.h>= (=src/cvg/=: CVG IEs, endpoint
@@ -157,6 +158,35 @@ CVG Ext 11 discarded (6.3.2 “shall”); a Security IE first: not handled.
   moved, the downlink follows once its Route Register is in (one sent before
   took the old path and was lost there: only end-to-end QoS 1 repeats it,
   4.5f).
+
+** To all: the broadcast window (7.1b, rule M1)
+The sink sends one payload to every node, once per hop, into the broadcast
+windows of the MAC (=doc/stack/mac.org=, “Broadcast window (as built)”);
+=net_bcast.c=, =onrp_net_send_all()=.
+
+- *The PDU*: DLC service type 0 with a routing header (IE Type 0000, -5
+  5.3.2: the transparent service — no sequence number, no repeat; a
+  broadcast has no feedback); the routing header with Dest_Add 100 (from the
+  backend to broadcast, both addresses left out, Table 5.3.4-1), routing type
+  011 (selective flooding down the tree, 5.2.8.3), the Hop-count always (M1's
+  hop limit needs it, impl.), the Delay field as configured; CVG service type
+  2, one complete SDU in a Data EP IE (no segments) on a flow of its own: the
+  broadcast address and the endpoint (impl.: its sequence numbers apart from
+  the unicast downlinks', which come from the backend too). The receivers'
+  Duplicate Removal (6.2.5) holds. QoS 0 endpoints only.
+- *The limit* (=onrp_net_send_all_max()=): what one window PDU carries less 1
+  + 7 + 6 octets — at MCS3 in parts of 4 subslots 174 octets.
+- *A receiver*: a duplicate goes (6.2.5); a router whose own window is open
+  passes it on into it once, Hop-count + 1, up to =ONRP_NET_HOP_LIMIT= (M1);
+  without an open window it only delivers. Whether to pass it on never
+  depends on probability, neighbours or load (no Trickle, M1). Delivered on
+  its endpoint as from the backend with the destination 0xFFFFFFFF (the
+  node's =data= hook: =broadcast= set). Its window full, or too short for it:
+  not passed on, counted (=all_drop=).
+- *The sink's own*: one sent hook each, delivered when it went out into the
+  window (=ONRP_MAC_IND_WIN_TX=), not when a child had it. A node that missed
+  one asks for it by unicast (M1; the update's repair, 7.1c).
+- Counters: =all_out= (the sink), =all_in=, =all_fwd=, =all_drop=.
 
 ** Choices
 - *The access profile's data plane*: DLC service type 2, routing header with
@@ -544,7 +574,8 @@ field went:
 - =mesh_frame= group :: - /DECT NR+ place/: DLC routing destination: a
     multicast Long RD ID (-4 4.2.3.2), routing type 011 / 101 (-5 5.2.8.3,
     5.2.8.4.1)
-  - /Today/: planned (M1)
+  - /Today/: to all built (7.1b, routing type 011, Dest_Add 100); groups
+    planned (M1)
 - TinyFrame ID (2) :: - /DECT NR+ place/: none: a second number; request /
     response pairs use =Envelope.request_id=
   - /Today/: gone

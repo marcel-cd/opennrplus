@@ -159,6 +159,7 @@ struct onrp_mac_pt_state {
 	uint32_t sr_id;
 	uint64_t sr_due;
 	bool sr_new;
+	struct onrp_mac_pt_win win; /* its parent's broadcast window (7.1b) */
 };
 
 /* PT, a pledge: the networks it searches (onrp_mac_pledge_search_set(),

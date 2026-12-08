@@ -44,6 +44,7 @@ void mac_ft_data_begin(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t 
 		onrp_sec_rx_sync(&d->rx, c->req_hpc, c->req_psn);
 	}
 	d->next_occ = mac_alloc_next(&c->alloc, frame + 1U);
+	mac_ft_win_child(mac, c); /* its broadcast window, told (again), 7.1b */
 	mac_ft_lms_recheck(mac); /* planned before this slot existed */
 	mac_ft_resp_prepare(mac, c);
 	mac_ft_arm(mac); /* its first occurrence may come before the next work */
@@ -133,9 +134,11 @@ static void occurrence(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t 
 	    !d->dlo_open && !c->lk.always_listen && mac_ft_dl_occasion(mac, c, f)) {
 		return;
 	}
-	if (c->moving || mac->ft.mv_on) {
+	if (c->moving || mac->ft.mv_on || c->win == ONRP_MAC_WIN_ADD ||
+	    c->win == ONRP_MAC_WIN_END) {
 		/* The answer names its new slot from here (4.5c), the cell's
-		 * next channel and the time to it (F1). */
+		 * next channel and the time to it (F1), the broadcast window's
+		 * first frame or its end (7.1b). */
 		d->move_ref = f;
 		mac_ft_resp_prepare(mac, c);
 	}

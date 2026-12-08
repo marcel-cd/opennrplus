@@ -7,7 +7,8 @@
  * PDU opened (or it is a duplicate: NDI and MAC SN of the TB accepted
  * last), else NACK, in the next UL. The PDU: T2 correction (pt_t2.c),
  * the route IE (pt_route.c, plan 4.5), SDU, Association Release, HPC
- * request (-> resync). The UL side: pt_harq.c.
+ * request (-> resync), the broadcast window and its end (pt_win.c, 7.1b).
+ * The UL side: pt_harq.c.
  */
 
 #include <errno.h>
@@ -59,9 +60,16 @@ int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	if (dp.has_cb) {
 		mac_pt_chmove_take(mac, &dp.cb, rx->stf_time); /* F1: its cell changes the channel */
 	}
-	if (dp.has_alloc) {
+	bool ended = dp.has_alloc && mac_pt_win_end(mac, &dp.alloc); /* 7.1b */
+
+	if (dp.has_alloc && !ended) {
 		mac_pt_alloc_moved(mac, &dp.alloc, mac_pt_frame_of(mac, rx->stf_time), now); /* 4.5c */
 	}
+	if (dp.has_win) {
+		mac_pt_win_take(mac, &dp.win, mac_pt_frame_of(mac, rx->stf_time), now); /* 7.1b */
+	}
+	/* A TB with the window's IE alone wants its feedback too. */
+	*sdu = dp.has_win || ended;
 	if (d->held != dp.mem_full) {
 		/* H1: its SDUs wait while the FT's answers say "memory full". */
 		d->held = dp.mem_full;

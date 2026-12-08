@@ -889,7 +889,10 @@ list of FTs a node ignores, or distance) — to be chosen then.
 ** 16 Not in 4.5
 An own cost that changes while the node runs (A1); the Neighbouring IE; nodes
 that move all the time (5.7 is used only to settle on a better parent); group
-and broadcast traffic (M1); software update (7.1).
+and broadcast traffic (M1); software update (7.1). To all, down the tree
+through the broadcast windows, came with 7.1b: =doc/stack/mac.org=,
+“Broadcast window (as built)”, and =doc/stack/dlc.org=, “To all: the
+broadcast window”.
 
 ** 17 What was decided
 The rules are recorded in =doc/architecture.org= (E1, L1, H1, F1, Q1, N1; A1:

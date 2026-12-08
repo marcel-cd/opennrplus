@@ -14,7 +14,8 @@
  *    receive format 000): opened as a DL on the allocation; a DL TB
  *    wants our feedback, which goes in the next uplink (by random
  *    access at once: pt_ra_data.c). A broadcast there: "route for me"
- *    (4.5b, pt_ask.c).
+ *    (4.5b, pt_ask.c); its parent's in the broadcast window (7.1b): such
+ *    a PT opens no RX of its own for that window.
  *  - Not while the node routes or is asked to: its FT has the gaps (T3).
  */
 
@@ -38,7 +39,8 @@ static bool busy(const struct onrp_mac *mac)
 {
 	const struct onrp_mac_pt_state *pt = &mac->pt;
 
-	return pt->cb_open || pt->ra.on_air || pt->ra.rx_open || pt->d.occ_ul || pt->d.occ_rx;
+	return pt->cb_open || pt->ra.on_air || pt->ra.rx_open || pt->d.occ_ul || pt->d.occ_rx ||
+	       pt->win.open;
 }
 
 /* Where the next planned operation starts (its gap and margin taken
@@ -143,6 +145,12 @@ static void lis_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	bool sdu = false;
 	int got;
 
+	/* Its parent's broadcast window (PLCF type 1, 7.1b): heard here. */
+	if (rx->plcf.type == ONRP_PHY_PLCF_TYPE_1 &&
+	    rx->plcf.transmitter_id == mac->pt.ft.short_id) {
+		mac_pt_win_rx(mac, rx, now);
+		return;
+	}
 	/* A broadcast: "route for me" (4.5b, pt_ask.c). */
 	if (rx->plcf.type == ONRP_PHY_PLCF_TYPE_2 &&
 	    rx->plcf.receiver_id == ONRP_PHY_SHORT_ID_BROADCAST) {

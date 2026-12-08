@@ -844,7 +844,9 @@ policies”.
 - Broadcast window :: - /What it puts into the timetable/: a window for group
     / OTA blocks, given by unicast
   - /Standard/: R2, M1
-  - /State/: open
+  - /State/: built (7.1b, 2026-12-08: the DL part of one block every frame,
+    each child told by unicast Resource Allocation, a router keeps its
+    parent's free; =doc/stack/mac.org=, “Broadcast window (as built)”)
 - Parent link :: - /What it puts into the timetable/: a router's slots towards
     its parent; they win over its own cluster's
   - /Standard/: T1

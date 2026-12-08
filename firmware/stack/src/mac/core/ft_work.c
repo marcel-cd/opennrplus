@@ -14,6 +14,8 @@
  *                      least every 800 ms (ft_lms.c, 5.1.3)
  *   release            in a child's DL listen occurrence (ft_utx.c)
  *   occurrences        every child's: UL window or DL occurrence (ft_data.c)
+ *   broadcast window   an SDU into its block's DL part when one waits
+ *                      and the block is free (ft_win_tx.c, plan 7.1b)
  *
  * plus the re-scan once scanStatusValid ran out (5.1.2 step 6).
  */
@@ -94,6 +96,7 @@ static uint32_t next_work(const struct onrp_mac *mac)
 	f = ONRP_MIN(f, mac->ft.next_door);
 	f = ONRP_MIN(f, mac->ft.next_lms);
 	f = ONRP_MIN(f, mac_ft_data_next(mac));
+	f = ONRP_MIN(f, mac_ft_win_next(mac)); /* 7.1b */
 	return ONRP_MIN(f, mac_ft_release_next(mac));
 }
 
@@ -179,13 +182,16 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 	}
 	mac_ft_release_due(mac, f);
 	mac_ft_data_due(mac, now, f);
+	mac_ft_win_due(mac, now, f); /* after everything else of the frame (7.1b) */
+	mac_ft_win_tick(mac);
 	mac_ft_child_forget(mac, now);
 	mac_ft_route_tick(mac, now); /* E1 */
 	mac_ft_hold_tick(mac, now);  /* H1 */
 	/* 5.1.2 step 6: re-measure once scanStatusValid has run out. */
 	if (ft->scanned && !ft->rescan && now >= ft->scan_valid_until &&
 	    (ft->follow == NULL ||
-	     (!mac_pt_claims(ft->follow) && !mac_pt_look_busy(ft->follow)))) { /* T3 a */
+	     (!mac_pt_claims(ft->follow) && !mac_pt_look_busy(ft->follow) && /* T3 a */
+	      !ft->follow->pt.win.on))) { /* whole frames: not while it listens (7.1b) */
 		mac_ft_scan_start(mac, now, true);
 	}
 	/* A router's clock after the frame's work: the wake-up armed next

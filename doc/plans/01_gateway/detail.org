@@ -686,6 +686,16 @@ hardware model over the mesh. Four steps, 7.1a to 7.1d.
   group sent once per hop into it and passed on by the routers (M1).
 - Done when :: in the simulator, a block reaches every node two hops down
   with one transmission per parent.
+- Result :: 2026-12-08, simulator (=mesh_win=): sink, router, three leaves;
+  40 messages to all reach every node, each sent once by the sink and once
+  by the router; children told in under 2 s, the end stops their listening,
+  a lost end is dropped after 60 s. One window part carries 174 octets of a
+  message to all at MCS3. A router keeps its parent's window free in its
+  cell (T3); its door and scans run beside it.
+- Open :: no pacing from a router back to the sender (7.1c paces to the
+  slowest hop); a router misses its parent's window in its beacon frames
+  when they meet (3 in 400); children that associate after a window opened
+  for a list are not in it; no =mac win= shell commands; not on boards yet.
 
 *** 7.1c The update between gateway and node
 - What :: announce, blocks, repair, staged, commit, result: node, radio
@@ -758,6 +768,8 @@ change or repeats a QoS 1 message.
     received, wait on a backup's channel, full search pass, association.
   - Channel change (4.5e): nothing but the announcement in an answer.
   - QoS 1 repeat (4.5f): one uplink and one listen per repeat.
+  - An update's broadcast window (7.1b): the receiver on about 9 % of the
+    time while it lasts.
 
 *** 8.4 Below the activated floor
 Decide whether the stack offers the PHY deactivated between exchanges, and

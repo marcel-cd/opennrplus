@@ -25,6 +25,7 @@ void mac_pt_assoc_tick(struct onrp_mac *mac, uint64_t now)
 	}
 	mac_pt_data_tick(mac, now);
 	mac_pt_ra_data_tick(mac, now); /* random access for data (4.7) */
+	mac_pt_win_tick(mac, now);     /* its parent's broadcast window (7.1b) */
 	mac_pt_lis_tick(mac, now);     /* always listening (4.7) */
 }
 
@@ -44,6 +45,7 @@ void mac_pt_timer_arm(struct onrp_mac *mac)
 		synced ? mac_pt_t2_deadline(mac) : 0,
 		synced ? mac_pt_ra_data_wake(mac) : 0,
 		synced ? mac_pt_lis_wake(mac) : 0,
+		synced ? mac_pt_win_wake(mac) : 0, /* 7.1b */
 		synced ? mac->pt.look.wake : 0, /* 4.5c-2 */
 		mac_pt_sr_wake(mac),           /* 4.5d */
 		mac_pt_orphan_wake(mac, mac_now(mac)), /* H1 */

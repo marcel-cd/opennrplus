@@ -11,4 +11,5 @@ set(ONRP_NODE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/node_evt.c
   ${CMAKE_CURRENT_LIST_DIR}/node_run.c
   ${CMAKE_CURRENT_LIST_DIR}/node_state.c
+  ${CMAKE_CURRENT_LIST_DIR}/node_win.c
 )

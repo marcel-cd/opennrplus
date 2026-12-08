@@ -36,11 +36,12 @@ int mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur)
 	struct onrp_phy *phy = mac->env->phy;
 
 	mac_pt_lis_before(mac, start); /* always listening ends first (4.7) */
+	mac_pt_win_before(mac, start); /* ... the broadcast window's RX (7.1b) */
 
 	const struct onrp_phy_rx rx = {
 		.start_time = start,
 		.handle = MAC_HANDLE(mac, MAC_H_PT_RX,
-				     mac->pt.rx_seq = (mac->pt.rx_seq + 1U) & (MAC_LOOK_SEQ - 1U)),
+				     mac->pt.rx_seq = (mac->pt.rx_seq + 1U) & (MAC_WIN_SEQ - 1U)),
 		.duration = dur,
 		/* A Cluster Beacon window: by its middle, where the beacon is
 		 * expected (it opens early by its guard). */
@@ -185,6 +186,10 @@ void mac_pt_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	case MAC_H_PT_RX:
 		if ((MAC_H_SEQ(evt->handle) & MAC_LOOK_SEQ) != 0) {
 			mac_pt_look_on_evt(mac, evt); /* a router's look around (4.5c-2) */
+			return;
+		}
+		if ((MAC_H_SEQ(evt->handle) & MAC_WIN_SEQ) != 0) {
+			mac_pt_win_on_evt(mac, evt); /* its parent's broadcast window (7.1b) */
 			return;
 		}
 		break;

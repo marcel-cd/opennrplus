@@ -157,6 +157,7 @@ static void send(struct onrp_mac *mac, uint64_t now)
 	int err;
 
 	mac_pt_lis_before(mac, ra->tx_time - MAC_STF_GI_TICKS); /* the radio for this (4.7) */
+	mac_pt_win_before(mac, ra->tx_time - MAC_STF_GI_TICKS); /* 7.1b */
 	err = onrp_phy_tx(phy, &tx);
 	ra->wake = 0;
 	if (err == 0 && fb) {

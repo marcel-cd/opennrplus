@@ -1,8 +1,10 @@
 #+OPTIONS: ^:{}
 * Node update
 Status: the node's side of the bootloader, the image and its info are built
-(plan 01, 7.1a, 2026-12-08); the update over the mesh is designed, not built
-(7.1b to 7.1d). Rules: =doc/architecture.org= O1, R2, M1, D1.
+(plan 01, 7.1a, 2026-12-08); the broadcast window that carries the blocks
+down the tree too (7.1b, 2026-12-08: =doc/stack/mac.org=, “Broadcast window
+(as built)”); the update over the mesh is designed, not built (7.1c, 7.1d).
+Rules: =doc/architecture.org= O1, R2, M1, D1.
 
 A node's application is updated over the mesh: the cloud brings a signed
 image to the gateway, the gateway sends it down the tree, each node checks

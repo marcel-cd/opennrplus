@@ -53,6 +53,11 @@ struct mesh_node {
 	uint32_t dl_got;
 	uint8_t dl_hops;
 	uint64_t dl_at;
+	/* Messages to all (7.1b): how many, which (bit n: the one whose first
+	 * octet is n), the last one's Hop-count */
+	uint32_t all_got;
+	uint64_t all_seen;
+	uint8_t all_hops;
 };
 
 struct mesh {

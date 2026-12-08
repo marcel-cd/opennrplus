@@ -79,6 +79,7 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 	if (dl) {
 		struct onrp_mac_sdu_q *e = &mac->ft.dlq[d->dl_ix];
 
+		d->move_ref = f; /* the frame it goes in (a window's IE, 7.1b) */
 		len = mac_ft_dl_build(mac, c, e);
 		buf = e->tb;
 		mcs = e->tb_mcs;
@@ -237,6 +238,7 @@ void mac_ft_ra_dl(struct onrp_mac *mac, struct onrp_mac_child *c)
 		return;
 	}
 	d->dl_try = 0;
+	d->move_ref = f; /* the frame it goes in (a window's IE, 7.1b) */
 
 	struct onrp_mac_sdu_q *e = &mac->ft.dlq[d->dl_ix];
 	int len = mac_ft_dl_build(mac, c, e);

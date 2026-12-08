@@ -21,6 +21,8 @@
  *  - Source routing: the Route Register (-5 5.2.9.3, D1).
  *  - Route (rule E1): the parent's word, to the node's thread
  *    (before_route, then the FT).
+ *  - The broadcast window (7.1b): a message to all as data, broadcast
+ *    set; the sink's own out into the window, to the sent hook.
  */
 
 #include <string.h>
@@ -79,7 +81,8 @@ static void data(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_ma
 		 * queues the event (node_env.h). */
 		e.msg = (struct onrp_node_msg){.from = rx.src, .data = rx.data, .len = rx.len,
 					       .rssi_dbm = (int16_t)(rx.rssi_2 / 2),
-					       .hops = rx.route.hop_count};
+					       .hops = rx.route.hop_count,
+					       .broadcast = rx.dst == ONRP_MAC_LONG_ID_BROADCAST};
 		e.msg.ep = app_ep(n, rx.ep, &e.msg.qos);
 		node_post(n, &e);
 	} else if (r == ONRP_NET_FORWARDED) {
@@ -96,6 +99,19 @@ static void sent(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_ma
 	struct onrp_node_evt e = {.type = ONRP_NODE_EVT_SENT};
 
 	if (onrp_net_on_mac_tx(&n->net, mac, t, &done) == 1) {
+		e.sent.handle = (int)done.handle;
+		e.sent.delivered = done.delivered;
+		node_post(n, &e);
+	}
+}
+
+/* A message to all went out into the window, or was dropped (7.1b). */
+static void win_sent(struct onrp_node *n, const struct onrp_mac_win_tx *t)
+{
+	struct onrp_net_tx done;
+	struct onrp_node_evt e = {.type = ONRP_NODE_EVT_SENT};
+
+	if (onrp_net_on_mac_win_tx(&n->net, t, &done) == 1) {
 		e.sent.handle = (int)done.handle;
 		e.sent.delivered = done.delivered;
 		node_post(n, &e);
@@ -182,6 +198,9 @@ void onrp_node_mac_ind(struct onrp_node *n, struct onrp_mac *mac, const struct o
 		break;
 	case ONRP_MAC_IND_SOURCE_ROUTING:
 		onrp_net_on_mac_sr(&n->net, mac, &ind->sr);
+		break;
+	case ONRP_MAC_IND_WIN_TX:
+		win_sent(n, &ind->win_tx);
 		break;
 	case ONRP_MAC_IND_ASSOC:
 		if (mac == n->pt) {

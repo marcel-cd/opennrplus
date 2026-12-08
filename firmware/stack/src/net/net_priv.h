@@ -11,6 +11,7 @@
  *   net_mac.c   on the MAC core: DLC service type 2, PDU by PDU, again
  *               when the MAC gave one up
  *   net_fwd.c   a router: children's uplinks on to its parent (4.5)
+ *   net_bcast.c to all, through the broadcast windows (7.1b)
  *   net_fmt.c   text
  */
 
@@ -59,6 +60,10 @@ void net_fwd_room(struct onrp_net *n);
 int net_fwd_put(struct onrp_net *n, struct onrp_mac *mac, uint32_t peer, const uint8_t *sdu,
 		size_t len, bool ext, uint64_t in_us);
 void net_fwd_pump(struct onrp_net *n, uint64_t now_us);
+/* net_bcast.c (plan 7.1b, M1): a MAC SDU from the parent's broadcast
+ * window — 0 and *out for us, ONRP_NET_FORWARDED only passed on, < 0
+ * dropped (counted). */
+int net_bcast_rx(struct onrp_net *n, const struct onrp_mac_data_rx *d, struct onrp_net_rx *out);
 /* net_route.c (the sink, D1): a Route Register / Route Error taken (0),
  * else -ENOENT; the path to dst (first hop, Next Hop Address IEs), false:
  * none known. */

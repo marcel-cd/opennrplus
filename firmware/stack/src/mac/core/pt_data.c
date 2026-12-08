@@ -84,6 +84,7 @@ void mac_pt_data_end(struct onrp_mac *mac)
 	d->tb_q = MAC_NO_IX;
 	d->tb_rel = d->release = false;
 	d->t2_only = false;
+	mac_pt_win_drop(mac, "the association ended"); /* 7.1b */
 	mac_pt_cb_resume(mac, mac_now(mac)); /* still synced: beacons again */
 }
 
@@ -195,6 +196,7 @@ static void run(struct onrp_mac *mac, uint64_t now)
 	d->occ_t = t;
 	d->occ_heard = d->occ_fb = false;
 	mac_pt_lis_before(mac, d->occ_lo); /* always listening ends first (4.7) */
+	mac_pt_win_before(mac, t); /* the broadcast window's RX: before its UL (7.1b) */
 	/* Without an allocation it sends up by random access (4.7). */
 	d->occ_ul = !mac_pt_ra_ul(mac) && mac_pt_ul_wanted(mac, f) && ul_send(mac, now, t);
 	if (d->occ_ul || listen) {

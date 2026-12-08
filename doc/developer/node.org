@@ -436,7 +436,8 @@ Until then the node does what the descriptions above call its default.
 What the hooks get:
 
 - =struct onrp_node_msg= :: =ep=, =from= (Long RD ID), =from_eui64= (at a
-  sink: known members), =data=, =len=, =rssi_dbm=.
+  sink: known members), =data=, =len=, =rssi_dbm=, =broadcast= (sent to
+  all, =onrp_node_send_all()=).
 - =struct onrp_node_out= :: =to=, =ep=, =data=, =len= — a =before_send= may
   replace =data= and =len=.
 - =struct onrp_node_ft= :: =long_id=, =network_id=, =channel=, =rssi_dbm=,
@@ -470,6 +471,31 @@ What the hooks get:
   second, and minutes down to a node that sleeps. Four messages of up to 256
   octets wait at a time, and one longer one: a second long one is refused
   (=-ENOBUFS=) until the first is =sent=
+
+- =onrp_node_win_open(n, members, count)=, =onrp_node_win_close(n)= :: a sink
+  or a router: its cell gives its children one broadcast window — a short
+  part of every frame where they listen — each child told on its own
+  (=members= NULL: every child, later ones too; else the Long RD IDs
+  named); closing tells each child the end. A child also stops listening by
+  itself a minute after the last message in it. A router whose window is
+  open passes on every message to all it hears in its parent's
+
+- =onrp_node_win_status(n, st)= :: its cell's window (open, children told of
+  it and in it, messages waiting, sent, the longest one) and, a member,
+  whether it listens in its parent's
+
+- =onrp_node_send_all(n, ep, data, len)=, =onrp_node_send_all_max(n, ep)= ::
+  sink: a message to every node, sent once into each window down the tree
+  (a QoS 0 endpoint). Returns a handle for =sent= — delivered: it went out
+  into the window, not that a node has it; a node that missed one is not
+  sent it again: ask for it by a message of its own. Up to four wait
+  (=-ENOBUFS= until a =sent=); a router passes them on at its own pace,
+  so send the next only when the slowest can keep up. It fits one radio
+  block: at most 174 octets with the default part and MCS3, fewer while a
+  child's link is slower (=onrp_node_send_all_max()=). A member gets it in
+  =data= from =ONRP_NODE_BACKEND= with =broadcast= set. Listening costs a
+  child a receiver on for about a tenth of the time while the window is
+  open
 
 - =onrp_node_channel_move(n, channel)= :: the node's cell (a sink's, a
   router's) changes its channel without a break, 0: to the quietest other

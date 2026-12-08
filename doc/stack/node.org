@@ -219,6 +219,8 @@ app that joins would copy them.
 - =src/node/node_ind.c= :: the indications (radio context).
 - =src/node/node_evt.c= :: the events: hooks in the node's thread.
 - =src/node/node_state.c= :: what is kept across restarts (keys, own cost).
+- =src/node/node_win.c= :: the broadcast window: open, close, status, a
+  message to all (7.1b); its sent hook from =node_ind.c=.
 - =src/node/node_priv.h= :: the files among themselves.
 - =include/onrp/node_zephyr.h=, =src/node/zephyr/= :: Zephyr's environment
   (=node_zephyr.c=) and store (=node_zephyr_store.c=); the identity

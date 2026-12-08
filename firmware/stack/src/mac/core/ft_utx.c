@@ -7,7 +7,10 @@
  *
  *  - Door RX: continuous over the door area (format 001 requests; the
  *    modem drops format 000 in continuous RX, ops.h), opened as early as
- *    the guard after block 0 allows, to us only (Receiver ID filter).
+ *    the guard after block 0 allows, to us only (Receiver ID filter). A
+ *    router whose PT listens in its parent's broadcast window: over the
+ *    longest run of it outside that window (T3, plan 7.1b; announced so,
+ *    ft_lms.c).
  *  - Unicast TX at a block start, PLCF type 2 format 001 (5.8.5). A
  *    response takes the first block in its window that is free in that
  *    frame: the response block of a door frame, or any block no child,
@@ -30,20 +33,44 @@ static uint64_t ss_time(const struct onrp_mac *mac, uint32_t f, uint32_t ss)
 	return mac_ft_frame_time(mac, f) + (uint64_t)ss * ONRP_PHY_SUBSLOT_TICKS;
 }
 
+/* The door's subslots received: the area, or its run outside the parent's
+ * window (7.1b). */
+static void door_run(const struct onrp_mac *mac, uint8_t *a, uint8_t *n)
+{
+	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
+
+	mac_ft_resv_run(mac_ft_resv_win_keep(mac), fm->door_start,
+			(uint8_t)(fm->door_start + fm->door_len), a, n);
+}
+
+uint64_t mac_ft_door_rx_mask(const struct onrp_mac *mac)
+{
+	uint8_t a, n;
+
+	door_run(mac, &a, &n);
+	return n == 0U ? 0U : ((1ULL << n) - 1U) << a;
+}
+
 void mac_ft_door_open(struct onrp_mac *mac, uint32_t f)
 {
 	struct onrp_mac_ft_state *ft = &mac->ft;
+	uint8_t a, n;
 	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
 	uint32_t gap = c->timing_valid ? c->timing[onrp_phy_profile(mac->env->phy)].gap : 0;
 	/* The block before the door ends with its guard: open early by
 	 * what the guard leaves after the radio's gap, at most the RX guard. */
 	uint32_t guard = (uint32_t)ft->fm.guard * ONRP_PHY_SUBSLOT_TICKS;
 	uint32_t early = guard > gap ? ONRP_MIN(guard - gap, MAC_RX_GUARD_TICKS) : 0;
+
+	door_run(mac, &a, &n);
+	if (n == 0U) {
+		return; /* all in the parent's window (7.1b) */
+	}
+
 	const struct onrp_phy_rx rx = {
-		.start_time = ss_time(mac, f, ft->fm.door_start) - early,
+		.start_time = ss_time(mac, f, a) - early,
 		.handle = MAC_HANDLE(mac, MAC_H_FT_DOOR, ++ft->door_seq),
-		.duration = (uint32_t)ft->fm.door_len * ONRP_PHY_SUBSLOT_TICKS + early +
-			    MAC_RX_GUARD_TICKS,
+		.duration = (uint32_t)n * ONRP_PHY_SUBSLOT_TICKS + early + MAC_RX_GUARD_TICKS,
 		.carrier = mac_ft_carrier(mac, f),
 		.mode = ONRP_PHY_RX_CONTINUOUS,
 		.receiver_filter = onrp_phy_short_id(mac->env->phy),

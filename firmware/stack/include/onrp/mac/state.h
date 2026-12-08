@@ -20,6 +20,7 @@
 #include <onrp/mac/ind.h>
 #include <onrp/mac/sec.h>
 #include <onrp/mac/state_data.h>
+#include <onrp/mac/state_win.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -136,6 +137,7 @@ struct onrp_mac_child {
 	uint32_t ask_for;
 	int8_t ask_rssi;
 	bool ask_plain;
+	uint8_t win;            /* enum onrp_mac_win_child: its part in the window (7.1b) */
 	struct onrp_mac_child_data d; /* data on the allocation (4.2f) */
 };
 
@@ -180,7 +182,9 @@ struct onrp_mac_ft_resv {
 	uint32_t repeat;
 	uint32_t first;       /* 0 .. repeat - 1 */
 };
-#define ONRP_MAC_FT_RESV 2U /* the slot with the parent, the parent's Cluster Beacon */
+/* The slot with the parent, the parent's Cluster Beacon, the parent's
+ * broadcast window while its PT listens there (plan 7.1b). */
+#define ONRP_MAC_FT_RESV 3U
 
 /* FT of a router: time its PT claimed (rule T3 a, 4.5c), [t0, t1). */
 struct onrp_mac_ft_claim {
@@ -246,6 +250,7 @@ struct onrp_mac_ft_state {
 	uint32_t next_door;   /* frame of the next door RX */
 	uint32_t next_lms;    /* frame of the next last-minute scan */
 	uint32_t lms_frame;   /* frame being measured (UINT32_MAX: before frame 0) */
+	uint8_t lms_off;      /* ... from this subslot (a router: its parent's window, 7.1b) */
 	bool lms_busy_op;     /* the RSSI measurement is with the PHY */
 	uint64_t lms_at;      /* when the last measurement ended */
 	uint64_t lms_possible; /* bit s: subslot s "possible" */
@@ -257,6 +262,7 @@ struct onrp_mac_ft_state {
 	struct onrp_mac_sdu_q dlq[ONRP_MAC_DL_QUEUE];
 	bool t2_valid;
 	int32_t t2_last;
+	struct onrp_mac_ft_win win; /* its broadcast window (7.1b) */
 };
 
 #include <onrp/mac/state_pt.h>

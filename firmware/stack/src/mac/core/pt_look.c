@@ -70,6 +70,7 @@ bool mac_pt_look_open(struct onrp_mac *mac, uint64_t s, uint64_t e)
 	struct onrp_mac_pt_look *lk = &mac->pt.look;
 
 	mac_pt_lis_before(mac, s); /* always listening ends first (4.7) */
+	mac_pt_win_before(mac, s); /* ... the broadcast window's RX (7.1b) */
 	lk->seq = (lk->seq + 1U) & (MAC_LOOK_SEQ - 1U);
 
 	const struct onrp_phy_rx rx = {

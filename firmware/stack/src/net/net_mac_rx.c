@@ -23,6 +23,9 @@ int onrp_net_on_mac_data(struct onrp_net *n, struct onrp_mac *mac,
 	uint8_t flags = d->pledge ? NET_RX_JOIN : 0U;
 	int err;
 
+	if (d->broadcast) {
+		return net_bcast_rx(n, d, out); /* the parent's window (7.1b) */
+	}
 	*out = (struct onrp_net_rx){.peer = d->peer_long_id, .rssi_2 = d->rssi_2};
 	/* A router (4.5): a child's uplink goes on to the parent; a downlink
 	 * not its own on to a child (4.5d). The sink: a Route Register or a

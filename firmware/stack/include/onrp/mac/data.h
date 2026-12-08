@@ -47,6 +47,7 @@ struct onrp_mac_data_rx {
 	int16_t snr;            /* 0.25 dB */
 	bool pledge;            /* over a join link: no MAC security, nothing in it
 				 * is authenticated (onrp_mac_link_pledge()) */
+	bool broadcast;         /* PT: its parent's, in the broadcast window (7.1b) */
 	const uint8_t *sdu;     /* valid during the indication only */
 	uint16_t len;
 };

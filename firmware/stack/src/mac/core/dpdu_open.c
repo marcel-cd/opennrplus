@@ -8,7 +8,8 @@
  * (onrp_sec_rx_hpc); the caller accepts. Its IEs: the SDU (user plane
  * flow 1), Keep alive, the OpenNR+ IEs (T2, route, "route for me"), an
  * Association Release, RD Status ("memory full", 4.5c), a Resource
- * Allocation (a move, 4.5c).
+ * Allocation (a move, 4.5c; Add 1 and DL: the broadcast window, 7.1b).
+ * An RD Broadcast of the peer (the window's, 7.1b) opens the same way.
  */
 
 #include <errno.h>
@@ -75,7 +76,12 @@ static void take(struct mac_dpdu_rx *d, const struct onrp_mac_ie *ie)
 		}
 		break;
 	case ONRP_MAC_IE_RES_ALLOC:
-		if (onrp_mac_ie_parse(ie, &v) == 0) {
+		/* Add 1, DL: the broadcast window (6.4.3.3, R2); else a slot. */
+		if (onrp_mac_ie_parse(ie, &v) == 0 && v.res_alloc.add &&
+		    v.res_alloc.alloc_type == ONRP_MAC_ALLOC_DL) {
+			d->has_win = true;
+			d->win = v.res_alloc;
+		} else if (onrp_mac_ie_parse(ie, &v) == 0) {
 			d->has_alloc = true;
 			d->alloc = v.res_alloc;
 		}
@@ -140,6 +146,10 @@ int mac_dpdu_open(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx, 
 	if (d->hdr.type == ONRP_MAC_HDR_UNICAST) {
 		if (d->hdr.rx_addr != mac->long_id || d->hdr.tx_addr != peer) {
 			return -ENOMSG;
+		}
+	} else if (d->hdr.type == ONRP_MAC_HDR_RD_BROADCAST) {
+		if (d->hdr.tx_addr != peer) {
+			return -ENOMSG; /* the window's: its parent's only (7.1b) */
 		}
 	} else if (d->hdr.type != ONRP_MAC_HDR_DATA) {
 		return -ENOMSG;

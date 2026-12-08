@@ -52,6 +52,11 @@ struct onrp_net_stats {
 	uint32_t fb_out;     /* ARQ Feedback sent */
 	uint32_t fb_in;      /* ARQ Feedback taken */
 	uint32_t fb_drop;    /* ... owed but dropped: the table full */
+	/* To all, the broadcast window (plan 7.1b, rule M1) */
+	uint32_t all_out;    /* sink: SDUs into its window */
+	uint32_t all_in;     /* SDUs to all taken (duplicates not) */
+	uint32_t all_fwd;    /* router: ... passed on into its own window */
+	uint32_t all_drop;   /* router: ... not passed on (its window full, too short) */
 };
 
 /* A CVG flow: the far end (the backend at a PT, a child at the sink), an
@@ -175,6 +180,14 @@ struct onrp_net {
 	uint8_t rx_long_seen[ONRP_NET_RX_LONG][(ONRP_NET_SDU_MAX + 7U) / 8U];
 #endif
 	struct onrp_net_fb fb[ONRP_NET_FB_MAX];
+	/* The sink's SDUs to all in its window: the MAC's handle, ours — a
+	 * ring as long as the MAC's queue: the oldest is done when it is
+	 * reused (a stop forgets the MAC's queue without a word). */
+	struct {
+		uint32_t mac_handle;
+		uint32_t handle;
+	} all[ONRP_NET_ALL_Q];
+	uint8_t all_ix;
 	/* A router (onrp_net_router_set()): its PT towards the sink, its FT
 	 * for its children, what it forwards. */
 	struct onrp_mac *up;

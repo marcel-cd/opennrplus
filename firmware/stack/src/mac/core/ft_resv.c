@@ -9,6 +9,12 @@
  * its own frames. Whether two periodic sets of frames meet is decided by
  * their phases modulo the gcd of their periods (Chinese remainder
  * theorem, as alloc.c does for children).
+ *
+ * The parent's broadcast window (resv[2], plan 7.1b) is one too while
+ * the PT listens there: children's slots, answers and claims keep off
+ * it; the cell's beacons, door and whole-frame measurements do not
+ * (they are planned for good, the window is not) — the PT then does not
+ * listen in that frame (pt_win_rx.c).
  */
 
 #include <onrp/mac/core.h>
@@ -49,10 +55,16 @@ static bool cong(uint32_t a, uint32_t p, uint32_t b, uint32_t q)
 	return g == 0U || a % g == b % g;
 }
 
-/* Frame f, before frame 0 too (f < 0), has a reserved subslot in mask. */
-static bool hit(const struct onrp_mac *mac, int64_t f, uint64_t mask)
+/* The PT's own times (the slot, the parent's Cluster Beacon); with the
+ * parent's window. */
+#define OWN 2U
+#define ALL ONRP_MAC_FT_RESV
+
+/* Frame f, before frame 0 too (f < 0), has a subslot in mask reserved by
+ * one of the first n. */
+static bool hit(const struct onrp_mac *mac, int64_t f, uint64_t mask, unsigned int n)
 {
-	for (unsigned int i = 0; i < ONRP_MAC_FT_RESV; i++) {
+	for (unsigned int i = 0; i < n; i++) {
 		const struct onrp_mac_ft_resv *r = &mac->ft.resv[i];
 
 		for (int k = -1; r->valid && k <= 1; k++) {
@@ -69,25 +81,42 @@ static bool hit(const struct onrp_mac *mac, int64_t f, uint64_t mask)
 
 bool mac_ft_resv_hit(const struct onrp_mac *mac, uint32_t f, uint64_t mask)
 {
-	return hit(mac, f, mask) || (mac_ft_claim_mask(mac, f) & mask) != 0; /* T3 a */
+	return hit(mac, f, mask, ALL) || (mac_ft_claim_mask(mac, f) & mask) != 0; /* T3 a */
+}
+
+static bool own_hit(const struct onrp_mac *mac, uint32_t f, uint64_t mask)
+{
+	return hit(mac, f, mask, OWN) || (mac_ft_claim_mask(mac, f) & mask) != 0;
+}
+
+bool mac_ft_resv_part(const struct onrp_mac *mac, uint32_t f, uint8_t a, uint8_t n)
+{
+	int32_t g = mac->ft.fm.guard;
+	uint64_t gap = mac_radio_gap(mac); /* the radio's need, the RSSI on time */
+	uint64_t t0 = mac_ft_frame_time(mac, f) + (uint64_t)a * ONRP_PHY_SUBSLOT_TICKS;
+
+	/* An operation of the whole frame f, and the radio's gap past its
+	 * edges: a last-minute scan ended a subslot before the PT's uplink
+	 * at the start of the next frame (simulator, a hall, 4.5d). Not a
+	 * frame the cell's broadcast window sends in, nor where its PT
+	 * listens in its parent's already (plan 7.1b). */
+	return own_hit(mac, f, ~0ULL) || own_hit(mac, f + 1U, bits(0, g)) ||
+	       (f > 0U && own_hit(mac, f - 1U, bits(SS - g, SS))) || mac_ft_win_tx_in(mac, f) ||
+	       (mac->ft.follow != NULL &&
+		mac_pt_win_meets(mac->ft.follow, t0 > gap ? t0 - gap : 0,
+				 t0 + (uint64_t)n * ONRP_PHY_SUBSLOT_TICKS + gap));
 }
 
 bool mac_ft_resv_frame(const struct onrp_mac *mac, uint32_t f)
 {
-	int32_t g = mac->ft.fm.guard;
-
-	/* An operation of the whole frame f, and the radio's gap past its
-	 * edges: a last-minute scan ended a subslot before the PT's uplink
-	 * at the start of the next frame (simulator, a hall, 4.5d). */
-	return mac_ft_resv_hit(mac, f, ~0ULL) || mac_ft_resv_hit(mac, f + 1U, bits(0, g)) ||
-	       (f > 0U && mac_ft_resv_hit(mac, f - 1U, bits(SS - g, SS)));
+	return mac_ft_resv_part(mac, f, 0U, SS);
 }
 
-uint64_t mac_ft_resv_mask(const struct onrp_mac *mac, uint32_t f)
+static uint64_t mask_n(const struct onrp_mac *mac, uint32_t f, unsigned int n)
 {
 	uint64_t m = 0;
 
-	for (unsigned int i = 0; i < ONRP_MAC_FT_RESV; i++) {
+	for (unsigned int i = 0; i < n; i++) {
 		const struct onrp_mac_ft_resv *r = &mac->ft.resv[i];
 
 		for (int k = -1; r->valid && k <= 1; k++) {
@@ -97,11 +126,16 @@ uint64_t mac_ft_resv_mask(const struct onrp_mac *mac, uint32_t f)
 	return m;
 }
 
+uint64_t mac_ft_resv_mask(const struct onrp_mac *mac, uint32_t f)
+{
+	return mask_n(mac, f, ALL);
+}
+
 uint32_t mac_ft_follow_pre_lms(const struct onrp_mac *mac)
 {
 	uint32_t k = 2U;
 
-	while (mac->ft.follow != NULL && k < MAC_LMS_SEARCH && hit(mac, -(int64_t)k, ~0ULL)) {
+	while (mac->ft.follow != NULL && k < MAC_LMS_SEARCH && hit(mac, -(int64_t)k, ~0ULL, OWN)) {
 		k++;
 	}
 	return k;
@@ -110,7 +144,7 @@ uint32_t mac_ft_follow_pre_lms(const struct onrp_mac *mac)
 /* Some frame ≡ phase (mod period) has a reserved subslot in mask. */
 bool mac_ft_resv_meets(const struct onrp_mac *mac, uint32_t phase, uint32_t period, uint64_t mask)
 {
-	for (unsigned int i = 0; i < ONRP_MAC_FT_RESV; i++) {
+	for (unsigned int i = 0; i < OWN; i++) { /* beacons, door: planned for good */
 		const struct onrp_mac_ft_resv *r = &mac->ft.resv[i];
 
 		for (int k = -1; r->valid && k <= 1; k++) {
@@ -198,6 +232,52 @@ struct onrp_mac_ft_resv mac_ft_resv_beacon(const struct onrp_mac *mac, uint32_t 
 	int32_t post = 1 + (int32_t)((MAC_CB_TAIL_TICKS + edge + s - 1) / s);
 
 	return map(mac, -pre, post, mac->ft.follow->pt.cb_frame, cp);
+}
+
+/* The parent's broadcast window as the PT listens there (pt_win_rx.c:
+ * t2.guard_us either side, within a subslot), the radio's gap after it
+ * (the guard), a subslot either side for the cell's phase (T3). */
+struct onrp_mac_ft_resv mac_ft_resv_win(const struct onrp_mac *mac)
+{
+	const struct onrp_mac_pt_win *w = &mac->ft.follow->pt.win;
+
+	if (!w->on) {
+		return (struct onrp_mac_ft_resv){0};
+	}
+	return map(mac, (int32_t)w->start - 1, (int32_t)(w->start + w->len + mac->ft.fm.guard + 1U),
+		   0U, 1U);
+}
+
+uint64_t mac_ft_resv_win_mask(const struct onrp_mac *mac)
+{
+	const struct onrp_mac_ft_resv *r = &mac->ft.resv[2];
+
+	return r->valid ? part(r, -1) | part(r, 0) | part(r, 1) : 0U; /* every frame */
+}
+
+/* The reservation and two subslots more before it: its margin subslot
+ * leaves less than the radio's gap and an RX guard to an operation that
+ * ends there (mac_ft_cell_free()); after it its guard G does. */
+uint64_t mac_ft_resv_win_keep(const struct onrp_mac *mac)
+{
+	uint64_t m = mac_ft_resv_win_mask(mac);
+
+	return m | (m >> 1) | (m >> 2);
+}
+
+void mac_ft_resv_run(uint64_t used, uint8_t lo, uint8_t hi, uint8_t *a, uint8_t *n)
+{
+	uint8_t run = 0;
+
+	*a = lo;
+	*n = 0;
+	for (uint8_t s = lo; s < hi; s++) {
+		run = (used >> s & 1U) == 0U ? (uint8_t)(run + 1U) : 0U;
+		if (run > *n) {
+			*n = run;
+			*a = (uint8_t)(s + 1U - run);
+		}
+	}
 }
 
 bool mac_ft_resv_room(const struct onrp_mac *mac, uint64_t t, uint64_t *lo, uint64_t *hi)

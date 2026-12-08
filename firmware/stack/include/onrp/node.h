@@ -76,6 +76,7 @@ struct onrp_node_msg {
 	int16_t rssi_dbm;
 	uint8_t hops;        /* Hop-count it came with */
 	uint8_t qos;         /* enum onrp_node_qos it was sent with */
+	bool broadcast;      /* sent to all (onrp_node_send_all()) */
 };
 
 /* One the app sends; a before_send may replace data and len. */
@@ -274,6 +275,28 @@ int onrp_node_ignore_ft(struct onrp_node *n, uint32_t long_id);
 /* A member: Power Const in its Association Requests (-4 6.4.2.4), from
  * its next association. Why (a battery, say) is the app's. */
 int onrp_node_power_constrained_set(struct onrp_node *n, bool on);
+
+/* ---- To all: the broadcast window (plan 7.1b) --------------------------------- */
+
+/* The cell of the sink or of a router gives its children one window, each
+ * child told on its own, and sends a message to all into it once; a
+ * router whose own window is open passes each on into it. Open: for every
+ * child, also later ones (members NULL), or for the children named; close:
+ * each child is told the end. -EINVAL no cell runs, -ENOSPC no room for a
+ * window. */
+int onrp_node_win_open(struct onrp_node *n, const uint32_t *members, size_t count);
+int onrp_node_win_close(struct onrp_node *n);
+/* Its cell's window (children told of it / in it, waiting, sent) and, a
+ * member, whether it listens in its parent's (<onrp/mac/win.h>). */
+int onrp_node_win_status(struct onrp_node *n, struct onrp_mac_win_status *st);
+/* The sink: a message to all on `ep` (QoS 0) — a handle (> 0) for the sent
+ * hook (delivered: it went out into the window), or < 0: -EAGAIN no window
+ * open, -ENOBUFS its queue is full (the next sent hook makes room),
+ * -EMSGSIZE longer than onrp_node_send_all_max(), -EPERM a before_send
+ * refused, -EINVAL not the sink. A member gets it in the data hook,
+ * broadcast set, from ONRP_NODE_BACKEND. */
+int onrp_node_send_all(struct onrp_node *n, uint16_t ep, const void *data, size_t len);
+size_t onrp_node_send_all_max(struct onrp_node *n, uint16_t ep);
 
 /* ---- The building blocks, for apps and tests that need them ------------------- */
 

@@ -41,6 +41,22 @@ ZTEST(mac_ie_resource, test_alloc_all_fields)
 	check_ie(&x, v, sizeof(v));
 }
 
+ZTEST(mac_ie_resource, test_alloc_window)
+{
+	/* The broadcast window (plan 7.1b, R2): DL (01), Add 1, Repeat 001
+	 * with Repetition 1 (every frame), SFN; DL part subslot 30, 4
+	 * subslots; permanent; from SFN 0x2A. */
+	const uint8_t v[] = {0x63, 0x00, 0x1E, 0x04, 0x01, 0xFF, 0x2A};
+	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_RES_ALLOC);
+
+	x.res_alloc = (struct onrp_mac_res_alloc){
+		.alloc_type = ONRP_MAC_ALLOC_DL, .add = true, .repeat = ONRP_MAC_REPEAT_FRAMES,
+		.sfn = true, .res = {{30, false, 4}}, .repetition = 1, .validity = 0xFF,
+		.sfn_value = 0x2A,
+	};
+	check_ie(&x, v, sizeof(v));
+}
+
 ZTEST(mac_ie_resource, test_alloc_single_dl)
 {
 	const uint8_t v[] = {0x40, 0x00, 0x20, 0x81}; /* DL, subslot 32, 1 slot */

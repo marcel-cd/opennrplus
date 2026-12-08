@@ -65,5 +65,12 @@
  * CW doubling from CW_MIN to CW_MAX that is 10-15 s at the defaults; a
  * busy door alone makes 16 misses in a row unlikely (50 % each: 1.5e-5). */
 #define MAC_ASSOC_NORESP_MAX 16U
+/* PT: a broadcast window (plan 7.1b) in which nothing came for this long
+ * is dropped by the PT itself: a lost end must not keep a low-power node
+ * listening every frame. */
+#define MAC_WIN_IDLE_S 60U
+/* FT: telling children of the window takes DL queue entries of their
+ * own; this many stay free for data. */
+#define MAC_WIN_DLQ_SPARE 2U
 
 #endif /* ONRP_MAC_CONSTS_H_ */

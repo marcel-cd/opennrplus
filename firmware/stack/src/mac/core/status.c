@@ -164,6 +164,10 @@ int onrp_mac_ind_format(const struct onrp_mac_ind *ind, char *buf, size_t cap)
 				ind->sr.hop_count, ind->sr.refresh ? ", validity over" : "");
 	case ONRP_MAC_IND_WAKE:
 		return snprintf(buf, cap, "wake-up for the data service");
+	case ONRP_MAC_IND_WIN_TX:
+		return snprintf(buf, cap, "broadcast window: #%u %s, room for %u",
+				(unsigned int)ind->win_tx.handle,
+				ind->win_tx.sent ? "sent" : "dropped", ind->win_tx.room);
 	default:
 		return snprintf(buf, cap, "indication %d", (int)ind->type);
 	}

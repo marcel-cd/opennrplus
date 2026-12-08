@@ -88,7 +88,8 @@ bool mac_ft_span_used(const struct onrp_mac *mac, uint32_t f, uint64_t span)
 			return true; /* its old slot, until it took the new one (4.5c) */
 		}
 	}
-	return mac_ft_resv_hit(mac, f, span); /* a router's parent slot (4.5) */
+	/* A router's parent slot (4.5); its broadcast window (7.1b). */
+	return mac_ft_resv_hit(mac, f, span) || (mac_ft_win_mask(mac, f) & span) != 0;
 }
 
 bool mac_ft_block_used(const struct onrp_mac *mac, uint32_t f, uint8_t blk)

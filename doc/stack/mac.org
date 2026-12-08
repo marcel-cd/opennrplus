@@ -1278,6 +1278,108 @@ construction. As built in 4.5a:
   PT's uplink at the start of the next frame (simulator, a hall, once
   registrations added uplinks).
 
+** Broadcast window (as built)
+Plan 7.1b, rules R2, M1 and T3 (=doc/architecture.org=): the transport for
+the update's blocks (=doc/node/update.org=). A parent — the gateway, a
+router — gives its children one window by unicast and sends each SDU into it
+once; every child that knows it listens there. API =<onrp/mac/win.h>=, code
+=src/mac/core/ft_win.c= (open, close, the block), =ft_win_tell.c= (telling
+the children), =ft_win_tx.c= (sending), =pt_win.c=, =pt_win_rx.c= (the
+child), =win_status.c=; the data service on top: =doc/stack/dlc.org=, “To
+all: the broadcast window”.
+
+- *The window* is the DL part of one block of the grid of the network's part
+  length (4 subslots by default, the blocks of =fmap.c=) in every frame. The
+  FT picks the block when it opens: never one whose DL part with its guard
+  the beacon area, the door with its guard or the response block takes; at a
+  router never one its parent's window (below) takes; of the rest the one
+  its children's allocations use least (each counts 1/Repetition of the
+  frames), a tie drawn from its Long RD ID (N1). With the defaults two
+  blocks qualify: DL subslots 18–21 and 30–33.
+- *For whom*: every child, later ones too (=onrp_mac_win_open(mac, NULL,
+  0)=), or the children named; never a pledge (J1). Opened again: the new
+  list, the block kept.
+- *Told by unicast* (R1; -4 6.4.3.3): a Resource Allocation IE, Allocation
+  Type DL (01), Add 1, Repeat 001 with Repetition 1, the SFN of its first
+  frame after the one the IE goes in, start subslot and length of the DL
+  part, Validity 0xFF. It goes in a DL TB of its own (a queue entry without
+  an SDU, =ctl=) in the child's DL like any other — the answer to its uplink,
+  its listen occurrence, the answer to its random access, at once to one
+  that listens always — with HARQ: sealed for the frame it goes in (again
+  before each occurrence until it went), never retransmitted (a NACK ends
+  that TB, the next is sealed anew, impl.). The child is told once one is
+  acknowledged; the FT counts them (=onrp_mac_win_status()=: told / total).
+  Two entries of the DL queue stay free for data (=MAC_WIN_DLQ_SPARE=).
+- *The end*: =onrp_mac_win_close()= drops what waits and tells each child
+  the same way an IE with Add 0 that restates its own link exactly — its
+  slot as the Association Response gave it (Allocation Type 11, its next
+  occurrence by SFN), or Release all (00) for a child without one. A child
+  whose slot moves (4.5c) is told the window again after it took the new
+  slot: that slot's IE replaced the window.
+- *Sending* (=onrp_mac_win_send()=, a queue of 4, =ONRP_MAC_IND_WIN_TX= with
+  the room left after each): one PDU a frame, one MAC SDU in it, each once,
+  no HARQ. The RD Broadcasting header (-4 6.3.3.4), MAC security as the
+  cluster's: a Security Info IE with a One time HPC of the window's own
+  counter (started at random, 5.9.1.1), the IV's receiver the broadcast
+  address (5.9.1.3); padded to the DL part; PLCF type 1 (no Receiver
+  Identity), the FT's own resource, no LBT (impl.). MCS: the lowest of the
+  links of the children it is for, at least what the SDU needs in the part;
+  the payload limit (=onrp_mac_win_max()=) is set by the lowest when it
+  opened — at MCS3 188 octets of MAC SDU in 4 subslots, at MCS1 82. Nothing
+  goes before a child is told.
+- *Frames it skips*: where the block's DL part is taken by other work of
+  the FT — a beacon, the door, a last-minute scan or a re-scan, a child's
+  occurrence (an old slot too), a unicast TX, a router's reservations and
+  its PT's claims (T3), subslots the last-minute scan found busy (5.1.3).
+  Decided at the frame's work after all else; what it plans later keeps off
+  the block (an answer, a DL to a child that listens: =mac_ft_span_used()=).
+- *The child* (=pt_win.c=, =pt_win_rx.c=): its own operations keep
+  priority. In every frame they leave free it opens a continuous RX over the
+  DL part, =t2.guard_us= either side, without a receiver filter; one that
+  follows on the grid (its slot's UL in the next block) shortens the RX's end
+  guard to fit, as its DL windows do; one planned later cancels the RX
+  (=mac_pt_win_before()=). It takes only RD Broadcasts of its parent (PLCF
+  Transmitter Identity, header Transmitter Address), opened against the
+  window's own counter (replays refused), and gives the SDU up as
+  =ONRP_MAC_IND_DATA= with =broadcast= set. A child that listens always
+  (4.7) hears the window in that RX. It drops the window on the end (any
+  IE with Add 0 or Release all while the window is on ends it and leaves the
+  slot; a move the FT repeats takes effect with the next, impl.), when the
+  association goes, and by itself after 60 s without a broadcast
+  (=MAC_WIN_IDLE_S=, impl.: a lost end must not keep a low-power node
+  listening); after that the end that comes late is taken as such, not as a
+  move.
+- *A router* (T3): while its PT listens in its parent's window, that time is
+  a reservation of its cell (=resv[2]=: the DL part, a subslot either side
+  for the cell's phase, the guard after) — children's slots that meet it
+  move (T3 c), its own window takes a block off it, answers and claims keep
+  off it. Its door and its last-minute scans run beside it: the longest run
+  of the door area and of the frame outside it and the radio's gap
+  (=mac_ft_resv_win_keep()=, two subslots before it); the door's
+  announcement leaves those subslots out; the window's subslots keep their
+  last status (impl., as own use). Re-scans (whole frames) wait while it
+  lasts. Its PT checks the cell to the tick (=mac_ft_cell_free()=: the
+  radio's gap and an RX guard, no margin). Only its beacons do not give way:
+  where the parent's window meets its beacon area, the PT does not listen in
+  its beacon frames (3 in 400 at the defaults).
+- *Measured* (simulator, =test_mesh_win.c=; gateway, a router with two
+  leaves, a leaf at the gateway; the leaves' slots every second): the
+  gateway's children told in 1.9 s, the router's in 1.5 s; the gateway's
+  window in block 1 (subslots 18–21, MCS3); 40 messages to all, one at most
+  every 20 ms: every node got all 40, the gateway sent each once, the router
+  passed each on once (the leaves under it two hops away); closed: every
+  child told the end, no window RX after it. A leaf whose end was lost
+  stopped after 60 s and kept its link. The same with twelve other
+  placements of the router's frames on its parent's (other Long RD IDs).
+- *Costs*: a child's RX of 4 subslots and 100 µs every frame, about 9 % of
+  the time while the window lasts; the FT's frame work every frame while SDUs
+  wait.
+- *Open*: the sender paces — a router passes on what it hears into a queue
+  of 4 and misses frames of its own (its slot's frames, door, scans), and
+  the gateway knows nothing of it (7.1c: blocks at the pace of the slowest
+  hop); beacons of a router that meet its parent's window; a list given at
+  the opening does not take children that associate later.
+
 ** PHY fast path
 The HARQ response must be scheduled directly in the modem's PCC callback, with
 the DL PDU already built (=nrf_modem_dect_phy_tx_harq=). The PHY therefore

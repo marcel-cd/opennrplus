@@ -71,6 +71,7 @@ int mac_ft_move(struct onrp_mac *mac, struct onrp_mac_child *c, const char *why)
 void mac_ft_moved(struct onrp_mac *mac, struct onrp_mac_child *c)
 {
 	c->moving = false;
+	mac_ft_win_moved(mac, c); /* its Resource Allocation replaced the window (7.1b) */
 	mac_log(mac, ONRP_MAC_LOG_INF, "FT: 0x%08x took its new slot", (unsigned int)c->long_id);
 }
 

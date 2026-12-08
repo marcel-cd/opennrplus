@@ -60,7 +60,11 @@ static void on_data(void *user, const struct onrp_node_msg *msg)
 {
 	struct mesh_node *nd = user;
 
-	if (nd->kind == MESH_GW) {
+	if (msg->broadcast) {
+		nd->all_got++; /* to all (7.1b) */
+		nd->all_seen |= msg->len > 0 && msg->data[0] < 64U ? 1ULL << msg->data[0] : 0U;
+		nd->all_hops = msg->hops;
+	} else if (nd->kind == MESH_GW) {
 		got(msg->from, msg->hops);
 	} else {
 		nd->dl_got++; /* a downlink (4.5d) */

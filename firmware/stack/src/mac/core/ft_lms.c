@@ -15,7 +15,14 @@
  * for scheduled resources, 7.3); the status counts as valid for twice
  * that. Subslots the FT's children use in the measured frame keep their
  * status (5.1.2 step 6: own use need not be re-measured).
+ *
+ * A router whose PT listens in its parent's broadcast window (plan 7.1b,
+ * T3) measures the longest run of the frame outside that window and its
+ * radio's gap; the window's subslots keep their status (impl.: as its
+ * own use). Its door the same: received and announced outside it.
  */
+
+#include <errno.h>
 
 #include <onrp/mac/core.h>
 #include <onrp/util.h>
@@ -24,19 +31,37 @@
 
 #define LMS_VALID_TICKS (2U * MAC_LMS_MAX_FRAMES * (uint64_t)ONRP_PHY_FRAME_TICKS)
 
+/* The run a measurement takes: the whole frame, or outside the window. */
+static void lms_run(const struct onrp_mac *mac, uint8_t *a, uint8_t *n)
+{
+	mac_ft_resv_run(mac_ft_resv_win_keep(mac), 0U, ONRP_PHY_SUBSLOTS_PER_FRAME, a, n);
+}
+
+uint64_t mac_ft_lms_mask(const struct onrp_mac *mac)
+{
+	uint8_t a, n;
+
+	lms_run(mac, &a, &n);
+	return n >= 64U ? ~0ULL : ((1ULL << n) - 1U) << a;
+}
+
 void mac_ft_lms_measure(struct onrp_mac *mac, uint64_t start, uint32_t frame)
 {
 	struct onrp_mac_ft_state *ft = &mac->ft;
+	uint8_t a, n;
+
+	lms_run(mac, &a, &n);
+
 	const struct onrp_phy_rssi r = {
-		.start_time = start,
+		.start_time = start + (uint64_t)a * ONRP_PHY_SUBSLOT_TICKS,
 		.handle = MAC_HANDLE(mac, MAC_H_FT_LMS, ++ft->lms_seq),
 		/* For the frames it is valid in: two on, the next channel's
 		 * before the cell changes (rule F1). */
 		.carrier = frame == UINT32_MAX ? ft->carrier : mac_ft_carrier(mac, frame + 2U),
-		.subslots = ONRP_PHY_SUBSLOTS_PER_FRAME,
+		.subslots = n,
 		.interval = ONRP_PHY_RSSI_FRAME,
 	};
-	int err = onrp_phy_rssi(mac->env->phy, &r);
+	int err = n != 0U ? onrp_phy_rssi(mac->env->phy, &r) : -ENOSPC;
 
 	if (err) {
 		mac_log(mac, ONRP_MAC_LOG_WRN, "last-minute scan of frame %u refused (%d)",
@@ -44,6 +69,7 @@ void mac_ft_lms_measure(struct onrp_mac *mac, uint64_t start, uint32_t frame)
 		return;
 	}
 	ft->lms_frame = frame;
+	ft->lms_off = a;
 	ft->lms_busy_op = true;
 }
 
@@ -76,8 +102,8 @@ static void classify(struct onrp_mac *mac, const struct onrp_phy_rssi_info *r)
 		busy = ~0ULL; /* unmeasured subslots have no valid status */
 		possible = 0;
 	}
-	for (int i = 0; i < r->n && i < (int)ONRP_PHY_SUBSLOTS_PER_FRAME; i++) {
-		uint64_t bit = 1ULL << i;
+	for (int i = 0; i < r->n && i + ft->lms_off < (int)ONRP_PHY_SUBSLOTS_PER_FRAME; i++) {
+		uint64_t bit = 1ULL << (i + ft->lms_off);
 		int8_t x = r->subslot[i];
 
 		if (keep & bit) {
@@ -132,8 +158,11 @@ void mac_ft_lms_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
  * nor a child's occurrence (4.2f: its UL would be lost). */
 bool mac_ft_lms_frame(const struct onrp_mac *mac, uint32_t f, bool strict)
 {
+	uint8_t a, n;
+
+	lms_run(mac, &a, &n);
 	return !mac_ft_beacon_in(mac, f) && !mac_ft_beacon_in(mac, f + 1U) &&
-	       !mac_ft_door_frame(mac, f) && !mac_ft_resv_frame(mac, f) &&
+	       !mac_ft_door_frame(mac, f) && !mac_ft_resv_part(mac, f, a, n) &&
 	       (!strict || !mac_ft_data_in(mac, f));
 }
 
@@ -191,9 +220,12 @@ void mac_ft_door_announce(struct onrp_mac *mac, uint8_t *start, uint8_t *len)
 {
 	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
 	uint8_t best = 0, best_at = fm->door_start, run = 0;
+	uint64_t keep = mac_ft_resv_win_keep(mac); /* a router: its parent's window (7.1b) */
 
 	for (uint8_t s = fm->door_start; s < fm->door_start + fm->door_len; s++) {
-		run = mac_ft_lms_free(mac, 1ULL << s) ? (uint8_t)(run + 1U) : 0U;
+		bool ok = mac_ft_lms_free(mac, 1ULL << s) && (keep >> s & 1U) == 0U;
+
+		run = ok ? (uint8_t)(run + 1U) : 0U;
 		if (run > best) {
 			best = run;
 			best_at = (uint8_t)(s + 1U - run);

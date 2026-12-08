@@ -46,6 +46,12 @@ struct onrp_mac_sdu_q {
 	uint16_t len;
 	uint16_t tb_len;
 	uint8_t tb_mcs;         /* FT: the MCS tb was built for (4.6) */
+	/* FT: no SDU, the window's IE only (7.1b): no indication; the IE it
+	 * carries (enum onrp_mac_win_child, ADD or END), for which window,
+	 * and the frame its SFN counts from. */
+	bool ctl;
+	uint8_t win, win_gen;
+	uint32_t win_ref;
 	uint8_t sdu[ONRP_MAC_SDU_MAX];
 	uint8_t tb[ONRP_MAC_TB_MAX];
 };

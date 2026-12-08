@@ -46,6 +46,7 @@
 #include <onrp/mac/hdr.h>
 #include <onrp/mac/ind.h>
 #include <onrp/mac/state.h>
+#include <onrp/mac/win.h>
 #include <onrp/phy.h>
 
 #ifdef __cplusplus

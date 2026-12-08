@@ -254,7 +254,7 @@ void mac_pt_look_released(struct onrp_mac *mac, uint64_t now)
 	if (pt->cb_open) {
 		/* Its old parent's beacon window (CB_M 0): not the new one's. */
 		(void)onrp_phy_cancel(mac->env->phy, MAC_HANDLE(mac, MAC_H_PT_RX, pt->rx_seq));
-		pt->rx_seq = (pt->rx_seq + 1U) & (MAC_LOOK_SEQ - 1U);
+		pt->rx_seq = (pt->rx_seq + 1U) & (MAC_WIN_SEQ - 1U);
 		pt->cb_open = false;
 	}
 	pt->t_cb = 0;
