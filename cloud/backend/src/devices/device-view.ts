@@ -18,6 +18,7 @@ export function toDevice(r: DeviceRow, admittedBy: string | null = null): Device
     battery: r.battery,
     signal: r.signal,
     firmware: r.firmware,
+    firmwareBuild: r.firmwareBuild,
     hwModel: r.hwModel,
     lastSeenAt: r.lastSeenAt,
     servedByGatewayId: r.servedByGatewayId ?? admittedBy,

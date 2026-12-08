@@ -25,12 +25,5 @@ bool identity_serial_valid(const char *s)
 
 uint8_t identity_hw_model(void)
 {
-	/* cloud/packages/shared/src/entities/hw-models.ts */
-#if defined(CONFIG_BOARD_THINGY91X)
-	return 64U; /* Node-Thingy91X */
-#elif defined(CONFIG_BOARD_NRF9151DK)
-	return 65U; /* Node-nRF9151DK */
-#else
-	return 0U;
-#endif
+	return (uint8_t)CONFIG_ONRP_NODE_HW_MODEL;
 }

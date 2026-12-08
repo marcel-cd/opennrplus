@@ -190,6 +190,13 @@
       "when": 1796673659123,
       "tag": "0026_device_served_by",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796733598211,
+      "tag": "0027_device_firmware_info",
+      "breakpoints": true
     }
   ]
 }

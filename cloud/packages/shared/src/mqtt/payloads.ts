@@ -89,6 +89,17 @@ export const DeviceStatusUplink = z.object({
 });
 export type DeviceStatusUplink = z.infer<typeof DeviceStatusUplink>;
 
+// What a node is (OnrpNodeInfo, plan 01 7.1a): its hardware model, the
+// running image's version as MCUboot has it, the source it was built from;
+// once after each start and each join.
+export const NodeInfoUplink = z.object({
+  ts: z.coerce.date(),
+  hwModel: z.number().int().min(0).max(255),
+  firmware: FirmwareString,
+  build: FirmwareString.optional(),
+});
+export type NodeInfoUplink = z.infer<typeof NodeInfoUplink>;
+
 // The gateway's join server (plan 3.4b) on `tb/<gw>/gw/join`: a node in
 // its registry, and one decision of its join log.
 export const JoinNodeUplink = z.object({

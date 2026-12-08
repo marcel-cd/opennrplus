@@ -20,7 +20,7 @@ export const deviceTelemetry = pgTable(
     gatewayId: uuid('gateway_id').references(() => gateways.id, { onDelete: 'set null' }),
     battery: integer('battery').notNull(), // 0..100
     signal: integer('signal').notNull(), // 0..4
-    firmware: text('firmware').notNull(),
+    firmware: text('firmware'),
     meshDepth: integer('mesh_depth'),
     txPowerToParentDbm: integer('tx_power_to_parent_dbm'),
     parentPathLossDb: integer('parent_path_loss_db'),

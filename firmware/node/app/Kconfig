@@ -3,6 +3,20 @@
 
 mainmenu "OpenNR+ node"
 
+config ONRP_NODE_HW_MODEL
+	int "Hardware model"
+	range 0 255
+	default 64 if BOARD_THINGY91X
+	default 65 if BOARD_NRF9151DK
+	default 0
+	help
+	  The number the cloud knows this hardware by
+	  (cloud/packages/shared/src/entities/hw-models.ts; 64 to 255 are
+	  nodes, 0: none). It goes in the Join Request, in the node's info
+	  (OnrpNodeInfo) and, as MCUboot's TLV 0xa0, into the signed image:
+	  CONFIG_MCUBOOT_EXTRA_IMGTOOL_ARGS in boards/<board>.conf must say
+	  the same, the build checks it (plan 01 7.1a, doc/node/update.org).
+
 menu "OpenNR+ node"
 
 config ONRP_NODE_NETWORK_ID

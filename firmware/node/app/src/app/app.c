@@ -21,6 +21,7 @@
 #include <onrp/phy.h>
 #include <onrp/phy/nrf91.h>
 
+#include "about.h"
 #include "app.h"
 #include "events.h"
 #include "join_auto.h"
@@ -76,8 +77,10 @@ int app_init(void)
 	}
 	/* The user's join intent (the button, J2). */
 	(void)join_button_init();
-	/* Every member reports in; the demo node adds its readings. */
+	/* Every member reports in; the demo node adds its readings. What
+	 * it is (model, firmware) once after each start and join. */
 	(void)report_init();
+	(void)about_init();
 	/* The LED: the join and the link. The demo node (5.3): its readings,
 	 * events and what comes from the backend. */
 	(void)led_init();

@@ -14,6 +14,7 @@ import {
   GatewayStatusUplink,
   JoinLogUplink,
   JoinNodeUplink,
+  NodeInfoUplink,
   type ParsedTopic,
   parseTopic,
 } from '@opennrplus/shared';
@@ -247,6 +248,16 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
 
     if (decoded.kind === 'dev/status' && parsed.eui64Hex) {
       await this.handleDeviceStatus(parsed, topic, payload.length, gatewayId, decoded);
+      return;
+    }
+    if (decoded.kind === 'dev/info' && parsed.eui64Hex) {
+      const v = NodeInfoUplink.safeParse(decodedToRaw(decoded));
+      if (!v.success) {
+        this.log.warn(`invalid node info: ${v.error.message}`);
+        return;
+      }
+      const device = await this.nodes.joined(parsed, topic, payload.length);
+      if (device) await this.nodeData.onInfo(device.id, gatewayId, v.data);
       return;
     }
     if ((decoded.kind === 'dev/sensor' || decoded.kind === 'dev/node-event') && parsed.eui64Hex) {

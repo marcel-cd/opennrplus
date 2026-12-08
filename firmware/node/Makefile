@@ -57,6 +57,14 @@ else
 endif
 
 BUILDDIR     ?= build-$(BOARD)$(if $(MEAS),-$(MEAS))
+
+# The key MCUboot checks every image with (plan 01 7.1a, doc/node/update.org):
+# ECDSA P-256, one per product, never in git (firmware/keys/ is ignored).
+# Made on the first configure if there is none. A board takes only images
+# signed with the key its MCUboot was built with: keep the file, give every
+# build of the product the same one (`SIGN_KEY := <path>` in .makelocal).
+IMGTOOL  := $(NCS_DIR)/bootloader/mcuboot/scripts/imgtool.py
+SIGN_KEY ?= $(abspath ../keys/node-mcuboot.pem)
 # strip: `X := 123   # comment` in .makelocal keeps the spaces before '#'.
 JLINK_SERIAL := $(strip $(or $(JLINK_SERIAL),$(JLINK_SERIAL_$(BOARD))))
 
@@ -85,7 +93,7 @@ endef
 MFW_ZIP ?= $(firstword $(wildcard ../../mfw-nr+-phy_nrf91x1_*.zip) \
                        $(wildcard $(HOME)/Downloads/mfw-nr+-phy_nrf91x1_*.zip))
 
-.PHONY: help config build flash flash-app reset recover modem-flash monitor probes clean compile-commands
+.PHONY: help config build flash flash-all flash-app reset recover modem-flash monitor probes clean compile-commands
 
 help:
 	@echo "make config      [BOARD=dk|thingy] [MEAS=floor|idle] CONF=<name>  pristine configure + build"
@@ -93,7 +101,9 @@ help:
 	@echo "                                    (MEAS: no UART; floor = nothing runs, idle = radio on, nothing scheduled)"
 	@echo "make build       [BOARD=dk|thingy]  incremental build"
 	@echo "make flash       [BOARD=dk|thingy]  flash the build (J-Link $(or $(JLINK_SERIAL),not set)); no recover needed"
-	@echo "make flash-app   [BOARD=dk|thingy]  thingy: only the application slot (fast); dk: same as flash"
+	@echo "make flash-all                      every probe in .makelocal: JLINK_SERIAL_dk* with build-dk,"
+	@echo "                                    JLINK_SERIAL_thingy* with build-thingy, one after another"
+	@echo "make flash-app   [BOARD=dk|thingy]  only the application slot (fast; after one 'make flash')"
 	@echo "make reset       [BOARD=dk|thingy]  reset the board (open 'make monitor' first to see the boot log)"
 	@echo "make recover     [BOARD=dk|thingy]  erase everything incl. UICR, unlock (modem firmware stays)"
 	@echo "make modem-flash [BOARD=dk|thingy]  flash the DECT NR+ PHY modem firmware"
@@ -116,11 +126,18 @@ probes:
 			"$$( [ $$ports -gt 0 ] && echo '(on-board, has VCOM)')"; \
 	done
 
-config:
+$(SIGN_KEY):
+	@mkdir -p $(dir $@)
+	$(PYTHON3) $(IMGTOOL) keygen -k $@ -t ecdsa-p256
+	@chmod 600 $@
+	@echo "New signing key $@ — keep it: a board flashed with it takes only images signed with it."
+
+config: $(SIGN_KEY)
 	$(need-conf)
 	rm -rf $(BUILDDIR)
 	$(WEST) build -b $(ZBOARD) -p always --build-dir $(BUILDDIR) app -- \
-		-DPython3_EXECUTABLE=$(PYTHON3) -DCMAKE_EXPORT_COMPILE_COMMANDS=ON $(MEAS_ARGS)
+		-DPython3_EXECUTABLE=$(PYTHON3) -DCMAKE_EXPORT_COMPILE_COMMANDS=ON $(MEAS_ARGS) \
+		'-DSB_CONFIG_BOOT_SIGNATURE_KEY_FILE="$(SIGN_KEY)"'
 	@$(MAKE) --no-print-directory compile-commands
 
 # Incremental; configures first if the build directory doesn't exist yet.
@@ -137,8 +154,9 @@ compile-commands:
 		ln -sf $(BUILDDIR)/compile_commands.json compile_commands.json; \
 	fi
 
-# DK: west flash (erases only the ranges it writes; the settings
-# partition with the MAC keys stays).
+# DK: west flash — MCUboot and the first slot (doc/node/update.org);
+# it erases only the ranges it writes: the settings partition with the
+# MAC keys stays.
 # Thingy: the build carries b0's provisioning data in UICR/OTP, which a
 # range-erasing flash refuses to overwrite ("contains UICR data") — so
 # nrfutil erases the internal flash and UICR itself (ERASE_ALL) and
@@ -153,17 +171,29 @@ else
 	$(WEST) flash --build-dir $(BUILDDIR) --dev-id $(JLINK_SERIAL)
 endif
 
-# Thingy: only the MCUboot primary slot (signed TF-M + app, 0x30000 on):
-# b0, MCUboot, UICR/OTP and the external flash stay. Needs a board that
-# got the full image once (`make flash`) with the same signing keys.
+# Every board in .makelocal: the serials of JLINK_SERIAL_dk* (dk1, dk2,
+# ...) get build-dk, those of JLINK_SERIAL_thingy* build-thingy — one after
+# another (one build directory per board type), stopping at the first that
+# fails. It flashes what the build directories hold: build first.
+FLASH_ALL_dk     := $(sort $(foreach v,$(filter JLINK_SERIAL_dk%,$(.VARIABLES)),$(strip $($(v)))))
+FLASH_ALL_thingy := $(sort $(foreach v,$(filter JLINK_SERIAL_thingy%,$(.VARIABLES)),$(strip $($(v)))))
+
+flash-all:
+	@if [ -z "$(FLASH_ALL_dk)$(FLASH_ALL_thingy)" ]; then \
+		echo "No JLINK_SERIAL_dk* / JLINK_SERIAL_thingy* in .makelocal."; exit 1; fi
+	@set -e; for s in $(FLASH_ALL_dk); do \
+		echo "== dk $$s"; $(MAKE) --no-print-directory flash BOARD=dk JLINK_SERIAL=$$s; done
+	@set -e; for s in $(FLASH_ALL_thingy); do \
+		echo "== thingy $$s"; $(MAKE) --no-print-directory flash BOARD=thingy JLINK_SERIAL=$$s; done
+
+# Only MCUboot's first slot (signed TF-M + app; DK 0x10000 on, Thingy
+# 0x30000 on): the bootloader(s), UICR/OTP, the settings and the external
+# flash stay. Needs a board that got the full image once (`make flash`)
+# with the same signing key.
 flash-app:
 	$(need-probe)
-ifeq ($(BOARD),thingy)
 	nrfutil device program --serial-number $(JLINK_SERIAL) --firmware $(BUILDDIR)/mcuboot_primary.hex \
 		--options chip_erase_mode=ERASE_RANGES_TOUCHED_BY_FIRMWARE,ext_mem_erase_mode=ERASE_NONE,reset=RESET_SYSTEM
-else
-	$(WEST) flash --build-dir $(BUILDDIR) --dev-id $(JLINK_SERIAL)
-endif
 
 # ERASEALL via CTRL-AP (app flash, UICR, AP-Protect off), then nrfutil
 # writes a small image that keeps the access port open. The modem

@@ -71,6 +71,7 @@ export function NodesPage() {
                   <th>Status</th>
                   <th>Connected to</th>
                   <th>Radio address</th>
+                  <th>Firmware</th>
                   <th>Latest reading</th>
                   <th>Battery</th>
                   {on && <th>Signal ↓ / ↑</th>}
@@ -113,6 +114,7 @@ export function NodesPage() {
                         {hex32(n.reg?.longRdId)}
                         {mac && <span className="sub">short {hex16(num(mac, 'shortId'))}</span>}
                       </td>
+                      <td className="mono">{n.device.firmware ?? '—'}</td>
                       <td style={{ whiteSpace: 'nowrap' }}>{readingText(r)}</td>
                       <td>{r?.batteryMv != null ? `${(r.batteryMv / 1000).toFixed(2)} V` : '—'}</td>
                       {on && (

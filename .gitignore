@@ -58,3 +58,6 @@ _autosave-*
 
 # Python (lab tools)
 __pycache__/
+
+# Image signing keys (firmware/node/Makefile SIGN_KEY) — never commit them
+firmware/keys/

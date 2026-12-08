@@ -156,8 +156,17 @@ export function NodePage({ nodeId }: { nodeId: string }) {
               )}
             </Fact>
             <Fact k="Firmware">
-              {node.device.firmware !== '0.0.0' && (
-                <span className="mono">{node.device.firmware}</span>
+              {node.device.firmware ? (
+                <>
+                  <span className="mono">{node.device.firmware}</span>
+                  {node.device.firmwareBuild && (
+                    <span className="sub">
+                      built from <span className="mono">{node.device.firmwareBuild}</span>
+                    </span>
+                  )}
+                </>
+              ) : (
+                '—'
               )}
             </Fact>
           </Facts>

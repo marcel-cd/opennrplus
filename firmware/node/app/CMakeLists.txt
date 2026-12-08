@@ -34,7 +34,7 @@ endif()
 # the stack's joining (CONFIG_ONRP_NODE_JOIN; join_button.h, join_auto.h,
 # report.h, downlink.h have the stubs).
 if(NOT CONFIG_ONRP_NODE_JOIN)
-  list(FILTER app_sources EXCLUDE REGEX ".*/modules/(join|report|downlink)/.*\\.c$")
+  list(FILTER app_sources EXCLUDE REGEX ".*/modules/(join|report|downlink|about)/.*\\.c$")
 endif()
 # The demo node's sensors and its RGB LED only with
 # CONFIG_ONRP_NODE_SENSOR_APP (sensor_app.h and led.h have the stubs);
@@ -51,14 +51,29 @@ endif()
 # Diagnostics on command (plan 6.2) only with CONFIG_ONRP_NODE_DIAG
 # (node_diag.h has the stub); the stack's state as their messages from
 # firmware/stack/src/diag/, next to our generated diagnostics_001.pb.h.
+# The source the firmware was built from (the diagnostics, the node's
+# info): git describe at configure time.
+execute_process(COMMAND git describe --always --dirty --abbrev=7
+                WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+                OUTPUT_VARIABLE ONRP_NODE_FW_VERSION
+                OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+zephyr_compile_definitions(ONRP_NODE_FW_VERSION="${ONRP_NODE_FW_VERSION}")
+# The image names its hardware model (plan 01 7.1a, doc/node/update.org):
+# MCUboot's TLV 0xa0, one octet, from CONFIG_MCUBOOT_EXTRA_IMGTOOL_ARGS in
+# boards/<board>.conf. It is in the signed part of the image; an update
+# for another model is refused. It must be the model the code has.
+if(CONFIG_BOOTLOADER_MCUBOOT)
+  math(EXPR onrp_hw_hex "${CONFIG_ONRP_NODE_HW_MODEL}" OUTPUT_FORMAT HEXADECIMAL)
+  string(TOLOWER "${CONFIG_MCUBOOT_EXTRA_IMGTOOL_ARGS}" onrp_imgtool_args)
+  string(FIND "${onrp_imgtool_args} " "--custom-tlv 0xa0 ${onrp_hw_hex} " onrp_tlv_at)
+  if(onrp_tlv_at EQUAL -1)
+    message(FATAL_ERROR "CONFIG_MCUBOOT_EXTRA_IMGTOOL_ARGS must carry "
+            "'--custom-tlv 0xa0 ${onrp_hw_hex}' (CONFIG_ONRP_NODE_HW_MODEL "
+            "${CONFIG_ONRP_NODE_HW_MODEL}), see boards/<board>.conf")
+  endif()
+endif()
 if(CONFIG_ONRP_NODE_DIAG)
   list(APPEND app_sources ${CMAKE_CURRENT_SOURCE_DIR}/../../stack/src/diag/diag_pb.c)
-  # The firmware's version for them: git describe at configure time.
-  execute_process(COMMAND git describe --always --dirty --abbrev=7
-                  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-                  OUTPUT_VARIABLE ONRP_NODE_FW_VERSION
-                  OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-  zephyr_compile_definitions(ONRP_NODE_FW_VERSION="${ONRP_NODE_FW_VERSION}")
 else()
   list(FILTER app_sources EXCLUDE REGEX ".*/modules/diag/.*\\.c$")
 endif()
@@ -85,6 +100,7 @@ target_include_directories(app PRIVATE
   src/modules/diag
   src/modules/radio
   src/modules/report
+  src/modules/about
   src/modules/downlink
   src/modules/led
   src/modules/sensor_app

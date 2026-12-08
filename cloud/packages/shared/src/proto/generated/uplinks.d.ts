@@ -38,6 +38,9 @@ export namespace onrp {
             /** Envelope onrpDiag. */
             onrpDiag?: (onrp.diag.Report.$Properties|null);
 
+            /** Envelope onrpNodeInfo. */
+            onrpNodeInfo?: (onrp.mesh.OnrpNodeInfo.$Properties|null);
+
             /** Envelope onrpFlowEvent. */
             onrpFlowEvent?: (onrp.mesh.OnrpFlowEvent.$Properties|null);
 
@@ -72,7 +75,7 @@ export namespace onrp {
             onrpMeshOtaCommit?: (onrp.mesh.OnrpMeshOtaCommit.$Properties|null);
 
             /** Envelope payload. */
-            payload?: ("onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit");
+            payload?: ("onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpNodeInfo"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit");
 
             /**
              * Creates a new Envelope instance using the specified properties.
@@ -170,6 +173,9 @@ export namespace onrp {
                 /** Envelope onrpDiag */
                 onrpDiag?: (onrp.diag.Report.$Properties|null);
 
+                /** Envelope onrpNodeInfo */
+                onrpNodeInfo?: (onrp.mesh.OnrpNodeInfo.$Properties|null);
+
                 /** Envelope onrpFlowEvent */
                 onrpFlowEvent?: (onrp.mesh.OnrpFlowEvent.$Properties|null);
 
@@ -204,7 +210,7 @@ export namespace onrp {
                 onrpMeshOtaCommit?: (onrp.mesh.OnrpMeshOtaCommit.$Properties|null);
 
                 /** Envelope payload */
-                payload?: ("onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit");
+                payload?: ("onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpNodeInfo"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit");
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -216,6 +222,7 @@ export namespace onrp {
               onrpStatusReport?: onrp.mesh.OnrpStatusReport.$Shape|null;
               onrpSensorReport?: onrp.mesh.OnrpSensorReport.$Shape|null;
               onrpDiag?: onrp.diag.Report.$Shape|null;
+              onrpNodeInfo?: onrp.mesh.OnrpNodeInfo.$Shape|null;
               onrpFlowEvent?: onrp.mesh.OnrpFlowEvent.$Shape|null;
               onrpEventAck?: onrp.mesh.OnrpEventAck.$Shape|null;
               onrpNodeEvent?: onrp.mesh.OnrpNodeEvent.$Shape|null;
@@ -229,7 +236,7 @@ export namespace onrp {
               onrpMeshOtaCommit?: onrp.mesh.OnrpMeshOtaCommit.$Shape|null;
               $unknowns?: Uint8Array[];
             } & (
-              ({ payload?: undefined; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpSensorReport"; onrpStatusReport?: null; onrpSensorReport: onrp.mesh.OnrpSensorReport.$Shape; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiag"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag: onrp.diag.Report.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent: onrp.mesh.OnrpNodeEvent.$Shape; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpLedSet"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet: onrp.mesh.OnrpLedSet.$Shape; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiagCmd"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd: onrp.diag.DiagCommand.$Shape; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaStart"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart: onrp.mesh.OnrpOtaStart.$Shape; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotify"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify: onrp.mesh.OnrpMeshOtaNotify.$Shape; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaResult"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult: onrp.mesh.OnrpOtaResult.$Shape; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotifyAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaCommit"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit: onrp.mesh.OnrpMeshOtaCommit.$Shape })
+              ({ payload?: undefined; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpSensorReport"; onrpStatusReport?: null; onrpSensorReport: onrp.mesh.OnrpSensorReport.$Shape; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiag"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag: onrp.diag.Report.$Shape; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeInfo"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo: onrp.mesh.OnrpNodeInfo.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent: onrp.mesh.OnrpNodeEvent.$Shape; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpLedSet"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet: onrp.mesh.OnrpLedSet.$Shape; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiagCmd"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd: onrp.diag.DiagCommand.$Shape; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaStart"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart: onrp.mesh.OnrpOtaStart.$Shape; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotify"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify: onrp.mesh.OnrpMeshOtaNotify.$Shape; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaResult"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult: onrp.mesh.OnrpOtaResult.$Shape; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotifyAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaCommit"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit: onrp.mesh.OnrpMeshOtaCommit.$Shape })
             );
         }
 
@@ -396,6 +403,135 @@ export namespace onrp {
 
             /** Shape of an OnrpSensorReport. */
             type $Shape = onrp.mesh.OnrpSensorReport.$Properties;
+        }
+
+        /**
+         * Properties of an OnrpNodeInfo.
+         * @deprecated Use onrp.mesh.OnrpNodeInfo.$Properties instead.
+         */
+        interface IOnrpNodeInfo extends onrp.mesh.OnrpNodeInfo.$Properties {
+        }
+
+        /** Represents an OnrpNodeInfo. */
+        class OnrpNodeInfo {
+
+            /**
+             * Constructs a new OnrpNodeInfo.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.mesh.OnrpNodeInfo.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** OnrpNodeInfo hwModel. */
+            hwModel: number;
+
+            /** OnrpNodeInfo firmware. */
+            firmware: string;
+
+            /** OnrpNodeInfo build. */
+            build: string;
+
+            /**
+             * Creates a new OnrpNodeInfo instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns OnrpNodeInfo instance
+             */
+            static create(properties: onrp.mesh.OnrpNodeInfo.$Shape): onrp.mesh.OnrpNodeInfo & onrp.mesh.OnrpNodeInfo.$Shape;
+            static create(properties?: onrp.mesh.OnrpNodeInfo.$Properties): onrp.mesh.OnrpNodeInfo;
+
+            /**
+             * Encodes the specified OnrpNodeInfo message. Does not implicitly {@link onrp.mesh.OnrpNodeInfo.verify|verify} messages.
+             * @param message OnrpNodeInfo message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.mesh.OnrpNodeInfo.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified OnrpNodeInfo message, length delimited. Does not implicitly {@link onrp.mesh.OnrpNodeInfo.verify|verify} messages.
+             * @param message OnrpNodeInfo message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.mesh.OnrpNodeInfo.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes an OnrpNodeInfo message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.mesh.OnrpNodeInfo & onrp.mesh.OnrpNodeInfo.$Shape} OnrpNodeInfo
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.mesh.OnrpNodeInfo & onrp.mesh.OnrpNodeInfo.$Shape;
+
+            /**
+             * Decodes an OnrpNodeInfo message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.mesh.OnrpNodeInfo & onrp.mesh.OnrpNodeInfo.$Shape} OnrpNodeInfo
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.mesh.OnrpNodeInfo & onrp.mesh.OnrpNodeInfo.$Shape;
+
+            /**
+             * Verifies an OnrpNodeInfo message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates an OnrpNodeInfo message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns OnrpNodeInfo
+             */
+            static fromObject(object: { [k: string]: any }): onrp.mesh.OnrpNodeInfo;
+
+            /**
+             * Creates a plain object from an OnrpNodeInfo message. Also converts values to other types if specified.
+             * @param message OnrpNodeInfo
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.mesh.OnrpNodeInfo, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this OnrpNodeInfo to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for OnrpNodeInfo
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace OnrpNodeInfo {
+
+            /** Properties of an OnrpNodeInfo. */
+            interface $Properties {
+
+                /** OnrpNodeInfo hwModel */
+                hwModel?: (number|null);
+
+                /** OnrpNodeInfo firmware */
+                firmware?: (string|null);
+
+                /** OnrpNodeInfo build */
+                build?: (string|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of an OnrpNodeInfo. */
+            type $Shape = onrp.mesh.OnrpNodeInfo.$Properties;
         }
 
         /**

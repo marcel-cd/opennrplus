@@ -18,7 +18,8 @@
 
 /* "DNR-" and up to 12 of A-Z, 0-9 (the label). */
 bool identity_serial_valid(const char *s);
-/* cloud/packages/shared/src/entities/hw-models.ts: this board's number. */
+/* This board's number (CONFIG_ONRP_NODE_HW_MODEL,
+ * cloud/packages/shared/src/entities/hw-models.ts). */
 uint8_t identity_hw_model(void);
 
 #endif /* IDENTITY_H_ */

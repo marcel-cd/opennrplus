@@ -77,6 +77,7 @@ topic_axis_for_payload(uint32_t which_payload)
     case onrp_mesh_Envelope_onrp_status_report_tag:
     case onrp_mesh_Envelope_onrp_sensor_report_tag:   /* plan 5.4 */
     case onrp_mesh_Envelope_onrp_diag_tag:            /* plan 6.2 */
+    case onrp_mesh_Envelope_onrp_node_info_tag:       /* plan 7.1a */
         return "status";
     case onrp_mesh_Envelope_onrp_flow_event_tag:
     case onrp_mesh_Envelope_onrp_ota_result_tag:

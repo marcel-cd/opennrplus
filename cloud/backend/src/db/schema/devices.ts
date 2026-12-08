@@ -24,8 +24,11 @@ export const devices = pgTable(
     name: text('name'),
     battery: integer('battery').notNull().default(0),
     signal: integer('signal').notNull().default(0),
-    firmware: text('firmware').notNull().default('0.0.0'),
-    // Copied from `node_registry` on commit.
+    // From the node's info (plan 01 7.1a): the running image's version and
+    // the source it was built from. NULL: not reported yet.
+    firmware: text('firmware'),
+    firmwareBuild: text('firmware_build'),
+    // Copied from `node_registry` on commit; then the node's info.
     hwModel: smallint('hw_model'),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
     // The gateway its last report came through: commands and diagnostics go

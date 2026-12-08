@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { DeviceStatusUplink } from '@opennrplus/shared';
+import type { DeviceStatusUplink, NodeInfoUplink } from '@opennrplus/shared';
 import {
   batteryPercentFromMv,
   type DecodedNodeEvent,
@@ -108,6 +108,31 @@ export class NodeDataService {
     this.realtime.publishCacheInvalidate(['device-events', deviceId]);
   }
 
+  /**
+   * A node's info (plan 01 7.1a): its hardware model and what it runs,
+   * after each start and each join. Model 0 (none built in) keeps the
+   * registry's.
+   */
+  async onInfo(deviceId: string, gatewayId: string, info: NodeInfoUplink): Promise<void> {
+    const now = new Date();
+    const [updated] = await this.db
+      .update(devices)
+      .set({
+        ...(info.hwModel !== 0 ? { hwModel: info.hwModel } : {}),
+        firmware: info.firmware,
+        firmwareBuild: info.build ?? null,
+        lastSeenAt: now,
+        servedByGatewayId: gatewayId,
+        updatedAt: now,
+      })
+      .where(eq(devices.id, deviceId))
+      .returning();
+    if (!updated) return;
+    const build = info.build ? ` (${info.build})` : '';
+    this.log.log(`device ${deviceId}: model ${info.hwModel}, firmware ${info.firmware}${build}`);
+    this.realtime.publishDeviceUpdate(toDevice(updated));
+  }
+
   /** A node's status report (battery, signal, firmware, its link): the device row and its telemetry. */
   async onStatus(
     deviceId: string,
@@ -144,7 +169,7 @@ export class NodeDataService {
         signal: v.data.signal,
         // Not reported: the device's last known firmware (the update above
         // leaves an undefined field as it is).
-        firmware: v.data.firmware ?? updated?.firmware ?? '0.0.0',
+        firmware: v.data.firmware ?? updated?.firmware ?? null,
         meshDepth: v.data.meshDepth ?? null,
         txPowerToParentDbm: v.data.txPowerToParentDbm,
         parentPathLossDb: v.data.parentPathLossDb,

@@ -112,6 +112,10 @@ doc/
   application (plan 5.3): sensor reports, button and motion events, the RGB
   LED, the report interval from the Join Response
 
+- [[file:node/update.org][node/update.org]] :: Updating a node's
+  application over the mesh: MCUboot and the slots per board, the signing
+  key, what the image says (version, hardware model), the node's info
+
 - [[file:node/pingpong.org][node/pingpong.org]] :: The =pp= tool: ping-pong and
   beacon mode (time sync with the correction in the ACK) — timing, commands,
   packet format, results

@@ -642,27 +642,78 @@ without a time), R2 (one window for all children, given by unicast), M1 (each
 block once per hop), and the open point on the modem firmware.
 
 *** 7.1 Node OTA over the mesh
-A cloud campaign brings a signed app image (MCUboot) to nodes over the mesh.
+A cloud campaign brings a signed app image (MCUboot) to the nodes of one
+hardware model over the mesh. Four steps, 7.1a to 7.1d.
 
-- Done when :: two Thingys, one two hops away, get an image in one campaign,
-  install it on the commit and report the new version; a missed commit
-  drops it, a wrong signature is refused, a failed boot rolls back.
-- Decided :: the radio keeps no image, the host fetches blocks as needed;
-  each block once per hop (R2, M1), repair by bitmap and unicast (D1); the
-  commit names only the image ID (O1); if missed, the image times out (C2).
-- Steps :: needs routers (4.5), longer parts (4.6), the broadcast window as
-  an airtime rule (4.7) and long messages (4.8).
+- Done when :: two Thingys, one two hops away, and the DKs get an image in
+  one campaign, install it on the commit and report the new version; a
+  missed commit drops it, a wrong signature is refused, a failed boot rolls
+  back.
+- Decided ::
+  - The host keeps the images in its flash, a partition of their own (on
+    the Olimex the two app slots go down to 1.5 MB for it); the radio
+    fetches a block from the host when it sends it.
+  - A parent gives its children one window by unicast Resource Allocation
+    and sends each block once into it (R2, M1). The gateway tells each
+    router on the way to a target to open its window; a router passes a
+    block on as soon as it has it, not after the whole image.
+  - A node asks the gateway for the blocks it misses, by unicast (D1).
+  - One signature, MCUboot's: the node checks the image's hash and
+    signature before it reports it staged. The image names its hardware
+    model and its version.
+  - The gateway sends the commit by itself once every node of the campaign
+    has staged the image; it names only the image ID (O1). A node that
+    misses it drops the image after a time that is a setting (C2). After
+    the swap the node confirms the image once it is back in the network,
+    else MCUboot goes back to the old one.
+- Open :: the current image per model, given by itself to a node that joins
+  later.
+
+*** 7.1a A node that can be updated
+- What :: MCUboot on the DK (two slots in its internal flash; the Thingy has
+  it), the image names its hardware model and version, every node reports
+  its version. One cable flash per DK.
+- Done when :: every node's version is in the cloud; an image built for one
+  model is told apart from another's.
+- Result :: 2026-12-08: the three DKs got MCUboot by cable and kept their
+  keys and membership, the two Thingys a full flash for the new key; all
+  five report model and 0.1.0+0 with their build, in the node list. Signed
+  images: DK 354 KB in a 448 KB slot, Thingy 398 KB in 832 KB; the model
+  in TLV 0xa0.
+
+*** 7.1b The broadcast window and blocks down the tree
+- What :: in the stack: the window as an airtime rule (R2), a packet to a
+  group sent once per hop into it and passed on by the routers (M1).
+- Done when :: in the simulator, a block reaches every node two hops down
+  with one transmission per parent.
+
+*** 7.1c The update between gateway and node
+- What :: announce, blocks, repair, staged, commit, result: node, radio
+  and host; the host's image partition.
+- Done when :: an image put on the host by hand reaches the bench nodes and
+  is installed.
+
+*** 7.1d Campaigns in the cloud
+- What :: upload an image, a campaign per model, each node's progress in
+  the UI; the old update messages in =proto/= go.
+- Done when :: the Done when of 7.1, started from the UI.
 
 *** 7.2 Gateway update
 Host (ESP32) and radio (DK) are updated from the UI.
 
 - Done when :: host and radio are updated from the UI, and a bad image rolls
   back by itself.
+- Decided :: the host image carries the radio image; at its start the host
+  compares the radio's version with its own and updates the radio when
+  they differ. One image and one version per gateway: host and radio can
+  never run different link versions, and a host that rolls back takes the
+  radio back with it.
 - Steps ::
-  - Host: the ESP32's two app partitions; image from the cloud, verified
-    before the switch, rolled back if the new one does not come up.
-  - Radio: image from the host over the link into the DK's second slot
-    (MCUboot), then a reset.
+  - Host: the ESP32's two app slots; image from the cloud, verified before
+    the switch, rolled back if the new one does not reach the cloud.
+  - Radio: MCUboot with two slots (the nRF9151 has no boot pin for a serial
+    recovery); the image over the link into the second slot, then a reset;
+    it confirms the image once the link is up.
   - Both versions in the gateway's status in the UI.
 
 *** 7.3 Modem firmware

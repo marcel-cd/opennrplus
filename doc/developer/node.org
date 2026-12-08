@@ -358,6 +358,19 @@ The stack does not know why a device behaves as it does. These are yours:
 
 - Where it stores its secrets :: =CONFIG_ONRP_NODE_STORE= or the storage hooks
 
+** Your firmware: version, model, key
+Your node's application is updated over the mesh as an MCUboot image
+(=doc/node/update.org=). Three things make it one:
+
+- Its version :: =app/VERSION= (Zephyr's version file). Raise it with each
+  release; the node reports it after each start, the cloud shows it.
+- Its hardware model :: =CONFIG_ONRP_NODE_HW_MODEL=, the number the cloud
+  knows your board by. The build writes it into the signed image (TLV
+  =0xa0= in =CONFIG_MCUBOOT_EXTRA_IMGTOOL_ARGS=, =app/boards/<board>.conf=),
+  so an image for another board is refused.
+- Its signing key :: one per product, kept out of git; the boards take
+  only images signed with the key their bootloader was built with.
+
 ** Reference
 *** Configuration
 #+begin_src C

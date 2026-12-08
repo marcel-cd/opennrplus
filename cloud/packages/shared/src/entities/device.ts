@@ -13,8 +13,13 @@ export const Device = z.object({
   name: z.string().max(120).nullable(),
   battery: z.number().int().min(0).max(100),
   signal: z.number().int().min(0).max(4),
-  firmware: z.string(),
-  // Hardware-variant code (hw-models.ts), copied from the node registry.
+  // The running image's version (its MCUboot header) and the source it was
+  // built from (git describe), from its info (plan 01 7.1a); null: not
+  // reported yet.
+  firmware: z.string().nullable(),
+  firmwareBuild: z.string().nullable(),
+  // Hardware-variant code (hw-models.ts): from its info, before that the
+  // node registry's (its Join Request).
   hwModel: z.number().int().min(0).max(255).nullable(),
   // Cloud-stamped ingress time (drives the online/offline UI).
   lastSeenAt: z.coerce.date().nullable(),

@@ -35,6 +35,7 @@ export const onrp = $root.onrp = (() => {
              * @property {onrp.mesh.OnrpStatusReport.$Properties|null} [onrpStatusReport] Envelope onrpStatusReport
              * @property {onrp.mesh.OnrpSensorReport.$Properties|null} [onrpSensorReport] Envelope onrpSensorReport
              * @property {onrp.diag.Report.$Properties|null} [onrpDiag] Envelope onrpDiag
+             * @property {onrp.mesh.OnrpNodeInfo.$Properties|null} [onrpNodeInfo] Envelope onrpNodeInfo
              * @property {onrp.mesh.OnrpFlowEvent.$Properties|null} [onrpFlowEvent] Envelope onrpFlowEvent
              * @property {onrp.mesh.OnrpEventAck.$Properties|null} [onrpEventAck] Envelope onrpEventAck
              * @property {onrp.mesh.OnrpNodeEvent.$Properties|null} [onrpNodeEvent] Envelope onrpNodeEvent
@@ -46,7 +47,7 @@ export const onrp = $root.onrp = (() => {
              * @property {onrp.mesh.OnrpOtaResult.$Properties|null} [onrpOtaResult] Envelope onrpOtaResult
              * @property {onrp.mesh.OnrpMeshOtaNotifyAck.$Properties|null} [onrpMeshOtaNotifyAck] Envelope onrpMeshOtaNotifyAck
              * @property {onrp.mesh.OnrpMeshOtaCommit.$Properties|null} [onrpMeshOtaCommit] Envelope onrpMeshOtaCommit
-             * @property {"onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit"} [payload] Envelope payload
+             * @property {"onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpNodeInfo"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit"} [payload] Envelope payload
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -65,6 +66,7 @@ export const onrp = $root.onrp = (() => {
              *   onrpStatusReport?: onrp.mesh.OnrpStatusReport.$Shape|null;
              *   onrpSensorReport?: onrp.mesh.OnrpSensorReport.$Shape|null;
              *   onrpDiag?: onrp.diag.Report.$Shape|null;
+             *   onrpNodeInfo?: onrp.mesh.OnrpNodeInfo.$Shape|null;
              *   onrpFlowEvent?: onrp.mesh.OnrpFlowEvent.$Shape|null;
              *   onrpEventAck?: onrp.mesh.OnrpEventAck.$Shape|null;
              *   onrpNodeEvent?: onrp.mesh.OnrpNodeEvent.$Shape|null;
@@ -78,7 +80,7 @@ export const onrp = $root.onrp = (() => {
              *   onrpMeshOtaCommit?: onrp.mesh.OnrpMeshOtaCommit.$Shape|null;
              *   $unknowns?: Array.<Uint8Array>;
              * } & (
-             *   ({ payload?: undefined; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpSensorReport"; onrpStatusReport?: null; onrpSensorReport: onrp.mesh.OnrpSensorReport.$Shape; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiag"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag: onrp.diag.Report.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent: onrp.mesh.OnrpNodeEvent.$Shape; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpLedSet"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet: onrp.mesh.OnrpLedSet.$Shape; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiagCmd"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd: onrp.diag.DiagCommand.$Shape; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaStart"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart: onrp.mesh.OnrpOtaStart.$Shape; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotify"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify: onrp.mesh.OnrpMeshOtaNotify.$Shape; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaResult"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult: onrp.mesh.OnrpOtaResult.$Shape; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotifyAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaCommit"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit: onrp.mesh.OnrpMeshOtaCommit.$Shape })
+             *   ({ payload?: undefined; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpSensorReport"; onrpStatusReport?: null; onrpSensorReport: onrp.mesh.OnrpSensorReport.$Shape; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiag"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag: onrp.diag.Report.$Shape; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeInfo"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo: onrp.mesh.OnrpNodeInfo.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent: onrp.mesh.OnrpNodeEvent.$Shape; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpLedSet"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet: onrp.mesh.OnrpLedSet.$Shape; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiagCmd"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd: onrp.diag.DiagCommand.$Shape; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaStart"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart: onrp.mesh.OnrpOtaStart.$Shape; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotify"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify: onrp.mesh.OnrpMeshOtaNotify.$Shape; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaResult"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult: onrp.mesh.OnrpOtaResult.$Shape; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotifyAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaCommit"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit: onrp.mesh.OnrpMeshOtaCommit.$Shape })
              * )} onrp.mesh.Envelope.$Shape
              */
 
@@ -128,6 +130,14 @@ export const onrp = $root.onrp = (() => {
              * @instance
              */
             Envelope.prototype.onrpDiag = null;
+
+            /**
+             * Envelope onrpNodeInfo.
+             * @member {onrp.mesh.OnrpNodeInfo.$Properties|null|undefined} onrpNodeInfo
+             * @memberof onrp.mesh.Envelope
+             * @instance
+             */
+            Envelope.prototype.onrpNodeInfo = null;
 
             /**
              * Envelope onrpFlowEvent.
@@ -222,12 +232,12 @@ export const onrp = $root.onrp = (() => {
 
             /**
              * Envelope payload.
-             * @member {"onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit"|undefined} payload
+             * @member {"onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpNodeInfo"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit"|undefined} payload
              * @memberof onrp.mesh.Envelope
              * @instance
              */
             $Object.defineProperty(Envelope.prototype, "payload", {
-                get: $util.oneOfGetter($oneOfFields = ["onrpStatusReport", "onrpSensorReport", "onrpDiag", "onrpFlowEvent", "onrpEventAck", "onrpNodeEvent", "onrpAssignment", "onrpLedSet", "onrpDiagCmd", "onrpOtaStart", "onrpMeshOtaNotify", "onrpOtaResult", "onrpMeshOtaNotifyAck", "onrpMeshOtaCommit"]),
+                get: $util.oneOfGetter($oneOfFields = ["onrpStatusReport", "onrpSensorReport", "onrpDiag", "onrpNodeInfo", "onrpFlowEvent", "onrpEventAck", "onrpNodeEvent", "onrpAssignment", "onrpLedSet", "onrpDiagCmd", "onrpOtaStart", "onrpMeshOtaNotify", "onrpOtaResult", "onrpMeshOtaNotifyAck", "onrpMeshOtaCommit"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -271,6 +281,8 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.mesh.OnrpSensorReport.encode(message.onrpSensorReport, writer.uint32(/* id 21, wireType 2 =*/170).fork(), _depth + 1).ldelim();
                 if (message.onrpDiag != null && $Object.hasOwnProperty.call(message, "onrpDiag"))
                     $root.onrp.diag.Report.encode(message.onrpDiag, writer.uint32(/* id 22, wireType 2 =*/178).fork(), _depth + 1).ldelim();
+                if (message.onrpNodeInfo != null && $Object.hasOwnProperty.call(message, "onrpNodeInfo"))
+                    $root.onrp.mesh.OnrpNodeInfo.encode(message.onrpNodeInfo, writer.uint32(/* id 23, wireType 2 =*/186).fork(), _depth + 1).ldelim();
                 if (message.onrpFlowEvent != null && $Object.hasOwnProperty.call(message, "onrpFlowEvent"))
                     $root.onrp.mesh.OnrpFlowEvent.encode(message.onrpFlowEvent, writer.uint32(/* id 40, wireType 2 =*/322).fork(), _depth + 1).ldelim();
                 if (message.onrpEventAck != null && $Object.hasOwnProperty.call(message, "onrpEventAck"))
@@ -378,6 +390,13 @@ export const onrp = $root.onrp = (() => {
                                 break;
                             message.onrpDiag = $root.onrp.diag.Report.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpDiag);
                             message.payload = "onrpDiag";
+                            continue;
+                        }
+                    case 23: {
+                            if (wireType !== 2)
+                                break;
+                            message.onrpNodeInfo = $root.onrp.mesh.OnrpNodeInfo.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpNodeInfo);
+                            message.payload = "onrpNodeInfo";
                             continue;
                         }
                     case 40: {
@@ -537,6 +556,16 @@ export const onrp = $root.onrp = (() => {
                             return "onrpDiag." + error;
                     }
                 }
+                if (message.onrpNodeInfo != null && $Object.hasOwnProperty.call(message, "onrpNodeInfo")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.mesh.OnrpNodeInfo.verify(message.onrpNodeInfo, _depth + 1);
+                        if (error)
+                            return "onrpNodeInfo." + error;
+                    }
+                }
                 if (message.onrpFlowEvent != null && $Object.hasOwnProperty.call(message, "onrpFlowEvent")) {
                     if (properties.payload === 1)
                         return "payload: multiple values";
@@ -686,6 +715,11 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.mesh.Envelope.onrpDiag: object expected");
                     message.onrpDiag = $root.onrp.diag.Report.fromObject(object.onrpDiag, _depth + 1);
                 }
+                if (object.onrpNodeInfo != null) {
+                    if (!$util.isObject(object.onrpNodeInfo))
+                        throw $TypeError(".onrp.mesh.Envelope.onrpNodeInfo: object expected");
+                    message.onrpNodeInfo = $root.onrp.mesh.OnrpNodeInfo.fromObject(object.onrpNodeInfo, _depth + 1);
+                }
                 if (object.onrpFlowEvent != null) {
                     if (!$util.isObject(object.onrpFlowEvent))
                         throw $TypeError(".onrp.mesh.Envelope.onrpFlowEvent: object expected");
@@ -779,6 +813,11 @@ export const onrp = $root.onrp = (() => {
                     object.onrpDiag = $root.onrp.diag.Report.toObject(message.onrpDiag, options, _depth + 1);
                     if (options.oneofs)
                         object.payload = "onrpDiag";
+                }
+                if (message.onrpNodeInfo != null && $Object.hasOwnProperty.call(message, "onrpNodeInfo")) {
+                    object.onrpNodeInfo = $root.onrp.mesh.OnrpNodeInfo.toObject(message.onrpNodeInfo, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "onrpNodeInfo";
                 }
                 if (message.onrpFlowEvent != null && $Object.hasOwnProperty.call(message, "onrpFlowEvent")) {
                     object.onrpFlowEvent = $root.onrp.mesh.OnrpFlowEvent.toObject(message.onrpFlowEvent, options, _depth + 1);
@@ -1407,6 +1446,340 @@ export const onrp = $root.onrp = (() => {
             };
 
             return OnrpSensorReport;
+        })();
+
+        mesh.OnrpNodeInfo = (function() {
+
+            /**
+             * Properties of an OnrpNodeInfo.
+             * @typedef {Object} onrp.mesh.OnrpNodeInfo.$Properties
+             * @property {number|null} [hwModel] OnrpNodeInfo hwModel
+             * @property {string|null} [firmware] OnrpNodeInfo firmware
+             * @property {string|null} [build] OnrpNodeInfo build
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of an OnrpNodeInfo.
+             * @memberof onrp.mesh
+             * @interface IOnrpNodeInfo
+             * @augments onrp.mesh.OnrpNodeInfo.$Properties
+             * @deprecated Use onrp.mesh.OnrpNodeInfo.$Properties instead.
+             */
+
+            /**
+             * Shape of an OnrpNodeInfo.
+             * @typedef {onrp.mesh.OnrpNodeInfo.$Properties} onrp.mesh.OnrpNodeInfo.$Shape
+             */
+
+            /**
+             * Constructs a new OnrpNodeInfo.
+             * @memberof onrp.mesh
+             * @classdesc Represents an OnrpNodeInfo.
+             * @constructor
+             * @param {onrp.mesh.OnrpNodeInfo.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const OnrpNodeInfo = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * OnrpNodeInfo hwModel.
+             * @member {number} hwModel
+             * @memberof onrp.mesh.OnrpNodeInfo
+             * @instance
+             */
+            OnrpNodeInfo.prototype.hwModel = 0;
+
+            /**
+             * OnrpNodeInfo firmware.
+             * @member {string} firmware
+             * @memberof onrp.mesh.OnrpNodeInfo
+             * @instance
+             */
+            OnrpNodeInfo.prototype.firmware = "";
+
+            /**
+             * OnrpNodeInfo build.
+             * @member {string} build
+             * @memberof onrp.mesh.OnrpNodeInfo
+             * @instance
+             */
+            OnrpNodeInfo.prototype.build = "";
+
+            /**
+             * Creates a new OnrpNodeInfo instance using the specified properties.
+             * @function create
+             * @memberof onrp.mesh.OnrpNodeInfo
+             * @static
+             * @param {onrp.mesh.OnrpNodeInfo.$Properties=} [properties] Properties to set
+             * @returns {onrp.mesh.OnrpNodeInfo} OnrpNodeInfo instance
+             * @type {{
+             *   (properties: onrp.mesh.OnrpNodeInfo.$Shape): onrp.mesh.OnrpNodeInfo & onrp.mesh.OnrpNodeInfo.$Shape;
+             *   (properties?: onrp.mesh.OnrpNodeInfo.$Properties): onrp.mesh.OnrpNodeInfo;
+             * }}
+             */
+            OnrpNodeInfo.create = function(properties) {
+                return new OnrpNodeInfo(properties);
+            };
+
+            /**
+             * Encodes the specified OnrpNodeInfo message. Does not implicitly {@link onrp.mesh.OnrpNodeInfo.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.mesh.OnrpNodeInfo
+             * @static
+             * @param {onrp.mesh.OnrpNodeInfo.$Properties} message OnrpNodeInfo message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            OnrpNodeInfo.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel") && message.hwModel !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.hwModel);
+                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware") && message.firmware !== "")
+                    writer.uint32(/* id 2, wireType 2 =*/18).string(message.firmware);
+                if (message.build != null && $Object.hasOwnProperty.call(message, "build") && message.build !== "")
+                    writer.uint32(/* id 3, wireType 2 =*/26).string(message.build);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified OnrpNodeInfo message, length delimited. Does not implicitly {@link onrp.mesh.OnrpNodeInfo.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.mesh.OnrpNodeInfo
+             * @static
+             * @param {onrp.mesh.OnrpNodeInfo.$Properties} message OnrpNodeInfo message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            OnrpNodeInfo.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes an OnrpNodeInfo message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.mesh.OnrpNodeInfo
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.mesh.OnrpNodeInfo & onrp.mesh.OnrpNodeInfo.$Shape} OnrpNodeInfo
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            OnrpNodeInfo.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.mesh.OnrpNodeInfo();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.hwModel = value;
+                            else
+                                delete message.hwModel;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.firmware = value;
+                            else
+                                delete message.firmware;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.stringVerify()).length)
+                                message.build = value;
+                            else
+                                delete message.build;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes an OnrpNodeInfo message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.mesh.OnrpNodeInfo
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.mesh.OnrpNodeInfo & onrp.mesh.OnrpNodeInfo.$Shape} OnrpNodeInfo
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            OnrpNodeInfo.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies an OnrpNodeInfo message.
+             * @function verify
+             * @memberof onrp.mesh.OnrpNodeInfo
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            OnrpNodeInfo.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel"))
+                    if (!$util.isInteger(message.hwModel))
+                        return "hwModel: integer expected";
+                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
+                    if (!$util.isString(message.firmware))
+                        return "firmware: string expected";
+                if (message.build != null && $Object.hasOwnProperty.call(message, "build"))
+                    if (!$util.isString(message.build))
+                        return "build: string expected";
+                return null;
+            };
+
+            /**
+             * Creates an OnrpNodeInfo message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.mesh.OnrpNodeInfo
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.mesh.OnrpNodeInfo} OnrpNodeInfo
+             */
+            OnrpNodeInfo.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.mesh.OnrpNodeInfo)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.mesh.OnrpNodeInfo: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.mesh.OnrpNodeInfo();
+                if (object.hwModel != null)
+                    if ($Number(object.hwModel) !== 0)
+                        message.hwModel = object.hwModel >>> 0;
+                if (object.firmware != null)
+                    if (typeof object.firmware !== "string" || object.firmware.length)
+                        message.firmware = $String(object.firmware);
+                if (object.build != null)
+                    if (typeof object.build !== "string" || object.build.length)
+                        message.build = $String(object.build);
+                return message;
+            };
+
+            /**
+             * Creates a plain object from an OnrpNodeInfo message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.mesh.OnrpNodeInfo
+             * @static
+             * @param {onrp.mesh.OnrpNodeInfo} message OnrpNodeInfo
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            OnrpNodeInfo.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.hwModel = 0;
+                    object.firmware = "";
+                    object.build = "";
+                }
+                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel"))
+                    object.hwModel = message.hwModel;
+                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
+                    object.firmware = message.firmware;
+                if (message.build != null && $Object.hasOwnProperty.call(message, "build"))
+                    object.build = message.build;
+                return object;
+            };
+
+            /**
+             * Converts this OnrpNodeInfo to JSON.
+             * @function toJSON
+             * @memberof onrp.mesh.OnrpNodeInfo
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            OnrpNodeInfo.prototype.toJSON = function() {
+                return OnrpNodeInfo.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for OnrpNodeInfo
+             * @function getTypeUrl
+             * @memberof onrp.mesh.OnrpNodeInfo
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            OnrpNodeInfo.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.mesh.OnrpNodeInfo";
+            };
+
+            return OnrpNodeInfo;
         })();
 
         mesh.OnrpNodeEvent = (function() {

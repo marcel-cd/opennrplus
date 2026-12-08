@@ -12,6 +12,7 @@ without an explicit ask, the modem firmware never goes into git).
 cd firmware/node
 make config BOARD=dk CONF=dev   # pristine; BOARD=thingy for the Thingy:91 X
 make build  BOARD=dk CONF=dev   # incremental
+make flash-all                  # every JLINK_SERIAL_dk* / JLINK_SERIAL_thingy* in .makelocal
 make help
 ```
 
@@ -29,6 +30,13 @@ brings the radio up (the nrf91 backend, `app_phy()` in `app/app.c`).
 
 Builds land in `build-dk/` and `build-thingy/`. Probe serials and
 serial ports go in a gitignored `.makelocal` (see the Makefile header).
+
+Both boards run MCUboot (plan 7.1a, doc/node/update.org): the image is
+signed with `SIGN_KEY` (default `firmware/keys/node-mcuboot.pem`, made on
+the first `make config`, never in git; a board takes only images signed
+with the key its MCUboot was built with). The version is `app/VERSION`,
+the hardware model `CONFIG_ONRP_NODE_HW_MODEL` and, in the signed image,
+TLV 0xa0 from `app/boards/<board>.conf` (the build checks they agree).
 
 ## MAC keys and autostart (bench)
 
@@ -124,7 +132,7 @@ measurement builds). doc/node/join.org, doc/join/protocol.org.
 
 | BOARD | Zephyr board | Notes |
 |---|---|---|
-| `dk` | `nrf9151dk/nrf9151/ns` | Current measurement header for the nRF9151 — the board we measure. Console on the DK's VCOM. |
+| `dk` | `nrf9151dk/nrf9151/ns` | Current measurement header for the nRF9151 — the board we measure. Console on the DK's VCOM. MCUboot from `app/sysbuild.conf`, both slots (448 KB) in the internal flash; `make flash` keeps the settings partition (0xF8000). |
 | `thingy` | `thingy91x/nrf9151/ns` | Nordic's factory partition layout, so sysbuild adds MCUboot (+ b0). Flash via SWD with an external J-Link on the debug connector: `make flash` (nrfutil erases internal flash + UICR itself, no `recover` needed; the external flash with the MAC keys and the identity stays) or `make flash-app` (only the application slot, fastest). Console via the nRF5340 USB bridge. |
 
 Both need the DECT NR+ **PHY** modem firmware (`make modem-flash`)
@@ -165,6 +173,9 @@ app/src/
 │                           send`, `send-len`
 │   └── node_report.c       `mac report`: an Envelope with an
 │                           OnrpStatusReport (nanopb)
+├── modules/about/          what the node is: an OnrpNodeInfo (model,
+│                           firmware version, build) once after each start
+│                           and join, QoS 1 (plan 7.1a)
 ├── modules/report/         every member's report: an OnrpSensorReport every
 │                           interval (C1), one owed until the link is up;
 │                           its uptime, an app adds its readings (a DK

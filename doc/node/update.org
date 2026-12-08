@@ -1,0 +1,85 @@
+#+OPTIONS: ^:{}
+* Node update
+Status: the node's side of the bootloader, the image and its info are built
+(plan 01, 7.1a, 2026-12-08); the update over the mesh is designed, not built
+(7.1b to 7.1d). Rules: =doc/architecture.org= O1, R2, M1, D1.
+
+A node's application is updated over the mesh: the cloud brings a signed
+image to the gateway, the gateway sends it down the tree, each node checks
+it and keeps it in its second slot, and on the commit MCUboot swaps it in.
+A node that does not come back with the new image goes back to the old one
+by itself.
+
+** The whole way
+1. *The image.* A build of the node firmware, signed by MCUboot's =imgtool=.
+   It names its hardware model and its version (below).
+2. *To the gateway.* The operator uploads it in the cloud and starts a
+   campaign for one model; the gateway's host keeps the image in its flash,
+   the radio fetches a block from the host when it sends it.
+3. *Down the tree.* A parent gives its children one window by unicast
+   Resource Allocation and sends each block once into it (R2, M1); the
+   gateway tells each router on the way to a node of the campaign to open
+   its window; a router passes a block on as soon as it has it.
+4. *Repair.* A node asks the gateway for the blocks it missed, by unicast
+   (D1).
+5. *Staged.* The node checks the image's hash, its signature and its
+   model, and reports it staged.
+6. *Commit.* Once every node of the campaign has staged the image, the
+   gateway sends the commit; it names only the image (O1). The node lets
+   MCUboot swap the slots and restarts. A node that misses the commit drops
+   the image after a time (a setting).
+7. *Back.* The new image confirms itself once the node is back in the
+   network and reports its new version; one that does not is swapped back
+   by MCUboot at the next start.
+
+** The bootloader and the slots
+Every node board runs MCUboot, swap using move (no scratch area), ECDSA
+P-256. The first slot holds the running image (TF-M and the application),
+the second an update.
+
+- nRF9151 DK :: MCUboot 48 KB at 0x0, both slots of 448 KB in the internal
+  flash (0x10000, 0x80000); the settings at 0xF8000 as before MCUboot came,
+  so a board keeps its keys and its membership when it gets MCUboot. The
+  image is about 350 KB.
+- Thingy:91 X :: Nordic's layout of the board: b0, MCUboot, the first slot
+  of 832 KB in the internal flash, the second in the external flash, the
+  settings in the external flash. The image is about 400 KB.
+
+A board gets MCUboot once by cable (=make flash=); after that an update
+needs no cable. The DK's =make flash= writes MCUboot and the image and
+leaves the settings; the Thingy's erases the internal flash and keeps the
+external one (keys, identity).
+
+** The signing key
+MCUboot takes only an image signed with the key it was built with. The node
+Makefile signs with =SIGN_KEY= (default =firmware/keys/node-mcuboot.pem=,
+ignored by git) and makes one on the first =make config= if there is none.
+One key per product: every build of it needs the same file (set
+=SIGN_KEY= to its path in =.makelocal=). A board flashed with one key takes
+no update signed with another; a new key means a cable flash.
+
+** What the image says
+- Version :: =firmware/node/app/VERSION= (Zephyr's version file): MCUboot's
+  header carries =major.minor.revision+build=, e.g. =0.1.0+0=; the app has
+  it as =APP_VERSION_TWEAK_STRING=.
+- Hardware model :: =CONFIG_ONRP_NODE_HW_MODEL= (Thingy:91 X 64, nRF9151 DK
+  65; =cloud/packages/shared/src/entities/hw-models.ts=), in the Join
+  Request and in the image: MCUboot's TLV =0xa0=, one octet, in the signed
+  part. =CONFIG_MCUBOOT_EXTRA_IMGTOOL_ARGS= in =app/boards/<board>.conf=
+  sets it; the build stops when it differs from the Kconfig value.
+- Build :: =git describe= of the source (=-dirty= with local changes), in
+  the node's info and its diagnostics; not in the image header.
+
+=imgtool.py dumpinfo build-dk/app/zephyr/zephyr.signed.bin= shows the
+version and the TLVs.
+
+A new board: a number in =hw-models.ts= (64 to 255), its default in the
+app's =Kconfig= and the TLV in its =app/boards/<board>.conf=.
+
+** What the node reports
+After each start and each join a member sends an =OnrpNodeInfo=
+(=proto/mesh-messages_001.proto=) to the backend: its model, the version
+and the build. It goes with QoS 1 (repeated until the gateway's radio
+confirmed it). The cloud keeps them on the node (=devices.firmware=,
+=firmware_build=, =hw_model=) and shows them on the node's page and in the
+node list; a node that never reported shows "—".

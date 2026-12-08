@@ -138,7 +138,7 @@ export interface DecodedDeviceStatus {
   deviceCode?: string;
   battery: number;
   signal: number;
-  firmware: string;
+  firmware?: string;
   meshDepth?: number;
   /** Adaptive TX power toward the parent, dBm (proto3: absent = 0). */
   txPowerToParentDbm: number;
@@ -178,11 +178,19 @@ export interface DecodedNodeEvent {
   ageSec?: number;
 }
 
+export interface DecodedNodeInfo {
+  ts: Date;
+  hwModel: number;
+  firmware: string;
+  build?: string;
+}
+
 export type DecodedUplink =
   | { kind: 'gw/status'; data: DecodedGatewayStatus }
   | { kind: 'gw/event'; data: DecodedGatewayEvent }
   | { kind: 'dev/status'; data: DecodedDeviceStatus }
   | { kind: 'dev/sensor'; data: DecodedSensorReport }
+  | { kind: 'dev/info'; data: DecodedNodeInfo }
   | { kind: 'dev/node-event'; data: DecodedNodeEvent }
   | { kind: 'gw/join-node'; data: DecodedJoinNode }
   | { kind: 'gw/join-log'; data: DecodedJoinLog }
@@ -252,6 +260,18 @@ export function decodeProtobufUplink(topic: ParsedTopic, payload: Uint8Array): D
     }
     if (mesh.onrpDiag)
       return { kind: 'dev/diag', data: decodeDiagReport(mesh.onrpDiag, ts, 'node') };
+    if (mesh.onrpNodeInfo) {
+      const i = mesh.onrpNodeInfo;
+      return {
+        kind: 'dev/info',
+        data: {
+          ts,
+          hwModel: i.hwModel ?? 0,
+          firmware: i.firmware ?? '',
+          ...(i.build ? { build: i.build } : {}),
+        },
+      };
+    }
     const report = mesh.onrpStatusReport;
     if (!report) throw new Error('expected onrp_status_report inside mesh envelope');
     const deviceCode = frame.deviceCode || undefined;
@@ -262,7 +282,8 @@ export function decodeProtobufUplink(topic: ParsedTopic, payload: Uint8Array): D
         ...(deviceCode ? { deviceCode } : {}),
         battery: batteryPercentFromMv(report.batteryMv ?? 0),
         signal: signalBarsFromRssi(report.rssiDbm ?? -100),
-        firmware: report.firmwareVersion ?? '',
+        // Absent when not filled in: the device keeps the one its info gave.
+        ...(report.firmwareVersion ? { firmware: report.firmwareVersion } : {}),
         ...(report.meshDepth != null ? { meshDepth: report.meshDepth } : {}),
         txPowerToParentDbm: report.txPowerToParentDbm ?? 0,
         parentPathLossDb: report.parentPathLossDb ?? 0,

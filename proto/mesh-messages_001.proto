@@ -96,6 +96,10 @@ message Envelope {
     // interval while the operator's command runs; on
     // `tb/<gw>/dev/<eui64>/status` like the sensor report.
     onrp.diag.Report             onrp_diag                      = 22;
+    // What the node is: its hardware model and firmware (plan 01 7.1a),
+    // once after each start and each join; on
+    // `tb/<gw>/dev/<eui64>/status` like the sensor report.
+    OnrpNodeInfo                 onrp_node_info                 = 23;
 
     // ── 30–39: Tags reserved at message level below (legacy Phase D)
 
@@ -178,6 +182,20 @@ message OnrpSensorReport {
   // ring was made.
   optional uint32 outbox_pending = 8;
   optional uint32 outbox_lost    = 9;
+}
+
+// What the node is (plan 01 7.1a, doc/node/update.org): what an update
+// for it must be built for, and what it runs.
+message OnrpNodeInfo {
+  // The hardware model's number (cloud/packages/shared/src/entities/
+  // hw-models.ts), as in the Join Request and in its signed image.
+  uint32 hw_model = 1;
+  // The running image's version as MCUboot has it:
+  // major.minor.revision+build (the app's VERSION file).
+  string firmware = 2;
+  // The source it was built from: git describe, "-dirty" with local
+  // changes.
+  string build = 3;
 }
 
 // A button press or motion at the node (5.3 / 5.4).
