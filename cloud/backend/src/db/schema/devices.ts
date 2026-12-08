@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { gateways } from './gateways.js';
 
 // A node that joined. Inserted by the JRC on the commit of its claim
 // (`code` = registry serial); the status columns follow its status reports.
@@ -27,6 +28,12 @@ export const devices = pgTable(
     // Copied from `node_registry` on commit.
     hwModel: smallint('hw_model'),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+    // The gateway its last report came through: commands and diagnostics go
+    // that way. Not always the one that admitted it (a node moves, a
+    // gateway is replaced).
+    servedByGatewayId: uuid('served_by_gateway_id').references(() => gateways.id, {
+      onDelete: 'set null',
+    }),
     // Node-reported `ts`; diverges from last_seen_at without a synced clock.
     reportedAt: timestamp('reported_at', { withTimezone: true }),
     // Adaptive TX power from the last status report (time series in

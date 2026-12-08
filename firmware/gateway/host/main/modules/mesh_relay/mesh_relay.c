@@ -231,6 +231,9 @@ on_mesh_app_frame(const uint8_t *buf, size_t len, void *user)
     switch (ep) {
     case ONRP_CVG_EP_APP:
     case ONRP_CVG_EP_APP_Q1: /* the same with QoS 1 (rule Q1, link version 9) */
+        /* A member is heard: the join server needs the record of its join
+         * to send it changes, and asks the cloud if it has none (plan 2.9). */
+        join_server_heard(eui64);
         on_application(eui64, eui_hex, payload, plen);
         break;
     case ONRP_CVG_EP_COJP:

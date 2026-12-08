@@ -22,6 +22,7 @@ import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { type GatewayRow, gateways } from '../db/schema/gateways.js';
 import { MqttPublisherService } from '../ingress/mqtt-publisher.service.js';
+import { clearRecordHolder } from '../nodes/join-record.holder.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { GatewayAuditService } from './audit.service.js';
 import { type NetworkParams, NetworkService } from './network.service.js';
@@ -162,8 +163,8 @@ export class GatewaysService implements OnModuleInit, OnModuleDestroy {
    * Release: its certificate revoked — the broker cuts it off and refuses
    * it from then on —, what the cloud left retained for it at the broker
    * cleared (the network's keys are in there), the row deleted. The
-   * gateway says hello again and is found like a new one. Audited as
-   * `released`.
+   * gateway says hello again and is found like a new one; it then asks
+   * for its nodes' join records. Audited as `released`.
    */
   async remove(id: string, actorUserId: string) {
     const target = await this.get(id);
@@ -182,6 +183,8 @@ export class GatewaysService implements OnModuleInit, OnModuleDestroy {
     // After the row: nothing publishes for it again.
     this.publisher.clearRetained(target.code);
     this.realtime.publishGatewayRemove(id);
+    // Its nodes' join records stay, without a holder (plan 2.9).
+    await clearRecordHolder(this.db, target.code);
   }
 
   async reorder(input: ReorderGatewaysInput) {

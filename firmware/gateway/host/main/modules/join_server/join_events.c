@@ -13,7 +13,10 @@
  *   - the gateway's button was held (join_button.c): the setup page is
  *     meant, not a node — the Local window its press opened closes;
  *   - the gateway's cloud is forgotten: the join task clears what the
- *     join server holds of that cloud's network (join_forget.c).
+ *     join server holds of that cloud's network (join_forget.c);
+ *   - the broker's session is there: the update scan runs — the updates
+ *     that waited for it go on, and after a start a member that lacked
+ *     something before the reset gets it (join_update.c, plan 2.9).
  */
 
 #include "bus/events.h"
@@ -62,6 +65,12 @@ static void on_forgotten(const TyBusEvent *e)
 	join_server_forget();
 }
 
+static void on_broker(const TyBusEvent *e)
+{
+	(void)e;
+	join_update_request();
+}
+
 static const TyBusStateTableRow kTable[] = {
 	{ NULL, SLIP_EVENT_FLEET_REQUESTED, NULL, on_radio_boot, NULL, NULL, false },
 	{ NULL, NETCFG_EVENT_JOIN, NULL, on_join_config, NULL, NULL, false },
@@ -70,6 +79,7 @@ static const TyBusStateTableRow kTable[] = {
 	{ NULL, NETCFG_EVENT_MAC, NULL, on_update, NULL, NULL, false },
 	{ NULL, BUTTON_EVENT_HELD, NULL, on_button_held, NULL, NULL, false },
 	{ NULL, CLOUD_EVENT_FORGOTTEN, NULL, on_forgotten, NULL, NULL, false },
+	{ NULL, BROKER_EVENT_CONNECTED, NULL, on_broker, NULL, NULL, false },
 };
 
 static TyBusSubscriber s_sub = TB_SUBSCRIBER("join_server", kTable, TB_TABLE_ROW_COUNT(kTable),

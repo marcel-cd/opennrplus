@@ -9,7 +9,11 @@ import { hasPgCode } from '../common/pg-error.js';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.token.js';
 import { gateways } from '../db/schema/gateways.js';
-import { type NodeRegistryRow, nodeRegistry } from '../db/schema/node-registry.js';
+import {
+  type NodeRegistryShown,
+  nodeRegistry,
+  nodeRegistryShown,
+} from '../db/schema/node-registry.js';
 import { keyFingerprint } from '../nodes/registry-code.js';
 import { RosterService } from '../nodes/roster.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
@@ -46,7 +50,7 @@ export class LabRegistryService {
           publicKey,
           hwModel: input.hwModel,
         })
-        .returning();
+        .returning(nodeRegistryShown);
       if (!row) throw new Error('insert returned no row');
       this.log.log(`registered node serial=${input.serial} eui64=${input.eui64}`);
       this.realtime.publishCacheInvalidate(['registered-nodes']);
@@ -61,10 +65,10 @@ export class LabRegistryService {
     }
   }
 
-  /** Every row, with the code of the gateway that admitted it. */
+  /** Every row, with the code of the gateway that admitted it; never the record of its join. */
   async list(): Promise<NodeRegistryEntry[]> {
     const rows = await this.db
-      .select({ row: nodeRegistry, gateway: gateways.code })
+      .select({ row: nodeRegistryShown, gateway: gateways.code })
       .from(nodeRegistry)
       .leftJoin(gateways, eq(gateways.id, nodeRegistry.admittedByGatewayId))
       .orderBy(asc(nodeRegistry.createdAt));
@@ -72,7 +76,7 @@ export class LabRegistryService {
   }
 }
 
-function toEntry(row: NodeRegistryRow, admittedBy: string | null = null): NodeRegistryEntry {
+function toEntry(row: NodeRegistryShown, admittedBy: string | null = null): NodeRegistryEntry {
   return {
     serial: row.serial,
     eui64: Buffer.from(row.eui64).toString('hex'),

@@ -79,7 +79,15 @@ export class DeviceDataService {
       .select({ eui64: nodeRegistry.eui64, gatewayId: gateways.id, gatewayCode: gateways.code })
       .from(devices)
       .innerJoin(nodeRegistry, eq(registryDeviceCode, devices.code))
-      .innerJoin(gateways, eq(gateways.id, nodeRegistry.admittedByGatewayId))
+      // Through the gateway its last report came by; before the first one,
+      // the gateway that admitted it.
+      .innerJoin(
+        gateways,
+        eq(
+          gateways.id,
+          sql`coalesce(${devices.servedByGatewayId}, ${nodeRegistry.admittedByGatewayId})`,
+        ),
+      )
       .where(eq(devices.id, deviceId))
       .limit(1);
     if (!row) throw new NotFoundException('no joined node with a gateway for this device');

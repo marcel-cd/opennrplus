@@ -455,6 +455,11 @@ message JoinNode {
     CHANGE_KEYS        = 6;  // took the network's MAC keys under
                              // key_index (its join, or a Parameter
                              // Update, plan 5.5)
+    CHANGE_RECORD      = 7;  // its join record moved on (an update it
+                             // answered): the cloud keeps the newest
+    CHANGE_NEED        = 8;  // this gateway serves the node and has no
+                             // record of its join: it asks the cloud for
+                             // it (answer: JoinCommand.record)
   }
   // How it was admitted (doc/architecture.org J2).
   enum How {
@@ -470,6 +475,12 @@ message JoinNode {
   uint32 hw_model   = 5;
   How    how        = 6;
   uint32 key_index  = 7;  // the newest Key Index the node holds (K2)
+  // The gateway's record of the node's join (plan 2.9): what a join server
+  // needs to send this node changes and new keys, as the join library
+  // exports it. With ADMITTED, REJOINED, KEYS, RECORD and SYNC. The cloud
+  // keeps it and gives it to the gateway that serves the node next; it
+  // does not read it.
+  bytes  join_record = 8;
 }
 
 // One decision of the join server (its join log, J3), on tb/<gw>/gw/join:

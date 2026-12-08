@@ -89,6 +89,46 @@ describe('MqttPublisherService — roster', () => {
   });
 });
 
+describe('MqttPublisherService — a node’s join record (plan 2.9)', () => {
+  const EUI = '02ce36fffee26999';
+  const joinRecord = new Uint8Array(96).fill(0x5a);
+  const publicKey = new Uint8Array(64).fill(0xab);
+
+  it('goes to the gateway on its join command topic, never retained', () => {
+    const { svc, sent } = publisher();
+    svc.publishNodeRecord('GW-02', {
+      eui64Hex: EUI,
+      joinRecord,
+      publicKey,
+      longRdId: 0x0102,
+      hwModel: 64,
+    });
+    expect(sent.map((m) => m.topic)).toEqual(['tb/GW-02/join/cmd']);
+    expect(sent[0]!.opts).toMatchObject({
+      retain: false,
+      properties: { contentType: 'application/x-protobuf' },
+    });
+    const record = sent[0]!.env.joinCommand!.record!;
+    expect(Buffer.from(record.eui64!).toString('hex')).toBe(EUI);
+    expect(Buffer.from(record.joinRecord!)).toEqual(Buffer.from(joinRecord));
+    expect(Buffer.from(record.publicKey!)).toEqual(Buffer.from(publicKey));
+    expect(record).toMatchObject({ longRdId: 0x0102, hwModel: 64 });
+    expect(record.none ?? false).toBe(false);
+    // Not a joining command: nothing opens or closes.
+    expect(sent[0]!.env.joinCommand!.openS ?? 0).toBe(0);
+  });
+
+  it('says that the cloud has none, with the EUI-64 only', () => {
+    const { svc, sent } = publisher();
+    svc.publishNodeRecord('GW-02', { eui64Hex: EUI, none: true });
+    const record = sent[0]!.env.joinCommand!.record!;
+    expect(record.none).toBe(true);
+    expect(Buffer.from(record.eui64!).toString('hex')).toBe(EUI);
+    expect(record.joinRecord?.length ?? 0).toBe(0);
+    expect(sent[0]!.opts.retain).toBe(false);
+  });
+});
+
 describe('MqttPublisherService — a gateway that is gone', () => {
   it('clears what the cloud left retained for it', () => {
     const sent: Array<{ topic: string; octets: number; retain?: boolean }> = [];

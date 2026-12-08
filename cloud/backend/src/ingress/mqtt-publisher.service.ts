@@ -16,6 +16,22 @@ const ROSTER_STATE: Record<DeviceRosterState, onrp.cloud.DeviceRosterEntry.State
 };
 
 /**
+ * A node's join record for the gateway that asked for it (plan 2.9), or
+ * word that the cloud has none.
+ */
+export type NodeRecordDownlink =
+  | { eui64Hex: string; none: true }
+  | {
+      eui64Hex: string;
+      /** As a gateway reported it; the cloud does not read it. */
+      joinRecord: Uint8Array;
+      /** P-256 x || y (K1); null: the registry has none. */
+      publicKey: Uint8Array | null;
+      longRdId: number;
+      hwModel: number;
+    };
+
+/**
  * Downlink publisher, on its own MQTT client so a backpressured uplink
  * subscriber can't delay downlinks. Every payload is a
  * `onrp.cloud.DownlinkEnvelope` (`_001` wire).
@@ -109,6 +125,27 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
    */
   publishJoinCommand(gatewayCode: string, openS: number): void {
     this.publishProto(topics.joinCommand(gatewayCode), { joinCommand: { openS } });
+  }
+
+  /**
+   * The answer to a gateway that serves a node without the record of its join
+   * (JoinNode CHANGE_NEED, plan 2.9), beside the joining command on `tb/<gw>/join/cmd`.
+   * Not retained: the record is a secret and must not stay at the broker; a gateway
+   * that missed it asks again.
+   */
+  publishNodeRecord(gatewayCode: string, r: NodeRecordDownlink): void {
+    const eui64 = hexToBytes(r.eui64Hex);
+    const record: onrp.cloud.INodeRecord =
+      'none' in r
+        ? { eui64, none: true }
+        : {
+            eui64,
+            joinRecord: r.joinRecord,
+            ...(r.publicKey ? { publicKey: r.publicKey } : {}),
+            longRdId: r.longRdId,
+            hwModel: r.hwModel,
+          };
+    this.publishProto(topics.joinCommand(gatewayCode), { joinCommand: { record } });
   }
 
   /**

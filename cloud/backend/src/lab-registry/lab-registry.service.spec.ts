@@ -82,6 +82,37 @@ describe('LabRegistryService.register', () => {
     expect(out).not.toHaveProperty('pskJrc');
   });
 
+  it('never answers with the record of a node’s join (plan 2.9)', async () => {
+    const record = Buffer.alloc(96, 0x5a);
+    const withRecord = { ...ROW, joinRecord: record, joinRecordGateway: 'GW-01' };
+    const leaked = (out: unknown) =>
+      JSON.stringify(out).includes(record.toString('hex')) ||
+      JSON.stringify(out).includes(record.toString('base64')) ||
+      JSON.stringify(out).includes('joinRecord');
+
+    // Registered: the columns asked back from the database leave it out.
+    const db = stubDb({ ok: [withRecord] });
+    const svc = new LabRegistryService(db, realtime, roster);
+    expect(leaked(await svc.register(SAMPLE_INPUT))).toBe(false);
+    const values = (db.insert as unknown as ReturnType<typeof vi.fn>).mock.results[0]?.value
+      .values as ReturnType<typeof vi.fn>;
+    const returning = values.mock.results[0]?.value.returning as ReturnType<typeof vi.fn>;
+    expect(returning.mock.calls[0]?.[0]).toHaveProperty('publicKey');
+    expect(returning.mock.calls[0]?.[0]).not.toHaveProperty('joinRecord');
+
+    // Listed: not selected, and were it there, not passed on.
+    const orderBy = vi.fn(async () => [{ row: withRecord, gateway: 'GW-01' }]);
+    const select = vi.fn((_columns: { row: object }) => ({
+      from: () => ({ leftJoin: () => ({ orderBy }) }),
+    }));
+    const list = await new LabRegistryService({ select } as unknown as Db, realtime, roster).list();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ eui64: '0102030405060708', admittedBy: 'GW-01' });
+    expect(leaked(list)).toBe(false);
+    expect(select.mock.calls[0]?.[0].row).toHaveProperty('publicKey');
+    expect(select.mock.calls[0]?.[0].row).not.toHaveProperty('joinRecord');
+  });
+
   it('refuses a key that is not a point on P-256', async () => {
     const svc = new LabRegistryService(stubDb({ ok: [ROW] }), realtime, roster);
     const bad = `${PK.slice(0, 126)}${PK.endsWith('72') ? '73' : '72'}`;

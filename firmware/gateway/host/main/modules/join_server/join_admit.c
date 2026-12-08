@@ -18,7 +18,9 @@
  *     it asks again after join.retry_after_s; reported to the cloud with
  *     its key once per join, the operator approves it there;
  *   - unknown otherwise: refused ("joining closed").
- * Each decision goes to the log (J3) and, as a node, to the cloud.
+ * Each decision goes to the log (J3) and, as a node, to the cloud — an
+ * admission once the record of the join is stored, so its report carries
+ * it (join_joined.c, plan 2.9).
  */
 
 #include <string.h>
@@ -110,7 +112,7 @@ static void again(const struct onrp_jrc_node *node, const uint8_t fp[], join_reg
 	join_eui64_str(node->eui64, eui);
 	ESP_LOGI(TAG, "%s joins again, Long RD ID 0x%04x", eui, (unsigned int)e->long_rd_id);
 	ok(resp, e, net);
-	join_report_node(JOIN_REPORT_REJOINED, e);
+	join_update_admitted(JOIN_REPORT_REJOINED);
 }
 
 /* A new node in the registry. */
@@ -120,7 +122,7 @@ static void admit_new(const struct onrp_jrc_node *node, const uint8_t fp[], join
 	join_registry_entry_t e;
 	char eui[17];
 
-	if (join_registry_add(node->eui64, node->x, node->y, node->hw_model, how, &e) != ESP_OK) {
+	if (join_registry_add(node->eui64, node->x, node->y, node->hw_model, how, 0, &e) != ESP_OK) {
 		refuse(resp, node->eui64, JOIN_WHY_FULL);
 		return;
 	}
@@ -130,7 +132,7 @@ static void admit_new(const struct onrp_jrc_node *node, const uint8_t fp[], join
 		 eui, HOW[how], (unsigned int)e.long_rd_id, (unsigned int)e.hw_model, fp[0], fp[1],
 		 fp[2], fp[3]);
 	ok(resp, &e, net);
-	join_report_node(JOIN_REPORT_ADMITTED, &e);
+	join_update_admitted(JOIN_REPORT_ADMITTED);
 }
 
 /* Known or approved by the cloud (plan 3.4d1). */

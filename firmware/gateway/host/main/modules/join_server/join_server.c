@@ -184,7 +184,9 @@ static void task(void *arg)
 		if (atomic_exchange(&s_forget, false)) {
 			join_forget_network();
 		}
-		if (got) {
+		if (got && it.kind == JOIN_ITEM_RECORD) {
+			join_import(&it); /* a member's join record from the cloud (2.9) */
+		} else if (got) {
 			handle(&it);
 		}
 		join_window_tick();
@@ -194,7 +196,12 @@ static void task(void *arg)
 
 bool join_server_queue(const item_t *it)
 {
-	return s_q != NULL && xQueueSend(s_q, it, 0) == pdTRUE;
+	return join_server_queue_wait(it, 0);
+}
+
+bool join_server_queue_wait(const item_t *it, uint32_t wait_ms)
+{
+	return s_q != NULL && xQueueSend(s_q, it, pdMS_TO_TICKS(wait_ms)) == pdTRUE;
 }
 
 void join_server_post(uint8_t kind)
@@ -273,6 +280,7 @@ esp_err_t join_server_init(void)
 	}
 	join_events_init();
 	join_cmd_init();
+	join_need_start();
 	err = join_button_init();
 	if (err != ESP_OK) {
 		ESP_LOGW(TAG, "the join button is not available: %s", esp_err_to_name(err));

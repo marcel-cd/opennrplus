@@ -131,6 +131,10 @@ export const GatewayAuditEvent = z.enum([
   // The operator registered a node's public key (plan 6.3c, J2 Known):
   // `detail.serial`, `detail.eui64`.
   'node_registered',
+  // A node's join record went to another gateway than the one that held it
+  // (plan 2.9): `detail.eui64`, `detail.from` (null: its holder is gone),
+  // `detail.to`. Never the record.
+  'node_record_given',
 ]);
 export type GatewayAuditEvent = z.infer<typeof GatewayAuditEvent>;
 

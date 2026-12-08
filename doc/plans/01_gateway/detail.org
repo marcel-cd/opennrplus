@@ -140,11 +140,33 @@ and the host's join server each did that for themselves.
     it runs without the entries.
 - Result :: 2026-12-07, bench (link version 11): the radio started its
   network with the host's complete configuration (117 octets); the
-  settings report names the host's initial values.
+  settings report names the host's initial values. A cluster beacon period
+  of 1500 ms set in the cloud ran on the radio at once, without a restart.
+- Open :: a node still applies the network's changes over its own build's
+  initial values; which nodes get them at all: 2.9.
+
+*** 2.9 Members the join server has no record of
+The join server sends a changed configuration and new keys only to the
+nodes in its own registry, over the OSCORE context of their join. A gateway
+that was removed and added again, or one a node moved to, has no record of
+that node.
+
+- Done when :: every member at a gateway gets the network's changes and new
+  keys, whichever gateway admitted it.
+- Decided (2026-12-07) ::
+  - The record travels through the cloud (J3): the admitting gateway
+    reports it; a gateway that serves a node without its record asks the
+    cloud for it. Nodes do not change and do not join again: with several
+    gateways a move must cost a node nothing.
+  - Only the gateway that serves a node uses its record; each gateway
+    numbers its messages in its own range (its Long RD ID block).
+  - The cloud keeps the record without reading it and never shows it.
 - Open ::
-  - A change from the cloud, on the bench.
-  - A node still applies the network's changes over its own build's
-    initial values.
+  - Seen 2026-12-07: after the gateway was removed and added again, a
+    beacon period changed in the cloud reached its radio but neither node.
+  - The cloud then holds one more secret per node: with it and recorded
+    radio traffic, older MAC keys could be recovered from a stolen
+    database.
 
 ** 3 Cloud: single-operator cloud
 *** 3.1 Strip

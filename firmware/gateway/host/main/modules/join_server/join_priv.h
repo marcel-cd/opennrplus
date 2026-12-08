@@ -74,8 +74,20 @@ enum {
 	JOIN_ITEM_NETWORK,
 	JOIN_ITEM_ROSTER,
 	JOIN_ITEM_UPDATE, /* new MAC keys or settings in the NetworkConfig (5.5, 4.5d-3) */
-	JOIN_ITEM_LAST = JOIN_ITEM_UPDATE
+	JOIN_ITEM_LAST = JOIN_ITEM_UPDATE,
+	/* With data, so never posted by its kind alone: */
+	JOIN_ITEM_RECORD /* a member's join record from the cloud (2.9): join_record_t */
 };
+/* What a JOIN_ITEM_RECORD carries (the node's EUI-64 is the item's): the
+ * cloud's NodeRecord. */
+typedef struct {
+	uint32_t long_rd_id;
+	uint16_t hw_model;
+	bool none; /* the cloud has no record of this node */
+	uint8_t rec_len;
+	uint8_t public_key[64]; /* P-256 x || y */
+	uint8_t rec[ONRP_MEMBER_RECORD_MAX];
+} join_record_t;
 /* One item of the join task's queue: a pledge's message names the
  * pledge (eui64); relayed, the router it came through (via, plan 4.5d-2). */
 typedef struct {
@@ -84,10 +96,16 @@ typedef struct {
 	bool relayed;
 	uint8_t via[8];
 	uint16_t len;
-	uint8_t data[ONRP_COJP_MSG_MAX];
+	union {
+		uint8_t data[ONRP_COJP_MSG_MAX]; /* a pledge's message */
+		join_record_t record;            /* JOIN_ITEM_RECORD */
+	};
 } item_t;
+_Static_assert(sizeof(join_record_t) <= ONRP_COJP_MSG_MAX, "an item is no larger for it");
 /* Into the join task's queue; false: full (the pledge repeats). */
 bool join_server_queue(const item_t *it);
+/* The same, waiting up to wait_ms for room (not the SLIP receive task). */
+bool join_server_queue_wait(const item_t *it, uint32_t wait_ms);
 
 /* The radio's frames (join_frames.c): a pledge's message in (`M` on the
  * CoJP endpoint, or relayed by a router on the relay endpoint), a child
@@ -129,10 +147,18 @@ void join_cmd_init(void);
  * MAC configuration from net_config_cfg() (rule C2: worked out in one
  * place, modules/net_config/net_config_cfg.c), never by itself. */
 
-/* Each node's OSCORE context of its join and what it has (join_osc.c,
- * plan 5.5, 4.5d-3): the pair it holds, the one it seals with, the
- * configuration version it runs (struct onrp_member_state). */
+/* Each node's join record (join_osc.c, plan 5.5, 4.5d-3, 2.9): the
+ * OSCORE context of its join and what it has — the pair it holds, the
+ * one it seals with, the configuration version it runs (struct
+ * onrp_member_state). The context's sequence number is the gateways'
+ * (join_ssn.h). Any task. */
 esp_err_t join_osc_init(void);
+/* The number of this gateway's Long RD ID block (the NetworkConfig's);
+ * 0: none. */
+uint8_t join_block(void);
+/* The record as it travels (<onrp/join/member.h>) into out: its length,
+ * 0 if the node has none. Never into a log. */
+size_t join_osc_export(uint32_t long_rd_id, uint8_t *out, size_t cap);
 esp_err_t join_osc_put(uint32_t long_rd_id, const struct onrp_oscore *o,
 		       const struct onrp_member_state *st);
 esp_err_t join_osc_take(uint32_t long_rd_id, struct onrp_oscore *o,
@@ -144,17 +170,60 @@ void join_osc_remove(uint32_t long_rd_id);
 void join_osc_clear(void);
 
 /* The updates to the members (join_update.c, plan 5.5, 4.5d-3), on the
- * join task: the jrc's joined() callback; new keys or settings (scan
- * now); the time to the next scan (0: none) and the scan; a member's
- * answer (true: it was one). */
+ * join task: the jrc's joined() callback (join_joined.c); new keys or
+ * settings (scan now); the time to the next scan (0: none) and the scan;
+ * a member's answer (true: it was one). */
 void join_update_on_joined(void *user, const struct onrp_jrc_node *node,
 			   const struct onrp_oscore *osc);
+/* join_admit.c took the node of the join under way: admitted, or again
+ * (JOIN_REPORT_ADMITTED / _REJOINED). The joined() callback that follows
+ * reports it, once the join's record is stored: with it (plan 2.9). */
+void join_update_admitted(uint8_t change);
 void join_update_kick(void);
+/* One retry period from now (a node joined: after its association). */
+void join_update_kick_later(void);
+/* Now, asked for by any task: the broker's session is there, a member
+ * that gave up its place is heard again. */
+void join_update_request(void);
+/* The update under way to this node is given up: its record changed. */
+void join_update_drop(const uint8_t eui64[8]);
 /* No update under way and none due: the members are gone. */
 void join_update_clear(void);
 uint32_t join_update_wait_ms(void);
 void join_update_tick(void);
 bool join_update_on_uplink(const uint8_t eui64[8], const uint8_t *data, size_t len);
+/* One member's Parameter Update as a `D` frame (join_update_send.c): what
+ * the plan says, with the network's newest pair and its MAC
+ * configuration (cfg), over the node's record under this gateway's next
+ * sequence number; bind for the answer. false: not sent. */
+bool join_update_send(const join_registry_entry_t *e, const struct onrp_member_plan *p,
+		      const uint8_t cipher[16], const uint8_t integrity[16], const uint8_t *cfg,
+		      size_t cfg_len, struct onrp_oscore_bind *bind);
+
+/* Asking the cloud for a member's join record (join_need.c, plan 2.9;
+ * the rule: join_ask.h). The join task tells it what it sees: a node of
+ * the registry without a record (asked about when it is heard next), an
+ * update that stayed unanswered, the cloud's word that it has none, that
+ * the cloud gave a node's record, and that a node's record works (it
+ * joined here, it answered an update) or the node is gone. Any task. */
+void join_need_start(void); /* the join server is up: members' messages count */
+void join_need_lacks(const uint8_t eui64[8]);
+void join_need_unanswered(const uint8_t eui64[8], uint32_t long_rd_id);
+/* It left its updates unanswered: none for it until it is heard again. */
+bool join_need_waits(const uint8_t eui64[8]);
+void join_need_none(const uint8_t eui64[8]);
+void join_need_given(const uint8_t eui64[8]);
+void join_need_done(const uint8_t eui64[8]);
+/* Nothing noted of any node (the cloud is forgotten). */
+void join_need_clear(void);
+/* The joined node of the cloud's roster with this EUI-64: its Long RD ID
+ * (not 0); false: not listed as joined. */
+bool join_need_roster_id(const uint8_t eui64[8], uint32_t *long_rd_id);
+
+/* A member's join record from the cloud (join_import.c, plan 2.9), on the
+ * join task: into the registry and the node's record, then the update
+ * scan. The item is wiped. */
+void join_import(item_t *it);
 
 /* "1285…f2b2"-style hex of an EUI-64, 17 chars with the NUL. */
 void join_eui64_str(const uint8_t eui64[8], char out[17]);

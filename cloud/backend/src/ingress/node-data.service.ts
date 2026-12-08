@@ -54,6 +54,7 @@ export class NodeDataService {
       .update(devices)
       .set({
         lastSeenAt: now,
+        servedByGatewayId: gatewayId,
         reportedAt: r.ts,
         ...(r.batteryMv != null ? { battery: batteryPercentFromMv(r.batteryMv) } : {}),
         updatedAt: now,

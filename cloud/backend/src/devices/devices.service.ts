@@ -11,6 +11,7 @@ import { nodeRegistry } from '../db/schema/node-registry.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { MqttIngressService } from '../ingress/mqtt-ingress.service.js';
 import { RekeyService } from '../network/rekey.service.js';
+import { NO_JOIN_RECORD } from '../nodes/join-record.rules.js';
 import { registryDeviceCode } from '../nodes/registry-code.js';
 import { RosterService } from '../nodes/roster.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
@@ -56,10 +57,10 @@ export class DevicesService {
   /**
    * "Delete device": release the node from the network. Its registry row
    * goes back to unclaimed (a rejoin needs a decision again), its Long RD
-   * ID is retired, and the roster without it goes to the gateways. The
-   * devices row stays for its telemetry. A joined node took the network's
-   * MAC keys: they change (K2, plan 5.5), and it loses the network at the
-   * switch.
+   * ID is retired, the record of its join deleted (plan 2.9), and the
+   * roster without it goes to the gateways. The devices row stays for its
+   * telemetry. A joined node took the network's MAC keys: they change (K2,
+   * plan 5.5), and it loses the network at the switch.
    */
   async remove(id: string, actorUserId: string): Promise<void> {
     const device = await this.requireRow(id);
@@ -92,6 +93,8 @@ export class DevicesService {
           blockedReason: null,
           // Retired, never handed out again; a rejoin gets a new one.
           longRdId: null,
+          // The record of its join goes with it (plan 2.9): a rejoin makes a new one.
+          ...NO_JOIN_RECORD,
           claimStateChangedAt: now,
           updatedAt: now,
         })

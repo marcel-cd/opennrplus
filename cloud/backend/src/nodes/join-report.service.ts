@@ -10,6 +10,8 @@ import { devices } from '../db/schema/devices.js';
 import { joinLog } from '../db/schema/join-log.js';
 import { type NodeRegistryRow, nodeRegistry } from '../db/schema/node-registry.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
+import { NO_JOIN_RECORD } from './join-record.rules.js';
+import { JoinRecordService } from './join-record.service.js';
 import { deviceCodeOf } from './registry-code.js';
 import { RosterService } from './roster.service.js';
 
@@ -30,7 +32,8 @@ export interface JoinNodeOutcome {
  * released or blocked here stays so (the gateways drop it, plan 3.4d1). A
  * node that asked while joining was open for the operator waits as
  * `pending_admin` with the key it asked with (plan 3.4d2). Each join log
- * entry is kept once.
+ * entry is kept once. The record of a joined node's join that a report
+ * carries, and a gateway's question for one: JoinRecordService (plan 2.9).
  */
 @Injectable()
 export class JoinReportService {
@@ -40,6 +43,7 @@ export class JoinReportService {
     @Inject(DB) private readonly db: Db,
     @Inject(RosterService) private readonly roster: RosterService,
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
+    @Inject(JoinRecordService) private readonly records: JoinRecordService,
   ) {}
 
   async onNode(
@@ -53,15 +57,22 @@ export class JoinReportService {
       .from(nodeRegistry)
       .where(eq(nodeRegistry.eui64, eui64))
       .limit(1);
-    if (n.change === 'keys') {
-      return this.keys(n, eui64, row);
+    if (n.change === 'need') {
+      await this.records.need({ id: gatewayId, code: gatewayCode }, n, row);
+      return { changed: false, released: false };
+    }
+    if (n.change === 'keys' || n.change === 'record') {
+      if (n.change === 'keys') await this.keys(n, eui64, row);
+      // The record of a joined node only: one released here has none.
+      if (row?.claimState === 'committed') await this.records.reported(gatewayCode, n, row);
+      return { changed: false, released: false };
     }
     const outcome =
       n.change === 'removed'
         ? await this.removed(row)
         : n.change === 'pending'
           ? await this.pending(n, eui64, row)
-          : await this.admitted(gatewayId, n, eui64, row);
+          : await this.admitted(gatewayId, gatewayCode, n, eui64, row);
     if (outcome.changed) {
       this.log.log(`gateway ${gatewayCode}: node ${n.eui64Hex} ${n.change}`);
       this.realtime.publishCacheInvalidate(['registered-nodes']);
@@ -76,7 +87,7 @@ export class JoinReportService {
     n: JoinNodeUplink,
     eui64: Buffer,
     row: NodeRegistryRow | undefined,
-  ): Promise<JoinNodeOutcome> {
+  ): Promise<void> {
     const code = deviceCodeOf({ serial: row?.serial ?? null, eui64 });
     const updated = await this.db
       .update(devices)
@@ -87,7 +98,6 @@ export class JoinReportService {
       this.log.log(`node ${n.eui64Hex}: holds the MAC keys under Key Index ${n.keyIndex}`);
       this.realtime.publishCacheInvalidate(['devices']);
     }
-    return { changed: false, released: false };
   }
 
   async onLog(gatewayId: string, l: JoinLogUplink): Promise<void> {
@@ -110,6 +120,7 @@ export class JoinReportService {
 
   private async admitted(
     gatewayId: string,
+    gatewayCode: string,
     n: JoinNodeUplink,
     eui64: Buffer,
     row: NodeRegistryRow | undefined,
@@ -158,6 +169,9 @@ export class JoinReportService {
           set: { releasedAt: null, updatedAt: now },
         });
     });
+    // After the registry, in a statement of its own: the record is no
+    // parameter of the one above, whose failure is logged with them.
+    await this.records.reported(gatewayCode, n, row);
     return { changed: !unchanged, released: false };
   }
 
@@ -224,6 +238,7 @@ export class JoinReportService {
           claimState: 'unclaimed',
           adminApproved: false,
           longRdId: null,
+          ...NO_JOIN_RECORD,
           claimStateChangedAt: now,
           updatedAt: now,
         })

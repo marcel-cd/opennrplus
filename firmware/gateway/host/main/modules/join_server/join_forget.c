@@ -7,8 +7,10 @@
  *   - joining closed, both windows (the radio gets `!J` 0);
  *   - the pledges in the middle of a join;
  *   - the nodes it admitted: their records with their public keys and
- *     Long RD IDs, the OSCORE contexts of their joins, the updates under
- *     way to them, and their entries in the radio's fleet table;
+ *     Long RD IDs, the records of their joins (also the ones that came
+ *     from the cloud, plan 2.9), the updates under way to them, what was
+ *     asked of the cloud about them, and their entries in the radio's
+ *     fleet table;
  *   - which of them the cloud's roster listed;
  *   - the log's entries: they name that network's nodes.
  * The gateway's own join key stays (join_key.c): it is not a cloud's.
@@ -45,6 +47,7 @@ void join_forget_network(void)
 	join_registry_clear();
 	join_osc_clear();
 	join_update_clear();
+	join_need_clear();
 	join_roster_clear();
 	join_log_clear(); /* last: closing a window wrote to it */
 	ESP_LOGW(TAG, "the cloud is forgotten: joining closed, %u node(s) and their keys erased",

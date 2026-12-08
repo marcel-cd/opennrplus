@@ -1,0 +1,2 @@
+ALTER TABLE "devices" ADD COLUMN "served_by_gateway_id" uuid;--> statement-breakpoint
+ALTER TABLE "devices" ADD CONSTRAINT "devices_served_by_gateway_id_gateways_id_fk" FOREIGN KEY ("served_by_gateway_id") REFERENCES "public"."gateways"("id") ON DELETE set null ON UPDATE no action;

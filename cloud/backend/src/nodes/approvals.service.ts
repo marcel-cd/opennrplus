@@ -5,9 +5,14 @@ import { Inject, Injectable } from '@nestjs/common';
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
-import { type NodeRegistryRow, nodeRegistry } from '../db/schema/node-registry.js';
+import {
+  type NodeRegistryShown,
+  nodeRegistry,
+  nodeRegistryShown,
+} from '../db/schema/node-registry.js';
 import { RekeyService } from '../network/rekey.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
+import { NO_JOIN_RECORD } from './join-record.rules.js';
 import { RosterService } from './roster.service.js';
 
 /**
@@ -27,9 +32,9 @@ export class ApprovalsService {
   ) {}
 
   /** Nodes needing the operator: `pending_admin` to act on, `blocked` to look into. */
-  async listPending(): Promise<NodeRegistryRow[]> {
+  async listPending(): Promise<NodeRegistryShown[]> {
     return this.db
-      .select()
+      .select(nodeRegistryShown)
       .from(nodeRegistry)
       .where(sql`${nodeRegistry.claimState} IN ('pending_admin','blocked')`)
       .orderBy(sql`${nodeRegistry.claimStateChangedAt} DESC`);
@@ -38,7 +43,7 @@ export class ApprovalsService {
   async approve(
     eui64: Uint8Array,
   ): Promise<
-    { ok: true; row: NodeRegistryRow } | { ok: false; reason: 'not_found' | 'wrong_state' }
+    { ok: true; row: NodeRegistryShown } | { ok: false; reason: 'not_found' | 'wrong_state' }
   > {
     const row = await this.read(eui64);
     if (!row) return { ok: false, reason: 'not_found' };
@@ -54,7 +59,7 @@ export class ApprovalsService {
   async reject(
     eui64: Uint8Array,
     reason: string,
-  ): Promise<{ ok: true; row: NodeRegistryRow } | { ok: false; reason: 'not_found' }> {
+  ): Promise<{ ok: true; row: NodeRegistryShown } | { ok: false; reason: 'not_found' }> {
     const row = await this.read(eui64);
     if (!row) return { ok: false, reason: 'not_found' };
     const now = new Date();
@@ -64,6 +69,8 @@ export class ApprovalsService {
         claimState: 'blocked',
         claimStateChangedAt: now,
         blockedReason: reason,
+        // Out of the network: the record of its join is of no use (plan 2.9).
+        ...NO_JOIN_RECORD,
         updatedAt: now,
       })
       .where(eq(nodeRegistry.eui64, Buffer.from(eui64)));
@@ -78,9 +85,9 @@ export class ApprovalsService {
     return { ok: true, row: { ...row, claimState: 'blocked', blockedReason: reason } };
   }
 
-  private async read(eui64: Uint8Array): Promise<NodeRegistryRow | null> {
+  private async read(eui64: Uint8Array): Promise<NodeRegistryShown | null> {
     const [row] = await this.db
-      .select()
+      .select(nodeRegistryShown)
       .from(nodeRegistry)
       .where(eq(nodeRegistry.eui64, Buffer.from(eui64)))
       .limit(1);

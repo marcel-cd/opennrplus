@@ -10,6 +10,8 @@
 #   t_check    cloud/hello_check.c with hello_where.c
 #   t_round    cloud/hello_where.c
 #   t_builtin  the two in a build with a built-in cloud
+#   t_ssn      modules/join_server/join_ssn.c
+#   t_ask      modules/join_server/join_ask.c
 #   t_pin      cloud/enrol_pin.c with keystore/keystore_fp.c. Also needs
 #              the host build (its generated protobuf header), openssl
 #              (the certificates are made here at every run: none is kept
@@ -22,6 +24,10 @@
 #              nanopb and the settings it was built with (sdkconfig.h).
 #              Skipped with one line where that is missing.
 #   t_initial  modules/gw_settings/gw_settings_mac.c, the same way.
+#   t_osc      modules/join_server/join_osc.c with join_ssn.c and the join
+#              library's record (firmware/join/src/member/member_record.c).
+#              Also needs the host build: the join server's headers take
+#              the generated protobuf header.
 #
 # Built into test/build/ (ignored by git), never into the sources.
 # TEST_LOG=1 shows what the tested code logs. Exit code 1 if a test
@@ -72,6 +78,8 @@ HELLO="$HELLO ../main/cloud/cloud_url.c ../main/bus/events.c"
 	t t_check t_check.c $HELLO
 	t t_round t_round.c $HELLO
 	t t_builtin '-DCONFIG_ONRP_CLOUD_URL="cloud.example"' t_builtin.c $HELLO
+	t t_ssn t_ssn.c ../main/modules/join_server/join_ssn.c
+	t t_ask t_ask.c ../main/modules/join_server/join_ask.c
 }
 
 # ---- t_pin -------------------------------------------------------------
@@ -237,6 +245,7 @@ fi
 # ---- t_cfg, t_initial --------------------------------------------------
 
 STACK=../../../stack
+JOIN=../../../join
 SDKCONFIG=../build/config/sdkconfig.h
 NANOPB_SRC=${NANOPB%/*}/src # next to its headers
 # The MAC configuration as the host compiles it (main/CMakeLists.txt).
@@ -248,6 +257,7 @@ MAC_CFG="$MAC_CFG $NANOPB_SRC/pb_common.c $NANOPB_SRC/pb_encode.c $NANOPB_SRC/pb
 if [ ! -f "$PB/mac-config_001.pb.c" ] || [ -z "$NANOPB" ] || [ ! -f "$SDKCONFIG" ]; then
 	skip t_cfg "the host is not built (make host-build): no generated protobuf code"
 	skip t_initial "the host is not built (make host-build): no generated protobuf code"
+	skip t_osc "the host is not built (make host-build): no generated protobuf header"
 else
 	# shellcheck disable=SC2086
 	{
@@ -255,6 +265,9 @@ else
 			../main/modules/net_config/net_config_cfg.c $MAC_CFG
 		t t_initial -include "$SDKCONFIG" "-I$STACK/include" "-I$PB" "-I$NANOPB" \
 			t_initial.c ../main/modules/gw_settings/gw_settings_mac.c $MAC_CFG
+		t t_osc "-I$STACK/include" "-I$JOIN/include" "-I$PB" "-I$NANOPB" t_osc.c \
+			../main/modules/join_server/join_osc.c \
+			../main/modules/join_server/join_ssn.c $JOIN/src/member/member_record.c
 	}
 fi
 

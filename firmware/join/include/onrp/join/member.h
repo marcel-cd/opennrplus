@@ -86,4 +86,37 @@ bool onrp_member_plan(const struct onrp_member_net *net, const struct onrp_membe
 void onrp_member_planned(const struct onrp_member_net *net, const struct onrp_member_plan *p,
 			 struct onrp_member_state *st);
 
+/*
+ * A member's join record as octets (plan 2.9): what a join server needs to
+ * send this member changes — the OSCORE context of its join (RFC 8613 3.1:
+ * the keys, the Common IV, the IDs; 7.2.1 the Sender Sequence Number; 7.4
+ * the replay window) and what the member holds. The join server that has
+ * it hands it on to the one that serves the member next. Format 1,
+ * ONRP_MEMBER_RECORD_LEN octets, integers little-endian, no padding:
+ *
+ *    0  format (1)
+ *    1  Sender Key (16)             17  Recipient Key (16)
+ *   33  Common IV (13)
+ *   46  Sender ID: length, 7 octets (zero after it)
+ *   54  Recipient ID: length, 7 octets
+ *   62  Sender Sequence Number, the next one (8)
+ *   70  replay window: the highest number taken (8), its bits (4),
+ *       whether any was taken (1)
+ *   83  Key Index it holds, 84 seals with (ONRP_MEMBER_NONE: unknown)
+ *   85  configuration version it runs (4)
+ *
+ * It holds the context's keys: never into a log.
+ */
+#define ONRP_MEMBER_RECORD_FORMAT 1U
+#define ONRP_MEMBER_RECORD_LEN    89U
+#define ONRP_MEMBER_RECORD_MAX    128U /* what its carriers take */
+
+/* Into out: its length, or -ENOBUFS, -EINVAL (an ID longer than a context has). */
+int onrp_member_record_export(const struct onrp_oscore *o, const struct onrp_member_state *st,
+			      uint8_t *out, size_t cap);
+/* 0; -ENOTSUP: another format; -EBADMSG: another length, or a value no
+ * context has. o and st are then zeroed. */
+int onrp_member_record_import(const uint8_t *in, size_t len, struct onrp_oscore *o,
+			      struct onrp_member_state *st);
+
 #endif /* ONRP_JOIN_MEMBER_H_ */

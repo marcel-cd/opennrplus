@@ -33,6 +33,11 @@ void join_server_handle_uplink(const uint8_t eui64[8], const uint8_t *payload, s
  * back through it. */
 void join_server_handle_relay(const uint8_t router[8], const uint8_t *payload, size_t len);
 
+/* A member's application message arrived (mesh_relay, SLIP receive task):
+ * the join server asks the cloud for the record of that node's join if it
+ * has none (plan 2.9, join_need.c). Quick: RAM only, never the network. */
+void join_server_heard(const uint8_t eui64[8]);
+
 /* Local admission (J2): joining open at this gateway for one node, for
  * `seconds` (0: join.window_s). Close: both windows. */
 void join_server_open(uint32_t seconds);

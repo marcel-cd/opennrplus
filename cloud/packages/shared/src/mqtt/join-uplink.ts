@@ -8,7 +8,16 @@
 
 import { onrp } from '../proto/generated/uplinks.js';
 
-export type JoinNodeChange = 'admitted' | 'rejoined' | 'removed' | 'sync' | 'pending' | 'keys';
+export type JoinNodeChange =
+  | 'admitted'
+  | 'rejoined'
+  | 'removed'
+  | 'sync'
+  | 'pending'
+  | 'keys'
+  // Plan 2.9: the node's join record moved on; the gateway has none and asks for it.
+  | 'record'
+  | 'need';
 export type JoinHow = 'local' | 'remote' | 'known';
 export type JoinLogEvent =
   | 'admitted'
@@ -31,6 +40,8 @@ export interface DecodedJoinNode {
   how?: JoinHow;
   /** The newest Key Index of the network's MAC keys the node holds (plan 5.5). */
   keyIndex: number;
+  /** The gateway's record of the node's join (plan 2.9), hex; the cloud does not read it. */
+  joinRecordHex?: string;
 }
 
 export interface DecodedJoinLog {
@@ -53,6 +64,8 @@ const CHANGES: Record<number, JoinNodeChange> = {
   [onrp.cloud.JoinNode.Change.CHANGE_SYNC]: 'sync',
   [onrp.cloud.JoinNode.Change.CHANGE_PENDING]: 'pending',
   [onrp.cloud.JoinNode.Change.CHANGE_KEYS]: 'keys',
+  [onrp.cloud.JoinNode.Change.CHANGE_RECORD]: 'record',
+  [onrp.cloud.JoinNode.Change.CHANGE_NEED]: 'need',
 };
 
 export const HOWS: Record<number, JoinHow> = {
@@ -83,6 +96,7 @@ export function decodeJoinNode(n: onrp.cloud.IJoinNode, ts: Date): DecodedJoinNo
   if (!change) throw new Error(`join_node.change ${n.change} unknown`);
   const how = HOWS[n.how ?? 0];
   const key = hex(n.publicKey);
+  const record = hex(n.joinRecord);
   return {
     ts,
     change,
@@ -92,6 +106,7 @@ export function decodeJoinNode(n: onrp.cloud.IJoinNode, ts: Date): DecodedJoinNo
     hwModel: n.hwModel ?? 0,
     ...(how ? { how } : {}),
     keyIndex: n.keyIndex ?? 0,
+    ...(record ? { joinRecordHex: record } : {}),
   };
 }
 

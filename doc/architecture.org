@@ -512,7 +512,13 @@ settings (A1, E1).
     IDs. A gateway without a cloud creates its network itself (standalone,
     Local only; admin later through a Bluetooth app on a gateway with the RAM
     for it). No offline coordination between gateways: several gateways in one
-    network need the cloud. Decided 2026-12-01.
+    network need the cloud. Decided 2026-12-01. *A member's join record is
+    shared through the cloud* (2026-12-07, plan 2.9): the gateway that
+    admitted a node reports the record of its join, and the gateway that
+    serves the node next gets it from the cloud; only that gateway uses it,
+    and each gateway numbers its messages to the node in a range of its
+    own. A node that moves to another gateway, or whose gateway was
+    replaced, does not join again.
   - /Spec basis/: RFC 9031 (the JRC's location is the network's choice)
   - /Why/: Open stack, unknown use cases: an installation must work without a
     backend, and one join server implementation serves both

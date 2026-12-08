@@ -17,7 +17,8 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 - [X] 2.5c Remote and Known at the gateway
 - [ ] 2.6 Standalone gateway: its own network without a cloud
 - [X] 2.7 Adding a gateway to a cloud (G1)
-- [-] 2.8 The host is the master of the network's configuration (C2)
+- [X] 2.8 The host is the master of the network's configuration (C2)
+- [-] 2.9 Members the join server has no record of: updates and new keys
 
 ** 3 Cloud: single-operator cloud
 - [X] 3.1 Strip =cloud/= to one operator

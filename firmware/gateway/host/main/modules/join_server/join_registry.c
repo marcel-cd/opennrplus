@@ -184,9 +184,10 @@ static esp_err_t store(unsigned int slot, const rec_t *r)
 }
 
 esp_err_t join_registry_add(const uint8_t eui64[8], const uint8_t x[32], const uint8_t y[32],
-			    uint16_t hw_model, join_how_t how, join_registry_entry_t *out)
+			    uint16_t hw_model, join_how_t how, uint32_t long_rd_id,
+			    join_registry_entry_t *out)
 {
-	rec_t r = {.ver = REC_VER, .hw_model = hw_model, .how = (uint8_t)how};
+	rec_t r = {.ver = REC_VER, .long_rd_id = long_rd_id, .hw_model = hw_model, .how = how};
 	esp_err_t err = ESP_ERR_NO_MEM;
 	int slot = -1;
 
@@ -197,13 +198,12 @@ esp_err_t join_registry_add(const uint8_t eui64[8], const uint8_t x[32], const u
 	for (unsigned int i = 0; slot < 0 && i < JOIN_REGISTRY_MAX; i++) {
 		slot = s_used[i] ? -1 : (int)i;
 	}
-	if (slot >= 0 && slot_of(eui64) < 0 && (r.long_rd_id = draw_id()) != 0U) {
-		err = store((unsigned int)slot, &r);
-		if (err == ESP_OK) {
-			entry_from(&r, &s_tab[slot]);
-			s_used[slot] = true;
-			*out = s_tab[slot];
-		}
+	/* Its Long RD ID: the one it has (its record came from the cloud), else drawn. */
+	if (slot >= 0 && slot_of(eui64) < 0 && (r.long_rd_id != 0U || (r.long_rd_id = draw_id())) &&
+	    (err = store((unsigned int)slot, &r)) == ESP_OK) {
+		entry_from(&r, &s_tab[slot]);
+		s_used[slot] = true;
+		*out = s_tab[slot];
 	}
 	xSemaphoreGive(s_lock);
 	return err;

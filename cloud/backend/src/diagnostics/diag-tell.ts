@@ -3,7 +3,7 @@
 
 import { Inject, Injectable } from '@nestjs/common';
 import { onrp } from '@opennrplus/shared/proto';
-import { eq, isNotNull } from 'drizzle-orm';
+import { eq, isNotNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { devices } from '../db/schema/devices.js';
@@ -96,7 +96,15 @@ export class DiagTell {
       .select({ id: devices.id, eui64: nodeRegistry.eui64, gatewayCode: gateways.code })
       .from(devices)
       .innerJoin(nodeRegistry, eq(registryDeviceCode, devices.code))
-      .innerJoin(gateways, eq(gateways.id, nodeRegistry.admittedByGatewayId));
+      // Through the gateway its last report came by; before the first one,
+      // the gateway that admitted it.
+      .innerJoin(
+        gateways,
+        eq(
+          gateways.id,
+          sql`coalesce(${devices.servedByGatewayId}, ${nodeRegistry.admittedByGatewayId})`,
+        ),
+      );
     return rows.map((r) => ({ ...r, eui64Hex: Buffer.from(r.eui64).toString('hex') }));
   }
 }

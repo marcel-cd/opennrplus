@@ -96,6 +96,17 @@ certificates from that one only (`enrol_pin.c`) until a person lets it go
 network clears it there (net_config, device_roster, join_server, mqtt).
 Native tests of that logic: `make host-test`.
 
+The join servers of a network share each member's join record through the
+cloud (plan 2.9, doc/gateway/join-server.org): the join server sends a
+member changes and new keys over the OSCORE context of its join, so every
+node report carries that record (`join_report.c`), and a gateway that hears
+a member it has no record of asks the cloud for it (`JoinNode` NEED →
+`JoinCommand.record`; `join_need.c`, `join_import.c`). Each gateway numbers
+its updates `(counter << 8) | block` (`join_ssn.c`); a gateway of a cloud
+sends none without a broker session; a node that answers none waits until
+it is heard again (`join_ask.c`). Never log a join record. Native tests:
+`make host-test` (`t_ssn`, `t_ask`; `t_osc` needs the host built).
+
 ## Hardware
 
 | Board | Notes |

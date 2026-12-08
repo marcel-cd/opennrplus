@@ -8,6 +8,11 @@
  * whole registry and log again after each broker connect, so what
  * happened offline arrives too (the cloud keeps each log entry once by
  * its seq). Without a broker nothing is sent; the next connect heals it.
+ *
+ * A node's report carries its join record when this gateway has one (plan
+ * 2.9): the cloud keeps it for the gateway that serves the node next,
+ * and gives it to one that asks (join_report_need; the answer comes as a
+ * JoinCommand, join_cmd.c). The record is a secret: never logged.
  */
 
 #pragma once
@@ -26,12 +31,17 @@ typedef enum {
 	JOIN_REPORT_REMOVED = 3,
 	JOIN_REPORT_SYNC = 4,
 	JOIN_REPORT_KEYS = 6, /* the Key Index it holds (plan 5.5) */
+	JOIN_REPORT_RECORD = 7, /* it answered an update: its record moved on (plan 2.9) */
 } join_report_change_t;
 
 /* Subscribes to BROKER_EVENT_CONNECTED for the sync. */
 esp_err_t join_report_init(void);
-/* A node (its public key from the registry, none once removed). Any task. */
+/* A node (its public key from the registry and its join record, neither
+ * once removed). Any task. */
 void join_report_node(join_report_change_t change, const join_registry_entry_t *e);
+/* This gateway serves the node and has no record of its join, or one
+ * that no longer works: the cloud is asked for it (CHANGE_NEED). Any task. */
+void join_report_need(const uint8_t eui64[8], uint32_t long_rd_id);
 /* An unknown node waits for the operator (plan 3.4d2): with the key it
  * proved in EDHOC. Any task. */
 void join_report_pending(const uint8_t eui64[8], const uint8_t x[32], const uint8_t y[32],

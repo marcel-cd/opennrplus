@@ -25,7 +25,8 @@ its own key, and an operator adds it in the UI.
 *** A gateway's board is replaced
 At Add (or with the pairing code) choose “It replaces …” and the gateway it
 stands in for. The record, its name and its nodes stay; the old board's
-certificate is revoked.
+certificate is revoked. The nodes do not join again: the new board gets
+what it needs to send them changes from the cloud.
 
 *** Not this one
 Ignore hides a found gateway for a day.
@@ -36,7 +37,8 @@ it off within seconds, and what was kept for it at the broker is deleted.
 The gateway asks the cloud, learns that it is no longer listed, forgets its
 certificate, its name and the network (its radio network stops) and waits:
 in the cloud's network it is back under “Found in your network” after about
-a minute.
+a minute. Added again, it asks the cloud for its nodes' join records (“After
+it was added”), so they do not join again.
 
 A removed gateway knew the network's keys. If the board is no longer
 trusted, change them (Network → Security).
@@ -93,6 +95,14 @@ it its certificate back at its next hello.
   and from then on takes a certificate from that CA only. Only a person at
   the gateway lets it go: Disconnect, or a pairing code typed on its setup
   page.
+- Its nodes' join records :: what a gateway needs to send a node changes
+  and new keys is the record of that node's join, which the cloud keeps
+  with the gateway that holds it (=doc/cloud/cojp.org=, “Join records”). A
+  gateway's release and a board's replacement clear the holder; the records
+  stay. The gateway added again, or the new board, has none of them: it
+  asks for each node it hears and gets its record. Every record that goes
+  to another gateway than the one that held it is in the audit log
+  (=node_record_given=: the node's EUI-64, from, to).
 
 ** At the gateway
 - Its button :: a short press opens joining for nodes, as before; held for

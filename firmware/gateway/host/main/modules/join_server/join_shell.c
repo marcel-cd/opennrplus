@@ -27,7 +27,7 @@
 #include "join_registry.h"
 #include "join_server.h"
 
-static const char *const HOW[] = {"?", "Local", "Remote", "Known"};
+static const char *const HOW[] = {"?", "Local", "Remote", "Known", "Cloud"};
 
 static bool parse_eui64(const char *s, uint8_t out[8])
 {
@@ -53,7 +53,7 @@ static bool print_node(const join_registry_entry_t *e, void *user)
 	(void)user;
 	join_eui64_str(e->eui64, eui);
 	printf("%s  Long RD ID 0x%04x  hw %u  %-6s key ", eui, (unsigned int)e->long_rd_id,
-	       (unsigned int)e->hw_model, e->how < 4U ? HOW[e->how] : "?");
+	       (unsigned int)e->hw_model, e->how < 5U ? HOW[e->how] : "?");
 	for (size_t i = 0; i < sizeof(e->fp); i++) {
 		printf("%02x", e->fp[i]);
 	}

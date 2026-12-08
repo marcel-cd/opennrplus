@@ -199,8 +199,25 @@ message MacKeyPair {
 // and approved nodes are admitted. Apart from the gateway's own Local
 // window (its button), which this neither opens nor closes.
 message JoinCommand {
-  // How long: seconds; 0 closes it; 0xFFFFFFFF until closed.
+  // How long: seconds; 0 closes it; 0xFFFFFFFF until closed. Not meant when
+  // `record` is set.
   uint32 open_s = 1;
+  // A node's join record for the gateway that asked for it (JoinNode
+  // CHANGE_NEED, plan 2.9). Never retained.
+  NodeRecord record = 2;
+}
+
+// What a join server needs to treat a member another gateway admitted as
+// its own: who it is, and the record of its join.
+message NodeRecord {
+  bytes  eui64       = 1;  // 8 bytes, big-endian
+  bytes  join_record = 2;  // as JoinNode.join_record
+  bytes  public_key  = 3;  // P-256 x || y, 64 bytes (K1)
+  uint32 long_rd_id  = 4;
+  uint32 hw_model    = 5;
+  // The cloud has no record of this node's join: the gateway cannot send
+  // it changes until it joins again.
+  bool   none        = 6;
 }
 
 // Cloud → gateway → leaf frame. Carries the verbatim mesh envelope

@@ -93,7 +93,9 @@ export type DeviceStatusUplink = z.infer<typeof DeviceStatusUplink>;
 // its registry, and one decision of its join log.
 export const JoinNodeUplink = z.object({
   ts: z.coerce.date(),
-  change: z.enum(['admitted', 'rejoined', 'removed', 'sync', 'pending', 'keys']),
+  // record, need (plan 2.9): the node's join record moved on; this gateway
+  // serves the node without one and asks for it.
+  change: z.enum(['admitted', 'rejoined', 'removed', 'sync', 'pending', 'keys', 'record', 'need']),
   eui64Hex: Eui64Hex,
   // P-256 x || y (K1); absent for a removal.
   publicKeyHex: z
@@ -105,6 +107,12 @@ export const JoinNodeUplink = z.object({
   how: JoinHow.optional(),
   // The newest Key Index of the MAC keys it holds (TS 103 636-4 6.4.3.1, plan 5.5).
   keyIndex: z.number().int().min(0).max(3).default(0),
+  // The gateway's record of the node's join (plan 2.9), at most 128 octets:
+  // kept and handed on, never read, shown or logged.
+  joinRecordHex: z
+    .string()
+    .regex(/^([0-9a-f]{2}){1,128}$/)
+    .optional(),
 });
 export type JoinNodeUplink = z.infer<typeof JoinNodeUplink>;
 

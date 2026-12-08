@@ -145,3 +145,8 @@ onrp.cloud.DeviceRosterEntry.hw_model      max_size:32
 onrp.cloud.DeviceRosterEntry.key_fp        max_size:16
 onrp.cloud.DeviceJoined.eui64              max_size:8 fixed_length:true
 onrp.cloud.DeviceJoined.serial             max_size:32
+
+# ── NodeRecord (plan 2.9) ─────────────────────────────────────────────
+onrp.cloud.NodeRecord.eui64                max_size:8 fixed_length:true
+onrp.cloud.NodeRecord.join_record          max_size:128
+onrp.cloud.NodeRecord.public_key           max_size:64 fixed_length:true

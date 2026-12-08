@@ -27,6 +27,7 @@ import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { type GatewayRequestRow, gatewayRequests } from '../db/schema/gateway-adding.js';
 import { type GatewayRow, gateways } from '../db/schema/gateways.js';
+import { clearRecordHolder } from '../nodes/join-record.holder.js';
 import { added, type HelloInput, type HelloResult } from './adding.hello.js';
 import {
   IGNORE_MS,
@@ -245,6 +246,7 @@ export class GatewayAddingService {
     let row: GatewayRow | undefined;
     if (old) {
       await this.revocations.revoke(old, 'replaced'); // the old board is out
+      await clearRecordHolder(this.db, old.code); // the new one asks for its nodes' join records
       // ... and its hello, should it still run, is not answered with the
       // new board's certificate: hidden for a day, then found like any other.
       await this.db

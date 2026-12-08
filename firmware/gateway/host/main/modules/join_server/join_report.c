@@ -25,10 +25,15 @@ static const char *TAG = "join_report";
 #define TOPIC "gw/join" /* below tb/<gw>/ */
 
 /* One envelope and buffer for every task, under the lock: the envelope's
- * union is too big for the callers' stacks. */
+ * union is too big for the callers' stacks. The largest report is a node
+ * with its key and its join record (plan 2.9); 64 octets for what stands
+ * around it (the time, the gateway's code, the tags). */
 static onrp_cloud_UplinkEnvelope s_env;
-static uint8_t s_buf[192];
+static uint8_t s_buf[onrp_cloud_JoinNode_size + 64];
 static SemaphoreHandle_t s_lock;
+
+_Static_assert(sizeof(((onrp_cloud_JoinNode *)0)->join_record.bytes) >= ONRP_MEMBER_RECORD_MAX,
+	       "JoinNode carries a whole join record");
 
 static void begin(pb_size_t tag)
 {
@@ -72,7 +77,10 @@ void join_report_node(join_report_change_t change, const join_registry_entry_t *
 	}
 	n->long_rd_id = e->long_rd_id;
 	n->hw_model = e->hw_model;
-	n->how = (onrp_cloud_JoinNode_How)e->how;
+	/* How this gateway admitted it; one that came with its record from
+	 * the cloud was admitted elsewhere: unspecified. */
+	n->how = e->how == JOIN_HOW_CLOUD ? onrp_cloud_JoinNode_How_HOW_UNSPECIFIED
+					  : (onrp_cloud_JoinNode_How)e->how;
 	if (change != JOIN_REPORT_REMOVED) {
 		struct onrp_member_state st;
 
@@ -80,7 +88,29 @@ void join_report_node(join_report_change_t change, const join_registry_entry_t *
 		n->key_index = join_osc_state(e->long_rd_id, &st) && st.hold != ONRP_MEMBER_NONE
 				       ? st.hold
 				       : 0U;
+		/* Its join record, if this gateway has one (plan 2.9): the cloud
+		 * keeps it for the gateway that serves the node next. */
+		n->join_record.size = (pb_size_t)join_osc_export(
+			e->long_rd_id, n->join_record.bytes, sizeof(n->join_record.bytes));
 	}
+	send();
+	memset(n, 0, sizeof(*n)); /* the record's keys */
+	memset(s_buf, 0, sizeof(s_buf));
+	xSemaphoreGive(s_lock);
+}
+
+void join_report_need(const uint8_t eui64[8], uint32_t long_rd_id)
+{
+	if (s_lock == NULL || !mqtt_is_connected()) {
+		return;
+	}
+	xSemaphoreTake(s_lock, portMAX_DELAY);
+	begin(onrp_cloud_UplinkEnvelope_join_node_tag);
+	onrp_cloud_JoinNode *n = &s_env.payload.join_node;
+
+	n->change = onrp_cloud_JoinNode_Change_CHANGE_NEED;
+	memcpy(n->eui64, eui64, sizeof(n->eui64));
+	n->long_rd_id = long_rd_id;
 	send();
 	xSemaphoreGive(s_lock);
 }

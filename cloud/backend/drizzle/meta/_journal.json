@@ -176,6 +176,20 @@
       "when": 1796670149896,
       "tag": "0024_gateway_lan_address",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796673093212,
+      "tag": "0025_join_record",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796673659123,
+      "tag": "0026_device_served_by",
+      "breakpoints": true
     }
   ]
 }

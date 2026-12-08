@@ -43,9 +43,11 @@ aims to make conformity easy for whoever builds a product on it.
 - (e) confidentiality of data at rest and in transit, state of the art :: - /OpenNR+/:
     MAC security mode 1 on every link after the join (S1); the join by EDHOC +
     OSCORE, never a key in plain text (K1; =firmware/join/=,
-    =doc/join/library.org=); keys at rest in protected storage
+    =doc/join/library.org=); keys at rest in protected storage; the cloud
+    keeps each joined node's join record for the gateways (J3, “The join, in
+    one picture”)
   - /State/: MAC built; EDHOC / OSCORE library built and tested 2026-12-01;
-    storage designed
+    storage designed; join records in the cloud built 2026-12-07
 - (f) integrity of data, commands and configuration :: - /OpenNR+/: MAC MIC on
     every secured PDU; OSCORE on the join and on configuration from the join
     server (C1)
@@ -110,6 +112,17 @@ node (key pair from first boot)        gateway host (join server, J3)        clo
   for those who need it.
 - Rekey (K2): new network keys to every node by unicast, switched by Key
   Index; after every removal.
+- Join records in the cloud (J3, plan 2.9): the cloud holds one more secret
+  per joined node, the record of its join — what a gateway's join server
+  needs to send that node changes and new keys, whichever gateway admitted
+  it (=doc/cloud/cojp.org=, “Join records”). It is in no API answer, no
+  realtime message, no log and no audit entry. It leaves the cloud only to a
+  gateway of the network that has its certificate, for a joined node, and is
+  not retained at the broker; each hand-over to another gateway than the one
+  that held it is in the audit log. It is deleted when the node leaves the
+  network (deleted, removed at a gateway, blocked). The cost: with a stolen
+  database and recorded radio traffic, the network's older MAC keys can be
+  recovered, from a node's join and the key changes since.
 
 ** Open
 - The node's private key: in the application's flash (TF-M's minimal profile

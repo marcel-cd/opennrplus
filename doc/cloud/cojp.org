@@ -10,9 +10,10 @@ The cloud keeps the network's *policy and record*: the node registry, the
 operator's approvals, the roster to the gateways, the gateways' reports of
 their joins and their join logs (3.4b), the network's join key and a block of
 Long RD IDs per gateway (3.4c, =doc/cloud/network-config.org=), the decisions
-the gateways act on — Known, approved, blocked (3.4d1) — and joining
-opened from the UI (Remote, 3.4d2). Code: =cloud/backend/src/nodes/=,
-=lab-registry/=.
+the gateways act on — Known, approved, blocked (3.4d1) — joining
+opened from the UI (Remote, 3.4d2), and each joined node's join record for
+the gateway that serves it (2.9, “Join records” below). Code:
+=cloud/backend/src/nodes/=, =lab-registry/=.
 
 ** Node registry
 =node_registry=, one row per node, keyed by its *EUI-64*. The serial is
@@ -47,8 +48,8 @@ with the key fingerprint), the =pending_admin= and =blocked= ones under
 “Pending joins” with the key's fingerprint to compare with the node's label
 (=GET /api/pending-claims=, =POST /api/devices/<eui64>/approve | reject=).
 “Delete device” releases the node: back to =unclaimed=, its Long RD ID
-retired, the roster without it to every gateway; it keeps the network keys
-until they change (K2, plan 5.5).
+retired, its join record deleted, the roster without it to every gateway; it
+keeps the network keys until they change (K2, plan 5.5).
 
 *The gateways' reports* (=tb/<gw>/gw/join=, =JoinNode= and =JoinLogEntry=,
 =doc/gateway/join-server.org=; =nodes/join-report.service.ts=): a node admitted
@@ -59,7 +60,46 @@ removed at the gateway is released. A sync after the gateway's connect fills
 in what the cloud missed but never undoes the operator: a node released (its
 device released) or blocked here stays so. A gateway's Long RD ID wins over a
 stale one in the registry. Each log entry is kept once per gateway and =seq=
-in =join_log=, listed by =GET /api/join-log= (the UI's “Join log”).
+in =join_log=, listed by =GET /api/join-log= (the UI's “Join log”). A node's
+commands and diagnostics go out through the gateway its last report came by
+(=devices.served_by_gateway_id=); before its first one, through the gateway
+that admitted it.
+
+** Join records (plan 2.9)
+A gateway's join server sends a member changes and new keys protected with
+the OSCORE context of that node's join (the Parameter Update, below). So
+that the gateway which serves a node can do that whichever gateway admitted
+it, the gateways report each member's join record and the cloud keeps it
+for them (J3; the gateway's side: =doc/gateway/join-server.org=). Code:
+=nodes/join-record.service.ts=, =join-record.rules.ts=,
+=join-record.holder.ts=.
+
+- What is kept :: per joined node the record as the gateway sent it
+  (=JoinNode.join_record=, at most 128 octets; the cloud does not read it),
+  the code of the gateway that holds it and when it came:
+  =node_registry.join_record=, =join_record_gateway=, =join_record_at=
+  (migration =0025_join_record=). Only while the node is joined
+- Which report wins :: a join (=CHANGE_ADMITTED=, =CHANGE_REJOINED=) made a
+  new record: taken. =CHANGE_KEYS= and =CHANGE_RECORD= tell of an update the
+  node answered: taken from any gateway — the node takes only numbers above
+  the ones it has seen, so that record is the newest. =CHANGE_SYNC= tells
+  of the copy a gateway has: taken from the holder, or when the cloud has
+  no record or no holder; from another gateway it is left aside. The
+  gateway whose report is taken is the holder
+- A gateway asks (=CHANGE_NEED=) :: answered on =tb/<gw>/join/cmd= with a
+  =JoinCommand= that carries a =record= (not retained, =open_s= not meant).
+  For a joined node — under the Long RD ID the gateway names, if it names
+  one — the record with the node's public key, Long RD ID and hardware
+  model; the asking gateway is the holder from then on. =none= when the
+  cloud has no record of that node. No answer for a node that is unknown
+  or not joined. At most one answer per gateway and node in 60 s
+- Deleted :: by “Delete device”, by a removal a gateway reports
+  (=CHANGE_REMOVED=) and by a block
+- A gateway is gone :: released, or its board replaced: the records stay,
+  without a holder (=doc/cloud/gateways.org=)
+- Never shown :: the record is in no API answer, no realtime message, no
+  log and no audit entry; the audit names only that a record went to
+  another gateway (=node_record_given=: the node, from, to)
 
 The roster (=tb/<gw>/devices/roster=, retained, =DevicesRoster=,
 =nodes/roster.service.ts=) lists the committed nodes — EUI-64, serial (empty
@@ -156,9 +196,13 @@ server the client — with what the member lacks, each part only when sent:
 
 The member answers 2.04 without a payload, or 4.00 for a configuration it
 refuses (the join server does not send that version again). The largest
-update — a pair, the switch and a configuration at its limit — is 229 octets
-as OSCORE request, one CVG SDU (=firmware/join= tests); on the CoJP endpoint
-over the secured link.
+update — a pair, the switch and a configuration at its limit — is 229 to 233
+octets as OSCORE request (the Partial IV has 1 to 5 octets), one CVG SDU
+(=firmware/join= tests); on the CoJP endpoint over the secured link. Its
+sequence number is the sending gateway's own, =(counter << 8) | block= with
+the number of that gateway's Long RD ID block: two gateways that hold the
+same node's record never send under the same number
+(=doc/gateway/join-server.org=).
 
 The *Join Request* is ={15: hw_model}= (RFC 9031 8.4.1 allows ={}=). With the
 response the node knows the network's keys and its own address: it ends the
@@ -174,7 +218,9 @@ with its own Long RD ID (the sink's), in the retained =NetworkConfig= on
 =tb/<gw>/network= (=doc/cloud/network-config.org=). Migration
 =0005_gateway_join_server= dropped the JRC's columns (=psk_jrc=, the OSCORE
 counters) and table (=node_mgmt_commands=) and keyed =node_registry= by
-EUI-64; =0006_join_reports= added =join_log= and the =admitted_*= columns.
+EUI-64; =0006_join_reports= added =join_log= and the =admitted_*= columns;
+=0025_join_record= the join record's three columns, =0026_device_served_by=
+the gateway a node's last report came by.
 
 ** Open points
 - A node that missed a rekey joins again only while joining is open (J1): K2's

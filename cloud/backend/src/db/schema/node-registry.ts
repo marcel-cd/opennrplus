@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { sql } from 'drizzle-orm';
+import { getTableColumns, sql } from 'drizzle-orm';
 import {
   boolean,
   check,
@@ -65,6 +65,15 @@ export const nodeRegistry = pgTable(
       onDelete: 'set null',
     }),
     admittedAt: timestamp('admitted_at', { withTimezone: true }),
+    // The record of its join (plan 2.9): what a join server needs to send
+    // the node changes and new keys, at most 128 octets as the gateway
+    // reported it. A secret the cloud keeps for the gateways and does not
+    // read: never in an API response, the realtime channel, a log or the
+    // audit. With it the code of the gateway that holds it (NULL: that
+    // gateway is gone) and when the cloud took it. Only while committed.
+    joinRecord: bytea('join_record'),
+    joinRecordGateway: text('join_record_gateway'),
+    joinRecordAt: timestamp('join_record_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -84,3 +93,9 @@ export const nodeRegistry = pgTable(
 
 export type NodeRegistryRow = typeof nodeRegistry.$inferSelect;
 export type NodeRegistryInsert = typeof nodeRegistry.$inferInsert;
+
+// The row without the record of the node's join: what the services behind
+// the API select, so that the record cannot ride along in an answer.
+const { joinRecord: _joinRecord, ...shown } = getTableColumns(nodeRegistry);
+export const nodeRegistryShown = shown;
+export type NodeRegistryShown = Omit<NodeRegistryRow, 'joinRecord'>;

@@ -166,6 +166,43 @@ describe('tb/<gw>/gw/join (plan 3.4b)', () => {
     expect(closed.joiningHow).toBeUndefined();
   });
 
+  it('decodes a join record with its report, and a gateway’s question (plan 2.9)', () => {
+    const joinRecord = Buffer.alloc(128, 0x5a);
+    const parse = (joinNode: onrp.cloud.IJoinNode) =>
+      JoinNodeUplink.parse(decodedToRaw(decodeProtobufUplink(topic!, encode({ joinNode }))));
+    const moved = parse({
+      change: onrp.cloud.JoinNode.Change.CHANGE_RECORD,
+      eui64,
+      longRdId: 0x0102,
+      joinRecord,
+    });
+    expect(moved).toMatchObject({ change: 'record', joinRecordHex: '5a'.repeat(128) });
+    const need = parse({ change: onrp.cloud.JoinNode.Change.CHANGE_NEED, eui64, longRdId: 0x0102 });
+    expect(need).toMatchObject({ change: 'need', eui64Hex: '128567378726f2b2', longRdId: 0x0102 });
+    expect(need.joinRecordHex).toBeUndefined();
+  });
+
+  it('refuses a record over 128 octets without repeating it', () => {
+    const tooLong = Buffer.alloc(129, 0x5a);
+    const v = JoinNodeUplink.safeParse(
+      decodedToRaw(
+        decodeProtobufUplink(
+          topic!,
+          encode({
+            joinNode: {
+              change: onrp.cloud.JoinNode.Change.CHANGE_RECORD,
+              eui64,
+              joinRecord: tooLong,
+            },
+          }),
+        ),
+      ),
+    );
+    expect(v.success).toBe(false);
+    // The ingress logs this message: the record's octets must not be in it.
+    expect(v.error?.message).not.toContain('5a5a');
+  });
+
   it('refuses an unknown change and an empty frame', () => {
     expect(() =>
       decodeProtobufUplink(topic!, encode({ joinNode: { change: 0, eui64, longRdId: 1 } })),

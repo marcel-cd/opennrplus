@@ -62,6 +62,7 @@ esp_err_t join_remove(const uint8_t eui64[8], join_removed_t who)
 		return err;
 	}
 	unlist(eui64);
+	join_need_done(eui64); /* nothing asked of the cloud about it any more */
 	if (who == JOIN_REMOVED_HERE) {
 		/* the cloud's roster drops it for the radio otherwise */
 		(void)slip_fleet_send_remove(eui64);

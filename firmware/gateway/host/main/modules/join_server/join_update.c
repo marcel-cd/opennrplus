@@ -12,29 +12,40 @@
  * rekey.retry_s until it answers. Its answer — 2.04, or 4.00 for a
  * configuration it refuses, which it then does not get again — updates
  * the record; a new pair is reported (JoinNode CHANGE_KEYS: the cloud
- * switches when every node holds it). All on the join task. Keys never
+ * switches when every node holds it), any other answer as CHANGE_RECORD:
+ * the cloud keeps the node's record for the gateway that serves it next
+ * (plan 2.9). One update out: join_update_send.c. An update that stays
+ * unanswered is told to join_need.c: the record may have moved on at
+ * another gateway, and a node that answers none gives up its place among
+ * the ones in flight until it is heard again.
+ *
+ * A gateway of a cloud sends no update while it has no broker session
+ * (may_send()); the scan runs again with each session — the first after
+ * a start too, so a member that lacked something before the reset gets
+ * it. The end of a join: join_joined.c. All on the join task. Keys never
  * logged.
  */
 
 #include <errno.h>
+#include <stdatomic.h>
 #include <string.h>
 
 #include "esp_log.h"
 #include "esp_timer.h"
 
-#include <onrp/cvg/ep.h>
 #include <onrp/join/member.h>
 
+#include "cloud/identity.h"
 #include "join_priv.h"
 #include "join_report.h"
+#include "join_ssn.h"
+#include "modules/mqtt/mqtt.h"
 #include "modules/net_config/net_config.h"
-#include "modules/slip_bridge/slip_bridge.h"
 
 static const char *TAG = "join_update";
 
 #define IN_FLIGHT 4U    /* updates out at a time */
 #define SLACK_MS  1000  /* a scan due at the retry time frees the flights of the last */
-#define D_HDR     (1U + 8U + 2U)
 
 typedef struct {
 	bool used;
@@ -55,7 +66,7 @@ typedef struct {
 
 static flight_t s_fl[IN_FLIGHT];
 static int64_t s_due_ms; /* the next scan, 0: none */
-static uint16_t s_mid;
+static atomic_bool s_asked; /* a scan asked for by another task */
 static net_config_mac_t s_mac; /* the join task's */
 
 static int64_t now_ms(void)
@@ -116,31 +127,31 @@ static flight_t *flight_free(void)
 	return NULL;
 }
 
-void join_update_on_joined(void *user, const struct onrp_jrc_node *node,
-			   const struct onrp_oscore *osc)
-{
-	join_registry_entry_t e;
-	net_config_keys_t k;
-	struct onrp_member_state st;
-
-	(void)user;
-	if (!join_registry_find(node->eui64, &e)) {
-		return;
-	}
-	/* The Join Response's pair (join_admit.c), no configuration yet. */
-	net_config_keys_get(&k);
-	st = (struct onrp_member_state){k.seal_index, k.seal_index, 0U};
-	memset(&k, 0, sizeof(k));
-	if (join_osc_put(e.long_rd_id, osc, &st) != ESP_OK) {
-		ESP_LOGW(TAG, "the join's context not stored: no updates for this node");
-	}
-	join_report_node(JOIN_REPORT_KEYS, &e);
-	s_due_ms = now_ms() + retry_ms(); /* after its secured association */
-}
-
 void join_update_kick(void)
 {
 	s_due_ms = now_ms();
+}
+
+void join_update_kick_later(void)
+{
+	s_due_ms = now_ms() + retry_ms();
+}
+
+void join_update_request(void)
+{
+	/* A flag, not an item: the queue may be full, and the task looks
+	 * at it whenever it comes round. */
+	atomic_store(&s_asked, true);
+	join_server_post(JOIN_ITEM_WAKE);
+}
+
+void join_update_drop(const uint8_t eui64[8])
+{
+	flight_t *f = flight_of(eui64);
+
+	if (f != NULL) {
+		memset(f, 0, sizeof(*f));
+	}
 }
 
 void join_update_clear(void)
@@ -157,61 +168,26 @@ uint32_t join_update_wait_ms(void)
 	return s_due_ms == 0 ? 0U : d > 0 ? (uint32_t)d : 1U;
 }
 
-/* One node's update: the context's next sequence number stored first. */
+/* No sequence number is used that the cloud cannot be told (join_ssn.h;
+ * RFC 8613 7.2.1): a gateway of a cloud sends no update without a broker
+ * session. Its certificate is looked up only then (the flash). */
+static bool may_send(void)
+{
+	return mqtt_is_connected() || join_ssn_may_use(identity_is_enrolled(), false);
+}
+
+/* One node's update out, its flight noted for the answer. */
 static void send_one(const join_registry_entry_t *e, const scan_t *sc,
 		     const struct onrp_member_plan *p)
 {
-	static uint8_t buf[D_HDR + ONRP_COJP_MSG_MAX];
-	static struct onrp_oscore o;
-	static struct onrp_cojp_update u;
-	struct onrp_member_state st;
 	flight_t *f = flight_free();
-	size_t n = 0;
-	char s[17];
-	int err;
 
-	if (f == NULL || join_osc_take(e->long_rd_id, &o, &st) != ESP_OK) {
+	if (f == NULL || !join_update_send(e, p, sc->c, sc->i, s_mac.pb, s_mac.len, &f->bind)) {
 		return;
 	}
-	memset(&u, 0, sizeof(u));
-	u.key_index = p->key_index;
-	u.seal = p->seal;
-	u.has_keys = p->keys;
-	if (p->keys) {
-		memcpy(u.mac_cipher_key, sc->c, 16);
-		memcpy(u.mac_integrity_key, sc->i, 16);
-	}
-	if (p->cfg) {
-		u.mac_cfg_len = s_mac.len;
-		memcpy(u.mac_cfg, s_mac.pb, s_mac.len);
-	}
-	err = onrp_member_update_request(&o, &u, s_mid++, &buf[D_HDR], ONRP_COJP_MSG_MAX, &n,
-					 &f->bind);
-	memset(&u, 0, sizeof(u));
-	if (err == 0) {
-		err = join_osc_put(e->long_rd_id, &o, &st) == ESP_OK ? 0 : -1;
-	}
-	onrp_oscore_wipe(&o);
-	if (err != 0) {
-		return;
-	}
-	buf[0] = 'D';
-	memcpy(&buf[1], e->eui64, 8);
-	buf[9] = (uint8_t)(ONRP_CVG_EP_COJP & 0xFFU);
-	buf[10] = (uint8_t)(ONRP_CVG_EP_COJP >> 8);
-	(void)slip_bridge_send(buf, D_HDR + n);
-	memset(buf, 0, sizeof(buf));
 	*f = (flight_t){.used = true, .long_rd_id = e->long_rd_id, .plan = *p, .net = sc->net,
 			.sent_ms = now_ms(), .bind = f->bind};
 	memcpy(f->eui64, e->eui64, 8);
-	join_eui64_str(e->eui64, s);
-	ESP_LOGI(TAG, "%s: %sKey Index %u, settings %s (%u B; it holds %u, seals %u)", s,
-		 p->keys && p->seal ? "the pair and the switch to "
-		 : p->keys	    ? "the pair under "
-		 : p->seal	    ? "the switch to "
-				    : "",
-		 (unsigned)p->key_index, p->cfg ? "sent" : "as they are", (unsigned)n,
-		 (unsigned)st.hold, (unsigned)st.seal);
 }
 
 static bool visit(const join_registry_entry_t *e, void *user)
@@ -220,13 +196,19 @@ static bool visit(const join_registry_entry_t *e, void *user)
 	struct onrp_member_state st;
 	struct onrp_member_plan p;
 
-	if (!join_osc_state(e->long_rd_id, &st) || !onrp_member_plan(&sc->net, &st, &p)) {
-		return true; /* no context of its join, or up to date */
+	if (!join_osc_state(e->long_rd_id, &st)) {
+		join_need_lacks(e->eui64); /* no record of its join: the cloud may have it */
+		return true;
 	}
-	sc->behind = true;
-	if (flight_of(e->eui64) == NULL) {
+	if (!onrp_member_plan(&sc->net, &st, &p)) {
+		return true; /* up to date */
+	}
+	if (flight_of(e->eui64) != NULL) {
+		sc->behind = true; /* its update is out */
+	} else if (!join_need_waits(e->eui64)) {
+		sc->behind = true;
 		send_one(e, sc, &p);
-	}
+	} /* else it answered none: not again until it is heard (join_ask.h) */
 	return true;
 }
 
@@ -235,12 +217,20 @@ void join_update_tick(void)
 	static scan_t sc;
 	int64_t now = now_ms();
 
+	if (atomic_exchange(&s_asked, false)) {
+		s_due_ms = now;
+	}
 	if (s_due_ms == 0 || now < s_due_ms) {
+		return;
+	}
+	if (!may_send()) {
+		s_due_ms = 0; /* the broker's session asks for the scan again (join_events.c) */
 		return;
 	}
 	for (unsigned int i = 0; i < IN_FLIGHT; i++) {
 		if (s_fl[i].used && now - s_fl[i].sent_ms + SLACK_MS >= (int64_t)retry_ms()) {
 			s_fl[i].used = false; /* no answer: again in this scan */
+			join_need_unanswered(s_fl[i].eui64, s_fl[i].long_rd_id);
 		}
 	}
 	memset(&sc, 0, sizeof(sc));
@@ -279,8 +269,10 @@ bool join_update_on_uplink(const uint8_t eui64[8], const uint8_t *data, size_t l
 		 (unsigned)st.hold, (unsigned)st.seal, (unsigned)st.cfg_version,
 		 err == -EACCES ? " refused (4.00): not sent again" : "");
 	f->used = false;
-	if (f->plan.keys && join_registry_find(eui64, &e)) {
-		join_report_node(JOIN_REPORT_KEYS, &e);
+	join_need_done(eui64); /* its record works */
+	if (join_registry_find(eui64, &e)) {
+		/* With its record as it is now (plan 2.9). */
+		join_report_node(f->plan.keys ? JOIN_REPORT_KEYS : JOIN_REPORT_RECORD, &e);
 	}
 	return true;
 }

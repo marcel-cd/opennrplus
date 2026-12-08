@@ -29476,6 +29476,7 @@ export const onrp = $root.onrp = (() => {
              * @property {number|null} [hwModel] JoinNode hwModel
              * @property {onrp.cloud.JoinNode.How|null} [how] JoinNode how
              * @property {number|null} [keyIndex] JoinNode keyIndex
+             * @property {Uint8Array|null} [joinRecord] JoinNode joinRecord
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -29564,6 +29565,14 @@ export const onrp = $root.onrp = (() => {
             JoinNode.prototype.keyIndex = 0;
 
             /**
+             * JoinNode joinRecord.
+             * @member {Uint8Array} joinRecord
+             * @memberof onrp.cloud.JoinNode
+             * @instance
+             */
+            JoinNode.prototype.joinRecord = $util.newBuffer([]);
+
+            /**
              * Creates a new JoinNode instance using the specified properties.
              * @function create
              * @memberof onrp.cloud.JoinNode
@@ -29609,6 +29618,8 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 6, wireType 0 =*/48).int32(message.how);
                 if (message.keyIndex != null && $Object.hasOwnProperty.call(message, "keyIndex") && message.keyIndex !== 0)
                     writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.keyIndex);
+                if (message.joinRecord != null && $Object.hasOwnProperty.call(message, "joinRecord") && message.joinRecord.length)
+                    writer.uint32(/* id 8, wireType 2 =*/66).bytes(message.joinRecord);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -29729,6 +29740,15 @@ export const onrp = $root.onrp = (() => {
                                 delete message.keyIndex;
                             continue;
                         }
+                    case 8: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.bytes()).length)
+                                message.joinRecord = value;
+                            else
+                                delete message.joinRecord;
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -29798,6 +29818,9 @@ export const onrp = $root.onrp = (() => {
                 if (message.keyIndex != null && $Object.hasOwnProperty.call(message, "keyIndex"))
                     if (!$util.isInteger(message.keyIndex))
                         return "keyIndex: integer expected";
+                if (message.joinRecord != null && $Object.hasOwnProperty.call(message, "joinRecord"))
+                    if (!(message.joinRecord && typeof message.joinRecord.length === "number" || $util.isString(message.joinRecord)))
+                        return "joinRecord: buffer expected";
                 return null;
             };
 
@@ -29849,6 +29872,14 @@ export const onrp = $root.onrp = (() => {
                     case 6:
                         message.change = 6;
                         break;
+                    case "CHANGE_RECORD":
+                    case 7:
+                        message.change = 7;
+                        break;
+                    case "CHANGE_NEED":
+                    case 8:
+                        message.change = 8;
+                        break;
                     default:
                         if (typeof object.change === "number" && (object.change | 0) === object.change)
                             message.change = object.change;
@@ -29896,6 +29927,12 @@ export const onrp = $root.onrp = (() => {
                 if (object.keyIndex != null)
                     if ($Number(object.keyIndex) !== 0)
                         message.keyIndex = object.keyIndex >>> 0;
+                if (object.joinRecord != null)
+                    if (object.joinRecord.length)
+                        if (typeof object.joinRecord === "string")
+                            $util.base64.decode(object.joinRecord, message.joinRecord = $util.newBuffer($util.base64.length(object.joinRecord)), 0);
+                        else if (object.joinRecord.length >= 0)
+                            message.joinRecord = object.joinRecord;
                 return message;
             };
 
@@ -29936,6 +29973,13 @@ export const onrp = $root.onrp = (() => {
                     object.hwModel = 0;
                     object.how = options.enums === $String ? "HOW_UNSPECIFIED" : 0;
                     object.keyIndex = 0;
+                    if (options.bytes === $String)
+                        object.joinRecord = "";
+                    else {
+                        object.joinRecord = [];
+                        if (options.bytes !== $Array)
+                            object.joinRecord = $util.newBuffer(object.joinRecord);
+                    }
                 }
                 if (message.change != null && $Object.hasOwnProperty.call(message, "change"))
                     object.change = options.enums === $String ? $root.onrp.cloud.JoinNode.Change[message.change] === $undefined ? message.change : $root.onrp.cloud.JoinNode.Change[message.change] : message.change;
@@ -29951,6 +29995,8 @@ export const onrp = $root.onrp = (() => {
                     object.how = options.enums === $String ? $root.onrp.cloud.JoinNode.How[message.how] === $undefined ? message.how : $root.onrp.cloud.JoinNode.How[message.how] : message.how;
                 if (message.keyIndex != null && $Object.hasOwnProperty.call(message, "keyIndex"))
                     object.keyIndex = message.keyIndex;
+                if (message.joinRecord != null && $Object.hasOwnProperty.call(message, "joinRecord"))
+                    object.joinRecord = options.bytes === $String ? $util.base64.encode(message.joinRecord, 0, message.joinRecord.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.joinRecord) : message.joinRecord;
                 return object;
             };
 
@@ -29990,6 +30036,8 @@ export const onrp = $root.onrp = (() => {
              * @property {number} CHANGE_SYNC=4 CHANGE_SYNC value
              * @property {number} CHANGE_PENDING=5 CHANGE_PENDING value
              * @property {number} CHANGE_KEYS=6 CHANGE_KEYS value
+             * @property {number} CHANGE_RECORD=7 CHANGE_RECORD value
+             * @property {number} CHANGE_NEED=8 CHANGE_NEED value
              */
             JoinNode.Change = (function() {
                 const valuesById = $Object.create(null), values = $Object.create(valuesById);
@@ -30000,6 +30048,8 @@ export const onrp = $root.onrp = (() => {
                 values[valuesById[4] = "CHANGE_SYNC"] = 4;
                 values[valuesById[5] = "CHANGE_PENDING"] = 5;
                 values[valuesById[6] = "CHANGE_KEYS"] = 6;
+                values[valuesById[7] = "CHANGE_RECORD"] = 7;
+                values[valuesById[8] = "CHANGE_NEED"] = 8;
                 return values;
             })();
 
@@ -32529,6 +32579,7 @@ export const onrp = $root.onrp = (() => {
              * Properties of a JoinCommand.
              * @typedef {Object} onrp.cloud.JoinCommand.$Properties
              * @property {number|null} [openS] JoinCommand openS
+             * @property {onrp.cloud.NodeRecord.$Properties|null} [record] JoinCommand record
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -32569,6 +32620,14 @@ export const onrp = $root.onrp = (() => {
             JoinCommand.prototype.openS = 0;
 
             /**
+             * JoinCommand record.
+             * @member {onrp.cloud.NodeRecord.$Properties|null|undefined} record
+             * @memberof onrp.cloud.JoinCommand
+             * @instance
+             */
+            JoinCommand.prototype.record = null;
+
+            /**
              * Creates a new JoinCommand instance using the specified properties.
              * @function create
              * @memberof onrp.cloud.JoinCommand
@@ -32602,6 +32661,8 @@ export const onrp = $root.onrp = (() => {
                     throw $Error("max depth exceeded");
                 if (message.openS != null && $Object.hasOwnProperty.call(message, "openS") && message.openS !== 0)
                     writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.openS);
+                if (message.record != null && $Object.hasOwnProperty.call(message, "record"))
+                    $root.onrp.cloud.NodeRecord.encode(message.record, writer.uint32(/* id 2, wireType 2 =*/18).fork(), _depth + 1).ldelim();
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -32668,6 +32729,12 @@ export const onrp = $root.onrp = (() => {
                                 delete message.openS;
                             continue;
                         }
+                    case 2: {
+                            if (wireType !== 2)
+                                break;
+                            message.record = $root.onrp.cloud.NodeRecord.decode(reader, reader.size(), $undefined, _depth + 1, message.record);
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -32719,6 +32786,11 @@ export const onrp = $root.onrp = (() => {
                 if (message.openS != null && $Object.hasOwnProperty.call(message, "openS"))
                     if (!$util.isInteger(message.openS))
                         return "openS: integer expected";
+                if (message.record != null && $Object.hasOwnProperty.call(message, "record")) {
+                    let error = $root.onrp.cloud.NodeRecord.verify(message.record, _depth + 1);
+                    if (error)
+                        return "record." + error;
+                }
                 return null;
             };
 
@@ -32743,6 +32815,11 @@ export const onrp = $root.onrp = (() => {
                 if (object.openS != null)
                     if ($Number(object.openS) !== 0)
                         message.openS = object.openS >>> 0;
+                if (object.record != null) {
+                    if (!$util.isObject(object.record))
+                        throw $TypeError(".onrp.cloud.JoinCommand.record: object expected");
+                    message.record = $root.onrp.cloud.NodeRecord.fromObject(object.record, _depth + 1);
+                }
                 return message;
             };
 
@@ -32763,10 +32840,14 @@ export const onrp = $root.onrp = (() => {
                 if (_depth > $util.recursionLimit)
                     throw $Error("max depth exceeded");
                 let object = {};
-                if (options.defaults)
+                if (options.defaults) {
                     object.openS = 0;
+                    object.record = null;
+                }
                 if (message.openS != null && $Object.hasOwnProperty.call(message, "openS"))
                     object.openS = message.openS;
+                if (message.record != null && $Object.hasOwnProperty.call(message, "record"))
+                    object.record = $root.onrp.cloud.NodeRecord.toObject(message.record, options, _depth + 1);
                 return object;
             };
 
@@ -32796,6 +32877,454 @@ export const onrp = $root.onrp = (() => {
             };
 
             return JoinCommand;
+        })();
+
+        cloud.NodeRecord = (function() {
+
+            /**
+             * Properties of a NodeRecord.
+             * @typedef {Object} onrp.cloud.NodeRecord.$Properties
+             * @property {Uint8Array|null} [eui64] NodeRecord eui64
+             * @property {Uint8Array|null} [joinRecord] NodeRecord joinRecord
+             * @property {Uint8Array|null} [publicKey] NodeRecord publicKey
+             * @property {number|null} [longRdId] NodeRecord longRdId
+             * @property {number|null} [hwModel] NodeRecord hwModel
+             * @property {boolean|null} [none] NodeRecord none
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a NodeRecord.
+             * @memberof onrp.cloud
+             * @interface INodeRecord
+             * @augments onrp.cloud.NodeRecord.$Properties
+             * @deprecated Use onrp.cloud.NodeRecord.$Properties instead.
+             */
+
+            /**
+             * Shape of a NodeRecord.
+             * @typedef {onrp.cloud.NodeRecord.$Properties} onrp.cloud.NodeRecord.$Shape
+             */
+
+            /**
+             * Constructs a new NodeRecord.
+             * @memberof onrp.cloud
+             * @classdesc Represents a NodeRecord.
+             * @constructor
+             * @param {onrp.cloud.NodeRecord.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const NodeRecord = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * NodeRecord eui64.
+             * @member {Uint8Array} eui64
+             * @memberof onrp.cloud.NodeRecord
+             * @instance
+             */
+            NodeRecord.prototype.eui64 = $util.newBuffer([]);
+
+            /**
+             * NodeRecord joinRecord.
+             * @member {Uint8Array} joinRecord
+             * @memberof onrp.cloud.NodeRecord
+             * @instance
+             */
+            NodeRecord.prototype.joinRecord = $util.newBuffer([]);
+
+            /**
+             * NodeRecord publicKey.
+             * @member {Uint8Array} publicKey
+             * @memberof onrp.cloud.NodeRecord
+             * @instance
+             */
+            NodeRecord.prototype.publicKey = $util.newBuffer([]);
+
+            /**
+             * NodeRecord longRdId.
+             * @member {number} longRdId
+             * @memberof onrp.cloud.NodeRecord
+             * @instance
+             */
+            NodeRecord.prototype.longRdId = 0;
+
+            /**
+             * NodeRecord hwModel.
+             * @member {number} hwModel
+             * @memberof onrp.cloud.NodeRecord
+             * @instance
+             */
+            NodeRecord.prototype.hwModel = 0;
+
+            /**
+             * NodeRecord none.
+             * @member {boolean} none
+             * @memberof onrp.cloud.NodeRecord
+             * @instance
+             */
+            NodeRecord.prototype.none = false;
+
+            /**
+             * Creates a new NodeRecord instance using the specified properties.
+             * @function create
+             * @memberof onrp.cloud.NodeRecord
+             * @static
+             * @param {onrp.cloud.NodeRecord.$Properties=} [properties] Properties to set
+             * @returns {onrp.cloud.NodeRecord} NodeRecord instance
+             * @type {{
+             *   (properties: onrp.cloud.NodeRecord.$Shape): onrp.cloud.NodeRecord & onrp.cloud.NodeRecord.$Shape;
+             *   (properties?: onrp.cloud.NodeRecord.$Properties): onrp.cloud.NodeRecord;
+             * }}
+             */
+            NodeRecord.create = function(properties) {
+                return new NodeRecord(properties);
+            };
+
+            /**
+             * Encodes the specified NodeRecord message. Does not implicitly {@link onrp.cloud.NodeRecord.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.cloud.NodeRecord
+             * @static
+             * @param {onrp.cloud.NodeRecord.$Properties} message NodeRecord message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            NodeRecord.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.eui64 != null && $Object.hasOwnProperty.call(message, "eui64") && message.eui64.length)
+                    writer.uint32(/* id 1, wireType 2 =*/10).bytes(message.eui64);
+                if (message.joinRecord != null && $Object.hasOwnProperty.call(message, "joinRecord") && message.joinRecord.length)
+                    writer.uint32(/* id 2, wireType 2 =*/18).bytes(message.joinRecord);
+                if (message.publicKey != null && $Object.hasOwnProperty.call(message, "publicKey") && message.publicKey.length)
+                    writer.uint32(/* id 3, wireType 2 =*/26).bytes(message.publicKey);
+                if (message.longRdId != null && $Object.hasOwnProperty.call(message, "longRdId") && message.longRdId !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.longRdId);
+                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel") && message.hwModel !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.hwModel);
+                if (message.none != null && $Object.hasOwnProperty.call(message, "none") && message.none !== false)
+                    writer.uint32(/* id 6, wireType 0 =*/48).bool(message.none);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified NodeRecord message, length delimited. Does not implicitly {@link onrp.cloud.NodeRecord.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.cloud.NodeRecord
+             * @static
+             * @param {onrp.cloud.NodeRecord.$Properties} message NodeRecord message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            NodeRecord.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a NodeRecord message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.cloud.NodeRecord
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.cloud.NodeRecord & onrp.cloud.NodeRecord.$Shape} NodeRecord
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            NodeRecord.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.cloud.NodeRecord();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.bytes()).length)
+                                message.eui64 = value;
+                            else
+                                delete message.eui64;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.bytes()).length)
+                                message.joinRecord = value;
+                            else
+                                delete message.joinRecord;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.bytes()).length)
+                                message.publicKey = value;
+                            else
+                                delete message.publicKey;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.longRdId = value;
+                            else
+                                delete message.longRdId;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.hwModel = value;
+                            else
+                                delete message.hwModel;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.none = value;
+                            else
+                                delete message.none;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a NodeRecord message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.cloud.NodeRecord
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.cloud.NodeRecord & onrp.cloud.NodeRecord.$Shape} NodeRecord
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            NodeRecord.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a NodeRecord message.
+             * @function verify
+             * @memberof onrp.cloud.NodeRecord
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            NodeRecord.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.eui64 != null && $Object.hasOwnProperty.call(message, "eui64"))
+                    if (!(message.eui64 && typeof message.eui64.length === "number" || $util.isString(message.eui64)))
+                        return "eui64: buffer expected";
+                if (message.joinRecord != null && $Object.hasOwnProperty.call(message, "joinRecord"))
+                    if (!(message.joinRecord && typeof message.joinRecord.length === "number" || $util.isString(message.joinRecord)))
+                        return "joinRecord: buffer expected";
+                if (message.publicKey != null && $Object.hasOwnProperty.call(message, "publicKey"))
+                    if (!(message.publicKey && typeof message.publicKey.length === "number" || $util.isString(message.publicKey)))
+                        return "publicKey: buffer expected";
+                if (message.longRdId != null && $Object.hasOwnProperty.call(message, "longRdId"))
+                    if (!$util.isInteger(message.longRdId))
+                        return "longRdId: integer expected";
+                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel"))
+                    if (!$util.isInteger(message.hwModel))
+                        return "hwModel: integer expected";
+                if (message.none != null && $Object.hasOwnProperty.call(message, "none"))
+                    if (typeof message.none !== "boolean")
+                        return "none: boolean expected";
+                return null;
+            };
+
+            /**
+             * Creates a NodeRecord message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.cloud.NodeRecord
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.cloud.NodeRecord} NodeRecord
+             */
+            NodeRecord.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.cloud.NodeRecord)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.cloud.NodeRecord: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.cloud.NodeRecord();
+                if (object.eui64 != null)
+                    if (object.eui64.length)
+                        if (typeof object.eui64 === "string")
+                            $util.base64.decode(object.eui64, message.eui64 = $util.newBuffer($util.base64.length(object.eui64)), 0);
+                        else if (object.eui64.length >= 0)
+                            message.eui64 = object.eui64;
+                if (object.joinRecord != null)
+                    if (object.joinRecord.length)
+                        if (typeof object.joinRecord === "string")
+                            $util.base64.decode(object.joinRecord, message.joinRecord = $util.newBuffer($util.base64.length(object.joinRecord)), 0);
+                        else if (object.joinRecord.length >= 0)
+                            message.joinRecord = object.joinRecord;
+                if (object.publicKey != null)
+                    if (object.publicKey.length)
+                        if (typeof object.publicKey === "string")
+                            $util.base64.decode(object.publicKey, message.publicKey = $util.newBuffer($util.base64.length(object.publicKey)), 0);
+                        else if (object.publicKey.length >= 0)
+                            message.publicKey = object.publicKey;
+                if (object.longRdId != null)
+                    if ($Number(object.longRdId) !== 0)
+                        message.longRdId = object.longRdId >>> 0;
+                if (object.hwModel != null)
+                    if ($Number(object.hwModel) !== 0)
+                        message.hwModel = object.hwModel >>> 0;
+                if (object.none != null)
+                    if (object.none)
+                        message.none = $Boolean(object.none);
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a NodeRecord message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.cloud.NodeRecord
+             * @static
+             * @param {onrp.cloud.NodeRecord} message NodeRecord
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            NodeRecord.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    if (options.bytes === $String)
+                        object.eui64 = "";
+                    else {
+                        object.eui64 = [];
+                        if (options.bytes !== $Array)
+                            object.eui64 = $util.newBuffer(object.eui64);
+                    }
+                    if (options.bytes === $String)
+                        object.joinRecord = "";
+                    else {
+                        object.joinRecord = [];
+                        if (options.bytes !== $Array)
+                            object.joinRecord = $util.newBuffer(object.joinRecord);
+                    }
+                    if (options.bytes === $String)
+                        object.publicKey = "";
+                    else {
+                        object.publicKey = [];
+                        if (options.bytes !== $Array)
+                            object.publicKey = $util.newBuffer(object.publicKey);
+                    }
+                    object.longRdId = 0;
+                    object.hwModel = 0;
+                    object.none = false;
+                }
+                if (message.eui64 != null && $Object.hasOwnProperty.call(message, "eui64"))
+                    object.eui64 = options.bytes === $String ? $util.base64.encode(message.eui64, 0, message.eui64.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.eui64) : message.eui64;
+                if (message.joinRecord != null && $Object.hasOwnProperty.call(message, "joinRecord"))
+                    object.joinRecord = options.bytes === $String ? $util.base64.encode(message.joinRecord, 0, message.joinRecord.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.joinRecord) : message.joinRecord;
+                if (message.publicKey != null && $Object.hasOwnProperty.call(message, "publicKey"))
+                    object.publicKey = options.bytes === $String ? $util.base64.encode(message.publicKey, 0, message.publicKey.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.publicKey) : message.publicKey;
+                if (message.longRdId != null && $Object.hasOwnProperty.call(message, "longRdId"))
+                    object.longRdId = message.longRdId;
+                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel"))
+                    object.hwModel = message.hwModel;
+                if (message.none != null && $Object.hasOwnProperty.call(message, "none"))
+                    object.none = message.none;
+                return object;
+            };
+
+            /**
+             * Converts this NodeRecord to JSON.
+             * @function toJSON
+             * @memberof onrp.cloud.NodeRecord
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            NodeRecord.prototype.toJSON = function() {
+                return NodeRecord.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for NodeRecord
+             * @function getTypeUrl
+             * @memberof onrp.cloud.NodeRecord
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            NodeRecord.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.cloud.NodeRecord";
+            };
+
+            return NodeRecord;
         })();
 
         cloud.DeviceCommandFrame = (function() {

@@ -13,3 +13,20 @@ export function hasPgCode(err: unknown, code: string): boolean {
   }
   return false;
 }
+
+/**
+ * The database's own word on a failed statement, for a log line. Drizzle's
+ * message repeats the statement with its parameters: where one of them is a
+ * secret, log this instead of `err.message`.
+ */
+export function pgMessage(err: unknown): string {
+  let cur: unknown = err;
+  for (let i = 0; cur && i < 8; i++) {
+    const e = cur as { code?: unknown; message?: unknown; cause?: unknown };
+    if (typeof e.code === 'string' && typeof e.message === 'string') {
+      return `${e.code}: ${e.message}`;
+    }
+    cur = e.cause;
+  }
+  return 'no word from the database';
+}

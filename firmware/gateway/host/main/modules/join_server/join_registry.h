@@ -3,8 +3,10 @@
 
 /*
  * join_registry — the nodes this gateway's join server admitted (plan
- * 2.5, doc/architecture.org J3): EUI-64, public key (kept at the first
- * join, K1), Long RD ID, hardware model, how it came in. In NVS
+ * 2.5, doc/architecture.org J3), and the members of other gateways it
+ * serves with their join record from the cloud (plan 2.9): EUI-64, public
+ * key (kept at the first join, K1), Long RD ID, hardware model, how it
+ * came in. In NVS
  * (namespace "join", one record per node), an index in RAM with the
  * key's fingerprint for the comparison. Reported to the cloud
  * (join_report.h, plan 3.4b).
@@ -30,6 +32,10 @@ typedef enum {
 	JOIN_HOW_LOCAL = 1,  /* the window at the gateway (J2) */
 	JOIN_HOW_REMOTE = 2, /* approved by the operator */
 	JOIN_HOW_KNOWN = 3,  /* registered beforehand */
+	/* Admitted by another gateway's join server: here with its join record
+	 * from the cloud (plan 2.9). Not a way of admission: reported as
+	 * unspecified, the cloud knows how the node came in. */
+	JOIN_HOW_CLOUD = 4,
 } join_how_t;
 
 typedef struct {
@@ -45,10 +51,12 @@ esp_err_t join_registry_init(void);
 /* The entry of eui64 (a copy), false if none. */
 bool join_registry_find(const uint8_t eui64[8], join_registry_entry_t *out);
 
-/* Admit a node: a Long RD ID drawn, the record stored. *out the entry.
+/* Admit a node: a Long RD ID drawn (long_rd_id 0) or the one it has
+ * (JOIN_HOW_CLOUD: the cloud's), the record stored. *out the entry.
  * ESP_ERR_NO_MEM: the registry is full or no Long RD ID is free. */
 esp_err_t join_registry_add(const uint8_t eui64[8], const uint8_t x[32], const uint8_t y[32],
-			    uint16_t hw_model, join_how_t how, join_registry_entry_t *out);
+			    uint16_t hw_model, join_how_t how, uint32_t long_rd_id,
+			    join_registry_entry_t *out);
 
 /* Its public key (P-256 x, y) from NVS. ESP_ERR_NOT_FOUND if not there. */
 esp_err_t join_registry_key(const uint8_t eui64[8], uint8_t x[32], uint8_t y[32]);
