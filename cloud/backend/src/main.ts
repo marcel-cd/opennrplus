@@ -10,6 +10,7 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { FIRMWARE_IMAGE_MAX } from '@opennrplus/shared';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
 import { env } from './config/env.js';
@@ -35,6 +36,13 @@ async function bootstrap() {
   fastify.addContentTypeParser(
     'application/x-protobuf',
     { parseAs: 'buffer', bodyLimit: 16 * 1024 },
+    (_req, body, done) => done(null, body),
+  );
+  // A node firmware image (plan 7.1d): the signed file as it is; a node's
+  // second slot is 832 KB at most.
+  fastify.addContentTypeParser(
+    'application/octet-stream',
+    { parseAs: 'buffer', bodyLimit: FIRMWARE_IMAGE_MAX },
     (_req, body, done) => done(null, body),
   );
 

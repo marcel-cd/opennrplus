@@ -45,6 +45,12 @@ export const IconProblem = () => (
     <path d="M12 10v5M12 18v.5" />
   </svg>
 );
+export const IconUpdate = () => (
+  <svg {...P} aria-hidden="true">
+    <path d="M12 16V4M7 9l5-5 5 5" />
+    <path d="M4 15v5h16v-5" />
+  </svg>
+);
 export const IconDocs = () => (
   <svg {...P} aria-hidden="true">
     <path d="M4 4h10l6 6v10H4z" />

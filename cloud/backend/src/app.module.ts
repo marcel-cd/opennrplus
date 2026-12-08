@@ -8,6 +8,7 @@ import { env } from './config/env.js';
 import { DbModule } from './db/db.module.js';
 import { DevicesModule } from './devices/devices.module.js';
 import { DiagnosticsModule } from './diagnostics/diagnostics.module.js';
+import { FirmwareModule } from './firmware/firmware.module.js';
 import { GatewaysModule } from './gateways/gateways.module.js';
 import { HealthModule } from './health/health.module.js';
 import { MqttIngressModule } from './ingress/mqtt-ingress.module.js';
@@ -39,6 +40,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     MqttIngressModule,
     NodesModule,
     DevicesModule,
+    FirmwareModule,
   ],
 })
 export class AppModule {}

@@ -4,6 +4,7 @@
 export * from './auth.js';
 export * from './device-telemetry.js';
 export * from './devices.js';
+export * from './firmware-images.js';
 export * from './gateway-adding.js';
 export * from './gateway-audit.js';
 export * from './gateways.js';

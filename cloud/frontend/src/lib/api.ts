@@ -46,6 +46,13 @@ export const api = {
   put: <T>(path: string, body: unknown) =>
     request<T>(path, { method: 'PUT', body: JSON.stringify(body) }),
   delete: (path: string) => request<void>(path, { method: 'DELETE' }),
+  /** A file as it is (a firmware image). */
+  postBytes: <T>(path: string, body: Blob) =>
+    request<T>(path, {
+      method: 'POST',
+      body,
+      headers: { 'Content-Type': 'application/octet-stream' },
+    }),
 };
 
 /** The backend's reason: a field's (ZodValidationPipe), else its message. */

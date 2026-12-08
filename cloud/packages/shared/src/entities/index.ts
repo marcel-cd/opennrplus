@@ -3,6 +3,7 @@
 
 export * from './device.js';
 export * from './diagnostics.js';
+export * from './firmware.js';
 export * from './gateway.js';
 export * from './hw-models.js';
 export * from './ids.js';

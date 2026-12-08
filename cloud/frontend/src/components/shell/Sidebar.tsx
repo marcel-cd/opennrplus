@@ -17,6 +17,7 @@ import {
   IconNode,
   IconOut,
   IconProblem,
+  IconUpdate,
 } from '../ui/Icons.js';
 
 // The repository's doc/ folder, if the build names it (plan 6.3a).
@@ -64,6 +65,7 @@ export function Sidebar() {
       <Item to="/nodes" icon={<IconNode />} label="Nodes" />
       <Item to="/gateways" icon={<IconGateway />} label="Gateways" />
       <Item to="/network" icon={<IconNetwork />} label="Network" />
+      <Item to="/updates" icon={<IconUpdate />} label="Updates" />
       <Item to="/problems" icon={<IconProblem />} label="Problems" count={problems.length} />
       <div className="spacer" />
       {DOCS_URL && (
