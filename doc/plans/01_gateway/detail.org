@@ -161,12 +161,12 @@ that node.
   - Only the gateway that serves a node uses its record; each gateway
     numbers its messages in its own range (its Long RD ID block).
   - The cloud keeps the record without reading it and never shows it.
-- Open ::
-  - Seen 2026-12-07: after the gateway was removed and added again, a
-    beacon period changed in the cloud reached its radio but neither node.
-  - The cloud then holds one more secret per node: with it and recorded
-    radio traffic, older MAC keys could be recovered from a stolen
-    database.
+- Result :: 2026-12-08, bench: both nodes joined once more; the cloud kept
+  their records. The gateway was removed and added again: it asked for both
+  records (both hand-overs audited), and a beacon period changed in the
+  cloud reached both nodes without a new join.
+- Open :: the cloud holds one more secret per node: with it and recorded
+  radio traffic, older MAC keys could be recovered from a stolen database.
 
 ** 3 Cloud: single-operator cloud
 *** 3.1 Strip
@@ -477,6 +477,17 @@ nodes' and their apps'. Each firmware build takes its part from it.
     octets up and 173 down in one segment each; a bad file does not build
   - 4.10b (bench 2026-12-03): the settings in the cloud 0.3 s after the broker
     connect; bad changes refused with the reason, a valid one applied in 1 s
+
+*** 4.11 A node that becomes a router can stay without a link
+Seen 2026-12-08: asked by its parent to route, a node re-associated in FT
+mode some 350 times; the parent accepted every request, the node heard no
+response. After a restart the same change went through (after eight
+"RX refused (-16)").
+
+- Done when :: the cause is found and the change of operating mode
+  completes, or gives up and the node associates as before.
+- Open :: also seen at that start: =settings: set-value failure. key:
+  mac/power error(-2)=.
 
 ** 5 Demo node: Thingy:91 X
 *** 5.1 Identity and lab flashing

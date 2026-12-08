@@ -21,6 +21,7 @@ import './styles/forms.css';
 import './styles/frames.css';
 import './styles/auth.css';
 import './styles/adding.css';
+import { ApiError } from './lib/api.js';
 import { routeTree } from './routeTree.gen.js';
 
 const queryClient = new QueryClient({
@@ -28,6 +29,10 @@ const queryClient = new QueryClient({
     queries: {
       staleTime: 30_000,
       refetchOnWindowFocus: false,
+      // Gone or not allowed does not change by asking again; anything else
+      // (the network, a restarting backend) may: three more tries.
+      retry: (failures, err) =>
+        !(err instanceof ApiError && err.status >= 400 && err.status < 500) && failures < 3,
     },
   },
 });

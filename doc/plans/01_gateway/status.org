@@ -18,7 +18,7 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 - [ ] 2.6 Standalone gateway: its own network without a cloud
 - [X] 2.7 Adding a gateway to a cloud (G1)
 - [X] 2.8 The host is the master of the network's configuration (C2)
-- [-] 2.9 Members the join server has no record of: updates and new keys
+- [X] 2.9 Members the join server has no record of: updates and new keys
 
 ** 3 Cloud: single-operator cloud
 - [X] 3.1 Strip =cloud/= to one operator
@@ -55,6 +55,7 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 - [X] 4.9a Joining announced in the stack
 - [X] 4.9b Joining opened at the gateway
 - [X] 4.10 One settings file: what a running network cannot change
+- [ ] 4.11 A node that becomes a router can stay without a link
 
 ** 5 Demo node: Thingy:91 X
 - [X] 5.1 Identity and lab registration

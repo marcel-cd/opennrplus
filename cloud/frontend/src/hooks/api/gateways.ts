@@ -120,7 +120,14 @@ export function useDeleteGateway() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.delete(`/gateways/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+    // Gone at once: out of the list and its own queries dropped, not asked
+    // for again (that only answers 404). The list is fetched anew without
+    // waiting for it.
+    onSuccess: (_void, id) => {
+      qc.setQueryData<Gateway[]>(key, (prev) => prev?.filter((g) => g.id !== id));
+      qc.removeQueries({ queryKey: [...key, id] });
+      void qc.invalidateQueries({ queryKey: key, exact: true });
+    },
   });
 }
 
