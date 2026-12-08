@@ -56,6 +56,7 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 - [X] 4.9b Joining opened at the gateway
 - [X] 4.10 One settings file: what a running network cannot change
 - [X] 4.11 A node that becomes a router can stay without a link
+- [ ] 4.12 The network's settings to the nodes by CDD (C1)
 
 ** 5 Demo node: Thingy:91 X
 - [X] 5.1 Identity and lab registration

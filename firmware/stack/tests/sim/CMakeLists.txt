@@ -24,6 +24,8 @@ set(ONRP_STACK ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 include(${ONRP_STACK}/src/phy/sources.cmake)
 include(${ONRP_STACK}/src/mac/sources.cmake)
 include(${ONRP_STACK}/src/net/sources.cmake)
+include(${ONRP_STACK}/src/cdd/sources.cmake)
+include(${ONRP_STACK}/src/ota/sources.cmake)
 include(${ONRP_STACK}/src/node/sources.cmake)
 include(${ONRP_STACK}/sim/sources.cmake)
 
@@ -36,6 +38,9 @@ target_sources(app PRIVATE
   ${ONRP_DLC_CVG_SOURCES}
   ${ONRP_NET_SOURCES}
   ${ONRP_NET_MAC_SOURCES}
+  ${ONRP_CDD_SOURCES}
+  ${ONRP_OTA_FMT_SOURCES}
+  ${ONRP_OTA_SOURCES}
   ${ONRP_NODE_SOURCES}
   ${ONRP_SIM_SOURCES}
   ${test_sources}

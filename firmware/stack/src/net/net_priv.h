@@ -34,6 +34,9 @@
 #define NET_RX_ROUTER 0x02U
 #define NET_RX_RELAY  0x04U
 
+/* An endpoint that goes hop by hop, to a neighbour (routing type 101):
+ * CDD's two and the update's (net.c). */
+bool net_ep_local(uint16_t ep);
 /* We send on / take for ourselves endpoint ep: one the app serves, or at
  * a router the relay's (CoJP to its pledges, the relay endpoint). */
 bool net_ep_tx(const struct onrp_net *n, uint16_t ep);

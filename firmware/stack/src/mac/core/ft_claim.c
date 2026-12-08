@@ -74,7 +74,7 @@ static uint64_t busy(const struct onrp_mac *mac, uint32_t f)
 	if (mac->state != ONRP_MAC_STATE_BEACON) {
 		return f - ft->scan_frame < ft->scan_run ? ~0ULL : 0U;
 	}
-	m = mac_ft_resv_mask(mac, f) | mac_ft_win_mask(mac, f);
+	m = mac_ft_resv_mask(mac, f) | mac_ft_win_mask(mac, f) | mac_ft_xfer_mask(mac, f);
 	if (mac_ft_beacon_in(mac, f)) {
 		m |= bits(0, fm->beacon_len + 1);
 	}
@@ -118,7 +118,7 @@ static uint64_t win_busy(const struct onrp_mac *mac, uint32_t f)
 	if (ft->rescan && f - ft->scan_frame < ft->scan_run) {
 		return ~0ULL;
 	}
-	m = mac_ft_win_mask(mac, f);
+	m = mac_ft_win_mask(mac, f) | mac_ft_xfer_mask(mac, f); /* 7.1b, 7.1c */
 	m |= mac_ft_beacon_in(mac, f) ? bits(0, fm->beacon_len) : 0U;
 	if (f == ft->next_lms || (ft->lms_busy_op && f == ft->lms_frame)) {
 		m |= mac_ft_lms_mask(mac);

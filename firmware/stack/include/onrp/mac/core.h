@@ -47,6 +47,7 @@
 #include <onrp/mac/ind.h>
 #include <onrp/mac/state.h>
 #include <onrp/mac/win.h>
+#include <onrp/mac/xfer.h>
 #include <onrp/phy.h>
 
 #ifdef __cplusplus
@@ -154,6 +155,11 @@ int onrp_mac_keys_index(const struct onrp_mac *mac);
  * application, which knows why — added to its cost as a router; 255: it
  * never routes. Default 0. */
 int onrp_mac_own_cost_set(struct onrp_mac *mac, uint8_t cost);
+/* FT: the Application Sequence Number its beacons carry in the Route Info
+ * IE (-4 6.4.3.2) — its CDC's (-5 C.2.1.1, plan 7.1c); 0: none (impl.).
+ * Kept across a stop and start. */
+int onrp_mac_app_seq_set(struct onrp_mac *mac, uint8_t seq);
+uint8_t onrp_mac_app_seq(const struct onrp_mac *mac);
 /* PT: power constrained — Power Const in its Association Request (-4
  * 6.4.2.4); the FT's airtime policy may give it a sparser link (4.7).
  * Why (a battery, say) is the application's. */

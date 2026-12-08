@@ -77,7 +77,9 @@ static int push(struct onrp_net *n, struct onrp_mac *mac, struct onrp_net_txq *q
 	struct net_dl dl = {0};
 	size_t taken;
 
-	if (n->sink && net_dl_plan(n, mac, q, &dl) != 0) {
+	bool down = n->sink && !net_ep_local(q->ep); /* hop by hop: no path (CDD, update) */
+
+	if (down && net_dl_plan(n, mac, q, &dl) != 0) {
 		return -EAGAIN; /* no path, no router: no such child (as before) */
 	}
 
@@ -94,7 +96,7 @@ static int push(struct onrp_net *n, struct onrp_mac *mac, struct onrp_net_txq *q
 				       &taken);
 	}
 
-	k = k < 0 || !n->sink ? k : net_dl_finish(n, mac, &dl, !q->pdu_live, pdu, k, sizeof(pdu));
+	k = k < 0 || !down ? k : net_dl_finish(n, mac, &dl, !q->pdu_live, pdu, k, sizeof(pdu));
 	if (k < 0) {
 		return k;
 	}

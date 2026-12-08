@@ -135,6 +135,10 @@ message DownlinkEnvelope {
     // tb/<gw>/diag/cmd; the gateway's radio and host report every
     // interval until then.
     onrp.diag.DiagCommand diag_command  = 26;
+    // The software update's control (plan 01 7.1c), retained on
+    // tb/<gw>/update/control. The update file itself comes as it is
+    // (TS 103 874-4 4.2, no protobuf) on tb/<gw>/update/file.
+    UpdateControl       update_control  = 27;
   }
 }
 
@@ -442,4 +446,19 @@ message DeviceJoined {
   bytes                     eui64     = 1;
   string                    serial    = 2;
   google.protobuf.Timestamp joined_at = 3;
+}
+
+// The OTA Control Element (TS 103 874-4 Annex A) the gateway puts into its
+// CDD (TS 103 636-5 Annex C), for every node of its mesh (plan 01 7.1c,
+// doc/node/update.org). Without one (an empty retained message, or no
+// message) the gateway has no update going.
+message UpdateControl {
+  uint32 process_id = 1;  // OTA Process ID, 0..255
+  uint32 image_id   = 2;  // OTA Software Image ID: CRC-16 of the file's software image file
+  uint32 length     = 3;  // the update file's Length field
+  // 0 none, 1 distribute it, 2 distribute it and take it into use,
+  // 3 distribute it and take it into use after the delay.
+  uint32 action     = 4;
+  uint32 delay_unit = 5;  // 1 minutes, 2 hours, 3 days (action 3)
+  uint32 delay      = 6;  // 0..63 in that unit (action 3)
 }

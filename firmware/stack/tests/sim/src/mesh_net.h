@@ -58,12 +58,21 @@ struct mesh_node {
 	uint32_t all_got;
 	uint64_t all_seen;
 	uint8_t all_hops;
+	/* The update (7.1c): its events, when it got the update's control
+	 * (CDD) last and which number, when its transfer began and ended. */
+	uint32_t upd[ONRP_OTA_EVT_TAKE + 1];
+	uint8_t upd_why;
+	uint64_t upd_start_at, upd_done_at, take_at, high_load_at;
+	uint32_t cdd_got;
+	uint64_t cdd_at;
 };
 
 struct mesh {
 	struct onrp_sim *w;
 	uint8_t routers_per_parent; /* mesh.routers_per_parent of every node; 0: the default */
 	uint16_t router_idle_s;     /* mesh.router_idle_s of every node; 0: the default */
+	const uint8_t *vendor;      /* the update: the next nodes' vendor UUID and model (7.1c) */
+	uint8_t hw_model;
 	int n;
 	struct mesh_node node[MESH_MAX];
 };

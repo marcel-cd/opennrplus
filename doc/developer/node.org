@@ -371,6 +371,41 @@ Your node's application is updated over the mesh as an MCUboot image
 - Its signing key :: one per product, kept out of git; the boards take
   only images signed with the key their bootloader was built with.
 
+** The update
+The node brings your firmware's update file to every device the way TS 103
+874-4 says: hop by hop, each parent serving its own children, controlled by
+the network's configuration data (CDD, TS 103 636-5 Annex C) — the node does
+all of that. Your app gives it three things and does one:
+
+- Who the device is :: =vendor= in the configuration, your product's UUID
+  (16 octets), and =hw_model=. A file of another vendor or model is never
+  taken into use; a node that may route keeps it anyway, to pass it on.
+- A store :: =struct onrp_ota_store= — =capacity=, =read=, =write=, =erase= —
+  over a place for one file (external flash on a node: about 400 KB for an
+  application image). A =read= may finish later: return =-EINPROGRESS= and
+  call =onrp_node_update_read_done(n, len)= when the octets are there (a
+  gateway's radio fetches them from its host so). =write= and =erase= run in
+  the node's context: buffer slow writes, erase lazily. Give it in the
+  configuration (=update_store=) or with =onrp_node_update_store()=.
+- After a restart :: if the store holds a whole file from before, say so with
+  =onrp_node_update_hold(n, length)=: the node checks it and passes it on
+  without fetching it again.
+- Taking it into use :: =take_update= is called once when the network says
+  so and the file is your device's and checked; it hands you the file's
+  length. Decrypt and unpack it into the bootloader's second slot and
+  restart. =update= reports the way there — started, every 10 %, complete,
+  failed (why), skipped (not your device's) — for your backend.
+
+The gateway's side (its radio as the sink): =onrp_node_update_hold()= once
+the host has the file, then =onrp_node_update_control()= with the process,
+the file's image ID and length and the action — 1: pass it on, 2: and take it
+into use, 3: after a delay, 0: stop. Each change reaches every node in about
+a second per few hops; a node that comes back later gets the current one.
+
+While a child fetches the file its parent gives it a slot in every frame:
+about 6 KB per second per hop. A parent serves three children at a time;
+the others are told to come back in a few minutes.
+
 ** Reference
 *** Configuration
 #+begin_src C
@@ -387,6 +422,8 @@ struct onrp_node_cfg {
     uint8_t n_endpoints;
     const struct onrp_node_hooks *hooks;
     void *user;                         /* passed to every hook */
+    const uint8_t *vendor;              /* the update: your product's UUID (16 octets) */
+    const struct onrp_ota_store *update_store; /* the update file's store, NULL none */
 };
 #+end_src
 
@@ -423,6 +460,10 @@ struct onrp_node_hooks {
 	void (*joined)(void *user, int result);  /* 0 joined, -ETIMEDOUT, -EACCES, -ECANCELED */
 	/* every MAC indication, for logs and metrics (without the octets) */
 	void (*event)(void *user, const struct onrp_mac_ind *ind);
+	/* the update: its way, taking it into use; the configuration data */
+	void (*update)(void *user, const struct onrp_ota_evt *e);
+	void (*take_update)(void *user, const struct onrp_ota_evt *e);
+	void (*cdd)(void *user, uint16_t ep, const uint8_t *data, size_t len);
 };
 #+end_src
 
@@ -449,6 +490,10 @@ What the hooks get:
   =routes=.
 - =struct onrp_node_pledge= :: =eui64=, =key_fingerprint= — for a sink whose
   app decides admissions itself.
+- =struct onrp_ota_evt= :: =type= (started, progress, complete, failed,
+  skipped, take), =why= (failed: aborted by the parent, length, check,
+  store, the parent busy — it comes back later), =process=, =image=,
+  =percent=, =mine= (vendor and model are the device's), =offset=, =total=.
 
 *** Functions
 - =onrp_node_init(n, cfg)= :: sets the node up (the radio too); nothing on air
@@ -557,6 +602,25 @@ What the hooks get:
   default): the network's configuration sets a policy's fields by it, so keep
   a policy's number once it is in use; its name and label are only for
   people
+
+- =onrp_node_update_control(n, ctl)= :: the sink: the update's control —
+  =process=, =image= (the file's image ID), =length= (its software image
+  file), =action= (0 stop, 1 pass on, 2 take into use, 3 after
+  =delay= =delay_unit=)
+
+- =onrp_node_update_store(n, ops)=, =onrp_node_update_hold(n, length)=,
+  =onrp_node_update_read_done(n, result)= :: the store, a whole file in it,
+  a read that finished later
+
+- =onrp_node_update_status(n, &st)= :: state (idle, fetching, passing on),
+  the control it holds, whether the file is complete and the device's, the
+  parent it fetches from, octets so far of the total, children served,
+  counters
+
+- =onrp_node_cdd_set(n, ep, data, len)=, =onrp_node_cdd_seq_set(n, seq)= ::
+  the sink: an item of the network's configuration data (len 0 removes it),
+  the number the next change goes on from after a restart;
+  =onrp_node_cdd_get(n, ep, buf, cap, &seq)= on any node: the item it holds
 
 Errors are negative =errno= values: =-EAGAIN= not now (no link yet),
 =-EMSGSIZE= too long, =-ENOBUFS= its buffers are full, =-EINVAL= a wrong

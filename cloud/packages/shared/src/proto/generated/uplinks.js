@@ -28522,6 +28522,10 @@ export const onrp = $root.onrp = (() => {
                     case 3:
                         message.type = 3;
                         break;
+                    case "TYPE_UPDATE_FILE":
+                    case 4:
+                        message.type = 4;
+                        break;
                     default:
                         if (typeof object.type === "number" && (object.type | 0) === object.type)
                             message.type = object.type;
@@ -28602,6 +28606,7 @@ export const onrp = $root.onrp = (() => {
              * @property {number} TYPE_BOOT=1 TYPE_BOOT value
              * @property {number} TYPE_OTA_PROGRESS=2 TYPE_OTA_PROGRESS value
              * @property {number} TYPE_ERROR=3 TYPE_ERROR value
+             * @property {number} TYPE_UPDATE_FILE=4 TYPE_UPDATE_FILE value
              */
             GatewayEvent.Type = (function() {
                 const valuesById = $Object.create(null), values = $Object.create(valuesById);
@@ -28609,6 +28614,7 @@ export const onrp = $root.onrp = (() => {
                 values[valuesById[1] = "TYPE_BOOT"] = 1;
                 values[valuesById[2] = "TYPE_OTA_PROGRESS"] = 2;
                 values[valuesById[3] = "TYPE_ERROR"] = 3;
+                values[valuesById[4] = "TYPE_UPDATE_FILE"] = 4;
                 return values;
             })();
 
@@ -31101,7 +31107,8 @@ export const onrp = $root.onrp = (() => {
              * @property {onrp.cloud.NetworkConfig.$Properties|null} [networkConfig] DownlinkEnvelope networkConfig
              * @property {onrp.cloud.JoinCommand.$Properties|null} [joinCommand] DownlinkEnvelope joinCommand
              * @property {onrp.diag.DiagCommand.$Properties|null} [diagCommand] DownlinkEnvelope diagCommand
-             * @property {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"|"diagCommand"} [payload] DownlinkEnvelope payload
+             * @property {onrp.cloud.UpdateControl.$Properties|null} [updateControl] DownlinkEnvelope updateControl
+             * @property {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl"} [payload] DownlinkEnvelope payload
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -31133,9 +31140,10 @@ export const onrp = $root.onrp = (() => {
              *   networkConfig?: onrp.cloud.NetworkConfig.$Shape|null;
              *   joinCommand?: onrp.cloud.JoinCommand.$Shape|null;
              *   diagCommand?: onrp.diag.DiagCommand.$Shape|null;
+             *   updateControl?: onrp.cloud.UpdateControl.$Shape|null;
              *   $unknowns?: Array.<Uint8Array>;
              * } & (
-             *   ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape; networkConfig?: null; joinCommand?: null; diagCommand?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null; diagCommand?: null }|{ payload?: "joinCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape; diagCommand?: null }|{ payload?: "diagCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand: onrp.diag.DiagCommand.$Shape })
+             *   ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "joinCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape; diagCommand?: null; updateControl?: null }|{ payload?: "diagCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand: onrp.diag.DiagCommand.$Shape; updateControl?: null }|{ payload?: "updateControl"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl: onrp.cloud.UpdateControl.$Shape })
              * )} onrp.cloud.DownlinkEnvelope.$Shape
              */
 
@@ -31290,17 +31298,25 @@ export const onrp = $root.onrp = (() => {
              */
             DownlinkEnvelope.prototype.diagCommand = null;
 
+            /**
+             * DownlinkEnvelope updateControl.
+             * @member {onrp.cloud.UpdateControl.$Properties|null|undefined} updateControl
+             * @memberof onrp.cloud.DownlinkEnvelope
+             * @instance
+             */
+            DownlinkEnvelope.prototype.updateControl = null;
+
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
             /**
              * DownlinkEnvelope payload.
-             * @member {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"|"diagCommand"|undefined} payload
+             * @member {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl"|undefined} payload
              * @memberof onrp.cloud.DownlinkEnvelope
              * @instance
              */
             $Object.defineProperty(DownlinkEnvelope.prototype, "payload", {
-                get: $util.oneOfGetter($oneOfFields = ["deviceCommand", "flowAssignment", "deviceOta", "projectStateSet", "participantSet", "teamSet", "leafAssignment", "leafEventAck", "gatewayOta", "devicesRoster", "deviceJoined", "meshOta", "networkConfig", "joinCommand", "diagCommand"]),
+                get: $util.oneOfGetter($oneOfFields = ["deviceCommand", "flowAssignment", "deviceOta", "projectStateSet", "participantSet", "teamSet", "leafAssignment", "leafEventAck", "gatewayOta", "devicesRoster", "deviceJoined", "meshOta", "networkConfig", "joinCommand", "diagCommand", "updateControl"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -31370,6 +31386,8 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.cloud.JoinCommand.encode(message.joinCommand, writer.uint32(/* id 25, wireType 2 =*/202).fork(), _depth + 1).ldelim();
                 if (message.diagCommand != null && $Object.hasOwnProperty.call(message, "diagCommand"))
                     $root.onrp.diag.DiagCommand.encode(message.diagCommand, writer.uint32(/* id 26, wireType 2 =*/210).fork(), _depth + 1).ldelim();
+                if (message.updateControl != null && $Object.hasOwnProperty.call(message, "updateControl"))
+                    $root.onrp.cloud.UpdateControl.encode(message.updateControl, writer.uint32(/* id 27, wireType 2 =*/218).fork(), _depth + 1).ldelim();
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -31545,6 +31563,13 @@ export const onrp = $root.onrp = (() => {
                                 break;
                             message.diagCommand = $root.onrp.diag.DiagCommand.decode(reader, reader.size(), $undefined, _depth + 1, message.diagCommand);
                             message.payload = "diagCommand";
+                            continue;
+                        }
+                    case 27: {
+                            if (wireType !== 2)
+                                break;
+                            message.updateControl = $root.onrp.cloud.UpdateControl.decode(reader, reader.size(), $undefined, _depth + 1, message.updateControl);
+                            message.payload = "updateControl";
                             continue;
                         }
                     }
@@ -31752,6 +31777,16 @@ export const onrp = $root.onrp = (() => {
                             return "diagCommand." + error;
                     }
                 }
+                if (message.updateControl != null && $Object.hasOwnProperty.call(message, "updateControl")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.cloud.UpdateControl.verify(message.updateControl, _depth + 1);
+                        if (error)
+                            return "updateControl." + error;
+                    }
+                }
                 return null;
             };
 
@@ -31856,6 +31891,11 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.cloud.DownlinkEnvelope.diagCommand: object expected");
                     message.diagCommand = $root.onrp.diag.DiagCommand.fromObject(object.diagCommand, _depth + 1);
                 }
+                if (object.updateControl != null) {
+                    if (!$util.isObject(object.updateControl))
+                        throw $TypeError(".onrp.cloud.DownlinkEnvelope.updateControl: object expected");
+                    message.updateControl = $root.onrp.cloud.UpdateControl.fromObject(object.updateControl, _depth + 1);
+                }
                 return message;
             };
 
@@ -31958,6 +31998,11 @@ export const onrp = $root.onrp = (() => {
                     object.diagCommand = $root.onrp.diag.DiagCommand.toObject(message.diagCommand, options, _depth + 1);
                     if (options.oneofs)
                         object.payload = "diagCommand";
+                }
+                if (message.updateControl != null && $Object.hasOwnProperty.call(message, "updateControl")) {
+                    object.updateControl = $root.onrp.cloud.UpdateControl.toObject(message.updateControl, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "updateControl";
                 }
                 return object;
             };
@@ -38815,6 +38860,427 @@ export const onrp = $root.onrp = (() => {
             };
 
             return DeviceJoined;
+        })();
+
+        cloud.UpdateControl = (function() {
+
+            /**
+             * Properties of an UpdateControl.
+             * @typedef {Object} onrp.cloud.UpdateControl.$Properties
+             * @property {number|null} [processId] UpdateControl processId
+             * @property {number|null} [imageId] UpdateControl imageId
+             * @property {number|null} [length] UpdateControl length
+             * @property {number|null} [action] UpdateControl action
+             * @property {number|null} [delayUnit] UpdateControl delayUnit
+             * @property {number|null} [delay] UpdateControl delay
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of an UpdateControl.
+             * @memberof onrp.cloud
+             * @interface IUpdateControl
+             * @augments onrp.cloud.UpdateControl.$Properties
+             * @deprecated Use onrp.cloud.UpdateControl.$Properties instead.
+             */
+
+            /**
+             * Shape of an UpdateControl.
+             * @typedef {onrp.cloud.UpdateControl.$Properties} onrp.cloud.UpdateControl.$Shape
+             */
+
+            /**
+             * Constructs a new UpdateControl.
+             * @memberof onrp.cloud
+             * @classdesc Represents an UpdateControl.
+             * @constructor
+             * @param {onrp.cloud.UpdateControl.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const UpdateControl = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * UpdateControl processId.
+             * @member {number} processId
+             * @memberof onrp.cloud.UpdateControl
+             * @instance
+             */
+            UpdateControl.prototype.processId = 0;
+
+            /**
+             * UpdateControl imageId.
+             * @member {number} imageId
+             * @memberof onrp.cloud.UpdateControl
+             * @instance
+             */
+            UpdateControl.prototype.imageId = 0;
+
+            /**
+             * UpdateControl length.
+             * @member {number} length
+             * @memberof onrp.cloud.UpdateControl
+             * @instance
+             */
+            UpdateControl.prototype.length = 0;
+
+            /**
+             * UpdateControl action.
+             * @member {number} action
+             * @memberof onrp.cloud.UpdateControl
+             * @instance
+             */
+            UpdateControl.prototype.action = 0;
+
+            /**
+             * UpdateControl delayUnit.
+             * @member {number} delayUnit
+             * @memberof onrp.cloud.UpdateControl
+             * @instance
+             */
+            UpdateControl.prototype.delayUnit = 0;
+
+            /**
+             * UpdateControl delay.
+             * @member {number} delay
+             * @memberof onrp.cloud.UpdateControl
+             * @instance
+             */
+            UpdateControl.prototype.delay = 0;
+
+            /**
+             * Creates a new UpdateControl instance using the specified properties.
+             * @function create
+             * @memberof onrp.cloud.UpdateControl
+             * @static
+             * @param {onrp.cloud.UpdateControl.$Properties=} [properties] Properties to set
+             * @returns {onrp.cloud.UpdateControl} UpdateControl instance
+             * @type {{
+             *   (properties: onrp.cloud.UpdateControl.$Shape): onrp.cloud.UpdateControl & onrp.cloud.UpdateControl.$Shape;
+             *   (properties?: onrp.cloud.UpdateControl.$Properties): onrp.cloud.UpdateControl;
+             * }}
+             */
+            UpdateControl.create = function(properties) {
+                return new UpdateControl(properties);
+            };
+
+            /**
+             * Encodes the specified UpdateControl message. Does not implicitly {@link onrp.cloud.UpdateControl.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.cloud.UpdateControl
+             * @static
+             * @param {onrp.cloud.UpdateControl.$Properties} message UpdateControl message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            UpdateControl.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.processId != null && $Object.hasOwnProperty.call(message, "processId") && message.processId !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.processId);
+                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId") && message.imageId !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.imageId);
+                if (message.length != null && $Object.hasOwnProperty.call(message, "length") && message.length !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.length);
+                if (message.action != null && $Object.hasOwnProperty.call(message, "action") && message.action !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.action);
+                if (message.delayUnit != null && $Object.hasOwnProperty.call(message, "delayUnit") && message.delayUnit !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.delayUnit);
+                if (message.delay != null && $Object.hasOwnProperty.call(message, "delay") && message.delay !== 0)
+                    writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.delay);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified UpdateControl message, length delimited. Does not implicitly {@link onrp.cloud.UpdateControl.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.cloud.UpdateControl
+             * @static
+             * @param {onrp.cloud.UpdateControl.$Properties} message UpdateControl message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            UpdateControl.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes an UpdateControl message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.cloud.UpdateControl
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.cloud.UpdateControl & onrp.cloud.UpdateControl.$Shape} UpdateControl
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            UpdateControl.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.cloud.UpdateControl();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.processId = value;
+                            else
+                                delete message.processId;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.imageId = value;
+                            else
+                                delete message.imageId;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.length = value;
+                            else
+                                delete message.length;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.action = value;
+                            else
+                                delete message.action;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.delayUnit = value;
+                            else
+                                delete message.delayUnit;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.delay = value;
+                            else
+                                delete message.delay;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes an UpdateControl message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.cloud.UpdateControl
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.cloud.UpdateControl & onrp.cloud.UpdateControl.$Shape} UpdateControl
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            UpdateControl.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies an UpdateControl message.
+             * @function verify
+             * @memberof onrp.cloud.UpdateControl
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            UpdateControl.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.processId != null && $Object.hasOwnProperty.call(message, "processId"))
+                    if (!$util.isInteger(message.processId))
+                        return "processId: integer expected";
+                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId"))
+                    if (!$util.isInteger(message.imageId))
+                        return "imageId: integer expected";
+                if (message.length != null && $Object.hasOwnProperty.call(message, "length"))
+                    if (!$util.isInteger(message.length))
+                        return "length: integer expected";
+                if (message.action != null && $Object.hasOwnProperty.call(message, "action"))
+                    if (!$util.isInteger(message.action))
+                        return "action: integer expected";
+                if (message.delayUnit != null && $Object.hasOwnProperty.call(message, "delayUnit"))
+                    if (!$util.isInteger(message.delayUnit))
+                        return "delayUnit: integer expected";
+                if (message.delay != null && $Object.hasOwnProperty.call(message, "delay"))
+                    if (!$util.isInteger(message.delay))
+                        return "delay: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates an UpdateControl message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.cloud.UpdateControl
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.cloud.UpdateControl} UpdateControl
+             */
+            UpdateControl.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.cloud.UpdateControl)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.cloud.UpdateControl: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.cloud.UpdateControl();
+                if (object.processId != null)
+                    if ($Number(object.processId) !== 0)
+                        message.processId = object.processId >>> 0;
+                if (object.imageId != null)
+                    if ($Number(object.imageId) !== 0)
+                        message.imageId = object.imageId >>> 0;
+                if (object.length != null)
+                    if ($Number(object.length) !== 0)
+                        message.length = object.length >>> 0;
+                if (object.action != null)
+                    if ($Number(object.action) !== 0)
+                        message.action = object.action >>> 0;
+                if (object.delayUnit != null)
+                    if ($Number(object.delayUnit) !== 0)
+                        message.delayUnit = object.delayUnit >>> 0;
+                if (object.delay != null)
+                    if ($Number(object.delay) !== 0)
+                        message.delay = object.delay >>> 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from an UpdateControl message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.cloud.UpdateControl
+             * @static
+             * @param {onrp.cloud.UpdateControl} message UpdateControl
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            UpdateControl.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.processId = 0;
+                    object.imageId = 0;
+                    object.length = 0;
+                    object.action = 0;
+                    object.delayUnit = 0;
+                    object.delay = 0;
+                }
+                if (message.processId != null && $Object.hasOwnProperty.call(message, "processId"))
+                    object.processId = message.processId;
+                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId"))
+                    object.imageId = message.imageId;
+                if (message.length != null && $Object.hasOwnProperty.call(message, "length"))
+                    object.length = message.length;
+                if (message.action != null && $Object.hasOwnProperty.call(message, "action"))
+                    object.action = message.action;
+                if (message.delayUnit != null && $Object.hasOwnProperty.call(message, "delayUnit"))
+                    object.delayUnit = message.delayUnit;
+                if (message.delay != null && $Object.hasOwnProperty.call(message, "delay"))
+                    object.delay = message.delay;
+                return object;
+            };
+
+            /**
+             * Converts this UpdateControl to JSON.
+             * @function toJSON
+             * @memberof onrp.cloud.UpdateControl
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            UpdateControl.prototype.toJSON = function() {
+                return UpdateControl.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for UpdateControl
+             * @function getTypeUrl
+             * @memberof onrp.cloud.UpdateControl
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            UpdateControl.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.cloud.UpdateControl";
+            };
+
+            return UpdateControl;
         })();
 
         cloud.EnrolRequest = (function() {

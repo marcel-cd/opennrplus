@@ -73,6 +73,26 @@ enum onrp_mac_win_child {
 	ONRP_MAC_WIN_END,     /* to be told the end */
 };
 
+/* FT: a child's transfer slot, the update's airtime (onrp_mac_child.xfer,
+ * plan 7.1c, <onrp/mac/xfer.h>). */
+enum onrp_mac_xfer_child {
+	ONRP_MAC_XFER_NONE = 0,
+	ONRP_MAC_XFER_WAIT,   /* asked for: no block yet, or others' slots still in it */
+	ONRP_MAC_XFER_ADD,    /* to be told */
+	ONRP_MAC_XFER_TOLD,
+	ONRP_MAC_XFER_END,    /* to be told the end */
+};
+
+/* PT: its parent's transfer slot (7.1c), in its frame count. */
+struct onrp_mac_pt_xfer {
+	bool on;
+	bool stale;           /* dropped by itself: the next end restating its slot is that */
+	uint8_t ul, dl, len;  /* its parts' first subslots, their length */
+	uint32_t first;
+	uint8_t miss;         /* its occurrences without an answer, in a row */
+	uint32_t sent, answered;
+};
+
 #ifdef __cplusplus
 }
 #endif

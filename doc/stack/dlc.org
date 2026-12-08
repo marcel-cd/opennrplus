@@ -293,16 +293,20 @@ windows of the MAC (=doc/stack/mac.org=, “Broadcast window (as built)”);
     (“shall discard any other data”)
   - /Why/: Nothing on that link is authenticated by the MAC; the join protocol
     is (OSCORE). Counted “not join” (=doc/stack/mac.org=, “Join path”).
-- Configuration Data Distribution not built :: - /Clause/: -5 Annex C
-  - /Why/: Normative, but it acts only once an FT holds Configuration Data
-    Content; we hold none (configuration by unicast, C1). A CDD-capable PT
-    would ask on 0x8004 and get no answer. A module of the smart-city profile
-    (=doc/architecture.org=, “Profiles”).
+- Configuration Data Distribution and the update hop by hop (7.1c) :: -
+    /Clause/: -5 Annex C, 5.2.8.4.1; TS 103 874-4 5.3
+  - /Why/: CDD (0x8004, 0x8005) and the update (0x8007) go to a neighbour
+    only — the parent, a child: routing type 101 with both addresses,
+    Hop-limit 1, Hop-count 1 and the DLC sequence number's low octet in its
+    Sequence number; taken only from that neighbour and for us, never
+    forwarded, never the app's (=doc/stack/cdd.org=,
+    =doc/stack/update.org=).
 *Access profile.* Of TS 103 874-2 V2.1.1 (Smart Metering, City and Buildings)
 OpenNR+ follows clauses 8 and 9 (DLC, CVG) as above, with one limit: the
 profile asks for CVG SDUs of 1 500 octets (9.2.6), the build default is 256
-(=ONRP_NET_SDU_MAX=). Its MAC (clauses 7, 10, 11) and Configuration Data
-Distribution (12) are not followed: OpenNR+ does not claim the profile.
+(=ONRP_NET_SDU_MAX=). Its MAC (clauses 7, 10, 11) is not followed; Configuration
+Data Distribution is built in the core (=doc/stack/cdd.org=), its clause 12
+not checked: OpenNR+ does not claim the profile.
 
 ** Endpoints
 TS 103 636-5 Annex A: Free use 0x0100–0x40FF (closed systems and development,

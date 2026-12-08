@@ -98,6 +98,8 @@ export const GatewayAuditEvent = z.enum([
   'boot',
   'ota_progress',
   'error',
+  // A node update file the cloud sent (plan 7.1c): stored or not.
+  'update_file',
   'spoof_attempt',
   // The operator removed the gateway; its cert is revoked. It says hello
   // again and can be added like a new one.

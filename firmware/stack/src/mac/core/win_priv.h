@@ -15,6 +15,11 @@
  *   pt_win.c       PT: the window taken, dropped, listened to
  *   pt_win_rx.c    PT: its RX in the frames its operations leave free,
  *                  what comes there
+ * The update's transfer slot (7.1c) is told the same way:
+ *   ft_xfer.c      FT: its block, the children moved off it, its IE
+ *   ft_xfer_api.c  FT: open, close; the status
+ *   ft_occ.c       FT: its occurrences (mac_ft_xfer_due())
+ *   pt_xfer.c      PT: taken, dropped, its next occurrence (pt_data.c)
  */
 
 #ifndef ONRP_MAC_WIN_PRIV_H_
@@ -50,10 +55,12 @@ void mac_ft_win_count(const struct onrp_mac *mac, uint8_t *told, uint8_t *total)
 /* Children to be told get a DL TB of their own (a queue entry without
  * an SDU) while the queue has room. */
 void mac_ft_win_tick(struct onrp_mac *mac);
+/* c has an IE to be told: the window's or its transfer slot's (7.1c). */
+bool mac_ft_win_pending(const struct onrp_mac_child *c);
 /* The IE that entry carries to c in a TB going in frame ref; false: none
- * (it is told already). */
+ * (it is told already); *xk: the transfer slot's (an end: either's). */
 bool mac_ft_win_ie(const struct onrp_mac *mac, const struct onrp_mac_child *c, uint32_t ref,
-		   struct onrp_mac_ie_val *v, uint8_t *kind);
+		   struct onrp_mac_ie_val *v, uint8_t *kind, bool *xk);
 /* Its TB was acknowledged / given up. */
 void mac_ft_win_done(struct onrp_mac *mac, struct onrp_mac_child *c,
 		     const struct onrp_mac_sdu_q *e, bool acked);
@@ -91,14 +98,58 @@ void mac_pt_win_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 /* Its RX is with the radio and meets [t0, t1). */
 bool mac_pt_win_meets(const struct onrp_mac *mac, uint64_t t0, uint64_t t1);
 
+/* ---- ft_xfer.c, pt_xfer.c: the update's transfer slot (plan 7.1c) ----------------- */
+
+/* FT: c's slot is served (to be told, told, its end to be told). */
+bool mac_ft_xfer_on(const struct onrp_mac_child *c);
+/* The transfer slots' spans: in frame f (served ones), in every frame (all
+ * placed, waiting ones too); a's clash with one not self's; any placed. */
+uint64_t mac_ft_xfer_mask(const struct onrp_mac *mac, uint32_t f);
+uint64_t mac_ft_xfer_spans(const struct onrp_mac *mac);
+bool mac_ft_xfer_clash(const struct onrp_mac *mac, const struct onrp_mac_alloc *a,
+		       const struct onrp_mac_child *self);
+bool mac_ft_xfer_any(const struct onrp_mac *mac);
+/* Waiting ones get their block, once the slots in it moved away; one
+ * placed (its block chosen, others moved off it, told when clear). */
+void mac_ft_xfer_tick(struct onrp_mac *mac);
+void mac_ft_xfer_place(struct onrp_mac *mac, struct onrp_mac_child *c);
+/* The IE that tells c its slot in a TB going in frame ref. */
+void mac_ft_xfer_ie(const struct onrp_mac *mac, const struct onrp_mac_child *c, uint32_t ref,
+		    struct onrp_mac_ie_val *v);
+/* c (re)associated: a slot it had goes, it waits for a new one. */
+void mac_ft_xfer_child(struct onrp_mac *mac, struct onrp_mac_child *c);
+/* ft_occ.c: the transfer slots' occurrences of frame f; the earliest. */
+void mac_ft_xfer_due(struct onrp_mac *mac, uint64_t now, uint32_t f);
+uint32_t mac_ft_xfer_next(const struct onrp_mac *mac);
+
+/* PT: a Resource Allocation IE with Add 1, DL + UL, every frame: its
+ * transfer slot (from frame f's SFN on); one with Add 0: its end (true);
+ * dropped (association lost, its answers missed); the next occurrence
+ * from `earliest` on (*f, its first tick *lo, its guard included); an
+ * occurrence of it ran (sent, answered). */
+void mac_pt_xfer_take(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, uint32_t f,
+		      uint64_t now);
+bool mac_pt_xfer_end(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r);
+void mac_pt_xfer_drop(struct onrp_mac *mac, const char *why);
+bool mac_pt_xfer_next(const struct onrp_mac *mac, uint64_t earliest, uint32_t *f, uint64_t *lo);
+void mac_pt_xfer_ran(struct onrp_mac *mac, bool sent, bool answered);
+/* pt_win.c: r restates the slot the PT has (an end of what was added). */
+bool mac_pt_own_slot(const struct onrp_mac *mac, const struct onrp_mac_res_alloc *r);
+/* pt_data.c: the parts of the planned occurrence (its slot's or the
+ * transfer slot's). */
+void mac_pt_occ_parts(const struct onrp_mac *mac, uint8_t *ul, uint8_t *dl, uint8_t *len);
+
 /* ---- ft_claim.c, ft_resv.c (a router's cell, T3) --------------------------------- */
 
 /* [t0, t1) — the radio's gap and the margin around it — is free in the
  * cell: its PT's window RX may go there. */
 bool mac_ft_cell_free(const struct onrp_mac *mac, uint64_t t0, uint64_t t1);
-/* The PT's parent window in the cell's frames (invalid: none). */
+/* The PT's parent window in the cell's frames (invalid: none); its
+ * transfer slot there (7.1c). */
 struct onrp_mac_ft_resv mac_ft_resv_win(const struct onrp_mac *mac);
-/* The parent's window's subslots (in every frame); what an operation of
+struct onrp_mac_ft_resv mac_ft_resv_xfer(const struct onrp_mac *mac);
+/* The parent's window's subslots and the PT's transfer slot's (in every
+ * frame); what an operation of
  * the cell keeps off for the PT's RX there (wider: ft_resv.c); the
  * longest run of subslots in [lo, hi) not in used. */
 uint64_t mac_ft_resv_win_mask(const struct onrp_mac *mac);

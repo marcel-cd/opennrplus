@@ -75,7 +75,7 @@ void mac_pt_win_take(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, u
 }
 
 /* r restates the slot the PT has (its DL / UL parts and Repetition). */
-static bool own_slot(const struct onrp_mac *mac, const struct onrp_mac_res_alloc *r)
+bool mac_pt_own_slot(const struct onrp_mac *mac, const struct onrp_mac_res_alloc *r)
 {
 	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
 
@@ -96,7 +96,7 @@ bool mac_pt_win_end(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r)
 		w->stale = false;
 		return true;
 	}
-	if (w->stale && own_slot(mac, r)) {
+	if (w->stale && mac_pt_own_slot(mac, r)) {
 		w->stale = false; /* the end it had not heard */
 		return true;
 	}

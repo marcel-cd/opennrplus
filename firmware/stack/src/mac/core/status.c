@@ -70,6 +70,8 @@ int onrp_mac_status_get(const struct onrp_mac *mac, struct onrp_mac_status *st)
 		st->drift_valid = pt->drift_valid;
 		st->rssi_2 = pt->ft.rssi_2;
 		st->route_cost = pt->ft.route_cost;
+		st->route_sink = pt->ft.route_sink;
+		st->app_seq = pt->ft.app_seq;
 		st->link_cost = pt->as.state == ONRP_MAC_ASSOC_DONE ? mac_pt_link_cost(mac) : 0U;
 	}
 	return 0;

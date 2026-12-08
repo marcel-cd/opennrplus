@@ -19,7 +19,8 @@
  *    sent after that"); none there counts as NACK. A TB sealed in an
  *    older link security state is sealed again as a new TB (new NDI):
  *    the child would refuse its HPC.
- *  - The broadcast window's IE (7.1b, ft_win_tell.c) goes in a TB of its
+ *  - The broadcast window's IE (7.1b, ft_win_tell.c) — the transfer
+ *    slot's too (7.1c) — goes in a TB of its
  *    own (an entry without an SDU, ctl): sealed for the frame it goes in
  *    (its SFN), so again before each try; never retransmitted — a NACK
  *    ends it, the next one is sealed anew. It indicates nothing.
@@ -63,13 +64,15 @@ void mac_ft_dl_next(struct onrp_mac *mac, struct onrp_mac_child *c)
 {
 	struct onrp_mac_sdu_q *e = head(mac, c->long_id);
 
-	/* The window's IE no longer to tell (7.1b): it goes. */
-	while (e != NULL && e->ctl && c->win != ONRP_MAC_WIN_ADD && c->win != ONRP_MAC_WIN_END) {
+	/* The window's (7.1b) or transfer slot's (7.1c) IE no longer to tell: it goes. */
+	while (e != NULL && e->ctl && !mac_ft_win_pending(c)) {
 		e->used = false;
 		e = head(mac, c->long_id);
 	}
 
 	c->d.dl_tx = 0;
+	c->d.dl_free = 0;
+	c->d.dl_skip = false;
 	c->d.dl_ra = false;
 	if (e == NULL) {
 		c->d.dl_ix = MAC_NO_IX;
@@ -103,7 +106,8 @@ int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_
 	struct onrp_mac_child_data *d = &c->d;
 	struct onrp_mac_ie_val win;
 	uint8_t kind = 0;
-	bool ie = e->ctl && mac_ft_win_ie(mac, c, d->move_ref, &win, &kind);
+	bool xk = false;
+	bool ie = e->ctl && mac_ft_win_ie(mac, c, d->move_ref, &win, &kind, &xk);
 	uint8_t hdr = !mac_link_sec(mac, c) || d->link ? MAC_DH_DATA : MAC_DH_ONE_TIME;
 	/* 4.6: a new block takes the link's MCS now — or the lowest that
 	 * still carries an SDU sized for more (la.c). */
@@ -148,7 +152,8 @@ int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_
 		e->tb_len = (uint16_t)len;
 		e->tb_mcs = mcs;
 		e->win = kind;
-		e->win_gen = mac->ft.win.gen;
+		e->xk = xk;
+		e->win_gen = xk ? c->xgen : mac->ft.win.gen;
 		e->win_ref = d->move_ref;
 	}
 	return len;
@@ -202,9 +207,18 @@ void mac_ft_dl_feedback(struct onrp_mac *mac, struct onrp_mac_child *c, bool has
 	if (has && ack) {
 		mac->stats.data.acked++;
 		/* 4.6: at its first transmission, or after more. An uplink
-		 * without feedback for it meanwhile is no failure of the block. */
-		mac_la_result(&c->d.la, c->d.dl_tx <= 1U);
+		 * without feedback for it meanwhile is no failure of the block,
+		 * nor one the FT itself kept from it (7.1c). */
+		mac_la_result(&c->d.la, c->d.dl_tx <= 1U + c->d.dl_free);
 		finish(mac, c, true);
+		return;
+	}
+	if (!has && c->d.dl_skip) {
+		/* The transfer slot's occurrence the FT skipped may have held the
+		 * feedback (7.1c): the TB again, not counted as a failure. */
+		c->d.dl_skip = false;
+		c->d.dl_free++;
+		c->d.dl_state = MAC_DL_READY;
 		return;
 	}
 	mac->stats.data.nacked++;
@@ -212,7 +226,7 @@ void mac_ft_dl_feedback(struct onrp_mac *mac, struct onrp_mac_child *c, bool has
 		finish(mac, c, false); /* the window's IE: sealed anew for the next try */
 		return;
 	}
-	if (c->d.dl_tx > mac->cfg.harq.max_retx) {
+	if (c->d.dl_tx > mac->cfg.harq.max_retx + c->d.dl_free) {
 		mac->stats.data.failed++;
 		mac_log(mac, ONRP_MAC_LOG_WRN, "DL to 0x%08x: lost after %u transmissions",
 			(unsigned int)c->long_id, c->d.dl_tx);

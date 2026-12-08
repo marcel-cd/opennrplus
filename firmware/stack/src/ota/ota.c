@@ -1,0 +1,293 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * The update entity: control and states (TS 103 874-4 V2.1.1 4.1.2,
+ * 5.2, 5.4; rule O1; <onrp/ota.h>, doc/stack/update.org).
+ *
+ *  - The OTA Control Element (Annex A) comes with the node's CDC. A new
+ *    process (another process ID, image ID or length) ends what ran:
+ *    no service, the transfer forgotten unless the store holds that
+ *    image already.
+ *  - States (5.2): idle while the action is 0 ("OTA process is off": no
+ *    distribution, no processing) or there is no store; distribute when
+ *    the store holds the target file, checked, and an FT runs (Figure
+ *    5.2-2); a PT only node with it stays idle (Figure 5.2-3); else
+ *    retrieve.
+ *  - Taking into use (5.4): the target file complete, its vendor and
+ *    model this device's, action 2 at once, action 3 when the process
+ *    delay ran out after it was there; once per process (TAKE event).
+ */
+
+#include <errno.h>
+#include <string.h>
+
+#include "ota_priv.h"
+
+void onrp_ota_init(struct onrp_ota *o, const struct onrp_ota_cfg *cfg,
+		   const struct onrp_ota_port *port)
+{
+	memset(o, 0, sizeof(*o));
+	if (cfg != NULL) {
+		o->cfg = *cfg;
+	}
+	if (port != NULL) {
+		o->port = *port;
+	}
+}
+
+void onrp_ota_store_set(struct onrp_ota *o, const struct onrp_ota_store *s)
+{
+	ota_io_cancel(o);
+	o->has_store = s != NULL && s->read != NULL && s->write != NULL && s->erase != NULL &&
+		       s->capacity != NULL;
+	if (o->has_store) {
+		o->store = *s;
+	}
+	memset(&o->file, 0, sizeof(o->file));
+	ota_pull_drop(o);
+	ota_update_state(o);
+}
+
+void ota_event(struct onrp_ota *o, uint8_t type, uint8_t why)
+{
+	struct onrp_ota_evt e = {
+		.type = type,
+		.why = why,
+		.process = o->has_ctl ? o->ctl.process : o->file.process,
+		.image = o->file.valid ? o->file.image : o->ctl.image,
+		.percent = o->pull.pct,
+		.mine = o->file.mine,
+		.offset = o->file.complete ? o->file.total : o->pull.got,
+		.total = o->file.total,
+	};
+
+	if (o->port.event != NULL) {
+		o->port.event(o->port.ctx, &e);
+	}
+}
+
+uint32_t ota_random(const struct onrp_ota *o, uint32_t below)
+{
+	return below != 0U && o->port.random != NULL ? o->port.random(o->port.ctx) % below : 0U;
+}
+
+int ota_send(struct onrp_ota *o, uint32_t peer, const struct onrp_ota_msg *m)
+{
+	uint8_t buf[ONRP_OTA_MSG_MAX_HDR + ONRP_OTA_BUF];
+	int len = onrp_ota_msg_encode(m, buf, sizeof(buf));
+	int r;
+
+	if (len < 0 || o->port.send == NULL) {
+		return len < 0 ? len : -ENOTSUP;
+	}
+	r = o->port.send(o->port.ctx, peer, buf, (size_t)len);
+	o->stats.msg_out += r > 0;
+	return r;
+}
+
+bool ota_target(const struct onrp_ota *o)
+{
+	return o->has_ctl && o->file.valid && o->file.image == o->ctl.image &&
+	       o->file.length == o->ctl.length;
+}
+
+static bool can_serve(const struct onrp_ota *o)
+{
+	return o->port.children != NULL && o->port.children(o->port.ctx, NULL, 0) >= 0;
+}
+
+void ota_update_state(struct onrp_ota *o)
+{
+	uint8_t was = o->state;
+
+	if (!o->has_ctl || o->ctl.action == ONRP_OTA_ACTION_NONE || !o->has_store ||
+	    o->pull.skip == (uint8_t)(o->ctl.process + 1U)) {
+		o->state = ONRP_OTA_IDLE; /* off, or out of this process (not its file) */
+	} else if (ota_target(o) && o->file.complete) {
+		o->state = can_serve(o) ? ONRP_OTA_DISTRIBUTE : ONRP_OTA_IDLE;
+	} else {
+		o->state = ONRP_OTA_RETRIEVE;
+	}
+	if (was == ONRP_OTA_DISTRIBUTE && o->state != ONRP_OTA_DISTRIBUTE) {
+		ota_serve_end_all(o);
+	}
+	if (was != ONRP_OTA_DISTRIBUTE && o->state == ONRP_OTA_DISTRIBUTE) {
+		ota_offer_all(o); /* 5.2: start sending Software Image Available */
+	}
+	if (o->state == ONRP_OTA_IDLE && o->pull.st != PULL_DONE && o->pull.st != PULL_CHECK) {
+		ota_pull_stop(o);
+	}
+}
+
+/* 5.4: the target, here and checked, this device's; action 2, or 3 and
+ * its delay over. */
+static void check_take(struct onrp_ota *o)
+{
+	if (!o->file.complete || !o->file.mine || !ota_target(o) ||
+	    o->taken == (uint8_t)(o->ctl.process + 1U)) {
+		return;
+	}
+	if (o->ctl.action == ONRP_OTA_ACTION_USE_DELAY && o->take_ms == 0U) {
+		o->take_ms = o->now_ms + (uint64_t)onrp_ota_ctl_delay_s(&o->ctl) * 1000U;
+	}
+	if (o->ctl.action == ONRP_OTA_ACTION_USE ||
+	    (o->ctl.action == ONRP_OTA_ACTION_USE_DELAY && o->now_ms >= o->take_ms)) {
+		o->taken = (uint8_t)(o->ctl.process + 1U);
+		ota_event(o, ONRP_OTA_EVT_TAKE, ONRP_OTA_WHY_NONE);
+	}
+}
+
+void ota_checked(struct onrp_ota *o, bool ok)
+{
+	if (!ok) {
+		ota_event(o, ONRP_OTA_EVT_FAILED, ONRP_OTA_WHY_CHECK);
+		memset(&o->file, 0, sizeof(o->file));
+		ota_pull_drop(o); /* as "general error": no Start to that FT for 300 s */
+		o->pull.ban_ft = o->pull.parent;
+		o->pull.ban_ms = o->now_ms + OTA_BAN_MS;
+		ota_update_state(o);
+		return;
+	}
+	o->file.complete = true;
+	o->file.process = o->has_ctl ? o->ctl.process : o->file.process;
+	o->pull.st = PULL_DONE;
+	o->pull.got = o->file.total;
+	o->pull.pct = 100U;
+	ota_event(o, ONRP_OTA_EVT_COMPLETE, ONRP_OTA_WHY_NONE);
+	ota_update_state(o);
+	check_take(o);
+}
+
+void onrp_ota_control(struct onrp_ota *o, const struct onrp_ota_ctl *c, uint64_t now_ms)
+{
+	o->now_ms = now_ms;
+	if (c == NULL) {
+		o->has_ctl = false;
+		ota_update_state(o);
+		return;
+	}
+	bool fresh = !o->has_ctl || c->process != o->ctl.process || c->image != o->ctl.image ||
+		     c->length != o->ctl.length;
+
+	o->ctl = *c;
+	o->has_ctl = true;
+	if (fresh) {
+		o->taken = 0;
+		o->take_ms = 0;
+		ota_serve_end_all(o);
+		o->n_offer = 0;
+		if (!ota_target(o)) {
+			ota_io_cancel(o);
+			ota_pull_drop(o); /* another file: from the start */
+			o->pull.ban_ms = 0;
+			memset(&o->file, 0, sizeof(o->file));
+		}
+	}
+	if (o->ctl.action != ONRP_OTA_ACTION_USE_DELAY) {
+		o->take_ms = 0;
+	}
+	ota_update_state(o);
+	check_take(o);
+	ota_io_pump(o);
+}
+
+int onrp_ota_hold(struct onrp_ota *o, uint32_t total, uint64_t now_ms)
+{
+	o->now_ms = now_ms;
+	if (!o->has_store) {
+		return -ENODEV;
+	}
+	if (total < ONRP_OTA_FILE_HDR_MIN || total > o->store.capacity(o->store.ctx)) {
+		return -EINVAL;
+	}
+	ota_io_cancel(o);
+	ota_pull_drop(o);
+	o->file = (struct onrp_ota_file){.valid = true, .total = total};
+	o->pull.st = PULL_CHECK;
+	ota_io_check(o); /* the headers and the image ID, then complete */
+	ota_io_pump(o);
+	return 0;
+}
+
+void onrp_ota_rx(struct onrp_ota *o, uint32_t from, bool from_child, const uint8_t *msg,
+		 size_t len, uint64_t now_ms)
+{
+	struct onrp_ota_msg m;
+
+	o->now_ms = now_ms;
+	if (onrp_ota_msg_decode(msg, len, &m) != 0) {
+		o->stats.bad++;
+		return;
+	}
+	o->stats.msg_in++;
+	if (from_child) {
+		ota_serve_rx(o, from, &m);
+	} else {
+		ota_pull_rx(o, from, &m);
+	}
+	ota_io_pump(o);
+}
+
+void onrp_ota_parent(struct onrp_ota *o, uint32_t parent, uint64_t now_ms)
+{
+	o->now_ms = now_ms;
+	if (parent != o->pull.parent && o->pull.parent != 0U) {
+		ota_pull_stop(o); /* the new parent offers it again; resumed from there */
+		o->pull.parent = 0;
+	}
+}
+
+void onrp_ota_child(struct onrp_ota *o, uint32_t child, bool came, uint64_t now_ms)
+{
+	o->now_ms = now_ms;
+	if (!came) {
+		ota_serve_forget(o, child);
+	} else if (o->state == ONRP_OTA_DISTRIBUTE) {
+		ota_offer(o, child);
+	}
+}
+
+void onrp_ota_poll(struct onrp_ota *o, uint64_t now_ms)
+{
+	o->now_ms = now_ms;
+	ota_update_state(o);
+	ota_pull_poll(o);
+	ota_serve_poll(o);
+	check_take(o);
+	ota_io_pump(o);
+}
+
+static uint64_t earliest(uint64_t a, uint64_t b)
+{
+	return a == 0U ? b : (b == 0U || a < b ? a : b);
+}
+
+uint64_t onrp_ota_due_ms(const struct onrp_ota *o)
+{
+	uint64_t t = earliest(ota_pull_due(o), ota_serve_due(o));
+
+	if (o->take_ms != 0U && o->taken != (uint8_t)(o->ctl.process + 1U)) {
+		t = earliest(t, o->take_ms);
+	}
+	return o->staged ? earliest(t, o->now_ms + OTA_RETRY_MS) : t;
+}
+
+void onrp_ota_status(const struct onrp_ota *o, struct onrp_ota_status *st)
+{
+	*st = (struct onrp_ota_status){
+		.state = o->state,
+		.has_ctl = o->has_ctl,
+		.ctl = o->ctl,
+		.complete = o->file.complete,
+		.mine = o->file.mine,
+		.parent = o->pull.st == PULL_START || o->pull.st == PULL_RUN ? o->pull.parent : 0U,
+		.offset = o->file.complete ? o->file.total : o->pull.got,
+		.total = o->file.total,
+		.waiting = o->pull.st == PULL_WAIT && o->pull.at_ms > o->now_ms,
+		.stats = o->stats,
+	};
+	for (unsigned int i = 0; i < ONRP_OTA_SERVE_MAX; i++) {
+		st->serving += o->serve[i].used;
+	}
+}

@@ -18,9 +18,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <onrp/cdd.h>
 #include <onrp/mac/core.h>
 #include <onrp/mac/hdr.h>
 #include <onrp/net.h>
+#include <onrp/ota.h>
 #include <onrp/phy/mux.h>
 
 #ifdef __cplusplus
@@ -31,6 +33,9 @@ extern "C" {
 #define ONRP_NODE_GO      0                        /* a before-hook: go on */
 #define ONRP_NODE_REFUSE  1                        /* ... refuse it */
 #define ONRP_NODE_EP_MAX  8U
+/* The stack's own endpoints, served on every node beside the app's: CDD's
+ * two and the update's (<onrp/cvg/ep.h>; doc/stack/cdd.org, update.org). */
+#define ONRP_NODE_EP_STACK 3U
 
 /* MAC instances a node holds (each about 38 KB): two and the radio
  * multiplexer for a node that may route (CONFIG_ONRP_NODE_ROUTING: the
@@ -131,6 +136,15 @@ struct onrp_node_hooks {
 	/* Every MAC indication, for logs and diagnostics; the octets of a
 	 * PDU or an SDU are not kept (rx.pdu, data.sdu NULL). */
 	void (*event)(void *user, const struct onrp_mac_ind *ind);
+	/* The software update (TS 103 874-4, doc/developer/node.org): its
+	 * progress — started, every 10 %, complete, failed, skipped (not
+	 * this device's); take_update: take the file in the store into use
+	 * now (the control element allows it, the file is this device's and
+	 * checked). A data item of the network's configuration data (CDD)
+	 * came, changed or went (data NULL), the update's control too. */
+	void (*update)(void *user, const struct onrp_ota_evt *e);
+	void (*take_update)(void *user, const struct onrp_ota_evt *e);
+	void (*cdd)(void *user, uint16_t ep, const uint8_t *data, size_t len);
 };
 
 /* An endpoint the app serves, and the endpoint its QoS 1 messages travel
@@ -154,6 +168,11 @@ struct onrp_node_cfg {
 	uint8_t n_endpoints;
 	const struct onrp_node_hooks *hooks;
 	void *user;
+	/* The update (5.4): the product's UUID (16 octets, NULL: none — no
+	 * file is this device's) and its model (hw_model above); the store
+	 * of its update file (NULL: none yet, onrp_node_update_store()). */
+	const uint8_t *vendor;
+	const struct onrp_ota_store *update_store;
 };
 
 #include <onrp/node_env.h>
@@ -163,9 +182,15 @@ struct onrp_node {
 	struct onrp_node_cfg cfg;
 	struct onrp_node_env env;
 	struct onrp_mac_cfg settings;
-	struct onrp_net_ep eps[ONRP_NODE_EP_MAX]; /* the data service's: with the QoS 1 ones */
+	/* The data service's: the app's with the QoS 1 ones, the stack's. */
+	struct onrp_net_ep eps[ONRP_NODE_EP_MAX + ONRP_NODE_EP_STACK];
 	uint8_t n_eps;
-	uint64_t arq_due;    /* the wake-up asked of the MAC for QoS 1 (µs, 0 none) */
+	uint64_t arq_due;    /* QoS 1's next time (µs, 0 none) */
+	uint64_t wake;       /* the wake-up asked of the MAC (its ticks, 0 none) */
+	bool svc_busy;       /* CDD and the update run (no re-entry) */
+	uint32_t parent_id;  /* a member's parent while linked, 0 none */
+	struct onrp_cdd cdd; /* configuration data (doc/stack/cdd.org) */
+	struct onrp_ota ota; /* the update (doc/stack/update.org) */
 	struct onrp_mac mac[ONRP_NODE_MACS];
 	struct onrp_mac *pt; /* a member's: mac[0]; else NULL */
 	struct onrp_mac *ft; /* a sink's: mac[0]; a router's: mac[1]; else NULL */
@@ -297,6 +322,31 @@ int onrp_node_win_status(struct onrp_node *n, struct onrp_mac_win_status *st);
  * broadcast set, from ONRP_NODE_BACKEND. */
 int onrp_node_send_all(struct onrp_node *n, uint16_t ep, const void *data, size_t len);
 size_t onrp_node_send_all_max(struct onrp_node *n, uint16_t ep);
+
+/* ---- Configuration data and the update (CDD, TS 103 874-4) ------------------- */
+
+/* The sink: the data item of endpoint ep (len 0: removed) in the network's
+ * configuration data — every node gets it hop by hop, each change with a
+ * new number. -EINVAL not the sink, -ENOSPC too much (ONRP_CDD_DATA_MAX). */
+int onrp_node_cdd_set(struct onrp_node *n, uint16_t ep, const void *data, size_t len);
+/* The sink: the number the next change continues from (its master's
+ * after a restart). */
+int onrp_node_cdd_seq_set(struct onrp_node *n, uint8_t seq);
+/* Any node: the item of ep it holds into buf — its length, -ENOENT none,
+ * -ENOBUFS cap too small; *seq (may be NULL) the data's number, 0 none. */
+int onrp_node_cdd_get(struct onrp_node *n, uint16_t ep, void *buf, size_t cap, uint8_t *seq);
+/* The sink: the update's control (the OTA Control Element) — process,
+ * image ID, length, action: 1 distribute, 2 take into use, 3 after the
+ * delay, 0 stop. */
+int onrp_node_update_control(struct onrp_node *n, const struct onrp_ota_ctl *ctl);
+/* The store of the update file (the platform's), NULL none. */
+int onrp_node_update_store(struct onrp_node *n, const struct onrp_ota_store *s);
+/* The store holds a whole update file of `total` octets (the sink's from
+ * its host; a node's after a restart): checked, then passed on. */
+int onrp_node_update_hold(struct onrp_node *n, uint32_t total);
+/* A read of the store that answered -EINPROGRESS is done (len or < 0). */
+void onrp_node_update_read_done(struct onrp_node *n, int result);
+int onrp_node_update_status(struct onrp_node *n, struct onrp_ota_status *st);
 
 /* ---- The building blocks, for apps and tests that need them ------------------- */
 

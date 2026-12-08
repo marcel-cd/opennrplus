@@ -51,6 +51,12 @@ if(CONFIG_ONRP_STACK)
   include(${CMAKE_CURRENT_LIST_DIR}/src/net/sources.cmake)
   zephyr_library_sources(${ONRP_DLC_CVG_SOURCES} ${ONRP_NET_SOURCES} ${ONRP_NET_MAC_SOURCES})
 
+  # CDD and the software update (plain C; TS 103 636-5 Annex C, TS 103
+  # 874-4; doc/stack/cdd.org, doc/stack/update.org).
+  include(${CMAKE_CURRENT_LIST_DIR}/src/cdd/sources.cmake)
+  include(${CMAKE_CURRENT_LIST_DIR}/src/ota/sources.cmake)
+  zephyr_library_sources(${ONRP_CDD_SOURCES} ${ONRP_OTA_FMT_SOURCES} ${ONRP_OTA_SOURCES})
+
   # The node over them (plain C, src/node/sources.cmake; 4.5n,
   # doc/stack/node.org).
   include(${CMAKE_CURRENT_LIST_DIR}/src/node/sources.cmake)

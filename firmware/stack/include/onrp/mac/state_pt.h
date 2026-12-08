@@ -160,6 +160,7 @@ struct onrp_mac_pt_state {
 	uint64_t sr_due;
 	bool sr_new;
 	struct onrp_mac_pt_win win; /* its parent's broadcast window (7.1b) */
+	struct onrp_mac_pt_xfer xfer; /* its parent's transfer slot (7.1c) */
 };
 
 /* PT, a pledge: the networks it searches (onrp_mac_pledge_search_set(),

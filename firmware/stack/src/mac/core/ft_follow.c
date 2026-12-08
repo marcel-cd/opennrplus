@@ -178,7 +178,7 @@ void mac_ft_follow_prepare(struct onrp_mac *mac, uint64_t now)
 	struct onrp_mac_ft_state *ft = &mac->ft;
 	const struct onrp_mac *pt = ft->follow;
 
-	ft->resv[0] = ft->resv[1] = ft->resv[2] = (struct onrp_mac_ft_resv){0};
+	ft->resv[0] = ft->resv[1] = ft->resv[2] = ft->resv[3] = (struct onrp_mac_ft_resv){0};
 	if (pt == NULL || pt->state != ONRP_MAC_STATE_SYNCED ||
 	    pt->pt.as.state != ONRP_MAC_ASSOC_DONE) {
 		return;

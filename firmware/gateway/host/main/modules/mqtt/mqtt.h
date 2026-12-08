@@ -100,4 +100,19 @@ esp_err_t mqtt_subscribe_tb(const char         *suffix,
                             mqtt_data_handler_t handler,
                             void               *user);
 
+/**
+ * A downlink taken piece by piece as esp-mqtt hands it over, never joined
+ * in RAM (a node update file, plan 7.1c: up to the update partition's
+ * slot). @p off where the piece starts in the message (0: the first),
+ * @p total the message's length; pieces come in order on the esp-mqtt
+ * task, one message at a time. A message that breaks off is followed by
+ * the next one's piece at 0.
+ */
+typedef void (*mqtt_piece_handler_t)(size_t off, size_t total, const uint8_t *data,
+                                     size_t len, void *user);
+
+/** As mqtt_subscribe_tb(), with pieces instead of a whole message. */
+esp_err_t mqtt_subscribe_tb_pieces(const char *suffix, int qos, mqtt_piece_handler_t handler,
+                                   void *user);
+
 #endif /* MOD_MQTT_H */

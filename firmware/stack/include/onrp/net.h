@@ -41,6 +41,11 @@
  *    and its time in the Delay field, a DLC header of the new link; the
  *    sink takes a source other than the link's peer from a child that
  *    routes (onrp_mac_child_routes()). Downlink over routers: 4.5d.
+ *  - Hop by hop (7.1c): CDD (0x8004, 0x8005) and the update (0x8007) go
+ *    to a neighbour only — the parent or a child — with routing type 101
+ *    (5.2.8.4.1): Dest_Add 000, Hop-limit 1, Hop-count 1, the DLC
+ *    sequence number; taken only from that neighbour, for us. Send them
+ *    with onrp_net_send(), dst the neighbour's Long RD ID.
  *  - A join link (a pledge without MAC security, 4.3b;
  *    onrp_mac_link_pledge()) carries the CoJP endpoint only, both ways:
  *    nothing on it is authenticated by the MAC, the join protocol
@@ -88,7 +93,7 @@ struct onrp_mac_win_tx;
 /* The longest message this firmware sends / takes. */
 #define ONRP_NET_TX_MAX (ONRP_NET_TX_LONG != 0U ? ONRP_NET_SDU_MAX : ONRP_NET_SDU_SHORT)
 #define ONRP_NET_RX_MAX (ONRP_NET_RX_LONG != 0U ? ONRP_NET_SDU_MAX : ONRP_NET_SDU_SHORT)
-#define ONRP_NET_EP_MAX   8U
+#define ONRP_NET_EP_MAX   12U
 /* CVG flows (6.1: one per peer CVG entity and endpoint) with sequence
  * numbers; the least recently used one is forgotten when full. */
 #define ONRP_NET_FLOW_MAX 40U

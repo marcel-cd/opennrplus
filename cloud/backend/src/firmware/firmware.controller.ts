@@ -20,8 +20,9 @@ import { OperatorGuard } from '../common/operator.guard.js';
 import { FirmwareService } from './firmware.service.js';
 
 /**
- * Node firmware images (plan 7.1d): the signed image as the request body
- * (`application/octet-stream`, main.ts), an optional note in the query.
+ * Node update files (plan 7.1d): the file as the request body
+ * (`application/octet-stream`, main.ts): the build's .ota file; an optional note
+ * in the query.
  */
 @Controller('firmware')
 @UseGuards(OperatorGuard)
@@ -36,7 +37,7 @@ export class FirmwareController {
   @Post()
   upload(@Body() body: unknown, @Query('note') note?: string): Promise<FirmwareImage> {
     if (!Buffer.isBuffer(body) || body.length === 0) {
-      throw new BadRequestException('send the image file as application/octet-stream');
+      throw new BadRequestException('send the .ota file as application/octet-stream');
     }
     return this.firmware.upload(body, note?.trim().slice(0, 200) || null);
   }

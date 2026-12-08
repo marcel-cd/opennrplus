@@ -1,0 +1,90 @@
+#+OPTIONS: ^:{}
+* Configuration Data Distribution (plan 01, task 7.1c)
+Status: built in the stack and run in the simulator (2026-12-08); not on the
+boards yet. CDD is TS 103 636-5 V2.2.1 Annex C: every node keeps the
+network's configuration data and passes it on hop by hop. In OpenNR+ it
+carries the software update's control today (rule O1,
+=doc/architecture.org=; the update: =doc/stack/update.org=); the network's
+settings follow (plan 4.12). It is in the core, for both profiles; rule C1
+names it as the one exception to configuration by unicast from the join
+server. Choices the specification leaves open are marked “(impl.)”.
+
+Code: =firmware/stack= — =<onrp/cdd.h>=, =src/cdd/cdd_pdu.c= (the CDC and its
+PDUs), =src/cdd/cdd.c= (the entity), =src/node/node_svc.c= (on the node:
+its messages, the beacons, the app's hook), =src/node/node_update.c= (the
+API). Tests: =tests/net/src/test_cdd.c=, =tests/sim/src/test_mesh_update.c=.
+
+** What a node keeps
+One Configuration Data Content (CDC, C.1): its metadata — the Long RD ID of
+the sink it came from and an Application Sequence Number — and data items,
+each for the management entity of one endpoint, its payload that entity's.
+
+- Items :: at most 4, their payloads together at most 256 octets (impl.:
+  =ONRP_CDD_ITEMS_MAX=, =ONRP_CDD_DATA_MAX=). The update's control is 10 to 12
+  octets, the network's settings will be a few dozen; 256 keeps a Content
+  PDU within two MAC SDUs at MCS3 and within a short buffer of the data
+  service.
+- The number :: 1 to 255 at the sink, one up with every change; 0 in a
+  beacon says the FT holds none (impl.: the Route Info IE has no “none”).
+
+** On the air
+Two endpoints of the ETSI register (=<onrp/cvg/ep.h>=): 0x8004 Configuration
+Data Request, 0x8005 Configuration Data Response. Both go hop by hop, to the
+neighbour only (C.2.2.1, C.2.3.2: the Long RD ID of the RD): routing type
+101 (-5 5.2.8.4.1) with both addresses, Hop-limit 1, Hop-count 1, the DLC
+sequence number (=doc/stack/dlc.org=, “Choices”), never to the app.
+
+- Configuration Data Request (C.3.1) :: one octet: Reserved (3 bits), Type
+  (5 bits): 00000 “Request for complete Configuration Data Content”, the
+  only one defined; any other is ignored (C.2.2.2).
+- Configuration Data Content (C.3.2) :: Reserved (3 bits) | Type (5 bits,
+  00000 “Full”), Sink Addr (4), Application Sequence Number (1), Number of
+  CDC Data Items (1), then each item: EP address (2), Length (1), Payload (1
+  to 255 octets). Big-endian; a reserved Type is refused.
+- Route Info IE (-4 6.4.3.2) :: its Application Sequence Number field
+  carries the CDC's number in every beacon of an FT (C.2.1.1); the sink
+  address is the routing tree's (the CDC's sink is that sink: one per
+  network).
+
+** How it spreads
+- *FT* (C.2.1.1): its beacons carry its CDC's number
+  (=onrp_mac_app_seq_set()=; an FT that starts — a router appointed — takes
+  it at once).
+- *PT* (C.2.1.2): it compares what its parent announces — in the beacon it
+  associated on, and in every later beacon of its parent it hears — with its
+  own: none stored, another number or another sink: a Configuration Data
+  Request to that parent (C.2.2.1). Again after 10 s while no content came
+  (=ONRP_CDD_RETRY_MS=, impl.: a node that sleeps through beacons once it is
+  synced (T2) hears no later number, and a lost request is repeated only by
+  the DLC).
+- *Answer* (C.2.2.2, C.2.3.2): an FT that holds a CDC answers a request with
+  the whole of it; one without sends nothing.
+- *A new CDC* (C.2.3.3): taken from the parent only (impl.: it flows down
+  from the sink; a child holds the same or an older one); stored; each item
+  that is new, changed or gone signalled to its entity — the update's
+  control to the update (=onrp_ota_control()=), every item to the app's
+  =cdd= hook —; the node's FT announces the new number and owes the content
+  to every child, unasked (C.2.3.1; the one it came from is its parent, not
+  a child). What is owed goes when the data service has a buffer.
+- *The sink*: its CDC is set through the API (=onrp_node_cdd_set()=, the
+  update's control with =onrp_node_update_control()=); each change takes the
+  next number, is announced and sent to every child. A gateway's host, the
+  master of the network's configuration, gives its radio the number to go
+  on from after a restart (=onrp_node_cdd_seq_set()=), so no node takes an
+  older CDC for the current one.
+
+A node that comes back after a while sees another number in its parent's
+beacon when it associates and asks then; one that stayed gets every change
+unasked from its parent.
+
+** Measured (simulator, =test_mesh_update.c=)
+The gateway, a router with two leaves, two leaves at the gateway; the
+leaves' slots every second, the router's every 100 ms. The update's control
+set at the gateway reached every node in 0.98 s, a change of it (action 1
+to 2) in 1.3 s: each hop one Content PDU in the child's next answer.
+
+** Open points
+- The network's settings by CDD (plan 4.12): an item of their own endpoint.
+- A CDC is not kept across a restart: the node asks its parent again when it
+  associates.
+- Several sinks in one network: not designed (one sink, one CDC).

@@ -1,38 +1,78 @@
 #+OPTIONS: ^:{}
 * Node update
 Status: the node's side of the bootloader, the image and its info are built
-(plan 01, 7.1a, 2026-12-08); the broadcast window that carries the blocks
-down the tree too (7.1b, 2026-12-08: =doc/stack/mac.org=, “Broadcast window
-(as built)”); the update over the mesh is designed, not built (7.1c, 7.1d).
-Rules: =doc/architecture.org= O1, R2, M1, D1.
+(plan 01, 7.1a, 2026-12-08); the update over the mesh is the standard's,
+TS 103 874-4: in the stack built and tested in the simulator (7.1c,
+=doc/stack/update.org=, =doc/stack/cdd.org=), the gateway host keeps the
+files; the radio's and the node's parts and the cloud's campaign follow
+(7.1c, 7.1d). Rules: =doc/architecture.org= O1, C1.
 
-A node's application is updated over the mesh: the cloud brings a signed
-image to the gateway, the gateway sends it down the tree, each node checks
-it and keeps it in its second slot, and on the commit MCUboot swaps it in.
-A node that does not come back with the new image goes back to the old one
-by itself.
+A node's application is updated over the mesh the way TS 103 874-4 says:
+hop by hop, every parent serves its own children, and CDD (TS 103 636-5
+Annex C) says which image and when to take it into use. A node that does not
+come back with the new image goes back to the old one by itself (MCUboot).
 
 ** The whole way
-1. *The image.* A build of the node firmware, signed by MCUboot's =imgtool=.
-   It names its hardware model and its version (below).
-2. *To the gateway.* The operator uploads it in the cloud and starts a
-   campaign for one model; the gateway's host keeps the image in its flash,
-   the radio fetches a block from the host when it sends it.
-3. *Down the tree.* A parent gives its children one window by unicast
-   Resource Allocation and sends each block once into it (R2, M1); the
-   gateway tells each router on the way to a node of the campaign to open
-   its window; a router passes a block on as soon as it has it.
-4. *Repair.* A node asks the gateway for the blocks it missed, by unicast
-   (D1).
-5. *Staged.* The node checks the image's hash, its signature and its
-   model, and reports it staged.
-6. *Commit.* Once every node of the campaign has staged the image, the
-   gateway sends the commit; it names only the image (O1). The node lets
-   MCUboot swap the slots and restarts. A node that misses the commit drops
-   the image after a time (a setting).
-7. *Back.* The new image confirms itself once the node is back in the
-   network and reports its new version; one that does not is swapped back
-   by MCUboot at the next start.
+1. *The file.* A build of the node firmware, signed by MCUboot's =imgtool=,
+   then compressed and encrypted into the update file (below). It names
+   its hardware model and its version.
+2. *To the gateway.* The operator uploads it in the cloud; the gateway's
+   host keeps it in its flash.
+3. *The control.* The cloud sets the OTA Control Element (TS 103 874-4
+   Annex A) in the gateway's CDD: process ID, image ID, length, action. The
+   CDD's number goes into every parent's beacons; a child that sees a new
+   one fetches the list from its parent and passes it on (-5 C.2).
+4. *Hop by hop.* A parent that holds the whole file offers it to its
+   children (Software Image Available, 5.3). A child pulls it: Start
+   Transfer, then Block Request / Block Transfer from offset to offset,
+   then Block Transfer Completed. The transfer carries the whole file, its
+   header first; the Length in the control element and in the First Block
+   Transfer is the software image file's (4.2). A block is what fits one
+   MAC SDU of the child's link (157 octets at MCS3). During its transfer
+   the child has the update's transfer slot: its UL and DL parts in every
+   frame, the request in the uplink, the block in a later downlink — one
+   block every two frames at most (one DL HARQ process). A parent serves a few children at a
+   time and answers others "FT side high load detected" (6.5): they come
+   back later. Every node keeps the file in its external flash; a router
+   that has it offers it to its own children, also when it is of another
+   model.
+5. *Into use.* When the control element's action allows it (2: now, 3:
+   after its delay) and the file is for the node's model, the node checks
+   the file, decrypts and unpacks it into MCUboot's second slot, and
+   restarts; MCUboot checks the signature and swaps the slots.
+6. *Back.* The new image confirms itself once the node is back in the
+   network and reports its new version (its node info); then the node
+   erases its second slot. One that does not confirm is swapped back by
+   MCUboot at the next start.
+
+** The update file
+The standard's OTA file (TS 103 874-4 4.2): its header, then the software
+image file. All numbers big endian (4.4).
+
+- OTA file header :: Version (1 octet, 0), Length (4: the octets of the
+  software image file that follows), OTA Software Image ID (2: CRC-16 of
+  the software image file, TS 103 636-3 6.1.2: generator x^16 + x^12 + x^5
+  + 1, no initial value, i.e. CRC-16/XMODEM), Vendor ID type (1: 0x02, a
+  UUID), Vendor ID (16: the product's UUID).
+- Software image file (impl.) :: a header in clear, then the encrypted
+  image:
+  - Format (1 octet, 1), hardware model (1), MCUboot version (8: major,
+    minor, revision (2), build (4)), image length (4: the MCUboot image
+    unpacked), image hash (32: MCUboot's SHA-256), nonce (12).
+  - The MCUboot image compressed with LZMA2 (a raw stream behind the
+    two-octet header =nrf_compress= reads: dictionary 8 KB, lc 3, lp 0,
+    pb 2) and encrypted with AES-128-GCM under the product's update key;
+    the header in clear (58 octets) is its additional data, the 16-octet
+    tag follows.
+
+=firmware/node/tools/ota/onrp_ota.py= makes the update key (=keygen=, once
+per product, kept out of git like the signing key), the file (=pack=) and
+reads a file's header without the key (=info=); keys are shown only as their
+check value.
+
+The cloud and the gateway read the header in clear (model, version, hash)
+without the key. The node checks the tag while it decrypts and unpacks into
+its second slot; a wrong tag erases the slot again.
 
 ** The bootloader and the slots
 Every node board runs MCUboot, swap using move (no scratch area), ECDSA

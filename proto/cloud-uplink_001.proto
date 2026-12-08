@@ -277,6 +277,10 @@ message GatewayEvent {
     // mesh coordinator error). Payload bytes carry a structured
     // diagnostic; cloud parses per `type` like the legacy JSON path.
     TYPE_ERROR        = 3;
+
+    // A node update file the cloud sent (plan 01 7.1c): stored or not.
+    // Payload JSON {imageId, length, stored, reason}.
+    TYPE_UPDATE_FILE  = 4;
   }
   Type type = 1;
 

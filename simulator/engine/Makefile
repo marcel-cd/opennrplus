@@ -13,7 +13,8 @@ CC    ?= cc
 STACK_SRC := $(filter-out $(STACK)/src/mac/config/cfg_pb.c $(STACK)/src/mac/sec/aes_oberon.c, \
                $(wildcard $(STACK)/src/phy/*.c $(STACK)/src/mac/pdu/*.c $(STACK)/src/mac/config/*.c \
                           $(STACK)/src/mac/core/*.c $(STACK)/src/mac/sec/*.c $(STACK)/src/dlc/*.c \
-                          $(STACK)/src/cvg/*.c $(STACK)/src/net/*.c $(STACK)/src/node/*.c \
+                          $(STACK)/src/cvg/*.c $(STACK)/src/net/*.c $(STACK)/src/cdd/*.c \
+                          $(STACK)/src/ota/*.c $(STACK)/src/node/*.c \
                           $(STACK)/sim/src/*.c))
 ENG_SRC := src/eng_out.c src/eng_hooks.c src/eng_net.c src/eng_cmd.c src/eng_conf.c \
            src/eng_traffic.c src/eng_metrics.c src/eng_report.c src/eng_findings.c \

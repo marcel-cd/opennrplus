@@ -88,7 +88,7 @@ static uint64_t own_use(const struct onrp_mac *mac, uint32_t f)
 			m |= mac_alloc_mask(&mac->ft.fm, &c->alloc);
 		}
 	}
-	return m;
+	return m | mac_ft_xfer_mask(mac, f); /* transfer slots (7.1c): a child may send there */
 }
 
 static void classify(struct onrp_mac *mac, const struct onrp_phy_rssi_info *r)

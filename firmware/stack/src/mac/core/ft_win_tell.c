@@ -21,6 +21,10 @@
  *    child is told once one is acknowledged; a TB for an older window
  *    (gen) counts for nothing. Up to MAC_WIN_DLQ_SPARE entries stay free
  *    for data.
+ *  - The update's transfer slot (7.1c, ft_xfer.c) is told the same way:
+ *    its end first, then its start, then the window's. Add 0 replaces
+ *    every allocation (6.4.3.3): an end ends both, and the one still on
+ *    is told again.
  */
 
 #include <onrp/mac/core.h>
@@ -28,10 +32,13 @@
 
 #include "data_priv.h"
 
-static bool pending(const struct onrp_mac_child *c)
+bool mac_ft_win_pending(const struct onrp_mac_child *c)
 {
-	return c->win == ONRP_MAC_WIN_ADD || c->win == ONRP_MAC_WIN_END;
+	return c->win == ONRP_MAC_WIN_ADD || c->win == ONRP_MAC_WIN_END ||
+	       (c->xfer == ONRP_MAC_XFER_ADD && c->xa.valid) || c->xfer == ONRP_MAC_XFER_END;
 }
+
+#define pending mac_ft_win_pending
 
 /* An entry for c's window IE is queued already. */
 static bool queued(const struct onrp_mac *mac, const struct onrp_mac_child *c)
@@ -51,6 +58,7 @@ void mac_ft_win_tick(struct onrp_mac *mac)
 	struct onrp_mac_ft_state *ft = &mac->ft;
 	unsigned int free = 0;
 
+	mac_ft_xfer_tick(mac); /* transfer slots waiting for a block (7.1c) */
 	for (unsigned int i = 0; i < ONRP_MAC_DL_QUEUE; i++) {
 		free += !ft->dlq[i].used;
 	}
@@ -85,11 +93,19 @@ void mac_ft_win_tick(struct onrp_mac *mac)
 }
 
 bool mac_ft_win_ie(const struct onrp_mac *mac, const struct onrp_mac_child *c, uint32_t ref,
-		   struct onrp_mac_ie_val *v, uint8_t *kind)
+		   struct onrp_mac_ie_val *v, uint8_t *kind, bool *xk)
 {
 	const struct onrp_mac_ft_win *w = &mac->ft.win;
 
-	if (c->win == ONRP_MAC_WIN_ADD && w->open) {
+	*xk = c->xfer == ONRP_MAC_XFER_END;
+	if (c->win != ONRP_MAC_WIN_END && c->xfer == ONRP_MAC_XFER_ADD && c->xa.valid &&
+	    !*xk) {
+		mac_ft_xfer_ie(mac, c, ref, v); /* 7.1c */
+		*kind = ONRP_MAC_WIN_ADD;
+		*xk = true;
+		return true;
+	}
+	if (c->win == ONRP_MAC_WIN_ADD && w->open && !*xk) {
 		/* -4 6.4.3.3: from the frame with that SFN after the one the TB
 		 * goes in, every frame; lengths in subslots, as sent. */
 		*v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_RES_ALLOC};
@@ -106,7 +122,7 @@ bool mac_ft_win_ie(const struct onrp_mac *mac, const struct onrp_mac_child *c, u
 		*kind = ONRP_MAC_WIN_ADD;
 		return true;
 	}
-	if (c->win != ONRP_MAC_WIN_END) {
+	if (c->win != ONRP_MAC_WIN_END && c->xfer != ONRP_MAC_XFER_END) {
 		return false;
 	}
 	*kind = ONRP_MAC_WIN_END;
@@ -130,6 +146,29 @@ void mac_ft_win_done(struct onrp_mac *mac, struct onrp_mac_child *c,
 	if (!acked) {
 		return; /* the next try is queued by the tick */
 	}
+	if (e->win == ONRP_MAC_WIN_ADD && e->xk) {
+		if (c->xfer == ONRP_MAC_XFER_ADD && e->win_gen == c->xgen) {
+			c->xfer = ONRP_MAC_XFER_TOLD; /* 7.1c */
+			mac_log(mac, ONRP_MAC_LOG_DBG, "transfer slot: 0x%08x told",
+				(unsigned int)c->long_id);
+		}
+		return;
+	}
+	if (e->win == ONRP_MAC_WIN_END) {
+		/* -4 6.4.3.3: Add 0 replaced every additional allocation; the
+		 * one still on is told again. */
+		c->win = c->win == ONRP_MAC_WIN_END    ? ONRP_MAC_WIN_NONE
+			 : c->win == ONRP_MAC_WIN_TOLD ? ONRP_MAC_WIN_ADD
+						       : c->win;
+		if (c->xfer == ONRP_MAC_XFER_END) {
+			c->xfer = ONRP_MAC_XFER_NONE;
+			c->xa.valid = false;
+		} else if (c->xfer == ONRP_MAC_XFER_TOLD) {
+			c->xfer = ONRP_MAC_XFER_ADD;
+		}
+		mac_log(mac, ONRP_MAC_LOG_DBG, "0x%08x told the end", (unsigned int)c->long_id);
+		return;
+	}
 	if (e->win == ONRP_MAC_WIN_ADD && c->win == ONRP_MAC_WIN_ADD &&
 	    e->win_gen == mac->ft.win.gen) {
 		c->win = ONRP_MAC_WIN_TOLD;
@@ -138,9 +177,5 @@ void mac_ft_win_done(struct onrp_mac *mac, struct onrp_mac_child *c,
 		if (mac->running && mac->state == ONRP_MAC_STATE_BEACON) {
 			mac_ft_arm(mac); /* what waited for a child that knows it */
 		}
-	} else if (e->win == ONRP_MAC_WIN_END && c->win == ONRP_MAC_WIN_END) {
-		c->win = ONRP_MAC_WIN_NONE;
-		mac_log(mac, ONRP_MAC_LOG_DBG, "broadcast window: 0x%08x told the end",
-			(unsigned int)c->long_id);
 	}
 }

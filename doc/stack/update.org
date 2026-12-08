@@ -1,0 +1,192 @@
+#+OPTIONS: ^:{}
+* The software update in the stack (plan 01, task 7.1c)
+Status: built in the stack and run in the simulator (2026-12-08); the
+gateway's side (its host's file, the radio's store) and the node's (the
+store in external flash, taking the file into use) come next, on the API
+below. The whole way, the file and MCUboot: =doc/node/update.org=. The rule
+is O1 (=doc/architecture.org=): the update of TS 103 874-4 V2.1.1, hop by
+hop, controlled by CDD (=doc/stack/cdd.org=). Choices the standard leaves
+open are marked “(impl.)”.
+
+Code: =firmware/stack= — =<onrp/ota_msg.h>= (=src/ota/ota_msg.c=, =ota_ctl.c=,
+=ota_file.c=: the formats), =<onrp/ota.h>= (=src/ota/ota.c= control and states,
+=ota_pull.c= / =ota_pull_ctl.c= the child, =ota_serve.c= the parent, =ota_io.c=
+the store), =src/node/node_svc.c= and =node_update.c= (on the node), the
+airtime in the MAC (=<onrp/mac/xfer.h>=, =doc/stack/mac.org=, “The update's
+airtime”). Tests: =tests/net/src/test_ota_fmt.c=, =test_ota_entity.c=;
+=tests/sim/src/test_mesh_update.c=, =test_mesh_update_load.c=.
+
+** Messages (clause 6)
+Endpoint 0x8007 (Annex A), hop by hop: routing type 101 to the neighbour
+(as CDD's, =doc/stack/cdd.org=). Big-endian (4.4). Every message: Message ID
+(1), Version (1; the clause gives no value, 0 as the file header's, impl.),
+OTA Process ID (1).
+
+- Software Image Available (6.2, ID 0) :: FT → child. Nothing more.
+- Start Transfer (6.3, ID 1) :: child → FT. OTA Software Image ID (2).
+- First Block Transfer (6.4, ID 2) :: FT → child. Image ID (2), Length (4),
+  the first block (offset 0) to the end of the PDU.
+- Block Transfer Failure (6.5, ID 3) :: either. Image ID (2), Error cause
+  (1): 0 “FT side high load detected”, 1 “General error; process is
+  aborted”; others reserved, refused.
+- Block Request (6.6, ID 4) :: child → FT. Image ID (2), Offset (4).
+- Block Transfer (6.7, ID 5) :: FT → child. Image ID (2), Offset (4), the
+  block to the end of the PDU.
+- Block Transfer Completed (6.8, ID 6) :: child → FT. Nothing more.
+
+*What the transfer covers* (impl.): the OTA file, its header first. The
+Length of the control element and of the First Block Transfer is the
+software image file's (4.2: “the same value”), and 5.4 checks the Vendor ID
+of the OTA file header after the transfer, so the header travels too: the
+transfer runs over the header's length (from its Vendor ID type) and Length
+octets, offsets counted from the header's first octet.
+
+*Block size* (6.7: “up to the maximum CVG layer SDU size” — the FT's choice):
+what one MAC SDU of that child's link carries now, so neither a request nor
+its answer is segmented (impl.): at MCS3 with parts of 4 subslots 157 octets
+of the file per block.
+
+** The control element (Annex A.2)
+The data item of endpoint 0x8007 in the CDC: OTA Process ID (8 bits), OTA
+Software Image ID (16), Length (32), Action (8: 0 none, 1 distribute, 2
+distribute and take into use, 3 the same after the process delay), Delay unit
+(2: minutes, hours, days) and Process delay (6), OTA Extensions (8; bit 0, the
+MSB: an EndPoint (16) follows, a vendor's). Reserved extension bits are
+ignored; the first element of the item counts.
+
+** States (5.2, Figures 5.2-2 / 5.2-3)
+- *Idle*: no control element, action 0 (“no distribution, no processing”),
+  no store, or the node stays out of this process (a file not for it).
+- *Retrieve*: the store does not hold the target file — the one of the
+  control element's image ID and length, checked.
+- *Distribute*: it does and the node's FT runs (the sink, a router); a node
+  without an FT is idle with it (Figure 5.2-3).
+
+A new process (another process ID, image ID or length) ends what ran; the
+file in the store stays the target if its image ID and length are the new
+one's.
+
+** The child (retrieve; 5.3)
+- Software Image Available of its parent for the active process: Start
+  Transfer after a random delay of 0 to 5 s (5.3 “should”, impl.).
+- First Block Transfer: its Length must be the control element's, else
+  general error. A file not begun yet: the store erased for it; one begun
+  from this image: resumed where it was (after a pause, or from a new
+  parent).
+- Block Requests from offset to offset, two open at a time (impl.: so the
+  parent always has the next one; =ONRP_OTA_IN_FLIGHT=), each again after 5
+  s without its block; a block is written where it is new, each octet once
+  after the erase; one run beyond the received start is kept, others asked
+  again.
+- The headers of the first block (OTA file header, the header in clear):
+  a node that does not route and finds another vendor or model — or a
+  vendor EndPoint in the control element other than its own — sends general
+  error and stays out of this process; one that may route keeps any file, to
+  pass it on.
+- All there (5.3: no gap from 0 to the end): Block Transfer Completed, then
+  the file read back from the store and its image ID checked (the CRC-16 of
+  TS 103 636-3 6.1.2 over the software image file, 4.2, CRC-16/XMODEM); a
+  file that does not check is dropped as on a general error.
+- Block Transfer Failure from the parent: high load — no Start Transfer for
+  at least 150 s and a random 0..300 s (Table 6.5-2), then again (it
+  resumes); general error — what it has goes, no Start Transfer to that FT
+  for 300 s (5.3).
+- No First Block within 10 s, nothing at all for 30 s: Start Transfer again
+  (impl.).
+
+** The parent (distribute; 5.3)
+- Software Image Available to every child by unicast (5.3), to one that
+  comes later too; again after 60 s to one that did not start, three times
+  at most (impl.).
+- Start Transfer: served while one of three places is free (impl.:
+  =ONRP_OTA_SERVE_MAX=), else “FT side high load detected” (6.5); a Block
+  Request of a child not served is taken as its start. Another process or
+  image, or the file not complete here: general error.
+- A served child gets its First Block Transfer, each Block Request its Block
+  Transfer — read from the store, one read at a time, round robin — and from
+  its first Block Request on the update's airtime (below). When the MAC has
+  no block free for its transfer slot while others transfer in theirs, the
+  child is paused with “high load” too (6.5: “during the software image
+  transfer”; impl.: one on its own slot alone would hold the others'
+  buffers); when none has one, it goes on, on its own slot.
+- Served until Block Transfer Completed, a failure, or 10 s without a
+  message (impl.); then its airtime ends. A failure the data service had no
+  buffer for is sent at the next poll (a lost “high load” would bring the
+  child back too soon).
+- A router that completed and checked its file moves to distribute and
+  serves its own children; it never serves before.
+
+** Taking it into use (5.4)
+The target file complete and checked, its vendor (a UUID per product, the
+node's =vendor=) and model (the header in clear, the node's =hw_model=) the
+device's own: action 2 at once, action 3 when the process delay has run out
+since the file was there — the node's =take_update= hook, once per process.
+What follows (decrypt, unpack into MCUboot's second slot, restart) is the
+node app's (=doc/node/update.org=). A sink never takes a file into use: it
+has no vendor.
+
+** The store
+The platform's (=struct onrp_ota_store=): =capacity=, =read=, =write=,
+=erase=, one file from offset 0. A read may finish later: it returns
+=-EINPROGRESS= and the platform calls =onrp_node_update_read_done()= — a
+gateway's radio fetches a block from its host so. Write and erase are called
+in the node's context with its lock held: a platform with slow flash buffers
+its writes and erases lazily. The simulator's: =<onrp/sim/store.h>= (RAM
+behaving as NOR flash: a write onto octets not erased is counted; reads at
+once or later).
+
+** The update's airtime
+While a parent serves a child, the child has a transfer slot: the UL and DL
+parts of one block in every frame, told by unicast Resource Allocation (Add
+1) as the broadcast window is, ended on Completed, a failure or the idle
+time. Part of the stack, on every node, no configuration.
+=doc/stack/mac.org=, “The update's airtime (as built)”.
+
+** The node's API
+For app developers: =doc/developer/node.org=, “The update”.
+
+- Configuration :: =vendor= (16 octets), =hw_model=, =update_store=.
+- Hooks :: =update= (started, every 10 %, complete, failed with why, skipped),
+  =take_update= (5.4), =cdd= (an item of the configuration data).
+- Functions :: =onrp_node_update_control()= (the sink: the control element
+  into its CDC), =onrp_node_update_store()=, =onrp_node_update_hold()= (the
+  store holds a whole file: checked, then distributed — the sink's, a node's
+  after a restart), =onrp_node_update_read_done()=,
+  =onrp_node_update_status()= (state, the control element, complete, its
+  own, the parent it pulls from, octets, children served, counters).
+
+** Measured (simulator)
+=test_mesh_update.c=: the gateway, a router of another model with two leaves
+of the file's model, a leaf of the file's model and one of another vendor at
+the gateway; parts of 4 subslots at MCS3, the leaves' slots every second,
+the router's every 100 ms; the gateway's store read later, as from its host
+(one read per 10 ms). A file of 61 522 octets (60 KB of payload):
+
+- The control element at every node in 0.98 s; every node done 52 s after
+  it.
+- Per hop with the transfer slot: 10.2 s (6.0 KB/s, a block of 157 octets
+  every 2.1 frames on average) to 18.3 s; up to 30 s where the slot waited
+  for children's slots to move off its block (each heard in its new slot
+  first: up to its keep-alive). Without it, on a slot every second, one
+  block every 2 s: about 13 minutes.
+- The router served its leaves only once it was complete; the other
+  vendor's leaf stopped after the first block; every file identical, no
+  octet written twice; taken into use with action 2 only, only by the
+  three leaves of the file's model.
+
+=test_mesh_update_load.c=: the gateway and five leaves, 16 KB: three served,
+two told “high load” at their start, one paused (twice) on its own slot for
+want of a transfer slot; all five complete, the ones told 323 to 440 s
+later (at least 150 s each).
+
+** Open points
+- One DL HARQ process per child: a block every second frame at best (50 per
+  second). A second process would double it.
+- The gateway's three children share the data service's four TX buffers and
+  one read of the store at a time: three at once go slower than one by one.
+- A slot moved off the transfer slot's block is told in the answer to that
+  child's next uplink: the transfer slot waits up to its keep-alive.
+- A partial file is not resumed after a restart (only a whole one, by
+  =onrp_node_update_hold()=).
+- The block size follows the link's MCS when the block is read; a block
+  read before the MCS fell is segmented by the CVG.

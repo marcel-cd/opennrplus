@@ -12,7 +12,9 @@
  * release takes the DL part of its occurrence (ft_utx.c). While its slot
  * moves (ft_move.c, 4.5c) the old one too, with the new one in the answer
  * to each uplink (its SFN from that occurrence's frame); no DL occurrence
- * meanwhile. What the uplink brings: ft_data.c.
+ * meanwhile. What the uplink brings: ft_data.c. A transfer slot (7.1c,
+ * ft_xfer.c): an occurrence in every frame its slot does not take and
+ * the FT's own work leaves free — the same UL window and answer.
  */
 
 #include <string.h>
@@ -45,6 +47,7 @@ void mac_ft_data_begin(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t 
 	}
 	d->next_occ = mac_alloc_next(&c->alloc, frame + 1U);
 	mac_ft_win_child(mac, c); /* its broadcast window, told (again), 7.1b */
+	mac_ft_xfer_child(mac, c); /* its transfer slot anew (7.1c) */
 	mac_ft_lms_recheck(mac); /* planned before this slot existed */
 	mac_ft_resp_prepare(mac, c);
 	mac_ft_arm(mac); /* its first occurrence may come before the next work */
@@ -64,7 +67,7 @@ uint32_t mac_ft_data_next(const struct onrp_mac *mac)
 			f = c->d.old_occ;
 		}
 	}
-	return f;
+	return ONRP_MIN(f, mac_ft_xfer_next(mac));
 }
 
 static bool alloc_in(const struct onrp_mac_alloc *a, uint32_t f)
@@ -114,6 +117,7 @@ static void ul_window(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f
 		d->ul_open = true;
 		d->ul_frame = f;
 		d->ul_old = a == &c->old;
+		d->ul_x = a == &c->xa;
 	}
 }
 
@@ -128,14 +132,17 @@ static void occurrence(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t 
 	    (a->block == 0 && mac->ft.lms_frame != UINT32_MAX && f == mac->ft.lms_frame + 1U)) {
 		return;
 	}
-	/* A child that listens gets its DL at once instead (ft_ra.c). */
+	/* A child that listens gets its DL at once instead (ft_ra.c); one
+	 * that knows its transfer slot gets it there, in the answer to an
+	 * uplink: its own slot's occurrence it may skip (T3 c) and not listen
+	 * (7.1c). */
 	if (!c->moving && !mac_ft_chmove_first(mac, c) && mac_alloc_listen(&c->alloc, f) &&
+	    c->xfer != ONRP_MAC_XFER_TOLD &&
 	    d->dl_state == MAC_DL_READY &&
 	    !d->dlo_open && !c->lk.always_listen && mac_ft_dl_occasion(mac, c, f)) {
 		return;
 	}
-	if (c->moving || mac->ft.mv_on || c->win == ONRP_MAC_WIN_ADD ||
-	    c->win == ONRP_MAC_WIN_END) {
+	if (c->moving || mac->ft.mv_on || mac_ft_win_pending(c)) {
 		/* The answer names its new slot from here (4.5c), the cell's
 		 * next channel and the time to it (F1), the broadcast window's
 		 * first frame or its end (7.1b). */
@@ -169,5 +176,74 @@ void mac_ft_data_due(struct onrp_mac *mac, uint64_t now, uint32_t f)
 				occurrence(mac, c, f, now, &c->old);
 			}
 		}
+	}
+	mac_ft_xfer_due(mac, now, f); /* 7.1c */
+}
+
+uint32_t mac_ft_xfer_next(const struct onrp_mac *mac)
+{
+	uint32_t f = UINT32_MAX;
+
+	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
+		const struct onrp_mac_child *c = &mac->ft.child[i];
+
+		if (mac_ft_xfer_on(c)) {
+			f = ONRP_MIN(f, ONRP_MAX(c->d.x_occ, c->xa.first));
+		}
+	}
+	return f;
+}
+
+/* Frame f is the transfer slot's: not the child's own slot's (both sides
+ * skip it there) nor taken by the FT's other work in its block. */
+static bool x_free(const struct onrp_mac *mac, const struct onrp_mac_child *c, uint32_t f)
+{
+	const struct onrp_mac_ft_state *ft = &mac->ft;
+	uint64_t span = mac_alloc_span(&ft->fm, &c->xa);
+	uint64_t wide = span | span << 1 | span >> 1;
+
+	if (mac_alloc_in(&c->alloc, f) || (c->moving && mac_alloc_in(&c->old, f)) ||
+	    (mac_ft_door_frame(mac, f) && (span & mac_fmap_door_mask(&ft->fm)) != 0U) ||
+	    mac_ft_beacon_in(mac, f) || /* the response block's answers, a beacon (impl.) */
+	    f == ft->lms_frame || (c->xa.block == 0 && ft->lms_frame != UINT32_MAX &&
+				   f == ft->lms_frame + 1U) ||
+	    (ft->rescan && f - ft->scan_frame < ft->scan_run) || mac_ft_resv_hit(mac, f, wide) ||
+	    (mac_ft_win_tx_in(mac, f) && (mac_ft_win_mask(mac, f) & wide) != 0U)) {
+		return false;
+	}
+	for (unsigned int i = 0; i < ONRP_MAC_FT_TX_SLOTS; i++) {
+		if (ft->utx[i].busy && ft->utx[i].frame == f && (ft->utx[i].span & wide) != 0U) {
+			return false; /* planned before the slot was */
+		}
+	}
+	return true;
+}
+
+void mac_ft_xfer_due(struct onrp_mac *mac, uint64_t now, uint32_t f)
+{
+	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
+		struct onrp_mac_child *c = &mac->ft.child[i];
+		struct onrp_mac_child_data *d = &c->d;
+		bool due;
+
+		if (!mac_ft_xfer_on(c) || d->x_occ > f) {
+			continue;
+		}
+		due = d->x_occ == f || f == c->xa.first;
+		d->x_occ = f + 1U;
+		if (!due || f < c->xa.first) {
+			continue;
+		}
+		if (!x_free(mac, c, f)) {
+			/* Its uplink there goes unheard: a DL TB's feedback with it. */
+			d->dl_skip |= d->dl_state == MAC_DL_SENT &&
+				      !mac_alloc_in(&c->alloc, f) && !mac_alloc_in(&c->old, f);
+			continue;
+		}
+		if (c->moving || mac->ft.mv_on || mac_ft_win_pending(c)) {
+			d->move_ref = f; /* the answer's IE counts from this frame */
+			mac_ft_resp_prepare(mac, c);
+		}
+		ul_window(mac, c, f, now, &c->xa);
 	}
 }

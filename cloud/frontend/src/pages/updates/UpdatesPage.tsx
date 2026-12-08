@@ -27,9 +27,9 @@ export function UpdatesPage() {
   return (
     <Page
       title="Updates"
-      sub="New firmware for the nodes, brought over the mesh. An image is the signed MCUboot file of the node firmware's build (zephyr.signed.bin); it names the hardware model it is for and its version, and only nodes of that model take it."
+      sub="New firmware for the nodes, brought over the mesh hop by hop (TS 103 874-4). Upload the update file of the node firmware's build (zephyr.ota): the signed image, compressed and encrypted for your product's nodes. It names the hardware model it is for and its version; only nodes of that model take it into use."
     >
-      <Card title="Upload an image">
+      <Card title="Upload an update file">
         <form
           className="form-row"
           onSubmit={(e) => {
@@ -38,11 +38,11 @@ export function UpdatesPage() {
           }}
         >
           <label className="lbl" style={{ flex: '1 1 260px' }}>
-            <span>Image</span>
+            <span>File</span>
             <input
               className="field"
               type="file"
-              accept=".bin"
+              accept=".ota"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
           </label>
@@ -62,10 +62,10 @@ export function UpdatesPage() {
         </form>
         {upload.error && <p className="error-text">{upload.error.message}</p>}
       </Card>
-      <Card title="Images" flush>
+      <Card title="Update files" flush>
         {rows.length === 0 ? (
-          <Empty title={images.isLoading ? 'Loading…' : 'No images yet'}>
-            <p className="hint">Build the node firmware and upload its zephyr.signed.bin.</p>
+          <Empty title={images.isLoading ? 'Loading…' : 'No update files yet'}>
+            <p className="hint">Build the node firmware and upload its zephyr.ota.</p>
           </Empty>
         ) : (
           <div className="table-wrap">
@@ -76,8 +76,8 @@ export function UpdatesPage() {
                   <th>Version</th>
                   <th>Nodes on it</th>
                   <th>Size</th>
-                  <th>Image</th>
-                  <th>Signed with</th>
+                  <th>Image ID</th>
+                  <th>Product</th>
                   <th>Uploaded</th>
                   <th />
                 </tr>
@@ -95,11 +95,11 @@ export function UpdatesPage() {
                       <td className="mono">{i.version}</td>
                       <td>{`${on} of ${model.length}`}</td>
                       <td>{`${Math.round(i.size / 1024)} KB`}</td>
-                      <td className="mono" title={i.imageHash}>
-                        {short(i.imageHash)}
+                      <td className="mono" title={`image hash ${i.imageHash}`}>
+                        {`0x${i.imageId.toString(16).padStart(4, '0')}`}
                       </td>
-                      <td className="mono" title={i.keyHash ?? undefined}>
-                        {short(i.keyHash)}
+                      <td className="mono" title={i.vendor}>
+                        {short(i.vendor)}
                       </td>
                       <td className="hint">{ago(i.uploadedAt)}</td>
                       <td>
@@ -108,7 +108,8 @@ export function UpdatesPage() {
                           className="btn"
                           disabled={remove.isPending}
                           onClick={() => {
-                            if (window.confirm(`Delete image ${i.version}?`)) remove.mutate(i.id);
+                            if (window.confirm(`Delete update file ${i.version}?`))
+                              remove.mutate(i.id);
                           }}
                         >
                           Delete
@@ -122,8 +123,9 @@ export function UpdatesPage() {
           </div>
         )}
         <div className="foot hint">
-          Image: MCUboot's SHA-256 of the image. Signed with: the SHA-256 of the public key; a node
-          takes only images signed with the key its bootloader was built with.
+          Image ID: the standard's ID of the file (its CRC-16); the image hash shows on hover.
+          Product: the vendor ID in the file, your product's UUID. Size: the file; the image
+          unpacked is larger.
         </div>
       </Card>
     </Page>

@@ -150,7 +150,8 @@ static bool taken(const struct onrp_mac *mac, uint32_t f)
 	const struct onrp_mac_ft_state *ft = &mac->ft;
 	const struct onrp_mac_fmap_info *fm = &ft->fm;
 	uint64_t m = mac_ft_win_mask(mac, f);
-	uint64_t used = mac_ft_resv_mask(mac, f) | mac_ft_claim_mask(mac, f);
+	uint64_t used = mac_ft_resv_mask(mac, f) | mac_ft_claim_mask(mac, f) |
+			mac_ft_xfer_mask(mac, f); /* 7.1c */
 
 	if (f == ft->next_lms || (ft->lms_busy_op && f == ft->lms_frame) ||
 	    (ft->rescan && f - ft->scan_frame < ft->scan_run)) {

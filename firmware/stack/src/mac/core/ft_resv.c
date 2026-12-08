@@ -11,10 +11,11 @@
  * theorem, as alloc.c does for children).
  *
  * The parent's broadcast window (resv[2], plan 7.1b) is one too while
- * the PT listens there: children's slots, answers and claims keep off
- * it; the cell's beacons, door and whole-frame measurements do not
- * (they are planned for good, the window is not) — the PT then does not
- * listen in that frame (pt_win_rx.c).
+ * the PT listens there, and the PT's transfer slot (resv[3], 7.1c) while
+ * it has one: children's slots, answers and claims keep off them; the
+ * cell's beacons, door and whole-frame measurements do not (they are
+ * planned for good, these are not) — the PT then does not listen or send
+ * in that frame (pt_win_rx.c, pt_xfer.c).
  */
 
 #include <onrp/mac/core.h>
@@ -248,11 +249,30 @@ struct onrp_mac_ft_resv mac_ft_resv_win(const struct onrp_mac *mac)
 		   0U, 1U);
 }
 
+/* Its transfer slot from its parent as its PT uses it (pt_xfer.c: its UL
+ * part to its DL part, t2.guard_us either side), the radio's gap after
+ * it, a subslot either side for the cell's phase (T3; plan 7.1c). */
+struct onrp_mac_ft_resv mac_ft_resv_xfer(const struct onrp_mac *mac)
+{
+	const struct onrp_mac_pt_xfer *x = &mac->ft.follow->pt.xfer;
+
+	if (!x->on) {
+		return (struct onrp_mac_ft_resv){0};
+	}
+	return map(mac, (int32_t)x->ul - 1, (int32_t)(x->dl + x->len + mac->ft.fm.guard + 1U), 0U,
+		   1U);
+}
+
 uint64_t mac_ft_resv_win_mask(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_ft_resv *r = &mac->ft.resv[2];
+	uint64_t m = 0;
 
-	return r->valid ? part(r, -1) | part(r, 0) | part(r, 1) : 0U; /* every frame */
+	for (unsigned int i = 2; i < ONRP_MAC_FT_RESV; i++) { /* the window, the transfer slot */
+		const struct onrp_mac_ft_resv *r = &mac->ft.resv[i];
+
+		m |= r->valid ? part(r, -1) | part(r, 0) | part(r, 1) : 0U; /* every frame */
+	}
+	return m;
 }
 
 /* The reservation and two subslots more before it: its margin subslot

@@ -189,9 +189,11 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 	mac_ft_hold_tick(mac, now);  /* H1 */
 	/* 5.1.2 step 6: re-measure once scanStatusValid has run out. */
 	if (ft->scanned && !ft->rescan && now >= ft->scan_valid_until &&
+	    !mac_ft_xfer_any(mac) && /* whole frames: not while a child transfers (7.1c) */
 	    (ft->follow == NULL ||
 	     (!mac_pt_claims(ft->follow) && !mac_pt_look_busy(ft->follow) && /* T3 a */
-	      !ft->follow->pt.win.on))) { /* whole frames: not while it listens (7.1b) */
+	      !ft->follow->pt.win.on && /* whole frames: not while it listens (7.1b) */
+	      !ft->follow->pt.xfer.on))) { /* ... nor transfers (7.1c) */
 		mac_ft_scan_start(mac, now, true);
 	}
 	/* A router's clock after the frame's work: the wake-up armed next

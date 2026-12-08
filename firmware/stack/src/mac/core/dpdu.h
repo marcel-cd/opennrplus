@@ -90,6 +90,8 @@ struct mac_dpdu_rx {
 	struct onrp_mac_res_alloc alloc;
 	bool has_win;          /* PT: its FT's broadcast window (Add 1, DL; 7.1b) */
 	struct onrp_mac_res_alloc win;
+	bool has_xfer;         /* PT: its transfer slot (Add 1, DL + UL; 7.1c) */
+	struct onrp_mac_res_alloc xfer;
 	bool has_cb;           /* PT: its FT's Cluster Beacon IE by unicast (F1) */
 	struct onrp_mac_cluster_beacon cb;
 	bool has_ask;          /* FT: a member passes on "route for me" (4.5b) */

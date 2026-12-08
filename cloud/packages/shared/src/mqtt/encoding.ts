@@ -10,7 +10,11 @@ import type { GatewaySettingsReport } from '../entities/settings.js';
 import { onrp } from '../proto/generated/uplinks.js';
 import { decodeAirtime } from './airtime-uplink.js';
 import { type DecodedDiag, decodeDiagReport, decodeGatewayDiag } from './diag-uplink.js';
-import { decodeOpaquePayload, gatewayEventTypeToString } from './gateway-event-uplink.js';
+import {
+  decodeOpaquePayload,
+  type GatewayEventType,
+  gatewayEventTypeToString,
+} from './gateway-event-uplink.js';
 import {
   type DecodedJoinLog,
   type DecodedJoinNode,
@@ -115,7 +119,7 @@ export interface DecodedGatewayStatus {
 
 export interface DecodedGatewayEvent {
   ts: Date;
-  type: 'boot' | 'ota_progress' | 'error';
+  type: GatewayEventType;
   payload: Record<string, unknown>;
 }
 

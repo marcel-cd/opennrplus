@@ -35,13 +35,14 @@
 #define PPB           1000000000LL
 #define DRIFT_MAX_PPB 1000000 /* 1000 ppm: sanity limit */
 
-void mac_pt_t2_record(struct onrp_mac *mac, uint16_t sn, uint8_t rv, uint32_t frame, uint64_t t)
+void mac_pt_t2_record(struct onrp_mac *mac, uint16_t sn, uint8_t rv, uint32_t frame, uint8_t ul,
+		      uint64_t t)
 {
 	struct onrp_mac_pt_state *pt = &mac->pt;
 	struct onrp_mac_ul_hist *h = &pt->d.hist[pt->d.hist_ix++ % ONRP_MAC_UL_HIST];
 
 	*h = (struct onrp_mac_ul_hist){
-		.valid = true, .sn = sn, .rv = rv, .frame = frame, .t = t,
+		.valid = true, .sn = sn, .rv = rv, .frame = frame, .ul = ul, .t = t,
 		.anchor_frame = pt->base_frame, .anchor_t2 = pt->d.anchor_t2,
 		.drift_ppb = pt->drift_ppb,
 	};
@@ -77,7 +78,7 @@ void mac_pt_t2_apply(struct onrp_mac *mac, const struct onrp_mac_time_corr *tc, 
 	}
 	if (h->anchor_t2 && h->frame > h->anchor_frame) {
 		int64_t span = (int64_t)(h->frame - h->anchor_frame) * ONRP_PHY_FRAME_TICKS +
-			       (int64_t)pt->as.ul_start * ONRP_PHY_SUBSLOT_TICKS;
+			       (int64_t)h->ul * ONRP_PHY_SUBSLOT_TICKS;
 		int64_t residual = -(int64_t)corr * PPB / span;
 
 		pt->drift_ppb = (int32_t)ONRP_CLAMP(h->drift_ppb + residual / 2, -DRIFT_MAX_PPB,
@@ -90,8 +91,7 @@ void mac_pt_t2_apply(struct onrp_mac *mac, const struct onrp_mac_time_corr *tc, 
 	uint32_t next_cb = pt->base_frame + pt->n_next;
 
 	pt->base_sfn = mac_pt_frame_sfn(mac, h->frame);
-	pt->base = (uint64_t)((int64_t)h->t - corr) -
-		   (uint64_t)pt->as.ul_start * ONRP_PHY_SUBSLOT_TICKS;
+	pt->base = (uint64_t)((int64_t)h->t - corr) - (uint64_t)h->ul * ONRP_PHY_SUBSLOT_TICKS;
 	pt->base_frame = h->frame;
 	pt->n_next = next_cb > h->frame ? next_cb - h->frame : 0U;
 	pt->age = 0;

@@ -98,6 +98,7 @@ int mac_ft_follow_begin(struct onrp_mac *mac, uint64_t from)
 	ft->resv[0] = mac_ft_resv_slot(mac);
 	ft->resv[1] = mac_ft_resv_beacon(mac, cp);
 	ft->resv[2] = mac_ft_resv_win(mac); /* the parent's broadcast window (7.1b) */
+	ft->resv[3] = mac_ft_resv_xfer(mac); /* its PT's transfer slot (7.1c) */
 
 	uint64_t beacon = (1ULL << ft->fm.beacon_len) - 1U;
 
@@ -141,6 +142,7 @@ int mac_ft_follow_replan(struct onrp_mac *mac, uint64_t now)
 	ft->resv[0] = mac_ft_resv_slot(mac);
 	ft->resv[1] = mac_ft_resv_beacon(mac, mac_ft_parent_period(pt));
 	ft->resv[2] = mac_ft_resv_win(mac);
+	ft->resv[3] = mac_ft_resv_xfer(mac);
 	ft->parent = pt->pt.ft.long_id;
 	if (mac_ft_resv_meets(mac, ft->next_cb, mac->par.cluster_period_frames, beacon) ||
 	    beacons_door(mac, ft->next_cb) != 0) {

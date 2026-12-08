@@ -81,7 +81,7 @@ static int pick(const struct onrp_mac *mac, uint8_t p)
 	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
 	uint8_t n = mac_fmap_blocks(fm, p);
 	uint64_t fixed = bits(0, fm->beacon_len) | mac_fmap_door_mask(fm) |
-			 mac_ft_resv_win_mask(mac);
+			 mac_ft_resv_win_mask(mac) | mac_ft_xfer_spans(mac); /* 7.1c */
 	uint32_t rot = n != 0U ? mac_alloc_hash(mac->long_id) % n : 0U;
 	uint32_t best = UINT32_MAX;
 	int b = -ENOSPC;
@@ -256,7 +256,8 @@ void mac_ft_win_parent(struct onrp_mac *mac)
 		return;
 	}
 	ft->resv[2] = mac_ft_resv_win(mac);
-	if (!ft->resv[2].valid || mac->state != ONRP_MAC_STATE_BEACON) {
+	ft->resv[3] = mac_ft_resv_xfer(mac); /* its PT's transfer slot (7.1c) */
+	if ((!ft->resv[2].valid && !ft->resv[3].valid) || mac->state != ONRP_MAC_STATE_BEACON) {
 		return;
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {

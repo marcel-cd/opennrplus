@@ -15,7 +15,9 @@
  * piece goes to its handler as before; a longer one is joined in a heap
  * buffer of its size (at most CONFIG_ONRP_MQTT_RX_MAX; no static buffer:
  * the ESP32 has no PSRAM) and handed over whole. Pieces arrive in order
- * on the esp-mqtt task, one message at a time.
+ * on the esp-mqtt task, one message at a time. A subscription by pieces
+ * (mqtt_subscribe_tb_pieces, plan 7.1c) gets each piece as it comes,
+ * joined nowhere.
  */
 #include "mqtt.h"
 #include "mqtt_priv.h"
@@ -23,6 +25,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/param.h>
 
 #include "esp_log.h"
 
@@ -37,8 +40,9 @@ typedef struct {
 	const char         *suffix;
 	char                topic[SUB_TOPIC_MAX]; /* expanded filter */
 	int                 qos;
-	mqtt_data_handler_t handler;
-	void               *user;
+	mqtt_data_handler_t  handler;
+	mqtt_piece_handler_t piece; /* by pieces: handler is NULL */
+	void                *user;
 } sub_slot_t;
 
 static sub_slot_t s_subs[MAX_SUBS];
@@ -169,11 +173,17 @@ void mqtt_sub_on_data(esp_mqtt_event_handle_t evt)
 			         evt->topic, evt->total_data_len);
 			return;
 		}
-		if (len == (size_t)evt->total_data_len) {
+		if (s->piece) {
+			s_rx.slot = s;
+			s_rx.total = (size_t)evt->total_data_len;
+			s_rx.topic_len = MIN((size_t)evt->topic_len, sizeof(s_rx.topic));
+			memcpy(s_rx.topic, evt->topic, s_rx.topic_len);
+		} else if (len == (size_t)evt->total_data_len) {
 			s->handler(evt->topic, (size_t)evt->topic_len, evt->data, len, s->user);
 			return;
+		} else {
+			rx_begin(s, evt);
 		}
-		rx_begin(s, evt);
 	}
 	if (!s_rx.slot) {
 		return; /* the rest of a message not taken */
@@ -182,6 +192,12 @@ void mqtt_sub_on_data(esp_mqtt_event_handle_t evt)
 		ESP_LOGW(TAG, "%.*s: piece at %u out of order — dropped", (int)s_rx.topic_len,
 		         s_rx.topic, (unsigned)off);
 		rx_reset();
+		return;
+	}
+	if (s_rx.slot->piece) {
+		s_rx.slot->piece(off, s_rx.total, (const uint8_t *)evt->data, len, s_rx.slot->user);
+		s_rx.got += len;
+		if (s_rx.got == s_rx.total) rx_reset();
 		return;
 	}
 	memcpy(s_rx.buf + s_rx.got, evt->data, len);
@@ -193,9 +209,9 @@ void mqtt_sub_on_data(esp_mqtt_event_handle_t evt)
 	}
 }
 
-esp_err_t mqtt_subscribe_tb(const char *suffix, int qos, mqtt_data_handler_t handler, void *user)
+static esp_err_t subscribe(const char *suffix, int qos, mqtt_data_handler_t handler,
+			   mqtt_piece_handler_t piece, void *user)
 {
-	if (!suffix || !handler) return ESP_ERR_INVALID_ARG;
 	if (s_sub_count >= MAX_SUBS) {
 		ESP_LOGE(TAG, "subscription table full (%d) — bump MAX_SUBS", MAX_SUBS);
 		return ESP_ERR_NO_MEM;
@@ -205,6 +221,7 @@ esp_err_t mqtt_subscribe_tb(const char *suffix, int qos, mqtt_data_handler_t han
 		.suffix  = suffix,
 		.qos     = qos,
 		.handler = handler,
+		.piece   = piece,
 		.user    = user,
 	};
 	bool expanded = expand_sub(s);
@@ -222,4 +239,17 @@ esp_err_t mqtt_subscribe_tb(const char *suffix, int qos, mqtt_data_handler_t han
 		}
 	}
 	return ESP_OK;
+}
+
+esp_err_t mqtt_subscribe_tb(const char *suffix, int qos, mqtt_data_handler_t handler, void *user)
+{
+	if (!suffix || !handler) return ESP_ERR_INVALID_ARG;
+	return subscribe(suffix, qos, handler, NULL, user);
+}
+
+esp_err_t mqtt_subscribe_tb_pieces(const char *suffix, int qos, mqtt_piece_handler_t handler,
+                                   void *user)
+{
+	if (!suffix || !handler) return ESP_ERR_INVALID_ARG;
+	return subscribe(suffix, qos, NULL, handler, user);
 }

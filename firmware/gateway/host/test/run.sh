@@ -80,6 +80,7 @@ HELLO="$HELLO ../main/cloud/cloud_url.c ../main/bus/events.c"
 	t t_builtin '-DCONFIG_ONRP_CLOUD_URL="cloud.example"' t_builtin.c $HELLO
 	t t_ssn t_ssn.c ../main/modules/join_server/join_ssn.c
 	t t_ask t_ask.c ../main/modules/join_server/join_ask.c
+	t t_update t_update.c ../main/modules/update/update_file.c
 }
 
 # ---- t_pin -------------------------------------------------------------

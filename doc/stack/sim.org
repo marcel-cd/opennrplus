@@ -87,6 +87,13 @@ ZTEST(my_suite, test_ft_and_pt)
   can play a sniffer (semi-continuous RX with the receiver filter of the node
   it listens for: HARQ packets are not received in continuous RX) or a rogue
   that replays captured PDUs (=test_link_hpc.c=).
+- *Update stores* (plan 7.1c): =<onrp/sim/store.h>= — a node's update file
+  in RAM behaving as NOR flash (=onrp_sim_store_init()=, an erase sets 0xFF,
+  a write onto octets not erased is counted in =overwrites=), handed to the
+  node with =onrp_node_update_store(n, onrp_sim_store_ops(&s))=. With =async=
+  a read answers =-EINPROGRESS= and finishes when the test calls
+  =onrp_sim_store_finish()= (a gateway's radio reading from its host;
+  =tests/sim/src/upd_file.c=).
 - *An FT's grid* starts two frames after it is started (the last-minute scan
   of frame −2): a PT started at the same instant ends its first search dwell
   (one Cluster Beacon period + 2 frames) right on Cluster Beacon 200;

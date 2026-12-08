@@ -51,6 +51,7 @@ struct onrp_mac_sdu_q {
 	 * and the frame its SFN counts from. */
 	bool ctl;
 	uint8_t win, win_gen;
+	bool xk;                /* ... the transfer slot's IE, not the window's (7.1c) */
 	uint32_t win_ref;
 	uint8_t sdu[ONRP_MAC_SDU_MAX];
 	uint8_t tb[ONRP_MAC_TB_MAX];
@@ -101,6 +102,8 @@ struct onrp_mac_child_data {
 	uint32_t old_occ;       /* ... of the old slot while it moves (4.5c) */
 	uint32_t move_ref;      /* the frame the next answer goes in (its SFN, 4.5c) */
 	bool ul_old;            /* the UL window open is the old slot's */
+	bool ul_x;              /* ... its transfer slot's (7.1c) */
+	uint32_t x_occ;         /* the transfer slot's next occurrence not handled yet */
 	uint8_t bad;            /* uplinks in a row that failed or came again (5.4.3) */
 	uint8_t mv_told;        /* answers that named the cell's next channel (F1) */
 	struct onrp_mac_la la;  /* the DL's MCS to this child (4.6) */
@@ -128,6 +131,11 @@ struct onrp_mac_child_data {
 	uint8_t dl_ix;          /* DL queue entry in flight, 0xFF none */
 	uint8_t dl_state;       /* data_priv.h MAC_DL_* */
 	uint8_t dl_ndi, dl_tx;  /* dl_tx: transmissions of the TB so far */
+	/* Its transfer slot (7.1c): the FT skipped an occurrence since the TB
+	 * went (its feedback may have been there); transmissions of the TB
+	 * that follow from that, no failure of the link. */
+	bool dl_skip;
+	uint8_t dl_free;
 	/* Off the allocation (4.7): the TB went in a random access response
 	 * or to a child that listens; its feedback is due by dl_at. */
 	bool dl_ra;
@@ -143,6 +151,7 @@ struct onrp_mac_ul_hist {
 	uint16_t sn;
 	uint8_t rv;
 	uint32_t frame;         /* our frame count */
+	uint8_t ul;             /* its first subslot: its slot's or its transfer slot's (7.1c) */
 	uint64_t t;             /* when it went out (our time) */
 	uint32_t anchor_frame;  /* the grid it was planned on: its base ... */
 	bool anchor_t2;         /* ... came from T2 (else from a beacon) */
@@ -159,6 +168,7 @@ struct onrp_mac_pt_data {
 	bool occ_rx;            /* its DL window is with the PHY */
 	bool occ_heard;         /* the FT sent something in it */
 	bool occ_fb;            /* ... with feedback for our UL */
+	bool occ_x;             /* ... in its transfer slot (7.1c) */
 	uint32_t ul_seq, dl_seq;
 	/* UL HARQ TX (process 0, impl.) */
 	struct onrp_mac_sdu_q q[ONRP_MAC_UL_QUEUE];

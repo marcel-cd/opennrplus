@@ -100,9 +100,12 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	mac_harq_took(&d->ul_rx, &rx->plcf, dp.hdr.sn);
 	mac_ft_link_count(c, h->rv); /* A1: its link as heard here */
 	/* 5.4.3: a retransmission says the slot failed it; heard in its new
-	 * slot, a move is done (4.5c). */
-	mac_ft_slot_quality(mac, c, h->rv != 0, rx->rssi_2);
-	if (c->moving && !d->ul_old) {
+	 * slot, a move is done (4.5c). Not its transfer slot (7.1c): there a
+	 * frame the FT took for its own work costs a retransmission. */
+	if (!d->ul_x) {
+		mac_ft_slot_quality(mac, c, h->rv != 0, rx->rssi_2);
+	}
+	if (c->moving && !d->ul_old && !d->ul_x) {
 		mac_ft_moved(mac, c);
 	}
 	mac->stats.rx++;
@@ -117,7 +120,10 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	d->t2_rv = h->rv;
 	d->t2_corr = (int32_t)(int64_t)(rx->stf_time -
 					(mac_ft_frame_time(mac, d->ul_frame) +
-					 mac_alloc_ul(&mac->ft.fm, d->ul_old ? &c->old : &c->alloc) * S));
+					 mac_alloc_ul(&mac->ft.fm, d->ul_x     ? &c->xa
+								   : d->ul_old ? &c->old
+									       : &c->alloc) *
+						 S));
 	mac->ft.t2_valid = true;
 	mac->ft.t2_last = d->t2_corr;
 	mac->stats.data.t2++;
@@ -150,7 +156,7 @@ static void ul_rx(struct onrp_mac *mac, struct onrp_mac_child *c, const struct o
 	if (rx->plcf.transmitter_id != c->short_id) {
 		return;
 	}
-	if (evt->type == ONRP_PHY_EVT_RX_ERR) {
+	if (evt->type == ONRP_PHY_EVT_RX_ERR && !c->d.ul_x) {
 		mac_ft_slot_quality(mac, c, true, rx->rssi_2); /* 5.4.3: its payload failed */
 	}
 	/* Its feedback for our DL TB (in the header, also when the payload

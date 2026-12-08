@@ -88,6 +88,11 @@ static uint8_t qos_of(uint16_t ep)
 		       : ONRP_DLC_QOS_LOW;
 }
 
+bool net_ep_local(uint16_t ep)
+{
+	return ep == ONRP_CVG_EP_CDD_REQ || ep == ONRP_CVG_EP_CDD_RESP || ep == ONRP_CVG_EP_OTA;
+}
+
 int net_route_for(const struct onrp_net *n, uint32_t dst, uint16_t ep, struct onrp_dlc_route *r)
 {
 	bool router = !n->sink && n->down != NULL;
@@ -102,6 +107,24 @@ int net_route_for(const struct onrp_net *n, uint32_t dst, uint16_t ep, struct on
 		.hop_count = 1,
 		.has_delay = n->cfg.delay,
 	};
+	if (net_ep_local(ep)) {
+		/* CDD and the update go hop by hop, to a neighbour (-5 C.2.2.1,
+		 * C.2.3.2: "the Long RD ID of the RD"; TS 103 874-4 5.3):
+		 * 5.2.8.4.1 between RDs with an association — Dest_Add 000 (both
+		 * addresses), routing type 101, Hop-limit 1 and Hop-count 1; the
+		 * DLC sequence number in its Sequence number (net_seg.c). */
+		if (dst == NET_LONG_ID_NONE || dst >= NET_LONG_ID_BACKEND || dst == n->long_id) {
+			return -EINVAL;
+		}
+		r->qos = ONRP_DLC_QOS_SIGNALLING;
+		r->hops = ONRP_DLC_HOPS_BOTH;
+		r->hop_limit = 1;
+		r->dest_add = ONRP_DLC_ADDR_BOTH;
+		r->type = ONRP_DLC_ROUTE_LOCAL_FLOOD;
+		r->src = n->long_id;
+		r->dst = dst;
+		return 0;
+	}
 	if (dst == NET_LONG_ID_BACKEND) {
 		if (n->sink) {
 			return -EINVAL; /* the sink is the backend's side itself */
@@ -176,6 +199,12 @@ size_t onrp_net_seg_max(const struct onrp_net *n, uint32_t dst, uint16_t ep, siz
  * sends others' uplinks). */
 static bool ours(const struct onrp_net *n, const struct onrp_net_rx *rx, uint8_t flags)
 {
+	if (rx->route.type == ONRP_DLC_ROUTE_LOCAL_FLOOD) {
+		/* 5.2.8.4.1: to our own address, from the neighbour itself (hop
+		 * by hop only: CDD, the update; impl.). */
+		return (flags & (NET_RX_RELAY | NET_RX_JOIN)) == 0 && rx->dst == n->long_id &&
+		       rx->src == rx->peer;
+	}
 	if ((flags & NET_RX_RELAY) != 0) { /* a router's pledge: its own message only */
 		return rx->dst == NET_LONG_ID_BACKEND && rx->src == rx->peer;
 	}

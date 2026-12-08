@@ -64,7 +64,7 @@ static void thread_main(void *a, void *b, void *c)
 		if (k_msgq_get(&evtq, &e, K_FOREVER) != 0) {
 			continue;
 		}
-		if (e.type == ONRP_NODE_EVT_DATA) {
+		if (onrp_node_evt_has_msg(&e)) {
 			(void)ring_buf_get(&msg_ring, msg, (uint32_t)e.msg.len);
 			e.msg.data = msg;
 		}
@@ -82,7 +82,7 @@ static void post(void *ctx, const struct onrp_node_evt *e)
 	bool ok;
 
 	ARG_UNUSED(ctx);
-	bool data = e->type == ONRP_NODE_EVT_DATA;
+	bool data = onrp_node_evt_has_msg(e); /* a message's or a CDD item's octets */
 
 	/* Posts come from several threads; a message and its event go in
 	 * together, or neither. */

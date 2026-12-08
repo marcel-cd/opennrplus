@@ -14,7 +14,7 @@ import { desc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { type FirmwareImageRow, firmwareImages } from '../db/schema/firmware-images.js';
-import { ImageError, readMcubootImage } from './mcuboot-image.js';
+import { OtaFileError, readOtaFile } from './ota-file.js';
 
 function toImage(r: Omit<FirmwareImageRow, 'data'>): FirmwareImage {
   return {
@@ -22,8 +22,10 @@ function toImage(r: Omit<FirmwareImageRow, 'data'>): FirmwareImage {
     hwModel: r.hwModel,
     version: r.version,
     size: r.size,
+    imageLength: r.imageLength,
     imageHash: Buffer.from(r.imageHash).toString('hex'),
-    keyHash: r.keyHash ? Buffer.from(r.keyHash).toString('hex') : null,
+    imageId: r.imageId,
+    vendor: r.vendor,
     note: r.note,
     uploadedAt: r.uploadedAt,
   };
@@ -34,17 +36,19 @@ const listed = {
   hwModel: firmwareImages.hwModel,
   version: firmwareImages.version,
   size: firmwareImages.size,
+  imageLength: firmwareImages.imageLength,
   imageHash: firmwareImages.imageHash,
-  keyHash: firmwareImages.keyHash,
+  imageId: firmwareImages.imageId,
+  vendor: firmwareImages.vendor,
   note: firmwareImages.note,
   uploadedAt: firmwareImages.uploadedAt,
 };
 
 /**
- * Node firmware images (plan 7.1d, doc/node/update.org): uploaded,
- * checked and kept. An image must be a whole, signed MCUboot image that
- * names a node's hardware model; its signature is the node's MCUboot's
- * to check.
+ * Node update files (plan 7.1d, doc/node/update.org): uploaded, checked
+ * and kept. A file must be a whole TS 103 874-4 OTA file for a node's
+ * hardware model; its contents are encrypted for the product's nodes —
+ * the cloud reads only the header in clear.
  */
 @Injectable()
 export class FirmwareService {
@@ -61,40 +65,37 @@ export class FirmwareService {
   }
 
   async upload(data: Buffer, note: string | null): Promise<FirmwareImage> {
-    let img: ReturnType<typeof readMcubootImage>;
+    let f: ReturnType<typeof readOtaFile>;
     try {
-      img = readMcubootImage(data);
+      f = readOtaFile(data);
     } catch (err) {
-      if (err instanceof ImageError) throw new BadRequestException(err.message);
+      if (err instanceof OtaFileError) throw new BadRequestException(err.message);
       throw err;
     }
-    if (img.hwModel == null) {
-      throw new BadRequestException(
-        'the image names no hardware model (TLV 0xa0): build it with the node firmware',
-      );
-    }
-    if (HW_MODELS_BY_CODE[img.hwModel]?.kind !== 'node') {
-      throw new BadRequestException(`hardware model ${img.hwModel} is no node model`);
+    if (HW_MODELS_BY_CODE[f.hwModel]?.kind !== 'node') {
+      throw new BadRequestException(`hardware model ${f.hwModel} is no node model`);
     }
     const [same] = await this.db
       .select({ version: firmwareImages.version })
       .from(firmwareImages)
-      .where(eq(firmwareImages.imageHash, img.imageHash));
+      .where(eq(firmwareImages.imageHash, f.imageHash));
     if (same) throw new ConflictException(`this image is here already (${same.version})`);
     const [row] = await this.db
       .insert(firmwareImages)
       .values({
-        hwModel: img.hwModel,
-        version: img.version,
-        size: img.size,
-        imageHash: img.imageHash,
-        keyHash: img.keyHash,
+        hwModel: f.hwModel,
+        version: f.version,
+        size: f.size,
+        imageLength: f.imageLength,
+        imageHash: f.imageHash,
+        imageId: f.imageId,
+        vendor: f.vendor,
         note,
         data,
       })
       .returning(listed);
-    if (!row) throw new Error('image not stored');
-    this.log.log(`image ${img.version} for model ${img.hwModel}, ${img.size} octets`);
+    if (!row) throw new Error('update file not stored');
+    this.log.log(`update file ${f.version} for model ${f.hwModel}, ${f.size} octets`);
     return toImage(row);
   }
 
@@ -103,6 +104,6 @@ export class FirmwareService {
       .delete(firmwareImages)
       .where(eq(firmwareImages.id, id))
       .returning({ id: firmwareImages.id });
-    if (gone.length === 0) throw new NotFoundException('no such image');
+    if (gone.length === 0) throw new NotFoundException('no such update file');
   }
 }

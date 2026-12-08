@@ -32,4 +32,18 @@ void node_lock(struct onrp_node *n);
 void node_unlock(struct onrp_node *n);
 void node_kept(struct onrp_node *n);
 
+/* node_svc.c: CDD and the update on the node (doc/stack/cdd.org,
+ * update.org). The MAC's clock in ms; set up (CDD anew with the role and
+ * identity; the update once); a message on their endpoints (true: theirs);
+ * an indication they hear; what is due now and when next (ms, 0 none);
+ * the MAC's one wake-up: the earliest of theirs and QoS 1's. */
+uint64_t node_ms(const struct onrp_node *n);
+void node_svc_init(struct onrp_node *n);
+void node_svc_update_init(struct onrp_node *n);
+struct onrp_net_rx;
+bool node_svc_data(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_net_rx *rx);
+void node_svc_ind(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_mac_ind *ind);
+uint64_t node_svc_poll(struct onrp_node *n);
+void node_wake(struct onrp_node *n);
+
 #endif /* ONRP_NODE_PRIV_H_ */

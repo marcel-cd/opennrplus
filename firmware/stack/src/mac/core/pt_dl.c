@@ -60,7 +60,10 @@ int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	if (dp.has_cb) {
 		mac_pt_chmove_take(mac, &dp.cb, rx->stf_time); /* F1: its cell changes the channel */
 	}
-	bool ended = dp.has_alloc && mac_pt_win_end(mac, &dp.alloc); /* 7.1b */
+	/* Add 0 replaces every allocation (6.4.3.3): the window's end and the
+	 * transfer slot's are one IE. */
+	bool ended_w = dp.has_alloc && mac_pt_win_end(mac, &dp.alloc); /* 7.1b */
+	bool ended = (dp.has_alloc && mac_pt_xfer_end(mac, &dp.alloc)) || ended_w; /* 7.1c */
 
 	if (dp.has_alloc && !ended) {
 		mac_pt_alloc_moved(mac, &dp.alloc, mac_pt_frame_of(mac, rx->stf_time), now); /* 4.5c */
@@ -68,8 +71,11 @@ int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	if (dp.has_win) {
 		mac_pt_win_take(mac, &dp.win, mac_pt_frame_of(mac, rx->stf_time), now); /* 7.1b */
 	}
-	/* A TB with the window's IE alone wants its feedback too. */
-	*sdu = dp.has_win || ended;
+	if (dp.has_xfer) {
+		mac_pt_xfer_take(mac, &dp.xfer, mac_pt_frame_of(mac, rx->stf_time), now); /* 7.1c */
+	}
+	/* A TB with the window's or the slot's IE alone wants its feedback too. */
+	*sdu = dp.has_win || dp.has_xfer || ended;
 	if (d->held != dp.mem_full) {
 		/* H1: its SDUs wait while the FT's answers say "memory full". */
 		d->held = dp.mem_full;

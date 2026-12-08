@@ -503,6 +503,21 @@ response. After a restart the same change went through (after eight
 - Open :: also seen at a start: =settings: set-value failure. key:
   mac/power error(-2)=.
 
+*** 4.12 The network's settings to the nodes by CDD
+Added 2026-12-08. The settings that are the same for every node of the
+network (C2) reach them by CDD (TS 103 636-5 Annex C), as the software
+update's control does (O1): a parent announces the list's number in its
+beacons, a child that sees a new one fetches the list from its parent and
+passes it on. The join server keeps what belongs to one node: its keys and
+its Long RD ID.
+
+- Done when :: a change of a setting in the UI reaches every node of a
+  two-hop mesh without a message from the gateway to each node, and a node
+  that was away takes it when it comes back.
+- Decided :: after 7.1, on the CDD that 7.1c builds; rule C1 changes with
+  it (a change spreads hop by hop, protected per hop by the network's keys,
+  no longer end to end from the join server).
+
 ** 5 Demo node: Thingy:91 X
 *** 5.1 Identity and lab flashing
 Each Thingy keeps an identity apart from the MAC keys: EUI-64, a key pair,
@@ -650,22 +665,36 @@ hardware model over the mesh. Four steps, 7.1a to 7.1d.
   missed commit drops it, a wrong signature is refused, a failed boot rolls
   back.
 - Decided ::
-  - The host keeps the images in its flash, a partition of their own (on
-    the Olimex the two app slots go down to 1.5 MB for it); the radio
-    fetches a block from the host when it sends it.
-  - A parent gives its children one window by unicast Resource Allocation
-    and sends each block once into it (R2, M1). The gateway tells each
-    router on the way to a target to open its window; a router passes a
-    block on as soon as it has it, not after the whole image.
-  - A node asks the gateway for the blocks it misses, by unicast (D1).
-  - One signature, MCUboot's: the node checks the image's hash and
-    signature before it reports it staged. The image names its hardware
-    model and its version.
-  - The gateway sends the commit by itself once every node of the campaign
-    has staged the image; it names only the image ID (O1). A node that
-    misses it drops the image after a time that is a setting (C2). After
-    the swap the node confirms the image once it is back in the network,
-    else MCUboot goes back to the old one.
+  - The standard's update, TS 103 874-4 (2026-12-08, in place of a
+    broadcast to all with repair from the gateway: that one scales with
+    the gateway, this one with the cells). Hop by hop: a parent that has
+    the whole image offers it to its children (Software Image Available),
+    each child pulls it by unicast (Start Transfer, Block Request / Block
+    Transfer, Block Transfer Completed), and a router that has it offers it
+    to its own children. Control by CDD (TS 103 636-5 Annex C): the OTA
+    Control Element (TS 103 874-4 Annex A) says which image and whether to
+    distribute it, take it into use, or take it into use after a delay.
+  - Every node keeps the image in its external flash (32 MB on DK and
+    Thingy; the standard asks for at least 1 MB); a router keeps one of
+    another model too, to pass it on. Taken into use: MCUboot's second slot.
+  - During its transfer a child gets more airtime from its parent: an
+    airtime policy for the update (4.7), part of the stack, which every
+    node supports and which is not configuration (not editable, not in
+    C2). A block per slot: the request in the uplink, the block in the
+    downlink.
+  - The gateway host keeps the images in its flash (on the Olimex the two
+    app slots go down to 1.5 MB for it); the radio, as the first parent,
+    fetches a block from the host when a child asks for it.
+  - The file: the standard's OTA file header (vendor ID a UUID per
+    product), then the MCUboot image (signed; it names its hardware model
+    and version), compressed with LZMA2 (58 % of the size) and encrypted
+    with AES-128-GCM under a key per product: MCUboot unpacks only in its
+    overwrite mode, which has no way back, and encrypted data does not
+    compress. The node keeps the key in its protected key storage (PSA,
+    once by cable), decrypts and unpacks the file into its second slot
+    when it takes it into use, and erases that slot once the new image has
+    confirmed itself (no unencrypted image left in external flash). After the swap the node confirms the image once
+    it is back in the network, else MCUboot goes back to the old one.
 - Open :: the current image per model, given by itself to a node that joins
   later.
 
@@ -697,11 +726,35 @@ hardware model over the mesh. Four steps, 7.1a to 7.1d.
   when they meet (3 in 400); children that associate after a window opened
   for a list are not in it; no =mac win= shell commands; not on boards yet.
 
-*** 7.1c The update between gateway and node
-- What :: announce, blocks, repair, staged, commit, result: node, radio
-  and host; the host's image partition.
-- Done when :: an image put on the host by hand reaches the bench nodes and
-  is installed.
+*** 7.1c The update between gateway and node (TS 103 874-4)
+- What :: in the stack: CDD (-5 Annex C) with the OTA Control Element, the
+  update's parent and child sides on endpoint 0x8007, the image store in
+  external flash, more airtime during a transfer; the gateway: the host's
+  image partition, the radio as the first parent; the node: taking the
+  image into use.
+- Done when :: an image put on the gateway host by hand reaches the bench
+  nodes hop by hop, two hops deep too, and is taken into use on the
+  control element's action.
+- Built so far :: 2026-12-08:
+  - Stack, simulator: CDD (=doc/stack/cdd.org=) and the update
+    (=doc/stack/update.org=). A 61 KB file to every node of a two-hop mesh
+    in 52 s; the control element everywhere in 1 s; the fastest hop
+    6 KB/s (157-octet blocks, one every two frames). The router serves its
+    children once it has the whole file, of another model too; a leaf of
+    another product stops after the first block; take-into-use only with
+    action 2 and only on nodes of the file's model; with 5 children 3 are
+    served at once, the others come back after "FT side high load".
+  - Gateway host: the =update= partition (Olimex: app slots 1.5 MB, 896 KB
+    for two files), the file from the cloud piece by piece into flash,
+    the control element to the radio (link frame =U=).
+  - Cloud: update files uploaded and read in clear; =onrp_ota.py= packs
+    and encrypts them.
+- Next :: the radio as the first parent (reads from the host), the node's
+  store in external flash, its update key in PSA storage, decrypting and
+  unpacking into MCUboot's second slot; then the bench.
+- Open :: a child moved off the transfer slot's block waits for its next
+  uplink (up to its keep-alive); a second DL HARQ process would double the
+  rate; a partial file is not resumed after a restart.
 
 *** 7.1d Campaigns in the cloud
 - What :: upload an image, a campaign per model, each node's progress in

@@ -16,6 +16,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include <onrp/cvg/ep.h>
 #include <onrp/node.h>
 #include <onrp/util.h>
 
@@ -53,6 +54,7 @@ static void net_init(struct onrp_node *n)
 	if (member(n) && n->cfg.may_route) {
 		onrp_net_router_set(&n->net, n->pt, n->ft);
 	}
+	node_svc_init(n); /* CDD with the role and identity (node_svc.c) */
 }
 
 static int attach(struct onrp_node *n)
@@ -128,7 +130,12 @@ int onrp_node_init_env(struct onrp_node *n, const struct onrp_node_cfg *cfg,
 			n->eps[n->n_eps++] = (struct onrp_net_ep){.ep = e->ep_q1, .arq = true};
 		}
 	}
+	/* The stack's own: CDD and the update (hop by hop, node_svc.c). */
+	n->eps[n->n_eps++] = (struct onrp_net_ep){.ep = ONRP_CVG_EP_CDD_REQ};
+	n->eps[n->n_eps++] = (struct onrp_net_ep){.ep = ONRP_CVG_EP_CDD_RESP};
+	n->eps[n->n_eps++] = (struct onrp_net_ep){.ep = ONRP_CVG_EP_OTA};
 	net_init(n);
+	node_svc_update_init(n);
 
 	int err = attach(n);
 

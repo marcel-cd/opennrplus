@@ -227,7 +227,8 @@ void mac_pt_dl_rx(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
  * resource"); false if that cannot be (no allocation). */
 bool mac_pt_data_release(struct onrp_mac *mac, uint8_t cause);
 
-void mac_pt_t2_record(struct onrp_mac *mac, uint16_t sn, uint8_t rv, uint32_t frame, uint64_t t);
+void mac_pt_t2_record(struct onrp_mac *mac, uint16_t sn, uint8_t rv, uint32_t frame, uint8_t ul,
+		      uint64_t t);
 void mac_pt_t2_apply(struct onrp_mac *mac, const struct onrp_mac_time_corr *tc, uint64_t now);
 /* The PT follows T2 only (associated, a fresh correction): no beacons. */
 bool mac_pt_t2_follows(const struct onrp_mac *mac);

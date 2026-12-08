@@ -22,4 +22,5 @@ set(ONRP_SIM_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/src/sim_rssi.c
   ${CMAKE_CURRENT_LIST_DIR}/src/sim_env.c
   ${CMAKE_CURRENT_LIST_DIR}/src/sim_node_env.c
+  ${CMAKE_CURRENT_LIST_DIR}/src/sim_store.c
 )

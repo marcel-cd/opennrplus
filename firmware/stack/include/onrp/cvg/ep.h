@@ -44,10 +44,15 @@
 #define ONRP_CVG_EP_APP_Q1     0x1C72U
 
 /* ETSI-registered values (portal "DECT-2020 NR Endpoint Multiplexing
- * Addresses", read 2026-11-28), for reference: not handled in 4.3a. */
+ * Addresses", read 2026-11-28). IPv6 is not handled; CDD and the update
+ * are the stack's own (doc/stack/cdd.org, doc/stack/update.org): they go
+ * hop by hop (routing type 101, <onrp/net.h>), never to the app. */
 #define ONRP_CVG_EP_IPV6       0x8002U /* IPv6 datagrams (RFC 8200) */
 #define ONRP_CVG_EP_IPV6_HC    0x8003U /* IPv6 with header compression (RFC 6282) */
 #define ONRP_CVG_EP_CDD_REQ    0x8004U /* -5 Annex C Configuration Data Request */
 #define ONRP_CVG_EP_CDD_RESP   0x8005U /* -5 Annex C Configuration Data Response */
+/* TS 103 874-4 Annex A: the software update (OTA) — its messages (clause
+ * 6) and its CDD data item (the OTA Control Element). Rule O1. */
+#define ONRP_CVG_EP_OTA        0x8007U
 
 #endif /* ONRP_CVG_EP_H_ */

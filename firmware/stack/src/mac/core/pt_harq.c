@@ -232,6 +232,14 @@ void mac_pt_ul_done(struct onrp_mac *mac, uint64_t now)
 	if (d->occ_fb || d->occ_heard) {
 		return; /* answered; or a DL occurrence: the same TB again */
 	}
+	if (d->occ_x) {
+		/* Its transfer slot (7.1c): the parent may have used the frame
+		 * for its own work — the TB again as it was (a duplicate if it
+		 * was heard, 5.5.2), no failure of the link (its MCS, its cost,
+		 * loss). Its feedback is not repeated: the parent sends its TB
+		 * again instead (ft_dl.c). */
+		return;
+	}
 	mac->stats.data.miss++;
 	d->missed++;
 	mac_pt_ul_nacked(mac, false);

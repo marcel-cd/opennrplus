@@ -76,11 +76,16 @@ static void take(struct mac_dpdu_rx *d, const struct onrp_mac_ie *ie)
 		}
 		break;
 	case ONRP_MAC_IE_RES_ALLOC:
-		/* Add 1, DL: the broadcast window (6.4.3.3, R2); else a slot. */
+		/* Add 1, DL: the broadcast window (6.4.3.3, R2); Add 1, DL + UL:
+		 * the transfer slot (7.1c); else a slot. */
 		if (onrp_mac_ie_parse(ie, &v) == 0 && v.res_alloc.add &&
 		    v.res_alloc.alloc_type == ONRP_MAC_ALLOC_DL) {
 			d->has_win = true;
 			d->win = v.res_alloc;
+		} else if (onrp_mac_ie_parse(ie, &v) == 0 && v.res_alloc.add &&
+			   v.res_alloc.alloc_type == ONRP_MAC_ALLOC_DL_UL) {
+			d->has_xfer = true;
+			d->xfer = v.res_alloc;
 		} else if (onrp_mac_ie_parse(ie, &v) == 0) {
 			d->has_alloc = true;
 			d->alloc = v.res_alloc;

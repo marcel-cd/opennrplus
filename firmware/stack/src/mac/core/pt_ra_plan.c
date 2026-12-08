@@ -106,8 +106,20 @@ static bool slot_free(const struct onrp_mac *mac, uint64_t lo, uint64_t hi)
 	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
 	uint64_t gap = (c->timing_valid ? c->timing[onrp_phy_profile(mac->env->phy)].gap : 0U) + S;
 
+	const struct onrp_mac_pt_data *d = &mac->pt.d;
+
 	if (as->state != ONRP_MAC_ASSOC_DONE || !as->alloc.valid) {
 		return true;
+	}
+	/* A transfer slot's occurrence planned already (7.1c; later ones keep
+	 * off what is planned here, pt_xfer.c). */
+	if (d->occ_x && (d->occ_wake != 0 || d->occ_ul || d->occ_rx)) {
+		uint64_t at = mac_pt_frame_start(mac, d->occ_frame);
+		const struct onrp_mac_pt_xfer *x = &mac->pt.xfer;
+
+		if (hi > at + x->ul * S - gap && lo < at + (uint64_t)(x->dl + x->len) * S + gap) {
+			return false;
+		}
 	}
 	for (uint32_t g = mac_pt_frame_of(mac, lo) - 1U; g <= mac_pt_frame_of(mac, hi); g++) {
 		uint64_t at = mac_pt_frame_start(mac, g);

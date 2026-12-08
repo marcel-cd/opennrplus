@@ -31,6 +31,8 @@ enum onrp_node_evt_type {
 	ONRP_NODE_EVT_CHILD,
 	ONRP_NODE_EVT_MAC,       /* the event hook */
 	ONRP_NODE_EVT_JOINED,    /* the joined hook (a service's) */
+	ONRP_NODE_EVT_UPDATE,    /* the update hook, or take_update (TAKE) */
+	ONRP_NODE_EVT_CDD,       /* the cdd hook: msg.ep, msg.data, msg.len (copied as DATA's) */
 };
 
 struct onrp_node_evt {
@@ -55,8 +57,16 @@ struct onrp_node_evt {
 		struct onrp_node_child child;
 		struct onrp_mac_ind mac;
 		int joined;
+		struct onrp_ota_evt update;
 	};
 };
+
+/* The event carries octets in msg (DATA, CDD) an environment that queues
+ * it copies. */
+static inline bool onrp_node_evt_has_msg(const struct onrp_node_evt *e)
+{
+	return e->type == ONRP_NODE_EVT_DATA || e->type == ONRP_NODE_EVT_CDD;
+}
 
 /* What runs the core; every callback gets ctx.
  *  - attach: a MAC instance onto a radio interface, with its timer and

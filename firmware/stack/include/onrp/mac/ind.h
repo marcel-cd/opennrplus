@@ -111,6 +111,7 @@ struct onrp_mac_beacon_rx {
 	uint8_t nb_period;
 	uint16_t route_cost;   /* Route Info IE; ONRP_MAC_ROUTE_COST_NONE */
 	uint32_t sink;
+	uint8_t app_seq;       /* Route Info IE: Application Sequence Number (CDD) */
 	uint32_t nonce;        /* Access Token IE (Beacon Nonce), 0 if none */
 	uint32_t time_to_next_us; /* Network Beacon: to the next Cluster Beacon */
 	uint16_t next_channel;    /* Network Beacon: Next Cluster Channel */
@@ -244,6 +245,8 @@ struct onrp_mac_status {
 	bool drift_valid;
 	int16_t rssi_2;
 	uint16_t route_cost;
+	uint32_t route_sink;   /* PT: its FT's Route Info IE: the sink, ... */
+	uint8_t app_seq;       /* ... and the Application Sequence Number (CDD, 7.1c) */
 	uint8_t link_cost;     /* PT, associated: its link's (8 per transmission, A1) */
 	uint8_t candidates;    /* FTs seen in the last search pass */
 	uint8_t assoc;         /* enum onrp_mac_assoc_state */

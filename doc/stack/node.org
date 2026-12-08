@@ -97,6 +97,20 @@ hook) and asks the MAC for one wake-up at the ARQ's next deadline
 (=onrp_mac_wake_at()=, an =ONRP_MAC_IND_WAKE=) — the node itself has no
 timer. =doc/stack/dlc.org=, “QoS 1”.
 
+CDD and the update (plan 7.1c, =src/node/node_svc.c=, =node_update.c=): the
+node holds the stack's own entities for them (=struct onrp_cdd=, =struct
+onrp_ota=) and serves their endpoints beside the app's (0x8004, 0x8005,
+0x8007; =ONRP_NODE_EP_STACK=). What comes there is theirs, never the app's;
+their messages go hop by hop over the PT (to the parent) or the FT (to a
+child). CDD hears the parent's beacons and the associations and gives the
+FT's beacons its number; the update gets the parent, the children, the
+store, the transfer slots (=onrp_mac_xfer_open()=). After every indication
+both run what is due, and the MAC's one wake-up is the earliest of theirs
+and QoS 1's (=node_wake()=). Their events (=ONRP_NODE_EVT_UPDATE=,
+=ONRP_NODE_EVT_CDD=, an item's octets copied as a message's) go to the
+=update=, =take_update= and =cdd= hooks. =doc/stack/cdd.org=,
+=doc/stack/update.org=.
+
 ** Hooks and the node's thread
 =struct onrp_node_hooks= as on the developer page. =before_…= hooks return
 =ONRP_NODE_GO= or =ONRP_NODE_REFUSE=. The radio never waits for a hook:
@@ -118,7 +132,7 @@ scenarios print the same numbers with the events as without.
 
 In the core now: =before_start=, =started=, =before_stop=, =stopped=, =link=,
 =parent=, =before_route=, =role=, =before_send=, =sent=, =data=, =forwarded=,
-=child=, =event=. The ones that decide inside the MAC — =before_parent=,
+=child=, =event=, =update=, =take_update=, =cdd=. The ones that decide inside the MAC — =before_parent=,
 =before_child=, =airtime=, the join's — need the MAC to ask, and come with
 it.
 

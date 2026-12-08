@@ -3,15 +3,20 @@
 #
 # Layout:
 #   nvs         24 KB   config registry, keystore, Wi-Fi creds
-#   otadata      8 KB   OTA metadata (host OTA comes with a later plan)
+#   otadata      8 KB   OTA metadata (host OTA: plan 7.2)
 #   phy_init     4 KB
-#   ota_0     1920 KB   app slot A
-#   ota_1     1920 KB   app slot B
-#   (128 KB free at the end)
+#   ota_0     1536 KB   app slot A
+#   ota_1     1536 KB   app slot B
+#   update     896 KB   node update files (plan 7.1c, TS 103 874-4): the
+#                       gateway is the first parent that serves them
+#
+# nvs, otadata and phy_init keep their places: a board that gets this table
+# keeps its settings and its enrolment.
 #
 # Name,     Type, SubType,  Offset,   Size,     Flags
 nvs,        data, nvs,      0x9000,   0x6000,
 otadata,    data, ota,      0xf000,   0x2000,
 phy_init,   data, phy,      0x11000,  0x1000,
-ota_0,      app,  ota_0,    0x20000,  0x1e0000,
-ota_1,      app,  ota_1,    0x200000, 0x1e0000,
+ota_0,      app,  ota_0,    0x20000,  0x180000,
+ota_1,      app,  ota_1,    0x1a0000, 0x180000,
+update,     data, 0x40,     0x320000, 0xe0000,

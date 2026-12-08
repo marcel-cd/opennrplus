@@ -167,6 +167,18 @@ void onrp_node_evt_run(struct onrp_node *n, const struct onrp_node_evt *e)
 			h->joined(u, e->joined);
 		}
 		break;
+	case ONRP_NODE_EVT_UPDATE:
+		if (e->update.type == ONRP_OTA_EVT_TAKE && h->take_update != NULL) {
+			h->take_update(u, &e->update); /* 5.4: take it into use */
+		} else if (e->update.type != ONRP_OTA_EVT_TAKE && h->update != NULL) {
+			h->update(u, &e->update);
+		}
+		break;
+	case ONRP_NODE_EVT_CDD:
+		if (h->cdd != NULL) {
+			h->cdd(u, e->msg.ep, e->msg.len != 0 ? e->msg.data : NULL, e->msg.len);
+		}
+		break;
 	default:
 		break;
 	}

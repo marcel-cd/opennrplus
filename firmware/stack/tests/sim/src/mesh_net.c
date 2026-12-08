@@ -101,11 +101,49 @@ static void on_forwarded(void *user, uint32_t from, bool up)
 	nd->fwd++;
 }
 
+/* The update (7.1c): its progress, taking it into use, CDD items. */
+static void on_update(void *user, const struct onrp_ota_evt *e)
+{
+	struct mesh_node *nd = user;
+
+	nd->upd[e->type]++;
+	nd->upd_why = e->why;
+	if (e->type == ONRP_OTA_EVT_STARTED && nd->upd_start_at == 0U) {
+		nd->upd_start_at = onrp_sim_now(mesh.w);
+	} else if (e->type == ONRP_OTA_EVT_COMPLETE) {
+		nd->upd_done_at = onrp_sim_now(mesh.w);
+	} else if (e->type == ONRP_OTA_EVT_FAILED && e->why == ONRP_OTA_WHY_HIGH_LOAD) {
+		nd->high_load_at = onrp_sim_now(mesh.w);
+	}
+}
+
+static void on_take(void *user, const struct onrp_ota_evt *e)
+{
+	struct mesh_node *nd = user;
+
+	nd->upd[e->type]++;
+	nd->take_at = onrp_sim_now(mesh.w);
+}
+
+static void on_cdd(void *user, uint16_t ep, const uint8_t *data, size_t len)
+{
+	struct mesh_node *nd = user;
+
+	(void)ep;
+	(void)data;
+	(void)len;
+	nd->cdd_got++;
+	nd->cdd_at = onrp_sim_now(mesh.w);
+}
+
 static const struct onrp_node_hooks hooks = {
 	.data = on_data,
 	.sent = on_sent,
 	.link = on_link,
 	.forwarded = on_forwarded,
+	.update = on_update,
+	.take_update = on_take,
+	.cdd = on_cdd,
 };
 
 /* Node kind at (x, y): its node (role, channels) on the simulator, keyed. */
@@ -136,6 +174,8 @@ static int add(struct mesh *m, enum mesh_kind kind, int32_t x, int32_t y, uint16
 		.n_endpoints = ARRAY_SIZE(eps),
 		.hooks = &hooks,
 		.user = nd,
+		.vendor = kind == MESH_GW ? NULL : m->vendor,
+		.hw_model = m->hw_model,
 	};
 	const struct onrp_sim_node_env_cfg ec = {
 		.fixed = test_fixed,

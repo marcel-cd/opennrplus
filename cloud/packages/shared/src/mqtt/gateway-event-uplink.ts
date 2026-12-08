@@ -6,7 +6,7 @@
 
 import { onrp } from '../proto/generated/uplinks.js';
 
-export type GatewayEventType = 'boot' | 'ota_progress' | 'error';
+export type GatewayEventType = 'boot' | 'ota_progress' | 'error' | 'update_file';
 
 export function gatewayEventTypeToString(t: onrp.cloud.GatewayEvent.Type): GatewayEventType {
   switch (t) {
@@ -16,6 +16,9 @@ export function gatewayEventTypeToString(t: onrp.cloud.GatewayEvent.Type): Gatew
       return 'ota_progress';
     case onrp.cloud.GatewayEvent.Type.TYPE_ERROR:
       return 'error';
+    case onrp.cloud.GatewayEvent.Type.TYPE_UPDATE_FILE:
+      return 'update_file'; // plan 7.1c: a node update file stored or not
+
     default:
       throw new Error(`unknown gateway_event.type=${t}`);
   }

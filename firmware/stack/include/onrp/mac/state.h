@@ -58,6 +58,7 @@ struct onrp_mac_ft_seen {
 	uint8_t mcs;          /* its beacon's PLCF MCS: ours until associated (4.10) */
 	uint16_t route_cost;  /* ONRP_MAC_ROUTE_COST_NONE: no Route Info IE */
 	uint32_t route_sink;  /* its Route Info IE's sink (plan 4.5) */
+	uint8_t app_seq;      /* ... and Application Sequence Number (CDD, 7.1c) */
 	bool has_sr;          /* its Source Routing IE (-4 6.4.3.16, plan 4.5d) */
 	struct onrp_mac_source_routing sr;
 	uint8_t min_quality;  /* code, from its Cluster Beacon (else ours) */
@@ -138,6 +139,12 @@ struct onrp_mac_child {
 	int8_t ask_rssi;
 	bool ask_plain;
 	uint8_t win;            /* enum onrp_mac_win_child: its part in the window (7.1b) */
+	/* Its transfer slot (7.1c): enum onrp_mac_xfer_child, the slot
+	 * (Repetition 1), bumped when it changes (a TB for an older one
+	 * counts for nothing). */
+	uint8_t xfer;
+	uint8_t xgen;
+	struct onrp_mac_alloc xa;
 	struct onrp_mac_child_data d; /* data on the allocation (4.2f) */
 };
 
@@ -183,8 +190,9 @@ struct onrp_mac_ft_resv {
 	uint32_t first;       /* 0 .. repeat - 1 */
 };
 /* The slot with the parent, the parent's Cluster Beacon, the parent's
- * broadcast window while its PT listens there (plan 7.1b). */
-#define ONRP_MAC_FT_RESV 3U
+ * broadcast window while its PT listens there (plan 7.1b), its PT's
+ * transfer slot while it has one (7.1c). */
+#define ONRP_MAC_FT_RESV 4U
 
 /* FT of a router: time its PT claimed (rule T3 a, 4.5c), [t0, t1). */
 struct onrp_mac_ft_claim {
@@ -238,6 +246,7 @@ struct onrp_mac_ft_state {
 	uint32_t nonce[ONRP_MAC_NONCES]; /* the last Beacon Nonces, newest first */
 	uint32_t route_sink;
 	uint8_t route_cost;
+	uint8_t app_seq;      /* the CDC's number in its Route Info IE (-5 C.2.1.1, 7.1c) */
 	/* A router (4.5c, L1, H1): its cost before it said "no route", and
 	 * since when it says so (0: it has a route). */
 	uint8_t last_cost;

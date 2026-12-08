@@ -48,6 +48,7 @@ int onrp_net_pdu_build(const struct onrp_net *n, uint32_t dst, uint16_t ep, uint
 		return err;
 	}
 	r.delay_us = delay_us;
+	r.seq = (uint8_t)dlc_sn; /* routing type 101: the DLC's sequence number (5.3.4) */
 	h = ONRP_DLC_HDR1_LEN + (size_t)onrp_dlc_route_len(&r);
 	if (mac_max > cap) {
 		mac_max = cap; /* the buffer is the limit then */
@@ -96,6 +97,7 @@ int net_pdu_build_raw(const struct onrp_net *n, uint32_t dst, uint16_t ep, uint1
 		return err;
 	}
 	r.delay_us = delay_us;
+	r.seq = (uint8_t)dlc_sn;
 	h = ONRP_DLC_HDR1_LEN + (size_t)onrp_dlc_route_len(&r);
 	if (h + len > ONRP_MIN(mac_max, cap)) {
 		return -EMSGSIZE; /* signalling is not segmented */

@@ -21,7 +21,8 @@
  *     a claim of its PT still to come (T3 a: a look around, a search
  *     part; found with a hall, plan 4.11);
  *   - a router child's: not in that child's beacon frames nor the frame
- *     before them (T3; from its Association Request, Time to next).
+ *     before them (T3; from its Association Request, Time to next);
+ *   - not in a block a transfer slot takes (every frame, 7.1c).
  */
 
 #include <errno.h>
@@ -100,8 +101,8 @@ static bool usable(const struct onrp_mac *mac, const struct onrp_mac_alloc *a, b
 	    mac_ft_resv_clash(mac, a) || door_locked(mac, a) || mac_ft_claim_meets(mac, a)) {
 		return false;
 	}
-	if (mac_ft_alloc_meets(a, avoid)) {
-		return false;
+	if (mac_ft_alloc_meets(a, avoid) || mac_ft_xfer_clash(mac, a, NULL)) {
+		return false; /* ... nor a transfer slot's block in any frame (7.1c) */
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
 		const struct onrp_mac_child *c = &ft->child[i];

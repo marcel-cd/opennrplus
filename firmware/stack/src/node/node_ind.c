@@ -39,6 +39,7 @@ void node_arq(struct onrp_node *n)
 	struct onrp_net_tx done;
 	uint64_t due;
 
+	(void)m;
 	if (m == NULL) {
 		return;
 	}
@@ -50,10 +51,8 @@ void node_arq(struct onrp_node *n)
 		node_post(n, &e);
 	}
 	due = onrp_net_arq_due_us(&n->net);
-	if (due != n->arq_due) {
-		n->arq_due = due;
-		onrp_mac_wake_at(m, due * ONRP_PHY_TICKS_PER_MS / 1000U);
-	}
+	n->arq_due = due;
+	node_wake(n); /* the earliest of QoS 1, CDD and the update (node_svc.c) */
 }
 
 /* The app's endpoint behind the one a message travelled on, and its QoS. */
@@ -75,6 +74,9 @@ static void data(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_ma
 	int r = onrp_net_on_mac_data(&n->net, mac, d, &rx);
 	struct onrp_node_evt e;
 
+	if (r == 0 && node_svc_data(n, mac, &rx)) {
+		return; /* CDD's or the update's: the stack's own */
+	}
 	if (r == 0) {
 		e.type = ONRP_NODE_EVT_DATA;
 		/* The data service's buffer: the environment copies it if it
@@ -189,6 +191,7 @@ void onrp_node_mac_ind(struct onrp_node *n, struct onrp_mac *mac, const struct o
 	if (n->cfg.hooks != NULL && n->cfg.hooks->event != NULL) {
 		mac_event(n, ind);
 	}
+	node_svc_ind(n, mac, ind); /* CDD and the update hear beacons, links */
 	switch (ind->type) {
 	case ONRP_MAC_IND_DATA:
 		data(n, mac, &ind->data);

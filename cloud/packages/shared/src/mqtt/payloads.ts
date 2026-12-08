@@ -59,7 +59,7 @@ export type DiagUplink = z.infer<typeof DiagUplink>;
 
 // Gateway-level lifecycle event on `tb/<gw>/gw/event`, routed into
 // `gateway_audit`.
-export const GatewayEventType = z.enum(['boot', 'ota_progress', 'error']);
+export const GatewayEventType = z.enum(['boot', 'ota_progress', 'error', 'update_file']);
 export type GatewayEventType = z.infer<typeof GatewayEventType>;
 
 export const GatewayEventUplink = z.object({

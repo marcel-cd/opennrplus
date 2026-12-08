@@ -72,6 +72,12 @@ void mac_ft_moved(struct onrp_mac *mac, struct onrp_mac_child *c)
 {
 	c->moving = false;
 	mac_ft_win_moved(mac, c); /* its Resource Allocation replaced the window (7.1b) */
+	if (c->xfer == ONRP_MAC_XFER_TOLD) {
+		c->xfer = ONRP_MAC_XFER_ADD; /* ... and its transfer slot (7.1c): told again */
+	} else if (c->xfer == ONRP_MAC_XFER_END) {
+		c->xfer = ONRP_MAC_XFER_NONE;
+		c->xa.valid = false;
+	}
 	mac_log(mac, ONRP_MAC_LOG_INF, "FT: 0x%08x took its new slot", (unsigned int)c->long_id);
 }
 

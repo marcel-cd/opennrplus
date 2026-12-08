@@ -28,6 +28,8 @@
  * subslots the last-minute scan found busy (ft_lms.c, 5.3.2).
  */
 
+#include <errno.h>
+
 #include <onrp/mac.h>
 #include <onrp/util.h>
 
@@ -147,6 +149,7 @@ static int build(const struct onrp_mac *mac, uint8_t kind, uint32_t f, uint32_t 
 		v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_ROUTE_INFO};
 		v.route_info.sink_addr = mac->ft.route_sink;
 		v.route_info.route_cost = mac->ft.route_cost;
+		v.route_info.app_seq = mac->ft.app_seq; /* -5 C.2.1.1: the CDC's (7.1c) */
 		err = onrp_mac_pdu_add(&b, &v);
 	}
 	v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_SOURCE_ROUTING};
@@ -177,4 +180,18 @@ int mac_ft_beacon_build(const struct onrp_mac *mac, uint8_t kind, uint32_t frame
 			len, ss, MAC_BEACON_AREA);
 	}
 	return len;
+}
+
+int onrp_mac_app_seq_set(struct onrp_mac *mac, uint8_t seq)
+{
+	if (mac == NULL) {
+		return -EINVAL;
+	}
+	mac->ft.app_seq = seq; /* the next beacon carries it */
+	return 0;
+}
+
+uint8_t onrp_mac_app_seq(const struct onrp_mac *mac)
+{
+	return mac != NULL ? mac->ft.app_seq : 0U;
 }

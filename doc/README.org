@@ -25,13 +25,15 @@ doc/
 │   ├── identity.org
 │   ├── pingpong.org
 │   └── power.org
-├── stack/                  the stack: MAC, DLC/CVG, simulator
+├── stack/                  the stack: MAC, DLC/CVG, CDD, the update, simulator
+│   ├── cdd.org
 │   ├── diagnostics.org
 │   ├── dlc.org
 │   ├── mac.org
 │   ├── mesh.org
 │   ├── node.org
-│   └── sim.org
+│   ├── sim.org
+│   └── update.org
 ├── plans/                  numbered plans, one folder each
 │   └── 01_gateway/
 │       ├── status.org      steps and tasks, one line each, with state
@@ -124,6 +126,11 @@ doc/
   measurement builds (=MEAS=…=), results, conclusion on the DECT NR+ current
   of the nRF9151
 
+- [[file:stack/cdd.org][stack/cdd.org]] :: Configuration Data Distribution
+  (TS 103 636-5 Annex C, plan 7.1c): what a node keeps, the PDUs, how a
+  change spreads hop by hop (beacons, requests, content unasked), the sink's
+  API, measured
+
 - [[file:stack/diagnostics.org][stack/diagnostics.org]] :: Diagnostics on
   command (plan 6.2): the operator's command with a time, the sections every
   device sends each round (node, radio, host), their paths, the cloud's rows,
@@ -136,11 +143,17 @@ doc/
 
 - [[file:stack/mac.org][stack/mac.org]] :: Single-hop MAC: steps 4.2a–f, frame
   layout, parameters, association, data on the allocation with HARQ, T2
-  implementation, link HPC, keep-alive, HARQ fast path, bench tests
+  implementation, link HPC, keep-alive, the broadcast window, the update's
+  airtime, HARQ fast path, bench tests
 
 - [[file:stack/node.org][stack/node.org]] :: The stack node inside (plan
   4.5n): what it holds, the environment that runs it (simulator, Zephyr),
   one way in for the MAC's indications, the hooks, its files
+
+- [[file:stack/update.org][stack/update.org]] :: The software update in the
+  stack (TS 103 874-4, plan 7.1c): messages, the control element, states, the
+  child and the parent, the store, the update's airtime, the node's API,
+  measured, open points
 
 - [[file:stack/mesh.org][stack/mesh.org]] :: The mesh (plan 4.5), the design
   decided 2026-12-03, not built: who routes, how a network comes up, loops, a

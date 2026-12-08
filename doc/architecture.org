@@ -251,14 +251,14 @@ settings (A1, E1).
   - /Why/: Allocations are per link and must be acknowledged (HARQ / ARQ);
     beacons are not, and would grow with the cluster
 - R2 :: - /Rule/: *No Group Assignment.* The Group Assignment IE is not used.
-    Bulk OTA: the router gives each child the OTA window by unicast Resource
-    Allocation (R1) — the same window for all, each child told separately
-    — and sends each block once into it with the RD Broadcasting header
-    (M1). Alternatives: per-child unicast, or the cluster's random-access
-    resources.
+    A message to all (M1): the parent gives each child the window by unicast
+    Resource Allocation (R1) — the same window for all, each child told
+    separately — and sends the message once into it with the RD
+    Broadcasting header. Alternatives: per-child unicast, or the cluster's
+    random-access resources.
   - /Spec basis/: -4 5.11 is optional (“may”); -4 5.2, 6.3.3.4
-  - /Why/: Group state would have to reach every member by beacon; an OTA
-    campaign is rare, one unicast per child is cheap, and a broadcast into a
+  - /Why/: Group state would have to reach every member by beacon; a window
+    is rare, one unicast per child is cheap, and a broadcast into a
     unicast-allocated window needs no group state
 - M1 :: - /Rule/: *Multicast and broadcast through the standard routing,
     forwarded deterministically.* Group addresses come from the multicast
@@ -293,13 +293,12 @@ settings (A1, E1).
 - C1 :: - /Rule/: *Configuration by unicast.* Network configuration reaches
     each node by unicast, from the join server (end-to-end secured, the CoJP
     model of RFC 9031) or by Reconfiguration. No broadcast of configuration
-    descriptions / versions for on-request download. Before the DLC is
+    descriptions / versions for on-request download — except the software
+    update's control, which is CDD (-5 Annex C, O1). Before the DLC is
     implemented: check whether TS 103 636-5 Annex C is mandatory — if so,
     revisit.
-  - /Spec basis/: -4 5.10; -5 Annex C, checked 2026-11-28 (4.3a): normative,
-    but it acts only once an FT holds Configuration Data Content — none
-    here, so nothing is announced or answered; the access profile TS 103 874-2
-    (cl. 12) requires it (open, =doc/stack/dlc.org=)
+  - /Spec basis/: -4 5.10; -5 Annex C: built for the update's control (7.1c,
+    =doc/stack/cdd.org=); the network's settings follow it (plan 4.12)
   - /Why/: Configuration comes from the join server, not from neighbours
 - C2 :: - /Rule/: *Timings and options are dynamic configuration — but
     nothing that can break a running network.* One settings file per network,
@@ -455,15 +454,31 @@ settings (A1, E1).
     the profile and the conformance tests (TS 104 047-2) use, and the same for
     both profiles (P1): 19 octets in front of a payload (4.3a: 13, the old
     wrapper: 16). Details, field layouts, limits: =doc/stack/dlc.org=
-- O1 :: - /Rule/: *OTA commit without a time.* Mesh OTA: bulk per hop (R2,
-    M1), unicast repair, local verify, then a two-phase commit. The commit
-    message carries only the image ID; a node installs when it receives it —
-    no switch time, no countdown. A node that misses the commit drops the
-    staged image after a timeout.
-  - /Spec basis/: — (application, above CVG)
-  - /Why/: Same contract as =OnrpMeshOtaCommit=
-    (=proto/mesh-messages_001.proto=); install-on-receipt needs no
-    network-wide clock
+- O1 :: - /Rule/: *The software update is the standard's.* TS 103 874-4, hop
+    by hop: a parent that holds the whole image offers it to its children
+    (Software Image Available), each child pulls it by unicast (Start
+    Transfer, Block Request / Block Transfer, Block Transfer Completed), and
+    a router that has it offers it to its own children. It is started and
+    taken into use through CDD (-5 Annex C, an exception to C1): the OTA
+    Control Element names the image and the action (distribute, take into
+    use, take into use after a delay). Every node keeps the image in its
+    external flash, a router one of another model too; MCUboot takes it
+    into use from its second slot. During its transfer a child has the
+    update's airtime policy: part of the stack, every node supports it, no
+    configuration (C2). The file: the standard's OTA file header (vendor ID
+    a UUID per product), then the MCUboot image (signed), compressed with
+    LZMA2 and encrypted with AES-128-GCM under a key per product; the node
+    keeps that key in its protected key storage (PSA, given once by
+    cable), checks, decrypts and unpacks the file into MCUboot's second
+    slot when it takes it into use, and erases that slot once the new image
+    has confirmed itself. Decided
+    2026-12-08, in place of a broadcast per hop with repair from the
+    gateway and a commit message (that one scales with the gateway, this
+    one with the cells).
+  - /Spec basis/: TS 103 874-4 4.2, 5, 6, Annex A; -5 Annex C
+  - /Why/: Every parent serves only its own children, whatever the size of
+    the network; a node that was away gets the image from its parent
+    later; standard on the air and in the files
 - J1 :: - /Rule/: *Join over a plain link, the join only, while joining is
     open.* A pledge (no MAC keys yet) associates without MAC security to an FT
     of the secured network; the FT takes a few at a time (=join.max_pledges=)
@@ -769,13 +784,12 @@ code written before it does not close the door.
   - /*Smart-city profile* (=smcb=)/: + Load Info, Neighbouring IE, the beacon
     timing rules, power control to −88 dBm
 - Configuration :: - /*OpenNR+ profile* (=onrp=, default)/: by unicast from
-    the join server (C1)
-  - /*Smart-city profile* (=smcb=)/: Configuration Data Distribution (=cdd=,
+    the join server (C1); CDD (-5 Annex C) for the software update's control
+  - /*Smart-city profile* (=smcb=)/: Configuration Data Distribution (CDD,
     -5 Annex C) — required by the profile
-- Software update :: - /*OpenNR+ profile* (=onrp=, default)/: OpenNR+ OTA (O1,
-    M1, R2; later plan)
-  - /*Smart-city profile* (=smcb=)/: OpenNR+ OTA, or the ETSI one (=etsi-ota=,
-    TS 103 874-4)
+- Software update :: - /*OpenNR+ profile* (=onrp=, default)/: TS 103 874-4
+    with CDD (O1), in the core
+  - /*Smart-city profile* (=smcb=)/: the same
 - Join :: - /*OpenNR+ profile* (=onrp=, default)/: CoJP on our endpoints
     (4.3b)
   - /*Smart-city profile* (=smcb=)/: the same; the profile only says how it is
@@ -841,6 +855,13 @@ policies”.
     message)
   - /Standard/: -4 5.4, 6.4.3.18
   - /State/: open
+- The update's transfer slot :: - /What it puts into the timetable/: while
+    a child pulls an update file (O1), its UL and DL parts in every frame,
+    given by unicast Resource Allocation (Add 1) at its first Block Request
+    and ended with the transfer; a child with no free block pauses ("FT side
+    high load", TS 103 874-4 6.5). Part of the stack, no configuration
+  - /Standard/: -4 5.4, 6.4.3.3; TS 103 874-4 5.3
+  - /State/: built (7.1c, =doc/stack/mac.org=)
 - Broadcast window :: - /What it puts into the timetable/: a window for group
     / OTA blocks, given by unicast
   - /Standard/: R2, M1
@@ -870,21 +891,13 @@ Its module reuses these rules; it is not a second timetable.
 =firmware/stack/src/profile/<name>/=):
 
 - =smcb= :: - /Standard/: TS 103 874-2
-  - /Needs/: =cdd=
+  - /Needs/: the core
   - /Parts/: stack (a second MAC mode); host: reads the radio's module list;
     cloud: the profile in the network configuration
-- =cdd= :: - /Standard/: TS 103 636-5 Annex C
-  - /Needs/: the core only
-  - /Parts/: stack (endpoints 0x8004 / 0x8005; the version rides in the Route
-    Info IE of the beacons, the content goes by unicast); host: passes the
-    content to the radio; cloud: makes the content
-- =etsi-ota= :: - /Standard/: TS 103 874-4
-  - /Needs/: =cdd=; CVG SDUs of 1 280 octets
-  - /Parts/: stack (endpoint 0x8007); host: fetches image blocks from the
-    cloud on demand, so the radio needs no image store; cloud: image store
-Dependencies point one way: =smcb= → =cdd= → core, =etsi-ota= → =cdd=. =cdd=
-and =etsi-ota= belong to the smart-city profile: in an OpenNR+ network they
-would break C1 and O1.
+Dependencies point one way: =smcb= → core. CDD (TS 103 636-5 Annex C,
+endpoints 0x8004 / 0x8005, its version in the Route Info IE of the beacons)
+and the software update (TS 103 874-4, endpoint 0x8007) are no modules since
+2026-12-08: both profiles use them, they are in the core (O1).
 
 Rules:
 
@@ -921,18 +934,19 @@ Extension points — new code keeps to them:
   - /Smart-city/: TS 103 874-2 clause 11
 - Beacon content :: - /Contract/: The FT builds a beacon from a list of IE
     sources within a size budget
-  - /OpenNR+/: RACH, Route Info
-  - /Smart-city/: + Load Info, Neighbouring; =cdd=: the version in Route Info
+  - /OpenNR+/: RACH, Route Info (with CDD's version)
+  - /Smart-city/: + Load Info, Neighbouring
 - CVG endpoints :: - /Contract/: A user of the CVG registers its endpoints and
     the service it needs
-  - /OpenNR+/: application, CoJP (=onrp/cvg/ep.h=)
-  - /Smart-city/: + 0x8004 / 0x8005, 0x8007
+  - /OpenNR+/: application, CoJP, CDD 0x8004 / 0x8005, the update 0x8007
+    (=onrp/cvg/ep.h=)
+  - /Smart-city/: the same
 - Data plane :: - /Contract/: DLC service type 2 with the Delay and Hop-count
     fields in the routing header, CVG service type 2 (Data EP IE, segmentation
     in the CVG): W1, built in 4.3c. The largest SDU is build configuration
     (=ONRP_NET_SDU_MAX=)
-  - /OpenNR+/: 1 500 octets
-  - /Smart-city/: 1 500 (=etsi-ota=: 1 280)
+  - /OpenNR+/: 1 500 octets (the update needs 1 280)
+  - /Smart-city/: 1 500
 - Gateway :: - /Contract/: The host link (=M= / =D=) and MQTT carry the CVG
     endpoint through. The host has one handler per endpoint it knows; an SDU
     on any other endpoint is published as it is on a generic topic, not
