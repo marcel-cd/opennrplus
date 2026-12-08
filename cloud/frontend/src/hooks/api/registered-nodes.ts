@@ -9,12 +9,13 @@ import { api } from '../../lib/api.js';
 // registers a node or a node's claim state changes.
 export const registeredNodesKey = ['registered-nodes'] as const;
 
-export function useRegisteredNodes() {
+/** `fast`: while an approved node joins, so its join shows without the socket. */
+export function useRegisteredNodes(fast = false) {
   return useQuery({
     queryKey: [...registeredNodesKey],
     queryFn: () => api.get<NodeRegistryEntry[]>('/registered-nodes'),
     // Fallback while the socket is down.
-    refetchInterval: 30_000,
+    refetchInterval: fast ? 3_000 : 30_000,
   });
 }
 

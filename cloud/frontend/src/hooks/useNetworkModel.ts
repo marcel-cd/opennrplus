@@ -3,7 +3,7 @@
 
 import type { DiagLive, Gateway } from '@opennrplus/shared';
 import { childOf, hostLive, nodeLive, num, radioLive, type Section, sec } from '../lib/diag.js';
-import { type NodeView, nodeViews } from '../lib/nodes.js';
+import { type NodeView, nodeViews, servingGateway } from '../lib/nodes.js';
 import { useDevices } from './api/devices.js';
 import { useDiagnostics } from './api/diagnostics.js';
 import { useGateways } from './api/gateways.js';
@@ -50,7 +50,7 @@ export function useNetworkModel() {
   const gws = (useGateways().data ?? []).filter((g) => g.enrolledAt);
   const views = nodeViews(useDevices().data, useRegisteredNodes().data);
   const nodes: NodeModel[] = views.map((v) => {
-    const gateway = gws.find((g) => g.code === v.reg?.admittedBy);
+    const gateway = servingGateway(v, gws);
     const live = nodeLive(diag, v.device.id);
     const parent = num(sec(live, 'mac'), 'ftLongId');
     return {

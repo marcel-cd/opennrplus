@@ -6,8 +6,11 @@ server: =doc/gateway/join-server.org=.
 
 A node without a network joins one (=doc/architecture.org= J1, J2, K1):
 
-1. *Join intent:* the button (=sw0=; a member holds it 3 s — its short press
-   is an event of the sensor app, =doc/node/sensor-app.org=) or =join start=.
+1. *Join intent:* a node without a network (no membership, no MAC keys)
+   looks for one by itself — see [[*Looking for a network][Looking for a network]]; a
+   member joins again on its button (=sw0= held 3 s — its short press is an
+   event of the sensor app, =doc/node/sensor-app.org=); =join start= as the
+   button.
    The MAC restarts as a pledge with the temporary Long RD ID (join link, no
    MAC security, the CoJP endpoint only). It associates only with an FT that
    announces joining (plan 4.9): a gateway whose button window is open.
@@ -22,9 +25,9 @@ A node without a network joins one (=doc/architecture.org= J1, J2, K1):
    each: a node that is no member excludes that network for this join and
    searches on (-4 5.1.4, up to 4 networks); a member, or no time left: the
    MAC goes back to what it ran before (a member's PT, bench keys, or off).
-   Press the button again.
 5. *No network took it* within =join.search_s= (180 s) of the start: the join
-   ends the same way, so a battery node does not search for ever.
+   ends the same way, so a low-power node does not search for ever; a node
+   without a network starts the next one after a pause.
 
 *After the join (plan 5.5):* the node keeps the OSCORE context of its join
 (=join/osc=, written after every message) and up to two MAC pairs by Key Index
@@ -55,11 +58,39 @@ Outside a join the PT keeps the joined network's ID, or the build's
 (=CONFIG_ONRP_NODE_NETWORK_ID=) for bench keys. =join= shows a running search
 (=searching …, N s left, M excluded=).
 
+** Looking for a network
+The node app decides when a node without a network joins
+(=modules/join/join_auto.c=; the stack only joins):
+
+- At power-on :: a join at once —
+  =no network: looking for one that is open for joining=.
+- After a join that ended without a network :: another after a pause: 30 s,
+  doubling up to =CONFIG_ONRP_NODE_JOIN_AUTO_PAUSE_MAX_S= — the Thingy:91 X
+  600 s (battery), the DK 30 s (mains); 0: only the button and =join start=.
+  =none open: looking again in 60 s=; a network that refused it was
+  excluded (=refused or no answer: …=) — a refused node keeps trying, the
+  operator may approve it later (J2 Remote).
+- The button, =join start= :: a join at once, the pause from 30 s again.
+- =join stop= :: no join starts by itself until =join start=, the button
+  or a restart.
+- =join forget= :: the node looks again after the first pause.
+- Not at all :: a member (its MAC searches its own network), a node with
+  bench keys (=mac keys=), =mac auto off=. While the radio is off or in use
+  (ping-pong, a sink, a pledge started by hand) a try waits for the next
+  pause.
+
+The pauses are the node's own setting, by board; the search length is the
+network's (=join.search_s=). A low-power node without a network spends
+about a quarter of the day receiving: 180 s of search every 780 s, about
+300 mAh a day at ~47 mA.
+
 ** Shell
 #+begin_example
-join           the network joined (ID, Long RD ID, pinned key) and a running join's state
+join           the network joined (ID, Long RD ID, pinned key), a running join's
+               state, without a network the next join ("next join in N s")
 join start     a join now, as the button
-join stop      end the running join
+join stop      end the running join; none starts by itself until 'join start',
+               the button or a restart
 join forget    leave the network: MAC keys, IDs, pinned key
 #+end_example
 

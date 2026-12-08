@@ -10,7 +10,8 @@
  *                          in the host's `!F`; taken at once and stored
  *   mac keys clear         delete them (flash and RAM)
  *   mac keys               their key check values, stored or not
- *   mac auto [on|off]      start the PT at boot with the stored keys
+ *   mac auto [on|off]      start the PT at boot with the stored keys;
+ *                          without a network look for one (join_auto.h)
  *                          (default on)
  *
  * The keys are never echoed: the key check value (KCV, the first 3
@@ -32,6 +33,13 @@ static const char *auto_str(void)
 {
 	return node_mac_store_auto() ? "on" : "off";
 }
+
+/* Without keys at boot: a join (join_auto.h), or nothing. */
+#if defined(CONFIG_ONRP_NODE_JOIN) && CONFIG_ONRP_NODE_JOIN_AUTO_PAUSE_MAX_S > 0
+#define NO_KEYS_AT_BOOT " (no keys: it looks for a network at boot)"
+#else
+#define NO_KEYS_AT_BOOT " (no keys: nothing starts at boot)"
+#endif
 
 /* 32 hex digits, an optional 0x in front (as the host's radio-net). */
 static bool parse_key(const char *s, uint8_t out[16])
@@ -170,7 +178,7 @@ int node_mac_cmd_auto(const struct shell *sh, size_t argc, char **argv)
 		}
 	}
 	shell_print(sh, "autostart %s%s", auto_str(),
-		    node_mac_have_keys() ? "" : " (no keys: nothing starts at boot)");
+		    node_mac_have_keys() || !node_mac_store_auto() ? "" : NO_KEYS_AT_BOOT);
 	return 0;
 }
 

@@ -23,9 +23,6 @@ void sensor_read(struct sensor_values *v);
 /* Whether the BME688 and the charger are there (logged at init). */
 void sensor_read_init(void);
 
-/* A message from the backend, in the app's thread (sensor_down.c). */
-void sensor_downlink(const uint8_t *data, size_t len);
-
 /* The accelerometer's activity (sensor_motion.c): calls sensor_app_motion(). */
 void sensor_motion_init(void);
 void sensor_app_motion(void);

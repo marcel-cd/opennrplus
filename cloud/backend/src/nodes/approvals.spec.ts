@@ -78,6 +78,14 @@ describe('pending joins and a node’s join record (plan 2.9)', () => {
     expect(json).not.toContain(RECORD.toString('base64'));
   });
 
+  it('a node that asks: its hardware model and the gateway it asked at', async () => {
+    const asks = { ...joined, claimState: 'pending_admin', hwModel: 64, gatewayCode: 'GW-02' };
+    const { svc, selected } = harness([asks]);
+    const [out] = await new ApprovalsController(svc).pending();
+    expect(out).toMatchObject({ eui64: EUI, hwModel: 64, gatewayCode: 'GW-02' });
+    expect(selected[0]).toHaveProperty('gatewayCode');
+  });
+
   it('a joined node the operator blocks leaves no record behind', async () => {
     const { svc, updates, rekey } = harness([joined]);
     expect((await svc.reject(joined.eui64, 'stolen')).ok).toBe(true);

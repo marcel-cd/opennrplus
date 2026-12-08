@@ -43,6 +43,22 @@ config ONRP_NODE_BATTERY
 	  doc/architecture.org "Airtime rules"). `mac power` overrides it.
 	  Default: the Thingy:91 X yes, the DK (mains) no.
 
+config ONRP_NODE_JOIN_AUTO_PAUSE_MAX_S
+	int "No network: the longest pause between joins (s), 0 only the button"
+	default 600 if BOARD_THINGY91X
+	default 30
+	range 0 86400
+	depends on ONRP_NODE_JOIN
+	help
+	  A node without a network (no membership, no keys) looks for one
+	  by itself (modules/join/join_auto.c): a join at boot, and after
+	  one that ended without a network another after a pause, 30 s
+	  doubling up to this. Each join searches join.search_s, the
+	  network's setting. The button and `join start` start one at once
+	  and the pauses from 30 s again. The app's choice, by power source:
+	  the Thingy:91 X (battery) 600 s, the DK (mains) 30 s. 0: only the
+	  button and `join start`.
+
 config ONRP_NODE_MAC_STORE
 	bool "Keep the MAC keys across a reset, start the PT at boot"
 	default y
@@ -65,13 +81,13 @@ config ONRP_NODE_MAC_STORE
 config ONRP_NODE_DIAG
 	bool "Diagnostics on command"
 	default y
-	depends on ONRP_NODE_SENSOR_APP
+	depends on ONRP_NODE_JOIN
 	help
 	  Plan 01, 6.2 (doc/stack/diagnostics.org): the operator's
 	  DiagCommand turns them on for a time; until then every interval
 	  the MAC's state and counters, the DLC / CVG counters and the
 	  node's own values go to the backend, one onrp.diag.Report per
-	  section. Needs the sensor app (it takes the downlink).
+	  section. On every member (modules/downlink takes the command).
 
 # The apps' settings the network hands out (plan 4.10).
 rsource "../../conf/Kconfig.apps"

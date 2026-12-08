@@ -15,6 +15,14 @@ import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { NO_JOIN_RECORD } from './join-record.rules.js';
 import { RosterService } from './roster.service.js';
 
+/** A pending or blocked row, with the code of the gateway it asked at last. */
+export type PendingRow = NodeRegistryShown & { gatewayCode: string | null };
+
+const ASKED_AT = sql<string | null>`(
+  SELECT g.code FROM join_log l JOIN gateways g ON g.id = l.gateway_id
+  WHERE l.eui64 = ${nodeRegistry.eui64} AND l.event = 'pending'
+  ORDER BY l.received_at DESC, l.seq DESC LIMIT 1)`;
+
 /**
  * The operator's decisions on joins (doc/architecture.org J2, Remote): a
  * node waiting as `pending_admin` is approved, any node blocked. The
@@ -31,10 +39,14 @@ export class ApprovalsService {
     @Inject(RekeyService) private readonly rekey: RekeyService,
   ) {}
 
-  /** Nodes needing the operator: `pending_admin` to act on, `blocked` to look into. */
-  async listPending(): Promise<NodeRegistryShown[]> {
+  /**
+   * Nodes needing the operator: `pending_admin` to act on, `blocked` to look
+   * into; each with the gateway it asked at last (its join log's newest
+   * `pending` entry).
+   */
+  async listPending(): Promise<PendingRow[]> {
     return this.db
-      .select(nodeRegistryShown)
+      .select({ ...nodeRegistryShown, gatewayCode: ASKED_AT })
       .from(nodeRegistry)
       .where(sql`${nodeRegistry.claimState} IN ('pending_admin','blocked')`)
       .orderBy(sql`${nodeRegistry.claimStateChangedAt} DESC`);

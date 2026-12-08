@@ -3,6 +3,7 @@
 
 import { Link } from '@tanstack/react-router';
 import { joinText } from '../../components/node/JoinLog.js';
+import { NodeStatus } from '../../components/node/NodeStatus.js';
 import { IconPlus } from '../../components/ui/Icons.js';
 import { Card, Fact, Facts, Hint, Kpi, Page, Status } from '../../components/ui/Page.js';
 import { useLatestReadings } from '../../hooks/api/device-data.js';
@@ -12,7 +13,8 @@ import { useNetworkModel } from '../../hooks/useNetworkModel.js';
 import { useProblems } from '../../hooks/useProblems.js';
 import { framePlan, reserved, total } from '../../lib/airtime.js';
 import { ago, dur, fmtDateTime, hex32, plural } from '../../lib/format.js';
-import { gatewayOnline, nodeReporting, reportIntervalS } from '../../lib/nodes.js';
+import { nodeLiveness } from '../../lib/liveness.js';
+import { gatewayOnline, reportIntervalS } from '../../lib/nodes.js';
 
 /** The first screen: the network's statistics and information. */
 export function HomePage() {
@@ -25,7 +27,7 @@ export function HomePage() {
   const iv = reportIntervalS(net, settings);
   const plan = framePlan(settings);
   const conf = settings?.gateways[0]?.confName;
-  const reporting = nodes.filter((n) => nodeReporting(n.device, iv)).length;
+  const reporting = nodes.filter((n) => nodeLiveness(n, iv) === 'reporting').length;
   const online = gateways.filter((g) => gatewayOnline(g.gateway)).length;
   const names = new Map(nodes.filter((n) => n.eui64).map((n) => [n.eui64 as string, n.name]));
   const f = settings?.fixed;
@@ -131,11 +133,7 @@ export function HomePage() {
                           <span className="sub">{n.model}</span>
                         </td>
                         <td>
-                          {nodeReporting(n.device, iv) ? (
-                            <Status tone="ok">Reporting</Status>
-                          ) : (
-                            <Status tone="err">Silent</Status>
-                          )}
+                          <NodeStatus liveness={nodeLiveness(n, iv)} />
                         </td>
                         <td>
                           {r

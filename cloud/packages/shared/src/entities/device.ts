@@ -18,6 +18,10 @@ export const Device = z.object({
   hwModel: z.number().int().min(0).max(255).nullable(),
   // Cloud-stamped ingress time (drives the online/offline UI).
   lastSeenAt: z.coerce.date().nullable(),
+  // The gateway its data comes through: the one its last report came by;
+  // before its first report, the one that admitted it. Null: neither is
+  // known (that gateway was removed).
+  servedByGatewayId: z.string().uuid().nullable(),
   // Node-reported wall-clock from the frame's `ts`, for clock-skew checks.
   reportedAt: z.coerce.date().nullable(),
   // Adaptive TX power from the last status report; NULL = no report yet.

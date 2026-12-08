@@ -60,7 +60,7 @@ function service(db: Db) {
     realtime as unknown as RealtimeGateway,
     records as unknown as JoinRecordService,
   );
-  return { svc, roster, records };
+  return { svc, roster, records, realtime };
 }
 
 const pending: JoinNodeUplink = {
@@ -76,8 +76,10 @@ const pending: JoinNodeUplink = {
 describe('JoinReportService: a pending node (plan 3.4d2)', () => {
   it('waits as pending_admin with the key it asked with, a new row', async () => {
     const { db, upserts } = stubDb(undefined);
-    const { svc, roster } = service(db);
+    const { svc, roster, realtime } = service(db);
     expect((await svc.onNode('gw', 'GW-01', pending)).changed).toBe(true);
+    // The joining panel's list of nodes that ask follows at once.
+    expect(realtime.publishCacheInvalidate).toHaveBeenCalledWith(['pending-claims']);
     expect(upserts[0]).toMatchObject({
       claimState: 'pending_admin',
       adminApproved: false,
@@ -94,8 +96,10 @@ describe('JoinReportService: a pending node (plan 3.4d2)', () => {
       adminApproved: true,
       publicKey: Buffer.from(KEY, 'hex'),
     });
-    expect((await service(db).svc.onNode('gw', 'GW-01', pending)).changed).toBe(false);
+    const { svc, realtime } = service(db);
+    expect((await svc.onNode('gw', 'GW-01', pending)).changed).toBe(false);
     expect(upserts).toHaveLength(0);
+    expect(realtime.publishCacheInvalidate).not.toHaveBeenCalled();
   });
 
   it('with another key the approval no longer holds', async () => {
@@ -136,8 +140,10 @@ describe('JoinReportService: a member’s join record (plan 2.9)', () => {
 
   it('a join: the registry as before, then the record with the row from before', async () => {
     const { db, upserts } = stubDb(undefined);
-    const { svc, records } = service(db);
+    const { svc, records, realtime } = service(db);
     expect((await svc.onNode('gw', 'GW-01', report('admitted'))).changed).toBe(true);
+    // An approved node leaves the list of nodes that ask at once.
+    expect(realtime.publishCacheInvalidate).toHaveBeenCalledWith(['pending-claims']);
     expect(upserts[0]).toMatchObject({ claimState: 'committed', longRdId: 0x0102 });
     // The record is no value of the registry's statement.
     expect(upserts[0]).not.toHaveProperty('joinRecord');

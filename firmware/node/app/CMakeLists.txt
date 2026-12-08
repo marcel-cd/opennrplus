@@ -29,15 +29,21 @@ endif()
 if(NOT CONFIG_ONRP_NODE_MAC_STORE)
   list(FILTER app_sources EXCLUDE REGEX ".*/node_mac_store\\.c$")
 endif()
-# The join button and shell only with the stack's joining
-# (CONFIG_ONRP_NODE_JOIN; join_button.h has the stub).
+# The join button, the shell and the node's own looking for a network,
+# the reports every member sends and what the backend sends it, only with
+# the stack's joining (CONFIG_ONRP_NODE_JOIN; join_button.h, join_auto.h,
+# report.h, downlink.h have the stubs).
 if(NOT CONFIG_ONRP_NODE_JOIN)
-  list(FILTER app_sources EXCLUDE REGEX ".*/modules/join/.*\\.c$")
+  list(FILTER app_sources EXCLUDE REGEX ".*/modules/(join|report|downlink)/.*\\.c$")
 endif()
-# The demo node's sensors and LED only with CONFIG_ONRP_NODE_SENSOR_APP
-# (sensor_app.h and led.h have the stubs).
+# The demo node's sensors and its RGB LED only with
+# CONFIG_ONRP_NODE_SENSOR_APP (sensor_app.h and led.h have the stubs);
+# without it, with joining, one plain LED (led_gpio.c).
 if(NOT CONFIG_ONRP_NODE_SENSOR_APP)
-  list(FILTER app_sources EXCLUDE REGEX ".*/modules/(sensor_app|led)/.*\\.c$")
+  list(FILTER app_sources EXCLUDE REGEX ".*/modules/(sensor_app/.*|led/led)\\.c$")
+endif()
+if(CONFIG_ONRP_NODE_SENSOR_APP OR NOT CONFIG_ONRP_NODE_JOIN)
+  list(FILTER app_sources EXCLUDE REGEX ".*/modules/led/led_gpio\\.c$")
 endif()
 if(NOT CONFIG_ONRP_NODE_IDENTITY_STORE)
   list(FILTER app_sources EXCLUDE REGEX ".*/identity_(store|key)\\.c$")
@@ -78,6 +84,8 @@ target_include_directories(app PRIVATE
   src/modules/mac
   src/modules/diag
   src/modules/radio
+  src/modules/report
+  src/modules/downlink
   src/modules/led
   src/modules/sensor_app
 )

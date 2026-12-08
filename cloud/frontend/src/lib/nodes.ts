@@ -42,9 +42,32 @@ export function reportIntervalS(c?: NetworkConfigView, s?: NetworkSettingsView):
   return c?.reportIntervalS ?? s?.app?.value.reportIntervalS ?? 60;
 }
 
-/** Reporting: heard within 3 report intervals (Problems uses the same). */
-export function nodeReporting(d: Device, intervalS: number): boolean {
-  return !!d.lastSeenAt && Date.now() - new Date(d.lastSeenAt).getTime() < 3 * intervalS * 1000;
+/**
+ * The gateway a node's data comes through: the one its last report came
+ * by, before its first report the one that admitted it (the API's
+ * `servedByGatewayId`; a pushed row has only the first, so the registry's
+ * `admittedBy` stands in).
+ */
+export function servingGateway(
+  n: Pick<NodeView, 'device' | 'reg'>,
+  gateways: Gateway[],
+): Gateway | undefined {
+  const id = n.device.servedByGatewayId;
+  return (
+    (id ? gateways.find((g) => g.id === id) : undefined) ??
+    gateways.find((g) => g.code === n.reg?.admittedBy)
+  );
+}
+
+/** The joined nodes whose data comes through each gateway, by its id. */
+export function nodesThrough(nodes: NodeView[], gateways: Gateway[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const n of nodes) {
+    if (n.reg?.claimState !== 'committed') continue;
+    const g = servingGateway(n, gateways);
+    if (g) out.set(g.id, (out.get(g.id) ?? 0) + 1);
+  }
+  return out;
 }
 
 export function gatewayOnline(g: Gateway): boolean {

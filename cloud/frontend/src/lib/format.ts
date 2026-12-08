@@ -78,3 +78,11 @@ export function frames(n: number): string {
 export function pct(x: number, digits = 2): string {
   return `${(x * 100).toFixed(digits)} %`;
 }
+
+/** Seconds as a countdown: 872 → "14:32", 3723 → "1:02:03". */
+export function clock(s: number): string {
+  const t = Math.max(0, Math.floor(s));
+  const ss = String(t % 60).padStart(2, '0');
+  const m = Math.floor(t / 60);
+  return m < 60 ? `${m}:${ss}` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}:${ss}`;
+}

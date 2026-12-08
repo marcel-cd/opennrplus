@@ -21,6 +21,7 @@ import './styles/forms.css';
 import './styles/frames.css';
 import './styles/auth.css';
 import './styles/adding.css';
+import './styles/joining.css';
 import { ApiError } from './lib/api.js';
 import { routeTree } from './routeTree.gen.js';
 

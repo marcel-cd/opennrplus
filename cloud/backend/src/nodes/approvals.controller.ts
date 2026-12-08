@@ -36,6 +36,8 @@ export class ApprovalsController {
       blockedReason: r.blockedReason,
       changedAt: r.claimStateChangedAt,
       keyFingerprint: r.publicKey ? keyFingerprint(r.publicKey) : null,
+      hwModel: r.hwModel,
+      gatewayCode: r.gatewayCode,
     }));
   }
 

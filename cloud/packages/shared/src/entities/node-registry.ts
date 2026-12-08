@@ -60,6 +60,11 @@ export const PendingClaim = z.object({
   // The key it asked with (plan 3.4d2): compare with the node's label
   // before approving; null if none is known.
   keyFingerprint: z.string().nullable(),
+  // The hardware model it named when it asked (hw-models.ts); null: none.
+  hwModel: z.number().int().min(0).max(255).nullable(),
+  // The code of the gateway it asked at last (the newest `pending` entry of
+  // the gateways' join logs); null: no such entry.
+  gatewayCode: z.string().nullable(),
 });
 export type PendingClaim = z.infer<typeof PendingClaim>;
 

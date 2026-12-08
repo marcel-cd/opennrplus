@@ -18,6 +18,7 @@
 
 #include "node_data.h"
 #include "node_mac.h"
+#include "downlink.h"
 #include "sensor_app.h"
 
 LOG_MODULE_REGISTER(node_data, CONFIG_APP_LOG_LEVEL);
@@ -39,7 +40,7 @@ void node_data_on_msg(const struct onrp_node_msg *m)
 	if (m->ep == ONRP_CVG_EP_APP) {
 		LOG_INF("data from the backend, %u octets, %u hop(s), %d dBm", (unsigned int)m->len,
 			m->hops, m->rssi_dbm);
-		sensor_app_on_data(m->data, m->len); /* queued for the app's thread */
+		downlink_on_data(m->data, m->len); /* queued, decoded on the work queue */
 	} else {
 		LOG_INF("data on endpoint 0x%04x (%s), %u octets: not handled", m->ep,
 			onrp_cvg_ep_name(m->ep), (unsigned int)m->len);

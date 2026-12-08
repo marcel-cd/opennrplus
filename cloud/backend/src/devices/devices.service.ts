@@ -15,6 +15,7 @@ import { NO_JOIN_RECORD } from '../nodes/join-record.rules.js';
 import { registryDeviceCode } from '../nodes/registry-code.js';
 import { RosterService } from '../nodes/roster.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
+import { toDevice } from './device-view.js';
 
 @Injectable()
 export class DevicesService {
@@ -30,16 +31,26 @@ export class DevicesService {
   ) {}
 
   async list(): Promise<Device[]> {
-    const rows = await this.db
-      .select()
-      .from(devices)
+    const rows = await this.withAdmitter()
       .where(isNull(devices.releasedAt))
       .orderBy(asc(devices.code));
-    return rows.map(toDevice);
+    return rows.map((r) => toDevice(r.d, r.admittedBy));
   }
 
   async get(id: string): Promise<Device> {
-    return toDevice(await this.requireRow(id));
+    const [row] = await this.withAdmitter()
+      .where(and(eq(devices.id, id), isNull(devices.releasedAt)))
+      .limit(1);
+    if (!row) throw new NotFoundException(`device ${id} not found`);
+    return toDevice(row.d, row.admittedBy);
+  }
+
+  /** Each device with the gateway that admitted it: where its data comes through before its first report. */
+  private withAdmitter() {
+    return this.db
+      .select({ d: devices, admittedBy: nodeRegistry.admittedByGatewayId })
+      .from(devices)
+      .leftJoin(nodeRegistry, eq(registryDeviceCode, devices.code));
   }
 
   async update(id: string, input: UpdateDeviceInput): Promise<Device> {
@@ -129,24 +140,4 @@ export class DevicesService {
     if (!row) throw new NotFoundException(`device ${id} not found`);
     return row;
   }
-}
-
-function toDevice(r: DeviceRow): Device {
-  return {
-    id: r.id as Device['id'],
-    code: r.code,
-    name: r.name,
-    battery: r.battery,
-    signal: r.signal,
-    firmware: r.firmware,
-    hwModel: r.hwModel,
-    lastSeenAt: r.lastSeenAt,
-    reportedAt: r.reportedAt,
-    txPowerToParentDbm: r.txPowerToParentDbm,
-    parentPathLossDb: r.parentPathLossDb,
-    ackBroadcastTxPowerDbm: r.ackBroadcastTxPowerDbm,
-    keyIndex: r.keyIndex,
-    createdAt: r.createdAt,
-    updatedAt: r.updatedAt,
-  };
 }

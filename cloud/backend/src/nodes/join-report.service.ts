@@ -75,6 +75,9 @@ export class JoinReportService {
           : await this.admitted(gatewayId, gatewayCode, n, eui64, row);
     if (outcome.changed) {
       this.log.log(`gateway ${gatewayCode}: node ${n.eui64Hex} ${n.change}`);
+      // A node that asks, one admitted after its approval: the joining
+      // panel's list of nodes that ask follows at once.
+      this.realtime.publishCacheInvalidate(['pending-claims']);
       this.realtime.publishCacheInvalidate(['registered-nodes']);
       this.realtime.publishCacheInvalidate(['devices']);
       await this.roster.publishNetworkRoster();
@@ -223,7 +226,6 @@ export class JoinReportService {
       .insert(nodeRegistry)
       .values({ eui64, ...fields })
       .onConflictDoUpdate({ target: nodeRegistry.eui64, set: fields });
-    this.realtime.publishCacheInvalidate(['pending-claims']);
     return { changed: true, released: false };
   }
 

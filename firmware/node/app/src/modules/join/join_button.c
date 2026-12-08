@@ -4,7 +4,8 @@
 /*
  * The button (devicetree alias sw0):
  *   - not a member: a press is the node's join intent (doc/architecture.org
- *     J2, Local) — a join starts;
+ *     J2, Local) — a join starts at once, the pauses of the node's own
+ *     looking from their first again (join_auto.h);
  *   - a member: a short press is the user's (APP_EVENT_BUTTON, the sensor
  *     app sends it as an event, plan 5.3); held HOLD_MS, a join starts
  *     (to join again, or elsewhere).
@@ -22,6 +23,7 @@
 #include <onrp/node_join.h>
 
 #include "events.h"
+#include "join_auto.h"
 #include "join_button.h"
 #include "node_mac.h"
 
@@ -38,7 +40,7 @@ static bool down; /* a debounced press, not yet released or held */
 
 static void join(void)
 {
-	int err = onrp_node_join(node_mac_node());
+	int err = join_auto_now();
 
 	LOG_INF("button: %s", err == 0 ? "join" : err == -EALREADY ? "a join runs already"
 								  : "no join now");

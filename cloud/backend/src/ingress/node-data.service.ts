@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { Device } from '@opennrplus/shared';
+import type { DeviceStatusUplink } from '@opennrplus/shared';
 import {
   batteryPercentFromMv,
   type DecodedNodeEvent,
@@ -12,10 +12,13 @@ import { onrp } from '@opennrplus/shared/proto';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
+import { deviceTelemetry } from '../db/schema/device-telemetry.js';
 import { devices } from '../db/schema/devices.js';
 import { nodeEvents, sensorReadings } from '../db/schema/sensor-readings.js';
+import { toDevice } from '../devices/device-view.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { MqttPublisherService } from './mqtt-publisher.service.js';
+import { meshFromContext } from './uplink-raw.js';
 
 /**
  * The demo node's data (plan 01 5.3 / 5.4): each sensor report a row in
@@ -61,7 +64,7 @@ export class NodeDataService {
       })
       .where(eq(devices.id, deviceId))
       .returning();
-    if (updated) this.realtime.publishDeviceUpdate(updated as unknown as Device);
+    if (updated) this.realtime.publishDeviceUpdate(toDevice(updated));
     this.realtime.publishCacheInvalidate(['device-readings', deviceId]);
   }
 
@@ -103,5 +106,52 @@ export class NodeDataService {
     }
     this.log.log(`device ${deviceId}: ${e.kind}${e.outbox ? ` (event ${e.outbox.seq})` : ''}`);
     this.realtime.publishCacheInvalidate(['device-events', deviceId]);
+  }
+
+  /** A node's status report (battery, signal, firmware, its link): the device row and its telemetry. */
+  async onStatus(
+    deviceId: string,
+    gatewayId: string,
+    status: DeviceStatusUplink,
+    gatewayContext: Parameters<typeof meshFromContext>[0],
+  ): Promise<void> {
+    const v = { data: status };
+    const [updated] = await this.db
+      .update(devices)
+      .set({
+        battery: v.data.battery,
+        signal: v.data.signal,
+        firmware: v.data.firmware,
+        // lastSeenAt = cloud time (presence); reportedAt = the node's `ts`.
+        lastSeenAt: new Date(),
+        reportedAt: v.data.ts,
+        txPowerToParentDbm: v.data.txPowerToParentDbm,
+        parentPathLossDb: v.data.parentPathLossDb,
+        ackBroadcastTxPowerDbm: v.data.ackBroadcastTxPowerDbm,
+        updatedAt: new Date(),
+      })
+      .where(eq(devices.id, deviceId))
+      .returning();
+    if (updated) this.realtime.publishDeviceUpdate(toDevice(updated));
+
+    const mesh = meshFromContext(gatewayContext);
+    await this.db
+      .insert(deviceTelemetry)
+      .values({
+        deviceId,
+        gatewayId,
+        battery: v.data.battery,
+        signal: v.data.signal,
+        // Not reported: the device's last known firmware (the update above
+        // leaves an undefined field as it is).
+        firmware: v.data.firmware ?? updated?.firmware ?? '0.0.0',
+        meshDepth: v.data.meshDepth ?? null,
+        txPowerToParentDbm: v.data.txPowerToParentDbm,
+        parentPathLossDb: v.data.parentPathLossDb,
+        ackBroadcastTxPowerDbm: v.data.ackBroadcastTxPowerDbm,
+        ...mesh,
+        ts: v.data.ts,
+      })
+      .catch((err) => this.log.warn(`telemetry insert failed: ${(err as Error).message}`));
   }
 }

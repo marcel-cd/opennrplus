@@ -9,11 +9,12 @@ import { api } from '../../lib/api.js';
 // reports a new entry of its join log (plan 3.4b).
 export const joinLogKey = ['join-log'] as const;
 
-export function useJoinLog() {
+/** `fast`: while joining is open, for the attempts turned away. */
+export function useJoinLog(fast = false) {
   return useQuery({
     queryKey: [...joinLogKey],
     queryFn: () => api.get<JoinLogItem[]>('/join-log'),
     // Fallback while the socket is down.
-    refetchInterval: 30_000,
+    refetchInterval: fast ? 10_000 : 30_000,
   });
 }

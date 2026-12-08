@@ -23,12 +23,14 @@
 
 #include "app.h"
 #include "events.h"
+#include "join_auto.h"
 #include "join_button.h"
 #include "led.h"
 #include "node_mac.h"
 #include "node_mac_store.h"
 #include "pingpong.h"
 #include "radio_gap.h"
+#include "report.h"
 #include "sensor_app.h"
 
 LOG_MODULE_DECLARE(app, CONFIG_APP_LOG_LEVEL);
@@ -74,7 +76,10 @@ int app_init(void)
 	}
 	/* The user's join intent (the button, J2). */
 	(void)join_button_init();
-	/* The demo node (5.3): the LED, reports and events. */
+	/* Every member reports in; the demo node adds its readings. */
+	(void)report_init();
+	/* The LED: the join and the link. The demo node (5.3): its readings,
+	 * events and what comes from the backend. */
 	(void)led_init();
 	(void)sensor_app_init();
 	/* Idle until something starts: the build's profile (MEAS=idle
@@ -86,5 +91,8 @@ int app_init(void)
 	/* With stored keys the PT starts by itself (node_mac_store.h; not
 	 * in the measurement builds). */
 	node_mac_store_autostart();
+	/* Without a network the node looks for one by itself (join_auto.h,
+	 * the join intent of J2; not in the measurement builds). */
+	join_auto_init();
 	return 0;
 }

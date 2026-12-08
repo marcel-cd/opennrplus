@@ -38,7 +38,7 @@ mac keys <cipher> <integrity>   once per board, as in the gateway's !F (32 hex
                                 printed back as key check values (KCV) only
 mac keys                        KCVs, stored or not, autostart
 mac keys clear                  delete the keys (flash and RAM), after `mac stop`
-mac auto on|off                 start the PT at boot with the stored keys (default on)
+mac auto on|off                 start the PT at boot with the stored keys; without a network look for one (default on)
 mac power battery|mains|default Power Const in its Association Request; the gateway's airtime policy decides its link from it (plan 4.7)
 mac route on|off                the node may route (plan 4.5g): its PT and an FT on the radio's multiplexer, from the next restart (CONFIG_ONRP_NODE_ROUTING)
 mac ignore <Long RD ID>|off     development: an FT this node never takes as its parent (boards on one desk all hear each other)
@@ -86,12 +86,25 @@ off in the measurement builds). doc/node/identity.org.
 ## Join (5.2)
 
 ```
-join           the network joined and a running join's state
+join           the network joined, a running join's state, without a
+               network the next join
 join start     join now (as the button sw0; a member holds it 3 s, its
                short press is a sensor-app event): MAC as a pledge, EDHOC + CoJP
-join stop      end the running join
+join stop      end the running join; none starts by itself until 'join
+               start', the button or a restart
 join forget    leave the network: MAC keys, IDs, pinned network key
 ```
+
+A node without a network (no membership, no MAC keys) looks for one by
+itself (`modules/join/join_auto.c`, J2's join intent): a join at boot, and
+after one that ended without a network another after a pause, 30 s
+doubling up to `CONFIG_ONRP_NODE_JOIN_AUTO_PAUSE_MAX_S` (Thingy 600 s, DK
+30 s; 0: only the button). The button and `join start` start one at once
+and the pauses anew; `join forget` looks again after 30 s. Not with bench
+keys or `mac auto off`; a try waits while the radio is off or in use
+(ping-pong, a sink, a pledge by hand). The log says what it does:
+`no network: looking for one that is open for joining`,
+`none open: looking again in 60 s`.
 
 Joined: `mac/keys` and `join/net` (Network ID, Long RD ID, the network's
 join key pinned on first use) and `join/osc` (the OSCORE context of the
@@ -131,8 +144,9 @@ app/src/
 ├── modules/identity/       the product's part of the identity: the
 │                           serial's format, the hardware model, the `id`
 │                           shell (the identity: the stack's <onrp/node_id.h>)
-├── modules/join/           the join button (the user's intent, J2) and the
-│                           `join` shell (the join: the stack's
+├── modules/join/           the join button, a node without a network
+│                           looking for one (join_auto.c; the join intent,
+│                           J2) and the `join` shell (the join: the stack's
 │                           <onrp/node_join.h>)
 ├── modules/mac/            the stack's node (<onrp/node.h>: radio, MAC,
 │                           data service, keys) as a member — or the
@@ -151,20 +165,30 @@ app/src/
 │                           send`, `send-len`
 │   └── node_report.c       `mac report`: an Envelope with an
 │                           OnrpStatusReport (nanopb)
+├── modules/report/         every member's report: an OnrpSensorReport every
+│                           interval (C1), one owed until the link is up;
+│                           its uptime, an app adds its readings (a DK
+│                           without the sensor app: uptime only)
 ├── modules/sensor_app/     the demo node (5.3, doc/node/sensor-app.org):
-│                           its thread — sensor reports every interval,
+│                           its thread — its readings in each report,
 │                           button and motion events through the events'
 │                           outbox (outbox.c, outbox_store.c: kept in flash
-│                           until the backend confirmed each, 4.5f), what
-│                           comes from the backend (sensor_down.c);
+│                           until the backend confirmed each, 4.5f);
 │                           sensor_read.c (BME688, nPM1300), sensor_motion.c
 │                           (ADXL367); CONFIG_ONRP_NODE_SENSOR_APP
+├── modules/downlink/       what the backend sends a member (every node):
+│                           decoded on the work queue; the DiagCommand to
+│                           diag, the LED colour and the events' acks to
+│                           the sensor app where there is one
 ├── modules/diag/           diagnostics on command (plan 6.2,
 │                           doc/stack/diagnostics.org): the operator's
 │                           DiagCommand, a round of onrp.diag.Report
 │                           sections every interval; CONFIG_ONRP_NODE_DIAG
-├── modules/led/            the RGB LED: the join and the link (searching,
-│                           up), a button press, the operator's colour
+├── modules/led/            the RGB LED (led.c, with the sensor app): the
+│                           join and the link (searching, up), a button
+│                           press, the operator's colour; without it one
+│                           plain LED (led_gpio.c, led0): blinking while
+│                           a join runs or the link searches, on while up
 └── modules/pingpong/       measurement tool + `pp` shell commands
     ├── pingpong.c          shared state, tybus, start / stop
     ├── pingpong_cfg|stats|msg|run.c

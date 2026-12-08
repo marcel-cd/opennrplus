@@ -490,15 +490,17 @@ settings (A1, E1).
 - J2 :: - /Rule/: *Admission: closed by default, opened on purpose.* Three
     ways in, set per network: *Local* — a button on the gateway (or a
     command) opens joining at that gateway for =join.window_s= (default 120 s)
-    for one node; the node takes part only after its own button press (join
-    intent); admitted at once. *Remote* — joining stays open, an unknown
-    node waits as pending until the operator approves it in the UI, which
-    shows its key fingerprint to compare with the label. *Known* — a public
-    key registered beforehand (lab, product line) is admitted whenever joining
-    is open. Open at a gateway means open in its whole tree: its routers
-    announce joining while their parent does, and pass the join messages on.
-    Every admission, refusal and unknown attempt is logged (J3). Decided
-    2026-12-01.
+    for one node; admitted at once. *Remote* — joining stays open, an
+    unknown node waits as pending until the operator approves it in the UI,
+    which shows its key fingerprint to compare with the label. *Known* — a
+    public key registered beforehand (lab, product line) is admitted whenever
+    joining is open. *Join intent:* a node without a network has a standing
+    one and looks for a network by itself; a member joins again on its
+    button; admission stays at the gateway (the Local window, the Remote
+    approval, Known). Open at a gateway means open in its whole tree: its
+    routers announce joining while their parent does, and pass the join
+    messages on. Every admission, refusal and unknown attempt is logged (J3).
+    Decided 2026-12-01; join intent of a node without a network: 2026-12-08.
   - /Spec basis/: TS 103 636-1 7.2 (the network owner enables Secure Joining);
     CRA Annex I Part I (2)(b) secure by default, (d) protection from
     unauthorised access and reporting it (=doc/security.org=)

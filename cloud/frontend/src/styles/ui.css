@@ -211,3 +211,7 @@
   min-width: 96px;
   flex: none;
 }
+.pill.off {
+  color: var(--hint);
+  background: var(--muted-bg);
+}

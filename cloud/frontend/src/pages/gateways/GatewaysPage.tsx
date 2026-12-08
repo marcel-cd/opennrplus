@@ -6,22 +6,25 @@ import { FoundNotice } from '../../components/gateway/FoundNotice.js';
 import { IconPlus } from '../../components/ui/Icons.js';
 import { LiveMark } from '../../components/ui/Live.js';
 import { Card, Empty, Page, Status } from '../../components/ui/Page.js';
+import { useDevices } from '../../hooks/api/devices.js';
 import { useDiagnostics } from '../../hooks/api/diagnostics.js';
 import { useGateways } from '../../hooks/api/gateways.js';
 import { useNetworkSettings } from '../../hooks/api/network.js';
 import { useRegisteredNodes } from '../../hooks/api/registered-nodes.js';
 import { hostLive, num, radioLive, sec } from '../../lib/diag.js';
 import { ago, dur, hex32 } from '../../lib/format.js';
-import { gatewayOnline } from '../../lib/nodes.js';
+import { gatewayOnline, nodesThrough, nodeViews } from '../../lib/nodes.js';
 
 /** Every gateway of the network (plan 6.3d). */
 export function GatewaysPage() {
   const gateways = useGateways();
   const settings = useNetworkSettings().data;
   const diag = useDiagnostics().data;
-  const reg = useRegisteredNodes().data ?? [];
+  const nodes = nodeViews(useDevices().data, useRegisteredNodes().data);
   const on = !!diag?.on;
   const rows = gateways.data ?? [];
+  // Counted by the gateway their data comes through, not the one that admitted them.
+  const through = nodesThrough(nodes, rows);
   return (
     <Page
       title="Gateways"
@@ -87,12 +90,7 @@ export function GatewaysPage() {
                           <Status tone="err">Offline</Status>
                         )}
                       </td>
-                      <td>
-                        {
-                          reg.filter((r) => r.admittedBy === g.code && r.claimState === 'committed')
-                            .length
-                        }
-                      </td>
+                      <td>{through.get(g.id) ?? 0}</td>
                       <td>
                         {j === 0
                           ? 'closed'

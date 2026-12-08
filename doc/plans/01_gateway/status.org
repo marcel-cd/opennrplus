@@ -76,6 +76,7 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
   - [X] 6.3d Gateways
   - [X] 6.3e Network
   - [X] 6.3f Home and Problems
+  - [X] 6.3g Adding nodes that works when it is opened
 
 ** 7 Software update
 - [ ] 7.1 Node OTA over the mesh (O1, R2, M1)
@@ -89,6 +90,7 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 - [ ] 8.4 Below the activated floor
 - [ ] 8.5 The range per MCS
 - [ ] 8.6 The gateway's power: both boards from PoE
+- [ ] 8.7 A node without a network: what looking costs
 
 ** 9 Simulator
 - [X] 9.1 The simulator as a program of its own, in the browser

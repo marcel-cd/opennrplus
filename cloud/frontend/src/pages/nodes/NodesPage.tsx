@@ -3,9 +3,10 @@
 
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { NodeStatus } from '../../components/node/NodeStatus.js';
 import { IconPlus } from '../../components/ui/Icons.js';
 import { LiveMark } from '../../components/ui/Live.js';
-import { Card, Empty, Page, Status } from '../../components/ui/Page.js';
+import { Card, Empty, Page } from '../../components/ui/Page.js';
 import { useLatestReadings } from '../../hooks/api/device-data.js';
 import { useDevices } from '../../hooks/api/devices.js';
 import { useDiagnostics } from '../../hooks/api/diagnostics.js';
@@ -14,7 +15,8 @@ import { useNetwork, useNetworkSettings } from '../../hooks/api/network.js';
 import { useRegisteredNodes } from '../../hooks/api/registered-nodes.js';
 import { childOf, dbm, nodeLive, num, radioLive, sec, snrDb, str } from '../../lib/diag.js';
 import { ago, hex16, hex32 } from '../../lib/format.js';
-import { nodeReporting, nodeViews, reportIntervalS } from '../../lib/nodes.js';
+import { nodeLiveness } from '../../lib/liveness.js';
+import { nodeViews, reportIntervalS, servingGateway } from '../../lib/nodes.js';
 
 /** Every node of the network (plan 6.3c); the live columns while diagnostics are on. */
 export function NodesPage() {
@@ -84,7 +86,7 @@ export function NodesPage() {
               <tbody>
                 {rows.map((n) => {
                   const r = latest.find((l) => l.deviceId === n.device.id)?.reading;
-                  const gw = gateways.find((g) => g.code === n.reg?.admittedBy);
+                  const gw = servingGateway(n, gateways);
                   const live = nodeLive(diag, n.device.id);
                   const mac = sec(live, 'mac');
                   const sync = sec(live, 'sync');
@@ -105,11 +107,7 @@ export function NodesPage() {
                         </span>
                       </td>
                       <td>
-                        {nodeReporting(n.device, iv) ? (
-                          <Status tone="ok">Reporting</Status>
-                        ) : (
-                          <Status tone="err">Silent</Status>
-                        )}
+                        <NodeStatus liveness={nodeLiveness(n, iv)} />
                       </td>
                       <td>
                         {gw ? (

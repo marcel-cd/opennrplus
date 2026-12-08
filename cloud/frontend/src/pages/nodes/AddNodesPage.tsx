@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
+import { JoinPanel } from '../../components/join/JoinPanel.js';
 import { JoinLogCard } from '../../components/node/JoinLog.js';
-import { JoinPanel } from '../../components/node/JoinPanel.js';
 import { RegisteredTable, RegisterForm } from '../../components/node/Registered.js';
 import { Card, Page } from '../../components/ui/Page.js';
 import { useDevices } from '../../hooks/api/devices.js';
@@ -26,12 +26,13 @@ export function AddNodesPage() {
       <section className="row" aria-label="The three ways in">
         <Card title="At the gateway">
           <p>
-            Press the gateway's join button (on the Olimex board: <b>BUT1</b>), then hold the node's
-            button for 3 seconds. Being at the gateway is the decision: it is admitted at once.
+            Press the gateway's join button briefly (on the Olimex board: <b>BUT1</b>). The next
+            node that looks for a network gets in at once: being at the gateway is the decision.
           </p>
           <span className="hint">
-            Open for {Math.round(windowS / 60)} min at that gateway, for one node; works without
-            this cloud (<span className="mono">join.window_s</span>).
+            One press lets in one node, for {Math.round(windowS / 60)} min; works without this cloud
+            (<span className="mono">join.window_s</span>). A node without a network looks by itself;
+            its button makes it look at once.
           </span>
         </Card>
         <Card title="Approve it here">

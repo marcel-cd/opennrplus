@@ -104,8 +104,9 @@ doc/
   temporary Long RD ID, bench test 5.1
 
 - [[file:node/join.org][node/join.org]] :: The node's join client (plan 5.2):
-  the button as join intent, EDHOC and CoJP over the join link, trust on first
-  use, what a join stores, the =join= shell, bench test 2.5 / 5.2
+  a node without a network looking for one by itself, the button, EDHOC and
+  CoJP over the join link, trust on first use, what a join stores, the =join=
+  shell, bench test 2.5 / 5.2
 
 - [[file:node/sensor-app.org][node/sensor-app.org]] :: The demo node's
   application (plan 5.3): sensor reports, button and motion events, the RGB

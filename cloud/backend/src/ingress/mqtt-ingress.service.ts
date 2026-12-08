@@ -9,9 +9,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import {
-  type Device,
   DeviceStatusUplink,
-  DiagUplink,
   GatewayEventUplink,
   GatewayStatusUplink,
   JoinLogUplink,
@@ -24,31 +22,21 @@ import {
   decodeProtobufUplink,
   isProtobufContentType,
 } from '@opennrplus/shared/mqtt/encoding';
-import { and, eq, isNull } from 'drizzle-orm';
 import mqtt, { type MqttClient } from 'mqtt';
 import { env } from '../config/env.js';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
-import { deviceTelemetry } from '../db/schema/device-telemetry.js';
-import { devices } from '../db/schema/devices.js';
-import { nodeRegistry } from '../db/schema/node-registry.js';
 import { DiagnosticsService } from '../diagnostics/diagnostics.service.js';
 import { AirtimeService } from '../gateways/airtime.service.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { GatewaysService } from '../gateways/gateways.service.js';
 import { SettingsService } from '../gateways/settings.service.js';
 import { JoinReportService } from '../nodes/join-report.service.js';
-import { registryDeviceCode } from '../nodes/registry-code.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
-import { DropLog, describeEui } from './drop-log.js';
 import { GatewayCheckService } from './gateway-check.service.js';
 import { NodeDataService } from './node-data.service.js';
-import { decodedToRaw, meshFromContext } from './uplink-raw.js';
-
-interface DeviceCacheEntry {
-  id: string;
-  code: string;
-}
+import { NodeLookup } from './node-lookup.js';
+import { decodedToRaw } from './uplink-raw.js';
 
 /**
  * Subscribes to the gateways' uplinks (`_001` wire, `@opennrplus/shared/mqtt`):
@@ -69,11 +57,10 @@ interface DeviceCacheEntry {
 export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('MqttIngress');
   private client: MqttClient | null = null;
-  private deviceByEui = new Map<string, DeviceCacheEntry>();
-  private readonly dropped = new DropLog(60_000);
+  private readonly nodes: NodeLookup;
 
   constructor(
-    @Inject(DB) private readonly db: Db,
+    @Inject(DB) readonly db: Db,
     @Inject(RealtimeGateway) private readonly realtime: RealtimeGateway,
     @Inject(GatewaysService) private readonly gateways: GatewaysService,
     @Inject(AirtimeService) private readonly airtime: AirtimeService,
@@ -83,7 +70,9 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     @Inject(GatewayCheckService) private readonly gatewayCheck: GatewayCheckService,
     @Inject(JoinReportService) private readonly joinReport: JoinReportService,
     @Inject(NodeDataService) private readonly nodeData: NodeDataService,
-  ) {}
+  ) {
+    this.nodes = new NodeLookup(db, diagnostics, this.log);
+  }
 
   async onModuleInit(): Promise<void> {
     this.client = mqtt.connect(env.MQTT_URL, {
@@ -231,7 +220,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     }
 
     if (decoded.kind === 'gw/diag' || decoded.kind === 'dev/diag') {
-      await this.onDiag(parsed, topic, payload.length, gatewayId, decoded);
+      await this.nodes.diag(parsed, topic, payload.length, gatewayId, decoded);
       return;
     }
 
@@ -242,7 +231,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
         return;
       }
       const out = await this.joinReport.onNode(gatewayId, parsed.gatewayCode, v.data);
-      if (out.changed) this.deviceByEui.delete(v.data.eui64Hex);
+      if (out.changed) this.nodes.forget(v.data.eui64Hex);
       return;
     }
 
@@ -261,7 +250,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     if ((decoded.kind === 'dev/sensor' || decoded.kind === 'dev/node-event') && parsed.eui64Hex) {
-      const device = await this.joinedDevice(parsed, topic, payload.length);
+      const device = await this.nodes.joined(parsed, topic, payload.length);
       if (!device) return;
       if (decoded.kind === 'dev/sensor') {
         await this.nodeData.onSensor(device.id, gatewayId, decoded.data);
@@ -273,48 +262,6 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
           decoded.data,
         );
       }
-    }
-  }
-
-  /** The node's device, or null — shed and noted (at most once a minute per node). */
-  private async joinedDevice(
-    parsed: ParsedTopic,
-    topic: string,
-    bytes: number,
-  ): Promise<DeviceCacheEntry | null> {
-    const eui64Hex = parsed.eui64Hex ?? '';
-    const device = await this.deviceByEuiHex(eui64Hex);
-    if (device) this.diagnostics.seenNode(device.id, parsed.gatewayCode, eui64Hex);
-    if (!device && this.dropped.shouldLog(eui64Hex)) {
-      // Shed: the gateway's report of the join makes the device (3.4b).
-      this.log.log(
-        `drop: gateway ${parsed.gatewayCode}, node ${describeEui(eui64Hex)} has no joined ` +
-          `device — ${topic}, ${bytes} B (next note for it in 60 s)`,
-      );
-    }
-    return device;
-  }
-
-  /** A Report of a diagnostics round (plan 6.3b): live only, nothing stored. */
-  private async onDiag(
-    parsed: ParsedTopic,
-    topic: string,
-    bytes: number,
-    gatewayId: string,
-    decoded: Extract<DecodedUplink, { kind: 'gw/diag' | 'dev/diag' }>,
-  ): Promise<void> {
-    const v = DiagUplink.safeParse(decodedToRaw(decoded));
-    if (!v.success) {
-      this.log.warn(`invalid diagnostics section: ${v.error.message}`);
-      return;
-    }
-    const gw = { id: gatewayId, code: parsed.gatewayCode };
-    if (decoded.kind === 'dev/diag') {
-      const device = await this.joinedDevice(parsed, topic, bytes);
-      if (!device) return;
-      this.diagnostics.report(v.data, gw, { id: device.id, eui64Hex: parsed.eui64Hex ?? '' });
-    } else {
-      this.diagnostics.report(v.data, gw, null);
     }
   }
 
@@ -330,65 +277,13 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
       this.log.warn(`invalid dev/status payload: ${v.error.message}`);
       return;
     }
-    const device = await this.joinedDevice(parsed, topic, bytes);
+    const device = await this.nodes.joined(parsed, topic, bytes);
     if (!device) return;
-
-    const [updated] = await this.db
-      .update(devices)
-      .set({
-        battery: v.data.battery,
-        signal: v.data.signal,
-        firmware: v.data.firmware,
-        // lastSeenAt = cloud time (presence); reportedAt = the node's `ts`.
-        lastSeenAt: new Date(),
-        reportedAt: v.data.ts,
-        txPowerToParentDbm: v.data.txPowerToParentDbm,
-        parentPathLossDb: v.data.parentPathLossDb,
-        ackBroadcastTxPowerDbm: v.data.ackBroadcastTxPowerDbm,
-        updatedAt: new Date(),
-      })
-      .where(eq(devices.id, device.id))
-      .returning();
-    if (updated) this.realtime.publishDeviceUpdate(updated as unknown as Device);
-
-    const mesh = meshFromContext(decoded.data.gatewayContext);
-    await this.db
-      .insert(deviceTelemetry)
-      .values({
-        deviceId: device.id,
-        gatewayId,
-        battery: v.data.battery,
-        signal: v.data.signal,
-        // Not reported: the device's last known firmware (the update above
-        // leaves an undefined field as it is).
-        firmware: v.data.firmware ?? updated?.firmware ?? '0.0.0',
-        meshDepth: v.data.meshDepth ?? null,
-        txPowerToParentDbm: v.data.txPowerToParentDbm,
-        parentPathLossDb: v.data.parentPathLossDb,
-        ackBroadcastTxPowerDbm: v.data.ackBroadcastTxPowerDbm,
-        ...mesh,
-        ts: v.data.ts,
-      })
-      .catch((err) => this.log.warn(`telemetry insert failed: ${(err as Error).message}`));
-  }
-
-  /** The live `devices` row behind an identity EUI, via the registry; null = shed. */
-  private async deviceByEuiHex(eui64Hex: string): Promise<DeviceCacheEntry | null> {
-    const cached = this.deviceByEui.get(eui64Hex);
-    if (cached) return cached;
-    const [row] = await this.db
-      .select({ id: devices.id, code: devices.code })
-      .from(nodeRegistry)
-      .innerJoin(devices, and(eq(devices.code, registryDeviceCode), isNull(devices.releasedAt)))
-      .where(eq(nodeRegistry.eui64, Buffer.from(eui64Hex, 'hex')))
-      .limit(1);
-    if (!row) return null; // the caller notes it (DropLog)
-    this.deviceByEui.set(eui64Hex, row);
-    return row;
+    await this.nodeData.onStatus(device.id, gatewayId, v.data, decoded.data.gatewayContext);
   }
 
   /** Drop a node from the EUI cache, e.g. after its release. */
   forgetDevice(eui64Hex: string): void {
-    this.deviceByEui.delete(eui64Hex);
+    this.nodes.forget(eui64Hex);
   }
 }

@@ -10,16 +10,23 @@ import {
   GatewayCounters,
   GatewayRadio,
 } from '../../components/gateway/GatewayRadio.js';
+import { JoinPanel } from '../../components/join/JoinPanel.js';
+import { OpenJoiningButton } from '../../components/join/OpenJoiningButton.js';
 import { LiveMark, WhenLive } from '../../components/ui/Live.js';
 import { Card, Empty, Fact, Facts, Hint, Kpi, Page } from '../../components/ui/Page.js';
+import { useDevices } from '../../hooks/api/devices.js';
 import { useDiagnostics } from '../../hooks/api/diagnostics.js';
-import { useDeleteGateway, useGateway, useGatewayAudit } from '../../hooks/api/gateways.js';
-import { useOpenJoining } from '../../hooks/api/joining.js';
+import {
+  useDeleteGateway,
+  useGateway,
+  useGatewayAudit,
+  useGateways,
+} from '../../hooks/api/gateways.js';
 import { useAirtimePolicies, useNetwork, useNetworkSettings } from '../../hooks/api/network.js';
 import { useRegisteredNodes } from '../../hooks/api/registered-nodes.js';
 import { hostLive, num, radioLive, sec } from '../../lib/diag.js';
 import { dur, fmtDate, fmtDateTime, frames, groupHex } from '../../lib/format.js';
-import { gatewayOnline } from '../../lib/nodes.js';
+import { gatewayOnline, nodesThrough, nodeViews } from '../../lib/nodes.js';
 
 /** One gateway: always what the cloud knows, live its radio and host (plan 6.3d). */
 export function GatewayPage({ gatewayId }: { gatewayId: string }) {
@@ -31,8 +38,8 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
   );
   const audit = useGatewayAudit(gatewayId).data ?? [];
   const diag = useDiagnostics().data;
-  const reg = useRegisteredNodes().data ?? [];
-  const open = useOpenJoining(gatewayId);
+  const nodes = nodeViews(useDevices().data, useRegisteredNodes().data);
+  const gateways = useGateways().data ?? [];
   const del = useDeleteGateway();
   const confirm = useConfirm();
   const nav = useNavigate();
@@ -47,7 +54,7 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
   const mac = sec(radio, 'mac');
   const conf = settings?.gateways.find((x) => x.code === g.code);
   const online = gatewayOnline(g);
-  const joined = reg.filter((r) => r.admittedBy === g.code && r.claimState === 'committed').length;
+  const through = nodesThrough(nodes, gateways).get(g.id) ?? 0;
   const remove = async () => {
     if (
       await confirm({
@@ -76,14 +83,7 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
       actions={
         <>
           <LiveMark />
-          <button
-            type="button"
-            className="btn"
-            disabled={open.isPending}
-            onClick={() => open.mutate({ seconds: 120 })}
-          >
-            Open joining here
-          </button>
+          <OpenJoiningButton gatewayId={g.id} />
           <button type="button" className="btn danger" onClick={() => void remove()}>
             Remove
           </button>
@@ -92,10 +92,10 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
     >
       <section className="grid-kpi">
         <Kpi
-          label="Nodes joined through it"
-          value={mac ? (num(mac, 'children') ?? '—') : joined}
+          label="Nodes through it"
+          value={mac ? (num(mac, 'children') ?? '—') : through}
           unit={num(mac, 'childrenMax') ? `of ${num(mac, 'childrenMax')}` : undefined}
-          hint={mac ? 'Its children now, live' : 'From the join reports'}
+          hint={mac ? 'Its children now, live' : 'Their data comes through it'}
         />
         <Kpi
           label="Channel"
@@ -107,16 +107,9 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
           value={dur(g.uptimeSec)}
           hint={`Last status ${fmtDateTime(g.lastSeenAt)}`}
         />
-        <Kpi
-          label="Joining"
-          value={(g.joiningLeftSec ?? 0) === 0 ? 'closed' : 'open'}
-          hint={
-            (g.joiningLeftSec ?? 0) > 0
-              ? `${dur(g.joiningLeftSec)} left`
-              : 'Its button BUT1 opens it'
-          }
-        />
       </section>
+
+      <JoinPanel gatewayId={g.id} />
 
       <div className="row">
         <Card title="Certificate and cloud" hint="How this cloud knows it is this gateway.">

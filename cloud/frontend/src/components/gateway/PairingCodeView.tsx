@@ -3,7 +3,8 @@
 
 import type { Gateway, PairingCode } from '@opennrplus/shared';
 import { Link } from '@tanstack/react-router';
-import { clock, gatewayLabel } from '../../lib/gateway-adding.js';
+import { clock } from '../../lib/format.js';
+import { gatewayLabel } from '../../lib/gateway-adding.js';
 import { Hint, Status } from '../ui/Page.js';
 
 /** A pairing code as the operator reads it off: the code, the address, the time left. */

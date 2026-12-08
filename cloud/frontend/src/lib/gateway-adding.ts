@@ -57,8 +57,3 @@ export function addedSince(before: Map<string, string>, gateways: Gateway[]): Ga
 export function shownAddress(ip: string | null): string {
   return ip ? ip.replace(/^::ffff:/i, '') : 'not known';
 }
-
-/** Seconds as a countdown: 872 → "14:32". */
-export function clock(s: number): string {
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}

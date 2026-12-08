@@ -597,6 +597,31 @@ their base for tests and own products; the old one was not friendly to use.
   - 6.3e :: Network: Overview, Mesh, Traffic, Airtime, Settings, Security.
   - 6.3f :: Home and Problems.
 
+*** 6.3g Adding nodes that works when it is opened
+Seen 2026-12-08: "Open joining" in the web showed almost nothing, and no
+node came, because a node without a network searched only after its button
+was pressed; a DK that joined showed as silent (it sent nothing), and the
+nodes' gateway as empty after their gateway was added again.
+
+- Done when :: opening joining in the web shows its state at once, the
+  nodes that ask appear while it is open, and a new node comes without its
+  button being pressed.
+- Decided (2026-12-08) ::
+  - A node without a network looks for one by itself: at start, then again
+    after pauses up to a board's maximum (DK 30 s, Thingy 10 min); its
+    button looks at once.
+  - Every joined node reports every report interval, the DK its uptime.
+  - One joining panel on the gateway's page and on Add nodes: its state
+    with the time left, the nodes that ask, the ones turned away.
+  - A node's gateway is the one its last report came by.
+  - What the backend sends a node is taken on every member, so a DK has
+    diagnostics too.
+- Result :: 2026-12-08, bench: joining opened in the web, two DKs asked by
+  themselves and were approved there; all five nodes report and deliver
+  diagnostics.
+- Open :: a node's firmware version does not reach the cloud (shown as
+  0.0.0).
+
 ** 7 Software update
 Added 2026-12-02, in three tasks. Design in =doc/architecture.org=: O1 (commit
 without a time), R2 (one window for all children, given by unicast), M1 (each
@@ -697,6 +722,19 @@ How host and radio are fed in a gateway (from 1.1 and 2.1).
 - Steps :: the ESP32-POE2's converter delivers up to 25 W: measure both
   boards with the Joulescope, then put the DK on that rail, on its own
   supply, or on a PoE splitter that feeds both.
+
+*** 8.7 A node without a network: what looking costs
+A node without a network looks for one by itself (6.3g): a join of 180 s,
+then pauses doubling from 30 s to the board's maximum.
+
+- Done when :: a Thingy without a network costs what a low-power node can
+  carry, measured.
+- Open ::
+  - Estimate for a Thingy with no network for a day: about 114 searches of
+    180 s, 24 % receiving at about 47 mA: about 305 mAh a day (12.7 mA).
+  - A repeated search of one pass over the channels (about 30 s; needs the
+    stack to take a search length per join) brings it to about 4 mA.
+  - Whether a Thingy stops looking after some hours without a network.
 
 ** 9 Simulator
 A simulated network to try in the browser: for developers who want to see a

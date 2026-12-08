@@ -1,13 +1,8 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import {
-  gatewayName,
-  gatewayOnline,
-  nodeReporting,
-  nodeViews,
-  reportIntervalS,
-} from '../lib/nodes.js';
+import { nodeLiveness } from '../lib/liveness.js';
+import { gatewayName, gatewayOnline, nodeViews, reportIntervalS } from '../lib/nodes.js';
 import { useLatestReadings } from './api/device-data.js';
 import { useDevices } from './api/devices.js';
 import { useGateways } from './api/gateways.js';
@@ -55,12 +50,15 @@ export function useProblems(): Problem[] {
     });
   }
   for (const n of nodeViews(devices, reg)) {
-    if (!nodeReporting(n.device, iv)) {
+    // One that joined waits for two intervals before it counts as silent.
+    if (nodeLiveness(n, iv) === 'silent') {
       out.push({
         id: `silent-${n.device.id}`,
         tone: 'err',
         title: `${n.name} is silent`,
-        detail: `No reading for three of its intervals (${iv} s each).`,
+        detail: n.device.lastSeenAt
+          ? `No reading for three of its intervals (${iv} s each).`
+          : `Nothing heard since it joined, more than two of its intervals ago (${iv} s each).`,
         check: 'Its battery and whether it is in range; its LED blinks blue while it searches.',
         to: '/nodes/$nodeId',
         params: { nodeId: n.device.id },

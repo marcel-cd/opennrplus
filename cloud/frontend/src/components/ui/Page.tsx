@@ -38,6 +38,7 @@ export function Page({
 }
 
 export function Card({
+  id,
   title,
   hint,
   aside,
@@ -46,6 +47,8 @@ export function Card({
   flush,
   children,
 }: {
+  /** To scroll to it. */
+  id?: string;
   title?: ReactNode;
   hint?: ReactNode;
   aside?: ReactNode;
@@ -66,7 +69,7 @@ export function Card({
   );
   const cls = `card${flush ? '' : ' pad'}${live ? ' live' : ''}${muted ? ' muted' : ''}`;
   return (
-    <section className={cls}>
+    <section id={id} className={cls}>
       {head}
       {children}
     </section>

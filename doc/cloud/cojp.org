@@ -44,9 +44,14 @@ with another key, an approval no longer holds. A committed or blocked row
 stays.
 
 The UI lists every row under “Registered nodes” (=GET /api/registered-nodes=,
-with the key fingerprint), the =pending_admin= and =blocked= ones under
-“Pending joins” with the key's fingerprint to compare with the node's label
-(=GET /api/pending-claims=, =POST /api/devices/<eui64>/approve | reject=).
+with the key fingerprint). Its joining panel, on a gateway's page and on Add
+nodes, shows whether joining is open (the gateways' status, with the time
+left), the nodes that ask (=GET /api/pending-claims=: the =pending_admin=
+ones with the key's fingerprint, hardware model and the gateway they ask at;
+=POST /api/devices/<eui64>/approve | reject=), the joins of the last hour and
+the attempts the gateways refused, with the reason (from =join_log=). A new
+pending node, an admission or a removal is pushed to the page
+(=cache:invalidate= of =pending-claims=).
 “Delete device” releases the node: back to =unclaimed=, its Long RD ID
 retired, its join record deleted, the roster without it to every gateway; it
 keeps the network keys until they change (K2, plan 5.5).
@@ -63,7 +68,9 @@ stale one in the registry. Each log entry is kept once per gateway and =seq=
 in =join_log=, listed by =GET /api/join-log= (the UI's “Join log”). A node's
 commands and diagnostics go out through the gateway its last report came by
 (=devices.served_by_gateway_id=); before its first one, through the gateway
-that admitted it.
+that admitted it. The UI shows that gateway as the node's (=Device.servedByGatewayId=,
+=GET /api/devices=). A node not heard since its join shows “joined, no report
+yet” for two report intervals, then “silent”.
 
 ** Join records (plan 2.9)
 A gateway's join server sends a member changes and new keys protected with

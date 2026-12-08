@@ -5,7 +5,8 @@ Status: built 2026-12-01, bench passed 2026-12-02 (plan 01, 5.3 / 5.4, with
 measures, what it sends, what the LED shows. Code:
 =firmware/node/app/src/modules/sensor_app/= and =modules/led/=;
 =CONFIG_ONRP_NODE_SENSOR_APP= (default on for the Thingy, off on the DK and in
-the measurement builds).
+the measurement builds). The report itself is every member's
+(=modules/report/=): the sensor app adds its readings to it.
 
 ** What it sends
 While the node is a member of a network (=join=), on the application endpoint
@@ -52,6 +53,13 @@ restarted — “2 kept from before”; it sent them again after 30 s, 60 s and 
 s, and once the gateway was back both were confirmed. The database has each
 once; the node had sent each five times. After a restart the node cannot say
 how old an event is: the backend's time for it is then its arrival.
+
+*Every member reports in* (=modules/report/=, with or without the sensor
+app): the report's timing above and its encoding are the node's; the sensor
+app reads its sensors on its own thread when a report is due and adds the
+values and the outbox's counts. A node without the sensor app (the DK) sends
+the same =OnrpSensorReport= with =uptime_s= only — nothing it cannot measure;
+the cloud stores NULL for the rest and the node counts as heard.
 
 The *report interval* comes from the Join Response (key 14, C1): the network's
 =report_interval_s= (cloud: =network.report_interval_s=, default 60 s; to the
@@ -101,17 +109,23 @@ First match wins:
 - else :: the operator's colour, off by default
 
 The link states come from the MAC's PT as =APP_EVENT_LINK_SEARCH=, =LINK_UP=,
-=LINK_OFF= (=node_mac.c=, not while a pledge); the sensor app sends an owed
-report on =LINK_UP=.
+=LINK_OFF= (=node_mac.c=, not while a pledge); an owed report goes on
+=LINK_UP= (=report.c=).
 
-The button: not a member — a press starts a join (the join intent, J2); a
-member — a short press is an event, held 3 s it starts a join.
+A node without the sensor app has one plain LED (=led_gpio.c=, alias =led0=:
+the DK's LED 1): blinking 0.5 s while a join runs or a member searches its
+network, on while the link is up, else off.
+
+The button: not a member — a press starts a join at once (a node without a
+network also looks for one by itself, =doc/node/join.org=); a member — a
+short press is an event, held 3 s it starts a join.
 
 ** Threads
-The app has its own thread (2 KB, priority 10) and a queue: the report timer,
-the button, motion and downlinks arrive there, so the BME688's measurement
-never runs on the MAC's or the PHY's thread. The accelerometer's interrupt
-runs on the system work queue (=ADXL367_TRIGGER_GLOBAL_THREAD=).
+The app has its own thread (2 KB, priority 10) and a queue: a report due
+(=report.c=, from the system work queue), the button, motion and downlinks
+arrive there, so the BME688's measurement never runs on the MAC's or the
+PHY's thread. The accelerometer's interrupt runs on the system work queue
+(=ADXL367_TRIGGER_GLOBAL_THREAD=).
 
 ** Bench 2026-12-02
 One hop, Thingy:91 X ↔ gateway GW-01, report interval 60 s:

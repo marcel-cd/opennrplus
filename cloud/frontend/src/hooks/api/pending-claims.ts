@@ -9,12 +9,13 @@ import { api } from '../../lib/api.js';
 // changes state (useRealtimeInvalidate in the admin layout).
 export const pendingClaimsKey = ['pending-claims'] as const;
 
-export function usePendingClaims() {
+/** `fast`: while joining is open, so a node that asks shows within seconds without the socket. */
+export function usePendingClaims(fast = false) {
   return useQuery({
     queryKey: [...pendingClaimsKey],
     queryFn: () => api.get<PendingClaim[]>('/pending-claims'),
     // Fallback while the socket is down; nodes re-poll every 30 s anyway.
-    refetchInterval: 30_000,
+    refetchInterval: fast ? 3_000 : 30_000,
   });
 }
 

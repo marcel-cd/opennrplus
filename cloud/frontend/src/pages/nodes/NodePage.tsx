@@ -6,6 +6,7 @@ import { LineChart } from '../../components/charts/LineChart.js';
 import { NodeActions } from '../../components/node/NodeActions.js';
 import { NodeRadioLink, NodeRouting } from '../../components/node/NodeLink.js';
 import { NodeMac, NodeSecurity, NodeTimeSync } from '../../components/node/NodeMac.js';
+import { NodeStatusPill } from '../../components/node/NodeStatus.js';
 import { NodeSystem, NodeTraffic } from '../../components/node/NodeTraffic.js';
 import type { NodeLiveProps } from '../../components/node/types.js';
 import { LiveMark, WhenLive } from '../../components/ui/Live.js';
@@ -18,7 +19,8 @@ import { useNetwork, useNetworkSettings } from '../../hooks/api/network.js';
 import { useRegisteredNodes } from '../../hooks/api/registered-nodes.js';
 import { childOf, nodeLive, radioLive } from '../../lib/diag.js';
 import { ago, fmtDateTime, groupHex, hex32 } from '../../lib/format.js';
-import { JOIN_HOW, nodeReporting, nodeViews, reportIntervalS } from '../../lib/nodes.js';
+import { nodeLiveness } from '../../lib/liveness.js';
+import { JOIN_HOW, nodeViews, reportIntervalS, servingGateway } from '../../lib/nodes.js';
 
 /** One node: what it measures always, how it is connected while diagnostics are on (6.3c). */
 export function NodePage({ nodeId }: { nodeId: string }) {
@@ -38,7 +40,7 @@ export function NodePage({ nodeId }: { nodeId: string }) {
       </Page>
     );
   }
-  const gw = gateways.find((g) => g.code === node.reg?.admittedBy);
+  const gw = servingGateway(node, gateways);
   const p: NodeLiveProps = {
     node,
     live: nodeLive(diag, nodeId),
@@ -48,7 +50,6 @@ export function NodePage({ nodeId }: { nodeId: string }) {
   };
   const last = readings.at(-1);
   const temps = readings.map((r) => r.temperatureC).filter((t): t is number => t != null);
-  const ok = nodeReporting(node.device, iv);
 
   return (
     <Page
@@ -56,8 +57,8 @@ export function NodePage({ nodeId }: { nodeId: string }) {
       back={{ to: '/nodes', label: 'Nodes' }}
       sub={
         <>
-          <span className={`pill ${ok ? 'ok' : 'err'}`}>{ok ? 'Reporting' : 'Silent'}</span>{' '}
-          {node.model} · EUI-64 <span className="mono">{node.eui64 ?? node.device.code}</span>
+          <NodeStatusPill liveness={nodeLiveness(node, iv)} /> {node.model} · EUI-64{' '}
+          <span className="mono">{node.eui64 ?? node.device.code}</span>
           {gw && (
             <>
               {' '}
