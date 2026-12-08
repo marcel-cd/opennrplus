@@ -102,6 +102,11 @@ int mac_status_assoc_format(const struct onrp_mac_status *st, char *buf, size_t 
 	n += mac_fmt(buf, cap, n, "; RA sent %u, LBT busy %u, no response %u, CW %u, MIC errors %u",
 		     (unsigned int)x->ra_tx, (unsigned int)x->ra_busy, (unsigned int)x->ra_noresp,
 		     st->cw, (unsigned int)x->sec_err);
+	/* Plan 4.11: answers that came and were not taken, by why. */
+	n += mac_fmt(buf, cap, n,
+		     "; answers dropped: %u late, %u not waited for, %u from another FT",
+		     (unsigned int)x->resp_late, (unsigned int)x->resp_state,
+		     (unsigned int)x->resp_sender);
 	return (int)n;
 }
 

@@ -79,7 +79,11 @@ ZTEST(my_suite, test_ft_and_pt)
   time. Nothing happens between calls.
 - *Faults:* =onrp_sim_payload_drop(w, node, n)= — the payload of the node's
   next n transmissions fails at every receiver while the header still decodes,
-  so a HARQ answer says NACK (4.2f, =test_data.c=). Not traced. A raw radio
+  so a HARQ answer says NACK (4.2f, =test_data.c=).
+  =onrp_sim_unicast_block(w, tx, rx, on)= — node =rx= no longer receives the
+  PLCF type 2 packets of node =tx= (its unicasts: association answers, data,
+  HARQ feedback) while its beacons still arrive; =on= false, again
+  (=test_mesh_noresp.c=). Neither is traced. A raw radio
   can play a sniffer (semi-continuous RX with the receiver filter of the node
   it listens for: HARQ packets are not received in continuous RX) or a rogue
   that replays captured PDUs (=test_link_hpc.c=).

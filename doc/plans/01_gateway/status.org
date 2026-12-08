@@ -55,7 +55,7 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 - [X] 4.9a Joining announced in the stack
 - [X] 4.9b Joining opened at the gateway
 - [X] 4.10 One settings file: what a running network cannot change
-- [ ] 4.11 A node that becomes a router can stay without a link
+- [X] 4.11 A node that becomes a router can stay without a link
 
 ** 5 Demo node: Thingy:91 X
 - [X] 5.1 Identity and lab registration

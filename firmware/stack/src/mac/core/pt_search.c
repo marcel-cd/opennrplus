@@ -46,7 +46,13 @@ static void search_part(struct onrp_mac *mac, uint64_t now)
 		pt->asked = a != t || mac_pt_ask_lead(mac) == 0U;
 		t = a;
 	}
-	mac_pt_rx_open(mac, t, (uint32_t)(e - t));
+
+	int err = mac_pt_rx_open(mac, t, (uint32_t)(e - t));
+
+	if (err != 0) {
+		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: search window refused (%d), again in 1 s", err);
+		pt->t_cb = mac_now(mac) + RETRY_TICKS;
+	}
 }
 
 static void search_listen(struct onrp_mac *mac, uint64_t now)
@@ -79,6 +85,10 @@ static void search_at(struct onrp_mac *mac, uint64_t now, uint64_t at)
 {
 	mac_pt_look_stop(mac); /* a move that failed ends here too (4.5c-2) */
 	mac_pt_assoc_lost(mac);
+	/* dectRachResourceFailure was about the resources of the FT it leaves
+	 * (5.3.3): left running, it expired at the first tick after the next
+	 * sync — before that FT's RACH IE — and started a search again. */
+	mac->pt.ra.fail_running = false;
 	mac->par.mcs = mac->env->fixed.mcs; /* until it hears its FT (4.10) */
 	mac->state = ONRP_MAC_STATE_SEARCH;
 	mac->pt.ch_ix = 0;

@@ -4,13 +4,18 @@
 import type { DiagLive, Gateway, NetworkConfigView } from '@opennrplus/shared';
 import type { Section } from '../../lib/diag.js';
 import type { NodeView } from '../../lib/nodes.js';
+import type { Uplink } from '../../lib/uplink.js';
 
 /** What a node's live cards read: its round, the radio's view of it. */
 export interface NodeLiveProps {
   node: NodeView;
   live: DiagLive | undefined;
-  /** The gateway radio's `child` section of this node. */
+  /** Its parent's `child` section of this node (lib/uplink.ts). */
   child: Section | undefined;
+  /** The gateway its data comes through. */
   gateway: Gateway | undefined;
   net: NetworkConfigView | undefined;
+  /** Its parent and the link to it; its hops to the gateway (live). */
+  up: Uplink;
+  hops: number | null;
 }

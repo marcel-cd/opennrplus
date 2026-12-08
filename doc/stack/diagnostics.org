@@ -47,7 +47,9 @@ the command.
   queue, missed answers, route cost, FTs heard, uptime, battery); =mac= and
   =system= only when they changed; the counters as their rise since the last
   round, each left out when nothing rose. On a node the moving values are in
-  =sync=, not in =mac= and =system=.
+  =sync=, not in =mac= and =system=. A router adds every round one =child=
+  per child of its cell, each in a Report of its own (a Report carries one;
+  at most 150 octets).
 - *Radio*: one section per Report (a link frame each), always full.
 - *Host*: one Report, its =host= section, full.
 
@@ -67,7 +69,9 @@ blocks, 25 s of a battery node's 2.5 s allocations.
   - /Host/: —
   - /From/: =onrp_mac_stats=: TX / RX and errors, late, scans, beacons,
     missed, syncs, lost, random access (sent, LBT busy, no answer),
-    association (requests, accepted, rejected), releases, MIC errors, replays
+    Association Responses dropped (in an older window, not waited for, from
+    another FT), association (requests, accepted, rejected), releases, MIC
+    errors, replays
 - =data= :: - /Node/: yes
   - /Radio/: yes
   - /Host/: —
@@ -94,7 +98,7 @@ blocks, 25 s of a battery node's 2.5 s allocations.
   - /From/: the frame map: beacon area, block pitch and parts, guard, the door
     and what the beacon announced, the response block, the busy subslots of
     the last-minute scan
-- =child= :: - /Node/: —
+- =child= :: - /Node/: a router: one per child of its cell
   - /Radio/: one per child
   - /Host/: —
   - /From/: =onrp_mac_child_info=: IDs, Power Const, FT Mode, policy, link,
@@ -141,9 +145,9 @@ stores what arrives and needs no change for it.
 Live only: nothing is stored (=backend/src/diagnostics/=).
 
 - =DiagLiveStore= keeps each reporter's latest round in memory — a gateway's
-  radio and host, each node: per section its latest values, the radio's
-  =child= sections one per child (a child missing from the last two rounds is
-  gone), the time of the last round, the rounds since on. Turned off, it is
+  radio and host, each node: per section its latest values, the =child=
+  sections of a radio or a router one per child (a child missing from the
+  last two rounds is gone), the time of the last round, the rounds since on. Turned off, it is
   emptied.
 - A node's counters are kept as totals: the cloud adds each rise to the last
   full round's (=DiagTotals=). A round that went missing (its number skipped),

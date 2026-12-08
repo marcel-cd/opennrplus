@@ -6636,6 +6636,15 @@ export namespace onrp {
             /** MacStats replay. */
             replay: number;
 
+            /** MacStats respLate. */
+            respLate: number;
+
+            /** MacStats respState. */
+            respState: number;
+
+            /** MacStats respSender. */
+            respSender: number;
+
             /**
              * Creates a new MacStats instance using the specified properties.
              * @param [properties] Properties to set
@@ -6779,6 +6788,15 @@ export namespace onrp {
 
                 /** MacStats replay */
                 replay?: (number|null);
+
+                /** MacStats respLate */
+                respLate?: (number|null);
+
+                /** MacStats respState */
+                respState?: (number|null);
+
+                /** MacStats respSender */
+                respSender?: (number|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];

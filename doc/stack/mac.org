@@ -642,7 +642,8 @@ network app.
     cycles = 27 µs (estimate). MIC over a 20-octet PDU = 2 blocks: ≈ 25–32 µs
     portable, ≈ 58 µs nrf_oberon
 ** Random access and association (4.2e, as built)
-*PT* (=pt_ra.c=, =pt_ra_plan.c=, =pt_assoc.c=, =pt_resp.c=, =pt_listen.c=):
+*PT* (=pt_ra.c=, =pt_ra_plan.c=, =pt_assoc.c=, =pt_resp.c=, =pt_noresp.c=,
+=pt_listen.c=):
 
 1. Synced, keys there (security mode 1) and association on (=mac pt assoc=,
    the default): it switches to STANDBY_LBT (5.3.1: LBT for random access;
@@ -652,6 +653,9 @@ network app.
    256 × CWmax_sig. Valid for min(2 Cluster Beacon periods, Validity) after
    that beacon (impl. reading of 5.3.3 “a minimum of 2 times ... and the
    received validity”). A new RACH IE stops dectRachResourceFailure (5.3.3).
+   Its door is counted from the frame the beacon starts (6.4.2.3): the frame
+   whose start is nearest the beacon's STF — an STF a few ticks early is not
+   the frame before.
 3. Backoff (5.3.1, 5.3.3): uniform in [0, CW_CURRENT] start positions,
    CW_CURRENT from CW_MIN (not stated, digest 5.3), counted through door
    positions only, from the first position the radio can still reach
@@ -671,7 +675,17 @@ network app.
    doubles (0 → 1) up to CW_MAX, dectRachResourceFailure (10 s) starts if not
    running, a fresh request (next SN / HPC, latest nonce) goes through 3–5.
    Expiry: RACH invalid, association released, FT selection again. Answered →
-   CW = CW_MIN, timer stopped.
+   CW = CW_MIN, timer stopped. A new FT selection stops the timer too (it
+   belongs to the RACH resources of the FT left).
+6. Unanswered (=pt_noresp.c=): the timer never ends requests that hear
+   beacons but no answer — each RACH IE stops it (5.3.3); the standard sets
+   no other bound. After 16 unanswered requests in a row (impl.,
+   =MAC_ASSOC_NORESP_MAX=; with CW doubling 10–15 s at the defaults) the PT
+   gives up and logs it once: a new association as on the timer's expiry
+   (RACH invalid, FT selection again); a change of operating mode is called
+   off — an appointment goes back, the node stops its FT, the node stays a
+   plain PT, and an association that still says FT Mode is released and
+   made anew. The count restarts with an answer or a new association.
 
 *Association Request* (5.8.4, 6.4.2.4; 47 octets = 3 subslots at MCS1, padded
 to their 69-octet transport block): Unicast header (Reset 1, the link's SN),
@@ -707,12 +721,15 @@ own). Child table: Long / Short RD ID, Power Const / FT Mode, airtime policy
 and link, allocation, last seen, RSSI-2 / SNR, link security, link counter,
 the request's (HPC, SN).
 
-*PT on the answer* (=pt_resp.c=): its Access Token must be the request's HPC,
-else discarded and FT selection again (5.8.5; also for a reject, impl.: a
-replayed old reject would otherwise lock it out). Accepted: the allocation is
-taken (first occurrence = the next frame with the SFN value); one it cannot
-use (not DL + UL every n frames) is released. Rejected: no request to that FT
-for rejectTime (5.8.5); cause 2 first draws a new Short RD ID (4.2.3.3).
+*PT on the answer* (=pt_resp.c=): an Association Response in an older response
+window, while no request or mode change waits for one, or from another FT than
+its own is dropped and counted (=resp_late=, =resp_state=, =resp_sender=; =mac
+status=: “answers dropped”). Its Access Token must be the request's HPC, else
+discarded and FT selection again (5.8.5; also for a reject, impl.: a replayed
+old reject would otherwise lock it out). Accepted: the allocation is taken
+(first occurrence = the next frame with the SFN value); one it cannot use (not
+DL + UL every n frames) is released. Rejected: no request to that FT for
+rejectTime (5.8.5); cause 2 first draws a new Short RD ID (4.2.3.3).
 
 *Listening and release* (5.8.6): associated, the PT opens the DL part of its
 listen occurrences (battery: every 4th, 10 s; mains: every one, 1 s) —
@@ -1078,15 +1095,20 @@ construction. As built in 4.5a:
 - *Becoming a router, and back* (4.5b, rule E1; =ft_route.c=, =pt_route.c=).
   The parent's ask is the OpenNR+ route IE in its answers (with the channels
   near it). The node starts its FT; before the scan the FT lays its frames on
-  the parent's grid and reserves the PT's slot (=mac_ft_follow_prepare()=),
-  the scan keeps off the channels the parent named and those the PT heard.
+  the parent's grid and reserves the PT's slot and the parent's Cluster
+  Beacon window (=mac_ft_follow_prepare()=), the scan keeps off the channels
+  the parent named and those the PT heard.
   Once it has a channel the PT re-associates with setup cause “change
   operating mode” (-4 6.4.2.4, by random access, 5.8.4): it follows the
   parent's beacons for a fresh nonce, keeps its slot, link, HARQ and queue
   meanwhile, and takes only the new slot from the answer (an association
   restarted from scratch would drop its queue without telling the data
   service). Its cell starts on the FT Mode association. Back: no child for
-  =mesh.router_idle_s=, the node stops its FT, the same change says PT only. A
+  =mesh.router_idle_s=, the node stops its FT, the same change says PT only.
+  A change refused, or unanswered 16 times in a row (=pt_noresp.c=), is
+  called off: the role goes back, the node a plain PT. A change still
+  waiting goes with a lost association: the next one's request says FT Mode
+  or not by itself. A
   PT that may route listens always only while it does not route and is not
   asked to (=pt_lis.c=): from the ask on, the gaps between its PT's operations
   belong to its FT (T3) — the listening RX is cancelled before the node
@@ -1113,8 +1135,17 @@ construction. As built in 4.5a:
   beacon to the µs; the parent keeps the slot out of every frame the beacon
   touches and the frame before (=mac_ft_router_beacons()=).
 - *A router's channel scan* measures each channel one Cluster Beacon period,
-  in runs of frames its PT does not use, each subslot by its highest RSSI-1
-  (-4 5.1.2 step 3); a gateway's and a re-scan: one frame.
+  each subslot by its highest RSSI-1 (-4 5.1.2 step 3); a gateway's and a
+  re-scan: one frame (=ft_scan.c=, =ft_scan_run.c=). A router's first scan
+  runs on its parent's grid in runs of at most 20 frames (200 ms), only in
+  frames without the PT's slot, the parent's Cluster Beacon window or a PT
+  claim; a frame between runs is not measured (the radio's gap, 1 in 21).
+  Meanwhile a PT without a slot claims its beacon windows and its random
+  access with the answer window as while the cell runs (below), so it hears
+  every beacon and its uplinks are answered through the scan. Before its FT
+  starts, what the PT claims is noted with the FT: the appointment comes in
+  the answer to a random access, its window still open when the scan
+  begins.
 - *Losing the parent* (4.5c, rules L1, H1; =ft_hold.c=, =pt_lost.c=,
   =pt_select.c=): the FT says “no route” (255) while its PT has no parent; a
   PT never takes an FT that says so, nor its own child, nor — during the
@@ -1156,20 +1187,24 @@ construction. As built in 4.5a:
 - *A window the radio did not run says nothing about the parent*
   (=pt_search.c=, =pt_cb.c=, =pt_data.c=): a refused search window is tried
   again after 1 s, not taken as a pass; a refused Cluster Beacon window is not
-  a missed beacon; a DL window refused before its UL went takes the UL back
+  a missed beacon — the next beacon is planned (its time is gone); a DL
+  window refused before its UL went takes the UL back
   (the TB waits for the next occurrence) and is not a missed answer. Counted
   as =windows refused=. With one MAC on a radio nothing refused them; a
   router's first version did, and its PT then dropped its parent and searched
   in a loop.
 - *Claims* (4.5c, rule T3 a; =ft_claim.c=, =pt_claim.c=, =pt_search.c=): while
-  the cell runs and its PT has no parent, or is getting one, every PT
-  operation asks its FT for time (=mac_pt_claim()=). The FT grants the first
+  the cell runs and its PT has no parent, or is getting one — and during the
+  cell's first scan while the PT has no slot — every PT operation asks its
+  FT for time (=mac_pt_claim()=); during the first scan only the scan's
+  frames on the radio are the cell's. The FT grants the first
   stretch of subslots its cell leaves — not its beacon area, a last-minute
   scan's or re-scan's frame, the door and the answer block, a child's block
   (the old one too while it moves), an answer planned, the PT's reservations;
   each a subslot wider either side (windows open early), then the radio's gap
   and the margin. Two claims at a time: a window (a search part, a beacon) and
-  random access. What the FT plans later keeps off them (=mac_ft_resv_hit()=).
+  random access. What the FT plans later keeps off them (=mac_ft_resv_hit()=),
+  a new or moved slot too (=mac_ft_claim_meets()=).
   A channel's search window comes in parts of at least 8 subslots (a beacon
   fits), “route for me” before the first part it fits in; a Cluster Beacon
   window the FT cannot grant is skipped (=claim skip=).

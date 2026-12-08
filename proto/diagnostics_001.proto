@@ -113,6 +113,10 @@ message MacStats {
   uint32 releases  = 18;
   uint32 sec_err   = 19;
   uint32 replay    = 20;
+  // PT: Association Responses received and dropped (plan 4.11), by why:
+  uint32 resp_late   = 21; // after their window
+  uint32 resp_state  = 22; // in it, while it waited for none
+  uint32 resp_sender = 23; // from another FT than its parent
 }
 
 // onrp_mac_data_stats.

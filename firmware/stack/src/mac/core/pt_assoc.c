@@ -17,7 +17,8 @@
  *  Release  ours in the next occurrence of the allocation (4.2f), or
  *           over random access without one; released once the PHY sent
  *           it (5.8.6).
- * The answers: pt_resp.c; listening and the timer: pt_listen.c.
+ * The answers: pt_resp.c; none: pt_noresp.c; listening and the timer:
+ * pt_listen.c.
  */
 
 #include <errno.h>
@@ -165,7 +166,7 @@ void mac_pt_assoc_release(struct onrp_mac *mac, uint64_t now)
 	mac_pt_ra_begin(mac, MAC_RA_RELEASE, now);
 }
 
-static void start_request(struct onrp_mac *mac, uint64_t now)
+void mac_pt_assoc_start(struct onrp_mac *mac, uint64_t now)
 {
 	if (mac_pt_assoc_request(mac) != 0) {
 		return;
@@ -191,6 +192,12 @@ void mac_pt_assoc_drop(struct onrp_mac *mac, uint8_t event, uint8_t cause, bool 
 	};
 
 	as->alloc.valid = false;
+	/* A change of mode belongs to the association: the next one's request
+	 * says what the node is (FT Mode or not, ft_mode_fill()). Kept, it
+	 * left that request without the state that takes its answer — every
+	 * answer dropped, for good (bench, plan 4.11). */
+	as->mode_change = MAC_MODE_NONE;
+	as->noresp = 0;
 	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_NONE);
 	mac_pt_data_end(mac); /* operations, queue; beacons again if synced */
 	if (was) {
@@ -222,7 +229,7 @@ void mac_pt_assoc_synced(struct onrp_mac *mac, uint64_t now)
 	/* 4.5: a fresh beacon in hand — the request that changes the mode. */
 	if (as->state == ONRP_MAC_ASSOC_DONE && as->mode_change == MAC_MODE_WANT && can_start(mac)) {
 		as->mode_change = MAC_MODE_SENT;
-		start_request(mac, now);
+		mac_pt_assoc_start(mac, now);
 		return;
 	}
 	if (as->state != ONRP_MAC_ASSOC_NONE || !can_start(mac)) {
@@ -242,7 +249,7 @@ void mac_pt_assoc_synced(struct onrp_mac *mac, uint64_t now)
 			mac_log(mac, ONRP_MAC_LOG_WRN, "PT: profile standby+lbt refused (%d)", err);
 		}
 	}
-	start_request(mac, now);
+	mac_pt_assoc_start(mac, now);
 }
 
 void mac_pt_assoc_lost(struct onrp_mac *mac)
@@ -267,12 +274,6 @@ void mac_pt_assoc_sent(struct onrp_mac *mac, uint8_t job)
 	mac_pt_assoc_drop(mac, ONRP_MAC_ASSOC_RELEASED, ONRP_MAC_RELEASE_TERMINATION, false);
 }
 
-void mac_pt_assoc_noresp(struct onrp_mac *mac, uint64_t now)
-{
-	/* A fresh request: next SN / HPC, the latest Beacon Nonce. */
-	start_request(mac, now);
-}
-
 void mac_pt_assoc_hold(struct onrp_mac *mac, uint16_t secs, uint64_t now)
 {
 	mac->pt.as.hold_until = now + ONRP_PHY_MS_TO_TICKS((uint64_t)secs * 1000U);
@@ -284,7 +285,7 @@ void mac_pt_assoc_hold_over(struct onrp_mac *mac, uint64_t now)
 {
 	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_NONE);
 	if (mac->state == ONRP_MAC_STATE_SYNCED && can_start(mac)) {
-		start_request(mac, now);
+		mac_pt_assoc_start(mac, now);
 	}
 }
 

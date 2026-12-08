@@ -18722,6 +18722,9 @@ export const onrp = $root.onrp = (() => {
              * @property {number|null} [releases] MacStats releases
              * @property {number|null} [secErr] MacStats secErr
              * @property {number|null} [replay] MacStats replay
+             * @property {number|null} [respLate] MacStats respLate
+             * @property {number|null} [respState] MacStats respState
+             * @property {number|null} [respSender] MacStats respSender
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -18914,6 +18917,30 @@ export const onrp = $root.onrp = (() => {
             MacStats.prototype.replay = 0;
 
             /**
+             * MacStats respLate.
+             * @member {number} respLate
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.respLate = 0;
+
+            /**
+             * MacStats respState.
+             * @member {number} respState
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.respState = 0;
+
+            /**
+             * MacStats respSender.
+             * @member {number} respSender
+             * @memberof onrp.diag.MacStats
+             * @instance
+             */
+            MacStats.prototype.respSender = 0;
+
+            /**
              * Creates a new MacStats instance using the specified properties.
              * @function create
              * @memberof onrp.diag.MacStats
@@ -18985,6 +19012,12 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 19, wireType 0 =*/152).uint32(message.secErr);
                 if (message.replay != null && $Object.hasOwnProperty.call(message, "replay") && message.replay !== 0)
                     writer.uint32(/* id 20, wireType 0 =*/160).uint32(message.replay);
+                if (message.respLate != null && $Object.hasOwnProperty.call(message, "respLate") && message.respLate !== 0)
+                    writer.uint32(/* id 21, wireType 0 =*/168).uint32(message.respLate);
+                if (message.respState != null && $Object.hasOwnProperty.call(message, "respState") && message.respState !== 0)
+                    writer.uint32(/* id 22, wireType 0 =*/176).uint32(message.respState);
+                if (message.respSender != null && $Object.hasOwnProperty.call(message, "respSender") && message.respSender !== 0)
+                    writer.uint32(/* id 23, wireType 0 =*/184).uint32(message.respSender);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -19222,6 +19255,33 @@ export const onrp = $root.onrp = (() => {
                                 delete message.replay;
                             continue;
                         }
+                    case 21: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.respLate = value;
+                            else
+                                delete message.respLate;
+                            continue;
+                        }
+                    case 22: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.respState = value;
+                            else
+                                delete message.respState;
+                            continue;
+                        }
+                    case 23: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.respSender = value;
+                            else
+                                delete message.respSender;
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -19330,6 +19390,15 @@ export const onrp = $root.onrp = (() => {
                 if (message.replay != null && $Object.hasOwnProperty.call(message, "replay"))
                     if (!$util.isInteger(message.replay))
                         return "replay: integer expected";
+                if (message.respLate != null && $Object.hasOwnProperty.call(message, "respLate"))
+                    if (!$util.isInteger(message.respLate))
+                        return "respLate: integer expected";
+                if (message.respState != null && $Object.hasOwnProperty.call(message, "respState"))
+                    if (!$util.isInteger(message.respState))
+                        return "respState: integer expected";
+                if (message.respSender != null && $Object.hasOwnProperty.call(message, "respSender"))
+                    if (!$util.isInteger(message.respSender))
+                        return "respSender: integer expected";
                 return null;
             };
 
@@ -19411,6 +19480,15 @@ export const onrp = $root.onrp = (() => {
                 if (object.replay != null)
                     if ($Number(object.replay) !== 0)
                         message.replay = object.replay >>> 0;
+                if (object.respLate != null)
+                    if ($Number(object.respLate) !== 0)
+                        message.respLate = object.respLate >>> 0;
+                if (object.respState != null)
+                    if ($Number(object.respState) !== 0)
+                        message.respState = object.respState >>> 0;
+                if (object.respSender != null)
+                    if ($Number(object.respSender) !== 0)
+                        message.respSender = object.respSender >>> 0;
                 return message;
             };
 
@@ -19452,6 +19530,9 @@ export const onrp = $root.onrp = (() => {
                     object.releases = 0;
                     object.secErr = 0;
                     object.replay = 0;
+                    object.respLate = 0;
+                    object.respState = 0;
+                    object.respSender = 0;
                 }
                 if (message.tx != null && $Object.hasOwnProperty.call(message, "tx"))
                     object.tx = message.tx;
@@ -19493,6 +19574,12 @@ export const onrp = $root.onrp = (() => {
                     object.secErr = message.secErr;
                 if (message.replay != null && $Object.hasOwnProperty.call(message, "replay"))
                     object.replay = message.replay;
+                if (message.respLate != null && $Object.hasOwnProperty.call(message, "respLate"))
+                    object.respLate = message.respLate;
+                if (message.respState != null && $Object.hasOwnProperty.call(message, "respState"))
+                    object.respState = message.respState;
+                if (message.respSender != null && $Object.hasOwnProperty.call(message, "respSender"))
+                    object.respSender = message.respSender;
                 return object;
             };
 

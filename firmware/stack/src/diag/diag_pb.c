@@ -93,6 +93,9 @@ void onrp_diag_mac_stats(onrp_diag_MacStats *o, const struct onrp_mac_stats *s)
 	o->ra_tx = s->ra_tx;
 	o->ra_busy = s->ra_busy;
 	o->ra_noresp = s->ra_noresp;
+	o->resp_late = s->resp_late;
+	o->resp_state = s->resp_state;
+	o->resp_sender = s->resp_sender;
 	o->assoc_req = s->assoc_req;
 	o->assoc_ok = s->assoc_ok;
 	o->assoc_rej = s->assoc_rej;

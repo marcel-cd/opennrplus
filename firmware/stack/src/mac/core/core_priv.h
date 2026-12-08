@@ -147,7 +147,7 @@ uint64_t mac_ft_frame_time(const struct onrp_mac *mac, uint32_t frame);
 /* First frame starting at or after `t` in which a one-frame measurement
  * touches no own operation: no beacon in it or the next one, no door,
  * no last-minute scan in it or the one before, no child's occurrence, no
- * PT time of a router (ft_work.c). */
+ * PT time of a router — before its cell begins only the last (ft_work.c). */
 uint32_t mac_ft_quiet_frame(const struct onrp_mac *mac, uint64_t t);
 
 /* ---- beacon_rx.c -------------------------------------------------------------- */
@@ -211,8 +211,9 @@ void mac_pt_on_timer(struct onrp_mac *mac);
  * time, with the radio's gap on both sides; false if none is planned. */
 bool mac_pt_cb_window(const struct onrp_mac *mac, uint64_t *lo, uint64_t *hi);
 void mac_pt_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
-/* A continuous RX on the search / FT channel (search, Cluster Beacon). */
-void mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur);
+/* A continuous RX on the search / FT channel (search, Cluster Beacon);
+ * the radio's refusal (the caller decides what comes next). */
+int mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur);
 /* pt_cb.c: plan / open the next Cluster Beacon window, synced (again),
  * a window closed. */
 void mac_pt_cb_plan(struct onrp_mac *mac, uint64_t now);

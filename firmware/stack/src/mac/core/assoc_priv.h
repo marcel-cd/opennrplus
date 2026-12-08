@@ -235,16 +235,16 @@ uint64_t mac_pt_ra_window_open(const struct onrp_mac *mac, uint32_t f, uint64_t 
 uint64_t mac_pt_ra_window_len(const struct onrp_mac *mac);
 /* The CW / response outcome (5.3.4). */
 void mac_pt_ra_answered(struct onrp_mac *mac);
-
 void mac_pt_assoc_tick(struct onrp_mac *mac, uint64_t now);
 /* Synced (again) or a Cluster Beacon tracked: associate if due. */
 void mac_pt_assoc_synced(struct onrp_mac *mac, uint64_t now);
 /* Sync lost: the association goes with it (local release, 5.8.6). */
 void mac_pt_assoc_lost(struct onrp_mac *mac);
-/* Our RA job went out (request: the window is open; release: done) /
- * found no response. */
+/* Our RA job went out (request: window open; release: done) / no answer
+ * (pt_noresp.c: again, or given up); a request. */
 void mac_pt_assoc_sent(struct onrp_mac *mac, uint8_t job);
 void mac_pt_assoc_noresp(struct onrp_mac *mac, uint64_t now);
+void mac_pt_assoc_start(struct onrp_mac *mac, uint64_t now);
 void mac_pt_assoc_state(struct onrp_mac *mac, uint8_t st);
 /* (Re)build the Association Request in ra.pdu: next SN / HPC of the
  * link, the latest Beacon Nonce. */
@@ -257,7 +257,7 @@ void mac_pt_assoc_drop(struct onrp_mac *mac, uint8_t event, uint8_t cause, bool 
 /* No request for `secs` (rejectTime, 5.8.5); and when that is over. */
 void mac_pt_assoc_hold(struct onrp_mac *mac, uint16_t secs, uint64_t now);
 void mac_pt_assoc_hold_over(struct onrp_mac *mac, uint64_t now);
-/* A PDU for us in the RA response window (in_window) or later. */
+/* A PDU for us in the RA response window (in_window) or an older one's. */
 void mac_pt_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, bool in_window);
 /* Re-arm the PT's timer for the earliest of its deadlines. */
 void mac_pt_timer_arm(struct onrp_mac *mac);

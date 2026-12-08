@@ -57,6 +57,14 @@ uint32_t mac_ft_quiet_frame(const struct onrp_mac *mac, uint64_t t)
 	if (mac_ft_frame_time(mac, f) < t) {
 		f++;
 	}
+	/* Before its cell begins (a router's first scan) the frames hold only
+	 * its PT's times, reserved or claimed (T3, plan 4.11). */
+	if (mac->state != ONRP_MAC_STATE_BEACON) {
+		while (mac_ft_resv_frame(mac, f)) {
+			f++;
+		}
+		return f;
+	}
 	/* Nor a child's occurrence in it, nor a whole-frame measurement in the
 	 * frame before (the radio's gap; found with 30 nodes, plan 4.5b: a
 	 * re-scan refused children's windows and met the last-minute scan). */

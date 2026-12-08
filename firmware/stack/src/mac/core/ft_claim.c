@@ -5,9 +5,11 @@
  * MAC core, the FT of a router: time its PT claims (rule T3 a, plan
  * 4.5c). While the cell runs and its PT has no parent — or is getting
  * one — every operation of the PT goes only into time the cell does not
- * use. The FT grants it and keeps what it plans later off it: a claim
- * counts as a reservation (mac_ft_resv_hit(): an answer's block, a
- * last-minute scan, a re-scan, a new slot).
+ * use; so during the cell's first scan, when the PT has no slot (plan
+ * 4.11: then only the scan's frames are the cell's). The FT grants it
+ * and keeps what it plans later off it: a claim counts as a reservation
+ * (mac_ft_resv_hit(): an answer's block, a last-minute scan, a re-scan,
+ * a new slot, the first scan's next run).
  *
  *  - What the cell uses in a frame, in subslots: its beacon area in a
  *    beacon frame; a last-minute scan's whole frame; the door and the
@@ -62,8 +64,15 @@ static uint64_t busy(const struct onrp_mac *mac, uint32_t f)
 {
 	const struct onrp_mac_ft_state *ft = &mac->ft;
 	const struct onrp_mac_fmap_info *fm = &ft->fm;
-	uint64_t m = mac_ft_resv_mask(mac, f);
+	uint64_t m;
 
+	/* Its first scan (plan 4.11): only the measurement's frames with the
+	 * radio — the PT's own times are its reservations, which the scan
+	 * keeps off, and its claims. */
+	if (mac->state != ONRP_MAC_STATE_BEACON) {
+		return f - ft->scan_frame < ft->scan_run ? ~0ULL : 0U;
+	}
+	m = mac_ft_resv_mask(mac, f);
 	if (mac_ft_beacon_in(mac, f)) {
 		m |= bits(0, fm->beacon_len + 1);
 	}
@@ -165,6 +174,47 @@ bool mac_ft_claim(struct onrp_mac *mac, int kind, uint64_t from, uint64_t until,
 		}
 	}
 	return run && until > a && until - a >= min && grant(mac, kind, a, until, t0, t1);
+}
+
+bool mac_ft_claim_meets(const struct onrp_mac *mac, const struct onrp_mac_alloc *a)
+{
+	uint64_t span = mac_alloc_span(&mac->ft.fm, a), now = mac_now(mac);
+	/* The radio's gap, the margin, and a subslot: its windows open early,
+	 * its answers close late (as busy() widens a block). */
+	uint64_t gap = (uint64_t)mac_radio_gap(mac) + mac->env->margin + S;
+	uint64_t lo = SS, hi = 0;
+
+	for (uint32_t i = 0; i < SS; i++) {
+		if ((span >> i & 1U) != 0) {
+			lo = ONRP_MIN(lo, (uint64_t)i);
+			hi = i + 1U;
+		}
+	}
+	for (int k = 0; k < 2 && hi != 0 && a->repeat != 0; k++) {
+		const struct onrp_mac_ft_claim *c = &mac->ft.claim[k];
+
+		if (c->t1 <= now) {
+			continue; /* over */
+		}
+
+		/* Only the slot's own frames: its first one in the claim's reach. */
+		uint32_t f = mac_ft_frame_of(mac, c->t0 > gap ? c->t0 - gap : 0);
+
+		f += (a->first % a->repeat + a->repeat - f % a->repeat) % a->repeat;
+		for (; mac_ft_frame_time(mac, f) < c->t1 + gap; f += a->repeat) {
+			uint64_t b = mac_ft_frame_time(mac, f);
+
+			if (mac_alloc_in(a, f) && b + lo * S < c->t1 + gap && c->t0 < b + hi * S + gap) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+void mac_ft_claim_note(struct onrp_mac *mac, int kind, uint64_t t0, uint64_t t1)
+{
+	mac->ft.claim[kind] = (struct onrp_mac_ft_claim){.t0 = t0, .t1 = t1};
 }
 
 void mac_ft_claim_end(struct onrp_mac *mac, int kind)

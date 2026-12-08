@@ -45,8 +45,10 @@ bool node_mac_pledge(void);
 int node_mac_stop(void);
 bool node_mac_running(void);
 int node_mac_status(struct onrp_mac_status *st);
-/* A router's FT, its cell (plan 4.5g); -ENODEV: it runs none. */
+/* A router's FT, its cell (plan 4.5g), and its i-th child (0, 1, …;
+ * -ENOENT past the last); -ENODEV: it runs none. */
 int node_mac_cell_status(struct onrp_mac_status *st);
+int node_mac_cell_child(unsigned int i, struct onrp_mac_child_info *c);
 
 /* Power Const in the Association Request (6.4.2.4; the gateway's airtime
  * policy sees it, plan 4.7): the `mac power` setting, else the board's

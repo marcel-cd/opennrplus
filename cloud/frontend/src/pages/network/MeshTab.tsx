@@ -1,52 +1,43 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@tanstack/react-router';
-import { MeshKids } from '../../components/network/MeshKids.js';
+import { MeshGraph } from '../../components/mesh/MeshGraph.js';
+import { MeshLegend } from '../../components/mesh/MeshLegend.js';
+import { MeshOffNote } from '../../components/mesh/MeshOffNote.js';
+import { MeshLinksTable } from '../../components/network/MeshLinksTable.js';
 import { LiveOff } from '../../components/ui/Live.js';
 import { Card, Hint } from '../../components/ui/Page.js';
+import { useNetwork, useNetworkSettings } from '../../hooks/api/network.js';
 import { useNetworkModel } from '../../hooks/useNetworkModel.js';
-import { bool, dbm, num, obj, sec, snrDb, ticksUs } from '../../lib/diag.js';
-import { frames } from '../../lib/format.js';
+import { num, sec } from '../../lib/diag.js';
+import { nodeLiveness } from '../../lib/liveness.js';
+import { meshGraph } from '../../lib/mesh-graph.js';
+import { reportIntervalS } from '../../lib/nodes.js';
 
-/** Who talks to whom, and how well (plan 6.3e); the links live. */
+/** Who hangs from whom, and how well (plan 6.3e); the links live. */
 export function MeshTab() {
-  const { on, nodes, gateways } = useNetworkModel();
-  /** Its parent: a gateway's sink or a router; else the gateway that admitted it. */
-  const parentName = (n: (typeof nodes)[number]) => {
-    const g = gateways.find((x) => x.sink != null && x.sink === n.parent)?.gateway;
-    const r = nodes.find((x) => x.longId != null && x.longId === n.parent);
-    const a = g ?? n.gateway;
-    return r ? `${r.name} (router)` : (a?.name ?? a?.code ?? '—');
-  };
+  const model = useNetworkModel();
+  const { on, nodes } = model;
+  const iv = reportIntervalS(useNetwork().data, useNetworkSettings().data);
+  const unplaced = meshGraph(model).unplaced;
   return (
     <>
       <Card
         title="The mesh"
-        hint="Each gateway is the root of its tree; a node hangs from the FT it chose — the gateway or a router, which has its own below it."
+        hint="Each gateway is the root of its tree; a node hangs from the FT it chose — the gateway or a router, which runs a cell of its own. Drag to move, Ctrl + scroll or pinch to zoom; hover or click a card for its facts."
       >
-        {gateways.map((g) => (
-          <div key={g.gateway.id} className="tree">
-            <Link
-              to="/gateways/$gatewayId"
-              params={{ gatewayId: g.gateway.id }}
-              className="box root"
-            >
-              <b>{g.gateway.name ?? g.gateway.code}</b>
-              <Hint>
-                Gateway · the root
-                {on ? ` · channel ${num(sec(g.radio, 'mac'), 'carrier') ?? '—'}` : ''}
-              </Hint>
-              <Hint>{g.nodes.length} node(s) · route cost 0</Hint>
-            </Link>
-            <MeshKids under={g.sink} nodes={nodes} orphans={g.nodes} on={on} />
-          </div>
-        ))}
+        {!on && <MeshOffNote />}
+        <MeshGraph model={model} liveness={(n) => nodeLiveness(n, iv)} />
+        <MeshLegend on={on} />
         {on && (
           <Hint>
-            ↓ the node hears the gateway · ↑ the gateway hears the node · margin: how far the signal
-            is above the noise
+            ↓ the node hears its parent · ↑ its parent hears the node · margin: how far the signal
+            is above the noise; above 10 dB is comfortable at MCS 3. A router reports its cell, not
+            its children: their links show ↓ only.
           </Hint>
+        )}
+        {unplaced.length > 0 && (
+          <Hint>Not drawn, no gateway known: {unplaced.map((n) => n.name).join(', ')}.</Hint>
         )}
       </Card>
       <Card flush title="Every link">
@@ -56,81 +47,10 @@ export function MeshTab() {
           </div>
         ) : (
           <>
-            <div className="table-wrap">
-              <table className="t">
-                <thead>
-                  <tr>
-                    <th>Node</th>
-                    <th>Connected to</th>
-                    <th>Hops</th>
-                    <th>Signal ↓ / ↑</th>
-                    <th>Margin</th>
-                    <th>How it uses the air</th>
-                    <th>Time sync</th>
-                    <th>Clock drift</th>
-                    <th>Last heard by its FT</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {nodes.map((n) => {
-                    const mac = sec(n.live, 'mac');
-                    const sync = sec(n.live, 'sync');
-                    const alloc = obj(mac, 'alloc');
-                    const always = bool(obj(mac, 'link'), 'alwaysListen');
-                    const rep = num(alloc, 'repeat');
-                    const t2 = bool(mac, 't2Only') || bool(mac, 't2Valid');
-                    return (
-                      <tr key={n.device.id}>
-                        <td>
-                          <Link
-                            to="/nodes/$nodeId"
-                            params={{ nodeId: n.device.id }}
-                            style={{ fontWeight: 600 }}
-                          >
-                            {n.name}
-                          </Link>
-                        </td>
-                        <td>{parentName(n)}</td>
-                        <td>{n.hops ?? '—'}</td>
-                        <td className="mono">
-                          {dbm(num(sync, 'rssi_2'))} / {dbm(num(n.child, 'rssi_2'))}
-                        </td>
-                        <td>{snrDb(num(n.child, 'snr'))}</td>
-                        <td>
-                          {always
-                            ? 'random access, always listening'
-                            : rep
-                              ? `own slot every ${frames(rep)}, listens every ${num(alloc, 'listenEvery')}`
-                              : '—'}
-                        </td>
-                        <td>
-                          {t2 ? (
-                            <>
-                              by acknowledgement
-                              <span className="sub">
-                                last {ticksUs(num(sync, 't2Corr'))}, max{' '}
-                                {ticksUs(num(sync, 't2Max'))}
-                              </span>
-                            </>
-                          ) : (
-                            'by beacon'
-                          )}
-                        </td>
-                        <td className="mono">{num(sync, 'driftPpb') ?? '—'} ppb</td>
-                        <td className="hint">
-                          {num(n.child, 'lastSeenMs') == null
-                            ? '—'
-                            : `${((num(n.child, 'lastSeenMs') ?? 0) / 1000).toFixed(0)} s ago`}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <MeshLinksTable nodes={nodes} />
             <div className="foot hint">
               Margin above 10 dB is comfortable at MCS 3. Clock drift: how far the node's crystal
-              runs from the gateway's; the radio corrects it.
+              runs from its parent's; the radio corrects it.
             </div>
           </>
         )}

@@ -60,6 +60,7 @@ struct onrp_mac_pt_assoc {
 	uint16_t told_cell;   /* ... its cell's channel in that request (F1: told again) */
 	bool cb_skip;         /* CB_M 1 granted: no Cluster Beacons while T2 (6.4.3.18) */
 	uint8_t mode_change;  /* enum onrp_mac_mode_change */
+	uint8_t noresp;       /* requests unanswered in a row (since an answer, a new start) */
 	bool appointed;       /* the parent made it a router (route IE, E1) */
 	struct onrp_mac_route_ie avoid; /* ... and the channels near it, for the cell */
 	uint64_t idle_since;  /* a router: its cell without a child since (0: has one) */

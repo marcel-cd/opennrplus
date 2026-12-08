@@ -19,6 +19,8 @@
  *  Release  in a DL listen occurrence: only newer than the response on
  *           the FT's link counter (replay, S1); released, then a pause
  *           of assoc.reject_time_s before associating again (impl.).
+ *  Dropped  a response after its window, while it waits for none, or
+ *           from another FT: counted, each by its why (plan 4.11).
  */
 
 #include <errno.h>
@@ -168,8 +170,18 @@ void mac_pt_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx,
 	struct mac_updu u;
 	int err = mac_updu_open(mac, rx->data, rx->len, &u);
 
+	if (!in_window) {
+		/* An older window's (answered, given up): an answer there is
+		 * counted, nothing taken (plan 4.11). */
+		mac->stats.resp_late += err == 0 && u.has_resp;
+		return;
+	}
 	if (err == -EBADMSG || err == -EACCES) {
 		mac->stats.sec_err++;
+		return;
+	}
+	if (err == 0 && u.has_resp && u.hdr.tx_addr != mac->pt.ft.long_id) {
+		mac->stats.resp_sender++; /* dropped: another FT's (4.11) */
 		return;
 	}
 	if (err || u.hdr.tx_addr != mac->pt.ft.long_id) {
@@ -177,9 +189,17 @@ void mac_pt_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx,
 		return;
 	}
 	mac->stats.rx++;
-	if (u.has_resp && in_window &&
-	    (as->state == ONRP_MAC_ASSOC_WAIT ||
-	     (as->state == ONRP_MAC_ASSOC_DONE && as->mode_change == MAC_MODE_SENT))) {
+
+	bool waits = as->state == ONRP_MAC_ASSOC_WAIT ||
+		     (as->state == ONRP_MAC_ASSOC_DONE && as->mode_change == MAC_MODE_SENT);
+
+	/* Plan 4.11: an answer not taken is counted by why — a streak of "no
+	 * response" with the parent accepting every request was invisible. */
+	if (u.has_resp && !waits) {
+		mac->stats.resp_state++;
+		mac_log(mac, ONRP_MAC_LOG_DBG, "PT: an Association Response while %s: dropped",
+			onrp_mac_assoc_state_str(as->state));
+	} else if (u.has_resp) {
 		/* 5.8.5: our Association Nonce, or it is not our answer. */
 		if (u.secured && (!u.has_token || u.token != mac->pt.ra.req_hpc)) {
 			mac->stats.sec_err++;
@@ -188,6 +208,7 @@ void mac_pt_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx,
 			return;
 		}
 		mac_pt_ra_answered(mac);
+		as->noresp = 0;
 		if (u.resp.accepted) {
 			accepted(mac, &u, rx, now);
 		} else if (as->mode_change != MAC_MODE_NONE) {

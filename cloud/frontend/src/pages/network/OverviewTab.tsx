@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link } from '@tanstack/react-router';
+import { ConnectionTree } from '../../components/network/ConnectionTree.js';
 import { WhenLive } from '../../components/ui/Live.js';
-import { Card, Fact, Facts, Hint, Kpi } from '../../components/ui/Page.js';
+import { Card, Fact, Facts, Kpi } from '../../components/ui/Page.js';
 import { useNetwork, useNetworkSettings } from '../../hooks/api/network.js';
 import { usePendingClaims } from '../../hooks/api/pending-claims.js';
 import { useNetworkModel } from '../../hooks/useNetworkModel.js';
@@ -61,33 +62,7 @@ export function OverviewTab() {
       </section>
       <div className="row">
         <Card title="Who is connected to whom" aside={<Link to="/network/mesh">The mesh</Link>}>
-          {gateways.map((g) => (
-            <div key={g.gateway.id} className="stack" style={{ gap: 4 }}>
-              <span>
-                <Link
-                  to="/gateways/$gatewayId"
-                  params={{ gatewayId: g.gateway.id }}
-                  style={{ fontWeight: 600 }}
-                >
-                  {g.gateway.name ?? g.gateway.code}
-                </Link>{' '}
-                <Hint>· gateway, the root</Hint>
-              </span>
-              {g.nodes.map((n) => (
-                <span key={n.device.id} style={{ paddingLeft: 20 }}>
-                  └{' '}
-                  <Link to="/nodes/$nodeId" params={{ nodeId: n.device.id }}>
-                    {n.name}
-                  </Link>{' '}
-                  <Hint>· {n.model}</Hint>
-                </span>
-              ))}
-            </div>
-          ))}
-          <span className="hint">
-            Nodes that pass on others' messages (routers) show as a level of their own once
-            multi-hop is built.
-          </span>
+          <ConnectionTree model={{ on, nodes, gateways }} />
         </Card>
         <Card title="The radio" hint="What every device of the network uses.">
           <Facts>

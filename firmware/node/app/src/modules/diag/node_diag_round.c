@@ -14,6 +14,9 @@
  *    the rise since the last round sent, left out when none rose.
  *  - Packed: as many sections into one Envelope as fit a short message
  *    (ONRP_NET_SDU_SHORT; plan 4.8: a round stays a few transport blocks).
+ *  - A router: its cell (cell, as mac), then every round one child per
+ *    child of its cell, each in an Envelope of its own (a Report carries
+ *    one), as the gateway radio sends its children.
  * On a node the moving values are in sync, not in mac and system.
  */
 
@@ -59,6 +62,7 @@ static struct {
 } r;
 
 static struct onrp_diag_sec sec[S_N];
+static const struct onrp_diag_sec *child; /* a Report's child section, or NULL */
 static bool on[S_N];
 static onrp_mesh_Envelope env;
 static uint8_t buf[ONRP_NET_SDU_SHORT];
@@ -174,6 +178,7 @@ static void envelope(uint32_t seq, bool full, uint32_t mask)
 	for (unsigned int k = 0; k < S_N; k++) {
 		onrp_diag_sec_set(cb[k], (mask & BIT(k)) != 0U ? &sec[k] : NULL);
 	}
+	onrp_diag_sec_set(&rep->child, child);
 }
 
 static int send(uint32_t seq, bool full, uint32_t mask, int64_t deadline, size_t *octets)
@@ -223,6 +228,27 @@ static int pack(uint32_t seq, bool full, int64_t deadline, unsigned int *msgs, s
 	return err;
 }
 
+/* A router's children, one Envelope each (the stack's child info of its
+ * FT; the cloud shows their link). */
+static int children(uint32_t seq, bool full, int64_t deadline, unsigned int *msgs,
+		    size_t *octets)
+{
+	static struct onrp_mac_child_info ci;
+	static onrp_diag_Child c;
+	const struct onrp_diag_sec cs = {onrp_diag_Child_fields, &c};
+	int err = 0;
+
+	for (unsigned int i = 0; err == 0 && node_mac_cell_child(i, &ci) == 0; i++) {
+		memset(&c, 0, sizeof(c));
+		onrp_diag_child(&c, &ci);
+		child = &cs;
+		err = send(seq, full, 0, deadline, octets);
+		child = NULL;
+		*msgs += err == 0;
+	}
+	return err;
+}
+
 int node_diag_round(uint32_t seq, uint32_t interval_s)
 {
 	static struct onrp_mac_status st;
@@ -239,6 +265,9 @@ int node_diag_round(uint32_t seq, uint32_t interval_s)
 	collect(&st);
 	full = choose(seq);
 	err = pack(seq, full, deadline, &msgs, &octets);
+	if (err == 0 && r.routes) {
+		err = children(seq, full, deadline, &msgs, &octets);
+	}
 	if (err) {
 		r.have_prev = false; /* the next round full */
 		LOG_WRN("diagnostics round %u cut (%d)", seq, err);

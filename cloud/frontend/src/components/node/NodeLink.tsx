@@ -3,15 +3,17 @@
 
 import { dbm, num, sec, snrDb } from '../../lib/diag.js';
 import { hex16, hex32 } from '../../lib/format.js';
+import { gatewayName } from '../../lib/nodes.js';
+import { parentName } from '../../lib/uplink.js';
 import { Card, Fact, Facts, Hint } from '../ui/Page.js';
 import type { NodeLiveProps } from './types.js';
 
 /** Where its messages go (TS 103 636-4 5.1.4, 6.4.3.2). */
-export function NodeRouting({ node, live, gateway, net }: NodeLiveProps) {
+export function NodeRouting({ node, live, net, up, hops }: NodeLiveProps) {
   const mac = sec(live, 'mac');
   const sync = sec(live, 'sync');
   const cost = num(sync, 'routeCost') ?? num(mac, 'routeCost');
-  const parent = gateway ? (gateway.name ?? gateway.code) : 'its FT';
+  const parent = up.router || up.gateway ? parentName(up) : 'its FT';
   return (
     <Card
       title="Routing"
@@ -24,8 +26,15 @@ export function NodeRouting({ node, live, gateway, net }: NodeLiveProps) {
         <span aria-hidden="true">→</span>
         <span className="chip" style={{ borderColor: 'var(--accent)' }}>
           <b>{parent}</b>
+          {up.router && <Hint>router</Hint>}
         </span>
         <span aria-hidden="true">→</span>
+        {up.router && up.gateway && (
+          <>
+            <span className="chip">{gatewayName(up.gateway)}</span>
+            <span aria-hidden="true">→</span>
+          </>
+        )}
         <span className="chip" style={{ borderStyle: 'dashed' }}>
           this cloud
         </span>
@@ -35,7 +44,7 @@ export function NodeRouting({ node, live, gateway, net }: NodeLiveProps) {
           {parent} · Long RD ID <span className="mono">{hex32(num(mac, 'ftLongId'))}</span>, short{' '}
           <span className="mono">{hex16(num(mac, 'ftShortId'))}</span>
         </Fact>
-        <Fact k="Hops to the sink">{cost == null ? '—' : cost + 1}</Fact>
+        <Fact k="Hops to the sink">{hops ?? '—'}</Fact>
         <Fact k="Route cost">
           {cost == null ? (
             '—'
@@ -64,7 +73,7 @@ export function NodeRouting({ node, live, gateway, net }: NodeLiveProps) {
 }
 
 /** The physical connection to its parent. */
-export function NodeRadioLink({ live, child }: NodeLiveProps) {
+export function NodeRadioLink({ live, child, up }: NodeLiveProps) {
   const mac = sec(live, 'mac');
   const sync = sec(live, 'sync');
   return (
@@ -83,7 +92,9 @@ export function NodeRadioLink({ live, child }: NodeLiveProps) {
         </Fact>
         <Fact k="Signal ↑">
           <span className="mono">{dbm(num(child, 'rssi_2'))}</span>{' '}
-          <Hint>· as the gateway hears it</Hint>
+          <Hint>
+            · as its parent hears it{up.router ? '; a router does not report it yet' : ''}
+          </Hint>
         </Fact>
         <Fact k="Margin (SNR)">
           {snrDb(num(child, 'snr'))} <Hint>· comfortable above 10 dB at MCS 3</Hint>

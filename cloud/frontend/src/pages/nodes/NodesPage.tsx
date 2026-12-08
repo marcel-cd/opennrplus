@@ -4,31 +4,28 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { NodeStatus } from '../../components/node/NodeStatus.js';
+import { ParentLink } from '../../components/node/ParentLink.js';
 import { IconPlus } from '../../components/ui/Icons.js';
 import { LiveMark } from '../../components/ui/Live.js';
 import { Card, Empty, Page } from '../../components/ui/Page.js';
 import { useLatestReadings } from '../../hooks/api/device-data.js';
 import { useDevices } from '../../hooks/api/devices.js';
-import { useDiagnostics } from '../../hooks/api/diagnostics.js';
-import { useGateways } from '../../hooks/api/gateways.js';
 import { useNetwork, useNetworkSettings } from '../../hooks/api/network.js';
-import { useRegisteredNodes } from '../../hooks/api/registered-nodes.js';
-import { childOf, dbm, nodeLive, num, radioLive, sec, snrDb, str } from '../../lib/diag.js';
+import { useNetworkModel } from '../../hooks/useNetworkModel.js';
+import { dbm, num, sec, snrDb } from '../../lib/diag.js';
 import { ago, hex16, hex32 } from '../../lib/format.js';
 import { nodeLiveness } from '../../lib/liveness.js';
-import { nodeViews, reportIntervalS, servingGateway } from '../../lib/nodes.js';
+import { reportIntervalS } from '../../lib/nodes.js';
+import { readingText } from '../../lib/readings.js';
 
 /** Every node of the network (plan 6.3c); the live columns while diagnostics are on. */
 export function NodesPage() {
   const devices = useDevices();
-  const reg = useRegisteredNodes().data;
-  const gateways = useGateways().data ?? [];
+  const { on, nodes } = useNetworkModel();
   const latest = useLatestReadings().data ?? [];
-  const diag = useDiagnostics().data;
   const iv = reportIntervalS(useNetwork().data, useNetworkSettings().data);
   const [q, setQ] = useState('');
-  const on = !!diag?.on;
-  const rows = nodeViews(devices.data, reg).filter((n) =>
+  const rows = nodes.filter((n) =>
     `${n.name} ${n.eui64 ?? ''} ${n.reg?.longRdId ?? ''}`.toLowerCase().includes(q.toLowerCase()),
   );
 
@@ -86,12 +83,7 @@ export function NodesPage() {
               <tbody>
                 {rows.map((n) => {
                   const r = latest.find((l) => l.deviceId === n.device.id)?.reading;
-                  const gw = servingGateway(n, gateways);
-                  const live = nodeLive(diag, n.device.id);
-                  const mac = sec(live, 'mac');
-                  const sync = sec(live, 'sync');
-                  const child = gw ? childOf(radioLive(diag, gw.id), n.reg?.longRdId) : undefined;
-                  const cost = num(sync, 'routeCost') ?? num(mac, 'routeCost');
+                  const mac = sec(n.live, 'mac');
                   return (
                     <tr key={n.device.id}>
                       <td>
@@ -110,37 +102,27 @@ export function NodesPage() {
                         <NodeStatus liveness={nodeLiveness(n, iv)} />
                       </td>
                       <td>
-                        {gw ? (
-                          <Link to="/gateways/$gatewayId" params={{ gatewayId: gw.id }}>
-                            {gw.name ?? gw.code}
-                          </Link>
+                        {n.up.gateway || n.up.router ? (
+                          <ParentLink up={n.up} />
                         ) : (
                           (n.reg?.admittedBy ?? '—')
                         )}
+                        {n.up.router && <span className="sub">router</span>}
                       </td>
                       <td className="mono">
                         {hex32(n.reg?.longRdId)}
                         {mac && <span className="sub">short {hex16(num(mac, 'shortId'))}</span>}
                       </td>
-                      <td>
-                        {r ? (
-                          <>
-                            {r.temperatureC?.toFixed(1) ?? '—'} °C ·{' '}
-                            {r.humidityPct?.toFixed(1) ?? '—'} %
-                          </>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{readingText(r)}</td>
                       <td>{r?.batteryMv != null ? `${(r.batteryMv / 1000).toFixed(2)} V` : '—'}</td>
                       {on && (
                         <td className="mono">
-                          {dbm(num(sync, 'rssi_2'))} / {dbm(num(child, 'rssi_2'))}
+                          {dbm(n.up.down)} / {dbm(n.up.up)}
                         </td>
                       )}
-                      {on && <td>{snrDb(num(child, 'snr'))}</td>}
-                      {on && <td>{str(child, 'policy') ?? '—'}</td>}
-                      {on && <td>{cost == null ? '—' : cost + 1}</td>}
+                      {on && <td>{snrDb(n.up.snr)}</td>}
+                      {on && <td>{n.up.policy ?? '—'}</td>}
+                      {on && <td>{n.hops ?? '—'}</td>}
                       <td className="hint">{ago(n.device.lastSeenAt)}</td>
                     </tr>
                   );
@@ -153,7 +135,7 @@ export function NodesPage() {
           Radio address: the Long RD ID the network gave it at joining, and the Short RD ID it
           picked itself (TS 103 636-4 4.2.3).{' '}
           {on
-            ? 'Signal ↓ the node hears its gateway, ↑ the gateway hears the node; margin: how far above the noise.'
+            ? 'Signal ↓ the node hears its parent, ↑ its parent hears the node; margin: how far above the noise. A router reports its cell, not its children: for a node behind a router, ↑, margin and policy stay empty.'
             : 'Signal, margin, policy and hops show while diagnostics are on.'}
         </div>
       </Card>

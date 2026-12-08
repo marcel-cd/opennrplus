@@ -486,7 +486,21 @@ response. After a restart the same change went through (after eight
 
 - Done when :: the cause is found and the change of operating mode
   completes, or gives up and the node associates as before.
-- Open :: also seen at that start: =settings: set-value failure. key:
+- Decided (2026-12-08) ::
+  - A pending change of operating mode goes with a lost association; it
+    had made every later answer be dropped.
+  - A router's first scan keeps off its PT's beacon windows and random
+    access, also when the PT has no slot.
+  - 16 unanswered requests in a row: a mode change is given up (the role
+    goes back), a new association selects an FT again; a beacon's RACH IE
+    does not end that (TS 103 636-4 5.3.3).
+  - Answers dropped are counted (late, not waited for, another FT); a
+    router reports its children in diagnostics.
+- Result :: simulator: a node made a router hears its parent through its
+  scan; the bench's loop and both give-ups are tests. Bench 2026-12-08: a
+  node made a router scanned 20 s without one refused window and took the
+  change; its child followed it, and it reports the child's link.
+- Open :: also seen at a start: =settings: set-value failure. key:
   mac/power error(-2)=.
 
 ** 5 Demo node: Thingy:91 X

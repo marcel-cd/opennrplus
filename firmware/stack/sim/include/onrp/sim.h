@@ -110,6 +110,12 @@ void onrp_sim_interferers_clear(struct onrp_sim *w);
  * response says NACK (TS 103 636-4 5.5.2). Not traced. */
 void onrp_sim_payload_drop(struct onrp_sim *w, int node, uint8_t n);
 
+/* Fault injection (on): node `rx` no longer receives the PLCF type 2
+ * packets of node `tx` — its unicasts: association answers, data, HARQ
+ * feedback — while its beacons (type 1) still arrive; off: again. Not
+ * traced (plan 4.11: answers that never come). */
+void onrp_sim_unicast_block(struct onrp_sim *w, int tx, int rx, bool on);
+
 /* What node `rx` receives from a TX at `tx_power_dbm` by node `tx`,
  * 0.5 dBm steps (without fading). */
 int16_t onrp_sim_rx_power_q1(const struct onrp_sim *w, int tx, int rx, int tx_power_dbm);

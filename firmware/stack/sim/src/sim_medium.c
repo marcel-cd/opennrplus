@@ -108,6 +108,18 @@ void onrp_sim_payload_drop(struct onrp_sim *w, int node, uint8_t n)
 	}
 }
 
+void onrp_sim_unicast_block(struct onrp_sim *w, int tx, int rx, bool on)
+{
+	if (tx < 0 || tx >= w->n_nodes || rx < 0 || rx >= w->n_nodes) {
+		return;
+	}
+	if (on) {
+		w->node[rx].deaf_t2 |= 1ULL << tx;
+	} else {
+		w->node[rx].deaf_t2 &= ~(1ULL << tx);
+	}
+}
+
 const struct sim_tx *sim_medium_get(const struct onrp_sim *w, uint16_t slot, uint32_t id)
 {
 	return (slot < SIM_MAX_TX && id != 0 && w->tx[slot].id == id) ? &w->tx[slot] : NULL;

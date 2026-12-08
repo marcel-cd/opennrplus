@@ -61,8 +61,17 @@ bool mac_ft_resv_frame(const struct onrp_mac *mac, uint32_t f);
 uint32_t mac_ft_follow_pre_lms(const struct onrp_mac *mac);
 bool mac_ft_resv_clash(const struct onrp_mac *mac, const struct onrp_mac_alloc *a);
 
+/* The scan: candidates and choice (ft_scan.c), the measurement
+ * (ft_scan_run.c). Frames per channel: 1, a router's first scan a
+ * Cluster Beacon period. */
 void mac_ft_scan_start(struct onrp_mac *mac, uint64_t now, bool rescan);
 void mac_ft_scan_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
+uint16_t mac_ft_scan_frames(const struct onrp_mac *mac);
+void mac_ft_scan_next(struct onrp_mac *mac, uint64_t now);
+void mac_ft_scan_finish(struct onrp_mac *mac, uint64_t now);
+/* A router's first scan runs on its parent's grid: its PT claims its
+ * time as while the cell runs (rule T3 a, plan 4.11). */
+bool mac_ft_scan_first(const struct onrp_mac *mac);
 
 /* The beacon of `kind` for `frame` into buf, with Beacon Nonce `nonce`.
  * Returns the length or a negative errno. */
@@ -98,6 +107,8 @@ void mac_ft_route_tick(struct onrp_mac *mac, uint64_t now);
 void mac_pt_route_ie(struct onrp_mac *mac, const struct onrp_mac_route_ie *ie);
 void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now);
 void mac_pt_mode_rejected(struct onrp_mac *mac);
+/* Its requests for the change went unanswered (pt_noresp.c, plan 4.11). */
+void mac_pt_mode_give_up(struct onrp_mac *mac, uint64_t now);
 
 /* "Route for me" (4.5b, pt_ask.c). Without a parent: the ask before the
  * search window at t on the current channel; returns when that window
@@ -194,6 +205,10 @@ enum mac_claim { MAC_CLAIM_WIN = 0, MAC_CLAIM_RA = 1 };
 bool mac_ft_claim(struct onrp_mac *mac, int kind, uint64_t from, uint64_t until, uint64_t min,
 		  uint64_t *t0, uint64_t *t1);
 void mac_ft_claim_end(struct onrp_mac *mac, int kind);
+/* A new slot (its phase) meets a claim still to come: not usable (T3 a);
+ * what its PT holds while the FT does not run (plan 4.11). */
+bool mac_ft_claim_meets(const struct onrp_mac *mac, const struct onrp_mac_alloc *a);
+void mac_ft_claim_note(struct onrp_mac *mac, int kind, uint64_t t0, uint64_t t1);
 uint64_t mac_ft_claim_mask(const struct onrp_mac *mac, uint32_t f);
 uint64_t mac_ft_resv_mask(const struct onrp_mac *mac, uint32_t f);
 

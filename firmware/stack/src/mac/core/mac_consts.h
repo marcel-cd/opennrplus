@@ -60,5 +60,10 @@
 #define MAC_SEARCH_EXTRA_FRAMES 2U
 /* PT: a refused RX is tried again after this many frames (1 s). */
 #define MAC_RX_RETRY_FRAMES 100U
+/* PT: Association Requests unanswered in a row before it gives up
+ * (pt_noresp.c; 5.3.3 bounds no such series while RACH IEs come). With
+ * CW doubling from CW_MIN to CW_MAX that is 10-15 s at the defaults; a
+ * busy door alone makes 16 misses in a row unlikely (50 % each: 1.5e-5). */
+#define MAC_ASSOC_NORESP_MAX 16U
 
 #endif /* ONRP_MAC_CONSTS_H_ */

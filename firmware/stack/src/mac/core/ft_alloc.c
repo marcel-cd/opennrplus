@@ -17,7 +17,9 @@
  *     (decision c: skipped only in those frames — with periodic beacons
  *     and doors that is a property of the phase);
  *   - no other child's block meets it in any frame;
- *   - a router's cell: it meets none of its PT's times (rule T3);
+ *   - a router's cell: it meets none of its PT's times (rule T3), nor
+ *     a claim of its PT still to come (T3 a: a look around, a search
+ *     part; found with a hall, plan 4.11);
  *   - a router child's: not in that child's beacon frames nor the frame
  *     before them (T3; from its Association Request, Time to next).
  */
@@ -95,7 +97,7 @@ static bool usable(const struct onrp_mac *mac, const struct onrp_mac_alloc *a, b
 	}
 	if ((mac_alloc_hits_door(&ft->fm, a) &&
 	     mac_alloc_meets(a, ft->door_phase, mac->cfg.rach.every_frames)) ||
-	    mac_ft_resv_clash(mac, a) || door_locked(mac, a)) {
+	    mac_ft_resv_clash(mac, a) || door_locked(mac, a) || mac_ft_claim_meets(mac, a)) {
 		return false;
 	}
 	if (mac_ft_alloc_meets(a, avoid)) {

@@ -4,32 +4,20 @@
 /*
  * MAC core, PT: random access (TS 103 636-4 5.3) for the PDU in ra.pdu.
  *
- *  - Resource: the Random Access Resource IE of the latest Cluster Beacon
- *    (5.3.3): door start / length, Repeat every Repetition frames from
- *    the SFN value, MAX RACH Length, CW_MIN = 8 × CWmin_sig, CW_MAX =
- *    256 × CWmax_sig. Valid (DECT_PROTECTED) for the smaller of two
+ *  - Resource: the latest Cluster Beacon's Random Access Resource IE
+ *    (5.3.3): the door, Repetition, SFN, MAX RACH Length, CW_MIN = 8 ×
+ *    CWmin_sig, CW_MAX = 256 × CWmax_sig; valid for the smaller of two
  *    Cluster Beacon periods and its Validity (impl. reading of 5.3.3).
- *  - Start positions 0, 1, 2 … × (STF + GI) = 5 760 ticks from the door
- *    start (5.3.1, TS 103 636-3 5.1); a 4-subslot door has 10.
- *  - rachBackOff: uniform in [0, CW_CURRENT] start positions, counted
- *    only through door positions (5.3.3); CW_CURRENT starts at CW_MIN
- *    (not stated, digest 5.3). Positions the radio can no longer reach
- *    (lead) are not counted (impl.). Where it ends: if the PDU fits the
- *    rest of the door, LBT for STF + GI before it ("free or possible":
- *    RSSI_THRESHOLD_MAX) and send; else defer to the next occurrence, at
- *    a random start position the PDU fits (impl.: "defer" leaves the
- *    position open). LBT busy: a new backoff from the next position.
- *  - Response window (5.3.4, 6.4.3.4): from subslot n + D + 1 (D: the
- *    FT's RD capability short IE), one frame (format 001 with a MAC PDU
- *    expected). Nothing in it: CW doubles up to CW_MAX,
- *    dectRachResourceFailure (10 s) starts, the PDU goes again. A
- *    response resets CW and stops the timer; a new RACH IE stops it too.
- *    Expired: RACH invalid, association released, FT selection again.
- *  - An attempt whose LBT, TX or window would touch the next Cluster
- *    Beacon window is moved on (impl.).
- *  - Data (4.7, pt_ra_data.c): the same, with the feedback for the FT's
- *    DL TB in the header; its window and its answer go there.
- * Where an attempt goes (door, count, fit, window): pt_ra_plan.c.
+ *  - rachBackOff: uniform in [0, CW_CURRENT] door positions (5.3.3),
+ *    from CW_MIN (not stated, digest 5.3); where exactly: pt_ra_plan.c.
+ *  - Response window (5.3.4, 6.4.3.4): from subslot n + D + 1, one frame.
+ *    Nothing in it: CW doubles up to CW_MAX, dectRachResourceFailure
+ *    (10 s, 7.3) starts if not running, the PDU goes again (a request
+ *    a bounded number of times, pt_noresp.c). A response resets CW and
+ *    stops the timer; so does a RACH IE (5.3.3). Expired: RACH invalid,
+ *    association released, FT selection again.
+ *  - Data (4.7, pt_ra_data.c): the same, the feedback for the FT's DL TB
+ *    in the header; its window and its answer go there.
  */
 
 #include <onrp/mac/core.h>
@@ -74,7 +62,9 @@ void mac_pt_ra_beacon(struct onrp_mac *mac, const struct mac_beacon *b, uint32_t
 	ra->rach = b->rach;
 	ra->rach_frame = frame;
 	ra->rach_sfn = b->cb.sfn;
-	ra->fail_running = false; /* 5.3.3: a RACH IE stops dectRachResourceFailure */
+	/* 5.3.3: a RACH IE stops dectRachResourceFailure — so the timer never
+	 * ends requests that hear beacons but no answer (pt_noresp.c does). */
+	ra->fail_running = false;
 	if (ra->job != MAC_RA_NONE && ra->need_plan) {
 		ra->wake = mac_now(mac);
 	}
@@ -303,6 +293,8 @@ void mac_pt_ra_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 		} else if (evt->type == ONRP_PHY_EVT_OP_DONE) {
 			window_done(mac, evt->time);
 		}
+	} else if (evt->type == ONRP_PHY_EVT_RX) {
+		mac_pt_assoc_on_rx(mac, &evt->rx, false); /* an older window's (4.11) */
 	}
 	mac_pt_timer_arm(mac);
 }

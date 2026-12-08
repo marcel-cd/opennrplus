@@ -24,8 +24,6 @@
 
 #include "data_priv.h"
 
-#define RETRY_TICKS ((uint64_t)MAC_RX_RETRY_FRAMES * ONRP_PHY_FRAME_TICKS)
-
 /* The search's channel; else its FT's at t (rule F1: it may change). */
 static uint16_t rx_carrier(const struct onrp_mac *mac, uint64_t t)
 {
@@ -33,7 +31,7 @@ static uint16_t rx_carrier(const struct onrp_mac *mac, uint64_t t)
 						   : mac_pt_carrier(mac, t);
 }
 
-void mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur)
+int mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur)
 {
 	struct onrp_phy *phy = mac->env->phy;
 
@@ -56,10 +54,7 @@ void mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur)
 	int err = onrp_phy_rx(phy, &rx);
 
 	mac->pt.cb_open = err == 0;
-	if (err) {
-		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: RX refused (%d), retrying in 1 s", err);
-		mac->pt.t_cb = mac_now(mac) + RETRY_TICKS;
-	}
+	return err;
 }
 
 void mac_pt_start(struct onrp_mac *mac, uint64_t now)
@@ -162,8 +157,12 @@ static void on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 		mac_pt_grid_update(mac, &b, rx, &ind.sync);
 		mac_indicate(mac, &ind);
 	}
-	/* RACH IE, Beacon Nonce, HARQ delay for the association (5.3.3). */
-	mac_pt_ra_beacon(mac, &b, mac_pt_frame_of(mac, rx->stf_time));
+	/* RACH IE, Beacon Nonce, HARQ delay for the association (5.3.3). Its
+	 * frame is the one it starts (6.4.2.3): the nearest — an STF a few
+	 * ticks before the grid's frame start counted as the frame before,
+	 * and every request went a frame before the door (simulator, 4.11). */
+	mac_pt_ra_beacon(mac, &b,
+			 mac_pt_frame_of(mac, rx->stf_time + ONRP_PHY_FRAME_TICKS / 2U));
 }
 
 void mac_pt_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)

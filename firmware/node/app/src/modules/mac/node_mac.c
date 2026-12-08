@@ -266,6 +266,20 @@ int node_mac_cell_status(struct onrp_mac_status *st)
 	return err;
 }
 
+int node_mac_cell_child(unsigned int i, struct onrp_mac_child_info *c)
+{
+	struct onrp_mac *m;
+	int err = -ENODEV;
+
+	onrp_node_lock(&node);
+	m = onrp_node_pt(&node) != NULL ? onrp_node_ft(&node) : NULL;
+	if (m != NULL && m->running) {
+		err = onrp_mac_child_get(m, i, c);
+	}
+	onrp_node_unlock(&node);
+	return err;
+}
+
 struct onrp_mac_cfg *node_mac_cfg(void)
 {
 	return &cfg;

@@ -1,38 +1,33 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Link } from '@tanstack/react-router';
 import { LineChart } from '../../components/charts/LineChart.js';
 import { NodeActions } from '../../components/node/NodeActions.js';
 import { NodeRadioLink, NodeRouting } from '../../components/node/NodeLink.js';
 import { NodeMac, NodeSecurity, NodeTimeSync } from '../../components/node/NodeMac.js';
 import { NodeStatusPill } from '../../components/node/NodeStatus.js';
 import { NodeSystem, NodeTraffic } from '../../components/node/NodeTraffic.js';
+import { ParentLink } from '../../components/node/ParentLink.js';
 import type { NodeLiveProps } from '../../components/node/types.js';
 import { LiveMark, WhenLive } from '../../components/ui/Live.js';
 import { Card, Empty, Fact, Facts, Hint, Kpi, Page } from '../../components/ui/Page.js';
 import { useDeviceEvents, useDeviceReadings } from '../../hooks/api/device-data.js';
 import { useDevices } from '../../hooks/api/devices.js';
-import { useDiagnostics } from '../../hooks/api/diagnostics.js';
-import { useGateways } from '../../hooks/api/gateways.js';
 import { useNetwork, useNetworkSettings } from '../../hooks/api/network.js';
-import { useRegisteredNodes } from '../../hooks/api/registered-nodes.js';
-import { childOf, nodeLive, radioLive } from '../../lib/diag.js';
+import { useNetworkModel } from '../../hooks/useNetworkModel.js';
 import { ago, fmtDateTime, groupHex, hex32 } from '../../lib/format.js';
 import { nodeLiveness } from '../../lib/liveness.js';
-import { JOIN_HOW, nodeViews, reportIntervalS, servingGateway } from '../../lib/nodes.js';
+import { JOIN_HOW, reportIntervalS } from '../../lib/nodes.js';
 
 /** One node: what it measures always, how it is connected while diagnostics are on (6.3c). */
 export function NodePage({ nodeId }: { nodeId: string }) {
   const devices = useDevices();
-  const reg = useRegisteredNodes().data;
-  const gateways = useGateways().data ?? [];
+  const { nodes } = useNetworkModel();
   const net = useNetwork().data;
   const iv = reportIntervalS(net, useNetworkSettings().data);
-  const diag = useDiagnostics().data;
   const readings = useDeviceReadings(nodeId).data ?? [];
   const events = useDeviceEvents(nodeId).data ?? [];
-  const node = nodeViews(devices.data, reg).find((n) => n.device.id === nodeId);
+  const node = nodes.find((n) => n.device.id === nodeId);
   if (!node) {
     return (
       <Page title="Node" back={{ to: '/nodes', label: 'Nodes' }}>
@@ -40,13 +35,15 @@ export function NodePage({ nodeId }: { nodeId: string }) {
       </Page>
     );
   }
-  const gw = servingGateway(node, gateways);
+  const up = node.up;
   const p: NodeLiveProps = {
     node,
-    live: nodeLive(diag, nodeId),
-    child: gw ? childOf(radioLive(diag, gw.id), node.reg?.longRdId) : undefined,
-    gateway: gw,
+    live: node.live,
+    child: node.child,
+    gateway: node.gateway,
     net,
+    up,
+    hops: node.hops,
   };
   const last = readings.at(-1);
   const temps = readings.map((r) => r.temperatureC).filter((t): t is number => t != null);
@@ -59,13 +56,11 @@ export function NodePage({ nodeId }: { nodeId: string }) {
         <>
           <NodeStatusPill liveness={nodeLiveness(node, iv)} /> {node.model} · EUI-64{' '}
           <span className="mono">{node.eui64 ?? node.device.code}</span>
-          {gw && (
+          {(up.gateway || up.router) && (
             <>
               {' '}
-              · connected to{' '}
-              <Link to="/gateways/$gatewayId" params={{ gatewayId: gw.id }}>
-                {gw.name ?? gw.code}
-              </Link>
+              · connected to <ParentLink up={up} />
+              {up.router ? ' (router)' : ''}
             </>
           )}{' '}
           · last heard {ago(node.device.lastSeenAt)}
@@ -140,7 +135,13 @@ export function NodePage({ nodeId }: { nodeId: string }) {
                 ? `${JOIN_HOW[node.reg.admittedHow]}, ${fmtDateTime(node.reg.admittedAt)}`
                 : '—'}
             </Fact>
-            <Fact k="Through">{gw ? (gw.name ?? gw.code) : (node.reg?.admittedBy ?? '—')}</Fact>
+            <Fact k="Through">
+              {up.gateway || up.router ? (
+                <ParentLink up={up} onTo />
+              ) : (
+                (node.reg?.admittedBy ?? '—')
+              )}
+            </Fact>
             <Fact k="Long RD ID">
               <span className="mono">{hex32(node.reg?.longRdId)}</span>
             </Fact>

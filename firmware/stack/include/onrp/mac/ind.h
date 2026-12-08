@@ -205,6 +205,10 @@ struct onrp_mac_stats {
 	uint32_t ra_tx;    /* PT: RA transmissions sent */
 	uint32_t ra_busy;  /* PT: LBT found the channel busy (5.3.3) */
 	uint32_t ra_noresp; /* PT: response windows without a response (collision, 5.3.4) */
+	/* PT: Association Responses received and dropped (plan 4.11), by why */
+	uint32_t resp_late;   /* in an older window (answered, given up) */
+	uint32_t resp_state;  /* in it, while it waited for none (no request, no mode change) */
+	uint32_t resp_sender; /* from another FT than the one it follows */
 	uint32_t assoc_req; /* FT: Association Requests received (MIC verified) */
 	uint32_t assoc_ok; /* FT: accepted; PT: associations */
 	uint32_t assoc_rej; /* FT: rejected; PT: rejects received */

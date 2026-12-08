@@ -20,7 +20,7 @@ const SECTIONS: [string, string, string, string, string][] = [
     '✓',
     '✓',
     '',
-    'frames sent and received, errors, beacons, syncs, links lost, random access, associations, wrong MIC, replays',
+    'frames sent and received, errors, beacons, syncs, links lost, random access, answers dropped (late, not waited for, from another FT), associations, wrong MIC, replays',
   ],
   [
     'data',
@@ -47,10 +47,10 @@ const SECTIONS: [string, string, string, string, string][] = [
   ],
   [
     'child',
-    '',
+    'a router: one per child',
     'one per node',
     '',
-    'each node as the gateway sees it: policy, link, slot, last heard, signal, correction',
+    'each node as its parent sees it: policy, link, slot, last heard, signal, correction',
   ],
   [
     'host',

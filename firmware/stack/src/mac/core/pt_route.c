@@ -15,7 +15,9 @@
  *    fresh Beacon Nonce it follows the parent's Cluster Beacons again
  *    meanwhile; it keeps its slot, its link and its queue until the
  *    answer (pt_resp.c: the new slot then, nothing else restarts). Before
- *    its cell's first beacon, so the radio has room (rule T3).
+ *    its cell's first beacon, so the radio has room (rule T3). Refused,
+ *    or never answered (pt_noresp.c): the change is off, the role goes
+ *    back.
  */
 
 #include <onrp/mac/core.h>
@@ -122,16 +124,38 @@ void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now)
 	mac_pt_cb_resume(mac, now); /* a fresh Beacon Nonce, the RACH IE */
 }
 
-void mac_pt_mode_rejected(struct onrp_mac *mac)
+/* The change is off: an appointment goes back, the node stops its FT. */
+static void role_back(struct onrp_mac *mac)
 {
 	struct onrp_mac_pt_assoc *as = &mac->pt.as;
 
 	as->mode_change = MAC_MODE_NONE;
-	mac_log(mac, ONRP_MAC_LOG_WRN, "PT: 0x%08x refused the change",
-		(unsigned int)mac->pt.ft.long_id);
 	if (as->appointed) {
 		as->appointed = false;
 		indicate(mac, false);
+	}
+}
+
+void mac_pt_mode_rejected(struct onrp_mac *mac)
+{
+	mac_log(mac, ONRP_MAC_LOG_WRN, "PT: 0x%08x refused the change",
+		(unsigned int)mac->pt.ft.long_id);
+	role_back(mac);
+}
+
+void mac_pt_mode_give_up(struct onrp_mac *mac, uint64_t now)
+{
+	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+
+	mac_log(mac, ONRP_MAC_LOG_WRN,
+		"PT: 0x%08x answered none of %u requests to change the mode: it stays a plain PT",
+		(unsigned int)mac->pt.ft.long_id, MAC_ASSOC_NORESP_MAX);
+	role_back(mac);
+	/* Plan 4.11 (impl.): its association still says FT Mode (its cell's
+	 * new channel, or the role it gave back): its parent counts it a
+	 * router — left (5.8.6) and made anew, as what it is now. */
+	if (as->state == ONRP_MAC_ASSOC_DONE && as->ft_mode) {
+		mac_pt_assoc_release(mac, now);
 	}
 }
 

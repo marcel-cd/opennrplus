@@ -32,6 +32,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/chan.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_scan.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_scan_run.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_beacon.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_join.c
   ${CMAKE_CURRENT_LIST_DIR}/core/beacon_rx.c
@@ -77,6 +78,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_assoc_pdu.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_alloc.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_ra.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_noresp.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_ra_data.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_lis.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_ra_plan.c

@@ -150,6 +150,9 @@ export function TrafficTab() {
           ['Link lost', 'macStats', 'lost'],
           ['Random access', 'macStats', 'raTx'],
           ['Unanswered', 'macStats', 'raNoresp'],
+          ['Answers late', 'macStats', 'respLate'],
+          ['Answers not waited for', 'macStats', 'respState'],
+          ['Answers from another FT', 'macStats', 'respSender'],
           ['Associations', 'macStats', 'assocOk'],
           ['Refused', 'macStats', 'assocRej'],
         ]}

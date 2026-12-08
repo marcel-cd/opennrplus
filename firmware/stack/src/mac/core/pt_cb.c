@@ -76,7 +76,18 @@ void mac_pt_cb_open(struct onrp_mac *mac)
 		mac_pt_cb_synced(mac, mac_now(mac));
 		return;
 	}
-	mac_pt_rx_open(mac, s, (uint32_t)(e - s));
+
+	int err = mac_pt_rx_open(mac, s, (uint32_t)(e - s));
+
+	if (err != 0) {
+		/* The radio did not run it: not a missed beacon, and its time is
+		 * gone — the next one (retried a second later, the window was
+		 * past and refused again, plan 4.11). */
+		mac->stats.data.win_err++;
+		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: Cluster Beacon window refused (%d)", err);
+		pt->n_next += pt->period;
+		mac_pt_cb_synced(mac, mac_now(mac));
+	}
 }
 
 void mac_pt_cb_resume(struct onrp_mac *mac, uint64_t now)
