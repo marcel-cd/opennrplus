@@ -127,14 +127,25 @@ struct onrp_ota_port {
 	void *ctx;
 };
 
+/* An image's version, as the file's header in clear names it (MCUboot's). */
+struct onrp_ota_version {
+	uint8_t major, minor;
+	uint16_t revision;
+	uint32_t build;
+};
+
 /* The device (5.4): its vendor (a UUID per product) and hardware model;
  * can_route: it keeps a file of another device to pass it on; ep: a
- * vendor EndPoint it recognises (Annex A.2 extension; 0 none). */
+ * vendor EndPoint it recognises (Annex A.2 extension; 0 none); runs (when
+ * has_runs): the version it runs — a file of its model with that version
+ * is not its own to take again, only one to pass on (impl.). */
 struct onrp_ota_cfg {
 	uint8_t vendor[16];
 	uint8_t hw_model;
 	bool can_route;
 	uint16_t ep;
+	bool has_runs;
+	struct onrp_ota_version runs;
 };
 
 /* ---- Internal state (ota_priv.h works on it) -------------------------------------- */

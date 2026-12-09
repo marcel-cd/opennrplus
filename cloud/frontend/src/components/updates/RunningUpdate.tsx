@@ -18,80 +18,92 @@ export function RunningUpdate({ st, file }: { st: UpdateStatus; file: FirmwareIm
   const stop = useStopUpdate();
   const targets = st.nodes.filter((n) => !n.passesOn);
   const updated = targets.filter((n) => n.firmware === file.version).length;
-  const have = targets.filter((n) => n.state === 'has_file' || n.firmware === file.version).length;
-  const missing = targets.filter((n) => n.state !== 'has_file' && n.firmware !== file.version);
-  const failed = targets.filter((n) => n.state === 'failed');
+  // The nodes that do not run it: those the update is for.
+  const todo = targets.filter((n) => n.firmware !== file.version);
+  const have = todo.filter((n) => n.state === 'has_file').length;
+  const missing = todo.filter((n) => n.state !== 'has_file');
+  const failed = todo.filter((n) => n.state === 'failed');
   const gwHas = st.gateways.filter((g) => g.stored && g.imageId === file.imageId).length;
-  const bringing = st.step === 'bringing';
-  const done = st.step === 'installing' && updated === targets.length;
-  const error = install.error ?? stop.error;
+  const bringing = st.step === 'bringing' && todo.length > 0;
+  const done = updated === targets.length;
+  const already = updated > 0 && !done ? ` ${updated} run it already.` : '';
+  // An install refused earlier says nothing once every node runs it.
+  const error = (done ? null : install.error) ?? stop.error;
 
   return (
     <Card
       title={`Update to ${file.version}`}
-      hint={`For the nodes of the model ${modelName(file.hwModel)}: ${targets.length} in the network. Started ${ago(st.since)}.`}
+      hint={`For the nodes of the model ${modelName(file.hwModel)}: ${targets.length} in the network.${already} Started ${ago(st.since)}.`}
     >
-      <ol className="steps" style={{ paddingLeft: 18, display: 'grid', gap: 14 }}>
-        <li>
-          <b>Bring the firmware to every node</b>{' '}
-          {bringing ? (
-            <Status tone={have === targets.length ? 'ok' : 'live'}>
-              {have} of {targets.length} have it
-            </Status>
-          ) : (
-            <Status tone="ok">done</Status>
-          )}
-          <p className="hint">
-            {gwHas
-              ? `${gwHas} of ${st.gateways.length} gateway(s) keep the file and give it to their nodes; routers pass it on to theirs. The nodes keep running their old firmware meanwhile.`
-              : 'The file is on its way to the gateways…'}
-          </p>
-        </li>
-        <li>
-          <b>Install it on all nodes together</b>{' '}
-          {st.step === 'installing' && (
-            <Status tone={done ? 'ok' : 'live'}>
-              {updated} of {targets.length} run {file.version}
-            </Status>
-          )}
-          {bringing && (
-            <>
-              <p className="hint">
-                {missing.length === 0
-                  ? 'Every node has it: they install it and restart. A node that does not come back with it goes back to its old firmware by itself.'
-                  : `Possible once every node has it. Still missing: ${missing.map((n) => n.name).join(', ')}.`}
-              </p>
-              <div className="form-row">
-                <button
-                  type="button"
-                  className="btn primary"
-                  disabled={missing.length > 0 || install.isPending}
-                  onClick={() => install.mutate(false)}
-                >
-                  Install on all {targets.length} nodes
-                </button>
-                {missing.length > 0 && have > 0 && (
+      {done ? (
+        <p>
+          <Status tone="ok">
+            Every node of this model runs {file.version}: nothing left to do.
+          </Status>
+        </p>
+      ) : (
+        <ol className="steps" style={{ paddingLeft: 18, display: 'grid', gap: 14 }}>
+          <li>
+            <b>Bring the firmware to every node</b>{' '}
+            {bringing ? (
+              <Status tone={have === todo.length ? 'ok' : 'live'}>
+                {have} of {todo.length} have it
+              </Status>
+            ) : (
+              <Status tone="ok">done</Status>
+            )}
+            <p className="hint">
+              {gwHas
+                ? `${gwHas} of ${st.gateways.length} gateway(s) keep the file and give it to their nodes; routers pass it on to theirs. The nodes keep running their old firmware meanwhile.`
+                : 'The file is on its way to the gateways…'}
+            </p>
+          </li>
+          <li>
+            <b>Install it on all nodes together</b>{' '}
+            {st.step === 'installing' && (
+              <Status tone={done ? 'ok' : 'live'}>
+                {updated} of {targets.length} run {file.version}
+              </Status>
+            )}
+            {bringing && (
+              <>
+                <p className="hint">
+                  {missing.length === 0
+                    ? 'Every node that needs it has it: they install it and restart. A node that does not come back with it goes back to its old firmware by itself.'
+                    : `Possible once every node has it. Still missing: ${missing.map((n) => n.name).join(', ')}.`}
+                </p>
+                <div className="form-row">
                   <button
                     type="button"
-                    className="btn"
-                    disabled={install.isPending}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          `Install on the ${have} node(s) that have it? ${missing.length} node(s) stay on their old firmware.`,
-                        )
-                      )
-                        install.mutate(true);
-                    }}
+                    className="btn primary"
+                    disabled={missing.length > 0 || install.isPending}
+                    onClick={() => install.mutate(false)}
                   >
-                    Install on the {have} that have it
+                    Install on {todo.length} node(s)
                   </button>
-                )}
-              </div>
-            </>
-          )}
-        </li>
-      </ol>
+                  {missing.length > 0 && have > 0 && (
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={install.isPending}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Install on the ${have} node(s) that have it? ${missing.length} node(s) stay on their old firmware.`,
+                          )
+                        )
+                          install.mutate(true);
+                      }}
+                    >
+                      Install on the {have} that have it
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </li>
+        </ol>
+      )}
       {failed.length > 0 && (
         <p className="error-text">{failed.length} node(s) could not take the update: see below.</p>
       )}

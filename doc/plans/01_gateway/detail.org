@@ -807,9 +807,16 @@ hardware model over the mesh. Four steps, 7.1a to 7.1d.
     the data service. The radio's =mac status= lists its send buffers.
     Tested in the simulator as on the bench (=test_mesh_update_down.c=:
     fails without the fix); radio only, the nodes as they are.
-- Next :: the radio flashed; diagnostics on every node again; 0.1.4
-  through the same steps, the Thingys' file and the DKs'; the new reports
-  ("waiting", "not in it") seen on the page.
+    0.1.4 installed on the Thingys and the DKs. The page then offered an
+    update to the version every node ran, counted those nodes as "have it"
+    and refused their install, and listed nodes of another model without
+    children (their report's minute refresh turned "not in it" back into
+    "receiving"). Now: no start when every node of the model runs the
+    version, only the nodes that need it counted and installed, another
+    model's node listed only while it passes the file on; a node offered
+    the version it runs does not take it (=test_ota_entity.c=), its minute
+    report keeps "not in it" (0.1.5).
+- Next :: 0.1.5 through the same steps, the Thingys' file and the DKs'.
 - Open :: a child moved off the transfer slot's block waits for its next
   uplink (up to its keep-alive); a partial file is not resumed after a
   restart; a node checks the whole file at the end; the DK's second slot is

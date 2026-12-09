@@ -172,9 +172,11 @@ struct onrp_node_cfg {
 	void *user;
 	/* The update (5.4): the product's UUID (16 octets, NULL: none — no
 	 * file is this device's) and its model (hw_model above); the store
-	 * of its update file (NULL: none yet, onrp_node_update_store()). */
+	 * of its update file (NULL: none yet, onrp_node_update_store()); the
+	 * version it runs (NULL: not known) — a file of it is not taken again. */
 	const uint8_t *vendor;
 	const struct onrp_ota_store *update_store;
+	const struct onrp_ota_version *runs;
 };
 
 #include <onrp/node_env.h>

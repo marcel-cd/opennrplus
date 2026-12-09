@@ -211,6 +211,10 @@ void node_svc_update_init(struct onrp_node *n)
 	if (n->cfg.vendor != NULL) {
 		memcpy(c.vendor, n->cfg.vendor, sizeof(c.vendor));
 	}
+	if (n->cfg.runs != NULL) {
+		c.has_runs = true;
+		c.runs = *n->cfg.runs;
+	}
 	onrp_ota_init(&n->ota, &c, &op);
 	if (n->cfg.update_store != NULL) {
 		onrp_ota_store_set(&n->ota, n->cfg.update_store);

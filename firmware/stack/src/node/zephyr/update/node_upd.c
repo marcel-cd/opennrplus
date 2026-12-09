@@ -7,8 +7,9 @@
  * gets the update without code of its own.
  *
  *  - Before the node is set up: the product's vendor ID (a UUID,
- *    CONFIG_ONRP_NODE_UPDATE_VENDOR) and the store in the external flash
- *    go into its configuration, where the app gave none.
+ *    CONFIG_ONRP_NODE_UPDATE_VENDOR), the store in the external flash and
+ *    the version it runs go into its configuration, where the app gave
+ *    none.
  *  - After: its own work queue; the new image's confirmation; a file the
  *    store holds from before is held again (onrp_node_update_hold()), so
  *    a router serves its children without fetching it anew.
@@ -79,6 +80,15 @@ void node_upd_cfg(struct onrp_node_cfg *c)
 	}
 	if (c->update_store == NULL) {
 		c->update_store = node_upd_store();
+	}
+	if (c->runs == NULL) {
+		static struct onrp_ota_version runs;
+
+		/* The image it runs: a file of that version is not its own to
+		 * take again (a node offered what it has). */
+		if (node_upd_running(&runs.major, &runs.minor, &runs.revision, &runs.build) == 0) {
+			c->runs = &runs;
+		}
 	}
 }
 

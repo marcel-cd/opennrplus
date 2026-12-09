@@ -36,12 +36,17 @@ come back with the new image goes back to the old one by itself (MCUboot).
    53 KB/s (248 KB in about 5 s; a cell of 32 children in about 3 minutes,
    simulator). Every node keeps the file in its external flash; a router
    that has it offers it to its own children, also when it is of another
-   model.
+   model. A file of the version a node runs (the header in clear names it)
+   is not its own: a router keeps it only to pass it on, a leaf leaves,
+   neither installs it again.
 5. *Into use, all together.* Every node tells the backend how far it is
    (a report on its own endpoint: waiting for its turn, receiving with its
-   percent, has the file, installing, failed and why, not in it). Only once every
-   node of the file's model has it does the operator install it (the
-   Updates page: "Install on all nodes"), and the control element's action
+   percent, has the file, installing, failed and why, not in it). The
+   Updates page starts an update only for a model with a node that does not
+   run its version, counts only those nodes, and lists a node of another
+   model only while it passes the file on. Only once every node that needs
+   it has it does the operator install it ("Install on n nodes"), and the
+   control element's action
    becomes 2 (3: after its delay). Each node then checks the file,
    decrypts and unpacks it into MCUboot's second slot, and restarts;
    MCUboot checks the signature and swaps the slots.

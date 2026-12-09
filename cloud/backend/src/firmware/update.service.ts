@@ -82,6 +82,14 @@ export class UpdateService implements OnApplicationBootstrap {
     if (prev && (prev.action === BRING || prev.action === INSTALL)) {
       throw new ConflictException('an update is running: stop it first');
     }
+    const of = await this.db
+      .select({ firmware: devices.firmware })
+      .from(devices)
+      .where(eq(devices.hwModel, f.hwModel));
+    if (of.length === 0) throw new BadRequestException('no node of this model in the network');
+    if (of.every((d) => d.firmware === f.version)) {
+      throw new BadRequestException(`every node of this model runs ${f.version} already`);
+    }
     const row = await this.write({
       firmwareId,
       processId: ((prev?.processId ?? -1) + 1) % 256,
@@ -100,9 +108,13 @@ export class UpdateService implements OnApplicationBootstrap {
     if (!prev?.firmwareId || prev.action !== BRING) {
       throw new ConflictException('no update is bringing a file to the nodes');
     }
-    const missing = (await this.status()).nodes.filter(
-      (n) => !n.passesOn && n.state !== 'has_file',
-    );
+    // A node that runs the version already needs nothing.
+    const version = (await this.file(prev.firmwareId)).version;
+    const todo = (await this.status()).nodes.filter((n) => !n.passesOn && n.firmware !== version);
+    if (todo.length === 0) {
+      throw new BadRequestException(`every node runs ${version} already: nothing to install`);
+    }
+    const missing = todo.filter((n) => n.state !== 'has_file');
     if (missing.length && !evenIfMissing) {
       throw new BadRequestException(
         `${missing.length} node(s) do not have the file yet: ${missing.map((n) => n.name).join(', ')}`,
@@ -172,8 +184,14 @@ export class UpdateService implements OnApplicationBootstrap {
     for (const { d, u } of rows) {
       const current = u && r && u.processId === r.processId && f && u.imageId === f.imageId;
       const mine = f != null && d.hwModel === f.hwModel;
-      // Another model's node is listed while it keeps the file for its children.
-      if (!mine && !(current && !u.forThisNode && u.state !== 'not_in')) continue;
+      // Another model's node is listed only while it passes the file on to
+      // its children: it holds it, or receives it (past its first block —
+      // a node without children leaves after that one).
+      const passes =
+        current &&
+        !u.forThisNode &&
+        (u.state === 'has_file' || (u.state === 'receiving' && u.percent > 0));
+      if (!mine && !passes) continue;
       nodes.push({
         deviceId: d.id,
         name: d.name ?? d.code,

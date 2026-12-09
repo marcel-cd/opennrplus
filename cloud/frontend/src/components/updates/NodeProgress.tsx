@@ -34,7 +34,7 @@ export function NodeProgress({ nodes, version }: { nodes: UpdateNode[]; version:
                   <Status tone={s.tone}>{s.text}</Status>
                 </td>
                 <td>
-                  {n.state === 'receiving' && (
+                  {n.state === 'receiving' && s.text !== 'updated' && (
                     <div
                       style={{ height: 6, borderRadius: 3, background: 'var(--border)' }}
                       title={`${n.percent} %`}

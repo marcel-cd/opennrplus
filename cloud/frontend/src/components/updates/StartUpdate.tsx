@@ -20,6 +20,8 @@ export function StartUpdate({ files, devices }: { files: FirmwareImage[]; device
   const pick = useRef<HTMLInputElement>(null);
   const chosen = files.find((f) => f.id === picked) ?? null;
   const of = (f: FirmwareImage) => devices.filter((d) => d.hwModel === f.hwModel);
+  // Every node of its model runs it: nothing to update.
+  const allOn = (f: FirmwareImage) => of(f).every((d) => d.firmware === f.version);
 
   return (
     <Card
@@ -64,7 +66,9 @@ export function StartUpdate({ files, devices }: { files: FirmwareImage[]; device
                     <td>
                       {nodes.length === 0
                         ? 'none in the network'
-                        : `${nodes.length} (${on} already on it)`}
+                        : on === nodes.length
+                          ? `${nodes.length}, all run it`
+                          : `${nodes.length} (${on} already on it)`}
                     </td>
                     <td className="hint">{ago(f.uploadedAt)}</td>
                     <td>
@@ -92,12 +96,16 @@ export function StartUpdate({ files, devices }: { files: FirmwareImage[]; device
         <button
           type="button"
           className="btn primary"
-          disabled={!chosen || of(chosen).length === 0 || start.isPending}
+          disabled={!chosen || of(chosen).length === 0 || allOn(chosen) || start.isPending}
           onClick={() => chosen && start.mutate(chosen.id)}
         >
-          {chosen
-            ? `Bring ${chosen.version} to its ${of(chosen).length} node(s)`
-            : 'Choose a firmware above'}
+          {!chosen
+            ? 'Choose a firmware above'
+            : of(chosen).length === 0
+              ? `No node of this model in the network`
+              : allOn(chosen)
+                ? `Every node of this model runs ${chosen.version} already`
+                : `Bring ${chosen.version} to the ${of(chosen).filter((d) => d.firmware !== chosen.version).length} node(s) that do not run it`}
         </button>
       </div>
       {start.error && <p className="error-text">{start.error.message}</p>}

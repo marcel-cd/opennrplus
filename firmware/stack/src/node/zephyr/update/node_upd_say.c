@@ -139,9 +139,13 @@ static void tick(struct k_work *w)
 	if (have && onrp_node_update_status(node_upd_node(), &st) == 0 && st.has_ctl &&
 	    st.ctl.action != 0U && last[1] == st.ctl.process &&
 	    sys_get_be16(&last[2]) == st.ctl.image) {
-		if (st.complete) {
-			last[4] = last[4] == RECEIVING || last[4] == WAITING ? HAS_FILE : last[4];
-		} else if (st.state == ONRP_OTA_RETRIEVE && st.total != 0U) {
+		bool fetching = last[4] == RECEIVING || last[4] == WAITING;
+
+		/* Only a transfer moves on: "not in it", failed, installing stay
+		 * (the process still retrieves for the network, not for it). */
+		if (fetching && st.complete) {
+			last[4] = HAS_FILE;
+		} else if (fetching && st.state == ONRP_OTA_RETRIEVE && st.total != 0U) {
 			bool turn = st.offset == 0U && (st.waiting != 0U || st.started);
 
 			last[4] = turn ? WAITING : RECEIVING;

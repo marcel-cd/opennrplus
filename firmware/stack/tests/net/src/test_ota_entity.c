@@ -6,7 +6,9 @@
  * and a child wired directly, the time in our hands. Action 3 takes the
  * file into use when the process delay ran out after it was complete
  * (5.4); "general error" from the parent drops what the child has and
- * keeps it from a Start Transfer to that parent for 300 s (5.3).
+ * keeps it from a Start Transfer to that parent for 300 s (5.3). A child
+ * that runs the file's version already does not take it again: a leaf
+ * leaves, a router keeps it only to pass on (impl.).
  */
 
 #include <errno.h>
@@ -25,7 +27,7 @@ static uint8_t mem[2][CAP];
 static uint8_t file[CAP];
 static uint32_t total;
 static uint64_t now;
-static int takes, starts;
+static int takes, starts, skips;
 static struct {
 	bool to_pt;
 	uint8_t msg[ONRP_OTA_MSG_MAX_HDR + ONRP_OTA_BUF];
@@ -85,6 +87,7 @@ static void event(void *ctx, const struct onrp_ota_evt *e)
 {
 	takes += ctx == &pt && e->type == ONRP_OTA_EVT_TAKE;
 	starts += ctx == &pt && e->type == ONRP_OTA_EVT_STARTED;
+	skips += ctx == &pt && e->type == ONRP_OTA_EVT_SKIPPED;
 }
 
 static uint32_t rnd(void *ctx)
@@ -110,7 +113,8 @@ static void flow(int n)
 	}
 }
 
-static void setup(const struct onrp_ota_ctl *ctl)
+/* The child's own configuration: pt_cfg, else the parent's. */
+static void setup(const struct onrp_ota_ctl *ctl, const struct onrp_ota_cfg *pt_cfg)
 {
 	static const uint8_t vendor[16] = {1, 2, 3};
 	const struct onrp_ota_cfg cfg = {.hw_model = 65, .vendor = {1, 2, 3}};
@@ -131,11 +135,11 @@ static void setup(const struct onrp_ota_ctl *ctl)
 	(void)onrp_ota_file_hdr_encode(&h, file, sizeof(file));
 	total = 24 + h.length;
 	now = 1000;
-	n_box = takes = starts = 0;
+	n_box = takes = starts = skips = 0;
 	q.ctx = &ft;
 	onrp_ota_init(&ft, &cfg, &q);
 	q.ctx = &pt;
-	onrp_ota_init(&pt, &cfg, &q);
+	onrp_ota_init(&pt, pt_cfg != NULL ? pt_cfg : &cfg, &q);
 	s.ctx = mem[0];
 	onrp_ota_store_set(&ft, &s);
 	s.ctx = mem[1];
@@ -157,7 +161,7 @@ ZTEST(ota_entity, test_take_after_delay)
 	const struct onrp_ota_ctl ctl = {.process = 1, .action = ONRP_OTA_ACTION_USE_DELAY,
 					 .delay_unit = ONRP_OTA_UNIT_MINUTES, .delay = 1};
 
-	setup(&ctl);
+	setup(&ctl, NULL);
 	flow(200);
 	onrp_ota_status(&pt, &st);
 	zassert_true(st.complete);
@@ -187,7 +191,7 @@ ZTEST(ota_entity, test_general_error_bans)
 	uint8_t b[16];
 	int len;
 
-	setup(&ctl);
+	setup(&ctl, NULL);
 	flow(3); /* offered, started, a few blocks */
 	zassert_equal(starts, 1);
 	n_box = 0;
@@ -201,6 +205,39 @@ ZTEST(ota_entity, test_general_error_bans)
 	onrp_ota_poll(&pt, now);
 	zassert_equal(n_box, 1);
 	zassert_equal(box[0].msg[0], ONRP_OTA_MSG_START);
+}
+
+/* The file's version is 0.0.0+0 (setup()): the child runs it. */
+ZTEST(ota_entity, test_runs_it_already)
+{
+	struct onrp_ota_status st;
+	const struct onrp_ota_ctl ctl = {.process = 3, .action = ONRP_OTA_ACTION_USE};
+	struct onrp_ota_cfg c = {.hw_model = 65, .vendor = {1, 2, 3}, .has_runs = true};
+
+	/* A leaf: out after the first block, nothing taken into use. */
+	setup(&ctl, &c);
+	flow(200);
+	onrp_ota_status(&pt, &st);
+	zassert_equal(skips, 1, "it leaves");
+	zassert_false(st.complete);
+	zassert_equal(takes, 0, "not taken again");
+
+	/* A router: kept to pass on, as another device's, not taken. */
+	c.can_route = true;
+	setup(&ctl, &c);
+	flow(200);
+	onrp_ota_status(&pt, &st);
+	zassert_true(st.complete);
+	zassert_false(st.mine);
+	zassert_equal(takes, 0, "not taken again");
+
+	/* Another version: its own, taken into use. */
+	c.runs.build = 1;
+	setup(&ctl, &c);
+	flow(200);
+	onrp_ota_status(&pt, &st);
+	zassert_true(st.complete && st.mine);
+	zassert_equal(takes, 1);
 }
 
 ZTEST_SUITE(ota_entity, NULL, NULL, NULL, NULL, NULL);

@@ -99,10 +99,16 @@ bool ota_pull_head(struct onrp_ota *o)
 	clear = n > 0 && onrp_ota_clear_hdr_decode(&p->head[n], p->head_n - (size_t)n, &c) > 0;
 	/* 5.4: the Vendor ID says whether the file is for it; the model in
 	 * the header in clear (impl.). A vendor EndPoint in the control
-	 * element (A.2 extension) it does not know: not its own either. */
+	 * element (A.2 extension) it does not know: not its own either. Nor
+	 * the version it runs (impl.): a router keeps it to pass on, a leaf
+	 * leaves, neither takes it into use again. */
+	bool runs = clear && o->cfg.has_runs && c.major == o->cfg.runs.major &&
+		    c.minor == o->cfg.runs.minor && c.revision == o->cfg.runs.revision &&
+		    c.build == o->cfg.runs.build;
+
 	o->file.mine = n > 0 && h.vendor_type == ONRP_OTA_VENDOR_UUID &&
 		       memcmp(h.vendor, o->cfg.vendor, sizeof(o->cfg.vendor)) == 0 && clear &&
-		       c.hw_model == o->cfg.hw_model &&
+		       c.hw_model == o->cfg.hw_model && !runs &&
 		       !(o->ctl.has_ep && o->cfg.ep != 0U && o->ctl.ep != o->cfg.ep);
 	return !o->file.mine && !o->cfg.can_route;
 }

@@ -172,7 +172,8 @@ backend", on a vendor endpoint): 8 octets on the endpoint
 - 2-3 :: OTA Software Image ID, big endian
 - 4 :: state: 1 receiving, 2 waiting for its turn (it asked its parent),
   3 has the file, 4 installing (taking it into use), 5 failed, 6 not in it
-  (another model's file and no children to pass it on to)
+  (another model's file, or the version it runs, and no children to pass it
+  on to)
 - 5 :: percent received
 - 6 :: flags: bit 0 the file is this device's (else a router keeps it for
   its children)
@@ -182,7 +183,8 @@ backend", on a vendor endpoint): 8 octets on the endpoint
 
 At every change, every 10 % while it receives, and every minute while the
 network's control names the update it reported on, so a lost report is
-made up. The gateway
+made up; the minute's report moves on only while the node fetches ("not in
+it", failed and installing stay). The gateway
 host turns it into a =NodeUpdateReport= (=proto/cloud-uplink_001.proto=) on
 =tb/<gw>/dev/<eui64>/update=. The cloud lets the operator install only once
 every node of the file's model reported "has the file" (rule O1).
