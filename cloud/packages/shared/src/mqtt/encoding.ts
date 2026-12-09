@@ -5,7 +5,7 @@
 // wire). Every uplink carries the MQTT v5 content-type
 // "application/x-protobuf".
 
-import type { AirtimePolicyReport } from '../entities/network-config.js';
+import type { AirtimeProfileReport } from '../entities/network-config.js';
 import type { GatewaySettingsReport } from '../entities/settings.js';
 import { onrp } from '../proto/generated/uplinks.js';
 import { decodeAirtime } from './airtime-uplink.js';
@@ -113,8 +113,8 @@ export interface DecodedGatewayStatus {
   /** Joining (plan 3.4d2): seconds left, 0 closed, -1 until closed. */
   joiningLeftSec: number;
   joiningHow?: JoinHow;
-  /** Its airtime policies (plan 4.7), when this status carries them. */
-  airtime?: AirtimePolicyReport[];
+  /** Its airtime profiles (plan 4.7), when this status carries them. */
+  airtime?: AirtimeProfileReport[];
 }
 
 export interface DecodedGatewayEvent {

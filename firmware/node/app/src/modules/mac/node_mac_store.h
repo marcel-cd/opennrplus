@@ -9,7 +9,7 @@
  *   app/auto  start the PT at boot with the node's keys (1 octet; absent:
  *             on)
  *   app/power battery or mains: Power Const, which the gateway's airtime
- *             policy sees (plan 4.7; 1 octet NODE_MAC_POWER_*; absent: the
+ *             profile sees (plan 4.7; 1 octet NODE_MAC_POWER_*; absent: the
  *             board's default)
  *
  * The MAC keys are the node's (CONFIG_ONRP_NODE_STORE, "mac/keys"). Zephyr

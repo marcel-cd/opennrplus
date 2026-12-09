@@ -23,7 +23,7 @@ enum Cost {
   COST_HOPS    = 1; // 8 per link, whatever the link
 }
 
-// A link's field an airtime policy lets the configuration set (plan 4.7;
+// A link's field an airtime profile lets the configuration set (plan 4.7;
 // struct onrp_airtime_link). The length is never one (plan 4.10).
 enum AirtimeField {
   AIRTIME_NONE          = 0;
@@ -106,11 +106,11 @@ message Loss {
   optional uint32 max_missed = 1;
 }
 
-// One field of one airtime policy (plan 4.7): the policy by its number
-// (the app's, 0 the stack's default). A firmware without that policy
+// One field of one airtime profile (plan 4.7): the profile by its number
+// (the app's, 0 the stack's default). A firmware without that profile
 // skips it.
 message Airtime {
-  uint32       policy = 1;
+  uint32       profile = 1;
   AirtimeField field  = 2;
   sint32       value  = 3;
 }

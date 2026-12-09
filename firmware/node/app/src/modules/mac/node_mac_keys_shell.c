@@ -155,7 +155,7 @@ int node_mac_cmd_power(const struct shell *sh, size_t argc, char **argv)
 		}
 	}
 	shell_print(sh, "power: %s (%s, from the next start: Power Const for the gateway's airtime "
-		    "policy)",
+		    "profile)",
 		    node_mac_battery() ? "battery" : "mains", names[node_mac_store_power()]);
 	return 0;
 }

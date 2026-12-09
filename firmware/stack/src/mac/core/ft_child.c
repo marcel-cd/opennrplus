@@ -111,7 +111,7 @@ void mac_ft_child_info(const struct onrp_mac *mac, const struct onrp_mac_child *
 		.short_id = c->short_id,
 		.power_const = c->power_const,
 		.ft_mode = c->ft_mode,
-		.policy = c->pol != NULL ? c->pol->name : NULL,
+		.profile = c->pol != NULL ? c->pol->name : NULL,
 		.link = c->lk,
 		.sec = c->sec,
 		.pledge = mac_sec_on(mac) && c->sec == ONRP_MAC_LINK_PLAIN,

@@ -36,7 +36,7 @@ static uint8_t at_leaf[32];
 static unsigned int ok, lost; /* the leaf's sent hook */
 static unsigned int sink_ok;
 
-static const struct onrp_airtime_policy listening = {
+static const struct onrp_airtime_profile listening = {
 	.id = 9,
 	.name = "listening",
 	.label = "Spares, no slot",
@@ -44,7 +44,7 @@ static const struct onrp_airtime_policy listening = {
 		 .always_listen = true},
 };
 
-static const struct onrp_airtime_policy *select_policy(const struct onrp_airtime_who *who)
+static const struct onrp_airtime_profile *select_profile(const struct onrp_airtime_who *who)
 {
 	return who->pledge     ? NULL
 	       : who->ft_mode   ? &test_router
@@ -135,8 +135,8 @@ static void setup(uint64_t seed)
 	int sd, ad, bd, ld;
 
 	world_init(&w, seed, 0);
-	onrp_airtime_selector_set(select_policy);
-	zassert_ok(onrp_airtime_policy_register(&listening));
+	onrp_airtime_selector_set(select_profile);
+	zassert_ok(onrp_airtime_profile_register(&listening));
 	memset(seen, 0, sizeof(seen));
 	memset(seen_q1, 0, sizeof(seen_q1));
 	memset(at_leaf, 0, sizeof(at_leaf));

@@ -16,14 +16,14 @@ export type MacConfig = onrp.cfg.IMacConfig;
 const FieldName = z.string().regex(/^[a-z][A-Za-z0-9]*$/);
 const Int = z.number().int().min(-0x80000000).max(0xffffffff);
 
-/** onrp.cfg.AirtimeField: the fields of a policy the configuration sets. */
+/** onrp.cfg.AirtimeField: the fields of a profile the configuration sets. */
 export const AIRTIME_REPETITION = 1;
 export const AIRTIME_LISTEN_EVERY = 2;
 export const AIRTIME_ALWAYS_LISTEN = 3;
 
-/** One airtime setting (onrp.cfg.Airtime): a policy's field, by numbers. */
+/** One airtime setting (onrp.cfg.Airtime): a profile's field, by numbers. */
 export const AirtimeSetting = z.object({
-  policy: z.number().int().min(0).max(255),
+  profile: z.number().int().min(0).max(255),
   field: z.number().int().min(AIRTIME_REPETITION).max(AIRTIME_ALWAYS_LISTEN),
   value: Int,
 });
@@ -62,7 +62,7 @@ export function macGroups(c: MacConfig | undefined): [string, Record<string, num
 
 /** An airtime setting to change: null back to the firmware's. */
 export interface AirtimeChange {
-  policy: number;
+  profile: number;
   field: number;
   value: number | null;
 }
@@ -88,10 +88,10 @@ export function macApply(
     else delete out[g];
   }
   const list = (c.airtime ?? []).filter(
-    (a) => !(airtime ?? []).some((x) => x.policy === a.policy && x.field === a.field),
+    (a) => !(airtime ?? []).some((x) => x.profile === a.profile && x.field === a.field),
   );
   for (const a of airtime ?? []) {
-    if (a.value != null) list.push({ policy: a.policy, field: a.field, value: a.value });
+    if (a.value != null) list.push({ profile: a.profile, field: a.field, value: a.value });
   }
   if (list.length > 0) out.airtime = list;
   return out as MacConfig;
@@ -112,7 +112,7 @@ export function macKnown(c: MacConfig, max: MacConfig | null): MacConfig {
     if (Object.keys(kept).length > 0) out[g] = kept;
   }
   const air = (c.airtime ?? []).filter((a) =>
-    (max.airtime ?? []).some((m) => m.policy === a.policy && m.field === a.field),
+    (max.airtime ?? []).some((m) => m.profile === a.profile && m.field === a.field),
   );
   if (air.length > 0) out.airtime = air;
   return out as MacConfig;

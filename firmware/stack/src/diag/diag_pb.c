@@ -166,8 +166,8 @@ void onrp_diag_child(onrp_diag_Child *o, const struct onrp_mac_child_info *c)
 	o->short_id = c->short_id;
 	o->power_const = c->power_const;
 	o->ft_mode = c->ft_mode;
-	if (c->policy != NULL) {
-		strncpy(o->policy, c->policy, sizeof(o->policy) - 1);
+	if (c->profile != NULL) {
+		strncpy(o->profile, c->profile, sizeof(o->profile) - 1);
 	}
 	o->has_link = true;
 	link_of(&o->link, &c->link);

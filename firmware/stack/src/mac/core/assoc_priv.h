@@ -5,7 +5,7 @@
  * Internals of the MAC core for random access, association and the
  * allocation (4.2e), shared by their files. Not an API.
  *
- *   airtime.c     the airtime policy of a link (plan 4.7)
+ *   airtime.c     the airtime profile of a link (plan 4.7)
  *   fmap.c        frame map: blocks, beacon area, door, response block
  *   alloc.c       allocation arithmetic: occurrences, clashes, the IE
  *   updu.c        unicast PDUs of association signalling: build, seal, open
@@ -48,9 +48,9 @@ enum mac_ra_job { MAC_RA_NONE = 0, MAC_RA_REQUEST = 1, MAC_RA_RELEASE = 2, MAC_R
 
 /* ---- airtime.c ---------------------------------------------------------------- */
 
-/* FT: the policy for `who` and what it gives the link, checked. */
+/* FT: the profile for `who` and what it gives the link, checked. */
 void mac_airtime_link(const struct onrp_mac *mac, const struct onrp_airtime_who *who,
-		      const struct onrp_airtime_policy **pol, struct onrp_airtime_link *lk);
+		      const struct onrp_airtime_profile **pol, struct onrp_airtime_link *lk);
 bool mac_airtime_same(const struct onrp_airtime_link *a, const struct onrp_airtime_link *b);
 /* PT: its link from an accepted Association Response, into mac->pt.lk. */
 struct mac_updu;
@@ -281,8 +281,8 @@ struct mac_ft_verdict {
 	bool sec;       /* answer sealed (the request was) */
 	uint8_t cause;
 	uint8_t timer;  /* Reject Timer code */
-	/* Its airtime policy and what that gives the link (plan 4.7). */
-	const struct onrp_airtime_policy *pol;
+	/* Its airtime profile and what that gives the link (plan 4.7). */
+	const struct onrp_airtime_profile *pol;
 	struct onrp_airtime_link lk;
 	struct onrp_mac_alloc alloc;
 	uint32_t cb_phase, cb_period, cb_n; /* a router child's beacon frames (mac_frames) */

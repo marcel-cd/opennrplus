@@ -58,7 +58,7 @@ export function buildNetworkConfig(
       ...(mac.airtime
         ? {
             airtime: [...mac.airtime].sort(
-              (a, b) => (a.policy ?? 0) - (b.policy ?? 0) || (a.field ?? 0) - (b.field ?? 0),
+              (a, b) => (a.profile ?? 0) - (b.profile ?? 0) || (a.field ?? 0) - (b.field ?? 0),
             ),
           }
         : {}),

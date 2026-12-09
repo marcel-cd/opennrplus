@@ -29,7 +29,7 @@ export interface Uplink {
   up: number | null;
   /** SNR (0.25 dB) as its parent hears it. */
   snr: number | null;
-  policy: string | null;
+  profile: string | null;
   lastSeenMs: number | null;
 }
 
@@ -69,7 +69,7 @@ function uplink(
     down: rssi(num(sec(n.live, 'sync'), 'rssi_2')),
     up: rssi(num(child, 'rssi_2')),
     snr: num(child, 'snr'),
-    policy: str(child, 'policy'),
+    profile: str(child, 'profile'),
     lastSeenMs: num(child, 'lastSeenMs'),
   };
 }

@@ -69,9 +69,9 @@ export const DIAG: DiagnosticsState = {
   intervalSet: null,
   live: [
     radioRound(7, [
-      { longId: 258, rssi_2: -73, snr: 96, policy: 'default', lastSeenMs: 900 },
-      { longId: 256, rssi_2: -95, snr: 30, policy: 'battery', lastSeenMs: 1800 },
-      { longId: 257, rssi_2: -64, snr: 97, policy: 'router', ftMode: true, lastSeenMs: 9300 },
+      { longId: 258, rssi_2: -73, snr: 96, profile: 'default', lastSeenMs: 900 },
+      { longId: 256, rssi_2: -95, snr: 30, profile: 'battery', lastSeenMs: 1800 },
+      { longId: 257, rssi_2: -64, snr: 97, profile: 'router', ftMode: true, lastSeenMs: 9300 },
     ]),
     nodeRound('dk1', 7, -75),
     nodeRound('th1', 7, -95),

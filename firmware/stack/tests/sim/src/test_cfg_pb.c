@@ -4,7 +4,7 @@
 /*
  * The MAC configuration as protobuf (<onrp/mac/config_pb.h>, rule C2,
  * plan 4.5d-3a): the whole configuration and back, only what changed, a
- * value out of its range, an airtime setting by policy number (another
+ * value out of its range, an airtime setting by profile number (another
  * firmware's skipped), the safe ranges and the coded values; a whole
  * configuration told from a part of one.
  */
@@ -62,7 +62,7 @@ ZTEST(cfg_pb, test_only_what_changed)
 	zassert_false(m.beacon.has_network_period_ms);
 	zassert_false(m.has_rach || m.has_mesh || m.has_join || m.has_version);
 	zassert_equal(m.airtime_count, 1);
-	zassert_equal(m.airtime[0].policy, test_battery.id);
+	zassert_equal(m.airtime[0].profile, test_battery.id);
 	zassert_equal(m.airtime[0].field, onrp_cfg_AirtimeField_AIRTIME_REPETITION);
 	n = onrp_mac_cfg_pb_encode(&m, buf, sizeof(buf));
 	zassert_true(n > 0 && n < 24, "three settings in %d octets", n);
@@ -87,13 +87,13 @@ ZTEST(cfg_pb, test_refused)
 	zassert_mem_equal(&c, &before, sizeof(c), "unchanged");
 	m = (onrp_cfg_MacConfig)onrp_cfg_MacConfig_init_zero;
 	m.airtime_count = 2;
-	m.airtime[0] = (onrp_cfg_Airtime){.policy = 99,
+	m.airtime[0] = (onrp_cfg_Airtime){.profile = 99,
 					  .field = onrp_cfg_AirtimeField_AIRTIME_REPETITION,
 					  .value = 5};
-	m.airtime[1] = (onrp_cfg_Airtime){.policy = test_battery.id,
+	m.airtime[1] = (onrp_cfg_Airtime){.profile = test_battery.id,
 					  .field = onrp_cfg_AirtimeField_AIRTIME_LISTEN_EVERY,
 					  .value = 7};
-	zassert_equal(onrp_mac_cfg_from_pb(&c, &m), 1, "another firmware's policy skipped");
+	zassert_equal(onrp_mac_cfg_from_pb(&c, &m), 1, "another firmware's profile skipped");
 	zassert_equal(c.airtime.n, 1, "the rest taken");
 	before = c;
 	m.airtime[1].value = 300;
@@ -126,7 +126,7 @@ ZTEST(cfg_pb, test_ranges)
 	hi.version = UINT32_MAX;
 	while (hi.airtime_count < ONRP_MAC_AIRTIME_KV_MAX) {
 		hi.airtime[hi.airtime_count++] = (onrp_cfg_Airtime){
-			.policy = 255, .field = onrp_cfg_AirtimeField_AIRTIME_REPETITION, .value = 255};
+			.profile = 255, .field = onrp_cfg_AirtimeField_AIRTIME_REPETITION, .value = 255};
 	}
 	n = onrp_mac_cfg_pb_encode(&hi, buf, sizeof(buf));
 	printk("the largest valid MacConfig: %d octets\n", n);
@@ -261,7 +261,7 @@ ZTEST(cfg_pb, test_coded)
 
 static void *setup(void)
 {
-	onrp_airtime_policies_reset();
+	onrp_airtime_profiles_reset();
 	test_airtime_app();
 	return NULL;
 }

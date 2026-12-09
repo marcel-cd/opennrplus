@@ -205,7 +205,7 @@ device (table and a simple chart), the LED command.
   change was at the radio 1 s after the save, audited, and all 34 MAC
   configuration keys set reached the radio.
 
-*** 3.4 Cloud as policy and registry
+*** 3.4 Cloud as profile and registry
 With the join server on the gateway (2.5, J3) the cloud keeps the network
 (Network ID, MAC keys, join key pair, a block of Long RD IDs per gateway),
 the node registry, the audit of every gateway's join log and the commands.
@@ -339,15 +339,15 @@ for data, always listening. Built before 4.5, which adds the parent link.
   the simulator and on the boards without a new firmware.
 - Decided :: 2026-11-30 and 2026-12-02 (=doc/architecture.org=, “Profiles”)
   - The network decides, the node follows; the gateway is the network app. A
-    power source is not something DECT NR+ has; nodes define no policies.
-  - A policy is a name, a link and its tunable fields, as keys
+    power source is not something DECT NR+ has; nodes define no profiles.
+  - A profile is a name, a link and its tunable fields, as keys
     =airtime.<name>.<field>= (C2). The stack has only =default=.
   - The FT selects by the node's facts (Power Const, FT Mode, Long RD ID,
     joining) and tells the node in its Association Response.
-  - The gateway's policies: =battery= (every 250 frames, listen every 4th),
+  - The gateway's profiles: =battery= (every 250 frames, listen every 4th),
     =router= (every 10 frames), =listening= (no allocation), else =default=.
-  - A router admits a child with =default=; the gateway decides the policy.
-- Result :: 2026-12-02, simulator and bench: the four policies in the cloud;
+  - A router admits a child with =default=; the gateway decides the profile.
+- Result :: 2026-12-02, simulator and bench: the four profiles in the cloud;
   the low-power Thingy on =battery= as before; the second on =listening=: 27
   of 27 TBs by random access answered, three LED downlinks delivered and
   acknowledged in 149–205 ms. The timetable with priorities is in 4.5.
@@ -678,7 +678,7 @@ hardware model over the mesh. Four steps, 7.1a to 7.1d.
     Thingy; the standard asks for at least 1 MB); a router keeps one of
     another model too, to pass it on. Taken into use: MCUboot's second slot.
   - During its transfer a child gets more airtime from its parent: an
-    airtime policy for the update (4.7), part of the stack, which every
+    airtime profile for the update (4.7), part of the stack, which every
     node supports and which is not configuration (not editable, not in
     C2). A block per slot: the request in the uplink, the block in the
     downlink.
@@ -869,11 +869,11 @@ scheduled.
 
 *** 8.2 A low-power node in a running cell
 What a low-power node costs in a running cell: one report cycle (wake,
-uplink, the answer with T2), the keep-alive, the listening its policy asks
+uplink, the answer with T2), the keep-alive, the listening its profile asks
 for. Each per period and per part length (2, 4 and 8 subslots, from 4.6).
 
 - Done when :: the table is in =doc/node/power.org= as average µA and mAh
-  per year for the gateway's low-power policy, and the default part length
+  per year for the gateway's low-power profile, and the default part length
   is confirmed or changed by it.
 
 *** 8.3 What the mesh costs it when something happens

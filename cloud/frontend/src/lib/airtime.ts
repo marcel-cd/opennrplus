@@ -17,13 +17,13 @@ export function running(v: NetworkSettingsView | undefined): MacConfig | undefin
   return v?.mac?.value;
 }
 
-/** An airtime policy's field as the gateways run it: the policy's id, the field's number. */
-export function policyValue(
+/** An airtime profile's field as the gateways run it: the profile's id, the field's number. */
+export function profileValue(
   v: NetworkSettingsView | undefined,
   id: number,
   field: number,
 ): number | null {
-  return v?.mac?.value.airtime?.find((a) => a.policy === id && a.field === field)?.value ?? null;
+  return v?.mac?.value.airtime?.find((a) => a.profile === id && a.field === field)?.value ?? null;
 }
 
 export interface FramePlan {

@@ -27,7 +27,7 @@
 /* A kind of node: what it sends and gets, whether it sleeps (eng_conf.c). */
 enum eng_link {
 	ENG_LINK_LISTEN, /* no slot: random access, its receiver always on */
-	ENG_LINK_SLOT,   /* a slot every second (the stack's default policy) */
+	ENG_LINK_SLOT,   /* a slot every second (the stack's default profile) */
 	ENG_LINK_SLEEP,  /* a slot every 2.5 s, listening in every fourth */
 };
 
@@ -137,7 +137,7 @@ void net_state(void);
 void net_status(struct eng_node *nd); /* its MAC's status, as `mac status` on a board */
 int net_hops(const struct eng_node *nd); /* -1: no way to the sink */
 
-/* eng_conf.c: kinds of nodes, settings, the airtime policies, `power`. */
+/* eng_conf.c: kinds of nodes, settings, the airtime profiles, `power`. */
 void conf_reset(void);
 int conf_kind(int argc, char **argv);         /* kind <name> key=value ... */
 int conf_kind_find(const char *name);         /* its index, -1 */

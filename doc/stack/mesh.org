@@ -111,7 +111,7 @@ marked “from RPL-lite” below.
 - *A node that listens / a node that sleeps:* one follows its parent's cluster
   beacons, the other wakes only for its own slots and keeps time through the
   ACK (T2) — so nothing it needs may arrive only in a beacon. Which it is,
-  is its airtime policy, chosen by the network's application. *The stack knows
+  is its airtime profile, chosen by the network's application. *The stack knows
   no power source*; what an application knows about its device it gives the stack
   as a cost and as settings.
 - *Own cost:* a number the application gives its node's stack
@@ -170,9 +170,9 @@ Broadcast (-4 6.3.3.4) from the asking node, passed on in the member's uplink.
 It is sealed with the network keys (the broadcast address as the receiver in
 the IV, -4 5.9.1.3); a new node's, which has none, goes plain and counts only
 while joining is open. Only members that listen always hear it: which those
-are is their airtime policy, so the network's application gives a node that
+are is their airtime profile, so the network's application gives a node that
 may route (it is told, =onrp_airtime_who.can_route=) a link that listens
-always — in the simulator's application, the policy “spare”.
+always — in the simulator's application, the profile “spare”.
 
 *The two limits* shape the tree, and with it how evenly the load is spread:
 
@@ -288,7 +288,7 @@ rejected.
    channel (section 12) and where its frame starts, so that its parent's slot
    falls into a block it keeps free (=doc/stack/mac.org=, Mesh). It tells its
    parent in the Association Request that it is an FT, with its beacon timing
-   (T1). The gateway gives it the =router= airtime policy (a slot every 100
+   (T1). The gateway gives it the =router= airtime profile (a slot every 100
    ms). Then it beacons with cost = its parent's + its link's. It keeps
    listening to its parent's cluster beacons: that is how a new cost, “no
    route” (section 4) and “joining is open” (section 9) reach it within one
@@ -630,7 +630,7 @@ plain link, for the join only.
   to reach every router at the same moment.
 - *Settings (C1, C2).* A leaf takes what it needs from its FT. A router needs
   the network's whole MAC configuration for its own cell (beacon periods,
-  random access, airtime policies). Every node has it from its join (the Join
+  random access, airtime profiles). Every node has it from its join (the Join
   Response); when the operator changes something, the join server sends it by
   unicast, acknowledged and repeated until the node answered — the path the
   key change uses. No configuration in beacons (C1).
@@ -981,7 +981,7 @@ unless a date says otherwise.
   (with idle routers giving the role back it costs at most
   =mesh.router_idle_s=, and the parent needs no child counts of its
   routers); an appointment lapses after =keepalive.forget_after= UL periods,
-  not a fixed 30 s; which members listen always is their airtime policy, the
+  not a fixed 30 s; which members listen always is their airtime profile, the
   selector is told who may route.
 
 - 4.5c: a slot that repeats with the door (its period a multiple of the

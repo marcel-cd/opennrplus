@@ -165,7 +165,7 @@ The node finds the way to the member — directly or through routers — and
 floods it down the tree when it does not know one yet.
 
 *Which link each member gets* is your choice as the network's operator: the
-=airtime= hook picks one of your airtime policies (how often a member may
+=airtime= hook picks one of your airtime profiles (how often a member may
 send, how often it listens) for each device that asks — a member that said it
 is power constrained can get a sparse link, a router a dense one.
 =before_child= refuses a device. See [[*Hooks: getting into the node][Hooks: getting into the node]].
@@ -345,7 +345,7 @@ The stack does not know why a device behaves as it does. These are yours:
 - When the sink lets devices in :: =onrp_node_join_open()=
 
 - Which link each member gets (sink, router) :: the =airtime= hook, from your
-  airtime policies
+  airtime profiles
 
 - A device it does not take as a member :: =before_child=
 
@@ -626,10 +626,10 @@ What the hooks get:
 
 - =onrp_node_setting_info(i, info)= :: the settings and their safe ranges
 
-- =onrp_airtime_policy_register(policy)= :: sink: one of your airtime policies
+- =onrp_airtime_profile_register(profile)= :: sink: one of your airtime profiles
   (before the start). Each has its own number, =id= (1–255; 0 is the stack's
-  default): the network's configuration sets a policy's fields by it, so keep
-  a policy's number once it is in use; its name and label are only for
+  default): the network's configuration sets a profile's fields by it, so keep
+  a profile's number once it is in use; its name and label are only for
   people
 
 - =onrp_node_update_control(n, ctl)= :: the sink: the update's control —

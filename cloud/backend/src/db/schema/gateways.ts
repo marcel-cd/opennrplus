@@ -40,9 +40,9 @@ export const gateways = pgTable(
     // left then (0 closed, -1 until closed), which window (local / remote).
     joiningLeftSec: integer('joining_left_sec'),
     joiningHow: text('joining_how'),
-    // Its airtime policies (plan 4.7) from the last gw/status that carried
-    // them: AirtimePolicyReport[] (@opennrplus/shared); NULL until then.
-    airtimePolicies: jsonb('airtime_policies'),
+    // Its airtime profiles (plan 4.7) from the last gw/status that carried
+    // them: AirtimeProfileReport[] (@opennrplus/shared); NULL until then.
+    airtimeProfiles: jsonb('airtime_profiles'),
     // What it was built with (plan 4.10b) from its last gw/settings:
     // GatewaySettingsReport (@opennrplus/shared); NULL until then.
     settings: jsonb('settings'),

@@ -3,10 +3,10 @@
 
 /* modules/gw_settings/gw_settings_mac.c: the MAC settings' starting
  * values in the gateway's settings report (Settings.mac_initial). The
- * host makes them now — its own values, the radio's airtime policies
+ * host makes them now — its own values, the radio's airtime profiles
  * from `!A` — and the cloud must get what a radio built with the same
  * settings file reported itself: the stack's onrp_mac_cfg_to_pb() of the
- * starting configuration with the radio's policies registered. */
+ * starting configuration with the radio's profiles registered. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -19,22 +19,22 @@
 #include "modules/net_config/net_config.h"
 #include "modules/slip_bridge/slip_bridge.h"
 
-/* The radio's policies (as its gw_airtime.c has them) ... */
-static const struct onrp_airtime_policy battery = {
+/* The radio's profiles (as its gw_airtime.c has them) ... */
+static const struct onrp_airtime_profile battery = {
 	.id = 1,
 	.name = "battery",
 	.label = "Battery nodes",
 	.link = {.repetition = 250, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 4},
 	.tunable = ONRP_AIRTIME_REPETITION | ONRP_AIRTIME_LISTEN_EVERY,
 };
-static const struct onrp_airtime_policy router = {
+static const struct onrp_airtime_profile router = {
 	.id = 2,
 	.name = "router",
 	.label = "Routers",
 	.link = {.repetition = 10, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1},
 	.tunable = ONRP_AIRTIME_REPETITION,
 };
-static const struct onrp_airtime_policy listening = {
+static const struct onrp_airtime_profile listening = {
 	.id = 3,
 	.name = "listening",
 	.label = "Always listening",
@@ -45,18 +45,18 @@ static const struct onrp_airtime_policy listening = {
 	.tunable = 0,
 };
 
-static unsigned reported; /* policies in the radio's `!A`; 0: none came yet */
+static unsigned reported; /* profiles in the radio's `!A`; 0: none came yet */
 
 /* ... and as its `!A` names them to the host (radio/src/modules/link/
- * airtime.c): each registered policy's link and tunable bits. */
-unsigned slip_bridge_airtime(slip_airtime_policy_t out[SLIP_AIRTIME_MAX], uint32_t *gen)
+ * airtime.c): each registered profile's link and tunable bits. */
+unsigned slip_bridge_airtime(slip_airtime_profile_t out[SLIP_AIRTIME_MAX], uint32_t *gen)
 {
-	const struct onrp_airtime_policy *p;
+	const struct onrp_airtime_profile *p;
 	unsigned n = 0;
 
 	(void)gen;
-	memset(out, 0, sizeof(slip_airtime_policy_t) * SLIP_AIRTIME_MAX);
-	for (unsigned i = 0; i < reported && (p = onrp_airtime_policy_at(i)) != NULL; i++, n++) {
+	memset(out, 0, sizeof(slip_airtime_profile_t) * SLIP_AIRTIME_MAX);
+	for (unsigned i = 0; i < reported && (p = onrp_airtime_profile_at(i)) != NULL; i++, n++) {
 		out[n].id = p->id;
 		out[n].tunable = p->tunable;
 		out[n].repetition = p->link.repetition;
@@ -81,14 +81,14 @@ int main(void)
 	onrp_cfg_MacConfig *host;
 	int na, nb;
 
-	(void)onrp_airtime_policy_register(&battery);
-	(void)onrp_airtime_policy_register(&router);
-	(void)onrp_airtime_policy_register(&listening);
+	(void)onrp_airtime_profile_register(&battery);
+	(void)onrp_airtime_profile_register(&router);
+	(void)onrp_airtime_profile_register(&listening);
 	onrp_mac_cfg_defaults(&start);
 	onrp_mac_cfg_to_pb(&start, &radio); /* what the radio reported itself */
 	nb = onrp_mac_cfg_pb_encode(&radio, b, sizeof(b));
 
-	CASE("the host's starting values with the radio's policies: octet for octet the radio's");
+	CASE("the host's starting values with the radio's profiles: octet for octet the radio's");
 	reported = SLIP_AIRTIME_MAX;
 	host = gw_settings_mac_initial();
 	CHECK(host != NULL);

@@ -40,14 +40,14 @@ onrp.cloud.GatewayStatus.region            max_size:32
 # The radio's firmware version, from its `!V` (doc/gateway/host-link.org).
 onrp.cloud.GatewayStatus.radio_firmware    max_size:24
 
-# Plan 4.7: the radio's airtime policies (ONRP_AIRTIME_NAME_MAX,
+# Plan 4.7: the radio's airtime profiles (ONRP_AIRTIME_NAME_MAX,
 # _LABEL_MAX of firmware/stack/include/onrp/mac/airtime.h). Encoded by
-# callbacks, one policy at a time (gw_status.c): the UplinkEnvelope every
+# callbacks, one profile at a time (gw_status.c): the UplinkEnvelope every
 # task builds on its stack stays the size it was.
 onrp.cloud.GatewayStatus.airtime       type:FT_CALLBACK
-onrp.cloud.AirtimePolicies.policies    type:FT_CALLBACK
-onrp.cloud.AirtimePolicy.name          max_size:16
-onrp.cloud.AirtimePolicy.label         max_size:32
+onrp.cloud.AirtimeProfiles.profiles    type:FT_CALLBACK
+onrp.cloud.AirtimeProfile.name         max_size:16
+onrp.cloud.AirtimeProfile.label        max_size:32
 
 # ── GatewayEvent ────────────────────────────────────────────────────
 # Opaque payload bytes — structured diagnostic per event type

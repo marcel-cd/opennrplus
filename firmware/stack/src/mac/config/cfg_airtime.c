@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Airtime policies (plan 4.7, <onrp/mac/airtime.h>): the registry (each
- * policy by its number, rule C2), the app's selector, the fields. Their
- * values in the configuration — {policy, field, value} — and the names
- * people type ("airtime.<policy>.<field>", the shell): cfg_airtime_keys.c.
+ * Airtime profiles (plan 4.7, <onrp/mac/airtime.h>): the registry (each
+ * profile by its number, rule C2), the app's selector, the fields. Their
+ * values in the configuration — {profile, field, value} — and the names
+ * people type ("airtime.<profile>.<field>", the shell): cfg_airtime_keys.c.
  * Plain C, no MAC.
  */
 
@@ -18,14 +18,14 @@
 
 #include "airtime_priv.h"
 
-const struct onrp_airtime_policy onrp_airtime_default = {
+const struct onrp_airtime_profile onrp_airtime_default = {
 	.name = "default",
 	.label = "Default",
 	.link = {.repetition = 100, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1},
 	.tunable = ONRP_AIRTIME_ALL,
 };
 
-static const struct onrp_airtime_policy *reg[ONRP_AIRTIME_POLICIES_MAX] = {&onrp_airtime_default};
+static const struct onrp_airtime_profile *reg[ONRP_AIRTIME_PROFILES_MAX] = {&onrp_airtime_default};
 static unsigned int n_reg = 1;
 static onrp_airtime_selector_t user_sel;
 
@@ -65,7 +65,7 @@ int onrp_airtime_field_range(unsigned int field, int32_t *min, int32_t *max)
 	return 0;
 }
 
-int onrp_airtime_key(const struct onrp_airtime_policy *p, unsigned int field, char *buf,
+int onrp_airtime_key(const struct onrp_airtime_profile *p, unsigned int field, char *buf,
 		     size_t cap)
 {
 	int i = ix(field);
@@ -129,11 +129,11 @@ static bool name_ok(const char *s, size_t max)
 	return true;
 }
 
-static bool policy_ok(const struct onrp_airtime_policy *p)
+static bool profile_ok(const struct onrp_airtime_profile *p)
 {
 	if (!name_ok(p->name, ONRP_AIRTIME_NAME_MAX) || p->label == NULL ||
 	    strlen(p->label) > ONRP_AIRTIME_LABEL_MAX || (p->tunable & ~ONRP_AIRTIME_ALL) != 0 ||
-	    onrp_airtime_policy_find(p->name) != NULL || onrp_airtime_policy_by_id(p->id) != NULL) {
+	    onrp_airtime_profile_find(p->name) != NULL || onrp_airtime_profile_by_id(p->id) != NULL) {
 		return false;
 	}
 	for (unsigned int i = 0; i < ONRP_AIRTIME_FIELDS; i++) {
@@ -149,7 +149,7 @@ static bool policy_ok(const struct onrp_airtime_policy *p)
 	return true;
 }
 
-int onrp_airtime_policy_register(const struct onrp_airtime_policy *p)
+int onrp_airtime_profile_register(const struct onrp_airtime_profile *p)
 {
 	if (p == NULL) {
 		return -EINVAL;
@@ -159,22 +159,22 @@ int onrp_airtime_policy_register(const struct onrp_airtime_policy *p)
 			return 0;
 		}
 	}
-	if (!policy_ok(p)) {
+	if (!profile_ok(p)) {
 		return -EINVAL;
 	}
-	if (n_reg >= ONRP_AIRTIME_POLICIES_MAX) {
+	if (n_reg >= ONRP_AIRTIME_PROFILES_MAX) {
 		return -ENOSPC;
 	}
 	reg[n_reg++] = p;
 	return 0;
 }
 
-void onrp_airtime_policies_reset(void)
+void onrp_airtime_profiles_reset(void)
 {
 	n_reg = 1U; /* reg[0]: the default */
 }
 
-const struct onrp_airtime_policy *onrp_airtime_policy_find(const char *name)
+const struct onrp_airtime_profile *onrp_airtime_profile_find(const char *name)
 {
 	for (unsigned int i = 0; name != NULL && i < n_reg; i++) {
 		if (strcmp(reg[i]->name, name) == 0) {
@@ -184,7 +184,7 @@ const struct onrp_airtime_policy *onrp_airtime_policy_find(const char *name)
 	return NULL;
 }
 
-const struct onrp_airtime_policy *onrp_airtime_policy_by_id(uint8_t id)
+const struct onrp_airtime_profile *onrp_airtime_profile_by_id(uint8_t id)
 {
 	for (unsigned int i = 0; i < n_reg; i++) {
 		if (reg[i]->id == id) {
@@ -194,7 +194,7 @@ const struct onrp_airtime_policy *onrp_airtime_policy_by_id(uint8_t id)
 	return NULL;
 }
 
-const struct onrp_airtime_policy *onrp_airtime_policy_at(unsigned int i)
+const struct onrp_airtime_profile *onrp_airtime_profile_at(unsigned int i)
 {
 	return i < n_reg ? reg[i] : NULL;
 }
@@ -204,9 +204,9 @@ void onrp_airtime_selector_set(onrp_airtime_selector_t sel)
 	user_sel = sel;
 }
 
-const struct onrp_airtime_policy *onrp_airtime_select(const struct onrp_airtime_who *who)
+const struct onrp_airtime_profile *onrp_airtime_select(const struct onrp_airtime_who *who)
 {
-	const struct onrp_airtime_policy *p = user_sel != NULL ? user_sel(who) : NULL;
+	const struct onrp_airtime_profile *p = user_sel != NULL ? user_sel(who) : NULL;
 
 	for (unsigned int i = 0; p != NULL && i < n_reg; i++) {
 		if (reg[i] == p) {

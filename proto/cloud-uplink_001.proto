@@ -217,21 +217,21 @@ message GatewayStatus {
   uint32       joining_left_s = 8;
   JoinNode.How joining_how    = 9;
 
-  // The gateway's airtime policies (plan 4.7, doc/architecture.org
+  // The gateway's airtime profiles (plan 4.7, doc/architecture.org
   // "Airtime rules"): the network app's code in its radio firmware and
   // the stack's default. Sent in the first status after the host
   // connects and after the radio reports them again; absent otherwise —
   // the cloud keeps the last.
-  AirtimePolicies airtime = 10;
+  AirtimeProfiles airtime = 10;
 }
 
-// One airtime policy: what a node's link gets (TS 103 636-4 6.4.3.3
+// One airtime profile: what a node's link gets (TS 103 636-4 6.4.3.3
 // Repetition and Length; the rest implementation-specific). The fields
 // whose bit is in `tunable` are set by the network configuration's
-// airtime entries by the policy's number (onrp.cfg.Airtime, plan
+// airtime entries by the profile's number (onrp.cfg.Airtime, plan
 // 4.5d-3a); the values here are the firmware's. Name and label are for
 // people.
-message AirtimePolicy {
+message AirtimeProfile {
   string name          = 1; // [a-z0-9_], at most 15
   string label         = 2; // for the UI, at most 31
   uint32 tunable       = 3; // bit 0 repetition, 1 length, 2 listen_every, 3 always_listen
@@ -239,7 +239,7 @@ message AirtimePolicy {
   uint32 length        = 5; // subslots of its UL / DL part, 2..8
   uint32 listen_every  = 6; // the node listens in every n-th allocation
   bool   always_listen = 7; // its receiver on between operations
-  uint32 id            = 8; // its number (onrp.cfg.Airtime.policy); 0 the default
+  uint32 id            = 8; // its number (onrp.cfg.Airtime.profile); 0 the default
 }
 
 // One section of the gateway's diagnostics round (plan 6.2,
@@ -255,8 +255,8 @@ message GatewayDiag {
   onrp.diag.Report report = 2;
 }
 
-message AirtimePolicies {
-  repeated AirtimePolicy policies = 1; // at most 8
+message AirtimeProfiles {
+  repeated AirtimeProfile profiles = 1; // at most 8
 }
 
 // Gateway-level lifecycle event, published on tb/<gw>/gw/event.

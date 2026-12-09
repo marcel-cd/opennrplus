@@ -17,7 +17,7 @@ import { DiagIntervalCard } from '../../components/network/DiagIntervalCard.js';
 import { SettingRow } from '../../components/network/SettingRow.js';
 import { Card, Empty } from '../../components/ui/Page.js';
 import {
-  useAirtimePolicies,
+  useAirtimeProfiles,
   useChangeNetwork,
   useNetwork,
   useNetworkSettings,
@@ -38,7 +38,7 @@ const keyOf = (r: SettingRef) => JSON.stringify(r);
 export function SettingsTab() {
   const view = useNetworkSettings().data;
   const net = useNetwork().data;
-  const policies = useAirtimePolicies().data ?? [];
+  const profiles = useAirtimeProfiles().data ?? [];
   const apply = useChangeNetwork();
   const [drafts, setDrafts] = useState<Drafts>({});
   if (!view || !net)
@@ -47,7 +47,7 @@ export function SettingsTab() {
         <Empty title="Loading…" />
       </Card>
     );
-  const label = (id: number) => policies.find((x) => x.id === id)?.label ?? `Policy ${id}`;
+  const label = (id: number) => profiles.find((x) => x.id === id)?.label ?? `Profile ${id}`;
   // The diagnostics interval has a card of its own.
   const rows = settingsOf(view).filter(
     (s) => s.ref.kind !== 'app' || sameRef(s.ref, REPORT_INTERVAL_REF),
@@ -58,7 +58,7 @@ export function SettingsTab() {
     if (sameRef(r, REPORT_INTERVAL_REF)) return net.reportIntervalS ?? undefined;
     if (r.kind === 'mac') return macField(net.mac, r.group, r.field);
     if (r.kind === 'airtime') {
-      const a = net.mac.airtime?.find((x) => x.policy === r.policy && x.field === r.field);
+      const a = net.mac.airtime?.find((x) => x.profile === r.profile && x.field === r.field);
       return a?.value ?? undefined;
     }
     return undefined;
@@ -75,7 +75,7 @@ export function SettingsTab() {
       else if (sameRef(ref, REPORT_INTERVAL_REF)) c.reportIntervalS = value;
       else if (ref.kind === 'mac') mac[ref.group] = { ...mac[ref.group], [ref.field]: value };
       else if (ref.kind === 'airtime')
-        airtime.push({ policy: ref.policy, field: ref.field, value });
+        airtime.push({ profile: ref.profile, field: ref.field, value });
     }
     if (Object.keys(mac).length) c.mac = mac;
     if (airtime.length) c.airtime = airtime;

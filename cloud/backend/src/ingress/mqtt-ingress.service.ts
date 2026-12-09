@@ -194,7 +194,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
         await this.airtime
           .apply(gatewayId, v.data.airtime)
           .then(() => this.realtime.publishCacheInvalidate(['network']))
-          .catch((err) => this.log.warn(`airtime policies failed: ${(err as Error).message}`));
+          .catch((err) => this.log.warn(`airtime profiles failed: ${(err as Error).message}`));
       }
       this.diagnostics.seenGateway(gatewayId, parsed.gatewayCode);
       this.log.debug(`gateway ${parsed.gatewayCode} · ${v.data.nodeCount} nodes`);

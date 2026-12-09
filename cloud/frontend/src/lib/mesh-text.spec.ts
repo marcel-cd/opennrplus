@@ -13,11 +13,11 @@ const g = meshGraph(buildNetworkModel(DIAG, [GW], VIEWS));
 const v = (id: string) => g.vertices.find((x) => x.id === id)!;
 
 describe('what a card says', () => {
-  it('the role: gateway, router, else the airtime policy', () => {
+  it('the role: gateway, router, else the airtime profile', () => {
     expect(roleOf(v('gw:gw1'))).toBe('gateway');
     expect(roleOf(v('node:th2'))).toBe('router');
     expect(roleOf(v('node:th1'))).toBe('battery');
-    // Behind a router its policy is not reported.
+    // Behind a router its profile is not reported.
     expect(roleOf(v('node:dk2'))).toBe('node');
   });
 

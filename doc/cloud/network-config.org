@@ -35,7 +35,7 @@ cloud (network table)
   (=proto/mac-config_001.proto=; plan 4.5d-3a): the fields the operator set,
   by group, each absent one the initial value of who takes it — the gateway's
   host, which gives its radio the whole configuration (rule C2), or a node
-  (=doc/stack/mac.org=, Configuration); the airtime settings by the policy's
+  (=doc/stack/mac.org=, Configuration); the airtime settings by the profile's
   id and the field's number; its own =version=, counted up only when the
   operator changes the MAC settings or the airtime (a key phase or a channel
   change leaves it): the join servers send a node settings only when that
@@ -107,17 +107,17 @@ with a management message (open point).
 
 ** Changing it
 The operator's page “Network” (plan 3.3): the channel, the report interval,
-the MAC keys with their rekey, the airtime policies (plan 4.7) and every other
-MAC configuration key with its default. The policies are code in the gateways'
+the MAC keys with their rekey, the airtime profiles (plan 4.7) and every other
+MAC configuration key with its default. The profiles are code in the gateways'
 radio firmware, which report them in their =gw/status=
 (=GatewayStatus.airtime=: in the first status after connecting and after the
 radio reported them again); the page lists each with the gateways that run it
-and its tunable fields — set by the policy's id (=onrp.cfg.Airtime=) — with
-the firmware's value and range. Which node gets which policy is the gateway
+and its tunable fields — set by the profile's id (=onrp.cfg.Airtime=) — with
+the firmware's value and range. Which node gets which profile is the gateway
 firmware's choice, not configuration. The radio takes a change at once (=!C=);
 a node gets its new link when it associates again. Its API, with the
 operator's session: =GET /api/network=, =GET /api/network/airtime= (the
-reported policies), =PUT /api/network= (as below, audited as
+reported profiles), =PUT /api/network= (as below, audited as
 =network_config_changed=), =POST /api/network/rekey=. For tools the admin API
 stays, with the bearer =PLATFORM_ADMIN_TOKEN= (=cloud/.env=):
 
@@ -131,7 +131,7 @@ curl -s -X PUT -H "Authorization: Bearer $T" -H 'content-type: application/json'
 - =PUT /api/admin/network=
   ={"channel"?: n | null, "reportIntervalS"?: n | null,
   "mac"?: {"<group>": {"<field>": value | null}},
-  "airtime"?: [{"policy": id, "field": n, "value": value | null}]}= — groups
+  "airtime"?: [{"profile": id, "field": n, "value": value | null}]}= — groups
   and fields as =MacConfig= names them in JSON (=clusterPeriodMs=), the
   airtime as =onrp.cfg.Airtime=; =null= puts a value back to the gateways'
   settings file's; the answer says how many gateways got it. Which fields
@@ -140,7 +140,7 @@ curl -s -X PUT -H "Authorization: Bearer $T" -H 'content-type: application/json'
   =proto/settings_001.proto=) — the cloud keeps no copy. A field they do not
   have, a value out of its range or codes: 400; no gateway reported yet: 409.
   Not here: =radio.channel= (use =channel=), =version=, nor what a running
-  network cannot change — MCS, door, security mode, a policy's part length
+  network cannot change — MCS, door, security mode, a profile's part length
   are fixed in the settings file (plan 4.10, =doc/stack/settings.org=). The
   whole =MacConfig= must fit a node's update: at most the octets the
   gateways report (=node_mac_config_max=, 160; about 40 changed fields), else

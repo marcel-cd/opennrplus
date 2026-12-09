@@ -3,7 +3,7 @@
 
 * mangle_names:M_NONE
 
-onrp.diag.Child.policy          max_size:16
+onrp.diag.Child.profile          max_size:16
 onrp.diag.System.firmware       max_size:32
 onrp.diag.System.modem_firmware max_size:48
 onrp.diag.HostDiag.firmware     max_size:48

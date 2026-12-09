@@ -29,22 +29,22 @@ const view: NetworkSettingsView = {
     initial: {
       radio: { txPowerDbm: 10, channel: 0 },
       beacon: { clusterPeriodMs: 2000 },
-      airtime: [{ policy: 1, field: AIRTIME_REPETITION, value: 250 }],
+      airtime: [{ profile: 1, field: AIRTIME_REPETITION, value: 250 }],
     },
     value: {
       radio: { txPowerDbm: 10, channel: 1671 },
       beacon: { clusterPeriodMs: 2000 },
-      airtime: [{ policy: 1, field: AIRTIME_REPETITION, value: 250 }],
+      airtime: [{ profile: 1, field: AIRTIME_REPETITION, value: 250 }],
     },
     min: {
       radio: { txPowerDbm: 0, channel: 0 },
       beacon: { clusterPeriodMs: 10 },
-      airtime: [{ policy: 1, field: AIRTIME_REPETITION, value: 0 }],
+      airtime: [{ profile: 1, field: AIRTIME_REPETITION, value: 0 }],
     },
     max: {
       radio: { txPowerDbm: 23, channel: 0x1fff },
       beacon: { clusterPeriodMs: 32000 },
-      airtime: [{ policy: 1, field: AIRTIME_REPETITION, value: 255 }],
+      airtime: [{ profile: 1, field: AIRTIME_REPETITION, value: 255 }],
     },
     coded: { beacon: { clusterPeriodMs: [10, 50, 100, 500, 1000, 1500, 2000, 4000, 8000] } },
   },
@@ -71,7 +71,7 @@ describe("the gateways' settings", () => {
       allowed: [],
     });
     expect(rows[2]?.allowed).toContain(2000);
-    expect(rows[3]?.ref).toEqual({ kind: 'airtime', policy: 1, field: AIRTIME_REPETITION });
+    expect(rows[3]?.ref).toEqual({ kind: 'airtime', profile: 1, field: AIRTIME_REPETITION });
     expect(rows[5]?.ref).toEqual({ kind: 'app', field: 'diagIntervalS' });
   });
 });
@@ -83,7 +83,7 @@ describe("a change against the gateways' settings", () => {
         channel: 1665,
         reportIntervalS: 300,
         mac: { radio: { txPowerDbm: 23 }, beacon: { clusterPeriodMs: 1000 } },
-        airtime: [{ policy: 1, field: AIRTIME_REPETITION, value: 100 }],
+        airtime: [{ profile: 1, field: AIRTIME_REPETITION, value: 100 }],
       }),
     ).toEqual([]);
     // Back to the file's: always.
@@ -99,7 +99,7 @@ describe("a change against the gateways' settings", () => {
         radio: { mcs: 3, txPowerDbm: -5, channel: 1665 }, // mcs: fixed since 4.10
         beacon: { clusterPeriodMs: 1234 },
       },
-      airtime: [{ policy: 9, field: AIRTIME_REPETITION, value: 5 }],
+      airtime: [{ profile: 9, field: AIRTIME_REPETITION, value: 5 }],
     });
     expect(p).toHaveLength(6);
     const all = p.join('\n');
@@ -107,7 +107,7 @@ describe("a change against the gateways' settings", () => {
     expect(all).toMatch(/radio\.tx_power_dbm: 0\.\.23/);
     expect(all).toMatch(/radio\.channel: set the network's channel/);
     expect(all).toMatch(/beacon\.cluster_period_ms: one of/);
-    expect(all).toMatch(/airtime policy 9, field 1: not a setting/);
+    expect(all).toMatch(/airtime profile 9, field 1: not a setting/);
     expect(all).toMatch(/report_interval_s: 10\.\.86400/);
   });
 });
@@ -121,14 +121,14 @@ describe('the stored MacConfig', () => {
 
   it('takes a change field by field; null goes back to the file', () => {
     const c = macApply(
-      { beacon: { clusterPeriodMs: 500 }, airtime: [{ policy: 1, field: 1, value: 50 }] },
+      { beacon: { clusterPeriodMs: 500 }, airtime: [{ profile: 1, field: 1, value: 50 }] },
       { beacon: { clusterPeriodMs: null }, join: { windowS: 60 } },
       [
-        { policy: 1, field: 1, value: null },
-        { policy: 2, field: 2, value: 3 },
+        { profile: 1, field: 1, value: null },
+        { profile: 2, field: 2, value: 3 },
       ],
     );
-    expect(c).toEqual({ join: { windowS: 60 }, airtime: [{ policy: 2, field: 2, value: 3 }] });
+    expect(c).toEqual({ join: { windowS: 60 }, airtime: [{ profile: 2, field: 2, value: 3 }] });
   });
 
   it('keeps only what the gateways have', () => {
@@ -137,12 +137,12 @@ describe('the stored MacConfig', () => {
         radio: { txPowerDbm: 5 },
         harq: { maxRetx: 2 },
         airtime: [
-          { policy: 1, field: 1, value: 9 },
-          { policy: 7, field: 1, value: 9 },
+          { profile: 1, field: 1, value: 9 },
+          { profile: 7, field: 1, value: 9 },
         ],
       },
       view.mac?.max ?? null,
     );
-    expect(c).toEqual({ radio: { txPowerDbm: 5 }, airtime: [{ policy: 1, field: 1, value: 9 }] });
+    expect(c).toEqual({ radio: { txPowerDbm: 5 }, airtime: [{ profile: 1, field: 1, value: 9 }] });
   });
 });

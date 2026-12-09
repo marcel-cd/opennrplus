@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Airtime policies (doc/architecture.org "Airtime rules", plan 4.7). The
+ * Airtime profiles (doc/architecture.org "Airtime rules", plan 4.7). The
  * network decides which airtime a
  * node's link gets — the FT, with the network app's code (the gateway) —
  * and the node follows (TS 103 636-4 5.8.5: the FT allocates). Plain C.
@@ -11,11 +11,11 @@
  *    Resource Allocation (6.4.3.3), or none — random access only (5.3) —
  *    plus what the standard leaves to the implementation: the node
  *    listens in every n-th allocation; its receiver is always on.
- *  - A policy: a name, a label for the UI and its link. The fields named
+ *  - A profile: a name, a label for the UI and its link. The fields named
  *    in `tunable` are configuration (C2), keys "airtime.<name>.<field>";
  *    the stack derives the keys, their hashes and ranges.
- *  - The stack has one policy, `default`. The app registers its own and
- *    a selector: the node's facts -> a policy; NULL: default.
+ *  - The stack has one profile, `default`. The app registers its own and
+ *    a selector: the node's facts -> a profile; NULL: default.
  *  - The FT sends the link in the Association Response: the Resource
  *    Allocation IE and the OpenNR+ airtime IE (<onrp/mac/ie.h>).
  * Registration is not thread-safe: at start-up, before a MAC starts.
@@ -32,7 +32,7 @@
 extern "C" {
 #endif
 
-#define ONRP_AIRTIME_POLICIES_MAX 8U  /* registered at once, default included */
+#define ONRP_AIRTIME_PROFILES_MAX 8U  /* registered at once, default included */
 #define ONRP_AIRTIME_NAME_MAX     15U /* [a-z0-9_] */
 #define ONRP_AIRTIME_LABEL_MAX    31U
 #define ONRP_AIRTIME_KEY_MAX      40U /* "airtime.<name>.<field>" */
@@ -41,7 +41,7 @@ extern "C" {
 struct onrp_airtime_link {
 	uint8_t repetition;   /* frames between its allocations; 0: none (random access only) */
 	/* subslots of its UL and of its DL part, 2..8 (plan 4.6); in a
-	 * policy 0: the network's (struct onrp_mac_fixed, plan 4.10) */
+	 * profile 0: the network's (struct onrp_mac_fixed, plan 4.10) */
 	uint8_t length;
 	uint8_t listen_every; /* the node listens in every n-th allocation (impl.) */
 	bool always_listen;   /* its receiver is on between its operations: DL at once (impl.) */
@@ -60,7 +60,7 @@ enum onrp_airtime_field {
  * network is configuration). */
 #define ONRP_AIRTIME_ALL    0x0DU
 
-struct onrp_airtime_policy {
+struct onrp_airtime_profile {
 	/* Its number in the configuration (MacConfig.airtime, rule C2): the
 	 * app's, unique among the registered ones; 0 the stack's default. */
 	uint8_t id;
@@ -70,7 +70,7 @@ struct onrp_airtime_policy {
 	uint8_t tunable;               /* enum onrp_airtime_field: set by configuration */
 };
 
-/* The node a policy is chosen for: its Association Request (6.4.2.4). */
+/* The node a profile is chosen for: its Association Request (6.4.2.4). */
 struct onrp_airtime_who {
 	uint32_t long_id;
 	bool power_const; /* Power Const: it has power constraints */
@@ -81,34 +81,34 @@ struct onrp_airtime_who {
 	bool can_route;
 };
 
-/* A policy's length: the network's part length (struct onrp_mac_fixed:
+/* A profile's length: the network's part length (struct onrp_mac_fixed:
  * 4 subslots at MCS3 by default, 180 octets of payload up, 173 down;
  * plan 4.6). */
 #define ONRP_AIRTIME_LENGTH_NETWORK 0U
 
 /* The stack's: repetition 100 (1 s), the network's length, every
  * allocation, all tunable. Always registered. */
-extern const struct onrp_airtime_policy onrp_airtime_default;
+extern const struct onrp_airtime_profile onrp_airtime_default;
 
-/* Register a policy (once; again: 0). -EINVAL: a bad name or label, a
- * value out of range, a name taken or a key hash another policy has;
+/* Register a profile (once; again: 0). -EINVAL: a bad name or label, a
+ * value out of range, a name taken or a key hash another profile has;
  * -ENOSPC: full. */
-int onrp_airtime_policy_register(const struct onrp_airtime_policy *p);
-/* Back to the default alone: an app that sets up its policies anew (and
+int onrp_airtime_profile_register(const struct onrp_airtime_profile *p);
+/* Back to the default alone: an app that sets up its profiles anew (and
  * the tests, between scenarios). The selector stays. */
-void onrp_airtime_policies_reset(void);
-const struct onrp_airtime_policy *onrp_airtime_policy_find(const char *name);
-const struct onrp_airtime_policy *onrp_airtime_policy_by_id(uint8_t id);
-const struct onrp_airtime_policy *onrp_airtime_policy_by_id(uint8_t id);
+void onrp_airtime_profiles_reset(void);
+const struct onrp_airtime_profile *onrp_airtime_profile_find(const char *name);
+const struct onrp_airtime_profile *onrp_airtime_profile_by_id(uint8_t id);
+const struct onrp_airtime_profile *onrp_airtime_profile_by_id(uint8_t id);
 /* The i-th registered (0: default); NULL past the last. */
-const struct onrp_airtime_policy *onrp_airtime_policy_at(unsigned int i);
+const struct onrp_airtime_profile *onrp_airtime_profile_at(unsigned int i);
 
-/* The app's selection; NULL: default for every node. A policy it gives
+/* The app's selection; NULL: default for every node. A profile it gives
  * that is not registered counts as NULL. */
-typedef const struct onrp_airtime_policy *(*onrp_airtime_selector_t)(
+typedef const struct onrp_airtime_profile *(*onrp_airtime_selector_t)(
 	const struct onrp_airtime_who *who);
 void onrp_airtime_selector_set(onrp_airtime_selector_t sel);
-const struct onrp_airtime_policy *onrp_airtime_select(const struct onrp_airtime_who *who);
+const struct onrp_airtime_profile *onrp_airtime_select(const struct onrp_airtime_who *who);
 
 /* A field: its key name ("repetition", …) and range; NULL / -EINVAL for
  * no single field. */
@@ -116,7 +116,7 @@ const char *onrp_airtime_field_name(unsigned int field);
 int onrp_airtime_field_range(unsigned int field, int32_t *min, int32_t *max);
 /* p's key of a field: "airtime.<name>.<field>"; the length or -EINVAL /
  * -ENOSPC. */
-int onrp_airtime_key(const struct onrp_airtime_policy *p, unsigned int field, char *buf,
+int onrp_airtime_key(const struct onrp_airtime_profile *p, unsigned int field, char *buf,
 		     size_t cap);
 
 #ifdef __cplusplus

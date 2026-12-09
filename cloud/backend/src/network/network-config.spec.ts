@@ -26,8 +26,8 @@ const config = {
     harq: { maxRetx: 3 },
     beacon: { clusterPeriodMs: 1000 },
     airtime: [
-      { policy: 2, field: 1, value: 40 },
-      { policy: 1, field: 2, value: 3 },
+      { profile: 2, field: 1, value: 40 },
+      { profile: 1, field: 2, value: 3 },
     ],
   } as MacConfig,
   // Its own version: a key phase or a channel change leaves it (plan 4.5d-3c).
@@ -45,8 +45,8 @@ describe('NetworkConfig for a gateway', () => {
       radio: { txPowerDbm: 23 },
       beacon: { clusterPeriodMs: 32000 },
       airtime: [
-        { policy: 1, field: 2, value: 255 },
-        { policy: 2, field: 1, value: 255 },
+        { profile: 1, field: 2, value: 255 },
+        { profile: 2, field: 1, value: 255 },
       ],
     };
     const c = buildNetworkConfig(params, config, 1, new Date(1_796_000_000_000), undefined, known);
@@ -63,8 +63,8 @@ describe('NetworkConfig for a gateway', () => {
     expect(mac.radio?.txPowerDbm).toBe(14);
     expect(mac.beacon?.clusterPeriodMs).toBe(1000);
     expect(onrp.cfg.Radio.toObject(mac.radio as onrp.cfg.Radio)).toEqual({ txPowerDbm: 14 });
-    // The airtime by policy number, sorted: the same bytes for the same configuration.
-    expect(mac.airtime?.map((a) => [a.policy, a.field, a.value])).toEqual([
+    // The airtime by profile number, sorted: the same bytes for the same configuration.
+    expect(mac.airtime?.map((a) => [a.profile, a.field, a.value])).toEqual([
       [1, 2, 3],
       [2, 1, 40],
     ]);
@@ -143,10 +143,10 @@ describe('what the operator may change', () => {
         channel: 1667,
         reportIntervalS: null,
         mac: { beacon: { clusterPeriodMs: 1000 }, radio: { txPowerDbm: null } },
-        // An airtime policy's field by its numbers (plan 4.7, 4.5d-3a).
+        // An airtime profile's field by its numbers (plan 4.7, 4.5d-3a).
         airtime: [
-          { policy: 4, field: 1, value: 20 },
-          { policy: 0, field: 3, value: null },
+          { profile: 4, field: 1, value: 20 },
+          { profile: 0, field: 3, value: null },
         ],
       }).success,
     ).toBe(true);
@@ -158,8 +158,8 @@ describe('what the operator may change', () => {
       { mac: { beacon: 1 } },
       { mac: { Beacon: { clusterPeriodMs: 1 } } },
       { mac: { beacon: { cluster_period_ms: 1 } } },
-      { airtime: [{ policy: 'battery', field: 1, value: 1 }] },
-      { airtime: [{ policy: 1, field: 4, value: 1 }] },
+      { airtime: [{ profile: 'battery', field: 1, value: 1 }] },
+      { airtime: [{ profile: 1, field: 4, value: 1 }] },
       { colour: 'red' },
     ];
     for (const b of bad) {

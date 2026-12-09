@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The network app's airtime policies (plan 4.7, <onrp/mac/airtime.h>;
+ * The network app's airtime profiles (plan 4.7, <onrp/mac/airtime.h>;
  * doc/architecture.org "Airtime rules"): the gateway decides which link
  * each of its children gets, a node only follows (the Association
  * Response carries the link). The network configuration sets their
@@ -33,7 +33,7 @@
 /* cloud/packages/shared/src/entities/hw-models.ts */
 #define HW_THINGY91X 64U
 
-static const struct onrp_airtime_policy battery = {
+static const struct onrp_airtime_profile battery = {
 	.id = 1,
 	.name = "battery",
 	.label = "Battery nodes",
@@ -41,7 +41,7 @@ static const struct onrp_airtime_policy battery = {
 	.tunable = ONRP_AIRTIME_REPETITION | ONRP_AIRTIME_LISTEN_EVERY,
 };
 
-static const struct onrp_airtime_policy router = {
+static const struct onrp_airtime_profile router = {
 	.id = 2,
 	.name = "router",
 	.label = "Routers",
@@ -49,7 +49,7 @@ static const struct onrp_airtime_policy router = {
 	.tunable = ONRP_AIRTIME_REPETITION,
 };
 
-static const struct onrp_airtime_policy listening = {
+static const struct onrp_airtime_profile listening = {
 	.id = 3,
 	.name = "listening",
 	.label = "Always listening",
@@ -78,7 +78,7 @@ static bool visit(const uint8_t eui64[LINK_EUI64_LEN], uint8_t hw_model, uint32_
 	return true;
 }
 
-static const struct onrp_airtime_policy *select_policy(const struct onrp_airtime_who *who)
+static const struct onrp_airtime_profile *select_profile(const struct onrp_airtime_who *who)
 {
 	struct find f = {.long_id = who->long_id};
 
@@ -100,8 +100,8 @@ static const struct onrp_airtime_policy *select_policy(const struct onrp_airtime
 
 void gw_airtime_init(void)
 {
-	(void)onrp_airtime_policy_register(&battery);
-	(void)onrp_airtime_policy_register(&router);
-	(void)onrp_airtime_policy_register(&listening);
-	onrp_airtime_selector_set(select_policy);
+	(void)onrp_airtime_profile_register(&battery);
+	(void)onrp_airtime_profile_register(&router);
+	(void)onrp_airtime_profile_register(&listening);
+	onrp_airtime_selector_set(select_profile);
 }

@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Airtime policies (plan 4.7, with the part length of 4.6;
+ * Airtime profiles (plan 4.7, with the part length of 4.6;
  * <onrp/mac/airtime.h>): the FT's app code chooses a node's link,
  * configuration gives the numbers, the FT sends the link and the node
  * follows. The tests' network app (airtime_app.c): every other suite.
- *  - "long5", a policy with parts of 5 subslots in its code (MCS2: 205
+ *  - "long5", a profile with parts of 5 subslots in its code (MCS2: 205
  *    octets): an SDU of 150 octets up and down in one PDU each, the block
  *    on the grid of that length.
  *  - "listening" (Repetition 0, always listening; the test's selector
@@ -40,7 +40,7 @@ static struct ind_log ft_log, pt_log;
 static uint8_t big[150];
 
 /* The network's part length (test_fixed): 2 subslots, as the firmware 4. */
-static const struct onrp_airtime_policy listening = {
+static const struct onrp_airtime_profile listening = {
 	.id = 11,
 	.name = "listening",
 	.label = "Always listening",
@@ -50,21 +50,21 @@ static const struct onrp_airtime_policy listening = {
 		 .always_listen = true},
 };
 
-static const struct onrp_airtime_policy ra_only = {
+static const struct onrp_airtime_profile ra_only = {
 	.id = 12,
 	.name = "ra_only",
 	.label = "Random access only",
 	.link = {.repetition = 0, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1},
 };
 
-static const struct onrp_airtime_policy long5 = {
+static const struct onrp_airtime_profile long5 = {
 	.id = 13,
 	.name = "long5",
 	.label = "Parts of 5 subslots",
 	.link = {.repetition = 100, .length = 5, .listen_every = 1},
 };
 
-static const struct onrp_airtime_policy sensor = {
+static const struct onrp_airtime_profile sensor = {
 	.id = 14,
 	.name = "sensor",
 	.label = "Sensors",
@@ -72,11 +72,11 @@ static const struct onrp_airtime_policy sensor = {
 	.tunable = ONRP_AIRTIME_REPETITION,
 };
 
-static const struct onrp_airtime_policy *chosen;
+static const struct onrp_airtime_profile *chosen;
 
 /* The test's selection: a node without Power Const takes `chosen`, the
  * others what the tests' network app gives them. */
-static const struct onrp_airtime_policy *pick(const struct onrp_airtime_who *who)
+static const struct onrp_airtime_profile *pick(const struct onrp_airtime_who *who)
 {
 	return !who->power_const && !who->pledge ? chosen : test_airtime_select(who);
 }
@@ -89,7 +89,7 @@ static void world(uint64_t seed, const struct onrp_mac_cfg *cfg)
 	world_init(&w, seed, 0);
 	onrp_airtime_selector_set(pick); /* after the tests' app */
 	if (chosen != NULL) {
-		zassert_ok(onrp_airtime_policy_register(chosen)); /* world_init() reset them */
+		zassert_ok(onrp_airtime_profile_register(chosen)); /* world_init() reset them */
 	}
 	mac_node_keyed(&w, node_at(&w, 0, 0), &ft, ONRP_MAC_ROLE_FT, FT_ID, cfg, &ft_log);
 	onrp_sim_run_for(&w, MS(10));
@@ -100,23 +100,23 @@ static void world(uint64_t seed, const struct onrp_mac_cfg *cfg)
 	until_link(&w, &pt, 8000);
 }
 
-static struct onrp_mac_cfg cfg_mcs2(const struct onrp_airtime_policy *p)
+static struct onrp_mac_cfg cfg_mcs2(const struct onrp_airtime_profile *p)
 {
 	struct onrp_mac_cfg c = cfg_on_carrier();
 
 	test_fixed.mcs = 2;
 	if (p != NULL) {
-		zassert_ok(onrp_airtime_policy_register(p)); /* for its keys */
+		zassert_ok(onrp_airtime_profile_register(p)); /* for its keys */
 	}
 	chosen = p;
 	return c;
 }
 
-static void child(struct onrp_mac_child_info *ci, const char *policy)
+static void child(struct onrp_mac_child_info *ci, const char *profile)
 {
 	zassert_ok(onrp_mac_child_get(&ft, 0, ci));
 	zassert_equal(ci->long_id, PT_ID);
-	zassert_str_equal(ci->policy, policy);
+	zassert_str_equal(ci->profile, profile);
 }
 
 ZTEST(mac_airtime, test_part_length)
@@ -259,7 +259,7 @@ ZTEST(mac_airtime, test_firmware_defaults)
 	zassert_equal(onrp_mac_stats(&ft)->sec_err, 0);
 }
 
-ZTEST(mac_airtime, test_own_policy)
+ZTEST(mac_airtime, test_own_profile)
 {
 	struct onrp_mac_cfg cfg = cfg_mcs2(&sensor);
 	struct onrp_mac_child_info ci;

@@ -6,7 +6,7 @@
  *
  *  FT  chooses for a child from its Association Request (6.4.2.4: Power
  *      Const, FT Mode) and whether it joins (a pledge, 4.3b): the app's
- *      selector, else default; the policy's link with the configuration's
+ *      selector, else default; the profile's link with the configuration's
  *      values, checked here — length 0 the network's (struct
  *      onrp_mac_fixed), any within the PDU buffers at the MCS (else the
  *      longest that fits), listen_every at least 1.
@@ -24,9 +24,9 @@
 #include "assoc_priv.h"
 
 void mac_airtime_link(const struct onrp_mac *mac, const struct onrp_airtime_who *who,
-		      const struct onrp_airtime_policy **pol, struct onrp_airtime_link *lk)
+		      const struct onrp_airtime_profile **pol, struct onrp_airtime_link *lk)
 {
-	const struct onrp_airtime_policy *p = onrp_airtime_select(who);
+	const struct onrp_airtime_profile *p = onrp_airtime_select(who);
 
 	onrp_mac_cfg_airtime_link(&mac->cfg, p, lk);
 	if (lk->length == ONRP_AIRTIME_LENGTH_NETWORK) {

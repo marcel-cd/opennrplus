@@ -21,11 +21,11 @@ describe('gw/settings (plan 4.10b, 4.5d-3a)', () => {
     const radio2 = part({
       macValue: { radio: { txPowerDbm: 12 }, rach: { cwMinSig: 1 } },
       macMin: { radio: { txPowerDbm: 0 }, rach: { cwMinSig: 0 } },
-      // The default policy (id 0) and a value 0: proto3 sends neither field.
+      // The default profile (id 0) and a value 0: proto3 sends neither field.
       macMax: {
         radio: { txPowerDbm: 23 },
         rach: { cwMinSig: 7 },
-        airtime: [{ policy: 0, field: 3, value: 1 }],
+        airtime: [{ profile: 0, field: 3, value: 1 }],
       },
       // beacon (2).cluster_period_ms (1), by numbers
       macCoded: [{ group: 2, field: 1, values: [500, 1000, 2000] }],
@@ -57,7 +57,7 @@ describe('gw/settings (plan 4.10b, 4.5d-3a)', () => {
     expect(d.data.mac?.initial).toEqual({ radio: { txPowerDbm: 10 }, rach: { cwMinSig: 1 } });
     expect(d.data.mac?.value.radio?.txPowerDbm).toBe(12);
     expect(d.data.mac?.max.rach?.cwMinSig).toBe(7);
-    expect(d.data.mac?.max.airtime).toEqual([{ policy: 0, field: 3, value: 1 }]);
+    expect(d.data.mac?.max.airtime).toEqual([{ profile: 0, field: 3, value: 1 }]);
     expect(d.data.mac?.min.airtime).toBeUndefined();
     expect(GatewaySettingsReport.safeParse(d.data).success).toBe(true);
     expect(d.data.mac?.coded).toEqual({

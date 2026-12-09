@@ -40,7 +40,7 @@ static int take_cfg(struct onrp_node *n, const uint8_t *pb, size_t len)
 	}
 	if (err >= 0) {
 		if (err > 0) {
-			LOG_WRN("settings v%u: %d airtime setting(s) of policies this firmware lacks",
+			LOG_WRN("settings v%u: %d airtime setting(s) of profiles this firmware lacks",
 				c.version, err);
 		}
 		err = onrp_node_settings_set(n, &c, &why);

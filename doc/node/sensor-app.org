@@ -89,8 +89,8 @@ a BME688 driver; an IAQ index would need Bosch BSEC, which is closed.
 it), from the inspector of the cloud's devices page: the gateway
 gets a =DeviceCommandFrame= on =tb/<gw>/dev/<eui64>/cmd= and sends its
 Envelope down as a =D= frame (=doc/gateway/host-link.org=); the radio delivers
-it at the node's next listen (the gateway's =battery= airtime policy:
-=airtime.battery.listen_every=, =doc/stack/mac.org= “Airtime policies”).
+it at the node's next listen (the gateway's =battery= airtime profile:
+=airtime.battery.listen_every=, =doc/stack/mac.org= “Airtime profiles”).
 
 ** The LED and the button
 First match wins:

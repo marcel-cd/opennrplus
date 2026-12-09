@@ -27,9 +27,9 @@ extern "C" {
 /* Layout of struct onrp_mac_cfg; bumped whenever a field changes. */
 #define ONRP_MAC_CFG_FORMAT 8U /* 4.5c: the hold, the search pause */
 
-/* Airtime policy fields the configuration sets (plan 4.7,
+/* Airtime profile fields the configuration sets (plan 4.7,
  * <onrp/mac/airtime.h>): at most this many; the others keep their
- * policy's value. */
+ * profile's value. */
 #define ONRP_MAC_AIRTIME_KV_MAX 16U
 #define ONRP_MAC_PART_MIN  2U /* UL / DL part of a dedicated slot, subslots */
 #define ONRP_MAC_PART_MAX  8U
@@ -45,7 +45,7 @@ struct onrp_mac_fixed {
 	 * highest it takes (its RD Capability); it sends at its FT's — the
 	 * beacon's until associated, then the link's. */
 	uint8_t mcs;
-	/* FT: subslots of a link's UL and DL part where its airtime policy
+	/* FT: subslots of a link's UL and DL part where its airtime profile
 	 * leaves the length open (0). Its transport block at `mcs` fits
 	 * ONRP_PHY_RX_MAX_LEN. */
 	uint8_t part_len;
@@ -85,10 +85,10 @@ struct onrp_mac_cfg {
 		uint8_t cw_max_sig;
 	} rach;
 	struct {
-		/* The airtime policy fields set (plan 4.7, C2): by numbers. */
+		/* The airtime profile fields set (plan 4.7, C2): by numbers. */
 		uint8_t n;
 		struct {
-			uint8_t policy; /* struct onrp_airtime_policy id */
+			uint8_t profile; /* struct onrp_airtime_profile id */
 			uint8_t field;  /* enum onrp_airtime_field */
 			int32_t value;
 		} kv[ONRP_MAC_AIRTIME_KV_MAX];
@@ -211,11 +211,11 @@ struct onrp_mac_params {
 	uint8_t sr_validity_code;       /* Table 6.4.3.16-1 */
 };
 
-/* Policy p's link with c's values for its tunable fields (plan 4.7; set
- * by name: onrp_mac_cfg_key_set(), "airtime.<policy>.<field>"). */
-struct onrp_airtime_policy;
+/* Profile p's link with c's values for its tunable fields (plan 4.7; set
+ * by name: onrp_mac_cfg_key_set(), "airtime.<profile>.<field>"). */
+struct onrp_airtime_profile;
 struct onrp_airtime_link;
-void onrp_mac_cfg_airtime_link(const struct onrp_mac_cfg *c, const struct onrp_airtime_policy *p,
+void onrp_mac_cfg_airtime_link(const struct onrp_mac_cfg *c, const struct onrp_airtime_profile *p,
 			       struct onrp_airtime_link *out);
 
 /* The firmware defaults (doc/stack/mac.org, Configuration). */
@@ -233,7 +233,7 @@ int onrp_mac_cfg_derive(const struct onrp_mac_cfg *c, struct onrp_mac_params *p,
  * MacConfig (<onrp/mac/config_pb.h>, rule C2). set: -ENOENT unknown key,
  * -ERANGE the value does not fit the field (the whole configuration is
  * checked only by onrp_mac_cfg_validate()). name: the i-th key, NULL past
- * the last; the registered airtime policies' tunable fields come after
+ * the last; the registered airtime profiles' tunable fields come after
  * the fixed keys, their names in a buffer the next call overwrites. */
 int onrp_mac_cfg_key_set(struct onrp_mac_cfg *c, const char *key, int32_t value);
 int onrp_mac_cfg_key_get(const struct onrp_mac_cfg *c, const char *key, int32_t *value);

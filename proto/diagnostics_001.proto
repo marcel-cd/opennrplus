@@ -181,7 +181,7 @@ message Child {
   uint32 short_id        = 2;
   bool   power_const     = 3;
   bool   ft_mode         = 4;
-  string policy          = 5;
+  string profile          = 5;
   Link   link            = 6;
   uint32 sec             = 7; // enum onrp_mac_link_sec
   bool   pledge          = 8;

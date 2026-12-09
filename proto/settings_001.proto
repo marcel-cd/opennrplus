@@ -39,7 +39,7 @@ message Fixed {
 }
 
 // One runtime key the cloud may set (doc/stack/mac.org, Configuration;
-// "airtime.<policy>.<field>" for an airtime policy's tunable field;
+// "airtime.<profile>.<field>" for an airtime profile's tunable field;
 // "report_interval_s" for the apps').
 // The apps' settings the network hands out (Kconfig.apps): named and
 // numbered as the MAC's (rule C2, never a name on a link).

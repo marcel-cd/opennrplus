@@ -40,8 +40,8 @@ esp_err_t slip_bridge_send_mac_config(const uint8_t *pb, size_t len)
 	return ESP_OK;
 }
 
-/* A policy only the radio's firmware has (its gw_airtime.c). */
-static const struct onrp_airtime_policy battery = {
+/* A profile only the radio's firmware has (its gw_airtime.c). */
+static const struct onrp_airtime_profile battery = {
 	.id = 1,
 	.name = "battery",
 	.label = "Battery nodes",
@@ -61,10 +61,10 @@ static void store(void)
 	net_config_cfg_changed();
 }
 
-static void air(uint32_t policy, onrp_cfg_AirtimeField field, int32_t value)
+static void air(uint32_t profile, onrp_cfg_AirtimeField field, int32_t value)
 {
 	m.airtime[m.airtime_count++] =
-		(onrp_cfg_Airtime){.policy = policy, .field = field, .value = value};
+		(onrp_cfg_Airtime){.profile = profile, .field = field, .value = value};
 }
 
 /* The radio with the last `!C`: complete, onto nothing, valid. The
@@ -81,9 +81,9 @@ static int radio_takes(struct onrp_mac_cfg *c)
 	}
 	memset(c, 0, sizeof(*c));
 	c->format = ONRP_MAC_CFG_FORMAT;
-	(void)onrp_airtime_policy_register(&battery);
+	(void)onrp_airtime_profile_register(&battery);
 	skipped = onrp_mac_cfg_from_pb(c, &m);
-	onrp_airtime_policies_reset(); /* the host has the stack's default only */
+	onrp_airtime_profiles_reset(); /* the host has the stack's default only */
 	return skipped >= 0 && onrp_mac_cfg_validate(c, NULL) == 0 ? skipped : -1;
 }
 
@@ -127,8 +127,8 @@ int main(void)
 	net_config_cfg(&host);
 	CHECK(host.version == 7 && host.rach.cw_max_sig == 5 && host.keepalive.forget_after == 9);
 	CHECK(host.rach.cw_min_sig == start.rach.cw_min_sig);
-	CHECK(radio_takes(&radio) == 1); /* policy 99 skipped, the rest taken */
-	CHECK(m.airtime_count == 3 && m.airtime[1].policy == 1 && m.airtime[1].value == 8);
+	CHECK(radio_takes(&radio) == 1); /* profile 99 skipped, the rest taken */
+	CHECK(m.airtime_count == 3 && m.airtime[1].profile == 1 && m.airtime[1].value == 8);
 	CHECK(same(&radio, &host) && radio.version == 7);
 	CHECK(radio.airtime.n == 2);
 

@@ -24,7 +24,7 @@ the settings file's).
   shown in the UI: a device whose Off got lost, or whose cloud is gone, stops
   by itself within it, so no device keeps reporting for nothing (impl.). A
   battery node gets the command at its next listen (≤ 10 s with the gateway's
-  =battery= policy), a listening node at once.
+  =battery= profile), a listening node at once.
 - A gateway or node heard from while on that has had no command, or has sent
   no section for two intervals (+ 30 s) since its command or its last section,
   is told again: one that was off the air or restarted comes back in.
@@ -101,7 +101,7 @@ blocks, 25 s of a battery node's 2.5 s allocations.
 - =child= :: - /Node/: a router: one per child of its cell
   - /Radio/: one per child
   - /Host/: —
-  - /From/: =onrp_mac_child_info=: IDs, Power Const, FT Mode, policy, link,
+  - /From/: =onrp_mac_child_info=: IDs, Power Const, FT Mode, profile, link,
     link security, pledge, allocation, last seen, RSSI-2, SNR, T2, queued
 - =cell= :: - /Node/: a router (plan 4.5g)
   - /Radio/: —

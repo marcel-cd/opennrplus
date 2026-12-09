@@ -3,7 +3,7 @@
 
 import { Body, Controller, Get, HttpCode, Inject, Post, Put, UseGuards } from '@nestjs/common';
 import {
-  type AirtimePolicyView,
+  type AirtimeProfileView,
   NetworkConfigChange,
   type NetworkConfigView,
   type NetworkSettingsView,
@@ -43,10 +43,10 @@ export class NetworkOperatorController {
     return networkView(await this.network.config());
   }
 
-  /** The gateways' airtime policies (plan 4.7): the configuration sets their fields by id (onrp.cfg.Airtime). */
+  /** The gateways' airtime profiles (plan 4.7): the configuration sets their fields by id (onrp.cfg.Airtime). */
   @Get('airtime')
-  async airtimePolicies(): Promise<AirtimePolicyView[]> {
-    return this.airtime.policies();
+  async airtimeProfiles(): Promise<AirtimeProfileView[]> {
+    return this.airtime.profiles();
   }
 
   /** What the gateways were built with (plan 4.10b): the keys, the file's values, the ranges. */

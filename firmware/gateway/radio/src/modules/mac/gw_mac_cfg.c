@@ -15,10 +15,10 @@
  * `!C`: the host has none (the gateway left its cloud) — forgotten.
  *
  * Not from the message: radio.channel (the channel comes with `!F`), and
- * an airtime policy's field without an entry — the policies are this
+ * an airtime profile's field without an entry — the profiles are this
  * firmware's code (gw_airtime.c), the entries what the network set; one
- * for a policy this firmware lacks is skipped. What a running network
- * cannot change (MCS, door, security mode, a policy's length: the
+ * for a profile this firmware lacks is skipped. What a running network
+ * cannot change (MCS, door, security mode, a profile's length: the
  * settings file, plan 4.10) has no field. A `mac set` on the shell holds
  * until the next `!C`.
  */
@@ -169,9 +169,9 @@ static void take(void)
 	skipped = onrp_mac_cfg_from_pb(&next, &m);
 	if (skipped < 0 && m.airtime_count > 0) {
 		/* The host checked every other field with the same code; the
-		 * airtime policies are this firmware's own, and an entry it
+		 * airtime profiles are this firmware's own, and an entry it
 		 * cannot take must not keep the network down: without the
-		 * entries the policies run on their own values. */
+		 * entries the profiles run on their own values. */
 		dropped = m.airtime_count;
 		m.airtime_count = 0;
 		memset(&next, 0, sizeof(next));
@@ -195,12 +195,12 @@ static void take(void)
 	refused_why = NULL;
 	if (dropped > 0U) {
 		LOG_ERR("MAC configuration v%u: its %u airtime setting(s) not taken (one out of "
-			"its range, or too many) — the policies run on their own values",
+			"its range, or too many) — the profiles run on their own values",
 			m.version, dropped);
 	}
 	if (skipped > 0) {
-		/* Another firmware's policies: the rest still counts. */
-		LOG_WRN("MAC configuration v%u: %d airtime setting(s) for policies this firmware "
+		/* Another firmware's profiles: the rest still counts. */
+		LOG_WRN("MAC configuration v%u: %d airtime setting(s) for profiles this firmware "
 			"lacks — skipped", m.version, skipped);
 	}
 	LOG_INF("MAC configuration v%u (%d octets): %s", m.version, n,

@@ -58,8 +58,8 @@ ZTEST(mac_cfg_keys, test_cfg_keys)
 	 * mesh.scan_interval_s, move_gain, move_after_s, 3; 4.5d:
 	 * mesh.sr_hop_limit, sr_validity_s, 2; 4.5e: mesh.channel_lead_s, 1.
 	 * Then the
-	 * registered policies' tunable fields: default's 3, and those of
-	 * policies other tests registered before. */
+	 * registered profiles' tunable fields: default's 3, and those of
+	 * profiles other tests registered before. */
 	zassert_equal(n - air, 42);
 	zassert_true(air >= 3, "%u", air);
 }

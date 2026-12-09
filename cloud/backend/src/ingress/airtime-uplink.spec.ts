@@ -6,19 +6,19 @@ import { decodeProtobufUplink } from '@opennrplus/shared/mqtt/encoding';
 import { onrp } from '@opennrplus/shared/proto';
 import { describe, expect, it } from 'vitest';
 
-// The gateway's airtime policies in its gw/status (plan 4.7).
+// The gateway's airtime profiles in its gw/status (plan 4.7).
 describe('decodeProtobufUplink — gw/status airtime', () => {
   const topic = parseTopic('tb/GW-EFRDEV/gw/status');
   if (!topic) throw new Error('topic fixture failed to parse');
 
-  it('decodes the airtime policies when the status carries them (plan 4.7)', () => {
+  it('decodes the airtime profiles when the status carries them (plan 4.7)', () => {
     const env = onrp.cloud.UplinkEnvelope.create({
       ts: { seconds: 1747120800, nanos: 0 },
       gatewayCode: 'GW-EFRDEV',
       gatewayStatus: onrp.cloud.GatewayStatus.create({
         firmware: '0.1.0-dev',
         airtime: {
-          policies: [
+          profiles: [
             {
               name: 'default',
               label: 'Default',

@@ -30,7 +30,7 @@ static unsigned int at_sink, at_leaf;
 static bool leaf_up;
 
 /* The gateway app's "listening": no slot, always listening. */
-static const struct onrp_airtime_policy listening = {
+static const struct onrp_airtime_profile listening = {
 	.id = 9,
 	.name = "listening",
 	.label = "Spares, no slot",
@@ -38,7 +38,7 @@ static const struct onrp_airtime_policy listening = {
 		 .always_listen = true},
 };
 
-static const struct onrp_airtime_policy *select_policy(const struct onrp_airtime_who *who)
+static const struct onrp_airtime_profile *select_profile(const struct onrp_airtime_who *who)
 {
 	return who->pledge     ? NULL
 	       : who->ft_mode   ? &test_router
@@ -99,8 +99,8 @@ ZTEST(mesh_spare, test_spare_without_a_slot_made_a_router)
 	int sd, rd, ld;
 
 	world_init(&w, 61, 0);
-	onrp_airtime_selector_set(select_policy);
-	zassert_ok(onrp_airtime_policy_register(&listening));
+	onrp_airtime_selector_set(select_profile);
+	zassert_ok(onrp_airtime_profile_register(&listening));
 	at_sink = at_leaf = 0;
 	leaf_up = false;
 	sd = node_at(&w, 0, 0);

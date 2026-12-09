@@ -10,19 +10,19 @@ import { AirtimeSetting, MacConfigJson } from './mac-config.js';
  * come from the gateways' reports (plan 4.10b, entities/settings.ts: the
  * cloud keeps no copy). Not set through `mac`: radio.channel (the
  * network's own `channel`) and the version; nor what a running network
- * cannot change (MCS, door, security mode, a policy's part length: fixed
+ * cannot change (MCS, door, security mode, a profile's part length: fixed
  * in the settings file, plan 4.10).
  */
 /**
- * Airtime policies (plan 4.7; doc/architecture.org "Airtime rules"): code
+ * Airtime profiles (plan 4.7; doc/architecture.org "Airtime rules"): code
  * in the gateway's radio firmware — the network app — and the stack's
  * `default`; the gateway reports them in its gw/status. The configuration
- * sets the fields a policy names tunable by the policy's id and the field's
- * number (onrp.cfg.Airtime, plan 4.5d-3a); the radio skips a policy it
+ * sets the fields a profile names tunable by the profile's id and the field's
+ * number (onrp.cfg.Airtime, plan 4.5d-3a); the radio skips a profile it
  * does not have. Name and label are for people.
  */
 export const AIRTIME_FIELDS = [
-  // The `tunable` bits of a policy (<onrp/mac/airtime.h>) and the field's
+  // The `tunable` bits of a profile (<onrp/mac/airtime.h>) and the field's
   // number in onrp.cfg.AirtimeField; the ranges come with the gateways'
   // settings (plan 4.10b). The length is never tunable since plan 4.10: it
   // is code (0: the network's).
@@ -33,9 +33,9 @@ export const AIRTIME_FIELDS = [
 ] as const;
 export type AirtimeField = (typeof AIRTIME_FIELDS)[number]['field'];
 
-/** One policy as a gateway reports it (AirtimePolicy, cloud-uplink_001.proto). */
-export const AirtimePolicyReport = z.object({
-  // Its number in the configuration (onrp.cfg.Airtime.policy); 0 the default.
+/** One profile as a gateway reports it (AirtimeProfile, cloud-uplink_001.proto). */
+export const AirtimeProfileReport = z.object({
+  // Its number in the configuration (onrp.cfg.Airtime.profile); 0 the default.
   id: z.number().int().min(0).max(255),
   name: z.string().regex(/^[a-z0-9_]{1,15}$/),
   label: z.string().max(31),
@@ -47,16 +47,16 @@ export const AirtimePolicyReport = z.object({
   listenEvery: z.number().int().min(0).max(255),
   alwaysListen: z.boolean(),
 });
-export type AirtimePolicyReport = z.infer<typeof AirtimePolicyReport>;
+export type AirtimeProfileReport = z.infer<typeof AirtimeProfileReport>;
 
-/** A policy of the network's gateways, with the codes of those reporting it. */
-export const AirtimePolicyView = AirtimePolicyReport.extend({
+/** A profile of the network's gateways, with the codes of those reporting it. */
+export const AirtimeProfileView = AirtimeProfileReport.extend({
   gateways: z.array(z.string()),
 });
-export type AirtimePolicyView = z.infer<typeof AirtimePolicyView>;
+export type AirtimeProfileView = z.infer<typeof AirtimeProfileView>;
 
-/** A policy's value of a field in the firmware. */
-export function airtimeValue(p: AirtimePolicyReport, f: AirtimeField): number {
+/** A profile's value of a field in the firmware. */
+export function airtimeValue(p: AirtimeProfileReport, f: AirtimeField): number {
   if (f === 'repetition') return p.repetition;
   if (f === 'length') return p.length;
   if (f === 'listen_every') return p.listenEvery;
@@ -86,7 +86,7 @@ export const NetworkConfigChange = z
         ),
       )
       .optional(),
-    // Airtime policies' fields (plan 4.7) by the policy's id and the field.
+    // Airtime profiles' fields (plan 4.7) by the profile's id and the field.
     airtime: z
       .array(AirtimeSetting.extend({ value: AirtimeSetting.shape.value.nullable() }))
       .optional(),

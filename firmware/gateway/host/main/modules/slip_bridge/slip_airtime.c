@@ -3,10 +3,10 @@
 
 /**
  * @file slip_airtime.c
- * @brief The radio's `!A`: its airtime policies (plan 4.7,
+ * @brief The radio's `!A`: its airtime profiles (plan 4.7,
  *        doc/gateway/host-link.org) — the stack's default and the
  *        network app's, with their links and tunable fields; the
- *        configuration sets them by the policy's id (plan 4.5d-3a), name
+ *        configuration sets them by the profile's id (plan 4.5d-3a), name
  *        and label are for people. Kept for the gateway status
  *        (gw_status.c), which takes them to the cloud.
  *
@@ -19,7 +19,7 @@
 #include <string.h>
 
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;
-static slip_airtime_policy_t s_pol[SLIP_AIRTIME_MAX];
+static slip_airtime_profile_t s_pol[SLIP_AIRTIME_MAX];
 static unsigned s_count;
 static uint32_t s_gen;
 
@@ -42,7 +42,7 @@ static bool str(const uint8_t *f, size_t len, size_t *pos, char *dst, size_t cap
 
 void slip_airtime_on_frame(const uint8_t *f, size_t len)
 {
-    slip_airtime_policy_t pol[SLIP_AIRTIME_MAX];
+    slip_airtime_profile_t pol[SLIP_AIRTIME_MAX];
     size_t pos = 3;
 
     if (len < 3 || f[2] > SLIP_AIRTIME_MAX) {
@@ -51,7 +51,7 @@ void slip_airtime_on_frame(const uint8_t *f, size_t len)
     unsigned n = f[2];
     memset(pol, 0, sizeof(pol));
     for (unsigned i = 0; i < n; i++) {
-        slip_airtime_policy_t *p = &pol[i];
+        slip_airtime_profile_t *p = &pol[i];
         if (pos >= len) {
             return;
         }
@@ -73,7 +73,7 @@ void slip_airtime_on_frame(const uint8_t *f, size_t len)
     portEXIT_CRITICAL(&s_mux);
 }
 
-unsigned slip_bridge_airtime(slip_airtime_policy_t out[SLIP_AIRTIME_MAX], uint32_t *gen)
+unsigned slip_bridge_airtime(slip_airtime_profile_t out[SLIP_AIRTIME_MAX], uint32_t *gen)
 {
     portENTER_CRITICAL(&s_mux);
     unsigned n = s_count;

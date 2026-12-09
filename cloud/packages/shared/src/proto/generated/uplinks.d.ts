@@ -6847,8 +6847,8 @@ export namespace onrp {
             /** Child ftMode. */
             ftMode: boolean;
 
-            /** Child policy. */
-            policy: string;
+            /** Child profile. */
+            profile: string;
 
             /** Child link. */
             link?: (onrp.diag.Link.$Properties|null);
@@ -6979,8 +6979,8 @@ export namespace onrp {
                 /** Child ftMode */
                 ftMode?: (boolean|null);
 
-                /** Child policy */
-                policy?: (string|null);
+                /** Child profile */
+                profile?: (string|null);
 
                 /** Child link */
                 link?: (onrp.diag.Link.$Properties|null);
@@ -8210,7 +8210,7 @@ export namespace onrp {
             joiningHow: onrp.cloud.JoinNode.How;
 
             /** GatewayStatus airtime. */
-            airtime?: (onrp.cloud.AirtimePolicies.$Properties|null);
+            airtime?: (onrp.cloud.AirtimeProfiles.$Properties|null);
 
             /**
              * Creates a new GatewayStatus instance using the specified properties.
@@ -8324,7 +8324,7 @@ export namespace onrp {
                 joiningHow?: (onrp.cloud.JoinNode.How|null);
 
                 /** GatewayStatus airtime */
-                airtime?: (onrp.cloud.AirtimePolicies.$Properties|null);
+                airtime?: (onrp.cloud.AirtimeProfiles.$Properties|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -8335,162 +8335,162 @@ export namespace onrp {
         }
 
         /**
-         * Properties of an AirtimePolicy.
-         * @deprecated Use onrp.cloud.AirtimePolicy.$Properties instead.
+         * Properties of an AirtimeProfile.
+         * @deprecated Use onrp.cloud.AirtimeProfile.$Properties instead.
          */
-        interface IAirtimePolicy extends onrp.cloud.AirtimePolicy.$Properties {
+        interface IAirtimeProfile extends onrp.cloud.AirtimeProfile.$Properties {
         }
 
-        /** Represents an AirtimePolicy. */
-        class AirtimePolicy {
+        /** Represents an AirtimeProfile. */
+        class AirtimeProfile {
 
             /**
-             * Constructs a new AirtimePolicy.
+             * Constructs a new AirtimeProfile.
              * @param [properties] Properties to set
              */
-            constructor(properties?: onrp.cloud.AirtimePolicy.$Properties);
+            constructor(properties?: onrp.cloud.AirtimeProfile.$Properties);
 
             /** Unknown fields preserved while decoding when enabled */
             $unknowns?: Uint8Array[];
 
-            /** AirtimePolicy name. */
+            /** AirtimeProfile name. */
             name: string;
 
-            /** AirtimePolicy label. */
+            /** AirtimeProfile label. */
             label: string;
 
-            /** AirtimePolicy tunable. */
+            /** AirtimeProfile tunable. */
             tunable: number;
 
-            /** AirtimePolicy repetition. */
+            /** AirtimeProfile repetition. */
             repetition: number;
 
-            /** AirtimePolicy length. */
+            /** AirtimeProfile length. */
             length: number;
 
-            /** AirtimePolicy listenEvery. */
+            /** AirtimeProfile listenEvery. */
             listenEvery: number;
 
-            /** AirtimePolicy alwaysListen. */
+            /** AirtimeProfile alwaysListen. */
             alwaysListen: boolean;
 
-            /** AirtimePolicy id. */
+            /** AirtimeProfile id. */
             id: number;
 
             /**
-             * Creates a new AirtimePolicy instance using the specified properties.
+             * Creates a new AirtimeProfile instance using the specified properties.
              * @param [properties] Properties to set
-             * @returns AirtimePolicy instance
+             * @returns AirtimeProfile instance
              */
-            static create(properties: onrp.cloud.AirtimePolicy.$Shape): onrp.cloud.AirtimePolicy & onrp.cloud.AirtimePolicy.$Shape;
-            static create(properties?: onrp.cloud.AirtimePolicy.$Properties): onrp.cloud.AirtimePolicy;
+            static create(properties: onrp.cloud.AirtimeProfile.$Shape): onrp.cloud.AirtimeProfile & onrp.cloud.AirtimeProfile.$Shape;
+            static create(properties?: onrp.cloud.AirtimeProfile.$Properties): onrp.cloud.AirtimeProfile;
 
             /**
-             * Encodes the specified AirtimePolicy message. Does not implicitly {@link onrp.cloud.AirtimePolicy.verify|verify} messages.
-             * @param message AirtimePolicy message or plain object to encode
+             * Encodes the specified AirtimeProfile message. Does not implicitly {@link onrp.cloud.AirtimeProfile.verify|verify} messages.
+             * @param message AirtimeProfile message or plain object to encode
              * @param [writer] Writer to encode to
              * @returns Writer
              */
-            static encode(message: onrp.cloud.AirtimePolicy.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+            static encode(message: onrp.cloud.AirtimeProfile.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
 
             /**
-             * Encodes the specified AirtimePolicy message, length delimited. Does not implicitly {@link onrp.cloud.AirtimePolicy.verify|verify} messages.
-             * @param message AirtimePolicy message or plain object to encode
+             * Encodes the specified AirtimeProfile message, length delimited. Does not implicitly {@link onrp.cloud.AirtimeProfile.verify|verify} messages.
+             * @param message AirtimeProfile message or plain object to encode
              * @param [writer] Writer to encode to
              * @returns Writer
              */
-            static encodeDelimited(message: onrp.cloud.AirtimePolicy.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+            static encodeDelimited(message: onrp.cloud.AirtimeProfile.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
 
             /**
-             * Decodes an AirtimePolicy message from the specified reader or buffer.
+             * Decodes an AirtimeProfile message from the specified reader or buffer.
              * @param reader Reader or buffer to decode from
              * @param [length] Message length if known beforehand
-             * @returns {onrp.cloud.AirtimePolicy & onrp.cloud.AirtimePolicy.$Shape} AirtimePolicy
+             * @returns {onrp.cloud.AirtimeProfile & onrp.cloud.AirtimeProfile.$Shape} AirtimeProfile
              * @throws {Error} If the payload is not a reader or valid buffer
              * @throws {$protobuf.util.ProtocolError} If required fields are missing
              */
-            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.AirtimePolicy & onrp.cloud.AirtimePolicy.$Shape;
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.AirtimeProfile & onrp.cloud.AirtimeProfile.$Shape;
 
             /**
-             * Decodes an AirtimePolicy message from the specified reader or buffer, length delimited.
+             * Decodes an AirtimeProfile message from the specified reader or buffer, length delimited.
              * @param reader Reader or buffer to decode from
-             * @returns {onrp.cloud.AirtimePolicy & onrp.cloud.AirtimePolicy.$Shape} AirtimePolicy
+             * @returns {onrp.cloud.AirtimeProfile & onrp.cloud.AirtimeProfile.$Shape} AirtimeProfile
              * @throws {Error} If the payload is not a reader or valid buffer
              * @throws {$protobuf.util.ProtocolError} If required fields are missing
              */
-            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.AirtimePolicy & onrp.cloud.AirtimePolicy.$Shape;
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.AirtimeProfile & onrp.cloud.AirtimeProfile.$Shape;
 
             /**
-             * Verifies an AirtimePolicy message.
+             * Verifies an AirtimeProfile message.
              * @param message Plain object to verify
              * @returns `null` if valid, otherwise the reason why it is not
              */
             static verify(message: { [k: string]: any }): (string|null);
 
             /**
-             * Creates an AirtimePolicy message from a plain object. Also converts values to their respective internal types.
+             * Creates an AirtimeProfile message from a plain object. Also converts values to their respective internal types.
              * @param object Plain object
-             * @returns AirtimePolicy
+             * @returns AirtimeProfile
              */
-            static fromObject(object: { [k: string]: any }): onrp.cloud.AirtimePolicy;
+            static fromObject(object: { [k: string]: any }): onrp.cloud.AirtimeProfile;
 
             /**
-             * Creates a plain object from an AirtimePolicy message. Also converts values to other types if specified.
-             * @param message AirtimePolicy
+             * Creates a plain object from an AirtimeProfile message. Also converts values to other types if specified.
+             * @param message AirtimeProfile
              * @param [options] Conversion options
              * @returns Plain object
              */
-            static toObject(message: onrp.cloud.AirtimePolicy, options?: $protobuf.IConversionOptions): { [k: string]: any };
+            static toObject(message: onrp.cloud.AirtimeProfile, options?: $protobuf.IConversionOptions): { [k: string]: any };
 
             /**
-             * Converts this AirtimePolicy to JSON.
+             * Converts this AirtimeProfile to JSON.
              * @returns JSON object
              */
             toJSON(): { [k: string]: any };
 
             /**
-             * Gets the type url for AirtimePolicy
+             * Gets the type url for AirtimeProfile
              * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
              * @returns The type url
              */
             static getTypeUrl(prefix?: string): string;
         }
 
-        namespace AirtimePolicy {
+        namespace AirtimeProfile {
 
-            /** Properties of an AirtimePolicy. */
+            /** Properties of an AirtimeProfile. */
             interface $Properties {
 
-                /** AirtimePolicy name */
+                /** AirtimeProfile name */
                 name?: (string|null);
 
-                /** AirtimePolicy label */
+                /** AirtimeProfile label */
                 label?: (string|null);
 
-                /** AirtimePolicy tunable */
+                /** AirtimeProfile tunable */
                 tunable?: (number|null);
 
-                /** AirtimePolicy repetition */
+                /** AirtimeProfile repetition */
                 repetition?: (number|null);
 
-                /** AirtimePolicy length */
+                /** AirtimeProfile length */
                 length?: (number|null);
 
-                /** AirtimePolicy listenEvery */
+                /** AirtimeProfile listenEvery */
                 listenEvery?: (number|null);
 
-                /** AirtimePolicy alwaysListen */
+                /** AirtimeProfile alwaysListen */
                 alwaysListen?: (boolean|null);
 
-                /** AirtimePolicy id */
+                /** AirtimeProfile id */
                 id?: (number|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
             }
 
-            /** Shape of an AirtimePolicy. */
-            type $Shape = onrp.cloud.AirtimePolicy.$Properties;
+            /** Shape of an AirtimeProfile. */
+            type $Shape = onrp.cloud.AirtimeProfile.$Properties;
         }
 
         /**
@@ -8630,120 +8630,120 @@ export namespace onrp {
         }
 
         /**
-         * Properties of an AirtimePolicies.
-         * @deprecated Use onrp.cloud.AirtimePolicies.$Properties instead.
+         * Properties of an AirtimeProfiles.
+         * @deprecated Use onrp.cloud.AirtimeProfiles.$Properties instead.
          */
-        interface IAirtimePolicies extends onrp.cloud.AirtimePolicies.$Properties {
+        interface IAirtimeProfiles extends onrp.cloud.AirtimeProfiles.$Properties {
         }
 
-        /** Represents an AirtimePolicies. */
-        class AirtimePolicies {
+        /** Represents an AirtimeProfiles. */
+        class AirtimeProfiles {
 
             /**
-             * Constructs a new AirtimePolicies.
+             * Constructs a new AirtimeProfiles.
              * @param [properties] Properties to set
              */
-            constructor(properties?: onrp.cloud.AirtimePolicies.$Properties);
+            constructor(properties?: onrp.cloud.AirtimeProfiles.$Properties);
 
             /** Unknown fields preserved while decoding when enabled */
             $unknowns?: Uint8Array[];
 
-            /** AirtimePolicies policies. */
-            policies: onrp.cloud.AirtimePolicy.$Properties[];
+            /** AirtimeProfiles profiles. */
+            profiles: onrp.cloud.AirtimeProfile.$Properties[];
 
             /**
-             * Creates a new AirtimePolicies instance using the specified properties.
+             * Creates a new AirtimeProfiles instance using the specified properties.
              * @param [properties] Properties to set
-             * @returns AirtimePolicies instance
+             * @returns AirtimeProfiles instance
              */
-            static create(properties: onrp.cloud.AirtimePolicies.$Shape): onrp.cloud.AirtimePolicies & onrp.cloud.AirtimePolicies.$Shape;
-            static create(properties?: onrp.cloud.AirtimePolicies.$Properties): onrp.cloud.AirtimePolicies;
+            static create(properties: onrp.cloud.AirtimeProfiles.$Shape): onrp.cloud.AirtimeProfiles & onrp.cloud.AirtimeProfiles.$Shape;
+            static create(properties?: onrp.cloud.AirtimeProfiles.$Properties): onrp.cloud.AirtimeProfiles;
 
             /**
-             * Encodes the specified AirtimePolicies message. Does not implicitly {@link onrp.cloud.AirtimePolicies.verify|verify} messages.
-             * @param message AirtimePolicies message or plain object to encode
+             * Encodes the specified AirtimeProfiles message. Does not implicitly {@link onrp.cloud.AirtimeProfiles.verify|verify} messages.
+             * @param message AirtimeProfiles message or plain object to encode
              * @param [writer] Writer to encode to
              * @returns Writer
              */
-            static encode(message: onrp.cloud.AirtimePolicies.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+            static encode(message: onrp.cloud.AirtimeProfiles.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
 
             /**
-             * Encodes the specified AirtimePolicies message, length delimited. Does not implicitly {@link onrp.cloud.AirtimePolicies.verify|verify} messages.
-             * @param message AirtimePolicies message or plain object to encode
+             * Encodes the specified AirtimeProfiles message, length delimited. Does not implicitly {@link onrp.cloud.AirtimeProfiles.verify|verify} messages.
+             * @param message AirtimeProfiles message or plain object to encode
              * @param [writer] Writer to encode to
              * @returns Writer
              */
-            static encodeDelimited(message: onrp.cloud.AirtimePolicies.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+            static encodeDelimited(message: onrp.cloud.AirtimeProfiles.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
 
             /**
-             * Decodes an AirtimePolicies message from the specified reader or buffer.
+             * Decodes an AirtimeProfiles message from the specified reader or buffer.
              * @param reader Reader or buffer to decode from
              * @param [length] Message length if known beforehand
-             * @returns {onrp.cloud.AirtimePolicies & onrp.cloud.AirtimePolicies.$Shape} AirtimePolicies
+             * @returns {onrp.cloud.AirtimeProfiles & onrp.cloud.AirtimeProfiles.$Shape} AirtimeProfiles
              * @throws {Error} If the payload is not a reader or valid buffer
              * @throws {$protobuf.util.ProtocolError} If required fields are missing
              */
-            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.AirtimePolicies & onrp.cloud.AirtimePolicies.$Shape;
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.AirtimeProfiles & onrp.cloud.AirtimeProfiles.$Shape;
 
             /**
-             * Decodes an AirtimePolicies message from the specified reader or buffer, length delimited.
+             * Decodes an AirtimeProfiles message from the specified reader or buffer, length delimited.
              * @param reader Reader or buffer to decode from
-             * @returns {onrp.cloud.AirtimePolicies & onrp.cloud.AirtimePolicies.$Shape} AirtimePolicies
+             * @returns {onrp.cloud.AirtimeProfiles & onrp.cloud.AirtimeProfiles.$Shape} AirtimeProfiles
              * @throws {Error} If the payload is not a reader or valid buffer
              * @throws {$protobuf.util.ProtocolError} If required fields are missing
              */
-            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.AirtimePolicies & onrp.cloud.AirtimePolicies.$Shape;
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.AirtimeProfiles & onrp.cloud.AirtimeProfiles.$Shape;
 
             /**
-             * Verifies an AirtimePolicies message.
+             * Verifies an AirtimeProfiles message.
              * @param message Plain object to verify
              * @returns `null` if valid, otherwise the reason why it is not
              */
             static verify(message: { [k: string]: any }): (string|null);
 
             /**
-             * Creates an AirtimePolicies message from a plain object. Also converts values to their respective internal types.
+             * Creates an AirtimeProfiles message from a plain object. Also converts values to their respective internal types.
              * @param object Plain object
-             * @returns AirtimePolicies
+             * @returns AirtimeProfiles
              */
-            static fromObject(object: { [k: string]: any }): onrp.cloud.AirtimePolicies;
+            static fromObject(object: { [k: string]: any }): onrp.cloud.AirtimeProfiles;
 
             /**
-             * Creates a plain object from an AirtimePolicies message. Also converts values to other types if specified.
-             * @param message AirtimePolicies
+             * Creates a plain object from an AirtimeProfiles message. Also converts values to other types if specified.
+             * @param message AirtimeProfiles
              * @param [options] Conversion options
              * @returns Plain object
              */
-            static toObject(message: onrp.cloud.AirtimePolicies, options?: $protobuf.IConversionOptions): { [k: string]: any };
+            static toObject(message: onrp.cloud.AirtimeProfiles, options?: $protobuf.IConversionOptions): { [k: string]: any };
 
             /**
-             * Converts this AirtimePolicies to JSON.
+             * Converts this AirtimeProfiles to JSON.
              * @returns JSON object
              */
             toJSON(): { [k: string]: any };
 
             /**
-             * Gets the type url for AirtimePolicies
+             * Gets the type url for AirtimeProfiles
              * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
              * @returns The type url
              */
             static getTypeUrl(prefix?: string): string;
         }
 
-        namespace AirtimePolicies {
+        namespace AirtimeProfiles {
 
-            /** Properties of an AirtimePolicies. */
+            /** Properties of an AirtimeProfiles. */
             interface $Properties {
 
-                /** AirtimePolicies policies */
-                policies?: (onrp.cloud.AirtimePolicy.$Properties[]|null);
+                /** AirtimeProfiles profiles */
+                profiles?: (onrp.cloud.AirtimeProfile.$Properties[]|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
             }
 
-            /** Shape of an AirtimePolicies. */
-            type $Shape = onrp.cloud.AirtimePolicies.$Properties;
+            /** Shape of an AirtimeProfiles. */
+            type $Shape = onrp.cloud.AirtimeProfiles.$Properties;
         }
 
         /**
@@ -14301,8 +14301,8 @@ export namespace onrp {
             /** Unknown fields preserved while decoding when enabled */
             $unknowns?: Uint8Array[];
 
-            /** Airtime policy. */
-            policy: number;
+            /** Airtime profile. */
+            profile: number;
 
             /** Airtime field. */
             field: onrp.cfg.AirtimeField;
@@ -14394,8 +14394,8 @@ export namespace onrp {
             /** Properties of an Airtime. */
             interface $Properties {
 
-                /** Airtime policy */
-                policy?: (number|null);
+                /** Airtime profile */
+                profile?: (number|null);
 
                 /** Airtime field */
                 field?: (onrp.cfg.AirtimeField|null);

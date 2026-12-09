@@ -18,11 +18,11 @@ const OBJ = { enums: Number, longs: Number } as const;
 function mac(m: onrp.cfg.IMacConfig | null | undefined): MacConfig {
   if (!m) return {};
   const o = onrp.cfg.MacConfig.toObject(onrp.cfg.MacConfig.fromObject(m), OBJ);
-  // proto3 leaves out a scalar equal to 0: the default policy (id 0) and a
+  // proto3 leaves out a scalar equal to 0: the default profile (id 0) and a
   // value 0 come without the field.
   if (o.airtime) {
     o.airtime = o.airtime.map((a: onrp.cfg.IAirtime) => ({
-      policy: a.policy ?? 0,
+      profile: a.profile ?? 0,
       field: a.field ?? 0,
       value: a.value ?? 0,
     }));

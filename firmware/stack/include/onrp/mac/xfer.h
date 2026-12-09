@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * OpenNR+ MAC core — the update's airtime policy: a transfer slot (rule
+ * OpenNR+ MAC core — the update's airtime: a transfer slot (rule
  * O1, plan 7.1c; doc/stack/mac.org "The update's airtime"). Part of
  * <onrp/mac/core.h>; include that. Part of the stack, on every node, no
  * configuration (not C2).

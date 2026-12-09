@@ -99,7 +99,7 @@ the build checks that they fit together.
     Capability Max MCS); an FT rejects a PT that cannot take MCS1 (“no radio
     capacity”, impl.)
 - =CONFIG_ONRP_NET_PART_LEN= :: - /Default/: 4 subslots
-  - /On air/: a link's UL / DL part where its airtime policy leaves the length
+  - /On air/: a link's UL / DL part where its airtime profile leaves the length
     open (0); at MCS3 a 209-octet block, 180 octets of payload up, 173 down
 - =CONFIG_ONRP_NET_DOOR= :: - /Default/: 8 subslots (two parts)
   - /On air/: RACH IE Length
@@ -158,15 +158,15 @@ value, set from the measurements of the end-to-end run.
 - =rach.cw_min_sig=, =rach.cw_max_sig= :: - /Default/: 1, 1 (CW 8 / 256)
   - /Status/: default, tune in 6.1
   - /On air/: RACH IE
-- =airtime= (policy id, field, value) :: - /Default/: the policy's own
+- =airtime= (profile id, field, value) :: - /Default/: the profile's own
     values (the stack's =default=: repetition 100, the network's length,
     listen_every 1, always_listen 0; the length is code, never a setting
-    (4.10); the gateway's: “Airtime policies”). On the shell
-    =airtime.<policy>.<field>=
+    (4.10); the gateway's: “Airtime profiles”). On the shell
+    =airtime.<profile>.<field>=
   - /Status/: default, tune in 6.1
   - /On air/: Resource Allocation Repetition and Length; repetition 0: no
     Resource Allocation IE; the rest in the OpenNR+ airtime IE (“Airtime
-    policies”)
+    profiles”)
 - =assoc.max_children= :: - /Default/: 32 (= =ONRP_MAC_CHILD_MAX=, the table)
   - /Status/: default (impl.)
   - /On air/: more get reject cause “no sufficient HW capacity”
@@ -329,8 +329,8 @@ door frames (every 10th):             door 8-11, block 1 not used; block 5 kept 
 
 *Capacity* (defaults since 4.6: parts of 4 subslots, a door of 8): 4 blocks
 per frame (pitch 12) = 400 per second. Positions (phase × block) per
-Repetition and what the rules take away (the gateway's policies, “Airtime
-policies”):
+Repetition and what the rules take away (the gateway's profiles, “Airtime
+profiles”):
 
 - =battery= :: - /Repetition/: 250 frames (2.5 s)
   - /Positions/: 1000
@@ -360,11 +360,11 @@ gap).
 Association Response: Allocation Type 11 (DL first, then UL), Add 0, ID 0
 (unicast), Repeat 001 every Repetition frames of its link, SFN 1 = the first
 occurrence is the next frame with that SFN (at most =repeat= frames after the
-response, so one SFN value names it), Validity 0xFF, lengths = the policy's
+response, so one SFN value names it), Validity 0xFF, lengths = the profile's
 part. Position = hash(Long RD ID) (MurmurHash3 finaliser) mod (repeat × blocks
 of that part length's grid), on a clash the next free position; a child that
 associates again keeps its place while its link is unchanged, named by its
-next occurrence. The policy: “Airtime policies” below.
+next occurrence. The profile: “Airtime profiles” below.
 
 ** Link adaptation (4.6, as built)
 Two kinds of MCS (decided 2026-12-07):
@@ -441,8 +441,8 @@ simulator's result until the range is measured.
 Open: the SNR each MCS needs, and with it the range per MCS, measured on the
 boards (plan 8.5).
 
-** Airtime policies (4.7, as built)
-(The update's transfer slot is the stack's own, not a policy: “The update's
+** Airtime profiles (4.7, as built)
+(The update's transfer slot is the stack's own, not a profile: “The update's
 airtime (as built)” below.)
 The network decides which airtime a node's link gets, the node follows
 (=doc/architecture.org=, “Airtime rules”; decided 2026-12-02,
@@ -455,23 +455,23 @@ network app.
   what the standard leaves to the implementation: =listen_every= (the node
   listens in every n-th allocation) and =always_listen= (its receiver is on
   between its operations).
-- *A policy* (=struct onrp_airtime_policy=): its number (=id=, the app's, 0
+- *A profile* (=struct onrp_airtime_profile=): its number (=id=, the app's, 0
   the stack's default), a name and a label for people, its link and which
   fields are =tunable=. The network configuration sets a tunable field by the
-  policy's id and the field's number (=onrp.cfg.Airtime=: =repetition= 1,
+  profile's id and the field's number (=onrp.cfg.Airtime=: =repetition= 1,
   =listen_every= 2, =always_listen= 3; ranges 0–255, 1–255, 0–1), the radio
-  gets them in =!C= as the cloud sent them; a firmware without that policy
-  skips the setting, and one that cannot take a setting of a policy it has
-  (out of its range, or more than 16) runs every policy on its own values. The
+  gets them in =!C= as the cloud sent them; a firmware without that profile
+  skips the setting, and one that cannot take a setting of a profile it has
+  (out of its range, or more than 16) runs every profile on its own values. The
   shell names them =airtime.<name>.<field>=. The stack has one, =default=
   (id 0, repetition 100, length 4, every allocation, all tunable, always
   registered); the app registers its own at start-up
-  (=onrp_airtime_policy_register()=: a bad name or label, a value out of
+  (=onrp_airtime_profile_register()=: a bad name or label, a value out of
   range, a name or an id taken refuse it).
 - *The selection is code* at the FT: the app's function
   (=onrp_airtime_selector_set()=) from the node's facts — its Association
   Request's Power Const and FT Mode (6.4.2.4), its Long RD ID, joining (no MAC
-  security) — to a policy; NULL, no selector, or a policy not registered:
+  security) — to a profile; NULL, no selector, or a profile not registered:
   =default=. The node defines nothing.
 - *The FT tells the node* (=ft_assoc.c=, =pt_resp.c=): the Resource Allocation
   IE (none for Repetition 0) and in every accepted response the OpenNR+
@@ -481,7 +481,7 @@ network app.
   The link is checked at the FT (=core/airtime.c=): length 2..8 and its
   transport block within the PDU buffers at the MCS, =listen_every= at
   least 1.
-- *The gateway's policies*
+- *The gateway's profiles*
   (=firmware/gateway/radio/src/modules/mac/ gw_airtime.c=): =battery= (Power
   Const: every 250 frames, listened to every 4th = 10 s), =router= (FT Mode:
   every 10 frames), =listening= (a Thingy:91 X without Power Const, from the
@@ -504,7 +504,7 @@ network app.
   =CONFIG_ONRP_PHY_RX_MAX_LEN= 256 (L = 4 at MCS3 is 209 octets, L = 5 271),
   =ONRP_MAC_SDU_MAX= 224; a longer length is shortened at the FT to the
   longest whose transport block fits (at MCS3: 4). Default length 4
-  (=ONRP_AIRTIME_LENGTH_DEFAULT=, the gateway's policies too): pitch 12, four
+  (=ONRP_AIRTIME_LENGTH_DEFAULT=, the gateway's profiles too): pitch 12, four
   blocks a frame. The FT's MAC SDU size is per child
   (=onrp_mac_data_max_to()=).
 - *No allocation* (Repetition 0): no Resource Allocation IE in the response;
@@ -537,8 +537,8 @@ network app.
   in 3.5 min; LED downlinks delivered and acknowledged 42–214 ms after the
   radio queued them; the battery Thingy unchanged.
 - *Mechanisms.* Each stays in its own files — beacons, random access,
-  dedicated slots, always listening — and a policy's link switches them. A
-  policy's own mechanism (its own entries in the frame) needs the timetable
+  dedicated slots, always listening — and a profile's link switches them. A
+  profile's own mechanism (its own entries in the frame) needs the timetable
   that settles conflicts by priority: with 4.5, where a router first runs both
   sides at once.
 
@@ -719,7 +719,7 @@ RD Capability IE (FT, mesh), Association Control IE (CB_M 1 — T2 replaces
 beacon monitoring ---, ULPeriod, DLdataReception 0), Resource Allocation IE
 (accepted only, R1), Access Token IE = the Association Nonce (the request's
 HPC), One time HPC of the child's link counter (rejects: a counter of their
-own). Child table: Long / Short RD ID, Power Const / FT Mode, airtime policy
+own). Child table: Long / Short RD ID, Power Const / FT Mode, airtime profile
 and link, allocation, last seen, RSSI-2 / SNR, link security, link counter,
 the request's (HPC, SN).
 
@@ -1056,7 +1056,7 @@ construction. As built in 4.5a:
   nothing between them: an operation that overlaps one of the other instance
   is a bug, refused and counted (the tests require 0). The router associates
   as a router (FT Mode in its Association Request, -4 6.4.2.4) once its FT has
-  chosen its channel; its parent gives it the router policy (every 10 frames).
+  chosen its channel; its parent gives it the router profile (every 10 frames).
   On the nRF91 (4.5g) the modem's HARQ responder runs in an interrupt and takes
   an entry of the multiplexer's table for its response: the environment's
   lock (=onrp_phy_mux_lock_set()=, =irq_lock()=) keeps the thread's changes of

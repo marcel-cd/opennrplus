@@ -43,7 +43,7 @@ ZTEST(mac_core, test_cfg_defaults_valid)
 	zassert_equal(p.min_quality_code, 1);
 	zassert_equal(p.carrier, 0, "radio.channel 0 = scan");
 	zassert_equal(p.tx_power_code, 10);
-	/* No airtime parameter set: every policy at its defaults (4.7). */
+	/* No airtime parameter set: every profile at its defaults (4.7). */
 	zassert_equal(c.airtime.n, 0);
 }
 
@@ -73,14 +73,14 @@ ZTEST(mac_core, test_fixed_check)
 	zassert_equal(onrp_mac_fixed_check(NULL, NULL), -EINVAL);
 }
 
-static const struct onrp_airtime_policy nobody = {
+static const struct onrp_airtime_profile nobody = {
 	.id = 21,
 	.name = "nobody",
 	.label = "Not registered",
 	.link = {.repetition = 7, .length = 2, .listen_every = 1},
 };
 
-static const struct onrp_airtime_policy *give_nobody(const struct onrp_airtime_who *who)
+static const struct onrp_airtime_profile *give_nobody(const struct onrp_airtime_who *who)
 {
 	(void)who;
 	return &nobody;
@@ -88,14 +88,14 @@ static const struct onrp_airtime_policy *give_nobody(const struct onrp_airtime_w
 
 ZTEST(mac_core, test_cfg_airtime)
 {
-	static const struct onrp_airtime_policy mine = {
+	static const struct onrp_airtime_profile mine = {
 		.id = 22,
 	.name = "mine",
 		.label = "Mine",
 		.link = {.repetition = 0, .length = 4, .listen_every = 1, .always_listen = true},
 		.tunable = ONRP_AIRTIME_REPETITION | ONRP_AIRTIME_ALWAYS_LISTEN,
 	};
-	struct onrp_airtime_policy bad = mine;
+	struct onrp_airtime_profile bad = mine;
 	struct onrp_mac_cfg c;
 	struct onrp_airtime_link l;
 	char key[ONRP_AIRTIME_KEY_MAX + 1];
@@ -103,7 +103,7 @@ ZTEST(mac_core, test_cfg_airtime)
 
 	onrp_mac_cfg_defaults(&c);
 	/* default: always there, every field but the length tunable (4.10). */
-	zassert_equal_ptr(onrp_airtime_policy_at(0), &onrp_airtime_default);
+	zassert_equal_ptr(onrp_airtime_profile_at(0), &onrp_airtime_default);
 	zassert_ok(onrp_mac_cfg_key_get(&c, "airtime.default.repetition", &v));
 	zassert_equal(v, 100);
 	zassert_ok(onrp_mac_cfg_key_get(&c, "airtime.default.always_listen", &v));
@@ -118,8 +118,8 @@ ZTEST(mac_core, test_cfg_airtime)
 	zassert_true(lo == 2 && hi == 8);
 	zassert_equal(onrp_airtime_field_range(3, &lo, &hi), -EINVAL, "not one field");
 	/* An app's: its tunable fields only, in range. */
-	zassert_ok(onrp_airtime_policy_register(&mine));
-	zassert_ok(onrp_airtime_policy_register(&mine), "again: 0");
+	zassert_ok(onrp_airtime_profile_register(&mine));
+	zassert_ok(onrp_airtime_profile_register(&mine), "again: 0");
 	zassert_ok(onrp_mac_cfg_key_set(&c, "airtime.mine.repetition", 6));
 	zassert_equal(onrp_mac_cfg_key_set(&c, "airtime.mine.repetition", 300), -ERANGE);
 	zassert_equal(onrp_mac_cfg_key_set(&c, "airtime.mine.length", 6), -ENOENT, "code only");
@@ -132,23 +132,23 @@ ZTEST(mac_core, test_cfg_airtime)
 	onrp_mac_cfg_airtime_link(&c, &onrp_airtime_default, &l);
 	zassert_equal(l.repetition, 50);
 	zassert_ok(onrp_mac_cfg_validate(&c, NULL));
-	zassert_equal_ptr(onrp_airtime_policy_find("mine"), &mine);
+	zassert_equal_ptr(onrp_airtime_profile_find("mine"), &mine);
 	/* Bad: a name taken, a bad name, a long label, a value out of range. */
-	zassert_equal(onrp_airtime_policy_register(&bad), -EINVAL, "name taken");
+	zassert_equal(onrp_airtime_profile_register(&bad), -EINVAL, "name taken");
 	bad.name = "other";
-	zassert_equal(onrp_airtime_policy_register(&bad), -EINVAL, "number taken (C2)");
+	zassert_equal(onrp_airtime_profile_register(&bad), -EINVAL, "number taken (C2)");
 	bad.name = "Mine";
-	zassert_equal(onrp_airtime_policy_register(&bad), -EINVAL, "upper case");
+	zassert_equal(onrp_airtime_profile_register(&bad), -EINVAL, "upper case");
 	bad.name = "mine2";
 	bad.label = "a label longer than thirty-one characters";
-	zassert_equal(onrp_airtime_policy_register(&bad), -EINVAL);
+	zassert_equal(onrp_airtime_profile_register(&bad), -EINVAL);
 	bad.label = "Mine 2";
 	bad.link.length = 1;
-	zassert_equal(onrp_airtime_policy_register(&bad), -EINVAL, "length 1");
+	zassert_equal(onrp_airtime_profile_register(&bad), -EINVAL, "length 1");
 	bad.link.length = ONRP_AIRTIME_LENGTH_NETWORK;
 	bad.tunable = ONRP_AIRTIME_LENGTH;
-	zassert_equal(onrp_airtime_policy_register(&bad), -EINVAL, "a tunable length (4.10)");
-	zassert_is_null(onrp_airtime_policy_find("mine2"));
+	zassert_equal(onrp_airtime_profile_register(&bad), -EINVAL, "a tunable length (4.10)");
+	zassert_is_null(onrp_airtime_profile_find("mine2"));
 	/* No selector, or one that gives NULL: default. */
 	struct onrp_airtime_who w = {.power_const = true};
 

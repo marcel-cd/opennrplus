@@ -8,7 +8,7 @@
  * the role back (mesh.router_idle_s 60 s, without a child), so it makes
  * routers on need only. Then a node starts that cannot hear the gateway
  * (the path blocked) but hears the four. After a search pass without a
- * parent it asks; the members, listening always (their airtime policy,
+ * parent it asks; the members, listening always (their airtime profile,
  * airtime_app.c), pass it on; the gateway asks the one that heard it
  * best to route; the node finds that cell and joins it, its reports
  * reach the gateway over two hops. Without a member that may route

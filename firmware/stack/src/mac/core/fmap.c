@@ -21,7 +21,7 @@
  *  - Response block: the last block, kept free in door frames for the
  *    answers to random access (5.3.2: in the response window).
  *  - Part length per link (plan 4.6): a link with parts of L subslots
- *    (its airtime policy's length, 4.7) has blocks of its own pitch, UL L | gap D | DL L | guard G, from
+ *    (its airtime profile's length, 4.7) has blocks of its own pitch, UL L | gap D | DL L | guard G, from
  *    subslot 0; the beacon area, the door and the response block are
  *    subslot ranges every grid is checked against. The FT's own grid
  *    (beacon area, door, response block, its unicast TX) has L = 2.

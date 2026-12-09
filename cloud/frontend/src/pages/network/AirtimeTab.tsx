@@ -5,16 +5,16 @@ import { AIRTIME_LISTEN_EVERY, AIRTIME_REPETITION } from '@opennrplus/shared';
 import { Link } from '@tanstack/react-router';
 import { FrameLegend, FrameStrip } from '../../components/network/FrameStrip.js';
 import { Card, Empty, Hint } from '../../components/ui/Page.js';
-import { useAirtimePolicies, useNetworkSettings } from '../../hooks/api/network.js';
+import { useAirtimeProfiles, useNetworkSettings } from '../../hooks/api/network.js';
 import { useNetworkModel } from '../../hooks/useNetworkModel.js';
-import { framePlan, policyValue, reserved, running, slotShare, total } from '../../lib/airtime.js';
+import { framePlan, profileValue, reserved, running, slotShare, total } from '../../lib/airtime.js';
 import { bool, num, obj, sec, str } from '../../lib/diag.js';
 import { frames, pct } from '../../lib/format.js';
 
 /** How the channel is shared (TS 103 636-4 4.3, 5.3, 6.4.3.3; fmap.c). */
 export function AirtimeTab() {
   const settings = useNetworkSettings().data;
-  const policies = useAirtimePolicies().data ?? [];
+  const profiles = useAirtimeProfiles().data ?? [];
   const { on, nodes, gateways } = useNetworkModel();
   const fm = sec(gateways[0]?.radio, 'fmap');
   const plan = framePlan(settings, num(fm, 'beaconLen') ?? 4);
@@ -35,8 +35,8 @@ export function AirtimeTab() {
     share: slotShare(plan, num(alloc, 'repeat') ?? 0),
   }));
   const all = [...res, ...slotRows];
-  const rep = (id: number, p: number) => policyValue(settings, id, AIRTIME_REPETITION) ?? p;
-  const listen = (id: number, p: number) => policyValue(settings, id, AIRTIME_LISTEN_EVERY) ?? p;
+  const rep = (id: number, p: number) => profileValue(settings, id, AIRTIME_REPETITION) ?? p;
+  const listen = (id: number, p: number) => profileValue(settings, id, AIRTIME_LISTEN_EVERY) ?? p;
   return (
     <>
       <Card
@@ -138,14 +138,14 @@ export function AirtimeTab() {
       </div>
       <Card
         flush
-        title="Airtime policies"
+        title="Airtime profiles"
         hint="The gateway's firmware picks one per node from what the node says when it joins. Change the numbers under Settings."
       >
         <div className="table-wrap">
           <table className="t">
             <thead>
               <tr>
-                <th>Policy</th>
+                <th>Profile</th>
                 <th>Own slot</th>
                 <th>Listens</th>
                 <th>Slot length</th>
@@ -153,10 +153,10 @@ export function AirtimeTab() {
               </tr>
             </thead>
             <tbody>
-              {policies.map((p) => {
+              {profiles.map((p) => {
                 const r = rep(p.id, p.repetition);
                 const l = listen(p.id, p.listenEvery);
-                const users = nodes.filter((n) => str(n.child, 'policy') === p.name);
+                const users = nodes.filter((n) => str(n.child, 'profile') === p.name);
                 return (
                   <tr key={p.name}>
                     <td style={{ fontWeight: 600 }}>

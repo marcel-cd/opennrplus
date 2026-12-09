@@ -39,7 +39,7 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 - [X] 4.3c The access profile's data plane (DLC, CVG)
 - [X] 4.3b Join path for pledges without MAC security
 - [X] 4.4 Downlink routing decided (D1)
-- [X] 4.7 Airtime policies, decided by the network
+- [X] 4.7 Airtime profiles, decided by the network
 - [X] 4.5 Multi-hop: forming and healing the mesh [9/9]
   - [X] 4.5a Routers and uplink over hops
   - [X] 4.5b Who routes, and cost

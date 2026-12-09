@@ -112,10 +112,10 @@ int mac_status_assoc_format(const struct onrp_mac_status *st, char *buf, size_t 
 
 int onrp_mac_child_format(const struct onrp_mac_child_info *c, char *buf, size_t cap)
 {
-	size_t n = mac_fmt(buf, cap, 0, "0x%08x (0x%04x) %s, policy %s",
+	size_t n = mac_fmt(buf, cap, 0, "0x%08x (0x%04x) %s, profile %s",
 			   (unsigned int)c->long_id, c->short_id,
 			   facts_str(c->power_const, c->ft_mode),
-			   c->policy != NULL ? c->policy : "-");
+			   c->profile != NULL ? c->profile : "-");
 
 	n += link_fmt(&c->link, buf, cap, n);
 	n += mac_fmt(buf, cap, n, ", %s, block %u: ",
@@ -145,11 +145,11 @@ int mac_assoc_ind_format(const struct onrp_mac_assoc_ind *a, char *buf, size_t c
 	switch (a->event) {
 	case ONRP_MAC_ASSOC_ACCEPTED:
 		n = mac_fmt(buf, cap, 0,
-			    ft ? "child 0x%08x (0x%04x) joined, %s, policy %s"
+			    ft ? "child 0x%08x (0x%04x) joined, %s, profile %s"
 			       : "associated to FT 0x%08x (0x%04x), %s",
 			    (unsigned int)a->peer_long_id, a->peer_short_id,
 			    facts_str(a->power_const, a->ft_mode),
-			    a->policy != NULL ? a->policy : "-");
+			    a->profile != NULL ? a->profile : "-");
 		n += link_fmt(&a->link, buf, cap, n);
 		n += mac_fmt(buf, cap, n, "%s: ",
 			     a->pledge ? ", as a pledge (no MAC security, join only)" : "");

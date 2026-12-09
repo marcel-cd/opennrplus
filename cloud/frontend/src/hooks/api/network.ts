@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type {
-  AirtimePolicyView,
+  AirtimeProfileView,
   NetworkConfigChange,
   NetworkConfigView,
   NetworkSettingsView,
@@ -36,11 +36,11 @@ export function useRekey() {
   });
 }
 
-/** The gateways' airtime policies as they report them (plan 4.7). */
-export function useAirtimePolicies() {
+/** The gateways' airtime profiles as they report them (plan 4.7). */
+export function useAirtimeProfiles() {
   return useQuery({
     queryKey: [...key, 'airtime'] as const,
-    queryFn: () => api.get<AirtimePolicyView[]>('/network/airtime'),
+    queryFn: () => api.get<AirtimeProfileView[]>('/network/airtime'),
   });
 }
 

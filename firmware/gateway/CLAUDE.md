@@ -50,10 +50,10 @@ host (`modules/join_server`, plan 2.5, doc/gateway/join-server.org) —
 pledges' CoJP messages go to it, not to the cloud. Its window (`join
 open` or the Olimex button BUT1) reaches the radio as `!J` (plan 4.9,
 link version 3; version 4 adds `!K`, the MAC key pairs by Key Index of
-a rekey, plan 5.5; version 5 `!A`, the airtime policies, plan 4.7;
+a rekey, plan 5.5; version 5 `!A`, the airtime profiles, plan 4.7;
 version 6 `?D` / `!D`, the diagnostics, plan 6.2; version 7 `!S`, what
 the radio was built with, plan 4.10b; version 8 `!C` / `!S` as numbered
-protobuf settings, `onrp.cfg.MacConfig`, and `!A` with each policy's id,
+protobuf settings, `onrp.cfg.MacConfig`, and `!A` with each profile's id,
 plan 4.5d-3a; version 9 QoS 1: `M` / `D` on the endpoint 0x1C72, plan
 4.5f; version 10 frames of up to 1536 octets — a message of 1500, plan
 4.8; version 11 `!C` as the whole MAC configuration, the radio has none of

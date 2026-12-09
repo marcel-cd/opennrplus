@@ -30,7 +30,7 @@
 
 static struct onrp_sim w;
 
-static const struct onrp_airtime_policy listening = {
+static const struct onrp_airtime_profile listening = {
 	.id = 9,
 	.name = "listening",
 	.label = "Spares, no slot",
@@ -38,7 +38,7 @@ static const struct onrp_airtime_policy listening = {
 		 .always_listen = true},
 };
 
-static const struct onrp_airtime_policy *select_policy(const struct onrp_airtime_who *who)
+static const struct onrp_airtime_profile *select_profile(const struct onrp_airtime_who *who)
 {
 	return who->pledge     ? NULL
 	       : who->ft_mode   ? &test_router
@@ -75,8 +75,8 @@ ZTEST(mesh_scan, test_first_scan_without_slot)
 	const struct onrp_mac *pt;
 
 	world_init(&w, 41, 0);
-	onrp_airtime_selector_set(select_policy);
-	zassert_ok(onrp_airtime_policy_register(&listening));
+	onrp_airtime_selector_set(select_profile);
+	zassert_ok(onrp_airtime_profile_register(&listening));
 	m = mesh_init(&w);
 	m->router_idle_s = 65535; /* it stays a router */
 	(void)mesh_gw(m, 0, 0, TEST_CHANNEL(0));

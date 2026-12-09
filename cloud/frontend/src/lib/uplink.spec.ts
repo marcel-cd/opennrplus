@@ -17,7 +17,7 @@ describe('a node’s parent and its link', () => {
     expect(u.via).toBe('gateway');
     expect(u.gateway).toBe(GW);
     expect(parentName(u)).toBe('GW-Olimex');
-    expect([u.down, u.up, u.snr, u.policy, u.lastSeenMs]).toEqual([-75, -73, 96, 'default', 900]);
+    expect([u.down, u.up, u.snr, u.profile, u.lastSeenMs]).toEqual([-75, -73, 96, 'default', 900]);
   });
 
   it('a child of a router: the router, not the gateway', () => {
@@ -32,29 +32,29 @@ describe('a node’s parent and its link', () => {
   it('a child of a router: ↓ its own, the rest not reported by the router', () => {
     const u = node(model(), 'dk2').up;
     expect(u.down).toBe(-70);
-    expect([u.up, u.snr, u.policy, u.lastSeenMs]).toEqual([null, null, null, null]);
+    expect([u.up, u.snr, u.profile, u.lastSeenMs]).toEqual([null, null, null, null]);
   });
 
   it('a router that reports its children: their values from its round', () => {
     const d = structuredClone(DIAG);
     const th2 = d.live.find((e) => e.deviceId === 'th2')!;
-    th2.children = [{ longId: 260, rssi_2: -66, snr: 60, policy: 'default' }];
+    th2.children = [{ longId: 260, rssi_2: -66, snr: 60, profile: 'default' }];
     const u = node(model(d), 'dk2').up;
-    expect([u.up, u.snr, u.policy]).toEqual([-66, 60, 'default']);
+    expect([u.up, u.snr, u.profile]).toEqual([-66, 60, 'default']);
   });
 
   it('without diagnostics: the gateway its data comes through', () => {
     const u = node(off(), 'dk2').up;
     expect(u.via).toBe('serving');
     expect(u.gateway).toBe(GW);
-    expect([u.down, u.up, u.snr, u.policy]).toEqual([null, null, null, null]);
+    expect([u.down, u.up, u.snr, u.profile]).toEqual([null, null, null, null]);
   });
 
   it('no round of its own yet, but the radio lists it: a child of the gateway', () => {
     const d = { ...DIAG, live: DIAG.live.filter((e) => e.deviceId !== 'th1') };
     const u = node(model(d), 'th1').up;
     expect(u.via).toBe('gateway');
-    expect(u.policy).toBe('battery');
+    expect(u.profile).toBe('battery');
   });
 
   it('a parent nobody knows: the serving gateway', () => {

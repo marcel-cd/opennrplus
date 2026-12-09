@@ -65,7 +65,7 @@ export const network = pgTable(
     // up on every change; the operating channel (0 = the radio scans); the
     // MAC configuration the operator set (doc/stack/mac.org, Configuration):
     // an onrp.cfg.MacConfig as JSON, the fields by group, the airtime by
-    // policy number (plan 4.5d-3a). Channel and report interval NULL, a
+    // profile number (plan 4.5d-3a). Channel and report interval NULL, a
     // field not set: the gateways' settings file's (plan 4.10b).
     configVersion: integer('config_version').notNull().default(1),
     // The MacConfig's own version (its `version` field): counted up only

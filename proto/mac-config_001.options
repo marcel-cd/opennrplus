@@ -6,8 +6,8 @@
 
 * mangle_names:M_NONE
 
-# Every tunable field of every airtime policy: 8 policies
-# (ONRP_AIRTIME_POLICIES_MAX) x 3 fields (the settings report); a
+# Every tunable field of every airtime profile: 8 profiles
+# (ONRP_AIRTIME_PROFILES_MAX) x 3 fields (the settings report); a
 # configuration holds 16 (ONRP_MAC_AIRTIME_KV_MAX).
 onrp.cfg.MacConfig.airtime max_count:24
 # The longest TS 103 636-4 code table.

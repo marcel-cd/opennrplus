@@ -161,7 +161,7 @@ int onrp_mac_own_cost_set(struct onrp_mac *mac, uint8_t cost);
 int onrp_mac_app_seq_set(struct onrp_mac *mac, uint8_t seq);
 uint8_t onrp_mac_app_seq(const struct onrp_mac *mac);
 /* PT: power constrained — Power Const in its Association Request (-4
- * 6.4.2.4); the FT's airtime policy may give it a sparser link (4.7).
+ * 6.4.2.4); the FT's airtime profile may give it a sparser link (4.7).
  * Why (a battery, say) is the application's. */
 int onrp_mac_power_constrained_set(struct onrp_mac *mac, bool on);
 

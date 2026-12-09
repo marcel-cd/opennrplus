@@ -50,7 +50,7 @@ const SECTIONS: [string, string, string, string, string][] = [
     'a router: one per child',
     'one per node',
     '',
-    'each node as its parent sees it: policy, link, slot, last heard, signal, correction',
+    'each node as its parent sees it: profile, link, slot, last heard, signal, correction',
   ],
   [
     'host',

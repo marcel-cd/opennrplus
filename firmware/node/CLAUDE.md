@@ -47,7 +47,7 @@ mac keys <cipher> <integrity>   once per board, as in the gateway's !F (32 hex
 mac keys                        KCVs, stored or not, autostart
 mac keys clear                  delete the keys (flash and RAM), after `mac stop`
 mac auto on|off                 start the PT at boot with the stored keys; without a network look for one (default on)
-mac power battery|mains|default Power Const in its Association Request; the gateway's airtime policy decides its link from it (plan 4.7)
+mac power battery|mains|default Power Const in its Association Request; the gateway's airtime profile decides its link from it (plan 4.7)
 mac route on|off                the node may route (plan 4.5g): its PT and an FT on the radio's multiplexer, from the next restart (CONFIG_ONRP_NODE_ROUTING)
 mac ignore <Long RD ID>|off     development: an FT this node never takes as its parent (boards on one desk all hear each other)
 mac move [channel]              a router's cell changes its channel without a break (plan 4.5e); no channel: the quietest other one

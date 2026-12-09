@@ -34,7 +34,7 @@ export const GROUPS: { title: string; mac: string[]; app?: string[]; airtime?: t
   { title: 'Random access', mac: ['rach'] },
   { title: 'Nodes', mac: ['keepalive', 'assoc', 'loss'], app: ['reportIntervalS'] },
   { title: 'Mesh', mac: ['mesh'] },
-  { title: 'Airtime policies', mac: [], airtime: true },
+  { title: 'Airtime profiles', mac: [], airtime: true },
   { title: 'Joining', mac: ['join'] },
   { title: 'Network keys', mac: ['rekey'] },
   { title: 'Radio timing', mac: ['harq', 't2'] },
@@ -206,16 +206,16 @@ const APP: { [F in keyof AppConfig & string]?: KeyText } = {
   },
 };
 
-const POLICY_FIELD: Record<number, KeyText> = {
+const PROFILE_FIELD: Record<number, KeyText> = {
   [AIRTIME_REPETITION]: {
     label: 'own slot every',
     unit: 'frames',
-    help: 'How often a node of this policy may send; 250 frames: 2.5 s. A node takes a change when it connects again.',
+    help: 'How often a node of this profile may send; 250 frames: 2.5 s. A node takes a change when it connects again.',
   },
   [AIRTIME_LISTEN_EVERY]: {
     label: 'listens every',
     unit: 'slots',
-    help: 'How often a node of this policy listens for messages from the cloud.',
+    help: 'How often a node of this profile listens for messages from the cloud.',
   },
   [AIRTIME_ALWAYS_LISTEN]: {
     label: 'always listening',
@@ -224,16 +224,16 @@ const POLICY_FIELD: Record<number, KeyText> = {
   },
 };
 
-/** A setting in plain words; an airtime policy by its label. */
-export function keyText(ref: SettingRef, policyLabel?: (id: number) => string): KeyText {
+/** A setting in plain words; an airtime profile by its label. */
+export function keyText(ref: SettingRef, profileLabel?: (id: number) => string): KeyText {
   const name = settingName(ref);
   if (ref.kind === 'mac') {
     const g = T[ref.group as Group] as Record<string, KeyText> | undefined;
     return g?.[ref.field] ?? { label: name, help: '' };
   }
   if (ref.kind === 'app') return APP[ref.field] ?? { label: name, help: '' };
-  const f = POLICY_FIELD[ref.field];
-  const p = policyLabel?.(ref.policy) ?? `Policy ${ref.policy}`;
+  const f = PROFILE_FIELD[ref.field];
+  const p = profileLabel?.(ref.profile) ?? `Profile ${ref.profile}`;
   return f ? { ...f, label: `${p}: ${f.label}` } : { label: name, help: '' };
 }
 

@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Inject, Injectable } from '@nestjs/common';
-import { AirtimePolicyReport, type AirtimePolicyView } from '@opennrplus/shared';
+import { AirtimeProfileReport, type AirtimeProfileView } from '@opennrplus/shared';
 import { eq, isNotNull } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { gateways } from '../db/schema/gateways.js';
 
 /**
- * The gateways' airtime policies (plan 4.7, doc/architecture.org "Airtime
+ * The gateways' airtime profiles (plan 4.7, doc/architecture.org "Airtime
  * rules"): code in their radio firmware, reported in gw/status. Kept per
  * gateway; the operator sees them by name, with the gateways that run
  * each — their numbers are the network configuration's `airtime.*` keys.
@@ -19,23 +19,23 @@ export class AirtimeService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   /** A gw/status that carried them. */
-  async apply(gatewayId: string, policies: AirtimePolicyReport[]): Promise<void> {
+  async apply(gatewayId: string, profiles: AirtimeProfileReport[]): Promise<void> {
     await this.db
       .update(gateways)
-      .set({ airtimePolicies: policies })
+      .set({ airtimeProfiles: profiles })
       .where(eq(gateways.id, gatewayId));
   }
 
-  /** Every policy reported, by name in the first gateway's order. */
-  async policies(): Promise<AirtimePolicyView[]> {
+  /** Every profile reported, by name in the first gateway's order. */
+  async profiles(): Promise<AirtimeProfileView[]> {
     const rows = await this.db
-      .select({ code: gateways.code, policies: gateways.airtimePolicies })
+      .select({ code: gateways.code, profiles: gateways.airtimeProfiles })
       .from(gateways)
-      .where(isNotNull(gateways.airtimePolicies))
+      .where(isNotNull(gateways.airtimeProfiles))
       .orderBy(gateways.sortOrder, gateways.code);
-    const out = new Map<string, AirtimePolicyView>();
+    const out = new Map<string, AirtimeProfileView>();
     for (const r of rows) {
-      const list = AirtimePolicyReport.array().safeParse(r.policies);
+      const list = AirtimeProfileReport.array().safeParse(r.profiles);
       if (!list.success) continue;
       for (const p of list.data) {
         const seen = out.get(p.name);

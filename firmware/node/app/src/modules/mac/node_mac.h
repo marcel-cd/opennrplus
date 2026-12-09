@@ -51,7 +51,7 @@ int node_mac_cell_status(struct onrp_mac_status *st);
 int node_mac_cell_child(unsigned int i, struct onrp_mac_child_info *c);
 
 /* Power Const in the Association Request (6.4.2.4; the gateway's airtime
- * policy sees it, plan 4.7): the `mac power` setting, else the board's
+ * profile sees it, plan 4.7): the `mac power` setting, else the board's
  * default (CONFIG_ONRP_NODE_BATTERY). */
 bool node_mac_battery(void);
 

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Airtime policies (plan 4.7): their tunable fields in the configuration
- * (C2) — the values set, by policy number and field; a link from a policy
+ * Airtime profiles (plan 4.7): their tunable fields in the configuration
+ * (C2) — the values set, by profile number and field; a link from a profile
  * and those values; set by numbers (the configuration's MacConfig), and
  * by name for people (the shell). The registry: cfg_airtime.c.
  * Plain C, no MAC.
@@ -17,7 +17,7 @@
 
 #include "airtime_priv.h"
 
-void onrp_mac_cfg_airtime_link(const struct onrp_mac_cfg *c, const struct onrp_airtime_policy *p,
+void onrp_mac_cfg_airtime_link(const struct onrp_mac_cfg *c, const struct onrp_airtime_profile *p,
 			       struct onrp_airtime_link *out)
 {
 	*out = p->link;
@@ -26,16 +26,16 @@ void onrp_mac_cfg_airtime_link(const struct onrp_mac_cfg *c, const struct onrp_a
 			continue;
 		}
 		for (unsigned int k = 0; c != NULL && k < c->airtime.n; k++) {
-			if (c->airtime.kv[k].policy == p->id && c->airtime.kv[k].field == (1U << i)) {
+			if (c->airtime.kv[k].profile == p->id && c->airtime.kv[k].field == (1U << i)) {
 				mac_airtime_field_set(out, i, c->airtime.kv[k].value);
 			}
 		}
 	}
 }
 
-int mac_cfg_airtime_set(struct onrp_mac_cfg *c, uint8_t policy, uint8_t field, int32_t value)
+int mac_cfg_airtime_set(struct onrp_mac_cfg *c, uint8_t profile, uint8_t field, int32_t value)
 {
-	const struct onrp_airtime_policy *p = onrp_airtime_policy_by_id(policy);
+	const struct onrp_airtime_profile *p = onrp_airtime_profile_by_id(profile);
 	int32_t lo, hi;
 
 	if (p == NULL || (p->tunable & field) == 0 ||
@@ -46,7 +46,7 @@ int mac_cfg_airtime_set(struct onrp_mac_cfg *c, uint8_t policy, uint8_t field, i
 		return -ERANGE;
 	}
 	for (unsigned int i = 0; i < c->airtime.n; i++) {
-		if (c->airtime.kv[i].policy == policy && c->airtime.kv[i].field == field) {
+		if (c->airtime.kv[i].profile == profile && c->airtime.kv[i].field == field) {
 			c->airtime.kv[i].value = value;
 			return 0;
 		}
@@ -54,15 +54,15 @@ int mac_cfg_airtime_set(struct onrp_mac_cfg *c, uint8_t policy, uint8_t field, i
 	if (c->airtime.n >= ONRP_MAC_AIRTIME_KV_MAX) {
 		return -ENOSPC;
 	}
-	c->airtime.kv[c->airtime.n].policy = policy;
+	c->airtime.kv[c->airtime.n].profile = profile;
 	c->airtime.kv[c->airtime.n].field = field;
 	c->airtime.kv[c->airtime.n].value = value;
 	c->airtime.n++;
 	return 0;
 }
 
-/* "airtime.<policy>.<field>" to the policy and the field's index. */
-static const struct onrp_airtime_policy *parse(const char *key, unsigned int *field)
+/* "airtime.<profile>.<field>" to the profile and the field's index. */
+static const struct onrp_airtime_profile *parse(const char *key, unsigned int *field)
 {
 	char name[ONRP_AIRTIME_NAME_MAX + 1];
 	const char *s, *dot;
@@ -85,13 +85,13 @@ static const struct onrp_airtime_policy *parse(const char *key, unsigned int *fi
 		return NULL;
 	}
 	*field = (unsigned int)f;
-	return onrp_airtime_policy_find(name);
+	return onrp_airtime_profile_find(name);
 }
 
 int mac_cfg_airtime_key_set(struct onrp_mac_cfg *c, const char *key, int32_t value)
 {
 	unsigned int f;
-	const struct onrp_airtime_policy *p = parse(key, &f);
+	const struct onrp_airtime_profile *p = parse(key, &f);
 
 	return p == NULL ? -ENOENT : mac_cfg_airtime_set(c, p->id, (uint8_t)(1U << f), value);
 }
@@ -99,7 +99,7 @@ int mac_cfg_airtime_key_set(struct onrp_mac_cfg *c, const char *key, int32_t val
 int mac_cfg_airtime_key_get(const struct onrp_mac_cfg *c, const char *key, int32_t *value)
 {
 	unsigned int f;
-	const struct onrp_airtime_policy *p = parse(key, &f);
+	const struct onrp_airtime_profile *p = parse(key, &f);
 	struct onrp_airtime_link l;
 
 	if (p == NULL || (p->tunable & (1U << f)) == 0) {
@@ -114,9 +114,9 @@ const char *mac_cfg_airtime_key_name(unsigned int i)
 {
 	static char buf[ONRP_AIRTIME_KEY_MAX + 1];
 
-	const struct onrp_airtime_policy *p;
+	const struct onrp_airtime_profile *p;
 
-	for (unsigned int k = 0; (p = onrp_airtime_policy_at(k)) != NULL; k++) {
+	for (unsigned int k = 0; (p = onrp_airtime_profile_at(k)) != NULL; k++) {
 		for (unsigned int f = 0; f < ONRP_AIRTIME_FIELDS; f++) {
 			if ((p->tunable & (1U << f)) == 0 || i-- != 0) {
 				continue;

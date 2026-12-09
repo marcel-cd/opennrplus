@@ -29,7 +29,7 @@
  *     Allocation (R1, accepted only), Access Token = Association Nonce
  *     (the request's HPC); One time HPC from the child's link counter
  *     (rejects: a counter of their own).
- *  4. Its airtime (plan 4.7, airtime.c): the network app's policy for
+ *  4. Its airtime (plan 4.7, airtime.c): the network app's profile for
  *     its Power Const and FT Mode (6.4.2.4) decides its link. Repetition
  *     0: no Resource Allocation IE, random access only, CB_M 0 — it keeps
  *     following the Cluster Beacons (T2 needs uplinks on an
@@ -230,7 +230,7 @@ static void request(struct onrp_mac *mac, const struct mac_updu *u,
 		.cause = vd.cause,
 		.power_const = u->req.power_const,
 		.ft_mode = u->req.ft_mode,
-		.policy = vd.pol->name,
+		.profile = vd.pol->name,
 		.link = vd.lk,
 		.rssi_2 = rx->rssi_2,
 	};

@@ -113,7 +113,7 @@ struct onrp_ota_evt {
  *    hop; > 0 taken, -ENOBUFS later, other < 0 not now.
  *  - room: the longest message to peer that one MAC SDU carries (the
  *    block size, 6.7: "up to the maximum CVG SDU" — the FT's choice).
- *  - airtime: the update's airtime policy for child on / off; on: 0
+ *  - airtime: the update's airtime for child on / off; on: 0
  *    given, < 0 none free now.
  *  - children: an FT's children (up to max into ids), 0 without one.
  *  - event: see above. random: a random number. */

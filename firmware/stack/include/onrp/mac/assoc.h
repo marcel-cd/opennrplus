@@ -73,9 +73,9 @@ struct onrp_mac_assoc_ind {
 	bool by_peer;           /* RELEASED: the peer sent it */
 	bool power_const;       /* FT: the child's Power Const (6.4.2.4); PT: ours */
 	bool ft_mode;           /* FT: the child's FT Mode */
-	/* ACCEPTED: the link (plan 4.7) — FT: its policy's name and what it
-	 * gave; PT: what the FT sent (policy NULL). */
-	const char *policy;
+	/* ACCEPTED: the link (plan 4.7) — FT: its profile's name and what it
+	 * gave; PT: what the FT sent (profile NULL). */
+	const char *profile;
 	struct onrp_airtime_link link;
 	bool pledge;            /* a join link without MAC security (4.3b) */
 	int16_t rssi_2;         /* of the PDU that caused it, 0.5 dBm */
@@ -95,7 +95,7 @@ struct onrp_mac_child_info {
 	uint16_t short_id;
 	bool power_const;       /* its Association Request: Power Const (6.4.2.4) */
 	bool ft_mode;           /* ... and FT Mode */
-	const char *policy;     /* its airtime policy and the link it gave (plan 4.7) */
+	const char *profile;     /* its airtime profile and the link it gave (plan 4.7) */
 	struct onrp_airtime_link link;
 	uint8_t sec;            /* enum onrp_mac_link_sec */
 	bool pledge;            /* a join link: plain in a secured network (4.3b) */

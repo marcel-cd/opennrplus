@@ -24,8 +24,8 @@ export function NodeMac({ live, child }: NodeLiveProps) {
           PT <Hint>· a node; its parent is the FT</Hint>
         </Fact>
         <Fact k="State">{`${macState(num(mac, 'state'))}, ${assocState(num(mac, 'assoc')).toLowerCase()}`}</Fact>
-        <Fact k="Airtime policy">
-          {str(child, 'policy') ?? '—'}{' '}
+        <Fact k="Airtime profile">
+          {str(child, 'profile') ?? '—'}{' '}
           <Hint>
             · it said{' '}
             {bool(mac, 'powerConst') ? 'it runs on battery (Power Const)' : 'it is on mains'}

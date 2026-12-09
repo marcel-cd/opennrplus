@@ -36,7 +36,7 @@ static unsigned int up1, up2; /* the leaves' links */
 static unsigned int got[8], bad[8]; /* at the sink (0-3) and the leaves (4-7), by message id */
 static unsigned int ok, lost;
 
-static const struct onrp_airtime_policy listening = {
+static const struct onrp_airtime_profile listening = {
 	.id = 9,
 	.name = "listening",
 	.label = "Spares, no slot",
@@ -45,7 +45,7 @@ static const struct onrp_airtime_policy listening = {
 };
 
 /* A node that sleeps: a slot every 2.5 s, listening in every fourth. */
-static const struct onrp_airtime_policy sleeping = {
+static const struct onrp_airtime_profile sleeping = {
 	.id = 10,
 	.name = "sleeping",
 	.label = "Listens every 10 s",
@@ -53,7 +53,7 @@ static const struct onrp_airtime_policy sleeping = {
 };
 static bool slow_leaf; /* the first leaf behind the router sleeps */
 
-static const struct onrp_airtime_policy *select_policy(const struct onrp_airtime_who *who)
+static const struct onrp_airtime_profile *select_profile(const struct onrp_airtime_who *who)
 {
 	if (slow_leaf && who->long_id == FAR1_ID && !who->pledge) {
 		return &sleeping;
@@ -173,9 +173,9 @@ static void setup(uint64_t seed, bool far)
 	int sd, rd, nd, f1, f2;
 
 	world_init(&w, seed, 0);
-	onrp_airtime_selector_set(select_policy);
-	zassert_ok(onrp_airtime_policy_register(&listening));
-	zassert_ok(onrp_airtime_policy_register(&sleeping));
+	onrp_airtime_selector_set(select_profile);
+	zassert_ok(onrp_airtime_profile_register(&listening));
+	zassert_ok(onrp_airtime_profile_register(&sleeping));
 	memset(got, 0, sizeof(got));
 	memset(bad, 0, sizeof(bad));
 	ok = lost = up1 = up2 = 0;

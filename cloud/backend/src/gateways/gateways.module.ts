@@ -38,7 +38,7 @@ import { SettingsService } from './settings.service.js';
     SettingsService,
   ],
   // The ingress uses the fingerprint lookup + audit and stores the airtime
-  // policies; the JRC the network keys.
+  // profiles; the JRC the network keys.
   exports: [GatewaysService, GatewayAuditService, NetworkService, AirtimeService, SettingsService],
 })
 export class GatewaysModule {}

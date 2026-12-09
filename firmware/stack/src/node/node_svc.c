@@ -14,7 +14,7 @@
  *    on and of every later beacon of it — and gives the FT's beacons its
  *    number; a new or changed item goes to its entity (the update's
  *    control) and to the app (the cdd hook).
- *  - The update's airtime policy: the FT gives a child it serves its
+ *  - The update's airtime: the FT gives a child it serves its
  *    transfer slot (onrp_mac_xfer_open(), doc/stack/mac.org).
  *  - After every indication both run what is due; the MAC's one wake-up
  *    is the earliest of theirs and the data service's QoS 1 (node_ind.c).

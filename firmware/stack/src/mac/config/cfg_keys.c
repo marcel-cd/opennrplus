@@ -5,7 +5,7 @@
  * MAC network configuration (C2): the keys by name, so shells and the
  * delivery of a configuration (C1) name values as doc/stack/mac.org does.
  * One table: name, field offset and width; plain C. After it the keys of
- * the registered airtime policies ("airtime.*", cfg_airtime.c).
+ * the registered airtime profiles ("airtime.*", cfg_airtime.c).
  */
 
 #include <errno.h>

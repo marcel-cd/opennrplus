@@ -92,7 +92,7 @@ static void send_version(void)
 	(void)link_send(out, pos);
 	LOG_INF("versions: link %u, firmware %s, modem %s", LINK_VERSION, fw,
 		mfw_len ? mfw : "(unknown)");
-	link_airtime_announce(); /* the airtime policies (4.7) */
+	link_airtime_announce(); /* the airtime profiles (4.7) */
 	link_settings_announce(); /* what it was built with (4.10b) */
 }
 

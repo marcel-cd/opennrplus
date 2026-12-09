@@ -108,8 +108,8 @@ struct ind_log {
  * test_battery (every 250 frames, listened to every 4th), FT Mode ->
  * test_router (every 10), may route -> test_spare (default, always
  * listening, 4.5b), else and a pledge default. world_init() sets it. */
-extern const struct onrp_airtime_policy test_battery, test_router, test_spare;
-const struct onrp_airtime_policy *test_airtime_select(const struct onrp_airtime_who *who);
+extern const struct onrp_airtime_profile test_battery, test_router, test_spare;
+const struct onrp_airtime_profile *test_airtime_select(const struct onrp_airtime_who *who);
 void test_airtime_app(void);
 
 /* The defaults with radio.channel = TEST_CARRIER (no scan, no search);

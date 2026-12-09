@@ -4,7 +4,7 @@
 /*
  * The simulated network: the world, its nodes — each the stack's node
  * (<onrp/node.h>) on a simulated radio — and the network app's airtime
- * policies, as a gateway's radio has them (a node in FT mode a slot every
+ * profiles, as a gateway's radio has them (a node in FT mode a slot every
  * 100 ms, one with power constraints a slot every 2.5 s and listening in
  * every fourth, one that may route always listening).
  */

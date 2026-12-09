@@ -228,7 +228,7 @@ They are the OpenNR+ profile; the smart-city profile may differ where TS 103
 874-2 requires it (P1). Common thread: a node that sleeps between its slots
 does not listen to beacons once it is synced (it syncs through the ACK, T2),
 so nothing it needs may arrive only in a beacon or broadcast. The stack knows
-no power source: whether a node sleeps is its airtime policy, and what
+no power source: whether a node sleeps is its airtime profile, and what
 an application knows about its device it gives the stack as a cost and as
 settings (A1, E1).
 
@@ -333,7 +333,7 @@ settings (A1, E1).
     =struct onrp_mac_cfg= — a nested message per group, every field numbered
     and optional (absent: the build's value; to a gateway's radio none is
     absent), choices as enums, the airtime
-    policies by number — carries them everywhere: the cloud's network
+    profiles by number — carries them everywhere: the cloud's network
     configuration, the host link to the radio, the radio's settings report
     (its values and safe ranges as =MacConfig= too), the Join Response and the
     updates to the nodes. Field numbers are append-only. Names only where
@@ -468,7 +468,7 @@ settings (A1, E1).
     children still pull the file from it would cut them off. Every node keeps the image in its
     external flash, a router one of another model too; MCUboot takes it
     into use from its second slot. During its transfer a child has the
-    update's airtime policy: part of the stack, every node supports it, no
+    update's airtime: part of the stack, every node supports it, no
     configuration (C2). The file: the standard's OTA file header (vendor ID
     a UUID per product), then the MCUboot image (signed), compressed with
     LZMA2 and encrypted with AES-128-GCM under a key per product; the node
@@ -814,24 +814,24 @@ decides, as with the rules of Contiki-NG's Orchestra. An *airtime rule* is a
 small unit that puts entries into the node's timetable (=sched=); a *device
 class* is a named list of rules with their parameters, held in the network
 configuration (C2) and given to a node when it joins. The classes “battery”,
-“mains” and “router” are defaults, not code. *As built (4.7), decided 2026-12-02: the AirtimePolicy, decided by the network.* The airtime
+“mains” and “router” are defaults, not code. *As built (4.7), decided 2026-12-02: the AirtimeProfile, decided by the network.* The airtime
 belongs to the network: the FT allocates (-4 5.8.5), the gateway is the
 network app, the node defines nothing and follows. A link is described in the
 standard's terms — Repetition and Length of its Resource Allocation, or none
 (random access only) — plus what the standard leaves to the implementation
-(listen in every n-th allocation, receiver always on). A policy is one struct:
+(listen in every n-th allocation, receiver always on). A profile is one struct:
 a name, a label for the UI, its link and which of its fields are configuration
-(=airtime.<policy>.<field>=, C2; the stack derives keys and ranges). The stack
+(=airtime.<profile>.<field>=, C2; the stack derives keys and ranges). The stack
 has only =default=; names such as “battery” are the app's, not the standard's.
-Which node gets which policy is code at the FT: the app's selection from the
+Which node gets which profile is code at the FT: the app's selection from the
 node's facts (Power Const, FT Mode of its Association Request, its Long RD ID,
 joining) and what the network knows of it (its hardware model). The FT sends
 the link in the Association Response (Resource Allocation IE and the OpenNR+
-airtime IE). The gateway reports its policies to the cloud, which shows them;
+airtime IE). The gateway reports its profiles to the cloud, which shows them;
 a router gets its children's links from the gateway (built with the mesh
-routing). A policy's own mechanism in the frame needs the timetable with
+routing). A profile's own mechanism in the frame needs the timetable with
 priorities: with 4.5. =doc/stack/mac.org=, “Airtime
-policies”.
+profiles”.
 
 - Beacons :: - /What it puts into the timetable/: the FT's Cluster and Network
     Beacons; a PT's beacon windows while it is not synced
@@ -847,7 +847,7 @@ policies”.
     DL resources (scheduled access): length in subslots, repetition, “listen
     every n-th”
   - /Standard/: -4 5.4, R1
-  - /State/: built, per policy: Repetition, Length 2–8 subslots, listen every
+  - /State/: built, per profile: Repetition, Length 2–8 subslots, listen every
     n-th (4.7)
 - Always listening :: - /What it puts into the timetable/: a node the FT told
     so keeps its receiver on between its other entries: data at any time, no
@@ -1037,11 +1037,11 @@ The cost of a profile switch is one of the measurements.
   sooner (one per listen occurrence today; Buffer Status + DLdataReception, -4
   6.2.2 / 6.4.3.18); CVG ARQ for “exactly once”; an ETSI company block for the
   endpoint numbers.
-- Airtime policies: built (4.7, =doc/stack/mac.org= “Airtime policies”); open:
-  the timetable that settles conflicts by priority, for a policy's own entries
+- Airtime profiles: built (4.7, =doc/stack/mac.org= “Airtime profiles”); open:
+  the timetable that settles conflicts by priority, for a profile's own entries
   (with 4.5); a changed link to an associated node without a new association
   (Reconfiguration, -4 5.10); a router getting its children's links from the
-  gateway (with the mesh routing); each device's policy in the cloud.
+  gateway (with the mesh routing); each device's profile in the cloud.
 - Profiles (P1): nothing built. First step when one is wanted: a plan of its
   own with the module's document (what it requires, where it leaves the
   OpenNR+ rules).

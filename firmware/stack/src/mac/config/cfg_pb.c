@@ -5,7 +5,7 @@
  * The MAC configuration as protobuf (<onrp/mac/config_pb.h>, rule C2,
  * plan 4.5d-3a): nanopb's MacConfig to and from struct onrp_mac_cfg, by
  * one list of the fields — group and field the same in both — and the
- * airtime settings by policy number; the safe ranges (cfg_ranges.h) and
+ * airtime settings by profile number; the safe ranges (cfg_ranges.h) and
  * the code tables' values (TS 103 636-4) for the settings report.
  */
 
@@ -124,13 +124,13 @@ int onrp_mac_cfg_from_pb(struct onrp_mac_cfg *c, const onrp_cfg_MacConfig *m)
 	}
 	for (pb_size_t i = 0; i < m->airtime_count; i++) {
 		const onrp_cfg_Airtime *a = &m->airtime[i];
-		const struct onrp_airtime_policy *p =
-			a->policy <= UINT8_MAX ? onrp_airtime_policy_by_id((uint8_t)a->policy) : NULL;
+		const struct onrp_airtime_profile *p =
+			a->profile <= UINT8_MAX ? onrp_airtime_profile_by_id((uint8_t)a->profile) : NULL;
 		uint8_t f = field_of(a->field);
 		int err;
 
 		if (p == NULL || (p->tunable & f) == 0U) {
-			skipped++; /* another firmware's policy or a newer field */
+			skipped++; /* another firmware's profile or a newer field */
 			continue;
 		}
 		err = mac_cfg_airtime_set(&n, p->id, f, a->value);
@@ -150,14 +150,14 @@ int onrp_mac_cfg_from_pb(struct onrp_mac_cfg *c, const onrp_cfg_MacConfig *m)
 		(m)->g.f = (v);                                                                    \
 	} while (0)
 
-/* Every tunable field of every registered policy as c sets it, or only
+/* Every tunable field of every registered profile as c sets it, or only
  * those in which it differs from base. */
 static void airtime_pb(onrp_cfg_MacConfig *m, const struct onrp_mac_cfg *c,
 		       const struct onrp_mac_cfg *base)
 {
-	const struct onrp_airtime_policy *p;
+	const struct onrp_airtime_profile *p;
 
-	for (unsigned int k = 0; (p = onrp_airtime_policy_at(k)) != NULL; k++) {
+	for (unsigned int k = 0; (p = onrp_airtime_profile_at(k)) != NULL; k++) {
 		struct onrp_airtime_link l, b;
 
 		onrp_mac_cfg_airtime_link(c, p, &l);
@@ -170,7 +170,7 @@ static void airtime_pb(onrp_cfg_MacConfig *m, const struct onrp_mac_cfg *c,
 				continue;
 			}
 			m->airtime[m->airtime_count++] = (onrp_cfg_Airtime){
-				.policy = p->id,
+				.profile = p->id,
 				.field = pb_field((uint8_t)(1U << i)),
 				.value = v,
 			};
@@ -234,7 +234,7 @@ int onrp_mac_cfg_pb_encode(const onrp_cfg_MacConfig *m, uint8_t *buf, size_t cap
 void onrp_mac_cfg_range_pb(onrp_cfg_MacConfig *min, onrp_cfg_MacConfig *max)
 {
 	struct onrp_mac_cfg lo, hi;
-	const struct onrp_airtime_policy *p;
+	const struct onrp_airtime_profile *p;
 	int32_t a = 0, b = 0;
 
 	memset(&lo, 0, sizeof(lo));
@@ -258,16 +258,16 @@ void onrp_mac_cfg_range_pb(onrp_cfg_MacConfig *min, onrp_cfg_MacConfig *max)
 		}
 		onrp_mac_cfg_diff_pb(side == 0U ? &lo : &hi, NULL, m);
 		m->has_version = false;
-		/* The airtime fields: their own ranges, whatever the policy. */
+		/* The airtime fields: their own ranges, whatever the profile. */
 		m->airtime_count = 0;
-		for (unsigned int k = 0; (p = onrp_airtime_policy_at(k)) != NULL; k++) {
+		for (unsigned int k = 0; (p = onrp_airtime_profile_at(k)) != NULL; k++) {
 			for (unsigned int i = 0; i < ONRP_AIRTIME_FIELDS; i++) {
 				if ((p->tunable & (1U << i)) == 0U || m->airtime_count >= COUNT(m->airtime) ||
 				    onrp_airtime_field_range(1U << i, &a, &b) != 0) {
 					continue;
 				}
 				m->airtime[m->airtime_count++] = (onrp_cfg_Airtime){
-					.policy = p->id,
+					.profile = p->id,
 					.field = pb_field((uint8_t)(1U << i)),
 					.value = side == 0U ? a : b,
 				};

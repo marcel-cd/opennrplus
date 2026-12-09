@@ -3,7 +3,7 @@
 
 /*
  * The simulator tests' network app (plan 4.7, scenario.h): its airtime
- * policies and selection, as an app writes them (<onrp/mac/airtime.h>).
+ * profiles and selection, as an app writes them (<onrp/mac/airtime.h>).
  * The numbers are those the MAC tests were written with: a node with
  * Power Const gets an allocation every 250 frames (2.5 s) and listens in
  * every 4th (10 s), one in FT Mode every 10 frames, one that may route
@@ -16,7 +16,7 @@
 
 #include "scenario.h"
 
-const struct onrp_airtime_policy test_battery = {
+const struct onrp_airtime_profile test_battery = {
 	.id = 1,
 	.name = "battery",
 	.label = "Battery nodes",
@@ -24,7 +24,7 @@ const struct onrp_airtime_policy test_battery = {
 	.tunable = ONRP_AIRTIME_ALL,
 };
 
-const struct onrp_airtime_policy test_router = {
+const struct onrp_airtime_profile test_router = {
 	.id = 2,
 	.name = "router",
 	.label = "Routers",
@@ -32,7 +32,7 @@ const struct onrp_airtime_policy test_router = {
 	.tunable = ONRP_AIRTIME_REPETITION,
 };
 
-const struct onrp_airtime_policy test_spare = {
+const struct onrp_airtime_profile test_spare = {
 	.id = 3,
 	.name = "spare",
 	.label = "Spares that may route",
@@ -41,7 +41,7 @@ const struct onrp_airtime_policy test_spare = {
 	.tunable = ONRP_AIRTIME_REPETITION,
 };
 
-const struct onrp_airtime_policy *test_airtime_select(const struct onrp_airtime_who *who)
+const struct onrp_airtime_profile *test_airtime_select(const struct onrp_airtime_who *who)
 {
 	if (who->pledge) {
 		return NULL;
@@ -54,8 +54,8 @@ const struct onrp_airtime_policy *test_airtime_select(const struct onrp_airtime_
 
 void test_airtime_app(void)
 {
-	zassert_ok(onrp_airtime_policy_register(&test_battery));
-	zassert_ok(onrp_airtime_policy_register(&test_router));
-	zassert_ok(onrp_airtime_policy_register(&test_spare));
+	zassert_ok(onrp_airtime_profile_register(&test_battery));
+	zassert_ok(onrp_airtime_profile_register(&test_router));
+	zassert_ok(onrp_airtime_profile_register(&test_spare));
 	onrp_airtime_selector_set(test_airtime_select);
 }

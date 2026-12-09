@@ -90,12 +90,12 @@ export const NetworkSettingsView = z.object({
 export type NetworkSettingsView = z.infer<typeof NetworkSettingsView>;
 
 /**
- * Where a setting is: a field of a MacConfig group, an airtime policy's
+ * Where a setting is: a field of a MacConfig group, an airtime profile's
  * field (by numbers, onrp.cfg.Airtime), an app's.
  */
 export type SettingRef =
   | { kind: 'mac'; group: string; field: string }
-  | { kind: 'airtime'; policy: number; field: number }
+  | { kind: 'airtime'; profile: number; field: number }
   | { kind: 'app'; field: AppField };
 
 /** One setting with the file's value, the running one, its range and codes. */
@@ -112,8 +112,8 @@ export function sameRef(a: SettingRef, b: SettingRef): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-function airtimeOf(c: MacConfig | undefined, policy: number, field: number): number | undefined {
-  return c?.airtime?.find((a) => a.policy === policy && a.field === field)?.value ?? undefined;
+function airtimeOf(c: MacConfig | undefined, profile: number, field: number): number | undefined {
+  return c?.airtime?.find((a) => a.profile === profile && a.field === field)?.value ?? undefined;
 }
 
 /** Every setting the gateways report, in the protobuf's order. */
@@ -135,10 +135,10 @@ export function settingsOf(view: Pick<NetworkSettingsView, 'mac' | 'app'>): Sett
     }
   }
   for (const a of m?.max.airtime ?? []) {
-    const p = a.policy ?? 0;
+    const p = a.profile ?? 0;
     const f = a.field ?? 0;
     out.push({
-      ref: { kind: 'airtime', policy: p, field: f },
+      ref: { kind: 'airtime', profile: p, field: f },
       initial: airtimeOf(m?.initial, p, f) ?? 0,
       value: airtimeOf(m?.value, p, f) ?? 0,
       min: airtimeOf(m?.min, p, f) ?? 0,
@@ -171,7 +171,7 @@ export function protoName(camel: string): string {
 export function settingName(ref: SettingRef): string {
   if (ref.kind === 'mac') return `${protoName(ref.group)}.${protoName(ref.field)}`;
   if (ref.kind === 'app') return protoName(ref.field);
-  return `airtime policy ${ref.policy}, field ${ref.field}`;
+  return `airtime profile ${ref.profile}, field ${ref.field}`;
 }
 
 /** Why a value does not fit a setting, or null. */
@@ -223,7 +223,7 @@ export function changeProblems(view: NetworkSettingsView, change: NetworkConfigC
     }
   }
   for (const a of change.airtime ?? []) {
-    one({ kind: 'airtime', policy: a.policy, field: a.field }, a.value);
+    one({ kind: 'airtime', profile: a.profile, field: a.field }, a.value);
   }
   one(CHANNEL_REF, change.channel);
   one(REPORT_INTERVAL_REF, change.reportIntervalS);

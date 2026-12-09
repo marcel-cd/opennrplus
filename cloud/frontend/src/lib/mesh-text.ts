@@ -39,11 +39,11 @@ export function childrenOf(v: MeshVertex): number | null {
   return v.gw ? num(sec(v.gw.radio, 'mac'), 'children') : num(v.node?.cell, 'children');
 }
 
-/** Its role: gateway, router, else its airtime policy (battery, listening, default). */
+/** Its role: gateway, router, else its airtime profile (battery, listening, default). */
 export function roleOf(v: MeshVertex): string {
   if (v.kind === 'gateway') return 'gateway';
   if (v.kind === 'router') return 'router';
-  return v.node?.up.policy ?? 'node';
+  return v.node?.up.profile ?? 'node';
 }
 
 /** The line under its name. */
@@ -107,7 +107,7 @@ export function vertexFacts(v: MeshVertex, on: boolean, lv: Liveness | null): [s
     ],
     ['Signal ↓ / ↑', `${dbm(u.down)} / ${dbm(u.up)}`],
     ['Margin', u.snr == null ? '—' : `${snrDb(u.snr)}, ${MARGIN_TEXT[marginOf(u.snr)]}`],
-    ['Airtime policy', u.policy ?? '—'],
+    ['Airtime profile', u.profile ?? '—'],
     ['Hops', String(n.hops ?? '—')],
     ['Last heard', ago(n.device.lastSeenAt)],
   ];

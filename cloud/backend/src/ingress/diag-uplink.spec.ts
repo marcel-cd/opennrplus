@@ -36,7 +36,12 @@ describe('decodeProtobufUplink — diagnostics', () => {
   it('decodes the radio section as its bytes came, and the host one (gw/diag)', () => {
     const topic = parseTopic('tb/GW-01/gw/diag');
     if (!topic) throw new Error('topic');
-    const child = { longId: 0x108, policy: 'listening', link: { alwaysListen: true }, rssi_2: -70 };
+    const child = {
+      longId: 0x108,
+      profile: 'listening',
+      link: { alwaysListen: true },
+      rssi_2: -70,
+    };
     const radio = onrp.cloud.UplinkEnvelope.encode({
       ts,
       gatewayDiag: {
@@ -51,7 +56,7 @@ describe('decodeProtobufUplink — diagnostics', () => {
     expect(r.data.sections).toHaveLength(1);
     const c = r.data.sections[0]?.data ?? {};
     expect(r.data.sections[0]?.section).toBe('child');
-    expect(c.policy).toBe('listening');
+    expect(c.profile).toBe('listening');
     expect((c.link as { alwaysListen: boolean }).alwaysListen).toBe(true);
 
     const host = onrp.cloud.UplinkEnvelope.encode({

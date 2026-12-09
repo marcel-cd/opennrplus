@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * Internals of the airtime policies (plan 4.7) between the registry
+ * Internals of the airtime profiles (plan 4.7) between the registry
  * (cfg_airtime.c), the values in the configuration (cfg_airtime_keys.c)
  * and the key table (cfg_keys.c). Not an API.
  */
@@ -21,11 +21,11 @@ int mac_airtime_field_by_name(const char *name);
 int32_t mac_airtime_field_value(const struct onrp_airtime_link *l, unsigned int i);
 void mac_airtime_field_set(struct onrp_airtime_link *l, unsigned int i, int32_t v);
 
-/* A tunable field of a registered policy, by numbers (the configuration):
+/* A tunable field of a registered profile, by numbers (the configuration):
  * -ENOENT none such, -ERANGE, -ENOSPC. */
-int mac_cfg_airtime_set(struct onrp_mac_cfg *c, uint8_t policy, uint8_t field, int32_t value);
-/* "airtime.<policy>.<field>", the names people type (the shell): set /
- * get by name (-ENOENT: no registered policy has it; set: -ERANGE,
+int mac_cfg_airtime_set(struct onrp_mac_cfg *c, uint8_t profile, uint8_t field, int32_t value);
+/* "airtime.<profile>.<field>", the names people type (the shell): set /
+ * get by name (-ENOENT: no registered profile has it; set: -ERANGE,
  * -ENOSPC). */
 int mac_cfg_airtime_key_set(struct onrp_mac_cfg *c, const char *key, int32_t value);
 int mac_cfg_airtime_key_get(const struct onrp_mac_cfg *c, const char *key, int32_t *value);

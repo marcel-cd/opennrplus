@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define LINK_VERSION       12U /* 12: `U` the node update's file and control (7.1c); 11: `!C` the whole MAC configuration — the radio has none of its own (C2); 10: frames of up to 1536 octets, a message of 1500 (4.8); 9: QoS 1 — `M` / `D` on the endpoint 0x1C72 (4.5f); 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define LINK_VERSION       12U /* 12: `U` the node update's file and control (7.1c); 11: `!C` the whole MAC configuration — the radio has none of its own (C2); 10: frames of up to 1536 octets, a message of 1500 (4.8); 9: QoS 1 — `M` / `D` on the endpoint 0x1C72 (4.5f); 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the profile id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime profiles (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 /* The link's own parameters, the same on both sides (the host's
  * slip_bridge.h) and no network's choice: not in the settings file. */
 #define LINK_HEARTBEAT_MS  2000U /* `!H` period; the host resets the radio after 3 missed */
@@ -80,7 +80,7 @@ int link_diag_send(uint32_t seq, const uint8_t *report, size_t len);
 size_t link_modem_fw_version(char *buf, size_t cap);
 
 /* Send `!V` (link, firmware and modem firmware versions), then `!A` (the
- * airtime policies, airtime.c) and `!S` (the settings). Called once at
+ * airtime profiles, airtime.c) and `!S` (the settings). Called once at
  * the end of boot, when the modem version is readable, and on every `?V`. */
 void link_announce_version(void);
 

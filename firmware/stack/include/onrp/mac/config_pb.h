@@ -30,13 +30,13 @@ extern "C" {
 #define ONRP_MAC_CFG_PB_MAX 384U
 
 /* The fields m sets, into c: each within its type (-ERANGE); an airtime
- * entry for a registered policy's tunable field within the field's range
- * (-ERANGE, -ENOSPC), one for a policy or field this firmware lacks
+ * entry for a registered profile's tunable field within the field's range
+ * (-ERANGE, -ENOSPC), one for a profile or field this firmware lacks
  * skipped. c unchanged on an error; onrp_mac_cfg_validate() is the
  * caller's. Returns the airtime entries skipped. */
 int onrp_mac_cfg_from_pb(struct onrp_mac_cfg *c, const onrp_cfg_MacConfig *m);
 /* Every field of c into m; the airtime: every tunable field of every
- * registered policy, as c sets it. */
+ * registered profile, as c sets it. */
 void onrp_mac_cfg_to_pb(const struct onrp_mac_cfg *c, onrp_cfg_MacConfig *m);
 /* Only the fields in which c differs from base (what a network changed). */
 void onrp_mac_cfg_diff_pb(const struct onrp_mac_cfg *c, const struct onrp_mac_cfg *base,
@@ -44,11 +44,11 @@ void onrp_mac_cfg_diff_pb(const struct onrp_mac_cfg *c, const struct onrp_mac_cf
 /* Whether m names a whole configuration: its version and every field of
  * every group, as onrp_mac_cfg_to_pb() writes them. For a receiver with
  * no values of its own to put the fields onto (the gateway radio, `!C`).
- * The airtime entries do not count: a policy's field without one is the
- * policy's own. */
+ * The airtime entries do not count: a profile's field without one is the
+ * profile's own. */
 bool onrp_mac_cfg_pb_complete(const onrp_cfg_MacConfig *m);
 /* The safe ranges (onrp_mac_cfg_validate()'s, the code tables' ends, the
- * airtime fields' of every registered policy): the lowest into min, the
+ * airtime fields' of every registered profile): the lowest into min, the
  * highest into max; either may be NULL. */
 void onrp_mac_cfg_range_pb(onrp_cfg_MacConfig *min, onrp_cfg_MacConfig *max);
 /* The i-th field with a TS 103 636-4 code table and its values; false

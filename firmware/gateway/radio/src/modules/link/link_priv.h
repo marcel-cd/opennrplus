@@ -11,7 +11,7 @@
  *   ctrl.c    control frames (`?M`/`!M`, `?V`/`!V`, `!F`, `!J`, `!K`)
  *   hb.c      `!H` the heartbeat
  *   mac_cfg.c `!C` the MAC configuration (rule C2)
- *   airtime.c `!A` the airtime policies (plan 4.7)
+ *   airtime.c `!A` the airtime profiles (plan 4.7)
  *   settings.c `!S` the settings (plan 4.10b)
  *   diag.c    `?D` / `!D` diagnostics (plan 6.2)
  *   fleet.c   fleet table (`F`)

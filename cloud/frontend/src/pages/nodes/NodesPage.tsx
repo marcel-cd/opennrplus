@@ -76,7 +76,7 @@ export function NodesPage() {
                   <th>Battery</th>
                   {on && <th>Signal ↓ / ↑</th>}
                   {on && <th>Margin</th>}
-                  {on && <th>Airtime policy</th>}
+                  {on && <th>Airtime profile</th>}
                   {on && <th>Hops</th>}
                   <th>Last heard</th>
                 </tr>
@@ -123,7 +123,7 @@ export function NodesPage() {
                         </td>
                       )}
                       {on && <td>{snrDb(n.up.snr)}</td>}
-                      {on && <td>{n.up.policy ?? '—'}</td>}
+                      {on && <td>{n.up.profile ?? '—'}</td>}
                       {on && <td>{n.hops ?? '—'}</td>}
                       <td className="hint">{ago(n.device.lastSeenAt)}</td>
                     </tr>
@@ -137,8 +137,8 @@ export function NodesPage() {
           Radio address: the Long RD ID the network gave it at joining, and the Short RD ID it
           picked itself (TS 103 636-4 4.2.3).{' '}
           {on
-            ? 'Signal ↓ the node hears its parent, ↑ its parent hears the node; margin: how far above the noise. A router reports its cell, not its children: for a node behind a router, ↑, margin and policy stay empty.'
-            : 'Signal, margin, policy and hops show while diagnostics are on.'}
+            ? 'Signal ↓ the node hears its parent, ↑ its parent hears the node; margin: how far above the noise. A router reports its cell, not its children: for a node behind a router, ↑, margin and profile stay empty.'
+            : 'Signal, margin, profile and hops show while diagnostics are on.'}
         </div>
       </Card>
     </Page>

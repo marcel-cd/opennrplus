@@ -22,7 +22,7 @@ import {
   useGatewayAudit,
   useGateways,
 } from '../../hooks/api/gateways.js';
-import { useAirtimePolicies, useNetwork, useNetworkSettings } from '../../hooks/api/network.js';
+import { useAirtimeProfiles, useNetwork, useNetworkSettings } from '../../hooks/api/network.js';
 import { useRegisteredNodes } from '../../hooks/api/registered-nodes.js';
 import { hostLive, num, radioLive, sec } from '../../lib/diag.js';
 import { dur, fmtDate, fmtDateTime, frames, groupHex } from '../../lib/format.js';
@@ -33,7 +33,7 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
   const { data: g, isLoading } = useGateway(gatewayId);
   const settings = useNetworkSettings().data;
   const net = useNetwork().data;
-  const policies = (useAirtimePolicies().data ?? []).filter(
+  const profiles = (useAirtimeProfiles().data ?? []).filter(
     (p) => g && p.gateways.includes(g.code),
   );
   const audit = useGatewayAudit(gatewayId).data ?? [];
@@ -175,21 +175,21 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
 
       <Card
         flush
-        title="Airtime policies it runs"
+        title="Airtime profiles it runs"
         hint="Its firmware picks one per node from what the node says when it joins (Power Const, FT mode)."
       >
         <div className="table-wrap">
           <table className="t">
             <thead>
               <tr>
-                <th>Policy</th>
+                <th>Profile</th>
                 <th>Own slot every</th>
                 <th>Listens</th>
                 <th>Slot length</th>
               </tr>
             </thead>
             <tbody>
-              {policies.map((p) => (
+              {profiles.map((p) => (
                 <tr key={p.name}>
                   <td style={{ fontWeight: 600 }}>
                     {p.label} <span className="hint mono">{p.name}</span>

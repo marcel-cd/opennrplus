@@ -5,7 +5,7 @@
  * What a developer sets before a run (plan 9.2): kinds of nodes with
  * their traffic, the network's settings — by key, or as the lines of a
  * firmware's settings file (firmware/conf/<name>.conf) — the airtime
- * policies of the network app, and what the current estimate assumes.
+ * profiles of the network app, and what the current estimate assumes.
  */
 
 #include <ctype.h>
@@ -17,19 +17,19 @@
 
 #include "eng_priv.h"
 
-/* The network app's policies, as a gateway's radio has them; their
+/* The network app's profiles, as a gateway's radio has them; their
  * fields are settings (airtime.<name>.<field>). */
-static const struct onrp_airtime_policy pol_sleepy = {
+static const struct onrp_airtime_profile pol_sleepy = {
 	.id = 1, .name = "battery", .label = "Nodes that sleep",
 	.link = {.repetition = 250, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 4},
 	.tunable = ONRP_AIRTIME_REPETITION | ONRP_AIRTIME_LISTEN_EVERY,
 };
-static const struct onrp_airtime_policy pol_router = {
+static const struct onrp_airtime_profile pol_router = {
 	.id = 2, .name = "router", .label = "Routers",
 	.link = {.repetition = 10, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1},
 	.tunable = ONRP_AIRTIME_REPETITION,
 };
-static const struct onrp_airtime_policy pol_listening = {
+static const struct onrp_airtime_profile pol_listening = {
 	.id = 3, .name = "listening", .label = "Always listening",
 	.link = {.repetition = 0, .length = ONRP_AIRTIME_LENGTH_NETWORK, .listen_every = 1,
 		 .always_listen = true},
@@ -38,7 +38,7 @@ static const struct onrp_airtime_policy pol_listening = {
 /* The network app's choice: one that sleeps the sleepy link, a router
  * its own; else what the node's kind asks for (NULL: the stack's default,
  * a slot every second). */
-static const struct onrp_airtime_policy *select_policy(const struct onrp_airtime_who *who)
+static const struct onrp_airtime_profile *select_profile(const struct onrp_airtime_who *who)
 {
 	const struct eng_node *nd = net_by_id(who->long_id);
 
@@ -56,11 +56,11 @@ static const struct onrp_airtime_policy *select_policy(const struct onrp_airtime
 
 void conf_reset(void)
 {
-	onrp_airtime_policies_reset();
-	(void)onrp_airtime_policy_register(&pol_sleepy);
-	(void)onrp_airtime_policy_register(&pol_router);
-	(void)onrp_airtime_policy_register(&pol_listening);
-	onrp_airtime_selector_set(select_policy);
+	onrp_airtime_profiles_reset();
+	(void)onrp_airtime_profile_register(&pol_sleepy);
+	(void)onrp_airtime_profile_register(&pol_router);
+	(void)onrp_airtime_profile_register(&pol_listening);
+	onrp_airtime_selector_set(select_profile);
 	onrp_mac_cfg_defaults(&eng.cfg);
 	eng.cfg.radio.channel = 0; /* a member searches, the sink is given its channel */
 	eng.fixed = (struct onrp_mac_fixed){.mcs = 3, .part_len = 4, .door = 8, .security = 1};

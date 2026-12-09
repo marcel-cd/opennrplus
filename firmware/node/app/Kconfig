@@ -53,7 +53,7 @@ config ONRP_NODE_BATTERY
 	default y if BOARD_THINGY91X
 	help
 	  The PT sets Power const in its Association Request; the
-	  gateway's airtime policy decides its link from that (plan 4.7,
+	  gateway's airtime profile decides its link from that (plan 4.7,
 	  doc/architecture.org "Airtime rules"). `mac power` overrides it.
 	  Default: the Thingy:91 X yes, the DK (mains) no.
 

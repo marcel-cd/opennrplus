@@ -61,7 +61,7 @@ fixed with the link's version, =doc/gateway/host-link.org=).
   IE), at most its own (=CONFIG_ONRP_NET_MCS= on a node is its highest,
   announced as RD Capability Max MCS; an FT rejects a node below its MCS).
   Part length and door come in the Association Response and the RACH IE. An
-  airtime policy's length is code; 0 is the network's.
+  airtime profile's length is code; 0 is the network's.
 - *Initial* (=CONFIG_ONRP_CFG_*=, =CONFIG_ONRP_RADIO_NETWORK_ID=): the runtime
   settings (=doc/stack/mac.org=, “Configuration”) and the Network ID. The
   initial values are the nodes' and the gateway host's: the host is the
@@ -123,9 +123,9 @@ messages (=proto/mac-config_001.proto=, from the stack's
 =<onrp/mac/config_pb.h>=) — the running one, the lowest and the highest safe
 values — with each coded field's allowed values. Settings are numbered and
 named by the protobuf, never by strings on a link (rule C2, decided
-2026-12-05); an airtime policy's fields by the policy's id. The host
+2026-12-05); an airtime profile's fields by the profile's id. The host
 concatenates the parts, adds its own (its file's name; the MAC settings'
-initial values as a =MacConfig= too — its own, with each airtime policy's
+initial values as a =MacConfig= too — its own, with each airtime profile's
 fields as the radio names them in =!A=; the apps' settings as
 =onrp.settings.AppConfig=: =report_interval_s= its join server hands out,
 =diag_interval_s= the cloud's diagnostics command carries; the largest

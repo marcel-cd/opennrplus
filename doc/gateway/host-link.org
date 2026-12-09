@@ -9,10 +9,10 @@ configuration, the radio has none of its own; version 10, since 4.8: frames
 of up to 1536 octets, a message of 1500 in =M= / =D=; version 9, since 4.5f:
 QoS 1 as the endpoint
 0x1C72 in =M= / =D=; version 8, since 4.5d-3a: =!C= and =!S= carry the
-settings as numbered protobuf messages, =!A= each policy's id; version 7,
+settings as numbered protobuf messages, =!A= each profile's id; version 7,
 since 4.10b: =!S= the settings; version 6,
 since 6.2: =?D= / =!D= diagnostics; version 5, since 4.7: =!A= the airtime
-policies; version 4, since 5.5: =!K= the MAC key pairs by Key Index; version
+profiles; version 4, since 5.5: =!K= the MAC key pairs by Key Index; version
 3, since 4.9: =!J= joining open / closed; version 2, since 4.3a: =M=, =D= and
 =P= carry the CVG endpoint; version 1 had the old mesh-frame payload).
 
@@ -59,9 +59,9 @@ the tag of an application frame. Multi-byte integers are little-endian.
   - /Payload/: =count(1)= { =id(1)= =name_len(1)= =name= =label_len(1)=
     =label= =tunable(1)= =repetition(1)= =length(1)= =listen_every(1)=
     =always_listen(1)= } × count
-  - /Meaning/: The radio's airtime policies (plan 4.7, =doc/stack/mac.org=
-    “Airtime policies”): the stack's =default= (id 0) and the network app's,
-    at most 8; =id= the policy's number in the configuration
+  - /Meaning/: The radio's airtime profiles (plan 4.7, =doc/stack/mac.org=
+    “Airtime profiles”): the stack's =default= (id 0) and the network app's,
+    at most 8; =id= the profile's number in the configuration
     (=onrp.cfg.Airtime=), name (at most 15 characters) and label (31) for
     people; =tunable= bits 0 repetition, 1 length, 2 listen_every, 3
     always_listen. After every =!V=. The host takes them to the cloud in its
@@ -78,7 +78,7 @@ the tag of an application frame. Multi-byte integers are little-endian.
     field is in one piece only; =index= of =total=, in order. After every =!V=
     and after a =!C= was taken or forgotten. The host concatenates the parts
     (protobuf merges them), adds its own — with the settings' initial values
-    (=mac_initial=): its own, and each airtime policy's tunable fields as =!A=
+    (=mac_initial=): its own, and each airtime profile's tunable fields as =!A=
     names them — and publishes =gw/settings=, retained
 - host → radio :: - /Frame/: =?D=
   - /Payload/: =seq(4)=
@@ -162,8 +162,8 @@ settings file's =CONFIG_ONRP_CFG_*=) with what the cloud changed
   valid (they do not decode, a value is out of its range, the whole does not
   validate): the network then runs on the initial values alone, said once in
   the host's log.
-- The airtime settings as the cloud sent them, by the policy's id and the
-  field's number (=onrp.cfg.Airtime=, the ids of =!A=): the policies are the
+- The airtime settings as the cloud sent them, by the profile's id and the
+  field's number (=onrp.cfg.Airtime=, the ids of =!A=): the profiles are the
   radio's code, the host does not have them.
 - 384 octets (=ONRP_MAC_CFG_PB_MAX=) hold the largest valid configuration,
   every field at its highest (299 octets, the stack's test; the initial
@@ -180,13 +180,13 @@ start. Refused as a whole when a field or the version is missing
 (=onrp_mac_cfg_pb_complete()=; a host before link version 11 sends only what
 changed), a value is out of its range or the result does not validate: the
 radio keeps the configuration it has, or none. The airtime settings: one for
-a policy or a field the radio does not have is skipped with a warning; a
-policy's field without one is the policy's own; when one cannot be taken (a
+a profile or a field the radio does not have is skipped with a warning; a
+profile's field without one is the profile's own; when one cannot be taken (a
 value out of its range, or more than the 16 a configuration holds), the radio
-takes the =!C= without any of them — the policies run on their own values —
+takes the =!C= without any of them — the profiles run on their own values —
 and logs an error. What a running network cannot change (MCS, door, security
-mode, a policy's length: the settings file, plan 4.10) has no field;
-=radio.channel= is not taken (it comes with =!F=). =!A= reports a policy's
+mode, a profile's length: the settings file, plan 4.10) has no field;
+=radio.channel= is not taken (it comes with =!F=). =!A= reports a profile's
 length as the link gets it (0, the network's, as the settings file's). The
 host sends it after every =!F= — at link-up, after the radio's =?F=, with a
 =NetworkConfig= and after =radio-net set= — whether or not the cloud changed

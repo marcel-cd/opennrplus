@@ -16,9 +16,9 @@
  * than a frame carries: the network then runs on the starting values,
  * said once per stored configuration.
  *
- * The airtime entries are for the radio's policies, which are its code:
+ * The airtime entries are for the radio's profiles, which are its code:
  * the host has only the stack's default and passes the cloud's entries on
- * as they came; the radio takes those it has a policy for.
+ * as they came; the radio takes those it has a profile for.
  *
  * Worked out at every use (nothing of it stays in RAM between them); the
  * buffers are static, not on a stack, under one lock.
@@ -76,7 +76,7 @@ static const char *stored_onto(struct onrp_mac_cfg *c)
 	if (onrp_mac_cfg_pb_decode(s_mac.pb, s_mac.len, &s_msg) != 0) {
 		return "it does not decode";
 	}
-	/* Airtime entries for the radio's policies are skipped here. */
+	/* Airtime entries for the radio's profiles are skipped here. */
 	if (onrp_mac_cfg_from_pb(c, &s_msg) < 0) {
 		return "a value out of its range";
 	}
@@ -96,7 +96,7 @@ static int body_of(const struct onrp_mac_cfg *c)
 	int n;
 
 	onrp_mac_cfg_to_pb(c, &s_msg);
-	s_msg.airtime_count = 0; /* the host's policies: not the radio's */
+	s_msg.airtime_count = 0; /* the host's profiles: not the radio's */
 	n = onrp_mac_cfg_pb_encode(&s_msg, s_out, sizeof(s_out));
 	while (n >= 0 && s.bytes_left > 0) {
 		size_t at = s_mac.len - s.bytes_left, len;
