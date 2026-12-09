@@ -17,8 +17,11 @@ export type Tone = 'ok' | 'live' | 'off' | 'warn' | 'err';
  * not: a node that sleeps hears its gateway every 10 s (battery profile). */
 export const ANSWER_S = 90;
 /** Seconds after which a node that never responded counts as not
- * responding: the gateway notified it again after 1 and 5 minutes. */
+ * responding: the gateway notified it again meanwhile. */
 export const GIVE_UP_S = 360;
+/** Not heard from for this long: not reachable (its uplinks come every
+ * few seconds, a sleeping node's keep-alive within a minute). */
+export const UNREACHABLE_S = 180;
 
 /** Where the update stands for the page: its step, since when (plan 7.1c). */
 export interface UpdateClock {
@@ -36,10 +39,14 @@ export function nodeText(
   if (version && n.firmware === version && !n.passesOn) return { text: 'updated', tone: 'ok' };
   switch (n.state) {
     case 'receiving':
-      return { text: `downloading, ${n.percent} %`, tone: 'live' };
+      // All there: the node checks the file before it says it has it.
+      return n.percent >= 100
+        ? { text: 'downloaded, checking it', tone: 'live' }
+        : { text: `downloading, ${n.percent} %`, tone: 'live' };
     case 'waiting':
       return { text: 'queued for download', tone: 'live' };
     case 'has_file':
+      if (clock?.step === 'installing' && !n.passesOn) return notInstalled(n, clock);
       return { text: n.passesOn ? 'downloaded, passes it on' : 'downloaded', tone: 'ok' };
     case 'installing':
       return { text: 'installing, then restarting', tone: 'live' };
@@ -48,14 +55,17 @@ export function nodeText(
     case 'not_in':
       return { text: 'not part of this update', tone: 'off' };
     default:
-      return silent(clock);
+      return silent(n, clock);
   }
 }
 
 /** Not heard from in this update yet: notified and waiting, or not responding. */
-function silent(clock?: UpdateClock): { text: string; tone: Tone } {
+function silent(n: UpdateNode, clock?: UpdateClock): { text: string; tone: Tone } {
   if (!clock || clock.step === 'stopped' || clock.step === 'none' || !clock.since) {
     return { text: 'download not started', tone: 'off' };
+  }
+  if (!n.seenAt || (clock.now - new Date(n.seenAt).getTime()) / 1000 >= UNREACHABLE_S) {
+    return { text: 'not reachable', tone: 'warn' };
   }
   // Over the API a date is text: read it as one.
   const waited = (clock.now - new Date(clock.since).getTime()) / 1000;
@@ -66,6 +76,17 @@ function silent(clock?: UpdateClock): { text: string; tone: Tone } {
     return { text: 'download not started yet, notified again', tone: 'live' };
   }
   return { text: 'download not started', tone: 'warn' };
+}
+
+/* Has the file, the install sent, not begun yet: on its way, then late. */
+function notInstalled(n: UpdateNode, clock: UpdateClock): { text: string; tone: Tone } {
+  if (!n.seenAt || (clock.now - new Date(n.seenAt).getTime()) / 1000 >= UNREACHABLE_S) {
+    return { text: 'not reachable', tone: 'warn' };
+  }
+  const waited = clock.since ? (clock.now - new Date(clock.since).getTime()) / 1000 : 0;
+  return waited < GIVE_UP_S
+    ? { text: 'install sent, not started yet', tone: 'live' }
+    : { text: 'has not installed', tone: 'warn' };
 }
 
 export const modelName = (code: number | null | undefined) =>

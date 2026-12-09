@@ -251,3 +251,35 @@ void mac_pt_ul_done(struct onrp_mac *mac, uint64_t now)
 		mac_pt_sync_lost(mac, d->missed, now);
 	}
 }
+
+/* The uplink watch (impl.): a node with a slot whose uplinks have not been
+ * answered for loss.unanswered_after keep-alive periods — held back (on
+ * the bench: a stopped cell's stale state), or sent to a parent that
+ * forgot it — counts its link as lost and searches. Before, a node that
+ * sent nothing never missed an answer and never noticed. ka_frame is the
+ * last answer plus one period. */
+uint64_t mac_pt_ul_deadline(const struct onrp_mac *mac)
+{
+	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+
+	if (mac->state != ONRP_MAC_STATE_SYNCED || as->state != ONRP_MAC_ASSOC_DONE ||
+	    !as->alloc.valid) {
+		return 0;
+	}
+	return mac_pt_frame_start(mac, mac->pt.d.ka_frame + ((uint32_t)mac->cfg.loss.unanswered_after - 1U) *
+							     mac_ul_period_frames(mac));
+}
+
+void mac_pt_ul_watch(struct onrp_mac *mac, uint64_t now)
+{
+	uint64_t at = mac_pt_ul_deadline(mac);
+
+	if (at == 0U || !mac_due(mac, at, now)) {
+		return;
+	}
+	mac->stats.data.ul_stuck++;
+	mac_log(mac, ONRP_MAC_LOG_WRN,
+		"PT: no uplink to 0x%08x answered for %u keep-alive periods: lost",
+		(unsigned int)mac->pt.ft.long_id, mac->cfg.loss.unanswered_after);
+	mac_pt_sync_lost(mac, 0, now);
+}

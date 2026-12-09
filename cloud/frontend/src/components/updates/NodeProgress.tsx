@@ -30,12 +30,12 @@ export function NodeProgress({
         <tbody>
           {nodes.map((n) => {
             const s = nodeText(n, version, clock);
-            const bar = n.state === 'receiving' && s.tone === 'live';
+            const bar = n.state === 'receiving' && n.percent < 100 && s.tone === 'live';
             return (
               <tr key={n.deviceId}>
                 <td>
                   {n.name}
-                  {n.passesOn && <span className="sub">another model, passes it on</span>}
+                  {n.passesOn && <span className="sub">router, passes it on to its nodes</span>}
                 </td>
                 <td className="mono">{n.firmware ?? '—'}</td>
                 <td>

@@ -243,6 +243,12 @@ value, set from the measurements of the end-to-end run.
   - /Status/: default, tune in 6.1
   - /On air/: — (PT: Cluster Beacons missed in a row while it follows them;
     associated, answers missing in a row)
+- =loss.unanswered_after= :: - /Default/: 3 (safe: at least 2)
+  - /Status/: default, watched on the bench (2026-12-09)
+  - /On air/: — (PT with a slot: keep-alive periods without an answered
+    uplink until its link counts as lost, also when it sent nothing; with
+    =keepalive.forget_after= as many, the node notices about when its
+    parent forgets it)
 - =t2.guard_us= :: - /Default/: 50
   - /Status/: default, tune in 6.1 (4.2f)
   - /On air/: — (the fixed guard of the windows on the allocation, T2; in
@@ -484,8 +490,12 @@ network app.
 - *The gateway's profiles*
   (=firmware/gateway/radio/src/modules/mac/ gw_airtime.c=): =battery= (Power
   Const: every 250 frames, listened to every 4th = 10 s), =router= (FT Mode:
-  every 10 frames), =listening= (a Thingy:91 X without Power Const, from the
-  fleet table: no allocation, always listening), else and every pledge
+  every 10 frames), =listening= (a node that may route — a spare — or a
+  Thingy:91 X without Power Const, from the fleet table: every 100 frames,
+  always listening; not random access only: a router that restarted came
+  back as one and overloaded the door with its reports and the update's
+  requests, its parent forgot it, its children stayed without a router),
+  else and every pledge
   =default=; all with parts of 4 subslots (4.6). The radio reports them to the
   host (=!A=, =doc/gateway/host-link.org=), the host to the cloud
   (=GatewayStatus.airtime=), where the Network page shows them with their
@@ -1010,6 +1020,12 @@ open if the bench shows the delay matters.
   SYNC_LOST and association LOST → search, then associate again
   (“re-association after error”). With the FT gone: the next keep-alive (≤ 10
   s) and two retransmissions 2.5 s apart.
+- *Uplink watch* (impl.): a PT with a slot and no uplink answered for
+  =loss.unanswered_after= keep-alive periods (3: 30 s, when its parent
+  forgets it too) counts its link as lost the same way — a PT that sends nothing never misses an answer and
+  would not notice otherwise (bench 2026-12-09: a router whose stopped cell
+  held its uplinks back stayed “associated” for minutes). Counted as
+  =stuck= in =mac pt status=.
 - *Release on the allocation* (5.8.6): =mac pt release= while associated goes
   in the next occurrence (Unicast header, One time HPC, Association Release);
   released once the PHY sent it; the FT frees the child when it decodes it.

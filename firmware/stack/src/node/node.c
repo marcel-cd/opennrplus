@@ -42,6 +42,7 @@ void node_give(struct onrp_node *n, struct onrp_mac *mac)
 	if (mac == n->pt) {
 		(void)onrp_mac_power_constrained_set(mac, n->cfg.power_constrained && !n->pledge);
 		(void)onrp_mac_own_cost_set(mac, n->own_cost);
+		(void)onrp_mac_routed_for_set(mac, n->routed_for);
 		(void)onrp_mac_pt_ignore_set(mac, n->ignore_ft);
 	}
 	if (mac == n->ft) {

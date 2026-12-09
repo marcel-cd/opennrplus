@@ -18,13 +18,16 @@
  * receives, and every minute while the network's control names the
  * update it reported on: a lost report is made up without QoS 1 (the
  * backend waits for "has the file" of every node before it lets the
- * operator install, rule O1).
+ * operator install, rule O1). A report the send buffers do not take
+ * (-ENOBUFS: a router that receives the file and passes traffic on) is
+ * tried again after a second, not at the minute's (impl.).
  */
 
 #include <errno.h>
 #include <string.h>
 
 #include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
 #include <zephyr/sys/byteorder.h>
 
 #include <onrp/cvg/ep.h>
@@ -33,21 +36,41 @@
 
 #include "node_upd_priv.h"
 
+LOG_MODULE_DECLARE(onrp_node, CONFIG_ONRP_NODE_LOG_LEVEL);
+
 #define SAY_LEN   8U
 #define SAY_EVERY K_SECONDS(60)
+#define SAY_AGAIN K_SECONDS(1) /* a buffer frees within a few frames */
 
 enum { RECEIVING = 1, WAITING, HAS_FILE, INSTALLING, FAILED, NOT_IN };
 enum { R_NONE, R_NO_KEY, R_WRONG_KEY, R_BAD_IMAGE, R_NO_ROOM, R_FLASH };
 
 static uint8_t last[SAY_LEN];
 static bool have;
+static bool refused; /* the last report was not sent (logged once) */
 
-static void send_last(void)
+static void tick(struct k_work *w);
+static K_WORK_DELAYABLE_DEFINE(tick_work, tick);
+
+/* The report now; false: not taken for want of a buffer (again soon). */
+static bool send_last(void)
 {
-	if (have) {
-		(void)onrp_node_send(node_upd_node(), ONRP_NODE_BACKEND, ONRP_CVG_EP_UPDATE_REPORT,
-				     ONRP_NODE_QOS_0, last, sizeof(last));
+	int r;
+
+	if (!have) {
+		return true;
 	}
+	r = onrp_node_send(node_upd_node(), ONRP_NODE_BACKEND, ONRP_CVG_EP_UPDATE_REPORT,
+			   ONRP_NODE_QOS_0, last, sizeof(last));
+	if (r >= 0) {
+		refused = false;
+		return true;
+	}
+	if (!refused) {
+		LOG_WRN("update: report (state %u, %u %%) not sent (%d)", last[4], last[5], r);
+	}
+	refused = true;
+	return r != -ENOBUFS;
 }
 
 static void put(uint8_t process, uint16_t image, uint8_t state, uint8_t pct, bool mine,
@@ -61,7 +84,9 @@ static void put(uint8_t process, uint16_t image, uint8_t state, uint8_t pct, boo
 	last[6] = mine ? 1U : 0U;
 	last[7] = reason;
 	have = true;
-	send_last();
+	if (!send_last()) {
+		(void)k_work_reschedule_for_queue(node_upd_wq(), &tick_work, SAY_AGAIN);
+	}
 }
 
 /* Why taking the file into use failed (node_upd_take.c's error). */
@@ -135,6 +160,7 @@ static void tick(struct k_work *w)
 {
 	struct onrp_ota_status st;
 	struct k_work_delayable *d = k_work_delayable_from_work(w);
+	bool sent = true;
 
 	if (have && onrp_node_update_status(node_upd_node(), &st) == 0 && st.has_ctl &&
 	    st.ctl.action != 0U && last[1] == st.ctl.process &&
@@ -152,12 +178,10 @@ static void tick(struct k_work *w)
 			last[5] = (uint8_t)((uint64_t)st.offset * 100U / st.total);
 		}
 		last[6] = st.mine ? 1U : last[6];
-		send_last();
+		sent = send_last();
 	}
-	(void)k_work_reschedule_for_queue(node_upd_wq(), d, SAY_EVERY);
+	(void)k_work_reschedule_for_queue(node_upd_wq(), d, sent ? SAY_EVERY : SAY_AGAIN);
 }
-
-static K_WORK_DELAYABLE_DEFINE(tick_work, tick);
 
 void node_upd_say_init(void)
 {

@@ -13,8 +13,12 @@
  *              carries its children's traffic
  *   listening  a node that may route (a spare: its parent can make it a
  *              router at once, rule E1; plan 4.5g), or a Thingy:91 X
- *              without Power Const: no allocation, the uplink by random
- *              access, always listening — DL at once
+ *              without Power Const: an allocation every 100 frames (1 s)
+ *              for its uplink, always listening — DL at once. Not random
+ *              access only: a router that restarted came back as one, its
+ *              reports and the update's requests on top overloaded the
+ *              door, its parent forgot it, and its children stayed
+ *              without a router (7.1c bench)
  *   battery    a node with Power Const: an allocation every 250 frames
  *              (2.5 s), listened to in every 4th (10 s)
  *   default    the others and every pledge (the stack's: 1 s)
@@ -53,11 +57,11 @@ static const struct onrp_airtime_profile listening = {
 	.id = 3,
 	.name = "listening",
 	.label = "Always listening",
-	.link = {.repetition = 0,
+	.link = {.repetition = 100,
 		 .length = ONRP_AIRTIME_LENGTH_NETWORK,
 		 .listen_every = 1,
 		 .always_listen = true},
-	.tunable = 0,
+	.tunable = ONRP_AIRTIME_REPETITION,
 };
 
 struct find {

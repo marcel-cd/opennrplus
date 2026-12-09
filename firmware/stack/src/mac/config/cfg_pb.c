@@ -40,7 +40,7 @@
 	X(rekey, retry_s) X(rekey, switch_s) X(rekey, grace_s)                                     \
 	X(keepalive, ul_period_s) X(keepalive, forget_after)                                       \
 	X(radio, channel) X(harq, max_retx) X(t2, guard_us) X(t2, fallback_after)                  \
-	X(loss, max_missed)
+	X(loss, max_missed) X(loss, unanswered_after)
 
 /* The fields with a TS 103 636-4 code table: X(Message, group, field, table). */
 #define CODED(X)                                                                                   \

@@ -269,9 +269,12 @@ int onrp_net_on_mac_tx(struct onrp_net *n, struct onrp_mac *mac,
 void onrp_net_on_mac_assoc(struct onrp_net *n, struct onrp_mac *mac);
 /* As onrp_net_send(), for a message that says the latest of something
  * (the CDD content, -5 C.2.3.1): one to dst on ep still waiting takes the
- * new content instead of a second queued behind it; its handle then. An
- * FT's far end holds all but two of the send buffers at most (impl.):
- * -ENOBUFS beyond, for that one only. */
+ * new content instead of a second queued behind it; its handle then. One
+ * on its way already: -EBUSY — the caller sends the new content once that
+ * one is done (a far end that sleeps hears no beacons and may not ask for
+ * the newer: bench 2026-12-09, the update's install never reached a
+ * low-power node). An FT's far end holds all but two of the send buffers
+ * at most (impl.): -ENOBUFS beyond, for that one only. */
 int onrp_net_send_latest(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,
 			 const uint8_t *payload, size_t len);
 /* The message sent as handle still waits in a send buffer (not delivered,

@@ -309,6 +309,7 @@ struct onrp_mac {
 	 * Request says FT Mode with that FT's channel and beacons (plan 4.5). */
 	struct onrp_mac *router_ft; /* it claims time from it (rule T3 a) */
 	uint8_t own_cost;      /* mesh.own_cost: the application's (onrp_mac_own_cost_set()) */
+	uint32_t routed_for;   /* PT: a node its cell routed for (onrp_mac_routed_for_set()) */
 	struct onrp_mac_ft_state ft;
 	struct onrp_mac_pt_state pt;
 };

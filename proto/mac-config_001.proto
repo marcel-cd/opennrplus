@@ -103,7 +103,8 @@ message T2 {
 }
 
 message Loss {
-  optional uint32 max_missed = 1;
+  optional uint32 max_missed       = 1;
+  optional uint32 unanswered_after = 2; // keep-alive periods, impl.
 }
 
 // One field of one airtime profile (plan 4.7): the profile by its number

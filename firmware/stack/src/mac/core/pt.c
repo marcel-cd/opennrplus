@@ -106,6 +106,9 @@ void mac_pt_on_timer(struct onrp_mac *mac)
 		}
 	}
 	if (mac->state == ONRP_MAC_STATE_SYNCED) {
+		mac_pt_ul_watch(mac, now);  /* its uplinks answered at all */
+	}
+	if (mac->state == ONRP_MAC_STATE_SYNCED) {
 		mac_pt_mode_tick(mac, now); /* 4.5: tell the parent whether it routes */
 		mac_pt_look_tick(mac, now); /* 4.5c-2: a better parent */
 		mac_pt_sr_tick(mac, now);   /* 4.5d: registrations */

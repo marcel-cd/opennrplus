@@ -179,7 +179,7 @@ ZTEST(cfg_pb, test_every_field_ranged)
 			n++;
 		} while (pb_field_iter_next(&x) && pb_field_iter_next(&y) && pb_field_iter_next(&z));
 	} while (pb_field_iter_next(&a) && pb_field_iter_next(&b) && pb_field_iter_next(&h));
-	zassert_equal(n, 41, "every field of MacConfig: %u", n);
+	zassert_equal(n, 42, "every field of MacConfig: %u", n);
 }
 
 /* A whole configuration — what the gateway radio takes from its host
@@ -216,7 +216,7 @@ ZTEST(cfg_pb, test_complete)
 			n++;
 		} while (pb_field_iter_next(&f));
 	} while (pb_field_iter_next(&g));
-	zassert_equal(n, 41, "every field of MacConfig: %u", n);
+	zassert_equal(n, 42, "every field of MacConfig: %u", n);
 	zassert_true(onrp_mac_cfg_pb_complete(&m), "all back");
 
 	base = c;

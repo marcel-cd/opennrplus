@@ -837,9 +837,54 @@ hardware model over the mesh. Four steps, 7.1a to 7.1d.
     =test_mesh_cdd_sleeper.c=). The Updates page shows the steps, one status
     and progress per step, each node's download in words, and, when one
     does not start, what that means and what helps (node 0.1.7).
-- Next :: the radio flashed; 0.1.7 through the same steps, the Thingys'
-  file and the DKs'.
-- Open :: a child moved off the transfer slot's block waits for its next
+    The Thingys' update worked. Then the router Thingy, back after its
+    install, came as a spare with the "listening" profile: no allocation,
+    every uplink by random access — its reports and the DK update's
+    requests overloaded the door, the gateway forgot it, it was never
+    made a router again and the DKs behind it stayed without a parent
+    (the simulator's spare profile has a slot: not caught there). The
+    "listening" profile has a slot now (every 100 frames, always
+    listening); a cell that let its children go is stopped once, not 40
+    times. The page names a router as one and a node not heard for
+    minutes as not reachable.
+    After the radio's restart the router Thingy was joined to the new
+    radio (with a slot) but sent nothing for minutes; the radio forgot it,
+    the node never noticed. Restarted by hand, it came back, was made a
+    router, the DKs joined it. A likely cause, not reproduced in the
+    simulator: the stopped cell's stale state (its children's moves, its
+    plans) held back the node's uplinks — only a running cell does now
+    (=test_mesh_router_stopped.c= as a guard). Against any other cause: a
+    node whose uplinks get no answer for =loss.unanswered_after= (3)
+    keep-alive periods counts its link as lost and joins again (=stuck= in
+    its status). A router
+    keeps a node it routed for, across its parent's loss and its own
+    restart, and asks for it at its next association: its cell runs again
+    45 s after its restart instead of 55 s (=test_mesh_router_back.c=).
+    The children still find it only in their next search pass, which
+    after a long time without a parent can be 10 min away: the setting
+    =mesh.search_pause_max_s= (600 s), on the settings page with the
+    other mesh settings in plain words now. The web UI asks in its own
+    dialogs, not the browser's.
+    The update to 0.1.10: the low-power Thingy (0.1.6) kept the download's
+    control, the install never reached it; it installed after a restart.
+    The radio kept an older content on its way to it and dropped the
+    newer; a node of 0.1.6 does not read the number in the answers, so it
+    never asked. Now the newer goes after the one on its way (=test_cdd.c=,
+    node 0.1.11). The page says "install sent", then "has not installed"
+    with what to do, and keeps the stage's buttons in one row.
+    0.1.11 to all five nodes, after the radio and host were flashed: every
+    node installed; the router Thingy came back as router after its
+    restart. The router's "has the file" came only with its minute report
+    (15 s and 55 s late): its reports from 60 % on never entered its send
+    queue (nothing expired, lost or discarded on its uplink). A report not
+    taken is now logged and, without a free send buffer, tried again after
+    a second (node 0.1.12); the page says "downloaded, checking it" at
+    100 %.
+- Next :: 0.1.12 to the DKs and Thingys with the router's log open: why
+  its reports were not sent.
+- Open :: a router that passes the file on to one child lost another
+  (DK1: "3 responses missing"); it joined again and got the file. A child
+  moved off the transfer slot's block waits for its next
   uplink (up to its keep-alive); a partial file is not resumed after a
   restart; a node checks the whole file at the end; the DK's second slot is
   in internal flash: a page erase halts its CPU about 85 ms.

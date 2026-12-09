@@ -65,12 +65,16 @@ void mac_pt_cb_open(struct onrp_mac *mac)
 	 * missed either (4.5c). */
 	/* Rule T3: a router with its parent — the window inside the time its
 	 * cell keeps free for it; what does not fit is missed, never a clash. */
-	if (mac->router_ft != NULL && mac_ft_resv_room(mac->router_ft, pt->expect, &t0, &t1)) {
+	/* Its cell only while it runs: a stopped one's state is stale. */
+	const struct onrp_mac *cell =
+		mac->router_ft != NULL && mac->router_ft->running ? mac->router_ft : NULL;
+
+	if (cell != NULL && mac_ft_resv_room(cell, pt->expect, &t0, &t1)) {
 		s = ONRP_MAX(s, t0);
 		e = ONRP_MIN(e, t1);
 	}
 	if (e <= s || !mac_pt_claim(mac, MAC_CLAIM_WIN, s, e, e - s, &t0, &t1) ||
-	    (mac->router_ft != NULL && mac_ft_moving_meets(mac->router_ft, s, e))) {
+	    (cell != NULL && mac_ft_moving_meets(cell, s, e))) {
 		mac->stats.claim_skip++;
 		pt->n_next += pt->period;
 		mac_pt_cb_synced(mac, mac_now(mac));

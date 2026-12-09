@@ -41652,6 +41652,7 @@ export const onrp = $root.onrp = (() => {
              * Properties of a Loss.
              * @typedef {Object} onrp.cfg.Loss.$Properties
              * @property {number|null} [maxMissed] Loss maxMissed
+             * @property {number|null} [unansweredAfter] Loss unansweredAfter
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -41691,12 +41692,26 @@ export const onrp = $root.onrp = (() => {
              */
             Loss.prototype.maxMissed = null;
 
+            /**
+             * Loss unansweredAfter.
+             * @member {number|null|undefined} unansweredAfter
+             * @memberof onrp.cfg.Loss
+             * @instance
+             */
+            Loss.prototype.unansweredAfter = null;
+
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
             // Virtual OneOf for proto3 optional field
             $Object.defineProperty(Loss.prototype, "_maxMissed", {
                 get: $util.oneOfGetter($oneOfFields = ["maxMissed"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            // Virtual OneOf for proto3 optional field
+            $Object.defineProperty(Loss.prototype, "_unansweredAfter", {
+                get: $util.oneOfGetter($oneOfFields = ["unansweredAfter"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -41734,6 +41749,8 @@ export const onrp = $root.onrp = (() => {
                     throw $Error("max depth exceeded");
                 if (message.maxMissed != null && $Object.hasOwnProperty.call(message, "maxMissed"))
                     writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.maxMissed);
+                if (message.unansweredAfter != null && $Object.hasOwnProperty.call(message, "unansweredAfter"))
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.unansweredAfter);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -41798,6 +41815,13 @@ export const onrp = $root.onrp = (() => {
                             message._maxMissed = "maxMissed";
                             continue;
                         }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            message.unansweredAfter = reader.uint32();
+                            message._unansweredAfter = "unansweredAfter";
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -41852,6 +41876,11 @@ export const onrp = $root.onrp = (() => {
                     if (!$util.isInteger(message.maxMissed))
                         return "maxMissed: integer expected";
                 }
+                if (message.unansweredAfter != null && $Object.hasOwnProperty.call(message, "unansweredAfter")) {
+                    properties._unansweredAfter = 1;
+                    if (!$util.isInteger(message.unansweredAfter))
+                        return "unansweredAfter: integer expected";
+                }
                 return null;
             };
 
@@ -41875,6 +41904,8 @@ export const onrp = $root.onrp = (() => {
                 let message = new $root.onrp.cfg.Loss();
                 if (object.maxMissed != null)
                     message.maxMissed = object.maxMissed >>> 0;
+                if (object.unansweredAfter != null)
+                    message.unansweredAfter = object.unansweredAfter >>> 0;
                 return message;
             };
 
@@ -41897,6 +41928,8 @@ export const onrp = $root.onrp = (() => {
                 let object = {};
                 if (message.maxMissed != null && $Object.hasOwnProperty.call(message, "maxMissed"))
                     object.maxMissed = message.maxMissed;
+                if (message.unansweredAfter != null && $Object.hasOwnProperty.call(message, "unansweredAfter"))
+                    object.unansweredAfter = message.unansweredAfter;
                 return object;
             };
 

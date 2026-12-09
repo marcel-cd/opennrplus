@@ -68,6 +68,24 @@ void node_link(struct onrp_node *n, enum onrp_node_link state)
 	node_post(n, &e);
 }
 
+/* What its cell routed for (E1, onrp_mac_routed_for()), kept across a
+ * restart: written on the node's thread when it changes — a first child
+ * of its cell, the role given back for lack of children. */
+static void routed_kept(struct onrp_node *n)
+{
+	uint32_t id;
+	bool changed;
+
+	node_lock(n);
+	id = onrp_mac_routed_for(n->pt);
+	changed = id != n->routed_for;
+	n->routed_for = id;
+	node_unlock(n);
+	if (changed) {
+		node_kept(n);
+	}
+}
+
 /* The parent's word (E1): unless before_route declines, the FT starts
  * (or stops when the word ends); the role hook says what became of it. */
 static void route(struct onrp_node *n, bool on)
@@ -92,6 +110,7 @@ static void route(struct onrp_node *n, bool on)
 		onrp_net_on_mac_stop(&n->net, n->ft); /* its queue went with it */
 	}
 	node_unlock(n);
+	routed_kept(n);
 	if (err == 0 && h != NULL && h->role != NULL) {
 		h->role(u, on);
 	}
@@ -107,6 +126,13 @@ void onrp_node_evt_run(struct onrp_node *n, const struct onrp_node_evt *e)
 	if (e != NULL && e->type == ONRP_NODE_EVT_ROUTE) {
 		route(n, e->route);
 		return;
+	}
+	if (e != NULL && e->type == ONRP_NODE_EVT_CHILD && e->child.event == ONRP_NODE_CHILD_CAME &&
+	    n->pt != NULL) {
+		if (n->routed_for == 0U) {
+			(void)onrp_mac_routed_for_set(n->pt, e->child.long_id); /* at once, kept */
+		}
+		routed_kept(n);
 	}
 	/* The stack's service first: its endpoint is not the app's. */
 	if (svc != NULL && e->type == ONRP_NODE_EVT_DATA && e->msg.ep == svc->ep) {

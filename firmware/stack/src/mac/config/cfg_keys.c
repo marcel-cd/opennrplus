@@ -71,6 +71,7 @@ static const struct key keys[] = {
 	KEY("t2.guard_us", t2.guard_us),
 	KEY("t2.fallback_after", t2.fallback_after),
 	KEY("loss.max_missed", loss.max_missed),
+	KEY("loss.unanswered_after", loss.unanswered_after),
 };
 
 static const struct key *find(const char *name)

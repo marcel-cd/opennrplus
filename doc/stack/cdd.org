@@ -83,9 +83,10 @@ sequence number (=doc/stack/dlc.org=, “Choices”), never to the app.
 
 A node that comes back after a while gets the content from its parent when
 it associates, and asks too if the number it heard there differs; one that
-stayed gets every change unasked from its parent, again until it got it,
-and learns the number from the answers to its uplinks even if it hears no
-beacons.
+stayed gets every change unasked from its parent, again until it got it —
+a change while an older content is still on its way to it goes right
+after that one — and learns the number from the answers to its uplinks
+even if it hears no beacons.
 
 ** Measured (simulator, =test_mesh_update.c=)
 The gateway, a router with two leaves, two leaves at the gateway; the

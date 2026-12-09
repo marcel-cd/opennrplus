@@ -62,19 +62,20 @@ ZTEST(net_share, test_one_node_cannot_take_all)
 	until_link(&w, &pt2, 8000);
 	zassert_ok(onrp_mac_stop(&pt)); /* it hears the gateway no more */
 
-	/* The latest: no second one behind the one waiting (which takes the
-	 * new content unless it is on its way already). */
+	/* The latest: no second one behind the one waiting — not begun, it
+	 * takes the new content; on its way already, -EBUSY (the caller
+	 * sends the new one after it). */
 	h = onrp_net_send_latest(&net, &ft, PT_ID, ONRP_CVG_EP_APP, a, sizeof(a));
 	zassert_true(h > 0);
-	zassert_equal(onrp_net_send_latest(&net, &ft, PT_ID, ONRP_CVG_EP_APP, b, sizeof(b)), h,
-		      "the same message");
+	int h2 = onrp_net_send_latest(&net, &ft, PT_ID, ONRP_CVG_EP_APP, b, sizeof(b));
+
+	zassert_true(h2 == h || h2 == -EBUSY, "the same message, or busy: %d", h2);
 	zassert_equal(used(), 1U, "one waits, not two");
 	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
 		const struct onrp_net_txq *q = &net.tx[i];
 
-		/* Not begun: the new content; on its way already: it stays. */
-		if (q->used && !q->pdu_live && q->mac_handle == 0U) {
-			zassert_mem_equal(q->sdu, b, sizeof(b), "the new content");
+		if (q->used) {
+			zassert_mem_equal(q->sdu, h2 == h ? b : a, sizeof(b), "its content");
 		}
 	}
 

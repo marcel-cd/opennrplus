@@ -130,6 +130,11 @@ static void plan(struct onrp_mac *mac, uint64_t now)
 	uint32_t xf;
 	uint64_t xlo;
 	bool x = mac_pt_xfer_next(mac, earliest, &xf, &xlo); /* 7.1c */
+	/* Its cell, when it runs: a stopped one's state (its children's moves,
+	 * its plans) is stale — on the bench it kept every uplink back, the
+	 * parent forgot the node, the node never noticed. */
+	const struct onrp_mac *cell =
+		mac->router_ft != NULL && mac->router_ft->running ? mac->router_ft : NULL;
 
 	for (int i = 0; i < 64; i++, f = mac_alloc_next(&as->alloc, f + 1U)) {
 		uint64_t fs = mac_pt_frame_start(mac, f);
@@ -144,10 +149,10 @@ static void plan(struct onrp_mac *mac, uint64_t now)
 		 * first: the new slot's first occurrence that meets it is skipped
 		 * (impl.). */
 		if (lo > earliest && (!cb || hi < clo || lo > chi) &&
-		    (mac->router_ft == NULL ||
-		     (!mac_ft_moving_meets(mac->router_ft, lo, hi) &&
+		    (cell == NULL ||
+		     (!mac_ft_moving_meets(cell, lo, hi) &&
 		      (f > d->moved_frame + as->alloc.repeat ||
-		       mac_ft_cell_free(mac->router_ft, lo, hi))))) {
+		       mac_ft_cell_free(cell, lo, hi))))) {
 			d->occ_frame = f;
 			d->occ_lo = lo;
 			d->occ_x = false;

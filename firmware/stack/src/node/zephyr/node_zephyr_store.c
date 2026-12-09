@@ -11,6 +11,9 @@
  *             integrity}. Written as v2; boards keep what the node app
  *             stored before.
  *   mac/cost  a member's own cost (rule A1), 1 octet.
+ *   mac/routed  a node its cell routed for (rule E1,
+ *             onrp_node_routed_for()), Long RD ID, 4 octets; none: not
+ *             stored.
  *   mac/cfg   the settings as onrp.cfg.MacConfig (plan 4.5d-3c, rule C2):
  *             only what differs from the build, never the channel (the
  *             app's or the parent's) — a firmware with other defaults
@@ -49,6 +52,7 @@ static uint8_t keys[KEYS_LEN];
 static size_t keys_len;
 static uint8_t cost;
 static bool have_cost;
+static uint32_t routed;
 static bool loading;
 #if defined(CONFIG_ONRP_MAC_CONFIG_PB)
 static uint8_t cfg_pb[ONRP_MAC_CFG_PB_MAX];
@@ -66,6 +70,11 @@ static int on_set(const char *name, size_t len, settings_read_cb read_cb, void *
 			keys_len = len;
 		}
 		return keys_len != 0 ? 0 : -EINVAL;
+	}
+	if (settings_name_steq(name, "routed", &next) && next == NULL) {
+		return len == sizeof(routed) && read_cb(cb_arg, &routed, len) == (ssize_t)len
+			       ? 0
+			       : -EINVAL;
 	}
 	if (settings_name_steq(name, "cost", &next) && next == NULL) {
 		have_cost = len == 1U && read_cb(cb_arg, &cost, 1) == 1;
@@ -162,6 +171,9 @@ void node_zephyr_store_load(struct onrp_node *n)
 	if (have_cost && n->cfg.role == ONRP_NODE_MEMBER) {
 		(void)onrp_node_cost_set(n, cost);
 	}
+	if (routed != 0U && n->cfg.role == ONRP_NODE_MEMBER) {
+		(void)onrp_node_routed_for_set(n, routed);
+	}
 #if defined(CONFIG_ONRP_MAC_CONFIG_PB)
 	if (cfg_len != 0U) {
 		give_cfg(n);
@@ -176,6 +188,7 @@ void node_zephyr_store_save(void *ctx)
 	struct onrp_node *n = ctx;
 	uint8_t v[KEYS_LEN] = {KEYS_VER};
 	uint8_t c;
+	uint32_t r;
 	int err;
 
 	if (loading || n == NULL) {
@@ -197,6 +210,7 @@ void node_zephyr_store_save(void *ctx)
 		v[1]++;
 	}
 	c = n->own_cost;
+	r = n->routed_for;
 	onrp_node_unlock(n);
 
 	err = v[1] != 0U ? settings_save_one("mac/keys", v, sizeof(v))
@@ -204,6 +218,10 @@ void node_zephyr_store_save(void *ctx)
 	memset(v, 0, sizeof(v));
 	if (err == 0 && n->cfg.role == ONRP_NODE_MEMBER) {
 		err = settings_save_one("mac/cost", &c, sizeof(c));
+	}
+	if (err == 0 && n->cfg.role == ONRP_NODE_MEMBER) {
+		err = r != 0U ? settings_save_one("mac/routed", &r, sizeof(r))
+			      : settings_delete("mac/routed");
 	}
 #if defined(CONFIG_ONRP_MAC_CONFIG_PB)
 	if (err == 0) {

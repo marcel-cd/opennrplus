@@ -238,6 +238,10 @@ bool mac_pt_t2_fresh(const struct onrp_mac *mac, uint64_t now);
 /* T2 went stale: follow the Cluster Beacons again. */
 void mac_pt_t2_tick(struct onrp_mac *mac, uint64_t now);
 uint64_t mac_pt_t2_deadline(const struct onrp_mac *mac);
+/* pt_harq.c: no uplink answered for loss.unanswered_after keep-alive
+ * periods — lost (impl.). */
+uint64_t mac_pt_ul_deadline(const struct onrp_mac *mac);
+void mac_pt_ul_watch(struct onrp_mac *mac, uint64_t now);
 
 /* pt.c: plan the next Cluster Beacon window again (T2 fallback); the
  * FT is gone (loss.max_missed responses or beacons missed). */

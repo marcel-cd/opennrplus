@@ -81,7 +81,7 @@ describe('the stages of an update on the page (plan 7.1c)', () => {
     expect(f.attention?.tone).toBe('warn');
     expect(f.attention?.title).toBe('B has not started the download');
     expect(f.attention?.text).toMatch(
-      /^It is online \(last heard .* ago\), but has not started the download in 7 min, though the gateway notified it three times\. Restart it \(switch it off and on\): it joins again and starts the download\.$/,
+      /^It is online \(last heard .* ago\), but has not started the download in 7 min, though the gateway notified it again\. Restart it \(switch it off and on\): it joins again and starts the download\.$/,
     );
     expect(f.attention?.install).toEqual({
       label: 'Install now on A',
@@ -89,11 +89,17 @@ describe('the stages of an update on the page (plan 7.1c)', () => {
     });
   });
 
-  it('says when a node is not heard any more', () => {
-    const st = status([node('A', { state: 'has_file' }), node('B', { seenAt: T0 })]);
-    expect(updateFlow(st, file, at(900)).attention?.text).toBe(
-      'It has not been heard for 15 min — it may be switched off or out of range. Once it is back, it starts the download by itself.',
+  it('says at once when a node is not reachable', () => {
+    const st = status([
+      node('A', { state: 'has_file' }),
+      node('B', { seenAt: new Date(at(-200)) }),
+    ]);
+    const f = updateFlow(st, file, at(30));
+    expect(f.attention?.title).toBe('B is not reachable');
+    expect(f.attention?.text).toBe(
+      'It has not been heard for 4 min — switched off, out of range, or its router restarted. It starts the download by itself once it is back.',
     );
+    expect(f.attention?.install?.label).toBe('Install now on A');
   });
 
   it('says why a node cannot install it', () => {
@@ -129,6 +135,25 @@ describe('the stages of an update on the page (plan 7.1c)', () => {
     expect(f.stage).toBe('installing');
     expect(f.summary.text).toBe('1 of 2 nodes run 0.1.6+0');
     expect(f.percent).toBe(50);
+  });
+
+  it('says when a node has the firmware but has not installed it, and what to do', () => {
+    const late = (s: number) =>
+      updateFlow(
+        status(
+          [
+            node('A', { firmware: '0.1.6+0' }),
+            node('B', { state: 'has_file', seenAt: new Date(at(s - 10)) }),
+          ],
+          { step: 'installing' },
+        ),
+        file,
+        at(s),
+      );
+    expect(late(60).attention).toBeNull();
+    const f = late(400);
+    expect(f.attention?.title).toBe('B has not installed the firmware');
+    expect(f.attention?.text).toContain('Restart it');
   });
 
   it('is done when every node runs it, and only then offers Finish', () => {

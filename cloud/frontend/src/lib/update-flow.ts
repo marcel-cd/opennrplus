@@ -3,7 +3,7 @@
 
 import type { FirmwareImage, UpdateNode, UpdateStatus } from '@opennrplus/shared';
 import { ago } from './format.js';
-import { ANSWER_S, GIVE_UP_S, REASONS, type Tone } from './update-text.js';
+import { ANSWER_S, GIVE_UP_S, REASONS, type Tone, UNREACHABLE_S } from './update-text.js';
 
 /** Where a running update stands for the page (plan 7.1c): one stage at a time. */
 export type UpdateStage = 'sending' | 'bringing' | 'ready' | 'installing' | 'done';
@@ -53,8 +53,6 @@ function onlyThose(have: UpdateNode[], left: UpdateNode[]): UpdateAttention['ins
   };
 }
 
-const ONLINE_S = 300; // heard within: online
-
 function bringing(
   todo: UpdateNode[],
   have: UpdateNode[],
@@ -77,17 +75,27 @@ function bringing(
       },
     };
   }
+  const heardS = (x: UpdateNode) =>
+    x.seenAt ? (now - new Date(x.seenAt).getTime()) / 1000 : Number.POSITIVE_INFINITY;
+  const gone = silent.filter((x) => heardS(x) >= UNREACHABLE_S);
+  if (gone.length > 0) {
+    const one = gone.length === 1;
+    const longest = Math.max(...gone.map(heardS));
+    return {
+      attention: {
+        tone: 'warn',
+        title: `${names(gone)} ${one ? 'is' : 'are'} not reachable`,
+        text: `${one ? 'It has' : 'They have'} not been heard ${Number.isFinite(longest) ? `for ${mins(longest)}` : 'yet'} — switched off, out of range, or ${one ? 'its' : 'their'} router restarted. ${one ? 'It starts the download by itself once it is' : 'They start the download by themselves once they are'} back.`,
+        install: onlyThose(have, gone),
+      },
+    };
+  }
   if (silent.length > 0 && waited >= GIVE_UP_S) {
     const [x] = silent;
-    const heardS = x?.seenAt
-      ? (now - new Date(x.seenAt).getTime()) / 1000
-      : Number.POSITIVE_INFINITY;
     const text =
       silent.length > 1
-        ? `They have not started the download in ${mins(waited)}, though the gateway notified them three times. Restart them (switch them off and on): they join again and start the download.`
-        : heardS < ONLINE_S
-          ? `It is online (last heard ${ago(x?.seenAt)}), but has not started the download in ${mins(waited)}, though the gateway notified it three times. Restart it (switch it off and on): it joins again and starts the download.`
-          : `It has not been heard for ${mins(heardS)} — it may be switched off or out of range. Once it is back, it starts the download by itself.`;
+        ? `They are online, but have not started the download in ${mins(waited)}, though the gateway notified them again. Restart them (switch them off and on): they join again and start the download.`
+        : `It is online (last heard ${ago(x?.seenAt)}), but has not started the download in ${mins(waited)}, though the gateway notified it again. Restart it (switch it off and on): it joins again and starts the download.`;
     return {
       attention: {
         tone: 'warn',
@@ -100,6 +108,37 @@ function bringing(
   if (silent.length > 0 && waited >= ANSWER_S) {
     return {
       hint: `${names(silent)} ${silent.length === 1 ? 'has' : 'have'} not started the download yet. Nodes that sleep start at their next wake-up, and the gateway notifies them again within 5 minutes — nothing to do.`,
+    };
+  }
+  return {};
+}
+
+/* Installing: a node that has the file but has not begun for minutes. */
+function installing(todo: UpdateNode[], waited: number, now: number): Partial<UpdateFlow> {
+  const heardS = (x: UpdateNode) =>
+    x.seenAt ? (now - new Date(x.seenAt).getTime()) / 1000 : Number.POSITIVE_INFINITY;
+  const gone = todo.filter((x) => heardS(x) >= UNREACHABLE_S);
+  const late = todo.filter((x) => x.state === 'has_file' && heardS(x) < UNREACHABLE_S);
+  if (gone.length > 0) {
+    const one = gone.length === 1;
+    return {
+      attention: {
+        tone: 'warn',
+        title: `${names(gone)} ${one ? 'is' : 'are'} not reachable`,
+        text: `${one ? 'It installs' : 'They install'} the firmware once ${one ? 'it is' : 'they are'} back: switched off, out of range, or ${one ? 'its' : 'their'} router restarted.`,
+        install: null,
+      },
+    };
+  }
+  if (late.length > 0 && waited >= GIVE_UP_S) {
+    const one = late.length === 1;
+    return {
+      attention: {
+        tone: 'warn',
+        title: `${names(late)} ${one ? 'has' : 'have'} not installed the firmware`,
+        text: `${one ? 'It is' : 'They are'} online and ${one ? 'has' : 'have'} the firmware, but ${one ? 'has' : 'have'} not started installing in ${mins(waited)}. Restart ${one ? 'it' : 'them'} (switch off and on): ${one ? 'it joins' : 'they join'} again and ${one ? 'installs' : 'install'} it.`,
+        install: null,
+      },
     };
   }
   return {};
@@ -138,6 +177,7 @@ export function updateFlow(st: UpdateStatus, file: FirmwareImage, now: number): 
       },
       percent: Math.round((done * 100) / targets.length),
       hint: 'The nodes install the firmware and restart, about a minute each. A node that does not come back with it returns to its old firmware by itself.',
+      ...installing(todo, waited, now),
     };
   }
   if (!gwHas) {

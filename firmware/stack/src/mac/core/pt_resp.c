@@ -128,6 +128,7 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 		(void)mac_ft_follow_replan(mac->router_ft, now);
 	}
 	mac->stats.assoc_ok++;
+	mac_pt_route_again(mac); /* E1: the node its cell routed for */
 
 	/* 4.2f: data on the allocation, T2; the FT's ULPeriod is binding.
 	 * Before the indication: what the upper layer queues in it stays

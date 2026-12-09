@@ -225,7 +225,11 @@ windows of the MAC (=doc/stack/mac.org=, “Broadcast window (as built)”);
     of something — the CDD content (-5 C.2.3.1) — replaces the one still
     waiting for that node instead of queueing behind it
     (=onrp_net_send_latest()=): a low-power node that asks again every
-    uplink got a new answer queued each time.
+    uplink got a new answer queued each time. One already on its way is
+    not replaced: the call says busy, and the CDD sends the new content
+    once that one is done (bench 2026-12-09: the install's control stayed
+    behind the download's, and a low-power node of the old firmware never
+    asked for it).
 - A child that associates anew: what it sent us is forgotten, our numbers count on :: - /Clause/:
     -5 6.2.5, 6.2.7
   - /Why/: It may have started again (its numbers anew) or kept its flows (a

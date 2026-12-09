@@ -60,7 +60,7 @@ ZTEST(mac_cfg_keys, test_cfg_keys)
 	 * Then the
 	 * registered profiles' tunable fields: default's 3, and those of
 	 * profiles other tests registered before. */
-	zassert_equal(n - air, 42);
+	zassert_equal(n - air, 43);
 	zassert_true(air >= 3, "%u", air);
 }
 

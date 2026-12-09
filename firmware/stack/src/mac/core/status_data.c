@@ -73,8 +73,10 @@ int mac_status_data_format(const struct onrp_mac_status *st, char *buf, size_t c
 		}
 		return (int)n;
 	}
-	n += mac_fmt(buf, cap, n, ", missed %u (%u in a row), keep-alives %u; link HPC %s; T2 %s",
-		     (unsigned int)s->miss, x->missed, (unsigned int)s->keepalive,
+	n += mac_fmt(buf, cap, n,
+		     ", missed %u (%u in a row), stuck %u, keep-alives %u; link HPC %s; T2 %s",
+		     (unsigned int)s->miss, x->missed, (unsigned int)s->ul_stuck,
+		     (unsigned int)s->keepalive,
 		     x->link ? "set up" : "not yet", x->t2_only ? "only (no beacons)" : "+ beacons");
 	if (x->t2_valid) {
 		n += mac_fmt(buf, cap, n,

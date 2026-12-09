@@ -255,6 +255,41 @@ ZTEST(cdd, test_sent_again_when_lost)
 	onrp_cdd_poll(&ent[0], 900003);
 	zassert_equal(n_box, 5);
 	zassert_equal(ent[0].n_owed, 0);
+	onrp_cdd_sent(&ent[0], 5, true);
+}
+
+/* New content while the old is on its way to a child (the data service:
+ * -EBUSY): the new one goes once the old is done — delivered or not. On
+ * the bench of 2026-12-09 the install's control stayed behind the
+ * download's, and a node that sleeps (no beacons, no ask) never got it. */
+ZTEST(cdd, test_newer_after_the_one_on_its_way)
+{
+	const uint8_t dl[] = {1, 2, 3, 4, 5, 6, 7, 1, 0, 0};
+	const uint8_t in[] = {1, 2, 3, 4, 5, 6, 7, 2, 0, 0};
+	const struct onrp_cdd_port p = {.send = send_h, .announce = announce, .item = item,
+					.children = children, .pending = pending,
+					.ctx = (void *)(intptr_t)0};
+
+	onrp_cdd_init(&ent[0], 1, true, &p);
+	n_box = 0;
+	send_ret = 1;
+	handle_next = 0;
+	waits = true;
+	zassert_ok(onrp_cdd_set(&ent[0], ONRP_CVG_EP_OTA, dl, sizeof(dl)));
+	onrp_cdd_poll(&ent[0], 0);
+	zassert_equal(n_box, 1, "the download's control on its way");
+
+	send_ret = -EBUSY;
+	zassert_ok(onrp_cdd_set(&ent[0], ONRP_CVG_EP_OTA, in, sizeof(in)));
+	onrp_cdd_poll(&ent[0], 100);
+	zassert_equal(n_box, 1);
+	zassert_equal(ent[0].n_owed, 1, "the install's owed still");
+
+	send_ret = 1;
+	onrp_cdd_sent(&ent[0], 1, true); /* the old one arrived */
+	onrp_cdd_poll(&ent[0], 300);
+	zassert_equal(n_box, 2, "the install's after it");
+	zassert_equal(ent[0].n_owed, 0);
 }
 
 ZTEST_SUITE(cdd, NULL, NULL, NULL, NULL, NULL);

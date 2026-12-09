@@ -187,6 +187,9 @@ struct onrp_mac_cfg {
 	} t2;
 	struct {
 		uint8_t max_missed;    /* appointments missed in a row = link lost */
+		/* PT with a slot: keep-alive periods without an answered uplink
+		 * = link lost — also when it sent nothing (impl.). */
+		uint8_t unanswered_after;
 	} loss;
 };
 

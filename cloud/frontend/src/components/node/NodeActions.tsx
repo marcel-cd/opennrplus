@@ -6,7 +6,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useSetLed } from '../../hooks/api/device-data.js';
 import { useDeleteDevice, useUpdateDevice } from '../../hooks/api/devices.js';
-import { useConfirm } from '../ConfirmProvider.js';
+import { useConfirm, usePrompt } from '../ConfirmProvider.js';
 
 /** LED, rename, remove (remove releases it and changes the network keys, K2). */
 export function NodeActions({ device, name }: { device: Device; name: string }) {
@@ -14,6 +14,7 @@ export function NodeActions({ device, name }: { device: Device; name: string }) 
   const update = useUpdateDevice();
   const remove = useDeleteDevice();
   const confirm = useConfirm();
+  const prompt = usePrompt();
   const nav = useNavigate();
   const [color, setColor] = useState('#1d4ed8');
 
@@ -21,8 +22,12 @@ export function NodeActions({ device, name }: { device: Device; name: string }) 
     const v = Number.parseInt(hex.slice(1), 16);
     led.mutate({ red: (v >> 16) & 255, green: (v >> 8) & 255, blue: v & 255 });
   };
-  const rename = () => {
-    const next = window.prompt('Name of the node', name);
+  const rename = async () => {
+    const next = await prompt({
+      title: 'Rename the node',
+      input: { label: 'Name', value: name },
+      confirmLabel: 'Rename',
+    });
     if (next != null && next.trim() !== name) {
       update.mutate({ id: device.id, input: { name: next.trim() || null } });
     }

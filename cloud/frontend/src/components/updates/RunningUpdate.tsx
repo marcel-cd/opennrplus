@@ -7,6 +7,7 @@ import { useNow } from '../../hooks/useNow.js';
 import { ago } from '../../lib/format.js';
 import { updateFlow } from '../../lib/update-flow.js';
 import { modelName } from '../../lib/update-text.js';
+import { useConfirm } from '../ConfirmProvider.js';
 import { Card, Status } from '../ui/Page.js';
 import { NodeProgress } from './NodeProgress.js';
 import { UpdateSteps } from './UpdateSteps.js';
@@ -20,6 +21,7 @@ import { UpdateSteps } from './UpdateSteps.js';
 export function RunningUpdate({ st, file }: { st: UpdateStatus; file: FirmwareImage }) {
   const install = useInstallUpdate();
   const stop = useStopUpdate();
+  const confirm = useConfirm();
   const now = useNow(1000);
   const f = updateFlow(st, file, now);
   const since = st.since ? new Date(st.since) : null;
@@ -31,26 +33,7 @@ export function RunningUpdate({ st, file }: { st: UpdateStatus; file: FirmwareIm
   return (
     <Card
       title={`Update to ${file.version}`}
-      hint={`${modelName(file.hwModel)} · started ${ago(st.since)}`}
-      aside={
-        f.stage !== 'done' && (
-          <button
-            type="button"
-            className="btn"
-            disabled={busy}
-            onClick={() => {
-              if (
-                window.confirm(
-                  'Stop the update? Nodes that did not install it keep their firmware.',
-                )
-              )
-                stop.mutate(undefined);
-            }}
-          >
-            Stop
-          </button>
-        )
-      }
+      hint={`${modelName(file.hwModel)} · ${st.step === 'installing' ? 'install sent' : 'started'} ${ago(st.since)}`}
     >
       <UpdateSteps step={f.step} />
       <div className="upd-now">
@@ -69,13 +52,13 @@ export function RunningUpdate({ st, file }: { st: UpdateStatus; file: FirmwareIm
                   type="button"
                   className="btn"
                   disabled={busy}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        `${f.attention?.install?.label}? ${f.attention?.install?.note}`,
-                      )
-                    )
-                      install.mutate(true);
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: `${f.attention?.install?.label}?`,
+                      message: f.attention?.install?.note,
+                      confirmLabel: 'Install now',
+                    });
+                    if (ok) install.mutate(true);
                   }}
                 >
                   {f.attention.install.label}
@@ -85,8 +68,9 @@ export function RunningUpdate({ st, file }: { st: UpdateStatus; file: FirmwareIm
             )}
           </div>
         )}
-        {f.action && (
-          <div className="form-row">
+        {/* The stage's action and stopping, side by side. */}
+        <div className="form-row">
+          {f.action && (
             <button
               type="button"
               className="btn primary"
@@ -97,8 +81,26 @@ export function RunningUpdate({ st, file }: { st: UpdateStatus; file: FirmwareIm
             >
               {f.action.label}
             </button>
-          </div>
-        )}
+          )}
+          {f.stage !== 'done' && (
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={async () => {
+                const ok = await confirm({
+                  title: 'Stop the update?',
+                  message: 'Nodes that have not installed it keep their current firmware.',
+                  confirmLabel: 'Stop the update',
+                  danger: true,
+                });
+                if (ok) stop.mutate(undefined);
+              }}
+            >
+              Stop the update
+            </button>
+          )}
+        </div>
         {error && <p className="error-text">{error.message}</p>}
       </div>
       <NodeProgress nodes={st.nodes} version={file.version} clock={{ step: st.step, since, now }} />

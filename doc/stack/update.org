@@ -184,7 +184,10 @@ backend", on a vendor endpoint): 8 octets on the endpoint
 At every change, every 10 % while it receives, and every minute while the
 network's control names the update it reported on, so a lost report is
 made up; the minute's report moves on only while the node fetches ("not in
-it", failed and installing stay). The gateway
+it", failed and installing stay). A report the node's send buffers do not
+take (a router that receives the file and passes its children's traffic
+on) is tried again after a second, not at the minute's; a report not sent
+is logged once. The gateway
 host turns it into a =NodeUpdateReport= (=proto/cloud-uplink_001.proto=) on
 =tb/<gw>/dev/<eui64>/update=. The cloud lets the operator install only once
 every node of the file's model reported "has the file" (rule O1).

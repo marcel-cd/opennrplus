@@ -34,8 +34,16 @@ describe('a node in an update (plan 7.1c)', () => {
       text: 'download not started yet, notified again',
       tone: 'live',
     });
-    expect(nodeText(node(), '0.1.5+0', at(GIVE_UP_S + 10))).toEqual({
+    const heard = node({ seenAt: new Date(T0.getTime() + (GIVE_UP_S - 5) * 1000) });
+    expect(nodeText(heard, '0.1.5+0', at(GIVE_UP_S + 10))).toEqual({
       text: 'download not started',
+      tone: 'warn',
+    });
+  });
+
+  it('is not reachable when not heard for minutes', () => {
+    expect(nodeText(node({ seenAt: T0 }), '0.1.5+0', at(200))).toEqual({
+      text: 'not reachable',
       tone: 'warn',
     });
   });
@@ -47,6 +55,13 @@ describe('a node in an update (plan 7.1c)', () => {
       tone: 'live',
     });
     expect(nodeText(node({ state: 'installing' }), '0.1.5+0', at(10)).tone).toBe('live');
+  });
+
+  it('says downloaded while it checks the file, not 100 %', () => {
+    expect(nodeText(node({ state: 'receiving', percent: 100 }), '0.1.5+0', at(10))).toEqual({
+      text: 'downloaded, checking it',
+      tone: 'live',
+    });
   });
 
   it('is updated once it runs the version, whatever it said before', () => {
@@ -61,6 +76,20 @@ describe('a node in an update (plan 7.1c)', () => {
     expect(
       nodeText(node(), '0.1.5+0', { step: 'bringing', since, now: T0.getTime() + 400_000 }).tone,
     ).toBe('warn');
+  });
+
+  it('says the install was sent to a node that has the file, then that it has not installed', () => {
+    const inst = (s: number) => ({ step: 'installing', since: T0, now: T0.getTime() + s * 1000 });
+    const has = node({ state: 'has_file', seenAt: new Date(T0.getTime() + 395_000) });
+    expect(nodeText(has, '0.1.5+0', inst(20))).toEqual({
+      text: 'install sent, not started yet',
+      tone: 'live',
+    });
+    expect(nodeText(has, '0.1.5+0', inst(400))).toEqual({
+      text: 'has not installed',
+      tone: 'warn',
+    });
+    expect(nodeText(has, '0.1.5+0', at(20)).text).toBe('downloaded');
   });
 
   it('says nothing live once the update is stopped', () => {

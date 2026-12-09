@@ -20,6 +20,9 @@
  *    back.
  */
 
+#include <errno.h>
+#include <stdint.h>
+
 #include <onrp/mac/core.h>
 #include <onrp/util.h>
 
@@ -74,6 +77,17 @@ static uint64_t idle_limit(const struct onrp_mac *mac)
 	return as->avoid.need && !as->had_child ? ONRP_MAX(t, need) : t;
 }
 
+/* A child of its cell, 0 none. */
+static uint32_t a_child(const struct onrp_mac *ft)
+{
+	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
+		if (ft->ft.child[i].used) {
+			return ft->ft.child[i].long_id;
+		}
+	}
+	return 0;
+}
+
 /* Its cell without a child for idle_limit(): the role back — the node
  * stops its FT, the mode change says PT only. */
 static bool idle(struct onrp_mac *mac, const struct onrp_mac *ft, uint64_t now)
@@ -82,6 +96,9 @@ static bool idle(struct onrp_mac *mac, const struct onrp_mac *ft, uint64_t now)
 
 	if (ft->state != ONRP_MAC_STATE_BEACON || mac_ft_child_count(ft) > 0) {
 		as->had_child |= mac_ft_child_count(ft) > 0;
+		if (mac->routed_for == 0U) {
+			mac->routed_for = a_child(ft);
+		}
 		as->idle_since = 0;
 		return false;
 	}
@@ -103,6 +120,7 @@ void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now)
 	if (routes && as->ft_mode && as->mode_change == MAC_MODE_NONE && idle(mac, ft, now)) {
 		as->appointed = false;
 		as->idle_since = 0;
+		mac->routed_for = 0; /* no one to ask for after a restart */
 		mac->stats.gave_back++;
 		mac_log(mac, ONRP_MAC_LOG_INF, "PT: no child for %u s, gives the role back",
 			(unsigned int)(idle_limit(mac) / ONRP_PHY_MS_TO_TICKS(1000U)));
@@ -178,7 +196,9 @@ void mac_pt_orphan_tick(struct onrp_mac *mac, uint64_t now)
 	if (!mac_ft_let_go_done(ft, now)) {
 		return;
 	}
-	pt->orphan_poll = 0;
+	/* The node stops the FT on its own thread, a moment later: not told
+	 * again before a second (before, at every poll meanwhile, ~40 times). */
+	pt->orphan_poll = now + ONRP_PHY_MS_TO_TICKS(1000);
 	pt->as.appointed = false;
 	mac_log(mac, ONRP_MAC_LOG_INF, "PT: its cell let its children go: the node stops it");
 	indicate(mac, false);
@@ -192,4 +212,40 @@ uint64_t mac_pt_orphan_wake(const struct onrp_mac *mac, uint64_t now)
 		return 0;
 	}
 	return mac->pt.orphan_poll != 0 ? mac->pt.orphan_poll : now;
+}
+
+/* Associated (not a mode change): a node its cell routed for — it lost
+ * its parent, or the node restarted — so an ask for it goes up with the
+ * next uplink, as if heard (4.5b): its parent decides as for any ask
+ * (ft_route.c), and the children find the cell again in their next
+ * search. Below any ask heard on air (RSSI -128). Kept until the role is
+ * given back for lack of children (impl.). */
+void mac_pt_route_again(struct onrp_mac *mac)
+{
+	struct onrp_mac_pt_state *pt = &mac->pt;
+
+	if (mac->routed_for == 0U || pt->as.appointed || pt->as.ft_mode ||
+	    !mac_pt_can_route(mac) || mac->cfg.mesh.routers_per_parent == 0U) {
+		return;
+	}
+	if (!pt->ask_pending) {
+		pt->ask = (struct onrp_mac_ask_ie){.asker = mac->routed_for, .rssi_dbm = INT8_MIN};
+		pt->ask_pending = true;
+	}
+	mac_log(mac, ONRP_MAC_LOG_INF, "PT: routed for 0x%08x before: asks to route again",
+		(unsigned int)mac->routed_for);
+}
+
+int onrp_mac_routed_for_set(struct onrp_mac *mac, uint32_t long_id)
+{
+	if (mac == NULL) {
+		return -EINVAL;
+	}
+	mac->routed_for = long_id;
+	return 0;
+}
+
+uint32_t onrp_mac_routed_for(const struct onrp_mac *mac)
+{
+	return mac != NULL ? mac->routed_for : 0U;
 }

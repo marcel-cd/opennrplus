@@ -283,8 +283,11 @@ void onrp_cdd_poll(struct onrp_cdd *d, uint64_t now_ms)
 		if (r == -ENOBUFS) {
 			return; /* the next poll */
 		}
-		if (r == -EAGAIN) {
-			i++; /* no way to it now (its link not up yet): owed still */
+		if (r == -EAGAIN || r == -EBUSY) {
+			/* No way to it now (its link not up yet), or older
+			 * content still on its way to it: owed still — it gets
+			 * the latest after that (C.2.3.1). */
+			i++;
 			continue;
 		}
 		d->stats.content_out += r > 0;

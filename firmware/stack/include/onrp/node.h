@@ -207,6 +207,7 @@ struct onrp_node {
 	bool linked;  /* a member: associated */
 	bool pledge;  /* this (or the last) start was a pledge's */
 	uint8_t own_cost;
+	uint32_t routed_for; /* a node its cell routed for, kept (onrp_mac_routed_for()) */
 	uint32_t ignore_ft; /* development: onrp_node_ignore_ft() */
 	const struct onrp_node_svc *svc; /* the stack's own service (the join) */
 	/* MAC keys by Key Index (S1, K2): up to two pairs, one seals. */
@@ -303,6 +304,11 @@ int onrp_node_cost_set(struct onrp_node *n, uint8_t cost);
  * its parent — boards on one desk all hear each other; 0: none. Not kept
  * across restarts (the app's). */
 int onrp_node_ignore_ft(struct onrp_node *n, uint32_t long_id);
+/* A node its cell routed for, as the node kept it across a restart (rule
+ * E1, onrp_mac_routed_for_set()): its environment's store gives it before
+ * the start; onrp_node_routed_for() is what to keep (the kept hook). */
+int onrp_node_routed_for_set(struct onrp_node *n, uint32_t long_id);
+uint32_t onrp_node_routed_for(const struct onrp_node *n);
 /* A member: Power Const in its Association Requests (-4 6.4.2.4), from
  * its next association. Why (a battery, say) is the app's. */
 int onrp_node_power_constrained_set(struct onrp_node *n, bool on);

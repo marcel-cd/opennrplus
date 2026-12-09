@@ -62,13 +62,16 @@ int onrp_net_send_latest(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst,
 		if (!q->used || q->ctl || q->mac != mac || q->dst != dst || q->ep != ep) {
 			continue;
 		}
-		/* Not begun: the new content in its place. On its way: it
-		 * arrives, the far end asks again if it needs the newer. */
-		if (!q->pdu_live && q->segs == 0U && q->mac_handle == 0U && q->arq == 0U &&
-		    len <= q->cap) {
-			memcpy(q->sdu, payload, len);
-			q->len = (uint16_t)len;
+		/* Not begun: the new content in its place. On its way: the
+		 * new content after it (the caller keeps it). */
+		if (q->pdu_live || q->segs != 0U || q->mac_handle != 0U || q->arq != 0U) {
+			return -EBUSY;
 		}
+		if (len > q->cap) {
+			break; /* a second one: the new content does not fit this */
+		}
+		memcpy(q->sdu, payload, len);
+		q->len = (uint16_t)len;
 		return (int)q->handle;
 	}
 	return onrp_net_send(n, mac, dst, ep, payload, len);

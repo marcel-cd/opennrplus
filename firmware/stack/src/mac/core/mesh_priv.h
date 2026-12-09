@@ -108,6 +108,8 @@ void mac_ft_link_count(struct onrp_mac_child *c, uint8_t rv);
 void mac_ft_route_tick(struct onrp_mac *mac, uint64_t now);
 void mac_pt_route_ie(struct onrp_mac *mac, const struct onrp_mac_route_ie *ie);
 void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now);
+/* pt_route.c: associated — an ask for the node its cell routed for. */
+void mac_pt_route_again(struct onrp_mac *mac);
 void mac_pt_mode_rejected(struct onrp_mac *mac);
 /* Its requests for the change went unanswered (pt_noresp.c, plan 4.11). */
 void mac_pt_mode_give_up(struct onrp_mac *mac, uint64_t now);

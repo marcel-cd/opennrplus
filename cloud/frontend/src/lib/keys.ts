@@ -10,6 +10,7 @@ import {
   type SettingRef,
   settingName,
 } from '@opennrplus/shared';
+import { MESH_TEXTS } from './keys-mesh.js';
 
 /**
  * The settings in plain words (doc/stack/mac.org, Configuration; plan
@@ -124,7 +125,13 @@ const T: Texts = {
       unit: 'missed',
       help: 'Beacons or answers missed in a row before a node searches again.',
     },
+    unansweredAfter: {
+      label: 'Link lost without an answer for',
+      unit: 'keep-alives',
+      help: 'A node whose messages its parent has not answered for this many keep-alive periods searches again — also when it could not send at all.',
+    },
   },
+  mesh: MESH_TEXTS,
   harq: {
     maxRetx: {
       label: 'HARQ retries',

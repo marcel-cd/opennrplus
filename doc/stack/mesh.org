@@ -158,6 +158,16 @@ two cases.
 
 - the ask came plain (a new node) :: only while joining is open (section 9)
 
+A router that comes back asks for its children itself. It keeps one node its
+cell routed for — across the loss of its parent, and across its own restart
+(the node's settings, =mac/routed=) — and forgets it only when it gives the
+role back for lack of children. At its next association it passes an ask for
+that node on, as if it had heard it (at the lowest RSSI, so an ask heard on
+air comes first); its parent decides as for any ask. In the simulator
+(=test_mesh_router_back.c=) a router that restarts runs its cell again 45 s
+after its restart instead of 55 s; its child comes back in its next search
+pass either way.
+
 Nobody answers the asking node: it finds the new cell in its search — or
 not, and asks on. A node nobody can route for stays without a parent and is
 listed under Problems (the cloud has not heard from it); the pauses between

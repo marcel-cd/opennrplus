@@ -155,6 +155,15 @@ int onrp_mac_keys_index(const struct onrp_mac *mac);
  * application, which knows why — added to its cost as a router; 255: it
  * never routes. Default 0. */
 int onrp_mac_own_cost_set(struct onrp_mac *mac, uint8_t cost);
+/* PT of a node that may route (E1): a node (Long RD ID) its cell routed
+ * for, 0 none. Kept while the cell stops with the parent's loss; 0 when
+ * the cell gives the role back for lack of children. At its next
+ * association the PT passes on an ask for it (4.5b), so the parent makes
+ * it a router again at once — its children are back after a restart of
+ * it, or of its parent, without asking first. The node keeps it across
+ * its own restarts. */
+int onrp_mac_routed_for_set(struct onrp_mac *mac, uint32_t long_id);
+uint32_t onrp_mac_routed_for(const struct onrp_mac *mac);
 /* FT: the Application Sequence Number its beacons carry in the Route Info
  * IE (-4 6.4.3.2) — its CDC's (-5 C.2.1.1, plan 7.1c); 0: none (impl.).
  * Kept across a stop and start. */

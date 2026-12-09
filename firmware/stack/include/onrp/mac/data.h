@@ -75,6 +75,7 @@ struct onrp_mac_data_stats {
 	uint32_t miss;      /* PT: uplinks without any response */
 	uint32_t keepalive; /* PT: Keep alive IEs sent; FT: received */
 	uint32_t forgotten; /* FT: children dropped after keepalive.forget_after */
+	uint32_t ul_stuck;  /* PT: no uplink answered for loss.unanswered_after periods: lost */
 	uint32_t t2;        /* FT: corrections measured; PT: applied */
 	uint32_t late;      /* occurrences the core could not make in time */
 	uint32_t win_err;   /* windows the radio refused or ended badly (conflict, late) */

@@ -54,6 +54,7 @@
 	X(HARQ_MAX_RETX, harq.max_retx, 0, 15)                                                     \
 	X(T2_GUARD_US, t2.guard_us, 5, 500)                                                        \
 	X(T2_FALLBACK_AFTER, t2.fallback_after, 1, 255)                                            \
-	X(LOSS_MAX_MISSED, loss.max_missed, 2, 255)
+	X(LOSS_MAX_MISSED, loss.max_missed, 2, 255)                                                \
+	X(LOSS_UNANSWERED_AFTER, loss.unanswered_after, 2, 255)
 
 #endif /* ONRP_MAC_CFG_RANGES_H_ */

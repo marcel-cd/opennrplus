@@ -247,3 +247,22 @@ int onrp_node_channel_move(struct onrp_node *n, uint16_t channel)
 	node_unlock(n);
 	return err;
 }
+
+int onrp_node_routed_for_set(struct onrp_node *n, uint32_t long_id)
+{
+	if (n == NULL || n->cfg.role != ONRP_NODE_MEMBER) {
+		return -EINVAL;
+	}
+	node_lock(n);
+	n->routed_for = long_id;
+	if (n->attached) {
+		(void)onrp_mac_routed_for_set(n->pt, long_id);
+	}
+	node_unlock(n);
+	return 0;
+}
+
+uint32_t onrp_node_routed_for(const struct onrp_node *n)
+{
+	return n != NULL ? n->routed_for : 0U;
+}

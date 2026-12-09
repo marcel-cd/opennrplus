@@ -6,6 +6,7 @@ import { useRef } from 'react';
 import { useDeleteFirmware, useStartUpdate, useUploadFirmware } from '../../hooks/api/firmware.js';
 import { ago, plural } from '../../lib/format.js';
 import { modelName } from '../../lib/update-text.js';
+import { useConfirm } from '../ConfirmProvider.js';
 import { Card } from '../ui/Page.js';
 
 /**
@@ -17,6 +18,7 @@ export function StartUpdate({ files, devices }: { files: FirmwareImage[]; device
   const upload = useUploadFirmware();
   const remove = useDeleteFirmware();
   const start = useStartUpdate();
+  const confirm = useConfirm();
   const pick = useRef<HTMLInputElement>(null);
   const of = (f: FirmwareImage) => devices.filter((d) => d.hwModel === f.hwModel);
   // The nodes of its model that do not run it: those it would update.
@@ -82,13 +84,13 @@ export function StartUpdate({ files, devices }: { files: FirmwareImage[]; device
                           type="button"
                           className="btn primary small"
                           disabled={start.isPending}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                `Update ${plural(k, 'node')} (${modelName(f.hwModel)}) to ${f.version}?`,
-                              )
-                            )
-                              start.mutate(f.id);
+                          onClick={async () => {
+                            const ok = await confirm({
+                              title: `Update ${plural(k, 'node')} to ${f.version}?`,
+                              message: `The ${modelName(f.hwModel)} nodes download it first and keep running meanwhile; then you install it on all of them together.`,
+                              confirmLabel: 'Start the update',
+                            });
+                            if (ok) start.mutate(f.id);
                           }}
                         >
                           Update {plural(k, 'node')}
@@ -108,9 +110,14 @@ export function StartUpdate({ files, devices }: { files: FirmwareImage[]; device
                         type="button"
                         className="btn small"
                         disabled={remove.isPending}
-                        onClick={() => {
-                          if (window.confirm(`Delete the firmware ${f.version}?`))
-                            remove.mutate(f.id);
+                        onClick={async () => {
+                          const ok = await confirm({
+                            title: `Delete the firmware ${f.version}?`,
+                            message: `For ${modelName(f.hwModel)}. You can add it again from the build.`,
+                            confirmLabel: 'Delete',
+                            danger: true,
+                          });
+                          if (ok) remove.mutate(f.id);
                         }}
                       >
                         Delete

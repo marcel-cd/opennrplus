@@ -14187,6 +14187,9 @@ export namespace onrp {
             /** Loss maxMissed. */
             maxMissed?: (number|null);
 
+            /** Loss unansweredAfter. */
+            unansweredAfter?: (number|null);
+
             /**
              * Creates a new Loss instance using the specified properties.
              * @param [properties] Properties to set
@@ -14273,6 +14276,9 @@ export namespace onrp {
 
                 /** Loss maxMissed */
                 maxMissed?: (number|null);
+
+                /** Loss unansweredAfter */
+                unansweredAfter?: (number|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
