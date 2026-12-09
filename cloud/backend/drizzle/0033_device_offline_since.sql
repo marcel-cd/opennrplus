@@ -1,0 +1,1 @@
+ALTER TABLE "devices" ADD COLUMN "offline_since" timestamp with time zone;

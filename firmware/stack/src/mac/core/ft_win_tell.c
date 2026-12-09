@@ -151,6 +151,7 @@ void mac_ft_win_done(struct onrp_mac *mac, struct onrp_mac_child *c,
 			c->xfer = ONRP_MAC_XFER_TOLD; /* 7.1c */
 			mac_log(mac, ONRP_MAC_LOG_DBG, "transfer slot: 0x%08x told",
 				(unsigned int)c->long_id);
+			mac_ft_xtx_prepare(mac, c); /* its first TB for the next uplink */
 		}
 		return;
 	}

@@ -152,6 +152,31 @@ static int ota_children(void *ctx, uint32_t *ids, int max)
 	return children(ctx, ids, ids != NULL ? max : 0);
 }
 
+/* The MAC builds the child's next transfer TB (7.1c): a Block Transfer
+ * as one complete DLC PDU, written in place (<onrp/net.h> net_one.c). */
+static int ota_fill(void *ctx, uint32_t child, uint8_t *sdu, size_t cap)
+{
+	struct onrp_node *n = ctx;
+	size_t h = onrp_net_one_head(&n->net, child, ONRP_CVG_EP_OTA);
+	int k;
+
+	if (h == 0U || cap <= h) {
+		return 0;
+	}
+	k = onrp_ota_fill(&n->ota, child, &sdu[h], cap - h, node_ms(n));
+	if (k <= 0) {
+		return 0;
+	}
+	k = onrp_net_one_finish(&n->net, child, ONRP_CVG_EP_OTA, sdu, cap, (size_t)k);
+	return k > 0 ? k : 0;
+}
+
+void node_svc_xfer(struct onrp_node *n, struct onrp_mac *ft)
+{
+	(void)onrp_mac_xfer_buf_set(ft, n->xtb, ONRP_MAC_XFER_TB_MAX);
+	(void)onrp_mac_xfer_fill_set(ft, ota_fill, n);
+}
+
 static void ota_event(void *ctx, const struct onrp_ota_evt *ev)
 {
 	const struct onrp_node_evt e = {.type = ONRP_NODE_EVT_UPDATE, .update = *ev};

@@ -27,7 +27,7 @@ export function HomePage() {
   const iv = reportIntervalS(net, settings);
   const plan = framePlan(settings);
   const conf = settings?.gateways[0]?.confName;
-  const reporting = nodes.filter((n) => nodeLiveness(n, iv) === 'reporting').length;
+  const nodesOnline = nodes.filter((n) => nodeLiveness(n, iv) === 'online').length;
   const online = gateways.filter((g) => gatewayOnline(g.gateway)).length;
   const names = new Map(nodes.filter((n) => n.eui64).map((n) => [n.eui64 as string, n.name]));
   const f = settings?.fixed;
@@ -53,8 +53,8 @@ export function HomePage() {
           <div className="stack" style={{ gap: 0 }}>
             <b>Everything is working</b>
             <span>
-              {online} of {plural(gateways.length, 'gateway')} online · {reporting} of{' '}
-              {plural(nodes.length, 'node')} reporting · no open problems
+              {online} of {plural(gateways.length, 'gateway')} online · {nodesOnline} of{' '}
+              {plural(nodes.length, 'node')} online · no open problems
             </span>
           </div>
         </section>
@@ -75,8 +75,8 @@ export function HomePage() {
 
       <section className="grid-kpi" aria-label="Statistics">
         <Kpi
-          label="Nodes reporting"
-          value={reporting}
+          label="Nodes online"
+          value={nodesOnline}
           unit={`of ${nodes.length}`}
           hint={`Each sends its readings every ${iv} s.`}
         />

@@ -182,6 +182,34 @@ export interface DecodedNodeEvent {
   ageSec?: number;
 }
 
+export interface DecodedNodeUpdate {
+  ts: Date;
+  processId: number;
+  imageId: number;
+  state: 'receiving' | 'waiting' | 'has_file' | 'installing' | 'failed' | 'not_in';
+  percent: number;
+  forThisNode: boolean;
+  reason?: 'no_key' | 'wrong_key' | 'bad_image' | 'no_room' | 'flash_error';
+}
+
+const UPDATE_STATES = [
+  null,
+  'receiving',
+  'waiting',
+  'has_file',
+  'installing',
+  'failed',
+  'not_in',
+] as const;
+const UPDATE_REASONS = [
+  null,
+  'no_key',
+  'wrong_key',
+  'bad_image',
+  'no_room',
+  'flash_error',
+] as const;
+
 export interface DecodedNodeInfo {
   ts: Date;
   hwModel: number;
@@ -195,6 +223,7 @@ export type DecodedUplink =
   | { kind: 'dev/status'; data: DecodedDeviceStatus }
   | { kind: 'dev/sensor'; data: DecodedSensorReport }
   | { kind: 'dev/info'; data: DecodedNodeInfo }
+  | { kind: 'dev/update'; data: DecodedNodeUpdate }
   | { kind: 'dev/node-event'; data: DecodedNodeEvent }
   | { kind: 'gw/join-node'; data: DecodedJoinNode }
   | { kind: 'gw/join-log'; data: DecodedJoinLog }
@@ -293,6 +322,26 @@ export function decodeProtobufUplink(topic: ParsedTopic, payload: Uint8Array): D
         parentPathLossDb: report.parentPathLossDb ?? 0,
         ackBroadcastTxPowerDbm: report.ackBroadcastTxPowerDbm ?? 0,
         gatewayContext: extractGatewayContext(frame),
+      },
+    };
+  }
+
+  if (topic.kind === 'dev' && topic.leaf === 'update') {
+    const u = env.nodeUpdate;
+    if (!u) throw new Error('expected node_update payload');
+    const state = UPDATE_STATES[u.state ?? 0];
+    if (!state) throw new Error(`node_update.state ${u.state} unknown`);
+    const reason = UPDATE_REASONS[u.reason ?? 0];
+    return {
+      kind: 'dev/update',
+      data: {
+        ts,
+        processId: u.processId ?? 0,
+        imageId: u.imageId ?? 0,
+        state,
+        percent: Math.min(u.percent ?? 0, 100),
+        forThisNode: u.forThisNode ?? false,
+        ...(reason ? { reason } : {}),
       },
     };
   }

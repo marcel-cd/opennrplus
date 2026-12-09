@@ -140,8 +140,10 @@ struct onrp_node_hooks {
 	 * progress — started, every 10 %, complete, failed, skipped (not
 	 * this device's); take_update: take the file in the store into use
 	 * now (the control element allows it, the file is this device's and
-	 * checked). A data item of the network's configuration data (CDD)
-	 * came, changed or went (data NULL), the update's control too. */
+	 * checked; on Zephyr with CONFIG_ONRP_NODE_UPDATE the node does it
+	 * itself and the hook only hears it). A data item of the network's
+	 * configuration data (CDD) came, changed or went (data NULL), the
+	 * update's control too. */
 	void (*update)(void *user, const struct onrp_ota_evt *e);
 	void (*take_update)(void *user, const struct onrp_ota_evt *e);
 	void (*cdd)(void *user, uint16_t ep, const uint8_t *data, size_t len);
@@ -213,6 +215,8 @@ struct onrp_node {
 		uint8_t integrity[16];
 	} key[2];
 	int8_t seal;  /* the slot that seals, -1 none */
+	/* Its FT's TBs of the update's transfer slot (7.1c, <onrp/mac/xfer.h>). */
+	uint8_t xtb[2U * ONRP_MAC_XFER_TB_MAX];
 };
 
 /* What the app reads (onrp_node_status()). */

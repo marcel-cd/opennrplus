@@ -83,6 +83,11 @@ int onrp_mac_pdu_add(struct onrp_mac_pdu_builder *b, const struct onrp_mac_ie_va
 /* Append a raw payload: MAC SDU of a flow, or any other non-short type. */
 int onrp_mac_pdu_add_sdu(struct onrp_mac_pdu_builder *b, uint8_t type,
 			  const uint8_t *data, size_t len);
+/* A raw payload written in place: where it goes and its room (*cap) with
+ * a 16-bit length (MAC_Ext 10, 6.3.4 option e), NULL if none; then its
+ * length and type, which append it (plan 7.1c: the update's long SDUs). */
+uint8_t *onrp_mac_pdu_sdu_room(struct onrp_mac_pdu_builder *b, size_t *cap);
+int onrp_mac_pdu_sdu_commit(struct onrp_mac_pdu_builder *b, uint8_t type, size_t len);
 /* Time correction (T2): short form if it fits an int8, else normal. */
 int onrp_mac_pdu_add_time_corr(struct onrp_mac_pdu_builder *b, int32_t ticks);
 /* Tagged time correction (T2): measured on the uplink with MAC sequence

@@ -27,11 +27,11 @@ describe('what a card says', () => {
   });
 
   it('a node’s facts: its parent, hops, signal', () => {
-    const f = Object.fromEntries(vertexFacts(v('node:dk2'), true, 'reporting'));
+    const f = Object.fromEntries(vertexFacts(v('node:dk2'), true, 'online'));
     expect(f.Parent).toBe('Thingy 2 (router)');
     expect(f.Hops).toBe('2');
     expect(f['Signal ↓ / ↑']).toBe('-35.0 dBm / —');
-    expect(f.Status).toBe('Reporting');
+    expect(f.Status).toBe('Online');
   });
 });
 
@@ -49,7 +49,7 @@ describe('what a link says', () => {
 
 describe('the flow', () => {
   it('cells behind the cards, a link per child, its class by margin', () => {
-    const f = meshFlow(g, layoutMesh(g), { on: true, liveness: () => 'silent', selected: null });
+    const f = meshFlow(g, layoutMesh(g), { on: true, liveness: () => 'offline', selected: null });
     expect(f.nodes.filter((n) => n.type === 'cell').every((n) => n.zIndex === -1)).toBe(true);
     expect(f.edges.map((e) => [e.target, e.data?.margin])).toEqual([
       ['node:dk1', 'strong'],
@@ -57,7 +57,7 @@ describe('the flow', () => {
       ['node:th2', 'strong'],
       ['node:dk2', 'unknown'],
     ]);
-    // Silent: muted.
+    // Offline: muted.
     const dk1 = f.nodes.find((n) => n.id === 'node:dk1');
     expect(dk1?.type === 'card' && dk1.data.muted).toBe(true);
   });

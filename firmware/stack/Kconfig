@@ -215,7 +215,9 @@ config ONRP_NODE_EVT_QUEUE_LEN
 	default 8
 	help
 	  One that does not fit is dropped and counted
-	  (onrp_node_zephyr_drops()).
+	  (onrp_node_zephyr_drops()). One place stays free for a change of
+	  the link (never dropped while it is there), one more beside it for
+	  the MAC's own events.
 
 config ONRP_NODE_MSG_BYTES
 	int "Received messages waiting for the node's thread (octets)"
@@ -224,6 +226,9 @@ config ONRP_NODE_MSG_BYTES
 	  The payloads of the data events in that queue, in a ring: at least
 	  ONRP_NET_SDU_MAX. A message that does not fit is dropped and
 	  counted with the events.
+
+# The update taken into use by the node itself (rule O1).
+rsource "Kconfig.update"
 
 module = ONRP_NODE
 module-str = OpenNR+ node

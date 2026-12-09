@@ -42,11 +42,6 @@ typedef enum {
 	 * and the compact form persisted here for warm-cache boot. */
 	CFG_DEVICE_ROSTER,         /* blob  variable — see modules/device_roster */
 
-	/* Manifest for the mesh_ota partition: per-slot metadata (hw_model,
-	 * sha256, size, mode, targets, …). The 4 × 512 KB image *bytes*
-	 * live in the dedicated mesh_ota flash partition; only the small
-	 * manifest is persisted in NVS. See modules/mesh_ota_store/. */
-	CFG_MESH_OTA_MANIFEST,     /* blob  ~1 KB — see modules/mesh_ota_store */
 
 	/* The OpenNR+ network pushed to the radio as `!F`
 	 * (doc/gateway/host-link.org): Network ID, sink Long RD ID, MAC

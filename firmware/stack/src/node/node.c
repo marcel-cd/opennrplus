@@ -44,6 +44,9 @@ void node_give(struct onrp_node *n, struct onrp_mac *mac)
 		(void)onrp_mac_own_cost_set(mac, n->own_cost);
 		(void)onrp_mac_pt_ignore_set(mac, n->ignore_ft);
 	}
+	if (mac == n->ft) {
+		node_svc_xfer(n, mac); /* the update's transfer TBs (7.1c) */
+	}
 }
 
 /* The data service on the instances (anew: flows, buffers). */
@@ -134,6 +137,8 @@ int onrp_node_init_env(struct onrp_node *n, const struct onrp_node_cfg *cfg,
 	n->eps[n->n_eps++] = (struct onrp_net_ep){.ep = ONRP_CVG_EP_CDD_REQ};
 	n->eps[n->n_eps++] = (struct onrp_net_ep){.ep = ONRP_CVG_EP_CDD_RESP};
 	n->eps[n->n_eps++] = (struct onrp_net_ep){.ep = ONRP_CVG_EP_OTA};
+	/* A member's update report to the backend; the sink passes it up. */
+	n->eps[n->n_eps++] = (struct onrp_net_ep){.ep = ONRP_CVG_EP_UPDATE_REPORT};
 	net_init(n);
 	node_svc_update_init(n);
 

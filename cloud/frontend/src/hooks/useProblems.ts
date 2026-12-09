@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
-import { nodeLiveness } from '../lib/liveness.js';
+import { nodeLiveness, restarting } from '../lib/liveness.js';
 import { gatewayName, gatewayOnline, nodeViews, reportIntervalS } from '../lib/nodes.js';
 import { useLatestReadings } from './api/device-data.js';
 import { useDevices } from './api/devices.js';
@@ -12,6 +12,8 @@ import { useRegisteredNodes } from './api/registered-nodes.js';
 
 /** Below this a Thingy's LiPo is nearly empty (impl. choice). */
 const BATTERY_LOW_MV = 3500;
+// A node restarting with new firmware goes back to its old one after 600 s.
+const RESTART_MS = 10 * 60_000;
 
 export interface Problem {
   id: string;
@@ -50,15 +52,20 @@ export function useProblems(): Problem[] {
     });
   }
   for (const n of nodeViews(devices, reg)) {
-    // One that joined waits for two intervals before it counts as silent.
-    if (nodeLiveness(n, iv) === 'silent') {
+    // One that joined waits for two intervals before it counts as offline;
+    // one restarting with new firmware has ten minutes (then it went back).
+    const back = restarting(n);
+    const since = n.device.offlineSince ? new Date(n.device.offlineSince).getTime() : 0;
+    if (nodeLiveness(n, iv) === 'offline' && (!back || Date.now() - since > RESTART_MS)) {
       out.push({
-        id: `silent-${n.device.id}`,
+        id: `offline-${n.device.id}`,
         tone: 'err',
-        title: `${n.name} is silent`,
-        detail: n.device.lastSeenAt
-          ? `No reading for three of its intervals (${iv} s each).`
-          : `Nothing heard since it joined, more than two of its intervals ago (${iv} s each).`,
+        title: `${n.name} is offline`,
+        detail: back
+          ? 'It restarted to install new firmware and has not come back.'
+          : n.device.lastSeenAt
+            ? `No reading for three of its intervals (${iv} s each).`
+            : `Nothing heard since it joined, more than two of its intervals ago (${iv} s each).`,
         check: 'Its battery and whether it is in range; its LED blinks blue while it searches.',
         to: '/nodes/$nodeId',
         params: { nodeId: n.device.id },

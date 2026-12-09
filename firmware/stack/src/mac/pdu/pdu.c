@@ -245,6 +245,33 @@ int onrp_mac_pdu_add_sdu(struct onrp_mac_pdu_builder *b, uint8_t type,
 	return 0;
 }
 
+#define SDU_HDR_LONG 3U /* type octet, 16-bit length */
+
+uint8_t *onrp_mac_pdu_sdu_room(struct onrp_mac_pdu_builder *b, size_t *cap)
+{
+	if (b == NULL || cap == NULL || b->cap - b->len <= SDU_HDR_LONG) {
+		if (cap != NULL) {
+			*cap = 0;
+		}
+		return NULL;
+	}
+	*cap = b->cap - b->len - SDU_HDR_LONG;
+	return b->buf + b->len + SDU_HDR_LONG;
+}
+
+int onrp_mac_pdu_sdu_commit(struct onrp_mac_pdu_builder *b, uint8_t type, size_t len)
+{
+	const struct onrp_mac_mux m = {.type = type, .mac_ext = 2, .len = (uint16_t)len};
+
+	if (b == NULL || type >= 0x40 || type == ONRP_MAC_IE_TYPE_EXT || len > 0xFFFFU ||
+	    b->cap - b->len < SDU_HDR_LONG + len ||
+	    onrp_mac_mux_encode(&m, b->buf + b->len, SDU_HDR_LONG) != (int)SDU_HDR_LONG) {
+		return -EINVAL;
+	}
+	b->len += SDU_HDR_LONG + len;
+	return 0;
+}
+
 int onrp_mac_pdu_add_padding(struct onrp_mac_pdu_builder *b, size_t n)
 {
 	int len;

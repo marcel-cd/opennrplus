@@ -1037,6 +1037,12 @@ largest gap for every profile).
   - /Used for/: the block guard G = 2
 - Power class, band 1 :: - /Value/: II = 21 dBm
   - /Used for/: RSSI_THRESHOLD_MAX −73 dBm, RD Capability IE
+- Longest packet :: - /Value/: 16 subslots (PLCF packet length); the TBS
+    table (TS 103 636-3 5.3, =<onrp/phy/tbs_table.h>=) ends at 11 subslots
+    at MCS3 (660 octets), 15 at MCS2, 8 at MCS4 (700); the modem's PDC
+    copied whole up to =ONRP_PHY_RX_MAX_LEN= (700 in the settings, plan
+    7.1c; a link's part at most 256)
+  - /Used for/: the update's transfer slot (its DL part)
 - Beacon tracking :: - /Value/: offset ±173 ns (timestamp resolution ~20 ticks
     = 0.29 µs); DK ↔ Thingy drift 10–70 ppb
   - /Used for/: RX guards (50 µs), T2
@@ -1170,9 +1176,16 @@ construction. As built in 4.5a:
   from the frame that answer goes in (the answer is sealed before each
   occurrence); the old slot served too — UL windows, kept out of other
   allocations — until the child is heard in the new one; no DL TB meanwhile.
-  Why: two uplinks in a row that failed or came again from a child 6 dB above
-  the quality line (the repair), or a router's new reservations (rule T3 c,
-  next).
+  The child counts its listening occurrences (=listen_every=) from the first
+  one the last answer with its new slot named — the answer to its first
+  uplink there, sealed before the FT heard it — and the FT from that one too
+  once it hears the child there (=move_first=). Before, the FT counted from
+  its own pick: a child that listens every n-th was an occurrence off and
+  never got a DL TB again (7.1c bench: a node moved off the update's
+  transfer slot; every message to it waited, then every send buffer of the
+  gateway). Why: two uplinks in a row that failed or came again from a child
+  6 dB above the quality line (the repair), or a router's new reservations
+  (rule T3 c, next).
 - *Found while building 4.5c* (each a collision on one radio, by the
   simulator's check): random access while the PT keeps its slot (a mode
   change) keeps off that slot (=pt_ra_plan.c=); a slot repeating with the door
@@ -1384,64 +1397,93 @@ all: the broadcast window”.
 
 ** The update's airtime (as built)
 Plan 7.1c, rule O1 (=doc/architecture.org=): while a parent serves a child
-the update file (=doc/stack/update.org=), the child has a transfer slot. Part
-of the stack, on every node, no configuration (not C2). API
-=<onrp/mac/xfer.h>=; code =src/mac/core/ft_xfer.c= (its block, the children
-moved off it, its IE), =ft_xfer_api.c= (open, close, status), =ft_occ.c=
-(its occurrences), =pt_xfer.c= and =pt_data.c= (the child); told and ended
-by =ft_win_tell.c= as the broadcast window.
+the update file (=doc/stack/update.org=), the child has a transfer slot —
+nearly the whole frame, for one child at a time. Part of the stack, on every
+node, no configuration (not C2). API =<onrp/mac/xfer.h>=; code
+=src/mac/core/ft_xfer.c= (the region, the children moved off it),
+=ft_xfer_api.c= (open, close, status), =ft_xtx.c= (its DL TBs), =ft_occ.c=
+(its occurrences), =ft_resp.c= (the responder hands its TB out), =pt_xfer.c=
+and =pt_data.c= (the child); told and ended by =ft_win_tell.c= as the
+broadcast window.
 
-- *The slot*: the UL and DL parts of one block of the child's grid (its
-  link's part length) in every frame, Repetition 1 — a Resource Allocation
-  IE (-4 6.4.3.3) with Allocation Type DL + UL (11), Add 1, Repeat 001,
-  Repetition 1, the SFN of its first frame, Validity 0xFF, in a DL TB of
-  its own with HARQ, as the window's (R1). Its end: Add 0 restating the
-  child's slot, which ends the broadcast window too — the one still on is
-  told again (6.4.3.3: Add 0 replaces every allocation).
-- *Its block*: none whose span (UL part to the guard after the DL part)
-  meets the beacon area or the door with its guard (others send there), the
-  broadcast window, a router's every-frame reservations (its PT's parent
-  window and transfer slot), another transfer slot or a busy subslot
-  (5.1.3). Of those the one fewest children's slots use, then the one with
-  the fewest frames the FT keeps for itself — the response block in door
-  frames, a router's PT slot and its parent's Cluster Beacon; a tie drawn
-  from the Long RD ID (N1). With the defaults two blocks qualify (UL 24 and
-  UL 36); without one the FT answers =-EBUSY= and the update pauses the
-  child (“high load”, 6.5) while others transfer.
-- *Children in that block* are moved off it first (ft_move.c, as for T3 c);
-  the slot is told once each was heard in its new slot — no frame where two
-  children send in one block. New slots keep off every transfer slot
-  (ft_alloc.c).
-- *Occurrences*: in every frame its own slot does not take (both sides know
-  it) the FT opens the UL window over the slot's UL part and answers through
-  the HARQ responder in its DL part, the DL TB with it when one is ready.
-  The FT skips frames it keeps for itself (door frames where the slot is
-  the response block, beacon frames, the last-minute scan, a router's PT
-  times); the child's uplink there goes unheard. A DL TB whose feedback may
-  have been in such an uplink is sent again without counting as a failure
-  of the link (=dl_free=, link adaptation untouched). While the child knows
-  the slot, its DL goes only in answers (no DL occasions in its own slot,
-  which its router may skip, T3 c).
+- *The slot*: the child's UL part (its link's part length), the HARQ gap D,
+  a DL part as long as one TB the radio takes, the guard G, every frame —
+  Repetition 1: a Resource Allocation IE (-4 6.4.3.3) with Allocation Type
+  DL + UL (11), Add 1, Repeat 001, Repetition 1, the SFN of its first frame,
+  the DL resource longer than the UL one (impl.), Validity 0xFF, in a DL TB
+  of its own with HARQ, as the window's (R1). The DL part: the most
+  subslots (up to 16, 6.2.1) whose TB at the child's highest MCS fits
+  =ONRP_PHY_RX_MAX_LEN= — what every node receives, 700 in the settings —
+  and the FT's transfer buffers: 11 at MCS3 (660 octets; 12 has no TBS
+  there), 15 at MCS2. With the defaults a slot spans 19 subslots (UL 4, gap
+  2, DL 11, guard 2). The child takes it if its UL part is its slot's and
+  the DL part's TB fits its buffer.
+- *Its region*: any first subslot whose span keeps off the beacon area, the
+  door with its guard (others send there), the broadcast window, a router's
+  every-frame reservations (its PT's parent window and transfer slot, T3) and
+  the busy subslots (5.1.3). Of those the longest DL part, then the place
+  with the fewest children's slots, then the one that meets the fewest
+  blocks of the grid (the most left for the children's slots), then the
+  fewest frames the FT keeps for itself (the response block in door frames,
+  a router's PT slot and its parent's Cluster Beacon); a tie by the Long RD
+  ID (N1). With the defaults: UL 18 or UL 24, DL to subslot 34 or 40 — the
+  response block's in door frames, which the slot skips (1 in 10).
+- *One child at a time* (=ONRP_MAC_XFER_MAX= 1): children whose slot meets
+  the region are moved off it first (ft_move.c, T3 c; new slots keep off it,
+  ft_alloc.c); the child's own slot stays — both sides skip its frames —
+  and leaves the region with the end: the end's Add 0 names a new slot (a
+  move). The next child is told once the one before got its end — or its
+  slot was not heard for 40 frames (it dropped the slot itself after 16
+  unanswered, or it is gone); the region stays kept 60 s after the last one,
+  so the next needs no move. A child moved off says a keep-alive in its new
+  slot at its next occurrence (=hello=: heard there at once, its old slot
+  free; before, up to a keep-alive period later).
+- *Its TBs* (=ft_xtx.c=): HARQ processes 1 and 2 beside the link's process
+  0 (5.5): the answer to each uplink in the slot carries the next TB while
+  the other waits for its feedback in the next uplink — one TB in every
+  frame. Each is one MAC SDU (a 16-bit length, 6.3.4) written in place by
+  the node (=onrp_mac_xfer_fill_set()=: a Block Transfer as one complete DLC
+  PDU, no TX buffer between, =<onrp/net.h>= =onrp_net_one_finish()=), sealed
+  as the link's (S1), at the link's MCS (4.6), padded to the DL part. The
+  link's own DL TB goes first. Feedback names its process (format 1); an
+  uplink without it is a NACK of a TB sent before it; a TB is given up after
+  harq.max_retx NACKs heard (frames the FT skipped are no failure of the
+  link, nor of link adaptation), its block asked again. The child keeps its
+  feedback for the next uplink when the one it went in was not answered (the
+  FT skipped that frame). The link's own DL TB sent while the FT skipped such
+  a frame goes again uncounted only once the child knows the slot (told:
+  before, it never sends there), and at most harq.max_retx + 1 times; then
+  the misses count. A TB never given up held every later one to the child,
+  and the data service's send buffers with them. The TB with a window or
+  transfer slot IE ends at its first miss and is sealed anew.
+- *Occurrences*: in every frame its own slot does not take the FT opens the
+  UL window over the slot's UL part and answers through the HARQ responder
+  in its DL part (=ul_x=: the responder takes the transfer TB). It skips
+  frames it keeps for itself — door frames (the door's RX ends an RX guard
+  late, the response block), beacon frames, the last-minute scan, a router's
+  PT times. While the child knows the slot, its DL goes only in answers.
 - *The child*: in every frame of the slot its own slot does not take, clear
   of a Cluster Beacon window, its random access and — a router — its cell's
-  operations (=mac_ft_cell_free()=, its beacons do not give way), it always
-  sends (its Block Requests, else an empty PDU, so the answer can carry a
-  block) and listens. An unanswered uplink there is sent again as it was —
-  no HARQ failure, no link cost, no loss count. T2 counts from the subslot
-  the uplink went in. It drops the slot on the end, when the association
-  goes, and after 16 unanswered occurrences in a row (impl.: a lost end).
-- *A router* keeps its PT's transfer slot free in its cell (=resv[3]=, like
-  the parent's window, T3): children's slots move off it, its own window and
-  transfer slots keep off it, its door and last-minute scans run beside it;
-  re-scans (whole frames) wait while any transfer slot is on, its own or its
-  children's.
-- *Measured* (simulator, =test_mesh_update.c=): 98 % of a leaf's
-  occurrences answered; a block of 157 octets every 2.1 frames on average —
-  one DL HARQ process: a block every second frame at best; 61.5 KB in 10.2
-  s over one hop.
-- *Costs*: the child sends a PDU of its part in every frame while it
-  transfers (about 10 s per 60 KB); the parent receives and answers every
-  frame.
+  operations, it sends (a Block Request, else an empty PDU) and listens over
+  the longer DL part; planned from the frame its earliest time falls in (a
+  region late in the frame leaves it in the next one). An unanswered uplink
+  there is sent again as it was. It drops the slot on the end, when the
+  association goes, after 16 unanswered occurrences in a row.
+- *A router* keeps its PT's transfer slot free in its cell (=resv[3]=, T3):
+  children's slots move off it, its own window and transfer slots keep off
+  it, its door and last-minute scans run beside it; re-scans wait while any
+  transfer slot is on. A PT slot moved by its parent: an occurrence the cell
+  handed the radio something for before is skipped (=mac_ft_cell_free()=).
+- *Measured* (simulator, =test_mesh_update_rate.c=): one child at MCS3, 87
+  TBs a second, every one at its first transmission: 52.8 KB/s, 248 KB in
+  4.7 s; a router's child 52.8 KB/s, the router itself 45 KB/s; a cell of
+  32 children in 192 s (=doc/stack/update.org=, “Measured”).
+- *Costs*: the child sends a PDU of its part and receives up to 11 subslots
+  in every frame while it transfers (about 5 s per 248 KB); the parent
+  receives and answers every frame; RAM: the FT's two TBs (2 × 700 octets,
+  the node's), the PHY's longer receive buffer (=ONRP_PHY_RX_MAX_LEN= 700;
+  the nrf91 backend keeps payloads in a pool of three, not in every queued
+  event).
 
 ** PHY fast path
 The HARQ response must be scheduled directly in the modem's PCC callback, with

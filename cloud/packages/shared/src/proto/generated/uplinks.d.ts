@@ -59,23 +59,8 @@ export namespace onrp {
             /** Envelope onrpDiagCmd. */
             onrpDiagCmd?: (onrp.diag.DiagCommand.$Properties|null);
 
-            /** Envelope onrpOtaStart. */
-            onrpOtaStart?: (onrp.mesh.OnrpOtaStart.$Properties|null);
-
-            /** Envelope onrpMeshOtaNotify. */
-            onrpMeshOtaNotify?: (onrp.mesh.OnrpMeshOtaNotify.$Properties|null);
-
-            /** Envelope onrpOtaResult. */
-            onrpOtaResult?: (onrp.mesh.OnrpOtaResult.$Properties|null);
-
-            /** Envelope onrpMeshOtaNotifyAck. */
-            onrpMeshOtaNotifyAck?: (onrp.mesh.OnrpMeshOtaNotifyAck.$Properties|null);
-
-            /** Envelope onrpMeshOtaCommit. */
-            onrpMeshOtaCommit?: (onrp.mesh.OnrpMeshOtaCommit.$Properties|null);
-
             /** Envelope payload. */
-            payload?: ("onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpNodeInfo"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit");
+            payload?: ("onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpNodeInfo"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd");
 
             /**
              * Creates a new Envelope instance using the specified properties.
@@ -194,23 +179,8 @@ export namespace onrp {
                 /** Envelope onrpDiagCmd */
                 onrpDiagCmd?: (onrp.diag.DiagCommand.$Properties|null);
 
-                /** Envelope onrpOtaStart */
-                onrpOtaStart?: (onrp.mesh.OnrpOtaStart.$Properties|null);
-
-                /** Envelope onrpMeshOtaNotify */
-                onrpMeshOtaNotify?: (onrp.mesh.OnrpMeshOtaNotify.$Properties|null);
-
-                /** Envelope onrpOtaResult */
-                onrpOtaResult?: (onrp.mesh.OnrpOtaResult.$Properties|null);
-
-                /** Envelope onrpMeshOtaNotifyAck */
-                onrpMeshOtaNotifyAck?: (onrp.mesh.OnrpMeshOtaNotifyAck.$Properties|null);
-
-                /** Envelope onrpMeshOtaCommit */
-                onrpMeshOtaCommit?: (onrp.mesh.OnrpMeshOtaCommit.$Properties|null);
-
                 /** Envelope payload */
-                payload?: ("onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpNodeInfo"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit");
+                payload?: ("onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpNodeInfo"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd");
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -229,14 +199,9 @@ export namespace onrp {
               onrpAssignment?: onrp.mesh.OnrpAssignment.$Shape|null;
               onrpLedSet?: onrp.mesh.OnrpLedSet.$Shape|null;
               onrpDiagCmd?: onrp.diag.DiagCommand.$Shape|null;
-              onrpOtaStart?: onrp.mesh.OnrpOtaStart.$Shape|null;
-              onrpMeshOtaNotify?: onrp.mesh.OnrpMeshOtaNotify.$Shape|null;
-              onrpOtaResult?: onrp.mesh.OnrpOtaResult.$Shape|null;
-              onrpMeshOtaNotifyAck?: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape|null;
-              onrpMeshOtaCommit?: onrp.mesh.OnrpMeshOtaCommit.$Shape|null;
               $unknowns?: Uint8Array[];
             } & (
-              ({ payload?: undefined; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpSensorReport"; onrpStatusReport?: null; onrpSensorReport: onrp.mesh.OnrpSensorReport.$Shape; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiag"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag: onrp.diag.Report.$Shape; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeInfo"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo: onrp.mesh.OnrpNodeInfo.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent: onrp.mesh.OnrpNodeEvent.$Shape; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpLedSet"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet: onrp.mesh.OnrpLedSet.$Shape; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiagCmd"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd: onrp.diag.DiagCommand.$Shape; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaStart"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart: onrp.mesh.OnrpOtaStart.$Shape; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotify"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify: onrp.mesh.OnrpMeshOtaNotify.$Shape; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaResult"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult: onrp.mesh.OnrpOtaResult.$Shape; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotifyAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaCommit"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit: onrp.mesh.OnrpMeshOtaCommit.$Shape })
+              ({ payload?: undefined; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpSensorReport"; onrpStatusReport?: null; onrpSensorReport: onrp.mesh.OnrpSensorReport.$Shape; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpDiag"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag: onrp.diag.Report.$Shape; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpNodeInfo"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo: onrp.mesh.OnrpNodeInfo.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpNodeEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent: onrp.mesh.OnrpNodeEvent.$Shape; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpLedSet"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet: onrp.mesh.OnrpLedSet.$Shape; onrpDiagCmd?: null }|{ payload?: "onrpDiagCmd"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd: onrp.diag.DiagCommand.$Shape })
             );
         }
 
@@ -1034,694 +999,6 @@ export namespace onrp {
 
             /** Shape of an OnrpStatusReport. */
             type $Shape = onrp.mesh.OnrpStatusReport.$Properties;
-        }
-
-        /**
-         * Properties of an OnrpOtaStart.
-         * @deprecated Use onrp.mesh.OnrpOtaStart.$Properties instead.
-         */
-        interface IOnrpOtaStart extends onrp.mesh.OnrpOtaStart.$Properties {
-        }
-
-        /** Represents an OnrpOtaStart. */
-        class OnrpOtaStart {
-
-            /**
-             * Constructs a new OnrpOtaStart.
-             * @param [properties] Properties to set
-             */
-            constructor(properties?: onrp.mesh.OnrpOtaStart.$Properties);
-
-            /** Unknown fields preserved while decoding when enabled */
-            $unknowns?: Uint8Array[];
-
-            /** OnrpOtaStart messageId. */
-            messageId: number;
-
-            /** OnrpOtaStart totalBytes. */
-            totalBytes: number;
-
-            /** OnrpOtaStart sha256. */
-            sha256: Uint8Array;
-
-            /** OnrpOtaStart fwVersion. */
-            fwVersion: string;
-
-            /** OnrpOtaStart cloudSignature. */
-            cloudSignature: Uint8Array;
-
-            /**
-             * Creates a new OnrpOtaStart instance using the specified properties.
-             * @param [properties] Properties to set
-             * @returns OnrpOtaStart instance
-             */
-            static create(properties: onrp.mesh.OnrpOtaStart.$Shape): onrp.mesh.OnrpOtaStart & onrp.mesh.OnrpOtaStart.$Shape;
-            static create(properties?: onrp.mesh.OnrpOtaStart.$Properties): onrp.mesh.OnrpOtaStart;
-
-            /**
-             * Encodes the specified OnrpOtaStart message. Does not implicitly {@link onrp.mesh.OnrpOtaStart.verify|verify} messages.
-             * @param message OnrpOtaStart message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encode(message: onrp.mesh.OnrpOtaStart.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Encodes the specified OnrpOtaStart message, length delimited. Does not implicitly {@link onrp.mesh.OnrpOtaStart.verify|verify} messages.
-             * @param message OnrpOtaStart message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encodeDelimited(message: onrp.mesh.OnrpOtaStart.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Decodes an OnrpOtaStart message from the specified reader or buffer.
-             * @param reader Reader or buffer to decode from
-             * @param [length] Message length if known beforehand
-             * @returns {onrp.mesh.OnrpOtaStart & onrp.mesh.OnrpOtaStart.$Shape} OnrpOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.mesh.OnrpOtaStart & onrp.mesh.OnrpOtaStart.$Shape;
-
-            /**
-             * Decodes an OnrpOtaStart message from the specified reader or buffer, length delimited.
-             * @param reader Reader or buffer to decode from
-             * @returns {onrp.mesh.OnrpOtaStart & onrp.mesh.OnrpOtaStart.$Shape} OnrpOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.mesh.OnrpOtaStart & onrp.mesh.OnrpOtaStart.$Shape;
-
-            /**
-             * Verifies an OnrpOtaStart message.
-             * @param message Plain object to verify
-             * @returns `null` if valid, otherwise the reason why it is not
-             */
-            static verify(message: { [k: string]: any }): (string|null);
-
-            /**
-             * Creates an OnrpOtaStart message from a plain object. Also converts values to their respective internal types.
-             * @param object Plain object
-             * @returns OnrpOtaStart
-             */
-            static fromObject(object: { [k: string]: any }): onrp.mesh.OnrpOtaStart;
-
-            /**
-             * Creates a plain object from an OnrpOtaStart message. Also converts values to other types if specified.
-             * @param message OnrpOtaStart
-             * @param [options] Conversion options
-             * @returns Plain object
-             */
-            static toObject(message: onrp.mesh.OnrpOtaStart, options?: $protobuf.IConversionOptions): { [k: string]: any };
-
-            /**
-             * Converts this OnrpOtaStart to JSON.
-             * @returns JSON object
-             */
-            toJSON(): { [k: string]: any };
-
-            /**
-             * Gets the type url for OnrpOtaStart
-             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns The type url
-             */
-            static getTypeUrl(prefix?: string): string;
-        }
-
-        namespace OnrpOtaStart {
-
-            /** Properties of an OnrpOtaStart. */
-            interface $Properties {
-
-                /** OnrpOtaStart messageId */
-                messageId?: (number|null);
-
-                /** OnrpOtaStart totalBytes */
-                totalBytes?: (number|null);
-
-                /** OnrpOtaStart sha256 */
-                sha256?: (Uint8Array|null);
-
-                /** OnrpOtaStart fwVersion */
-                fwVersion?: (string|null);
-
-                /** OnrpOtaStart cloudSignature */
-                cloudSignature?: (Uint8Array|null);
-
-                /** Unknown fields preserved while decoding when enabled */
-                $unknowns?: Uint8Array[];
-            }
-
-            /** Shape of an OnrpOtaStart. */
-            type $Shape = onrp.mesh.OnrpOtaStart.$Properties;
-        }
-
-        /**
-         * Properties of an OnrpOtaResult.
-         * @deprecated Use onrp.mesh.OnrpOtaResult.$Properties instead.
-         */
-        interface IOnrpOtaResult extends onrp.mesh.OnrpOtaResult.$Properties {
-        }
-
-        /** Represents an OnrpOtaResult. */
-        class OnrpOtaResult {
-
-            /**
-             * Constructs a new OnrpOtaResult.
-             * @param [properties] Properties to set
-             */
-            constructor(properties?: onrp.mesh.OnrpOtaResult.$Properties);
-
-            /** Unknown fields preserved while decoding when enabled */
-            $unknowns?: Uint8Array[];
-
-            /** OnrpOtaResult messageId. */
-            messageId: number;
-
-            /** OnrpOtaResult status. */
-            status: onrp.mesh.OnrpOtaResult.Status;
-
-            /** OnrpOtaResult errorMessage. */
-            errorMessage: string;
-
-            /**
-             * Creates a new OnrpOtaResult instance using the specified properties.
-             * @param [properties] Properties to set
-             * @returns OnrpOtaResult instance
-             */
-            static create(properties: onrp.mesh.OnrpOtaResult.$Shape): onrp.mesh.OnrpOtaResult & onrp.mesh.OnrpOtaResult.$Shape;
-            static create(properties?: onrp.mesh.OnrpOtaResult.$Properties): onrp.mesh.OnrpOtaResult;
-
-            /**
-             * Encodes the specified OnrpOtaResult message. Does not implicitly {@link onrp.mesh.OnrpOtaResult.verify|verify} messages.
-             * @param message OnrpOtaResult message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encode(message: onrp.mesh.OnrpOtaResult.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Encodes the specified OnrpOtaResult message, length delimited. Does not implicitly {@link onrp.mesh.OnrpOtaResult.verify|verify} messages.
-             * @param message OnrpOtaResult message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encodeDelimited(message: onrp.mesh.OnrpOtaResult.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Decodes an OnrpOtaResult message from the specified reader or buffer.
-             * @param reader Reader or buffer to decode from
-             * @param [length] Message length if known beforehand
-             * @returns {onrp.mesh.OnrpOtaResult & onrp.mesh.OnrpOtaResult.$Shape} OnrpOtaResult
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.mesh.OnrpOtaResult & onrp.mesh.OnrpOtaResult.$Shape;
-
-            /**
-             * Decodes an OnrpOtaResult message from the specified reader or buffer, length delimited.
-             * @param reader Reader or buffer to decode from
-             * @returns {onrp.mesh.OnrpOtaResult & onrp.mesh.OnrpOtaResult.$Shape} OnrpOtaResult
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.mesh.OnrpOtaResult & onrp.mesh.OnrpOtaResult.$Shape;
-
-            /**
-             * Verifies an OnrpOtaResult message.
-             * @param message Plain object to verify
-             * @returns `null` if valid, otherwise the reason why it is not
-             */
-            static verify(message: { [k: string]: any }): (string|null);
-
-            /**
-             * Creates an OnrpOtaResult message from a plain object. Also converts values to their respective internal types.
-             * @param object Plain object
-             * @returns OnrpOtaResult
-             */
-            static fromObject(object: { [k: string]: any }): onrp.mesh.OnrpOtaResult;
-
-            /**
-             * Creates a plain object from an OnrpOtaResult message. Also converts values to other types if specified.
-             * @param message OnrpOtaResult
-             * @param [options] Conversion options
-             * @returns Plain object
-             */
-            static toObject(message: onrp.mesh.OnrpOtaResult, options?: $protobuf.IConversionOptions): { [k: string]: any };
-
-            /**
-             * Converts this OnrpOtaResult to JSON.
-             * @returns JSON object
-             */
-            toJSON(): { [k: string]: any };
-
-            /**
-             * Gets the type url for OnrpOtaResult
-             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns The type url
-             */
-            static getTypeUrl(prefix?: string): string;
-        }
-
-        namespace OnrpOtaResult {
-
-            /** Properties of an OnrpOtaResult. */
-            interface $Properties {
-
-                /** OnrpOtaResult messageId */
-                messageId?: (number|null);
-
-                /** OnrpOtaResult status */
-                status?: (onrp.mesh.OnrpOtaResult.Status|null);
-
-                /** OnrpOtaResult errorMessage */
-                errorMessage?: (string|null);
-
-                /** Unknown fields preserved while decoding when enabled */
-                $unknowns?: Uint8Array[];
-            }
-
-            /** Shape of an OnrpOtaResult. */
-            type $Shape = onrp.mesh.OnrpOtaResult.$Properties;
-
-            /** Status enum. */
-            enum Status {
-
-                /** STATUS_OK value */
-                STATUS_OK = 0,
-
-                /** STATUS_HASH_MISMATCH value */
-                STATUS_HASH_MISMATCH = 1,
-
-                /** STATUS_SIGNATURE_BAD value */
-                STATUS_SIGNATURE_BAD = 2,
-
-                /** STATUS_FLASH_WRITE_ERR value */
-                STATUS_FLASH_WRITE_ERR = 3,
-
-                /** STATUS_SIZE_MISMATCH value */
-                STATUS_SIZE_MISMATCH = 4,
-
-                /** STATUS_TIMEOUT value */
-                STATUS_TIMEOUT = 5,
-
-                /** STATUS_STAGED value */
-                STATUS_STAGED = 6
-            }
-        }
-
-        /**
-         * Properties of an OnrpMeshOtaNotify.
-         * @deprecated Use onrp.mesh.OnrpMeshOtaNotify.$Properties instead.
-         */
-        interface IOnrpMeshOtaNotify extends onrp.mesh.OnrpMeshOtaNotify.$Properties {
-        }
-
-        /** Represents an OnrpMeshOtaNotify. */
-        class OnrpMeshOtaNotify {
-
-            /**
-             * Constructs a new OnrpMeshOtaNotify.
-             * @param [properties] Properties to set
-             */
-            constructor(properties?: onrp.mesh.OnrpMeshOtaNotify.$Properties);
-
-            /** Unknown fields preserved while decoding when enabled */
-            $unknowns?: Uint8Array[];
-
-            /** OnrpMeshOtaNotify imageId. */
-            imageId: Uint8Array;
-
-            /** OnrpMeshOtaNotify sha256. */
-            sha256: Uint8Array;
-
-            /** OnrpMeshOtaNotify totalBytes. */
-            totalBytes: number;
-
-            /** OnrpMeshOtaNotify firmware. */
-            firmware: string;
-
-            /** OnrpMeshOtaNotify signature. */
-            signature: Uint8Array;
-
-            /** OnrpMeshOtaNotify signingKeyId. */
-            signingKeyId: string;
-
-            /**
-             * Creates a new OnrpMeshOtaNotify instance using the specified properties.
-             * @param [properties] Properties to set
-             * @returns OnrpMeshOtaNotify instance
-             */
-            static create(properties: onrp.mesh.OnrpMeshOtaNotify.$Shape): onrp.mesh.OnrpMeshOtaNotify & onrp.mesh.OnrpMeshOtaNotify.$Shape;
-            static create(properties?: onrp.mesh.OnrpMeshOtaNotify.$Properties): onrp.mesh.OnrpMeshOtaNotify;
-
-            /**
-             * Encodes the specified OnrpMeshOtaNotify message. Does not implicitly {@link onrp.mesh.OnrpMeshOtaNotify.verify|verify} messages.
-             * @param message OnrpMeshOtaNotify message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encode(message: onrp.mesh.OnrpMeshOtaNotify.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Encodes the specified OnrpMeshOtaNotify message, length delimited. Does not implicitly {@link onrp.mesh.OnrpMeshOtaNotify.verify|verify} messages.
-             * @param message OnrpMeshOtaNotify message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encodeDelimited(message: onrp.mesh.OnrpMeshOtaNotify.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Decodes an OnrpMeshOtaNotify message from the specified reader or buffer.
-             * @param reader Reader or buffer to decode from
-             * @param [length] Message length if known beforehand
-             * @returns {onrp.mesh.OnrpMeshOtaNotify & onrp.mesh.OnrpMeshOtaNotify.$Shape} OnrpMeshOtaNotify
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.mesh.OnrpMeshOtaNotify & onrp.mesh.OnrpMeshOtaNotify.$Shape;
-
-            /**
-             * Decodes an OnrpMeshOtaNotify message from the specified reader or buffer, length delimited.
-             * @param reader Reader or buffer to decode from
-             * @returns {onrp.mesh.OnrpMeshOtaNotify & onrp.mesh.OnrpMeshOtaNotify.$Shape} OnrpMeshOtaNotify
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.mesh.OnrpMeshOtaNotify & onrp.mesh.OnrpMeshOtaNotify.$Shape;
-
-            /**
-             * Verifies an OnrpMeshOtaNotify message.
-             * @param message Plain object to verify
-             * @returns `null` if valid, otherwise the reason why it is not
-             */
-            static verify(message: { [k: string]: any }): (string|null);
-
-            /**
-             * Creates an OnrpMeshOtaNotify message from a plain object. Also converts values to their respective internal types.
-             * @param object Plain object
-             * @returns OnrpMeshOtaNotify
-             */
-            static fromObject(object: { [k: string]: any }): onrp.mesh.OnrpMeshOtaNotify;
-
-            /**
-             * Creates a plain object from an OnrpMeshOtaNotify message. Also converts values to other types if specified.
-             * @param message OnrpMeshOtaNotify
-             * @param [options] Conversion options
-             * @returns Plain object
-             */
-            static toObject(message: onrp.mesh.OnrpMeshOtaNotify, options?: $protobuf.IConversionOptions): { [k: string]: any };
-
-            /**
-             * Converts this OnrpMeshOtaNotify to JSON.
-             * @returns JSON object
-             */
-            toJSON(): { [k: string]: any };
-
-            /**
-             * Gets the type url for OnrpMeshOtaNotify
-             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns The type url
-             */
-            static getTypeUrl(prefix?: string): string;
-        }
-
-        namespace OnrpMeshOtaNotify {
-
-            /** Properties of an OnrpMeshOtaNotify. */
-            interface $Properties {
-
-                /** OnrpMeshOtaNotify imageId */
-                imageId?: (Uint8Array|null);
-
-                /** OnrpMeshOtaNotify sha256 */
-                sha256?: (Uint8Array|null);
-
-                /** OnrpMeshOtaNotify totalBytes */
-                totalBytes?: (number|null);
-
-                /** OnrpMeshOtaNotify firmware */
-                firmware?: (string|null);
-
-                /** OnrpMeshOtaNotify signature */
-                signature?: (Uint8Array|null);
-
-                /** OnrpMeshOtaNotify signingKeyId */
-                signingKeyId?: (string|null);
-
-                /** Unknown fields preserved while decoding when enabled */
-                $unknowns?: Uint8Array[];
-            }
-
-            /** Shape of an OnrpMeshOtaNotify. */
-            type $Shape = onrp.mesh.OnrpMeshOtaNotify.$Properties;
-        }
-
-        /**
-         * Properties of an OnrpMeshOtaNotifyAck.
-         * @deprecated Use onrp.mesh.OnrpMeshOtaNotifyAck.$Properties instead.
-         */
-        interface IOnrpMeshOtaNotifyAck extends onrp.mesh.OnrpMeshOtaNotifyAck.$Properties {
-        }
-
-        /** Represents an OnrpMeshOtaNotifyAck. */
-        class OnrpMeshOtaNotifyAck {
-
-            /**
-             * Constructs a new OnrpMeshOtaNotifyAck.
-             * @param [properties] Properties to set
-             */
-            constructor(properties?: onrp.mesh.OnrpMeshOtaNotifyAck.$Properties);
-
-            /** Unknown fields preserved while decoding when enabled */
-            $unknowns?: Uint8Array[];
-
-            /** OnrpMeshOtaNotifyAck imageId. */
-            imageId: Uint8Array;
-
-            /** OnrpMeshOtaNotifyAck hop. */
-            hop: number;
-
-            /** OnrpMeshOtaNotifyAck hwModelGroup. */
-            hwModelGroup: number;
-
-            /**
-             * Creates a new OnrpMeshOtaNotifyAck instance using the specified properties.
-             * @param [properties] Properties to set
-             * @returns OnrpMeshOtaNotifyAck instance
-             */
-            static create(properties: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape): onrp.mesh.OnrpMeshOtaNotifyAck & onrp.mesh.OnrpMeshOtaNotifyAck.$Shape;
-            static create(properties?: onrp.mesh.OnrpMeshOtaNotifyAck.$Properties): onrp.mesh.OnrpMeshOtaNotifyAck;
-
-            /**
-             * Encodes the specified OnrpMeshOtaNotifyAck message. Does not implicitly {@link onrp.mesh.OnrpMeshOtaNotifyAck.verify|verify} messages.
-             * @param message OnrpMeshOtaNotifyAck message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encode(message: onrp.mesh.OnrpMeshOtaNotifyAck.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Encodes the specified OnrpMeshOtaNotifyAck message, length delimited. Does not implicitly {@link onrp.mesh.OnrpMeshOtaNotifyAck.verify|verify} messages.
-             * @param message OnrpMeshOtaNotifyAck message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encodeDelimited(message: onrp.mesh.OnrpMeshOtaNotifyAck.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Decodes an OnrpMeshOtaNotifyAck message from the specified reader or buffer.
-             * @param reader Reader or buffer to decode from
-             * @param [length] Message length if known beforehand
-             * @returns {onrp.mesh.OnrpMeshOtaNotifyAck & onrp.mesh.OnrpMeshOtaNotifyAck.$Shape} OnrpMeshOtaNotifyAck
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.mesh.OnrpMeshOtaNotifyAck & onrp.mesh.OnrpMeshOtaNotifyAck.$Shape;
-
-            /**
-             * Decodes an OnrpMeshOtaNotifyAck message from the specified reader or buffer, length delimited.
-             * @param reader Reader or buffer to decode from
-             * @returns {onrp.mesh.OnrpMeshOtaNotifyAck & onrp.mesh.OnrpMeshOtaNotifyAck.$Shape} OnrpMeshOtaNotifyAck
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.mesh.OnrpMeshOtaNotifyAck & onrp.mesh.OnrpMeshOtaNotifyAck.$Shape;
-
-            /**
-             * Verifies an OnrpMeshOtaNotifyAck message.
-             * @param message Plain object to verify
-             * @returns `null` if valid, otherwise the reason why it is not
-             */
-            static verify(message: { [k: string]: any }): (string|null);
-
-            /**
-             * Creates an OnrpMeshOtaNotifyAck message from a plain object. Also converts values to their respective internal types.
-             * @param object Plain object
-             * @returns OnrpMeshOtaNotifyAck
-             */
-            static fromObject(object: { [k: string]: any }): onrp.mesh.OnrpMeshOtaNotifyAck;
-
-            /**
-             * Creates a plain object from an OnrpMeshOtaNotifyAck message. Also converts values to other types if specified.
-             * @param message OnrpMeshOtaNotifyAck
-             * @param [options] Conversion options
-             * @returns Plain object
-             */
-            static toObject(message: onrp.mesh.OnrpMeshOtaNotifyAck, options?: $protobuf.IConversionOptions): { [k: string]: any };
-
-            /**
-             * Converts this OnrpMeshOtaNotifyAck to JSON.
-             * @returns JSON object
-             */
-            toJSON(): { [k: string]: any };
-
-            /**
-             * Gets the type url for OnrpMeshOtaNotifyAck
-             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns The type url
-             */
-            static getTypeUrl(prefix?: string): string;
-        }
-
-        namespace OnrpMeshOtaNotifyAck {
-
-            /** Properties of an OnrpMeshOtaNotifyAck. */
-            interface $Properties {
-
-                /** OnrpMeshOtaNotifyAck imageId */
-                imageId?: (Uint8Array|null);
-
-                /** OnrpMeshOtaNotifyAck hop */
-                hop?: (number|null);
-
-                /** OnrpMeshOtaNotifyAck hwModelGroup */
-                hwModelGroup?: (number|null);
-
-                /** Unknown fields preserved while decoding when enabled */
-                $unknowns?: Uint8Array[];
-            }
-
-            /** Shape of an OnrpMeshOtaNotifyAck. */
-            type $Shape = onrp.mesh.OnrpMeshOtaNotifyAck.$Properties;
-        }
-
-        /**
-         * Properties of an OnrpMeshOtaCommit.
-         * @deprecated Use onrp.mesh.OnrpMeshOtaCommit.$Properties instead.
-         */
-        interface IOnrpMeshOtaCommit extends onrp.mesh.OnrpMeshOtaCommit.$Properties {
-        }
-
-        /** Represents an OnrpMeshOtaCommit. */
-        class OnrpMeshOtaCommit {
-
-            /**
-             * Constructs a new OnrpMeshOtaCommit.
-             * @param [properties] Properties to set
-             */
-            constructor(properties?: onrp.mesh.OnrpMeshOtaCommit.$Properties);
-
-            /** Unknown fields preserved while decoding when enabled */
-            $unknowns?: Uint8Array[];
-
-            /** OnrpMeshOtaCommit imageId. */
-            imageId: Uint8Array;
-
-            /**
-             * Creates a new OnrpMeshOtaCommit instance using the specified properties.
-             * @param [properties] Properties to set
-             * @returns OnrpMeshOtaCommit instance
-             */
-            static create(properties: onrp.mesh.OnrpMeshOtaCommit.$Shape): onrp.mesh.OnrpMeshOtaCommit & onrp.mesh.OnrpMeshOtaCommit.$Shape;
-            static create(properties?: onrp.mesh.OnrpMeshOtaCommit.$Properties): onrp.mesh.OnrpMeshOtaCommit;
-
-            /**
-             * Encodes the specified OnrpMeshOtaCommit message. Does not implicitly {@link onrp.mesh.OnrpMeshOtaCommit.verify|verify} messages.
-             * @param message OnrpMeshOtaCommit message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encode(message: onrp.mesh.OnrpMeshOtaCommit.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Encodes the specified OnrpMeshOtaCommit message, length delimited. Does not implicitly {@link onrp.mesh.OnrpMeshOtaCommit.verify|verify} messages.
-             * @param message OnrpMeshOtaCommit message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encodeDelimited(message: onrp.mesh.OnrpMeshOtaCommit.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Decodes an OnrpMeshOtaCommit message from the specified reader or buffer.
-             * @param reader Reader or buffer to decode from
-             * @param [length] Message length if known beforehand
-             * @returns {onrp.mesh.OnrpMeshOtaCommit & onrp.mesh.OnrpMeshOtaCommit.$Shape} OnrpMeshOtaCommit
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.mesh.OnrpMeshOtaCommit & onrp.mesh.OnrpMeshOtaCommit.$Shape;
-
-            /**
-             * Decodes an OnrpMeshOtaCommit message from the specified reader or buffer, length delimited.
-             * @param reader Reader or buffer to decode from
-             * @returns {onrp.mesh.OnrpMeshOtaCommit & onrp.mesh.OnrpMeshOtaCommit.$Shape} OnrpMeshOtaCommit
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.mesh.OnrpMeshOtaCommit & onrp.mesh.OnrpMeshOtaCommit.$Shape;
-
-            /**
-             * Verifies an OnrpMeshOtaCommit message.
-             * @param message Plain object to verify
-             * @returns `null` if valid, otherwise the reason why it is not
-             */
-            static verify(message: { [k: string]: any }): (string|null);
-
-            /**
-             * Creates an OnrpMeshOtaCommit message from a plain object. Also converts values to their respective internal types.
-             * @param object Plain object
-             * @returns OnrpMeshOtaCommit
-             */
-            static fromObject(object: { [k: string]: any }): onrp.mesh.OnrpMeshOtaCommit;
-
-            /**
-             * Creates a plain object from an OnrpMeshOtaCommit message. Also converts values to other types if specified.
-             * @param message OnrpMeshOtaCommit
-             * @param [options] Conversion options
-             * @returns Plain object
-             */
-            static toObject(message: onrp.mesh.OnrpMeshOtaCommit, options?: $protobuf.IConversionOptions): { [k: string]: any };
-
-            /**
-             * Converts this OnrpMeshOtaCommit to JSON.
-             * @returns JSON object
-             */
-            toJSON(): { [k: string]: any };
-
-            /**
-             * Gets the type url for OnrpMeshOtaCommit
-             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns The type url
-             */
-            static getTypeUrl(prefix?: string): string;
-        }
-
-        namespace OnrpMeshOtaCommit {
-
-            /** Properties of an OnrpMeshOtaCommit. */
-            interface $Properties {
-
-                /** OnrpMeshOtaCommit imageId */
-                imageId?: (Uint8Array|null);
-
-                /** Unknown fields preserved while decoding when enabled */
-                $unknowns?: Uint8Array[];
-            }
-
-            /** Shape of an OnrpMeshOtaCommit. */
-            type $Shape = onrp.mesh.OnrpMeshOtaCommit.$Properties;
         }
 
         /**
@@ -8576,12 +7853,6 @@ export namespace onrp {
             /** UplinkEnvelope gatewayEvent. */
             gatewayEvent?: (onrp.cloud.GatewayEvent.$Properties|null);
 
-            /** UplinkEnvelope gatewayMeshOtaStatus. */
-            gatewayMeshOtaStatus?: (onrp.cloud.GatewayMeshOtaStatus.$Properties|null);
-
-            /** UplinkEnvelope meshOtaLeafStatus. */
-            meshOtaLeafStatus?: (onrp.cloud.MeshOtaLeafStatus.$Properties|null);
-
             /** UplinkEnvelope joinNode. */
             joinNode?: (onrp.cloud.JoinNode.$Properties|null);
 
@@ -8594,8 +7865,11 @@ export namespace onrp {
             /** UplinkEnvelope gatewaySettings. */
             gatewaySettings?: (onrp.settings.Settings.$Properties|null);
 
+            /** UplinkEnvelope nodeUpdate. */
+            nodeUpdate?: (onrp.cloud.NodeUpdateReport.$Properties|null);
+
             /** UplinkEnvelope payload. */
-            payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings");
+            payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"|"nodeUpdate");
 
             /**
              * Creates a new UplinkEnvelope instance using the specified properties.
@@ -8696,12 +7970,6 @@ export namespace onrp {
                 /** UplinkEnvelope gatewayEvent */
                 gatewayEvent?: (onrp.cloud.GatewayEvent.$Properties|null);
 
-                /** UplinkEnvelope gatewayMeshOtaStatus */
-                gatewayMeshOtaStatus?: (onrp.cloud.GatewayMeshOtaStatus.$Properties|null);
-
-                /** UplinkEnvelope meshOtaLeafStatus */
-                meshOtaLeafStatus?: (onrp.cloud.MeshOtaLeafStatus.$Properties|null);
-
                 /** UplinkEnvelope joinNode */
                 joinNode?: (onrp.cloud.JoinNode.$Properties|null);
 
@@ -8714,8 +7982,11 @@ export namespace onrp {
                 /** UplinkEnvelope gatewaySettings */
                 gatewaySettings?: (onrp.settings.Settings.$Properties|null);
 
+                /** UplinkEnvelope nodeUpdate */
+                nodeUpdate?: (onrp.cloud.NodeUpdateReport.$Properties|null);
+
                 /** UplinkEnvelope payload */
-                payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings");
+                payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"|"nodeUpdate");
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -8728,15 +7999,14 @@ export namespace onrp {
               deviceFrame?: onrp.cloud.GatewayDeviceFrame.$Shape|null;
               gatewayStatus?: onrp.cloud.GatewayStatus.$Shape|null;
               gatewayEvent?: onrp.cloud.GatewayEvent.$Shape|null;
-              gatewayMeshOtaStatus?: onrp.cloud.GatewayMeshOtaStatus.$Shape|null;
-              meshOtaLeafStatus?: onrp.cloud.MeshOtaLeafStatus.$Shape|null;
               joinNode?: onrp.cloud.JoinNode.$Shape|null;
               joinLog?: onrp.cloud.JoinLogEntry.$Shape|null;
               gatewayDiag?: onrp.cloud.GatewayDiag.$Shape|null;
               gatewaySettings?: onrp.settings.Settings.$Shape|null;
+              nodeUpdate?: onrp.cloud.NodeUpdateReport.$Shape|null;
               $unknowns?: Uint8Array[];
             } & (
-              ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayMeshOtaStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus: onrp.cloud.GatewayMeshOtaStatus.$Shape; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "meshOtaLeafStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus: onrp.cloud.MeshOtaLeafStatus.$Shape; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayDiag"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag: onrp.cloud.GatewayDiag.$Shape; gatewaySettings?: null }|{ payload?: "gatewaySettings"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings: onrp.settings.Settings.$Shape })
+              ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null }|{ payload?: "gatewayDiag"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag: onrp.cloud.GatewayDiag.$Shape; gatewaySettings?: null; nodeUpdate?: null }|{ payload?: "gatewaySettings"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings: onrp.settings.Settings.$Shape; nodeUpdate?: null }|{ payload?: "nodeUpdate"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate: onrp.cloud.NodeUpdateReport.$Shape })
             );
         }
 
@@ -9619,470 +8889,6 @@ export namespace onrp {
         }
 
         /**
-         * Properties of a GatewayMeshOtaStatus.
-         * @deprecated Use onrp.cloud.GatewayMeshOtaStatus.$Properties instead.
-         */
-        interface IGatewayMeshOtaStatus extends onrp.cloud.GatewayMeshOtaStatus.$Properties {
-        }
-
-        /** Represents a GatewayMeshOtaStatus. */
-        class GatewayMeshOtaStatus {
-
-            /**
-             * Constructs a new GatewayMeshOtaStatus.
-             * @param [properties] Properties to set
-             */
-            constructor(properties?: onrp.cloud.GatewayMeshOtaStatus.$Properties);
-
-            /** Unknown fields preserved while decoding when enabled */
-            $unknowns?: Uint8Array[];
-
-            /** GatewayMeshOtaStatus imageId. */
-            imageId: string;
-
-            /** GatewayMeshOtaStatus hwModel. */
-            hwModel: number;
-
-            /** GatewayMeshOtaStatus rolloutStatus. */
-            rolloutStatus: onrp.cloud.GatewayMeshOtaStatus.RolloutStatus;
-
-            /** GatewayMeshOtaStatus blocksDone. */
-            blocksDone: number;
-
-            /** GatewayMeshOtaStatus totalBlocks. */
-            totalBlocks: number;
-
-            /** GatewayMeshOtaStatus changedTarget. */
-            changedTarget?: (onrp.cloud.GatewayMeshOtaStatus.Target.$Properties|null);
-
-            /** GatewayMeshOtaStatus errorMessage. */
-            errorMessage?: (string|null);
-
-            /**
-             * Creates a new GatewayMeshOtaStatus instance using the specified properties.
-             * @param [properties] Properties to set
-             * @returns GatewayMeshOtaStatus instance
-             */
-            static create(properties: onrp.cloud.GatewayMeshOtaStatus.$Shape): onrp.cloud.GatewayMeshOtaStatus & onrp.cloud.GatewayMeshOtaStatus.$Shape;
-            static create(properties?: onrp.cloud.GatewayMeshOtaStatus.$Properties): onrp.cloud.GatewayMeshOtaStatus;
-
-            /**
-             * Encodes the specified GatewayMeshOtaStatus message. Does not implicitly {@link onrp.cloud.GatewayMeshOtaStatus.verify|verify} messages.
-             * @param message GatewayMeshOtaStatus message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encode(message: onrp.cloud.GatewayMeshOtaStatus.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Encodes the specified GatewayMeshOtaStatus message, length delimited. Does not implicitly {@link onrp.cloud.GatewayMeshOtaStatus.verify|verify} messages.
-             * @param message GatewayMeshOtaStatus message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encodeDelimited(message: onrp.cloud.GatewayMeshOtaStatus.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Decodes a GatewayMeshOtaStatus message from the specified reader or buffer.
-             * @param reader Reader or buffer to decode from
-             * @param [length] Message length if known beforehand
-             * @returns {onrp.cloud.GatewayMeshOtaStatus & onrp.cloud.GatewayMeshOtaStatus.$Shape} GatewayMeshOtaStatus
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.GatewayMeshOtaStatus & onrp.cloud.GatewayMeshOtaStatus.$Shape;
-
-            /**
-             * Decodes a GatewayMeshOtaStatus message from the specified reader or buffer, length delimited.
-             * @param reader Reader or buffer to decode from
-             * @returns {onrp.cloud.GatewayMeshOtaStatus & onrp.cloud.GatewayMeshOtaStatus.$Shape} GatewayMeshOtaStatus
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.GatewayMeshOtaStatus & onrp.cloud.GatewayMeshOtaStatus.$Shape;
-
-            /**
-             * Verifies a GatewayMeshOtaStatus message.
-             * @param message Plain object to verify
-             * @returns `null` if valid, otherwise the reason why it is not
-             */
-            static verify(message: { [k: string]: any }): (string|null);
-
-            /**
-             * Creates a GatewayMeshOtaStatus message from a plain object. Also converts values to their respective internal types.
-             * @param object Plain object
-             * @returns GatewayMeshOtaStatus
-             */
-            static fromObject(object: { [k: string]: any }): onrp.cloud.GatewayMeshOtaStatus;
-
-            /**
-             * Creates a plain object from a GatewayMeshOtaStatus message. Also converts values to other types if specified.
-             * @param message GatewayMeshOtaStatus
-             * @param [options] Conversion options
-             * @returns Plain object
-             */
-            static toObject(message: onrp.cloud.GatewayMeshOtaStatus, options?: $protobuf.IConversionOptions): { [k: string]: any };
-
-            /**
-             * Converts this GatewayMeshOtaStatus to JSON.
-             * @returns JSON object
-             */
-            toJSON(): { [k: string]: any };
-
-            /**
-             * Gets the type url for GatewayMeshOtaStatus
-             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns The type url
-             */
-            static getTypeUrl(prefix?: string): string;
-        }
-
-        namespace GatewayMeshOtaStatus {
-
-            /** Properties of a GatewayMeshOtaStatus. */
-            interface $Properties {
-
-                /** GatewayMeshOtaStatus imageId */
-                imageId?: (string|null);
-
-                /** GatewayMeshOtaStatus hwModel */
-                hwModel?: (number|null);
-
-                /** GatewayMeshOtaStatus rolloutStatus */
-                rolloutStatus?: (onrp.cloud.GatewayMeshOtaStatus.RolloutStatus|null);
-
-                /** GatewayMeshOtaStatus blocksDone */
-                blocksDone?: (number|null);
-
-                /** GatewayMeshOtaStatus totalBlocks */
-                totalBlocks?: (number|null);
-
-                /** GatewayMeshOtaStatus changedTarget */
-                changedTarget?: (onrp.cloud.GatewayMeshOtaStatus.Target.$Properties|null);
-
-                /** GatewayMeshOtaStatus errorMessage */
-                errorMessage?: (string|null);
-
-                /** Unknown fields preserved while decoding when enabled */
-                $unknowns?: Uint8Array[];
-            }
-
-            /** Shape of a GatewayMeshOtaStatus. */
-            type $Shape = onrp.cloud.GatewayMeshOtaStatus.$Properties;
-
-            /** RolloutStatus enum. */
-            enum RolloutStatus {
-
-                /** ROLLOUT_STATUS_UNSPECIFIED value */
-                ROLLOUT_STATUS_UNSPECIFIED = 0,
-
-                /** ROLLOUT_STATUS_IDLE value */
-                ROLLOUT_STATUS_IDLE = 1,
-
-                /** ROLLOUT_STATUS_STARTED value */
-                ROLLOUT_STATUS_STARTED = 2,
-
-                /** ROLLOUT_STATUS_SENDING value */
-                ROLLOUT_STATUS_SENDING = 3,
-
-                /** ROLLOUT_STATUS_STAGING value */
-                ROLLOUT_STATUS_STAGING = 4,
-
-                /** ROLLOUT_STATUS_REBOOT value */
-                ROLLOUT_STATUS_REBOOT = 5,
-
-                /** ROLLOUT_STATUS_FAILED value */
-                ROLLOUT_STATUS_FAILED = 6,
-
-                /** ROLLOUT_STATUS_DONE value */
-                ROLLOUT_STATUS_DONE = 7
-            }
-
-            /**
-             * Properties of a Target.
-             * @deprecated Use onrp.cloud.GatewayMeshOtaStatus.Target.$Properties instead.
-             */
-            interface ITarget extends onrp.cloud.GatewayMeshOtaStatus.Target.$Properties {
-            }
-
-            /** Represents a Target. */
-            class Target {
-
-                /**
-                 * Constructs a new Target.
-                 * @param [properties] Properties to set
-                 */
-                constructor(properties?: onrp.cloud.GatewayMeshOtaStatus.Target.$Properties);
-
-                /** Unknown fields preserved while decoding when enabled */
-                $unknowns?: Uint8Array[];
-
-                /** Target eui64. */
-                eui64: Uint8Array;
-
-                /** Target status. */
-                status: onrp.cloud.GatewayMeshOtaStatus.Target.Status;
-
-                /**
-                 * Creates a new Target instance using the specified properties.
-                 * @param [properties] Properties to set
-                 * @returns Target instance
-                 */
-                static create(properties: onrp.cloud.GatewayMeshOtaStatus.Target.$Shape): onrp.cloud.GatewayMeshOtaStatus.Target & onrp.cloud.GatewayMeshOtaStatus.Target.$Shape;
-                static create(properties?: onrp.cloud.GatewayMeshOtaStatus.Target.$Properties): onrp.cloud.GatewayMeshOtaStatus.Target;
-
-                /**
-                 * Encodes the specified Target message. Does not implicitly {@link onrp.cloud.GatewayMeshOtaStatus.Target.verify|verify} messages.
-                 * @param message Target message or plain object to encode
-                 * @param [writer] Writer to encode to
-                 * @returns Writer
-                 */
-                static encode(message: onrp.cloud.GatewayMeshOtaStatus.Target.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-                /**
-                 * Encodes the specified Target message, length delimited. Does not implicitly {@link onrp.cloud.GatewayMeshOtaStatus.Target.verify|verify} messages.
-                 * @param message Target message or plain object to encode
-                 * @param [writer] Writer to encode to
-                 * @returns Writer
-                 */
-                static encodeDelimited(message: onrp.cloud.GatewayMeshOtaStatus.Target.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-                /**
-                 * Decodes a Target message from the specified reader or buffer.
-                 * @param reader Reader or buffer to decode from
-                 * @param [length] Message length if known beforehand
-                 * @returns {onrp.cloud.GatewayMeshOtaStatus.Target & onrp.cloud.GatewayMeshOtaStatus.Target.$Shape} Target
-                 * @throws {Error} If the payload is not a reader or valid buffer
-                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
-                 */
-                static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.GatewayMeshOtaStatus.Target & onrp.cloud.GatewayMeshOtaStatus.Target.$Shape;
-
-                /**
-                 * Decodes a Target message from the specified reader or buffer, length delimited.
-                 * @param reader Reader or buffer to decode from
-                 * @returns {onrp.cloud.GatewayMeshOtaStatus.Target & onrp.cloud.GatewayMeshOtaStatus.Target.$Shape} Target
-                 * @throws {Error} If the payload is not a reader or valid buffer
-                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
-                 */
-                static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.GatewayMeshOtaStatus.Target & onrp.cloud.GatewayMeshOtaStatus.Target.$Shape;
-
-                /**
-                 * Verifies a Target message.
-                 * @param message Plain object to verify
-                 * @returns `null` if valid, otherwise the reason why it is not
-                 */
-                static verify(message: { [k: string]: any }): (string|null);
-
-                /**
-                 * Creates a Target message from a plain object. Also converts values to their respective internal types.
-                 * @param object Plain object
-                 * @returns Target
-                 */
-                static fromObject(object: { [k: string]: any }): onrp.cloud.GatewayMeshOtaStatus.Target;
-
-                /**
-                 * Creates a plain object from a Target message. Also converts values to other types if specified.
-                 * @param message Target
-                 * @param [options] Conversion options
-                 * @returns Plain object
-                 */
-                static toObject(message: onrp.cloud.GatewayMeshOtaStatus.Target, options?: $protobuf.IConversionOptions): { [k: string]: any };
-
-                /**
-                 * Converts this Target to JSON.
-                 * @returns JSON object
-                 */
-                toJSON(): { [k: string]: any };
-
-                /**
-                 * Gets the type url for Target
-                 * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-                 * @returns The type url
-                 */
-                static getTypeUrl(prefix?: string): string;
-            }
-
-            namespace Target {
-
-                /** Properties of a Target. */
-                interface $Properties {
-
-                    /** Target eui64 */
-                    eui64?: (Uint8Array|null);
-
-                    /** Target status */
-                    status?: (onrp.cloud.GatewayMeshOtaStatus.Target.Status|null);
-
-                    /** Unknown fields preserved while decoding when enabled */
-                    $unknowns?: Uint8Array[];
-                }
-
-                /** Shape of a Target. */
-                type $Shape = onrp.cloud.GatewayMeshOtaStatus.Target.$Properties;
-
-                /** Status enum. */
-                enum Status {
-
-                    /** TARGET_STATUS_UNSPECIFIED value */
-                    TARGET_STATUS_UNSPECIFIED = 0,
-
-                    /** TARGET_STATUS_IDLE value */
-                    TARGET_STATUS_IDLE = 1,
-
-                    /** TARGET_STATUS_RECEIVING value */
-                    TARGET_STATUS_RECEIVING = 2,
-
-                    /** TARGET_STATUS_RECEIVED value */
-                    TARGET_STATUS_RECEIVED = 3,
-
-                    /** TARGET_STATUS_REBOOT value */
-                    TARGET_STATUS_REBOOT = 4,
-
-                    /** TARGET_STATUS_FAILED value */
-                    TARGET_STATUS_FAILED = 5,
-
-                    /** TARGET_STATUS_DONE value */
-                    TARGET_STATUS_DONE = 6
-                }
-            }
-        }
-
-        /**
-         * Properties of a MeshOtaLeafStatus.
-         * @deprecated Use onrp.cloud.MeshOtaLeafStatus.$Properties instead.
-         */
-        interface IMeshOtaLeafStatus extends onrp.cloud.MeshOtaLeafStatus.$Properties {
-        }
-
-        /** Represents a MeshOtaLeafStatus. */
-        class MeshOtaLeafStatus {
-
-            /**
-             * Constructs a new MeshOtaLeafStatus.
-             * @param [properties] Properties to set
-             */
-            constructor(properties?: onrp.cloud.MeshOtaLeafStatus.$Properties);
-
-            /** Unknown fields preserved while decoding when enabled */
-            $unknowns?: Uint8Array[];
-
-            /** MeshOtaLeafStatus imageId. */
-            imageId: string;
-
-            /** MeshOtaLeafStatus eui64. */
-            eui64: Uint8Array;
-
-            /** MeshOtaLeafStatus status. */
-            status: onrp.cloud.GatewayMeshOtaStatus.Target.Status;
-
-            /** MeshOtaLeafStatus errorMessage. */
-            errorMessage?: (string|null);
-
-            /**
-             * Creates a new MeshOtaLeafStatus instance using the specified properties.
-             * @param [properties] Properties to set
-             * @returns MeshOtaLeafStatus instance
-             */
-            static create(properties: onrp.cloud.MeshOtaLeafStatus.$Shape): onrp.cloud.MeshOtaLeafStatus & onrp.cloud.MeshOtaLeafStatus.$Shape;
-            static create(properties?: onrp.cloud.MeshOtaLeafStatus.$Properties): onrp.cloud.MeshOtaLeafStatus;
-
-            /**
-             * Encodes the specified MeshOtaLeafStatus message. Does not implicitly {@link onrp.cloud.MeshOtaLeafStatus.verify|verify} messages.
-             * @param message MeshOtaLeafStatus message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encode(message: onrp.cloud.MeshOtaLeafStatus.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Encodes the specified MeshOtaLeafStatus message, length delimited. Does not implicitly {@link onrp.cloud.MeshOtaLeafStatus.verify|verify} messages.
-             * @param message MeshOtaLeafStatus message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encodeDelimited(message: onrp.cloud.MeshOtaLeafStatus.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Decodes a MeshOtaLeafStatus message from the specified reader or buffer.
-             * @param reader Reader or buffer to decode from
-             * @param [length] Message length if known beforehand
-             * @returns {onrp.cloud.MeshOtaLeafStatus & onrp.cloud.MeshOtaLeafStatus.$Shape} MeshOtaLeafStatus
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.MeshOtaLeafStatus & onrp.cloud.MeshOtaLeafStatus.$Shape;
-
-            /**
-             * Decodes a MeshOtaLeafStatus message from the specified reader or buffer, length delimited.
-             * @param reader Reader or buffer to decode from
-             * @returns {onrp.cloud.MeshOtaLeafStatus & onrp.cloud.MeshOtaLeafStatus.$Shape} MeshOtaLeafStatus
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.MeshOtaLeafStatus & onrp.cloud.MeshOtaLeafStatus.$Shape;
-
-            /**
-             * Verifies a MeshOtaLeafStatus message.
-             * @param message Plain object to verify
-             * @returns `null` if valid, otherwise the reason why it is not
-             */
-            static verify(message: { [k: string]: any }): (string|null);
-
-            /**
-             * Creates a MeshOtaLeafStatus message from a plain object. Also converts values to their respective internal types.
-             * @param object Plain object
-             * @returns MeshOtaLeafStatus
-             */
-            static fromObject(object: { [k: string]: any }): onrp.cloud.MeshOtaLeafStatus;
-
-            /**
-             * Creates a plain object from a MeshOtaLeafStatus message. Also converts values to other types if specified.
-             * @param message MeshOtaLeafStatus
-             * @param [options] Conversion options
-             * @returns Plain object
-             */
-            static toObject(message: onrp.cloud.MeshOtaLeafStatus, options?: $protobuf.IConversionOptions): { [k: string]: any };
-
-            /**
-             * Converts this MeshOtaLeafStatus to JSON.
-             * @returns JSON object
-             */
-            toJSON(): { [k: string]: any };
-
-            /**
-             * Gets the type url for MeshOtaLeafStatus
-             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns The type url
-             */
-            static getTypeUrl(prefix?: string): string;
-        }
-
-        namespace MeshOtaLeafStatus {
-
-            /** Properties of a MeshOtaLeafStatus. */
-            interface $Properties {
-
-                /** MeshOtaLeafStatus imageId */
-                imageId?: (string|null);
-
-                /** MeshOtaLeafStatus eui64 */
-                eui64?: (Uint8Array|null);
-
-                /** MeshOtaLeafStatus status */
-                status?: (onrp.cloud.GatewayMeshOtaStatus.Target.Status|null);
-
-                /** MeshOtaLeafStatus errorMessage */
-                errorMessage?: (string|null);
-
-                /** Unknown fields preserved while decoding when enabled */
-                $unknowns?: Uint8Array[];
-            }
-
-            /** Shape of a MeshOtaLeafStatus. */
-            type $Shape = onrp.cloud.MeshOtaLeafStatus.$Properties;
-        }
-
-        /**
          * Properties of a JoinNode.
          * @deprecated Use onrp.cloud.JoinNode.$Properties instead.
          */
@@ -10473,6 +9279,200 @@ export namespace onrp {
         }
 
         /**
+         * Properties of a NodeUpdateReport.
+         * @deprecated Use onrp.cloud.NodeUpdateReport.$Properties instead.
+         */
+        interface INodeUpdateReport extends onrp.cloud.NodeUpdateReport.$Properties {
+        }
+
+        /** Represents a NodeUpdateReport. */
+        class NodeUpdateReport {
+
+            /**
+             * Constructs a new NodeUpdateReport.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.cloud.NodeUpdateReport.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** NodeUpdateReport processId. */
+            processId: number;
+
+            /** NodeUpdateReport imageId. */
+            imageId: number;
+
+            /** NodeUpdateReport state. */
+            state: onrp.cloud.NodeUpdateReport.State;
+
+            /** NodeUpdateReport percent. */
+            percent: number;
+
+            /** NodeUpdateReport forThisNode. */
+            forThisNode: boolean;
+
+            /** NodeUpdateReport reason. */
+            reason: onrp.cloud.NodeUpdateReport.Reason;
+
+            /**
+             * Creates a new NodeUpdateReport instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns NodeUpdateReport instance
+             */
+            static create(properties: onrp.cloud.NodeUpdateReport.$Shape): onrp.cloud.NodeUpdateReport & onrp.cloud.NodeUpdateReport.$Shape;
+            static create(properties?: onrp.cloud.NodeUpdateReport.$Properties): onrp.cloud.NodeUpdateReport;
+
+            /**
+             * Encodes the specified NodeUpdateReport message. Does not implicitly {@link onrp.cloud.NodeUpdateReport.verify|verify} messages.
+             * @param message NodeUpdateReport message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.cloud.NodeUpdateReport.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified NodeUpdateReport message, length delimited. Does not implicitly {@link onrp.cloud.NodeUpdateReport.verify|verify} messages.
+             * @param message NodeUpdateReport message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.cloud.NodeUpdateReport.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a NodeUpdateReport message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.cloud.NodeUpdateReport & onrp.cloud.NodeUpdateReport.$Shape} NodeUpdateReport
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.NodeUpdateReport & onrp.cloud.NodeUpdateReport.$Shape;
+
+            /**
+             * Decodes a NodeUpdateReport message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.cloud.NodeUpdateReport & onrp.cloud.NodeUpdateReport.$Shape} NodeUpdateReport
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.NodeUpdateReport & onrp.cloud.NodeUpdateReport.$Shape;
+
+            /**
+             * Verifies a NodeUpdateReport message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a NodeUpdateReport message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns NodeUpdateReport
+             */
+            static fromObject(object: { [k: string]: any }): onrp.cloud.NodeUpdateReport;
+
+            /**
+             * Creates a plain object from a NodeUpdateReport message. Also converts values to other types if specified.
+             * @param message NodeUpdateReport
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.cloud.NodeUpdateReport, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this NodeUpdateReport to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for NodeUpdateReport
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace NodeUpdateReport {
+
+            /** Properties of a NodeUpdateReport. */
+            interface $Properties {
+
+                /** NodeUpdateReport processId */
+                processId?: (number|null);
+
+                /** NodeUpdateReport imageId */
+                imageId?: (number|null);
+
+                /** NodeUpdateReport state */
+                state?: (onrp.cloud.NodeUpdateReport.State|null);
+
+                /** NodeUpdateReport percent */
+                percent?: (number|null);
+
+                /** NodeUpdateReport forThisNode */
+                forThisNode?: (boolean|null);
+
+                /** NodeUpdateReport reason */
+                reason?: (onrp.cloud.NodeUpdateReport.Reason|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a NodeUpdateReport. */
+            type $Shape = onrp.cloud.NodeUpdateReport.$Properties;
+
+            /** State enum. */
+            enum State {
+
+                /** STATE_UNSPECIFIED value */
+                STATE_UNSPECIFIED = 0,
+
+                /** RECEIVING value */
+                RECEIVING = 1,
+
+                /** WAITING value */
+                WAITING = 2,
+
+                /** HAS_FILE value */
+                HAS_FILE = 3,
+
+                /** INSTALLING value */
+                INSTALLING = 4,
+
+                /** FAILED value */
+                FAILED = 5,
+
+                /** NOT_IN_IT value */
+                NOT_IN_IT = 6
+            }
+
+            /** Reason enum. */
+            enum Reason {
+
+                /** REASON_UNSPECIFIED value */
+                REASON_UNSPECIFIED = 0,
+
+                /** NO_KEY value */
+                NO_KEY = 1,
+
+                /** WRONG_KEY value */
+                WRONG_KEY = 2,
+
+                /** BAD_IMAGE value */
+                BAD_IMAGE = 3,
+
+                /** NO_ROOM value */
+                NO_ROOM = 4,
+
+                /** FLASH_ERROR value */
+                FLASH_ERROR = 5
+            }
+        }
+
+        /**
          * Properties of a DownlinkEnvelope.
          * @deprecated Use onrp.cloud.DownlinkEnvelope.$Properties instead.
          */
@@ -10503,9 +9503,6 @@ export namespace onrp {
             /** DownlinkEnvelope flowAssignment. */
             flowAssignment?: (onrp.cloud.FlowAssignmentFrame.$Properties|null);
 
-            /** DownlinkEnvelope deviceOta. */
-            deviceOta?: (onrp.cloud.DeviceOtaStart.$Properties|null);
-
             /** DownlinkEnvelope projectStateSet. */
             projectStateSet?: (onrp.cloud.ProjectStateSetFrame.$Properties|null);
 
@@ -10521,17 +9518,11 @@ export namespace onrp {
             /** DownlinkEnvelope leafEventAck. */
             leafEventAck?: (onrp.cloud.LeafEventAckFrame.$Properties|null);
 
-            /** DownlinkEnvelope gatewayOta. */
-            gatewayOta?: (onrp.cloud.GatewayOtaStart.$Properties|null);
-
             /** DownlinkEnvelope devicesRoster. */
             devicesRoster?: (onrp.cloud.DevicesRoster.$Properties|null);
 
             /** DownlinkEnvelope deviceJoined. */
             deviceJoined?: (onrp.cloud.DeviceJoined.$Properties|null);
-
-            /** DownlinkEnvelope meshOta. */
-            meshOta?: (onrp.cloud.MeshOtaStart.$Properties|null);
 
             /** DownlinkEnvelope networkConfig. */
             networkConfig?: (onrp.cloud.NetworkConfig.$Properties|null);
@@ -10546,7 +9537,7 @@ export namespace onrp {
             updateControl?: (onrp.cloud.UpdateControl.$Properties|null);
 
             /** DownlinkEnvelope payload. */
-            payload?: ("deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl");
+            payload?: ("deviceCommand"|"flowAssignment"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"devicesRoster"|"deviceJoined"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl");
 
             /**
              * Creates a new DownlinkEnvelope instance using the specified properties.
@@ -10644,9 +9635,6 @@ export namespace onrp {
                 /** DownlinkEnvelope flowAssignment */
                 flowAssignment?: (onrp.cloud.FlowAssignmentFrame.$Properties|null);
 
-                /** DownlinkEnvelope deviceOta */
-                deviceOta?: (onrp.cloud.DeviceOtaStart.$Properties|null);
-
                 /** DownlinkEnvelope projectStateSet */
                 projectStateSet?: (onrp.cloud.ProjectStateSetFrame.$Properties|null);
 
@@ -10662,17 +9650,11 @@ export namespace onrp {
                 /** DownlinkEnvelope leafEventAck */
                 leafEventAck?: (onrp.cloud.LeafEventAckFrame.$Properties|null);
 
-                /** DownlinkEnvelope gatewayOta */
-                gatewayOta?: (onrp.cloud.GatewayOtaStart.$Properties|null);
-
                 /** DownlinkEnvelope devicesRoster */
                 devicesRoster?: (onrp.cloud.DevicesRoster.$Properties|null);
 
                 /** DownlinkEnvelope deviceJoined */
                 deviceJoined?: (onrp.cloud.DeviceJoined.$Properties|null);
-
-                /** DownlinkEnvelope meshOta */
-                meshOta?: (onrp.cloud.MeshOtaStart.$Properties|null);
 
                 /** DownlinkEnvelope networkConfig */
                 networkConfig?: (onrp.cloud.NetworkConfig.$Properties|null);
@@ -10687,7 +9669,7 @@ export namespace onrp {
                 updateControl?: (onrp.cloud.UpdateControl.$Properties|null);
 
                 /** DownlinkEnvelope payload */
-                payload?: ("deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl");
+                payload?: ("deviceCommand"|"flowAssignment"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"devicesRoster"|"deviceJoined"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl");
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -10699,23 +9681,20 @@ export namespace onrp {
               gatewayCode?: string|null;
               deviceCommand?: onrp.cloud.DeviceCommandFrame.$Shape|null;
               flowAssignment?: onrp.cloud.FlowAssignmentFrame.$Shape|null;
-              deviceOta?: onrp.cloud.DeviceOtaStart.$Shape|null;
               projectStateSet?: onrp.cloud.ProjectStateSetFrame.$Shape|null;
               participantSet?: onrp.cloud.ParticipantSetFrame.$Shape|null;
               teamSet?: onrp.cloud.TeamSetFrame.$Shape|null;
               leafAssignment?: onrp.cloud.LeafAssignmentFrame.$Shape|null;
               leafEventAck?: onrp.cloud.LeafEventAckFrame.$Shape|null;
-              gatewayOta?: onrp.cloud.GatewayOtaStart.$Shape|null;
               devicesRoster?: onrp.cloud.DevicesRoster.$Shape|null;
               deviceJoined?: onrp.cloud.DeviceJoined.$Shape|null;
-              meshOta?: onrp.cloud.MeshOtaStart.$Shape|null;
               networkConfig?: onrp.cloud.NetworkConfig.$Shape|null;
               joinCommand?: onrp.cloud.JoinCommand.$Shape|null;
               diagCommand?: onrp.diag.DiagCommand.$Shape|null;
               updateControl?: onrp.cloud.UpdateControl.$Shape|null;
               $unknowns?: Uint8Array[];
             } & (
-              ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "joinCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape; diagCommand?: null; updateControl?: null }|{ payload?: "diagCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand: onrp.diag.DiagCommand.$Shape; updateControl?: null }|{ payload?: "updateControl"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl: onrp.cloud.UpdateControl.$Shape })
+              ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "joinCommand"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape; diagCommand?: null; updateControl?: null }|{ payload?: "diagCommand"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand: onrp.diag.DiagCommand.$Shape; updateControl?: null }|{ payload?: "updateControl"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl: onrp.cloud.UpdateControl.$Shape })
             );
         }
 
@@ -12214,471 +11193,6 @@ export namespace onrp {
 
             /** Shape of a TeamSetFrame. */
             type $Shape = onrp.cloud.TeamSetFrame.$Properties;
-        }
-
-        /**
-         * Properties of a GatewayOtaStart.
-         * @deprecated Use onrp.cloud.GatewayOtaStart.$Properties instead.
-         */
-        interface IGatewayOtaStart extends onrp.cloud.GatewayOtaStart.$Properties {
-        }
-
-        /** Represents a GatewayOtaStart. */
-        class GatewayOtaStart {
-
-            /**
-             * Constructs a new GatewayOtaStart.
-             * @param [properties] Properties to set
-             */
-            constructor(properties?: onrp.cloud.GatewayOtaStart.$Properties);
-
-            /** Unknown fields preserved while decoding when enabled */
-            $unknowns?: Uint8Array[];
-
-            /** GatewayOtaStart firmware. */
-            firmware: string;
-
-            /** GatewayOtaStart url. */
-            url: string;
-
-            /** GatewayOtaStart sha256. */
-            sha256: string;
-
-            /** GatewayOtaStart sizeBytes. */
-            sizeBytes: (number|Long);
-
-            /** GatewayOtaStart signature. */
-            signature: Uint8Array;
-
-            /** GatewayOtaStart signingKeyId. */
-            signingKeyId: string;
-
-            /**
-             * Creates a new GatewayOtaStart instance using the specified properties.
-             * @param [properties] Properties to set
-             * @returns GatewayOtaStart instance
-             */
-            static create(properties: onrp.cloud.GatewayOtaStart.$Shape): onrp.cloud.GatewayOtaStart & onrp.cloud.GatewayOtaStart.$Shape;
-            static create(properties?: onrp.cloud.GatewayOtaStart.$Properties): onrp.cloud.GatewayOtaStart;
-
-            /**
-             * Encodes the specified GatewayOtaStart message. Does not implicitly {@link onrp.cloud.GatewayOtaStart.verify|verify} messages.
-             * @param message GatewayOtaStart message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encode(message: onrp.cloud.GatewayOtaStart.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Encodes the specified GatewayOtaStart message, length delimited. Does not implicitly {@link onrp.cloud.GatewayOtaStart.verify|verify} messages.
-             * @param message GatewayOtaStart message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encodeDelimited(message: onrp.cloud.GatewayOtaStart.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Decodes a GatewayOtaStart message from the specified reader or buffer.
-             * @param reader Reader or buffer to decode from
-             * @param [length] Message length if known beforehand
-             * @returns {onrp.cloud.GatewayOtaStart & onrp.cloud.GatewayOtaStart.$Shape} GatewayOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.GatewayOtaStart & onrp.cloud.GatewayOtaStart.$Shape;
-
-            /**
-             * Decodes a GatewayOtaStart message from the specified reader or buffer, length delimited.
-             * @param reader Reader or buffer to decode from
-             * @returns {onrp.cloud.GatewayOtaStart & onrp.cloud.GatewayOtaStart.$Shape} GatewayOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.GatewayOtaStart & onrp.cloud.GatewayOtaStart.$Shape;
-
-            /**
-             * Verifies a GatewayOtaStart message.
-             * @param message Plain object to verify
-             * @returns `null` if valid, otherwise the reason why it is not
-             */
-            static verify(message: { [k: string]: any }): (string|null);
-
-            /**
-             * Creates a GatewayOtaStart message from a plain object. Also converts values to their respective internal types.
-             * @param object Plain object
-             * @returns GatewayOtaStart
-             */
-            static fromObject(object: { [k: string]: any }): onrp.cloud.GatewayOtaStart;
-
-            /**
-             * Creates a plain object from a GatewayOtaStart message. Also converts values to other types if specified.
-             * @param message GatewayOtaStart
-             * @param [options] Conversion options
-             * @returns Plain object
-             */
-            static toObject(message: onrp.cloud.GatewayOtaStart, options?: $protobuf.IConversionOptions): { [k: string]: any };
-
-            /**
-             * Converts this GatewayOtaStart to JSON.
-             * @returns JSON object
-             */
-            toJSON(): { [k: string]: any };
-
-            /**
-             * Gets the type url for GatewayOtaStart
-             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns The type url
-             */
-            static getTypeUrl(prefix?: string): string;
-        }
-
-        namespace GatewayOtaStart {
-
-            /** Properties of a GatewayOtaStart. */
-            interface $Properties {
-
-                /** GatewayOtaStart firmware */
-                firmware?: (string|null);
-
-                /** GatewayOtaStart url */
-                url?: (string|null);
-
-                /** GatewayOtaStart sha256 */
-                sha256?: (string|null);
-
-                /** GatewayOtaStart sizeBytes */
-                sizeBytes?: (number|Long|null);
-
-                /** GatewayOtaStart signature */
-                signature?: (Uint8Array|null);
-
-                /** GatewayOtaStart signingKeyId */
-                signingKeyId?: (string|null);
-
-                /** Unknown fields preserved while decoding when enabled */
-                $unknowns?: Uint8Array[];
-            }
-
-            /** Shape of a GatewayOtaStart. */
-            type $Shape = onrp.cloud.GatewayOtaStart.$Properties;
-        }
-
-        /**
-         * Properties of a DeviceOtaStart.
-         * @deprecated Use onrp.cloud.DeviceOtaStart.$Properties instead.
-         */
-        interface IDeviceOtaStart extends onrp.cloud.DeviceOtaStart.$Properties {
-        }
-
-        /** Represents a DeviceOtaStart. */
-        class DeviceOtaStart {
-
-            /**
-             * Constructs a new DeviceOtaStart.
-             * @param [properties] Properties to set
-             */
-            constructor(properties?: onrp.cloud.DeviceOtaStart.$Properties);
-
-            /** Unknown fields preserved while decoding when enabled */
-            $unknowns?: Uint8Array[];
-
-            /** DeviceOtaStart targetEui64. */
-            targetEui64: Uint8Array;
-
-            /** DeviceOtaStart firmware. */
-            firmware: string;
-
-            /** DeviceOtaStart url. */
-            url: string;
-
-            /** DeviceOtaStart sha256. */
-            sha256: string;
-
-            /** DeviceOtaStart sizeBytes. */
-            sizeBytes: (number|Long);
-
-            /** DeviceOtaStart signature. */
-            signature: Uint8Array;
-
-            /** DeviceOtaStart signingKeyId. */
-            signingKeyId: string;
-
-            /**
-             * Creates a new DeviceOtaStart instance using the specified properties.
-             * @param [properties] Properties to set
-             * @returns DeviceOtaStart instance
-             */
-            static create(properties: onrp.cloud.DeviceOtaStart.$Shape): onrp.cloud.DeviceOtaStart & onrp.cloud.DeviceOtaStart.$Shape;
-            static create(properties?: onrp.cloud.DeviceOtaStart.$Properties): onrp.cloud.DeviceOtaStart;
-
-            /**
-             * Encodes the specified DeviceOtaStart message. Does not implicitly {@link onrp.cloud.DeviceOtaStart.verify|verify} messages.
-             * @param message DeviceOtaStart message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encode(message: onrp.cloud.DeviceOtaStart.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Encodes the specified DeviceOtaStart message, length delimited. Does not implicitly {@link onrp.cloud.DeviceOtaStart.verify|verify} messages.
-             * @param message DeviceOtaStart message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encodeDelimited(message: onrp.cloud.DeviceOtaStart.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Decodes a DeviceOtaStart message from the specified reader or buffer.
-             * @param reader Reader or buffer to decode from
-             * @param [length] Message length if known beforehand
-             * @returns {onrp.cloud.DeviceOtaStart & onrp.cloud.DeviceOtaStart.$Shape} DeviceOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.DeviceOtaStart & onrp.cloud.DeviceOtaStart.$Shape;
-
-            /**
-             * Decodes a DeviceOtaStart message from the specified reader or buffer, length delimited.
-             * @param reader Reader or buffer to decode from
-             * @returns {onrp.cloud.DeviceOtaStart & onrp.cloud.DeviceOtaStart.$Shape} DeviceOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.DeviceOtaStart & onrp.cloud.DeviceOtaStart.$Shape;
-
-            /**
-             * Verifies a DeviceOtaStart message.
-             * @param message Plain object to verify
-             * @returns `null` if valid, otherwise the reason why it is not
-             */
-            static verify(message: { [k: string]: any }): (string|null);
-
-            /**
-             * Creates a DeviceOtaStart message from a plain object. Also converts values to their respective internal types.
-             * @param object Plain object
-             * @returns DeviceOtaStart
-             */
-            static fromObject(object: { [k: string]: any }): onrp.cloud.DeviceOtaStart;
-
-            /**
-             * Creates a plain object from a DeviceOtaStart message. Also converts values to other types if specified.
-             * @param message DeviceOtaStart
-             * @param [options] Conversion options
-             * @returns Plain object
-             */
-            static toObject(message: onrp.cloud.DeviceOtaStart, options?: $protobuf.IConversionOptions): { [k: string]: any };
-
-            /**
-             * Converts this DeviceOtaStart to JSON.
-             * @returns JSON object
-             */
-            toJSON(): { [k: string]: any };
-
-            /**
-             * Gets the type url for DeviceOtaStart
-             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns The type url
-             */
-            static getTypeUrl(prefix?: string): string;
-        }
-
-        namespace DeviceOtaStart {
-
-            /** Properties of a DeviceOtaStart. */
-            interface $Properties {
-
-                /** DeviceOtaStart targetEui64 */
-                targetEui64?: (Uint8Array|null);
-
-                /** DeviceOtaStart firmware */
-                firmware?: (string|null);
-
-                /** DeviceOtaStart url */
-                url?: (string|null);
-
-                /** DeviceOtaStart sha256 */
-                sha256?: (string|null);
-
-                /** DeviceOtaStart sizeBytes */
-                sizeBytes?: (number|Long|null);
-
-                /** DeviceOtaStart signature */
-                signature?: (Uint8Array|null);
-
-                /** DeviceOtaStart signingKeyId */
-                signingKeyId?: (string|null);
-
-                /** Unknown fields preserved while decoding when enabled */
-                $unknowns?: Uint8Array[];
-            }
-
-            /** Shape of a DeviceOtaStart. */
-            type $Shape = onrp.cloud.DeviceOtaStart.$Properties;
-        }
-
-        /**
-         * Properties of a MeshOtaStart.
-         * @deprecated Use onrp.cloud.MeshOtaStart.$Properties instead.
-         */
-        interface IMeshOtaStart extends onrp.cloud.MeshOtaStart.$Properties {
-        }
-
-        /** Represents a MeshOtaStart. */
-        class MeshOtaStart {
-
-            /**
-             * Constructs a new MeshOtaStart.
-             * @param [properties] Properties to set
-             */
-            constructor(properties?: onrp.cloud.MeshOtaStart.$Properties);
-
-            /** Unknown fields preserved while decoding when enabled */
-            $unknowns?: Uint8Array[];
-
-            /** MeshOtaStart rolloutId. */
-            rolloutId: string;
-
-            /** MeshOtaStart hwModel. */
-            hwModel: number;
-
-            /** MeshOtaStart firmware. */
-            firmware: string;
-
-            /** MeshOtaStart url. */
-            url: string;
-
-            /** MeshOtaStart sha256. */
-            sha256: string;
-
-            /** MeshOtaStart sizeBytes. */
-            sizeBytes: (number|Long);
-
-            /** MeshOtaStart signature. */
-            signature: Uint8Array;
-
-            /** MeshOtaStart signingKeyId. */
-            signingKeyId: string;
-
-            /** MeshOtaStart generatedAt. */
-            generatedAt?: (google.protobuf.Timestamp.$Properties|null);
-
-            /**
-             * Creates a new MeshOtaStart instance using the specified properties.
-             * @param [properties] Properties to set
-             * @returns MeshOtaStart instance
-             */
-            static create(properties: onrp.cloud.MeshOtaStart.$Shape): onrp.cloud.MeshOtaStart & onrp.cloud.MeshOtaStart.$Shape;
-            static create(properties?: onrp.cloud.MeshOtaStart.$Properties): onrp.cloud.MeshOtaStart;
-
-            /**
-             * Encodes the specified MeshOtaStart message. Does not implicitly {@link onrp.cloud.MeshOtaStart.verify|verify} messages.
-             * @param message MeshOtaStart message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encode(message: onrp.cloud.MeshOtaStart.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Encodes the specified MeshOtaStart message, length delimited. Does not implicitly {@link onrp.cloud.MeshOtaStart.verify|verify} messages.
-             * @param message MeshOtaStart message or plain object to encode
-             * @param [writer] Writer to encode to
-             * @returns Writer
-             */
-            static encodeDelimited(message: onrp.cloud.MeshOtaStart.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
-
-            /**
-             * Decodes a MeshOtaStart message from the specified reader or buffer.
-             * @param reader Reader or buffer to decode from
-             * @param [length] Message length if known beforehand
-             * @returns {onrp.cloud.MeshOtaStart & onrp.cloud.MeshOtaStart.$Shape} MeshOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.cloud.MeshOtaStart & onrp.cloud.MeshOtaStart.$Shape;
-
-            /**
-             * Decodes a MeshOtaStart message from the specified reader or buffer, length delimited.
-             * @param reader Reader or buffer to decode from
-             * @returns {onrp.cloud.MeshOtaStart & onrp.cloud.MeshOtaStart.$Shape} MeshOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.cloud.MeshOtaStart & onrp.cloud.MeshOtaStart.$Shape;
-
-            /**
-             * Verifies a MeshOtaStart message.
-             * @param message Plain object to verify
-             * @returns `null` if valid, otherwise the reason why it is not
-             */
-            static verify(message: { [k: string]: any }): (string|null);
-
-            /**
-             * Creates a MeshOtaStart message from a plain object. Also converts values to their respective internal types.
-             * @param object Plain object
-             * @returns MeshOtaStart
-             */
-            static fromObject(object: { [k: string]: any }): onrp.cloud.MeshOtaStart;
-
-            /**
-             * Creates a plain object from a MeshOtaStart message. Also converts values to other types if specified.
-             * @param message MeshOtaStart
-             * @param [options] Conversion options
-             * @returns Plain object
-             */
-            static toObject(message: onrp.cloud.MeshOtaStart, options?: $protobuf.IConversionOptions): { [k: string]: any };
-
-            /**
-             * Converts this MeshOtaStart to JSON.
-             * @returns JSON object
-             */
-            toJSON(): { [k: string]: any };
-
-            /**
-             * Gets the type url for MeshOtaStart
-             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns The type url
-             */
-            static getTypeUrl(prefix?: string): string;
-        }
-
-        namespace MeshOtaStart {
-
-            /** Properties of a MeshOtaStart. */
-            interface $Properties {
-
-                /** MeshOtaStart rolloutId */
-                rolloutId?: (string|null);
-
-                /** MeshOtaStart hwModel */
-                hwModel?: (number|null);
-
-                /** MeshOtaStart firmware */
-                firmware?: (string|null);
-
-                /** MeshOtaStart url */
-                url?: (string|null);
-
-                /** MeshOtaStart sha256 */
-                sha256?: (string|null);
-
-                /** MeshOtaStart sizeBytes */
-                sizeBytes?: (number|Long|null);
-
-                /** MeshOtaStart signature */
-                signature?: (Uint8Array|null);
-
-                /** MeshOtaStart signingKeyId */
-                signingKeyId?: (string|null);
-
-                /** MeshOtaStart generatedAt */
-                generatedAt?: (google.protobuf.Timestamp.$Properties|null);
-
-                /** Unknown fields preserved while decoding when enabled */
-                $unknowns?: Uint8Array[];
-            }
-
-            /** Shape of a MeshOtaStart. */
-            type $Shape = onrp.cloud.MeshOtaStart.$Properties;
         }
 
         /**

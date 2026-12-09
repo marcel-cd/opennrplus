@@ -11,6 +11,7 @@
 
 #include "events.h"
 #include "led.h"
+#include "node_mac.h"
 
 LOG_MODULE_REGISTER(led, CONFIG_APP_LOG_LEVEL);
 
@@ -51,6 +52,9 @@ static void again(uint32_t ms)
 static void paint(struct k_work *w)
 {
 	ARG_UNUSED(w);
+	if (searching && node_mac_linked()) {
+		searching = false; /* its "up" was lost on the way: the link says so */
+	}
 	if (joining) {
 		phase = !phase;
 		rgb(0, 0, phase ? 255 : 0);

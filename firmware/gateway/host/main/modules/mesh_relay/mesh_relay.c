@@ -80,7 +80,6 @@ topic_axis_for_payload(uint32_t which_payload)
     case onrp_mesh_Envelope_onrp_node_info_tag:       /* plan 7.1a */
         return "status";
     case onrp_mesh_Envelope_onrp_flow_event_tag:
-    case onrp_mesh_Envelope_onrp_ota_result_tag:
     case onrp_mesh_Envelope_onrp_node_event_tag:      /* plan 5.4 */
         return "event";
     default:
@@ -244,6 +243,9 @@ on_mesh_app_frame(const uint8_t *buf, size_t len, void *user)
     case ONRP_CVG_EP_COJP_RELAY:
         /* A pledge two hops away or more, through its router (4.5d-2). */
         join_server_handle_relay(eui64, payload, plen);
+        break;
+    case ONRP_CVG_EP_UPDATE_REPORT:
+        mesh_update_report(eui_hex, payload, plen); /* plan 7.1c */
         break;
     case ONRP_CVG_EP_COJP_MGMT:
         /* Not served: management goes with the join server's OSCORE

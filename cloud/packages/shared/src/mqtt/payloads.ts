@@ -100,6 +100,37 @@ export const NodeInfoUplink = z.object({
 });
 export type NodeInfoUplink = z.infer<typeof NodeInfoUplink>;
 
+// A node's word on the software update (NodeUpdateReport, plan 7.1c): its
+// state in the update process the gateway's CDD names.
+// not_in: another model's file and no children to pass it on to.
+export const NodeUpdateState = z.enum([
+  'receiving',
+  'waiting',
+  'has_file',
+  'installing',
+  'failed',
+  'not_in',
+]);
+export type NodeUpdateState = z.infer<typeof NodeUpdateState>;
+export const NodeUpdateReason = z.enum([
+  'no_key',
+  'wrong_key',
+  'bad_image',
+  'no_room',
+  'flash_error',
+]);
+export type NodeUpdateReason = z.infer<typeof NodeUpdateReason>;
+export const NodeUpdateUplink = z.object({
+  ts: z.coerce.date(),
+  processId: z.number().int().min(0).max(255),
+  imageId: z.number().int().min(0).max(0xffff),
+  state: NodeUpdateState,
+  percent: z.number().int().min(0).max(100),
+  forThisNode: z.boolean(),
+  reason: NodeUpdateReason.optional(),
+});
+export type NodeUpdateUplink = z.infer<typeof NodeUpdateUplink>;
+
 // The gateway's join server (plan 3.4b) on `tb/<gw>/gw/join`: a node in
 // its registry, and one decision of its join log.
 export const JoinNodeUplink = z.object({

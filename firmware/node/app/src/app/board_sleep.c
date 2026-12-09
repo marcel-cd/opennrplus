@@ -11,6 +11,11 @@
  * the SPI pins directly — no SPI or GPIO driver, so nothing else gets
  * switched on — then keep chip select high and SCK / MOSI low. Pins come
  * from the devicetree; without the node this does nothing.
+ *
+ * A build that runs the flash's driver (the update's store, CONFIG_SPI_NOR
+ * with the node enabled in boards/nrf9151dk_nrf9151_ns.overlay) leaves it
+ * to the driver: device runtime PM keeps it in deep power-down between
+ * accesses, and these pins are the SPI driver's.
  */
 
 #include <zephyr/devicetree.h>
@@ -25,7 +30,12 @@
 
 #define FLASH_NODE DT_NODELABEL(gd25wb256)
 
-#if DT_NODE_EXISTS(FLASH_NODE)
+/* The flash is ours, not a driver's. */
+#define FLASH_BY_HAND                                                             \
+	(DT_NODE_EXISTS(FLASH_NODE) &&                                            \
+	 !(DT_NODE_HAS_STATUS_OKAY(FLASH_NODE) && IS_ENABLED(CONFIG_SPI_NOR)))
+
+#if FLASH_BY_HAND
 
 #define SPI_NODE      DT_BUS(FLASH_NODE)
 #define PINCTRL_STATE DT_PINCTRL_BY_NAME(SPI_NODE, default, 0)
@@ -95,11 +105,11 @@ static void flash_dpd(void)
 	 * the flash floats. */
 }
 
-#endif /* DT_NODE_EXISTS(FLASH_NODE) */
+#endif /* FLASH_BY_HAND */
 
 void board_sleep(void)
 {
-#if DT_NODE_EXISTS(FLASH_NODE)
+#if FLASH_BY_HAND
 	flash_dpd();
 #endif
 }

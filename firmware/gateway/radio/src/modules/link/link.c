@@ -47,6 +47,9 @@ void link_dispatch(const uint8_t *f, size_t len)
 	case TAG_TEST:
 		link_frames_on_test(f, len);
 		break;
+	case TAG_UPDATE:
+		link_update_on_frame(&f[1], len - 1);
+		break;
 	default:
 		link_counters.unknown++;
 		break;

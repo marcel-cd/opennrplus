@@ -14,6 +14,9 @@
  *    next parent within its lifetime (4.5c-2: a router that moves or
  *    loses its parent keeps what it queued; before, it was lost).
  *  - A PT's association: what waited goes now (onrp_net_on_mac_assoc()).
+ *  - The MAC stopped: its queue is gone without a word (a start begins
+ *    with an empty one) — what it had is taken back, as when flushed
+ *    (onrp_net_on_mac_stop()).
  */
 
 #include <onrp/mac/core.h>
@@ -107,5 +110,27 @@ void onrp_net_on_mac_assoc(struct onrp_net *n, struct onrp_mac *mac)
 	net_pump(n, mac); /* what waited for a parent */
 	if (mac == n->up) {
 		net_fwd_pump(n, net_now_us(mac));
+	}
+}
+
+void onrp_net_on_mac_stop(struct onrp_net *n, const struct onrp_mac *mac)
+{
+	if (n == NULL || mac == NULL) {
+		return;
+	}
+	/* 5.2.6, as when flushed: back to the transmission buffer, again
+	 * once the MAC runs, within its lifetime (5.2.7.2; net_pump()).
+	 * Left as it was, the SDU would wait for a report that never comes,
+	 * and every later one to that peer behind it, until no buffer is
+	 * free. */
+	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
+		if (n->tx[i].used && n->tx[i].mac == mac) {
+			n->tx[i].mac_handle = 0;
+		}
+	}
+	for (unsigned int i = 0; i < ONRP_NET_FWD_BUFS; i++) {
+		if (n->fwd[i].used && n->fwd[i].mac == mac) {
+			n->fwd[i].mac_handle = 0;
+		}
 	}
 }

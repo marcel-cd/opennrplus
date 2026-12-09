@@ -272,6 +272,8 @@ struct onrp_mac_ft_state {
 	bool t2_valid;
 	int32_t t2_last;
 	struct onrp_mac_ft_win win; /* its broadcast window (7.1b) */
+	struct onrp_mac_ft_xg xg;   /* the update's transfer region (7.1c) */
+	struct onrp_mac_ft_xtx xtx; /* ... and its DL TBs */
 };
 
 #include <onrp/mac/state_pt.h>

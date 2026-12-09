@@ -65,6 +65,14 @@ BUILDDIR     ?= build-$(BOARD)$(if $(MEAS),-$(MEAS))
 # build of the product the same one (`SIGN_KEY := <path>` in .makelocal).
 IMGTOOL  := $(NCS_DIR)/bootloader/mcuboot/scripts/imgtool.py
 SIGN_KEY ?= $(abspath ../keys/node-mcuboot.pem)
+
+# The update file of a build (doc/node/update.org, "The update file"): its
+# signed image compressed and encrypted with the product's update key
+# (AES-128, made once like SIGN_KEY, never in git; every node of the
+# product gets it once: `update key` in its shell), for the product's UUID
+# (the build's CONFIG_ONRP_NODE_UPDATE_VENDOR).
+OTA_TOOL := tools/ota/onrp_ota.py
+OTA_KEY  ?= $(abspath ../keys/node-update.key)
 # strip: `X := 123   # comment` in .makelocal keeps the spaces before '#'.
 JLINK_SERIAL := $(strip $(or $(JLINK_SERIAL),$(JLINK_SERIAL_$(BOARD))))
 
@@ -93,14 +101,15 @@ endef
 MFW_ZIP ?= $(firstword $(wildcard ../../mfw-nr+-phy_nrf91x1_*.zip) \
                        $(wildcard $(HOME)/Downloads/mfw-nr+-phy_nrf91x1_*.zip))
 
-.PHONY: help config build flash flash-all flash-app reset recover modem-flash monitor probes clean compile-commands
+.PHONY: help config build ota flash flash-all flash-app reset recover modem-flash monitor probes clean compile-commands
 
 help:
 	@echo "make config      [BOARD=dk|thingy] [MEAS=floor|idle] CONF=<name>  pristine configure + build"
 	@echo "                                    (CONF: the settings file firmware/conf/<name>.conf, or in .makelocal)"
 	@echo "                                    (MEAS: no UART; floor = nothing runs, idle = radio on, nothing scheduled)"
 	@echo "make build       [BOARD=dk|thingy]  incremental build"
-	@echo "make flash       [BOARD=dk|thingy]  flash the build (J-Link $(or $(JLINK_SERIAL),not set)); no recover needed"
+	@echo "make ota         [BOARD=dk|thingy]  the build's update file, build-<board>/zephyr.ota, for the cloud"
+	@echo "make flash     [BOARD=dk|thingy]  flash the build (J-Link $(or $(JLINK_SERIAL),not set)); no recover needed"
 	@echo "make flash-all                      every probe in .makelocal: JLINK_SERIAL_dk* with build-dk,"
 	@echo "                                    JLINK_SERIAL_thingy* with build-thingy, one after another"
 	@echo "make flash-app   [BOARD=dk|thingy]  only the application slot (fast; after one 'make flash')"
@@ -146,6 +155,17 @@ build:
 		$(MAKE) --no-print-directory config; else \
 		$(WEST) build --build-dir $(BUILDDIR) app && \
 		$(MAKE) --no-print-directory compile-commands; fi
+
+$(OTA_KEY):
+	$(PYTHON3) $(OTA_TOOL) keygen $@
+
+ota: $(OTA_KEY)
+	@test -f $(BUILDDIR)/app/zephyr/zephyr.signed.bin || \
+		(echo "No signed image: make build BOARD=$(BOARD) first."; exit 1)
+	@vendor=$$(sed -n 's/^CONFIG_ONRP_NODE_UPDATE_VENDOR="\(.*\)"/\1/p' $(BUILDDIR)/app/zephyr/.config); \
+	test -n "$$vendor" || (echo "The build has no CONFIG_ONRP_NODE_UPDATE_VENDOR."; exit 1); \
+	$(PYTHON3) $(OTA_TOOL) pack $(BUILDDIR)/app/zephyr/zephyr.signed.bin $(BUILDDIR)/zephyr.ota \
+		--key $(OTA_KEY) --vendor $$vendor
 
 # Sysbuild puts the app's compile_commands.json one level down.
 compile-commands:

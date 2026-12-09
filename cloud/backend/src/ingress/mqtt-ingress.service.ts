@@ -15,6 +15,7 @@ import {
   JoinLogUplink,
   JoinNodeUplink,
   NodeInfoUplink,
+  NodeUpdateUplink,
   type ParsedTopic,
   parseTopic,
 } from '@opennrplus/shared';
@@ -28,6 +29,7 @@ import { env } from '../config/env.js';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { DiagnosticsService } from '../diagnostics/diagnostics.service.js';
+import { NodeUpdateService } from '../firmware/node-update.service.js';
 import { AirtimeService } from '../gateways/airtime.service.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { GatewaysService } from '../gateways/gateways.service.js';
@@ -71,6 +73,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     @Inject(GatewayCheckService) private readonly gatewayCheck: GatewayCheckService,
     @Inject(JoinReportService) private readonly joinReport: JoinReportService,
     @Inject(NodeDataService) private readonly nodeData: NodeDataService,
+    @Inject(NodeUpdateService) private readonly nodeUpdate: NodeUpdateService,
   ) {
     this.nodes = new NodeLookup(db, diagnostics, this.log);
   }
@@ -96,6 +99,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
           'tb/+/gw/settings',
           'tb/+/dev/+/status',
           'tb/+/dev/+/event',
+          'tb/+/dev/+/update',
         ],
         (err) => {
           if (err) this.log.error(`subscribe failed: ${err.message}`);
@@ -258,6 +262,12 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
       }
       const device = await this.nodes.joined(parsed, topic, payload.length);
       if (device) await this.nodeData.onInfo(device.id, gatewayId, v.data);
+      return;
+    }
+    if (decoded.kind === 'dev/update' && parsed.eui64Hex) {
+      const v = NodeUpdateUplink.safeParse(decodedToRaw(decoded));
+      const device = v.success ? await this.nodes.joined(parsed, topic, payload.length) : null;
+      if (device && v.success) await this.nodeUpdate.onReport(device.id, v.data);
       return;
     }
     if ((decoded.kind === 'dev/sensor' || decoded.kind === 'dev/node-event') && parsed.eui64Hex) {

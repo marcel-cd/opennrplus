@@ -13,9 +13,12 @@
  *    the transfer, so the header travels): Length + the header's length
  *    octets.
  *  - Block Requests from offset to offset, ONRP_OTA_IN_FLIGHT open at a
- *    time (impl.), each again after OTA_REQ_MS without its block; a
- *    block is written where it is new (each octet once after the erase);
- *    one run beyond the received start is kept, others are asked again.
+ *    time (impl.: the parent always has the next ones, one block in each
+ *    of its transfer TBs), a block apart — the largest its parent sent;
+ *    one shorter leaves the rest, asked at once. No more than the store
+ *    takes now (its room). A block is written where it is new (each octet
+ *    once after the erase); one run beyond the received start is kept,
+ *    others are asked again.
  *  - All there (5.3: no gap from 0 to the end): Block Transfer Completed,
  *    then the image ID checked (ota_io.c).
  *  - The first block's headers: a node that does not route and finds
@@ -119,6 +122,10 @@ static int accept(struct onrp_ota *o, uint32_t off, const uint8_t *data, size_t 
 	if (end > o->file.total || len == 0) {
 		return 0; /* not of this file: asked again */
 	}
+	/* The store takes it now, or none of it: asked again (impl.). */
+	if (o->store.room != NULL && o->store.room(o->store.ctx) < (uint32_t)len) {
+		return -EBUSY;
+	}
 	if (off <= p->got && end > p->got) {
 		bool ahead = p->ahead_end > p->ahead && p->ahead < end;
 
@@ -148,6 +155,21 @@ static int accept(struct onrp_ota *o, uint32_t off, const uint8_t *data, size_t 
 	return err;
 }
 
+/* What the store takes now; blocks asked for count against it. */
+static bool room_for(const struct onrp_ota *o)
+{
+	const struct onrp_ota_pull *p = &o->pull;
+	uint32_t open = 1U;
+
+	if (o->store.room == NULL) {
+		return true;
+	}
+	for (unsigned int k = 0; k < ONRP_OTA_IN_FLIGHT; k++) {
+		open += p->req[k].used;
+	}
+	return o->store.room(o->store.ctx) >= open * p->bs;
+}
+
 void ota_pull_requests(struct onrp_ota *o)
 {
 	struct onrp_ota_pull *p = &o->pull;
@@ -162,8 +184,9 @@ void ota_pull_requests(struct onrp_ota *o)
 		while (moved) {
 			moved = false;
 			for (unsigned int k = 0; k < ONRP_OTA_IN_FLIGHT; k++) {
-				if (p->req[k].used && p->req[k].off == off) {
-					off += p->bs;
+				if (p->req[k].used && off >= p->req[k].off &&
+				    off < p->req[k].off + p->bs) {
+					off = p->req[k].off + p->bs; /* asked: the block after it */
 					moved = true;
 				}
 			}
@@ -172,7 +195,7 @@ void ota_pull_requests(struct onrp_ota *o)
 				moved = true;
 			}
 		}
-		if (off >= o->file.total) {
+		if (off >= o->file.total || !room_for(o)) {
 			return;
 		}
 
@@ -212,10 +235,11 @@ static void after(struct onrp_ota *o)
 		ota_pull_requests(o);
 		return;
 	}
-	/* 5.3: no gap from offset 0 to the end. */
-	const struct onrp_ota_msg m = {.id = ONRP_OTA_MSG_COMPLETED, .process = o->ctl.process};
-
-	(void)ota_send(o, p->parent, &m);
+	/* 5.3: no gap from offset 0 to the end — said again until the data
+	 * service takes it (a node that takes the file into use and restarts
+	 * leaves its parent waiting otherwise). */
+	p->owe_done = true;
+	ota_pull_completed(o);
 	memset(p->req, 0, sizeof(p->req));
 	p->st = PULL_CHECK;
 	ota_io_check(o);
@@ -224,6 +248,7 @@ static void after(struct onrp_ota *o)
 void ota_pull_first(struct onrp_ota *o, const struct onrp_ota_msg *m)
 {
 	struct onrp_ota_pull *p = &o->pull;
+	int err;
 	int hl = onrp_ota_file_hdr_len(m->data, m->data_len);
 	uint32_t total = m->length + (uint32_t)(hl > 0 ? hl : 0);
 
@@ -253,8 +278,11 @@ void ota_pull_first(struct onrp_ota *o, const struct onrp_ota_msg *m)
 	p->st = PULL_RUN;
 	p->bs = (uint16_t)m->data_len;
 	p->last_ms = o->now_ms;
+	p->start_ms = o->now_ms; /* its rate from here (resumed: from what it had) */
+	p->start_got = p->got;
 	ota_event(o, ONRP_OTA_EVT_STARTED, ONRP_OTA_WHY_NONE);
-	if (accept(o, 0, m->data, m->data_len) != 0) {
+	err = accept(o, 0, m->data, m->data_len);
+	if (err != 0 && err != -EBUSY) {
 		fail(o, ONRP_OTA_CAUSE_GENERAL);
 		ota_pull_abort(o, ONRP_OTA_WHY_STORE);
 		return;
@@ -276,7 +304,9 @@ void ota_pull_block(struct onrp_ota *o, const struct onrp_ota_msg *m)
 	if (m->data_len > p->bs) {
 		p->bs = (uint16_t)m->data_len;
 	}
-	if (accept(o, m->offset, m->data, m->data_len) != 0) {
+	int err = accept(o, m->offset, m->data, m->data_len);
+
+	if (err != 0 && err != -EBUSY) { /* -EBUSY: the store full now, asked again */
 		fail(o, ONRP_OTA_CAUSE_GENERAL);
 		ota_pull_abort(o, ONRP_OTA_WHY_STORE);
 		return;

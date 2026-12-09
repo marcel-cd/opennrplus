@@ -65,8 +65,9 @@ int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	bool ended_w = dp.has_alloc && mac_pt_win_end(mac, &dp.alloc); /* 7.1b */
 	bool ended = (dp.has_alloc && mac_pt_xfer_end(mac, &dp.alloc)) || ended_w; /* 7.1c */
 
-	if (dp.has_alloc && !ended) {
-		mac_pt_alloc_moved(mac, &dp.alloc, mac_pt_frame_of(mac, rx->stf_time), now); /* 4.5c */
+	/* 4.5c: a new slot — also in the end of the transfer slot (7.1c). */
+	if (dp.has_alloc && (!ended || !mac_pt_own_slot(mac, &dp.alloc))) {
+		mac_pt_alloc_moved(mac, &dp.alloc, mac_pt_frame_of(mac, rx->stf_time), now);
 	}
 	if (dp.has_win) {
 		mac_pt_win_take(mac, &dp.win, mac_pt_frame_of(mac, rx->stf_time), now); /* 7.1b */
@@ -136,6 +137,7 @@ void mac_pt_dl_rx(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 		d->fb_pending = true;
 		d->fb_process = h->process;
 		d->fb_ack = got != 0;
+		mac->pt.xfer.got += got == MAC_DL_OPENED && h->process != MAC_DL_PROCESS; /* 7.1c */
 	}
 	if (!mine) {
 		return;

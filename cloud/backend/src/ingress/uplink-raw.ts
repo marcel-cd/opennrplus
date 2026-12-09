@@ -37,6 +37,7 @@ export function decodedToRaw(decoded: DecodedUplink): Record<string, unknown> {
     decoded.kind === 'gw/join-log' ||
     decoded.kind === 'dev/sensor' ||
     decoded.kind === 'dev/info' ||
+    decoded.kind === 'dev/update' ||
     decoded.kind === 'dev/node-event'
   ) {
     return { ...decoded.data, ts: ts.toISOString() };

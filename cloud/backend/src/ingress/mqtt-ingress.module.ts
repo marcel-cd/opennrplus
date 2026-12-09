@@ -3,6 +3,7 @@
 
 import { Module } from '@nestjs/common';
 import { DiagnosticsModule } from '../diagnostics/diagnostics.module.js';
+import { FirmwareModule } from '../firmware/firmware.module.js';
 import { GatewaysModule } from '../gateways/gateways.module.js';
 import { NodesModule } from '../nodes/nodes.module.js';
 import { GatewayCheckService } from './gateway-check.service.js';
@@ -12,7 +13,7 @@ import { NodeDataService } from './node-data.service.js';
 
 @Module({
   // NodesModule: the gateways' join reports (JoinReportService).
-  imports: [GatewaysModule, MqttPublisherModule, NodesModule, DiagnosticsModule],
+  imports: [GatewaysModule, MqttPublisherModule, NodesModule, DiagnosticsModule, FirmwareModule],
   providers: [MqttIngressService, GatewayCheckService, NodeDataService],
   // MqttIngressService: a device release drops the node from its cache.
   exports: [MqttPublisherModule, MqttIngressService],

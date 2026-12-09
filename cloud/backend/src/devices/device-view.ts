@@ -21,6 +21,7 @@ export function toDevice(r: DeviceRow, admittedBy: string | null = null): Device
     firmwareBuild: r.firmwareBuild,
     hwModel: r.hwModel,
     lastSeenAt: r.lastSeenAt,
+    offlineSince: r.offlineSince,
     servedByGatewayId: r.servedByGatewayId ?? admittedBy,
     reportedAt: r.reportedAt,
     txPowerToParentDbm: r.txPowerToParentDbm,

@@ -158,6 +158,13 @@ bool mac_ft_resv_meets(const struct onrp_mac *mac, uint32_t phase, uint32_t peri
 	return false;
 }
 
+bool mac_ft_resv_span(const struct onrp_mac *mac, unsigned int i, uint64_t span)
+{
+	const struct onrp_mac_ft_resv *r = &mac->ft.resv[i];
+
+	return r->valid && ((part(r, -1) | part(r, 0) | part(r, 1)) & span) != 0U;
+}
+
 bool mac_ft_resv_clash(const struct onrp_mac *mac, const struct onrp_mac_alloc *a)
 {
 	uint64_t span = a->valid ? mac_alloc_span(&mac->ft.fm, a) : 0U;
@@ -259,7 +266,7 @@ struct onrp_mac_ft_resv mac_ft_resv_xfer(const struct onrp_mac *mac)
 	if (!x->on) {
 		return (struct onrp_mac_ft_resv){0};
 	}
-	return map(mac, (int32_t)x->ul - 1, (int32_t)(x->dl + x->len + mac->ft.fm.guard + 1U), 0U,
+	return map(mac, (int32_t)x->ul - 1, (int32_t)(x->dl + x->dlen + mac->ft.fm.guard + 1U), 0U,
 		   1U);
 }
 

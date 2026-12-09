@@ -23,11 +23,13 @@ extern "C" {
 #endif
 
 /* A MAC PDU as sent fills its transport block (TS 103 636-4 5.6,
- * 6.4.3.8; src/mac/core/tb.c): the buffers hold the whole block, as
- * large as the PHY delivers one (ONRP_PHY_RX_MAX_LEN, 256 by default:
- * a part of 5 subslots at MCS2 is 205 octets, plan 4.6), so the peer
- * receives it whole. */
-#define ONRP_MAC_TB_MAX     ((unsigned int)ONRP_PHY_RX_MAX_LEN)
+ * 6.4.3.8; src/mac/core/tb.c): the buffers hold the whole block of a
+ * link's part — 256 octets: a part of 5 subslots at MCS2 is 205, plan
+ * 4.6 — and no more than the PHY delivers (ONRP_PHY_RX_MAX_LEN), so the
+ * peer receives it whole. The update's longer TBs (7.1c) have buffers of
+ * their own (<onrp/mac/xfer.h>). */
+#define ONRP_MAC_TB_MAX                                                                           \
+	((unsigned int)(ONRP_PHY_RX_MAX_LEN < 256 ? ONRP_PHY_RX_MAX_LEN : 256))
 #define ONRP_MAC_UL_HIST    4U   /* PT: uplinks a T2 correction may name */
 
 /* HARQ RX per process (5.5.2): NDI and MAC SN of the TB accepted last. */
@@ -101,9 +103,11 @@ struct onrp_mac_child_data {
 	uint32_t next_occ;      /* next occurrence frame not handled yet */
 	uint32_t old_occ;       /* ... of the old slot while it moves (4.5c) */
 	uint32_t move_ref;      /* the frame the next answer goes in (its SFN, 4.5c) */
+	uint32_t move_first;    /* ... a move: the new slot's first occurrence it names */
 	bool ul_old;            /* the UL window open is the old slot's */
 	bool ul_x;              /* ... its transfer slot's (7.1c) */
 	uint32_t x_occ;         /* the transfer slot's next occurrence not handled yet */
+	uint32_t x_heard;       /* ... the frame it was heard there last */
 	uint8_t bad;            /* uplinks in a row that failed or came again (5.4.3) */
 	uint8_t mv_told;        /* answers that named the cell's next channel (F1) */
 	struct onrp_mac_la la;  /* the DL's MCS to this child (4.6) */
@@ -191,6 +195,7 @@ struct onrp_mac_pt_data {
 	bool rv_zero;           /* format 6 feedback: the next one with RV 0 (5.5.2) */
 	/* DL HARQ RX: feedback for the FT's process in our next UL */
 	bool fb_pending, fb_ack;
+	bool fb_sent;           /* ... it went in this occurrence's UL (again if unanswered) */
 	bool held;              /* its FT said "memory full": SDUs wait (4.5c, H1) */
 	bool mem_told, tb_mem;  /* our own memory as the FT last heard it, as the TB says (4.8) */
 	uint8_t fb_process;
@@ -203,6 +208,8 @@ struct onrp_mac_pt_data {
 	uint16_t ul_period_s;   /* UL_PERIOD: the FT's ULPeriod (binding, 6.4.3.18) */
 	uint32_t ka_frame;      /* KeepAlivePeriod expiry, in the FT's frames (drift-free) */
 	uint8_t missed;         /* responses missing in a row */
+	bool hello;             /* a keep-alive at its next occurrence: a new slot (4.5c) */
+	uint32_t moved_frame;   /* ... taken in this frame */
 	/* T2 */
 	struct onrp_mac_ul_hist hist[ONRP_MAC_UL_HIST];
 	uint8_t hist_ix;

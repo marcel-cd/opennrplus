@@ -88,6 +88,9 @@ static void route(struct onrp_node *n, bool on)
 		return;
 	}
 	err = on ? onrp_mac_start(n->ft) : onrp_mac_stop(n->ft);
+	if (!on) {
+		onrp_net_on_mac_stop(&n->net, n->ft); /* its queue went with it */
+	}
 	node_unlock(n);
 	if (err == 0 && h != NULL && h->role != NULL) {
 		h->role(u, on);

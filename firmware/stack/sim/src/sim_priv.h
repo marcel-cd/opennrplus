@@ -107,6 +107,8 @@ bool sim_carrier_ok(const struct sim_node *n, uint16_t c);
 
 /* Hand an event to the radio's callback (and the trace). */
 void sim_deliver(struct sim_node *n, const struct onrp_phy_evt *e);
+/* sim_stall.c: the event waits (or is dropped): its thread is held up. */
+bool sim_stall_hold(struct sim_node *n, const struct onrp_phy_evt *e);
 /* OP_DONE for `handle` from the event loop, at the current time. */
 void sim_op_report(struct sim_node *n, uint32_t handle, uint8_t result);
 /* End op with `result`: free the slot, then sim_op_report(). */

@@ -56,6 +56,12 @@ struct mac_dpdu_tx {
 	uint8_t subslots;      /* fill the part: TBS of this length at mcs */
 	uint8_t mcs;           /* the block's MCS (the link's, la.c) */
 	uint8_t key_pref;      /* 1 + the Key Index to seal with if held; 0: the sealing pair */
+	/* FT, the update's TBs (7.1c, ft_xtx.c): the SDU written in place by
+	 * fill (its length, 0 none: -ENODATA), at most fill_max octets, with
+	 * a 16-bit length. */
+	int (*fill)(void *ctx, uint8_t *dst, size_t cap);
+	void *fill_ctx;
+	size_t fill_max;
 };
 
 /* Build and seal into buf with the next (SN, HPC) of tx; *sn / *hpc
@@ -68,6 +74,10 @@ int mac_dpdu_build(const struct onrp_mac *mac, struct onrp_sec_tx_ctr *tx,
  * without T2. */
 int mac_dpdu_room(const struct onrp_mac *mac, uint8_t mcs, uint8_t hdr, bool t2,
 		  uint8_t subslots);
+/* ... for one SDU with a 16-bit length, not capped at ONRP_MAC_SDU_MAX
+ * (the update's TBs, 7.1c). */
+int mac_dpdu_room_long(const struct onrp_mac *mac, uint8_t mcs, uint8_t hdr, bool t2,
+		       uint8_t subslots);
 
 /* A received data PDU, opened. */
 struct mac_dpdu_rx {

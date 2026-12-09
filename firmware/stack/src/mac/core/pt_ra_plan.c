@@ -117,7 +117,7 @@ static bool slot_free(const struct onrp_mac *mac, uint64_t lo, uint64_t hi)
 		uint64_t at = mac_pt_frame_start(mac, d->occ_frame);
 		const struct onrp_mac_pt_xfer *x = &mac->pt.xfer;
 
-		if (hi > at + x->ul * S - gap && lo < at + (uint64_t)(x->dl + x->len) * S + gap) {
+		if (hi > at + x->ul * S - gap && lo < at + (uint64_t)(x->dl + x->dlen) * S + gap) {
 			return false;
 		}
 	}

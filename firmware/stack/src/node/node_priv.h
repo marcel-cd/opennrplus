@@ -45,5 +45,7 @@ bool node_svc_data(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_
 void node_svc_ind(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_mac_ind *ind);
 uint64_t node_svc_poll(struct onrp_node *n);
 void node_wake(struct onrp_node *n);
+/* Its FT's buffers and fill for the update's transfer TBs (7.1c). */
+void node_svc_xfer(struct onrp_node *n, struct onrp_mac *ft);
 
 #endif /* ONRP_NODE_PRIV_H_ */

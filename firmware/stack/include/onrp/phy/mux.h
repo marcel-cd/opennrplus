@@ -67,7 +67,7 @@ struct onrp_phy_mux_op {
 	bool used;
 	bool cancelling;      /* cancelled; its OP_DONE is on the way */
 	uint8_t user;
-	uint32_t handle;      /* the user's */
+	uint32_t handle;      /* the caller's */
 	uint32_t id;          /* the radio's */
 	uint64_t from, end;   /* when it holds the radio; end 0: unknown (start "now") */
 };

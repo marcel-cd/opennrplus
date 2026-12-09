@@ -20,6 +20,11 @@
  *  - Kept across restarts (CONFIG_ONRP_NODE_STORE): the MAC key pairs and
  *    the own cost in Zephyr's settings ("mac/keys", "mac/cost"), loaded at
  *    init, stored on every change. Never logged.
+ *  - The update (CONFIG_ONRP_NODE_UPDATE, a member): the file's store in
+ *    the external flash (the devicetree alias onrp-update-flash), the
+ *    file taken into use and the new image confirmed by the node itself,
+ *    the update key in the settings ("upd/key"), `update` on the shell
+ *    (doc/stack/update.org, "On a Zephyr node (as built)").
  * One node per device.
  */
 

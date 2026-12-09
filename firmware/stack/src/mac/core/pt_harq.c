@@ -56,6 +56,7 @@ bool mac_pt_ul_wanted(const struct onrp_mac *mac, uint32_t f)
 		queued |= d->q[i].used; /* not while its FT has no room (H1) */
 	}
 	return d->tb || queued || d->fb_pending || d->resync || d->release || ka_due(d, f) ||
+	       d->hello || /* a new slot: heard there at once (4.5c) */
 	       mac->pt.ask_pending || /* "route for me" to pass on (4.5b) */
 	       d->mem_told != mac->pt.mem_full; /* our memory, full or free again (4.8) */
 }
@@ -118,7 +119,7 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 		.peer = mac->pt.ft.long_id,
 		.release = d->release,
 		.rel_cause = d->rel_cause,
-		.keepalive = e == NULL && !d->release && ka_due(d, f),
+		.keepalive = e == NULL && !d->release && (ka_due(d, f) || d->hello),
 		.mem_full = mac->pt.mem_full && !d->release, /* H1, to the parent (4.8) */
 		.ask = ask ? &mac->pt.ask : NULL,
 		.sdu = e != NULL ? e->sdu : NULL,
@@ -143,6 +144,7 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 	d->tb_resync = resync;
 	d->tb_mem = in.mem_full;
 	d->tb_ka = in.keepalive;
+	d->hello = false;
 	d->tb_rel = d->release;
 	d->ndi ^= 1U; /* a new TB on the process (5.5.1) */
 	d->rv_ix = 0;

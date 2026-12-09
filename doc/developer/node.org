@@ -375,7 +375,31 @@ Your node's application is updated over the mesh as an MCUboot image
 The node brings your firmware's update file to every device the way TS 103
 874-4 says: hop by hop, each parent serving its own children, controlled by
 the network's configuration data (CDD, TS 103 636-5 Annex C) — the node does
-all of that. Your app gives it three things and does one:
+all of that.
+
+On Zephyr a member also takes it into use by itself with
+=CONFIG_ONRP_NODE_UPDATE= (it needs joining and MCUboot): it keeps the file
+in your board's external flash, decrypts and unpacks it into the
+bootloader's second slot, restarts, and the new image confirms itself once
+its link is up — else the bootloader goes back to the old one. Your app
+gives the board's facts:
+
+- The flash :: the devicetree alias =onrp-update-flash= in your board's
+  overlay, and where the file's store lies in it:
+  =CONFIG_ONRP_NODE_UPDATE_STORE_OFFSET= (and =_SIZE=, 1 MB) — a range
+  nothing else uses.
+- Your product :: =CONFIG_ONRP_NODE_UPDATE_VENDOR=, your product's UUID,
+  the one you pack the file for; =hw_model= in the configuration.
+- The key :: one AES-128 key per product, given to each board once by
+  cable: =update key <32 hex digits>= on the shell, shown back only as its
+  key check value.
+
+Your =update= hook still hears the way, and a failure to take it into use
+(no key, another key, a file that does not check); =take_update= is only
+told. =update= on the shell shows where it stands.
+
+Without it — another platform, a store of your own — your app gives it
+three things and does one:
 
 - Who the device is :: =vendor= in the configuration, your product's UUID
   (16 octets), and =hw_model=. A file of another vendor or model is never
@@ -385,16 +409,20 @@ all of that. Your app gives it three things and does one:
   application image). A =read= may finish later: return =-EINPROGRESS= and
   call =onrp_node_update_read_done(n, len)= when the octets are there (a
   gateway's radio fetches them from its host so). =write= and =erase= run in
-  the node's context: buffer slow writes, erase lazily. Give it in the
-  configuration (=update_store=) or with =onrp_node_update_store()=.
+  the node's context, a block in every frame: nothing there may wait for the
+  flash — buffer the writes (say how much you take now with =room=; a write
+  you cannot take returns =-EBUSY=, the block comes again) and erase ahead
+  elsewhere. Give it in the configuration (=update_store=) or with
+  =onrp_node_update_store()=.
 - After a restart :: if the store holds a whole file from before, say so with
   =onrp_node_update_hold(n, length)=: the node checks it and passes it on
   without fetching it again.
 - Taking it into use :: =take_update= is called once when the network says
   so and the file is your device's and checked; it hands you the file's
   length. Decrypt and unpack it into the bootloader's second slot and
-  restart. =update= reports the way there — started, every 10 %, complete,
-  failed (why), skipped (not your device's) — for your backend.
+  restart. =update= reports the way there — asked (it waits for its turn),
+  started, every 10 %, complete, failed (why), skipped (not your device's)
+  — for your backend.
 
 The gateway's side (its radio as the sink): =onrp_node_update_hold()= once
 the host has the file, then =onrp_node_update_control()= with the process,
@@ -491,9 +519,10 @@ What the hooks get:
 - =struct onrp_node_pledge= :: =eui64=, =key_fingerprint= — for a sink whose
   app decides admissions itself.
 - =struct onrp_ota_evt= :: =type= (started, progress, complete, failed,
-  skipped, take), =why= (failed: aborted by the parent, length, check,
-  store, the parent busy — it comes back later), =process=, =image=,
-  =percent=, =mine= (vendor and model are the device's), =offset=, =total=.
+  skipped, take, asked), =why= (failed: aborted by the parent, length, check,
+  store, the parent busy (it comes back later), taking it into use failed),
+  =process=, =image=, =percent=, =mine= (vendor and model are the
+  device's), =offset=, =total=.
 
 *** Functions
 - =onrp_node_init(n, cfg)= :: sets the node up (the radio too); nothing on air
@@ -639,6 +668,12 @@ argument.
 - =CONFIG_ONRP_NODE_JOIN= :: joining and the device's key pair (needs the join
   library, =CONFIG_ONRP_JOIN=, and =CONFIG_ONRP_NODE_STORE=); its thread's
   stack =CONFIG_ONRP_NODE_JOIN_STACK_SIZE= (8192)
+
+- =CONFIG_ONRP_NODE_UPDATE= :: a member takes the update into use by itself
+  (needs joining and MCUboot): =_VENDOR= (your product's UUID), =_STORE_OFFSET=
+  and =_STORE_SIZE= (the file's store on the flash of the alias
+  =onrp-update-flash=), =_CONFIRM_S= (a new image not confirmed after this
+  long goes back, 600 s)
 
 - Coming :: =CONFIG_ONRP_NODE_SHELL= (the =onrp= shell commands: status,
   settings, keys as check values, join) and the stack's counters for your

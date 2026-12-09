@@ -11,5 +11,7 @@ export * from './gateways.js';
 export * from './join-log.js';
 export * from './network.js';
 export * from './node-registry.js';
+export * from './node-updates.js';
 export * from './revoked-certificates.js';
 export * from './sensor-readings.js';
+export * from './update-control.js';

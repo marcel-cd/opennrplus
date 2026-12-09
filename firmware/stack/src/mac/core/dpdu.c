@@ -50,6 +50,18 @@ int mac_dpdu_room(const struct onrp_mac *mac, uint8_t mcs, uint8_t hdr, bool t2,
 	return ONRP_CLAMP(n, 0, (int)ONRP_MAC_SDU_MAX);
 }
 
+int mac_dpdu_room_long(const struct onrp_mac *mac, uint8_t mcs, uint8_t hdr, bool t2,
+		       uint8_t subslots)
+{
+	int n = onrp_phy_tbs_bytes(mcs, subslots);
+	bool sec = mac_sec_on(mac);
+	bool uni = sec && hdr != MAC_DH_DATA;
+
+	n -= uni ? (int)(ONRP_MAC_HDR_LEN_UNICAST + SEC_IE_LEN) : (int)ONRP_MAC_HDR_LEN_DATA;
+	n -= (t2 ? (int)T2_IE_LEN : 0) + (int)SDU_HDR + 1 + (sec ? (int)ONRP_SEC_MIC_LEN : 0);
+	return n > 0 ? n : 0;
+}
+
 static int content(struct onrp_mac_pdu_builder *b, const struct mac_dpdu_tx *in, bool uni,
 		   uint32_t hpc, uint8_t kidx)
 {
@@ -115,6 +127,13 @@ static int content(struct onrp_mac_pdu_builder *b, const struct mac_dpdu_tx *in,
 	}
 	if (err == 0 && in->sdu_len != 0) {
 		err = onrp_mac_pdu_add_sdu(b, ONRP_MAC_IE_UP_FLOW1, in->sdu, in->sdu_len);
+	}
+	if (err == 0 && in->fill != NULL) {
+		size_t cap;
+		uint8_t *dst = onrp_mac_pdu_sdu_room(b, &cap);
+		int n = dst != NULL ? in->fill(in->fill_ctx, dst, ONRP_MIN(cap, in->fill_max)) : 0;
+
+		err = n > 0 ? onrp_mac_pdu_sdu_commit(b, ONRP_MAC_IE_UP_FLOW1, (size_t)n) : -ENODATA;
 	}
 	return err;
 }

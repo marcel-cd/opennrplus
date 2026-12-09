@@ -9,7 +9,8 @@ The OpenNR+ cloud: adding gateways (`../doc/cloud/gateways.org`), the
 network's policy and record (node registry, approvals, the roster to the
 gateways; the join itself runs at the gateways' join servers,
 `../doc/cloud/cojp.org`) and the operator UI. One operator account, one network, no tenants, no master
-view, no product modules, no OTA, no HSM. Plan and scope:
+view, no product modules, no HSM. Node updates (plan 7.1): update files and
+the network's update control (`backend/src/firmware/`, the Updates page). Plan and scope:
 `../doc/plans/01_gateway/detail.org`, section 3.
 
 **The wire is the `_001` generation the gateway host speaks**: MQTT

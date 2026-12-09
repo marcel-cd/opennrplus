@@ -34,8 +34,8 @@
  *   30–39  : Node provisioning ceremony (discovery → claim → bond)
  *   40–49  : Node events (button, NFC) — future
  *   50–59  : Screen / flow downlink — future
- *   60–69  : OTA control envelopes (data chunks travel out-of-band as
- *            TinyFrame TYPE 0x12 raw-byte streams — see tsch_chunk.h)
+ *   60–69  : reserved (the old update messages; the node update is
+ *            TS 103 874-4 on its own endpoints since plan 01 7.1c)
  *   70+    : reserved for future categories (append-only)
  *
  * Transport: tsch_frame.h frame type 10 (TYPE_PROTO_ENVELOPE), unicast
@@ -136,29 +136,14 @@ message Envelope {
     // Cloud → node: diagnostics on for a time (plan 01, 6.2); through
     // the gateway as a DeviceCommandFrame.
     onrp.diag.DiagCommand        onrp_diag_cmd                  = 53;
-
-    // ── 60–69: OTA control envelopes ────────────────────────────────
-    // Legacy (dev/<deviceCode>/ota) sequence — cloud → gateway → node:
-    //   - cloud sends OnrpOtaStart      (single TF envelope, type 0x10)
-    //   - cloud streams firmware bytes   (chunked raw, TF type 0x12)
-    //   - the node replies with OnrpOtaResult after applying / failing
-    //
-    // Mesh OTA (gateway-orchestrated): the gateway sends a single
-    // OnrpMeshOtaNotify (the metadata the leaf needs to verify), then
-    // serves the image as custom in-mesh BLOCK frames; the leaf still
-    // replies with OnrpOtaResult. See gateway-efr's
-    // docs/leaf-mesh-ota-contract.md.
-    OnrpOtaStart           onrp_ota_start           = 60;
-    OnrpMeshOtaNotify      onrp_mesh_ota_notify     = 61;
-    OnrpOtaResult          onrp_ota_result          = 62;
-    OnrpMeshOtaNotifyAck   onrp_mesh_ota_notify_ack = 63;
-    OnrpMeshOtaCommit      onrp_mesh_ota_commit     = 64;
   }
 
-  // Removed variants: OnrpScreenButton (41), OnrpScreenStateUpdate (50).
+  // Removed variants: OnrpScreenButton (41), OnrpScreenStateUpdate (50),
+  // the old update messages (60-64: the update is TS 103 874-4 since
+  // plan 01 7.1c, doc/node/update.org).
   // 1000: padding in test messages (a field no reader knows and every
   // reader skips: a long message through every layer, plan 4.8).
-  reserved 41, 50, 1000;
+  reserved 41, 50, 60 to 64, 1000;
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -336,165 +321,6 @@ message OnrpStatusReport {
 // ════════════════════════════════════════════════════════════════════
 // 60–69 · OTA control envelopes
 // ════════════════════════════════════════════════════════════════════
-
-// Cloud → node (via gateway). Announces an upcoming firmware image
-// stream. The node verifies cloud_signature against its embedded
-// cloud root key before opening a flash slot for the chunks. After
-// the chunks complete, the node SHA-256s the assembled image and
-// re-checks against `sha256` here, then verifies cloud_signature
-// over the assembled image (signature applies to fields 1-4 + the
-// post-stream firmware bytes, exact canonical form documented with
-// the OTA orchestration plan).
-message OnrpOtaStart {
-  // Sender-monotonic; matches the message_id used in the subsequent
-  // OnrpOtaChunk stream so the node knows which control envelope
-  // owns which chunks.
-  uint32 message_id  = 1;
-
-  // Total firmware image size in bytes.
-  uint32 total_bytes = 2;
-
-  // SHA-256 of the assembled firmware image. 32 raw bytes.
-  bytes  sha256      = 3;
-
-  // Semver of the firmware version; sanity-check vs running version
-  // before flashing.
-  string fw_version  = 4;
-
-  // ECDSA-P256 signature by the cloud root key (raw r||s, 64 bytes).
-  bytes  cloud_signature = 100;
-}
-
-// Node → cloud (via gateway). Reports the outcome of an OTA stream
-// after the last chunk has been processed. `status == OK` means the
-// flash slot was written + verified and a reboot is imminent (or
-// already triggered, depending on mcuboot config).
-message OnrpOtaResult {
-  uint32 message_id = 1;
-
-  enum Status {
-    STATUS_OK              = 0;  // running new fw after OnrpMeshOtaCommit
-    STATUS_HASH_MISMATCH   = 1;  // assembled image's SHA-256 ≠ start.sha256
-    STATUS_SIGNATURE_BAD   = 2;  // cloud signature didn't verify
-    STATUS_FLASH_WRITE_ERR = 3;  // flash_area_write returned an error
-    STATUS_SIZE_MISMATCH   = 4;  // received bytes ≠ start.total_bytes
-    STATUS_TIMEOUT         = 5;  // chunk stream stalled mid-flight, or
-                                 // OnrpMeshOtaCommit never arrived
-                                 // within the leaf's stage-timeout
-                                 // watchdog (5 min); leaf reverts.
-    STATUS_STAGED          = 6;  // mesh-OTA two-phase: image verified
-                                 // + in MCUboot pending slot, awaiting
-                                 // OnrpMeshOtaCommit. The leaf MUST
-                                 // NOT install/reboot autonomously in
-                                 // this state.
-  }
-  Status status        = 2;
-
-  // Free-form diagnostic message (≤ 47 chars + NUL on the wire).
-  // Empty for STATUS_OK; populated for failures.
-  string error_message = 3;
-}
-
-// Gateway → node. One-shot notify that opens a gateway-orchestrated
-// mesh-OTA rollout. It carries the metadata the leaf needs to verify
-// the image locally — the firmware bytes themselves do NOT ride this
-// message, they arrive as custom in-mesh BLOCK frames (magic 0x4F,
-// see mesh_ota_mesh_wire.h). For SELECTED rollouts the leaf reacts by
-// issuing unicast REQUEST frames; for ALL rollouts the gateway also
-// multicasts this notify to the hw_model group ahead of the bulk
-// burst. Canonical spec: gateway-efr/docs/leaf-mesh-ota-contract.md.
-message OnrpMeshOtaNotify {
-  // First 8 bytes of `sha256`, raw — matches the image_id in BLOCK /
-  // REQUEST frames so the leaf can correlate the byte stream.
-  bytes  image_id       = 1;
-
-  // SHA-256 of the full firmware image. 32 raw bytes.
-  bytes  sha256         = 2;
-
-  // Total image size in bytes (bounds the block bitmap; ≤ 448 KB).
-  uint32 total_bytes    = 3;
-
-  // Semver of the firmware version.
-  string firmware       = 4;
-
-  // ECDSA-P256 signature (raw r||s, 64 bytes) over the canonical
-  // input `${sha256_hex}|${total_bytes}|${firmware}`.
-  bytes  signature      = 6;
-
-  // KID selecting the OTA-signing public key in the leaf's embedded
-  // trust store.
-  string signing_key_id = 7;
-}
-
-// Node → gateway. Acknowledges receipt of a OnrpMeshOtaNotify after
-// the leaf has subscribed to its hw_model multicast group AND
-// activated the dense bulk slotframe via
-// `orchestra_mesh_ota_bulk_activate()`. The gateway holds back the
-// first BLOCK push until every INVITED leaf has acked (or a per-rollout
-// timeout fires) — see the per-leaf state machine in
-// gateway-efr/efr-br/src/modules/mesh_ota/mesh_ota.c.
-//
-// Without this ack the gateway falls back to a fixed lead-in timeout
-// (~5 s, CONFIG_CONTIKI_TSCH_MESH_OTA_GATE_TIMEOUT_MS), so leaves
-// that haven't yet shipped the emit path still get OTAs at the cost
-// of a couple of extra seconds per rollout. New leaves SHOULD emit
-// the ack; older leaves SHOULD NOT trigger compatibility breaks.
-//
-// Emit order on the leaf side (load-bearing):
-//   1. tsch_subscribe_group(hw_model)        // group key IS the uint8 code
-//   2. orchestra_mesh_ota_bulk_activate(CONFIG_CONTIKI_TSCH_MESH_OTA_BULK_PERIOD)
-//   3. tsch_send_root({OnrpMeshOtaNotifyAck{image_id, hop, hw_model_group}})
-// Canonical spec: gateway-efr/docs/leaf-mesh-ota-v2-brief.md.
-message OnrpMeshOtaNotifyAck {
-  // First 8 bytes of sha256 — matches the notify's image_id. The
-  // gateway uses this to correlate the ack with the right slot when
-  // it has multiple OTAs in flight to different hw_models.
-  bytes  image_id        = 1;
-
-  // RPL rank-derived hop count from this leaf to the DAG root.
-  // 0 = root (shouldn't happen on an ack; flag and drop on the
-  // gateway side if seen). 1 = direct neighbour. The gateway uses
-  // the max observed hop to size the bulk-window pipeline fill /
-  // drain expectations.
-  uint32 hop             = 2;
-
-  // The leaf's hw_model uint8 code (0..255) — this IS the multicast
-  // group key on the mesh side. No FNV-1a hash anymore: the code
-  // itself is the group id. Sanity check that the leaf computed the
-  // same group the gateway is multicasting BLOCKs to. Mismatch
-  // indicates a hw_model desync between the leaf-side constant and
-  // the gateway-side device_roster. Carried in a uint32 for proto
-  // backward compatibility; valid range is 1..255.
-  uint32 hw_model_group  = 3;
-}
-
-// Gateway → node. Two-phase mesh-OTA commit trigger. Sent as a
-// unicast envelope to each leaf that has reported OnrpOtaResult with
-// STATUS_STAGED for this image_id, after the gateway has confirmed
-// every engaged leaf in the cohort has staged successfully.
-//
-// On receipt the leaf:
-//   1. Verifies image_id matches the staged image (otherwise drops).
-//   2. Calls boot_request_upgrade() — MCUboot will swap on next boot.
-//   3. Reboots.
-//   4. On rejoin: boot_set_confirmed() + OnrpOtaResult{STATUS_OK}.
-//
-// Cohort coordination — leaves do NOT install/reboot autonomously
-// after local verify; they hold in MCUboot's pending slot and wait
-// for this frame. Without coordinated reboot a leaf would tear down
-// the dense slotframe / RPL relay path that its siblings still depend
-// on for in-flight BLOCKs and repair REQUESTs.
-//
-// Stage-timeout: if a leaf doesn't see this commit within ~5 min of
-// emitting STATUS_STAGED, it drops the staged image (do NOT call
-// boot_request_upgrade), reverts to the running firmware, and emits
-// OnrpOtaResult{STATUS_TIMEOUT}.
-message OnrpMeshOtaCommit {
-  // First 8 bytes of sha256 — matches the notify's / staged result's
-  // image_id. Mismatched commits (e.g. stale resend of an older OTA)
-  // MUST be ignored by the leaf.
-  bytes  image_id = 1;
-}
 
 // ════════════════════════════════════════════════════════════════════
 // 40–49 · Node events (button / NFC / flow)

@@ -139,6 +139,7 @@ idf_component_register(
         "modules/net_config/net_config_join.c"
         "modules/net_config/net_config_keys.c"
         "modules/mesh_relay/mesh_relay.c"
+        "modules/mesh_relay/mesh_update.c"
         "modules/mesh_relay/mesh_down.c"
         "modules/device_roster/device_roster.c"
         "modules/device_roster/device_roster_decode.c"

@@ -108,6 +108,7 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
       topics.network(gatewayCode),
       topics.devicesRoster(gatewayCode),
       topics.gatewaySettings(gatewayCode),
+      topics.updateControl(gatewayCode),
     ]) {
       if (!this.client) {
         this.log.error(`clearing ${topic} dropped: client not connected`);
@@ -173,6 +174,35 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
     this.publishProto(topics.deviceCommand(gatewayCode, eui64Hex), {
       deviceCommand: { targetEui64: hexToBytes(eui64Hex), meshEnvelope, qos },
     });
+  }
+
+  /**
+   * A node update file to a gateway (plan 7.1c): the file as it is (TS 103
+   * 874-4 4.2 — its header says its length and image ID), not retained; the
+   * gateway writes it to flash piece by piece.
+   */
+  publishUpdateFile(gatewayCode: string, file: Buffer): void {
+    if (!this.client) {
+      this.log.error(`update file to ${gatewayCode} dropped: client not connected`);
+      return;
+    }
+    this.client.publish(
+      topics.updateFile(gatewayCode),
+      file,
+      { qos: 1, properties: { contentType: 'application/octet-stream' } },
+      (err) => {
+        if (err) this.log.error(`update file to ${gatewayCode} failed: ${err.message}`);
+      },
+    );
+  }
+
+  /** The update's control (OTA Control Element) for a gateway's CDD, retained. */
+  publishUpdateControl(gatewayCode: string, control: onrp.cloud.IUpdateControl): void {
+    this.publishProto(
+      topics.updateControl(gatewayCode),
+      { updateControl: control },
+      { retain: true },
+    );
   }
 
   /** Encode and publish a `DownlinkEnvelope`; stamps `ts` and the content-type. */

@@ -121,6 +121,18 @@ void mac_ft_xfer_child(struct onrp_mac *mac, struct onrp_mac_child *c);
 /* ft_occ.c: the transfer slots' occurrences of frame f; the earliest. */
 void mac_ft_xfer_due(struct onrp_mac *mac, uint64_t now, uint32_t f);
 uint32_t mac_ft_xfer_next(const struct onrp_mac *mac);
+/* ft_xtx.c: the transfer's DL TBs (processes 1, 2). None for anyone; c's
+ * go; after c's uplink in frame f: its feedback (proc 1..2, 0xFF none),
+ * the TB the responder handed out; the next one published; the responder
+ * (interrupt) hands it out instead of the link's answer; an OP_DONE. */
+void mac_ft_xtx_reset(struct onrp_mac *mac);
+void mac_ft_xtx_end(struct onrp_mac *mac, struct onrp_mac_child *c);
+void mac_ft_xtx_feedback(struct onrp_mac *mac, struct onrp_mac_child *c, uint8_t proc, bool ack,
+			 uint32_t f);
+void mac_ft_xtx_taken(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f);
+void mac_ft_xtx_prepare(struct onrp_mac *mac, struct onrp_mac_child *c);
+bool mac_ft_xtx_respond(struct onrp_mac *mac, int ix, struct onrp_phy_tx *resp);
+void mac_ft_xtx_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
 
 /* PT: a Resource Allocation IE with Add 1, DL + UL, every frame: its
  * transfer slot (from frame f's SFN on); one with Add 0: its end (true);
@@ -136,8 +148,9 @@ void mac_pt_xfer_ran(struct onrp_mac *mac, bool sent, bool answered);
 /* pt_win.c: r restates the slot the PT has (an end of what was added). */
 bool mac_pt_own_slot(const struct onrp_mac *mac, const struct onrp_mac_res_alloc *r);
 /* pt_data.c: the parts of the planned occurrence (its slot's or the
- * transfer slot's). */
-void mac_pt_occ_parts(const struct onrp_mac *mac, uint8_t *ul, uint8_t *dl, uint8_t *len);
+ * transfer slot's): first subslots, the UL part's and the DL part's length. */
+void mac_pt_occ_parts(const struct onrp_mac *mac, uint8_t *ul, uint8_t *dl, uint8_t *ulen,
+		      uint8_t *dlen);
 
 /* ---- ft_claim.c, ft_resv.c (a router's cell, T3) --------------------------------- */
 

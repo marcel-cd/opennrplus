@@ -213,19 +213,25 @@ void mac_ft_dl_feedback(struct onrp_mac *mac, struct onrp_mac_child *c, bool has
 		finish(mac, c, true);
 		return;
 	}
-	if (!has && c->d.dl_skip) {
+	if (mac->ft.dlq[c->d.dl_ix].ctl) {
+		mac->stats.data.nacked++;
+		c->d.dl_skip = false;
+		finish(mac, c, false); /* the window's IE: sealed anew for the next try */
+		return;
+	}
+	if (!has && c->d.dl_skip && c->d.dl_free < mac->cfg.harq.max_retx + 1U) {
 		/* The transfer slot's occurrence the FT skipped may have held the
-		 * feedback (7.1c): the TB again, not counted as a failure. */
+		 * feedback (7.1c): the TB again, not counted as a failure — as
+		 * many times as a TB may go again at all, then they count (a TB
+		 * never given up holds every later one to the child, and the
+		 * data service's buffers with them). */
 		c->d.dl_skip = false;
 		c->d.dl_free++;
 		c->d.dl_state = MAC_DL_READY;
 		return;
 	}
+	c->d.dl_skip = false;
 	mac->stats.data.nacked++;
-	if (mac->ft.dlq[c->d.dl_ix].ctl) {
-		finish(mac, c, false); /* the window's IE: sealed anew for the next try */
-		return;
-	}
 	if (c->d.dl_tx > mac->cfg.harq.max_retx + c->d.dl_free) {
 		mac->stats.data.failed++;
 		mac_log(mac, ONRP_MAC_LOG_WRN, "DL to 0x%08x: lost after %u transmissions",

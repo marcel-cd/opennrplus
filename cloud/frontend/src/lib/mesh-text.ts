@@ -11,9 +11,9 @@ import { marginOf, parentName } from './uplink.js';
 /** What Network › Mesh writes on a card, a link and a cell. */
 
 export const LIVENESS_TEXT: Record<Liveness, string> = {
-  reporting: 'Reporting',
+  online: 'Online',
   waiting: 'No report yet',
-  silent: 'Silent',
+  offline: 'Offline',
 };
 
 const MARGIN_TEXT = {

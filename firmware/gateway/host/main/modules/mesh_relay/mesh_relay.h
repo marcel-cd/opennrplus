@@ -21,6 +21,7 @@
 
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "esp_err.h"
@@ -31,6 +32,10 @@
 #define MESH_MSG_MAX ((size_t)CONFIG_ONRP_NET_SDU_MAX)
 
 esp_err_t mesh_relay_init(void);
+
+/* mesh_update.c: a node's update report (endpoint 0x1C73, plan 7.1c) to
+ * tb/<gw>/dev/<eui64>/update. */
+void mesh_update_report(const char *eui_hex, const uint8_t *p, size_t len);
 
 /* M frames relayed to the cloud and those that failed (decode, publish)
  * since boot (the diagnostics, plan 6.2). */

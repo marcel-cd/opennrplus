@@ -103,6 +103,9 @@ void node_mac_unlock(void);
 /* A member of a network (joined: CONFIG_ONRP_NODE_JOIN), and the report
  * interval its Join Response gave (0: none). */
 bool node_mac_member(void);
+/* A member's link to its parent is up now (not a pledge's): what the LED
+ * checks while it blinks, so a lost link event does not keep it blinking. */
+bool node_mac_linked(void);
 uint32_t node_mac_report_interval_s(void);
 
 /* PT: associate once synced (default) or release and stay out (5.8.6);

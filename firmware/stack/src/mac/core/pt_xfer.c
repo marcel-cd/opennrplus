@@ -9,9 +9,11 @@
  *  - Taken from a Resource Allocation IE in a DL TB of its parent (TS
  *    103 636-4 6.4.3.3): Allocation Type DL + UL, Add 1, Repeat 001 with
  *    Repetition 1 — the UL and DL parts every frame from the one its SFN
- *    names after the frame it came in, each as long as its slot's parts
- *    (impl.: its TBs are built for that length). Anything else with Add
- *    1 and DL + UL is not one of ours (impl.).
+ *    names after the frame it came in, the UL part as long as its slot's
+ *    (impl.: its TBs are built for that length), the DL part as long as
+ *    or longer than that, up to 16 subslots with a TB its radio takes
+ *    (ONRP_PHY_RX_MAX_LEN): the update's TBs. Anything else with Add 1
+ *    and DL + UL is not one of ours (impl.).
  *  - Its occurrences (pt_data.c): in every frame its own slot does not
  *    take, clear of a Cluster Beacon window, of random access it planned
  *    and — a router — of its cell's operations (T3: the cell keeps the
@@ -51,23 +53,28 @@ void mac_pt_xfer_take(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, 
 	struct onrp_mac_pt_xfer *x = &mac->pt.xfer;
 	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
 	uint8_t dl = r->res[0].start_subslot, ul = r->res[1].start_subslot;
+	uint8_t dlen = len_of(&r->res[0]);
 	uint8_t d = (uint8_t)(r->sfn_value - mac_pt_frame_sfn(mac, f));
+	int tbs = onrp_phy_tbs_bytes(mac->env->fixed.mcs, dlen);
 
 	if (r->alloc_type != ONRP_MAC_ALLOC_DL_UL || r->repeat != ONRP_MAC_REPEAT_FRAMES ||
 	    r->repetition != 1U || !r->sfn || r->id || !as->alloc.valid ||
-	    len_of(&r->res[0]) != as->len || len_of(&r->res[1]) != as->len ||
-	    (uint32_t)dl + as->len > ONRP_PHY_SUBSLOTS_PER_FRAME || ul + as->len > dl) {
+	    len_of(&r->res[1]) != as->len || dlen < as->len || dlen > ONRP_PHY_MAX_SUBSLOTS ||
+	    (dlen > as->len && (tbs <= 0 || tbs > (int)ONRP_PHY_RX_MAX_LEN)) ||
+	    (uint32_t)dl + dlen > ONRP_PHY_SUBSLOTS_PER_FRAME || ul + as->len > dl) {
 		return;
 	}
-	if (x->on && x->ul == ul && x->dl == dl) {
+	if (x->on && x->ul == ul && x->dl == dl && x->dlen == dlen) {
 		return; /* told again */
 	}
 	*x = (struct onrp_mac_pt_xfer){.on = true, .ul = ul, .dl = dl, .len = as->len,
-				       .first = f + (d != 0U ? d : 256U), .sent = x->sent,
-				       .answered = x->answered};
+				       .dlen = dlen, .first = f + (d != 0U ? d : 256U),
+				       .sent = x->sent, .answered = x->answered, .on_at = now,
+				       .got = x->got};
 	mac_log(mac, ONRP_MAC_LOG_INF,
-		"PT: transfer slot of 0x%08x: UL %u, DL %u (%u subslots) every frame from frame %u",
-		(unsigned int)mac->pt.ft.long_id, ul, dl, x->len, (unsigned int)x->first);
+		"PT: transfer slot of 0x%08x: UL %u (%u subslots), DL %u (%u) every frame from "
+		"frame %u",
+		(unsigned int)mac->pt.ft.long_id, ul, x->len, dl, dlen, (unsigned int)x->first);
 	router(mac);
 	mac_pt_data_realloc(mac, now); /* its next occurrence may come sooner */
 }
@@ -120,13 +127,15 @@ bool mac_pt_xfer_next(const struct onrp_mac *mac, uint64_t earliest, uint32_t *f
 	const struct onrp_mac_pt_xfer *x = &mac->pt.xfer;
 	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
 	uint32_t g = mac_t2_guard(mac);
-	uint32_t k = ONRP_MAX(x->first, mac_pt_frame_of(mac, earliest) + 1U);
+	/* From the frame `earliest` falls in: a late region (its DL part to
+	 * subslot 40) leaves `earliest` in the next frame already (7.1c). */
+	uint32_t k = ONRP_MAX(x->first, mac_pt_frame_of(mac, earliest));
 	uint64_t clo, chi;
 	bool cb = mac_pt_cb_window(mac, &clo, &chi);
 
 	for (uint32_t i = 0; x->on && i < 8U; i++, k++) {
 		uint64_t fs = mac_pt_frame_start(mac, k);
-		uint64_t a = fs + x->ul * S - g, e = fs + (x->dl + x->len) * S + g;
+		uint64_t a = fs + x->ul * S - g, e = fs + (x->dl + x->dlen) * S + g;
 
 		/* Its own slot takes a frame both have (both sides know it). */
 		if ((as->alloc.valid && mac_alloc_in(&as->alloc, k)) || a <= earliest ||

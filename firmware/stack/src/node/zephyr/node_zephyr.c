@@ -84,11 +84,19 @@ static void post(void *ctx, const struct onrp_node_evt *e)
 	ARG_UNUSED(ctx);
 	bool data = onrp_node_evt_has_msg(e); /* a message's or a CDD item's octets */
 
+	if (e->type == ONRP_NODE_EVT_UPDATE) {
+		node_upd_evt(&e->update); /* the update's own, even when the queue is full */
+	}
+
 	/* Posts come from several threads; a message and its event go in
 	 * together, or neither. */
 	(void)k_mutex_lock(&post_mutex, K_FOREVER);
-	ok = !(e->type == ONRP_NODE_EVT_MAC && k_msgq_num_free_get(&evtq) < 2U) &&
-	     k_msgq_num_free_get(&evtq) != 0U &&
+	/* A link change always finds room: the app's view of its link (its
+	 * LED, its reports) follows these few events. Every other event
+	 * leaves it one place, a MAC event one more. */
+	uint32_t keep = e->type == ONRP_NODE_EVT_LINK ? 0U : e->type == ONRP_NODE_EVT_MAC ? 2U : 1U;
+
+	ok = k_msgq_num_free_get(&evtq) > keep &&
 	     (!data || ring_buf_space_get(&msg_ring) >= e->msg.len);
 	if (ok && data) {
 		(void)ring_buf_put(&msg_ring, e->msg.data, (uint32_t)e->msg.len);
@@ -219,6 +227,7 @@ int onrp_node_init(struct onrp_node *n, const struct onrp_node_cfg *cfg)
 	(void)node_id_init(); /* its EUI-64 first: the temporary Long RD ID */
 #endif
 	c = *cfg;
+	node_upd_cfg(&c); /* a member's vendor ID and update store */
 	if (c.long_id == 0U) {
 		c.long_id = onrp_node_id_temp_long_id(); /* until the join server gives one */
 	}
@@ -264,6 +273,7 @@ int onrp_node_init(struct onrp_node *n, const struct onrp_node_cfg *cfg)
 #if defined(CONFIG_ONRP_NODE_JOIN)
 	(void)node_join_init(n); /* a member: its stored IDs */
 #endif
+	(void)node_upd_init(n); /* the update: confirmation, the file from before */
 	return 0;
 }
 

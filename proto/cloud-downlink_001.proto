@@ -64,7 +64,7 @@ message DownlinkEnvelope {
     // inside these frames; it never decodes / re-encodes the inner
     // onrp.mesh.* payload. Only the leaf reads it.
     //
-    // Small leaf-destined messages (OnrpOtaStart, …) wrap inside
+    // Small leaf-destined messages (OnrpLedSet, …) wrap inside
     // DeviceCommandFrame's `mesh_envelope` field.
     DeviceCommandFrame  device_command  = 10;
 
@@ -76,12 +76,6 @@ message DownlinkEnvelope {
     // extracts the embedded FlowBundle and pushes it to the leaf over
     // the TF TYPE 0x13 chunk-stream transport.
     FlowAssignmentFrame flow_assignment = 12;
-
-    // OTA for a specific node. Gateway-consumed (downloads + verifies
-    // signature, then chunks the image to the leaf over TF 0x12). NOT
-    // wrapped in DeviceCommandFrame because the cloud→leaf path is
-    // chunk-based, not envelope-based; the gateway translates.
-    DeviceOtaStart      device_ota      = 13;
 
     // Active-tag resolution table for a leaf. Like FlowAssignmentFrame,
     // the embedded onrp.mesh.ProjectStateSet is excluded from the mesh Envelope
@@ -113,15 +107,8 @@ message DownlinkEnvelope {
 
     // ── 20–29: cloud → gateway (gateway is the consumer) ────────────
     // Gateway-only payloads. Never forwarded to a leaf.
-    GatewayOtaStart     gateway_ota     = 20;
     DevicesRoster       devices_roster  = 21;
     DeviceJoined        device_joined   = 22;
-
-    // Mesh-device OTA for one hardware variant. Gateway-consumed: the
-    // gateway fetches + verifies the image, then distributes it to the
-    // leafs in its mesh whose hw_model matches. One message carries one
-    // image — a rollout spanning N hardware types sends N messages.
-    MeshOtaStart        mesh_ota        = 23;
 
     // The network this gateway runs (plan 2.4). Retained on
     // tb/<gw>/network; the gateway stores it and hands it to its radio.
@@ -140,6 +127,10 @@ message DownlinkEnvelope {
     // (TS 103 874-4 4.2, no protobuf) on tb/<gw>/update/file.
     UpdateControl       update_control  = 27;
   }
+  // The old update messages (DeviceOtaStart 13, GatewayOtaStart 20,
+  // MeshOtaStart 23): the node update is TS 103 874-4 since plan 01 7.1c.
+  reserved 13, 20, 23;
+  reserved "device_ota", "gateway_ota", "mesh_ota";
 }
 
 // Cloud → gateway: the OpenNR+ network (doc/cloud/cojp.org, rule C2 in
@@ -239,8 +230,8 @@ message DeviceCommandFrame {
   // 24-bit hash and isn't sufficient to disambiguate.
   bytes target_eui64 = 1;
 
-  // Verbatim onrp.mesh.Envelope bytes — typically a cloud-signed OTA
-  // control message (OnrpOtaStart) or a flow update. The gateway
+  // Verbatim onrp.mesh.Envelope bytes — typically a command to the
+  // node's app (OnrpLedSet) or an acknowledgement. The gateway
   // forwards as-is and never re-encodes; cryptographic integrity lives
   // entirely on the inner message's `cloud_signature` field.
   //
@@ -330,68 +321,6 @@ message TeamSetFrame {
   onrp.mesh.TeamSet team_set     = 3;
 }
 
-// Cloud → gateway OTA. Gateway flashes itself; never forwarded to a
-// leaf. Symmetric with onrp.mesh.OnrpOtaStart (which is the leaf
-// equivalent), but expressed as gateway-side metadata: the gateway
-// downloads the image from `url`, verifies sha256, then verifies
-// `signature` over the canonical `${sha256}|${size_bytes}|${firmware}`
-// string with the embedded cloud root pubkey.
-message GatewayOtaStart {
-  string firmware       = 1;   // semver, e.g. "1.4.2"
-  string url            = 2;   // S3 / MinIO presigned URL
-  string sha256         = 3;   // hex
-  uint64 size_bytes     = 4;
-  bytes  signature      = 5;   // ECDSA-P256, raw r||s (64 bytes)
-  string signing_key_id = 6;   // KID — gateway's trust store maps to a pubkey
-}
-
-// Cloud → gateway: instructs the gateway to fetch the firmware, verify
-// the signature, then push to the named leaf via TF 0x12 chunks. The
-// gateway constructs the leaf-side `onrp.mesh.OnrpOtaStart` locally
-// (with its own `message_id`) and forwards. Same fields as
-// GatewayOtaStart plus `target_eui64`.
-message DeviceOtaStart {
-  bytes  target_eui64   = 1;   // 8 raw bytes, big-endian
-  string firmware       = 2;
-  string url            = 3;
-  string sha256         = 4;
-  uint64 size_bytes     = 5;
-  bytes  signature      = 6;
-  string signing_key_id = 7;
-}
-
-// Cloud → gateway mesh OTA for a single hardware variant. The gateway
-// fetches the image from `url`, verifies sha256, then verifies
-// `signature` over the canonical `${sha256}|${size_bytes}|${firmware}`
-// string (same scheme as GatewayOtaStart) before distributing it over
-// 802.15.4 to the leafs whose hw_model matches. A gateway holds at most
-// MAX_MESH_OTA_IMAGES (4) distinct hw_model images in NVS.
-//
-// Distribution is always "all of this hw_model": the image becomes the
-// current firmware for `hw_model`. The gateway persists it in NVS,
-// pushes it to every matching leaf in its mesh, and auto-serves it to
-// future joiners of this variant. There is no per-leaf targeting — a
-// rollout selects a hardware variant, not individual devices.
-message MeshOtaStart {
-  // tags 9, 10 were a per-leaf distribution policy (mode + a
-  // target_eui64 list). Removed when leaf rollouts became
-  // hw_model-wide only; never reuse these numbers (append-only rule).
-  reserved 9, 10;
-  reserved "mode", "target_eui64";
-
-  string      rollout_id     = 1;   // UUID — cloud-side rollout id
-  uint32      hw_model       = 2;   // hardware-variant uint8 code (see
-                                    // packages/shared/src/entities/hw-models.ts).
-                                    // Also the mesh multicast group key.
-  string      firmware       = 3;   // semver
-  string      url            = 4;
-  string      sha256         = 5;   // hex
-  uint64      size_bytes     = 6;
-  bytes       signature      = 7;   // ECDSA-P256, raw r||s (64 bytes)
-  string      signing_key_id = 8;
-  google.protobuf.Timestamp generated_at = 11;
-}
-
 // The cloud's node registry to the gateway, a snapshot on the retained
 // `tb/<gw>/devices/roster` topic, so a freshly rebooted gateway
 // rebuilds its copy from one message: the joined nodes (the radio names
@@ -413,14 +342,12 @@ message DeviceRosterEntry {
   bytes  eui64    = 1;     // identity EUI-64 (8 raw bytes). Matches the
                            // `<eui64>` segment of every leaf-axis MQTT
                            // topic the cloud publishes
-                           // (`tb/<gw>/dev/<eui64>/{screen|flow|ota|state}`)
+                           // (`tb/<gw>/dev/<eui64>/...`)
                            // and the leaf's OSCORE Sender ID.
   string serial   = 2;     // the node's serial (^DNR-[A-Z0-9]{1,12}$),
                            // empty for a node joined without one
   uint32 hw_model = 3;     // hardware-variant uint8 code (see
                            // packages/shared/src/entities/hw-models.ts).
-                           // Gateway picks the matching cached mesh-OTA
-                           // image for this leaf.
   uint32 long_rd_id = 5;   // the node's Long RD ID (TS 103 636-4
                            // 4.2.3.2) the cloud allocated (0x0001..0xEFFF;
                            // 0 = none yet). The gateway maps it to eui64

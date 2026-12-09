@@ -131,9 +131,11 @@ int onrp_node_stop(struct onrp_node *n)
 	was = n->running;
 	if (node_on(n->ft)) {
 		(void)onrp_mac_stop(n->ft);
+		onrp_net_on_mac_stop(&n->net, n->ft); /* its queue went with it */
 	}
 	if (node_on(n->pt)) {
 		(void)onrp_mac_stop(n->pt);
+		onrp_net_on_mac_stop(&n->net, n->pt);
 	}
 	n->running = false;
 	n->linked = false;

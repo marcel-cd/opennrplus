@@ -26,8 +26,13 @@ without one. The host takes a changed file only with `make host-config`
 
 The DK's J-Link serial goes into `.makelocal` (`RADIO_JLINK_SERIAL`,
 gitignored). The radio's shell is on VCOM0 (`make radio-monitor`):
+`update` (the node update it gives: control element and CDD number, the
+child served with its offset and rate, the ones waiting their turn, the
+transfer slot's TBs, the host link's reads; `gw_update_shell.c`),
 `link stats | cfg | fleet | test`, `mac status | children | release |
-move | send | send-q1 | cfg | set` (`mac move [channel]`: the cell changes
+move | send | send-q1 | cfg | set` (`mac status` ends with the data
+service's send buffers in use: for whom, how far, how long they wait;
+`mac move [channel]`: the cell changes
 its channel without a break, plan 4.5e; `mac send-q1`: with QoS 1, plan
 4.5f) (the FT, started once the host gave both a usable `!F` — keys from
 it — and the whole MAC configuration, `!C`; `mac status` and `link cfg` say
@@ -52,7 +57,9 @@ protobuf settings, `onrp.cfg.MacConfig`, and `!A` with each policy's id,
 plan 4.5d-3a; version 9 QoS 1: `M` / `D` on the endpoint 0x1C72, plan
 4.5f; version 10 frames of up to 1536 octets — a message of 1500, plan
 4.8; version 11 `!C` as the whole MAC configuration, the radio has none of
-its own, plan 2.8): only then do the beacons announce joining and the FT
+its own, plan 2.8; version 12 `U`, the node update's file and control, plan
+7.1c: the host keeps the files in its `update` partition, `modules/update`,
+the radio is the first parent, `modules/mac/gw_update.c`): only then do the beacons announce joining and the FT
 take pledges (`mac status`: `joining open, … s left`). The operator
 opens joining from the UI too (Remote, plan 3.4d2: `tb/<gw>/join/cmd`,
 an unknown node waits as pending until approved); `join close` closes

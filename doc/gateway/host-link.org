@@ -3,7 +3,8 @@
 The UART link between the gateway host (ESP32, =firmware/gateway/host=) and
 the gateway radio (nRF9151, =firmware/gateway/radio=): SLIP frames with a
 CRC-16, each starting with a one-byte frame type. This document lists every
-frame type. Link version: *11* (since 2.8: =!C= carries the whole MAC
+frame type. Link version: *12* (since 7.1c: =U= the node update's file and
+control; version 11, since 2.8: =!C= carries the whole MAC
 configuration, the radio has none of its own; version 10, since 4.8: frames
 of up to 1536 octets, a message of 1500 in =M= / =D=; version 9, since 4.5f:
 QoS 1 as the endpoint
@@ -261,6 +262,28 @@ counted each failure twice before, bench 2026-12-07).
   - /Meaning/: 0x01 child joined (associated), 0x02 child lost (released, or
     lost by timeout). Every child; one not in the fleet table under its pseudo
     EUI-64 (since 4.3a)
+- radio → host :: - /Tag/: =U=
+  - /Payload/: =0x01= =image_id(2)= =offset(4)= =len(2)=
+  - /Meaning/: The node update (plan 7.1c, =doc/node/update.org=): read =len=
+    octets of the update file =image_id= (its OTA Software Image ID) from
+    =offset=. The radio is the first parent of TS 103 874-4; the host keeps
+    the files (its =update= partition). One read at a time; the radio gives
+    up after 500 ms without an answer
+- host → radio :: - /Tag/: =U=
+  - /Payload/: =0x02= =image_id(2)= =offset(4)= =status(1)= =data[]=
+  - /Meaning/: The block asked for: =status= 0 ok (=data= at most the frame),
+    1 no such file, 2 beyond its end
+- host → radio :: - /Tag/: =U=
+  - /Payload/: =0x03= =seq(1)= =n(1)= =element[n]=
+  - /Meaning/: The OTA Control Element (TS 103 874-4 Annex A, its 10 octets,
+    big endian inside) for the radio's CDD (TS 103 636-5 Annex C) and the
+    CDD's number =seq= (1..255; the host keeps it, the radio announces it);
+    =n= 0: none. After each change from the cloud, at every radio start, and
+    when the file the element names arrived. The radio keeps the last one
+    and puts it into its CDD again each time its MAC starts (a new sink
+    identity from =!F= starts an empty CDD). Each time it then holds that file
+    (reads it back whole to check its image ID) and offers it to its
+    children
 - both :: - /Tag/: =X=
   - /Payload/: =sub_type(1)= + opaque bytes
   - /Meaning/: Bench test: 0x01 echo request (the receiver sends the same

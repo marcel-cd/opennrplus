@@ -1,0 +1,86 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+#
+# The update on a member, on Zephyr (rule O1; doc/stack/update.org, "On a
+# Zephyr node"): sourced inside `if ONRP_NODE`.
+
+menuconfig ONRP_NODE_UPDATE
+	bool "Take the software update into use (a member with MCUboot)"
+	depends on ONRP_NODE_JOIN && BOOTLOADER_MCUBOOT
+	# The flash drivers as the node's store has them (FLASH): selecting it
+	# here would loop through the settings' dependencies.
+	depends on FLASH
+	select FLASH_MAP
+	select FLASH_PAGE_LAYOUT
+	select STREAM_FLASH
+	# MCUboot's API (zephyr/dfu/mcuboot.h): its image manager, the default
+	# choice of IMG_MANAGER.
+	select IMG_MANAGER
+	select NRF_COMPRESS
+	select NRF_COMPRESS_DECOMPRESSION
+	select NRF_COMPRESS_LZMA
+	select NRF_COMPRESS_EXTERNAL_DICTIONARY
+	select REBOOT
+	help
+	  A member keeps the update file of TS 103 874-4 in a store of its
+	  external flash (the devicetree alias onrp-update-flash), and when
+	  the network says so takes it into use by itself: it checks the
+	  header in clear, decrypts it (AES-128-GCM, the update key in the
+	  settings, "upd/key"), unpacks it (LZMA2) into MCUboot's second slot
+	  and restarts. The new image confirms itself once the node has its
+	  link again, else MCUboot goes back. The app gives only the board's
+	  facts (the alias, the store's place). Off where the join is off
+	  (the measurement builds). doc/developer/node.org, "The update".
+
+if ONRP_NODE_UPDATE
+
+config ONRP_NODE_UPDATE_VENDOR
+	string "The product's vendor ID (a UUID)"
+	default "efbe5900-1fad-42d7-977e-27208fb22df7"
+	help
+	  TS 103 874-4 4.2, Vendor ID type 0x02: one UUID per product, the
+	  one the update tool packs the file for (onrp_ota.py --vendor). A
+	  file of another vendor is never taken into use here. Default:
+	  OpenNR+'s own.
+
+config ONRP_NODE_UPDATE_STORE_OFFSET
+	hex "The file's store: offset in the external flash"
+	default 0x0
+	help
+	  Where the store of the update file begins on the device of the
+	  devicetree alias onrp-update-flash: a range nothing else uses,
+	  aligned to the flash's 4 KB sectors.
+
+config ONRP_NODE_UPDATE_STORE_SIZE
+	hex "The file's store: its size"
+	default 0x100000
+	range 0x100000 0x4000000
+	help
+	  At least 1 MB (TS 103 874-4 4.1.3: the space a device keeps for
+	  an image), a multiple of 4 KB.
+
+config ONRP_NODE_UPDATE_CONFIRM_S
+	int "A new image not confirmed after this long restarts (s)"
+	default 600
+	range 60 86400
+	help
+	  After the swap the new image confirms itself once the node is a
+	  member with its link up; when that has not happened after this
+	  many seconds it restarts and MCUboot takes the old image back.
+
+config ONRP_NODE_UPDATE_STACK_SIZE
+	int "Stack of the update's work queue"
+	default 2560
+	help
+	  The update's own thread: taking a file into use (seconds of
+	  decrypting, unpacking and writing flash), its records in the
+	  settings, the confirmation. Its buffers are static.
+
+config ONRP_NODE_UPDATE_PRIORITY
+	int "Priority of the update's work queue"
+	default 10
+	help
+	  Preemptible and below the node's thread: taking the file into use
+	  never holds up the radio or the app's hooks.
+
+endif # ONRP_NODE_UPDATE

@@ -88,7 +88,7 @@ static int admit(struct onrp_phy_mux *m, uint8_t u, uint64_t from, uint64_t end)
 	return 0;
 }
 
-/* An entry for the user's new operation, its time admitted; NULL and
+/* An entry for the caller's new operation, its time admitted; NULL and
  * *err if not. */
 static struct onrp_phy_mux_op *take(struct onrp_phy *phy, uint32_t handle, uint64_t from,
 				    uint64_t end, int *err)

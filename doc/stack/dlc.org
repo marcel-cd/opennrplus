@@ -209,7 +209,10 @@ windows of the MAC (=doc/stack/mac.org=, “Broadcast window (as built)”);
     5.2.7.2). An SDU whose association ended (=flushed=, -4 5.8.6: the MAC's
     buffers go with it), or one the MAC refuses for want of an association,
     waits for the next one within its lifetime (4.5c-2: a router that moves or
-    loses its parent keeps what it queued; before, it was lost). A PT gives its link up after =loss.max_missed= (3)
+    loses its parent keeps what it queued; before, it was lost). So does an
+    SDU the MAC had when it was stopped (=onrp_net_on_mac_stop()=, the node at
+    every stop: the MAC reports nothing more of it; before, it waited for that
+    report until its link came anew). A PT gives its link up after =loss.max_missed= (3)
     occurrences without an answer, before =harq.max_retx= (3) is used up.
 - One PDU per link in the MAC at a time; the next when it is delivered :: - /Clause/:
     -5 4.3.3

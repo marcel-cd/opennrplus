@@ -42,12 +42,7 @@ export const onrp = $root.onrp = (() => {
              * @property {onrp.mesh.OnrpAssignment.$Properties|null} [onrpAssignment] Envelope onrpAssignment
              * @property {onrp.mesh.OnrpLedSet.$Properties|null} [onrpLedSet] Envelope onrpLedSet
              * @property {onrp.diag.DiagCommand.$Properties|null} [onrpDiagCmd] Envelope onrpDiagCmd
-             * @property {onrp.mesh.OnrpOtaStart.$Properties|null} [onrpOtaStart] Envelope onrpOtaStart
-             * @property {onrp.mesh.OnrpMeshOtaNotify.$Properties|null} [onrpMeshOtaNotify] Envelope onrpMeshOtaNotify
-             * @property {onrp.mesh.OnrpOtaResult.$Properties|null} [onrpOtaResult] Envelope onrpOtaResult
-             * @property {onrp.mesh.OnrpMeshOtaNotifyAck.$Properties|null} [onrpMeshOtaNotifyAck] Envelope onrpMeshOtaNotifyAck
-             * @property {onrp.mesh.OnrpMeshOtaCommit.$Properties|null} [onrpMeshOtaCommit] Envelope onrpMeshOtaCommit
-             * @property {"onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpNodeInfo"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit"} [payload] Envelope payload
+             * @property {"onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpNodeInfo"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"} [payload] Envelope payload
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -73,14 +68,9 @@ export const onrp = $root.onrp = (() => {
              *   onrpAssignment?: onrp.mesh.OnrpAssignment.$Shape|null;
              *   onrpLedSet?: onrp.mesh.OnrpLedSet.$Shape|null;
              *   onrpDiagCmd?: onrp.diag.DiagCommand.$Shape|null;
-             *   onrpOtaStart?: onrp.mesh.OnrpOtaStart.$Shape|null;
-             *   onrpMeshOtaNotify?: onrp.mesh.OnrpMeshOtaNotify.$Shape|null;
-             *   onrpOtaResult?: onrp.mesh.OnrpOtaResult.$Shape|null;
-             *   onrpMeshOtaNotifyAck?: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape|null;
-             *   onrpMeshOtaCommit?: onrp.mesh.OnrpMeshOtaCommit.$Shape|null;
              *   $unknowns?: Array.<Uint8Array>;
              * } & (
-             *   ({ payload?: undefined; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpSensorReport"; onrpStatusReport?: null; onrpSensorReport: onrp.mesh.OnrpSensorReport.$Shape; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiag"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag: onrp.diag.Report.$Shape; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeInfo"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo: onrp.mesh.OnrpNodeInfo.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpNodeEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent: onrp.mesh.OnrpNodeEvent.$Shape; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpLedSet"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet: onrp.mesh.OnrpLedSet.$Shape; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpDiagCmd"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd: onrp.diag.DiagCommand.$Shape; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaStart"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart: onrp.mesh.OnrpOtaStart.$Shape; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotify"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify: onrp.mesh.OnrpMeshOtaNotify.$Shape; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpOtaResult"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult: onrp.mesh.OnrpOtaResult.$Shape; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaNotifyAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape; onrpMeshOtaCommit?: null }|{ payload?: "onrpMeshOtaCommit"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null; onrpOtaStart?: null; onrpMeshOtaNotify?: null; onrpOtaResult?: null; onrpMeshOtaNotifyAck?: null; onrpMeshOtaCommit: onrp.mesh.OnrpMeshOtaCommit.$Shape })
+             *   ({ payload?: undefined; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpStatusReport"; onrpStatusReport: onrp.mesh.OnrpStatusReport.$Shape; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpSensorReport"; onrpStatusReport?: null; onrpSensorReport: onrp.mesh.OnrpSensorReport.$Shape; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpDiag"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag: onrp.diag.Report.$Shape; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpNodeInfo"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo: onrp.mesh.OnrpNodeInfo.$Shape; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpFlowEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent: onrp.mesh.OnrpFlowEvent.$Shape; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpEventAck"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck: onrp.mesh.OnrpEventAck.$Shape; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpNodeEvent"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent: onrp.mesh.OnrpNodeEvent.$Shape; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpAssignment"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment: onrp.mesh.OnrpAssignment.$Shape; onrpLedSet?: null; onrpDiagCmd?: null }|{ payload?: "onrpLedSet"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet: onrp.mesh.OnrpLedSet.$Shape; onrpDiagCmd?: null }|{ payload?: "onrpDiagCmd"; onrpStatusReport?: null; onrpSensorReport?: null; onrpDiag?: null; onrpNodeInfo?: null; onrpFlowEvent?: null; onrpEventAck?: null; onrpNodeEvent?: null; onrpAssignment?: null; onrpLedSet?: null; onrpDiagCmd: onrp.diag.DiagCommand.$Shape })
              * )} onrp.mesh.Envelope.$Shape
              */
 
@@ -187,57 +177,17 @@ export const onrp = $root.onrp = (() => {
              */
             Envelope.prototype.onrpDiagCmd = null;
 
-            /**
-             * Envelope onrpOtaStart.
-             * @member {onrp.mesh.OnrpOtaStart.$Properties|null|undefined} onrpOtaStart
-             * @memberof onrp.mesh.Envelope
-             * @instance
-             */
-            Envelope.prototype.onrpOtaStart = null;
-
-            /**
-             * Envelope onrpMeshOtaNotify.
-             * @member {onrp.mesh.OnrpMeshOtaNotify.$Properties|null|undefined} onrpMeshOtaNotify
-             * @memberof onrp.mesh.Envelope
-             * @instance
-             */
-            Envelope.prototype.onrpMeshOtaNotify = null;
-
-            /**
-             * Envelope onrpOtaResult.
-             * @member {onrp.mesh.OnrpOtaResult.$Properties|null|undefined} onrpOtaResult
-             * @memberof onrp.mesh.Envelope
-             * @instance
-             */
-            Envelope.prototype.onrpOtaResult = null;
-
-            /**
-             * Envelope onrpMeshOtaNotifyAck.
-             * @member {onrp.mesh.OnrpMeshOtaNotifyAck.$Properties|null|undefined} onrpMeshOtaNotifyAck
-             * @memberof onrp.mesh.Envelope
-             * @instance
-             */
-            Envelope.prototype.onrpMeshOtaNotifyAck = null;
-
-            /**
-             * Envelope onrpMeshOtaCommit.
-             * @member {onrp.mesh.OnrpMeshOtaCommit.$Properties|null|undefined} onrpMeshOtaCommit
-             * @memberof onrp.mesh.Envelope
-             * @instance
-             */
-            Envelope.prototype.onrpMeshOtaCommit = null;
-
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
             /**
              * Envelope payload.
-             * @member {"onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpNodeInfo"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|"onrpOtaStart"|"onrpMeshOtaNotify"|"onrpOtaResult"|"onrpMeshOtaNotifyAck"|"onrpMeshOtaCommit"|undefined} payload
+             * @member {"onrpStatusReport"|"onrpSensorReport"|"onrpDiag"|"onrpNodeInfo"|"onrpFlowEvent"|"onrpEventAck"|"onrpNodeEvent"|"onrpAssignment"|"onrpLedSet"|"onrpDiagCmd"|undefined} payload
              * @memberof onrp.mesh.Envelope
              * @instance
              */
             $Object.defineProperty(Envelope.prototype, "payload", {
-                get: $util.oneOfGetter($oneOfFields = ["onrpStatusReport", "onrpSensorReport", "onrpDiag", "onrpNodeInfo", "onrpFlowEvent", "onrpEventAck", "onrpNodeEvent", "onrpAssignment", "onrpLedSet", "onrpDiagCmd", "onrpOtaStart", "onrpMeshOtaNotify", "onrpOtaResult", "onrpMeshOtaNotifyAck", "onrpMeshOtaCommit"]),
+                get: $util.oneOfGetter($oneOfFields = ["onrpStatusReport", "onrpSensorReport", "onrpDiag", "onrpNodeInfo", "onrpFlowEvent", "onrpEventAck", "onrpNodeEvent", "onrpAssignment", "onrpLedSet", "onrpDiagCmd"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -295,16 +245,6 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.mesh.OnrpLedSet.encode(message.onrpLedSet, writer.uint32(/* id 52, wireType 2 =*/418).fork(), _depth + 1).ldelim();
                 if (message.onrpDiagCmd != null && $Object.hasOwnProperty.call(message, "onrpDiagCmd"))
                     $root.onrp.diag.DiagCommand.encode(message.onrpDiagCmd, writer.uint32(/* id 53, wireType 2 =*/426).fork(), _depth + 1).ldelim();
-                if (message.onrpOtaStart != null && $Object.hasOwnProperty.call(message, "onrpOtaStart"))
-                    $root.onrp.mesh.OnrpOtaStart.encode(message.onrpOtaStart, writer.uint32(/* id 60, wireType 2 =*/482).fork(), _depth + 1).ldelim();
-                if (message.onrpMeshOtaNotify != null && $Object.hasOwnProperty.call(message, "onrpMeshOtaNotify"))
-                    $root.onrp.mesh.OnrpMeshOtaNotify.encode(message.onrpMeshOtaNotify, writer.uint32(/* id 61, wireType 2 =*/490).fork(), _depth + 1).ldelim();
-                if (message.onrpOtaResult != null && $Object.hasOwnProperty.call(message, "onrpOtaResult"))
-                    $root.onrp.mesh.OnrpOtaResult.encode(message.onrpOtaResult, writer.uint32(/* id 62, wireType 2 =*/498).fork(), _depth + 1).ldelim();
-                if (message.onrpMeshOtaNotifyAck != null && $Object.hasOwnProperty.call(message, "onrpMeshOtaNotifyAck"))
-                    $root.onrp.mesh.OnrpMeshOtaNotifyAck.encode(message.onrpMeshOtaNotifyAck, writer.uint32(/* id 63, wireType 2 =*/506).fork(), _depth + 1).ldelim();
-                if (message.onrpMeshOtaCommit != null && $Object.hasOwnProperty.call(message, "onrpMeshOtaCommit"))
-                    $root.onrp.mesh.OnrpMeshOtaCommit.encode(message.onrpMeshOtaCommit, writer.uint32(/* id 64, wireType 2 =*/514).fork(), _depth + 1).ldelim();
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -439,41 +379,6 @@ export const onrp = $root.onrp = (() => {
                                 break;
                             message.onrpDiagCmd = $root.onrp.diag.DiagCommand.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpDiagCmd);
                             message.payload = "onrpDiagCmd";
-                            continue;
-                        }
-                    case 60: {
-                            if (wireType !== 2)
-                                break;
-                            message.onrpOtaStart = $root.onrp.mesh.OnrpOtaStart.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpOtaStart);
-                            message.payload = "onrpOtaStart";
-                            continue;
-                        }
-                    case 61: {
-                            if (wireType !== 2)
-                                break;
-                            message.onrpMeshOtaNotify = $root.onrp.mesh.OnrpMeshOtaNotify.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpMeshOtaNotify);
-                            message.payload = "onrpMeshOtaNotify";
-                            continue;
-                        }
-                    case 62: {
-                            if (wireType !== 2)
-                                break;
-                            message.onrpOtaResult = $root.onrp.mesh.OnrpOtaResult.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpOtaResult);
-                            message.payload = "onrpOtaResult";
-                            continue;
-                        }
-                    case 63: {
-                            if (wireType !== 2)
-                                break;
-                            message.onrpMeshOtaNotifyAck = $root.onrp.mesh.OnrpMeshOtaNotifyAck.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpMeshOtaNotifyAck);
-                            message.payload = "onrpMeshOtaNotifyAck";
-                            continue;
-                        }
-                    case 64: {
-                            if (wireType !== 2)
-                                break;
-                            message.onrpMeshOtaCommit = $root.onrp.mesh.OnrpMeshOtaCommit.decode(reader, reader.size(), $undefined, _depth + 1, message.onrpMeshOtaCommit);
-                            message.payload = "onrpMeshOtaCommit";
                             continue;
                         }
                     }
@@ -626,56 +531,6 @@ export const onrp = $root.onrp = (() => {
                             return "onrpDiagCmd." + error;
                     }
                 }
-                if (message.onrpOtaStart != null && $Object.hasOwnProperty.call(message, "onrpOtaStart")) {
-                    if (properties.payload === 1)
-                        return "payload: multiple values";
-                    properties.payload = 1;
-                    {
-                        let error = $root.onrp.mesh.OnrpOtaStart.verify(message.onrpOtaStart, _depth + 1);
-                        if (error)
-                            return "onrpOtaStart." + error;
-                    }
-                }
-                if (message.onrpMeshOtaNotify != null && $Object.hasOwnProperty.call(message, "onrpMeshOtaNotify")) {
-                    if (properties.payload === 1)
-                        return "payload: multiple values";
-                    properties.payload = 1;
-                    {
-                        let error = $root.onrp.mesh.OnrpMeshOtaNotify.verify(message.onrpMeshOtaNotify, _depth + 1);
-                        if (error)
-                            return "onrpMeshOtaNotify." + error;
-                    }
-                }
-                if (message.onrpOtaResult != null && $Object.hasOwnProperty.call(message, "onrpOtaResult")) {
-                    if (properties.payload === 1)
-                        return "payload: multiple values";
-                    properties.payload = 1;
-                    {
-                        let error = $root.onrp.mesh.OnrpOtaResult.verify(message.onrpOtaResult, _depth + 1);
-                        if (error)
-                            return "onrpOtaResult." + error;
-                    }
-                }
-                if (message.onrpMeshOtaNotifyAck != null && $Object.hasOwnProperty.call(message, "onrpMeshOtaNotifyAck")) {
-                    if (properties.payload === 1)
-                        return "payload: multiple values";
-                    properties.payload = 1;
-                    {
-                        let error = $root.onrp.mesh.OnrpMeshOtaNotifyAck.verify(message.onrpMeshOtaNotifyAck, _depth + 1);
-                        if (error)
-                            return "onrpMeshOtaNotifyAck." + error;
-                    }
-                }
-                if (message.onrpMeshOtaCommit != null && $Object.hasOwnProperty.call(message, "onrpMeshOtaCommit")) {
-                    if (properties.payload === 1)
-                        return "payload: multiple values";
-                    properties.payload = 1;
-                    {
-                        let error = $root.onrp.mesh.OnrpMeshOtaCommit.verify(message.onrpMeshOtaCommit, _depth + 1);
-                        if (error)
-                            return "onrpMeshOtaCommit." + error;
-                    }
-                }
                 return null;
             };
 
@@ -750,31 +605,6 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.mesh.Envelope.onrpDiagCmd: object expected");
                     message.onrpDiagCmd = $root.onrp.diag.DiagCommand.fromObject(object.onrpDiagCmd, _depth + 1);
                 }
-                if (object.onrpOtaStart != null) {
-                    if (!$util.isObject(object.onrpOtaStart))
-                        throw $TypeError(".onrp.mesh.Envelope.onrpOtaStart: object expected");
-                    message.onrpOtaStart = $root.onrp.mesh.OnrpOtaStart.fromObject(object.onrpOtaStart, _depth + 1);
-                }
-                if (object.onrpMeshOtaNotify != null) {
-                    if (!$util.isObject(object.onrpMeshOtaNotify))
-                        throw $TypeError(".onrp.mesh.Envelope.onrpMeshOtaNotify: object expected");
-                    message.onrpMeshOtaNotify = $root.onrp.mesh.OnrpMeshOtaNotify.fromObject(object.onrpMeshOtaNotify, _depth + 1);
-                }
-                if (object.onrpOtaResult != null) {
-                    if (!$util.isObject(object.onrpOtaResult))
-                        throw $TypeError(".onrp.mesh.Envelope.onrpOtaResult: object expected");
-                    message.onrpOtaResult = $root.onrp.mesh.OnrpOtaResult.fromObject(object.onrpOtaResult, _depth + 1);
-                }
-                if (object.onrpMeshOtaNotifyAck != null) {
-                    if (!$util.isObject(object.onrpMeshOtaNotifyAck))
-                        throw $TypeError(".onrp.mesh.Envelope.onrpMeshOtaNotifyAck: object expected");
-                    message.onrpMeshOtaNotifyAck = $root.onrp.mesh.OnrpMeshOtaNotifyAck.fromObject(object.onrpMeshOtaNotifyAck, _depth + 1);
-                }
-                if (object.onrpMeshOtaCommit != null) {
-                    if (!$util.isObject(object.onrpMeshOtaCommit))
-                        throw $TypeError(".onrp.mesh.Envelope.onrpMeshOtaCommit: object expected");
-                    message.onrpMeshOtaCommit = $root.onrp.mesh.OnrpMeshOtaCommit.fromObject(object.onrpMeshOtaCommit, _depth + 1);
-                }
                 return message;
             };
 
@@ -848,31 +678,6 @@ export const onrp = $root.onrp = (() => {
                     object.onrpDiagCmd = $root.onrp.diag.DiagCommand.toObject(message.onrpDiagCmd, options, _depth + 1);
                     if (options.oneofs)
                         object.payload = "onrpDiagCmd";
-                }
-                if (message.onrpOtaStart != null && $Object.hasOwnProperty.call(message, "onrpOtaStart")) {
-                    object.onrpOtaStart = $root.onrp.mesh.OnrpOtaStart.toObject(message.onrpOtaStart, options, _depth + 1);
-                    if (options.oneofs)
-                        object.payload = "onrpOtaStart";
-                }
-                if (message.onrpMeshOtaNotify != null && $Object.hasOwnProperty.call(message, "onrpMeshOtaNotify")) {
-                    object.onrpMeshOtaNotify = $root.onrp.mesh.OnrpMeshOtaNotify.toObject(message.onrpMeshOtaNotify, options, _depth + 1);
-                    if (options.oneofs)
-                        object.payload = "onrpMeshOtaNotify";
-                }
-                if (message.onrpOtaResult != null && $Object.hasOwnProperty.call(message, "onrpOtaResult")) {
-                    object.onrpOtaResult = $root.onrp.mesh.OnrpOtaResult.toObject(message.onrpOtaResult, options, _depth + 1);
-                    if (options.oneofs)
-                        object.payload = "onrpOtaResult";
-                }
-                if (message.onrpMeshOtaNotifyAck != null && $Object.hasOwnProperty.call(message, "onrpMeshOtaNotifyAck")) {
-                    object.onrpMeshOtaNotifyAck = $root.onrp.mesh.OnrpMeshOtaNotifyAck.toObject(message.onrpMeshOtaNotifyAck, options, _depth + 1);
-                    if (options.oneofs)
-                        object.payload = "onrpMeshOtaNotifyAck";
-                }
-                if (message.onrpMeshOtaCommit != null && $Object.hasOwnProperty.call(message, "onrpMeshOtaCommit")) {
-                    object.onrpMeshOtaCommit = $root.onrp.mesh.OnrpMeshOtaCommit.toObject(message.onrpMeshOtaCommit, options, _depth + 1);
-                    if (options.oneofs)
-                        object.payload = "onrpMeshOtaCommit";
                 }
                 return object;
             };
@@ -3314,1880 +3119,6 @@ export const onrp = $root.onrp = (() => {
             };
 
             return OnrpStatusReport;
-        })();
-
-        mesh.OnrpOtaStart = (function() {
-
-            /**
-             * Properties of an OnrpOtaStart.
-             * @typedef {Object} onrp.mesh.OnrpOtaStart.$Properties
-             * @property {number|null} [messageId] OnrpOtaStart messageId
-             * @property {number|null} [totalBytes] OnrpOtaStart totalBytes
-             * @property {Uint8Array|null} [sha256] OnrpOtaStart sha256
-             * @property {string|null} [fwVersion] OnrpOtaStart fwVersion
-             * @property {Uint8Array|null} [cloudSignature] OnrpOtaStart cloudSignature
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-
-            /**
-             * Properties of an OnrpOtaStart.
-             * @memberof onrp.mesh
-             * @interface IOnrpOtaStart
-             * @augments onrp.mesh.OnrpOtaStart.$Properties
-             * @deprecated Use onrp.mesh.OnrpOtaStart.$Properties instead.
-             */
-
-            /**
-             * Shape of an OnrpOtaStart.
-             * @typedef {onrp.mesh.OnrpOtaStart.$Properties} onrp.mesh.OnrpOtaStart.$Shape
-             */
-
-            /**
-             * Constructs a new OnrpOtaStart.
-             * @memberof onrp.mesh
-             * @classdesc Represents an OnrpOtaStart.
-             * @constructor
-             * @param {onrp.mesh.OnrpOtaStart.$Properties=} [properties] Properties to set
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-            const OnrpOtaStart = function (properties) {
-                if (properties)
-                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
-                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
-                            this[keys[i]] = properties[keys[i]];
-            };
-
-            /**
-             * OnrpOtaStart messageId.
-             * @member {number} messageId
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @instance
-             */
-            OnrpOtaStart.prototype.messageId = 0;
-
-            /**
-             * OnrpOtaStart totalBytes.
-             * @member {number} totalBytes
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @instance
-             */
-            OnrpOtaStart.prototype.totalBytes = 0;
-
-            /**
-             * OnrpOtaStart sha256.
-             * @member {Uint8Array} sha256
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @instance
-             */
-            OnrpOtaStart.prototype.sha256 = $util.newBuffer([]);
-
-            /**
-             * OnrpOtaStart fwVersion.
-             * @member {string} fwVersion
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @instance
-             */
-            OnrpOtaStart.prototype.fwVersion = "";
-
-            /**
-             * OnrpOtaStart cloudSignature.
-             * @member {Uint8Array} cloudSignature
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @instance
-             */
-            OnrpOtaStart.prototype.cloudSignature = $util.newBuffer([]);
-
-            /**
-             * Creates a new OnrpOtaStart instance using the specified properties.
-             * @function create
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @static
-             * @param {onrp.mesh.OnrpOtaStart.$Properties=} [properties] Properties to set
-             * @returns {onrp.mesh.OnrpOtaStart} OnrpOtaStart instance
-             * @type {{
-             *   (properties: onrp.mesh.OnrpOtaStart.$Shape): onrp.mesh.OnrpOtaStart & onrp.mesh.OnrpOtaStart.$Shape;
-             *   (properties?: onrp.mesh.OnrpOtaStart.$Properties): onrp.mesh.OnrpOtaStart;
-             * }}
-             */
-            OnrpOtaStart.create = function(properties) {
-                return new OnrpOtaStart(properties);
-            };
-
-            /**
-             * Encodes the specified OnrpOtaStart message. Does not implicitly {@link onrp.mesh.OnrpOtaStart.verify|verify} messages.
-             * @function encode
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @static
-             * @param {onrp.mesh.OnrpOtaStart.$Properties} message OnrpOtaStart message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            OnrpOtaStart.encode = function (message, writer, _depth) {
-                if (!writer)
-                    writer = $Writer.create();
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                if (message.messageId != null && $Object.hasOwnProperty.call(message, "messageId") && message.messageId !== 0)
-                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.messageId);
-                if (message.totalBytes != null && $Object.hasOwnProperty.call(message, "totalBytes") && message.totalBytes !== 0)
-                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.totalBytes);
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256") && message.sha256.length)
-                    writer.uint32(/* id 3, wireType 2 =*/26).bytes(message.sha256);
-                if (message.fwVersion != null && $Object.hasOwnProperty.call(message, "fwVersion") && message.fwVersion !== "")
-                    writer.uint32(/* id 4, wireType 2 =*/34).string(message.fwVersion);
-                if (message.cloudSignature != null && $Object.hasOwnProperty.call(message, "cloudSignature") && message.cloudSignature.length)
-                    writer.uint32(/* id 100, wireType 2 =*/802).bytes(message.cloudSignature);
-                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
-                    for (let i = 0; i < message.$unknowns.length; ++i)
-                        writer.raw(message.$unknowns[i]);
-                return writer;
-            };
-
-            /**
-             * Encodes the specified OnrpOtaStart message, length delimited. Does not implicitly {@link onrp.mesh.OnrpOtaStart.verify|verify} messages.
-             * @function encodeDelimited
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @static
-             * @param {onrp.mesh.OnrpOtaStart.$Properties} message OnrpOtaStart message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            OnrpOtaStart.encodeDelimited = function(message, writer) {
-                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
-            };
-
-            /**
-             * Decodes an OnrpOtaStart message from the specified reader or buffer.
-             * @function decode
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @param {number} [length] Message length if known beforehand
-             * @returns {onrp.mesh.OnrpOtaStart & onrp.mesh.OnrpOtaStart.$Shape} OnrpOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            OnrpOtaStart.decode = function (reader, length, _end, _depth, _target) {
-                if (!(reader instanceof $Reader))
-                    reader = $Reader.create(reader);
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $Reader.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let end, message, value;
-                if (length === $undefined)
-                    end = reader.len;
-                else {
-                    end = reader.pos + length;
-                    if (end > reader.len)
-                        throw $RangeError("index out of range");
-                    length = reader.len;
-                    reader.len = end;
-                }
-                message = _target || new $root.onrp.mesh.OnrpOtaStart();
-                while (reader.pos < end) {
-                    let start = reader.pos;
-                    let tag = reader.tag();
-                    if (tag === _end) {
-                        _end = $undefined;
-                        break;
-                    }
-                    let wireType = tag & 7;
-                    switch (tag >>>= 3) {
-                    case 1: {
-                            if (wireType !== 0)
-                                break;
-                            if (value = reader.uint32())
-                                message.messageId = value;
-                            else
-                                delete message.messageId;
-                            continue;
-                        }
-                    case 2: {
-                            if (wireType !== 0)
-                                break;
-                            if (value = reader.uint32())
-                                message.totalBytes = value;
-                            else
-                                delete message.totalBytes;
-                            continue;
-                        }
-                    case 3: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.bytes()).length)
-                                message.sha256 = value;
-                            else
-                                delete message.sha256;
-                            continue;
-                        }
-                    case 4: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.fwVersion = value;
-                            else
-                                delete message.fwVersion;
-                            continue;
-                        }
-                    case 100: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.bytes()).length)
-                                message.cloudSignature = value;
-                            else
-                                delete message.cloudSignature;
-                            continue;
-                        }
-                    }
-                    reader.skipType(wireType, _depth, tag);
-                    if (!reader.discardUnknown) {
-                        $util.makeProp(message, "$unknowns", false);
-                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
-                    }
-                }
-                if (length !== $undefined) {
-                    if (reader.pos !== end)
-                        throw $RangeError("index out of range");
-                    reader.len = length;
-                }
-                if (_end !== $undefined)
-                    throw $Error("missing end group");
-                return message;
-            };
-
-            /**
-             * Decodes an OnrpOtaStart message from the specified reader or buffer, length delimited.
-             * @function decodeDelimited
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @returns {onrp.mesh.OnrpOtaStart & onrp.mesh.OnrpOtaStart.$Shape} OnrpOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            OnrpOtaStart.decodeDelimited = function(reader) {
-                if (!(reader instanceof $Reader))
-                    reader = new $Reader(reader);
-                return this.decode(reader, reader.size());
-            };
-
-            /**
-             * Verifies an OnrpOtaStart message.
-             * @function verify
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @static
-             * @param {Object.<string,*>} message Plain object to verify
-             * @returns {string|null} `null` if valid, otherwise the reason why it is not
-             */
-            OnrpOtaStart.verify = function (message, _depth) {
-                if (typeof message !== "object" || message === null)
-                    return "object expected";
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    return "max depth exceeded";
-                if (message.messageId != null && $Object.hasOwnProperty.call(message, "messageId"))
-                    if (!$util.isInteger(message.messageId))
-                        return "messageId: integer expected";
-                if (message.totalBytes != null && $Object.hasOwnProperty.call(message, "totalBytes"))
-                    if (!$util.isInteger(message.totalBytes))
-                        return "totalBytes: integer expected";
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256"))
-                    if (!(message.sha256 && typeof message.sha256.length === "number" || $util.isString(message.sha256)))
-                        return "sha256: buffer expected";
-                if (message.fwVersion != null && $Object.hasOwnProperty.call(message, "fwVersion"))
-                    if (!$util.isString(message.fwVersion))
-                        return "fwVersion: string expected";
-                if (message.cloudSignature != null && $Object.hasOwnProperty.call(message, "cloudSignature"))
-                    if (!(message.cloudSignature && typeof message.cloudSignature.length === "number" || $util.isString(message.cloudSignature)))
-                        return "cloudSignature: buffer expected";
-                return null;
-            };
-
-            /**
-             * Creates an OnrpOtaStart message from a plain object. Also converts values to their respective internal types.
-             * @function fromObject
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @static
-             * @param {Object.<string,*>} object Plain object
-             * @returns {onrp.mesh.OnrpOtaStart} OnrpOtaStart
-             */
-            OnrpOtaStart.fromObject = function (object, _depth) {
-                if (object instanceof $root.onrp.mesh.OnrpOtaStart)
-                    return object;
-                if (!$util.isObject(object))
-                    throw $TypeError(".onrp.mesh.OnrpOtaStart: object expected");
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let message = new $root.onrp.mesh.OnrpOtaStart();
-                if (object.messageId != null)
-                    if ($Number(object.messageId) !== 0)
-                        message.messageId = object.messageId >>> 0;
-                if (object.totalBytes != null)
-                    if ($Number(object.totalBytes) !== 0)
-                        message.totalBytes = object.totalBytes >>> 0;
-                if (object.sha256 != null)
-                    if (object.sha256.length)
-                        if (typeof object.sha256 === "string")
-                            $util.base64.decode(object.sha256, message.sha256 = $util.newBuffer($util.base64.length(object.sha256)), 0);
-                        else if (object.sha256.length >= 0)
-                            message.sha256 = object.sha256;
-                if (object.fwVersion != null)
-                    if (typeof object.fwVersion !== "string" || object.fwVersion.length)
-                        message.fwVersion = $String(object.fwVersion);
-                if (object.cloudSignature != null)
-                    if (object.cloudSignature.length)
-                        if (typeof object.cloudSignature === "string")
-                            $util.base64.decode(object.cloudSignature, message.cloudSignature = $util.newBuffer($util.base64.length(object.cloudSignature)), 0);
-                        else if (object.cloudSignature.length >= 0)
-                            message.cloudSignature = object.cloudSignature;
-                return message;
-            };
-
-            /**
-             * Creates a plain object from an OnrpOtaStart message. Also converts values to other types if specified.
-             * @function toObject
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @static
-             * @param {onrp.mesh.OnrpOtaStart} message OnrpOtaStart
-             * @param {$protobuf.IConversionOptions} [options] Conversion options
-             * @returns {Object.<string,*>} Plain object
-             */
-            OnrpOtaStart.toObject = function (message, options, _depth) {
-                if (!options)
-                    options = {};
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let object = {};
-                if (options.defaults) {
-                    object.messageId = 0;
-                    object.totalBytes = 0;
-                    if (options.bytes === $String)
-                        object.sha256 = "";
-                    else {
-                        object.sha256 = [];
-                        if (options.bytes !== $Array)
-                            object.sha256 = $util.newBuffer(object.sha256);
-                    }
-                    object.fwVersion = "";
-                    if (options.bytes === $String)
-                        object.cloudSignature = "";
-                    else {
-                        object.cloudSignature = [];
-                        if (options.bytes !== $Array)
-                            object.cloudSignature = $util.newBuffer(object.cloudSignature);
-                    }
-                }
-                if (message.messageId != null && $Object.hasOwnProperty.call(message, "messageId"))
-                    object.messageId = message.messageId;
-                if (message.totalBytes != null && $Object.hasOwnProperty.call(message, "totalBytes"))
-                    object.totalBytes = message.totalBytes;
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256"))
-                    object.sha256 = options.bytes === $String ? $util.base64.encode(message.sha256, 0, message.sha256.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.sha256) : message.sha256;
-                if (message.fwVersion != null && $Object.hasOwnProperty.call(message, "fwVersion"))
-                    object.fwVersion = message.fwVersion;
-                if (message.cloudSignature != null && $Object.hasOwnProperty.call(message, "cloudSignature"))
-                    object.cloudSignature = options.bytes === $String ? $util.base64.encode(message.cloudSignature, 0, message.cloudSignature.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.cloudSignature) : message.cloudSignature;
-                return object;
-            };
-
-            /**
-             * Converts this OnrpOtaStart to JSON.
-             * @function toJSON
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @instance
-             * @returns {Object.<string,*>} JSON object
-             */
-            OnrpOtaStart.prototype.toJSON = function() {
-                return OnrpOtaStart.toObject(this, $protobuf.util.toJSONOptions);
-            };
-
-            /**
-             * Gets the type url for OnrpOtaStart
-             * @function getTypeUrl
-             * @memberof onrp.mesh.OnrpOtaStart
-             * @static
-             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns {string} The type url
-             */
-            OnrpOtaStart.getTypeUrl = function(prefix) {
-                if (prefix === $undefined)
-                    prefix = "type.googleapis.com";
-                return prefix + "/onrp.mesh.OnrpOtaStart";
-            };
-
-            return OnrpOtaStart;
-        })();
-
-        mesh.OnrpOtaResult = (function() {
-
-            /**
-             * Properties of an OnrpOtaResult.
-             * @typedef {Object} onrp.mesh.OnrpOtaResult.$Properties
-             * @property {number|null} [messageId] OnrpOtaResult messageId
-             * @property {onrp.mesh.OnrpOtaResult.Status|null} [status] OnrpOtaResult status
-             * @property {string|null} [errorMessage] OnrpOtaResult errorMessage
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-
-            /**
-             * Properties of an OnrpOtaResult.
-             * @memberof onrp.mesh
-             * @interface IOnrpOtaResult
-             * @augments onrp.mesh.OnrpOtaResult.$Properties
-             * @deprecated Use onrp.mesh.OnrpOtaResult.$Properties instead.
-             */
-
-            /**
-             * Shape of an OnrpOtaResult.
-             * @typedef {onrp.mesh.OnrpOtaResult.$Properties} onrp.mesh.OnrpOtaResult.$Shape
-             */
-
-            /**
-             * Constructs a new OnrpOtaResult.
-             * @memberof onrp.mesh
-             * @classdesc Represents an OnrpOtaResult.
-             * @constructor
-             * @param {onrp.mesh.OnrpOtaResult.$Properties=} [properties] Properties to set
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-            const OnrpOtaResult = function (properties) {
-                if (properties)
-                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
-                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
-                            this[keys[i]] = properties[keys[i]];
-            };
-
-            /**
-             * OnrpOtaResult messageId.
-             * @member {number} messageId
-             * @memberof onrp.mesh.OnrpOtaResult
-             * @instance
-             */
-            OnrpOtaResult.prototype.messageId = 0;
-
-            /**
-             * OnrpOtaResult status.
-             * @member {onrp.mesh.OnrpOtaResult.Status} status
-             * @memberof onrp.mesh.OnrpOtaResult
-             * @instance
-             */
-            OnrpOtaResult.prototype.status = 0;
-
-            /**
-             * OnrpOtaResult errorMessage.
-             * @member {string} errorMessage
-             * @memberof onrp.mesh.OnrpOtaResult
-             * @instance
-             */
-            OnrpOtaResult.prototype.errorMessage = "";
-
-            /**
-             * Creates a new OnrpOtaResult instance using the specified properties.
-             * @function create
-             * @memberof onrp.mesh.OnrpOtaResult
-             * @static
-             * @param {onrp.mesh.OnrpOtaResult.$Properties=} [properties] Properties to set
-             * @returns {onrp.mesh.OnrpOtaResult} OnrpOtaResult instance
-             * @type {{
-             *   (properties: onrp.mesh.OnrpOtaResult.$Shape): onrp.mesh.OnrpOtaResult & onrp.mesh.OnrpOtaResult.$Shape;
-             *   (properties?: onrp.mesh.OnrpOtaResult.$Properties): onrp.mesh.OnrpOtaResult;
-             * }}
-             */
-            OnrpOtaResult.create = function(properties) {
-                return new OnrpOtaResult(properties);
-            };
-
-            /**
-             * Encodes the specified OnrpOtaResult message. Does not implicitly {@link onrp.mesh.OnrpOtaResult.verify|verify} messages.
-             * @function encode
-             * @memberof onrp.mesh.OnrpOtaResult
-             * @static
-             * @param {onrp.mesh.OnrpOtaResult.$Properties} message OnrpOtaResult message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            OnrpOtaResult.encode = function (message, writer, _depth) {
-                if (!writer)
-                    writer = $Writer.create();
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                if (message.messageId != null && $Object.hasOwnProperty.call(message, "messageId") && message.messageId !== 0)
-                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.messageId);
-                if (message.status != null && $Object.hasOwnProperty.call(message, "status") && message.status !== 0)
-                    writer.uint32(/* id 2, wireType 0 =*/16).int32(message.status);
-                if (message.errorMessage != null && $Object.hasOwnProperty.call(message, "errorMessage") && message.errorMessage !== "")
-                    writer.uint32(/* id 3, wireType 2 =*/26).string(message.errorMessage);
-                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
-                    for (let i = 0; i < message.$unknowns.length; ++i)
-                        writer.raw(message.$unknowns[i]);
-                return writer;
-            };
-
-            /**
-             * Encodes the specified OnrpOtaResult message, length delimited. Does not implicitly {@link onrp.mesh.OnrpOtaResult.verify|verify} messages.
-             * @function encodeDelimited
-             * @memberof onrp.mesh.OnrpOtaResult
-             * @static
-             * @param {onrp.mesh.OnrpOtaResult.$Properties} message OnrpOtaResult message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            OnrpOtaResult.encodeDelimited = function(message, writer) {
-                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
-            };
-
-            /**
-             * Decodes an OnrpOtaResult message from the specified reader or buffer.
-             * @function decode
-             * @memberof onrp.mesh.OnrpOtaResult
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @param {number} [length] Message length if known beforehand
-             * @returns {onrp.mesh.OnrpOtaResult & onrp.mesh.OnrpOtaResult.$Shape} OnrpOtaResult
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            OnrpOtaResult.decode = function (reader, length, _end, _depth, _target) {
-                if (!(reader instanceof $Reader))
-                    reader = $Reader.create(reader);
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $Reader.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let end, message, value;
-                if (length === $undefined)
-                    end = reader.len;
-                else {
-                    end = reader.pos + length;
-                    if (end > reader.len)
-                        throw $RangeError("index out of range");
-                    length = reader.len;
-                    reader.len = end;
-                }
-                message = _target || new $root.onrp.mesh.OnrpOtaResult();
-                while (reader.pos < end) {
-                    let start = reader.pos;
-                    let tag = reader.tag();
-                    if (tag === _end) {
-                        _end = $undefined;
-                        break;
-                    }
-                    let wireType = tag & 7;
-                    switch (tag >>>= 3) {
-                    case 1: {
-                            if (wireType !== 0)
-                                break;
-                            if (value = reader.uint32())
-                                message.messageId = value;
-                            else
-                                delete message.messageId;
-                            continue;
-                        }
-                    case 2: {
-                            if (wireType !== 0)
-                                break;
-                            if (value = reader.int32())
-                                message.status = value;
-                            else
-                                delete message.status;
-                            continue;
-                        }
-                    case 3: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.errorMessage = value;
-                            else
-                                delete message.errorMessage;
-                            continue;
-                        }
-                    }
-                    reader.skipType(wireType, _depth, tag);
-                    if (!reader.discardUnknown) {
-                        $util.makeProp(message, "$unknowns", false);
-                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
-                    }
-                }
-                if (length !== $undefined) {
-                    if (reader.pos !== end)
-                        throw $RangeError("index out of range");
-                    reader.len = length;
-                }
-                if (_end !== $undefined)
-                    throw $Error("missing end group");
-                return message;
-            };
-
-            /**
-             * Decodes an OnrpOtaResult message from the specified reader or buffer, length delimited.
-             * @function decodeDelimited
-             * @memberof onrp.mesh.OnrpOtaResult
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @returns {onrp.mesh.OnrpOtaResult & onrp.mesh.OnrpOtaResult.$Shape} OnrpOtaResult
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            OnrpOtaResult.decodeDelimited = function(reader) {
-                if (!(reader instanceof $Reader))
-                    reader = new $Reader(reader);
-                return this.decode(reader, reader.size());
-            };
-
-            /**
-             * Verifies an OnrpOtaResult message.
-             * @function verify
-             * @memberof onrp.mesh.OnrpOtaResult
-             * @static
-             * @param {Object.<string,*>} message Plain object to verify
-             * @returns {string|null} `null` if valid, otherwise the reason why it is not
-             */
-            OnrpOtaResult.verify = function (message, _depth) {
-                if (typeof message !== "object" || message === null)
-                    return "object expected";
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    return "max depth exceeded";
-                if (message.messageId != null && $Object.hasOwnProperty.call(message, "messageId"))
-                    if (!$util.isInteger(message.messageId))
-                        return "messageId: integer expected";
-                if (message.status != null && $Object.hasOwnProperty.call(message, "status"))
-                    if (typeof message.status !== "number" || (message.status | 0) !== message.status)
-                        return "status: enum value expected";
-                if (message.errorMessage != null && $Object.hasOwnProperty.call(message, "errorMessage"))
-                    if (!$util.isString(message.errorMessage))
-                        return "errorMessage: string expected";
-                return null;
-            };
-
-            /**
-             * Creates an OnrpOtaResult message from a plain object. Also converts values to their respective internal types.
-             * @function fromObject
-             * @memberof onrp.mesh.OnrpOtaResult
-             * @static
-             * @param {Object.<string,*>} object Plain object
-             * @returns {onrp.mesh.OnrpOtaResult} OnrpOtaResult
-             */
-            OnrpOtaResult.fromObject = function (object, _depth) {
-                if (object instanceof $root.onrp.mesh.OnrpOtaResult)
-                    return object;
-                if (!$util.isObject(object))
-                    throw $TypeError(".onrp.mesh.OnrpOtaResult: object expected");
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let message = new $root.onrp.mesh.OnrpOtaResult();
-                if (object.messageId != null)
-                    if ($Number(object.messageId) !== 0)
-                        message.messageId = object.messageId >>> 0;
-                if (object.status !== 0 && (typeof object.status !== "string" || $root.onrp.mesh.OnrpOtaResult.Status[object.status] !== 0))
-                    switch (object.status) {
-                    case "STATUS_OK":
-                    case 0:
-                        message.status = 0;
-                        break;
-                    case "STATUS_HASH_MISMATCH":
-                    case 1:
-                        message.status = 1;
-                        break;
-                    case "STATUS_SIGNATURE_BAD":
-                    case 2:
-                        message.status = 2;
-                        break;
-                    case "STATUS_FLASH_WRITE_ERR":
-                    case 3:
-                        message.status = 3;
-                        break;
-                    case "STATUS_SIZE_MISMATCH":
-                    case 4:
-                        message.status = 4;
-                        break;
-                    case "STATUS_TIMEOUT":
-                    case 5:
-                        message.status = 5;
-                        break;
-                    case "STATUS_STAGED":
-                    case 6:
-                        message.status = 6;
-                        break;
-                    default:
-                        if (typeof object.status === "number" && (object.status | 0) === object.status)
-                            message.status = object.status;
-                    }
-                if (object.errorMessage != null)
-                    if (typeof object.errorMessage !== "string" || object.errorMessage.length)
-                        message.errorMessage = $String(object.errorMessage);
-                return message;
-            };
-
-            /**
-             * Creates a plain object from an OnrpOtaResult message. Also converts values to other types if specified.
-             * @function toObject
-             * @memberof onrp.mesh.OnrpOtaResult
-             * @static
-             * @param {onrp.mesh.OnrpOtaResult} message OnrpOtaResult
-             * @param {$protobuf.IConversionOptions} [options] Conversion options
-             * @returns {Object.<string,*>} Plain object
-             */
-            OnrpOtaResult.toObject = function (message, options, _depth) {
-                if (!options)
-                    options = {};
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let object = {};
-                if (options.defaults) {
-                    object.messageId = 0;
-                    object.status = options.enums === $String ? "STATUS_OK" : 0;
-                    object.errorMessage = "";
-                }
-                if (message.messageId != null && $Object.hasOwnProperty.call(message, "messageId"))
-                    object.messageId = message.messageId;
-                if (message.status != null && $Object.hasOwnProperty.call(message, "status"))
-                    object.status = options.enums === $String ? $root.onrp.mesh.OnrpOtaResult.Status[message.status] === $undefined ? message.status : $root.onrp.mesh.OnrpOtaResult.Status[message.status] : message.status;
-                if (message.errorMessage != null && $Object.hasOwnProperty.call(message, "errorMessage"))
-                    object.errorMessage = message.errorMessage;
-                return object;
-            };
-
-            /**
-             * Converts this OnrpOtaResult to JSON.
-             * @function toJSON
-             * @memberof onrp.mesh.OnrpOtaResult
-             * @instance
-             * @returns {Object.<string,*>} JSON object
-             */
-            OnrpOtaResult.prototype.toJSON = function() {
-                return OnrpOtaResult.toObject(this, $protobuf.util.toJSONOptions);
-            };
-
-            /**
-             * Gets the type url for OnrpOtaResult
-             * @function getTypeUrl
-             * @memberof onrp.mesh.OnrpOtaResult
-             * @static
-             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns {string} The type url
-             */
-            OnrpOtaResult.getTypeUrl = function(prefix) {
-                if (prefix === $undefined)
-                    prefix = "type.googleapis.com";
-                return prefix + "/onrp.mesh.OnrpOtaResult";
-            };
-
-            /**
-             * Status enum.
-             * @name onrp.mesh.OnrpOtaResult.Status
-             * @enum {number}
-             * @property {number} STATUS_OK=0 STATUS_OK value
-             * @property {number} STATUS_HASH_MISMATCH=1 STATUS_HASH_MISMATCH value
-             * @property {number} STATUS_SIGNATURE_BAD=2 STATUS_SIGNATURE_BAD value
-             * @property {number} STATUS_FLASH_WRITE_ERR=3 STATUS_FLASH_WRITE_ERR value
-             * @property {number} STATUS_SIZE_MISMATCH=4 STATUS_SIZE_MISMATCH value
-             * @property {number} STATUS_TIMEOUT=5 STATUS_TIMEOUT value
-             * @property {number} STATUS_STAGED=6 STATUS_STAGED value
-             */
-            OnrpOtaResult.Status = (function() {
-                const valuesById = $Object.create(null), values = $Object.create(valuesById);
-                values[valuesById[0] = "STATUS_OK"] = 0;
-                values[valuesById[1] = "STATUS_HASH_MISMATCH"] = 1;
-                values[valuesById[2] = "STATUS_SIGNATURE_BAD"] = 2;
-                values[valuesById[3] = "STATUS_FLASH_WRITE_ERR"] = 3;
-                values[valuesById[4] = "STATUS_SIZE_MISMATCH"] = 4;
-                values[valuesById[5] = "STATUS_TIMEOUT"] = 5;
-                values[valuesById[6] = "STATUS_STAGED"] = 6;
-                return values;
-            })();
-
-            return OnrpOtaResult;
-        })();
-
-        mesh.OnrpMeshOtaNotify = (function() {
-
-            /**
-             * Properties of an OnrpMeshOtaNotify.
-             * @typedef {Object} onrp.mesh.OnrpMeshOtaNotify.$Properties
-             * @property {Uint8Array|null} [imageId] OnrpMeshOtaNotify imageId
-             * @property {Uint8Array|null} [sha256] OnrpMeshOtaNotify sha256
-             * @property {number|null} [totalBytes] OnrpMeshOtaNotify totalBytes
-             * @property {string|null} [firmware] OnrpMeshOtaNotify firmware
-             * @property {Uint8Array|null} [signature] OnrpMeshOtaNotify signature
-             * @property {string|null} [signingKeyId] OnrpMeshOtaNotify signingKeyId
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-
-            /**
-             * Properties of an OnrpMeshOtaNotify.
-             * @memberof onrp.mesh
-             * @interface IOnrpMeshOtaNotify
-             * @augments onrp.mesh.OnrpMeshOtaNotify.$Properties
-             * @deprecated Use onrp.mesh.OnrpMeshOtaNotify.$Properties instead.
-             */
-
-            /**
-             * Shape of an OnrpMeshOtaNotify.
-             * @typedef {onrp.mesh.OnrpMeshOtaNotify.$Properties} onrp.mesh.OnrpMeshOtaNotify.$Shape
-             */
-
-            /**
-             * Constructs a new OnrpMeshOtaNotify.
-             * @memberof onrp.mesh
-             * @classdesc Represents an OnrpMeshOtaNotify.
-             * @constructor
-             * @param {onrp.mesh.OnrpMeshOtaNotify.$Properties=} [properties] Properties to set
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-            const OnrpMeshOtaNotify = function (properties) {
-                if (properties)
-                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
-                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
-                            this[keys[i]] = properties[keys[i]];
-            };
-
-            /**
-             * OnrpMeshOtaNotify imageId.
-             * @member {Uint8Array} imageId
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @instance
-             */
-            OnrpMeshOtaNotify.prototype.imageId = $util.newBuffer([]);
-
-            /**
-             * OnrpMeshOtaNotify sha256.
-             * @member {Uint8Array} sha256
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @instance
-             */
-            OnrpMeshOtaNotify.prototype.sha256 = $util.newBuffer([]);
-
-            /**
-             * OnrpMeshOtaNotify totalBytes.
-             * @member {number} totalBytes
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @instance
-             */
-            OnrpMeshOtaNotify.prototype.totalBytes = 0;
-
-            /**
-             * OnrpMeshOtaNotify firmware.
-             * @member {string} firmware
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @instance
-             */
-            OnrpMeshOtaNotify.prototype.firmware = "";
-
-            /**
-             * OnrpMeshOtaNotify signature.
-             * @member {Uint8Array} signature
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @instance
-             */
-            OnrpMeshOtaNotify.prototype.signature = $util.newBuffer([]);
-
-            /**
-             * OnrpMeshOtaNotify signingKeyId.
-             * @member {string} signingKeyId
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @instance
-             */
-            OnrpMeshOtaNotify.prototype.signingKeyId = "";
-
-            /**
-             * Creates a new OnrpMeshOtaNotify instance using the specified properties.
-             * @function create
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @static
-             * @param {onrp.mesh.OnrpMeshOtaNotify.$Properties=} [properties] Properties to set
-             * @returns {onrp.mesh.OnrpMeshOtaNotify} OnrpMeshOtaNotify instance
-             * @type {{
-             *   (properties: onrp.mesh.OnrpMeshOtaNotify.$Shape): onrp.mesh.OnrpMeshOtaNotify & onrp.mesh.OnrpMeshOtaNotify.$Shape;
-             *   (properties?: onrp.mesh.OnrpMeshOtaNotify.$Properties): onrp.mesh.OnrpMeshOtaNotify;
-             * }}
-             */
-            OnrpMeshOtaNotify.create = function(properties) {
-                return new OnrpMeshOtaNotify(properties);
-            };
-
-            /**
-             * Encodes the specified OnrpMeshOtaNotify message. Does not implicitly {@link onrp.mesh.OnrpMeshOtaNotify.verify|verify} messages.
-             * @function encode
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @static
-             * @param {onrp.mesh.OnrpMeshOtaNotify.$Properties} message OnrpMeshOtaNotify message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            OnrpMeshOtaNotify.encode = function (message, writer, _depth) {
-                if (!writer)
-                    writer = $Writer.create();
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId") && message.imageId.length)
-                    writer.uint32(/* id 1, wireType 2 =*/10).bytes(message.imageId);
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256") && message.sha256.length)
-                    writer.uint32(/* id 2, wireType 2 =*/18).bytes(message.sha256);
-                if (message.totalBytes != null && $Object.hasOwnProperty.call(message, "totalBytes") && message.totalBytes !== 0)
-                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.totalBytes);
-                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware") && message.firmware !== "")
-                    writer.uint32(/* id 4, wireType 2 =*/34).string(message.firmware);
-                if (message.signature != null && $Object.hasOwnProperty.call(message, "signature") && message.signature.length)
-                    writer.uint32(/* id 6, wireType 2 =*/50).bytes(message.signature);
-                if (message.signingKeyId != null && $Object.hasOwnProperty.call(message, "signingKeyId") && message.signingKeyId !== "")
-                    writer.uint32(/* id 7, wireType 2 =*/58).string(message.signingKeyId);
-                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
-                    for (let i = 0; i < message.$unknowns.length; ++i)
-                        writer.raw(message.$unknowns[i]);
-                return writer;
-            };
-
-            /**
-             * Encodes the specified OnrpMeshOtaNotify message, length delimited. Does not implicitly {@link onrp.mesh.OnrpMeshOtaNotify.verify|verify} messages.
-             * @function encodeDelimited
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @static
-             * @param {onrp.mesh.OnrpMeshOtaNotify.$Properties} message OnrpMeshOtaNotify message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            OnrpMeshOtaNotify.encodeDelimited = function(message, writer) {
-                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
-            };
-
-            /**
-             * Decodes an OnrpMeshOtaNotify message from the specified reader or buffer.
-             * @function decode
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @param {number} [length] Message length if known beforehand
-             * @returns {onrp.mesh.OnrpMeshOtaNotify & onrp.mesh.OnrpMeshOtaNotify.$Shape} OnrpMeshOtaNotify
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            OnrpMeshOtaNotify.decode = function (reader, length, _end, _depth, _target) {
-                if (!(reader instanceof $Reader))
-                    reader = $Reader.create(reader);
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $Reader.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let end, message, value;
-                if (length === $undefined)
-                    end = reader.len;
-                else {
-                    end = reader.pos + length;
-                    if (end > reader.len)
-                        throw $RangeError("index out of range");
-                    length = reader.len;
-                    reader.len = end;
-                }
-                message = _target || new $root.onrp.mesh.OnrpMeshOtaNotify();
-                while (reader.pos < end) {
-                    let start = reader.pos;
-                    let tag = reader.tag();
-                    if (tag === _end) {
-                        _end = $undefined;
-                        break;
-                    }
-                    let wireType = tag & 7;
-                    switch (tag >>>= 3) {
-                    case 1: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.bytes()).length)
-                                message.imageId = value;
-                            else
-                                delete message.imageId;
-                            continue;
-                        }
-                    case 2: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.bytes()).length)
-                                message.sha256 = value;
-                            else
-                                delete message.sha256;
-                            continue;
-                        }
-                    case 3: {
-                            if (wireType !== 0)
-                                break;
-                            if (value = reader.uint32())
-                                message.totalBytes = value;
-                            else
-                                delete message.totalBytes;
-                            continue;
-                        }
-                    case 4: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.firmware = value;
-                            else
-                                delete message.firmware;
-                            continue;
-                        }
-                    case 6: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.bytes()).length)
-                                message.signature = value;
-                            else
-                                delete message.signature;
-                            continue;
-                        }
-                    case 7: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.signingKeyId = value;
-                            else
-                                delete message.signingKeyId;
-                            continue;
-                        }
-                    }
-                    reader.skipType(wireType, _depth, tag);
-                    if (!reader.discardUnknown) {
-                        $util.makeProp(message, "$unknowns", false);
-                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
-                    }
-                }
-                if (length !== $undefined) {
-                    if (reader.pos !== end)
-                        throw $RangeError("index out of range");
-                    reader.len = length;
-                }
-                if (_end !== $undefined)
-                    throw $Error("missing end group");
-                return message;
-            };
-
-            /**
-             * Decodes an OnrpMeshOtaNotify message from the specified reader or buffer, length delimited.
-             * @function decodeDelimited
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @returns {onrp.mesh.OnrpMeshOtaNotify & onrp.mesh.OnrpMeshOtaNotify.$Shape} OnrpMeshOtaNotify
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            OnrpMeshOtaNotify.decodeDelimited = function(reader) {
-                if (!(reader instanceof $Reader))
-                    reader = new $Reader(reader);
-                return this.decode(reader, reader.size());
-            };
-
-            /**
-             * Verifies an OnrpMeshOtaNotify message.
-             * @function verify
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @static
-             * @param {Object.<string,*>} message Plain object to verify
-             * @returns {string|null} `null` if valid, otherwise the reason why it is not
-             */
-            OnrpMeshOtaNotify.verify = function (message, _depth) {
-                if (typeof message !== "object" || message === null)
-                    return "object expected";
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    return "max depth exceeded";
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId"))
-                    if (!(message.imageId && typeof message.imageId.length === "number" || $util.isString(message.imageId)))
-                        return "imageId: buffer expected";
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256"))
-                    if (!(message.sha256 && typeof message.sha256.length === "number" || $util.isString(message.sha256)))
-                        return "sha256: buffer expected";
-                if (message.totalBytes != null && $Object.hasOwnProperty.call(message, "totalBytes"))
-                    if (!$util.isInteger(message.totalBytes))
-                        return "totalBytes: integer expected";
-                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
-                    if (!$util.isString(message.firmware))
-                        return "firmware: string expected";
-                if (message.signature != null && $Object.hasOwnProperty.call(message, "signature"))
-                    if (!(message.signature && typeof message.signature.length === "number" || $util.isString(message.signature)))
-                        return "signature: buffer expected";
-                if (message.signingKeyId != null && $Object.hasOwnProperty.call(message, "signingKeyId"))
-                    if (!$util.isString(message.signingKeyId))
-                        return "signingKeyId: string expected";
-                return null;
-            };
-
-            /**
-             * Creates an OnrpMeshOtaNotify message from a plain object. Also converts values to their respective internal types.
-             * @function fromObject
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @static
-             * @param {Object.<string,*>} object Plain object
-             * @returns {onrp.mesh.OnrpMeshOtaNotify} OnrpMeshOtaNotify
-             */
-            OnrpMeshOtaNotify.fromObject = function (object, _depth) {
-                if (object instanceof $root.onrp.mesh.OnrpMeshOtaNotify)
-                    return object;
-                if (!$util.isObject(object))
-                    throw $TypeError(".onrp.mesh.OnrpMeshOtaNotify: object expected");
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let message = new $root.onrp.mesh.OnrpMeshOtaNotify();
-                if (object.imageId != null)
-                    if (object.imageId.length)
-                        if (typeof object.imageId === "string")
-                            $util.base64.decode(object.imageId, message.imageId = $util.newBuffer($util.base64.length(object.imageId)), 0);
-                        else if (object.imageId.length >= 0)
-                            message.imageId = object.imageId;
-                if (object.sha256 != null)
-                    if (object.sha256.length)
-                        if (typeof object.sha256 === "string")
-                            $util.base64.decode(object.sha256, message.sha256 = $util.newBuffer($util.base64.length(object.sha256)), 0);
-                        else if (object.sha256.length >= 0)
-                            message.sha256 = object.sha256;
-                if (object.totalBytes != null)
-                    if ($Number(object.totalBytes) !== 0)
-                        message.totalBytes = object.totalBytes >>> 0;
-                if (object.firmware != null)
-                    if (typeof object.firmware !== "string" || object.firmware.length)
-                        message.firmware = $String(object.firmware);
-                if (object.signature != null)
-                    if (object.signature.length)
-                        if (typeof object.signature === "string")
-                            $util.base64.decode(object.signature, message.signature = $util.newBuffer($util.base64.length(object.signature)), 0);
-                        else if (object.signature.length >= 0)
-                            message.signature = object.signature;
-                if (object.signingKeyId != null)
-                    if (typeof object.signingKeyId !== "string" || object.signingKeyId.length)
-                        message.signingKeyId = $String(object.signingKeyId);
-                return message;
-            };
-
-            /**
-             * Creates a plain object from an OnrpMeshOtaNotify message. Also converts values to other types if specified.
-             * @function toObject
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @static
-             * @param {onrp.mesh.OnrpMeshOtaNotify} message OnrpMeshOtaNotify
-             * @param {$protobuf.IConversionOptions} [options] Conversion options
-             * @returns {Object.<string,*>} Plain object
-             */
-            OnrpMeshOtaNotify.toObject = function (message, options, _depth) {
-                if (!options)
-                    options = {};
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let object = {};
-                if (options.defaults) {
-                    if (options.bytes === $String)
-                        object.imageId = "";
-                    else {
-                        object.imageId = [];
-                        if (options.bytes !== $Array)
-                            object.imageId = $util.newBuffer(object.imageId);
-                    }
-                    if (options.bytes === $String)
-                        object.sha256 = "";
-                    else {
-                        object.sha256 = [];
-                        if (options.bytes !== $Array)
-                            object.sha256 = $util.newBuffer(object.sha256);
-                    }
-                    object.totalBytes = 0;
-                    object.firmware = "";
-                    if (options.bytes === $String)
-                        object.signature = "";
-                    else {
-                        object.signature = [];
-                        if (options.bytes !== $Array)
-                            object.signature = $util.newBuffer(object.signature);
-                    }
-                    object.signingKeyId = "";
-                }
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId"))
-                    object.imageId = options.bytes === $String ? $util.base64.encode(message.imageId, 0, message.imageId.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.imageId) : message.imageId;
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256"))
-                    object.sha256 = options.bytes === $String ? $util.base64.encode(message.sha256, 0, message.sha256.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.sha256) : message.sha256;
-                if (message.totalBytes != null && $Object.hasOwnProperty.call(message, "totalBytes"))
-                    object.totalBytes = message.totalBytes;
-                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
-                    object.firmware = message.firmware;
-                if (message.signature != null && $Object.hasOwnProperty.call(message, "signature"))
-                    object.signature = options.bytes === $String ? $util.base64.encode(message.signature, 0, message.signature.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.signature) : message.signature;
-                if (message.signingKeyId != null && $Object.hasOwnProperty.call(message, "signingKeyId"))
-                    object.signingKeyId = message.signingKeyId;
-                return object;
-            };
-
-            /**
-             * Converts this OnrpMeshOtaNotify to JSON.
-             * @function toJSON
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @instance
-             * @returns {Object.<string,*>} JSON object
-             */
-            OnrpMeshOtaNotify.prototype.toJSON = function() {
-                return OnrpMeshOtaNotify.toObject(this, $protobuf.util.toJSONOptions);
-            };
-
-            /**
-             * Gets the type url for OnrpMeshOtaNotify
-             * @function getTypeUrl
-             * @memberof onrp.mesh.OnrpMeshOtaNotify
-             * @static
-             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns {string} The type url
-             */
-            OnrpMeshOtaNotify.getTypeUrl = function(prefix) {
-                if (prefix === $undefined)
-                    prefix = "type.googleapis.com";
-                return prefix + "/onrp.mesh.OnrpMeshOtaNotify";
-            };
-
-            return OnrpMeshOtaNotify;
-        })();
-
-        mesh.OnrpMeshOtaNotifyAck = (function() {
-
-            /**
-             * Properties of an OnrpMeshOtaNotifyAck.
-             * @typedef {Object} onrp.mesh.OnrpMeshOtaNotifyAck.$Properties
-             * @property {Uint8Array|null} [imageId] OnrpMeshOtaNotifyAck imageId
-             * @property {number|null} [hop] OnrpMeshOtaNotifyAck hop
-             * @property {number|null} [hwModelGroup] OnrpMeshOtaNotifyAck hwModelGroup
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-
-            /**
-             * Properties of an OnrpMeshOtaNotifyAck.
-             * @memberof onrp.mesh
-             * @interface IOnrpMeshOtaNotifyAck
-             * @augments onrp.mesh.OnrpMeshOtaNotifyAck.$Properties
-             * @deprecated Use onrp.mesh.OnrpMeshOtaNotifyAck.$Properties instead.
-             */
-
-            /**
-             * Shape of an OnrpMeshOtaNotifyAck.
-             * @typedef {onrp.mesh.OnrpMeshOtaNotifyAck.$Properties} onrp.mesh.OnrpMeshOtaNotifyAck.$Shape
-             */
-
-            /**
-             * Constructs a new OnrpMeshOtaNotifyAck.
-             * @memberof onrp.mesh
-             * @classdesc Represents an OnrpMeshOtaNotifyAck.
-             * @constructor
-             * @param {onrp.mesh.OnrpMeshOtaNotifyAck.$Properties=} [properties] Properties to set
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-            const OnrpMeshOtaNotifyAck = function (properties) {
-                if (properties)
-                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
-                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
-                            this[keys[i]] = properties[keys[i]];
-            };
-
-            /**
-             * OnrpMeshOtaNotifyAck imageId.
-             * @member {Uint8Array} imageId
-             * @memberof onrp.mesh.OnrpMeshOtaNotifyAck
-             * @instance
-             */
-            OnrpMeshOtaNotifyAck.prototype.imageId = $util.newBuffer([]);
-
-            /**
-             * OnrpMeshOtaNotifyAck hop.
-             * @member {number} hop
-             * @memberof onrp.mesh.OnrpMeshOtaNotifyAck
-             * @instance
-             */
-            OnrpMeshOtaNotifyAck.prototype.hop = 0;
-
-            /**
-             * OnrpMeshOtaNotifyAck hwModelGroup.
-             * @member {number} hwModelGroup
-             * @memberof onrp.mesh.OnrpMeshOtaNotifyAck
-             * @instance
-             */
-            OnrpMeshOtaNotifyAck.prototype.hwModelGroup = 0;
-
-            /**
-             * Creates a new OnrpMeshOtaNotifyAck instance using the specified properties.
-             * @function create
-             * @memberof onrp.mesh.OnrpMeshOtaNotifyAck
-             * @static
-             * @param {onrp.mesh.OnrpMeshOtaNotifyAck.$Properties=} [properties] Properties to set
-             * @returns {onrp.mesh.OnrpMeshOtaNotifyAck} OnrpMeshOtaNotifyAck instance
-             * @type {{
-             *   (properties: onrp.mesh.OnrpMeshOtaNotifyAck.$Shape): onrp.mesh.OnrpMeshOtaNotifyAck & onrp.mesh.OnrpMeshOtaNotifyAck.$Shape;
-             *   (properties?: onrp.mesh.OnrpMeshOtaNotifyAck.$Properties): onrp.mesh.OnrpMeshOtaNotifyAck;
-             * }}
-             */
-            OnrpMeshOtaNotifyAck.create = function(properties) {
-                return new OnrpMeshOtaNotifyAck(properties);
-            };
-
-            /**
-             * Encodes the specified OnrpMeshOtaNotifyAck message. Does not implicitly {@link onrp.mesh.OnrpMeshOtaNotifyAck.verify|verify} messages.
-             * @function encode
-             * @memberof onrp.mesh.OnrpMeshOtaNotifyAck
-             * @static
-             * @param {onrp.mesh.OnrpMeshOtaNotifyAck.$Properties} message OnrpMeshOtaNotifyAck message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            OnrpMeshOtaNotifyAck.encode = function (message, writer, _depth) {
-                if (!writer)
-                    writer = $Writer.create();
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId") && message.imageId.length)
-                    writer.uint32(/* id 1, wireType 2 =*/10).bytes(message.imageId);
-                if (message.hop != null && $Object.hasOwnProperty.call(message, "hop") && message.hop !== 0)
-                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.hop);
-                if (message.hwModelGroup != null && $Object.hasOwnProperty.call(message, "hwModelGroup") && message.hwModelGroup !== 0)
-                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.hwModelGroup);
-                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
-                    for (let i = 0; i < message.$unknowns.length; ++i)
-                        writer.raw(message.$unknowns[i]);
-                return writer;
-            };
-
-            /**
-             * Encodes the specified OnrpMeshOtaNotifyAck message, length delimited. Does not implicitly {@link onrp.mesh.OnrpMeshOtaNotifyAck.verify|verify} messages.
-             * @function encodeDelimited
-             * @memberof onrp.mesh.OnrpMeshOtaNotifyAck
-             * @static
-             * @param {onrp.mesh.OnrpMeshOtaNotifyAck.$Properties} message OnrpMeshOtaNotifyAck message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            OnrpMeshOtaNotifyAck.encodeDelimited = function(message, writer) {
-                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
-            };
-
-            /**
-             * Decodes an OnrpMeshOtaNotifyAck message from the specified reader or buffer.
-             * @function decode
-             * @memberof onrp.mesh.OnrpMeshOtaNotifyAck
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @param {number} [length] Message length if known beforehand
-             * @returns {onrp.mesh.OnrpMeshOtaNotifyAck & onrp.mesh.OnrpMeshOtaNotifyAck.$Shape} OnrpMeshOtaNotifyAck
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            OnrpMeshOtaNotifyAck.decode = function (reader, length, _end, _depth, _target) {
-                if (!(reader instanceof $Reader))
-                    reader = $Reader.create(reader);
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $Reader.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let end, message, value;
-                if (length === $undefined)
-                    end = reader.len;
-                else {
-                    end = reader.pos + length;
-                    if (end > reader.len)
-                        throw $RangeError("index out of range");
-                    length = reader.len;
-                    reader.len = end;
-                }
-                message = _target || new $root.onrp.mesh.OnrpMeshOtaNotifyAck();
-                while (reader.pos < end) {
-                    let start = reader.pos;
-                    let tag = reader.tag();
-                    if (tag === _end) {
-                        _end = $undefined;
-                        break;
-                    }
-                    let wireType = tag & 7;
-                    switch (tag >>>= 3) {
-                    case 1: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.bytes()).length)
-                                message.imageId = value;
-                            else
-                                delete message.imageId;
-                            continue;
-                        }
-                    case 2: {
-                            if (wireType !== 0)
-                                break;
-                            if (value = reader.uint32())
-                                message.hop = value;
-                            else
-                                delete message.hop;
-                            continue;
-                        }
-                    case 3: {
-                            if (wireType !== 0)
-                                break;
-                            if (value = reader.uint32())
-                                message.hwModelGroup = value;
-                            else
-                                delete message.hwModelGroup;
-                            continue;
-                        }
-                    }
-                    reader.skipType(wireType, _depth, tag);
-                    if (!reader.discardUnknown) {
-                        $util.makeProp(message, "$unknowns", false);
-                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
-                    }
-                }
-                if (length !== $undefined) {
-                    if (reader.pos !== end)
-                        throw $RangeError("index out of range");
-                    reader.len = length;
-                }
-                if (_end !== $undefined)
-                    throw $Error("missing end group");
-                return message;
-            };
-
-            /**
-             * Decodes an OnrpMeshOtaNotifyAck message from the specified reader or buffer, length delimited.
-             * @function decodeDelimited
-             * @memberof onrp.mesh.OnrpMeshOtaNotifyAck
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @returns {onrp.mesh.OnrpMeshOtaNotifyAck & onrp.mesh.OnrpMeshOtaNotifyAck.$Shape} OnrpMeshOtaNotifyAck
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            OnrpMeshOtaNotifyAck.decodeDelimited = function(reader) {
-                if (!(reader instanceof $Reader))
-                    reader = new $Reader(reader);
-                return this.decode(reader, reader.size());
-            };
-
-            /**
-             * Verifies an OnrpMeshOtaNotifyAck message.
-             * @function verify
-             * @memberof onrp.mesh.OnrpMeshOtaNotifyAck
-             * @static
-             * @param {Object.<string,*>} message Plain object to verify
-             * @returns {string|null} `null` if valid, otherwise the reason why it is not
-             */
-            OnrpMeshOtaNotifyAck.verify = function (message, _depth) {
-                if (typeof message !== "object" || message === null)
-                    return "object expected";
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    return "max depth exceeded";
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId"))
-                    if (!(message.imageId && typeof message.imageId.length === "number" || $util.isString(message.imageId)))
-                        return "imageId: buffer expected";
-                if (message.hop != null && $Object.hasOwnProperty.call(message, "hop"))
-                    if (!$util.isInteger(message.hop))
-                        return "hop: integer expected";
-                if (message.hwModelGroup != null && $Object.hasOwnProperty.call(message, "hwModelGroup"))
-                    if (!$util.isInteger(message.hwModelGroup))
-                        return "hwModelGroup: integer expected";
-                return null;
-            };
-
-            /**
-             * Creates an OnrpMeshOtaNotifyAck message from a plain object. Also converts values to their respective internal types.
-             * @function fromObject
-             * @memberof onrp.mesh.OnrpMeshOtaNotifyAck
-             * @static
-             * @param {Object.<string,*>} object Plain object
-             * @returns {onrp.mesh.OnrpMeshOtaNotifyAck} OnrpMeshOtaNotifyAck
-             */
-            OnrpMeshOtaNotifyAck.fromObject = function (object, _depth) {
-                if (object instanceof $root.onrp.mesh.OnrpMeshOtaNotifyAck)
-                    return object;
-                if (!$util.isObject(object))
-                    throw $TypeError(".onrp.mesh.OnrpMeshOtaNotifyAck: object expected");
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let message = new $root.onrp.mesh.OnrpMeshOtaNotifyAck();
-                if (object.imageId != null)
-                    if (object.imageId.length)
-                        if (typeof object.imageId === "string")
-                            $util.base64.decode(object.imageId, message.imageId = $util.newBuffer($util.base64.length(object.imageId)), 0);
-                        else if (object.imageId.length >= 0)
-                            message.imageId = object.imageId;
-                if (object.hop != null)
-                    if ($Number(object.hop) !== 0)
-                        message.hop = object.hop >>> 0;
-                if (object.hwModelGroup != null)
-                    if ($Number(object.hwModelGroup) !== 0)
-                        message.hwModelGroup = object.hwModelGroup >>> 0;
-                return message;
-            };
-
-            /**
-             * Creates a plain object from an OnrpMeshOtaNotifyAck message. Also converts values to other types if specified.
-             * @function toObject
-             * @memberof onrp.mesh.OnrpMeshOtaNotifyAck
-             * @static
-             * @param {onrp.mesh.OnrpMeshOtaNotifyAck} message OnrpMeshOtaNotifyAck
-             * @param {$protobuf.IConversionOptions} [options] Conversion options
-             * @returns {Object.<string,*>} Plain object
-             */
-            OnrpMeshOtaNotifyAck.toObject = function (message, options, _depth) {
-                if (!options)
-                    options = {};
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let object = {};
-                if (options.defaults) {
-                    if (options.bytes === $String)
-                        object.imageId = "";
-                    else {
-                        object.imageId = [];
-                        if (options.bytes !== $Array)
-                            object.imageId = $util.newBuffer(object.imageId);
-                    }
-                    object.hop = 0;
-                    object.hwModelGroup = 0;
-                }
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId"))
-                    object.imageId = options.bytes === $String ? $util.base64.encode(message.imageId, 0, message.imageId.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.imageId) : message.imageId;
-                if (message.hop != null && $Object.hasOwnProperty.call(message, "hop"))
-                    object.hop = message.hop;
-                if (message.hwModelGroup != null && $Object.hasOwnProperty.call(message, "hwModelGroup"))
-                    object.hwModelGroup = message.hwModelGroup;
-                return object;
-            };
-
-            /**
-             * Converts this OnrpMeshOtaNotifyAck to JSON.
-             * @function toJSON
-             * @memberof onrp.mesh.OnrpMeshOtaNotifyAck
-             * @instance
-             * @returns {Object.<string,*>} JSON object
-             */
-            OnrpMeshOtaNotifyAck.prototype.toJSON = function() {
-                return OnrpMeshOtaNotifyAck.toObject(this, $protobuf.util.toJSONOptions);
-            };
-
-            /**
-             * Gets the type url for OnrpMeshOtaNotifyAck
-             * @function getTypeUrl
-             * @memberof onrp.mesh.OnrpMeshOtaNotifyAck
-             * @static
-             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns {string} The type url
-             */
-            OnrpMeshOtaNotifyAck.getTypeUrl = function(prefix) {
-                if (prefix === $undefined)
-                    prefix = "type.googleapis.com";
-                return prefix + "/onrp.mesh.OnrpMeshOtaNotifyAck";
-            };
-
-            return OnrpMeshOtaNotifyAck;
-        })();
-
-        mesh.OnrpMeshOtaCommit = (function() {
-
-            /**
-             * Properties of an OnrpMeshOtaCommit.
-             * @typedef {Object} onrp.mesh.OnrpMeshOtaCommit.$Properties
-             * @property {Uint8Array|null} [imageId] OnrpMeshOtaCommit imageId
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-
-            /**
-             * Properties of an OnrpMeshOtaCommit.
-             * @memberof onrp.mesh
-             * @interface IOnrpMeshOtaCommit
-             * @augments onrp.mesh.OnrpMeshOtaCommit.$Properties
-             * @deprecated Use onrp.mesh.OnrpMeshOtaCommit.$Properties instead.
-             */
-
-            /**
-             * Shape of an OnrpMeshOtaCommit.
-             * @typedef {onrp.mesh.OnrpMeshOtaCommit.$Properties} onrp.mesh.OnrpMeshOtaCommit.$Shape
-             */
-
-            /**
-             * Constructs a new OnrpMeshOtaCommit.
-             * @memberof onrp.mesh
-             * @classdesc Represents an OnrpMeshOtaCommit.
-             * @constructor
-             * @param {onrp.mesh.OnrpMeshOtaCommit.$Properties=} [properties] Properties to set
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-            const OnrpMeshOtaCommit = function (properties) {
-                if (properties)
-                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
-                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
-                            this[keys[i]] = properties[keys[i]];
-            };
-
-            /**
-             * OnrpMeshOtaCommit imageId.
-             * @member {Uint8Array} imageId
-             * @memberof onrp.mesh.OnrpMeshOtaCommit
-             * @instance
-             */
-            OnrpMeshOtaCommit.prototype.imageId = $util.newBuffer([]);
-
-            /**
-             * Creates a new OnrpMeshOtaCommit instance using the specified properties.
-             * @function create
-             * @memberof onrp.mesh.OnrpMeshOtaCommit
-             * @static
-             * @param {onrp.mesh.OnrpMeshOtaCommit.$Properties=} [properties] Properties to set
-             * @returns {onrp.mesh.OnrpMeshOtaCommit} OnrpMeshOtaCommit instance
-             * @type {{
-             *   (properties: onrp.mesh.OnrpMeshOtaCommit.$Shape): onrp.mesh.OnrpMeshOtaCommit & onrp.mesh.OnrpMeshOtaCommit.$Shape;
-             *   (properties?: onrp.mesh.OnrpMeshOtaCommit.$Properties): onrp.mesh.OnrpMeshOtaCommit;
-             * }}
-             */
-            OnrpMeshOtaCommit.create = function(properties) {
-                return new OnrpMeshOtaCommit(properties);
-            };
-
-            /**
-             * Encodes the specified OnrpMeshOtaCommit message. Does not implicitly {@link onrp.mesh.OnrpMeshOtaCommit.verify|verify} messages.
-             * @function encode
-             * @memberof onrp.mesh.OnrpMeshOtaCommit
-             * @static
-             * @param {onrp.mesh.OnrpMeshOtaCommit.$Properties} message OnrpMeshOtaCommit message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            OnrpMeshOtaCommit.encode = function (message, writer, _depth) {
-                if (!writer)
-                    writer = $Writer.create();
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId") && message.imageId.length)
-                    writer.uint32(/* id 1, wireType 2 =*/10).bytes(message.imageId);
-                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
-                    for (let i = 0; i < message.$unknowns.length; ++i)
-                        writer.raw(message.$unknowns[i]);
-                return writer;
-            };
-
-            /**
-             * Encodes the specified OnrpMeshOtaCommit message, length delimited. Does not implicitly {@link onrp.mesh.OnrpMeshOtaCommit.verify|verify} messages.
-             * @function encodeDelimited
-             * @memberof onrp.mesh.OnrpMeshOtaCommit
-             * @static
-             * @param {onrp.mesh.OnrpMeshOtaCommit.$Properties} message OnrpMeshOtaCommit message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            OnrpMeshOtaCommit.encodeDelimited = function(message, writer) {
-                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
-            };
-
-            /**
-             * Decodes an OnrpMeshOtaCommit message from the specified reader or buffer.
-             * @function decode
-             * @memberof onrp.mesh.OnrpMeshOtaCommit
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @param {number} [length] Message length if known beforehand
-             * @returns {onrp.mesh.OnrpMeshOtaCommit & onrp.mesh.OnrpMeshOtaCommit.$Shape} OnrpMeshOtaCommit
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            OnrpMeshOtaCommit.decode = function (reader, length, _end, _depth, _target) {
-                if (!(reader instanceof $Reader))
-                    reader = $Reader.create(reader);
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $Reader.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let end, message, value;
-                if (length === $undefined)
-                    end = reader.len;
-                else {
-                    end = reader.pos + length;
-                    if (end > reader.len)
-                        throw $RangeError("index out of range");
-                    length = reader.len;
-                    reader.len = end;
-                }
-                message = _target || new $root.onrp.mesh.OnrpMeshOtaCommit();
-                while (reader.pos < end) {
-                    let start = reader.pos;
-                    let tag = reader.tag();
-                    if (tag === _end) {
-                        _end = $undefined;
-                        break;
-                    }
-                    let wireType = tag & 7;
-                    switch (tag >>>= 3) {
-                    case 1: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.bytes()).length)
-                                message.imageId = value;
-                            else
-                                delete message.imageId;
-                            continue;
-                        }
-                    }
-                    reader.skipType(wireType, _depth, tag);
-                    if (!reader.discardUnknown) {
-                        $util.makeProp(message, "$unknowns", false);
-                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
-                    }
-                }
-                if (length !== $undefined) {
-                    if (reader.pos !== end)
-                        throw $RangeError("index out of range");
-                    reader.len = length;
-                }
-                if (_end !== $undefined)
-                    throw $Error("missing end group");
-                return message;
-            };
-
-            /**
-             * Decodes an OnrpMeshOtaCommit message from the specified reader or buffer, length delimited.
-             * @function decodeDelimited
-             * @memberof onrp.mesh.OnrpMeshOtaCommit
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @returns {onrp.mesh.OnrpMeshOtaCommit & onrp.mesh.OnrpMeshOtaCommit.$Shape} OnrpMeshOtaCommit
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            OnrpMeshOtaCommit.decodeDelimited = function(reader) {
-                if (!(reader instanceof $Reader))
-                    reader = new $Reader(reader);
-                return this.decode(reader, reader.size());
-            };
-
-            /**
-             * Verifies an OnrpMeshOtaCommit message.
-             * @function verify
-             * @memberof onrp.mesh.OnrpMeshOtaCommit
-             * @static
-             * @param {Object.<string,*>} message Plain object to verify
-             * @returns {string|null} `null` if valid, otherwise the reason why it is not
-             */
-            OnrpMeshOtaCommit.verify = function (message, _depth) {
-                if (typeof message !== "object" || message === null)
-                    return "object expected";
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    return "max depth exceeded";
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId"))
-                    if (!(message.imageId && typeof message.imageId.length === "number" || $util.isString(message.imageId)))
-                        return "imageId: buffer expected";
-                return null;
-            };
-
-            /**
-             * Creates an OnrpMeshOtaCommit message from a plain object. Also converts values to their respective internal types.
-             * @function fromObject
-             * @memberof onrp.mesh.OnrpMeshOtaCommit
-             * @static
-             * @param {Object.<string,*>} object Plain object
-             * @returns {onrp.mesh.OnrpMeshOtaCommit} OnrpMeshOtaCommit
-             */
-            OnrpMeshOtaCommit.fromObject = function (object, _depth) {
-                if (object instanceof $root.onrp.mesh.OnrpMeshOtaCommit)
-                    return object;
-                if (!$util.isObject(object))
-                    throw $TypeError(".onrp.mesh.OnrpMeshOtaCommit: object expected");
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let message = new $root.onrp.mesh.OnrpMeshOtaCommit();
-                if (object.imageId != null)
-                    if (object.imageId.length)
-                        if (typeof object.imageId === "string")
-                            $util.base64.decode(object.imageId, message.imageId = $util.newBuffer($util.base64.length(object.imageId)), 0);
-                        else if (object.imageId.length >= 0)
-                            message.imageId = object.imageId;
-                return message;
-            };
-
-            /**
-             * Creates a plain object from an OnrpMeshOtaCommit message. Also converts values to other types if specified.
-             * @function toObject
-             * @memberof onrp.mesh.OnrpMeshOtaCommit
-             * @static
-             * @param {onrp.mesh.OnrpMeshOtaCommit} message OnrpMeshOtaCommit
-             * @param {$protobuf.IConversionOptions} [options] Conversion options
-             * @returns {Object.<string,*>} Plain object
-             */
-            OnrpMeshOtaCommit.toObject = function (message, options, _depth) {
-                if (!options)
-                    options = {};
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let object = {};
-                if (options.defaults)
-                    if (options.bytes === $String)
-                        object.imageId = "";
-                    else {
-                        object.imageId = [];
-                        if (options.bytes !== $Array)
-                            object.imageId = $util.newBuffer(object.imageId);
-                    }
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId"))
-                    object.imageId = options.bytes === $String ? $util.base64.encode(message.imageId, 0, message.imageId.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.imageId) : message.imageId;
-                return object;
-            };
-
-            /**
-             * Converts this OnrpMeshOtaCommit to JSON.
-             * @function toJSON
-             * @memberof onrp.mesh.OnrpMeshOtaCommit
-             * @instance
-             * @returns {Object.<string,*>} JSON object
-             */
-            OnrpMeshOtaCommit.prototype.toJSON = function() {
-                return OnrpMeshOtaCommit.toObject(this, $protobuf.util.toJSONOptions);
-            };
-
-            /**
-             * Gets the type url for OnrpMeshOtaCommit
-             * @function getTypeUrl
-             * @memberof onrp.mesh.OnrpMeshOtaCommit
-             * @static
-             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns {string} The type url
-             */
-            OnrpMeshOtaCommit.getTypeUrl = function(prefix) {
-                if (prefix === $undefined)
-                    prefix = "type.googleapis.com";
-                return prefix + "/onrp.mesh.OnrpMeshOtaCommit";
-            };
-
-            return OnrpMeshOtaCommit;
         })();
 
         mesh.CapturedSelection = (function() {
@@ -25432,13 +23363,12 @@ export const onrp = $root.onrp = (() => {
              * @property {onrp.cloud.GatewayDeviceFrame.$Properties|null} [deviceFrame] UplinkEnvelope deviceFrame
              * @property {onrp.cloud.GatewayStatus.$Properties|null} [gatewayStatus] UplinkEnvelope gatewayStatus
              * @property {onrp.cloud.GatewayEvent.$Properties|null} [gatewayEvent] UplinkEnvelope gatewayEvent
-             * @property {onrp.cloud.GatewayMeshOtaStatus.$Properties|null} [gatewayMeshOtaStatus] UplinkEnvelope gatewayMeshOtaStatus
-             * @property {onrp.cloud.MeshOtaLeafStatus.$Properties|null} [meshOtaLeafStatus] UplinkEnvelope meshOtaLeafStatus
              * @property {onrp.cloud.JoinNode.$Properties|null} [joinNode] UplinkEnvelope joinNode
              * @property {onrp.cloud.JoinLogEntry.$Properties|null} [joinLog] UplinkEnvelope joinLog
              * @property {onrp.cloud.GatewayDiag.$Properties|null} [gatewayDiag] UplinkEnvelope gatewayDiag
              * @property {onrp.settings.Settings.$Properties|null} [gatewaySettings] UplinkEnvelope gatewaySettings
-             * @property {"deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"} [payload] UplinkEnvelope payload
+             * @property {onrp.cloud.NodeUpdateReport.$Properties|null} [nodeUpdate] UplinkEnvelope nodeUpdate
+             * @property {"deviceFrame"|"gatewayStatus"|"gatewayEvent"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"|"nodeUpdate"} [payload] UplinkEnvelope payload
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -25458,15 +23388,14 @@ export const onrp = $root.onrp = (() => {
              *   deviceFrame?: onrp.cloud.GatewayDeviceFrame.$Shape|null;
              *   gatewayStatus?: onrp.cloud.GatewayStatus.$Shape|null;
              *   gatewayEvent?: onrp.cloud.GatewayEvent.$Shape|null;
-             *   gatewayMeshOtaStatus?: onrp.cloud.GatewayMeshOtaStatus.$Shape|null;
-             *   meshOtaLeafStatus?: onrp.cloud.MeshOtaLeafStatus.$Shape|null;
              *   joinNode?: onrp.cloud.JoinNode.$Shape|null;
              *   joinLog?: onrp.cloud.JoinLogEntry.$Shape|null;
              *   gatewayDiag?: onrp.cloud.GatewayDiag.$Shape|null;
              *   gatewaySettings?: onrp.settings.Settings.$Shape|null;
+             *   nodeUpdate?: onrp.cloud.NodeUpdateReport.$Shape|null;
              *   $unknowns?: Array.<Uint8Array>;
              * } & (
-             *   ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayMeshOtaStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus: onrp.cloud.GatewayMeshOtaStatus.$Shape; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "meshOtaLeafStatus"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus: onrp.cloud.MeshOtaLeafStatus.$Shape; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape; gatewayDiag?: null; gatewaySettings?: null }|{ payload?: "gatewayDiag"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag: onrp.cloud.GatewayDiag.$Shape; gatewaySettings?: null }|{ payload?: "gatewaySettings"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; gatewayMeshOtaStatus?: null; meshOtaLeafStatus?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings: onrp.settings.Settings.$Shape })
+             *   ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null }|{ payload?: "gatewayDiag"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag: onrp.cloud.GatewayDiag.$Shape; gatewaySettings?: null; nodeUpdate?: null }|{ payload?: "gatewaySettings"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings: onrp.settings.Settings.$Shape; nodeUpdate?: null }|{ payload?: "nodeUpdate"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate: onrp.cloud.NodeUpdateReport.$Shape })
              * )} onrp.cloud.UplinkEnvelope.$Shape
              */
 
@@ -25526,22 +23455,6 @@ export const onrp = $root.onrp = (() => {
             UplinkEnvelope.prototype.gatewayEvent = null;
 
             /**
-             * UplinkEnvelope gatewayMeshOtaStatus.
-             * @member {onrp.cloud.GatewayMeshOtaStatus.$Properties|null|undefined} gatewayMeshOtaStatus
-             * @memberof onrp.cloud.UplinkEnvelope
-             * @instance
-             */
-            UplinkEnvelope.prototype.gatewayMeshOtaStatus = null;
-
-            /**
-             * UplinkEnvelope meshOtaLeafStatus.
-             * @member {onrp.cloud.MeshOtaLeafStatus.$Properties|null|undefined} meshOtaLeafStatus
-             * @memberof onrp.cloud.UplinkEnvelope
-             * @instance
-             */
-            UplinkEnvelope.prototype.meshOtaLeafStatus = null;
-
-            /**
              * UplinkEnvelope joinNode.
              * @member {onrp.cloud.JoinNode.$Properties|null|undefined} joinNode
              * @memberof onrp.cloud.UplinkEnvelope
@@ -25573,17 +23486,25 @@ export const onrp = $root.onrp = (() => {
              */
             UplinkEnvelope.prototype.gatewaySettings = null;
 
+            /**
+             * UplinkEnvelope nodeUpdate.
+             * @member {onrp.cloud.NodeUpdateReport.$Properties|null|undefined} nodeUpdate
+             * @memberof onrp.cloud.UplinkEnvelope
+             * @instance
+             */
+            UplinkEnvelope.prototype.nodeUpdate = null;
+
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
             /**
              * UplinkEnvelope payload.
-             * @member {"deviceFrame"|"gatewayStatus"|"gatewayEvent"|"gatewayMeshOtaStatus"|"meshOtaLeafStatus"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"|undefined} payload
+             * @member {"deviceFrame"|"gatewayStatus"|"gatewayEvent"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"|"nodeUpdate"|undefined} payload
              * @memberof onrp.cloud.UplinkEnvelope
              * @instance
              */
             $Object.defineProperty(UplinkEnvelope.prototype, "payload", {
-                get: $util.oneOfGetter($oneOfFields = ["deviceFrame", "gatewayStatus", "gatewayEvent", "gatewayMeshOtaStatus", "meshOtaLeafStatus", "joinNode", "joinLog", "gatewayDiag", "gatewaySettings"]),
+                get: $util.oneOfGetter($oneOfFields = ["deviceFrame", "gatewayStatus", "gatewayEvent", "joinNode", "joinLog", "gatewayDiag", "gatewaySettings", "nodeUpdate"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -25629,10 +23550,6 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.cloud.GatewayStatus.encode(message.gatewayStatus, writer.uint32(/* id 20, wireType 2 =*/162).fork(), _depth + 1).ldelim();
                 if (message.gatewayEvent != null && $Object.hasOwnProperty.call(message, "gatewayEvent"))
                     $root.onrp.cloud.GatewayEvent.encode(message.gatewayEvent, writer.uint32(/* id 21, wireType 2 =*/170).fork(), _depth + 1).ldelim();
-                if (message.gatewayMeshOtaStatus != null && $Object.hasOwnProperty.call(message, "gatewayMeshOtaStatus"))
-                    $root.onrp.cloud.GatewayMeshOtaStatus.encode(message.gatewayMeshOtaStatus, writer.uint32(/* id 22, wireType 2 =*/178).fork(), _depth + 1).ldelim();
-                if (message.meshOtaLeafStatus != null && $Object.hasOwnProperty.call(message, "meshOtaLeafStatus"))
-                    $root.onrp.cloud.MeshOtaLeafStatus.encode(message.meshOtaLeafStatus, writer.uint32(/* id 23, wireType 2 =*/186).fork(), _depth + 1).ldelim();
                 if (message.joinNode != null && $Object.hasOwnProperty.call(message, "joinNode"))
                     $root.onrp.cloud.JoinNode.encode(message.joinNode, writer.uint32(/* id 24, wireType 2 =*/194).fork(), _depth + 1).ldelim();
                 if (message.joinLog != null && $Object.hasOwnProperty.call(message, "joinLog"))
@@ -25641,6 +23558,8 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.cloud.GatewayDiag.encode(message.gatewayDiag, writer.uint32(/* id 26, wireType 2 =*/210).fork(), _depth + 1).ldelim();
                 if (message.gatewaySettings != null && $Object.hasOwnProperty.call(message, "gatewaySettings"))
                     $root.onrp.settings.Settings.encode(message.gatewaySettings, writer.uint32(/* id 27, wireType 2 =*/218).fork(), _depth + 1).ldelim();
+                if (message.nodeUpdate != null && $Object.hasOwnProperty.call(message, "nodeUpdate"))
+                    $root.onrp.cloud.NodeUpdateReport.encode(message.nodeUpdate, writer.uint32(/* id 28, wireType 2 =*/226).fork(), _depth + 1).ldelim();
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -25734,20 +23653,6 @@ export const onrp = $root.onrp = (() => {
                             message.payload = "gatewayEvent";
                             continue;
                         }
-                    case 22: {
-                            if (wireType !== 2)
-                                break;
-                            message.gatewayMeshOtaStatus = $root.onrp.cloud.GatewayMeshOtaStatus.decode(reader, reader.size(), $undefined, _depth + 1, message.gatewayMeshOtaStatus);
-                            message.payload = "gatewayMeshOtaStatus";
-                            continue;
-                        }
-                    case 23: {
-                            if (wireType !== 2)
-                                break;
-                            message.meshOtaLeafStatus = $root.onrp.cloud.MeshOtaLeafStatus.decode(reader, reader.size(), $undefined, _depth + 1, message.meshOtaLeafStatus);
-                            message.payload = "meshOtaLeafStatus";
-                            continue;
-                        }
                     case 24: {
                             if (wireType !== 2)
                                 break;
@@ -25774,6 +23679,13 @@ export const onrp = $root.onrp = (() => {
                                 break;
                             message.gatewaySettings = $root.onrp.settings.Settings.decode(reader, reader.size(), $undefined, _depth + 1, message.gatewaySettings);
                             message.payload = "gatewaySettings";
+                            continue;
+                        }
+                    case 28: {
+                            if (wireType !== 2)
+                                break;
+                            message.nodeUpdate = $root.onrp.cloud.NodeUpdateReport.decode(reader, reader.size(), $undefined, _depth + 1, message.nodeUpdate);
+                            message.payload = "nodeUpdate";
                             continue;
                         }
                     }
@@ -25861,26 +23773,6 @@ export const onrp = $root.onrp = (() => {
                             return "gatewayEvent." + error;
                     }
                 }
-                if (message.gatewayMeshOtaStatus != null && $Object.hasOwnProperty.call(message, "gatewayMeshOtaStatus")) {
-                    if (properties.payload === 1)
-                        return "payload: multiple values";
-                    properties.payload = 1;
-                    {
-                        let error = $root.onrp.cloud.GatewayMeshOtaStatus.verify(message.gatewayMeshOtaStatus, _depth + 1);
-                        if (error)
-                            return "gatewayMeshOtaStatus." + error;
-                    }
-                }
-                if (message.meshOtaLeafStatus != null && $Object.hasOwnProperty.call(message, "meshOtaLeafStatus")) {
-                    if (properties.payload === 1)
-                        return "payload: multiple values";
-                    properties.payload = 1;
-                    {
-                        let error = $root.onrp.cloud.MeshOtaLeafStatus.verify(message.meshOtaLeafStatus, _depth + 1);
-                        if (error)
-                            return "meshOtaLeafStatus." + error;
-                    }
-                }
                 if (message.joinNode != null && $Object.hasOwnProperty.call(message, "joinNode")) {
                     if (properties.payload === 1)
                         return "payload: multiple values";
@@ -25919,6 +23811,16 @@ export const onrp = $root.onrp = (() => {
                         let error = $root.onrp.settings.Settings.verify(message.gatewaySettings, _depth + 1);
                         if (error)
                             return "gatewaySettings." + error;
+                    }
+                }
+                if (message.nodeUpdate != null && $Object.hasOwnProperty.call(message, "nodeUpdate")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.cloud.NodeUpdateReport.verify(message.nodeUpdate, _depth + 1);
+                        if (error)
+                            return "nodeUpdate." + error;
                     }
                 }
                 return null;
@@ -25965,16 +23867,6 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.cloud.UplinkEnvelope.gatewayEvent: object expected");
                     message.gatewayEvent = $root.onrp.cloud.GatewayEvent.fromObject(object.gatewayEvent, _depth + 1);
                 }
-                if (object.gatewayMeshOtaStatus != null) {
-                    if (!$util.isObject(object.gatewayMeshOtaStatus))
-                        throw $TypeError(".onrp.cloud.UplinkEnvelope.gatewayMeshOtaStatus: object expected");
-                    message.gatewayMeshOtaStatus = $root.onrp.cloud.GatewayMeshOtaStatus.fromObject(object.gatewayMeshOtaStatus, _depth + 1);
-                }
-                if (object.meshOtaLeafStatus != null) {
-                    if (!$util.isObject(object.meshOtaLeafStatus))
-                        throw $TypeError(".onrp.cloud.UplinkEnvelope.meshOtaLeafStatus: object expected");
-                    message.meshOtaLeafStatus = $root.onrp.cloud.MeshOtaLeafStatus.fromObject(object.meshOtaLeafStatus, _depth + 1);
-                }
                 if (object.joinNode != null) {
                     if (!$util.isObject(object.joinNode))
                         throw $TypeError(".onrp.cloud.UplinkEnvelope.joinNode: object expected");
@@ -25994,6 +23886,11 @@ export const onrp = $root.onrp = (() => {
                     if (!$util.isObject(object.gatewaySettings))
                         throw $TypeError(".onrp.cloud.UplinkEnvelope.gatewaySettings: object expected");
                     message.gatewaySettings = $root.onrp.settings.Settings.fromObject(object.gatewaySettings, _depth + 1);
+                }
+                if (object.nodeUpdate != null) {
+                    if (!$util.isObject(object.nodeUpdate))
+                        throw $TypeError(".onrp.cloud.UplinkEnvelope.nodeUpdate: object expected");
+                    message.nodeUpdate = $root.onrp.cloud.NodeUpdateReport.fromObject(object.nodeUpdate, _depth + 1);
                 }
                 return message;
             };
@@ -26038,16 +23935,6 @@ export const onrp = $root.onrp = (() => {
                     if (options.oneofs)
                         object.payload = "gatewayEvent";
                 }
-                if (message.gatewayMeshOtaStatus != null && $Object.hasOwnProperty.call(message, "gatewayMeshOtaStatus")) {
-                    object.gatewayMeshOtaStatus = $root.onrp.cloud.GatewayMeshOtaStatus.toObject(message.gatewayMeshOtaStatus, options, _depth + 1);
-                    if (options.oneofs)
-                        object.payload = "gatewayMeshOtaStatus";
-                }
-                if (message.meshOtaLeafStatus != null && $Object.hasOwnProperty.call(message, "meshOtaLeafStatus")) {
-                    object.meshOtaLeafStatus = $root.onrp.cloud.MeshOtaLeafStatus.toObject(message.meshOtaLeafStatus, options, _depth + 1);
-                    if (options.oneofs)
-                        object.payload = "meshOtaLeafStatus";
-                }
                 if (message.joinNode != null && $Object.hasOwnProperty.call(message, "joinNode")) {
                     object.joinNode = $root.onrp.cloud.JoinNode.toObject(message.joinNode, options, _depth + 1);
                     if (options.oneofs)
@@ -26067,6 +23954,11 @@ export const onrp = $root.onrp = (() => {
                     object.gatewaySettings = $root.onrp.settings.Settings.toObject(message.gatewaySettings, options, _depth + 1);
                     if (options.oneofs)
                         object.payload = "gatewaySettings";
+                }
+                if (message.nodeUpdate != null && $Object.hasOwnProperty.call(message, "nodeUpdate")) {
+                    object.nodeUpdate = $root.onrp.cloud.NodeUpdateReport.toObject(message.nodeUpdate, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "nodeUpdate";
                 }
                 return object;
             };
@@ -28621,1315 +26513,6 @@ export const onrp = $root.onrp = (() => {
             return GatewayEvent;
         })();
 
-        cloud.GatewayMeshOtaStatus = (function() {
-
-            /**
-             * Properties of a GatewayMeshOtaStatus.
-             * @typedef {Object} onrp.cloud.GatewayMeshOtaStatus.$Properties
-             * @property {string|null} [imageId] GatewayMeshOtaStatus imageId
-             * @property {number|null} [hwModel] GatewayMeshOtaStatus hwModel
-             * @property {onrp.cloud.GatewayMeshOtaStatus.RolloutStatus|null} [rolloutStatus] GatewayMeshOtaStatus rolloutStatus
-             * @property {number|null} [blocksDone] GatewayMeshOtaStatus blocksDone
-             * @property {number|null} [totalBlocks] GatewayMeshOtaStatus totalBlocks
-             * @property {onrp.cloud.GatewayMeshOtaStatus.Target.$Properties|null} [changedTarget] GatewayMeshOtaStatus changedTarget
-             * @property {string|null} [errorMessage] GatewayMeshOtaStatus errorMessage
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-
-            /**
-             * Properties of a GatewayMeshOtaStatus.
-             * @memberof onrp.cloud
-             * @interface IGatewayMeshOtaStatus
-             * @augments onrp.cloud.GatewayMeshOtaStatus.$Properties
-             * @deprecated Use onrp.cloud.GatewayMeshOtaStatus.$Properties instead.
-             */
-
-            /**
-             * Shape of a GatewayMeshOtaStatus.
-             * @typedef {onrp.cloud.GatewayMeshOtaStatus.$Properties} onrp.cloud.GatewayMeshOtaStatus.$Shape
-             */
-
-            /**
-             * Constructs a new GatewayMeshOtaStatus.
-             * @memberof onrp.cloud
-             * @classdesc Represents a GatewayMeshOtaStatus.
-             * @constructor
-             * @param {onrp.cloud.GatewayMeshOtaStatus.$Properties=} [properties] Properties to set
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-            const GatewayMeshOtaStatus = function (properties) {
-                if (properties)
-                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
-                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
-                            this[keys[i]] = properties[keys[i]];
-            };
-
-            /**
-             * GatewayMeshOtaStatus imageId.
-             * @member {string} imageId
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @instance
-             */
-            GatewayMeshOtaStatus.prototype.imageId = "";
-
-            /**
-             * GatewayMeshOtaStatus hwModel.
-             * @member {number} hwModel
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @instance
-             */
-            GatewayMeshOtaStatus.prototype.hwModel = 0;
-
-            /**
-             * GatewayMeshOtaStatus rolloutStatus.
-             * @member {onrp.cloud.GatewayMeshOtaStatus.RolloutStatus} rolloutStatus
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @instance
-             */
-            GatewayMeshOtaStatus.prototype.rolloutStatus = 0;
-
-            /**
-             * GatewayMeshOtaStatus blocksDone.
-             * @member {number} blocksDone
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @instance
-             */
-            GatewayMeshOtaStatus.prototype.blocksDone = 0;
-
-            /**
-             * GatewayMeshOtaStatus totalBlocks.
-             * @member {number} totalBlocks
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @instance
-             */
-            GatewayMeshOtaStatus.prototype.totalBlocks = 0;
-
-            /**
-             * GatewayMeshOtaStatus changedTarget.
-             * @member {onrp.cloud.GatewayMeshOtaStatus.Target.$Properties|null|undefined} changedTarget
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @instance
-             */
-            GatewayMeshOtaStatus.prototype.changedTarget = null;
-
-            /**
-             * GatewayMeshOtaStatus errorMessage.
-             * @member {string|null|undefined} errorMessage
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @instance
-             */
-            GatewayMeshOtaStatus.prototype.errorMessage = null;
-
-            // OneOf field names bound to virtual getters and setters
-            let $oneOfFields;
-
-            // Virtual OneOf for proto3 optional field
-            $Object.defineProperty(GatewayMeshOtaStatus.prototype, "_changedTarget", {
-                get: $util.oneOfGetter($oneOfFields = ["changedTarget"]),
-                set: $util.oneOfSetter($oneOfFields)
-            });
-
-            // Virtual OneOf for proto3 optional field
-            $Object.defineProperty(GatewayMeshOtaStatus.prototype, "_errorMessage", {
-                get: $util.oneOfGetter($oneOfFields = ["errorMessage"]),
-                set: $util.oneOfSetter($oneOfFields)
-            });
-
-            /**
-             * Creates a new GatewayMeshOtaStatus instance using the specified properties.
-             * @function create
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @static
-             * @param {onrp.cloud.GatewayMeshOtaStatus.$Properties=} [properties] Properties to set
-             * @returns {onrp.cloud.GatewayMeshOtaStatus} GatewayMeshOtaStatus instance
-             * @type {{
-             *   (properties: onrp.cloud.GatewayMeshOtaStatus.$Shape): onrp.cloud.GatewayMeshOtaStatus & onrp.cloud.GatewayMeshOtaStatus.$Shape;
-             *   (properties?: onrp.cloud.GatewayMeshOtaStatus.$Properties): onrp.cloud.GatewayMeshOtaStatus;
-             * }}
-             */
-            GatewayMeshOtaStatus.create = function(properties) {
-                return new GatewayMeshOtaStatus(properties);
-            };
-
-            /**
-             * Encodes the specified GatewayMeshOtaStatus message. Does not implicitly {@link onrp.cloud.GatewayMeshOtaStatus.verify|verify} messages.
-             * @function encode
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @static
-             * @param {onrp.cloud.GatewayMeshOtaStatus.$Properties} message GatewayMeshOtaStatus message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            GatewayMeshOtaStatus.encode = function (message, writer, _depth) {
-                if (!writer)
-                    writer = $Writer.create();
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId") && message.imageId !== "")
-                    writer.uint32(/* id 1, wireType 2 =*/10).string(message.imageId);
-                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel") && message.hwModel !== 0)
-                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.hwModel);
-                if (message.rolloutStatus != null && $Object.hasOwnProperty.call(message, "rolloutStatus") && message.rolloutStatus !== 0)
-                    writer.uint32(/* id 3, wireType 0 =*/24).int32(message.rolloutStatus);
-                if (message.blocksDone != null && $Object.hasOwnProperty.call(message, "blocksDone") && message.blocksDone !== 0)
-                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.blocksDone);
-                if (message.totalBlocks != null && $Object.hasOwnProperty.call(message, "totalBlocks") && message.totalBlocks !== 0)
-                    writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.totalBlocks);
-                if (message.changedTarget != null && $Object.hasOwnProperty.call(message, "changedTarget"))
-                    $root.onrp.cloud.GatewayMeshOtaStatus.Target.encode(message.changedTarget, writer.uint32(/* id 7, wireType 2 =*/58).fork(), _depth + 1).ldelim();
-                if (message.errorMessage != null && $Object.hasOwnProperty.call(message, "errorMessage"))
-                    writer.uint32(/* id 8, wireType 2 =*/66).string(message.errorMessage);
-                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
-                    for (let i = 0; i < message.$unknowns.length; ++i)
-                        writer.raw(message.$unknowns[i]);
-                return writer;
-            };
-
-            /**
-             * Encodes the specified GatewayMeshOtaStatus message, length delimited. Does not implicitly {@link onrp.cloud.GatewayMeshOtaStatus.verify|verify} messages.
-             * @function encodeDelimited
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @static
-             * @param {onrp.cloud.GatewayMeshOtaStatus.$Properties} message GatewayMeshOtaStatus message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            GatewayMeshOtaStatus.encodeDelimited = function(message, writer) {
-                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
-            };
-
-            /**
-             * Decodes a GatewayMeshOtaStatus message from the specified reader or buffer.
-             * @function decode
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @param {number} [length] Message length if known beforehand
-             * @returns {onrp.cloud.GatewayMeshOtaStatus & onrp.cloud.GatewayMeshOtaStatus.$Shape} GatewayMeshOtaStatus
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            GatewayMeshOtaStatus.decode = function (reader, length, _end, _depth, _target) {
-                if (!(reader instanceof $Reader))
-                    reader = $Reader.create(reader);
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $Reader.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let end, message, value;
-                if (length === $undefined)
-                    end = reader.len;
-                else {
-                    end = reader.pos + length;
-                    if (end > reader.len)
-                        throw $RangeError("index out of range");
-                    length = reader.len;
-                    reader.len = end;
-                }
-                message = _target || new $root.onrp.cloud.GatewayMeshOtaStatus();
-                while (reader.pos < end) {
-                    let start = reader.pos;
-                    let tag = reader.tag();
-                    if (tag === _end) {
-                        _end = $undefined;
-                        break;
-                    }
-                    let wireType = tag & 7;
-                    switch (tag >>>= 3) {
-                    case 1: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.imageId = value;
-                            else
-                                delete message.imageId;
-                            continue;
-                        }
-                    case 2: {
-                            if (wireType !== 0)
-                                break;
-                            if (value = reader.uint32())
-                                message.hwModel = value;
-                            else
-                                delete message.hwModel;
-                            continue;
-                        }
-                    case 3: {
-                            if (wireType !== 0)
-                                break;
-                            if (value = reader.int32())
-                                message.rolloutStatus = value;
-                            else
-                                delete message.rolloutStatus;
-                            continue;
-                        }
-                    case 5: {
-                            if (wireType !== 0)
-                                break;
-                            if (value = reader.uint32())
-                                message.blocksDone = value;
-                            else
-                                delete message.blocksDone;
-                            continue;
-                        }
-                    case 6: {
-                            if (wireType !== 0)
-                                break;
-                            if (value = reader.uint32())
-                                message.totalBlocks = value;
-                            else
-                                delete message.totalBlocks;
-                            continue;
-                        }
-                    case 7: {
-                            if (wireType !== 2)
-                                break;
-                            message.changedTarget = $root.onrp.cloud.GatewayMeshOtaStatus.Target.decode(reader, reader.size(), $undefined, _depth + 1, message.changedTarget);
-                            message._changedTarget = "changedTarget";
-                            continue;
-                        }
-                    case 8: {
-                            if (wireType !== 2)
-                                break;
-                            message.errorMessage = reader.stringVerify();
-                            message._errorMessage = "errorMessage";
-                            continue;
-                        }
-                    }
-                    reader.skipType(wireType, _depth, tag);
-                    if (!reader.discardUnknown) {
-                        $util.makeProp(message, "$unknowns", false);
-                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
-                    }
-                }
-                if (length !== $undefined) {
-                    if (reader.pos !== end)
-                        throw $RangeError("index out of range");
-                    reader.len = length;
-                }
-                if (_end !== $undefined)
-                    throw $Error("missing end group");
-                return message;
-            };
-
-            /**
-             * Decodes a GatewayMeshOtaStatus message from the specified reader or buffer, length delimited.
-             * @function decodeDelimited
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @returns {onrp.cloud.GatewayMeshOtaStatus & onrp.cloud.GatewayMeshOtaStatus.$Shape} GatewayMeshOtaStatus
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            GatewayMeshOtaStatus.decodeDelimited = function(reader) {
-                if (!(reader instanceof $Reader))
-                    reader = new $Reader(reader);
-                return this.decode(reader, reader.size());
-            };
-
-            /**
-             * Verifies a GatewayMeshOtaStatus message.
-             * @function verify
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @static
-             * @param {Object.<string,*>} message Plain object to verify
-             * @returns {string|null} `null` if valid, otherwise the reason why it is not
-             */
-            GatewayMeshOtaStatus.verify = function (message, _depth) {
-                if (typeof message !== "object" || message === null)
-                    return "object expected";
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    return "max depth exceeded";
-                let properties = {};
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId"))
-                    if (!$util.isString(message.imageId))
-                        return "imageId: string expected";
-                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel"))
-                    if (!$util.isInteger(message.hwModel))
-                        return "hwModel: integer expected";
-                if (message.rolloutStatus != null && $Object.hasOwnProperty.call(message, "rolloutStatus"))
-                    if (typeof message.rolloutStatus !== "number" || (message.rolloutStatus | 0) !== message.rolloutStatus)
-                        return "rolloutStatus: enum value expected";
-                if (message.blocksDone != null && $Object.hasOwnProperty.call(message, "blocksDone"))
-                    if (!$util.isInteger(message.blocksDone))
-                        return "blocksDone: integer expected";
-                if (message.totalBlocks != null && $Object.hasOwnProperty.call(message, "totalBlocks"))
-                    if (!$util.isInteger(message.totalBlocks))
-                        return "totalBlocks: integer expected";
-                if (message.changedTarget != null && $Object.hasOwnProperty.call(message, "changedTarget")) {
-                    properties._changedTarget = 1;
-                    {
-                        let error = $root.onrp.cloud.GatewayMeshOtaStatus.Target.verify(message.changedTarget, _depth + 1);
-                        if (error)
-                            return "changedTarget." + error;
-                    }
-                }
-                if (message.errorMessage != null && $Object.hasOwnProperty.call(message, "errorMessage")) {
-                    properties._errorMessage = 1;
-                    if (!$util.isString(message.errorMessage))
-                        return "errorMessage: string expected";
-                }
-                return null;
-            };
-
-            /**
-             * Creates a GatewayMeshOtaStatus message from a plain object. Also converts values to their respective internal types.
-             * @function fromObject
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @static
-             * @param {Object.<string,*>} object Plain object
-             * @returns {onrp.cloud.GatewayMeshOtaStatus} GatewayMeshOtaStatus
-             */
-            GatewayMeshOtaStatus.fromObject = function (object, _depth) {
-                if (object instanceof $root.onrp.cloud.GatewayMeshOtaStatus)
-                    return object;
-                if (!$util.isObject(object))
-                    throw $TypeError(".onrp.cloud.GatewayMeshOtaStatus: object expected");
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let message = new $root.onrp.cloud.GatewayMeshOtaStatus();
-                if (object.imageId != null)
-                    if (typeof object.imageId !== "string" || object.imageId.length)
-                        message.imageId = $String(object.imageId);
-                if (object.hwModel != null)
-                    if ($Number(object.hwModel) !== 0)
-                        message.hwModel = object.hwModel >>> 0;
-                if (object.rolloutStatus !== 0 && (typeof object.rolloutStatus !== "string" || $root.onrp.cloud.GatewayMeshOtaStatus.RolloutStatus[object.rolloutStatus] !== 0))
-                    switch (object.rolloutStatus) {
-                    case "ROLLOUT_STATUS_UNSPECIFIED":
-                    case 0:
-                        message.rolloutStatus = 0;
-                        break;
-                    case "ROLLOUT_STATUS_IDLE":
-                    case 1:
-                        message.rolloutStatus = 1;
-                        break;
-                    case "ROLLOUT_STATUS_STARTED":
-                    case 2:
-                        message.rolloutStatus = 2;
-                        break;
-                    case "ROLLOUT_STATUS_SENDING":
-                    case 3:
-                        message.rolloutStatus = 3;
-                        break;
-                    case "ROLLOUT_STATUS_STAGING":
-                    case 4:
-                        message.rolloutStatus = 4;
-                        break;
-                    case "ROLLOUT_STATUS_REBOOT":
-                    case 5:
-                        message.rolloutStatus = 5;
-                        break;
-                    case "ROLLOUT_STATUS_FAILED":
-                    case 6:
-                        message.rolloutStatus = 6;
-                        break;
-                    case "ROLLOUT_STATUS_DONE":
-                    case 7:
-                        message.rolloutStatus = 7;
-                        break;
-                    default:
-                        if (typeof object.rolloutStatus === "number" && (object.rolloutStatus | 0) === object.rolloutStatus)
-                            message.rolloutStatus = object.rolloutStatus;
-                    }
-                if (object.blocksDone != null)
-                    if ($Number(object.blocksDone) !== 0)
-                        message.blocksDone = object.blocksDone >>> 0;
-                if (object.totalBlocks != null)
-                    if ($Number(object.totalBlocks) !== 0)
-                        message.totalBlocks = object.totalBlocks >>> 0;
-                if (object.changedTarget != null) {
-                    if (!$util.isObject(object.changedTarget))
-                        throw $TypeError(".onrp.cloud.GatewayMeshOtaStatus.changedTarget: object expected");
-                    message.changedTarget = $root.onrp.cloud.GatewayMeshOtaStatus.Target.fromObject(object.changedTarget, _depth + 1);
-                }
-                if (object.errorMessage != null)
-                    message.errorMessage = $String(object.errorMessage);
-                return message;
-            };
-
-            /**
-             * Creates a plain object from a GatewayMeshOtaStatus message. Also converts values to other types if specified.
-             * @function toObject
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @static
-             * @param {onrp.cloud.GatewayMeshOtaStatus} message GatewayMeshOtaStatus
-             * @param {$protobuf.IConversionOptions} [options] Conversion options
-             * @returns {Object.<string,*>} Plain object
-             */
-            GatewayMeshOtaStatus.toObject = function (message, options, _depth) {
-                if (!options)
-                    options = {};
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let object = {};
-                if (options.defaults) {
-                    object.imageId = "";
-                    object.hwModel = 0;
-                    object.rolloutStatus = options.enums === $String ? "ROLLOUT_STATUS_UNSPECIFIED" : 0;
-                    object.blocksDone = 0;
-                    object.totalBlocks = 0;
-                }
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId"))
-                    object.imageId = message.imageId;
-                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel"))
-                    object.hwModel = message.hwModel;
-                if (message.rolloutStatus != null && $Object.hasOwnProperty.call(message, "rolloutStatus"))
-                    object.rolloutStatus = options.enums === $String ? $root.onrp.cloud.GatewayMeshOtaStatus.RolloutStatus[message.rolloutStatus] === $undefined ? message.rolloutStatus : $root.onrp.cloud.GatewayMeshOtaStatus.RolloutStatus[message.rolloutStatus] : message.rolloutStatus;
-                if (message.blocksDone != null && $Object.hasOwnProperty.call(message, "blocksDone"))
-                    object.blocksDone = message.blocksDone;
-                if (message.totalBlocks != null && $Object.hasOwnProperty.call(message, "totalBlocks"))
-                    object.totalBlocks = message.totalBlocks;
-                if (message.changedTarget != null && $Object.hasOwnProperty.call(message, "changedTarget"))
-                    object.changedTarget = $root.onrp.cloud.GatewayMeshOtaStatus.Target.toObject(message.changedTarget, options, _depth + 1);
-                if (message.errorMessage != null && $Object.hasOwnProperty.call(message, "errorMessage"))
-                    object.errorMessage = message.errorMessage;
-                return object;
-            };
-
-            /**
-             * Converts this GatewayMeshOtaStatus to JSON.
-             * @function toJSON
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @instance
-             * @returns {Object.<string,*>} JSON object
-             */
-            GatewayMeshOtaStatus.prototype.toJSON = function() {
-                return GatewayMeshOtaStatus.toObject(this, $protobuf.util.toJSONOptions);
-            };
-
-            /**
-             * Gets the type url for GatewayMeshOtaStatus
-             * @function getTypeUrl
-             * @memberof onrp.cloud.GatewayMeshOtaStatus
-             * @static
-             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns {string} The type url
-             */
-            GatewayMeshOtaStatus.getTypeUrl = function(prefix) {
-                if (prefix === $undefined)
-                    prefix = "type.googleapis.com";
-                return prefix + "/onrp.cloud.GatewayMeshOtaStatus";
-            };
-
-            /**
-             * RolloutStatus enum.
-             * @name onrp.cloud.GatewayMeshOtaStatus.RolloutStatus
-             * @enum {number}
-             * @property {number} ROLLOUT_STATUS_UNSPECIFIED=0 ROLLOUT_STATUS_UNSPECIFIED value
-             * @property {number} ROLLOUT_STATUS_IDLE=1 ROLLOUT_STATUS_IDLE value
-             * @property {number} ROLLOUT_STATUS_STARTED=2 ROLLOUT_STATUS_STARTED value
-             * @property {number} ROLLOUT_STATUS_SENDING=3 ROLLOUT_STATUS_SENDING value
-             * @property {number} ROLLOUT_STATUS_STAGING=4 ROLLOUT_STATUS_STAGING value
-             * @property {number} ROLLOUT_STATUS_REBOOT=5 ROLLOUT_STATUS_REBOOT value
-             * @property {number} ROLLOUT_STATUS_FAILED=6 ROLLOUT_STATUS_FAILED value
-             * @property {number} ROLLOUT_STATUS_DONE=7 ROLLOUT_STATUS_DONE value
-             */
-            GatewayMeshOtaStatus.RolloutStatus = (function() {
-                const valuesById = $Object.create(null), values = $Object.create(valuesById);
-                values[valuesById[0] = "ROLLOUT_STATUS_UNSPECIFIED"] = 0;
-                values[valuesById[1] = "ROLLOUT_STATUS_IDLE"] = 1;
-                values[valuesById[2] = "ROLLOUT_STATUS_STARTED"] = 2;
-                values[valuesById[3] = "ROLLOUT_STATUS_SENDING"] = 3;
-                values[valuesById[4] = "ROLLOUT_STATUS_STAGING"] = 4;
-                values[valuesById[5] = "ROLLOUT_STATUS_REBOOT"] = 5;
-                values[valuesById[6] = "ROLLOUT_STATUS_FAILED"] = 6;
-                values[valuesById[7] = "ROLLOUT_STATUS_DONE"] = 7;
-                return values;
-            })();
-
-            GatewayMeshOtaStatus.Target = (function() {
-
-                /**
-                 * Properties of a Target.
-                 * @typedef {Object} onrp.cloud.GatewayMeshOtaStatus.Target.$Properties
-                 * @property {Uint8Array|null} [eui64] Target eui64
-                 * @property {onrp.cloud.GatewayMeshOtaStatus.Target.Status|null} [status] Target status
-                 * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-                 */
-
-                /**
-                 * Properties of a Target.
-                 * @memberof onrp.cloud.GatewayMeshOtaStatus
-                 * @interface ITarget
-                 * @augments onrp.cloud.GatewayMeshOtaStatus.Target.$Properties
-                 * @deprecated Use onrp.cloud.GatewayMeshOtaStatus.Target.$Properties instead.
-                 */
-
-                /**
-                 * Shape of a Target.
-                 * @typedef {onrp.cloud.GatewayMeshOtaStatus.Target.$Properties} onrp.cloud.GatewayMeshOtaStatus.Target.$Shape
-                 */
-
-                /**
-                 * Constructs a new Target.
-                 * @memberof onrp.cloud.GatewayMeshOtaStatus
-                 * @classdesc Represents a Target.
-                 * @constructor
-                 * @param {onrp.cloud.GatewayMeshOtaStatus.Target.$Properties=} [properties] Properties to set
-                 * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-                 */
-                const Target = function (properties) {
-                    if (properties)
-                        for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
-                            if (properties[keys[i]] != null && keys[i] !== "__proto__")
-                                this[keys[i]] = properties[keys[i]];
-                };
-
-                /**
-                 * Target eui64.
-                 * @member {Uint8Array} eui64
-                 * @memberof onrp.cloud.GatewayMeshOtaStatus.Target
-                 * @instance
-                 */
-                Target.prototype.eui64 = $util.newBuffer([]);
-
-                /**
-                 * Target status.
-                 * @member {onrp.cloud.GatewayMeshOtaStatus.Target.Status} status
-                 * @memberof onrp.cloud.GatewayMeshOtaStatus.Target
-                 * @instance
-                 */
-                Target.prototype.status = 0;
-
-                /**
-                 * Creates a new Target instance using the specified properties.
-                 * @function create
-                 * @memberof onrp.cloud.GatewayMeshOtaStatus.Target
-                 * @static
-                 * @param {onrp.cloud.GatewayMeshOtaStatus.Target.$Properties=} [properties] Properties to set
-                 * @returns {onrp.cloud.GatewayMeshOtaStatus.Target} Target instance
-                 * @type {{
-                 *   (properties: onrp.cloud.GatewayMeshOtaStatus.Target.$Shape): onrp.cloud.GatewayMeshOtaStatus.Target & onrp.cloud.GatewayMeshOtaStatus.Target.$Shape;
-                 *   (properties?: onrp.cloud.GatewayMeshOtaStatus.Target.$Properties): onrp.cloud.GatewayMeshOtaStatus.Target;
-                 * }}
-                 */
-                Target.create = function(properties) {
-                    return new Target(properties);
-                };
-
-                /**
-                 * Encodes the specified Target message. Does not implicitly {@link onrp.cloud.GatewayMeshOtaStatus.Target.verify|verify} messages.
-                 * @function encode
-                 * @memberof onrp.cloud.GatewayMeshOtaStatus.Target
-                 * @static
-                 * @param {onrp.cloud.GatewayMeshOtaStatus.Target.$Properties} message Target message or plain object to encode
-                 * @param {$protobuf.Writer} [writer] Writer to encode to
-                 * @returns {$protobuf.Writer} Writer
-                 */
-                Target.encode = function (message, writer, _depth) {
-                    if (!writer)
-                        writer = $Writer.create();
-                    if (_depth === $undefined)
-                        _depth = 0;
-                    if (_depth > $util.recursionLimit)
-                        throw $Error("max depth exceeded");
-                    if (message.eui64 != null && $Object.hasOwnProperty.call(message, "eui64") && message.eui64.length)
-                        writer.uint32(/* id 1, wireType 2 =*/10).bytes(message.eui64);
-                    if (message.status != null && $Object.hasOwnProperty.call(message, "status") && message.status !== 0)
-                        writer.uint32(/* id 2, wireType 0 =*/16).int32(message.status);
-                    if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
-                        for (let i = 0; i < message.$unknowns.length; ++i)
-                            writer.raw(message.$unknowns[i]);
-                    return writer;
-                };
-
-                /**
-                 * Encodes the specified Target message, length delimited. Does not implicitly {@link onrp.cloud.GatewayMeshOtaStatus.Target.verify|verify} messages.
-                 * @function encodeDelimited
-                 * @memberof onrp.cloud.GatewayMeshOtaStatus.Target
-                 * @static
-                 * @param {onrp.cloud.GatewayMeshOtaStatus.Target.$Properties} message Target message or plain object to encode
-                 * @param {$protobuf.Writer} [writer] Writer to encode to
-                 * @returns {$protobuf.Writer} Writer
-                 */
-                Target.encodeDelimited = function(message, writer) {
-                    return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
-                };
-
-                /**
-                 * Decodes a Target message from the specified reader or buffer.
-                 * @function decode
-                 * @memberof onrp.cloud.GatewayMeshOtaStatus.Target
-                 * @static
-                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-                 * @param {number} [length] Message length if known beforehand
-                 * @returns {onrp.cloud.GatewayMeshOtaStatus.Target & onrp.cloud.GatewayMeshOtaStatus.Target.$Shape} Target
-                 * @throws {Error} If the payload is not a reader or valid buffer
-                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
-                 */
-                Target.decode = function (reader, length, _end, _depth, _target) {
-                    if (!(reader instanceof $Reader))
-                        reader = $Reader.create(reader);
-                    if (_depth === $undefined)
-                        _depth = 0;
-                    if (_depth > $Reader.recursionLimit)
-                        throw $Error("max depth exceeded");
-                    let end, message, value;
-                    if (length === $undefined)
-                        end = reader.len;
-                    else {
-                        end = reader.pos + length;
-                        if (end > reader.len)
-                            throw $RangeError("index out of range");
-                        length = reader.len;
-                        reader.len = end;
-                    }
-                    message = _target || new $root.onrp.cloud.GatewayMeshOtaStatus.Target();
-                    while (reader.pos < end) {
-                        let start = reader.pos;
-                        let tag = reader.tag();
-                        if (tag === _end) {
-                            _end = $undefined;
-                            break;
-                        }
-                        let wireType = tag & 7;
-                        switch (tag >>>= 3) {
-                        case 1: {
-                                if (wireType !== 2)
-                                    break;
-                                if ((value = reader.bytes()).length)
-                                    message.eui64 = value;
-                                else
-                                    delete message.eui64;
-                                continue;
-                            }
-                        case 2: {
-                                if (wireType !== 0)
-                                    break;
-                                if (value = reader.int32())
-                                    message.status = value;
-                                else
-                                    delete message.status;
-                                continue;
-                            }
-                        }
-                        reader.skipType(wireType, _depth, tag);
-                        if (!reader.discardUnknown) {
-                            $util.makeProp(message, "$unknowns", false);
-                            (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
-                        }
-                    }
-                    if (length !== $undefined) {
-                        if (reader.pos !== end)
-                            throw $RangeError("index out of range");
-                        reader.len = length;
-                    }
-                    if (_end !== $undefined)
-                        throw $Error("missing end group");
-                    return message;
-                };
-
-                /**
-                 * Decodes a Target message from the specified reader or buffer, length delimited.
-                 * @function decodeDelimited
-                 * @memberof onrp.cloud.GatewayMeshOtaStatus.Target
-                 * @static
-                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-                 * @returns {onrp.cloud.GatewayMeshOtaStatus.Target & onrp.cloud.GatewayMeshOtaStatus.Target.$Shape} Target
-                 * @throws {Error} If the payload is not a reader or valid buffer
-                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
-                 */
-                Target.decodeDelimited = function(reader) {
-                    if (!(reader instanceof $Reader))
-                        reader = new $Reader(reader);
-                    return this.decode(reader, reader.size());
-                };
-
-                /**
-                 * Verifies a Target message.
-                 * @function verify
-                 * @memberof onrp.cloud.GatewayMeshOtaStatus.Target
-                 * @static
-                 * @param {Object.<string,*>} message Plain object to verify
-                 * @returns {string|null} `null` if valid, otherwise the reason why it is not
-                 */
-                Target.verify = function (message, _depth) {
-                    if (typeof message !== "object" || message === null)
-                        return "object expected";
-                    if (_depth === $undefined)
-                        _depth = 0;
-                    if (_depth > $util.recursionLimit)
-                        return "max depth exceeded";
-                    if (message.eui64 != null && $Object.hasOwnProperty.call(message, "eui64"))
-                        if (!(message.eui64 && typeof message.eui64.length === "number" || $util.isString(message.eui64)))
-                            return "eui64: buffer expected";
-                    if (message.status != null && $Object.hasOwnProperty.call(message, "status"))
-                        if (typeof message.status !== "number" || (message.status | 0) !== message.status)
-                            return "status: enum value expected";
-                    return null;
-                };
-
-                /**
-                 * Creates a Target message from a plain object. Also converts values to their respective internal types.
-                 * @function fromObject
-                 * @memberof onrp.cloud.GatewayMeshOtaStatus.Target
-                 * @static
-                 * @param {Object.<string,*>} object Plain object
-                 * @returns {onrp.cloud.GatewayMeshOtaStatus.Target} Target
-                 */
-                Target.fromObject = function (object, _depth) {
-                    if (object instanceof $root.onrp.cloud.GatewayMeshOtaStatus.Target)
-                        return object;
-                    if (!$util.isObject(object))
-                        throw $TypeError(".onrp.cloud.GatewayMeshOtaStatus.Target: object expected");
-                    if (_depth === $undefined)
-                        _depth = 0;
-                    if (_depth > $util.recursionLimit)
-                        throw $Error("max depth exceeded");
-                    let message = new $root.onrp.cloud.GatewayMeshOtaStatus.Target();
-                    if (object.eui64 != null)
-                        if (object.eui64.length)
-                            if (typeof object.eui64 === "string")
-                                $util.base64.decode(object.eui64, message.eui64 = $util.newBuffer($util.base64.length(object.eui64)), 0);
-                            else if (object.eui64.length >= 0)
-                                message.eui64 = object.eui64;
-                    if (object.status !== 0 && (typeof object.status !== "string" || $root.onrp.cloud.GatewayMeshOtaStatus.Target.Status[object.status] !== 0))
-                        switch (object.status) {
-                        case "TARGET_STATUS_UNSPECIFIED":
-                        case 0:
-                            message.status = 0;
-                            break;
-                        case "TARGET_STATUS_IDLE":
-                        case 1:
-                            message.status = 1;
-                            break;
-                        case "TARGET_STATUS_RECEIVING":
-                        case 2:
-                            message.status = 2;
-                            break;
-                        case "TARGET_STATUS_RECEIVED":
-                        case 3:
-                            message.status = 3;
-                            break;
-                        case "TARGET_STATUS_REBOOT":
-                        case 4:
-                            message.status = 4;
-                            break;
-                        case "TARGET_STATUS_FAILED":
-                        case 5:
-                            message.status = 5;
-                            break;
-                        case "TARGET_STATUS_DONE":
-                        case 6:
-                            message.status = 6;
-                            break;
-                        default:
-                            if (typeof object.status === "number" && (object.status | 0) === object.status)
-                                message.status = object.status;
-                        }
-                    return message;
-                };
-
-                /**
-                 * Creates a plain object from a Target message. Also converts values to other types if specified.
-                 * @function toObject
-                 * @memberof onrp.cloud.GatewayMeshOtaStatus.Target
-                 * @static
-                 * @param {onrp.cloud.GatewayMeshOtaStatus.Target} message Target
-                 * @param {$protobuf.IConversionOptions} [options] Conversion options
-                 * @returns {Object.<string,*>} Plain object
-                 */
-                Target.toObject = function (message, options, _depth) {
-                    if (!options)
-                        options = {};
-                    if (_depth === $undefined)
-                        _depth = 0;
-                    if (_depth > $util.recursionLimit)
-                        throw $Error("max depth exceeded");
-                    let object = {};
-                    if (options.defaults) {
-                        if (options.bytes === $String)
-                            object.eui64 = "";
-                        else {
-                            object.eui64 = [];
-                            if (options.bytes !== $Array)
-                                object.eui64 = $util.newBuffer(object.eui64);
-                        }
-                        object.status = options.enums === $String ? "TARGET_STATUS_UNSPECIFIED" : 0;
-                    }
-                    if (message.eui64 != null && $Object.hasOwnProperty.call(message, "eui64"))
-                        object.eui64 = options.bytes === $String ? $util.base64.encode(message.eui64, 0, message.eui64.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.eui64) : message.eui64;
-                    if (message.status != null && $Object.hasOwnProperty.call(message, "status"))
-                        object.status = options.enums === $String ? $root.onrp.cloud.GatewayMeshOtaStatus.Target.Status[message.status] === $undefined ? message.status : $root.onrp.cloud.GatewayMeshOtaStatus.Target.Status[message.status] : message.status;
-                    return object;
-                };
-
-                /**
-                 * Converts this Target to JSON.
-                 * @function toJSON
-                 * @memberof onrp.cloud.GatewayMeshOtaStatus.Target
-                 * @instance
-                 * @returns {Object.<string,*>} JSON object
-                 */
-                Target.prototype.toJSON = function() {
-                    return Target.toObject(this, $protobuf.util.toJSONOptions);
-                };
-
-                /**
-                 * Gets the type url for Target
-                 * @function getTypeUrl
-                 * @memberof onrp.cloud.GatewayMeshOtaStatus.Target
-                 * @static
-                 * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-                 * @returns {string} The type url
-                 */
-                Target.getTypeUrl = function(prefix) {
-                    if (prefix === $undefined)
-                        prefix = "type.googleapis.com";
-                    return prefix + "/onrp.cloud.GatewayMeshOtaStatus.Target";
-                };
-
-                /**
-                 * Status enum.
-                 * @name onrp.cloud.GatewayMeshOtaStatus.Target.Status
-                 * @enum {number}
-                 * @property {number} TARGET_STATUS_UNSPECIFIED=0 TARGET_STATUS_UNSPECIFIED value
-                 * @property {number} TARGET_STATUS_IDLE=1 TARGET_STATUS_IDLE value
-                 * @property {number} TARGET_STATUS_RECEIVING=2 TARGET_STATUS_RECEIVING value
-                 * @property {number} TARGET_STATUS_RECEIVED=3 TARGET_STATUS_RECEIVED value
-                 * @property {number} TARGET_STATUS_REBOOT=4 TARGET_STATUS_REBOOT value
-                 * @property {number} TARGET_STATUS_FAILED=5 TARGET_STATUS_FAILED value
-                 * @property {number} TARGET_STATUS_DONE=6 TARGET_STATUS_DONE value
-                 */
-                Target.Status = (function() {
-                    const valuesById = $Object.create(null), values = $Object.create(valuesById);
-                    values[valuesById[0] = "TARGET_STATUS_UNSPECIFIED"] = 0;
-                    values[valuesById[1] = "TARGET_STATUS_IDLE"] = 1;
-                    values[valuesById[2] = "TARGET_STATUS_RECEIVING"] = 2;
-                    values[valuesById[3] = "TARGET_STATUS_RECEIVED"] = 3;
-                    values[valuesById[4] = "TARGET_STATUS_REBOOT"] = 4;
-                    values[valuesById[5] = "TARGET_STATUS_FAILED"] = 5;
-                    values[valuesById[6] = "TARGET_STATUS_DONE"] = 6;
-                    return values;
-                })();
-
-                return Target;
-            })();
-
-            return GatewayMeshOtaStatus;
-        })();
-
-        cloud.MeshOtaLeafStatus = (function() {
-
-            /**
-             * Properties of a MeshOtaLeafStatus.
-             * @typedef {Object} onrp.cloud.MeshOtaLeafStatus.$Properties
-             * @property {string|null} [imageId] MeshOtaLeafStatus imageId
-             * @property {Uint8Array|null} [eui64] MeshOtaLeafStatus eui64
-             * @property {onrp.cloud.GatewayMeshOtaStatus.Target.Status|null} [status] MeshOtaLeafStatus status
-             * @property {string|null} [errorMessage] MeshOtaLeafStatus errorMessage
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-
-            /**
-             * Properties of a MeshOtaLeafStatus.
-             * @memberof onrp.cloud
-             * @interface IMeshOtaLeafStatus
-             * @augments onrp.cloud.MeshOtaLeafStatus.$Properties
-             * @deprecated Use onrp.cloud.MeshOtaLeafStatus.$Properties instead.
-             */
-
-            /**
-             * Shape of a MeshOtaLeafStatus.
-             * @typedef {onrp.cloud.MeshOtaLeafStatus.$Properties} onrp.cloud.MeshOtaLeafStatus.$Shape
-             */
-
-            /**
-             * Constructs a new MeshOtaLeafStatus.
-             * @memberof onrp.cloud
-             * @classdesc Represents a MeshOtaLeafStatus.
-             * @constructor
-             * @param {onrp.cloud.MeshOtaLeafStatus.$Properties=} [properties] Properties to set
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-            const MeshOtaLeafStatus = function (properties) {
-                if (properties)
-                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
-                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
-                            this[keys[i]] = properties[keys[i]];
-            };
-
-            /**
-             * MeshOtaLeafStatus imageId.
-             * @member {string} imageId
-             * @memberof onrp.cloud.MeshOtaLeafStatus
-             * @instance
-             */
-            MeshOtaLeafStatus.prototype.imageId = "";
-
-            /**
-             * MeshOtaLeafStatus eui64.
-             * @member {Uint8Array} eui64
-             * @memberof onrp.cloud.MeshOtaLeafStatus
-             * @instance
-             */
-            MeshOtaLeafStatus.prototype.eui64 = $util.newBuffer([]);
-
-            /**
-             * MeshOtaLeafStatus status.
-             * @member {onrp.cloud.GatewayMeshOtaStatus.Target.Status} status
-             * @memberof onrp.cloud.MeshOtaLeafStatus
-             * @instance
-             */
-            MeshOtaLeafStatus.prototype.status = 0;
-
-            /**
-             * MeshOtaLeafStatus errorMessage.
-             * @member {string|null|undefined} errorMessage
-             * @memberof onrp.cloud.MeshOtaLeafStatus
-             * @instance
-             */
-            MeshOtaLeafStatus.prototype.errorMessage = null;
-
-            // OneOf field names bound to virtual getters and setters
-            let $oneOfFields;
-
-            // Virtual OneOf for proto3 optional field
-            $Object.defineProperty(MeshOtaLeafStatus.prototype, "_errorMessage", {
-                get: $util.oneOfGetter($oneOfFields = ["errorMessage"]),
-                set: $util.oneOfSetter($oneOfFields)
-            });
-
-            /**
-             * Creates a new MeshOtaLeafStatus instance using the specified properties.
-             * @function create
-             * @memberof onrp.cloud.MeshOtaLeafStatus
-             * @static
-             * @param {onrp.cloud.MeshOtaLeafStatus.$Properties=} [properties] Properties to set
-             * @returns {onrp.cloud.MeshOtaLeafStatus} MeshOtaLeafStatus instance
-             * @type {{
-             *   (properties: onrp.cloud.MeshOtaLeafStatus.$Shape): onrp.cloud.MeshOtaLeafStatus & onrp.cloud.MeshOtaLeafStatus.$Shape;
-             *   (properties?: onrp.cloud.MeshOtaLeafStatus.$Properties): onrp.cloud.MeshOtaLeafStatus;
-             * }}
-             */
-            MeshOtaLeafStatus.create = function(properties) {
-                return new MeshOtaLeafStatus(properties);
-            };
-
-            /**
-             * Encodes the specified MeshOtaLeafStatus message. Does not implicitly {@link onrp.cloud.MeshOtaLeafStatus.verify|verify} messages.
-             * @function encode
-             * @memberof onrp.cloud.MeshOtaLeafStatus
-             * @static
-             * @param {onrp.cloud.MeshOtaLeafStatus.$Properties} message MeshOtaLeafStatus message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            MeshOtaLeafStatus.encode = function (message, writer, _depth) {
-                if (!writer)
-                    writer = $Writer.create();
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId") && message.imageId !== "")
-                    writer.uint32(/* id 1, wireType 2 =*/10).string(message.imageId);
-                if (message.eui64 != null && $Object.hasOwnProperty.call(message, "eui64") && message.eui64.length)
-                    writer.uint32(/* id 2, wireType 2 =*/18).bytes(message.eui64);
-                if (message.status != null && $Object.hasOwnProperty.call(message, "status") && message.status !== 0)
-                    writer.uint32(/* id 3, wireType 0 =*/24).int32(message.status);
-                if (message.errorMessage != null && $Object.hasOwnProperty.call(message, "errorMessage"))
-                    writer.uint32(/* id 4, wireType 2 =*/34).string(message.errorMessage);
-                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
-                    for (let i = 0; i < message.$unknowns.length; ++i)
-                        writer.raw(message.$unknowns[i]);
-                return writer;
-            };
-
-            /**
-             * Encodes the specified MeshOtaLeafStatus message, length delimited. Does not implicitly {@link onrp.cloud.MeshOtaLeafStatus.verify|verify} messages.
-             * @function encodeDelimited
-             * @memberof onrp.cloud.MeshOtaLeafStatus
-             * @static
-             * @param {onrp.cloud.MeshOtaLeafStatus.$Properties} message MeshOtaLeafStatus message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            MeshOtaLeafStatus.encodeDelimited = function(message, writer) {
-                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
-            };
-
-            /**
-             * Decodes a MeshOtaLeafStatus message from the specified reader or buffer.
-             * @function decode
-             * @memberof onrp.cloud.MeshOtaLeafStatus
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @param {number} [length] Message length if known beforehand
-             * @returns {onrp.cloud.MeshOtaLeafStatus & onrp.cloud.MeshOtaLeafStatus.$Shape} MeshOtaLeafStatus
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            MeshOtaLeafStatus.decode = function (reader, length, _end, _depth, _target) {
-                if (!(reader instanceof $Reader))
-                    reader = $Reader.create(reader);
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $Reader.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let end, message, value;
-                if (length === $undefined)
-                    end = reader.len;
-                else {
-                    end = reader.pos + length;
-                    if (end > reader.len)
-                        throw $RangeError("index out of range");
-                    length = reader.len;
-                    reader.len = end;
-                }
-                message = _target || new $root.onrp.cloud.MeshOtaLeafStatus();
-                while (reader.pos < end) {
-                    let start = reader.pos;
-                    let tag = reader.tag();
-                    if (tag === _end) {
-                        _end = $undefined;
-                        break;
-                    }
-                    let wireType = tag & 7;
-                    switch (tag >>>= 3) {
-                    case 1: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.imageId = value;
-                            else
-                                delete message.imageId;
-                            continue;
-                        }
-                    case 2: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.bytes()).length)
-                                message.eui64 = value;
-                            else
-                                delete message.eui64;
-                            continue;
-                        }
-                    case 3: {
-                            if (wireType !== 0)
-                                break;
-                            if (value = reader.int32())
-                                message.status = value;
-                            else
-                                delete message.status;
-                            continue;
-                        }
-                    case 4: {
-                            if (wireType !== 2)
-                                break;
-                            message.errorMessage = reader.stringVerify();
-                            message._errorMessage = "errorMessage";
-                            continue;
-                        }
-                    }
-                    reader.skipType(wireType, _depth, tag);
-                    if (!reader.discardUnknown) {
-                        $util.makeProp(message, "$unknowns", false);
-                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
-                    }
-                }
-                if (length !== $undefined) {
-                    if (reader.pos !== end)
-                        throw $RangeError("index out of range");
-                    reader.len = length;
-                }
-                if (_end !== $undefined)
-                    throw $Error("missing end group");
-                return message;
-            };
-
-            /**
-             * Decodes a MeshOtaLeafStatus message from the specified reader or buffer, length delimited.
-             * @function decodeDelimited
-             * @memberof onrp.cloud.MeshOtaLeafStatus
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @returns {onrp.cloud.MeshOtaLeafStatus & onrp.cloud.MeshOtaLeafStatus.$Shape} MeshOtaLeafStatus
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            MeshOtaLeafStatus.decodeDelimited = function(reader) {
-                if (!(reader instanceof $Reader))
-                    reader = new $Reader(reader);
-                return this.decode(reader, reader.size());
-            };
-
-            /**
-             * Verifies a MeshOtaLeafStatus message.
-             * @function verify
-             * @memberof onrp.cloud.MeshOtaLeafStatus
-             * @static
-             * @param {Object.<string,*>} message Plain object to verify
-             * @returns {string|null} `null` if valid, otherwise the reason why it is not
-             */
-            MeshOtaLeafStatus.verify = function (message, _depth) {
-                if (typeof message !== "object" || message === null)
-                    return "object expected";
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    return "max depth exceeded";
-                let properties = {};
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId"))
-                    if (!$util.isString(message.imageId))
-                        return "imageId: string expected";
-                if (message.eui64 != null && $Object.hasOwnProperty.call(message, "eui64"))
-                    if (!(message.eui64 && typeof message.eui64.length === "number" || $util.isString(message.eui64)))
-                        return "eui64: buffer expected";
-                if (message.status != null && $Object.hasOwnProperty.call(message, "status"))
-                    if (typeof message.status !== "number" || (message.status | 0) !== message.status)
-                        return "status: enum value expected";
-                if (message.errorMessage != null && $Object.hasOwnProperty.call(message, "errorMessage")) {
-                    properties._errorMessage = 1;
-                    if (!$util.isString(message.errorMessage))
-                        return "errorMessage: string expected";
-                }
-                return null;
-            };
-
-            /**
-             * Creates a MeshOtaLeafStatus message from a plain object. Also converts values to their respective internal types.
-             * @function fromObject
-             * @memberof onrp.cloud.MeshOtaLeafStatus
-             * @static
-             * @param {Object.<string,*>} object Plain object
-             * @returns {onrp.cloud.MeshOtaLeafStatus} MeshOtaLeafStatus
-             */
-            MeshOtaLeafStatus.fromObject = function (object, _depth) {
-                if (object instanceof $root.onrp.cloud.MeshOtaLeafStatus)
-                    return object;
-                if (!$util.isObject(object))
-                    throw $TypeError(".onrp.cloud.MeshOtaLeafStatus: object expected");
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let message = new $root.onrp.cloud.MeshOtaLeafStatus();
-                if (object.imageId != null)
-                    if (typeof object.imageId !== "string" || object.imageId.length)
-                        message.imageId = $String(object.imageId);
-                if (object.eui64 != null)
-                    if (object.eui64.length)
-                        if (typeof object.eui64 === "string")
-                            $util.base64.decode(object.eui64, message.eui64 = $util.newBuffer($util.base64.length(object.eui64)), 0);
-                        else if (object.eui64.length >= 0)
-                            message.eui64 = object.eui64;
-                if (object.status !== 0 && (typeof object.status !== "string" || $root.onrp.cloud.GatewayMeshOtaStatus.Target.Status[object.status] !== 0))
-                    switch (object.status) {
-                    case "TARGET_STATUS_UNSPECIFIED":
-                    case 0:
-                        message.status = 0;
-                        break;
-                    case "TARGET_STATUS_IDLE":
-                    case 1:
-                        message.status = 1;
-                        break;
-                    case "TARGET_STATUS_RECEIVING":
-                    case 2:
-                        message.status = 2;
-                        break;
-                    case "TARGET_STATUS_RECEIVED":
-                    case 3:
-                        message.status = 3;
-                        break;
-                    case "TARGET_STATUS_REBOOT":
-                    case 4:
-                        message.status = 4;
-                        break;
-                    case "TARGET_STATUS_FAILED":
-                    case 5:
-                        message.status = 5;
-                        break;
-                    case "TARGET_STATUS_DONE":
-                    case 6:
-                        message.status = 6;
-                        break;
-                    default:
-                        if (typeof object.status === "number" && (object.status | 0) === object.status)
-                            message.status = object.status;
-                    }
-                if (object.errorMessage != null)
-                    message.errorMessage = $String(object.errorMessage);
-                return message;
-            };
-
-            /**
-             * Creates a plain object from a MeshOtaLeafStatus message. Also converts values to other types if specified.
-             * @function toObject
-             * @memberof onrp.cloud.MeshOtaLeafStatus
-             * @static
-             * @param {onrp.cloud.MeshOtaLeafStatus} message MeshOtaLeafStatus
-             * @param {$protobuf.IConversionOptions} [options] Conversion options
-             * @returns {Object.<string,*>} Plain object
-             */
-            MeshOtaLeafStatus.toObject = function (message, options, _depth) {
-                if (!options)
-                    options = {};
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let object = {};
-                if (options.defaults) {
-                    object.imageId = "";
-                    if (options.bytes === $String)
-                        object.eui64 = "";
-                    else {
-                        object.eui64 = [];
-                        if (options.bytes !== $Array)
-                            object.eui64 = $util.newBuffer(object.eui64);
-                    }
-                    object.status = options.enums === $String ? "TARGET_STATUS_UNSPECIFIED" : 0;
-                }
-                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId"))
-                    object.imageId = message.imageId;
-                if (message.eui64 != null && $Object.hasOwnProperty.call(message, "eui64"))
-                    object.eui64 = options.bytes === $String ? $util.base64.encode(message.eui64, 0, message.eui64.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.eui64) : message.eui64;
-                if (message.status != null && $Object.hasOwnProperty.call(message, "status"))
-                    object.status = options.enums === $String ? $root.onrp.cloud.GatewayMeshOtaStatus.Target.Status[message.status] === $undefined ? message.status : $root.onrp.cloud.GatewayMeshOtaStatus.Target.Status[message.status] : message.status;
-                if (message.errorMessage != null && $Object.hasOwnProperty.call(message, "errorMessage"))
-                    object.errorMessage = message.errorMessage;
-                return object;
-            };
-
-            /**
-             * Converts this MeshOtaLeafStatus to JSON.
-             * @function toJSON
-             * @memberof onrp.cloud.MeshOtaLeafStatus
-             * @instance
-             * @returns {Object.<string,*>} JSON object
-             */
-            MeshOtaLeafStatus.prototype.toJSON = function() {
-                return MeshOtaLeafStatus.toObject(this, $protobuf.util.toJSONOptions);
-            };
-
-            /**
-             * Gets the type url for MeshOtaLeafStatus
-             * @function getTypeUrl
-             * @memberof onrp.cloud.MeshOtaLeafStatus
-             * @static
-             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns {string} The type url
-             */
-            MeshOtaLeafStatus.getTypeUrl = function(prefix) {
-                if (prefix === $undefined)
-                    prefix = "type.googleapis.com";
-                return prefix + "/onrp.cloud.MeshOtaLeafStatus";
-            };
-
-            return MeshOtaLeafStatus;
-        })();
-
         cloud.JoinNode = (function() {
 
             /**
@@ -31085,6 +27668,531 @@ export const onrp = $root.onrp = (() => {
             return JoinLogEntry;
         })();
 
+        cloud.NodeUpdateReport = (function() {
+
+            /**
+             * Properties of a NodeUpdateReport.
+             * @typedef {Object} onrp.cloud.NodeUpdateReport.$Properties
+             * @property {number|null} [processId] NodeUpdateReport processId
+             * @property {number|null} [imageId] NodeUpdateReport imageId
+             * @property {onrp.cloud.NodeUpdateReport.State|null} [state] NodeUpdateReport state
+             * @property {number|null} [percent] NodeUpdateReport percent
+             * @property {boolean|null} [forThisNode] NodeUpdateReport forThisNode
+             * @property {onrp.cloud.NodeUpdateReport.Reason|null} [reason] NodeUpdateReport reason
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a NodeUpdateReport.
+             * @memberof onrp.cloud
+             * @interface INodeUpdateReport
+             * @augments onrp.cloud.NodeUpdateReport.$Properties
+             * @deprecated Use onrp.cloud.NodeUpdateReport.$Properties instead.
+             */
+
+            /**
+             * Shape of a NodeUpdateReport.
+             * @typedef {onrp.cloud.NodeUpdateReport.$Properties} onrp.cloud.NodeUpdateReport.$Shape
+             */
+
+            /**
+             * Constructs a new NodeUpdateReport.
+             * @memberof onrp.cloud
+             * @classdesc Represents a NodeUpdateReport.
+             * @constructor
+             * @param {onrp.cloud.NodeUpdateReport.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const NodeUpdateReport = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * NodeUpdateReport processId.
+             * @member {number} processId
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @instance
+             */
+            NodeUpdateReport.prototype.processId = 0;
+
+            /**
+             * NodeUpdateReport imageId.
+             * @member {number} imageId
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @instance
+             */
+            NodeUpdateReport.prototype.imageId = 0;
+
+            /**
+             * NodeUpdateReport state.
+             * @member {onrp.cloud.NodeUpdateReport.State} state
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @instance
+             */
+            NodeUpdateReport.prototype.state = 0;
+
+            /**
+             * NodeUpdateReport percent.
+             * @member {number} percent
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @instance
+             */
+            NodeUpdateReport.prototype.percent = 0;
+
+            /**
+             * NodeUpdateReport forThisNode.
+             * @member {boolean} forThisNode
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @instance
+             */
+            NodeUpdateReport.prototype.forThisNode = false;
+
+            /**
+             * NodeUpdateReport reason.
+             * @member {onrp.cloud.NodeUpdateReport.Reason} reason
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @instance
+             */
+            NodeUpdateReport.prototype.reason = 0;
+
+            /**
+             * Creates a new NodeUpdateReport instance using the specified properties.
+             * @function create
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @static
+             * @param {onrp.cloud.NodeUpdateReport.$Properties=} [properties] Properties to set
+             * @returns {onrp.cloud.NodeUpdateReport} NodeUpdateReport instance
+             * @type {{
+             *   (properties: onrp.cloud.NodeUpdateReport.$Shape): onrp.cloud.NodeUpdateReport & onrp.cloud.NodeUpdateReport.$Shape;
+             *   (properties?: onrp.cloud.NodeUpdateReport.$Properties): onrp.cloud.NodeUpdateReport;
+             * }}
+             */
+            NodeUpdateReport.create = function(properties) {
+                return new NodeUpdateReport(properties);
+            };
+
+            /**
+             * Encodes the specified NodeUpdateReport message. Does not implicitly {@link onrp.cloud.NodeUpdateReport.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @static
+             * @param {onrp.cloud.NodeUpdateReport.$Properties} message NodeUpdateReport message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            NodeUpdateReport.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.processId != null && $Object.hasOwnProperty.call(message, "processId") && message.processId !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.processId);
+                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId") && message.imageId !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.imageId);
+                if (message.state != null && $Object.hasOwnProperty.call(message, "state") && message.state !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).int32(message.state);
+                if (message.percent != null && $Object.hasOwnProperty.call(message, "percent") && message.percent !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.percent);
+                if (message.forThisNode != null && $Object.hasOwnProperty.call(message, "forThisNode") && message.forThisNode !== false)
+                    writer.uint32(/* id 5, wireType 0 =*/40).bool(message.forThisNode);
+                if (message.reason != null && $Object.hasOwnProperty.call(message, "reason") && message.reason !== 0)
+                    writer.uint32(/* id 6, wireType 0 =*/48).int32(message.reason);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified NodeUpdateReport message, length delimited. Does not implicitly {@link onrp.cloud.NodeUpdateReport.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @static
+             * @param {onrp.cloud.NodeUpdateReport.$Properties} message NodeUpdateReport message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            NodeUpdateReport.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a NodeUpdateReport message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.cloud.NodeUpdateReport & onrp.cloud.NodeUpdateReport.$Shape} NodeUpdateReport
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            NodeUpdateReport.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.cloud.NodeUpdateReport();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.processId = value;
+                            else
+                                delete message.processId;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.imageId = value;
+                            else
+                                delete message.imageId;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.int32())
+                                message.state = value;
+                            else
+                                delete message.state;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.percent = value;
+                            else
+                                delete message.percent;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.forThisNode = value;
+                            else
+                                delete message.forThisNode;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.int32())
+                                message.reason = value;
+                            else
+                                delete message.reason;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a NodeUpdateReport message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.cloud.NodeUpdateReport & onrp.cloud.NodeUpdateReport.$Shape} NodeUpdateReport
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            NodeUpdateReport.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a NodeUpdateReport message.
+             * @function verify
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            NodeUpdateReport.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.processId != null && $Object.hasOwnProperty.call(message, "processId"))
+                    if (!$util.isInteger(message.processId))
+                        return "processId: integer expected";
+                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId"))
+                    if (!$util.isInteger(message.imageId))
+                        return "imageId: integer expected";
+                if (message.state != null && $Object.hasOwnProperty.call(message, "state"))
+                    if (typeof message.state !== "number" || (message.state | 0) !== message.state)
+                        return "state: enum value expected";
+                if (message.percent != null && $Object.hasOwnProperty.call(message, "percent"))
+                    if (!$util.isInteger(message.percent))
+                        return "percent: integer expected";
+                if (message.forThisNode != null && $Object.hasOwnProperty.call(message, "forThisNode"))
+                    if (typeof message.forThisNode !== "boolean")
+                        return "forThisNode: boolean expected";
+                if (message.reason != null && $Object.hasOwnProperty.call(message, "reason"))
+                    if (typeof message.reason !== "number" || (message.reason | 0) !== message.reason)
+                        return "reason: enum value expected";
+                return null;
+            };
+
+            /**
+             * Creates a NodeUpdateReport message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.cloud.NodeUpdateReport} NodeUpdateReport
+             */
+            NodeUpdateReport.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.cloud.NodeUpdateReport)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.cloud.NodeUpdateReport: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.cloud.NodeUpdateReport();
+                if (object.processId != null)
+                    if ($Number(object.processId) !== 0)
+                        message.processId = object.processId >>> 0;
+                if (object.imageId != null)
+                    if ($Number(object.imageId) !== 0)
+                        message.imageId = object.imageId >>> 0;
+                if (object.state !== 0 && (typeof object.state !== "string" || $root.onrp.cloud.NodeUpdateReport.State[object.state] !== 0))
+                    switch (object.state) {
+                    case "STATE_UNSPECIFIED":
+                    case 0:
+                        message.state = 0;
+                        break;
+                    case "RECEIVING":
+                    case 1:
+                        message.state = 1;
+                        break;
+                    case "WAITING":
+                    case 2:
+                        message.state = 2;
+                        break;
+                    case "HAS_FILE":
+                    case 3:
+                        message.state = 3;
+                        break;
+                    case "INSTALLING":
+                    case 4:
+                        message.state = 4;
+                        break;
+                    case "FAILED":
+                    case 5:
+                        message.state = 5;
+                        break;
+                    case "NOT_IN_IT":
+                    case 6:
+                        message.state = 6;
+                        break;
+                    default:
+                        if (typeof object.state === "number" && (object.state | 0) === object.state)
+                            message.state = object.state;
+                    }
+                if (object.percent != null)
+                    if ($Number(object.percent) !== 0)
+                        message.percent = object.percent >>> 0;
+                if (object.forThisNode != null)
+                    if (object.forThisNode)
+                        message.forThisNode = $Boolean(object.forThisNode);
+                if (object.reason !== 0 && (typeof object.reason !== "string" || $root.onrp.cloud.NodeUpdateReport.Reason[object.reason] !== 0))
+                    switch (object.reason) {
+                    case "REASON_UNSPECIFIED":
+                    case 0:
+                        message.reason = 0;
+                        break;
+                    case "NO_KEY":
+                    case 1:
+                        message.reason = 1;
+                        break;
+                    case "WRONG_KEY":
+                    case 2:
+                        message.reason = 2;
+                        break;
+                    case "BAD_IMAGE":
+                    case 3:
+                        message.reason = 3;
+                        break;
+                    case "NO_ROOM":
+                    case 4:
+                        message.reason = 4;
+                        break;
+                    case "FLASH_ERROR":
+                    case 5:
+                        message.reason = 5;
+                        break;
+                    default:
+                        if (typeof object.reason === "number" && (object.reason | 0) === object.reason)
+                            message.reason = object.reason;
+                    }
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a NodeUpdateReport message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @static
+             * @param {onrp.cloud.NodeUpdateReport} message NodeUpdateReport
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            NodeUpdateReport.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.processId = 0;
+                    object.imageId = 0;
+                    object.state = options.enums === $String ? "STATE_UNSPECIFIED" : 0;
+                    object.percent = 0;
+                    object.forThisNode = false;
+                    object.reason = options.enums === $String ? "REASON_UNSPECIFIED" : 0;
+                }
+                if (message.processId != null && $Object.hasOwnProperty.call(message, "processId"))
+                    object.processId = message.processId;
+                if (message.imageId != null && $Object.hasOwnProperty.call(message, "imageId"))
+                    object.imageId = message.imageId;
+                if (message.state != null && $Object.hasOwnProperty.call(message, "state"))
+                    object.state = options.enums === $String ? $root.onrp.cloud.NodeUpdateReport.State[message.state] === $undefined ? message.state : $root.onrp.cloud.NodeUpdateReport.State[message.state] : message.state;
+                if (message.percent != null && $Object.hasOwnProperty.call(message, "percent"))
+                    object.percent = message.percent;
+                if (message.forThisNode != null && $Object.hasOwnProperty.call(message, "forThisNode"))
+                    object.forThisNode = message.forThisNode;
+                if (message.reason != null && $Object.hasOwnProperty.call(message, "reason"))
+                    object.reason = options.enums === $String ? $root.onrp.cloud.NodeUpdateReport.Reason[message.reason] === $undefined ? message.reason : $root.onrp.cloud.NodeUpdateReport.Reason[message.reason] : message.reason;
+                return object;
+            };
+
+            /**
+             * Converts this NodeUpdateReport to JSON.
+             * @function toJSON
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            NodeUpdateReport.prototype.toJSON = function() {
+                return NodeUpdateReport.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for NodeUpdateReport
+             * @function getTypeUrl
+             * @memberof onrp.cloud.NodeUpdateReport
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            NodeUpdateReport.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.cloud.NodeUpdateReport";
+            };
+
+            /**
+             * State enum.
+             * @name onrp.cloud.NodeUpdateReport.State
+             * @enum {number}
+             * @property {number} STATE_UNSPECIFIED=0 STATE_UNSPECIFIED value
+             * @property {number} RECEIVING=1 RECEIVING value
+             * @property {number} WAITING=2 WAITING value
+             * @property {number} HAS_FILE=3 HAS_FILE value
+             * @property {number} INSTALLING=4 INSTALLING value
+             * @property {number} FAILED=5 FAILED value
+             * @property {number} NOT_IN_IT=6 NOT_IN_IT value
+             */
+            NodeUpdateReport.State = (function() {
+                const valuesById = $Object.create(null), values = $Object.create(valuesById);
+                values[valuesById[0] = "STATE_UNSPECIFIED"] = 0;
+                values[valuesById[1] = "RECEIVING"] = 1;
+                values[valuesById[2] = "WAITING"] = 2;
+                values[valuesById[3] = "HAS_FILE"] = 3;
+                values[valuesById[4] = "INSTALLING"] = 4;
+                values[valuesById[5] = "FAILED"] = 5;
+                values[valuesById[6] = "NOT_IN_IT"] = 6;
+                return values;
+            })();
+
+            /**
+             * Reason enum.
+             * @name onrp.cloud.NodeUpdateReport.Reason
+             * @enum {number}
+             * @property {number} REASON_UNSPECIFIED=0 REASON_UNSPECIFIED value
+             * @property {number} NO_KEY=1 NO_KEY value
+             * @property {number} WRONG_KEY=2 WRONG_KEY value
+             * @property {number} BAD_IMAGE=3 BAD_IMAGE value
+             * @property {number} NO_ROOM=4 NO_ROOM value
+             * @property {number} FLASH_ERROR=5 FLASH_ERROR value
+             */
+            NodeUpdateReport.Reason = (function() {
+                const valuesById = $Object.create(null), values = $Object.create(valuesById);
+                values[valuesById[0] = "REASON_UNSPECIFIED"] = 0;
+                values[valuesById[1] = "NO_KEY"] = 1;
+                values[valuesById[2] = "WRONG_KEY"] = 2;
+                values[valuesById[3] = "BAD_IMAGE"] = 3;
+                values[valuesById[4] = "NO_ROOM"] = 4;
+                values[valuesById[5] = "FLASH_ERROR"] = 5;
+                return values;
+            })();
+
+            return NodeUpdateReport;
+        })();
+
         cloud.DownlinkEnvelope = (function() {
 
             /**
@@ -31094,21 +28202,18 @@ export const onrp = $root.onrp = (() => {
              * @property {string|null} [gatewayCode] DownlinkEnvelope gatewayCode
              * @property {onrp.cloud.DeviceCommandFrame.$Properties|null} [deviceCommand] DownlinkEnvelope deviceCommand
              * @property {onrp.cloud.FlowAssignmentFrame.$Properties|null} [flowAssignment] DownlinkEnvelope flowAssignment
-             * @property {onrp.cloud.DeviceOtaStart.$Properties|null} [deviceOta] DownlinkEnvelope deviceOta
              * @property {onrp.cloud.ProjectStateSetFrame.$Properties|null} [projectStateSet] DownlinkEnvelope projectStateSet
              * @property {onrp.cloud.ParticipantSetFrame.$Properties|null} [participantSet] DownlinkEnvelope participantSet
              * @property {onrp.cloud.TeamSetFrame.$Properties|null} [teamSet] DownlinkEnvelope teamSet
              * @property {onrp.cloud.LeafAssignmentFrame.$Properties|null} [leafAssignment] DownlinkEnvelope leafAssignment
              * @property {onrp.cloud.LeafEventAckFrame.$Properties|null} [leafEventAck] DownlinkEnvelope leafEventAck
-             * @property {onrp.cloud.GatewayOtaStart.$Properties|null} [gatewayOta] DownlinkEnvelope gatewayOta
              * @property {onrp.cloud.DevicesRoster.$Properties|null} [devicesRoster] DownlinkEnvelope devicesRoster
              * @property {onrp.cloud.DeviceJoined.$Properties|null} [deviceJoined] DownlinkEnvelope deviceJoined
-             * @property {onrp.cloud.MeshOtaStart.$Properties|null} [meshOta] DownlinkEnvelope meshOta
              * @property {onrp.cloud.NetworkConfig.$Properties|null} [networkConfig] DownlinkEnvelope networkConfig
              * @property {onrp.cloud.JoinCommand.$Properties|null} [joinCommand] DownlinkEnvelope joinCommand
              * @property {onrp.diag.DiagCommand.$Properties|null} [diagCommand] DownlinkEnvelope diagCommand
              * @property {onrp.cloud.UpdateControl.$Properties|null} [updateControl] DownlinkEnvelope updateControl
-             * @property {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl"} [payload] DownlinkEnvelope payload
+             * @property {"deviceCommand"|"flowAssignment"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"devicesRoster"|"deviceJoined"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl"} [payload] DownlinkEnvelope payload
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -31127,23 +28232,20 @@ export const onrp = $root.onrp = (() => {
              *   gatewayCode?: string|null;
              *   deviceCommand?: onrp.cloud.DeviceCommandFrame.$Shape|null;
              *   flowAssignment?: onrp.cloud.FlowAssignmentFrame.$Shape|null;
-             *   deviceOta?: onrp.cloud.DeviceOtaStart.$Shape|null;
              *   projectStateSet?: onrp.cloud.ProjectStateSetFrame.$Shape|null;
              *   participantSet?: onrp.cloud.ParticipantSetFrame.$Shape|null;
              *   teamSet?: onrp.cloud.TeamSetFrame.$Shape|null;
              *   leafAssignment?: onrp.cloud.LeafAssignmentFrame.$Shape|null;
              *   leafEventAck?: onrp.cloud.LeafEventAckFrame.$Shape|null;
-             *   gatewayOta?: onrp.cloud.GatewayOtaStart.$Shape|null;
              *   devicesRoster?: onrp.cloud.DevicesRoster.$Shape|null;
              *   deviceJoined?: onrp.cloud.DeviceJoined.$Shape|null;
-             *   meshOta?: onrp.cloud.MeshOtaStart.$Shape|null;
              *   networkConfig?: onrp.cloud.NetworkConfig.$Shape|null;
              *   joinCommand?: onrp.cloud.JoinCommand.$Shape|null;
              *   diagCommand?: onrp.diag.DiagCommand.$Shape|null;
              *   updateControl?: onrp.cloud.UpdateControl.$Shape|null;
              *   $unknowns?: Array.<Uint8Array>;
              * } & (
-             *   ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceOta"; deviceCommand?: null; flowAssignment?: null; deviceOta: onrp.cloud.DeviceOtaStart.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "gatewayOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta: onrp.cloud.GatewayOtaStart.$Shape; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "meshOta"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta: onrp.cloud.MeshOtaStart.$Shape; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "joinCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape; diagCommand?: null; updateControl?: null }|{ payload?: "diagCommand"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand: onrp.diag.DiagCommand.$Shape; updateControl?: null }|{ payload?: "updateControl"; deviceCommand?: null; flowAssignment?: null; deviceOta?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; gatewayOta?: null; devicesRoster?: null; deviceJoined?: null; meshOta?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl: onrp.cloud.UpdateControl.$Shape })
+             *   ({ payload?: undefined; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "flowAssignment"; deviceCommand?: null; flowAssignment: onrp.cloud.FlowAssignmentFrame.$Shape; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "projectStateSet"; deviceCommand?: null; flowAssignment?: null; projectStateSet: onrp.cloud.ProjectStateSetFrame.$Shape; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "participantSet"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet: onrp.cloud.ParticipantSetFrame.$Shape; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "teamSet"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet: onrp.cloud.TeamSetFrame.$Shape; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "leafAssignment"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment: onrp.cloud.LeafAssignmentFrame.$Shape; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "leafEventAck"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck: onrp.cloud.LeafEventAckFrame.$Shape; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceJoined"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined: onrp.cloud.DeviceJoined.$Shape; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "networkConfig"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "joinCommand"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape; diagCommand?: null; updateControl?: null }|{ payload?: "diagCommand"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand: onrp.diag.DiagCommand.$Shape; updateControl?: null }|{ payload?: "updateControl"; deviceCommand?: null; flowAssignment?: null; projectStateSet?: null; participantSet?: null; teamSet?: null; leafAssignment?: null; leafEventAck?: null; devicesRoster?: null; deviceJoined?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl: onrp.cloud.UpdateControl.$Shape })
              * )} onrp.cloud.DownlinkEnvelope.$Shape
              */
 
@@ -31195,14 +28297,6 @@ export const onrp = $root.onrp = (() => {
             DownlinkEnvelope.prototype.flowAssignment = null;
 
             /**
-             * DownlinkEnvelope deviceOta.
-             * @member {onrp.cloud.DeviceOtaStart.$Properties|null|undefined} deviceOta
-             * @memberof onrp.cloud.DownlinkEnvelope
-             * @instance
-             */
-            DownlinkEnvelope.prototype.deviceOta = null;
-
-            /**
              * DownlinkEnvelope projectStateSet.
              * @member {onrp.cloud.ProjectStateSetFrame.$Properties|null|undefined} projectStateSet
              * @memberof onrp.cloud.DownlinkEnvelope
@@ -31243,14 +28337,6 @@ export const onrp = $root.onrp = (() => {
             DownlinkEnvelope.prototype.leafEventAck = null;
 
             /**
-             * DownlinkEnvelope gatewayOta.
-             * @member {onrp.cloud.GatewayOtaStart.$Properties|null|undefined} gatewayOta
-             * @memberof onrp.cloud.DownlinkEnvelope
-             * @instance
-             */
-            DownlinkEnvelope.prototype.gatewayOta = null;
-
-            /**
              * DownlinkEnvelope devicesRoster.
              * @member {onrp.cloud.DevicesRoster.$Properties|null|undefined} devicesRoster
              * @memberof onrp.cloud.DownlinkEnvelope
@@ -31265,14 +28351,6 @@ export const onrp = $root.onrp = (() => {
              * @instance
              */
             DownlinkEnvelope.prototype.deviceJoined = null;
-
-            /**
-             * DownlinkEnvelope meshOta.
-             * @member {onrp.cloud.MeshOtaStart.$Properties|null|undefined} meshOta
-             * @memberof onrp.cloud.DownlinkEnvelope
-             * @instance
-             */
-            DownlinkEnvelope.prototype.meshOta = null;
 
             /**
              * DownlinkEnvelope networkConfig.
@@ -31311,12 +28389,12 @@ export const onrp = $root.onrp = (() => {
 
             /**
              * DownlinkEnvelope payload.
-             * @member {"deviceCommand"|"flowAssignment"|"deviceOta"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"gatewayOta"|"devicesRoster"|"deviceJoined"|"meshOta"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl"|undefined} payload
+             * @member {"deviceCommand"|"flowAssignment"|"projectStateSet"|"participantSet"|"teamSet"|"leafAssignment"|"leafEventAck"|"devicesRoster"|"deviceJoined"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl"|undefined} payload
              * @memberof onrp.cloud.DownlinkEnvelope
              * @instance
              */
             $Object.defineProperty(DownlinkEnvelope.prototype, "payload", {
-                get: $util.oneOfGetter($oneOfFields = ["deviceCommand", "flowAssignment", "deviceOta", "projectStateSet", "participantSet", "teamSet", "leafAssignment", "leafEventAck", "gatewayOta", "devicesRoster", "deviceJoined", "meshOta", "networkConfig", "joinCommand", "diagCommand", "updateControl"]),
+                get: $util.oneOfGetter($oneOfFields = ["deviceCommand", "flowAssignment", "projectStateSet", "participantSet", "teamSet", "leafAssignment", "leafEventAck", "devicesRoster", "deviceJoined", "networkConfig", "joinCommand", "diagCommand", "updateControl"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -31360,8 +28438,6 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.cloud.DeviceCommandFrame.encode(message.deviceCommand, writer.uint32(/* id 10, wireType 2 =*/82).fork(), _depth + 1).ldelim();
                 if (message.flowAssignment != null && $Object.hasOwnProperty.call(message, "flowAssignment"))
                     $root.onrp.cloud.FlowAssignmentFrame.encode(message.flowAssignment, writer.uint32(/* id 12, wireType 2 =*/98).fork(), _depth + 1).ldelim();
-                if (message.deviceOta != null && $Object.hasOwnProperty.call(message, "deviceOta"))
-                    $root.onrp.cloud.DeviceOtaStart.encode(message.deviceOta, writer.uint32(/* id 13, wireType 2 =*/106).fork(), _depth + 1).ldelim();
                 if (message.projectStateSet != null && $Object.hasOwnProperty.call(message, "projectStateSet"))
                     $root.onrp.cloud.ProjectStateSetFrame.encode(message.projectStateSet, writer.uint32(/* id 14, wireType 2 =*/114).fork(), _depth + 1).ldelim();
                 if (message.participantSet != null && $Object.hasOwnProperty.call(message, "participantSet"))
@@ -31372,14 +28448,10 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.cloud.LeafAssignmentFrame.encode(message.leafAssignment, writer.uint32(/* id 17, wireType 2 =*/138).fork(), _depth + 1).ldelim();
                 if (message.leafEventAck != null && $Object.hasOwnProperty.call(message, "leafEventAck"))
                     $root.onrp.cloud.LeafEventAckFrame.encode(message.leafEventAck, writer.uint32(/* id 18, wireType 2 =*/146).fork(), _depth + 1).ldelim();
-                if (message.gatewayOta != null && $Object.hasOwnProperty.call(message, "gatewayOta"))
-                    $root.onrp.cloud.GatewayOtaStart.encode(message.gatewayOta, writer.uint32(/* id 20, wireType 2 =*/162).fork(), _depth + 1).ldelim();
                 if (message.devicesRoster != null && $Object.hasOwnProperty.call(message, "devicesRoster"))
                     $root.onrp.cloud.DevicesRoster.encode(message.devicesRoster, writer.uint32(/* id 21, wireType 2 =*/170).fork(), _depth + 1).ldelim();
                 if (message.deviceJoined != null && $Object.hasOwnProperty.call(message, "deviceJoined"))
                     $root.onrp.cloud.DeviceJoined.encode(message.deviceJoined, writer.uint32(/* id 22, wireType 2 =*/178).fork(), _depth + 1).ldelim();
-                if (message.meshOta != null && $Object.hasOwnProperty.call(message, "meshOta"))
-                    $root.onrp.cloud.MeshOtaStart.encode(message.meshOta, writer.uint32(/* id 23, wireType 2 =*/186).fork(), _depth + 1).ldelim();
                 if (message.networkConfig != null && $Object.hasOwnProperty.call(message, "networkConfig"))
                     $root.onrp.cloud.NetworkConfig.encode(message.networkConfig, writer.uint32(/* id 24, wireType 2 =*/194).fork(), _depth + 1).ldelim();
                 if (message.joinCommand != null && $Object.hasOwnProperty.call(message, "joinCommand"))
@@ -31474,13 +28546,6 @@ export const onrp = $root.onrp = (() => {
                             message.payload = "flowAssignment";
                             continue;
                         }
-                    case 13: {
-                            if (wireType !== 2)
-                                break;
-                            message.deviceOta = $root.onrp.cloud.DeviceOtaStart.decode(reader, reader.size(), $undefined, _depth + 1, message.deviceOta);
-                            message.payload = "deviceOta";
-                            continue;
-                        }
                     case 14: {
                             if (wireType !== 2)
                                 break;
@@ -31516,13 +28581,6 @@ export const onrp = $root.onrp = (() => {
                             message.payload = "leafEventAck";
                             continue;
                         }
-                    case 20: {
-                            if (wireType !== 2)
-                                break;
-                            message.gatewayOta = $root.onrp.cloud.GatewayOtaStart.decode(reader, reader.size(), $undefined, _depth + 1, message.gatewayOta);
-                            message.payload = "gatewayOta";
-                            continue;
-                        }
                     case 21: {
                             if (wireType !== 2)
                                 break;
@@ -31535,13 +28593,6 @@ export const onrp = $root.onrp = (() => {
                                 break;
                             message.deviceJoined = $root.onrp.cloud.DeviceJoined.decode(reader, reader.size(), $undefined, _depth + 1, message.deviceJoined);
                             message.payload = "deviceJoined";
-                            continue;
-                        }
-                    case 23: {
-                            if (wireType !== 2)
-                                break;
-                            message.meshOta = $root.onrp.cloud.MeshOtaStart.decode(reader, reader.size(), $undefined, _depth + 1, message.meshOta);
-                            message.payload = "meshOta";
                             continue;
                         }
                     case 24: {
@@ -31647,16 +28698,6 @@ export const onrp = $root.onrp = (() => {
                             return "flowAssignment." + error;
                     }
                 }
-                if (message.deviceOta != null && $Object.hasOwnProperty.call(message, "deviceOta")) {
-                    if (properties.payload === 1)
-                        return "payload: multiple values";
-                    properties.payload = 1;
-                    {
-                        let error = $root.onrp.cloud.DeviceOtaStart.verify(message.deviceOta, _depth + 1);
-                        if (error)
-                            return "deviceOta." + error;
-                    }
-                }
                 if (message.projectStateSet != null && $Object.hasOwnProperty.call(message, "projectStateSet")) {
                     if (properties.payload === 1)
                         return "payload: multiple values";
@@ -31707,16 +28748,6 @@ export const onrp = $root.onrp = (() => {
                             return "leafEventAck." + error;
                     }
                 }
-                if (message.gatewayOta != null && $Object.hasOwnProperty.call(message, "gatewayOta")) {
-                    if (properties.payload === 1)
-                        return "payload: multiple values";
-                    properties.payload = 1;
-                    {
-                        let error = $root.onrp.cloud.GatewayOtaStart.verify(message.gatewayOta, _depth + 1);
-                        if (error)
-                            return "gatewayOta." + error;
-                    }
-                }
                 if (message.devicesRoster != null && $Object.hasOwnProperty.call(message, "devicesRoster")) {
                     if (properties.payload === 1)
                         return "payload: multiple values";
@@ -31735,16 +28766,6 @@ export const onrp = $root.onrp = (() => {
                         let error = $root.onrp.cloud.DeviceJoined.verify(message.deviceJoined, _depth + 1);
                         if (error)
                             return "deviceJoined." + error;
-                    }
-                }
-                if (message.meshOta != null && $Object.hasOwnProperty.call(message, "meshOta")) {
-                    if (properties.payload === 1)
-                        return "payload: multiple values";
-                    properties.payload = 1;
-                    {
-                        let error = $root.onrp.cloud.MeshOtaStart.verify(message.meshOta, _depth + 1);
-                        if (error)
-                            return "meshOta." + error;
                     }
                 }
                 if (message.networkConfig != null && $Object.hasOwnProperty.call(message, "networkConfig")) {
@@ -31826,11 +28847,6 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.cloud.DownlinkEnvelope.flowAssignment: object expected");
                     message.flowAssignment = $root.onrp.cloud.FlowAssignmentFrame.fromObject(object.flowAssignment, _depth + 1);
                 }
-                if (object.deviceOta != null) {
-                    if (!$util.isObject(object.deviceOta))
-                        throw $TypeError(".onrp.cloud.DownlinkEnvelope.deviceOta: object expected");
-                    message.deviceOta = $root.onrp.cloud.DeviceOtaStart.fromObject(object.deviceOta, _depth + 1);
-                }
                 if (object.projectStateSet != null) {
                     if (!$util.isObject(object.projectStateSet))
                         throw $TypeError(".onrp.cloud.DownlinkEnvelope.projectStateSet: object expected");
@@ -31856,11 +28872,6 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.cloud.DownlinkEnvelope.leafEventAck: object expected");
                     message.leafEventAck = $root.onrp.cloud.LeafEventAckFrame.fromObject(object.leafEventAck, _depth + 1);
                 }
-                if (object.gatewayOta != null) {
-                    if (!$util.isObject(object.gatewayOta))
-                        throw $TypeError(".onrp.cloud.DownlinkEnvelope.gatewayOta: object expected");
-                    message.gatewayOta = $root.onrp.cloud.GatewayOtaStart.fromObject(object.gatewayOta, _depth + 1);
-                }
                 if (object.devicesRoster != null) {
                     if (!$util.isObject(object.devicesRoster))
                         throw $TypeError(".onrp.cloud.DownlinkEnvelope.devicesRoster: object expected");
@@ -31870,11 +28881,6 @@ export const onrp = $root.onrp = (() => {
                     if (!$util.isObject(object.deviceJoined))
                         throw $TypeError(".onrp.cloud.DownlinkEnvelope.deviceJoined: object expected");
                     message.deviceJoined = $root.onrp.cloud.DeviceJoined.fromObject(object.deviceJoined, _depth + 1);
-                }
-                if (object.meshOta != null) {
-                    if (!$util.isObject(object.meshOta))
-                        throw $TypeError(".onrp.cloud.DownlinkEnvelope.meshOta: object expected");
-                    message.meshOta = $root.onrp.cloud.MeshOtaStart.fromObject(object.meshOta, _depth + 1);
                 }
                 if (object.networkConfig != null) {
                     if (!$util.isObject(object.networkConfig))
@@ -31934,11 +28940,6 @@ export const onrp = $root.onrp = (() => {
                     if (options.oneofs)
                         object.payload = "flowAssignment";
                 }
-                if (message.deviceOta != null && $Object.hasOwnProperty.call(message, "deviceOta")) {
-                    object.deviceOta = $root.onrp.cloud.DeviceOtaStart.toObject(message.deviceOta, options, _depth + 1);
-                    if (options.oneofs)
-                        object.payload = "deviceOta";
-                }
                 if (message.projectStateSet != null && $Object.hasOwnProperty.call(message, "projectStateSet")) {
                     object.projectStateSet = $root.onrp.cloud.ProjectStateSetFrame.toObject(message.projectStateSet, options, _depth + 1);
                     if (options.oneofs)
@@ -31964,11 +28965,6 @@ export const onrp = $root.onrp = (() => {
                     if (options.oneofs)
                         object.payload = "leafEventAck";
                 }
-                if (message.gatewayOta != null && $Object.hasOwnProperty.call(message, "gatewayOta")) {
-                    object.gatewayOta = $root.onrp.cloud.GatewayOtaStart.toObject(message.gatewayOta, options, _depth + 1);
-                    if (options.oneofs)
-                        object.payload = "gatewayOta";
-                }
                 if (message.devicesRoster != null && $Object.hasOwnProperty.call(message, "devicesRoster")) {
                     object.devicesRoster = $root.onrp.cloud.DevicesRoster.toObject(message.devicesRoster, options, _depth + 1);
                     if (options.oneofs)
@@ -31978,11 +28974,6 @@ export const onrp = $root.onrp = (() => {
                     object.deviceJoined = $root.onrp.cloud.DeviceJoined.toObject(message.deviceJoined, options, _depth + 1);
                     if (options.oneofs)
                         object.payload = "deviceJoined";
-                }
-                if (message.meshOta != null && $Object.hasOwnProperty.call(message, "meshOta")) {
-                    object.meshOta = $root.onrp.cloud.MeshOtaStart.toObject(message.meshOta, options, _depth + 1);
-                    if (options.oneofs)
-                        object.payload = "meshOta";
                 }
                 if (message.networkConfig != null && $Object.hasOwnProperty.call(message, "networkConfig")) {
                     object.networkConfig = $root.onrp.cloud.NetworkConfig.toObject(message.networkConfig, options, _depth + 1);
@@ -36223,1470 +33214,6 @@ export const onrp = $root.onrp = (() => {
             };
 
             return TeamSetFrame;
-        })();
-
-        cloud.GatewayOtaStart = (function() {
-
-            /**
-             * Properties of a GatewayOtaStart.
-             * @typedef {Object} onrp.cloud.GatewayOtaStart.$Properties
-             * @property {string|null} [firmware] GatewayOtaStart firmware
-             * @property {string|null} [url] GatewayOtaStart url
-             * @property {string|null} [sha256] GatewayOtaStart sha256
-             * @property {number|Long|null} [sizeBytes] GatewayOtaStart sizeBytes
-             * @property {Uint8Array|null} [signature] GatewayOtaStart signature
-             * @property {string|null} [signingKeyId] GatewayOtaStart signingKeyId
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-
-            /**
-             * Properties of a GatewayOtaStart.
-             * @memberof onrp.cloud
-             * @interface IGatewayOtaStart
-             * @augments onrp.cloud.GatewayOtaStart.$Properties
-             * @deprecated Use onrp.cloud.GatewayOtaStart.$Properties instead.
-             */
-
-            /**
-             * Shape of a GatewayOtaStart.
-             * @typedef {onrp.cloud.GatewayOtaStart.$Properties} onrp.cloud.GatewayOtaStart.$Shape
-             */
-
-            /**
-             * Constructs a new GatewayOtaStart.
-             * @memberof onrp.cloud
-             * @classdesc Represents a GatewayOtaStart.
-             * @constructor
-             * @param {onrp.cloud.GatewayOtaStart.$Properties=} [properties] Properties to set
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-            const GatewayOtaStart = function (properties) {
-                if (properties)
-                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
-                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
-                            this[keys[i]] = properties[keys[i]];
-            };
-
-            /**
-             * GatewayOtaStart firmware.
-             * @member {string} firmware
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @instance
-             */
-            GatewayOtaStart.prototype.firmware = "";
-
-            /**
-             * GatewayOtaStart url.
-             * @member {string} url
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @instance
-             */
-            GatewayOtaStart.prototype.url = "";
-
-            /**
-             * GatewayOtaStart sha256.
-             * @member {string} sha256
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @instance
-             */
-            GatewayOtaStart.prototype.sha256 = "";
-
-            /**
-             * GatewayOtaStart sizeBytes.
-             * @member {number|Long} sizeBytes
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @instance
-             */
-            GatewayOtaStart.prototype.sizeBytes = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
-
-            /**
-             * GatewayOtaStart signature.
-             * @member {Uint8Array} signature
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @instance
-             */
-            GatewayOtaStart.prototype.signature = $util.newBuffer([]);
-
-            /**
-             * GatewayOtaStart signingKeyId.
-             * @member {string} signingKeyId
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @instance
-             */
-            GatewayOtaStart.prototype.signingKeyId = "";
-
-            /**
-             * Creates a new GatewayOtaStart instance using the specified properties.
-             * @function create
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @static
-             * @param {onrp.cloud.GatewayOtaStart.$Properties=} [properties] Properties to set
-             * @returns {onrp.cloud.GatewayOtaStart} GatewayOtaStart instance
-             * @type {{
-             *   (properties: onrp.cloud.GatewayOtaStart.$Shape): onrp.cloud.GatewayOtaStart & onrp.cloud.GatewayOtaStart.$Shape;
-             *   (properties?: onrp.cloud.GatewayOtaStart.$Properties): onrp.cloud.GatewayOtaStart;
-             * }}
-             */
-            GatewayOtaStart.create = function(properties) {
-                return new GatewayOtaStart(properties);
-            };
-
-            /**
-             * Encodes the specified GatewayOtaStart message. Does not implicitly {@link onrp.cloud.GatewayOtaStart.verify|verify} messages.
-             * @function encode
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @static
-             * @param {onrp.cloud.GatewayOtaStart.$Properties} message GatewayOtaStart message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            GatewayOtaStart.encode = function (message, writer, _depth) {
-                if (!writer)
-                    writer = $Writer.create();
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware") && message.firmware !== "")
-                    writer.uint32(/* id 1, wireType 2 =*/10).string(message.firmware);
-                if (message.url != null && $Object.hasOwnProperty.call(message, "url") && message.url !== "")
-                    writer.uint32(/* id 2, wireType 2 =*/18).string(message.url);
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256") && message.sha256 !== "")
-                    writer.uint32(/* id 3, wireType 2 =*/26).string(message.sha256);
-                if (message.sizeBytes != null && $Object.hasOwnProperty.call(message, "sizeBytes") && (typeof message.sizeBytes === "object" ? message.sizeBytes.low || message.sizeBytes.high : message.sizeBytes !== 0))
-                    writer.uint32(/* id 4, wireType 0 =*/32).uint64(message.sizeBytes);
-                if (message.signature != null && $Object.hasOwnProperty.call(message, "signature") && message.signature.length)
-                    writer.uint32(/* id 5, wireType 2 =*/42).bytes(message.signature);
-                if (message.signingKeyId != null && $Object.hasOwnProperty.call(message, "signingKeyId") && message.signingKeyId !== "")
-                    writer.uint32(/* id 6, wireType 2 =*/50).string(message.signingKeyId);
-                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
-                    for (let i = 0; i < message.$unknowns.length; ++i)
-                        writer.raw(message.$unknowns[i]);
-                return writer;
-            };
-
-            /**
-             * Encodes the specified GatewayOtaStart message, length delimited. Does not implicitly {@link onrp.cloud.GatewayOtaStart.verify|verify} messages.
-             * @function encodeDelimited
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @static
-             * @param {onrp.cloud.GatewayOtaStart.$Properties} message GatewayOtaStart message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            GatewayOtaStart.encodeDelimited = function(message, writer) {
-                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
-            };
-
-            /**
-             * Decodes a GatewayOtaStart message from the specified reader or buffer.
-             * @function decode
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @param {number} [length] Message length if known beforehand
-             * @returns {onrp.cloud.GatewayOtaStart & onrp.cloud.GatewayOtaStart.$Shape} GatewayOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            GatewayOtaStart.decode = function (reader, length, _end, _depth, _target) {
-                if (!(reader instanceof $Reader))
-                    reader = $Reader.create(reader);
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $Reader.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let end, message, value;
-                if (length === $undefined)
-                    end = reader.len;
-                else {
-                    end = reader.pos + length;
-                    if (end > reader.len)
-                        throw $RangeError("index out of range");
-                    length = reader.len;
-                    reader.len = end;
-                }
-                message = _target || new $root.onrp.cloud.GatewayOtaStart();
-                while (reader.pos < end) {
-                    let start = reader.pos;
-                    let tag = reader.tag();
-                    if (tag === _end) {
-                        _end = $undefined;
-                        break;
-                    }
-                    let wireType = tag & 7;
-                    switch (tag >>>= 3) {
-                    case 1: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.firmware = value;
-                            else
-                                delete message.firmware;
-                            continue;
-                        }
-                    case 2: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.url = value;
-                            else
-                                delete message.url;
-                            continue;
-                        }
-                    case 3: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.sha256 = value;
-                            else
-                                delete message.sha256;
-                            continue;
-                        }
-                    case 4: {
-                            if (wireType !== 0)
-                                break;
-                            if (typeof (value = reader.uint64()) === "object" ? value.low || value.high : value !== 0)
-                                message.sizeBytes = value;
-                            else
-                                delete message.sizeBytes;
-                            continue;
-                        }
-                    case 5: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.bytes()).length)
-                                message.signature = value;
-                            else
-                                delete message.signature;
-                            continue;
-                        }
-                    case 6: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.signingKeyId = value;
-                            else
-                                delete message.signingKeyId;
-                            continue;
-                        }
-                    }
-                    reader.skipType(wireType, _depth, tag);
-                    if (!reader.discardUnknown) {
-                        $util.makeProp(message, "$unknowns", false);
-                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
-                    }
-                }
-                if (length !== $undefined) {
-                    if (reader.pos !== end)
-                        throw $RangeError("index out of range");
-                    reader.len = length;
-                }
-                if (_end !== $undefined)
-                    throw $Error("missing end group");
-                return message;
-            };
-
-            /**
-             * Decodes a GatewayOtaStart message from the specified reader or buffer, length delimited.
-             * @function decodeDelimited
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @returns {onrp.cloud.GatewayOtaStart & onrp.cloud.GatewayOtaStart.$Shape} GatewayOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            GatewayOtaStart.decodeDelimited = function(reader) {
-                if (!(reader instanceof $Reader))
-                    reader = new $Reader(reader);
-                return this.decode(reader, reader.size());
-            };
-
-            /**
-             * Verifies a GatewayOtaStart message.
-             * @function verify
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @static
-             * @param {Object.<string,*>} message Plain object to verify
-             * @returns {string|null} `null` if valid, otherwise the reason why it is not
-             */
-            GatewayOtaStart.verify = function (message, _depth) {
-                if (typeof message !== "object" || message === null)
-                    return "object expected";
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    return "max depth exceeded";
-                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
-                    if (!$util.isString(message.firmware))
-                        return "firmware: string expected";
-                if (message.url != null && $Object.hasOwnProperty.call(message, "url"))
-                    if (!$util.isString(message.url))
-                        return "url: string expected";
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256"))
-                    if (!$util.isString(message.sha256))
-                        return "sha256: string expected";
-                if (message.sizeBytes != null && $Object.hasOwnProperty.call(message, "sizeBytes"))
-                    if (!$util.isInteger(message.sizeBytes) && !(message.sizeBytes && $util.isInteger(message.sizeBytes.low) && $util.isInteger(message.sizeBytes.high)))
-                        return "sizeBytes: integer|Long expected";
-                if (message.signature != null && $Object.hasOwnProperty.call(message, "signature"))
-                    if (!(message.signature && typeof message.signature.length === "number" || $util.isString(message.signature)))
-                        return "signature: buffer expected";
-                if (message.signingKeyId != null && $Object.hasOwnProperty.call(message, "signingKeyId"))
-                    if (!$util.isString(message.signingKeyId))
-                        return "signingKeyId: string expected";
-                return null;
-            };
-
-            /**
-             * Creates a GatewayOtaStart message from a plain object. Also converts values to their respective internal types.
-             * @function fromObject
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @static
-             * @param {Object.<string,*>} object Plain object
-             * @returns {onrp.cloud.GatewayOtaStart} GatewayOtaStart
-             */
-            GatewayOtaStart.fromObject = function (object, _depth) {
-                if (object instanceof $root.onrp.cloud.GatewayOtaStart)
-                    return object;
-                if (!$util.isObject(object))
-                    throw $TypeError(".onrp.cloud.GatewayOtaStart: object expected");
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let message = new $root.onrp.cloud.GatewayOtaStart();
-                if (object.firmware != null)
-                    if (typeof object.firmware !== "string" || object.firmware.length)
-                        message.firmware = $String(object.firmware);
-                if (object.url != null)
-                    if (typeof object.url !== "string" || object.url.length)
-                        message.url = $String(object.url);
-                if (object.sha256 != null)
-                    if (typeof object.sha256 !== "string" || object.sha256.length)
-                        message.sha256 = $String(object.sha256);
-                if (object.sizeBytes != null)
-                    if (typeof object.sizeBytes === "object" ? object.sizeBytes.low || object.sizeBytes.high : $Number(object.sizeBytes) !== 0)
-                        if ($util.Long)
-                            message.sizeBytes = $util.Long.fromValue(object.sizeBytes, true);
-                        else if (typeof object.sizeBytes === "string")
-                            message.sizeBytes = $parseInt(object.sizeBytes, 10);
-                        else if (typeof object.sizeBytes === "number")
-                            message.sizeBytes = object.sizeBytes;
-                        else if (typeof object.sizeBytes === "object")
-                            message.sizeBytes = new $util.LongBits(object.sizeBytes.low >>> 0, object.sizeBytes.high >>> 0).toNumber(true);
-                if (object.signature != null)
-                    if (object.signature.length)
-                        if (typeof object.signature === "string")
-                            $util.base64.decode(object.signature, message.signature = $util.newBuffer($util.base64.length(object.signature)), 0);
-                        else if (object.signature.length >= 0)
-                            message.signature = object.signature;
-                if (object.signingKeyId != null)
-                    if (typeof object.signingKeyId !== "string" || object.signingKeyId.length)
-                        message.signingKeyId = $String(object.signingKeyId);
-                return message;
-            };
-
-            /**
-             * Creates a plain object from a GatewayOtaStart message. Also converts values to other types if specified.
-             * @function toObject
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @static
-             * @param {onrp.cloud.GatewayOtaStart} message GatewayOtaStart
-             * @param {$protobuf.IConversionOptions} [options] Conversion options
-             * @returns {Object.<string,*>} Plain object
-             */
-            GatewayOtaStart.toObject = function (message, options, _depth) {
-                if (!options)
-                    options = {};
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let object = {};
-                if (options.defaults) {
-                    object.firmware = "";
-                    object.url = "";
-                    object.sha256 = "";
-                    if ($util.Long) {
-                        let long = new $util.Long(0, 0, true);
-                        object.sizeBytes = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
-                    } else
-                        object.sizeBytes = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
-                    if (options.bytes === $String)
-                        object.signature = "";
-                    else {
-                        object.signature = [];
-                        if (options.bytes !== $Array)
-                            object.signature = $util.newBuffer(object.signature);
-                    }
-                    object.signingKeyId = "";
-                }
-                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
-                    object.firmware = message.firmware;
-                if (message.url != null && $Object.hasOwnProperty.call(message, "url"))
-                    object.url = message.url;
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256"))
-                    object.sha256 = message.sha256;
-                if (message.sizeBytes != null && $Object.hasOwnProperty.call(message, "sizeBytes"))
-                    if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
-                        object.sizeBytes = typeof message.sizeBytes === "number" ? $BigInt(message.sizeBytes) : $util.Long.fromBits(message.sizeBytes.low >>> 0, message.sizeBytes.high >>> 0, true).toBigInt();
-                    else if (typeof message.sizeBytes === "number")
-                        object.sizeBytes = options.longs === $String ? $String(message.sizeBytes) : message.sizeBytes;
-                    else
-                        object.sizeBytes = options.longs === $String ? $util.Long.prototype.toString.call(message.sizeBytes) : options.longs === $Number ? new $util.LongBits(message.sizeBytes.low >>> 0, message.sizeBytes.high >>> 0).toNumber(true) : message.sizeBytes;
-                if (message.signature != null && $Object.hasOwnProperty.call(message, "signature"))
-                    object.signature = options.bytes === $String ? $util.base64.encode(message.signature, 0, message.signature.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.signature) : message.signature;
-                if (message.signingKeyId != null && $Object.hasOwnProperty.call(message, "signingKeyId"))
-                    object.signingKeyId = message.signingKeyId;
-                return object;
-            };
-
-            /**
-             * Converts this GatewayOtaStart to JSON.
-             * @function toJSON
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @instance
-             * @returns {Object.<string,*>} JSON object
-             */
-            GatewayOtaStart.prototype.toJSON = function() {
-                return GatewayOtaStart.toObject(this, $protobuf.util.toJSONOptions);
-            };
-
-            /**
-             * Gets the type url for GatewayOtaStart
-             * @function getTypeUrl
-             * @memberof onrp.cloud.GatewayOtaStart
-             * @static
-             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns {string} The type url
-             */
-            GatewayOtaStart.getTypeUrl = function(prefix) {
-                if (prefix === $undefined)
-                    prefix = "type.googleapis.com";
-                return prefix + "/onrp.cloud.GatewayOtaStart";
-            };
-
-            return GatewayOtaStart;
-        })();
-
-        cloud.DeviceOtaStart = (function() {
-
-            /**
-             * Properties of a DeviceOtaStart.
-             * @typedef {Object} onrp.cloud.DeviceOtaStart.$Properties
-             * @property {Uint8Array|null} [targetEui64] DeviceOtaStart targetEui64
-             * @property {string|null} [firmware] DeviceOtaStart firmware
-             * @property {string|null} [url] DeviceOtaStart url
-             * @property {string|null} [sha256] DeviceOtaStart sha256
-             * @property {number|Long|null} [sizeBytes] DeviceOtaStart sizeBytes
-             * @property {Uint8Array|null} [signature] DeviceOtaStart signature
-             * @property {string|null} [signingKeyId] DeviceOtaStart signingKeyId
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-
-            /**
-             * Properties of a DeviceOtaStart.
-             * @memberof onrp.cloud
-             * @interface IDeviceOtaStart
-             * @augments onrp.cloud.DeviceOtaStart.$Properties
-             * @deprecated Use onrp.cloud.DeviceOtaStart.$Properties instead.
-             */
-
-            /**
-             * Shape of a DeviceOtaStart.
-             * @typedef {onrp.cloud.DeviceOtaStart.$Properties} onrp.cloud.DeviceOtaStart.$Shape
-             */
-
-            /**
-             * Constructs a new DeviceOtaStart.
-             * @memberof onrp.cloud
-             * @classdesc Represents a DeviceOtaStart.
-             * @constructor
-             * @param {onrp.cloud.DeviceOtaStart.$Properties=} [properties] Properties to set
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-            const DeviceOtaStart = function (properties) {
-                if (properties)
-                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
-                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
-                            this[keys[i]] = properties[keys[i]];
-            };
-
-            /**
-             * DeviceOtaStart targetEui64.
-             * @member {Uint8Array} targetEui64
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @instance
-             */
-            DeviceOtaStart.prototype.targetEui64 = $util.newBuffer([]);
-
-            /**
-             * DeviceOtaStart firmware.
-             * @member {string} firmware
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @instance
-             */
-            DeviceOtaStart.prototype.firmware = "";
-
-            /**
-             * DeviceOtaStart url.
-             * @member {string} url
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @instance
-             */
-            DeviceOtaStart.prototype.url = "";
-
-            /**
-             * DeviceOtaStart sha256.
-             * @member {string} sha256
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @instance
-             */
-            DeviceOtaStart.prototype.sha256 = "";
-
-            /**
-             * DeviceOtaStart sizeBytes.
-             * @member {number|Long} sizeBytes
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @instance
-             */
-            DeviceOtaStart.prototype.sizeBytes = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
-
-            /**
-             * DeviceOtaStart signature.
-             * @member {Uint8Array} signature
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @instance
-             */
-            DeviceOtaStart.prototype.signature = $util.newBuffer([]);
-
-            /**
-             * DeviceOtaStart signingKeyId.
-             * @member {string} signingKeyId
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @instance
-             */
-            DeviceOtaStart.prototype.signingKeyId = "";
-
-            /**
-             * Creates a new DeviceOtaStart instance using the specified properties.
-             * @function create
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @static
-             * @param {onrp.cloud.DeviceOtaStart.$Properties=} [properties] Properties to set
-             * @returns {onrp.cloud.DeviceOtaStart} DeviceOtaStart instance
-             * @type {{
-             *   (properties: onrp.cloud.DeviceOtaStart.$Shape): onrp.cloud.DeviceOtaStart & onrp.cloud.DeviceOtaStart.$Shape;
-             *   (properties?: onrp.cloud.DeviceOtaStart.$Properties): onrp.cloud.DeviceOtaStart;
-             * }}
-             */
-            DeviceOtaStart.create = function(properties) {
-                return new DeviceOtaStart(properties);
-            };
-
-            /**
-             * Encodes the specified DeviceOtaStart message. Does not implicitly {@link onrp.cloud.DeviceOtaStart.verify|verify} messages.
-             * @function encode
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @static
-             * @param {onrp.cloud.DeviceOtaStart.$Properties} message DeviceOtaStart message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            DeviceOtaStart.encode = function (message, writer, _depth) {
-                if (!writer)
-                    writer = $Writer.create();
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                if (message.targetEui64 != null && $Object.hasOwnProperty.call(message, "targetEui64") && message.targetEui64.length)
-                    writer.uint32(/* id 1, wireType 2 =*/10).bytes(message.targetEui64);
-                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware") && message.firmware !== "")
-                    writer.uint32(/* id 2, wireType 2 =*/18).string(message.firmware);
-                if (message.url != null && $Object.hasOwnProperty.call(message, "url") && message.url !== "")
-                    writer.uint32(/* id 3, wireType 2 =*/26).string(message.url);
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256") && message.sha256 !== "")
-                    writer.uint32(/* id 4, wireType 2 =*/34).string(message.sha256);
-                if (message.sizeBytes != null && $Object.hasOwnProperty.call(message, "sizeBytes") && (typeof message.sizeBytes === "object" ? message.sizeBytes.low || message.sizeBytes.high : message.sizeBytes !== 0))
-                    writer.uint32(/* id 5, wireType 0 =*/40).uint64(message.sizeBytes);
-                if (message.signature != null && $Object.hasOwnProperty.call(message, "signature") && message.signature.length)
-                    writer.uint32(/* id 6, wireType 2 =*/50).bytes(message.signature);
-                if (message.signingKeyId != null && $Object.hasOwnProperty.call(message, "signingKeyId") && message.signingKeyId !== "")
-                    writer.uint32(/* id 7, wireType 2 =*/58).string(message.signingKeyId);
-                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
-                    for (let i = 0; i < message.$unknowns.length; ++i)
-                        writer.raw(message.$unknowns[i]);
-                return writer;
-            };
-
-            /**
-             * Encodes the specified DeviceOtaStart message, length delimited. Does not implicitly {@link onrp.cloud.DeviceOtaStart.verify|verify} messages.
-             * @function encodeDelimited
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @static
-             * @param {onrp.cloud.DeviceOtaStart.$Properties} message DeviceOtaStart message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            DeviceOtaStart.encodeDelimited = function(message, writer) {
-                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
-            };
-
-            /**
-             * Decodes a DeviceOtaStart message from the specified reader or buffer.
-             * @function decode
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @param {number} [length] Message length if known beforehand
-             * @returns {onrp.cloud.DeviceOtaStart & onrp.cloud.DeviceOtaStart.$Shape} DeviceOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            DeviceOtaStart.decode = function (reader, length, _end, _depth, _target) {
-                if (!(reader instanceof $Reader))
-                    reader = $Reader.create(reader);
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $Reader.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let end, message, value;
-                if (length === $undefined)
-                    end = reader.len;
-                else {
-                    end = reader.pos + length;
-                    if (end > reader.len)
-                        throw $RangeError("index out of range");
-                    length = reader.len;
-                    reader.len = end;
-                }
-                message = _target || new $root.onrp.cloud.DeviceOtaStart();
-                while (reader.pos < end) {
-                    let start = reader.pos;
-                    let tag = reader.tag();
-                    if (tag === _end) {
-                        _end = $undefined;
-                        break;
-                    }
-                    let wireType = tag & 7;
-                    switch (tag >>>= 3) {
-                    case 1: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.bytes()).length)
-                                message.targetEui64 = value;
-                            else
-                                delete message.targetEui64;
-                            continue;
-                        }
-                    case 2: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.firmware = value;
-                            else
-                                delete message.firmware;
-                            continue;
-                        }
-                    case 3: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.url = value;
-                            else
-                                delete message.url;
-                            continue;
-                        }
-                    case 4: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.sha256 = value;
-                            else
-                                delete message.sha256;
-                            continue;
-                        }
-                    case 5: {
-                            if (wireType !== 0)
-                                break;
-                            if (typeof (value = reader.uint64()) === "object" ? value.low || value.high : value !== 0)
-                                message.sizeBytes = value;
-                            else
-                                delete message.sizeBytes;
-                            continue;
-                        }
-                    case 6: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.bytes()).length)
-                                message.signature = value;
-                            else
-                                delete message.signature;
-                            continue;
-                        }
-                    case 7: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.signingKeyId = value;
-                            else
-                                delete message.signingKeyId;
-                            continue;
-                        }
-                    }
-                    reader.skipType(wireType, _depth, tag);
-                    if (!reader.discardUnknown) {
-                        $util.makeProp(message, "$unknowns", false);
-                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
-                    }
-                }
-                if (length !== $undefined) {
-                    if (reader.pos !== end)
-                        throw $RangeError("index out of range");
-                    reader.len = length;
-                }
-                if (_end !== $undefined)
-                    throw $Error("missing end group");
-                return message;
-            };
-
-            /**
-             * Decodes a DeviceOtaStart message from the specified reader or buffer, length delimited.
-             * @function decodeDelimited
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @returns {onrp.cloud.DeviceOtaStart & onrp.cloud.DeviceOtaStart.$Shape} DeviceOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            DeviceOtaStart.decodeDelimited = function(reader) {
-                if (!(reader instanceof $Reader))
-                    reader = new $Reader(reader);
-                return this.decode(reader, reader.size());
-            };
-
-            /**
-             * Verifies a DeviceOtaStart message.
-             * @function verify
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @static
-             * @param {Object.<string,*>} message Plain object to verify
-             * @returns {string|null} `null` if valid, otherwise the reason why it is not
-             */
-            DeviceOtaStart.verify = function (message, _depth) {
-                if (typeof message !== "object" || message === null)
-                    return "object expected";
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    return "max depth exceeded";
-                if (message.targetEui64 != null && $Object.hasOwnProperty.call(message, "targetEui64"))
-                    if (!(message.targetEui64 && typeof message.targetEui64.length === "number" || $util.isString(message.targetEui64)))
-                        return "targetEui64: buffer expected";
-                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
-                    if (!$util.isString(message.firmware))
-                        return "firmware: string expected";
-                if (message.url != null && $Object.hasOwnProperty.call(message, "url"))
-                    if (!$util.isString(message.url))
-                        return "url: string expected";
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256"))
-                    if (!$util.isString(message.sha256))
-                        return "sha256: string expected";
-                if (message.sizeBytes != null && $Object.hasOwnProperty.call(message, "sizeBytes"))
-                    if (!$util.isInteger(message.sizeBytes) && !(message.sizeBytes && $util.isInteger(message.sizeBytes.low) && $util.isInteger(message.sizeBytes.high)))
-                        return "sizeBytes: integer|Long expected";
-                if (message.signature != null && $Object.hasOwnProperty.call(message, "signature"))
-                    if (!(message.signature && typeof message.signature.length === "number" || $util.isString(message.signature)))
-                        return "signature: buffer expected";
-                if (message.signingKeyId != null && $Object.hasOwnProperty.call(message, "signingKeyId"))
-                    if (!$util.isString(message.signingKeyId))
-                        return "signingKeyId: string expected";
-                return null;
-            };
-
-            /**
-             * Creates a DeviceOtaStart message from a plain object. Also converts values to their respective internal types.
-             * @function fromObject
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @static
-             * @param {Object.<string,*>} object Plain object
-             * @returns {onrp.cloud.DeviceOtaStart} DeviceOtaStart
-             */
-            DeviceOtaStart.fromObject = function (object, _depth) {
-                if (object instanceof $root.onrp.cloud.DeviceOtaStart)
-                    return object;
-                if (!$util.isObject(object))
-                    throw $TypeError(".onrp.cloud.DeviceOtaStart: object expected");
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let message = new $root.onrp.cloud.DeviceOtaStart();
-                if (object.targetEui64 != null)
-                    if (object.targetEui64.length)
-                        if (typeof object.targetEui64 === "string")
-                            $util.base64.decode(object.targetEui64, message.targetEui64 = $util.newBuffer($util.base64.length(object.targetEui64)), 0);
-                        else if (object.targetEui64.length >= 0)
-                            message.targetEui64 = object.targetEui64;
-                if (object.firmware != null)
-                    if (typeof object.firmware !== "string" || object.firmware.length)
-                        message.firmware = $String(object.firmware);
-                if (object.url != null)
-                    if (typeof object.url !== "string" || object.url.length)
-                        message.url = $String(object.url);
-                if (object.sha256 != null)
-                    if (typeof object.sha256 !== "string" || object.sha256.length)
-                        message.sha256 = $String(object.sha256);
-                if (object.sizeBytes != null)
-                    if (typeof object.sizeBytes === "object" ? object.sizeBytes.low || object.sizeBytes.high : $Number(object.sizeBytes) !== 0)
-                        if ($util.Long)
-                            message.sizeBytes = $util.Long.fromValue(object.sizeBytes, true);
-                        else if (typeof object.sizeBytes === "string")
-                            message.sizeBytes = $parseInt(object.sizeBytes, 10);
-                        else if (typeof object.sizeBytes === "number")
-                            message.sizeBytes = object.sizeBytes;
-                        else if (typeof object.sizeBytes === "object")
-                            message.sizeBytes = new $util.LongBits(object.sizeBytes.low >>> 0, object.sizeBytes.high >>> 0).toNumber(true);
-                if (object.signature != null)
-                    if (object.signature.length)
-                        if (typeof object.signature === "string")
-                            $util.base64.decode(object.signature, message.signature = $util.newBuffer($util.base64.length(object.signature)), 0);
-                        else if (object.signature.length >= 0)
-                            message.signature = object.signature;
-                if (object.signingKeyId != null)
-                    if (typeof object.signingKeyId !== "string" || object.signingKeyId.length)
-                        message.signingKeyId = $String(object.signingKeyId);
-                return message;
-            };
-
-            /**
-             * Creates a plain object from a DeviceOtaStart message. Also converts values to other types if specified.
-             * @function toObject
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @static
-             * @param {onrp.cloud.DeviceOtaStart} message DeviceOtaStart
-             * @param {$protobuf.IConversionOptions} [options] Conversion options
-             * @returns {Object.<string,*>} Plain object
-             */
-            DeviceOtaStart.toObject = function (message, options, _depth) {
-                if (!options)
-                    options = {};
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let object = {};
-                if (options.defaults) {
-                    if (options.bytes === $String)
-                        object.targetEui64 = "";
-                    else {
-                        object.targetEui64 = [];
-                        if (options.bytes !== $Array)
-                            object.targetEui64 = $util.newBuffer(object.targetEui64);
-                    }
-                    object.firmware = "";
-                    object.url = "";
-                    object.sha256 = "";
-                    if ($util.Long) {
-                        let long = new $util.Long(0, 0, true);
-                        object.sizeBytes = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
-                    } else
-                        object.sizeBytes = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
-                    if (options.bytes === $String)
-                        object.signature = "";
-                    else {
-                        object.signature = [];
-                        if (options.bytes !== $Array)
-                            object.signature = $util.newBuffer(object.signature);
-                    }
-                    object.signingKeyId = "";
-                }
-                if (message.targetEui64 != null && $Object.hasOwnProperty.call(message, "targetEui64"))
-                    object.targetEui64 = options.bytes === $String ? $util.base64.encode(message.targetEui64, 0, message.targetEui64.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.targetEui64) : message.targetEui64;
-                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
-                    object.firmware = message.firmware;
-                if (message.url != null && $Object.hasOwnProperty.call(message, "url"))
-                    object.url = message.url;
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256"))
-                    object.sha256 = message.sha256;
-                if (message.sizeBytes != null && $Object.hasOwnProperty.call(message, "sizeBytes"))
-                    if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
-                        object.sizeBytes = typeof message.sizeBytes === "number" ? $BigInt(message.sizeBytes) : $util.Long.fromBits(message.sizeBytes.low >>> 0, message.sizeBytes.high >>> 0, true).toBigInt();
-                    else if (typeof message.sizeBytes === "number")
-                        object.sizeBytes = options.longs === $String ? $String(message.sizeBytes) : message.sizeBytes;
-                    else
-                        object.sizeBytes = options.longs === $String ? $util.Long.prototype.toString.call(message.sizeBytes) : options.longs === $Number ? new $util.LongBits(message.sizeBytes.low >>> 0, message.sizeBytes.high >>> 0).toNumber(true) : message.sizeBytes;
-                if (message.signature != null && $Object.hasOwnProperty.call(message, "signature"))
-                    object.signature = options.bytes === $String ? $util.base64.encode(message.signature, 0, message.signature.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.signature) : message.signature;
-                if (message.signingKeyId != null && $Object.hasOwnProperty.call(message, "signingKeyId"))
-                    object.signingKeyId = message.signingKeyId;
-                return object;
-            };
-
-            /**
-             * Converts this DeviceOtaStart to JSON.
-             * @function toJSON
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @instance
-             * @returns {Object.<string,*>} JSON object
-             */
-            DeviceOtaStart.prototype.toJSON = function() {
-                return DeviceOtaStart.toObject(this, $protobuf.util.toJSONOptions);
-            };
-
-            /**
-             * Gets the type url for DeviceOtaStart
-             * @function getTypeUrl
-             * @memberof onrp.cloud.DeviceOtaStart
-             * @static
-             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns {string} The type url
-             */
-            DeviceOtaStart.getTypeUrl = function(prefix) {
-                if (prefix === $undefined)
-                    prefix = "type.googleapis.com";
-                return prefix + "/onrp.cloud.DeviceOtaStart";
-            };
-
-            return DeviceOtaStart;
-        })();
-
-        cloud.MeshOtaStart = (function() {
-
-            /**
-             * Properties of a MeshOtaStart.
-             * @typedef {Object} onrp.cloud.MeshOtaStart.$Properties
-             * @property {string|null} [rolloutId] MeshOtaStart rolloutId
-             * @property {number|null} [hwModel] MeshOtaStart hwModel
-             * @property {string|null} [firmware] MeshOtaStart firmware
-             * @property {string|null} [url] MeshOtaStart url
-             * @property {string|null} [sha256] MeshOtaStart sha256
-             * @property {number|Long|null} [sizeBytes] MeshOtaStart sizeBytes
-             * @property {Uint8Array|null} [signature] MeshOtaStart signature
-             * @property {string|null} [signingKeyId] MeshOtaStart signingKeyId
-             * @property {google.protobuf.Timestamp.$Properties|null} [generatedAt] MeshOtaStart generatedAt
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-
-            /**
-             * Properties of a MeshOtaStart.
-             * @memberof onrp.cloud
-             * @interface IMeshOtaStart
-             * @augments onrp.cloud.MeshOtaStart.$Properties
-             * @deprecated Use onrp.cloud.MeshOtaStart.$Properties instead.
-             */
-
-            /**
-             * Shape of a MeshOtaStart.
-             * @typedef {onrp.cloud.MeshOtaStart.$Properties} onrp.cloud.MeshOtaStart.$Shape
-             */
-
-            /**
-             * Constructs a new MeshOtaStart.
-             * @memberof onrp.cloud
-             * @classdesc Represents a MeshOtaStart.
-             * @constructor
-             * @param {onrp.cloud.MeshOtaStart.$Properties=} [properties] Properties to set
-             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
-             */
-            const MeshOtaStart = function (properties) {
-                if (properties)
-                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
-                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
-                            this[keys[i]] = properties[keys[i]];
-            };
-
-            /**
-             * MeshOtaStart rolloutId.
-             * @member {string} rolloutId
-             * @memberof onrp.cloud.MeshOtaStart
-             * @instance
-             */
-            MeshOtaStart.prototype.rolloutId = "";
-
-            /**
-             * MeshOtaStart hwModel.
-             * @member {number} hwModel
-             * @memberof onrp.cloud.MeshOtaStart
-             * @instance
-             */
-            MeshOtaStart.prototype.hwModel = 0;
-
-            /**
-             * MeshOtaStart firmware.
-             * @member {string} firmware
-             * @memberof onrp.cloud.MeshOtaStart
-             * @instance
-             */
-            MeshOtaStart.prototype.firmware = "";
-
-            /**
-             * MeshOtaStart url.
-             * @member {string} url
-             * @memberof onrp.cloud.MeshOtaStart
-             * @instance
-             */
-            MeshOtaStart.prototype.url = "";
-
-            /**
-             * MeshOtaStart sha256.
-             * @member {string} sha256
-             * @memberof onrp.cloud.MeshOtaStart
-             * @instance
-             */
-            MeshOtaStart.prototype.sha256 = "";
-
-            /**
-             * MeshOtaStart sizeBytes.
-             * @member {number|Long} sizeBytes
-             * @memberof onrp.cloud.MeshOtaStart
-             * @instance
-             */
-            MeshOtaStart.prototype.sizeBytes = $util.Long ? $util.Long.fromBits(0,0,true) : 0;
-
-            /**
-             * MeshOtaStart signature.
-             * @member {Uint8Array} signature
-             * @memberof onrp.cloud.MeshOtaStart
-             * @instance
-             */
-            MeshOtaStart.prototype.signature = $util.newBuffer([]);
-
-            /**
-             * MeshOtaStart signingKeyId.
-             * @member {string} signingKeyId
-             * @memberof onrp.cloud.MeshOtaStart
-             * @instance
-             */
-            MeshOtaStart.prototype.signingKeyId = "";
-
-            /**
-             * MeshOtaStart generatedAt.
-             * @member {google.protobuf.Timestamp.$Properties|null|undefined} generatedAt
-             * @memberof onrp.cloud.MeshOtaStart
-             * @instance
-             */
-            MeshOtaStart.prototype.generatedAt = null;
-
-            /**
-             * Creates a new MeshOtaStart instance using the specified properties.
-             * @function create
-             * @memberof onrp.cloud.MeshOtaStart
-             * @static
-             * @param {onrp.cloud.MeshOtaStart.$Properties=} [properties] Properties to set
-             * @returns {onrp.cloud.MeshOtaStart} MeshOtaStart instance
-             * @type {{
-             *   (properties: onrp.cloud.MeshOtaStart.$Shape): onrp.cloud.MeshOtaStart & onrp.cloud.MeshOtaStart.$Shape;
-             *   (properties?: onrp.cloud.MeshOtaStart.$Properties): onrp.cloud.MeshOtaStart;
-             * }}
-             */
-            MeshOtaStart.create = function(properties) {
-                return new MeshOtaStart(properties);
-            };
-
-            /**
-             * Encodes the specified MeshOtaStart message. Does not implicitly {@link onrp.cloud.MeshOtaStart.verify|verify} messages.
-             * @function encode
-             * @memberof onrp.cloud.MeshOtaStart
-             * @static
-             * @param {onrp.cloud.MeshOtaStart.$Properties} message MeshOtaStart message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            MeshOtaStart.encode = function (message, writer, _depth) {
-                if (!writer)
-                    writer = $Writer.create();
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                if (message.rolloutId != null && $Object.hasOwnProperty.call(message, "rolloutId") && message.rolloutId !== "")
-                    writer.uint32(/* id 1, wireType 2 =*/10).string(message.rolloutId);
-                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel") && message.hwModel !== 0)
-                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.hwModel);
-                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware") && message.firmware !== "")
-                    writer.uint32(/* id 3, wireType 2 =*/26).string(message.firmware);
-                if (message.url != null && $Object.hasOwnProperty.call(message, "url") && message.url !== "")
-                    writer.uint32(/* id 4, wireType 2 =*/34).string(message.url);
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256") && message.sha256 !== "")
-                    writer.uint32(/* id 5, wireType 2 =*/42).string(message.sha256);
-                if (message.sizeBytes != null && $Object.hasOwnProperty.call(message, "sizeBytes") && (typeof message.sizeBytes === "object" ? message.sizeBytes.low || message.sizeBytes.high : message.sizeBytes !== 0))
-                    writer.uint32(/* id 6, wireType 0 =*/48).uint64(message.sizeBytes);
-                if (message.signature != null && $Object.hasOwnProperty.call(message, "signature") && message.signature.length)
-                    writer.uint32(/* id 7, wireType 2 =*/58).bytes(message.signature);
-                if (message.signingKeyId != null && $Object.hasOwnProperty.call(message, "signingKeyId") && message.signingKeyId !== "")
-                    writer.uint32(/* id 8, wireType 2 =*/66).string(message.signingKeyId);
-                if (message.generatedAt != null && $Object.hasOwnProperty.call(message, "generatedAt"))
-                    $root.google.protobuf.Timestamp.encode(message.generatedAt, writer.uint32(/* id 11, wireType 2 =*/90).fork(), _depth + 1).ldelim();
-                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
-                    for (let i = 0; i < message.$unknowns.length; ++i)
-                        writer.raw(message.$unknowns[i]);
-                return writer;
-            };
-
-            /**
-             * Encodes the specified MeshOtaStart message, length delimited. Does not implicitly {@link onrp.cloud.MeshOtaStart.verify|verify} messages.
-             * @function encodeDelimited
-             * @memberof onrp.cloud.MeshOtaStart
-             * @static
-             * @param {onrp.cloud.MeshOtaStart.$Properties} message MeshOtaStart message or plain object to encode
-             * @param {$protobuf.Writer} [writer] Writer to encode to
-             * @returns {$protobuf.Writer} Writer
-             */
-            MeshOtaStart.encodeDelimited = function(message, writer) {
-                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
-            };
-
-            /**
-             * Decodes a MeshOtaStart message from the specified reader or buffer.
-             * @function decode
-             * @memberof onrp.cloud.MeshOtaStart
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @param {number} [length] Message length if known beforehand
-             * @returns {onrp.cloud.MeshOtaStart & onrp.cloud.MeshOtaStart.$Shape} MeshOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            MeshOtaStart.decode = function (reader, length, _end, _depth, _target) {
-                if (!(reader instanceof $Reader))
-                    reader = $Reader.create(reader);
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $Reader.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let end, message, value;
-                if (length === $undefined)
-                    end = reader.len;
-                else {
-                    end = reader.pos + length;
-                    if (end > reader.len)
-                        throw $RangeError("index out of range");
-                    length = reader.len;
-                    reader.len = end;
-                }
-                message = _target || new $root.onrp.cloud.MeshOtaStart();
-                while (reader.pos < end) {
-                    let start = reader.pos;
-                    let tag = reader.tag();
-                    if (tag === _end) {
-                        _end = $undefined;
-                        break;
-                    }
-                    let wireType = tag & 7;
-                    switch (tag >>>= 3) {
-                    case 1: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.rolloutId = value;
-                            else
-                                delete message.rolloutId;
-                            continue;
-                        }
-                    case 2: {
-                            if (wireType !== 0)
-                                break;
-                            if (value = reader.uint32())
-                                message.hwModel = value;
-                            else
-                                delete message.hwModel;
-                            continue;
-                        }
-                    case 3: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.firmware = value;
-                            else
-                                delete message.firmware;
-                            continue;
-                        }
-                    case 4: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.url = value;
-                            else
-                                delete message.url;
-                            continue;
-                        }
-                    case 5: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.sha256 = value;
-                            else
-                                delete message.sha256;
-                            continue;
-                        }
-                    case 6: {
-                            if (wireType !== 0)
-                                break;
-                            if (typeof (value = reader.uint64()) === "object" ? value.low || value.high : value !== 0)
-                                message.sizeBytes = value;
-                            else
-                                delete message.sizeBytes;
-                            continue;
-                        }
-                    case 7: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.bytes()).length)
-                                message.signature = value;
-                            else
-                                delete message.signature;
-                            continue;
-                        }
-                    case 8: {
-                            if (wireType !== 2)
-                                break;
-                            if ((value = reader.stringVerify()).length)
-                                message.signingKeyId = value;
-                            else
-                                delete message.signingKeyId;
-                            continue;
-                        }
-                    case 11: {
-                            if (wireType !== 2)
-                                break;
-                            message.generatedAt = $root.google.protobuf.Timestamp.decode(reader, reader.size(), $undefined, _depth + 1, message.generatedAt);
-                            continue;
-                        }
-                    }
-                    reader.skipType(wireType, _depth, tag);
-                    if (!reader.discardUnknown) {
-                        $util.makeProp(message, "$unknowns", false);
-                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
-                    }
-                }
-                if (length !== $undefined) {
-                    if (reader.pos !== end)
-                        throw $RangeError("index out of range");
-                    reader.len = length;
-                }
-                if (_end !== $undefined)
-                    throw $Error("missing end group");
-                return message;
-            };
-
-            /**
-             * Decodes a MeshOtaStart message from the specified reader or buffer, length delimited.
-             * @function decodeDelimited
-             * @memberof onrp.cloud.MeshOtaStart
-             * @static
-             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
-             * @returns {onrp.cloud.MeshOtaStart & onrp.cloud.MeshOtaStart.$Shape} MeshOtaStart
-             * @throws {Error} If the payload is not a reader or valid buffer
-             * @throws {$protobuf.util.ProtocolError} If required fields are missing
-             */
-            MeshOtaStart.decodeDelimited = function(reader) {
-                if (!(reader instanceof $Reader))
-                    reader = new $Reader(reader);
-                return this.decode(reader, reader.size());
-            };
-
-            /**
-             * Verifies a MeshOtaStart message.
-             * @function verify
-             * @memberof onrp.cloud.MeshOtaStart
-             * @static
-             * @param {Object.<string,*>} message Plain object to verify
-             * @returns {string|null} `null` if valid, otherwise the reason why it is not
-             */
-            MeshOtaStart.verify = function (message, _depth) {
-                if (typeof message !== "object" || message === null)
-                    return "object expected";
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    return "max depth exceeded";
-                if (message.rolloutId != null && $Object.hasOwnProperty.call(message, "rolloutId"))
-                    if (!$util.isString(message.rolloutId))
-                        return "rolloutId: string expected";
-                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel"))
-                    if (!$util.isInteger(message.hwModel))
-                        return "hwModel: integer expected";
-                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
-                    if (!$util.isString(message.firmware))
-                        return "firmware: string expected";
-                if (message.url != null && $Object.hasOwnProperty.call(message, "url"))
-                    if (!$util.isString(message.url))
-                        return "url: string expected";
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256"))
-                    if (!$util.isString(message.sha256))
-                        return "sha256: string expected";
-                if (message.sizeBytes != null && $Object.hasOwnProperty.call(message, "sizeBytes"))
-                    if (!$util.isInteger(message.sizeBytes) && !(message.sizeBytes && $util.isInteger(message.sizeBytes.low) && $util.isInteger(message.sizeBytes.high)))
-                        return "sizeBytes: integer|Long expected";
-                if (message.signature != null && $Object.hasOwnProperty.call(message, "signature"))
-                    if (!(message.signature && typeof message.signature.length === "number" || $util.isString(message.signature)))
-                        return "signature: buffer expected";
-                if (message.signingKeyId != null && $Object.hasOwnProperty.call(message, "signingKeyId"))
-                    if (!$util.isString(message.signingKeyId))
-                        return "signingKeyId: string expected";
-                if (message.generatedAt != null && $Object.hasOwnProperty.call(message, "generatedAt")) {
-                    let error = $root.google.protobuf.Timestamp.verify(message.generatedAt, _depth + 1);
-                    if (error)
-                        return "generatedAt." + error;
-                }
-                return null;
-            };
-
-            /**
-             * Creates a MeshOtaStart message from a plain object. Also converts values to their respective internal types.
-             * @function fromObject
-             * @memberof onrp.cloud.MeshOtaStart
-             * @static
-             * @param {Object.<string,*>} object Plain object
-             * @returns {onrp.cloud.MeshOtaStart} MeshOtaStart
-             */
-            MeshOtaStart.fromObject = function (object, _depth) {
-                if (object instanceof $root.onrp.cloud.MeshOtaStart)
-                    return object;
-                if (!$util.isObject(object))
-                    throw $TypeError(".onrp.cloud.MeshOtaStart: object expected");
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let message = new $root.onrp.cloud.MeshOtaStart();
-                if (object.rolloutId != null)
-                    if (typeof object.rolloutId !== "string" || object.rolloutId.length)
-                        message.rolloutId = $String(object.rolloutId);
-                if (object.hwModel != null)
-                    if ($Number(object.hwModel) !== 0)
-                        message.hwModel = object.hwModel >>> 0;
-                if (object.firmware != null)
-                    if (typeof object.firmware !== "string" || object.firmware.length)
-                        message.firmware = $String(object.firmware);
-                if (object.url != null)
-                    if (typeof object.url !== "string" || object.url.length)
-                        message.url = $String(object.url);
-                if (object.sha256 != null)
-                    if (typeof object.sha256 !== "string" || object.sha256.length)
-                        message.sha256 = $String(object.sha256);
-                if (object.sizeBytes != null)
-                    if (typeof object.sizeBytes === "object" ? object.sizeBytes.low || object.sizeBytes.high : $Number(object.sizeBytes) !== 0)
-                        if ($util.Long)
-                            message.sizeBytes = $util.Long.fromValue(object.sizeBytes, true);
-                        else if (typeof object.sizeBytes === "string")
-                            message.sizeBytes = $parseInt(object.sizeBytes, 10);
-                        else if (typeof object.sizeBytes === "number")
-                            message.sizeBytes = object.sizeBytes;
-                        else if (typeof object.sizeBytes === "object")
-                            message.sizeBytes = new $util.LongBits(object.sizeBytes.low >>> 0, object.sizeBytes.high >>> 0).toNumber(true);
-                if (object.signature != null)
-                    if (object.signature.length)
-                        if (typeof object.signature === "string")
-                            $util.base64.decode(object.signature, message.signature = $util.newBuffer($util.base64.length(object.signature)), 0);
-                        else if (object.signature.length >= 0)
-                            message.signature = object.signature;
-                if (object.signingKeyId != null)
-                    if (typeof object.signingKeyId !== "string" || object.signingKeyId.length)
-                        message.signingKeyId = $String(object.signingKeyId);
-                if (object.generatedAt != null) {
-                    if (!$util.isObject(object.generatedAt))
-                        throw $TypeError(".onrp.cloud.MeshOtaStart.generatedAt: object expected");
-                    message.generatedAt = $root.google.protobuf.Timestamp.fromObject(object.generatedAt, _depth + 1);
-                }
-                return message;
-            };
-
-            /**
-             * Creates a plain object from a MeshOtaStart message. Also converts values to other types if specified.
-             * @function toObject
-             * @memberof onrp.cloud.MeshOtaStart
-             * @static
-             * @param {onrp.cloud.MeshOtaStart} message MeshOtaStart
-             * @param {$protobuf.IConversionOptions} [options] Conversion options
-             * @returns {Object.<string,*>} Plain object
-             */
-            MeshOtaStart.toObject = function (message, options, _depth) {
-                if (!options)
-                    options = {};
-                if (_depth === $undefined)
-                    _depth = 0;
-                if (_depth > $util.recursionLimit)
-                    throw $Error("max depth exceeded");
-                let object = {};
-                if (options.defaults) {
-                    object.rolloutId = "";
-                    object.hwModel = 0;
-                    object.firmware = "";
-                    object.url = "";
-                    object.sha256 = "";
-                    if ($util.Long) {
-                        let long = new $util.Long(0, 0, true);
-                        object.sizeBytes = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
-                    } else
-                        object.sizeBytes = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
-                    if (options.bytes === $String)
-                        object.signature = "";
-                    else {
-                        object.signature = [];
-                        if (options.bytes !== $Array)
-                            object.signature = $util.newBuffer(object.signature);
-                    }
-                    object.signingKeyId = "";
-                    object.generatedAt = null;
-                }
-                if (message.rolloutId != null && $Object.hasOwnProperty.call(message, "rolloutId"))
-                    object.rolloutId = message.rolloutId;
-                if (message.hwModel != null && $Object.hasOwnProperty.call(message, "hwModel"))
-                    object.hwModel = message.hwModel;
-                if (message.firmware != null && $Object.hasOwnProperty.call(message, "firmware"))
-                    object.firmware = message.firmware;
-                if (message.url != null && $Object.hasOwnProperty.call(message, "url"))
-                    object.url = message.url;
-                if (message.sha256 != null && $Object.hasOwnProperty.call(message, "sha256"))
-                    object.sha256 = message.sha256;
-                if (message.sizeBytes != null && $Object.hasOwnProperty.call(message, "sizeBytes"))
-                    if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
-                        object.sizeBytes = typeof message.sizeBytes === "number" ? $BigInt(message.sizeBytes) : $util.Long.fromBits(message.sizeBytes.low >>> 0, message.sizeBytes.high >>> 0, true).toBigInt();
-                    else if (typeof message.sizeBytes === "number")
-                        object.sizeBytes = options.longs === $String ? $String(message.sizeBytes) : message.sizeBytes;
-                    else
-                        object.sizeBytes = options.longs === $String ? $util.Long.prototype.toString.call(message.sizeBytes) : options.longs === $Number ? new $util.LongBits(message.sizeBytes.low >>> 0, message.sizeBytes.high >>> 0).toNumber(true) : message.sizeBytes;
-                if (message.signature != null && $Object.hasOwnProperty.call(message, "signature"))
-                    object.signature = options.bytes === $String ? $util.base64.encode(message.signature, 0, message.signature.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.signature) : message.signature;
-                if (message.signingKeyId != null && $Object.hasOwnProperty.call(message, "signingKeyId"))
-                    object.signingKeyId = message.signingKeyId;
-                if (message.generatedAt != null && $Object.hasOwnProperty.call(message, "generatedAt"))
-                    object.generatedAt = $root.google.protobuf.Timestamp.toObject(message.generatedAt, options, _depth + 1);
-                return object;
-            };
-
-            /**
-             * Converts this MeshOtaStart to JSON.
-             * @function toJSON
-             * @memberof onrp.cloud.MeshOtaStart
-             * @instance
-             * @returns {Object.<string,*>} JSON object
-             */
-            MeshOtaStart.prototype.toJSON = function() {
-                return MeshOtaStart.toObject(this, $protobuf.util.toJSONOptions);
-            };
-
-            /**
-             * Gets the type url for MeshOtaStart
-             * @function getTypeUrl
-             * @memberof onrp.cloud.MeshOtaStart
-             * @static
-             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
-             * @returns {string} The type url
-             */
-            MeshOtaStart.getTypeUrl = function(prefix) {
-                if (prefix === $undefined)
-                    prefix = "type.googleapis.com";
-                return prefix + "/onrp.cloud.MeshOtaStart";
-            };
-
-            return MeshOtaStart;
         })();
 
         cloud.DeviceRosterEntry = (function() {

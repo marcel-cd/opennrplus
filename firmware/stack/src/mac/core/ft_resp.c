@@ -64,6 +64,12 @@ bool mac_ft_harq_responder(struct onrp_phy *phy, const struct onrp_phy_harq_req 
 		 * from the reception's end, as the sender computes it. */
 		if (MAC_H_KIND(req->handle) == MAC_H_FT_UL && (MAC_H_SEQ(req->handle) & 0x1FU) == i) {
 			resp->start_time = d->resp_at;
+			/* 7.1c: in its transfer slot the update's TB, unless the
+			 * link's answer carries a TB of its own (ft_xtx.c). */
+			if (d->ul_x && r->dl_ix == MAC_NO_IX && mac_ft_xtx_respond(mac, (int)i, resp)) {
+				resp->fb.info = (uint16_t)(mac_ld(&d->cqi_pub) & 0xFU);
+				return true;
+			}
 		}
 		resp->handle = r->handle;
 		resp->carrier = r->carrier;
@@ -130,6 +136,7 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 		 * the frame this answer goes in (an SFN value names one within
 		 * 255 frames, ft_occ.c). */
 		next.first = mac_alloc_next(&c->alloc, d->move_ref + 1U);
+		c->d.move_first = next.first;
 		mac_alloc_ie(&next, &mac->ft.fm, &alloc);
 	}
 
@@ -202,8 +209,10 @@ void mac_ft_resp_prepare(struct onrp_mac *mac, struct onrp_mac_child *c)
 	r->len = (uint16_t)len;
 	r->carrier = mac->ft.mv_on ? mac_ft_carrier(mac, d->move_ref) : mac->ft.carrier;
 	r->tx_power = mac->par.tx_power_code;
-	d->resp_ctr = (d->resp_ctr + 1U) & 0x3FFFFU;
-	r->handle = MAC_HANDLE(mac, MAC_H_FT_RESP, (d->resp_ctr << 6) | ((uint32_t)ix << 1) | b);
+	d->resp_ctr = (d->resp_ctr + 1U) & 0x1FFFFU;
+	/* seq: counter << 7 | 0 << 6 (the link's; 1: the transfer's, ft_xtx.c)
+	 * | child << 1 | buffer. */
+	r->handle = MAC_HANDLE(mac, MAC_H_FT_RESP, (d->resp_ctr << 7) | ((uint32_t)ix << 1) | b);
 	mac_st(&d->pub, PUB_VALID | ((uint32_t)b << 16) | c->short_id);
 }
 
@@ -241,6 +250,10 @@ void mac_ft_resp_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	struct onrp_mac_child *c = &mac->ft.child[(seq >> 1) & 0x1FU];
 	const struct onrp_mac_resp *r = &c->d.resp[seq & 1U];
 
+	if (evt->type == ONRP_PHY_EVT_OP_DONE && (seq & (1U << 6)) != 0U) {
+		mac_ft_xtx_on_evt(mac, evt); /* the update's TB (7.1c) */
+		return;
+	}
 	if (evt->type != ONRP_PHY_EVT_OP_DONE || !c->used || r->handle != evt->handle) {
 		return;
 	}

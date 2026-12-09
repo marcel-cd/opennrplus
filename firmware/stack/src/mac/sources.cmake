@@ -102,6 +102,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/win_status.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_xfer.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_xfer_api.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_xtx.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_xfer.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_win_tell.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_win_tx.c

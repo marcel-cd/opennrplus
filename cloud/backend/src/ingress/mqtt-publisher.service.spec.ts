@@ -145,6 +145,8 @@ describe('MqttPublisherService — a gateway that is gone', () => {
       { topic: 'tb/GW-01/network', octets: 0, retain: true },
       { topic: 'tb/GW-01/devices/roster', octets: 0, retain: true },
       { topic: 'tb/GW-01/gw/settings', octets: 0, retain: true },
+      // The node update's control (plan 7.1c).
+      { topic: 'tb/GW-01/update/control', octets: 0, retain: true },
     ]);
   });
 });

@@ -71,6 +71,16 @@ int mac_ft_move(struct onrp_mac *mac, struct onrp_mac_child *c, const char *why)
 void mac_ft_moved(struct onrp_mac *mac, struct onrp_mac_child *c)
 {
 	c->moving = false;
+	/* 4.7: the child counts its listening occurrences from the first one
+	 * the last answer with its new slot named (pt_move.c) — the answer to
+	 * its first uplink there, published before the FT heard it — and so
+	 * does the FT (the same frames). Before, the FT counted from its pick:
+	 * a child that listens every n-th was an occurrence off and never
+	 * heard the FT again. */
+	if (c->d.move_first != 0U && mac_alloc_in(&c->alloc, c->d.move_first)) {
+		c->alloc.first = c->d.move_first;
+	}
+	c->d.move_first = 0U;
 	mac_ft_win_moved(mac, c); /* its Resource Allocation replaced the window (7.1b) */
 	if (c->xfer == ONRP_MAC_XFER_TOLD) {
 		c->xfer = ONRP_MAC_XFER_ADD; /* ... and its transfer slot (7.1c): told again */

@@ -110,8 +110,8 @@ static void on_update(void *user, const struct onrp_ota_evt *e)
 	nd->upd_why = e->why;
 	if (e->type == ONRP_OTA_EVT_STARTED && nd->upd_start_at == 0U) {
 		nd->upd_start_at = onrp_sim_now(mesh.w);
-	} else if (e->type == ONRP_OTA_EVT_COMPLETE) {
-		nd->upd_done_at = onrp_sim_now(mesh.w);
+	} else if (e->type == ONRP_OTA_EVT_COMPLETE && nd->upd_done_at == 0U) {
+		nd->upd_done_at = onrp_sim_now(mesh.w); /* the transfer's (not a restart's) */
 	} else if (e->type == ONRP_OTA_EVT_FAILED && e->why == ONRP_OTA_WHY_HIGH_LOAD) {
 		nd->high_load_at = onrp_sim_now(mesh.w);
 	}

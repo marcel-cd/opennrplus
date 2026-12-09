@@ -267,6 +267,11 @@ int onrp_net_on_mac_tx(struct onrp_net *n, struct onrp_mac *mac,
  * its own SDUs, a router's (`up`) forwarded ones (rule H1, 4.5c) — goes
  * now. */
 void onrp_net_on_mac_assoc(struct onrp_net *n, struct onrp_mac *mac);
+/* The MAC was stopped (onrp_mac_stop()): it reports nothing more of what
+ * it had queued. Those SDUs are taken back as when flushed and go again
+ * once it runs, within their lifetime — the node calls this at every
+ * stop of an instance. */
+void onrp_net_on_mac_stop(struct onrp_net *n, const struct onrp_mac *mac);
 /* An ONRP_MAC_IND_SOURCE_ROUTING of a PT: its Route Register to the
  * backend (-5 5.2.9.3, rule D1; net_route.c). */
 struct onrp_mac_sr_ind;
@@ -282,6 +287,15 @@ uint64_t onrp_net_arq_due_us(const struct onrp_net *n);
 /* A payload of this size fits one MAC SDU now (no segmentation). */
 size_t onrp_net_send_one_max(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst,
 			     uint16_t ep);
+/* The update's TBs (plan 7.1c, net_one.c): one complete SDU hop by hop to
+ * the neighbour dst on ep, built in place. Head: where its payload goes in
+ * the buffer (0: not hop by hop / not served). Finish: the payload of len
+ * octets is at buf + head; the headers in front, the flow's next CVG and
+ * the next DLC sequence number — the MAC SDU's length, or < 0. Not sent
+ * again by the DLC if lost (the caller's own repeat). */
+size_t onrp_net_one_head(const struct onrp_net *n, uint32_t dst, uint16_t ep);
+int onrp_net_one_finish(struct onrp_net *n, uint32_t dst, uint16_t ep, uint8_t *buf, size_t cap,
+			size_t len);
 
 /* ---- To all: the broadcast window (plan 7.1b, rule M1; net_bcast.c) ---------------- */
 
@@ -311,6 +325,10 @@ int onrp_net_on_mac_win_tx(struct onrp_net *n, const struct onrp_mac_win_tx *t,
 int onrp_net_rx_format(const struct onrp_net_rx *rx, char *buf, size_t cap);
 /* "DLC/CVG: in …, out …, PDUs out … (+… again), segments in …, …" */
 int onrp_net_stats_format(const struct onrp_net_stats *s, char *buf, size_t cap);
+/* Send buffer i: "i: data 12 to 0x… via 0x…, endpoint …, 40 of 120 octets
+ * out (256-octet buffer), 1 PDU(s), 0 again, a PDU in the MAC, came 300 ms
+ * ago"; 0 (nothing written) when it is free, -ENOENT past the last. */
+int onrp_net_tx_format(const struct onrp_net *n, unsigned int i, char *buf, size_t cap);
 
 #ifdef __cplusplus
 }

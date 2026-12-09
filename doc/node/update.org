@@ -19,7 +19,8 @@ come back with the new image goes back to the old one by itself (MCUboot).
 2. *To the gateway.* The operator uploads it in the cloud; the gateway's
    host keeps it in its flash.
 3. *The control.* The cloud sets the OTA Control Element (TS 103 874-4
-   Annex A) in the gateway's CDD: process ID, image ID, length, action. The
+   Annex A) in the gateway's CDD: process ID, image ID, length, action 1
+   ("distribute") when the operator brings the file to the nodes. The
    CDD's number goes into every parent's beacons; a child that sees a new
    one fetches the list from its parent and passes it on (-5 C.2).
 4. *Hop by hop.* A parent that holds the whole file offers it to its
@@ -27,19 +28,23 @@ come back with the new image goes back to the old one by itself (MCUboot).
    Transfer, then Block Request / Block Transfer from offset to offset,
    then Block Transfer Completed. The transfer carries the whole file, its
    header first; the Length in the control element and in the First Block
-   Transfer is the software image file's (4.2). A block is what fits one
-   MAC SDU of the child's link (157 octets at MCS3). During its transfer
-   the child has the update's transfer slot: its UL and DL parts in every
-   frame, the request in the uplink, the block in a later downlink — one
-   block every two frames at most (one DL HARQ process). A parent serves a few children at a
-   time and answers others "FT side high load detected" (6.5): they come
-   back later. Every node keeps the file in its external flash; a router
+   Transfer is the software image file's (4.2). A parent serves one child
+   at a time; the others wait their turn, in the order they asked. During
+   its transfer the child has the update's transfer slot — nearly the whole
+   frame: its uplink with the requests, a downlink of one transport block
+   of 11 subslots at MCS3 with a block of 613 octets in every frame, about
+   53 KB/s (248 KB in about 5 s; a cell of 32 children in about 3 minutes,
+   simulator). Every node keeps the file in its external flash; a router
    that has it offers it to its own children, also when it is of another
    model.
-5. *Into use.* When the control element's action allows it (2: now, 3:
-   after its delay) and the file is for the node's model, the node checks
-   the file, decrypts and unpacks it into MCUboot's second slot, and
-   restarts; MCUboot checks the signature and swaps the slots.
+5. *Into use, all together.* Every node tells the backend how far it is
+   (a report on its own endpoint: waiting for its turn, receiving with its
+   percent, has the file, installing, failed and why, not in it). Only once every
+   node of the file's model has it does the operator install it (the
+   Updates page: "Install on all nodes"), and the control element's action
+   becomes 2 (3: after its delay). Each node then checks the file,
+   decrypts and unpacks it into MCUboot's second slot, and restarts;
+   MCUboot checks the signature and swaps the slots.
 6. *Back.* The new image confirms itself once the node is back in the
    network and reports its new version (its node info); then the node
    erases its second slot. One that does not confirm is swapped back by
@@ -73,6 +78,49 @@ check value.
 The cloud and the gateway read the header in clear (model, version, hash)
 without the key. The node checks the tag while it decrypts and unpacks into
 its second slot; a wrong tag erases the slot again.
+
+** On the node
+Every member takes the update into use by itself: the stack does it
+(=CONFIG_ONRP_NODE_UPDATE=, =doc/stack/update.org=, “On a Zephyr node (as
+built)”); the node app enables it in =app/prj.conf= and gives the board's
+facts in =app/boards/=: the alias =onrp-update-flash= and where the file's
+store lies in that flash.
+
+- nRF9151 DK :: the external GD25WB256 (otherwise unused), 1 MB from 0.
+  Its driver keeps it in deep power-down between accesses; the measurement
+  builds, which have no update, put it to sleep by hand as before
+  (=app/src/app/board_sleep.c=).
+- Thingy:91 X :: its external flash, 1 MB from =0x500000=, after
+  MCUboot's second slot (=0x0=-=0xd0000=), =fmfu_storage= and the settings
+  (=0x4d0000=-=0x4d2000=).
+
+The node logs the way at INF (=update: …=): the transfer every 10 %, the
+file complete, taking it into use, the restart; after it the new image
+confirms itself once its link is up and erases the second slot, else
+MCUboot goes back after 10 minutes.
+
+*** The update key
+One AES-128 key per product, made once with =onrp_ota.py keygen= and kept
+out of git like the signing key. Every board of the product gets it once by
+cable, on the shell; it is stored in the settings (=upd/key=), beside the
+node's identity and MAC keys and with their protection: TF-M's minimal
+profile has no protected storage. It is never shown or logged: the node
+shows its key check value, which =onrp_ota.py= prints for the key file.
+
+#+begin_example
+update                 the control element, the file (octets, complete),
+                       the transfer and its rate (from its parent, or to
+                       the child it serves and the ones waiting), the
+                       key's KCV, the image (on test?), the last take
+                       that failed
+update key <32 hex>    store the update key; shows its KCV
+update key             its KCV, or none
+update key clear       delete it
+#+end_example
+
+A node without the key keeps and passes on the file but does not take it
+into use; after =update key= a restart takes it (=kernel reboot cold=), as
+long as the network still says so.
 
 ** The bootloader and the slots
 Every node board runs MCUboot, swap using move (no scratch area), ECDSA

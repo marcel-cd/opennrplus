@@ -37,9 +37,7 @@ onrp.cloud.GatewayStatus.firmware          max_size:48
 # Region label, e.g. "eu-central", "us-east", "dev".
 onrp.cloud.GatewayStatus.region            max_size:32
 
-# EFR firmware version reported by the radio MCU over SLIP `U`0x02.
-# Caps at 24 chars to match KGI_SLICE_VER_LEN and the host's
-# OTA_FIRMWARE_MAX (host/main/ota/orchestrator.c:94).
+# The radio's firmware version, from its `!V` (doc/gateway/host-link.org).
 onrp.cloud.GatewayStatus.radio_firmware    max_size:24
 
 # Plan 4.7: the radio's airtime policies (ONRP_AIRTIME_NAME_MAX,
@@ -56,22 +54,6 @@ onrp.cloud.AirtimePolicy.label         max_size:32
 # (boot reason, OTA progress, error code). 256 is comfortable for
 # the JSON-shaped payloads the legacy path supported.
 onrp.cloud.GatewayEvent.payload            max_size:256
-
-# ── GatewayMeshOtaStatus ───────────────────────────────────────────
-# image_id is the 16-hex string (8 bytes raw, 2 chars per byte).
-onrp.cloud.GatewayMeshOtaStatus.image_id              max_size:17
-# (hw_model is now a uint32 carrying the 1..255 hw-type code — no
-# string sizing needed; the field is fixed-width on the C side.)
-# Rollout-level error_message, populated on FAILED. 48 fits the
-# common cohort-level failures (wait-timeout, auto-stop reasons,
-# supersede-evict cause).
-onrp.cloud.GatewayMeshOtaStatus.error_message         max_size:48
-# Per-target eui64 — 8 raw bytes, fixed-length array on the C side.
-onrp.cloud.GatewayMeshOtaStatus.Target.eui64          max_size:8   fixed_length:true
-# (No per-target error_message — the leaf's diagnostic string
-# already reaches the cloud verbatim on tb/<gw>/dev/<eui64hex>/event
-# via mesh_relay. No reason to duplicate it on the rollout topic.)
-# (No `targets` cap — `changed_target` is optional/singular now.)
 
 # ── JoinNode / JoinLogEntry (plan 3.4b) ─────────────────────────────
 onrp.cloud.JoinNode.eui64            max_size:8 fixed_length:true

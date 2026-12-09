@@ -61,6 +61,9 @@ void sim_deliver(struct sim_node *n, const struct onrp_phy_evt *e)
 	uint64_t rec[5] = {n->ix, e->type, e->handle, e->time,
 			   (uint64_t)e->result | ((uint64_t)e->rx_err << 8)};
 
+	if (sim_stall_hold(n, e)) {
+		return; /* its thread is held up (sim_stall.c) */
+	}
 	sim_trace(n->w, rec, sizeof(rec));
 	if (e->type == ONRP_PHY_EVT_RX || e->type == ONRP_PHY_EVT_RX_ERR) {
 		uint64_t rx[5] = {e->rx.stf_time, (uint64_t)(int64_t)e->rx.rssi_2,

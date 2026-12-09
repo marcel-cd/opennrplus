@@ -42,6 +42,10 @@
  * one service type (-5 6.2.2), and this one runs type 4 (ARQ, 6.2.2.6).
  * The next value after the block drawn 2026-11-28. */
 #define ONRP_CVG_EP_APP_Q1     0x1C72U
+/* A node's word on the software update to the backend (TS 103 874-4 5.4:
+ * "an indication to backend" on a vendor endpoint; plan 7.1c): its report
+ * (doc/stack/update.org, "The node's report"), end to end like the app's. */
+#define ONRP_CVG_EP_UPDATE_REPORT 0x1C73U
 
 /* ETSI-registered values (portal "DECT-2020 NR Endpoint Multiplexing
  * Addresses", read 2026-11-28). IPv6 is not handled; CDD and the update

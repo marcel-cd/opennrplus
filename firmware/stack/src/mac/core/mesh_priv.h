@@ -60,6 +60,8 @@ bool mac_ft_resv_frame(const struct onrp_mac *mac, uint32_t f);
  * first such frame its PT does not use. */
 uint32_t mac_ft_follow_pre_lms(const struct onrp_mac *mac);
 bool mac_ft_resv_clash(const struct onrp_mac *mac, const struct onrp_mac_alloc *a);
+/* Reservation i meets span in some frame (every frame: Repetition 1). */
+bool mac_ft_resv_span(const struct onrp_mac *mac, unsigned int i, uint64_t span);
 
 /* The scan: candidates and choice (ft_scan.c), the measurement
  * (ft_scan_run.c). Frames per channel: 1, a router's first scan a

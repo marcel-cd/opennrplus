@@ -15,10 +15,15 @@
  *    that FT for 300 s. Heard while it waits too (a Start Transfer sent
  *    again crossed it).
  *  - Timers (impl.): no First Block after OTA_START_MS — Start Transfer
- *    again; a Block Request without its block after OTA_REQ_MS — asked
- *    again; nothing at all for OTA_LOST_MS — Start Transfer again.
+ *    again (its parent may be serving another: it keeps its turn so); a
+ *    Block Request without its block after OTA_REQ_MS — asked again while
+ *    blocks come, else only the first one (no flood of requests to a
+ *    parent that does not answer); nothing at all for OTA_LOST_MS — Start
+ *    Transfer again. The store had no room: looked at again after
+ *    OTA_ROOM_MS.
  */
 
+#include <errno.h>
 #include <string.h>
 
 #include "ota_priv.h"
@@ -71,6 +76,16 @@ void ota_pull_rx(struct onrp_ota *o, uint32_t from, const struct onrp_ota_msg *m
 	}
 }
 
+void ota_pull_completed(struct onrp_ota *o)
+{
+	struct onrp_ota_pull *p = &o->pull;
+	const struct onrp_ota_msg m = {.id = ONRP_OTA_MSG_COMPLETED, .process = o->ctl.process};
+
+	if (p->owe_done && p->parent != 0U) {
+		p->owe_done = ota_send(o, p->parent, &m) == -ENOBUFS;
+	}
+}
+
 void ota_pull_poll(struct onrp_ota *o)
 {
 	struct onrp_ota_pull *p = &o->pull;
@@ -79,6 +94,13 @@ void ota_pull_poll(struct onrp_ota *o)
 	if (o->state != ONRP_OTA_RETRIEVE || p->parent == 0U) {
 		return;
 	}
+	/* No First Block, nothing for long: Start Transfer again — now. */
+	if ((p->st == PULL_START && now - p->last_ms >= OTA_START_MS) ||
+	    (p->st == PULL_RUN && now - p->last_ms >= OTA_LOST_MS)) {
+		memset(p->req, 0, sizeof(p->req));
+		p->st = PULL_WAIT;
+		p->at_ms = now;
+	}
 	if (p->st == PULL_WAIT && now >= p->at_ms) {
 		const struct onrp_ota_msg m = {.id = ONRP_OTA_MSG_START, .process = o->ctl.process,
 					       .image = o->ctl.image};
@@ -86,21 +108,37 @@ void ota_pull_poll(struct onrp_ota *o)
 		if (ota_send(o, p->parent, &m) > 0) {
 			p->st = PULL_START;
 			p->last_ms = now;
+			if (p->got == 0U) {
+				ota_event(o, ONRP_OTA_EVT_ASKED, ONRP_OTA_WHY_NONE);
+			}
 		} else {
 			p->at_ms = now + OTA_RETRY_MS;
 		}
-	} else if (p->st == PULL_START && now - p->last_ms >= OTA_START_MS) {
-		p->st = PULL_WAIT; /* no First Block: start again */
-		p->at_ms = now;
-	} else if (p->st == PULL_RUN && now - p->last_ms >= OTA_LOST_MS) {
-		memset(p->req, 0, sizeof(p->req));
-		p->st = PULL_WAIT; /* nothing for long: start again (resumes) */
-		p->at_ms = now;
 	} else if (p->st == PULL_RUN) {
+		bool flowing = now - p->last_ms < 2U * OTA_REQ_MS;
+		bool late = false;
+
 		for (unsigned int i = 0; i < ONRP_OTA_IN_FLIGHT; i++) {
-			if (p->req[i].used && now - p->req[i].at_ms >= OTA_REQ_MS) {
-				p->req[i].used = false; /* asked again below */
+			late |= p->req[i].used && now - p->req[i].at_ms >= OTA_REQ_MS;
+		}
+		for (unsigned int i = 0; late && i < ONRP_OTA_IN_FLIGHT; i++) {
+			/* Asked again below: the late ones, or (nothing comes) the
+			 * first one only. */
+			if (p->req[i].used && (!flowing || now - p->req[i].at_ms >= OTA_REQ_MS)) {
+				p->req[i].used = false;
 			}
+		}
+		if (late && !flowing) {
+			const struct onrp_ota_msg m = {.id = ONRP_OTA_MSG_REQUEST,
+						       .process = o->ctl.process,
+						       .image = o->ctl.image, .offset = p->got};
+
+			if (ota_send(o, p->parent, &m) > 0) {
+				p->req[0].used = true;
+				p->req[0].off = p->got;
+				p->req[0].at_ms = now;
+			}
+			return;
 		}
 		ota_pull_requests(o);
 	}
@@ -110,6 +148,10 @@ uint64_t ota_pull_due(const struct onrp_ota *o)
 {
 	const struct onrp_ota_pull *p = &o->pull;
 	uint64_t t = 0;
+
+	if (p->owe_done) {
+		return o->now_ms + OTA_RETRY_MS; /* its Completed (ota_pull_completed()) */
+	}
 
 	if (o->state != ONRP_OTA_RETRIEVE || p->parent == 0U) {
 		return 0;
@@ -124,6 +166,10 @@ uint64_t ota_pull_due(const struct onrp_ota *o)
 		for (unsigned int i = 0; i < ONRP_OTA_IN_FLIGHT; i++) {
 			if (p->req[i].used && p->req[i].at_ms + OTA_REQ_MS < t) {
 				t = p->req[i].at_ms + OTA_REQ_MS;
+			}
+			if (!p->req[i].used && p->got < o->file.total && o->store.room != NULL &&
+			    o->now_ms + OTA_ROOM_MS < t) {
+				t = o->now_ms + OTA_ROOM_MS; /* the store's room again */
 			}
 		}
 		return t;

@@ -109,6 +109,12 @@ void onrp_sim_interferers_clear(struct onrp_sim *w);
  * fails at every receiver (CRC error, the header still decodes): a HARQ
  * response says NACK (TS 103 636-4 5.5.2). Not traced. */
 void onrp_sim_payload_drop(struct onrp_sim *w, int node, uint8_t n);
+/* Fault injection: node's event thread held up for ms (a flash erase in
+ * it, plan 7.1c): its events wait; a queue of cap, the others dropped —
+ * every OP_DONE kept with keep_done (the port's contract). One at a time.
+ * Events dropped so far (*op_done: OP_DONEs among them). */
+void onrp_sim_node_stall(struct onrp_sim *w, int node, uint32_t ms, uint8_t cap, bool keep_done);
+uint32_t onrp_sim_stall_dropped(const struct onrp_sim *w, uint32_t *op_done);
 
 /* Fault injection (on): node `rx` no longer receives the PLCF type 2
  * packets of node `tx` — its unicasts: association answers, data, HARQ

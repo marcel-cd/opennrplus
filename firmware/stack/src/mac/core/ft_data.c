@@ -104,6 +104,8 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	 * frame the FT took for its own work costs a retransmission. */
 	if (!d->ul_x) {
 		mac_ft_slot_quality(mac, c, h->rv != 0, rx->rssi_2);
+	} else {
+		d->x_heard = d->ul_frame; /* 7.1c: it uses its transfer slot */
 	}
 	if (c->moving && !d->ul_old && !d->ul_x) {
 		mac_ft_moved(mac, c);
@@ -120,9 +122,9 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	d->t2_rv = h->rv;
 	d->t2_corr = (int32_t)(int64_t)(rx->stf_time -
 					(mac_ft_frame_time(mac, d->ul_frame) +
-					 mac_alloc_ul(&mac->ft.fm, d->ul_x     ? &c->xa
-								   : d->ul_old ? &c->old
-									       : &c->alloc) *
+					 (d->ul_x ? mac->ft.xg.ul /* its transfer slot, 7.1c */
+						  : mac_alloc_ul(&mac->ft.fm,
+								 d->ul_old ? &c->old : &c->alloc)) *
 						 S));
 	mac->ft.t2_valid = true;
 	mac->ft.t2_last = d->t2_corr;
@@ -160,21 +162,26 @@ static void ul_rx(struct onrp_mac *mac, struct onrp_mac_child *c, const struct o
 		mac_ft_slot_quality(mac, c, true, rx->rssi_2); /* 5.4.3: its payload failed */
 	}
 	/* Its feedback for our DL TB (in the header, also when the payload
-	 * failed); none counts as NACK. Then what the responder sent now. */
-	bool has = (fb->format == ONRP_PHY_FB_FORMAT_1 || fb->format == ONRP_PHY_FB_FORMAT_6) &&
-		   ONRP_PHY_FB1_PROCESS(fb->info) == MAC_DL_PROCESS;
+	 * failed); none counts as NACK — the link's process 0, the update's
+	 * 1 and 2 (7.1c, ft_xtx.c). Then what the responder sent now. */
+	bool any = fb->format == ONRP_PHY_FB_FORMAT_1 || fb->format == ONRP_PHY_FB_FORMAT_6;
+	uint8_t proc = any ? (uint8_t)ONRP_PHY_FB1_PROCESS(fb->info) : 0xFFU;
+	bool ack = fb->format == ONRP_PHY_FB_FORMAT_1 && ONRP_PHY_FB1_ACK(fb->info);
+	bool has = proc == MAC_DL_PROCESS;
 
-	if (has) {
+	if (any) {
 		mac_la_fb(&c->d.la, ONRP_PHY_FB1_CQI(fb->info)); /* 4.6: what it can take */
 	}
-	mac_ft_dl_feedback(mac, c, has, has && fb->format == ONRP_PHY_FB_FORMAT_1 &&
-					   ONRP_PHY_FB1_ACK(fb->info));
+	mac_ft_dl_feedback(mac, c, has, has && ack);
+	mac_ft_xtx_feedback(mac, c, has ? 0xFFU : proc, ack, c->d.ul_frame);
 	mac_ft_resp_taken(mac, c);
+	mac_ft_xtx_taken(mac, c, c->d.ul_frame);
 	if (evt->type == ONRP_PHY_EVT_RX) {
 		ul_payload(mac, c, rx);
 	}
 	if (c->used) {
 		mac_ft_resp_prepare(mac, c);
+		mac_ft_xtx_prepare(mac, c);
 	}
 }
 

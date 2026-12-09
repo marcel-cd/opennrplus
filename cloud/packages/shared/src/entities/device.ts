@@ -23,6 +23,9 @@ export const Device = z.object({
   hwModel: z.number().int().min(0).max(255).nullable(),
   // Cloud-stamped ingress time (drives the online/offline UI).
   lastSeenAt: z.coerce.date().nullable(),
+  // It said it restarts (an update taken into use, plan 7.1c): offline from
+  // then until it is heard again (lastSeenAt later than this).
+  offlineSince: z.coerce.date().nullable(),
   // The gateway its data comes through: the one its last report came by;
   // before its first report, the one that admitted it. Null: neither is
   // known (that gateway was removed).

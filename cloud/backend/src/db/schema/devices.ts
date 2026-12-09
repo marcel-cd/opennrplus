@@ -31,6 +31,9 @@ export const devices = pgTable(
     // Copied from `node_registry` on commit; then the node's info.
     hwModel: smallint('hw_model'),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+    // It said it restarts (an update taken into use, plan 7.1c): offline
+    // from then until it is heard again (last_seen_at later than this).
+    offlineSince: timestamp('offline_since', { withTimezone: true }),
     // The gateway its last report came through: commands and diagnostics go
     // that way. Not always the one that admitted it (a node moves, a
     // gateway is replaced).

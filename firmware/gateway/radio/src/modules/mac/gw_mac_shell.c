@@ -5,7 +5,7 @@
  * `mac` shell commands on the gateway radio (uart0 console):
  *
  *   mac status             state, channel, next beacon, counters, children;
- *                          DLC / CVG counters
+ *                          DLC / CVG counters; the send buffers in use
  *   mac children           the children: IDs, class, allocation, last seen
  *   mac release <long_id>  release a child (Association Release, 5.8.6)
  *   mac send <long_id|eui64> <text>  the text to a child on the
@@ -32,6 +32,29 @@
 #include "gw_mac_shell.h"
 #include "link.h"
 
+/* The data service's send buffers in use: whom each is for, how far, how
+ * long it waits (one at a time under the node's lock, printed outside). */
+static void send_bufs(const struct shell *sh, char *text, size_t cap)
+{
+	unsigned int used = 0;
+
+	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
+		struct onrp_mac *m = gw_mac_lock();
+		int k;
+
+		if (m == NULL) {
+			return;
+		}
+		k = onrp_net_tx_format(onrp_node_net(gw_mac_node()), i, text, cap);
+		gw_mac_unlock();
+		if (k > 0) {
+			shell_print(sh, "send buffer %s", text);
+			used++;
+		}
+	}
+	shell_print(sh, "send buffers: %u of %u in use", used, (unsigned int)ONRP_NET_TX_BUFS);
+}
+
 static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 {
 	struct onrp_mac_status st;
@@ -53,6 +76,7 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 	gw_data_stats(&ns);
 	(void)onrp_net_stats_format(&ns, text, sizeof(text));
 	shell_print(sh, "%s", text);
+	send_bufs(sh, text, sizeof(text));
 	return 0;
 }
 

@@ -96,24 +96,6 @@ onrp.cloud.LeafEventAckFrame.target_eui64      max_size:8 fixed_length:true
 # with generated_at but always 0 entries.
 onrp.cloud.DownlinkEnvelope.devices_roster  submsg_callback:true
 
-# Same submsg_callback fix for mesh_ota: every string/bytes field
-# (rollout_id, firmware, url, sha256, signing_key_id, signature) is
-# FT_CALLBACK because none has a max_size hint here — same situation as
-# gateway_ota below. The OTA orchestrator installs decode callbacks per
-# field; without this hook the oneof variant's zero-init wipes them and
-# the gateway sees empty strings while `size_bytes`/`hw_model` (FT_STATIC)
-# still decode, misleadingly suggesting the cloud forgot the fields.
-onrp.cloud.DownlinkEnvelope.mesh_ota        submsg_callback:true
-
-# Same submsg_callback fix for gateway_ota: every string/bytes field
-# (firmware, url, sha256, signing_key_id, signature) is FT_CALLBACK
-# because none of them has a max_size hint here. The OTA orchestrator
-# installs decode callbacks per field; without this hook the oneof
-# variant's zero-init wipes them and the gateway sees an empty
-# payload while `size_bytes` (FT_STATIC uint64) still decodes —
-# misleadingly suggesting the cloud forgot the fields.
-onrp.cloud.DownlinkEnvelope.gateway_ota     submsg_callback:true
-
 # ── NetworkConfig ───────────────────────────────────────────────────
 # The keys as flat 16-byte arrays. `mac_config` by callback (a static
 # MacConfig would put ~0.7 KB into the DownlinkEnvelope union, on the

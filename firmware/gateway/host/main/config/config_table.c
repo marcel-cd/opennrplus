@@ -175,19 +175,6 @@ static const config_descriptor_t kDescriptors[CFG__COUNT] = {
 		 * The cap stays at its older, larger value. */
 		.max_size = 11500,
 	},
-	[CFG_MESH_OTA_MANIFEST] = {
-		.key = CFG_MESH_OTA_MANIFEST,
-		.name = "mesh_ota.manifest",
-		.type = CFG_TYPE_BLOB,
-		.ns = NS_FLEET,
-		.nvs_key = "mesh_ota_man",
-		/* Header (8 B) + 4 slots × ~690 B = ~2770 B with the verify
-		 * metadata (url 257 B + signature 64 B per slot) needed to
-		 * re-emit OnrpMeshOtaNotify on reboot recovery. Sized with
-		 * headroom. The struct is mesh_ota_manifest_t in
-		 * modules/mesh_ota_store/mesh_ota_store.h. */
-		.max_size = 3200,
-	},
 	[CFG_RADIO_NET] = {
 		.key = CFG_RADIO_NET,
 		.name = "radio.net",

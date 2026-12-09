@@ -33,4 +33,29 @@ static inline bool node_id_rec_eui64(uint8_t out[8])
 }
 #endif
 
+/* The update taken into use (update/node_upd.c, CONFIG_ONRP_NODE_UPDATE;
+ * a member only): its vendor ID and store into the configuration before
+ * the node is set up; after it, its work queue, the confirmation and the
+ * file held from before; every update event the node posts, in the
+ * poster's context (it only queues it). */
+#if defined(CONFIG_ONRP_NODE_UPDATE)
+void node_upd_cfg(struct onrp_node_cfg *c);
+int node_upd_init(struct onrp_node *n);
+void node_upd_evt(const struct onrp_ota_evt *e);
+#else
+static inline void node_upd_cfg(struct onrp_node_cfg *c)
+{
+	(void)c;
+}
+static inline int node_upd_init(struct onrp_node *n)
+{
+	(void)n;
+	return 0;
+}
+static inline void node_upd_evt(const struct onrp_ota_evt *e)
+{
+	(void)e;
+}
+#endif
+
 #endif /* ONRP_NODE_ZEPHYR_PRIV_H_ */

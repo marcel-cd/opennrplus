@@ -17,7 +17,7 @@ const uint8_t upd_vendor_a[16] = {0x6f, 0x6e, 0x72, 0x70, 0x2d, 0x74, 0x65, 0x73
 const uint8_t upd_vendor_b[16] = {0x6f, 0x6e, 0x72, 0x70, 0x2d, 0x74, 0x65, 0x73,
 				  0x74, 0x2d, 0x42, 0x00, 0x55, 0x66, 0x77, 0x88};
 
-static uint8_t mem[MESH_MAX > 8 ? 8 : MESH_MAX][UPD_STORE_CAP];
+static uint8_t mem[MESH_MAX][UPD_STORE_CAP];
 static struct onrp_sim_store store[ARRAY_SIZE(mem)];
 static struct onrp_node *gw_dev;
 
@@ -57,9 +57,15 @@ void upd_stores(struct mesh *m, bool gw_async)
 	for (int i = 0; i < m->n; i++) {
 		onrp_sim_store_init(&store[i], mem[i], UPD_STORE_CAP);
 		if (m->node[i].kind == MESH_GW && gw_async) {
-			store[i].async = true;
+			/* The host link: a read's frames at 1 Mbaud (10 µs an
+			 * octet), the host's flash and turn about 1.5 ms. */
+			zassert_ok(onrp_sim_store_latency(m->w, &store[i], 1500U, 10000U));
 			store[i].done = gw_done;
 			gw_dev = &m->node[i].dev;
+		} else if (m->node[i].kind != MESH_GW) {
+			/* A node's: three blocks buffered, written at 200 KB/s
+			 * (node_upd_store.c, its flash erased ahead). */
+			onrp_sim_store_write_rate(m->w, &store[i], 3U * 640U, 200000U);
 		}
 		zassert_ok(onrp_node_update_store(&m->node[i].dev, onrp_sim_store_ops(&store[i])));
 	}
@@ -73,7 +79,9 @@ struct onrp_sim_store *upd_store(int i)
 void upd_finish(void)
 {
 	for (unsigned int i = 0; i < ARRAY_SIZE(store); i++) {
-		(void)onrp_sim_store_finish(&store[i]);
+		if (store[i].w == NULL) { /* else it ends by itself */
+			(void)onrp_sim_store_finish(&store[i]);
+		}
 	}
 }
 

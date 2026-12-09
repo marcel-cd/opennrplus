@@ -38,6 +38,9 @@ export const topics = {
   // Diagnostics on for a time, 0 off (cloud → gateway, not retained;
   // plan 6.2).
   diagCommand: (gw: string) => `${TopicRoot}/${gw}/diag/cmd` as const,
+  // The node update (plan 7.1c): the file as it is, and the control, retained.
+  updateFile: (gw: string) => `${TopicRoot}/${gw}/update/file` as const,
+  updateControl: (gw: string) => `${TopicRoot}/${gw}/update/control` as const,
   // A command to one node (cloud → gateway → node, not retained; plan 5.3):
   // a DeviceCommandFrame, the gateway sends its Envelope down.
   deviceCommand: (gw: string, eui64Hex: string) =>
@@ -56,7 +59,7 @@ export interface ParsedTopic {
   kind: 'gw' | 'dev' | 'devices';
   // Set for every `dev/<eui64>/...` topic.
   eui64Hex?: string;
-  leaf: 'status' | 'event' | 'join' | 'diag' | 'settings' | 'roster';
+  leaf: 'status' | 'event' | 'join' | 'diag' | 'settings' | 'roster' | 'update';
 }
 
 /** Parse a topic string; null if it is not part of the contract. */
@@ -93,7 +96,8 @@ export function parseTopic(topic: string): ParsedTopic | null {
     const leaf = parts[4];
     // Reject malformed EUIs here so the SQL bind never sees junk.
     if (!eui64Hex || !/^[0-9a-f]{16}$/.test(eui64Hex)) return null;
-    if (leaf === 'status' || leaf === 'event') {
+    // update: the node's word on the software update (plan 7.1c).
+    if (leaf === 'status' || leaf === 'event' || leaf === 'update') {
       return { root: 'tb', gatewayCode, kind: 'dev', eui64Hex, leaf };
     }
   }

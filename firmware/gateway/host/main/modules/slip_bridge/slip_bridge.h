@@ -38,7 +38,7 @@ esp_err_t slip_bridge_init(void);
  */
 esp_err_t slip_bridge_send(const uint8_t *data, size_t len);
 
-#define SLIP_LINK_VERSION       11u /* 11: `!C` the whole MAC configuration — the radio has none of its own (C2); 10: frames of up to 1536 octets, a message of 1500 (4.8); 9: QoS 1 — `M` / `D` on the endpoint 0x1C72 (4.5f); 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define SLIP_LINK_VERSION       12u /* 12: `U` the node update's file and control (7.1c); 11: `!C` the whole MAC configuration — the radio has none of its own (C2); 10: frames of up to 1536 octets, a message of 1500 (4.8); 9: QoS 1 — `M` / `D` on the endpoint 0x1C72 (4.5f); 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 /* The link's own parameters, the same on both sides (the radio's link.h)
  * and no network's choice: not in the settings file. The radio's `!H`
  * period; the largest frame, before SLIP and without its CRC — a message

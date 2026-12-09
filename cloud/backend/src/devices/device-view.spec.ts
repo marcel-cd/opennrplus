@@ -18,6 +18,7 @@ const row: DeviceRow = {
   firmwareBuild: '1a12a63',
   hwModel: 64,
   lastSeenAt: null,
+  offlineSince: null,
   servedByGatewayId: null,
   reportedAt: null,
   txPowerToParentDbm: null,

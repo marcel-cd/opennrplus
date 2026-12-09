@@ -77,11 +77,11 @@ static bool own_free(const struct onrp_mac *mac, uint64_t t0, uint64_t *t1, uint
 	}
 	if ((d->occ_ul || d->occ_rx || d->occ_wake != 0) && pt->as.alloc.valid) {
 		uint64_t fs = mac_pt_frame_start(mac, d->occ_frame);
-		uint8_t ul, dl, len;
+		uint8_t ul, dl, ulen, dlen;
 
-		mac_pt_occ_parts(mac, &ul, &dl, &len); /* its slot's or the transfer slot's */
+		mac_pt_occ_parts(mac, &ul, &dl, &ulen, &dlen); /* its slot's or the transfer slot's */
 		a = fs + (uint64_t)ul * S;
-		e = fs + (uint64_t)(dl + len) * S + mac_t2_guard(mac);
+		e = fs + (uint64_t)(dl + dlen) * S + mac_t2_guard(mac);
 		if (!fit(a, e, gap, t0, t1, dl)) {
 			return false;
 		}

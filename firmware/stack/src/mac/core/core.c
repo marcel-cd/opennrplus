@@ -128,6 +128,7 @@ int onrp_mac_init(struct onrp_mac *mac, const struct onrp_mac_env *env,
 	/* The gateway is the sink: Route Info names itself, cost 0. */
 	mac->ft.route_sink = long_id;
 	mac->ft.route_cost = 0;
+	mac->ft.xtx.ix = -1; /* no child's update TBs (7.1c) */
 	return 0;
 }
 

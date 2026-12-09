@@ -18,5 +18,6 @@ set(ONRP_OTA_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/ota_pull.c
   ${CMAKE_CURRENT_LIST_DIR}/ota_pull_ctl.c
   ${CMAKE_CURRENT_LIST_DIR}/ota_serve.c
+  ${CMAKE_CURRENT_LIST_DIR}/ota_fill.c
   ${CMAKE_CURRENT_LIST_DIR}/ota_io.c
 )

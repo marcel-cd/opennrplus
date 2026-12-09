@@ -66,5 +66,10 @@ void mac_pt_alloc_moved(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r
 	mac->stats.moved++;
 	mac_log(mac, ONRP_MAC_LOG_INF, "PT: 0x%08x moves it to a new slot (subslot %u, every %u frames)",
 		(unsigned int)mac->pt.ft.long_id, as->ul_start, as->alloc.repeat);
+	/* Heard there at once (a keep-alive, 5.8.7): its FT serves the old
+	 * slot until then, and keeps others off it (impl.: not a keep-alive
+	 * period later). */
+	mac->pt.d.hello = true;
+	mac->pt.d.moved_frame = f;
 	mac_pt_data_realloc(mac, now);
 }

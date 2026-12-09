@@ -240,6 +240,14 @@ bool node_mac_running(void)
 	return onrp_node_status(&node, &st) == 0 && st.running;
 }
 
+bool node_mac_linked(void)
+{
+	struct onrp_node_status st;
+
+	return onrp_node_status(&node, &st) == 0 && st.running && st.linked && !st.pledge &&
+	       st.role == ONRP_NODE_MEMBER;
+}
+
 int node_mac_status(struct onrp_mac_status *st)
 {
 	struct onrp_mac *m;

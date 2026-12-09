@@ -5,10 +5,15 @@
  * OpenNR+ data service: text for logs and shells (<onrp/net.h>).
  */
 
+#include <errno.h>
 #include <stdarg.h>
 #include <stdio.h>
 
+#include <onrp/mac/core.h>
 #include <onrp/net.h>
+#include <onrp/util.h>
+
+#include "net_priv.h"
 
 static size_t fmt(char *buf, size_t cap, size_t at, const char *f, ...)
 #if defined(__GNUC__)
@@ -86,4 +91,38 @@ int onrp_net_stats_format(const struct onrp_net_stats *s, char *buf, size_t cap)
 			(unsigned int)s->arq_retx, (unsigned int)s->arq_polls,
 			(unsigned int)s->arq_lost,
 			(unsigned int)s->fb_out, (unsigned int)s->fb_in);
+}
+
+int onrp_net_tx_format(const struct onrp_net *n, unsigned int i, char *buf, size_t cap)
+{
+	static const char *const arq[] = {"", ", QoS 1 on its way", ", QoS 1 waits for feedback",
+					  ", QoS 1 confirmed", ", QoS 1 given up"};
+	const struct onrp_net_txq *q;
+	size_t k;
+
+	if (n == NULL || i >= ONRP_NET_TX_BUFS) {
+		return -ENOENT;
+	}
+	q = &n->tx[i];
+	if (!q->used) {
+		return 0;
+	}
+	k = fmt(buf, cap, 0, "%u: data %u to 0x%08x", i, (unsigned int)q->handle,
+		(unsigned int)q->dst);
+	if (q->peer != q->dst) {
+		k += fmt(buf, cap, k, " via 0x%08x", (unsigned int)q->peer);
+	}
+	k += fmt(buf, cap, k, ", endpoint 0x%04x (%s), %u of %u octets out (%u-octet buffer)",
+		 q->ep, onrp_cvg_ep_name(q->ep), q->off, q->len, q->cap);
+	k += fmt(buf, cap, k, ", %u PDU(s), %u again, %s%s%s", q->segs, q->retx,
+		 q->mac_handle != 0U ? "a PDU in the MAC" : "none in the MAC",
+		 q->arq < ONRP_ARRAY_SIZE(arq) ? arq[q->arq] : ", QoS 1 ?",
+		 q->ctl ? ", ARQ signalling" : "");
+	if (q->mac != NULL) {
+		uint64_t now = net_now_us((const struct onrp_mac *)q->mac);
+
+		k += fmt(buf, cap, k, ", came %llu ms ago",
+			 (unsigned long long)((now - q->in_us) / 1000U));
+	}
+	return (int)k;
 }

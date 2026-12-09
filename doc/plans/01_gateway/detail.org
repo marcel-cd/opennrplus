@@ -748,17 +748,83 @@ hardware model over the mesh. Four steps, 7.1a to 7.1d.
     for two files), the file from the cloud piece by piece into flash,
     the control element to the radio (link frame =U=).
   - Cloud: update files uploaded and read in clear; =onrp_ota.py= packs
-    and encrypts them.
-- Next :: the radio as the first parent (reads from the host), the node's
-  store in external flash, its update key in PSA storage, decrypting and
-  unpacking into MCUboot's second slot; then the bench.
+    and encrypts them (=make ota=); the Updates page sends a file to the
+    gateways and sets the control (file, action) for the network.
+  - Radio: the first parent, its store is the host's (link version 12,
+    frame =U=).
+  - Node (in the stack's Zephyr part, every app has it): the file store in
+    external flash (DK 1 MB at 0, Thingy 1 MB at 0x500000), the update key
+    in its settings like its other keys (TF-M's minimal profile has no
+    protected storage), AES-GCM and LZMA2 into MCUboot's second slot (the
+    dictionary on the slot itself), confirmation once back in the network,
+    else back after 600 s, the second slot erased after it. =onrp.update=
+    test: files packed by =onrp_ota.py= unpacked by the real =nrf_compress=.
+    RAM: DK 93.6 %, Thingy 88.5 %.
+  - Bench, first round (2026-12-08): DK1 got the 248 KB file over the
+    mesh, installed it, restarted and reports 0.1.1 — the first update
+    over the mesh. Then the others stood still: a 4 KB erase in the radio's
+    event thread overflowed the radio driver's event queue, an operation's
+    end was lost and the link stopped; others waited 150-450 s after "high
+    load". The rate was about 31 kbit/s for all children together.
+  - Fixed and measured in the simulator: the update's airtime gives one
+    child nearly the whole frame (a DL TB of 11 subslots every frame, two
+    HARQ processes, 613-octet blocks): 52.8 KB/s, 248 KB in 4.7 s, a cell
+    of 32 in 3.2 min; the others wait their turn in the parent's queue, no
+    "high load"; the store erases ahead and writes from a buffer on the
+    update's thread; the radio driver never drops an operation's end; the
+    bench's stall reproduced (=test_mesh_update_bench=) and gone. The
+    gateway radio has an =update= command. RAM: DK 97.4 %, Thingy 92.0 %.
+  - Two steps (rule O1): first every node gets the file, then all install
+    it together; every node reports its place (endpoint 0x1C73, the gateway
+    turns it into =NodeUpdateReport=); the Updates page leads through both
+    steps with each node's progress. The old product's update messages are
+    gone from =proto/= (their numbers reserved).
+  - 2026-12-09, bench round 2 (all flashed with 0.1.2): the control element
+    never reached the mesh — the host sends it when the link comes up,
+    =!F= follows, and the sink's new identity starts an empty CDD. The radio
+    now puts its last element into the CDD and holds its file at every MAC
+    start. Serving the file, its radio event thread overflowed 3 KiB: the
+    radio has 6 KiB there and in its MAC work queue, as a router (RAM 75 %).
+    A node said nothing before its turn and sent the report of an earlier
+    update again: it now reports "waiting" once it asked its parent, "not
+    in it" when the file is another model's and it has no children, and
+    refreshes only the report of the update running. Then 0.1.3+1 brought
+    to the three DKs and installed from the page: two of them two hops deep
+    through a Thingy that only passed the file on; each came back, confirmed
+    itself and erased the old image.
+    A Thingy kept blinking while connected: a link event lost on its way
+    to the LED (the node's queue full). A change of the link now always
+    finds a place in that queue, and the LED checks the link while it
+    blinks (0.1.4).
+    During the Thingys' update the gateway refused every message down
+    (no send buffer): the low-power Thingy's slot was moved off the
+    transfer slot, the gateway counted its listening occurrences one apart
+    from the node, and a TB sent where the node did not listen went again
+    without end (uncounted, as for a skipped transfer frame). The gateway
+    now counts from the occurrence its answer named, a TB goes again
+    uncounted only once the node knows its transfer slot and at most
+    harq.max_retx + 1 times, and a stopped MAC gives back what it had to
+    the data service. The radio's =mac status= lists its send buffers.
+    Tested in the simulator as on the bench (=test_mesh_update_down.c=:
+    fails without the fix); radio only, the nodes as they are.
+- Next :: the radio flashed; diagnostics on every node again; 0.1.4
+  through the same steps, the Thingys' file and the DKs'; the new reports
+  ("waiting", "not in it") seen on the page.
 - Open :: a child moved off the transfer slot's block waits for its next
-  uplink (up to its keep-alive); a second DL HARQ process would double the
-  rate; a partial file is not resumed after a restart.
+  uplink (up to its keep-alive); a partial file is not resumed after a
+  restart; a node checks the whole file at the end; the DK's second slot is
+  in internal flash: a page erase halts its CPU about 85 ms.
 
 *** 7.1d Campaigns in the cloud
 - What :: upload an image, a campaign per model, each node's progress in
   the UI; the old update messages in =proto/= go.
+- Built so far :: 2026-12-08, with 7.1c: firmware files uploaded and read
+  in clear, one update at a time in two steps with each node's progress,
+  the old messages gone. A node that reports "installing" shows offline at
+  once, online again with its first word after the restart; the UI says
+  Online / Offline. Open: several models in one update (several
+  control elements in the CDD's item, Annex A), install after a delay
+  (action 3) from the page.
 - Done when :: the Done when of 7.1, started from the UI.
 
 *** 7.2 Gateway update

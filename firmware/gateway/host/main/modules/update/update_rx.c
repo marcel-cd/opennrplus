@@ -63,6 +63,8 @@ static void on_piece(size_t off, size_t total, const uint8_t *d, size_t len, voi
 		if (err == 0) {
 			ESP_LOGI(TAG, "file 0x%04x stored, %u octets, slot %d", h.image_id,
 			         (unsigned)total, s_slot);
+			/* The radio holds the file the control names once it is here. */
+			if (h.image_id == update_ctl_image()) update_link_send_control();
 		} else {
 			ESP_LOGW(TAG, "file of %u octets refused (%d)", (unsigned)total, err);
 		}

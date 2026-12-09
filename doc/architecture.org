@@ -461,7 +461,11 @@ settings (A1, E1).
     a router that has it offers it to its own children. It is started and
     taken into use through CDD (-5 Annex C, an exception to C1): the OTA
     Control Element names the image and the action (distribute, take into
-    use, take into use after a delay). Every node keeps the image in its
+    use, take into use after a delay). Two steps: first "distribute" until
+    every node of the image's model reports it has the file (TS 103 874-4
+    5.4, an indication to the backend on our endpoint), only then "take
+    into use" — a router that restarted with the new image while its
+    children still pull the file from it would cut them off. Every node keeps the image in its
     external flash, a router one of another model too; MCUboot takes it
     into use from its second slot. During its transfer a child has the
     update's airtime policy: part of the stack, every node supports it, no
@@ -856,12 +860,17 @@ policies”.
   - /Standard/: -4 5.4, 6.4.3.18
   - /State/: open
 - The update's transfer slot :: - /What it puts into the timetable/: while
-    a child pulls an update file (O1), its UL and DL parts in every frame,
-    given by unicast Resource Allocation (Add 1) at its first Block Request
-    and ended with the transfer; a child with no free block pauses ("FT side
-    high load", TS 103 874-4 6.5). Part of the stack, no configuration
+    a child pulls an update file (O1), nearly the whole frame for it: its
+    UL part and a long DL part every frame, given by unicast Resource
+    Allocation (Add 1) at its first Block Request and ended with the
+    transfer; one child at a time, the others wait their turn in the
+    parent's queue. Part of the stack, no configuration
   - /Standard/: -4 5.4, 6.4.3.3; TS 103 874-4 5.3
-  - /State/: built (7.1c, =doc/stack/mac.org=)
+  - /State/: built (7.1c, 2026-12-08: nearly the whole frame for one child
+    at a time — its UL part and a DL part of one TB of up to 11 subslots at
+    MCS3 every frame, on two HARQ processes, 52.8 KB/s in the simulator; the
+    others wait their turn, none told "high load"; a cell of 32 in about 3
+    minutes; =doc/stack/mac.org=, “The update's airtime (as built)”)
 - Broadcast window :: - /What it puts into the timetable/: a window for group
     / OTA blocks, given by unicast
   - /Standard/: R2, M1

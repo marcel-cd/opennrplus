@@ -15,6 +15,7 @@
  *   settings.c `!S` the settings (plan 4.10b)
  *   diag.c    `?D` / `!D` diagnostics (plan 6.2)
  *   fleet.c   fleet table (`F`)
+ *   update.c  the node update's `U` frames (plan 7.1c)
  *   frames.c  application frames (`M`, `D`, `P`, `E`, `X`)
  */
 
@@ -42,6 +43,7 @@
 #define TAG_PLEDGE     'P'
 #define TAG_EVENT      'E'
 #define TAG_TEST       'X'
+#define TAG_UPDATE     'U'
 
 /* ---- link.c ------------------------------------------------------------------- */
 
@@ -97,6 +99,11 @@ void link_diag_on_query(const uint8_t *f, size_t len);
 
 /* `F` frame payload (after the tag). */
 void link_fleet_on_frame(const uint8_t *p, size_t len);
+
+/* ---- update.c ----------------------------------------------------------------- */
+
+/* `U` frame payload (after the tag; plan 7.1c). */
+void link_update_on_frame(const uint8_t *p, size_t len);
 
 /* ---- frames.c ----------------------------------------------------------------- */
 

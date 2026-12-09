@@ -25,8 +25,8 @@ static const char *check(const struct onrp_mac_fixed *f)
 	if (f->part_len < ONRP_MAC_PART_MIN || f->part_len > ONRP_MAC_PART_MAX) {
 		return "part length out of 2..8 subslots";
 	}
-	if (onrp_phy_tbs_bytes(f->mcs, f->part_len) > (int)ONRP_PHY_RX_MAX_LEN) {
-		return "the transport block of MCS and part length exceeds ONRP_PHY_RX_MAX_LEN";
+	if (onrp_phy_tbs_bytes(f->mcs, f->part_len) > (int)ONRP_MAC_TB_MAX) {
+		return "the transport block of MCS and part length exceeds ONRP_MAC_TB_MAX";
 	}
 	/* Two parts: one by random access takes at most half the door; an
 	 * Association Request fits it too. */

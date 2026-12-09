@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define LINK_VERSION       11U /* 11: `!C` the whole MAC configuration — the radio has none of its own (C2); 10: frames of up to 1536 octets, a message of 1500 (4.8); 9: QoS 1 — `M` / `D` on the endpoint 0x1C72 (4.5f); 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
+#define LINK_VERSION       12U /* 12: `U` the node update's file and control (7.1c); 11: `!C` the whole MAC configuration — the radio has none of its own (C2); 10: frames of up to 1536 octets, a message of 1500 (4.8); 9: QoS 1 — `M` / `D` on the endpoint 0x1C72 (4.5f); 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the policy id (4.5d-3a); 7: `!S` the settings (4.10b); 6: `?D` / `!D` diagnostics (6.2); 5: `!A` the airtime policies (4.7); 4: `!K` the MAC key pairs by Key Index (5.5); 3: `!J` joining open / closed (4.9); 2: `M` / `D` / `P` carry the CVG endpoint (4.3a) */
 /* The link's own parameters, the same on both sides (the host's
  * slip_bridge.h) and no network's choice: not in the settings file. */
 #define LINK_HEARTBEAT_MS  2000U /* `!H` period; the host resets the radio after 3 missed */
@@ -167,6 +167,17 @@ int link_child_event(enum link_child_event ev,
 /* The children the MAC has, for the heartbeat (`!H` children). Any
  * thread. */
 void link_children_set(uint16_t n);
+
+/* The node update (plan 7.1c, `U` frames): a block of the update file the
+ * host keeps (status 0 ok, 1 no such file, 2 beyond its end; data valid
+ * during the call only) and the OTA Control Element for the CDD with its
+ * number (n 0: none). Both on the link work queue. */
+typedef void (*link_update_block_cb_t)(uint16_t image_id, uint32_t off, uint8_t status,
+				       const uint8_t *data, size_t len);
+typedef void (*link_update_control_cb_t)(uint8_t seq, const uint8_t *elem, size_t n);
+void link_update_handlers_set(link_update_block_cb_t block, link_update_control_cb_t control);
+/* Ask the host for `len` octets of file `image_id` from `off` (`U` 0x01). */
+int link_update_read(uint16_t image_id, uint32_t off, uint16_t len);
 
 /* Bench test: send `n` echo requests of `len` bytes (`X` frames, the host
  * answers each) and wait up to 1 s for the replies. */

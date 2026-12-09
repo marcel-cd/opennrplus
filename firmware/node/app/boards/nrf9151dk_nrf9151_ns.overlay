@@ -1,0 +1,40 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The update's store (doc/node/update.org, "On the node"): the DK's
+ * external SPI NOR flash, GD25WB256 on spi3, otherwise unused. Its driver
+ * keeps it in deep power-down between accesses (device runtime PM,
+ * CONFIG_PM_DEVICE_RUNTIME in nrf9151dk_nrf9151_ns.conf); the bus sleeps
+ * with SCK and MOSI driven low and MISO disconnected, so no input of the
+ * flash floats — what board_sleep.c does by hand when the driver is not
+ * built in (the measurement builds).
+ */
+
+/ {
+	aliases {
+		onrp-update-flash = &gd25wb256;
+	};
+};
+
+&gd25wb256 {
+	status = "okay";
+	zephyr,pm-device-runtime-auto;
+};
+
+&pinctrl {
+	spi3_sleep_flash: spi3_sleep_flash {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK, 0, 13)>,
+				<NRF_PSEL(SPIM_MOSI, 0, 11)>;
+		};
+		group2 {
+			psels = <NRF_PSEL(SPIM_MISO, 0, 12)>;
+			low-power-enable;
+		};
+	};
+};
+
+&spi3 {
+	pinctrl-1 = <&spi3_sleep_flash>;
+	zephyr,pm-device-runtime-auto;
+};

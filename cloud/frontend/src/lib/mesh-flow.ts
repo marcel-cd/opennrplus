@@ -15,7 +15,7 @@ export type CardData = {
   v: MeshVertex;
   on: boolean;
   liveness: Liveness | null;
-  /** Silent, or no parent known while diagnostics run. */
+  /** Offline, or no parent known while diagnostics run. */
   muted: boolean;
   /** The pointer is on it: its facts show. */
   hover: boolean;
@@ -81,7 +81,7 @@ export function meshFlow(
           v,
           on: o.on,
           liveness,
-          muted: liveness === 'silent' || (o.on && v.link === 'assumed'),
+          muted: liveness === 'offline' || (o.on && v.link === 'assumed'),
           hover: v.id === o.hover,
         },
         selected: v.id === o.selected,

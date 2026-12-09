@@ -42,9 +42,13 @@ BUILD_ASSERT(MCS >= 0 && MCS <= 4, "settings file: CONFIG_ONRP_NET_MCS out of 0.
 BUILD_ASSERT(PART >= ONRP_MAC_PART_MIN && PART <= ONRP_MAC_PART_MAX,
 	     "settings file: CONFIG_ONRP_NET_PART_LEN out of 2..8 subslots");
 BUILD_ASSERT(ONRP_PHY_TBS_OCTETS(MCS, PART) > 0 &&
-		     ONRP_PHY_TBS_OCTETS(MCS, PART) <= CONFIG_ONRP_PHY_RX_MAX_LEN,
+		     ONRP_PHY_TBS_OCTETS(MCS, PART) <= CONFIG_ONRP_PHY_RX_MAX_LEN &&
+		     ONRP_PHY_TBS_OCTETS(MCS, PART) <= 256,
 	     "settings file: the transport block of CONFIG_ONRP_NET_MCS and "
-	     "CONFIG_ONRP_NET_PART_LEN exceeds CONFIG_ONRP_PHY_RX_MAX_LEN");
+	     "CONFIG_ONRP_NET_PART_LEN exceeds CONFIG_ONRP_PHY_RX_MAX_LEN or 256 octets");
+/* The update's TBs (7.1c): a DL part longer than a link's part. */
+BUILD_ASSERT(CONFIG_ONRP_PHY_RX_MAX_LEN >= 256,
+	     "settings file: CONFIG_ONRP_PHY_RX_MAX_LEN below 256 octets");
 BUILD_ASSERT(DOOR >= 2 * PART && DOOR <= 32,
 	     "settings file: CONFIG_ONRP_NET_DOOR must hold two parts (2 x CONFIG_ONRP_NET_PART_LEN) "
 	     "and at most 32 subslots");

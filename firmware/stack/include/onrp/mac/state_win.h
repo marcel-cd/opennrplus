@@ -11,6 +11,7 @@
 #define ONRP_MAC_STATE_WIN_H_
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include <onrp/mac/sec.h>
@@ -87,10 +88,65 @@ enum onrp_mac_xfer_child {
 struct onrp_mac_pt_xfer {
 	bool on;
 	bool stale;           /* dropped by itself: the next end restating its slot is that */
-	uint8_t ul, dl, len;  /* its parts' first subslots, their length */
+	uint8_t ul, dl;       /* its parts' first subslots */
+	uint8_t len, dlen;    /* the UL part's length (its slot's part), the DL part's */
 	uint32_t first;
 	uint8_t miss;         /* its occurrences without an answer, in a row */
 	uint32_t sent, answered;
+	uint64_t on_at;       /* when it took the slot */
+	uint32_t got;         /* DL TBs of the transfer (processes 1, 2) received */
+};
+
+/* FT: the update's transfer region (7.1c, ft_xfer.c): where the one child
+ * transferring has its slot — its UL part, the gap, a DL part as long as
+ * the radio takes, the guard. Kept for the next child for a while after
+ * the end, so it needs no slots moved off it. */
+struct onrp_mac_ft_xg {
+	bool valid;
+	uint8_t ul, ulen;     /* UL part: first subslot, length (the child's part) */
+	uint8_t dl, dlen;     /* DL part */
+	uint64_t span;        /* the UL part to the guard after the DL part */
+	uint64_t keep_until;  /* no child's slot there until then (0: none) */
+};
+
+/* FT: the transfer's DL TBs (7.1c, ft_xtx.c): HARQ processes 1 and 2
+ * beside the link's process 0 — one in the air while the other waits for
+ * its feedback, so a TB goes in every frame. */
+enum { MAC_XP_FREE = 0, MAC_XP_READY, MAC_XP_SENT };
+#define ONRP_MAC_XFER_PROCS 2U
+
+struct onrp_mac_ft_xp {
+	uint8_t st;           /* MAC_XP_* */
+	uint8_t ndi, tx, bad; /* bad: NACKs heard (tx counts frames it went in) */
+	uint8_t mcs, epoch;
+	uint16_t len, sdu;    /* the TB, the SDU in it */
+	uint32_t sent_frame;
+	uint32_t handle;      /* of the response that carries it */
+};
+
+/* ... the one the responder hands out (ft_resp.c), written while not
+ * published. */
+struct onrp_mac_ft_xr {
+	uint32_t handle;
+	uint16_t len, carrier;
+	uint8_t mcs, tx_power;
+	struct onrp_phy_harq harq;
+};
+
+struct onrp_mac_ft_xtx {
+	int8_t ix;            /* the child (index), -1 none */
+	struct onrp_mac_ft_xr r;
+	uint32_t pub;         /* published to the responder (atomic): bit 31, bit 0 process */
+	uint32_t taken;       /* the handle it handed out last (atomic) */
+	uint32_t seen;
+	uint32_t ctr;
+	struct onrp_mac_ft_xp p[ONRP_MAC_XFER_PROCS];
+	uint8_t *buf;         /* the caller's: two TBs of cap octets (onrp_mac_xfer_buf_set()) */
+	uint16_t cap;
+	int (*fill)(void *ctx, uint32_t child, uint8_t *sdu, size_t cap);
+	void *fill_ctx;
+	uint32_t tbs, acked, retx, lost; /* counters */
+	uint64_t octets;      /* SDU octets acknowledged */
 };
 
 #ifdef __cplusplus

@@ -27,23 +27,6 @@ onrp.mesh.LocalTime.changes                           max_count:8
 # now flows as opaque OSCORE bytes over TF_TYPE_COJP, transparent to the
 # Envelope dispatcher (RFC 9031 CoJP over OSCORE).
 
-# ── 60–69 · OTA control envelopes ───────────────────────────────────
-onrp.mesh.OnrpOtaStart.sha256                        max_size:32  fixed_length:true
-onrp.mesh.OnrpOtaStart.fw_version                    max_size:16
-onrp.mesh.OnrpOtaStart.cloud_signature               max_size:64  fixed_length:true
-
-onrp.mesh.OnrpOtaResult.error_message                max_size:48
-
-onrp.mesh.OnrpMeshOtaNotify.image_id                 max_size:8   fixed_length:true
-onrp.mesh.OnrpMeshOtaNotify.sha256                   max_size:32  fixed_length:true
-onrp.mesh.OnrpMeshOtaNotify.firmware                 max_size:16
-onrp.mesh.OnrpMeshOtaNotify.signature                max_size:64  fixed_length:true
-onrp.mesh.OnrpMeshOtaNotify.signing_key_id           max_size:32
-
-onrp.mesh.OnrpMeshOtaNotifyAck.image_id              max_size:8   fixed_length:true
-
-onrp.mesh.OnrpMeshOtaCommit.image_id                 max_size:8   fixed_length:true
-
 # ── 40–49 · Node flow events ────────────────────────────────────────
 # Slimmed (proto-slimming pass): kind/nfc_uid/*_uid_len/selected_context_*
 # dropped. flow_id/revision/transition_id/emitted_at_s are scalars — no

@@ -5,10 +5,10 @@ import type { Liveness } from '../../lib/liveness.js';
 import { Status, type Tone } from '../ui/Page.js';
 
 export const LIVENESS: Record<Liveness, { label: string; tone: Tone }> = {
-  reporting: { label: 'Reporting', tone: 'ok' },
+  online: { label: 'Online', tone: 'ok' },
   // Neutral: its first report is still to come.
   waiting: { label: 'Joined · no report yet', tone: 'off' },
-  silent: { label: 'Silent', tone: 'err' },
+  offline: { label: 'Offline', tone: 'err' },
 };
 
 /** A node's liveness as a status dot and word (lib/liveness.ts). */

@@ -18,6 +18,7 @@
 
 #include "events.h"
 #include "led.h"
+#include "node_mac.h"
 
 LOG_MODULE_REGISTER(led, CONFIG_APP_LOG_LEVEL);
 
@@ -34,6 +35,10 @@ static K_WORK_DELAYABLE_DEFINE(painter, paint);
 static void paint(struct k_work *w)
 {
 	ARG_UNUSED(w);
+	if (searching && node_mac_linked()) {
+		searching = false; /* its "up" was lost on the way: the link says so */
+		up = true;
+	}
 	if (joining || searching) {
 		lit = !lit;
 		(void)k_work_reschedule(&painter, K_MSEC(BLINK_MS));

@@ -22,6 +22,8 @@
 #include <errno.h>
 #include <string.h>
 
+#include <onrp/util.h>
+
 #include "ota_priv.h"
 
 void onrp_ota_init(struct onrp_ota *o, const struct onrp_ota_cfg *cfg,
@@ -74,7 +76,7 @@ uint32_t ota_random(const struct onrp_ota *o, uint32_t below)
 
 int ota_send(struct onrp_ota *o, uint32_t peer, const struct onrp_ota_msg *m)
 {
-	uint8_t buf[ONRP_OTA_MSG_MAX_HDR + ONRP_OTA_BUF];
+	uint8_t buf[ONRP_OTA_MSG_MAX_HDR + ONRP_OTA_BUF]; /* a block as a message: one MAC SDU */
 	int len = onrp_ota_msg_encode(m, buf, sizeof(buf));
 	int r;
 
@@ -252,6 +254,7 @@ void onrp_ota_poll(struct onrp_ota *o, uint64_t now_ms)
 {
 	o->now_ms = now_ms;
 	ota_update_state(o);
+	ota_pull_completed(o);
 	ota_pull_poll(o);
 	ota_serve_poll(o);
 	check_take(o);
@@ -273,21 +276,58 @@ uint64_t onrp_ota_due_ms(const struct onrp_ota *o)
 	return o->staged ? earliest(t, o->now_ms + OTA_RETRY_MS) : t;
 }
 
+/* Octets per second since since_ms (0 before a second went). */
+static uint32_t rate(uint32_t octets, uint64_t since_ms, uint64_t now_ms)
+{
+	uint64_t ms = now_ms > since_ms ? now_ms - since_ms : 0U;
+
+	return ms >= 1000U ? (uint32_t)((uint64_t)octets * 1000U / ms) : 0U;
+}
+
 void onrp_ota_status(const struct onrp_ota *o, struct onrp_ota_status *st)
 {
+	const struct onrp_ota_pull *p = &o->pull;
+	const struct onrp_ota_serve *s = &o->serve;
+	bool pulling = p->st == PULL_START || p->st == PULL_RUN;
+
 	*st = (struct onrp_ota_status){
 		.state = o->state,
 		.has_ctl = o->has_ctl,
 		.ctl = o->ctl,
 		.complete = o->file.complete,
 		.mine = o->file.mine,
-		.parent = o->pull.st == PULL_START || o->pull.st == PULL_RUN ? o->pull.parent : 0U,
-		.offset = o->file.complete ? o->file.total : o->pull.got,
+		.parent = pulling ? p->parent : 0U,
+		.offset = o->file.complete ? o->file.total : p->got,
 		.total = o->file.total,
-		.waiting = o->pull.st == PULL_WAIT && o->pull.at_ms > o->now_ms,
+		.waiting = p->st == PULL_WAIT && p->at_ms > o->now_ms,
+		.started = p->st == PULL_START,
+		.rate = s->used ? rate(s->sent, s->start_ms, o->now_ms)
+			: p->st == PULL_RUN ? rate(p->got - p->start_got, p->start_ms, o->now_ms)
+					    : 0U,
+		.serving = s->used,
+		.child = s->used ? s->child : 0U,
+		.child_off = s->hi,
+		.child_fast = s->fast,
 		.stats = o->stats,
 	};
-	for (unsigned int i = 0; i < ONRP_OTA_SERVE_MAX; i++) {
-		st->serving += o->serve[i].used;
+	/* The ones waiting their turn, the first ones in order. */
+	for (uint8_t i = 0; i < o->n_offer; i++) {
+		st->n_queue += o->offer[i].queued;
+	}
+	for (uint8_t k = 0; k < ONRP_ARRAY_SIZE(st->queue) && k < st->n_queue; k++) {
+		const struct onrp_ota_offer *best = NULL;
+
+		for (uint8_t i = 0; i < o->n_offer; i++) {
+			const struct onrp_ota_offer *f = &o->offer[i];
+			bool listed = false;
+
+			for (uint8_t j = 0; j < k; j++) {
+				listed |= st->queue[j] == f->child;
+			}
+			if (f->queued && !listed && (best == NULL || f->q_ms < best->q_ms)) {
+				best = f;
+			}
+		}
+		st->queue[k] = best != NULL ? best->child : 0U;
 	}
 }

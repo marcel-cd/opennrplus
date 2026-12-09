@@ -87,13 +87,17 @@ bool mac_ft_data_in(const struct onrp_mac *mac, uint32_t f)
 	return false;
 }
 
+/* Which UL window: the child's slot, its old one (4.5c), its transfer
+ * slot (7.1c). */
+enum { UL_SLOT, UL_OLD, UL_XFER };
+
 static void ul_window(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f, uint64_t now,
-		      const struct onrp_mac_alloc *a)
+		      uint8_t ul, uint8_t len, uint8_t kind)
 {
 	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
 	struct onrp_mac_child_data *d = &c->d;
 	uint32_t early = mac_t2_early(mac, (uint32_t)fm->guard * ONRP_PHY_SUBSLOT_TICKS);
-	uint64_t t = mac_ft_frame_time(mac, f) + mac_alloc_ul(fm, a) * S;
+	uint64_t t = mac_ft_frame_time(mac, f) + ul * S;
 	int ix = mac_ft_child_ix(mac, c);
 
 	if (d->ul_open || t - early < mac_earliest(mac, now, ONRP_PHY_OP_RX)) {
@@ -104,7 +108,7 @@ static void ul_window(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f
 	const struct onrp_phy_rx rx = {
 		.start_time = t - early,
 		.handle = MAC_HANDLE(mac, MAC_H_FT_UL, ((++d->ul_seq & 0x7FFFFU) << 5) | (uint32_t)ix),
-		.duration = early + a->part * ONRP_PHY_SUBSLOT_TICKS + mac_t2_guard(mac),
+		.duration = early + len * ONRP_PHY_SUBSLOT_TICKS + mac_t2_guard(mac),
 		.carrier = mac_ft_carrier(mac, f),
 		.mode = ONRP_PHY_RX_SEMICONTINUOUS,
 		.receiver_filter = onrp_phy_short_id(mac->env->phy),
@@ -112,12 +116,12 @@ static void ul_window(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f
 
 	/* The answer in the block's DL part, n + D + 1 of the UL the child
 	 * aimed at (ft_resp.c); before the window, the responder reads it. */
-	d->resp_at = t + ((uint64_t)a->part + fm->gap) * S;
+	d->resp_at = t + ((uint64_t)len + fm->gap) * S;
+	d->ul_x = kind == UL_XFER; /* before the window: the responder reads it */
 	if (onrp_phy_rx(mac->env->phy, &rx) == 0) {
 		d->ul_open = true;
 		d->ul_frame = f;
-		d->ul_old = a == &c->old;
-		d->ul_x = a == &c->xa;
+		d->ul_old = kind == UL_OLD;
 	}
 }
 
@@ -149,7 +153,8 @@ static void occurrence(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t 
 		d->move_ref = f;
 		mac_ft_resp_prepare(mac, c);
 	}
-	ul_window(mac, c, f, now, a);
+	ul_window(mac, c, f, now, mac_alloc_ul(&mac->ft.fm, a), a->part,
+		  a == &c->old ? UL_OLD : UL_SLOT);
 }
 
 void mac_ft_data_due(struct onrp_mac *mac, uint64_t now, uint32_t f)
@@ -199,13 +204,15 @@ uint32_t mac_ft_xfer_next(const struct onrp_mac *mac)
 static bool x_free(const struct onrp_mac *mac, const struct onrp_mac_child *c, uint32_t f)
 {
 	const struct onrp_mac_ft_state *ft = &mac->ft;
-	uint64_t span = mac_alloc_span(&ft->fm, &c->xa);
+	uint64_t span = ft->xg.span;
 	uint64_t wide = span | span << 1 | span >> 1;
 
+	/* A door frame: the door's RX with its guard, the response block —
+	 * a subslot either side (the door's RX ends an RX guard late). */
 	if (mac_alloc_in(&c->alloc, f) || (c->moving && mac_alloc_in(&c->old, f)) ||
-	    (mac_ft_door_frame(mac, f) && (span & mac_fmap_door_mask(&ft->fm)) != 0U) ||
+	    (mac_ft_door_frame(mac, f) && (wide & mac_fmap_door_mask(&ft->fm)) != 0U) ||
 	    mac_ft_beacon_in(mac, f) || /* the response block's answers, a beacon (impl.) */
-	    f == ft->lms_frame || (c->xa.block == 0 && ft->lms_frame != UINT32_MAX &&
+	    f == ft->lms_frame || (ft->xg.ul == 0 && ft->lms_frame != UINT32_MAX &&
 				   f == ft->lms_frame + 1U) ||
 	    (ft->rescan && f - ft->scan_frame < ft->scan_run) || mac_ft_resv_hit(mac, f, wide) ||
 	    (mac_ft_win_tx_in(mac, f) && (mac_ft_win_mask(mac, f) & wide) != 0U)) {
@@ -235,8 +242,9 @@ void mac_ft_xfer_due(struct onrp_mac *mac, uint64_t now, uint32_t f)
 			continue;
 		}
 		if (!x_free(mac, c, f)) {
-			/* Its uplink there goes unheard: a DL TB's feedback with it. */
-			d->dl_skip |= d->dl_state == MAC_DL_SENT &&
+			/* Its uplink there goes unheard: a DL TB's feedback with it —
+			 * once it knows the slot (told): before, it never sends there. */
+			d->dl_skip |= c->xfer != ONRP_MAC_XFER_ADD && d->dl_state == MAC_DL_SENT &&
 				      !mac_alloc_in(&c->alloc, f) && !mac_alloc_in(&c->old, f);
 			continue;
 		}
@@ -244,6 +252,6 @@ void mac_ft_xfer_due(struct onrp_mac *mac, uint64_t now, uint32_t f)
 			d->move_ref = f; /* the answer's IE counts from this frame */
 			mac_ft_resp_prepare(mac, c);
 		}
-		ul_window(mac, c, f, now, &c->xa);
+		ul_window(mac, c, f, now, mac->ft.xg.ul, mac->ft.xg.ulen, UL_XFER);
 	}
 }

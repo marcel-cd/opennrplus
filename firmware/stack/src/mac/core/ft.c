@@ -154,6 +154,8 @@ void mac_ft_begin(struct onrp_mac *mac, uint64_t now)
 	ft->frame0 = mac_ft_frame_time(mac, 0);
 	ft->next_cb = 0;
 	ft->tx_busy = false;
+	ft->xg.valid = false; /* a new grid: the update's region anew (7.1c) */
+	mac_ft_xtx_reset(mac);
 	mac->state = ONRP_MAC_STATE_BEACON;
 	/* TS 103 636-4 5.5.1: HARQ feedback is timed in the receiver's
 	 * subslot grid; the FT's grid starts at its frame 0. */

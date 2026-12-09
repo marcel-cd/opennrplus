@@ -20,6 +20,7 @@
 #define SIM_MAX_OPS        16   /* scheduled operations per radio (a router: two MACs) */
 #define SIM_MAX_TX         192  /* transmissions the medium remembers */
 #define SIM_MAX_EVENTS     4096 /* pending events */
+#define ONRP_SIM_MAX_STORES 4  /* stores with a read latency */
 #define SIM_MAX_HOSTS      2    /* MAC instances per node: a router has two (4.5) */
 #define SIM_PAYLOAD_MAX    700  /* largest transport block (MCS4, 4 slots) */
 #define SIM_MAX_INTERF     16   /* background interferers */
@@ -196,6 +197,20 @@ struct sim_node {
 	uint64_t radio_off_at;       /* its last operation ended */
 };
 
+struct onrp_sim_store;
+
+/* A node's event thread held up (onrp_sim_node_stall(), sim_stall.c). */
+#define SIM_STALL_MAX 32
+struct sim_stall {
+	uint8_t node;
+	uint64_t until;         /* 0: none */
+	uint8_t cap;            /* the backend's queue */
+	bool keep_done;         /* OP_DONEs beyond it kept */
+	uint8_t n, queued;
+	uint32_t dropped, dropped_done;
+	struct onrp_phy_evt ev[SIM_STALL_MAX];
+};
+
 struct onrp_sim {
 	struct onrp_sim_cfg cfg;
 	uint64_t now;
@@ -218,6 +233,10 @@ struct onrp_sim {
 	void *log_user;
 	onrp_sim_air_cb_t air; /* onrp_sim_air_watch(): looks on, changes nothing */
 	void *air_user;
+	/* Update stores whose reads end after a latency (onrp_sim_store_latency()) */
+	struct onrp_sim_store *store[ONRP_SIM_MAX_STORES];
+	uint8_t n_store;
+	struct sim_stall stall;
 };
 
 #endif /* ONRP_SIM_STATE_H_ */

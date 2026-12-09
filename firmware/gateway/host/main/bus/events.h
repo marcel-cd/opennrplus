@@ -68,20 +68,6 @@ TB_EVENT_GLOBAL(BUTTON, HELD);
  * timestamps, OTA validity checks) waits for this. */
 TB_EVENT_GLOBAL(TIME, SYNCED);
 
-/* OTA_* — emitted by the flasher (host/main/ota/flasher.c) at each
- * progress milestone. Subscribers: BLE FirmwareUpdateProgress notifier
- * (handlers/firmware.c) — the cloud already gets MQTT-emitted progress
- * separately. Payload: ota_progress_t. */
-TB_EVENT_GLOBAL(OTA, PROGRESS);
-
-/* MESH_OTA_LEAF_RESULT — emitted by mesh_relay when the inner
- * onrp.mesh.Envelope carries a OnrpOtaResult variant. Same frame
- * is also auto-forwarded to the cloud on tb/<gw>/dev/<eui64hex>/event
- * via the normal forward path; this event additionally drives the
- * mesh-OTA orchestrator's SELECTED-slot target tracking (free the
- * slot when all targets have reported). Payload:
- * mesh_ota_leaf_result_evt_t. */
-TB_EVENT_GLOBAL(MESH_OTA, LEAF_RESULT);
 
 
 /* SLIP_* — emitted by slip_bridge.c the first time the radio answers
@@ -133,40 +119,5 @@ typedef struct {
 	int node_count;
 	int mesh_depth;
 } mesh_snapshot_t;
-
-/* OTA_EVENT_PROGRESS payload. Phase values mirror the proto's
- * FirmwareUpdateProgress.Phase enum so handlers can pass through
- * without translation. */
-typedef enum {
-	OTA_PHASE_IDLE      = 0,
-	OTA_PHASE_FETCHING  = 1,
-	OTA_PHASE_WRITING   = 2,
-	OTA_PHASE_VERIFYING = 3,
-	OTA_PHASE_APPLYING  = 4,
-	OTA_PHASE_DONE      = 5,
-	OTA_PHASE_ERROR     = 6,
-} ota_phase_t;
-
-typedef struct {
-	ota_phase_t phase;
-	uint32_t    bytes_written;
-	uint32_t    total_bytes;
-	char        error_message[64];   /* "" when phase != ERROR */
-} ota_progress_t;
-
-/* MESH_OTA_EVENT_LEAF_RESULT payload. `status` is the proto enum
- * onrp_mesh_OnrpOtaResult_Status (0 = OK, 1.. = various failures);
- * we keep it as uint8_t here to avoid pulling the proto header into
- * everyone's events.h.
- *
- * The leaf's OnrpOtaResult.error_message is NOT carried in this
- * event — it already reaches the cloud verbatim on the per-device
- * event topic (tb/<gw>/dev/<eui64hex>/event) via mesh_relay's
- * forward_device_frame path. The rollout-status surface only needs
- * the (eui64, status) tuple. */
-typedef struct {
-	uint8_t eui64[8];
-	uint8_t status;
-} mesh_ota_leaf_result_evt_t;
 
 #endif /* BUS_EVENTS_H */

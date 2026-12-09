@@ -65,7 +65,7 @@ echo or log the keys. Storage: Zephyr settings on NVS in the
 `settings_storage` partition (DK internal flash, Thingy external flash),
 `CONFIG_ONRP_NODE_MAC_STORE`: the stack's node keeps `mac/keys` and
 `mac/cost` (`CONFIG_ONRP_NODE_STORE`; and `mac/cfg`, the network's settings from the
-join server), this app `app/auto`, `app/power`, `app/route` and
+join server; the update's `upd/key`, `upd/file`, `upd/took`), this app `app/auto`, `app/power`, `app/route` and
 `app/ignore`, the sensor app's events' outbox `ob/meta` and `ob/e/<n>`
 (doc/node/sensor-app.org). Details: doc/stack/mac.org, "Bench setup".
 
@@ -127,6 +127,31 @@ the radio's or the MAC's work queue; this app has the button and the
 `join` shell, and follows it through the node's `before_join` / `joined`
 hooks. `CONFIG_ONRP_NODE_JOIN` (with `CONFIG_ONRP_JOIN`; off in the
 measurement builds). doc/node/join.org, doc/join/protocol.org.
+
+## Update (7.1c)
+
+```
+update                 the update: control element, file, transfer and its
+                       rate (from its parent; to the child it serves, the
+                       ones waiting), the key's KCV, the image (on test?),
+                       the last failed take
+update key <32 hex>    the product's update key (AES-128, from
+                       tools/ota/onrp_ota.py keygen), once per board:
+                       stored, shown as its KCV only
+update key             its KCV, or none
+update key clear       delete it
+```
+
+The stack's (`CONFIG_ONRP_NODE_UPDATE`, `firmware/stack/src/node/zephyr/update/`):
+the file's store in the external flash (written and erased on the update's
+queue, never in the radio's thread: three block buffers, erased ahead; the
+alias `onrp-update-flash` in
+`app/boards/<board>.overlay`; DK 1 MB from 0, Thingy 1 MB from 0x500000),
+taking it into use (decrypt, unpack into MCUboot's second slot, restart),
+the new image's confirmation once its link is up (else MCUboot goes back
+after `CONFIG_ONRP_NODE_UPDATE_CONFIRM_S`). Never echo or log the update
+key. Off in the measurement builds. doc/node/update.org, "On the node";
+doc/stack/update.org, "On a Zephyr node (as built)".
 
 ## Boards
 
@@ -235,4 +260,6 @@ Shared code: `../stack` (PHY, MAC, DLC/CVG), `../tybus` and `../join`
   `CONFIG_ONRP_NODE_IDENTITY_STORE` off (no flash driver, no settings,
   no autostart).
 - `app/board_sleep.c` puts unused board parts to sleep at boot (DK:
-  external SPI flash → deep power-down); every build calls it first.
+  external SPI flash → deep power-down by hand, unless its driver runs it:
+  the update's store, device runtime PM, `app/boards/nrf9151dk_nrf9151_ns.*`);
+  every build calls it first.

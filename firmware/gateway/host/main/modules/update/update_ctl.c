@@ -60,7 +60,7 @@ static void take(bool set, const uint8_t e[UPDATE_ELEM_LEN])
 	}
 	s_ctl.set = set;
 	if (set) memcpy(s_ctl.elem, e, UPDATE_ELEM_LEN);
-	s_ctl.seq++;
+	s_ctl.seq = (uint8_t)(s_ctl.seq % 255u + 1u); /* 1..255: 0 says none (-5 C.2.1) */
 	if (nvs_open(NS, NVS_READWRITE, &h) == ESP_OK) {
 		(void)nvs_set_blob(h, KEY, &s_ctl, sizeof(s_ctl));
 		(void)nvs_commit(h);

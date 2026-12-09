@@ -92,12 +92,6 @@ message UplinkEnvelope {
     // its own identity); no end-to-end onrp_signature applies here.
     GatewayStatus         gateway_status          = 20;
     GatewayEvent          gateway_event           = 21;
-    // Deprecated: GatewayMeshOtaStatus re-sent the whole rollout header
-    // on every per-leaf change. Superseded by MeshOtaLeafStatus (one
-    // lean frame per leaf). Kept for the firmware cutover window;
-    // reserve tag 22 once no gateway emits it.
-    GatewayMeshOtaStatus  gateway_mesh_ota_status = 22;
-    MeshOtaLeafStatus     mesh_ota_leaf_status    = 23;
     // The gateway's join server (plan 3.4b), on tb/<gw>/gw/join.
     JoinNode              join_node               = 24;
     JoinLogEntry          join_log                = 25;
@@ -107,7 +101,14 @@ message UplinkEnvelope {
     // What the gateway was built with (plan 4.10b), retained on
     // tb/<gw>/gw/settings: the radio's parts and the host's, merged.
     onrp.settings.Settings gateway_settings       = 27;
+    // A node's word on the update (plan 01 7.1c), on
+    // tb/<gw>/dev/<eui64>/update.
+    NodeUpdateReport      node_update             = 28;
   }
+  // The old update's rollout reports (22, 23): the node update is TS 103
+  // 874-4 since plan 01 7.1c, its nodes report with NodeUpdateReport.
+  reserved 22, 23;
+  reserved "gateway_mesh_ota_status", "mesh_ota_leaf_status";
 }
 
 // ════════════════════════════════════════════════════════════════════
@@ -291,153 +292,6 @@ message GatewayEvent {
   bytes payload = 2;
 }
 
-// Mesh-OTA rollout status, published on tb/<gw>/gw/mesh-ota/status.
-// The gateway emits this on every per-leaf state transition AND on
-// the OTA heartbeat (10 s while a rollout is active). Every frame
-// carries a full snapshot of the rollout + a list of every leaf
-// the gateway has tracked during this rollout; the cloud just reads
-// the latest message to render the live state, no delta replay
-// needed.
-//
-// Lifecycle: published while a rollout is active, then one final
-// snapshot on cohort-complete / evict / wait-timeout (rollout_status
-// will be DONE or FAILED) so the cloud sees the terminal state.
-// After that, no more publishes until the next rollout.
-message GatewayMeshOtaStatus {
-  // 16-hex image_id (first 8 bytes of sha256). Stable identifier
-  // across the rollout's lifetime; matches the image_id surfaced by
-  // OnrpMeshOtaNotify / OnrpOtaResult on the mesh side.
-  string image_id = 1;
-
-  // Hardware-variant uint8 code (1..255) the rollout is targeting.
-  // See packages/shared/src/entities/hw-models.ts. Mirrors the value
-  // the cloud put on `MeshOtaStart.hw_model`.
-  uint32 hw_model = 2;
-
-  // Coarse rollout state machine. Cloud can ignore everything else
-  // and just render `rollout_status` + the targets list for a
-  // working live view.
-  //
-  //   IDLE     — no rollout active (used only on the terminal
-  //              snapshot if the slot was evicted before any
-  //              progress).
-  //   STARTED  — ANNOUNCE received, NOTIFY in flight, bulk push
-  //              hasn't started yet.
-  //   SENDING  — actively pushing BLOCKs to leaves (bulk phase).
-  //   STAGING  — BLOCKs sent, leaves writing to MCUboot pending
-  //              + verifying. At least one target reports RECEIVED;
-  //              waiting for the cohort barrier to commit.
-  //   REBOOT   — gateway has unicast OnrpMeshOtaCommit; leaves are
-  //              rebooting into the new image; awaiting STATUS_OK.
-  //   FAILED   — terminal: at least one target reported FAILED and
-  //              no cohort path forward (auto-stop / wait-timeout /
-  //              all targets terminal with at least one failure).
-  //   DONE     — terminal: every engaged target reported DONE.
-  enum RolloutStatus {
-    ROLLOUT_STATUS_UNSPECIFIED = 0;
-    ROLLOUT_STATUS_IDLE        = 1;
-    ROLLOUT_STATUS_STARTED     = 2;
-    ROLLOUT_STATUS_SENDING     = 3;
-    ROLLOUT_STATUS_STAGING     = 4;
-    ROLLOUT_STATUS_REBOOT      = 5;
-    ROLLOUT_STATUS_FAILED      = 6;
-    ROLLOUT_STATUS_DONE        = 7;
-  }
-  RolloutStatus rollout_status = 3;
-
-  // tag 4 was a per-leaf distribution `Mode` (ALL vs SELECTED). Removed
-  // when leaf rollouts became hw_model-wide only — a mesh-OTA always
-  // covers the whole hw_model group, so the gateway has nothing to
-  // report here. Never reuse the tag/name (append-only rule).
-  reserved 4;
-  reserved "mode";
-
-  // Bulk progress. blocks_done == "blocks already enqueued";
-  // total_blocks is the image size in 64 B blocks.
-  // blocks_done <= total_blocks; equal at BULK_END.
-  uint32 blocks_done   = 5;
-  uint32 total_blocks  = 6;
-
-  // Delta-only per-target state. Each frame carries AT MOST the one
-  // target whose status just changed; cloud keeps its own per-leaf
-  // table and applies deltas as they arrive. This replaces the
-  // earlier full-snapshot-per-frame design — at production scale
-  // (hundreds of leaves per gateway) the inline snapshot ballooned
-  // past sensible SLIP/MQTT frame sizes.
-  //
-  //   IDLE       — known to the gateway (NOTIFY sent / ack received)
-  //                but not yet receiving BLOCKs (covers the EFR-side
-  //                INVITED/READY substates).
-  //   RECEIVING  — actively receiving BLOCKs / repair REQUESTs.
-  //   RECEIVED   — image written + verified locally + in MCUboot
-  //                pending slot; awaiting OnrpMeshOtaCommit. (The
-  //                EFR-side state is STAGED; renamed here to read
-  //                better from the cloud's perspective.)
-  //   REBOOT     — OnrpMeshOtaCommit unicast sent; leaf rebooting
-  //                into the new image.
-  //   FAILED     — terminal failure: hash mismatch, signature bad,
-  //                flash write error, size mismatch, mesh-OTA
-  //                timeout, or commit-phase timeout.
-  //   DONE       — terminal success: leaf came back on the new
-  //                firmware and emitted OnrpOtaResult{STATUS_OK}.
-  //
-  // Per-target diagnostic strings (the leaf's
-  // OnrpOtaResult.error_message) are NOT carried here — the cloud
-  // already receives them verbatim on the per-device event topic
-  // (tb/<gw>/dev/<eui64hex>/event) via mesh_relay. Cloud correlates
-  // by eui64 + timestamp.
-  message Target {
-    bytes eui64 = 1;        // 8 bytes
-    enum Status {
-      TARGET_STATUS_UNSPECIFIED = 0;
-      TARGET_STATUS_IDLE        = 1;
-      TARGET_STATUS_RECEIVING   = 2;
-      TARGET_STATUS_RECEIVED    = 3;
-      TARGET_STATUS_REBOOT      = 4;
-      TARGET_STATUS_FAILED      = 5;
-      TARGET_STATUS_DONE        = 6;
-    }
-    Status status = 2;
-  }
-  // Set when this frame is a per-target transition; absent on
-  // periodic heartbeats / startup / terminal frames where no
-  // specific target changed.
-  optional Target changed_target = 7;
-
-  // Optional rollout-level error message — populated when
-  // rollout_status == FAILED. Captures the top-level failure mode
-  // ("wait-timeout", "no-leaves-attached", "host-lost-image",
-  // "no-engaged-leaves", "cohort-complete done=N failed=M", etc.).
-  optional string error_message = 8;
-}
-
-// One leaf's mesh-OTA status, published on tb/<gw>/gw/mesh-ota/status.
-// Emit when a single leaf changes state; one lean frame per leaf, never
-// batched. The cloud keys the matching ota_targets row by
-// (image_id, eui64) and applies the status — and derives the overall
-// rollout state by aggregating those rows. Replaces the deprecated
-// GatewayMeshOtaStatus, which re-sent the whole rollout header on every
-// per-leaf change.
-//
-// Bulk-push progress (blocks pushed / total) is a gateway-wide metric,
-// not per-leaf — it rides the gateway heartbeat (GatewayStatus), not
-// this message.
-//
-// Reuses GatewayMeshOtaStatus.Target.Status so the per-leaf state names
-// stay single-source.
-message MeshOtaLeafStatus {
-  // 16-hex image_id (first 8 bytes of sha256). Stable across the
-  // rollout's lifetime; correlates the leaf to its rollout cloud-side.
-  string image_id = 1;
-  bytes  eui64    = 2;    // 8 bytes, big-endian
-  GatewayMeshOtaStatus.Target.Status status = 3;
-  // Set when status == TARGET_STATUS_FAILED — short failure reason
-  // (hash mismatch, signature bad, flash error, timeout, …). Diagnostic
-  // only; the leaf's OnrpOtaResult.error_message also reaches the cloud
-  // on tb/<gw>/dev/<eui64hex>/event.
-  optional string error_message = 4;
-}
-
 // ════════════════════════════════════════════════════════════════════
 // The gateway's join server (doc/gateway/join-server.org, plan 3.4b)
 // ════════════════════════════════════════════════════════════════════
@@ -515,4 +369,34 @@ message JoinLogEntry {
   // window open / closed: which window — Local (the gateway's button or
   // shell) or Remote (opened by the operator, plan 3.4d2)
   JoinNode.How how = 7;
+}
+
+// A node's word on the software update (plan 01 7.1c, doc/node/update.org;
+// TS 103 874-4 5.4: "an indication to backend" on a vendor endpoint): from
+// its report on the CVG endpoint 0x1C73, which the gateway turns into this.
+// One whenever its state changes, and every 10 % while it receives.
+message NodeUpdateReport {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    RECEIVING  = 1;  // pulling the file from its parent
+    WAITING    = 2;  // its parent serves others first: its turn comes
+    HAS_FILE   = 3;  // the whole file, checked
+    INSTALLING = 4;  // taking it into use: unpacking, then a restart
+    FAILED     = 5;
+    NOT_IN_IT  = 6;  // another model's file and no children to pass it on to
+  }
+  enum Reason {
+    REASON_UNSPECIFIED = 0;
+    NO_KEY      = 1;  // no update key on the node
+    WRONG_KEY   = 2;  // the file does not open with its key, or is damaged
+    BAD_IMAGE   = 3;  // the image inside is not the one the file names
+    NO_ROOM     = 4;  // its store or its second slot is too small
+    FLASH_ERROR = 5;
+  }
+  uint32 process_id    = 1;  // OTA Process ID
+  uint32 image_id      = 2;  // OTA Software Image ID
+  State  state         = 3;
+  uint32 percent       = 4;  // RECEIVING: 0..100
+  bool   for_this_node = 5;  // its model's file; false: a router keeps it for its children
+  Reason reason        = 6;  // FAILED
 }

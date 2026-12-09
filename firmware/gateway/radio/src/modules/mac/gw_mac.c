@@ -29,6 +29,7 @@
 #include "gw_child.h"
 #include "gw_data.h"
 #include "gw_mac.h"
+#include "gw_update.h"
 #include "link.h"
 
 LOG_MODULE_REGISTER(gw_mac, CONFIG_APP_LOG_LEVEL);
@@ -164,6 +165,7 @@ static void apply_net_cfg(void)
 	run_sink = c.sink_long_rd_id;
 	run_channel = c.channel;
 	gw_data_started();
+	gw_update_started(); /* the update's control stays in the CDD (7.1c) */
 	gw_mac_join_apply(); /* an open window survives the restart (4.9) */
 	if (c.channel != 0) {
 		LOG_INF("MAC FT up: network 0x%08x, sink 0x%08x, channel %u", c.network_id,
@@ -214,6 +216,8 @@ int gw_mac_init(void)
 		.endpoints = gw_data_eps,
 		.n_endpoints = gw_data_n_eps,
 		.hooks = &hooks,
+		/* The update's first parent: the file is the host's (7.1c). */
+		.update_store = gw_update_init(),
 	};
 
 	tyBusSubscribe(&sub);
