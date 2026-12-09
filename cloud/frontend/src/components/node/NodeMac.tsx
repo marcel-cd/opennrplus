@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { assocState, bool, macState, num, obj, sec, str, ticksUs } from '../../lib/diag.js';
-import { frames } from '../../lib/format.js';
+import { frames, plural } from '../../lib/format.js';
 import { Card, Fact, Facts, Hint } from '../ui/Page.js';
 import type { NodeLiveProps } from './types.js';
 
@@ -46,7 +46,7 @@ export function NodeMac({ live, child }: NodeLiveProps) {
         <Fact k="Contention window">
           {num(sync, 'cw') ?? '—'} <Hint>· random access backs off up to this many subslots</Hint>
         </Fact>
-        <Fact k="Waiting to send">{`${num(sync, 'queued') ?? 0} message(s)`}</Fact>
+        <Fact k="Waiting to send">{plural(num(sync, 'queued') ?? 0, 'message')}</Fact>
       </Facts>
       <span className="ref">
         TS 103 636-4 5.3 (random access), 5.8 (association), 6.4.3.3 (Resource Allocation IE)

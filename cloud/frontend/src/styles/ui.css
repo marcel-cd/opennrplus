@@ -105,6 +105,20 @@
 .status.live {
   color: var(--accent);
 }
+/* Something is under way: its dot breathes. */
+.status.live::before {
+  animation: status-live 1.6s ease-in-out infinite;
+}
+@keyframes status-live {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status.live::before {
+    animation: none;
+  }
+}
 .pill {
   display: inline-flex;
   align-items: center;

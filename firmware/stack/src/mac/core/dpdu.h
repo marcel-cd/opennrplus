@@ -46,6 +46,9 @@ struct mac_dpdu_tx {
 	const struct onrp_mac_route_ie *route_ch; /* ... its channels to keep off */
 	const struct onrp_mac_ask_ie *ask; /* PT: "route for me" it heard (4.5b), or NULL */
 	bool mem_full;         /* FT: RD Status IE "memory full" (4.5c, H1) */
+	/* FT: its Route Info IE (-4 6.4.3.9) as its beacons carry it — the
+	 * CDD's number for a child that hears no beacons (-5 C.2.1.1). */
+	const struct onrp_mac_route_info *route_info;
 	const struct onrp_mac_ie_val *alloc; /* FT: a Resource Allocation IE, a move (4.5c) */
 	/* FT: its cell's next channel (F1) — a Cluster Beacon IE and the
 	 * Random Access Resource IE after it (6.4.2.3). */
@@ -103,6 +106,8 @@ struct mac_dpdu_rx {
 	bool has_xfer;         /* PT: its transfer slot (Add 1, DL + UL; 7.1c) */
 	struct onrp_mac_res_alloc xfer;
 	bool has_cb;           /* PT: its FT's Cluster Beacon IE by unicast (F1) */
+	bool has_route_info;   /* PT: its FT's Route Info IE by unicast (the CDD's number) */
+	struct onrp_mac_route_info route_info;
 	struct onrp_mac_cluster_beacon cb;
 	bool has_ask;          /* FT: a member passes on "route for me" (4.5b) */
 	struct onrp_mac_ask_ie ask;

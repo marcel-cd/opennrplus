@@ -6,7 +6,8 @@
  *
  *   mac status             state, channel, next beacon, counters, children;
  *                          DLC / CVG counters; the send buffers in use
- *   mac children           the children: IDs, class, allocation, last seen
+ *   mac children           the children: IDs, class, allocation, last seen;
+ *                          each one's data: its DL TB, queued, transfer slot
  *   mac release <long_id>  release a child (Association Release, 5.8.6)
  *   mac send <long_id|eui64> <text>  the text to a child on the
  *                          application endpoint through DLC + CVG (4.3a;
@@ -83,14 +84,27 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 static int cmd_children(const struct shell *sh, size_t argc, char **argv)
 {
 	struct onrp_mac_child_info c;
-	char line[240];
+	char line[400];
 	unsigned int i = 0;
 
 	ARG_UNUSED(argc);
 	ARG_UNUSED(argv);
 	while (gw_mac_child_get(i, &c) == 0) {
+		struct onrp_mac *m;
+
 		(void)onrp_mac_child_format(&c, line, sizeof(line));
 		shell_print(sh, "%u: %s", i, line);
+		/* Its data: where a message to it waits (under the node's lock,
+		 * printed outside). */
+		m = gw_mac_lock();
+		if (m != NULL) {
+			int k = onrp_mac_child_dl_format(m, c.long_id, line, sizeof(line));
+
+			gw_mac_unlock();
+			if (k > 0) {
+				shell_print(sh, "   %s", line);
+			}
+		}
 		i++;
 	}
 	shell_print(sh, "%u child(ren)", i);

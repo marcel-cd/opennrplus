@@ -212,7 +212,26 @@ windows of the MAC (=doc/stack/mac.org=, “Broadcast window (as built)”);
     loses its parent keeps what it queued; before, it was lost). So does an
     SDU the MAC had when it was stopped (=onrp_net_on_mac_stop()=, the node at
     every stop: the MAC reports nothing more of it; before, it waited for that
-    report until its link came anew). A PT gives its link up after =loss.max_missed= (3)
+    report until its link came anew).
+- An FT's far end holds all but two of the send buffers (impl., =net_share.c=) :: - /Clause/:
+    — (the buffers are the implementation's)
+  - /Why/: The sink sends to every node, a router to its children: one that
+    cannot be reached (a node that does not listen, one gone) held every
+    buffer on the 7.1c bench, and then nothing went down to any node. Beyond
+    its share, a message to that node is refused (=share_full=); a node that
+    sleeps has a few waiting by nature, the two keep the others' way free (QoS
+    1 needs one more free); a node's own
+    uplink has one far end and no such limit. A message that says the latest
+    of something — the CDD content (-5 C.2.3.1) — replaces the one still
+    waiting for that node instead of queueing behind it
+    (=onrp_net_send_latest()=): a low-power node that asks again every
+    uplink got a new answer queued each time.
+- A child that associates anew: what it sent us is forgotten, our numbers count on :: - /Clause/:
+    -5 6.2.5, 6.2.7
+  - /Why/: It may have started again (its numbers anew) or kept its flows (a
+    new association without a restart). Started where they once did, ours
+    were duplicates to a child that kept its flow: its first messages after
+    the association were dropped (7.1c, simulator). A PT gives its link up after =loss.max_missed= (3)
     occurrences without an answer, before =harq.max_retx= (3) is used up.
 - One PDU per link in the MAC at a time; the next when it is delivered :: - /Clause/:
     -5 4.3.3

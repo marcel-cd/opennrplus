@@ -77,7 +77,7 @@ int onrp_net_stats_format(const struct onrp_net_stats *s, char *buf, size_t cap)
 	return (int)fmt(buf, cap, 0,
 			"DLC/CVG: in %u, out %u, PDUs out %u (+%u again), segments in %u, "
 			"unknown endpoint %u, too long %u, bad header %u, not ours %u, "
-			"duplicates %u, discarded %u, not join %u, expired %u, lost %u; "
+			"duplicates %u, discarded %u, not join %u, expired %u, lost %u, one node's share full %u; "
 			"relayed up %u, down %u, dropped %u; QoS 1: confirmed %u, sent again %u, "
 			"asked %u, given up %u, feedback out %u, in %u",
 			(unsigned int)s->in, (unsigned int)s->out, (unsigned int)s->pdu_out,
@@ -85,7 +85,7 @@ int onrp_net_stats_format(const struct onrp_net_stats *s, char *buf, size_t cap)
 			(unsigned int)s->unknown_ep, (unsigned int)s->too_long,
 			(unsigned int)s->bad_hdr, (unsigned int)s->not_ours, (unsigned int)s->dup,
 			(unsigned int)s->discarded, (unsigned int)s->join_only,
-			(unsigned int)s->expired, (unsigned int)s->lost,
+			(unsigned int)s->expired, (unsigned int)s->lost, (unsigned int)s->share_full,
 			(unsigned int)s->relay_up, (unsigned int)s->relay_down,
 			(unsigned int)s->relay_drop, (unsigned int)s->arq_ok,
 			(unsigned int)s->arq_retx, (unsigned int)s->arq_polls,

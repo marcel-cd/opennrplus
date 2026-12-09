@@ -3,54 +3,50 @@
 
 import type { UpdateNode } from '@opennrplus/shared';
 import { ago } from '../../lib/format.js';
-import { nodeText } from '../../lib/update-text.js';
+import { nodeText, type UpdateClock } from '../../lib/update-text.js';
 import { Status } from '../ui/Page.js';
 
-/** One line per node: what it runs and where it is in the update (plan 7.1c). */
-export function NodeProgress({ nodes, version }: { nodes: UpdateNode[]; version: string }) {
+/** One line per node: what it runs, where it is in the update, when it was heard (plan 7.1c). */
+export function NodeProgress({
+  nodes,
+  version,
+  clock,
+}: {
+  nodes: UpdateNode[];
+  version: string;
+  clock?: UpdateClock;
+}) {
   return (
     <div className="table-wrap">
-      <table className="t">
+      <table className="t upd-nodes">
         <thead>
           <tr>
             <th>Node</th>
             <th>Runs now</th>
-            <th>In this update</th>
-            <th style={{ width: '30%' }} />
-            <th>Last word</th>
+            <th>Status</th>
+            <th>Last heard</th>
           </tr>
         </thead>
         <tbody>
           {nodes.map((n) => {
-            const s = nodeText(n, version);
+            const s = nodeText(n, version, clock);
+            const bar = n.state === 'receiving' && s.tone === 'live';
             return (
               <tr key={n.deviceId}>
                 <td>
                   {n.name}
-                  {n.passesOn && <span className="sub">another model</span>}
+                  {n.passesOn && <span className="sub">another model, passes it on</span>}
                 </td>
                 <td className="mono">{n.firmware ?? '—'}</td>
                 <td>
                   <Status tone={s.tone}>{s.text}</Status>
-                </td>
-                <td>
-                  {n.state === 'receiving' && s.text !== 'updated' && (
-                    <div
-                      style={{ height: 6, borderRadius: 3, background: 'var(--border)' }}
-                      title={`${n.percent} %`}
-                    >
-                      <div
-                        style={{
-                          width: `${n.percent}%`,
-                          height: 6,
-                          borderRadius: 3,
-                          background: 'var(--accent, #2563eb)',
-                        }}
-                      />
+                  {bar && (
+                    <div className="upd-bar small live" title={`${n.percent} %`}>
+                      <div style={{ width: `${n.percent}%` }} />
                     </div>
                   )}
                 </td>
-                <td className="hint">{n.at ? ago(n.at) : '—'}</td>
+                <td className="hint">{n.seenAt ? ago(n.seenAt) : '—'}</td>
               </tr>
             );
           })}

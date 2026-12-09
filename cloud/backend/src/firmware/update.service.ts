@@ -117,7 +117,7 @@ export class UpdateService implements OnApplicationBootstrap {
     const missing = todo.filter((n) => n.state !== 'has_file');
     if (missing.length && !evenIfMissing) {
       throw new BadRequestException(
-        `${missing.length} node(s) do not have the file yet: ${missing.map((n) => n.name).join(', ')}`,
+        `${missing.length === 1 ? '1 node does' : `${missing.length} nodes do`} not have the file yet: ${missing.map((n) => n.name).join(', ')}`,
       );
     }
     await this.publishAll(await this.write({ ...prev, action: INSTALL }));
@@ -202,6 +202,7 @@ export class UpdateService implements OnApplicationBootstrap {
         passesOn: !mine,
         reason: current ? u.reason : null,
         at: current ? u.at : null,
+        seenAt: d.lastSeenAt ?? null,
       });
     }
     nodes.sort((a, b) => Number(a.passesOn) - Number(b.passesOn) || a.name.localeCompare(b.name));

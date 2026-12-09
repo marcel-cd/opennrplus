@@ -32,6 +32,8 @@ transfer slot's TBs, the host link's reads; `gw_update_shell.c`),
 `link stats | cfg | fleet | test`, `mac status | children | release |
 move | send | send-q1 | cfg | set` (`mac status` ends with the data
 service's send buffers in use: for whom, how far, how long they wait;
+`mac children` shows under each child its DL TB, what is queued, how it
+listens and its transfer slot;
 `mac move [channel]`: the cell changes
 its channel without a break, plan 4.5e; `mac send-q1`: with QoS 1, plan
 4.5f) (the FT, started once the host gave both a usable `!F` — keys from

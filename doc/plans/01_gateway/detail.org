@@ -816,7 +816,29 @@ hardware model over the mesh. Four steps, 7.1a to 7.1d.
     model's node listed only while it passes the file on; a node offered
     the version it runs does not take it (=test_ota_entity.c=), its minute
     report keeps "not in it" (0.1.5).
-- Next :: 0.1.5 through the same steps, the Thingys' file and the DKs'.
+    The next update hung again: the low-power Thingy asked for the CDD
+    every uplink while the gateway's answer waited for its listen
+    occurrence, each request queued one more answer, and they took every
+    send buffer. Now one answer per node waits (the latest), a node holds
+    at most half the buffers, and a child that associates anew no longer
+    drops the gateway's first messages as duplicates (its numbers count
+    on). The whole bench in the simulator, step after step
+    (=test_mesh_update_life.c=: an update, stopped, the next one,
+    installed with a restart, the version they run offered again, the
+    backend's messages all along), the buffers alone (=test_net_share.c=).
+    The radio's =mac children= shows each child's DL state. The page tells
+    each node's phase and when one does not answer (node 0.1.6).
+    Then the low-power Thingy never started: its gateway's one push of the
+    update's control was lost while it associated again after a radio
+    restart, and the gateway announces a new CDD number only in its beacons,
+    which it does not hear (T2). Now the answers to every uplink carry the
+    number (the Route Info IE), the content goes again until delivered, and
+    a child that associates gets it at once (=test_cdd.c=,
+    =test_mesh_cdd_sleeper.c=). The Updates page shows the steps, one status
+    and progress per step, each node's download in words, and, when one
+    does not start, what that means and what helps (node 0.1.7).
+- Next :: the radio flashed; 0.1.7 through the same steps, the Thingys'
+  file and the DKs'.
 - Open :: a child moved off the transfer slot's block waits for its next
   uplink (up to its keep-alive); a partial file is not resumed after a
   restart; a node checks the whole file at the end; the DK's second slot is

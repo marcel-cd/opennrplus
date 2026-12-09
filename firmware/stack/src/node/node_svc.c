@@ -85,7 +85,19 @@ static int children(struct onrp_node *n, uint32_t *ids, int max)
 
 static int cdd_send(void *ctx, uint32_t peer, uint16_t ep, const uint8_t *pdu, size_t len)
 {
-	return send(ctx, peer, ep, pdu, len);
+	struct onrp_node *n = ctx;
+	struct onrp_mac *m = n->pledge ? NULL : via(n, peer);
+
+	/* -5 C.2.3.1: the latest content — a child that asks again while the
+	 * answer waits (one that listens seldom) gets that one, renewed, not
+	 * one more behind it. */
+	return m != NULL ? onrp_net_send_latest(&n->net, m, peer, ep, pdu, len) : -EAGAIN;
+}
+
+/* The content sent as handle still waits to go (the CDD's port). */
+static bool cdd_pending(void *ctx, int handle)
+{
+	return onrp_net_pending(&((struct onrp_node *)ctx)->net, handle);
 }
 
 static void cdd_announce(void *ctx, uint8_t seq)
@@ -196,7 +208,8 @@ static uint32_t ota_random(void *ctx)
 void node_svc_init(struct onrp_node *n)
 {
 	const struct onrp_cdd_port cp = {.send = cdd_send, .announce = cdd_announce,
-					 .item = cdd_item, .children = cdd_children, .ctx = n};
+					 .item = cdd_item, .children = cdd_children,
+					 .pending = cdd_pending, .ctx = n};
 
 	onrp_cdd_init(&n->cdd, n->cfg.long_id, n->cfg.role == ONRP_NODE_SINK, &cp);
 }
@@ -262,6 +275,8 @@ void node_svc_ind(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_m
 
 		if (!came) {
 			onrp_cdd_child_gone(&n->cdd, ind->assoc.peer_long_id);
+		} else {
+			onrp_cdd_child_came(&n->cdd, ind->assoc.peer_long_id);
 		}
 		onrp_ota_child(&n->ota, ind->assoc.peer_long_id, came, now);
 	}
@@ -279,6 +294,16 @@ uint64_t node_svc_poll(struct onrp_node *n)
 	if (n->ft != NULL && onrp_mac_app_seq(n->ft) !=
 				     (n->cdd.cdc.valid ? n->cdd.cdc.seq : ONRP_CDD_SEQ_NONE)) {
 		onrp_cdd_ft_started(&n->cdd);
+	}
+	/* A member that hears no beacons learns its parent's CDD number from
+	 * the answers to its uplinks: told to the CDD here (C.2.1.2). */
+	if (n->pt != NULL && n->linked && !n->pledge) {
+		uint32_t sink;
+		uint8_t seq = onrp_mac_parent_app_seq(n->pt, &sink);
+
+		if (sink != 0U) {
+			onrp_cdd_parent(&n->cdd, parent(n), sink, seq, now);
+		}
 	}
 	onrp_cdd_poll(&n->cdd, now);
 	onrp_ota_poll(&n->ota, now);

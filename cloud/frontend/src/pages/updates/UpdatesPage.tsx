@@ -21,10 +21,7 @@ export function UpdatesPage() {
   const file = files.find((f) => f.id === s?.firmwareId);
 
   return (
-    <Page
-      title="Updates"
-      sub="New firmware for your nodes, over the mesh, without a cable. First every node gets the new firmware while it keeps running the old one; then all install it together. A node that does not come back with it returns to its old firmware by itself."
-    >
+    <Page title="Updates" sub="New firmware for your nodes over the mesh, without a cable.">
       {st.isLoading ? (
         <Empty title="Loading…" />
       ) : running && s && file ? (

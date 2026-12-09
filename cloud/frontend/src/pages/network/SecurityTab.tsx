@@ -10,7 +10,7 @@ import { useNetwork, useNetworkSettings, useRekey } from '../../hooks/api/networ
 import { useNetworkModel } from '../../hooks/useNetworkModel.js';
 import { running } from '../../lib/airtime.js';
 import { num, sec } from '../../lib/diag.js';
-import { dur, fmtDate, fmtDateTime, groupHex } from '../../lib/format.js';
+import { dur, fmtDate, fmtDateTime, groupHex, plural } from '../../lib/format.js';
 import { JOIN_HOW } from '../../lib/nodes.js';
 
 /** Who may join, how a frame is protected, which keys are in use (plan 6.3e). */
@@ -138,7 +138,7 @@ export function SecurityTab() {
               key index <b>{net?.keyIndex ?? '—'}</b>{' '}
               <Hint>· an integrity and a cipher key, AES-128</Hint>
             </Fact>
-            <Fact k="Held by">{`${holding} of ${nodes.length} nodes · ${gateways.length} gateway(s)`}</Fact>
+            <Fact k="Held by">{`${holding} of ${plural(nodes.length, 'node')} · ${plural(gateways.length, 'gateway')}`}</Fact>
             <Fact k="Changing now">
               {net?.rekey
                 ? `${net.rekey.phase === 'handing_out' ? 'handing the next keys out' : 'old keys still accepted'} until ${fmtDateTime(net.rekey.endsAt)} (${net.rekey.reason})`

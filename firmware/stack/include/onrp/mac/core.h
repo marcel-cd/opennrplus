@@ -160,6 +160,10 @@ int onrp_mac_own_cost_set(struct onrp_mac *mac, uint8_t cost);
  * Kept across a stop and start. */
 int onrp_mac_app_seq_set(struct onrp_mac *mac, uint8_t seq);
 uint8_t onrp_mac_app_seq(const struct onrp_mac *mac);
+/* PT: its parent's Application Sequence Number and sink as it last heard
+ * them — in a beacon, or in an answer to its uplink (a node that hears no
+ * beacons, T2: the FT sends its Route Info IE there too). */
+uint8_t onrp_mac_parent_app_seq(const struct onrp_mac *mac, uint32_t *sink);
 /* PT: power constrained — Power Const in its Association Request (-4
  * 6.4.2.4); the FT's airtime profile may give it a sparser link (4.7).
  * Why (a battery, say) is the application's. */

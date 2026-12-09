@@ -10,6 +10,7 @@ import { Card, Hint } from '../../components/ui/Page.js';
 import { useNetwork, useNetworkSettings } from '../../hooks/api/network.js';
 import { useNetworkModel } from '../../hooks/useNetworkModel.js';
 import { num, sec } from '../../lib/diag.js';
+import { plural } from '../../lib/format.js';
 import { nodeLiveness } from '../../lib/liveness.js';
 import { meshGraph } from '../../lib/mesh-graph.js';
 import { reportIntervalS } from '../../lib/nodes.js';
@@ -59,8 +60,8 @@ export function MeshTab() {
         <Card title="What the nodes hear">
           {nodes.map((n) => (
             <span key={n.device.id}>
-              {n.name}: {num(sec(n.live, 'sync'), 'candidates') ?? '—'} FT(s) of this network in its
-              last search.
+              {n.name}: {plural(num(sec(n.live, 'sync'), 'candidates') ?? 0, 'FT')} of this network
+              in its last search.
             </span>
           ))}
           <Hint>

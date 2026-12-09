@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 
+import { plural } from '../lib/format.js';
 import { nodeLiveness, restarting } from '../lib/liveness.js';
 import { gatewayName, gatewayOnline, nodeViews, reportIntervalS } from '../lib/nodes.js';
 import { useLatestReadings } from './api/device-data.js';
@@ -100,7 +101,7 @@ export function useProblems(): Problem[] {
       id: 'rekey',
       tone: 'warn',
       title: 'The network keys are changing',
-      detail: `${behind.length} node(s) not on key index ${net.keyIndex} yet.`,
+      detail: `${plural(behind.length, 'node')} not on key index ${net.keyIndex} yet.`,
       check: 'A node that stays behind is not reporting; it gets the keys when it is heard again.',
       to: '/network/security',
     });

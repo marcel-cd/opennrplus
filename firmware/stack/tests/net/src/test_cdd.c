@@ -76,8 +76,13 @@ static int idx(uint32_t id)
 	return (int)id - 1;
 }
 
+static int send_ret = 1; /* what send() returns: 1 taken */
+
 static int send(void *ctx, uint32_t peer, uint16_t ep, const uint8_t *pdu, size_t len)
 {
+	if (send_ret != 1) {
+		return send_ret;
+	}
 	box[n_box].from = (int)(intptr_t)ctx;
 	box[n_box].to = idx(peer);
 	box[n_box].ep = ep;
@@ -176,6 +181,80 @@ ZTEST(cdd, test_three_nodes)
 	onrp_cdd_parent(&ent[2], 2, 1, 1, 0);
 	zassert_equal(n_box, 0);
 	zassert_equal(onrp_cdd_due_ms(&ent[2], 0), 0);
+}
+
+/* The sink's content to its child: sent again when it was not delivered —
+ * reported so, or gone without a report — never when it was; to a child
+ * that comes at once; owed still while there is no way to it yet. On the
+ * bench of 2026-12-09 a push lost while a node that sleeps (no beacons)
+ * associated again left it without the update's control for good. */
+static int handle_next;
+static bool waits;
+
+static int send_h(void *ctx, uint32_t peer, uint16_t ep, const uint8_t *pdu, size_t len)
+{
+	int r = send(ctx, peer, ep, pdu, len);
+
+	return r == 1 ? ++handle_next : r;
+}
+
+static bool pending(void *ctx, int handle)
+{
+	(void)ctx;
+	(void)handle;
+	return waits;
+}
+
+ZTEST(cdd, test_sent_again_when_lost)
+{
+	const uint8_t ctl[] = {1, 2, 3, 4, 5, 6, 7, 1, 0, 0};
+	const struct onrp_cdd_port p = {.send = send_h, .announce = announce, .item = item,
+					.children = children, .pending = pending,
+					.ctx = (void *)(intptr_t)0};
+
+	onrp_cdd_init(&ent[0], 1, true, &p);
+	n_box = 0;
+	send_ret = 1;
+	handle_next = 0;
+	waits = true;
+	zassert_ok(onrp_cdd_set(&ent[0], ONRP_CVG_EP_OTA, ctl, sizeof(ctl)));
+	onrp_cdd_poll(&ent[0], 0);
+	zassert_equal(n_box, 1, "pushed at once");
+
+	/* Reported not delivered: again. */
+	onrp_cdd_sent(&ent[0], 1, false);
+	onrp_cdd_poll(&ent[0], 1000);
+	zassert_equal(n_box, 2);
+
+	/* Gone without a report: again at the next look. */
+	waits = false;
+	onrp_cdd_poll(&ent[0], 7000);
+	onrp_cdd_poll(&ent[0], 7001);
+	zassert_equal(n_box, 3);
+
+	/* Delivered: nothing more, however long. */
+	waits = true;
+	onrp_cdd_sent(&ent[0], 3, true);
+	onrp_cdd_poll(&ent[0], 900000);
+	zassert_equal(n_box, 3);
+	zassert_equal(onrp_cdd_due_ms(&ent[0], 900000), 0);
+
+	/* A child that comes gets it at once. */
+	onrp_cdd_child_came(&ent[0], 3);
+	onrp_cdd_poll(&ent[0], 900001);
+	zassert_equal(n_box, 4);
+	zassert_equal(box[3].to, 2);
+	onrp_cdd_sent(&ent[0], 4, true);
+
+	/* No way to it yet: owed still, sent once there is. */
+	send_ret = -EAGAIN;
+	onrp_cdd_child_came(&ent[0], 3);
+	onrp_cdd_poll(&ent[0], 900002);
+	zassert_equal(ent[0].n_owed, 1, "owed still");
+	send_ret = 1;
+	onrp_cdd_poll(&ent[0], 900003);
+	zassert_equal(n_box, 5);
+	zassert_equal(ent[0].n_owed, 0);
 }
 
 ZTEST_SUITE(cdd, NULL, NULL, NULL, NULL, NULL);

@@ -111,6 +111,13 @@ static int content(struct onrp_mac_pdu_builder *b, const struct mac_dpdu_tx *in,
 			err = onrp_mac_pdu_add(b, in->cb_rach);
 		}
 	}
+	if (err == 0 && in->route_info != NULL) {
+		const struct onrp_mac_ie_val v = {
+			.type = ONRP_MAC_IE_ROUTE_INFO, .route_info = *in->route_info,
+		};
+
+		err = onrp_mac_pdu_add(b, &v);
+	}
 	if (err == 0 && in->mem_full) {
 		/* -4 6.4.3.13: memory full, for how long unknown (11). */
 		const struct onrp_mac_ie_val v = {

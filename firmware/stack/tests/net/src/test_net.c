@@ -256,7 +256,8 @@ ZTEST(net, test_text)
 	(void)onrp_net_stats_format(&sink.stats, line, sizeof(line));
 	zassert_str_equal(line, "DLC/CVG: in 1, out 0, PDUs out 0 (+0 again), segments in 0, "
 				"unknown endpoint 0, too long 0, bad header 0, not ours 0, "
-				"duplicates 0, discarded 0, not join 0, expired 0, lost 0; "
+				"duplicates 0, discarded 0, not join 0, expired 0, lost 0, "
+				"one node's share full 0; "
 				"relayed up 0, down 0, dropped 0; QoS 1: confirmed 0, sent again 0, "
 				"asked 0, given up 0, feedback out 0, in 0");
 }

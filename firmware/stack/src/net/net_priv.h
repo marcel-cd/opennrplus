@@ -97,6 +97,8 @@ int net_dl_finish(struct onrp_net *n, struct onrp_mac *mac, const struct net_dl 
  * (what waits for room or a parent; lifetimes checked). */
 struct onrp_mac;
 uint64_t net_now_us(const struct onrp_mac *mac);
+/* dst holds its share of the send buffers: all but two (net_share.c). */
+bool net_share_full(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst);
 void net_pump(struct onrp_net *n, struct onrp_mac *mac);
 int net_fwd_done(struct onrp_net *n, const struct onrp_mac *mac, const struct onrp_mac_data_tx *t,
 		 uint64_t now_us);

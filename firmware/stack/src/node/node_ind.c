@@ -103,6 +103,8 @@ static void sent(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_ma
 	if (onrp_net_on_mac_tx(&n->net, mac, t, &done) == 1) {
 		e.sent.handle = (int)done.handle;
 		e.sent.delivered = done.delivered;
+		/* The CDD's content not delivered goes again (cdd.c). */
+		onrp_cdd_sent(&n->cdd, (int)done.handle, done.delivered);
 		node_post(n, &e);
 	}
 }

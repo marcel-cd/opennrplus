@@ -4,13 +4,14 @@
 import type { Device, FirmwareImage } from '@opennrplus/shared';
 import { useRef, useState } from 'react';
 import { useDeleteFirmware, useStartUpdate, useUploadFirmware } from '../../hooks/api/firmware.js';
-import { ago } from '../../lib/format.js';
+import { ago, plural } from '../../lib/format.js';
 import { modelName } from '../../lib/update-text.js';
 import { Card } from '../ui/Page.js';
 
 /**
- * Starting an update (plan 7.1c): pick a firmware file — or add one, the
- * build's zephyr.ota (`make ota`) — and bring it to the nodes of its model.
+ * Starting an update (plan 7.1c): each firmware says what it would do —
+ * how many nodes of its model it updates; one is chosen and started. New
+ * firmware comes from the build's zephyr.ota (`make ota`).
  */
 export function StartUpdate({ files, devices }: { files: FirmwareImage[]; devices: Device[] }) {
   const upload = useUploadFirmware();
@@ -18,42 +19,77 @@ export function StartUpdate({ files, devices }: { files: FirmwareImage[]; device
   const start = useStartUpdate();
   const [picked, setPicked] = useState('');
   const pick = useRef<HTMLInputElement>(null);
-  const chosen = files.find((f) => f.id === picked) ?? null;
   const of = (f: FirmwareImage) => devices.filter((d) => d.hwModel === f.hwModel);
-  // Every node of its model runs it: nothing to update.
-  const allOn = (f: FirmwareImage) => of(f).every((d) => d.firmware === f.version);
+  // The nodes of its model that do not run it: those it would update.
+  const todo = (f: FirmwareImage) => of(f).filter((d) => d.firmware !== f.version).length;
+  const chosen = files.find((f) => f.id === picked && todo(f) > 0) ?? null;
 
   return (
     <Card
       title="Start an update"
-      hint="1. Choose the new firmware. 2. Bring it to the nodes. 3. Once all have it, install it on all of them together."
+      hint="Choose the firmware. Every node of its model gets it first while it keeps running; then you install it on all of them together."
+      aside={
+        <>
+          <input
+            ref={pick}
+            type="file"
+            accept=".ota"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = ''; // the same file again is a change too
+              if (f) {
+                upload
+                  .mutateAsync({ file: f, note: '' })
+                  .then((added) => setPicked(added.id))
+                  .catch(() => undefined); // shown below
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="btn"
+            disabled={upload.isPending}
+            onClick={() => pick.current?.click()}
+          >
+            {upload.isPending ? 'Adding…' : 'Add firmware…'}
+          </button>
+        </>
+      }
     >
       {files.length === 0 ? (
-        <p className="hint">No firmware files yet: add one below.</p>
+        <p className="hint">No firmware yet: add the build's zephyr.ota (make ota).</p>
       ) : (
         <div className="table-wrap">
-          <table className="t">
+          <table className="t upd-files">
             <thead>
               <tr>
                 <th />
                 <th>Firmware</th>
                 <th>For</th>
-                <th>Nodes</th>
+                <th>Would update</th>
                 <th>Added</th>
                 <th />
               </tr>
             </thead>
             <tbody>
               {files.map((f) => {
-                const nodes = of(f);
-                const on = nodes.filter((d) => d.firmware === f.version).length;
+                const n = of(f).length;
+                const k = todo(f);
+                const can = k > 0;
                 return (
-                  <tr key={f.id} onClick={() => setPicked(f.id)} style={{ cursor: 'pointer' }}>
+                  <tr
+                    key={f.id}
+                    className={can ? undefined : 'muted'}
+                    onClick={() => can && setPicked(f.id)}
+                    style={{ cursor: can ? 'pointer' : 'default' }}
+                  >
                     <td>
                       <input
                         type="radio"
                         name="firmware"
-                        checked={picked === f.id}
+                        disabled={!can}
+                        checked={chosen?.id === f.id}
                         onChange={() => setPicked(f.id)}
                         aria-label={`${modelName(f.hwModel)} ${f.version}`}
                       />
@@ -64,21 +100,21 @@ export function StartUpdate({ files, devices }: { files: FirmwareImage[]; device
                     </td>
                     <td>{modelName(f.hwModel)}</td>
                     <td>
-                      {nodes.length === 0
-                        ? 'none in the network'
-                        : on === nodes.length
-                          ? `${nodes.length}, all run it`
-                          : `${nodes.length} (${on} already on it)`}
+                      {n === 0
+                        ? 'no node of this model'
+                        : can
+                          ? `${plural(k, 'node')} of ${n}`
+                          : `none: ${n === 1 ? 'it runs' : `all ${n} run`} it`}
                     </td>
                     <td className="hint">{ago(f.uploadedAt)}</td>
                     <td>
                       <button
                         type="button"
-                        className="btn"
+                        className="btn small"
                         disabled={remove.isPending}
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (window.confirm(`Delete the firmware file ${f.version}?`))
+                          if (window.confirm(`Delete the firmware ${f.version}?`))
                             remove.mutate(f.id);
                         }}
                       >
@@ -92,50 +128,20 @@ export function StartUpdate({ files, devices }: { files: FirmwareImage[]; device
           </table>
         </div>
       )}
-      <div className="form-row" style={{ marginTop: 12 }}>
+      <div className="form-row" style={{ marginTop: 14 }}>
         <button
           type="button"
           className="btn primary"
-          disabled={!chosen || of(chosen).length === 0 || allOn(chosen) || start.isPending}
+          disabled={!chosen || start.isPending}
           onClick={() => chosen && start.mutate(chosen.id)}
         >
-          {!chosen
-            ? 'Choose a firmware above'
-            : of(chosen).length === 0
-              ? `No node of this model in the network`
-              : allOn(chosen)
-                ? `Every node of this model runs ${chosen.version} already`
-                : `Bring ${chosen.version} to the ${of(chosen).filter((d) => d.firmware !== chosen.version).length} node(s) that do not run it`}
+          {chosen
+            ? `Update ${plural(todo(chosen), 'node')} to ${chosen.version}`
+            : 'Start the update'}
         </button>
+        {!chosen && <span className="hint">Choose a firmware above.</span>}
       </div>
       {start.error && <p className="error-text">{start.error.message}</p>}
-      <div className="form-row" style={{ marginTop: 18, alignItems: 'center' }}>
-        <input
-          ref={pick}
-          type="file"
-          accept=".ota"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = ''; // the same file again is a change too
-            if (f) {
-              upload
-                .mutateAsync({ file: f, note: '' })
-                .then((added) => setPicked(added.id))
-                .catch(() => undefined); // shown below
-            }
-          }}
-        />
-        <button
-          type="button"
-          className="btn"
-          disabled={upload.isPending}
-          onClick={() => pick.current?.click()}
-        >
-          {upload.isPending ? 'Adding…' : 'Add a firmware file…'}
-        </button>
-        <span className="hint">The build's zephyr.ota (make ota).</span>
-      </div>
       {upload.error && <p className="error-text">{upload.error.message}</p>}
     </Card>
   );

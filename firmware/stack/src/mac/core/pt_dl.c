@@ -57,6 +57,12 @@ int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	if (dp.has_route) {
 		mac_pt_route_ie(mac, &dp.route_ie); /* E1 */
 	}
+	if (dp.has_route_info && dp.route_info.sink_addr != 0U) {
+		/* -5 C.2.1.1: its parent's CDD number in an answer — what a node
+		 * that hears no beacons (T2) learns it from. */
+		mac->pt.ft.route_sink = dp.route_info.sink_addr;
+		mac->pt.ft.app_seq = dp.route_info.app_seq;
+	}
 	if (dp.has_cb) {
 		mac_pt_chmove_take(mac, &dp.cb, rx->stf_time); /* F1: its cell changes the channel */
 	}

@@ -49,10 +49,12 @@ sequence number (=doc/stack/dlc.org=, “Choices”), never to the app.
 ** How it spreads
 - *FT* (C.2.1.1): its beacons carry its CDC's number
   (=onrp_mac_app_seq_set()=; an FT that starts — a router appointed — takes
-  it at once).
+  it at once), and so does every answer to a child's uplink (the Route Info
+  IE as in the beacons, impl.): a node that sleeps and follows its parent by
+  T2 hears no beacons, and would never learn a new number.
 - *PT* (C.2.1.2): it compares what its parent announces — in the beacon it
-  associated on, and in every later beacon of its parent it hears — with its
-  own: none stored, another number or another sink: a Configuration Data
+  associated on, in every later beacon of its parent it hears, and in the
+  answers to its uplinks — with its own: none stored, another number or another sink: a Configuration Data
   Request to that parent (C.2.2.1). Again after 10 s while no content came
   (=ONRP_CDD_RETRY_MS=, impl.: a node that sleeps through beacons once it is
   synced (T2) hears no later number, and a lost request is repeated only by
@@ -65,7 +67,13 @@ sequence number (=doc/stack/dlc.org=, “Choices”), never to the app.
   control to the update (=onrp_ota_control()=), every item to the app's
   =cdd= hook —; the node's FT announces the new number and owes the content
   to every child, unasked (C.2.3.1; the one it came from is its parent, not
-  a child). What is owed goes when the data service has a buffer.
+  a child). What is owed goes when the data service has a buffer; one
+  without a way to the child yet stays owed. Content not delivered goes
+  again — reported so, or gone from the data service without a report
+  (its lifetime over, the link reset; impl.): a push lost while a node that
+  sleeps associated again left it without the update's control for good on
+  the 7.1c bench. A child that associates gets the content at once (impl.:
+  it may have heard an older number while it associated).
 - *The sink*: its CDC is set through the API (=onrp_node_cdd_set()=, the
   update's control with =onrp_node_update_control()=); each change takes the
   next number, is announced and sent to every child. A gateway's host, the
@@ -73,9 +81,11 @@ sequence number (=doc/stack/dlc.org=, “Choices”), never to the app.
   on from after a restart (=onrp_node_cdd_seq_set()=), so no node takes an
   older CDC for the current one.
 
-A node that comes back after a while sees another number in its parent's
-beacon when it associates and asks then; one that stayed gets every change
-unasked from its parent.
+A node that comes back after a while gets the content from its parent when
+it associates, and asks too if the number it heard there differs; one that
+stayed gets every change unasked from its parent, again until it got it,
+and learns the number from the answers to its uplinks even if it hears no
+beacons.
 
 ** Measured (simulator, =test_mesh_update.c=)
 The gateway, a router with two leaves, two leaves at the gateway; the

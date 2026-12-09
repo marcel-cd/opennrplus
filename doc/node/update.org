@@ -44,7 +44,10 @@ come back with the new image goes back to the old one by itself (MCUboot).
    percent, has the file, installing, failed and why, not in it). The
    Updates page starts an update only for a model with a node that does not
    run its version, counts only those nodes, and lists a node of another
-   model only while it passes the file on. Only once every node that needs
+   model only while it passes the file on. Each node's line moves: told
+   (its answer comes at its next wake-up), waiting for its turn,
+   receiving with its percent, has it; without an answer after 90 s it
+   says so, with when the node was last heard. Only once every node that needs
    it has it does the operator install it ("Install on n nodes"), and the
    control element's action
    becomes 2 (3: after its delay). Each node then checks the file,

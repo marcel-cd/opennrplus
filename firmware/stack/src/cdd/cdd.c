@@ -77,6 +77,28 @@ static void owe_all(struct onrp_cdd *d)
 	}
 }
 
+/* The content on its way to child as handle (struct onrp_cdd). */
+static void on_way(struct onrp_cdd *d, uint32_t child, int handle)
+{
+	uint8_t i = 0;
+
+	while (i < d->n_sent && d->sent[i].child != child) {
+		i++;
+	}
+	if (i == d->n_sent && d->n_sent < ONRP_CDD_PUSH_MAX) {
+		d->n_sent++;
+	}
+	if (i < d->n_sent) {
+		d->sent[i].child = child;
+		d->sent[i].handle = handle;
+	}
+}
+
+static void off_way(struct onrp_cdd *d, uint8_t i)
+{
+	d->sent[i] = d->sent[--d->n_sent];
+}
+
 /* The parent announces a CDC other than ours (C.2.1.2). */
 static bool differs(const struct onrp_cdd *d)
 {
@@ -189,11 +211,37 @@ void onrp_cdd_rx(struct onrp_cdd *d, uint32_t from, uint16_t ep, const uint8_t *
 
 void onrp_cdd_child_gone(struct onrp_cdd *d, uint32_t child)
 {
+	for (uint8_t i = 0; i < d->n_sent; i++) {
+		if (d->sent[i].child == child) {
+			off_way(d, i);
+			break;
+		}
+	}
 	for (uint8_t i = 0; i < d->n_owed; i++) {
 		if (d->owed[i] == child) {
 			unowe(d, i);
 			return;
 		}
+	}
+}
+
+void onrp_cdd_sent(struct onrp_cdd *d, int handle, bool delivered)
+{
+	for (uint8_t i = 0; i < d->n_sent; i++) {
+		if (d->sent[i].handle == handle) {
+			if (!delivered) {
+				owe(d, d->sent[i].child); /* again (impl.) */
+			}
+			off_way(d, i);
+			return;
+		}
+	}
+}
+
+void onrp_cdd_child_came(struct onrp_cdd *d, uint32_t child)
+{
+	if (d->cdc.valid) {
+		owe(d, child);
 	}
 }
 
@@ -210,6 +258,19 @@ void onrp_cdd_poll(struct onrp_cdd *d, uint64_t now_ms)
 	if (differs(d) && (!d->asking || now_ms - d->asked_ms >= ONRP_CDD_RETRY_MS)) {
 		ask(d, now_ms);
 	}
+	/* On its way and gone without a report (its lifetime over, the link
+	 * reset): again (impl.). Looked at every few seconds. */
+	if (d->n_sent != 0U && now_ms >= d->check_ms && d->port.pending != NULL) {
+		for (uint8_t i = 0; i < d->n_sent;) {
+			if (d->port.pending(d->port.ctx, d->sent[i].handle)) {
+				i++;
+				continue;
+			}
+			owe(d, d->sent[i].child);
+			off_way(d, i);
+		}
+		d->check_ms = now_ms + 5000U;
+	}
 	if (d->n_owed == 0 || !d->cdc.valid || d->port.send == NULL) {
 		d->n_owed = d->cdc.valid ? d->n_owed : 0U;
 		return;
@@ -222,17 +283,31 @@ void onrp_cdd_poll(struct onrp_cdd *d, uint64_t now_ms)
 		if (r == -ENOBUFS) {
 			return; /* the next poll */
 		}
+		if (r == -EAGAIN) {
+			i++; /* no way to it now (its link not up yet): owed still */
+			continue;
+		}
 		d->stats.content_out += r > 0;
-		unowe(d, i); /* sent, or that child cannot be reached */
+		if (r > 0) {
+			on_way(d, d->owed[i], r);
+		}
+		unowe(d, i); /* sent, or that child cannot be reached for good */
 	}
 }
 
 uint64_t onrp_cdd_due_ms(const struct onrp_cdd *d, uint64_t now_ms)
 {
+	uint64_t t = differs(d) ? d->asked_ms + ONRP_CDD_RETRY_MS : 0U;
+
 	if (d->n_owed != 0) {
 		return now_ms + 200U; /* waiting for a buffer (impl.) */
 	}
-	return differs(d) ? d->asked_ms + ONRP_CDD_RETRY_MS : 0U;
+	if (d->n_sent != 0U && d->port.pending != NULL) {
+		uint64_t a = d->check_ms > now_ms ? d->check_ms : now_ms;
+
+		t = t == 0U || a < t ? a : t;
+	}
+	return t;
 }
 
 int onrp_cdd_set(struct onrp_cdd *d, uint16_t ep, const uint8_t *data, size_t len)

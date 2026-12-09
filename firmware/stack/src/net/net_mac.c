@@ -220,6 +220,10 @@ int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16
 		n->stats.too_long++;
 		return -EMSGSIZE;
 	}
+	if (net_share_full(n, mac, dst)) {
+		n->stats.share_full++; /* the others' way stays free (net_share.c) */
+		return -ENOBUFS;
+	}
 	q = buf_take(n, net_ep_arq(n, ep), len);
 	if (q == NULL) {
 		return -ENOBUFS;

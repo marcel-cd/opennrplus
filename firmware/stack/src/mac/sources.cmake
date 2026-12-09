@@ -90,6 +90,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/harq_dup.c
   ${CMAKE_CURRENT_LIST_DIR}/core/data_api.c
   ${CMAKE_CURRENT_LIST_DIR}/core/status_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/status_dl.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_resp.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_dl.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_data.c

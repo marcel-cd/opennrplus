@@ -105,6 +105,12 @@ static void take(struct mac_dpdu_rx *d, const struct onrp_mac_ie *ie)
 	case ONRP_MAC_IE_KEEP_ALIVE:
 		d->keepalive = true;
 		break;
+	case ONRP_MAC_IE_ROUTE_INFO:
+		if (onrp_mac_ie_parse(ie, &v) == 0) {
+			d->has_route_info = true;
+			d->route_info = v.route_info;
+		}
+		break;
 	case ONRP_MAC_IE_ESCAPE:
 		/* cl. 6.4.1: an incorrect IE is not acted on. */
 		if (onrp_mac_ie_parse(ie, &v) != 0) {

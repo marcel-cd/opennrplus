@@ -128,6 +128,11 @@ struct onrp_mac_fmap_info {
 
 /* One line for a child (no newline); returns what snprintf would write. */
 int onrp_mac_child_format(const struct onrp_mac_child_info *c, char *buf, size_t cap);
+struct onrp_mac;
+
+/* An FT's data to the child long_id: its DL TB, what is queued, how it
+ * listens, its transfer slot (status_dl.c); -ENOENT no such child. */
+int onrp_mac_child_dl_format(const struct onrp_mac *mac, uint32_t long_id, char *buf, size_t cap);
 
 #ifdef __cplusplus
 }

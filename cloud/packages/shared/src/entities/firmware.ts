@@ -44,6 +44,8 @@ export const UpdateNode = z.object({
   passesOn: z.boolean(),
   reason: z.string().nullable(),
   at: z.coerce.date().nullable(),
+  // When the cloud last heard from the node at all (any uplink).
+  seenAt: z.coerce.date().nullable(),
 });
 export type UpdateNode = z.infer<typeof UpdateNode>;
 

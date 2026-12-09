@@ -140,6 +140,13 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 		mac_alloc_ie(&next, &mac->ft.fm, &alloc);
 	}
 
+	/* -5 C.2.1.1: the CDD's number as the beacons carry it — a child that
+	 * hears no beacons (T2) learns a new one here, at its next uplink. */
+	const struct onrp_mac_route_info ri = {
+		.sink_addr = mac->ft.route_sink,
+		.route_cost = (uint8_t)mac->ft.route_cost,
+		.app_seq = mac->ft.app_seq,
+	};
 	const struct mac_dpdu_tx in = {
 		.hdr = mac_ft_hdr_kind(mac, c),
 		.mcs = mac_ft_link_mcs(mac, c),
@@ -152,6 +159,7 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 		.route = mac_ft_route_ie(c), /* E1: until it says FT Mode */
 		.route_ch = &ch,
 		.mem_full = mac->ft.mem_full, /* H1 */
+		.route_info = mac->ft.route_sink != 0U && mac_link_sec(mac, c) ? &ri : NULL,
 		.alloc = c->moving ? &alloc : NULL,
 		.cb = mv ? &cb : NULL,
 		.cb_rach = mv ? &rach : NULL,

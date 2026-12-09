@@ -26,6 +26,7 @@ struct onrp_net_stats {
 	uint32_t join_only;  /* dropped / refused: not the CoJP endpoint on a join link */
 	uint32_t expired;    /* SDUs given up: dlc.tx_discard_ms over */
 	uint32_t lost;       /* SDUs given up in all (expired, link gone, refused) */
+	uint32_t share_full; /* refused: that far end holds half the send buffers */
 	/* A router (plan 4.5) */
 	uint32_t fwd_in;     /* children's uplinks taken to forward */
 	uint32_t fwd_out;    /* ... delivered to the parent (HARQ) */

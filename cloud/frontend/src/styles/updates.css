@@ -1,0 +1,136 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design> */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+/* The Updates page (plan 7.1c): the update's steps, where it stands. */
+
+/* A step indicator, not controls: circles on a line, the labels beside. */
+.upd-steps {
+  display: flex;
+  align-items: center;
+  margin: 6px 0 20px;
+  padding: 0;
+  list-style: none;
+  max-width: 640px;
+}
+.upd-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--hint);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.upd-steps li:not(:last-child) {
+  flex: 1;
+}
+.upd-steps li:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  margin: 0 12px;
+  background: var(--border);
+}
+.upd-steps li.done:not(:last-child)::after {
+  background: var(--ok-dot);
+}
+.upd-steps .num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 2px solid var(--border-strong);
+  color: var(--hint);
+}
+.upd-steps li.now {
+  color: var(--text);
+  font-weight: 600;
+}
+/* The current step: a ring — under way, not done. */
+.upd-steps li.now .num {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+.upd-steps li.done {
+  color: var(--text-2);
+}
+.upd-steps li.done .num {
+  border-color: var(--ok-dot);
+  background: var(--ok-dot);
+  color: #fff;
+}
+
+.upd-now {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.upd-now > .status {
+  font-size: 15px;
+}
+.upd-attention {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--warn-chip);
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+.upd-attention.err {
+  border-color: var(--err-border);
+  background: var(--err-bg);
+  color: var(--err);
+}
+.upd-attention p {
+  margin: 0;
+  color: var(--text-2);
+}
+.upd-now > .hint {
+  margin: 0;
+}
+.upd-now .form-row {
+  align-items: center;
+}
+
+.upd-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--muted-bg);
+  overflow: hidden;
+}
+.upd-bar > div {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+  transition: width 0.6s ease;
+}
+.upd-bar.ok > div {
+  background: var(--ok-dot);
+}
+.upd-bar.warn > div {
+  background: var(--warn);
+}
+.upd-bar.small {
+  height: 4px;
+  margin-top: 6px;
+  max-width: 220px;
+}
+
+.upd-files tr.muted td {
+  color: var(--hint);
+}
+.upd-nodes td:first-child .sub,
+.upd-files td .sub {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upd-bar > div {
+    transition: none;
+  }
+}

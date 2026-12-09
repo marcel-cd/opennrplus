@@ -92,8 +92,15 @@ void onrp_net_peer_reset(struct onrp_net *n, uint32_t peer)
 	bool all = !n->sink;
 
 	for (unsigned int i = 0; i < ONRP_NET_FLOW_MAX; i++) {
-		if (n->flow[i].used && (all || n->flow[i].peer == peer)) {
-			memset(&n->flow[i], 0, sizeof(n->flow[i]));
+		struct onrp_net_flow *f = &n->flow[i];
+
+		if (f->used && (all || f->peer == peer)) {
+			/* What it sent us is forgotten (it may have started again);
+			 * ours count on (6.2.7): one that kept its flow would take
+			 * them for duplicates if they started where they once did. */
+			f->rx_valid = false;
+			f->rx_top = 0;
+			f->rx_seen = 0;
 		}
 	}
 	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {

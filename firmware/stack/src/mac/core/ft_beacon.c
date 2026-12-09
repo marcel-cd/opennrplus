@@ -195,3 +195,9 @@ uint8_t onrp_mac_app_seq(const struct onrp_mac *mac)
 {
 	return mac != NULL ? mac->ft.app_seq : 0U;
 }
+
+uint8_t onrp_mac_parent_app_seq(const struct onrp_mac *mac, uint32_t *sink)
+{
+	*sink = mac != NULL ? mac->pt.ft.route_sink : 0U;
+	return mac != NULL ? mac->pt.ft.app_seq : 0U;
+}

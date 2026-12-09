@@ -24,6 +24,7 @@ import './styles/adding.css';
 import './styles/joining.css';
 import './styles/mesh.css';
 import './styles/mesh-panel.css';
+import './styles/updates.css';
 import { ApiError } from './lib/api.js';
 import { routeTree } from './routeTree.gen.js';
 

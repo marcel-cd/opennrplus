@@ -109,6 +109,9 @@ struct onrp_cdd_port {
 	void (*announce)(void *ctx, uint8_t seq);
 	void (*item)(void *ctx, uint16_t ep, const uint8_t *data, size_t len);
 	int (*children)(void *ctx, uint32_t *ids, int max);
+	/* The content sent as handle (what send() returned) still waits to go
+	 * (NULL: not known; then only a report of it counts). */
+	bool (*pending)(void *ctx, int handle);
 	void *ctx;
 };
 
@@ -140,6 +143,15 @@ struct onrp_cdd {
 	/* FT: children owed the content (C.2.3.1, or they asked). */
 	uint32_t owed[ONRP_CDD_PUSH_MAX];
 	uint8_t n_owed;
+	/* FT: the content on its way to a child (its handle): sent again if
+	 * it was not delivered — reported so, or gone without a report (impl.:
+	 * a node that sleeps and hears no beacons would never ask). */
+	struct {
+		uint32_t child;
+		int handle;
+	} sent[ONRP_CDD_PUSH_MAX];
+	uint8_t n_sent;
+	uint64_t check_ms;      /* when to look at the ones on their way next */
 	struct onrp_cdd_stats stats;
 };
 
@@ -155,6 +167,12 @@ void onrp_cdd_rx(struct onrp_cdd *d, uint32_t from, uint16_t ep, const uint8_t *
 		 uint64_t now_ms);
 /* FT: a child went (nothing owed to it any more). */
 void onrp_cdd_child_gone(struct onrp_cdd *d, uint32_t child);
+/* FT: a child came (associated, again): the content goes to it at once
+ * (impl.: it may have heard an older number while it associated). */
+void onrp_cdd_child_came(struct onrp_cdd *d, uint32_t child);
+/* FT: what became of a message it sent (any: one not the CDD's is no
+ * matter) — content not delivered goes again. */
+void onrp_cdd_sent(struct onrp_cdd *d, int handle, bool delivered);
 /* An FT of this node started (a router appointed): its beacons announce. */
 void onrp_cdd_ft_started(struct onrp_cdd *d);
 /* What is due now: content owed, a request again. */
