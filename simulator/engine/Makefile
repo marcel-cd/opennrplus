@@ -5,8 +5,13 @@
 # simulator and the engine — for the command line (the PC's compiler) and
 # for a web page (WebAssembly, Emscripten). `make help`.
 
+# The tools come from the setup folder (`make setup`, setup/sdk.mk):
+# Emscripten, Node.js for the WebAssembly test, the SDK's Kconfig for the
+# settings' defaults.
+include ../../setup/sdk.mk
+
 STACK := ../../firmware/stack
-EMCC  ?= $(firstword $(shell command -v emcc) /usr/lib/emscripten/emcc)
+EMCC  ?= $(EMSDK_DIR)/upstream/emscripten/emcc
 CC    ?= cc
 
 # The stack's portable sources, as its plain-C check takes them.
@@ -27,9 +32,10 @@ WASM_FLAGS := -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,worker,node -sALLO
               -sINITIAL_MEMORY=67108864 -sEXPORTED_FUNCTIONS=_eng_exec,_eng_out \
               -sEXPORTED_RUNTIME_METHODS=cwrap
 
-.PHONY: help all cli wasm check test clean
+.PHONY: help setup all cli wasm check test clean
 
 help:
+	@echo "make setup   the tools, once (setup folder: $(ONRP_SDK_DIR))"
 	@echo "make cli     build/onrp-sim: the simulator on the command line"
 	@echo "make wasm    build/onrp-sim.mjs + .wasm: the same for a web page"
 	@echo "make check   every scenario gives the same events from both"
@@ -37,6 +43,9 @@ help:
 	@echo "make clean   remove what the three made"
 
 all: cli wasm
+
+setup:
+	$(ONRP_SETUP) ncs emsdk node
 
 # The settings' defaults as a header: the stack's Makefile makes it.
 $(CONF):
@@ -49,11 +58,13 @@ build/onrp-sim: $(STACK_SRC) $(ENG_SRC) src/eng_cli.c $(ENG_HDR) $(CONF)
 
 wasm: build/onrp-sim.mjs
 build/onrp-sim.mjs: $(STACK_SRC) $(ENG_SRC) $(ENG_HDR) $(CONF)
+	$(call onrp-need,emsdk)
 	@mkdir -p build
 	$(EMCC) $(FLAGS) $(WASM_FLAGS) -o $@ $(STACK_SRC) $(ENG_SRC)
 
 # The same scenario, the same events: on the PC and in WebAssembly.
 check: cli wasm
+	$(call onrp-need,node)
 	@for s in scenarios/*.sim; do \
 		build/onrp-sim $$s > build/cli.out && node test/run.mjs $$s > build/wasm.out && \
 		cmp -s build/cli.out build/wasm.out && \

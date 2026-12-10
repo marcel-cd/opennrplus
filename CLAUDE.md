@@ -8,6 +8,10 @@ simulator as a program (`doc/simulator/engine.org`): it compiles the
 stack's portable code, so a stack change is checked there too
 (`make -C simulator/engine check test`).
 
+The tools come from the setup folder (`make setup`, `setup/`; versions in
+`setup/versions` and `setup/west.yml`), never from the host's Python or
+an SDK installed elsewhere.
+
 ## Rules
 
 - **Never commit without an explicit instruction** in the immediately

@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+#
+# The nRF Connect SDK the firmwares build with: only the projects they
+# use, not the whole SDK. setup.sh copies this file into the setup
+# folder's west workspace and runs `west update` there. The revision is
+# also NCS_VERSION in setup/versions.
+
+manifest:
+  remotes:
+    - name: ncs
+      url-base: https://github.com/nrfconnect
+
+  projects:
+    - name: nrf
+      repo-path: sdk-nrf
+      remote: ncs
+      revision: v3.3.0
+      import:
+        name-allowlist:
+          - zephyr
+          - cmsis_6
+          - hal_nordic
+          - mbedtls
+          - mcuboot
+          - nanopb
+          - nrfxlib
+          - oberon-psa-crypto
+          - tf-m-tests
+          - trusted-firmware-m
+          - zcbor
+
+  self:
+    path: manifest

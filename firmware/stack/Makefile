@@ -7,16 +7,10 @@
 # the targets.
 
 -include .makelocal
+# The tools come from the setup folder (`make setup`, setup/sdk.mk); its
+# Python has twister's dependencies.
+include ../../setup/sdk.mk
 
-NCS_DIR                ?= $(HOME)/_dev/_lib/ncs_3_3_0
-ZEPHYR_SDK_INSTALL_DIR ?= $(HOME)/_bin/zephyr-sdk-0.17.4
-export ZEPHYR_TOOLCHAIN_VARIANT := zephyr
-export ZEPHYR_SDK_INSTALL_DIR
-export ZEPHYR_BASE := $(NCS_DIR)/zephyr
-
-# A Python with twister's dependencies: the NCS venv if there is one,
-# else the one node/Makefile uses for Zephyr.
-PYTHON3     ?= $(firstword $(wildcard $(NCS_DIR)/.venv/bin/python) /usr/bin/python)
 PYTHON3_DIR := $(dir $(PYTHON3))
 TWISTER     := PATH="$(PYTHON3_DIR):$(ZEPHYR_BASE)/scripts:$$PATH" $(PYTHON3) $(ZEPHYR_BASE)/scripts/twister
 
@@ -37,9 +31,10 @@ PLAIN_SRC := $(filter-out src/mac/config/cfg_pb.c, \
 HOST_CC   ?= cc
 PLAIN_FLAGS := -std=c11 -Wall -Wextra -Wno-unused-parameter -Werror -Iinclude -Isim/include
 
-.PHONY: help test plain-check test-clean
+.PHONY: help setup test plain-check test-clean
 
 help:
+	@echo "make setup                          the tools, once (setup folder: $(ONRP_SDK_DIR))"
 	@echo "make test        [TESTS=tests/mac]  plain-C check, then the unit tests on native_sim"
 	@echo "make plain-check                    compile the portable code without Zephyr"
 	@echo "make test-clean                     remove $(TEST_OUT)/"
@@ -49,7 +44,11 @@ help:
 # Kconfig.
 PLAIN_CONF := $(TEST_OUT)/plain/onrp_conf.h
 
+setup:
+	$(ONRP_SETUP) ncs zephyr-sdk
+
 $(PLAIN_CONF): Kconfig.conf Kconfig.net scripts/plain.Kconfig scripts/conf_header.py
+	$(call onrp-need,ncs)
 	@mkdir -p $(dir $@)
 	@$(PYTHON3) scripts/conf_header.py $(ZEPHYR_BASE)/scripts/kconfig scripts/plain.Kconfig $@
 
@@ -64,6 +63,7 @@ plain-check: $(PLAIN_CONF)
 	@echo "plain C: $(words $(PLAIN_SRC)) files, no Zephyr headers"
 
 test: plain-check
+	$(call onrp-need,ncs zephyr-sdk)
 	$(TWISTER) -T $(TESTS) -p native_sim --outdir $(TEST_OUT) --clobber-output --inline-logs \
 		--no-detailed-test-id -v
 

@@ -36,15 +36,18 @@ admin API `/api/admin/network`), not in the enrol response.
 
 ## Commands
 
-First start: `./infra/ca/make-dev-ca.sh` (dev PKI, generated locally),
-`cp .env.example .env` and fill in the placeholders, `pnpm install`,
-`pnpm infra:up`, `pnpm --filter @opennrplus/backend db:migrate`, `pnpm dev`,
-log in with `OPERATOR_EMAIL` / `OPERATOR_PASSWORD`.
+Node.js and pnpm come from the setup folder: `make` runs pnpm with them
+(`make help`; any pnpm command: `make pnpm ARGS="..."`).
 
-`pnpm dev`, `pnpm typecheck`, `pnpm test`, `pnpm lint`, `pnpm format`,
-`pnpm infra:up` / `infra:down`. Backend: `pnpm --filter @opennrplus/backend
-db:migrate` / `db:generate` / `db:studio`. After editing `../proto/`:
-`pnpm --filter @opennrplus/shared codegen:proto`.
+First start: `make setup`, `./infra/ca/make-dev-ca.sh` (dev PKI, generated
+locally), `cp .env.example .env` and fill in the placeholders,
+`make install`, `make infra-up`, `make migrate`, `make dev`, log in with
+`OPERATOR_EMAIL` / `OPERATOR_PASSWORD`.
+
+`make dev`, `make typecheck`, `make test`, `make lint`, `make format`,
+`make infra-up` / `infra-down`. Backend: `make pnpm ARGS="--filter
+@opennrplus/backend db:generate"` (or `db:studio`). After editing
+`../proto/`: `make pnpm ARGS="--filter @opennrplus/shared codegen:proto"`.
 
 Dev: `http://localhost:5173/`; Vite proxies `/api/*` (and the Socket.IO
 path `/api/realtime`) to the backend on :3000.

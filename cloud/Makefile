@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+#
+# OpenNR+ cloud — pnpm with the Node.js of the setup folder (`make
+# setup`, setup/sdk.mk). The targets run the package.json scripts; any
+# other pnpm command: make pnpm ARGS="...". Postgres and Mosquitto run in
+# Docker on the host (infra/docker-compose.yml). `make help`.
+
+-include .makelocal
+include ../setup/sdk.mk
+
+PNPM = $(ONRP_SETUP) check node && pnpm
+
+.PHONY: help setup install dev build test typecheck lint format infra-up infra-down migrate pnpm
+
+help:
+	@echo "make setup        Node.js and pnpm, once (setup folder: $(ONRP_SDK_DIR))"
+	@echo "make install      the packages (pnpm install)"
+	@echo "make dev          backend and frontend in watch mode"
+	@echo "make build | test | typecheck | lint | format"
+	@echo "make infra-up     Postgres and Mosquitto in Docker (infra-down stops them)"
+	@echo "make migrate      the database schema (backend db:migrate)"
+	@echo "make pnpm ARGS=\"...\"  any other pnpm command"
+
+setup:
+	$(ONRP_SETUP) node
+
+install:
+	$(PNPM) install
+
+dev build test typecheck lint format:
+	$(PNPM) $@
+
+infra-up:
+	$(PNPM) infra:up
+
+infra-down:
+	$(PNPM) infra:down
+
+migrate:
+	$(PNPM) --filter @opennrplus/backend db:migrate
+
+pnpm:
+	$(PNPM) $(ARGS)

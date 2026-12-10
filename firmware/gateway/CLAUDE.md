@@ -14,6 +14,7 @@ authoritative wiring of what's compiled in.
 
 ```bash
 cd firmware/gateway
+make setup                  # the tools, once (setup folder, ~/.opennrplus)
 make host-build  CONF=dev   # first run configures (target esp32)
 make radio-build CONF=dev   # first run configures (nrf9151dk/nrf9151/ns)
 make help

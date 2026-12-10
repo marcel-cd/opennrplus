@@ -15,17 +15,11 @@
 
 -include .makelocal
 include ../conf/conf.mk
+include ../../setup/sdk.mk
 
-NCS_DIR                ?= $(HOME)/_dev/_lib/ncs_3_3_0
-ZEPHYR_SDK_INSTALL_DIR ?= $(HOME)/_bin/zephyr-sdk-0.17.4
-export ZEPHYR_TOOLCHAIN_VARIANT := zephyr
-export ZEPHYR_SDK_INSTALL_DIR
-export ZEPHYR_BASE := $(NCS_DIR)/zephyr
-
-# Pin the Python that has Zephyr's dependencies. Sysbuild spawns
-# sub-CMake runs that don't inherit -DPython3_EXECUTABLE, so the
-# directory also goes first in PATH.
-PYTHON3     ?= /usr/bin/python
+# The tools come from the setup folder (`make setup`, setup/sdk.mk). Its
+# Python has Zephyr's dependencies; sysbuild spawns sub-CMake runs that
+# don't inherit -DPython3_EXECUTABLE, so its directory goes first in PATH.
 PYTHON3_DIR := $(dir $(PYTHON3))
 WEST        := PATH="$(PYTHON3_DIR):$(ZEPHYR_BASE)/scripts:$$PATH" west
 
@@ -87,6 +81,7 @@ PORT := $(strip $(or $(PORT),$(PORT_$(BOARD)),$(PORT_AUTO)))
 # Flashing needs an explicit probe: with several J-Links connected,
 # nrfutil and west refuse to guess (and guessing could hit the wrong board).
 define need-probe
+	$(call onrp-need,nrfutil)
 	@if [ -z "$(JLINK_SERIAL)" ]; then \
 		echo "No J-Link serial for BOARD=$(BOARD)."; \
 		echo "Set JLINK_SERIAL_$(BOARD) := <serial> in .makelocal (or pass JLINK_SERIAL=...)."; \
@@ -101,9 +96,10 @@ endef
 MFW_ZIP ?= $(firstword $(wildcard ../../mfw-nr+-phy_nrf91x1_*.zip) \
                        $(wildcard $(HOME)/Downloads/mfw-nr+-phy_nrf91x1_*.zip))
 
-.PHONY: help config build ota flash flash-all flash-app reset recover modem-flash monitor probes clean compile-commands
+.PHONY: help setup config build ota flash flash-all flash-app reset recover modem-flash monitor probes clean compile-commands
 
 help:
+	@echo "make setup                          the tools, once (setup folder: $(ONRP_SDK_DIR))"
 	@echo "make config      [BOARD=dk|thingy] [MEAS=floor|idle] CONF=<name>  pristine configure + build"
 	@echo "                                    (CONF: the settings file firmware/conf/<name>.conf, or in .makelocal)"
 	@echo "                                    (MEAS: no UART; floor = nothing runs, idle = radio on, nothing scheduled)"
@@ -135,7 +131,11 @@ probes:
 			"$$( [ $$ports -gt 0 ] && echo '(on-board, has VCOM)')"; \
 	done
 
+setup:
+	$(ONRP_SETUP) ncs zephyr-sdk nrfutil
+
 $(SIGN_KEY):
+	$(call onrp-need,ncs)
 	@mkdir -p $(dir $@)
 	$(PYTHON3) $(IMGTOOL) keygen -k $@ -t ecdsa-p256
 	@chmod 600 $@
@@ -143,20 +143,25 @@ $(SIGN_KEY):
 
 config: $(SIGN_KEY)
 	$(need-conf)
+	$(call onrp-need,ncs zephyr-sdk)
 	rm -rf $(BUILDDIR)
 	$(WEST) build -b $(ZBOARD) -p always --build-dir $(BUILDDIR) app -- \
 		-DPython3_EXECUTABLE=$(PYTHON3) -DCMAKE_EXPORT_COMPILE_COMMANDS=ON $(MEAS_ARGS) \
 		'-DSB_CONFIG_BOOT_SIGNATURE_KEY_FILE="$(SIGN_KEY)"'
 	@$(MAKE) --no-print-directory compile-commands
 
-# Incremental; configures first if the build directory doesn't exist yet.
+# Incremental; configures first if the build directory doesn't exist yet,
+# or again when the settings file or the SDK changed.
 build:
-	@if [ ! -d $(BUILDDIR) ] || [ -n "$(call conf-stale,$(BUILDDIR)/app/CMakeCache.txt)" ]; then \
+	$(call onrp-need,ncs zephyr-sdk)
+	@if [ ! -d $(BUILDDIR) ] || [ -n "$(call conf-stale,$(BUILDDIR)/app/CMakeCache.txt)" ] || \
+	    [ -n "$(call sdk-stale,$(BUILDDIR)/app/CMakeCache.txt)" ]; then \
 		$(MAKE) --no-print-directory config; else \
 		$(WEST) build --build-dir $(BUILDDIR) app && \
 		$(MAKE) --no-print-directory compile-commands; fi
 
 $(OTA_KEY):
+	$(call onrp-need,ncs)
 	$(PYTHON3) $(OTA_TOOL) keygen $@
 
 ota: $(OTA_KEY)

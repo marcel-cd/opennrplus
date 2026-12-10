@@ -10,6 +10,7 @@ without an explicit ask, the modem firmware never goes into git).
 
 ```bash
 cd firmware/node
+make setup                      # the tools, once (setup folder, ~/.opennrplus)
 make config BOARD=dk CONF=dev   # pristine; BOARD=thingy for the Thingy:91 X
 make build  BOARD=dk CONF=dev   # incremental
 make flash-all                  # every JLINK_SERIAL_dk* / JLINK_SERIAL_thingy* in .makelocal

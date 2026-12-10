@@ -216,8 +216,8 @@ idf_component_register(
 # attach it once we have a real component target.
 if(_have_proto)
     # The livekit/nanopb component ships only the runtime (pb_encode/decode);
-    # the generator comes from the `nanopb` pip package in the IDF venv.
-    # Install once with `pip install nanopb` (idempotent).
+    # the generator comes from the `nanopb` pip package in the IDF venv
+    # (`make setup` installs it, NANOPB_VERSION in setup/versions).
     find_program(NANOPB_GENERATOR nanopb_generator REQUIRED)
 
     foreach(gen ${PROTO_GENERATIONS})

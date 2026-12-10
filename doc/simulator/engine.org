@@ -9,6 +9,7 @@ go in, events come out.
 ** Build and run
 #+begin_src sh
 cd simulator/engine
+make setup    # the tools, once: Emscripten, Node.js, the SDK's Kconfig
 make cli      # build/onrp-sim, with the PC's compiler
 make wasm     # build/onrp-sim.mjs + .wasm, with Emscripten
 make check    # every example gives the same events from both

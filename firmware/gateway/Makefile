@@ -14,17 +14,13 @@
 
 SHELL := /bin/bash
 
-# ESP-IDF v6.0.
-IDF_PATH ?= $(HOME)/_dev/_lib/esp-idf_600
-export IDF_PATH
-# ESP-IDF's Python venv — puts esptool on PATH for flashing.
-IDF_PYTHON_ENV_PATH ?= $(HOME)/.espressif/python_env/idf6.0_py3.14_env
-export PATH := $(IDF_PYTHON_ENV_PATH)/bin:$(PATH)
-
 # Per-developer overrides (gitignored), e.g. HOST_PORT := /dev/ttyUSB1.
 # Included before the defaults below so it can override any of them.
 -include .makelocal
 include ../conf/conf.mk
+# The tools come from the setup folder (`make setup`, setup/sdk.mk):
+# ESP-IDF for the host, the nRF Connect SDK for the radio.
+include ../../setup/sdk.mk
 
 # ---------------------------------------------------------------------------
 # Host (ESP-IDF on the classic ESP32)
@@ -69,16 +65,17 @@ endef
 
 HOST_BUILD := host/build
 
-IDF_RUN = set -e; source $(IDF_PATH)/export.sh >/dev/null; export SDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS_LIST)"
+IDF_RUN = set -e; $(ONRP_SETUP) check idf; source $(IDF_PATH)/export.sh >/dev/null; export SDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS_LIST)"
 
 .DEFAULT_GOAL := help
 
-.PHONY: help host-config host-build host-size host-test host-flash host-monitor host-shell \
+.PHONY: help setup host-config host-build host-size host-test host-flash host-monitor host-shell \
         host-menuconfig host-clean host-fullclean host-distclean \
         radio-config radio-build radio-flash radio-reset radio-recover radio-modem-flash \
         radio-monitor radio-clean probes
 
 help:
+	@echo "make setup                               the tools, once (setup folder: $(ONRP_SDK_DIR))"
 	@echo "make host-build      [MODE=dev|release]  build the host (first run configures)"
 	@echo "make host-size                           image and memory usage"
 	@echo "make host-test                           the host's plain logic on the PC (cc; no ESP-IDF)"
@@ -97,12 +94,19 @@ help:
 	@echo "make radio-clean"
 	@echo "make probes                             connected J-Links and the chip behind each"
 
+setup:
+	$(ONRP_SETUP) ncs zephyr-sdk nrfutil idf
+
 host-config:
 	$(need-conf)
 	$(IDF_RUN) && idf.py -C host set-target $(HOST_TARGET)
 
+# Configures again when the settings file changed; starts from an empty
+# build directory when it was made with another ESP-IDF.
 host-build:
-	@if [ ! -f host/sdkconfig ] || [ -n "$(call conf-stale,$(HOST_BUILD)/CMakeCache.txt)" ]; then \
+	@if [ -n "$(call idf-stale,$(HOST_BUILD)/CMakeCache.txt)" ]; then rm -rf $(HOST_BUILD); fi
+	@if [ ! -f host/sdkconfig ] || [ ! -d $(HOST_BUILD) ] || \
+	    [ -n "$(call conf-stale,$(HOST_BUILD)/CMakeCache.txt)" ]; then \
 		$(MAKE) --no-print-directory host-config; fi
 	$(IDF_RUN) && idf.py -C host build
 
@@ -145,14 +149,10 @@ host-distclean: host-fullclean
 # ---------------------------------------------------------------------------
 # Radio (nRF9151 DK, Zephyr / NCS) — same toolchain setup as firmware/node
 # ---------------------------------------------------------------------------
-NCS_DIR                ?= $(HOME)/_dev/_lib/ncs_3_3_0
-ZEPHYR_SDK_INSTALL_DIR ?= $(HOME)/_bin/zephyr-sdk-0.17.4
-# Pin the Python that has Zephyr's dependencies (sysbuild sub-CMake runs
+# The setup's Python has Zephyr's dependencies (sysbuild sub-CMake runs
 # don't inherit -DPython3_EXECUTABLE, so it also goes first in PATH).
-PYTHON3     ?= /usr/bin/python
 PYTHON3_DIR := $(dir $(PYTHON3))
-WEST         = ZEPHYR_TOOLCHAIN_VARIANT=zephyr ZEPHYR_SDK_INSTALL_DIR=$(ZEPHYR_SDK_INSTALL_DIR) \
-               ZEPHYR_BASE=$(NCS_DIR)/zephyr PATH="$(PYTHON3_DIR):$(NCS_DIR)/zephyr/scripts:$$PATH" west
+WEST         = PATH="$(PYTHON3_DIR):$(ZEPHYR_BASE)/scripts:$$PATH" west
 
 RADIO_BOARD := nrf9151dk/nrf9151/ns
 # Fixed path (not overridable): radio-config / radio-clean delete it.
@@ -169,6 +169,7 @@ MFW_ZIP ?= $(firstword $(wildcard ../../mfw-nr+-phy_nrf91x1_*.zip) \
 # Flashing needs an explicit probe: with several J-Links connected,
 # nrfutil and west refuse to guess (and guessing could hit the wrong board).
 define need-probe
+	$(call onrp-need,nrfutil)
 	@if [ -z "$(RADIO_JLINK_SERIAL)" ]; then \
 		echo "No J-Link serial for the radio (nRF9151 DK)."; \
 		echo "Set RADIO_JLINK_SERIAL := <serial> in .makelocal (or pass RADIO_JLINK_SERIAL=...)."; \
@@ -192,13 +193,16 @@ probes:
 
 radio-config:
 	$(need-conf)
+	$(call onrp-need,ncs zephyr-sdk)
 	rm -rf radio/build
 	$(WEST) build -b $(RADIO_BOARD) -p always --build-dir $(RADIO_BUILD) radio -- \
 		-DPython3_EXECUTABLE=$(PYTHON3) -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 	@ln -sf radio/compile_commands.json $(RADIO_BUILD)/compile_commands.json
 
 radio-build:
-	@if [ ! -d $(RADIO_BUILD) ] || [ -n "$(call conf-stale,$(RADIO_BUILD)/CMakeCache.txt)" ]; then \
+	$(call onrp-need,ncs zephyr-sdk)
+	@if [ ! -d $(RADIO_BUILD) ] || [ -n "$(call conf-stale,$(RADIO_BUILD)/CMakeCache.txt)" ] || \
+	    [ -n "$(call sdk-stale,$(RADIO_BUILD)/radio/CMakeCache.txt)" ]; then \
 		$(MAKE) --no-print-directory radio-config; \
 	else $(WEST) build --build-dir $(RADIO_BUILD) radio; fi
 

@@ -50,13 +50,16 @@ them is one commit.
   (nRF9151 DK + Olimex) and the custom board (KiCad), one folder per revision
   (=revA/=)
 
+- =setup/= :: The tools of the builds: their versions, the SDK's west
+  manifest, =make setup=
+
 - =doc/= :: All documentation — architecture, node tools and measurements;
   index in =doc/README.org=
 
 - Path :: What
 
-No submodules. Each firmware builds from its own directory with =make …=, the
-cloud with =pnpm …=; its README / CLAUDE.md has the details.
+No submodules. Each part builds from its own directory with =make …= (the
+cloud's Makefile runs pnpm); its README / CLAUDE.md has the details.
 
 ** Hardware
 - nRF9151 DK and Thingy:91 X (both nRF9151). The original Thingy:91 (nRF9160)
@@ -67,8 +70,18 @@ cloud with =pnpm …=; its README / CLAUDE.md has the details.
   keeps it out).
 
 ** Toolchain
-nRF Connect SDK 3.3.0, Zephyr SDK 0.17.4. Paths are set in each firmware's
-=Makefile= and can be overridden in a gitignored =.makelocal=.
+=make setup= puts every tool the builds use into the setup folder,
+=~/.opennrplus/= (another with =ONRP_SDK_DIR=): the nRF Connect SDK, the
+Zephyr SDK, ESP-IDF, nrfutil, Node.js, Emscripten, and a Python of its
+own for them; the host's Python is never used. The versions are in
+=setup/versions= and =setup/west.yml=. A part's own =make setup= (in
+=firmware/node/=, =cloud/=, ...) sets up only what that part needs.
+
+Left on the host: git, make, curl, xz, a C compiler (with 32-bit
+libraries for the tests on =native_sim=), libusb 1.0 (ESP-IDF's tools),
+SEGGER's J-Link software for flashing, Docker for the cloud's database and
+broker. Linux is tested; macOS runs
+the same Makefiles; on Windows, WSL2.
 
 ** Licence
 Apache-2.0 (=LICENSE=, =NOTICE=). Source files carry

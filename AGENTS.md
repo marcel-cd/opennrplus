@@ -5,6 +5,10 @@ layout and `doc/architecture.org` for the design. Each firmware has its
 own CLAUDE.md with its rules (`firmware/node/`, `firmware/gateway/`),
 and so has `cloud/`; they apply when working there.
 
+The tools come from the setup folder (`make setup`, `setup/`; versions in
+`setup/versions` and `setup/west.yml`), never from the host's Python or
+an SDK installed elsewhere.
+
 ## Rules
 
 - **Never commit without an explicit instruction** in the immediately

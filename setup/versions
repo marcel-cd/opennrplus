@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+#
+# The version of every tool outside the repository. Read by setup.sh
+# (shell) and sdk.mk (make): NAME=value, nothing else on a line.
+# A change here: `make setup` again; the new version goes next to the old.
+
+# uv fetches Python; the Python runs west, the Zephyr and ESP-IDF builds.
+UV_VERSION=0.13.13
+PYTHON_VERSION=3.12
+
+# nRF Connect SDK: the version also in west.yml (setup.sh checks both
+# agree); west, cmake and ninja go into its Python venv.
+NCS_VERSION=v3.3.0
+WEST_VERSION=1.5.0
+CMAKE_VERSION=4.5.1
+NINJA_VERSION=1.13.2
+ZEPHYR_SDK_VERSION=0.17.4
+
+# Flashing the nRF91 (needs SEGGER's J-Link software on the host).
+NRFUTIL_VERSION=8.2.0
+NRFUTIL_DEVICE_VERSION=2.18.1
+
+# The gateway host (classic ESP32), and the generator of its protobuf
+# code (its runtime is the livekit/nanopb component, 0.4.9) with the
+# protobuf compiler it runs (the version the nRF Connect SDK pins).
+IDF_VERSION=v6.0
+NANOPB_VERSION=0.4.9.1
+GRPCIO_TOOLS_VERSION=1.76.0
+
+# The cloud, and the simulator's test of its WebAssembly build.
+NODE_VERSION=26.13.1
+PNPM_VERSION=10.33.2
+
+# The simulator in a web page.
+EMSDK_VERSION=7.0.4

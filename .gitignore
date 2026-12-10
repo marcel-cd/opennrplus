@@ -13,6 +13,9 @@ compile_commands.json
 
 # Per-developer overrides
 .makelocal
+
+# Link to the setup folder (make setup, setup/setup.sh)
+/.sdk
 *.local.conf
 
 # ESP-IDF (gateway host): generated config and downloaded components
