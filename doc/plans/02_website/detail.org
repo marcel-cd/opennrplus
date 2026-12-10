@@ -214,6 +214,13 @@ the node API is not built, though node and gateway use =<onrp/node.h>=.
 
 - Done when :: both say what works today and what does not; the names and
   fields in =node.org= match the headers.
+- Result :: 2026-12-10: =README.org= with what works and what not yet, the
+  layout as it is (=firmware/join/=, the gateway's radio, =proto/=, the
+  cloud). =node.org= built: fields that were not there gone
+  (=from_eui64=, a child's =eui64=, an FT's =routes=), the settings through
+  =onrp_node_settings_set()= and =<onrp/mac/config.h>=, the airtime
+  selector, the hooks not built in a section of their own ("Coming"), the
+  errors and Kconfig options of the headers.
 
 *** 2.2 What you need
 The boards (nRF9151 DK, Thingy:91 X, the gateway's Olimex ESP32-POE2); the
@@ -222,6 +229,14 @@ flash it; =make setup= on Linux, macOS and WSL2; J-Link; the radio rules (EU:
 EN 301 406-2).
 
 - Done when :: a fresh Linux machine has everything from this page alone.
+- Result :: 2026-12-10: =doc/developer/what-you-need.org= — the boards, the
+  tools (=make setup=, what to install, Ubuntu's commands), the modem
+  firmware and how to flash it, the radio rules. On a fresh Ubuntu 24.04
+  (a container) with git, make, curl and gcc: =make setup= in
+  =apps/sensor/= (3.6 GB, a minute), the build for the DK and =make sim=
+  as the page says; the page's packages resolve.
+- Open :: flashing from a fresh machine (J-Link, the serial ports' group):
+  with 2.3, on the bench.
 
 *** 2.3 The first network on the bench
 The gateway from a release (1.6), the cloud on the developer's PC, one node:

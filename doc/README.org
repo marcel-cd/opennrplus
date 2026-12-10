@@ -48,11 +48,15 @@ doc/
   Orchestra / RPL-lite mapped onto ETSI Release 2, physical numbers, open
   items
 
+- [[file:developer/what-you-need.org][developer/what-you-need.org]] :: For app
+  developers: the boards, Nordic's modem firmware and how to flash it, the
+  tools (=make setup=, what is left to install), the radio rules
+
 - [[file:developer/node.org][developer/node.org]] :: For app developers (shown
   as HTML in the cloud): the node — one object for the network on a device;
   a sensor, a gateway's radio, a node that may route; joining, storage,
-  settings, threads, what the app decides, the reference. Design for
-  review, not built
+  settings, hooks (and those to come), threads, what the app decides, the
+  reference; built
 
 - [[file:security.org][security.org]] :: Living map of the EU cybersecurity
   requirements (CRA Annex I, RED / EN 18031) to the OpenNR+ design, with

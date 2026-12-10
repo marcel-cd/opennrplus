@@ -10,13 +10,31 @@ written for Zephyr on the Nordic nRF91x1 family.
   RPL-lite-style routing, implemented inside what the spec leaves to the
   implementation (the router's resource allocation policy, route cost,
   Selective Source Routing). Own implementation — no Contiki-NG code.
-- *No IP over the mesh:* applications exchange framed messages (nanopb
-  envelopes) through a small, Bluetooth-host-style API.
+- *No IP over the mesh:* an app sends messages in its own format through one
+  small API (=<onrp/node.h>=); they reach its backend as they are.
 - *Radio:* Nordic's PHY-only DECT NR+ modem firmware; the modem does the
   microsecond timing, the stack schedules operations ahead in modem time.
 
-Status: *bring-up.* The PHY layer and a ping-pong test app exist; the MAC does
-not yet.
+Status: *runs on the bench.* What works today:
+
+- The mesh: MAC and DLC to Release 2, encrypted; routers and multi-hop,
+  healing, channel changes without a break; messages of up to 1500 octets,
+  confirmed end to end if asked (QoS 1).
+- Joining: a new device joins securely (EDHOC, CoJP) through the gateway's
+  join server; the operator approves it, or the network takes known ones.
+- The gateway (an Olimex ESP32-POE2 and an nRF9151 DK) and the cloud: one
+  operator's gateways, nodes, settings and diagnostics in a web UI.
+- Your own app on a node, in the simulator too; its messages to your
+  backend and back.
+- A node's software update over the mesh, hop by hop.
+
+Not yet: a gateway without a cloud, update campaigns in the cloud and the
+gateway's own update, a low-power node measured in a running network, a long
+run end to end.
+
+For app developers: =doc/developer/what-you-need.org= (boards, modem
+firmware, tools), =apps/README.org= (your app), =doc/developer/node.org= (the
+node's API).
 
 ** Layout
 One repository for everything: the node firmware, the gateway, the shared mesh
@@ -27,7 +45,10 @@ them is one commit.
   DLC/routing → API), shared by node and gateway radio
 
 - =firmware/tybus/= :: Zephyr module: event bus + table-driven state machines
-  used by the apps
+  used by the project's node
+
+- =firmware/join/= :: The join protocol for both sides (EDHOC, OSCORE, CoJP):
+  the node and the gateway's join server
 
 - =firmware/conf/= :: The settings files: one per network, every firmware is
   built with it (=CONF=<name>=; =doc/stack/settings.org=)
@@ -39,14 +60,16 @@ them is one commit.
 - =firmware/node/= :: The project's node firmware (Zephyr, nRF9151): the
   demo sensor app and the bench tools
 
-- =firmware/gateway/= :: Gateway firmware: =host/= (ESP-IDF, ESP32) + =radio/=
-  (Zephyr, nRF9151 DK: PHY + host link; MAC / mesh root to come)
+- =firmware/gateway/= :: Gateway firmware: =host/= (ESP-IDF, ESP32: the
+  join server, the cloud's MQTT) + =radio/= (Zephyr, nRF9151 DK: the mesh's
+  sink, the link to the host)
 
-- =cloud/= :: Cloud (Node.js / TypeScript): adding gateways, CoJP join
-  server, MQTT ingress, operator UI; single operator, one network
+- =cloud/= :: Cloud (Node.js / TypeScript): adding gateways, the nodes and
+  their approval, the network's settings, MQTT, the operator UI; an app's
+  messages to its backend; single operator, one network
 
-- =proto/= :: Protobuf schema (nanopb) shared by node, gateway and backend —
-  not started
+- =proto/= :: Protobuf schema (nanopb) shared by node, gateway and cloud:
+  OpenNR+'s own messages, the gateway's MQTT envelopes
 
 - =simulator/= :: The simulator as a program: a simulated network on the
   command line and in a web page (WebAssembly); a node app's own code on
@@ -62,32 +85,23 @@ them is one commit.
 - =doc/= :: All documentation — architecture, node tools and measurements;
   index in =doc/README.org=
 
-- Path :: What
-
 No submodules. Each part builds from its own directory with =make …= (the
 cloud's Makefile runs pnpm); its README / AGENTS.md has the details.
 
-** Hardware
-- nRF9151 DK and Thingy:91 X (both nRF9151). The original Thingy:91 (nRF9160)
-  cannot run DECT NR+.
+** Hardware and tools
+- nRF9151 DK and Thingy:91 X (both nRF9151); the gateway: an nRF9151 DK and
+  an Olimex ESP32-POE2. The original Thingy:91 (nRF9160) cannot run DECT
+  NR+.
 - The DECT NR+ *PHY* modem firmware (=mfw-nr+-phy_nrf91x1_*=) from Nordic
   Semiconductor. It is not public — ask Nordic sales — and its licence
   forbids open distribution, so it is not in this repository (=.gitignore=
   keeps it out).
+- =make setup= puts every tool the builds use into the setup folder,
+  =~/.opennrplus/= (another with =ONRP_SDK_DIR=); the versions are in
+  =setup/versions= and =setup/west.yml=. A part's own =make setup= sets up
+  only what that part needs.
 
-** Toolchain
-=make setup= puts every tool the builds use into the setup folder,
-=~/.opennrplus/= (another with =ONRP_SDK_DIR=): the nRF Connect SDK, the
-Zephyr SDK, ESP-IDF, nrfutil, Node.js, Emscripten, and a Python of its
-own for them; the host's Python is never used. The versions are in
-=setup/versions= and =setup/west.yml=. A part's own =make setup= (in
-=firmware/node/=, =cloud/=, ...) sets up only what that part needs.
-
-Left on the host: git, make, curl, xz, a C compiler (with 32-bit
-libraries for the tests on =native_sim=), libusb 1.0 (ESP-IDF's tools),
-SEGGER's J-Link software for flashing, Docker for the cloud's database and
-broker. Linux is tested; macOS runs
-the same Makefiles; on Windows, WSL2.
+What to install yourself, and how: =doc/developer/what-you-need.org=.
 
 ** Licence
 Apache-2.0 (=LICENSE=, =NOTICE=). Source files carry

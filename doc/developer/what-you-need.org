@@ -1,0 +1,107 @@
+#+OPTIONS: ^:{}
+* What you need
+A network of your own on the bench takes a gateway, a node or two, Nordic's
+modem firmware for the radio, and the tools. Without boards, the simulator
+runs your app on simulated nodes (=make sim= in your app's folder); then you
+need only the tools.
+
+** The boards
+- A node :: an nRF9151 DK, or a Thingy:91 X. Both have the nRF9151. The
+  original Thingy:91 (nRF9160) cannot run DECT NR+.
+
+- The gateway :: two boards wired together: an nRF9151 DK, its radio, and an
+  Olimex ESP32-POE2, its host, on your LAN by Ethernet (powered over Ethernet
+  or by USB). One 10-pin cable between them, and the DK's I/O voltage set to
+  3.3 V once with Nordic's Board Configurator (nRF Connect for Desktop):
+  =hardware/gateway/README.org=.
+
+- To flash a Thingy:91 X :: an external J-Link probe on its debug connector
+  (10-pin SWD cable). The DK has its probe on board.
+
+- Cables :: a USB cable for each board: the DK's probe and console, the
+  Olimex's serial port, the Thingy's console.
+
+A first network: one gateway and one node.
+
+** The tools
+=make setup= puts every tool the builds use into one folder, =~/.opennrplus=
+(another one: =ONRP_SDK_DIR=<folder>=): the nRF Connect SDK, the Zephyr SDK,
+nrfutil, ESP-IDF, Node.js, Emscripten and a Python of their own. Nothing goes
+anywhere else, and your system's Python is never used. The versions are the
+repository's (=setup/versions=), so every build uses the same.
+
+Each part's =make setup= sets up only what that part needs. In an app's
+folder that is the nRF Connect SDK, the Zephyr SDK and nrfutil: 3.6 GB, a
+minute or two on a fast connection. =make setup= at the repository's root
+sets up everything: about 9 GB.
+
+On your machine, left to install yourself:
+
+- git, make, curl, a C compiler :: the builds; the C compiler for the
+  simulator
+- picocom :: a board's console, =make monitor=
+- SEGGER's J-Link software :: flashing the nRF9151 (download it from
+  segger.com)
+- libusb 1.0 :: flashing the gateway's host
+- Docker :: the cloud's database and broker
+- Serial ports for your user :: the group that may open them (=dialout= on
+  Ubuntu and Debian, =uucp= on Arch), then log in again
+
+On Ubuntu 24.04:
+
+#+begin_src sh
+sudo apt install git make curl gcc picocom libusb-1.0-0 docker.io docker-compose-v2
+sudo usermod -aG dialout,docker $USER        # then log in again
+sudo apt install ./JLink_Linux_V*_x86_64.deb # the J-Link package from segger.com
+#+end_src
+
+Then the tools and a first build, without a board — on a fresh Ubuntu
+24.04, with only git, make, curl and gcc, this setup, build and simulator
+run works as it stands:
+
+#+begin_src sh
+git clone https://github.com/marcel-cd/opennrplus.git
+cd opennrplus/apps/sensor
+make setup                    # the tools of an app, into ~/.opennrplus
+make build BOARD=dk CONF=dev  # the app for the DK: build-dk/
+make sim CONF=dev             # the app on simulated nodes: its log, its readings
+#+end_src
+
+The stack's own tests on Zephyr's =native_sim= also need the C compiler's
+32-bit libraries (=gcc-multilib=); building an app does not.
+
+- macOS :: the same Makefiles; git, make and a C compiler from Xcode's
+  command line tools, picocom from Homebrew, J-Link and Docker Desktop for
+  macOS.
+- Windows :: in WSL2 (Ubuntu), as on Linux; the USB boards reach WSL2 with
+  usbipd-win.
+
+Tested on Linux; macOS and WSL2 are not tried yet.
+
+** The modem firmware
+The nRF9151 runs DECT NR+ only with Nordic's DECT NR+ PHY modem firmware,
+=mfw-nr+-phy_nrf91x1_<version>.zip= (OpenNR+ runs on 2.0.0). It is not public:
+ask Nordic Semiconductor's sales for it. Its licence forbids passing it on, so
+it is in no repository: keep it in the repository's root (=.gitignore= keeps
+it out of git) or in =~/Downloads=, where the Makefiles look for it.
+
+Every board needs it once, the gateway's radio too, flashed after =make setup=. It stays through every
+flash of your app and through =make recover=.
+
+#+begin_src sh
+cd apps/sensor
+make probes                                     # the J-Link probes: serial, board
+make modem-flash BOARD=dk JLINK_SERIAL=<serial>
+make -C ../../firmware/gateway radio-modem-flash RADIO_JLINK_SERIAL=<serial>
+#+end_src
+
+A file elsewhere: =MFW_ZIP=<path>=.
+
+** The radio rules
+DECT NR+ uses spectrum that has rules. In the EU it is the DECT band, 1880 to
+1900 MHz (band 1, carriers 1657 to 1677), under ETSI EN 301 406-2; the stack
+listens before it sends. Your network's settings file names the carrier
+(=radio.channel=; 0: the gateway picks the quietest of band 1) and the
+transmit power (=radio.tx_power_dbm=, 10 dBm in =firmware/conf/dev.conf=).
+Elsewhere, check your country's rules for the carrier, the transmit power and
+the channel access before a board goes on air.

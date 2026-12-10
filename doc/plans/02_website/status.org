@@ -15,8 +15,8 @@ what is open: [[file:detail.org][detail.org]].
 - [X] 1.8 An app's own messages reach its backend
 
 ** 2 Content: the developer pages in =doc/developer/=
-- [ ] 2.1 The status up to date: README, the node page
-- [ ] 2.2 What you need: boards, modem firmware, =make setup=
+- [X] 2.1 The status up to date: README, the node page
+- [X] 2.2 What you need: boards, modem firmware, =make setup=
 - [ ] 2.3 The first network on the bench
 - [ ] 2.4 The first app
 - [ ] 2.5 Without hardware: the simulator
