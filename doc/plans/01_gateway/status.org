@@ -80,10 +80,10 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
   - [X] 6.3g Adding nodes that works when it is opened
 
 ** 7 Software update
-- [ ] 7.1 Node OTA over the mesh (O1, R2, M1) [2/4]
+- [-] 7.1 Node OTA over the mesh (O1, R2, M1) [2/4]
   - [X] 7.1a A node that can be updated: MCUboot, model and version
   - [X] 7.1b The broadcast window and blocks down the tree
-  - [ ] 7.1c The update between gateway and node
+  - [-] 7.1c The update between gateway and node
   - [ ] 7.1d Campaigns in the cloud
 - [ ] 7.2 Gateway update: host and radio from the cloud
 - [ ] 7.3 Decide how a modem firmware update reaches the devices
