@@ -95,8 +95,9 @@ server is on the gateway host.
 
 Every link confirms each radio block and sends it again when it was lost; a
 lost block costs a repeat, not the message. That is QoS 0. With QoS 1 the
-far end confirms the whole message, and the sender repeats it until then —
-for minutes, across a router that went away. A message holds up to 1500
+far end of the mesh confirms the whole message — the gateway, for a message
+up — and the sender repeats it until then, for minutes, across a router that
+went away. A message holds up to 1500
 octets; the stack cuts it into blocks and puts it together again.
 
 Every link is encrypted and authenticated with the network's keys (AES-128).

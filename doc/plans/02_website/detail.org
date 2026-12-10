@@ -90,7 +90,18 @@ folder has =make help=; commands run without questions and print little.
   it. The root's rules in two parts: for every change (commits, flashing,
   the modem firmware) and for OpenNR+ itself; an app's =AGENTS.md= has its
   owner's copyright line and keeps the agent in the app's folder.
-- Open :: the test with an agent in a fresh fork.
+- The test :: 2026-12-10: an agent in a fresh clone, asked for a doorbell (a
+  button whose message must arrive, an LED the backend switches on): its
+  app in =apps/doorbell/= only, its owner's copyright line, both boards built,
+  two scenarios in the simulator. What it found missing is fixed:
+  - the pages said “the far end confirms” without saying that this is the
+    gateway, and not what is lost behind it; the example of a message that
+    must arrive lost it when the node refused it; no button, no word on
+    locks between hooks and the app's own work
+  - the join's link was shown to the app as its link: the example lit its LED
+    and sent there. A message that waited when a join started went out over
+    that plain link. Now the app sees no join link, and nothing of it goes
+    there (=doc/stack/node.org=).
 
 *** 1.4 A developer's app in =apps/<name>/=
 =make new-app NAME=<name>= copies the demo app into =apps/<name>/=: source,
@@ -154,7 +165,15 @@ The modem firmware is not in them (Nordic's licence).
 
 - Done when :: a gateway is flashed from a release on a machine without
   ESP-IDF.
-- Open :: the release build by hand or by GitHub Actions.
+- Decided :: by hand, no GitHub Actions: =make release= builds the archive
+  from the last commit in a clone of its own (dev.conf, the host in dev
+  mode: a release-mode host burns eFuses and needs its maker's key);
+  =RELEASE= in =firmware/gateway/Makefile= names the version that goes with
+  the tree. =make flash= takes it from GitHub; its tools by =make
+  setup-flash= (esptool, nrfutil).
+- Result :: 2026-12-10: the archive of 0.1.0: both images, their version
+  0.1.0, the licences of everything linked in, 1.1 MB, built in 35 s.
+- Open :: flashing a gateway with it; the first release on GitHub.
 
 *** 1.7 An app out of tree
 An app in a repository of its own: it takes OpenNR+ at a version, and with
@@ -245,8 +264,12 @@ cloud.
 
 - Done when :: someone following only this page sees a node's report in the
   cloud.
-- Open :: once a gateway runs a network without a cloud (01, 2.6), the page
-  starts there: one step and one install less.
+- Result :: 2026-12-10: =doc/developer/first-network.org=: the cloud, the
+  gateway from a release, the example app on a node, its messages at the
+  broker, what to check when something does not come.
+- Open :: following it from the start, once the release is on GitHub (1.6).
+  Once a gateway runs a network without a cloud (01, 2.6), the page starts
+  there: one step and one install less.
 
 *** 2.4 The first app
 =make new-app=, the sensor in 30 lines (=node.org=), in the simulator first,

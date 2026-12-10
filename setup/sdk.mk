@@ -43,9 +43,10 @@ export IDF_PATH IDF_TOOLS_PATH
 # the Python of another ESP-IDF setup.
 idf-stale = $(if $(filter-out $(IDF_TOOLS_PATH)/%,$(shell sed -n 's/^PYTHON:UNINITIALIZED=//p' $(1) 2>/dev/null)),stale)
 
-# Node.js and pnpm; Emscripten; nrfutil with its commands.
+# Node.js and pnpm; Emscripten; esptool; nrfutil with its commands.
 NODE_DIR  ?= $(ONRP_SDK_DIR)/node/v$(NODE_VERSION)
 EMSDK_DIR ?= $(ONRP_SDK_DIR)/emsdk/$(EMSDK_VERSION)
+ESPTOOL   ?= $(ONRP_SDK_DIR)/venv/esptool-$(ESPTOOL_VERSION)/bin/esptool
 export NRFUTIL_HOME ?= $(ONRP_SDK_DIR)/nrfutil
 
 export PATH := $(ONRP_VENV)/bin:$(ONRP_SDK_DIR)/bin:$(NODE_DIR)/bin:$(PATH)

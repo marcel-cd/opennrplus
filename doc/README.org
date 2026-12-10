@@ -17,6 +17,7 @@ doc/
 │   └── layout.org
 ├── developer/              for app developers: how to build on the stack
 │   ├── what-you-need.org   boards, modem firmware, tools
+│   ├── first-network.org   a gateway, the cloud, a node: from nothing
 │   ├── first-app.org       your app: make it, simulate it, flash it
 │   ├── node.org            the node's API
 │   ├── simulator.org       without hardware

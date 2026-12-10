@@ -283,6 +283,10 @@ int onrp_net_send_latest(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst,
 /* The message sent as handle still waits in a send buffer (not delivered,
  * not given up yet). */
 bool onrp_net_pending(const struct onrp_net *n, int handle);
+/* A join starts: the messages that wait here were for the network the node
+ * had; its link is plain and carries the join only (rule J1). They are
+ * given up — a QoS 1 one reported by onrp_net_arq_poll(), not delivered. */
+void onrp_net_give_up(struct onrp_net *n);
 /* The MAC was stopped (onrp_mac_stop()): it reports nothing more of what
  * it had queued. Those SDUs are taken back as when flushed and go again
  * once it runs, within their lifetime — the node calls this at every

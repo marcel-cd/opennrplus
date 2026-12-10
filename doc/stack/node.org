@@ -223,6 +223,12 @@ app that joins would copy them.
   join, else a member's message from the join server), and it hears the
   link (the association that starts the pledge's protocol). Without
   joining, an app that serves CoJP itself gets them.
+- What the app sees of it :: nothing of the join's link (J1: plain, the join
+  only): its =link= and =parent= hooks do not tell of it, =linked= stays
+  false, =onrp_node_send()= on its endpoints is =-EAGAIN=. What waited in the
+  data service when the join starts is given up (=onrp_net_give_up()=; a
+  QoS 1 message by =sent=, not delivered): it was for the network before, and
+  would go out plain (=tests/sim/src/test_node_join.c=).
 - A member's network :: =network_id= 0 for a member: the radio comes up on
   =ONRP_NODE_NETWORK_NONE= (both parts non-zero, as the radio needs) until it
   joins; a member that joined takes its Network ID and Long RD ID from

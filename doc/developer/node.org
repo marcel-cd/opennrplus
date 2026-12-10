@@ -292,27 +292,43 @@ What you can get into:
 - Everything :: =event= — every event of the node's MAC, for your logs or
   metrics.
 
-Two examples. A message that must arrive: QoS 1, and sent again when the far
-end has not confirmed it in time:
+Two examples. A message that must arrive: QoS 1, and sent again when the
+gateway has not confirmed it in time, or when the node could not take it:
 
 #+begin_src c
-static int alarm_handle;
+static bool pending;        /* an alarm the gateway has not confirmed */
+static int alarm_handle;    /* its message; < 0: refused just now */
 
 static void send_alarm(void)
 {
 	static const uint8_t alarm = 1;
 
+	pending = true;
 	alarm_handle = onrp_node_send(&node, ONRP_NODE_BACKEND, EP_SENSOR, ONRP_NODE_QOS_1,
 				      &alarm, 1);
 }
 
 static void sent(void *user, int handle, bool delivered)
 {
-	if (handle == alarm_handle && !delivered) {
-		send_alarm();
+	if (handle == alarm_handle && delivered) {
+		pending = false;
+	} else if (pending && (handle == alarm_handle || alarm_handle < 0)) {
+		send_alarm();       /* given up, or a buffer is free now */
+	}
+}
+
+static void link(void *user, enum onrp_node_link state)
+{
+	if (state == ONRP_NODE_LINK_UP && pending && alarm_handle < 0) {
+		send_alarm();       /* refused while the node joined */
 	}
 }
 #+end_src
+
+Confirmed means: the gateway has it. From there to your backend it can still
+be lost, see [[file:cloud.org][The cloud]], "What is dropped". What must not
+be lost there either, your backend answers with a message of its own, and the
+node sends again until that answer came.
 
 A node that routes only while its supply is good:
 
@@ -355,6 +371,10 @@ said here:
   decide about that call: =before_start=, =before_stop=, =before_send=,
   =before_join=. Don't call the same function again from them.
 - Every =onrp_node_*()= function may be called from any thread.
+- Your own work (a work item, a thread) runs beside the hooks. What both
+  change needs a lock: a =k_mutex=, or hand it to one of the two. An
+  interrupt handler calls no =onrp_node_*()= function: it submits a work
+  item.
 - The radio's timing work runs in the stack's threads; nothing your app does
   can make it late. The radio never waits for a hook: when your parent asks
   the node to route, =before_route= runs in the node's thread and the node
@@ -531,6 +551,11 @@ struct onrp_node_hooks {
 };
 #+end_src
 
+The =link= and =parent= hooks tell of the link your messages take. The one a
+join runs over carries the join only; you hear of that join by =joined=.
+Messages still waiting when a join starts are given up (=sent=, not
+delivered).
+
 The hooks still to come: [[*Coming][Coming]].
 
 What the hooks get:
@@ -565,7 +590,9 @@ What the hooks get:
   =ONRP_NODE_QOS_1=, the far end confirms it and the node repeats it until
   then (for 5 minutes), a repeat is not delivered twice. QoS 1 needs an
   endpoint declared with its second number (={ep, ep_q1}=); at most four such
-  messages wait at a time. The =sent= hook then means: the far end has it.
+  messages wait at a time. The =sent= hook then says whether the far end has
+  it: for a message to the backend that is the gateway's radio, not your
+  backend.
   A message holds up to 1500 octets. About 170 go in one radio block; a
   longer one is cut into blocks and put together at the far end, one block
   per slot of the node — 1500 octets take about 10 s with a slot every
@@ -685,8 +712,8 @@ What the hooks get:
   the number the next change goes on from after a restart;
   =onrp_node_cdd_get(n, ep, buf, cap, &seq)= on any node: the item it holds
 
-Errors are negative =errno= values: =-EAGAIN= not now (no link yet; a QoS 1
-message waits for one instead), =-EMSGSIZE= too long, =-ENOBUFS= its buffers
+Errors are negative =errno= values: =-EAGAIN= not now (no link yet: a QoS 1
+message waits for one instead; or the node joins: neither goes), =-EMSGSIZE= too long, =-ENOBUFS= its buffers
 are full, =-EPERM= a =before_send= refused, =-ENOTSUP= QoS 1 on an endpoint
 without its second number, =-EBUSY= only while stopped, =-EINVAL= a wrong
 argument.

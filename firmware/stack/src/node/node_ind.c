@@ -127,7 +127,7 @@ static void pt_assoc(struct onrp_node *n, const struct onrp_mac_assoc_ind *a)
 {
 	struct onrp_mac *pt = n->pt;
 	struct onrp_mac_status st;
-	struct onrp_node_evt e = {.type = ONRP_NODE_EVT_PARENT};
+	struct onrp_node_evt e = {.type = ONRP_NODE_EVT_PARENT, .join = n->pledge};
 
 	if (a->event != ONRP_MAC_ASSOC_ACCEPTED) {
 		if (n->linked) {

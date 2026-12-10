@@ -35,11 +35,13 @@ zephyr_nanopb_sources(app ${ONRP_PROTO_DIR}/diagnostics_001.proto)
 # What the radio was built with, for the cloud (plan 4.10b, gw_settings.c).
 zephyr_nanopb_sources(app ${ONRP_PROTO_DIR}/settings_001.proto)
 
-# The firmware's version for the diagnostics: git describe at configure time.
-execute_process(COMMAND git describe --always --dirty --abbrev=7
+# The firmware's version for the diagnostics: git describe at configure
+# time, from the newest gateway/<semver> tag (as the host's, ../host).
+execute_process(COMMAND git describe --tags --always --dirty --abbrev=7 --match gateway/*
                 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
                 OUTPUT_VARIABLE ONRP_RADIO_FW_VERSION
                 OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+string(REGEX REPLACE "^gateway/" "" ONRP_RADIO_FW_VERSION "${ONRP_RADIO_FW_VERSION}")
 zephyr_compile_definitions(ONRP_RADIO_FW_VERSION="${ONRP_RADIO_FW_VERSION}")
 
 target_include_directories(app PRIVATE

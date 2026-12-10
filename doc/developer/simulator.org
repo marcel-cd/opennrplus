@@ -168,7 +168,9 @@ How your app runs there:
 - Joined already :: =onrp_node_join()= starts the node, the =joined= hook
   says 0. Hooks run as on the board: queued, after what the radio does.
 - Your messages are yours :: counted (=sent=, =got=, =lost=) and shown
-  (=hex=), but their time on the way is not known (latencies stay 0).
+  (=hex=), but their time on the way is not known (latencies stay 0). Each
+  =onrp_node_send()= counts: a QoS 1 message the node gave up and your app
+  sent again is one =lost= and one more =sent=.
 - Its link :: =power_constrained= gets it a sleeping link, else it always
   listens; =may_route= lets it route.
 

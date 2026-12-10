@@ -21,7 +21,8 @@ need only the tools.
 - Cables :: a USB cable for each board: the DK's probe and console, the
   Olimex's serial port, the Thingy's console.
 
-A first network: one gateway and one node.
+A first network: one gateway and one node, [[file:first-network.org][step by
+step]].
 
 ** The tools
 =make setup= puts every tool the builds use into one folder, =~/.opennrplus=
@@ -32,8 +33,9 @@ repository's (=setup/versions=), so every build uses the same.
 
 Each part's =make setup= sets up only what that part needs. In an app's
 folder that is the nRF Connect SDK, the Zephyr SDK and nrfutil: 3.6 GB, a
-minute or two on a fast connection. =make setup= at the repository's root
-sets up everything: about 9 GB.
+minute or two on a fast connection. To flash a gateway with a release,
+=make setup-flash= in =firmware/gateway/= gets its two tools only: 250 MB. =make
+setup= at the repository's root sets up everything: about 9 GB.
 
 On your machine, left to install yourself:
 

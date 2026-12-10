@@ -239,11 +239,20 @@ From another computer, connect to your PC's address, the one of =make
 broker-address=.
 
 *** What is dropped
+The mesh confirms a QoS 1 message between the node and the gateway. Beyond,
+these are dropped, and neither your app nor your backend is told:
+
+- A message that reaches the gateway while it has no connection to the
+  broker.
+- A message that reaches the broker while the cloud does not run.
 - A message from a node that has not joined.
 - A message for a node with no gateway yet, or one longer than 1500 octets:
   the cloud's log says so.
 - A QoS 1 message for an app that declared its endpoint without the QoS 1
   partner (=ONRP_CVG_EP_APP_Q1=): the app never gets it.
+
+What must not be lost: number your messages, and have the other side answer.
+Your backend confirms the number it got; the node sends again until then.
 
 ** The REST API
 For your tools, =/api/admin/…= with the token =PLATFORM_ADMIN_TOKEN= from

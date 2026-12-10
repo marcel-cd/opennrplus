@@ -33,8 +33,9 @@ gateway's own update, a low-power node measured in a running network, a long
 run end to end.
 
 For app developers: =doc/developer/=, starting with =what-you-need.org=
-(boards, modem firmware, tools) and =first-app.org= (your app); the node's API
-is =node.org=.
+(boards, modem firmware, tools), =first-network.org= (a gateway, the cloud, a
+node) and =first-app.org= (your app, in the simulator too); the node's API is
+=node.org=.
 
 ** Layout
 One repository for everything: the node firmware, the gateway, the shared mesh

@@ -37,6 +37,7 @@ enum onrp_node_evt_type {
 
 struct onrp_node_evt {
 	uint8_t type;
+	bool join; /* LINK, PARENT: a join's link, none of the app's (J1) */
 	union {
 		enum onrp_node_link link;
 		struct onrp_node_ft parent;

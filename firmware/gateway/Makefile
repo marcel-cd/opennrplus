@@ -5,6 +5,7 @@
 #
 # Host: Olimex ESP32-POE2 (ESP32-WROVER-E). Radio: nRF9151 DK.
 #
+#   make flash                       flash both with a release's images (no build)
 #   make host-build                  build (first run configures)
 #   make host-flash                  flash over the board's CH340
 #   make host-monitor                serial log (idf.py monitor)
@@ -67,17 +68,26 @@ endef
 
 HOST_BUILD := host/build
 
+# The gateway release that goes with this tree: what `make flash` fetches
+# and `make release` builds (tag gateway/<RELEASE>). Another one:
+# RELEASE=<version>; images on this machine: IMAGES=<folder>.
+RELEASE      ?= 0.1.0
+RELEASE_URL  ?= https://github.com/marcel-cd/opennrplus/releases/download
+
 IDF_RUN = set -e; $(ONRP_SETUP) check idf; source $(IDF_PATH)/export.sh >/dev/null; export SDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS_LIST)"
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup host-config host-build host-size host-test host-flash host-monitor host-shell \
+.PHONY: help setup setup-flash flash release host-config host-build host-size host-test host-flash host-monitor host-shell \
         host-menuconfig host-clean host-fullclean host-distclean \
         radio-config radio-build radio-flash radio-reset radio-recover radio-modem-flash \
         radio-monitor radio-clean probes
 
 help:
 	@echo "make setup                               the tools, once (setup folder: $(ONRP_SDK_DIR))"
+	@echo "make setup-flash                         the tools to flash a release only (no SDK, no ESP-IDF)"
+	@echo "make flash           [RELEASE=$(RELEASE)]      flash radio and host with a release's images, from GitHub"
+	@echo "make release                             build the images of release $(RELEASE) from the last commit"
 	@echo "make host-build      [MODE=dev|release]  build the host (first run configures)"
 	@echo "make host-size                           image and memory usage"
 	@echo "make host-test                           the host's plain logic on the PC (cc; no ESP-IDF)"
@@ -98,6 +108,9 @@ help:
 
 setup:
 	$(ONRP_SETUP) ncs zephyr-sdk nrfutil idf
+
+setup-flash:
+	$(ONRP_SETUP) nrfutil esptool
 
 host-config:
 	$(need-conf)
@@ -147,6 +160,21 @@ host-fullclean:
 # defaults. Needed when switching MODE.
 host-distclean: host-fullclean
 	rm -f host/sdkconfig host/sdkconfig.old
+
+# ---------------------------------------------------------------------------
+# A release: host and radio from one commit, with the default settings file
+# ---------------------------------------------------------------------------
+flash:
+	@$(ONRP_SETUP) check nrfutil esptool || { echo "(to flash only: make setup-flash)"; exit 1; }
+	$(need-port)
+	$(need-probe)
+	@RELEASE="$(RELEASE)" RELEASE_URL="$(RELEASE_URL)" IMAGES="$(IMAGES)" ESPTOOL="$(ESPTOOL)" \
+		release/flash.sh "$(HOST_PORT)" "$(RADIO_JLINK_SERIAL)"
+
+# What it makes and how it gets to GitHub: release/build.sh.
+release:
+	$(call onrp-need,ncs zephyr-sdk idf)
+	@release/build.sh "$(RELEASE)"
 
 # ---------------------------------------------------------------------------
 # Radio (nRF9151 DK, Zephyr / NCS) — same toolchain setup as firmware/node

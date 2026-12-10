@@ -9,8 +9,8 @@
 #   setup.sh [part...]        set up these parts (all without one)
 #   setup.sh check part...    stop with a hint if one is missing or old
 #
-# Parts: python ncs zephyr-sdk nrfutil idf node emsdk. Every Makefile has
-# a `make setup` that names the parts it needs.
+# Parts: python ncs zephyr-sdk nrfutil esptool idf node emsdk. Every
+# Makefile has a `make setup` that names the parts it needs.
 
 set -euo pipefail
 
@@ -30,7 +30,7 @@ export UV_PYTHON_INSTALL_BIN=0
 export UV_NO_CONFIG=1
 export PATH=$ONRP_SDK_DIR/bin:$PATH
 
-ALL="python ncs zephyr-sdk nrfutil idf node emsdk"
+ALL="python ncs zephyr-sdk nrfutil esptool idf node emsdk"
 
 fn_of() {
 	local fn=${1//-/_}

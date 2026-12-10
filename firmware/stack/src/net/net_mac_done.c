@@ -113,6 +113,21 @@ void onrp_net_on_mac_assoc(struct onrp_net *n, struct onrp_mac *mac)
 	}
 }
 
+void onrp_net_give_up(struct onrp_net *n)
+{
+	for (unsigned int i = 0; n != NULL && i < ONRP_NET_TX_BUFS; i++) {
+		struct onrp_net_txq *q = &n->tx[i];
+
+		if (q->used && q->arq != NET_ARQ_NO && !q->ctl) {
+			q->mac_handle = 0;
+			q->arq = NET_ARQ_LOST; /* onrp_net_arq_poll() reports it */
+		} else if (q->used) {
+			q->used = false;
+			n->stats.lost++;
+		}
+	}
+}
+
 void onrp_net_on_mac_stop(struct onrp_net *n, const struct onrp_mac *mac)
 {
 	if (n == NULL || mac == NULL) {

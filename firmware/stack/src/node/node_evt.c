@@ -63,7 +63,11 @@ void onrp_node_svc_set(struct onrp_node *n, const struct onrp_node_svc *svc)
 
 void node_link(struct onrp_node *n, enum onrp_node_link state)
 {
-	const struct onrp_node_evt e = {.type = ONRP_NODE_EVT_LINK, .link = state};
+	const struct onrp_node_evt e = {
+		.type = ONRP_NODE_EVT_LINK,
+		.join = n->pledge && (state == ONRP_NODE_LINK_UP || state == ONRP_NODE_LINK_LOST),
+		.link = state,
+	};
 
 	node_post(n, &e);
 }
@@ -142,7 +146,10 @@ void onrp_node_evt_run(struct onrp_node *n, const struct onrp_node_evt *e)
 	if (svc != NULL && e->type == ONRP_NODE_EVT_LINK && svc->link != NULL) {
 		svc->link(svc->ctx, e->link);
 	}
-	if (h == NULL) {
+	/* J1: the link of the node's own join carries the join only; the app
+	 * hears of its link once it has one. (A join client of the app's own,
+	 * onrp_node_start_pledge(), hears this one too.) */
+	if (h == NULL || (svc != NULL && e->join)) {
 		return;
 	}
 	switch (e->type) {

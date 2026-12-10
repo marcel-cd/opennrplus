@@ -20,6 +20,14 @@ make radio-build CONF=dev   # first run configures (nrf9151dk/nrf9151/ns)
 make help
 ```
 
+`make flash` flashes both with a release's images from GitHub, without a
+build (`make setup-flash`: esptool and nrfutil only). `RELEASE` in the
+Makefile is the version that goes with the tree: `make release` builds its
+archive from the last commit (`release/build.sh`, always dev.conf and
+MODE=dev), `make flash IMAGES=<folder>` tries it on the bench, and the
+command it prints puts it on GitHub (tag `gateway/<version>`) — by hand,
+the user's. Raise `RELEASE` in the commit a new release is built from.
+
 `CONF` names the settings file, `firmware/conf/<name>.conf` (plan 4.10,
 doc/stack/settings.org; or `CONF := dev` in `.makelocal`): no build
 without one. The host takes a changed file only with `make host-config`

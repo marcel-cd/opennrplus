@@ -21,6 +21,10 @@ ZEPHYR_SDK_VERSION=0.17.4
 NRFUTIL_VERSION=8.2.0
 NRFUTIL_DEVICE_VERSION=2.18.1
 
+# Flashing the gateway host with a release's images (ESP-IDF brings its
+# own esptool for what it builds).
+ESPTOOL_VERSION=5.7.0
+
 # The gateway host (classic ESP32), and the generator of its protobuf
 # code (its runtime is the livekit/nanopb component, 0.4.9) with the
 # protobuf compiler it runs (the version the nRF Connect SDK pins).

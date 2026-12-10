@@ -1,0 +1,134 @@
+#+OPTIONS: ^:{}
+* Your first network
+One gateway, the cloud on your PC, one node: at the end the node's messages
+arrive on your PC. The gateway is flashed with a release, the node with the
+example app.
+
+You need the boards, the modem firmware and the programs of
+[[file:what-you-need.org][What you need]]: a gateway (an Olimex ESP32-POE2 and an nRF9151 DK), a node
+(another nRF9151 DK or a Thingy:91 X), and the repository:
+
+#+begin_src sh
+git clone https://github.com/marcel-cd/opennrplus.git
+cd opennrplus
+#+end_src
+
+Put Nordic's modem firmware, =mfw-nr+-phy_nrf91x1_<version>.zip=, into that
+folder: the commands below find it there.
+
+** The cloud
+In =cloud/=:
+
+#+begin_src sh
+cd cloud
+make setup                    # Node.js and pnpm
+./infra/ca/make-dev-ca.sh     # the cloud's own certificates
+cp .env.example .env
+#+end_src
+
+In =.env=: =AUTH_SECRET= (=openssl rand -hex 32=), =OPERATOR_EMAIL= and
+=OPERATOR_PASSWORD= (your login, at least 10 characters),
+=APP_MQTT_PASSWORD= (=openssl rand -hex 16=). Then:
+
+#+begin_src sh
+make broker-address           # your PC's address, for the gateway
+make install
+make infra-up                 # the database and the broker, in Docker
+make migrate
+make dev                      # keeps running: leave it open
+#+end_src
+
+Open =http://localhost:5173/= and log in. What each step does:
+[[file:cloud.org][The cloud]].
+
+** The gateway
+Wire the two boards with one 10-pin cable and set the DK to 3.3 V:
+[[file:gateway.org][The gateway]], "Wiring". Connect both to your PC by USB. In another
+terminal, in =firmware/gateway/=:
+
+#+begin_src sh
+cd firmware/gateway
+make setup-flash                                  # the two flash tools only
+make probes                                       # the DKs and their serials
+echo 'RADIO_JLINK_SERIAL := <serial>' > .makelocal
+make radio-modem-flash                            # Nordic's modem firmware, once
+make flash                                        # the release: radio and host
+#+end_src
+
+=make flash= fetches the gateway release that goes with your checkout and
+flashes both boards. Now connect the Olimex to your LAN by Ethernet, the same
+network as your PC.
+
+In the cloud: Gateways → Add a gateway. Within a few seconds the gateway is
+listed there with its fingerprint. Compare it with the one the gateway says
+itself, then Add:
+
+#+begin_example
+$ make host-shell                       (out: Ctrl-A Ctrl-X)
+I (1659) cloud.hello: this gateway's fingerprint: 3C1A-90F2-7B44-D05E
+#+end_example
+
+It gets its certificate and the network from the cloud and starts its radio.
+Its page in the cloud shows it online.
+
+** The node
+The example app, =apps/sensor/=, sends a number every minute. In its folder:
+
+#+begin_src sh
+cd apps/sensor
+make setup                                        # the nRF Connect SDK: 3.6 GB
+make probes
+make modem-flash BOARD=dk JLINK_SERIAL=<serial>   # once per board
+make build BOARD=dk CONF=dev
+make flash BOARD=dk JLINK_SERIAL=<serial>
+#+end_src
+
+=BOARD=thingy= for a Thingy:91 X. =CONF=dev= is the network's settings file:
+the release's gateway is built with the same one.
+
+The node makes its own key at its first start and looks for a network that
+lets devices in. Let it in: press the Olimex's button BUT1 briefly. The next
+node that looks gets in, within two minutes. Its LED lights when it has its
+link, and Nodes in the cloud lists it.
+
+#+begin_example
+$ make monitor BOARD=dk                 (out: Ctrl-A Ctrl-X)
+<inf> app: link 2
+<inf> app: reading 1: 1
+#+end_example
+
+** Its messages
+An app's messages go through the cloud to your own backend, on the broker's
+topic =app/<eui64>/up=. Look at them with the broker's own client. In
+=cloud/=:
+
+#+begin_src sh
+PW=$(grep '^APP_MQTT_PASSWORD=' .env | cut -d= -f2-)
+docker exec opennrplus-mosquitto mosquitto_sub -h localhost -p 8884 \
+  --cafile /mosquitto/ca/ca-chain.pem -u app -P "$PW" -t 'app/+/up' -F '%t %x'
+#+end_src
+
+#+begin_example
+app/622f1e4e1e45a506/up 01000000
+app/622f1e4e1e45a506/up 02000000
+#+end_example
+
+That is your network. Next: an app of your own on the same node,
+[[file:first-app.org][Your first app]].
+
+** When something does not come
+- The gateway is not listed :: Is it in the same network as your PC? The
+  PC's firewall must let in TCP 3000 and UDP 5353. =cloud= in the gateway's
+  shell says what it looks for. Otherwise use a pairing code:
+  [[file:gateway.org][The gateway]], "Adding it to a cloud".
+- Added, but not online :: TCP 8883 in the firewall; and is =MQTT_HOST= in
+  =cloud/.env= your PC's address? (=make broker-address=, then add the
+  gateway anew.)
+- =PHY down= or no heartbeat :: =radio-link= in the gateway's shell. The
+  cable, the DK's 3.3 V, the modem firmware on the DK.
+- The node finds no network :: the gateway's shell says =MAC running=? Press
+  BUT1 again: one press lets one node in, for two minutes. The node looks
+  again every minute.
+- The flash is refused :: a board from another project or a locked one:
+  =make radio-recover= (the gateway's radio) or =make recover BOARD=dk= (a
+  node), then flash again. The modem firmware stays.

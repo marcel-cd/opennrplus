@@ -10,6 +10,7 @@
 
 #include <errno.h>
 
+#include <onrp/cvg/ep.h>
 #include <onrp/node.h>
 
 #include "node_priv.h"
@@ -84,6 +85,10 @@ static int start(struct onrp_node *n, bool pledge, const struct onrp_mac_pledge_
 		err = -EALREADY;
 	} else {
 		err = prepare(n, pledge, s);
+		if (err == 0 && pledge) { /* J1: none of it over the join's link */
+			onrp_net_give_up(&n->net);
+			node_arq(n); /* the sent hook */
+		}
 		err = err ? err : onrp_mac_start(mac);
 		n->running = err == 0;
 	}
@@ -180,8 +185,13 @@ int onrp_node_send(struct onrp_node *n, uint32_t to, uint16_t ep, enum onrp_node
 		return -ENOTSUP;
 	}
 	node_lock(n);
-	r = onrp_net_send(&n->net, member(n) ? n->pt : n->ft, out.to, wire, out.data, out.len);
-	node_arq(n); /* QoS 1: its first wake-up */
+	if (n->pledge && wire != ONRP_CVG_EP_COJP) {
+		r = -EAGAIN; /* it joins: no network to send in yet (J1) */
+	} else {
+		r = onrp_net_send(&n->net, member(n) ? n->pt : n->ft, out.to, wire, out.data,
+				  out.len);
+		node_arq(n); /* QoS 1: its first wake-up */
+	}
 	node_unlock(n);
 	return r;
 }
@@ -241,7 +251,7 @@ int onrp_node_status(struct onrp_node *n, struct onrp_node_status *st)
 	*st = (struct onrp_node_status){
 		.role = n->cfg.role,
 		.running = n->running,
-		.linked = n->linked,
+		.linked = n->linked && !n->pledge,
 		.pledge = n->pledge,
 		.routing = member(n) && node_on(n->ft),
 		.long_id = n->cfg.long_id,

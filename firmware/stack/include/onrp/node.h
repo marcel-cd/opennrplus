@@ -226,8 +226,8 @@ struct onrp_node {
 struct onrp_node_status {
 	enum onrp_node_role role;
 	bool running;
-	bool linked;
-	bool pledge;         /* started as a pledge (onrp_node_start_pledge()) */
+	bool linked;         /* a member has its link; a join's is none (pledge) */
+	bool pledge;         /* it joins (or started by onrp_node_start_pledge()) */
 	bool routing;
 	uint32_t long_id;
 	uint32_t network_id;
@@ -259,10 +259,11 @@ int onrp_node_join_open(struct onrp_node *n, uint32_t seconds);
 int onrp_node_role_set(struct onrp_node *n, enum onrp_node_role role);
 /* A message to `to` (ONRP_NODE_BACKEND, or at a sink a member): a
  * handle (> 0) for the sent hook, or < 0 (-EAGAIN no link now — QoS 1
- * waits for one instead —, -EPERM a before_send refused, -EMSGSIZE,
- * -ENOBUFS, -ENOTSUP QoS 1 on an endpoint without ep_q1). The sent hook:
- * QoS 0, its link took it; QoS 1, the far end confirmed it — or not
- * within cvg.arq_life_ms. */
+ * waits for one instead, but not while the node joins —, -EPERM a
+ * before_send refused, -EMSGSIZE, -ENOBUFS, -ENOTSUP QoS 1 on an endpoint
+ * without ep_q1). The sent hook: QoS 0, its link took it; QoS 1, the far
+ * end confirmed it (the sink, the gateway's radio, for a message to the
+ * backend) — or not within cvg.arq_life_ms, or a join started. */
 int onrp_node_send(struct onrp_node *n, uint32_t to, uint16_t ep, enum onrp_node_qos qos,
 		   const void *data, size_t len);
 int onrp_node_status(struct onrp_node *n, struct onrp_node_status *st);

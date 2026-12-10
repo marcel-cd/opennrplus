@@ -2,9 +2,11 @@
 * The gateway
 A gateway connects your network of nodes to your cloud. It is two boards
 wired together: the *gateway host*, an Olimex ESP32-POE2 on your LAN, and the
-*gateway radio*, an nRF9151 DK. This page builds both, flashes them, wires
-them and adds the gateway to a cloud. The boards, the tools and Nordic's
-modem firmware: [[file:what-you-need.org][What you need]].
+*gateway radio*, an nRF9151 DK. This page wires them, flashes them with a
+release or builds them, and adds the gateway to a cloud. The boards, the
+tools and Nordic's modem firmware: [[file:what-you-need.org][What you need]];
+step by step with a cloud and a node: [[file:first-network.org][Your first
+network]].
 
 ** The two parts
 - The gateway host :: The Olimex ESP32-POE2 (ESP32-WROVER-E, ESP-IDF),
@@ -69,6 +71,25 @@ header: the UART, its flow control and the radio's reset.
 Why these pins, the power options: =hardware/gateway/README.org=. The pins
 in the code: =firmware/gateway/host/main/Kconfig.projbuild= (host) and
 =firmware/gateway/radio/boards/nrf9151dk_nrf9151_ns.overlay= (radio).
+
+** Flashing a release
+Without building anything: =make flash= takes the gateway release that goes
+with your checkout from GitHub and flashes both boards. In
+=firmware/gateway/=:
+
+#+begin_src sh
+make setup-flash         # esptool and nrfutil only
+make probes              # the DK's serial, then into .makelocal:
+                         #   RADIO_JLINK_SERIAL := <serial>
+make radio-modem-flash   # once per DK: Nordic's modem firmware
+make flash               # the radio, then the host
+#+end_src
+
+A release is both firmwares built from one commit with =CONF=dev=, the host
+in dev mode: flash nodes built with =CONF=dev= from the same checkout. The
+host keeps its settings and its cloud. Another version: =RELEASE=<version>=.
+A network with other settings, a gateway you ship: build it yourself, as
+below.
 
 ** The settings file
 Every build needs one: =CONF=dev= means =firmware/conf/dev.conf=. It is one
