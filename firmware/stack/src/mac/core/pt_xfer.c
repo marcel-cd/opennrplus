@@ -106,6 +106,9 @@ void mac_pt_xfer_drop(struct onrp_mac *mac, const char *why)
 	mac_log(mac, ONRP_MAC_LOG_INF, "PT: transfer slot of 0x%08x ends: %s",
 		(unsigned int)mac->pt.ft.long_id, why);
 	router(mac);
+	if (mac->pt.as.state == ONRP_MAC_ASSOC_DONE) {
+		mac_pt_route_again(mac); /* E1: its parent made no router meanwhile (ft_route.c) */
+	}
 }
 
 /* Random access it planned meets [lo, hi): its LBT, the request, an

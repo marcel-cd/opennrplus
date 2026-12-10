@@ -9,7 +9,7 @@ import { Card, Fact, Facts, Hint } from '../ui/Page.js';
 import type { NodeLiveProps } from './types.js';
 
 /** Where its messages go (TS 103 636-4 5.1.4, 6.4.3.2). */
-export function NodeRouting({ node, live, net, up, hops }: NodeLiveProps) {
+export function NodeRouting({ node, live, net, up, hops, routes, kids }: NodeLiveProps) {
   const mac = sec(live, 'mac');
   const sync = sec(live, 'sync');
   const cost = num(sync, 'routeCost') ?? num(mac, 'routeCost');
@@ -20,8 +20,17 @@ export function NodeRouting({ node, live, net, up, hops }: NodeLiveProps) {
       hint="Where its messages go. A node picks its parent by route cost, then by signal; a message goes up hop by hop to the gateway, the sink."
     >
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        {kids.length > 0 && (
+          <>
+            <span className="chip" style={{ borderStyle: 'dashed' }}>
+              {kids.map((k) => k.name).join(', ')}
+            </span>
+            <span aria-hidden="true">→</span>
+          </>
+        )}
         <span className="chip">
           <b>{node.name}</b>
+          {routes && <Hint>router</Hint>}
         </span>
         <span aria-hidden="true">→</span>
         <span className="chip" style={{ borderColor: 'var(--accent)' }}>

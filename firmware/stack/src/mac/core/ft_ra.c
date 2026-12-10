@@ -235,6 +235,7 @@ void mac_ft_ra_dl(struct onrp_mac *mac, struct onrp_mac_child *c)
 	}
 	if (!mac_ft_utx_slot(mac, from, from + 2U * ONRP_PHY_FRAME_TICKS, c->alloc.part, &f, &blk)) {
 		d->dl_try = now + ONRP_PHY_FRAME_TICKS; /* again a frame on */
+		d->dl_noblock++;
 		return;
 	}
 	d->dl_try = 0;
@@ -242,10 +243,20 @@ void mac_ft_ra_dl(struct onrp_mac *mac, struct onrp_mac_child *c)
 
 	struct onrp_mac_sdu_q *e = &mac->ft.dlq[d->dl_ix];
 	int len = mac_ft_dl_build(mac, c, e);
+	int err = len < 0 ? len
+			  : mac_ft_utx_send(mac, MAC_UTX_DATA, c->long_id, c->short_id, e->tb,
+					    (uint16_t)len, e->tb_mcs, f, blk,
+					    mac_fmap_ul(&mac->ft.fm, blk));
 
-	if (len < 0 || mac_ft_utx_send(mac, MAC_UTX_DATA, c->long_id, c->short_id, e->tb,
-				       (uint16_t)len, e->tb_mcs, f, blk,
-				       mac_fmap_ul(&mac->ft.fm, blk)) != 0) {
+	if (err != 0) {
+		d->dl_fails++;
+		d->dl_err = (int16_t)err;
+		/* Not now (its memory full, its link's HPC asked for, both
+		 * unicast TX slots taken): again a frame on. Left at 0 it waited
+		 * for an event that may never come, and every later message to
+		 * the child behind it (the bench, 7.1c: the update's control
+		 * never reached a router for 20 minutes). */
+		d->dl_try = now + ONRP_PHY_FRAME_TICKS;
 		return;
 	}
 	d->dl_ra = true;

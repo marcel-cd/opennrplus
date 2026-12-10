@@ -246,11 +246,17 @@ static bool pick(const struct onrp_mac *mac, const struct onrp_mac_child *c,
 }
 
 /* c waits: its region chosen, the children in it moved off; told once
- * none is left there. */
+ * none is left there. A child asked to route starts its cell first (E1:
+ * a scan of the channels, an association in FT Mode); its transfer after,
+ * its cell's reservations known (T3). */
 void mac_ft_xfer_place(struct onrp_mac *mac, struct onrp_mac_child *c)
 {
 	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
 	struct onrp_mac_ft_xg *g = &mac->ft.xg;
+
+	if (c->route == ONRP_MAC_ROUTE_ASKED) {
+		return; /* again at the next frame's work (mac_ft_xfer_tick) */
+	}
 
 	if (!c->xa.valid) {
 		struct onrp_mac_ft_xg n;

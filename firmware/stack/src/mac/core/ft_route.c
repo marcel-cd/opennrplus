@@ -134,11 +134,15 @@ void mac_ft_link_count(struct onrp_mac_child *c, uint8_t rv)
 	c->link_q = (uint16_t)(q != 0 ? q + (sample - q) / 8 : sample);
 }
 
+/* Not while it transfers or waits for its turn (7.1c): its cell's start —
+ * a scan of the channels, an association in FT Mode — would end its
+ * transfer and its link; it asks again after (pt_xfer.c). */
 static bool eligible(const struct onrp_mac *mac, const struct onrp_mac_child *c, uint64_t now,
 		     uint64_t settle)
 {
 	return c->used && c->can_route && !c->route_lapsed && c->route == ONRP_MAC_ROUTE_NONE &&
-	       mac_link_sec(mac, c) && now - c->since >= settle && c->link_q <= WELL_Q;
+	       c->xfer == ONRP_MAC_XFER_NONE && mac_link_sec(mac, c) && now - c->since >= settle &&
+	       c->link_q <= WELL_Q;
 }
 
 void mac_ft_route_ask(struct onrp_mac *mac, struct onrp_mac_child *c,

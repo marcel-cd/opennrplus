@@ -7,7 +7,7 @@ import { Card, Fact, Facts, Hint } from '../ui/Page.js';
 import type { NodeLiveProps } from './types.js';
 
 /** Its state in the medium access layer (5.3, 5.8, 6.4.3.3). */
-export function NodeMac({ live, child }: NodeLiveProps) {
+export function NodeMac({ live, child, routes }: NodeLiveProps) {
   const mac = sec(live, 'mac');
   const sync = sec(live, 'sync');
   const alloc = obj(mac, 'alloc');
@@ -21,7 +21,15 @@ export function NodeMac({ live, child }: NodeLiveProps) {
     >
       <Facts>
         <Fact k="Role">
-          PT <Hint>· a node; its parent is the FT</Hint>
+          {routes ? (
+            <>
+              router <Hint>· a PT to its parent, and the FT of its own cell</Hint>
+            </>
+          ) : (
+            <>
+              PT <Hint>· a node; its parent is the FT</Hint>
+            </>
+          )}
         </Fact>
         <Fact k="State">{`${macState(num(mac, 'state'))}, ${assocState(num(mac, 'assoc')).toLowerCase()}`}</Fact>
         <Fact k="Airtime profile">

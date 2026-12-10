@@ -13,7 +13,11 @@
  *    t2.fallback_after UL periods, or the association ends, the windows
  *    start again from the last Cluster Beacon received (cb_resume).
  *  - Associated with CB_M = 0 (a router, 4.5c): every beacon, for its
- *    parent's cost; missed ones count as above.
+ *    parent's cost; missed ones count as above — not while its parent's
+ *    answers keep its grid (T2 fresh): a radio busy with the update's
+ *    transfer skips some of its beacons, and a router lost its parent in
+ *    its transfer slot so (7.1c; impl.). Its link's loss is the answers'
+ *    (loss.max_missed, loss.unanswered_after).
  */
 
 #include <onrp/mac/core.h>
@@ -158,6 +162,10 @@ void mac_pt_cb_done(struct onrp_mac *mac, uint8_t result, uint64_t now)
 		mac->stats.data.win_err++;
 		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: Cluster Beacon window %s",
 			onrp_phy_result_str(result));
+	} else if (mac_pt_t2_fresh(mac, now)) {
+		pt->missed = 0; /* its parent answers: the link is there */
+		mac->stats.missed++;
+		mac_log(mac, ONRP_MAC_LOG_DBG, "PT: Cluster Beacon missed, its parent answers");
 	} else {
 		pt->missed++;
 		mac->stats.missed++;

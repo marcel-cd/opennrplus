@@ -190,6 +190,7 @@ struct sim_node {
 	struct sim_rx_lock lock;
 	uint8_t drop_payloads;  /* the next n transmissions: payload fails (tests) */
 	uint64_t deaf_t2;       /* senders (bits; 64 nodes) whose type 2 packets it misses (tests) */
+	uint64_t deaf_t1;       /* senders (bits) whose type 1 packets — beacons — it misses (tests) */
 	/* MAC instances hosted on this node (onrp_sim_mac_attach*()) */
 	struct sim_host host[SIM_MAX_HOSTS];
 	uint64_t rng;

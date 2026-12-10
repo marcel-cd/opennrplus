@@ -147,6 +147,10 @@ struct onrp_mac_child_data {
 	uint32_t dl_utx_seq;    /* ... this one */
 	uint64_t dl_at;
 	uint64_t dl_try;        /* a child that listens: send its TB then; 0 = nothing */
+	/* ... tries that found no free block, tries that failed (its build,
+	 * the radio's TX slots), the last failure's error (mac status). */
+	uint16_t dl_noblock, dl_fails;
+	int16_t dl_err;
 };
 
 /* PT: one recent uplink (T2: a correction names it by SN and RV). */

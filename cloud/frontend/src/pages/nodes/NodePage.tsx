@@ -3,6 +3,7 @@
 
 import { LineChart } from '../../components/charts/LineChart.js';
 import { NodeActions } from '../../components/node/NodeActions.js';
+import { NodeCell } from '../../components/node/NodeCell.js';
 import { NodeRadioLink, NodeRouting } from '../../components/node/NodeLink.js';
 import { NodeMac, NodeSecurity, NodeTimeSync } from '../../components/node/NodeMac.js';
 import { NodeStatusPill } from '../../components/node/NodeStatus.js';
@@ -44,6 +45,10 @@ export function NodePage({ nodeId }: { nodeId: string }) {
     net,
     up,
     hops: node.hops,
+    routes: node.cell != null,
+    kids: nodes
+      .filter((n) => node.longId != null && n.parent === node.longId)
+      .map((n) => ({ id: n.device.id, name: n.name })),
   };
   const last = readings.at(-1);
   const temps = readings.map((r) => r.temperatureC).filter((t): t is number => t != null);
@@ -192,10 +197,17 @@ export function NodePage({ nodeId }: { nodeId: string }) {
         </Card>
       </div>
 
-      <WhenLive what="Routing, radio link, MAC state, time sync, security and traffic">
+      <WhenLive what="Routing, radio link, its cell if it routes, MAC state, time sync, security and traffic">
         <div className="row">
           <NodeRouting {...p} />
-          <NodeRadioLink {...p} />
+          {p.routes ? (
+            <div className="stack" style={{ gap: 20 }}>
+              <NodeRadioLink {...p} />
+              <NodeCell {...p} />
+            </div>
+          ) : (
+            <NodeRadioLink {...p} />
+          )}
         </div>
         <div className="row">
           <NodeMac {...p} />

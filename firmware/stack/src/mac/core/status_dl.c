@@ -13,6 +13,8 @@
 
 #include <onrp/mac/core.h>
 
+#include <onrp/util.h>
+
 #include "data_priv.h"
 
 int onrp_mac_child_dl_format(const struct onrp_mac *mac, uint32_t long_id, char *buf, size_t cap)
@@ -36,11 +38,22 @@ int onrp_mac_child_dl_format(const struct onrp_mac *mac, uint32_t long_id, char 
 	for (unsigned int i = 0; i < ONRP_MAC_DL_QUEUE; i++) {
 		queued += mac->ft.dlq[i].used && mac->ft.dlq[i].peer == long_id ? 1U : 0U;
 	}
-	return snprintf(buf, cap,
-			"DL TB %s (sent %u times, %u of them uncounted), %u queued; listened to "
-			"every %u from frame %u; transfer slot %s; %s",
-			c->d.dl_state < 3U ? dl[c->d.dl_state] : "?", c->d.dl_tx, c->d.dl_free,
-			queued, c->alloc.listen_every != 0U ? c->alloc.listen_every : 1U,
-			(unsigned int)c->alloc.first, c->xfer < 5U ? xfer[c->xfer] : "?",
-			c->moving ? "moving to a new slot" : "in its slot");
+	int n = snprintf(buf, cap,
+			 "DL TB %s (sent %u times, %u of them uncounted), %u queued; listened to "
+			 "every %u from frame %u; transfer slot %s; %s",
+			 c->d.dl_state < 3U ? dl[c->d.dl_state] : "?", c->d.dl_tx, c->d.dl_free,
+			 queued, c->alloc.listen_every != 0U ? c->alloc.listen_every : 1U,
+			 (unsigned int)c->alloc.first, c->xfer < 5U ? xfer[c->xfer] : "?",
+			 c->moving ? "moving to a new slot" : "in its slot");
+
+	if (n < 0 || !c->lk.always_listen) {
+		return n;
+	}
+	/* A child that listens: its TB at once (ft_ra.c). */
+	return n + snprintf(buf + ONRP_MIN((size_t)n, cap), cap > (size_t)n ? cap - (size_t)n : 0U,
+			    "; at once: %s, %u tries without a free block, %u failed (last %d)",
+			    c->d.dl_utx ? "a TB with the radio"
+			    : c->d.held ? "held (its memory full)"
+			    : c->d.dl_try != 0U ? "due" : "nothing due",
+			    c->d.dl_noblock, c->d.dl_fails, c->d.dl_err);
 }

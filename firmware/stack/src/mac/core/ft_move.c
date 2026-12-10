@@ -60,6 +60,13 @@ int mac_ft_move(struct onrp_mac *mac, struct onrp_mac_child *c, const char *why)
 	c->d.next_occ = mac_alloc_next(&a, after);
 	c->d.bad = 0;
 	c->moving = true;
+	/* A window of its slot already open is the old slot's from now: the
+	 * uplink heard there ends no move (the child was not told; the FT
+	 * would serve only the new slot and the child lose it, 3 answers
+	 * missing), and its T2 counts against the old slot (ft_data.c). */
+	if (c->d.ul_open) {
+		c->d.ul_old = true;
+	}
 	mac->stats.moved++;
 	mac_log(mac, ONRP_MAC_LOG_INF, "FT: moves 0x%08x to block %u every %u frames: %s",
 		(unsigned int)c->long_id, a.block, a.repeat, why);

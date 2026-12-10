@@ -880,11 +880,53 @@ hardware model over the mesh. Four steps, 7.1a to 7.1d.
     taken is now logged and, without a free send buffer, tried again after
     a second (node 0.1.12); the page says "downloaded, checking it" at
     100 %.
-- Next :: 0.1.12 to the DKs and Thingys with the router's log open: why
-  its reports were not sent.
-- Open :: a router that passes the file on to one child lost another
-  (DK1: "3 responses missing"); it joined again and got the file. A child
-  moved off the transfer slot's block waits for its next
+    A child moved while an uplink window of its slot was open: the FT
+    took that uplink for one in the new slot, served only the new one, the
+    child lost it (in the simulator a router, 4 runs of 20: its children
+    lost it, 154 s instead of 40; the radio's log shows such a move "taken"
+    55 ms after it). That window is the old slot's now
+    (=test_mesh_update_router.c=, node 0.1.13); the bench's DK1 that lost
+    its router during the DK update likely the same.
+    The node page shows a router: its role, its cell (channel, its nodes)
+    and the nodes that route through it.
+    0.1.13 to the Thingys after a radio restart: the router Thingy joined,
+    asked for its role again (it routed before) and for the file; its
+    parent made it a router at 40 % of its download, its cell's channel
+    scan left the transfer slot unheard, it lost its parent twice. Now no
+    router is made while a child transfers or waits, no transfer slot
+    while a child's cell starts, the node asks again after its transfer
+    (=test_mesh_update_router.c=, node 0.1.14).
+    0.1.14 to the Thingys: the router Thingy now routed first, then got its
+    transfer slot, and lost its parent at 50 %: 3 of its parent's beacons
+    missed (a router follows them), while its parent answered every frame;
+    the radio skips about a fifth of its beacons ("late"). A missed beacon
+    no longer counts while the parent's answers keep the grid (T2 fresh;
+    the simulator drops a node's beacons now, =onrp_sim_beacon_block()=;
+    node 0.1.15).
+    0.1.15 to the Thingys, run from the cloud's API: the new control did
+    not reach the router Thingy in 20 minutes. Its DL TB stood "ready, sent
+    0 times", four messages behind it, every further one refused (its share
+    full). A DL TB to a child that always listens that could not go at once
+    (both unicast TX slots taken) lost its retry time; now it is tried
+    again a frame on (=test_mesh_listen_retry.c=, node 0.1.16). The radio's
+    first flash failed twice in the erase (J-Link), a recover before it
+    worked.
+    0.1.16, run from the cloud's API: the radio crashed twice in the update
+    (stack overflow in its link work queue: the update's host reads run
+    the entity's pump, its blocks as messages and the MAC's PDU build
+    there; 2 KB, now 4 KB). Then the Thingys had the file in 3 min and
+    installed; the DKs: the router Thingy had the file in 21 s without
+    losing its parent, DK1 through it in 41 s, DK3 from the radio in 51 s.
+    The radio's status names why a listening child's DL TB waits (no free
+    block, failed, held).
+- Next :: DK2, the router's second child: its transfer slot opens every
+  32 s and ends 10 s later without a block (the router answers its
+  uplinks there, sends no block; DK1's transfer before it worked).
+  Then why the router's reports were not sent.
+  A DK behind the router took the Thingy file's first block and sent no
+  update report after (its last: receiving, 0 %).
+- Open :: the radio's beacons late (about a fifth: =beacons 385, late
+  107=). A child moved off the transfer slot's block waits for its next
   uplink (up to its keep-alive); a partial file is not resumed after a
   restart; a node checks the whole file at the end; the DK's second slot is
   in internal flash: a page erase halts its CPU about 85 ms.

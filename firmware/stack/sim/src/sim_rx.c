@@ -165,8 +165,12 @@ void sim_rx_offer(struct onrp_sim *w, struct sim_node *r, uint16_t slot)
 	if (!r->inited || r->power != ONRP_PHY_POWER_ON || r->lock.active || transmitting(r)) {
 		return;
 	}
-	/* onrp_sim_unicast_block(): not there for this receiver. */
+	/* onrp_sim_unicast_block(), onrp_sim_beacon_block(): not there for
+	 * this receiver. */
 	if (t->plcf_type == ONRP_PHY_PLCF_TYPE_2 && (r->deaf_t2 >> t->node & 1U) != 0U) {
+		return;
+	}
+	if (t->plcf_type == ONRP_PHY_PLCF_TYPE_1 && (r->deaf_t1 >> t->node & 1U) != 0U) {
 		return;
 	}
 	for (int i = 0; i < SIM_MAX_OPS; i++) {

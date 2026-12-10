@@ -168,6 +168,16 @@ air comes first); its parent decides as for any ask. In the simulator
 after its restart instead of 55 s; its child comes back in its next search
 pass either way.
 
+Routing and an update's transfer do not overlap. A parent makes no child a
+router while that child has the update's transfer slot or waits for one:
+the cell's start — a scan of the channels, an association in FT Mode —
+would leave the slot unheard and end the link. A node that asked meanwhile
+asks again when its transfer slot ends. A child asked to route gets its
+transfer slot only once its cell runs (its blocks come as messages until
+then). On the bench a router that came back during an update was made a
+router in the middle of its download and lost its parent twice
+(=test_mesh_update_router.c=).
+
 Nobody answers the asking node: it finds the new cell in its search — or
 not, and asks on. A node nobody can route for stays without a parent and is
 listed under Problems (the cloud has not heard from it); the pauses between

@@ -18,4 +18,8 @@ export interface NodeLiveProps {
   /** Its parent and the link to it; its hops to the gateway (live). */
   up: Uplink;
   hops: number | null;
+  /** A router: it reports its cell (live `cell`). */
+  routes: boolean;
+  /** The nodes that report it as their parent. */
+  kids: { id: string; name: string }[];
 }

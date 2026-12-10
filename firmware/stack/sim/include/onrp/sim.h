@@ -121,6 +121,10 @@ uint32_t onrp_sim_stall_dropped(const struct onrp_sim *w, uint32_t *op_done);
  * feedback — while its beacons (type 1) still arrive; off: again. Not
  * traced (plan 4.11: answers that never come). */
 void onrp_sim_unicast_block(struct onrp_sim *w, int tx, int rx, bool on);
+/* Fault injection (on): node `rx` no longer receives the PLCF type 1
+ * packets of node `tx` — its beacons — while its unicasts still arrive;
+ * off: again (a parent whose radio skips its beacons, plan 7.1c). */
+void onrp_sim_beacon_block(struct onrp_sim *w, int tx, int rx, bool on);
 
 /* What node `rx` receives from a TX at `tx_power_dbm` by node `tx`,
  * 0.5 dBm steps (without fading). */

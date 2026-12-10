@@ -19,7 +19,10 @@
 
 LOG_MODULE_REGISTER(link, CONFIG_LINK_LOG_LEVEL);
 
-K_THREAD_STACK_DEFINE(link_wq_stack, 2048);
+/* The link's work runs the update's host reads to their end: the update
+ * entity's pump, its blocks as messages, the MAC's PDU build (plan 7.1c).
+ * 2 KB overflowed there (the bench, 2026-12-09); 4 KB as the shell's. */
+K_THREAD_STACK_DEFINE(link_wq_stack, 4096);
 struct k_work_q link_wq;
 
 struct link_stats link_counters;

@@ -538,7 +538,13 @@ network app.
   block of its own frame (format 001: a continuous RX does not receive format
   000; impl.: its own resource, no LBT); the feedback comes by random access
   at the next door, without it within 3 door periods the TB goes again.
-  Simulator: the DL arrives 2 ms after it was queued.
+  Simulator: the DL arrives 2 ms after it was queued. A TB that cannot go
+  now — its memory full, its link's HPC asked for, both unicast TX slots
+  taken — is tried again a frame on (=ft_ra.c=). Before, its try was dropped
+  until an event that might never come; every later message to the child
+  waited behind it until its share of the send buffers was full (the bench of
+  2026-12-09: an update's control did not reach a router for 20 minutes;
+  =test_mesh_listen_retry.c=).
 - *Without listening and without slots* a node gets DL only in the answer to
   its own uplinks (as LoRaWAN class A).
 - *Bench 2026-12-02* (plan 4.7, first round: fixed classes chosen by both
@@ -942,7 +948,13 @@ measurement in it means AES in the interrupt.
    correction (in the answer to its second uplink: the keep-alive, ~10 s after
    the first), then none. Without a correction for =t2.fallback_after= (3) UL
    periods it follows them again, from the last one received, until a
-   correction comes; also when the association ends.
+   correction comes; also when the association ends. A router (CB_M = 0)
+   follows every beacon, for its parent's cost; a missed one counts toward
+   =loss.max_missed= only when no correction came within those UL periods
+   either. Its parent answering, a missed beacon says nothing of the link:
+   the bench's radio skips about a fifth of its beacons (=late=), more while
+   it transfers an update, and a router lost its parent so in its transfer
+   slot (=test_mesh_update_router.c=).
 5. Guards: fixed =t2.guard_us= (T2: “a fixed, configured guard”), in front of
    a window right after another operation only what the radio's gap leaves (27
    µs).
@@ -1192,7 +1204,12 @@ construction. As built in 4.5a:
   from the frame that answer goes in (the answer is sealed before each
   occurrence); the old slot served too — UL windows, kept out of other
   allocations — until the child is heard in the new one; no DL TB meanwhile.
-  The child counts its listening occurrences (=listen_every=) from the first
+  An uplink window of its slot already open at the move is the old slot's:
+  the uplink heard there ends no move, and its T2 counts against the old slot.
+  Before, the FT took it for one in the new slot and served only that; the
+  child, never told, missed three answers and lost its parent (a router moved
+  off the update's transfer slot: its cell stopped, its children lost it;
+  =test_mesh_update_router.c=). The child counts its listening occurrences (=listen_every=) from the first
   one the last answer with its new slot named — the answer to its first
   uplink there, sealed before the FT heard it — and the FT from that one too
   once it hears the child there (=move_first=). Before, the FT counted from
