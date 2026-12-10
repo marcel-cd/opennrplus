@@ -243,6 +243,11 @@ message DeviceCommandFrame {
   // How sure (rule Q1): 0 best effort, 1 confirmed by the node and
   // repeated by the gateway's radio until then (the mesh's QoS 1).
   uint32 qos = 3;
+
+  // A message from the app's backend for the node's app (app/<eui64>/down,
+  // doc/cloud/app-messages.org), instead of mesh_envelope: the gateway
+  // sends it as it is on the app's endpoint (ONRP_CVG_EP_APP).
+  bytes app_message = 4;
 }
 
 // Cloud → leaf flow deploy, via gateway TF TYPE 0x13 chunked transport.

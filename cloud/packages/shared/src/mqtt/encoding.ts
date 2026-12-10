@@ -217,8 +217,15 @@ export interface DecodedNodeInfo {
   build?: string;
 }
 
+/** The node app's own message: its octets as the app sent them (02 1.8). */
+export interface DecodedAppMessage {
+  ts: Date;
+  message: Uint8Array;
+}
+
 export type DecodedUplink =
   | { kind: 'gw/status'; data: DecodedGatewayStatus }
+  | { kind: 'dev/app'; data: DecodedAppMessage }
   | { kind: 'gw/event'; data: DecodedGatewayEvent }
   | { kind: 'dev/status'; data: DecodedDeviceStatus }
   | { kind: 'dev/sensor'; data: DecodedSensorReport }
@@ -365,6 +372,12 @@ export function decodeProtobufUplink(topic: ParsedTopic, payload: Uint8Array): D
         ...(present(ev.ageS) ? { ageSec: ev.ageS } : {}),
       },
     };
+  }
+
+  if (topic.kind === 'dev' && topic.leaf === 'app') {
+    const frame = env.deviceFrame;
+    if (!frame?.appMessage?.length) throw new Error('expected device_frame.app_message');
+    return { kind: 'dev/app', data: { ts, message: frame.appMessage } };
   }
 
   if (topic.kind === 'gw' && topic.leaf === 'diag') {

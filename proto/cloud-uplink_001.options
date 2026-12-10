@@ -18,8 +18,8 @@
 onrp.cloud.UplinkEnvelope.gateway_code     max_size:17
 
 # ── GatewayDeviceFrame ──────────────────────────────────────────────
-# `mesh_envelope` carries the node's message as it came, up to the
-# network's largest (1500 octets, plan 4.8). No max_size: a callback
+# `mesh_envelope` and `app_message` carry the node's message as it came,
+# up to the network's largest (1500 octets, plan 4.8). No max_size: a callback
 # field — the host encodes it from the link frame where it lies; a static
 # field of that size would be in every UplinkEnvelope the host holds.
 

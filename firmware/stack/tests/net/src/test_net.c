@@ -49,7 +49,7 @@ ZTEST(net, test_uplink_octets)
 	uint8_t b[32];
 	size_t taken;
 
-	zassert_equal(net_test_pdu(&pt, BACKEND, ONRP_CVG_EP_APP, 0, "hello", 5, b, sizeof(b)),
+	zassert_equal(net_test_pdu(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 0, "hello", 5, b, sizeof(b)),
 		      (int)sizeof(net_hello_up));
 	zassert_mem_equal(b, net_hello_up, sizeof(net_hello_up));
 	/* CoJP: QoS 110 (impl. mapping), the same Data EP IE, SN 99. */
@@ -60,7 +60,7 @@ ZTEST(net, test_uplink_octets)
 		      (int)sizeof(cojp));
 	zassert_mem_equal(b, cojp, sizeof(cojp));
 	/* DLC SN 0x155 and a Delay of 0x01020304 µs. */
-	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_APP, 0, 0x155, 0x01020304,
+	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 0, 0x155, 0x01020304,
 					 (const uint8_t *)"x", 1, 0, 47, b, sizeof(b), &taken), 20);
 	zassert_equal(b[0], 0x21);
 	zassert_equal(b[1], 0x55);
@@ -76,15 +76,15 @@ ZTEST(net, test_downlink_octets)
 			     0x00, 0x00, 0x42, 0x06, 0x1C, 0x6E, 0x00, 0x05, 'h',  'i'};
 	uint8_t b[32];
 
-	zassert_equal(net_test_pdu(&sink, PT_ID, ONRP_CVG_EP_APP, 5, "hi", 2, b, sizeof(b)),
+	zassert_equal(net_test_pdu(&sink, PT_ID, ONRP_CVG_EP_ENVELOPE, 5, "hi", 2, b, sizeof(b)),
 		      (int)sizeof(v));
 	zassert_mem_equal(b, v, sizeof(v));
 	/* Who may send where: a PT only up, the sink only down to unicast. */
-	zassert_equal(net_test_pdu(&pt, SINK_ID, ONRP_CVG_EP_APP, 0, "x", 1, b, sizeof(b)), -EINVAL);
-	zassert_equal(net_test_pdu(&sink, BACKEND, ONRP_CVG_EP_APP, 0, "x", 1, b, sizeof(b)),
+	zassert_equal(net_test_pdu(&pt, SINK_ID, ONRP_CVG_EP_ENVELOPE, 0, "x", 1, b, sizeof(b)), -EINVAL);
+	zassert_equal(net_test_pdu(&sink, BACKEND, ONRP_CVG_EP_ENVELOPE, 0, "x", 1, b, sizeof(b)),
 		      -EINVAL);
-	zassert_equal(net_test_pdu(&sink, 0, ONRP_CVG_EP_APP, 0, "x", 1, b, sizeof(b)), -EINVAL);
-	zassert_equal(net_test_pdu(&sink, 0xFFFFFFFF, ONRP_CVG_EP_APP, 0, "x", 1, b, sizeof(b)),
+	zassert_equal(net_test_pdu(&sink, 0, ONRP_CVG_EP_ENVELOPE, 0, "x", 1, b, sizeof(b)), -EINVAL);
+	zassert_equal(net_test_pdu(&sink, 0xFFFFFFFF, ONRP_CVG_EP_ENVELOPE, 0, "x", 1, b, sizeof(b)),
 		      -EINVAL);
 }
 
@@ -94,28 +94,28 @@ ZTEST(net, test_payload_limits)
 
 	/* Routing 11 + Data EP IE 6 = 17 octets in front of a payload either
 	 * way, on every endpoint; with the DLC header 19 (TS 103 874-2). */
-	zassert_equal(onrp_net_overhead(&pt, BACKEND, ONRP_CVG_EP_APP), 17);
-	zassert_equal(onrp_net_overhead(&sink, PT_ID, ONRP_CVG_EP_APP), 17);
+	zassert_equal(onrp_net_overhead(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE), 17);
+	zassert_equal(onrp_net_overhead(&sink, PT_ID, ONRP_CVG_EP_ENVELOPE), 17);
 	zassert_equal(onrp_net_overhead(&pt, BACKEND, ONRP_CVG_EP_COJP), 17);
-	zassert_equal(onrp_net_overhead(&pt, PT_ID, ONRP_CVG_EP_APP), 0, "a PT cannot send down");
+	zassert_equal(onrp_net_overhead(&pt, PT_ID, ONRP_CVG_EP_ENVELOPE), 0, "a PT cannot send down");
 	zassert_equal(onrp_net_overhead(&pt, BACKEND, ONRP_CVG_EP_IPV6), 0, "not served");
 	/* With segmentation: the reassembly buffer is the limit. */
-	zassert_equal(onrp_net_payload_max(&pt, BACKEND, ONRP_CVG_EP_APP), ONRP_NET_SDU_MAX);
-	zassert_equal(onrp_net_payload_max(&pt, PT_ID, ONRP_CVG_EP_APP), 0);
+	zassert_equal(onrp_net_payload_max(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE), ONRP_NET_SDU_MAX);
+	zassert_equal(onrp_net_payload_max(&pt, PT_ID, ONRP_CVG_EP_ENVELOPE), 0);
 	/* In one PDU at MCS1, 2 subslots (27 octets up, 20 down) ... */
-	zassert_equal(onrp_net_one_pdu_max(&pt, BACKEND, ONRP_CVG_EP_APP, 27), 8);
-	zassert_equal(onrp_net_one_pdu_max(&sink, PT_ID, ONRP_CVG_EP_APP, 20), 1);
+	zassert_equal(onrp_net_one_pdu_max(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 27), 8);
+	zassert_equal(onrp_net_one_pdu_max(&sink, PT_ID, ONRP_CVG_EP_ENVELOPE, 20), 1);
 	/* ... and at MCS2 (47 / 40). */
-	zassert_equal(onrp_net_one_pdu_max(&pt, BACKEND, ONRP_CVG_EP_APP, 47), 28);
+	zassert_equal(onrp_net_one_pdu_max(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 47), 28);
 	zassert_equal(onrp_net_one_pdu_max(&sink, PT_ID, ONRP_CVG_EP_COJP, 40), 21);
-	zassert_equal(onrp_net_one_pdu_max(&pt, BACKEND, ONRP_CVG_EP_APP, 19), 0);
+	zassert_equal(onrp_net_one_pdu_max(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 19), 0);
 	/* A later segment has 2 less (the offset): at MCS1 down there is no
 	 * room for one, so nothing longer than 1 octet goes down there. */
-	zassert_equal(onrp_net_seg_max(&pt, BACKEND, ONRP_CVG_EP_APP, 47), 26);
-	zassert_equal(onrp_net_seg_max(&sink, PT_ID, ONRP_CVG_EP_APP, 40), 19);
-	zassert_equal(onrp_net_seg_max(&pt, BACKEND, ONRP_CVG_EP_APP, 27), 6);
-	zassert_equal(onrp_net_seg_max(&sink, PT_ID, ONRP_CVG_EP_APP, 20), 0);
-	zassert_equal(onrp_net_one_pdu_max(&pt, BACKEND, ONRP_CVG_EP_APP, 1000), ONRP_NET_SDU_MAX);
+	zassert_equal(onrp_net_seg_max(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 47), 26);
+	zassert_equal(onrp_net_seg_max(&sink, PT_ID, ONRP_CVG_EP_ENVELOPE, 40), 19);
+	zassert_equal(onrp_net_seg_max(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 27), 6);
+	zassert_equal(onrp_net_seg_max(&sink, PT_ID, ONRP_CVG_EP_ENVELOPE, 20), 0);
+	zassert_equal(onrp_net_one_pdu_max(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 1000), ONRP_NET_SDU_MAX);
 	/* The defaults; routing.hop_count and routing.delay off: 5 less. */
 	onrp_net_cfg_defaults(&c);
 	zassert_true(c.hop_count && c.delay);
@@ -123,8 +123,8 @@ ZTEST(net, test_payload_limits)
 	zassert_equal(c.rx_discard_ms, 180000);
 	c.hop_count = c.delay = false;
 	onrp_net_cfg_set(&pt, &c);
-	zassert_equal(onrp_net_overhead(&pt, BACKEND, ONRP_CVG_EP_APP), 12);
-	zassert_equal(onrp_net_one_pdu_max(&pt, BACKEND, ONRP_CVG_EP_APP, 27), 13);
+	zassert_equal(onrp_net_overhead(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE), 12);
+	zassert_equal(onrp_net_one_pdu_max(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 27), 13);
 }
 
 ZTEST(net, test_routing_options)
@@ -135,7 +135,7 @@ ZTEST(net, test_routing_options)
 	size_t taken;
 
 	/* As sent by default: the originator's hop, the Delay it was given. */
-	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_APP, 0, 0, 2500000,
+	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 0, 0, 2500000,
 					 (const uint8_t *)"x", 1, 0, 47, b, sizeof(b), &taken), 20);
 	zassert_ok(onrp_net_rx(&sink, PT_ID, b, 20, 0, &rx));
 	zassert_equal(rx.route.hops, ONRP_DLC_HOPS_COUNT);
@@ -146,7 +146,7 @@ ZTEST(net, test_routing_options)
 	onrp_net_cfg_defaults(&c);
 	c.hop_count = c.delay = false;
 	onrp_net_cfg_set(&pt, &c);
-	zassert_equal(net_test_pdu(&pt, BACKEND, ONRP_CVG_EP_APP, 1, "x", 1, b, sizeof(b)), 15);
+	zassert_equal(net_test_pdu(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 1, "x", 1, b, sizeof(b)), 15);
 	zassert_equal(b[2], 0x00);
 	zassert_equal(b[3], 0x10);
 	zassert_ok(onrp_net_rx(&sink, PT_ID, b, 15, 0, &rx));
@@ -161,7 +161,7 @@ ZTEST(net, test_rx_at_sink)
 	zassert_equal(rx.peer, PT_ID);
 	zassert_equal(rx.src, PT_ID);
 	zassert_equal(rx.dst, BACKEND);
-	zassert_equal(rx.ep, ONRP_CVG_EP_APP);
+	zassert_equal(rx.ep, ONRP_CVG_EP_ENVELOPE);
 	zassert_true(rx.has_sn);
 	zassert_equal(rx.sn, 0);
 	zassert_equal(rx.segs, 1);
@@ -191,7 +191,7 @@ ZTEST(net, test_rx_at_pt)
 	zassert_equal(rx.route.qos, ONRP_DLC_QOS_SIGNALLING);
 	zassert_mem_equal(rx.data, "jr", 2);
 	/* For another RD: not ours (no forwarding before 4.5). */
-	n = net_test_pdu(&sink, PT_ID + 1, ONRP_CVG_EP_APP, 0, "x", 1, b, sizeof(b));
+	n = net_test_pdu(&sink, PT_ID + 1, ONRP_CVG_EP_ENVELOPE, 0, "x", 1, b, sizeof(b));
 	zassert_equal(onrp_net_rx(&pt, SINK_ID, b, (size_t)n, 0, &rx), -EHOSTUNREACH);
 	/* Service type 0 without a routing header (IE Type 0001) and the
 	 * transparent CVG pair, as another implementation may send: for the
@@ -245,7 +245,7 @@ ZTEST(net, test_text)
 	zassert_ok(onrp_net_rx(&sink, PT_ID, net_hello_up, sizeof(net_hello_up), 0, &rx));
 	rx.rssi_2 = -120;
 	(void)onrp_net_rx_format(&rx, line, sizeof(line));
-	zassert_str_equal(line, "from 0x12345678 on endpoint 0x1c6e (application) #0, 5 octets, "
+	zassert_str_equal(line, "from 0x12345678 on endpoint 0x1c6e (OpenNR+ messages) #0, 5 octets, "
 				"RSSI -60 dBm: \"hello\"");
 	rx.data = (const uint8_t *)"\x08\x01";
 	rx.len = 2;

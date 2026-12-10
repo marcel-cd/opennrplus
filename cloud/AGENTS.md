@@ -84,6 +84,14 @@ path `/api/realtime`) to the backend on :3000.
 
 ## Stuff easily missed
 
+- **A node app's own messages** (`../doc/cloud/app-messages.org`): the
+  gateway's `tb/<gw>/dev/<eui64>/app` (`GatewayDeviceFrame.app_message`)
+  goes out unread on `app/<eui64>/up`; the app's backend publishes on
+  `app/<eui64>/down`, sent in a `DeviceCommandFrame.app_message` through
+  the node's gateway (`ingress/app-messages.service.ts`). The backend logs
+  in on the broker's third listener (8884, TLS, `APP_MQTT_USER` /
+  `APP_MQTT_PASSWORD`, `app/#` only; `infra/mosquitto-run.sh` writes its
+  password file and ACL). Nothing of them is stored.
 - **EUI-64 in node topics**: `tb/<gw>/dev/<eui64hex>/{status|event}`,
   the node's identity EUI, `node_registry`'s key (the serial is
   optional). The ingress resolves the `devices` row through the registry;

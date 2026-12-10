@@ -61,5 +61,5 @@ int node_report_send(size_t pad_to, size_t *len)
 		memset(&buf[*len], 0xA5, pad);
 		*len += pad;
 	}
-	return node_data_send(ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, buf, *len);
+	return node_data_send(ONRP_CVG_EP_ENVELOPE, ONRP_NODE_QOS_0, buf, *len);
 }

@@ -116,6 +116,8 @@ const char *onrp_cvg_ep_name(uint16_t ep)
 	switch (ep) {
 	case ONRP_CVG_EP_APP:
 		return "application";
+	case ONRP_CVG_EP_ENVELOPE:
+		return "OpenNR+ messages";
 	case ONRP_CVG_EP_COJP:
 		return "CoJP";
 	case ONRP_CVG_EP_COJP_MGMT:

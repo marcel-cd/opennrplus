@@ -18,7 +18,7 @@
 #define BACKEND 0xFFFFFFFEU
 
 static const struct onrp_net_ep net_test_eps[] = {
-	{ONRP_CVG_EP_APP},
+	{ONRP_CVG_EP_ENVELOPE},
 	{ONRP_CVG_EP_COJP},
 };
 #define NET_TEST_EPS 2U

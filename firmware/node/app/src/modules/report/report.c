@@ -83,7 +83,7 @@ int report_send(onrp_mesh_OnrpSensorReport *r)
 	env.payload.onrp_sensor_report = *r;
 	err = pb_encode(&out, onrp_mesh_Envelope_fields, &env) ? 0 : -ENOBUFS;
 	if (err == 0) {
-		err = node_data_send(ONRP_CVG_EP_APP, ONRP_NODE_QOS_0, buf, out.bytes_written);
+		err = node_data_send(ONRP_CVG_EP_ENVELOPE, ONRP_NODE_QOS_0, buf, out.bytes_written);
 	}
 	if (err < 0) {
 		LOG_WRN("report not sent (%d)", err);

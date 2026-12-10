@@ -38,7 +38,8 @@ export function decodedToRaw(decoded: DecodedUplink): Record<string, unknown> {
     decoded.kind === 'dev/sensor' ||
     decoded.kind === 'dev/info' ||
     decoded.kind === 'dev/update' ||
-    decoded.kind === 'dev/node-event'
+    decoded.kind === 'dev/node-event' ||
+    decoded.kind === 'dev/app'
   ) {
     return { ...decoded.data, ts: ts.toISOString() };
   }

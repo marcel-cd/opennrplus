@@ -12,7 +12,7 @@ what is open: [[file:detail.org][detail.org]].
 - [X] 1.5 A developer's app in the simulator
 - [ ] 1.6 Gateway images in the releases
 - [ ] 1.7 An app out of tree
-- [ ] 1.8 An app's own messages reach its backend
+- [-] 1.8 An app's own messages reach its backend
 
 ** 2 Content: the developer pages in =doc/developer/=
 - [ ] 2.1 The status up to date: README, the node page
@@ -39,3 +39,5 @@ what is open: [[file:detail.org][detail.org]].
 ** 5 Later
 - [ ] 5.1 API reference from the headers
 - [ ] 5.2 The pages per release
+- [ ] 5.3 An app's cloud part, =apps/<name>/cloud/=
+- [ ] 5.4 An app's gateway part, =apps/<name>/gateway/=

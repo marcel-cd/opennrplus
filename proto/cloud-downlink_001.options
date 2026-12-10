@@ -21,8 +21,8 @@ onrp.cloud.DownlinkEnvelope.gateway_code   max_size:17
 # GatewayDeviceFrame.upstream_neighbor_eui64.
 onrp.cloud.DeviceCommandFrame.target_eui64  max_size:8 fixed_length:true
 
-# `mesh_envelope` carries the message for the node as it is, up to the
-# network's largest (1500 octets, plan 4.8). No max_size: a callback
+# `mesh_envelope` and `app_message` carry the message for the node as it
+# is, up to the network's largest (1500 octets, plan 4.8). No max_size: a callback
 # field — the host reads it straight into the `D` frame through the
 # submsg_callback hook (as devices_roster below); a static field of that
 # size would be in every DownlinkEnvelope the host holds.

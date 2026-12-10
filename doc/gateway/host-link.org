@@ -3,8 +3,9 @@
 The UART link between the gateway host (ESP32, =firmware/gateway/host=) and
 the gateway radio (nRF9151, =firmware/gateway/radio=): SLIP frames with a
 CRC-16, each starting with a one-byte frame type. This document lists every
-frame type. Link version: *12* (since 7.1c: =U= the node update's file and
-control; version 11, since 2.8: =!C= carries the whole MAC
+frame type. Link version: *13* (since plan 02 1.8: =M= / =D= on the app's own
+endpoint, 0x1C74 / 0x1C75; version 12, since 7.1c: =U= the node update's file
+and control; version 11, since 2.8: =!C= carries the whole MAC
 configuration, the radio has none of its own; version 10, since 4.8: frames
 of up to 1536 octets, a message of 1500 in =M= / =D=; version 9, since 4.5f:
 QoS 1 as the endpoint
@@ -236,11 +237,12 @@ counted each failure twice before, bench 2026-12-07).
   - /Meaning/: Data from a node for the backend, after the radio removed the
     DLC and CVG headers (=doc/stack/dlc.org=): the node's EUI-64 (Identity,
     below), the CVG endpoint, the payload as the node's application sent it
-    (reassembled, duplicates removed). Only the four endpoints below
+    (reassembled, duplicates removed). Only the endpoints below
 - host → radio :: - /Tag/: =D=
   - /Payload/: =eui64[8]= =cvg_endpoint(2)= payload
   - /Meaning/: (The cloud's commands to a node: a =DeviceCommandFrame= on
-    =tb/<gw>/dev/<eui64>/cmd=, its Envelope on the application endpoint,
+    =tb/<gw>/dev/<eui64>/cmd=, its Envelope on OpenNR+'s endpoint, its
+    =app_message= on the application's,
     =mesh_down.c=, plan 5.3.) To a node, MAC-secured, through DLC + CVG on
     that endpoint (in CVG segments if longer than one DL; up to 1500 octets of
     payload on every endpoint). Dropped and logged by the radio: an EUI-64 it
@@ -296,9 +298,8 @@ counted each failure twice before, bench 2026-12-07).
 big-endian, TS 103 636-5 6.3.3). The values (=<onrp/cvg/ep.h>=, shared by
 radio, host and node; =doc/stack/dlc.org=, “Endpoints”):
 
-- application :: - /Value/: 0x1C6E
-  - /Payload/: nanopb =onrp.mesh.Envelope= (=proto/mesh-messages_001.proto=),
-    or bench text
+- OpenNR+ messages :: - /Value/: 0x1C6E
+  - /Payload/: nanopb =onrp.mesh.Envelope= (=proto/mesh-messages_001.proto=)
   - /Host/: =mesh_relay=: by =which_payload= to =tb/<gw>/dev/<eui64>/status=
     or =/event= in a =GatewayDeviceFrame=; not an Envelope: logged, dropped
 - CoJP :: - /Value/: 0x1C6F
@@ -314,14 +315,20 @@ radio, host and node; =doc/stack/dlc.org=, “Endpoints”):
   - /Host/: the join server, as a pledge's own message; its answer a =D=
     frame on 0x1C71 to the router, the same layout
 
-- application, QoS 1 :: - /Value/: 0x1C72
-  - /Payload/: as the application endpoint
-  - /Host/: as the application endpoint. Link version 9 (plan 4.5f): to the
-    host a message's QoS is the endpoint it travelled on — an =M= on 0x1C72
-    came with QoS 1 (the radio confirmed it to the node); a =D= on 0x1C72
-    goes out with QoS 1 (the radio repeats it until the node confirmed it,
-    =doc/stack/dlc.org=, “QoS 1”). The cloud's =DeviceCommandFrame.qos= = 1
-    chooses it.
+- OpenNR+ messages, QoS 1 :: - /Value/: 0x1C72
+  - /Payload/: as 0x1C6E
+  - /Host/: as 0x1C6E. Link version 9 (plan 4.5f): to the host a message's
+    QoS is the endpoint it travelled on — an =M= on 0x1C72 came with QoS 1
+    (the radio confirmed it to the node); a =D= on 0x1C72 goes out with QoS 1
+    (the radio repeats it until the node confirmed it, =doc/stack/dlc.org=,
+    “QoS 1”). The cloud's =DeviceCommandFrame.qos= = 1 chooses it.
+- application :: - /Value/: 0x1C74, with QoS 1 0x1C75 (as above)
+  - /Payload/: the app's own message, in its own format (=mac send= text
+    too)
+  - /Host/: =mesh_relay=: unread, to =tb/<gw>/dev/<eui64>/app= in a
+    =GatewayDeviceFrame= (=app_message=); a =DeviceCommandFrame= with an
+    =app_message= goes down on it. The cloud passes them on to the app's
+    backend (=doc/cloud/app-messages.org=). Link version 13 (plan 02 1.8).
 
 Each replaces a TinyFrame type of the old wire (0x10, 0x43, 0x45, 0x44); the
 =mesh_frame= and TinyFrame wrappers are gone.

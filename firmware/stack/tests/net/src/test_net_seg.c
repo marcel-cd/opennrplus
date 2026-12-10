@@ -39,7 +39,7 @@ static void cut(const struct onrp_net *n, uint32_t dst, size_t mac_max, uint16_t
 	s->n = 0;
 	while (off < sizeof(payload)) {
 		zassert_true(s->n < MAX_SEGS);
-		int l = onrp_net_pdu_build(n, dst, ONRP_CVG_EP_APP, cvg_sn, (uint16_t)(0x100 + s->n),
+		int l = onrp_net_pdu_build(n, dst, ONRP_CVG_EP_ENVELOPE, cvg_sn, (uint16_t)(0x100 + s->n),
 					   0, payload, sizeof(payload), off, mac_max, s->pdu[s->n],
 					   sizeof(s->pdu[0]), &taken);
 
@@ -126,35 +126,35 @@ ZTEST(net_seg, test_cut_downlink_and_fits)
 	cut(&pt, BACKEND, 27, 1, &s);
 	zassert_equal(s.n, 17);
 	/* Exactly fits: complete (SI 00), no offset. */
-	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_APP, 0, 0, 0, pay, 28, 0, 47,
+	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 0, 0, 0, pay, 28, 0, 47,
 					 out, sizeof(out), &taken), 47);
 	zassert_equal(out[17] >> 6, ONRP_CVG_SI_COMPLETE);
 	zassert_equal(taken, 28);
 	/* One octet more: first 28, last 1 (13 + 8 + 1). */
-	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_APP, 0, 0, 0, pay, 29, 0, 47,
+	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 0, 0, 0, pay, 29, 0, 47,
 					 out, sizeof(out), &taken), 47);
 	zassert_equal(out[17] >> 6, ONRP_CVG_SI_FIRST);
-	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_APP, 0, 1, 0, pay, 29, 28, 47,
+	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 0, 1, 0, pay, 29, 28, 47,
 					 out, sizeof(out), &taken), 22);
 	zassert_equal(out[17] >> 6, ONRP_CVG_SI_LAST);
 	zassert_equal((out[19] << 8) | out[20], 28, "the offset");
 	zassert_equal(taken, 1);
 	/* An empty payload is a complete SDU of its own. */
-	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_APP, 0, 0, 0, NULL, 0, 0, 47,
+	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 0, 0, 0, NULL, 0, 0, 47,
 					 out, sizeof(out), &taken), 19);
 	zassert_equal(taken, 0);
 	/* No room for a single octet behind the headers; the buffer limits
 	 * like the MAC SDU does. */
-	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_APP, 0, 0, 0, pay, 29, 0, 19,
+	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 0, 0, 0, pay, 29, 0, 19,
 					 out, sizeof(out), &taken), -EMSGSIZE);
-	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_APP, 0, 0, 0, pay, 29, 28, 21,
+	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 0, 0, 0, pay, 29, 28, 21,
 					 out, sizeof(out), &taken), -EMSGSIZE);
-	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_APP, 0, 0, 0, pay, 29, 0, 13,
+	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 0, 0, 0, pay, 29, 0, 13,
 					 out, sizeof(out), &taken), -EMSGSIZE);
-	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_APP, 0, 0, 0, pay, 29, 0, 47,
+	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 0, 0, 0, pay, 29, 0, 47,
 					 out, 20, &taken), 20);
 	zassert_equal(taken, 1);
-	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_APP, 0, 0, 0, pay, 29, 29, 47,
+	zassert_equal(onrp_net_pdu_build(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 0, 0, 0, pay, 29, 29, 47,
 					 out, sizeof(out), &taken), -EINVAL);
 }
 

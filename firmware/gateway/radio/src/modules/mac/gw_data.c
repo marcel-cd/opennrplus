@@ -31,11 +31,12 @@
 LOG_MODULE_REGISTER(gw_data, CONFIG_APP_LOG_LEVEL);
 
 /* The endpoints the host handles (doc/gateway/host-link.org), with CVG
- * service type 2 and duplicate removal (TS 103 636-5 6.2.2.4, 6.2.5); the
- * application's also with QoS 1 (rule Q1: service type 4, on
- * ONRP_CVG_EP_APP_Q1). To the host a message's QoS is the endpoint it
- * travelled on, in `M` and in `D`. */
+ * service type 2 and duplicate removal (TS 103 636-5 6.2.2.4, 6.2.5);
+ * OpenNR+'s own messages and the app's own also with QoS 1 (rule Q1:
+ * service type 4, on the _Q1 endpoint). To the host a message's QoS is
+ * the endpoint it travelled on, in `M` and in `D`. */
 const struct onrp_node_ep gw_data_eps[] = {
+	{ONRP_CVG_EP_ENVELOPE, ONRP_CVG_EP_ENVELOPE_Q1},
 	{ONRP_CVG_EP_APP, ONRP_CVG_EP_APP_Q1},
 	{ONRP_CVG_EP_COJP},
 	{ONRP_CVG_EP_COJP_MGMT},

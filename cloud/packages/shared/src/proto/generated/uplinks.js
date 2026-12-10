@@ -24003,6 +24003,7 @@ export const onrp = $root.onrp = (() => {
              * @property {number|null} [meshLqi] GatewayDeviceFrame meshLqi
              * @property {number|null} [hopCount] GatewayDeviceFrame hopCount
              * @property {Uint8Array|null} [upstreamNeighborEui64] GatewayDeviceFrame upstreamNeighborEui64
+             * @property {Uint8Array|null} [appMessage] GatewayDeviceFrame appMessage
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -24090,6 +24091,14 @@ export const onrp = $root.onrp = (() => {
              */
             GatewayDeviceFrame.prototype.upstreamNeighborEui64 = null;
 
+            /**
+             * GatewayDeviceFrame appMessage.
+             * @member {Uint8Array} appMessage
+             * @memberof onrp.cloud.GatewayDeviceFrame
+             * @instance
+             */
+            GatewayDeviceFrame.prototype.appMessage = $util.newBuffer([]);
+
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
@@ -24169,6 +24178,8 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.hopCount);
                 if (message.upstreamNeighborEui64 != null && $Object.hasOwnProperty.call(message, "upstreamNeighborEui64"))
                     writer.uint32(/* id 7, wireType 2 =*/58).bytes(message.upstreamNeighborEui64);
+                if (message.appMessage != null && $Object.hasOwnProperty.call(message, "appMessage") && message.appMessage.length)
+                    writer.uint32(/* id 8, wireType 2 =*/66).bytes(message.appMessage);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -24279,6 +24290,15 @@ export const onrp = $root.onrp = (() => {
                             message._upstreamNeighborEui64 = "upstreamNeighborEui64";
                             continue;
                         }
+                    case 8: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.bytes()).length)
+                                message.appMessage = value;
+                            else
+                                delete message.appMessage;
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -24362,6 +24382,9 @@ export const onrp = $root.onrp = (() => {
                     if (!(message.upstreamNeighborEui64 && typeof message.upstreamNeighborEui64.length === "number" || $util.isString(message.upstreamNeighborEui64)))
                         return "upstreamNeighborEui64: buffer expected";
                 }
+                if (message.appMessage != null && $Object.hasOwnProperty.call(message, "appMessage"))
+                    if (!(message.appMessage && typeof message.appMessage.length === "number" || $util.isString(message.appMessage)))
+                        return "appMessage: buffer expected";
                 return null;
             };
 
@@ -24408,6 +24431,12 @@ export const onrp = $root.onrp = (() => {
                         $util.base64.decode(object.upstreamNeighborEui64, message.upstreamNeighborEui64 = $util.newBuffer($util.base64.length(object.upstreamNeighborEui64)), 0);
                     else if (object.upstreamNeighborEui64.length >= 0)
                         message.upstreamNeighborEui64 = object.upstreamNeighborEui64;
+                if (object.appMessage != null)
+                    if (object.appMessage.length)
+                        if (typeof object.appMessage === "string")
+                            $util.base64.decode(object.appMessage, message.appMessage = $util.newBuffer($util.base64.length(object.appMessage)), 0);
+                        else if (object.appMessage.length >= 0)
+                            message.appMessage = object.appMessage;
                 return message;
             };
 
@@ -24437,6 +24466,13 @@ export const onrp = $root.onrp = (() => {
                             object.meshEnvelope = $util.newBuffer(object.meshEnvelope);
                     }
                     object.deviceCode = "";
+                    if (options.bytes === $String)
+                        object.appMessage = "";
+                    else {
+                        object.appMessage = [];
+                        if (options.bytes !== $Array)
+                            object.appMessage = $util.newBuffer(object.appMessage);
+                    }
                 }
                 if (message.meshEnvelope != null && $Object.hasOwnProperty.call(message, "meshEnvelope"))
                     object.meshEnvelope = options.bytes === $String ? $util.base64.encode(message.meshEnvelope, 0, message.meshEnvelope.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.meshEnvelope) : message.meshEnvelope;
@@ -24452,6 +24488,8 @@ export const onrp = $root.onrp = (() => {
                     object.hopCount = message.hopCount;
                 if (message.upstreamNeighborEui64 != null && $Object.hasOwnProperty.call(message, "upstreamNeighborEui64"))
                     object.upstreamNeighborEui64 = options.bytes === $String ? $util.base64.encode(message.upstreamNeighborEui64, 0, message.upstreamNeighborEui64.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.upstreamNeighborEui64) : message.upstreamNeighborEui64;
+                if (message.appMessage != null && $Object.hasOwnProperty.call(message, "appMessage"))
+                    object.appMessage = options.bytes === $String ? $util.base64.encode(message.appMessage, 0, message.appMessage.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.appMessage) : message.appMessage;
                 return object;
             };
 
@@ -30831,6 +30869,7 @@ export const onrp = $root.onrp = (() => {
              * @property {Uint8Array|null} [targetEui64] DeviceCommandFrame targetEui64
              * @property {Uint8Array|null} [meshEnvelope] DeviceCommandFrame meshEnvelope
              * @property {number|null} [qos] DeviceCommandFrame qos
+             * @property {Uint8Array|null} [appMessage] DeviceCommandFrame appMessage
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -30887,6 +30926,14 @@ export const onrp = $root.onrp = (() => {
             DeviceCommandFrame.prototype.qos = 0;
 
             /**
+             * DeviceCommandFrame appMessage.
+             * @member {Uint8Array} appMessage
+             * @memberof onrp.cloud.DeviceCommandFrame
+             * @instance
+             */
+            DeviceCommandFrame.prototype.appMessage = $util.newBuffer([]);
+
+            /**
              * Creates a new DeviceCommandFrame instance using the specified properties.
              * @function create
              * @memberof onrp.cloud.DeviceCommandFrame
@@ -30924,6 +30971,8 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 2, wireType 2 =*/18).bytes(message.meshEnvelope);
                 if (message.qos != null && $Object.hasOwnProperty.call(message, "qos") && message.qos !== 0)
                     writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.qos);
+                if (message.appMessage != null && $Object.hasOwnProperty.call(message, "appMessage") && message.appMessage.length)
+                    writer.uint32(/* id 4, wireType 2 =*/34).bytes(message.appMessage);
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -31008,6 +31057,15 @@ export const onrp = $root.onrp = (() => {
                                 delete message.qos;
                             continue;
                         }
+                    case 4: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.bytes()).length)
+                                message.appMessage = value;
+                            else
+                                delete message.appMessage;
+                            continue;
+                        }
                     }
                     reader.skipType(wireType, _depth, tag);
                     if (!reader.discardUnknown) {
@@ -31065,6 +31123,9 @@ export const onrp = $root.onrp = (() => {
                 if (message.qos != null && $Object.hasOwnProperty.call(message, "qos"))
                     if (!$util.isInteger(message.qos))
                         return "qos: integer expected";
+                if (message.appMessage != null && $Object.hasOwnProperty.call(message, "appMessage"))
+                    if (!(message.appMessage && typeof message.appMessage.length === "number" || $util.isString(message.appMessage)))
+                        return "appMessage: buffer expected";
                 return null;
             };
 
@@ -31101,6 +31162,12 @@ export const onrp = $root.onrp = (() => {
                 if (object.qos != null)
                     if ($Number(object.qos) !== 0)
                         message.qos = object.qos >>> 0;
+                if (object.appMessage != null)
+                    if (object.appMessage.length)
+                        if (typeof object.appMessage === "string")
+                            $util.base64.decode(object.appMessage, message.appMessage = $util.newBuffer($util.base64.length(object.appMessage)), 0);
+                        else if (object.appMessage.length >= 0)
+                            message.appMessage = object.appMessage;
                 return message;
             };
 
@@ -31137,6 +31204,13 @@ export const onrp = $root.onrp = (() => {
                             object.meshEnvelope = $util.newBuffer(object.meshEnvelope);
                     }
                     object.qos = 0;
+                    if (options.bytes === $String)
+                        object.appMessage = "";
+                    else {
+                        object.appMessage = [];
+                        if (options.bytes !== $Array)
+                            object.appMessage = $util.newBuffer(object.appMessage);
+                    }
                 }
                 if (message.targetEui64 != null && $Object.hasOwnProperty.call(message, "targetEui64"))
                     object.targetEui64 = options.bytes === $String ? $util.base64.encode(message.targetEui64, 0, message.targetEui64.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.targetEui64) : message.targetEui64;
@@ -31144,6 +31218,8 @@ export const onrp = $root.onrp = (() => {
                     object.meshEnvelope = options.bytes === $String ? $util.base64.encode(message.meshEnvelope, 0, message.meshEnvelope.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.meshEnvelope) : message.meshEnvelope;
                 if (message.qos != null && $Object.hasOwnProperty.call(message, "qos"))
                     object.qos = message.qos;
+                if (message.appMessage != null && $Object.hasOwnProperty.call(message, "appMessage"))
+                    object.appMessage = options.bytes === $String ? $util.base64.encode(message.appMessage, 0, message.appMessage.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.appMessage) : message.appMessage;
                 return object;
             };
 

@@ -172,8 +172,18 @@ app's backend, and back.
 
 - Done when :: the example's reading arrives at a backend the developer
   runs, and a message from there at the node.
-- Open :: how the backend gets them (MQTT, the cloud's API, a webhook);
-  what the cloud keeps of them.
+- Decided :: 2026-12-10: the app's own endpoint, 0x1C74 (QoS 1 0x1C75),
+  =ONRP_CVG_EP_APP=; OpenNR+'s Envelope keeps 0x1C6E as
+  =ONRP_CVG_EP_ENVELOPE=. The backend on MQTT: =app/<eui64>/up= the octets
+  as the app sent them, =app/<eui64>/down= back (its MQTT QoS the mesh's),
+  through the gateway that heard the node last; a listener of its own on
+  the broker (TLS, user and password, =app/#= only). The cloud keeps none of
+  them.
+- Result :: 2026-12-10: built — gateway host and radio (link version 13),
+  the demo node (=mac send= text is an app message), the cloud
+  (=AppMessagesService=), the broker's listener; firmware builds, cloud
+  tests, the listener tried in a container (=doc/cloud/app-messages.org=).
+- Open :: the bench test there, with 1.4's.
 
 ** 2 Content: the developer pages
 Pages in =doc/developer/=, written for someone who does not know the project:
@@ -325,3 +335,22 @@ written by hand in =node.org=.
 
 *** 5.2 The pages per release
 The developer pages of each release tag next to those of =main=.
+
+*** 5.3 An app's cloud part
+The app's own code in the OpenNR+ cloud, from =apps/<name>/cloud/=, loaded
+at fixed points: its nodes' messages in and out, its own tables, pages in
+the cloud's web interface, its own API — one system for a developer who
+wants no backend of their own; the cloud's code stays as it is
+(=doc/architecture.org=, “Developers”).
+
+- Open :: which app a node runs (the product ID, reported at the join?);
+  the order against step 2.
+
+*** 5.4 An app's gateway part
+The app's own code on the gateway host, from =apps/<name>/gateway/=, loaded
+at fixed points: its nodes' messages in and out (a switch's to a relay),
+a page of its own on the gateway's web page. For a gateway without a cloud
+(plan 01 2.6) and beside one. Small: the host's RAM.
+
+- Open :: the same as 5.3; what the gateway does with an app's message
+  without a cloud and without a gateway part.

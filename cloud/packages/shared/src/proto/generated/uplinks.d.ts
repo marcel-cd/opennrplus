@@ -8050,6 +8050,9 @@ export namespace onrp {
             /** GatewayDeviceFrame upstreamNeighborEui64. */
             upstreamNeighborEui64?: (Uint8Array|null);
 
+            /** GatewayDeviceFrame appMessage. */
+            appMessage: Uint8Array;
+
             /**
              * Creates a new GatewayDeviceFrame instance using the specified properties.
              * @param [properties] Properties to set
@@ -8154,6 +8157,9 @@ export namespace onrp {
 
                 /** GatewayDeviceFrame upstreamNeighborEui64 */
                 upstreamNeighborEui64?: (Uint8Array|null);
+
+                /** GatewayDeviceFrame appMessage */
+                appMessage?: (Uint8Array|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -10320,6 +10326,9 @@ export namespace onrp {
             /** DeviceCommandFrame qos. */
             qos: number;
 
+            /** DeviceCommandFrame appMessage. */
+            appMessage: Uint8Array;
+
             /**
              * Creates a new DeviceCommandFrame instance using the specified properties.
              * @param [properties] Properties to set
@@ -10412,6 +10421,9 @@ export namespace onrp {
 
                 /** DeviceCommandFrame qos */
                 qos?: (number|null);
+
+                /** DeviceCommandFrame appMessage */
+                appMessage?: (Uint8Array|null);
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];

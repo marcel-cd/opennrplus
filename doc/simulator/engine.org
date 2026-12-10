@@ -86,7 +86,7 @@ and a message from the backend reaches it:
 {"ev":"app","t":120000,"node":"far","lvl":"inf","mod":"app","s":"reading 1: 1"}
 {"ev":"msg","t":120141,"node":"gw","from":"far","len":4,"hops":2,"qos":0,"hex":"01000000"}
 {"ev":"msg","t":300045,"node":"far","from":"backend","len":1,"hops":2,"qos":0,"hex":"2a"}
-{"ev":"app","t":300045,"node":"far","lvl":"inf","mod":"app","s":"1 octets on endpoint 0x1c6e"}
+{"ev":"app","t":300045,"node":"far","lvl":"inf","mod":"app","s":"1 octets on endpoint 0x1c74"}
 #+end_example
 
 How it runs:

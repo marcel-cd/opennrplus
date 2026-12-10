@@ -55,7 +55,7 @@ static void send_info(struct k_work *w)
 		return;
 	}
 	/* QoS 1: it waits for a link and is repeated until confirmed. */
-	h = node_data_send(ONRP_CVG_EP_APP, ONRP_NODE_QOS_1, buf, out.bytes_written);
+	h = node_data_send(ONRP_CVG_EP_ENVELOPE, ONRP_NODE_QOS_1, buf, out.bytes_written);
 	if (h < 0) {
 		LOG_WRN("node info not queued (%d), again with the next link", h);
 		return;

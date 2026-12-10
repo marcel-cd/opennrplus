@@ -914,6 +914,14 @@ through the broadcast windows, came with 7.1b: =doc/stack/mac.org=,
 “Broadcast window (as built)”, and =doc/stack/dlc.org=, “To all: the
 broadcast window”.
 
+Node to node (open, 2026-12-10): a member sends only up the tree, to the
+sink. A message from one node to another goes through the gateway today,
+up and down the tree (the app's gateway part passes it on). Direct ways,
+as EnOcean switches reach their actuators, are not designed: a path beside
+the tree — through the lowest common parent, or one hop between
+neighbours — that also works while the gateway is down. =onrp_node_send()=
+takes a destination already; a member may name only the sink there.
+
 ** 17 What was decided
 The rules are recorded in =doc/architecture.org= (E1, L1, H1, F1, Q1, N1; A1:
 a cost, no power source), the steps in the plan (4.5a–g). Decided 2026-12-03

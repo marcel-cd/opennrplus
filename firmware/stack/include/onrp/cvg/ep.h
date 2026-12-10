@@ -20,10 +20,11 @@
 #ifndef ONRP_CVG_EP_H_
 #define ONRP_CVG_EP_H_
 
-/* OpenNR+ application: a nanopb-encoded onrp.mesh.Envelope
- * (proto/mesh-messages_001.proto), or opaque test bytes (`mac send`).
- * Was TinyFrame type 0x10. */
-#define ONRP_CVG_EP_APP        0x1C6EU
+/* OpenNR+'s own messages: a nanopb-encoded onrp.mesh.Envelope
+ * (proto/mesh-messages_001.proto) — the demo node's reports, its
+ * diagnostics and info, the cloud's commands to it; the gateway and the
+ * cloud read them. Was TinyFrame type 0x10. */
+#define ONRP_CVG_EP_ENVELOPE   0x1C6EU
 /* CoJP (RFC 9031): Join Request / Join Response between a pledge and the
  * JRC, opaque OSCORE bytes. Was TinyFrame type 0x43. Used from 4.3b. */
 #define ONRP_CVG_EP_COJP       0x1C6FU
@@ -37,15 +38,21 @@
  * router's authenticated uplinks. Was TinyFrame type 0x44. */
 #define ONRP_CVG_EP_COJP_RELAY 0x1C71U
 
-/* The application's messages with QoS 1 (rule Q1, plan 4.5f): the same
- * content as on ONRP_CVG_EP_APP, on a flow of its own — a CVG flow has
- * one service type (-5 6.2.2), and this one runs type 4 (ARQ, 6.2.2.6).
- * The next value after the block drawn 2026-11-28. */
-#define ONRP_CVG_EP_APP_Q1     0x1C72U
+/* OpenNR+'s own messages with QoS 1 (rule Q1, plan 4.5f): the same
+ * content as on ONRP_CVG_EP_ENVELOPE, on a flow of its own — a CVG flow
+ * has one service type (-5 6.2.2), and this one runs type 4 (ARQ,
+ * 6.2.2.6). The next value after the block drawn 2026-11-28. */
+#define ONRP_CVG_EP_ENVELOPE_Q1 0x1C72U
 /* A node's word on the software update to the backend (TS 103 874-4 5.4:
  * "an indication to backend" on a vendor endpoint; plan 7.1c): its report
  * (doc/stack/update.org, "The node's report"), end to end like the app's. */
 #define ONRP_CVG_EP_UPDATE_REPORT 0x1C73U
+/* The app's own messages (plan 02 1.8): what a node's app sends, in its
+ * own format (`mac send`'s text too); the gateway and the cloud pass them
+ * on as they are, to the app's backend and back (doc/cloud/app-messages.org).
+ * Its QoS 1 flow beside it, as above. The next values after those. */
+#define ONRP_CVG_EP_APP        0x1C74U
+#define ONRP_CVG_EP_APP_Q1     0x1C75U
 
 /* ETSI-registered values (portal "DECT-2020 NR Endpoint Multiplexing
  * Addresses", read 2026-11-28). IPv6 is not handled; CDD and the update

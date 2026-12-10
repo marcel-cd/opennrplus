@@ -47,6 +47,20 @@ until [ -s "$CRL" ]; do
     nap
 done
 
+# The app listener (mosquitto.conf, 8884): its password file and its
+# ACL, anew at every start from APP_MQTT_USER / APP_MQTT_PASSWORD — that
+# user on app/# only (doc/cloud/app-messages.org). Without a password the
+# file is empty, and nobody gets in there.
+APP_USER=${APP_MQTT_USER:-app}
+PASSWD=/mosquitto/data/app-passwd
+umask 077
+: > "$PASSWD"
+if [ -n "$APP_MQTT_PASSWORD" ]; then
+    mosquitto_passwd -b "$PASSWD" "$APP_USER" "$APP_MQTT_PASSWORD"
+fi
+printf 'user %s\ntopic readwrite app/#\n' "$APP_USER" > /mosquitto/data/app-acl
+umask 022
+
 # Before mosquitto reads the list: a change from here on is seen.
 seen=$(sum)
 

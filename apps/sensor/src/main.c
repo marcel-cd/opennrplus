@@ -30,7 +30,8 @@ LOG_MODULE_REGISTER(app, CONFIG_APP_LOG_LEVEL);
 static struct onrp_node node;
 static const struct gpio_dt_spec led = GPIO_DT_SPEC_GET(DT_ALIAS(led0), gpios);
 
-/* The app's endpoint: the one the gateway takes application data on. */
+/* The app's own endpoint: its messages reach its backend as they are, on
+ * app/<eui64>/up, and the backend's come back on it (doc/cloud/app-messages.org). */
 static const struct onrp_node_ep eps[] = {{.ep = ONRP_CVG_EP_APP}};
 
 static void start_or_join(struct k_work *w);

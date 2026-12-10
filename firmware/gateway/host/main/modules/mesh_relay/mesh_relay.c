@@ -11,6 +11,10 @@
  *   bytes 8..9   CVG endpoint, little-endian (TS 103 636-5 6.2.4.2)
  *   bytes 10..   the payload, as the node's application sent it
  *
+ * OpenNR+'s own messages (a mesh Envelope) go to dev/<eui64>/status or
+ * /event; the app's own, unread, to dev/<eui64>/app — the cloud passes
+ * them on to the app's backend (doc/cloud/app-messages.org).
+ *
  * The radio has removed the DLC and CVG headers (routing, sequence
  * numbers, segments) and passes only the endpoints below. All work runs
  * on the slip_rx task and is bounded by one payload (decode, re-pack,
@@ -44,13 +48,13 @@ static const char *TAG = "mesh_relay";
 #define M_HDR_SIZE   10u  /* EUI-64 + endpoint */
 
 static atomic_uint_fast32_t s_pkt_count;
-static atomic_uint_fast32_t s_envelope_count;
+static atomic_uint_fast32_t s_up_count;
 static atomic_uint_fast32_t s_decode_errors;
 static atomic_uint_fast32_t s_publish_errors;
 
 void mesh_relay_counts(uint32_t *up, uint32_t *errors)
 {
-    *up = (uint32_t)atomic_load(&s_envelope_count);
+    *up = (uint32_t)atomic_load(&s_up_count);
     *errors = (uint32_t)(atomic_load(&s_decode_errors) + atomic_load(&s_publish_errors));
 }
 
@@ -103,11 +107,13 @@ encode_span(pb_ostream_t *stream, const pb_field_t *field, void *const *arg)
            pb_encode_string(stream, s->ptr, s->len);
 }
 
+/* app: the app's own message (app_message), else a mesh Envelope. */
 static void
 forward_device_frame(const uint8_t eui64[8],
                      const uint8_t *envelope_bytes, size_t envelope_len,
                      const char    *axis_suffix,
-                     time_t         received_at)
+                     time_t         received_at,
+                     bool           app)
 {
     /* The topic carries the node's EUI-64 (16 hex chars); the proto has
      * no device code. */
@@ -134,8 +140,10 @@ forward_device_frame(const uint8_t eui64[8],
                  (unsigned)envelope_len, (unsigned)MESH_MSG_MAX);
         return;
     }
-    df->mesh_envelope.funcs.encode = encode_span;
-    df->mesh_envelope.arg = &msg;
+    pb_callback_t *field = app ? &df->app_message : &df->mesh_envelope;
+
+    field->funcs.encode = encode_span;
+    field->arg = &msg;
 
     df->has_received_at = true;
     df->received_at.seconds = (int64_t)received_at;
@@ -174,7 +182,7 @@ forward_device_frame(const uint8_t eui64[8],
     }
 }
 
-/* Application endpoint: the payload IS the nanopb onrp.mesh.Envelope.
+/* OpenNR+'s own messages: the payload IS the nanopb onrp.mesh.Envelope.
  * Decoded only for `which_payload`; forwarded verbatim. */
 static void
 on_application(const uint8_t eui64[8], const char *eui_hex,
@@ -184,17 +192,17 @@ on_application(const uint8_t eui64[8], const char *eui_hex,
     pb_istream_t stream = pb_istream_from_buffer(payload, len);
 
     if (!pb_decode(&stream, onrp_mesh_Envelope_fields, &env_view)) {
-        /* E.g. the bench's `mac send <text>`: no cloud topic for raw
-         * bytes. */
+        /* Not OpenNR+'s: no cloud topic for it (an app's own messages
+         * come on its endpoint). */
         atomic_fetch_add(&s_decode_errors, 1);
-        ESP_LOGI(TAG, "%s application, %u B: not an Envelope (%s) — dropped, "
+        ESP_LOGI(TAG, "%s OpenNR+ endpoint, %u B: not an Envelope (%s) — dropped, "
                       "head %02x %02x %02x %02x", eui_hex, (unsigned)len,
                  PB_GET_ERROR(&stream), len > 0 ? payload[0] : 0,
                  len > 1 ? payload[1] : 0, len > 2 ? payload[2] : 0,
                  len > 3 ? payload[3] : 0);
         return;
     }
-    atomic_fetch_add(&s_envelope_count, 1);
+    atomic_fetch_add(&s_up_count, 1);
 
     const char *axis = topic_axis_for_payload(env_view.which_payload);
     if (!axis) {
@@ -205,7 +213,18 @@ on_application(const uint8_t eui64[8], const char *eui_hex,
     }
     time_t now = 0;
     time(&now);
-    forward_device_frame(eui64, payload, len, axis, now);
+    forward_device_frame(eui64, payload, len, axis, now, false);
+}
+
+/* The app's own endpoint: its message, unread, to dev/<eui64>/app. */
+static void
+on_app_message(const uint8_t eui64[8], const uint8_t *payload, size_t len)
+{
+    time_t now = 0;
+
+    time(&now);
+    atomic_fetch_add(&s_up_count, 1);
+    forward_device_frame(eui64, payload, len, "app", now, true);
 }
 
 /* Decoded application frame from the SLIP transport (tag 'M'). */
@@ -229,12 +248,17 @@ on_mesh_app_frame(const uint8_t *buf, size_t len, void *user)
     ESP_LOGI(TAG, "M from %s, endpoint 0x%04x, %u B", eui_hex, ep, (unsigned)plen);
 
     switch (ep) {
-    case ONRP_CVG_EP_APP:
-    case ONRP_CVG_EP_APP_Q1: /* the same with QoS 1 (rule Q1, link version 9) */
+    case ONRP_CVG_EP_ENVELOPE:
+    case ONRP_CVG_EP_ENVELOPE_Q1: /* the same with QoS 1 (rule Q1, link version 9) */
         /* A member is heard: the join server needs the record of its join
          * to send it changes, and asks the cloud if it has none (plan 2.9). */
         join_server_heard(eui64);
         on_application(eui64, eui_hex, payload, plen);
+        break;
+    case ONRP_CVG_EP_APP:
+    case ONRP_CVG_EP_APP_Q1: /* link version 13 */
+        join_server_heard(eui64);
+        on_app_message(eui64, payload, plen);
         break;
     case ONRP_CVG_EP_COJP:
         /* A pledge: the join server here (plan 2.5, J3), not the cloud. */

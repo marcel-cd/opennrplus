@@ -9,7 +9,7 @@ the measurement builds). The report itself is every member's
 (=modules/report/=): the sensor app adds its readings to it.
 
 ** What it sends
-While the node is a member of a network (=join=), on the application endpoint
+While the node is a member of a network (=join=), on OpenNR+'s endpoint
 (CVG 0x1C6E), as =onrp.mesh.Envelope= (=proto/mesh-messages_001.proto=):
 
 - =OnrpSensorReport= (21) :: - /When/: every report interval; one as soon as

@@ -25,7 +25,7 @@ static int rx_at_sink(uint32_t src, uint16_t sn)
 	int n;
 
 	onrp_net_init(&p, src, false, net_test_eps, NET_TEST_EPS, NULL);
-	n = net_test_pdu(&p, BACKEND, ONRP_CVG_EP_APP, sn, "x", 1, b, sizeof(b));
+	n = net_test_pdu(&p, BACKEND, ONRP_CVG_EP_ENVELOPE, sn, "x", 1, b, sizeof(b));
 	zassert_true(n > 0);
 	return onrp_net_rx(&sink, src, b, (size_t)n, 0, &rx);
 }
@@ -88,15 +88,15 @@ ZTEST(net_flow, test_tx_seed_and_eviction)
 	struct onrp_net_flow *f;
 
 	onrp_net_sn_seed(&pt, 0x12345);
-	f = net_flow(&pt, BACKEND, ONRP_CVG_EP_APP);
+	f = net_flow(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE);
 	zassert_equal(f->tx_sn, 0x345, "12 bits of the seed");
-	zassert_equal(net_flow(&pt, BACKEND, ONRP_CVG_EP_APP), f, "found again");
+	zassert_equal(net_flow(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE), f, "found again");
 	/* Full: the least recently used flow gives way. */
 	for (uint32_t i = 1; i <= ONRP_NET_FLOW_MAX; i++) {
-		(void)net_flow(&sink, i, ONRP_CVG_EP_APP);
+		(void)net_flow(&sink, i, ONRP_CVG_EP_ENVELOPE);
 	}
-	(void)net_flow(&sink, 1, ONRP_CVG_EP_APP); /* used again: 2 is the oldest */
-	(void)net_flow(&sink, 1000, ONRP_CVG_EP_APP);
+	(void)net_flow(&sink, 1, ONRP_CVG_EP_ENVELOPE); /* used again: 2 is the oldest */
+	(void)net_flow(&sink, 1000, ONRP_CVG_EP_ENVELOPE);
 	for (unsigned int i = 0; i < ONRP_NET_FLOW_MAX; i++) {
 		zassert_false(sink.flow[i].used && sink.flow[i].peer == 2, "2 gave way");
 	}

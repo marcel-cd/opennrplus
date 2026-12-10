@@ -344,8 +344,9 @@ NR Endpoint Multiplexing Addresses”, read 2026-11-28) holds 0x8002 IPv6,
 blocks; nothing for us. OpenNR+ takes one block drawn at random from the Free
 use range (=<onrp/cvg/ep.h>=):
 
-- application :: - /Value/: 0x1C6E
-  - /Carries/: nanopb =onrp.mesh.Envelope=; =mac send= text
+- OpenNR+ messages :: - /Value/: 0x1C6E (=ONRP_CVG_EP_ENVELOPE=)
+  - /Carries/: nanopb =onrp.mesh.Envelope=: the demo node's reports, its
+    diagnostics and info, the cloud's commands to it
   - /Was (TinyFrame type)/: 0x10
 - CoJP :: - /Value/: 0x1C6F
   - /Carries/: RFC 9031 Join Request / Response (OSCORE), from 4.3b
@@ -359,15 +360,21 @@ use range (=<onrp/cvg/ep.h>=):
     stateless; =<onrp/cvg/relay.h>=, plan 4.5d-2)
   - /Was (TinyFrame type)/: 0x44
 
-- application, QoS 1 :: - /Value/: 0x1C72
-  - /Carries/: the same as the application endpoint, on a flow of its own
-    with CVG service type 4 (ARQ; “QoS 1” below, plan 4.5f)
+- OpenNR+ messages, QoS 1 :: - /Value/: 0x1C72 (=ONRP_CVG_EP_ENVELOPE_Q1=)
+  - /Carries/: the same as 0x1C6E, on a flow of its own with CVG service
+    type 4 (ARQ; “QoS 1” below, plan 4.5f)
   - /Was (TinyFrame type)/: 0x10 with the QoS bit
+- application :: - /Value/: 0x1C74 (=ONRP_CVG_EP_APP=), with QoS 1 0x1C75
+    (=ONRP_CVG_EP_APP_Q1=)
+  - /Carries/: the app's own messages, in its own format (=mac send= text
+    too); the gateway and the cloud pass them on as they are, to the app's
+    backend (=doc/cloud/app-messages.org=, plan 02 1.8)
 
 The first four with CVG service type 2 (segmentation) and Duplicate Removal.
 
-The radio passes these to the host and takes =D= frames for them; the node
-serves the application (both), CoJP and CoJP management endpoints. A company
+The radio passes these to the host and takes =D= frames for them; the demo
+node serves OpenNR+'s and the application's endpoints (both QoS each), CoJP
+and CoJP management. 0x1C73 is the update's report (=doc/stack/update.org=). A company
 block from ETSI would replace the values before a public release (open point).
 
 ** QoS 1: the CVG's ARQ (plan 4.5f, rule Q1)
@@ -383,8 +390,8 @@ A message is sent with QoS 0 or 1, chosen per message
   removal (6.2.5).
 
 A CVG flow has one service type (-5 6.2.2), so QoS 1 travels on an endpoint of
-its own, 0x1C72; the application sees its own endpoint both ways, with the
-QoS in the message. Which endpoints run type 4 both ends know (a system
+its own (0x1C72, 0x1C75); the application sees its own endpoint both ways,
+with the QoS in the message. Which endpoints run type 4 both ends know (a system
 configuration, as 6.2.9.1 and 6.2.11 allow for the window and the lifetime):
 no TX Services Config IE is sent.
 

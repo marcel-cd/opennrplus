@@ -152,7 +152,7 @@ static int send(const struct slot *s)
 	if (!pb_encode(&out, onrp_mesh_Envelope_fields, &env)) {
 		return -ENOBUFS;
 	}
-	return node_data_send(ONRP_CVG_EP_APP, ONRP_NODE_QOS_1, buf, out.bytes_written);
+	return node_data_send(ONRP_CVG_EP_ENVELOPE, ONRP_NODE_QOS_1, buf, out.bytes_written);
 }
 
 void outbox_run(void)

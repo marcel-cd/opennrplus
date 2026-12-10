@@ -17,7 +17,8 @@ doc/
 │   └── layout.org
 ├── developer/              for app developers: how to build on the stack
 │   └── node.org
-├── cloud/                  cloud: the join, the network configuration
+├── cloud/                  cloud: the join, the network configuration, app messages
+│   ├── app-messages.org
 │   ├── cojp.org
 │   └── network-config.org
 ├── join/                   the join security library (EDHOC, OSCORE)
@@ -60,6 +61,11 @@ doc/
 - [[file:cloud/network-config.org][cloud/network-config.org]] :: The network
   configuration cloud → gateway → radio (C2): the retained =NetworkConfig=,
   the admin API to change it, the bench test
+
+- [[file:cloud/app-messages.org][cloud/app-messages.org]] :: An app's own
+  messages between the node and the app's backend: its endpoint, the
+  gateway's and the cloud's topics, the broker's listener for the backend
+  (=app/<eui64>/up=, =/down=), what the cloud keeps
 
 - [[file:cloud/gateways.org][cloud/gateways.org]] :: Adding a gateway
   (G1): found in the LAN and added with a click, a pairing code from

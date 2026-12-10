@@ -46,15 +46,15 @@ ZTEST(cvg, test_encode_ep_transparent)
 	const uint8_t v[] = {0x00, 0x1C, 0x6E, 0x03, 'h', 'e', 'l', 'l', 'o'};
 	uint8_t buf[16];
 
-	zassert_equal(onrp_cvg_ep_encode(ONRP_CVG_EP_APP, (const uint8_t *)"hello", 5, NULL, 0), 9);
-	zassert_equal(onrp_cvg_ep_encode(ONRP_CVG_EP_APP, (const uint8_t *)"hello", 5, buf,
+	zassert_equal(onrp_cvg_ep_encode(ONRP_CVG_EP_ENVELOPE, (const uint8_t *)"hello", 5, NULL, 0), 9);
+	zassert_equal(onrp_cvg_ep_encode(ONRP_CVG_EP_ENVELOPE, (const uint8_t *)"hello", 5, buf,
 					 sizeof(buf)), 9);
 	zassert_mem_equal(buf, v, sizeof(v));
-	zassert_equal(onrp_cvg_ep_encode(ONRP_CVG_EP_APP, (const uint8_t *)"hello", 5, buf, 8),
+	zassert_equal(onrp_cvg_ep_encode(ONRP_CVG_EP_ENVELOPE, (const uint8_t *)"hello", 5, buf, 8),
 		      -ENOBUFS);
-	zassert_equal(onrp_cvg_ep_encode(ONRP_CVG_EP_APP, NULL, 0, buf, sizeof(buf)), 4);
+	zassert_equal(onrp_cvg_ep_encode(ONRP_CVG_EP_ENVELOPE, NULL, 0, buf, sizeof(buf)), 4);
 	zassert_equal(ONRP_CVG_EP_OVERHEAD, 4);
-	decodes(v, sizeof(v), ONRP_CVG_EP_APP, ONRP_CVG_IE_DATA_TRANSPARENT, "hello");
+	decodes(v, sizeof(v), ONRP_CVG_EP_ENVELOPE, ONRP_CVG_IE_DATA_TRANSPARENT, "hello");
 }
 
 ZTEST(cvg, test_encode_data_ep)
@@ -66,23 +66,23 @@ ZTEST(cvg, test_encode_data_ep)
 	struct onrp_cvg_sdu s;
 	uint8_t buf[16];
 
-	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, ONRP_CVG_SI_COMPLETE, 0xABC, 0,
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_ENVELOPE, ONRP_CVG_SI_COMPLETE, 0xABC, 0,
 					      (const uint8_t *)"hi", 2, buf, sizeof(buf)), 8);
 	zassert_mem_equal(buf, v, sizeof(v));
-	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, 0, 1, 0, (const uint8_t *)"hi", 2,
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_ENVELOPE, 0, 1, 0, (const uint8_t *)"hi", 2,
 					      NULL, 0), 8);
-	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, 0, 1, 0, (const uint8_t *)"hi", 2,
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_ENVELOPE, 0, 1, 0, (const uint8_t *)"hi", 2,
 					      buf, 7), -ENOBUFS);
-	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, 0, 0x1000, 0, buf, 0, buf,
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_ENVELOPE, 0, 0x1000, 0, buf, 0, buf,
 					      sizeof(buf)), -EINVAL, "13 bits");
-	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, ONRP_CVG_SI_FIRST, 1, 5, buf, 1, buf,
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_ENVELOPE, ONRP_CVG_SI_FIRST, 1, 5, buf, 1, buf,
 					      sizeof(buf)), -EINVAL, "no offset on a first segment");
 	zassert_equal(ONRP_CVG_DATA_EP_OVERHEAD, 6);
 	zassert_ok(onrp_cvg_decode(v, sizeof(v), &s));
 	zassert_true(s.has_sn);
 	zassert_equal(s.sn, 0xABC);
 	zassert_equal(s.si, ONRP_CVG_SI_COMPLETE);
-	zassert_equal(s.ep, ONRP_CVG_EP_APP);
+	zassert_equal(s.ep, ONRP_CVG_EP_ENVELOPE);
 	zassert_equal(s.len, 2);
 	zassert_mem_equal(s.data, "hi", 2);
 	/* The transparent IE has no sequence number. */
@@ -100,13 +100,13 @@ ZTEST(cvg, test_encode_segments)
 	struct onrp_cvg_sdu s;
 	uint8_t buf[16];
 
-	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, ONRP_CVG_SI_FIRST, 7, 0,
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_ENVELOPE, ONRP_CVG_SI_FIRST, 7, 0,
 					      (const uint8_t *)"ab", 2, buf, sizeof(buf)), 8);
 	zassert_mem_equal(buf, first, sizeof(first));
-	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, ONRP_CVG_SI_MIDDLE, 7, 2,
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_ENVELOPE, ONRP_CVG_SI_MIDDLE, 7, 2,
 					      (const uint8_t *)"cd", 2, buf, sizeof(buf)), 10);
 	zassert_mem_equal(buf, middle, sizeof(middle));
-	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, ONRP_CVG_SI_LAST, 7, 0x104,
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_ENVELOPE, ONRP_CVG_SI_LAST, 7, 0x104,
 					      (const uint8_t *)"e", 1, buf, sizeof(buf)), 9);
 	zassert_mem_equal(buf, last, sizeof(last));
 
@@ -134,11 +134,11 @@ ZTEST(cvg, test_length_field_width)
 
 	/* 6.3.4: the length covers the octets after it: EP + SI/SN (4) +
 	 * payload. Up to 255 the 8-bit field (Ext 01), then 16 bits (Ext 10). */
-	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, 0, 1, 0, pay, 251, buf, sizeof(buf)),
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_ENVELOPE, 0, 1, 0, pay, 251, buf, sizeof(buf)),
 		      2 + 4 + 251);
 	zassert_equal(buf[0], 0x42);
 	zassert_equal(buf[1], 255);
-	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_APP, 0, 1, 0, pay, 252, buf, sizeof(buf)),
+	zassert_equal(onrp_cvg_data_ep_encode(ONRP_CVG_EP_ENVELOPE, 0, 1, 0, pay, 252, buf, sizeof(buf)),
 		      3 + 4 + 252);
 	zassert_equal(buf[0], 0x82);
 	zassert_equal((buf[1] << 8) | buf[2], 256);
@@ -230,12 +230,13 @@ ZTEST(cvg, test_decode_rejects)
 
 ZTEST(cvg, test_ep_names)
 {
+	zassert_str_equal(onrp_cvg_ep_name(ONRP_CVG_EP_ENVELOPE), "OpenNR+ messages");
 	zassert_str_equal(onrp_cvg_ep_name(ONRP_CVG_EP_APP), "application");
 	zassert_str_equal(onrp_cvg_ep_name(ONRP_CVG_EP_COJP), "CoJP");
 	zassert_str_equal(onrp_cvg_ep_name(0x8004), "CDD request");
 	zassert_str_equal(onrp_cvg_ep_name(0x1234), "?");
 	/* Annex A: the OpenNR+ values sit in the Free use range. */
-	zassert_true(ONRP_CVG_EP_APP >= 0x0100 && ONRP_CVG_EP_COJP_RELAY <= 0x40FF);
+	zassert_true(ONRP_CVG_EP_ENVELOPE >= 0x0100 && ONRP_CVG_EP_APP_Q1 <= 0x40FF);
 }
 
 ZTEST_SUITE(cvg, NULL, NULL, NULL, NULL, NULL);

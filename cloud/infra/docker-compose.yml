@@ -40,9 +40,15 @@ services:
     # 8883 = mTLS gateway listener (reachable from the LAN); client certs
     #        chain to the dev IoT CA. Host side: MQTT_PORT / MQTT_TLS_PORT
     #        (MQTT_TLS_PORT is also what a gateway is told at enrolment).
+    # 8884 = the app's backend: TLS, APP_MQTT_USER / APP_MQTT_PASSWORD,
+    #        app/# only (doc/cloud/app-messages.org). Host side: MQTT_APP_PORT.
     ports:
       - "127.0.0.1:${MQTT_PORT:-1883}:1883"
       - "${MQTT_TLS_PORT:-8883}:8883"
+      - "${MQTT_APP_PORT:-8884}:8884"
+    environment:
+      APP_MQTT_USER: ${APP_MQTT_USER:-app}
+      APP_MQTT_PASSWORD: ${APP_MQTT_PASSWORD:-}
     volumes:
       - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - ./acl.conf:/mosquitto/config/acl.conf:ro

@@ -49,10 +49,11 @@ function decode(topic: string, payload: Uint8Array): unknown {
   const parsed = parseTopic(topic);
   if (!parsed) return { error: 'unparseable topic' };
 
-  // Uplinks (gateway → cloud): gw/* and dev/{status,event}.
+  // Uplinks (gateway → cloud): gw/* and dev/{status,event,app}.
   const isUplink =
     (parsed.kind === 'gw' && (parsed.leaf === 'status' || parsed.leaf === 'event')) ||
-    (parsed.kind === 'dev' && (parsed.leaf === 'status' || parsed.leaf === 'event'));
+    (parsed.kind === 'dev' &&
+      (parsed.leaf === 'status' || parsed.leaf === 'event' || parsed.leaf === 'app'));
 
   try {
     if (isUplink) {

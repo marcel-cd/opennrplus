@@ -95,6 +95,10 @@ Long RD IDs.
   - admin without a cloud by a Bluetooth app comes later, on a gateway with
     the RAM for Bluetooth (the ESP32-POE2 has it, the custom board too)
   - into a cloud later: the cloud gives new keys, the network rekeys (5.5)
+- Open :: an app's own messages (=doc/cloud/app-messages.org=) with no cloud
+  to pass them to: not lost, and seen without another system (the gateway's
+  own page?); the rest the app's gateway part (=doc/architecture.org=,
+  “Developers”).
 
 *** 2.7 Adding a gateway to a cloud
 A gateway gets into a cloud without a factory registration: found in the

@@ -162,7 +162,14 @@ message GatewayDeviceFrame {
   // multi-hop mesh ships.
   optional bytes upstream_neighbor_eui64 = 7;
 
-  // Fields 8+ reserved for future gateway-side enrichment.
+  // The node app's own message, as its app sent it on the app's endpoint
+  // (ONRP_CVG_EP_APP, <onrp/cvg/ep.h>), instead of mesh_envelope: neither
+  // the gateway nor the cloud reads it; the cloud passes it on to the
+  // app's backend (app/<eui64>/up, doc/cloud/app-messages.org). On
+  // tb/<gw>/dev/<eui64>/app.
+  bytes app_message = 8;
+
+  // Fields 9+ reserved for future gateway-side enrichment.
 }
 
 // ════════════════════════════════════════════════════════════════════

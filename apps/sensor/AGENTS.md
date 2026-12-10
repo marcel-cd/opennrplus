@@ -49,3 +49,6 @@ first, then on a board.
   keys in `keys/` (MCUboot's signing key, the update key).
 - The app's version is `VERSION`; its product ID for updates is
   `CONFIG_ONRP_NODE_UPDATE_VENDOR` in `prj.conf`.
+- Its messages go on `ONRP_CVG_EP_APP`, in the app's own format; they
+  reach its backend as they are, on the cloud's broker (`app/<eui64>/up`,
+  and `app/<eui64>/down` back: `doc/cloud/app-messages.org`).

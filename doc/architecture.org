@@ -28,9 +28,10 @@ Decisions here are binding until changed in this file.
   configuration) and, as optional modules that are not built yet, the ETSI
   access profile TS 103 874-2 with its companions (P1, “Profiles”).
 
-- IP :: None over the mesh. Applications use framed messages (nanopb
-  envelopes) through the OpenNR+ API. The IPv6 endpoints of TS 103 874-3 stay
-  reserved; IPv6 is not designed (“Profiles”).
+- IP :: None over the mesh. Applications send messages in their own format
+  through the node's API; OpenNR+'s own are nanopb envelopes. The IPv6
+  endpoints of TS 103 874-3 stay reserved; IPv6 is not designed
+  (“Profiles”).
 
 - Radio :: nRF91x1 with Nordic's PHY-only firmware (=mfw-nr+-phy=, 2.0.0
   supports Release 2), =nrf_modem_dect_phy= API. Nordic's MAC firmware is not
@@ -48,7 +49,26 @@ Decisions here are binding until changed in this file.
 
 - Messages :: The =_001= envelopes (=proto/=), nanopb-encoded, directly as the
   CVG payload on an OpenNR+ endpoint (W1); the TinyFrame types became CVG
-  endpoints, the chunking CVG segmentation (4.3a / 4.3c).
+  endpoints, the chunking CVG segmentation (4.3a / 4.3c). An app's own
+  messages, in its own format, on the app's endpoint (0x1C74): passed on
+  unread to the app's backend (=doc/cloud/app-messages.org=).
+
+- Developers :: OpenNR+ is an open stack: what people build with it is not
+  known, and nothing is closed to them. Three principles for everything a
+  developer touches — the node's API, the gateway, the cloud, the tools
+  (decided 2026-12-10):
+  - /Open at every step./ An app's message passes the nodes, the gateway, a
+    cloud if there is one, other systems; each step passes it on unchanged
+    and lets it be reached there. None drops or hides it.
+  - /Easy first./ A developer who writes only the node app sees its messages
+    without writing anything else (the simulator; the cloud's
+    =app/<eui64>/up=).
+  - /Fully changeable./ At every step a fixed place for the developer's own
+    code, from the app's folder (=apps/<name>/=), so the OpenNR+ code stays
+    as it is and new releases merge; beyond that, the source is theirs. The
+    node's API has these two levels already: simple functions, and hooks.
+  Open (below): the app's cloud part and gateway part, an app's messages at
+  a gateway without a cloud, node to node.
 
 - Backend / join server :: The join server runs on the gateway host and works
   without internet (J3, decided 2026-12-01): EDHOC with a key pair per node,
@@ -441,8 +461,11 @@ settings (A1, E1).
     every endpoint: segmentation end to end (a segment per DLC SDU, so a
     router forwards it as it is), reassembly per (source, endpoint, sequence
     number), Duplicate Removal; no CVG ARQ / security yet. Endpoints from one
-    random block of the Annex A Free use range: 0x1C6E application, 0x1C6F
-    CoJP, 0x1C70 CoJP management, 0x1C71 CoJP relay. History: 4.3a
+    random block of the Annex A Free use range: 0x1C6E OpenNR+'s own
+    messages (a mesh Envelope), 0x1C6F CoJP, 0x1C70 CoJP management, 0x1C71
+    CoJP relay; after it 0x1C72 OpenNR+'s with QoS 1, 0x1C73 the update's
+    report, 0x1C74 / 0x1C75 the app's own messages, which the gateway and
+    the cloud pass on unread (2026-12-10). History: 4.3a
     (2026-11-28) had DLC service type 1 with segmentation per link and CVG
     service type 1; the profile's data plane was chosen on 2026-11-29 (4.3c,
     built 2026-11-30).
@@ -1029,6 +1052,18 @@ The cost of a profile switch is one of the measurements.
   agree on both sides, derived from each other.
 
 ** Open
+- An app's parts beside its firmware (Developers): a cloud part
+  (=apps/<name>/cloud/=) and a gateway part (=apps/<name>/gateway/=), loaded
+  at fixed points — its nodes' messages in and out, its own pages (in the
+  cloud also its tables and API); plan 02.
+- An app's message at a gateway without a cloud (standalone, plan 01 2.6):
+  not lost and seen without another system (the gateway's own page?); the
+  rest the gateway part.
+- Node to node: through the gateway (a gateway part passes a switch's
+  message to the relay; no change to the stack) and direct, like EnOcean
+  switches — a path beside the tree, also without the gateway
+  (=doc/stack/mesh.org=, “Not in 4.5”). =onrp_node_send()= has a destination
+  already; a member may name only the gateway there today.
 - Backend hosting location; an HSM for the network's join key.
 - Regulatory check of the scheduler against EN 301 406-2.
 - Modem firmware updates over the mesh (delta DFU) next to app OTA.

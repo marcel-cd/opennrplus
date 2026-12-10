@@ -5,10 +5,12 @@
  * @file mesh_down.c
  * @brief The cloud's commands to a node (plan 01 5.3): DeviceCommandFrame
  *        on tb/<gw>/dev/<eui64>/cmd (proto/cloud-downlink_001, not
- *        retained) as a `D` frame to the radio on the application
- *        endpoint (doc/gateway/host-link.org):
+ *        retained) as a `D` frame to the radio (doc/gateway/host-link.org):
  *
- *          'D'  eui64[8]  cvg_endpoint(2 LE)  the mesh Envelope
+ *          'D'  eui64[8]  cvg_endpoint(2 LE)  the message
+ *
+ * The frame's mesh Envelope goes on OpenNR+'s endpoint, its app_message
+ * (from the app's backend, doc/cloud/app-messages.org) on the app's.
  *
  * The radio maps the EUI-64 to the node's Long RD ID (its fleet table,
  * from the roster) and sends it MAC-secured through DLC + CVG; it drops
@@ -45,6 +47,7 @@ struct msg_in {
 	uint8_t *buf;
 	size_t cap, len;
 	bool too_long;
+	bool app; /* the app's own message, not an Envelope */
 };
 
 static bool on_msg(pb_istream_t *stream, const pb_field_t *field, void **arg)
@@ -52,7 +55,7 @@ static bool on_msg(pb_istream_t *stream, const pb_field_t *field, void **arg)
 	struct msg_in *in = *arg;
 	size_t n = stream->bytes_left;
 
-	(void)field;
+	in->app = field->tag == onrp_cloud_DeviceCommandFrame_app_message_tag;
 	in->too_long = n > in->cap;
 	in->len = in->too_long ? 0U : n;
 	return pb_read(stream, in->too_long ? NULL : in->buf, n);
@@ -67,6 +70,8 @@ static bool on_variant(pb_istream_t *stream, const pb_field_t *field, void **arg
 
 		c->mesh_envelope.funcs.decode = on_msg;
 		c->mesh_envelope.arg = *arg;
+		c->app_message.funcs.decode = on_msg;
+		c->app_message.arg = *arg;
 	}
 	return true;
 }
@@ -94,22 +99,24 @@ static void on_cmd(const char *topic, size_t topic_len, const void *data, size_t
 
 	if (n == 0U || in.too_long) {
 		ESP_LOGW(TAG, "%.*s: %s", (int)topic_len, topic,
-			 in.too_long ? "longer than the network's largest message" : "no Envelope");
+			 in.too_long ? "longer than the network's largest message" : "no message");
 		return;
 	}
 	frame[0] = 'D';
 	memcpy(&frame[1], c->target_eui64, 8);
 	/* QoS 1 (rule Q1): on the endpoint the radio runs the ARQ on. */
-	const uint16_t ep = c->qos == 1U ? ONRP_CVG_EP_APP_Q1 : ONRP_CVG_EP_APP;
+	const uint16_t ep = in.app ? (c->qos == 1U ? ONRP_CVG_EP_APP_Q1 : ONRP_CVG_EP_APP)
+				   : (c->qos == 1U ? ONRP_CVG_EP_ENVELOPE_Q1 : ONRP_CVG_EP_ENVELOPE);
 
 	frame[9] = (uint8_t)(ep & 0xFFU);
 	frame[10] = (uint8_t)(ep >> 8);
 	esp_err_t err = slip_bridge_send(frame, D_HDR + n);
 
-	ESP_LOGI(TAG, "%02x%02x%02x%02x%02x%02x%02x%02x: %u octets to the radio, QoS %u%s%s",
+	ESP_LOGI(TAG, "%02x%02x%02x%02x%02x%02x%02x%02x: %u octets%s to the radio, QoS %u%s%s",
 		 c->target_eui64[0], c->target_eui64[1], c->target_eui64[2], c->target_eui64[3],
 		 c->target_eui64[4], c->target_eui64[5], c->target_eui64[6], c->target_eui64[7],
-		 (unsigned int)n, c->qos == 1U ? 1U : 0U, err == ESP_OK ? "" : " — not sent: ",
+		 (unsigned int)n, in.app ? " (the app's)" : "", c->qos == 1U ? 1U : 0U,
+		 err == ESP_OK ? "" : " — not sent: ",
 		 err == ESP_OK ? "" : esp_err_to_name(err));
 }
 

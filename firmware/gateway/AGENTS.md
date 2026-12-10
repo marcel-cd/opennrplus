@@ -62,7 +62,10 @@ plan 4.5d-3a; version 9 QoS 1: `M` / `D` on the endpoint 0x1C72, plan
 4.8; version 11 `!C` as the whole MAC configuration, the radio has none of
 its own, plan 2.8; version 12 `U`, the node update's file and control, plan
 7.1c: the host keeps the files in its `update` partition, `modules/update`,
-the radio is the first parent, `modules/mac/gw_update.c`): only then do the beacons announce joining and the FT
+the radio is the first parent, `modules/mac/gw_update.c`; version 13 `M` /
+`D` on the app's own endpoint 0x1C74 / 0x1C75 — the host passes those
+unread to `tb/<gw>/dev/<eui64>/app` and takes a command's `app_message`
+down, `doc/cloud/app-messages.org`): only then do the beacons announce joining and the FT
 take pledges (`mac status`: `joining open, … s left`). The operator
 opens joining from the UI too (Remote, plan 3.4d2: `tb/<gw>/join/cmd`,
 an unknown node waits as pending until approved); `join close` closes

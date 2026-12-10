@@ -62,7 +62,7 @@ arrives for it.
 #+begin_src C
 #include <onrp/node.h>
 
-#define EP_SENSOR 0x1C6E  /* the application endpoint */
+#define EP_SENSOR ONRP_CVG_EP_APP  /* the app's own endpoint (<onrp/cvg/ep.h>) */
 
 static struct onrp_node node;
 

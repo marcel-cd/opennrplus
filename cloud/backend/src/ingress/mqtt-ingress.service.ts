@@ -17,6 +17,7 @@ import {
   NodeInfoUplink,
   NodeUpdateUplink,
   type ParsedTopic,
+  parseAppDown,
   parseTopic,
 } from '@opennrplus/shared';
 import {
@@ -36,6 +37,7 @@ import { GatewaysService } from '../gateways/gateways.service.js';
 import { SettingsService } from '../gateways/settings.service.js';
 import { JoinReportService } from '../nodes/join-report.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
+import { AppMessagesService } from './app-messages.service.js';
 import { GatewayCheckService } from './gateway-check.service.js';
 import { NodeDataService } from './node-data.service.js';
 import { NodeLookup } from './node-lookup.js';
@@ -48,6 +50,8 @@ import { decodedToRaw } from './uplink-raw.js';
  *   tb/{gw}/gw/join               the gateway's join server: a node in its
  *                                 registry, a join log entry (plan 3.4b)
  *   tb/{gw}/dev/{eui64}/status    node status report
+ *   tb/{gw}/dev/{eui64}/app       a node app's own message, and
+ *   app/{eui64}/down              its backend's (AppMessagesService)
  *
  * The `{eui64}` segment is the node's identity EUI (or the gateway's
  * pseudo EUI-64 of a node it knows only by Long RD ID, host-link.md); a
@@ -74,6 +78,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     @Inject(JoinReportService) private readonly joinReport: JoinReportService,
     @Inject(NodeDataService) private readonly nodeData: NodeDataService,
     @Inject(NodeUpdateService) private readonly nodeUpdate: NodeUpdateService,
+    @Inject(AppMessagesService) private readonly apps: AppMessagesService,
   ) {
     this.nodes = new NodeLookup(db, diagnostics, this.log);
   }
@@ -100,6 +105,8 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
           'tb/+/dev/+/status',
           'tb/+/dev/+/event',
           'tb/+/dev/+/update',
+          'tb/+/dev/+/app',
+          'app/+/down',
         ],
         (err) => {
           if (err) this.log.error(`subscribe failed: ${err.message}`);
@@ -109,6 +116,13 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     this.client.on('reconnect', () => this.log.debug('reconnecting…'));
     this.client.on('error', (err) => this.log.error(`mqtt error: ${err.message}`));
     this.client.on('message', (topic, payload, packet) => {
+      const appNode = parseAppDown(topic);
+      if (appNode) {
+        this.apps.down(appNode, payload, packet.qos).catch((err) => {
+          this.log.error(`handle ${topic} failed: ${(err as Error).message}`);
+        });
+        return;
+      }
       const props = (
         packet as {
           properties?: {
@@ -252,6 +266,11 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
 
     if (decoded.kind === 'dev/status' && parsed.eui64Hex) {
       await this.handleDeviceStatus(parsed, topic, payload.length, gatewayId, decoded);
+      return;
+    }
+    if (decoded.kind === 'dev/app' && parsed.eui64Hex) {
+      const device = await this.nodes.joined(parsed, topic, payload.length);
+      if (device) await this.apps.up(device.id, gatewayId, parsed.eui64Hex, decoded.data.message);
       return;
     }
     if (decoded.kind === 'dev/info' && parsed.eui64Hex) {

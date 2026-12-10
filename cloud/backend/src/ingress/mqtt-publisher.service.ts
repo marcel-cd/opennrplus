@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { type DeviceRosterState, type DevicesRosterPayload, topics } from '@opennrplus/shared';
+import {
+  appTopics,
+  type DeviceRosterState,
+  type DevicesRosterPayload,
+  topics,
+} from '@opennrplus/shared';
 import { PROTOBUF_CONTENT_TYPE } from '@opennrplus/shared/mqtt/encoding';
 import { onrp } from '@opennrplus/shared/proto';
 import mqtt, { type MqttClient } from 'mqtt';
@@ -173,6 +178,32 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
   ): void {
     this.publishProto(topics.deviceCommand(gatewayCode, eui64Hex), {
       deviceCommand: { targetEui64: hexToBytes(eui64Hex), meshEnvelope, qos },
+    });
+  }
+
+  /**
+   * A node app's own message for the node (doc/cloud/app-messages.org): its
+   * octets in the DeviceCommandFrame's app_message, which the gateway sends
+   * as they are on the app's endpoint. Not retained.
+   */
+  publishAppCommand(gatewayCode: string, eui64Hex: string, message: Uint8Array, qos: 0 | 1): void {
+    this.publishProto(topics.deviceCommand(gatewayCode, eui64Hex), {
+      deviceCommand: { targetEui64: hexToBytes(eui64Hex), appMessage: message, qos },
+    });
+  }
+
+  /**
+   * A node app's own message to the app's backend, on `app/<eui64>/up`: its
+   * octets as the node's app sent them, nothing around them. Not retained.
+   */
+  publishAppUp(eui64Hex: string, message: Uint8Array): void {
+    const topic = appTopics.up(eui64Hex);
+    if (!this.client) {
+      this.log.error(`publish ${topic} dropped: client not connected`);
+      return;
+    }
+    this.client.publish(topic, Buffer.from(message), { qos: 1 }, (err) => {
+      if (err) this.log.error(`publish ${topic} failed: ${err.message}`);
     });
   }
 
