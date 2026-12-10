@@ -4,7 +4,7 @@
 mainmenu "sensor"
 
 # The hardware model and the network's app settings: as every node app.
-rsource "../Kconfig.node"
+source "$(ONRP_ROOT)/apps/Kconfig.node"
 
 module = APP
 module-str = sensor

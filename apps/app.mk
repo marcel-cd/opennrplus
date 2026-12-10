@@ -24,6 +24,9 @@
 
 ONRP_APPS_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 ONRP_ROOT     := $(abspath $(ONRP_APPS_DIR)/..)
+# For the app's CMakeLists.txt and Kconfig: an app in a repository of its
+# own finds OpenNR+ by it (apps/new-app.sh).
+export ONRP_ROOT
 
 -include .makelocal
 include $(ONRP_ROOT)/firmware/conf/conf.mk
@@ -116,6 +119,7 @@ help:
 	@echo "make probes                         connected J-Links and the chip behind each"
 	@echo "make clean       [BOARD=dk|thingy]"
 	$(APP_HELP)
+	@echo "OpenNR+: $(ONRP_ROOT)"
 
 # One line per J-Link: serial, product, target chip. A DK's on-board
 # J-Link also has serial ports; an external probe shows the chip it is

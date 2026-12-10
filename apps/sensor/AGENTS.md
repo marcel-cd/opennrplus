@@ -27,6 +27,10 @@ first, then on a board.
 (or `CONF := dev` in `.makelocal`). The board's J-Link serial goes into
 `.makelocal` (`JLINK_SERIAL_dk := ...`; `make probes` lists them).
 
+Paths such as `firmware/…` and `doc/…` are OpenNR+'s: the repository's
+root here, or where `make help` says for an app in a repository of its
+own.
+
 ## Rules
 
 - Everything of this app is in this folder. Nothing outside it changes:

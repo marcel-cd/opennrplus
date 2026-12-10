@@ -15,8 +15,9 @@ an SDK installed elsewhere. Every folder that builds has `make help`.
 
 ## Two kinds of work
 
-- **An app** (`apps/<name>/`, made with `make new-app NAME=<name>`): its
-  own AGENTS.md has the rules. Nothing outside the app's folder changes;
+- **An app** (`apps/<name>/`, made with `make new-app NAME=<name>`; or in
+  a repository of its own, `DIR=<folder>`): its own AGENTS.md has the
+  rules. Nothing outside the app's folder changes;
   the stack is used through its public headers
   (`firmware/stack/include/onrp/`), the shared build in `apps/` as it is.
 - **OpenNR+ itself** (everything else, `apps/sensor/` and the shared

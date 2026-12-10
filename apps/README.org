@@ -12,7 +12,11 @@ Node apps: one folder each, built with the rules every node app shares.
   TF-M, the stack, joining, the update, what it keeps in flash; the
   hardware model and the network's app settings.
 - =boards/= :: Each board's part: its hardware model, the update's store.
-- =new-app.sh= :: =make new-app=.
+- =new-app.sh= :: =make new-app=; with =DIR=<folder>=, an app in a
+  repository of its own: its Makefile names the OpenNR+ commit
+  (=ONRP_REF=), the first =make= fetches it into the setup folder, and
+  =ONRP_ROOT := <path>= in its =.makelocal= takes a clone of one's own
+  instead.
 
 An app changes only its own folder; how to build on the stack:
 =doc/developer/node.org=.

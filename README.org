@@ -34,7 +34,7 @@ them is one commit.
 
 - =apps/= :: Node apps, one folder each: the example (=sensor/=), the
   rules every node app is built with; =make new-app NAME=<name>= makes
-  yours
+  yours (=DIR=<folder>=: in a repository of its own)
 
 - =firmware/node/= :: The project's node firmware (Zephyr, nRF9151): the
   demo sensor app and the bench tools

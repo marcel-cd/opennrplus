@@ -11,7 +11,7 @@ what is open: [[file:detail.org][detail.org]].
 - [-] 1.4 A developer's app in =apps/<name>/=
 - [X] 1.5 A developer's app in the simulator
 - [ ] 1.6 Gateway images in the releases
-- [ ] 1.7 An app out of tree
+- [-] 1.7 An app out of tree
 - [-] 1.8 An app's own messages reach its backend
 
 ** 2 Content: the developer pages in =doc/developer/=

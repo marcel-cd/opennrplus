@@ -154,14 +154,24 @@ The modem firmware is not in them (Nordic's licence).
 - Open :: the release build by hand or by GitHub Actions.
 
 *** 1.7 An app out of tree
-An app in a repository of its own: its =west.yml= takes opennrplus at a
-release tag, and with it the SDK; its Makefile includes the shared rules from
-there.
+An app in a repository of its own: it takes OpenNR+ at a version, and with
+it the SDK; its Makefile includes the shared rules from there.
 
 - Done when :: an example app repository builds from a fresh clone with
   =make setup=.
-- Open :: how the app finds stack, tybus and join there (today the node app
-  names them by a path relative to =firmware/node/app=).
+- Decided :: 2026-12-10: no =west.yml= (the SDK comes with =make setup=). The
+  app's Makefile names the OpenNR+ commit (=ONRP_REF=) and where it is
+  (=ONRP_URL=); the first =make= fetches it into the setup folder
+  (=~/.opennrplus/opennrplus/<ref>/=); =ONRP_ROOT := <path>= in =.makelocal=
+  takes a clone of one's own. The app finds stack, tybus and join through
+  =app.cmake=, its Kconfig =$(ONRP_ROOT)/apps/Kconfig.node=.
+- Result :: 2026-12-10: =make new-app NAME=<name> DIR=<folder>= makes one (a
+  git repository, its files staged); from a fresh folder =make setup=,
+  =build= (DK, 71 %), =ota= and =sim= work, OpenNR+ fetched from a local
+  clone in place of GitHub.
+- Open :: an example repository on GitHub (OpenNR+ public, a release to
+  name: with 1.6); a settings file of the app's own (=CONF= names
+  =firmware/conf/<name>.conf= in OpenNR+ today).
 
 *** 1.8 An app's own messages reach its backend
 The gateway host passes on only the project's own messages (the mesh

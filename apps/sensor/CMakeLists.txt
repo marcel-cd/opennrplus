@@ -5,7 +5,12 @@ cmake_minimum_required(VERSION 3.20.0)
 
 # Built as every node app is (../app.cmake): the stack's modules, the
 # settings file, ../node.conf and the board's part.
-include(${CMAKE_CURRENT_SOURCE_DIR}/../app.cmake)
+# OpenNR+: where make says (ONRP_ROOT), else the folder above this one's.
+if(DEFINED ENV{ONRP_ROOT})
+  include($ENV{ONRP_ROOT}/apps/app.cmake)
+else()
+  include(${CMAKE_CURRENT_SOURCE_DIR}/../app.cmake)
+endif()
 
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 

@@ -11,8 +11,10 @@ help:
 	@echo "make setup   every tool of every part into the setup folder"
 	@echo "             (~/.opennrplus, or ONRP_SDK_DIR); a part's own"
 	@echo "             'make setup' sets up only what it needs"
-	@echo "make new-app NAME=<name> [OWNER=\"Name <mail>\"] [LICENCE=<SPDX id>]"
-	@echo "             your node app in apps/<name>, made from apps/sensor"
+	@echo "make new-app NAME=<name> [OWNER=\"Name <mail>\"] [LICENCE=<SPDX id>] [DIR=<folder>]"
+	@echo "             your node app in apps/<name>, made from apps/sensor;"
+	@echo "             DIR: in a repository of its own there, with OpenNR+"
+	@echo "             fetched at this commit"
 	@echo "Then: make -C apps/<name> help, make -C firmware/node help (or"
 	@echo "      gateway, stack, join), make -C simulator/engine help,"
 	@echo "      make -C cloud help"
@@ -21,4 +23,4 @@ setup:
 	setup/setup.sh
 
 new-app:
-	@apps/new-app.sh "$(NAME)" $(if $(OWNER),"$(OWNER)") $(if $(LICENCE),"$(LICENCE)")
+	@apps/new-app.sh "$(NAME)" "$(OWNER)" "$(LICENCE)" "$(DIR)"

@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 # SPDX-License-Identifier: Apache-2.0
 #
-# The build of a node app (apps/<name>/, firmware/node/app). In the app's
+# The build of a node app (apps/<name>/, firmware/node/app, or an app in a
+# repository of its own: apps/new-app.sh). In the app's
 # CMakeLists.txt: include() this before find_package(Zephyr), then call
 # onrp_node_app() after it. It brings
 #  - the stack's Zephyr modules (firmware/stack, tybus, join),
@@ -13,6 +14,11 @@
 
 get_filename_component(ONRP_APPS_DIR ${CMAKE_CURRENT_LIST_DIR} ABSOLUTE)
 get_filename_component(ONRP_FIRMWARE_DIR ${ONRP_APPS_DIR}/../firmware ABSOLUTE)
+
+# OpenNR+'s root, also for the app's Kconfig, which sources
+# "$(ONRP_ROOT)/apps/Kconfig.node" — wherever the app lives.
+get_filename_component(_onrp_root ${ONRP_APPS_DIR}/.. ABSOLUTE)
+set(ENV{ONRP_ROOT} ${_onrp_root})
 
 list(APPEND EXTRA_ZEPHYR_MODULES
   ${ONRP_FIRMWARE_DIR}/stack
