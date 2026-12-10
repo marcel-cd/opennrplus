@@ -29,6 +29,12 @@ struct onrp_sim_node_env_cfg {
 	 * takes the node's own channel. */
 	bool channels;
 	uint16_t channel[2];
+	/* The node's hooks from a queue, as on Zephyr (an app's, whose hooks
+	 * may call the node): every event to post(post_ctx, e), which runs
+	 * it later with onrp_node_evt_run() — a message's octets copied, as
+	 * <onrp/node_env.h> says. NULL: at once. */
+	void (*post)(void *ctx, const struct onrp_node_evt *e);
+	void *post_ctx;
 };
 
 /* onrp_node_init_env() on the simulator's node `node` (its device); one per node. */

@@ -7,6 +7,10 @@
  *
  *   onrp-sim scenarios/line5.sim
  *   echo "state" | onrp-sim scenarios/hall30.sim -
+ *   onrp-sim --app build-sim/app.so ../../firmware/conf/dev.conf my.sim
+ *
+ * --app: the developer's app (simulator/app/) for the nodes added with
+ * `node <name> <x> <y> app`.
  */
 
 #include <stdio.h>
@@ -34,6 +38,12 @@ int main(int argc, char **argv)
 		return feed(stdin) ? 1 : 0;
 	}
 	for (int i = 1; i < argc; i++) {
+		if (strcmp(argv[i], "--app") == 0 && i + 1 < argc) {
+			bad += eng_app(argv[++i]) != 0;
+			fputs(eng_out(), stdout);
+			continue;
+		}
+
 		FILE *f = strcmp(argv[i], "-") == 0 ? stdin : fopen(argv[i], "r");
 
 		if (f == NULL) {

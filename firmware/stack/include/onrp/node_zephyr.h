@@ -10,9 +10,9 @@
  *    PT standby with LBT for its random access).
  *  - MAC instances on ports of the MAC's Zephyr shell (<onrp/mac/zephyr.h>),
  *    every input under the node's one lock; timers on the system work
- *    queue. A node that may route needs the multiplexer on this radio,
- *    whose HARQ responder runs in an interrupt (plan 4.5g): -ENOTSUP
- *    until then.
+ *    queue. A node that may route (CONFIG_ONRP_NODE_ROUTING) runs both
+ *    instances on the radio's multiplexer, whose HARQ responder runs in
+ *    an interrupt (plan 4.5g).
  *  - Hooks: on the node's own thread (CONFIG_ONRP_NODE_THREAD_*), from a
  *    queue of CONFIG_ONRP_NODE_EVT_QUEUE_LEN events; one that does not
  *    fit is dropped and counted (onrp_node_zephyr_drops()), the event
@@ -47,8 +47,8 @@ extern "C" {
 
 /* Set the node up on the radio and bring the radio up (blocking: from a
  * thread, once). A sink needs its network_id; a member 0 until it joins.
- * 0, -EALREADY (one node), -ENOTSUP (may_route, plan 4.5g), -EINVAL, or
- * the radio's error. */
+ * 0, -EALREADY (one node), -ENOTSUP (may_route without
+ * CONFIG_ONRP_NODE_ROUTING), -EINVAL, or the radio's error. */
 int onrp_node_init(struct onrp_node *n, const struct onrp_node_cfg *cfg);
 
 /* A tool of the app's that uses the radio while the node is stopped (a

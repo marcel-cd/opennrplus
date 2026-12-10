@@ -181,6 +181,12 @@ void onrp_sim_node_radio(const struct onrp_sim *w, int node, struct onrp_sim_rad
  * looks on: the run and its trace hash are the same with and without it. */
 void onrp_sim_air_watch(struct onrp_sim *w, onrp_sim_air_cb_t cb, void *user);
 
+/* What runs on a node beside its MAC (an app's timers, its hooks from a
+ * queue): cb(user, node) at the time onrp_sim_wake_at() asked for, in the
+ * run between the radio's events. A wake-up asked twice comes twice. */
+void onrp_sim_wake_set(struct onrp_sim *w, onrp_sim_wake_cb_t cb, void *user);
+void onrp_sim_wake_at(struct onrp_sim *w, int node, uint64_t t);
+
 /* Every transmission put on the medium and every event handed to a
  * radio's callback goes into a running hash: same seed and scenario,
  * same hash. */

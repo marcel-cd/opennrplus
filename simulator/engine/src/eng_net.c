@@ -49,11 +49,13 @@ static void world(uint64_t seed, unsigned int fading_db, unsigned int pl_exp_x10
 		c.pl_exp_x10 = (uint8_t)pl_exp_x10;
 	}
 	onrp_sim_init(&eng.w, &c);
+	onrp_sim_wake_set(&eng.w, app_wake, NULL);
 	eng_watch();
 }
 
 void net_reset(uint64_t seed, unsigned int fading_db, unsigned int pl_exp_x10)
 {
+	app_reset();
 	memset(&eng, 0, sizeof(eng));
 	conf_reset();
 	world(seed, fading_db, pl_exp_x10);
@@ -97,7 +99,7 @@ const char *net_name(uint32_t long_id)
 
 static int power_on(struct eng_node *nd)
 {
-	int err = onrp_node_start(&nd->dev);
+	int err = nd->app ? app_power(nd, true) : onrp_node_start(nd->dev);
 
 	if (err == 0) {
 		nd->on = true;
@@ -110,7 +112,25 @@ static int power_on(struct eng_node *nd)
 	return err;
 }
 
-int net_add(const char *name, int32_t x_mm, int32_t y_mm, bool sink, int kind)
+int net_attach(struct eng_node *nd, struct onrp_node *n, const struct onrp_node_cfg *nc)
+{
+	const struct onrp_sim_node_env_cfg ec = {
+		.fixed = eng.fixed,
+		.phy = {.network_id = ENG_NET_ID, .carrier = ENG_CELL,
+			.profile = ONRP_PHY_PROFILE_IMMEDIATE},
+		.post = nd->app ? app_post : NULL, /* an app's hooks as on Zephyr */
+		.post_ctx = nd,
+	};
+	int err = onrp_sim_node_env(&eng.w, nd->ix, n, nc, &ec);
+
+	err = err ? err : onrp_node_keys_set(n, 0, key_c, key_i);
+	if (err == 0) {
+		nd->dev = n;
+	}
+	return err;
+}
+
+int net_add(const char *name, int32_t x_mm, int32_t y_mm, bool sink, int kind, bool app)
 {
 	const struct onrp_sim_node_cfg sc = {.x_mm = x_mm, .y_mm = y_mm};
 	struct eng_node *nd = &eng.node[eng.n];
@@ -121,7 +141,7 @@ int net_add(const char *name, int32_t x_mm, int32_t y_mm, bool sink, int kind)
 		return -ENOMEM;
 	}
 	if (name[0] == '\0' || strlen(name) >= ENG_NAME || net_find(name) != NULL ||
-	    (sink && net_by_id(ENG_GW_ID) != NULL)) {
+	    (sink && net_by_id(ENG_GW_ID) != NULL) || (sink && app)) {
 		return -EINVAL;
 	}
 	ix = onrp_sim_node_add(&eng.w, &sc);
@@ -135,8 +155,10 @@ int net_add(const char *name, int32_t x_mm, int32_t y_mm, bool sink, int kind)
 	nd->x_mm = x_mm;
 	nd->y_mm = y_mm;
 	nd->sink = sink;
+	nd->app = app;
+	nd->dev = &nd->own;
 	nd->kind = (uint8_t)(sink || kind < 0 ? 0 : kind);
-	nd->sleepy = !sink && eng.kind[nd->kind].sleepy;
+	nd->sleepy = !sink && !app && eng.kind[nd->kind].sleepy;
 	nd->long_id = sink ? ENG_GW_ID : 0x00000100U + (uint32_t)eng.n;
 
 	const struct onrp_node_cfg nc = {
@@ -151,14 +173,9 @@ int net_add(const char *name, int32_t x_mm, int32_t y_mm, bool sink, int kind)
 		.hooks = &eng_hooks,
 		.user = nd,
 	};
-	const struct onrp_sim_node_env_cfg ec = {
-		.fixed = eng.fixed,
-		.phy = {.network_id = ENG_NET_ID, .carrier = ENG_CELL,
-			.profile = ONRP_PHY_PROFILE_IMMEDIATE},
-	};
 
-	err = onrp_sim_node_env(&eng.w, ix, &nd->dev, &nc, &ec);
-	err = err ? err : onrp_node_keys_set(&nd->dev, 0, key_c, key_i);
+	/* An app's node: the app sets it up when it is switched on. */
+	err = app ? app_add(nd) : net_attach(nd, nd->dev, &nc);
 	if (err) {
 		return err;
 	}
@@ -189,7 +206,10 @@ int net_power(struct eng_node *nd, bool on)
 	if (on) {
 		return power_on(nd);
 	}
-	err = onrp_node_stop(&nd->dev);
+	err = nd->dev != &nd->own || !nd->app ? onrp_node_stop(nd->dev) : 0;
+	if (nd->app) {
+		(void)app_power(nd, false);
+	}
 	nd->on = false;
 	meas_link(nd, false, onrp_sim_now(&eng.w)); /* off: no time without a link counts */
 	nd->linked = nd->routing = false;
@@ -202,12 +222,12 @@ int net_sleepy(struct eng_node *nd, bool on)
 	bool was_on = nd->on;
 	int err;
 
-	if (nd->sink) {
-		return -EINVAL;
+	if (nd->sink || nd->app) {
+		return -EINVAL; /* an app's node: the app's choice */
 	}
 	err = net_power(nd, false); /* its Power Const is its next association's */
 	nd->sleepy = on;
-	err = err ? err : onrp_node_power_constrained_set(&nd->dev, on);
+	err = err ? err : onrp_node_power_constrained_set(nd->dev, on);
 	return err == 0 && was_on ? net_power(nd, true) : err;
 }
 
@@ -218,16 +238,21 @@ int net_move(struct eng_node *nd, int32_t x_mm, int32_t y_mm)
 	return onrp_sim_node_move(&eng.w, nd->ix, x_mm, y_mm);
 }
 
-int net_send(struct eng_node *from, struct eng_node *to, size_t len, bool q1)
+int net_send(struct eng_node *from, struct eng_node *to, size_t len, bool q1, const uint8_t *data)
 {
 	static uint8_t p[ONRP_NET_SDU_MAX];
 	int h;
 
-	if (len > sizeof(p) || (to != NULL && !from->sink) || (to == NULL && from->sink)) {
+	if (len > sizeof(p) || (to != NULL && !from->sink) || (to == NULL && from->sink) ||
+	    (from->app && from->dev == &from->own)) {
 		return -EINVAL; /* a node to the backend, or the sink to a node */
 	}
-	len = eng_payload(p, len, false, 0);
-	h = onrp_node_send(&from->dev, to != NULL ? to->long_id : ONRP_NODE_BACKEND, ONRP_CVG_EP_APP,
+	if (data != NULL) {
+		memcpy(p, data, len); /* the octets given */
+	} else {
+		len = eng_payload(p, len, false, 0);
+	}
+	h = onrp_node_send(from->dev, to != NULL ? to->long_id : ONRP_NODE_BACKEND, ONRP_CVG_EP_APP,
 			   q1 ? ONRP_NODE_QOS_1 : ONRP_NODE_QOS_0, p, len);
 	if (h > 0) {
 		from->msg_handle = h;

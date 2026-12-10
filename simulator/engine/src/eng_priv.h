@@ -61,6 +61,7 @@ struct eng_meas {
 
 struct eng_node {
 	bool used, on, sink, sleepy, linked, routing, ever_linked;
+	bool app;             /* runs the developer's app (eng_app.c) */
 	char name[ENG_NAME];
 	uint8_t kind;
 	int ix; /* the simulator's node */
@@ -69,7 +70,8 @@ struct eng_node {
 	uint32_t parent; /* its Long RD ID, 0: none */
 	int16_t rssi_dbm;
 	uint16_t channel;
-	struct onrp_node dev;
+	struct onrp_node *dev; /* the node: own, or the app's once it set it up */
+	struct onrp_node own;
 	uint32_t seq, fwd;
 	uint64_t next_report, next_down; /* world ticks */
 	uint64_t since;       /* switched on, or the link lost */
@@ -126,16 +128,30 @@ int net_world(uint64_t seed, unsigned int fading_db, unsigned int pl_exp_x10);
 struct eng_node *net_find(const char *name);
 struct eng_node *net_by_id(uint32_t long_id);
 const char *net_name(uint32_t long_id);
-int net_add(const char *name, int32_t x_mm, int32_t y_mm, bool sink, int kind);
+int net_add(const char *name, int32_t x_mm, int32_t y_mm, bool sink, int kind, bool app);
+/* The node n on nd's simulated device, with the network's keys. */
+int net_attach(struct eng_node *nd, struct onrp_node *n, const struct onrp_node_cfg *nc);
 int net_start(void);
 int net_power(struct eng_node *nd, bool on);
 int net_sleepy(struct eng_node *nd, bool on);
 int net_move(struct eng_node *nd, int32_t x_mm, int32_t y_mm);
-int net_send(struct eng_node *from, struct eng_node *to, size_t len, bool q1);
+/* data: the message's octets; NULL: the built-in one of len octets. */
+int net_send(struct eng_node *from, struct eng_node *to, size_t len, bool q1, const uint8_t *data);
 void net_run(uint32_t ms);
 void net_state(void);
 void net_status(struct eng_node *nd); /* its MAC's status, as `mac status` on a board */
 int net_hops(const struct eng_node *nd); /* -1: no way to the sink */
+
+/* eng_app.c, eng_app_hooks.c (the command line; a web page: eng_app_none.c):
+ * the developer's app on a node — one copy of its library each. */
+int app_load(const char *path);  /* the library of the nodes added with `app` */
+int app_add(struct eng_node *nd); /* a copy of it for nd */
+int app_power(struct eng_node *nd, bool on);
+int app_input(struct eng_node *nd, const char *pin, int value);
+void app_reset(void);             /* every copy unloaded, the library kept */
+/* An app node's hooks from a queue, run at its wake-up with its work. */
+void app_post(void *ctx, const struct onrp_node_evt *e);
+void app_wake(void *user, int node);
 
 /* eng_conf.c: kinds of nodes, settings, the airtime profiles, `power`. */
 void conf_reset(void);

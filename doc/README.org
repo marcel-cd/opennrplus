@@ -171,7 +171,8 @@ doc/
 
 - [[file:simulator/engine.org][simulator/engine.org]] :: The simulator as
   a program (plan 9.1): a network from the command line or in a web page
-  (WebAssembly), its commands and events
+  (WebAssembly), its commands and events; a developer's own app on its
+  nodes (=make sim=)
 
 - [[file:plans/01_gateway/status.org][plans/01_gateway/]] :: Plan: demo
   gateway (nRF9151 DK + Olimex ESP32-POE2), single-operator cloud with the

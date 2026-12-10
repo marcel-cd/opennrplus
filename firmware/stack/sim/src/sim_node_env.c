@@ -59,6 +59,13 @@ static int attach(void *ctx, int slot, struct onrp_mac *mac, struct onrp_phy *ph
 	return onrp_sim_mac_attach_phy(d->w, d->ix, slot, mac, phy, &mc);
 }
 
+static void post(void *ctx, const struct onrp_node_evt *e)
+{
+	const struct dev *d = ctx;
+
+	d->sc.post(d->sc.post_ctx, e);
+}
+
 int onrp_sim_node_env(struct onrp_sim *w, int node, struct onrp_node *n,
 		       const struct onrp_node_cfg *cfg, const struct onrp_sim_node_env_cfg *sc)
 {
@@ -75,6 +82,7 @@ int onrp_sim_node_env(struct onrp_sim *w, int node, struct onrp_node *n,
 	const struct onrp_node_env env = {
 		.radio = onrp_sim_phy(w, node),
 		.attach = attach,
+		.post = sc->post != NULL ? post : NULL,
 		.ctx = d,
 	};
 

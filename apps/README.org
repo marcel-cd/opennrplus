@@ -3,10 +3,11 @@
 Node apps: one folder each, built with the rules every node app shares.
 
 - =sensor/= :: The example: joins by itself, sends a reading every minute,
-  shows its link on the LED. =make new-app NAME=<name>= at the repository's
-  root copies it into =<name>/= for an app of your own.
+  shows its link on the LED; =sim/= its scenarios for =make sim=, the app
+  in the simulator. =make new-app NAME=<name>= at the repository's root
+  copies it into =<name>/= for an app of your own.
 - =app.mk=, =app.cmake= :: The make rules and the CMake part of every node
-  app (=firmware/node= too).
+  app (=firmware/node= too); =make sim= from =simulator/app/=.
 - =node.conf=, =Kconfig.node= :: What every node is built with: the modem,
   TF-M, the stack, joining, the update, what it keeps in flash; the
   hardware model and the network's app settings.

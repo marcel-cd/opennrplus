@@ -29,8 +29,8 @@ void meas_mark(void)
 
 		memset(&nd->m, 0, sizeof(nd->m));
 		onrp_sim_node_radio(&eng.w, nd->ix, &nd->m.radio0);
-		if (!nd->sink && nd->on && nd->dev.pt != NULL &&
-		    onrp_mac_status_get(nd->dev.pt, &st) == 0) {
+		if (!nd->sink && nd->on && nd->dev->pt != NULL &&
+		    onrp_mac_status_get(nd->dev->pt, &st) == 0) {
 			nd->m.tbs0 = st.stats.data.tbs;
 			nd->m.retx0 = st.stats.data.retx;
 			nd->m.ra0 = st.stats.ra_tx;

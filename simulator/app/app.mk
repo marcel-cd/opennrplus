@@ -1,0 +1,70 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+#
+# A node app in the simulator (doc/simulator/engine.org, "Your own app"):
+# `make sim` in the app's folder. apps/app.mk includes this.
+#
+# The app's own sources (every .c under src/), unchanged, for the PC: a
+# shared library with the part of Zephyr's API in include/zephyr/ and the
+# node of src/app_node.c; the simulator loads a copy per node. Its
+# settings are those of its board build (the app's own CONFIG_*, from
+# build-<board>/<app>/zephyr/.../autoconf.h; made by `make build` first
+# when missing or older than prj.conf / Kconfig), the stack's those of
+# the simulator. Then the scenarios in sim/ run behind the settings file.
+
+SIM_DIR      := $(ONRP_ROOT)/simulator
+SIM_ENGINE   := $(SIM_DIR)/engine/build/onrp-sim
+SIM_OUT      := build-sim
+SIM_LIB      := $(SIM_OUT)/app.so
+SIM_CONF     := $(SIM_OUT)/app_conf.h
+SIM_AUTOCONF := $(BUILDDIR)/$(APP_IMAGE)/zephyr/include/generated/zephyr/autoconf.h
+SIM_STACK    := $(ONRP_ROOT)/firmware/stack/build-test/plain/onrp_conf.h
+SIM_APP_SRC  := $(shell find $(APP_SRC)/src -name '*.c' 2>/dev/null)
+SIM_APP_HDR  := $(shell find $(APP_SRC)/src $(APP_SRC)/include -name '*.h' 2>/dev/null)
+SIM_LIB_SRC  := $(wildcard $(SIM_DIR)/app/src/*.c)
+SIM_LIB_HDR  := $(shell find $(SIM_DIR)/app/include $(SIM_DIR)/app/src -name '*.h')
+SCENARIO     ?= $(wildcard $(APP_SRC)/sim/*.sim)
+SIM_SETTINGS := $(ONRP_ROOT)/firmware/conf/$(CONF).conf
+
+# The simulator's stack: its settings, a node that may route. The app's
+# main() is called when its node is switched on; ONRP_SIM_APP says where
+# it runs (for a stand-in of what the simulator does not have).
+SIM_CFLAGS := -std=gnu11 -O1 -g -fPIC -fvisibility=hidden -Wall -Wextra -Wno-unused-parameter \
+	-I$(SIM_DIR)/app/include -I$(ONRP_ROOT)/firmware/stack/include \
+	-I$(APP_SRC)/src -I$(APP_SRC)/include \
+	-DCONFIG_ONRP_NODE_ROUTING=1 -include $(SIM_STACK) -include $(SIM_CONF) \
+	-Dmain=onrp_app_main -DONRP_SIM_APP=1
+ifeq ($(shell uname -s),Darwin)
+  SIM_LDFLAGS := -bundle -undefined dynamic_lookup
+else
+  SIM_LDFLAGS := -shared -Wl,-Bsymbolic
+endif
+
+.PHONY: sim sim-build
+
+sim: sim-build
+	@test -n "$(SCENARIO)" || (echo "No scenario: sim/*.sim in the app's folder, or SCENARIO=<file>."; exit 1)
+	$(SIM_ENGINE) --app $(SIM_LIB) $(SIM_SETTINGS) $(SCENARIO)
+
+sim-build: $(SIM_LIB)
+	@$(MAKE) --no-print-directory -C $(SIM_DIR)/engine cli
+
+$(SIM_AUTOCONF): $(APP_SRC)/prj.conf $(APP_SRC)/Kconfig
+	$(need-conf)
+	@$(MAKE) --no-print-directory build
+	@touch $@
+
+$(SIM_STACK):
+	@$(MAKE) --no-print-directory -C $(ONRP_ROOT)/firmware/stack build-test/plain/onrp_conf.h
+
+# The app's settings without those the stack's header has: the simulator's.
+$(SIM_CONF): $(SIM_AUTOCONF) $(SIM_STACK)
+	@mkdir -p $(dir $@)
+	@sed -n 's/^#define \(CONFIG_[A-Za-z0-9_]*\).*/\1/p' $(SIM_STACK) > $@.stack
+	@grep -v -w -F -f $@.stack $(SIM_AUTOCONF) > $@
+	@rm -f $@.stack
+
+$(SIM_LIB): $(SIM_APP_SRC) $(SIM_APP_HDR) $(SIM_LIB_SRC) $(SIM_LIB_HDR) $(SIM_CONF) $(SIM_STACK) \
+	   $(SIM_DIR)/app/app.mk
+	@mkdir -p $(dir $@)
+	$(CC) $(SIM_CFLAGS) $(SIM_LDFLAGS) -o $@ $(SIM_APP_SRC) $(SIM_LIB_SRC)

@@ -49,7 +49,8 @@ them is one commit.
   not started
 
 - =simulator/= :: The simulator as a program: a simulated network on the
-  command line and in a web page (WebAssembly)
+  command line and in a web page (WebAssembly); a node app's own code on
+  its nodes (=make sim= in the app's folder)
 
 - =hardware/gateway/= :: Gateway hardware: wiring of the first gateway
   (nRF9151 DK + Olimex) and the custom board (KiCad), one folder per revision

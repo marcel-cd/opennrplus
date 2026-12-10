@@ -47,6 +47,8 @@ endif
 
 APP_SRC      ?= .
 BUILDDIR     ?= build-$(BOARD)
+# Sysbuild names the app's image after its folder: build-<board>/<it>/.
+APP_IMAGE    := $(notdir $(abspath $(APP_SRC)))
 
 # The key MCUboot checks every image with (plan 01 7.1a, doc/node/update.org):
 # ECDSA P-256, one per product, never in git (keys/ is ignored).
@@ -99,6 +101,8 @@ help:
 	@echo "make config      [BOARD=dk|thingy] CONF=<name>  pristine configure + build"
 	@echo "                                    (CONF: the settings file firmware/conf/<name>.conf, or in .makelocal)"
 	@echo "make build       [BOARD=dk|thingy]  incremental build"
+	@echo "make sim                            the app in the simulator: the scenarios in sim/"
+	@echo "                                    (SCENARIO=<file>), behind the settings file CONF"
 	@echo "make ota         [BOARD=dk|thingy]  the build's update file, build-<board>/zephyr.ota, for the cloud"
 	@echo "make flash     [BOARD=dk|thingy]  flash the build (J-Link $(or $(JLINK_SERIAL),not set)); no recover needed"
 	@echo "make flash-all                      every probe in .makelocal: JLINK_SERIAL_dk* with build-dk,"
@@ -150,8 +154,8 @@ config: $(SIGN_KEY)
 # or again when the settings file or the SDK changed.
 build:
 	$(call onrp-need,ncs zephyr-sdk)
-	@if [ ! -d $(BUILDDIR) ] || [ -n "$(call conf-stale,$(BUILDDIR)/app/CMakeCache.txt)" ] || \
-	    [ -n "$(call sdk-stale,$(BUILDDIR)/app/CMakeCache.txt)" ]; then \
+	@if [ ! -d $(BUILDDIR) ] || [ -n "$(call conf-stale,$(BUILDDIR)/$(APP_IMAGE)/CMakeCache.txt)" ] || \
+	    [ -n "$(call sdk-stale,$(BUILDDIR)/$(APP_IMAGE)/CMakeCache.txt)" ]; then \
 		$(MAKE) --no-print-directory config; else \
 		$(WEST) build --build-dir $(BUILDDIR) $(APP_SRC) && \
 		$(MAKE) --no-print-directory compile-commands; fi
@@ -161,17 +165,17 @@ $(OTA_KEY):
 	$(PYTHON3) $(OTA_TOOL) keygen $@
 
 ota: $(OTA_KEY)
-	@test -f $(BUILDDIR)/app/zephyr/zephyr.signed.bin || \
+	@test -f $(BUILDDIR)/$(APP_IMAGE)/zephyr/zephyr.signed.bin || \
 		(echo "No signed image: make build BOARD=$(BOARD) first."; exit 1)
-	@vendor=$$(sed -n 's/^CONFIG_ONRP_NODE_UPDATE_VENDOR="\(.*\)"/\1/p' $(BUILDDIR)/app/zephyr/.config); \
+	@vendor=$$(sed -n 's/^CONFIG_ONRP_NODE_UPDATE_VENDOR="\(.*\)"/\1/p' $(BUILDDIR)/$(APP_IMAGE)/zephyr/.config); \
 	test -n "$$vendor" || (echo "The build has no CONFIG_ONRP_NODE_UPDATE_VENDOR."; exit 1); \
-	$(PYTHON3) $(OTA_TOOL) pack $(BUILDDIR)/app/zephyr/zephyr.signed.bin $(BUILDDIR)/zephyr.ota \
+	$(PYTHON3) $(OTA_TOOL) pack $(BUILDDIR)/$(APP_IMAGE)/zephyr/zephyr.signed.bin $(BUILDDIR)/zephyr.ota \
 		--key $(OTA_KEY) --vendor $$vendor
 
 # Sysbuild puts the app's compile_commands.json one level down.
 compile-commands:
-	@if [ -f $(BUILDDIR)/app/compile_commands.json ]; then \
-		ln -sf app/compile_commands.json $(BUILDDIR)/compile_commands.json; \
+	@if [ -f $(BUILDDIR)/$(APP_IMAGE)/compile_commands.json ]; then \
+		ln -sf $(APP_IMAGE)/compile_commands.json $(BUILDDIR)/compile_commands.json; \
 		ln -sf $(BUILDDIR)/compile_commands.json compile_commands.json; \
 	fi
 
@@ -245,4 +249,7 @@ monitor:
 	picocom -b 115200 "$(PORT)"
 
 clean:
-	rm -rf $(BUILDDIR)
+	rm -rf $(BUILDDIR) $(SIM_OUT)
+
+# The app in the simulator: `make sim` (simulator/app/app.mk).
+include $(ONRP_ROOT)/simulator/app/app.mk

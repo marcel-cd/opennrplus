@@ -132,7 +132,16 @@ their agent.
 
 - Done when :: the app of 1.4 runs in a scenario from the command line and
   its messages arrive at the simulated sink.
-- Decided :: 2026-12-10: now, no longer after plan 01 (9.2).
+- Decided :: 2026-12-10: now, no longer after plan 01 (9.2). The app's
+  source unchanged, built for the PC as a shared library, one copy loaded
+  per node (its variables its own); a part of Zephyr's API on the
+  simulator's clock (=simulator/app/=); the hooks from a queue, as on
+  Zephyr; every node joined already. The command line only: a web page
+  cannot build an app.
+- Result :: 2026-12-10: =make sim= in the app's folder; =apps/sensor/sim/=
+  runs the example on two nodes, one two hops away: every reading at the
+  gateway, a message from the backend at the app (=doc/simulator/engine.org=,
+  "Your own app").
 
 *** 1.6 Gateway images in the releases
 Each gateway release on GitHub carries the host and radio images built with

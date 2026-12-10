@@ -13,17 +13,22 @@
  *                                   path-loss exponent (30 open ground, a
  *                                   link carries about 250 m; 45 indoors
  *                                   with walls, about 40 m)
- *   node <name> <x> <y> [sink|sleepy]
+ *   node <name> <x> <y> [sink|sleepy|app]
  *                                   a node; `sink` the gateway's radio,
  *                                   `sleepy` one that sleeps between its
- *                                   slots and routes for nobody
+ *                                   slots and routes for nobody, `app` one
+ *                                   that runs the developer's app (the
+ *                                   command line: eng_app())
  *   start                           every node on (later ones start at once)
  *   run <ms>                        simulated time
  *   off <name> | on <name>          its power
  *   move <name> <x> <y>
  *   sleepy <name> on|off            it associates anew with the other link
- *   send <from> <to> <octets> [q1]  one message: a node to `backend`, or
- *                                   the sink to a node; q1: confirmed
+ *   send <from> <to> <octets>|0x<hex> [q1]
+ *                                   one message: a node to `backend`, or
+ *                                   the sink to a node; its length, or its
+ *                                   octets in hex; q1: confirmed
+ *   gpio <name> <pin> 0|1           an input of an app's node (a button)
  *   pace <s>                        the nodes' report period (default 10)
  *   radio on|off                    every transmission and reception as events
  *   log on|off                      the MAC's log lines as events
@@ -31,7 +36,8 @@
  *
  * Events: JSON objects, one per line, with "ev" and the world time "t" in
  * ms ("link", "parent", "role", "data", "msg", "sent", "air", "log",
- * "node", "net", "err"); doc/simulator/engine.org lists their fields.
+ * "app", "gpio", "node", "net", "err"); doc/simulator/engine.org lists
+ * their fields.
  */
 
 #ifndef SIM_ENGINE_H_
@@ -48,6 +54,11 @@ int eng_exec(const char *line);
  * eng_exec(). Events that did not fit its buffer are counted in the
  * network's line ("dropped"). */
 const char *eng_out(void);
+
+/* The developer's app (the command line only): its library, built for
+ * the PC (simulator/app/), for the nodes added with `app` from now on —
+ * a copy each. 0, or a negative errno (an "err" event says why). */
+int eng_app(const char *path);
 
 #ifdef __cplusplus
 }

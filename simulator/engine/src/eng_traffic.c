@@ -57,14 +57,14 @@ void traffic_tick(uint64_t now)
 		struct eng_node *nd = &eng.node[i];
 		const struct eng_kind *k = &eng.kind[nd->kind];
 
-		if (!nd->on || nd->sink || !nd->linked) {
+		if (!nd->on || nd->sink || nd->app || !nd->linked) {
 			continue;
 		}
 		if (k->every_ms != 0U && now >= nd->next_report) {
 			size_t len = fill(p, k->size, 'R', nd->seq);
 
 			nd->next_report = now + ONRP_PHY_MS_TO_TICKS(k->every_ms);
-			if (onrp_node_send(&nd->dev, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP,
+			if (onrp_node_send(nd->dev, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP,
 					   k->qos ? ONRP_NODE_QOS_1 : ONRP_NODE_QOS_0, p, len) > 0) {
 				nd->seq++;
 				nd->m.sent++;
@@ -76,7 +76,7 @@ void traffic_tick(uint64_t now)
 			size_t len = fill(p, k->down_size, 'D', nd->m.dl_sent);
 
 			nd->next_down = now + ONRP_PHY_MS_TO_TICKS(k->down_ms);
-			if (onrp_node_send(&gw->dev, nd->long_id, ONRP_CVG_EP_APP,
+			if (onrp_node_send(gw->dev, nd->long_id, ONRP_CVG_EP_APP,
 					   k->qos ? ONRP_NODE_QOS_1 : ONRP_NODE_QOS_0, p, len) > 0) {
 				nd->m.dl_sent++;
 			} else {

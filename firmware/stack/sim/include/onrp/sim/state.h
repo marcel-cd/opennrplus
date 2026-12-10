@@ -51,6 +51,10 @@ struct onrp_sim_air {
 };
 typedef void (*onrp_sim_air_cb_t)(void *user, const struct onrp_sim_air *a);
 
+/* A node's wake-up (onrp_sim_wake_at()): what runs beside its MAC — an
+ * app's timers, its hooks from a queue — at the time it asked for. */
+typedef void (*onrp_sim_wake_cb_t)(void *user, int node);
+
 /* How long a node's radio was on (onrp_sim_node_radio()): transmitting,
  * with its receiver on (reception windows, RSSI measurements), and how
  * often it came on after more than ONRP_SIM_WAKE_GAP_MS off. World ticks. */
@@ -234,6 +238,8 @@ struct onrp_sim {
 	void *log_user;
 	onrp_sim_air_cb_t air; /* onrp_sim_air_watch(): looks on, changes nothing */
 	void *air_user;
+	onrp_sim_wake_cb_t wake; /* onrp_sim_wake_set() */
+	void *wake_user;
 	/* Update stores whose reads end after a latency (onrp_sim_store_latency()) */
 	struct onrp_sim_store *store[ONRP_SIM_MAX_STORES];
 	uint8_t n_store;

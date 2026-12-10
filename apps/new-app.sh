@@ -41,4 +41,5 @@ find "$dst" -name '*.bak' -delete
 
 echo "apps/$name: made from apps/sensor. Next:"
 echo "  cd apps/$name && make setup && make build BOARD=dk CONF=dev"
+echo "  make sim CONF=dev    # the app in the simulator, no board needed"
 echo "  its rules for you and your coding agent: apps/$name/AGENTS.md"

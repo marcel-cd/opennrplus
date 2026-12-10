@@ -12,8 +12,16 @@ through the node, `<onrp/node.h>`. The headers are the reference
 ```bash
 make setup                        # the tools, once (~/.opennrplus)
 make build BOARD=dk CONF=dev      # BOARD=thingy for the Thingy:91 X
+make sim CONF=dev                 # the app in the simulator: sim/*.sim
 make help                         # flash, update file, monitor, ...
 ```
+
+`make sim` runs this app's own code on simulated nodes, no board needed
+(`doc/simulator/engine.org`, "Your own app"): the scenarios in `sim/`
+place the nodes; the output is one JSON event per line — the app's log
+(`"ev":"app"`), its pins (`"gpio"`), its messages at the gateway with
+their octets (`"msg"`, `"hex"`), then the report. Try a change there
+first, then on a board.
 
 `CONF` names the network's settings file, `firmware/conf/<name>.conf`
 (or `CONF := dev` in `.makelocal`). The board's J-Link serial goes into
@@ -30,6 +38,12 @@ make help                         # flash, update file, monitor, ...
   `SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>`
   and `SPDX-License-Identifier: Apache-2.0`.
 - Small files: one responsibility per file, about 300 lines at most.
+  Every `.c` under `src/` is built (for the board and for the simulator).
+- Nothing that blocks: no `k_sleep()` or waiting loops — work items
+  (`k_work_schedule()`) and the node's hooks. Of Zephyr's API the
+  simulator has work items, timers, logging, GPIO and byte order; a part
+  that needs more (a sensor's driver) goes into its own file, with a
+  stand-in under `#ifdef ONRP_SIM_APP`.
 - Never flash a board, never commit, unless asked to.
 - The Nordic modem firmware (`mfw-nr+*`) never goes into git; nor do the
   keys in `keys/` (MCUboot's signing key, the update key).

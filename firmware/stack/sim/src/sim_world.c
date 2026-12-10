@@ -119,6 +119,28 @@ void onrp_sim_air_watch(struct onrp_sim *w, onrp_sim_air_cb_t cb, void *user)
 	w->air_user = user;
 }
 
+static void wake(struct onrp_sim *w, struct sim_node *n, uint32_t node, uint32_t b)
+{
+	(void)n;
+	(void)b;
+	if (w->wake != NULL) {
+		w->wake(w->wake_user, (int)node);
+	}
+}
+
+void onrp_sim_wake_set(struct onrp_sim *w, onrp_sim_wake_cb_t cb, void *user)
+{
+	w->wake = cb;
+	w->wake_user = user;
+}
+
+void onrp_sim_wake_at(struct onrp_sim *w, int node, uint64_t t)
+{
+	if (node >= 0 && node < w->n_nodes) {
+		sim_sched(w, t, wake, &w->node[node], (uint32_t)node, 0U);
+	}
+}
+
 /* splitmix64. */
 uint64_t sim_rand64(uint64_t *state)
 {

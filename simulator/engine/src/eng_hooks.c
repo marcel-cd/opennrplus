@@ -90,13 +90,43 @@ static void on_sent(void *user, int handle, bool delivered)
 	}
 }
 
+/* An app's message, its octets in hex (the first HEX_MAX). */
+#define HEX_MAX 256U
+static const char *hex(const struct onrp_node_msg *msg)
+{
+	static char h[2U * HEX_MAX + 1U];
+	size_t n = msg->len < HEX_MAX ? msg->len : HEX_MAX;
+
+	for (size_t i = 0; i < n; i++) {
+		(void)snprintf(&h[2U * i], 3, "%02x", msg->data[i]);
+	}
+	h[2U * n] = '\0';
+	return h;
+}
+
 static void on_data(void *user, const struct onrp_node_msg *msg)
 {
 	struct eng_node *nd = user, *src = net_by_id(msg->from);
 	uint32_t sent_ms;
-	bool traffic = traffic_is_report(msg->data, msg->len, &sent_ms);
-	uint32_t lat = msg->len >= 12U ? eng_ms() - sent_ms : 0U;
+	/* An app's message is its own: never the built-in apps' traffic. */
+	bool app = (nd->sink && src != NULL && src->app) || (!nd->sink && nd->app);
+	bool traffic = !app && traffic_is_report(msg->data, msg->len, &sent_ms);
+	uint32_t lat = traffic && msg->len >= 12U ? eng_ms() - sent_ms : 0U;
 
+	if (app) {
+		if (nd->sink) {
+			src->m.got++; /* a report of the app's: delivered, its time not known */
+			eng.delivered++;
+		} else {
+			nd->m.dl_got++;
+		}
+		out("{\"ev\":\"msg\",\"t\":%u,\"node\":%s,\"from\":%s,\"len\":%u,\"hops\":%u,"
+		    "\"qos\":%u,\"hex\":\"%s\"}",
+		    eng_ms(), out_q(nd->name),
+		    out_q(msg->from == ONRP_NODE_BACKEND ? "backend" : net_name(msg->from)),
+		    (unsigned int)msg->len, msg->hops, (unsigned int)msg->qos, hex(msg));
+		return;
+	}
 	if (traffic && nd->sink && src != NULL) {
 		src->m.got++;
 		eng.delivered++;

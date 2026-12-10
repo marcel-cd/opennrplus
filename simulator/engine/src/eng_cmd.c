@@ -10,9 +10,11 @@
 #include "eng_priv.h"
 #include "sim_engine.h"
 
-#define ARGS 9
+#define ARGS    9
+#define HEX_MAX 70 /* octets of `send … 0x…`: a command line holds 160 characters */
 
 static bool ready;
+static uint8_t octets[HEX_MAX];
 
 static int fail(int err, const char *why)
 {
@@ -37,6 +39,24 @@ static int32_t mm(const char *s)
 	}
 	v = v * 1000 + frac;
 	return neg ? -v : v;
+}
+
+/* Octets in hex (two digits each) into out: how many, -EINVAL. */
+static int hex(const char *s, uint8_t *out)
+{
+	int n = 0;
+
+	for (; s[0] != '\0' && s[1] != '\0' && n < HEX_MAX; s += 2) {
+		char d[3] = {s[0], s[1], '\0'};
+		char *end;
+		unsigned long v = strtoul(d, &end, 16);
+
+		if (*end != '\0') {
+			return -EINVAL;
+		}
+		out[n++] = (uint8_t)v;
+	}
+	return *s == '\0' && n > 0 ? n : -EINVAL;
 }
 
 static int on_off(const char *s)
@@ -83,13 +103,19 @@ static int run(int argc, char **a)
 	}
 	if (strcmp(a[0], "node") == 0 && argc >= 4) {
 		bool sink = argc > 4 && strcmp(a[4], "sink") == 0;
-		int kind = argc > 4 && !sink ? conf_kind_find(a[4]) : 0;
+		bool app = argc > 4 && strcmp(a[4], "app") == 0;
+		int kind = argc > 4 && !sink && !app ? conf_kind_find(a[4]) : 0;
 
 		if (kind < 0) {
 			return fail(-ENOENT, "node: no kind of that name (define it with `kind`)");
 		}
-		v = net_add(a[1], mm(a[2]), mm(a[3]), sink, kind);
-		return v ? fail(v, "node: a new name, at most 11 characters; one sink; 64 nodes") : 0;
+		v = net_add(a[1], mm(a[2]), mm(a[3]), sink, kind, app);
+		return v == -ENOENT ? fail(v, "node … app: no app given (onrp-sim --app <library>)")
+		       : v == -EIO || v == -EPROTO
+			   ? fail(v, "node … app: the app's library did not load, or is not one of "
+				     "simulator/app/ (make sim builds it)")
+		       : v ? fail(v, "node: a new name, at most 11 characters; one sink; 64 nodes")
+			   : 0;
 	}
 	if (strcmp(a[0], "mark") == 0) {
 		meas_mark();
@@ -117,6 +143,10 @@ static int run(int argc, char **a)
 	if (strcmp(a[0], "unjam") == 0) {
 		onrp_sim_interferers_clear(&eng.w);
 		return 0;
+	}
+	if (strcmp(a[0], "app") == 0 && argc >= 2) {
+		v = app_load(a[1]);
+		return v ? fail(v, "app <library>: the command line only, a library to read") : 0;
 	}
 	if (strcmp(a[0], "start") == 0) {
 		return net_start();
@@ -157,15 +187,43 @@ static int run(int argc, char **a)
 	}
 	if (strcmp(a[0], "send") == 0 && argc >= 4) {
 		struct eng_node *to = strcmp(a[2], "backend") == 0 ? NULL : net_find(a[2]);
+		bool q1 = argc > 4 && strcmp(a[4], "q1") == 0;
+		int len = strncmp(a[3], "0x", 2) == 0 ? hex(&a[3][2], octets) : 0;
 
 		if (to == NULL && strcmp(a[2], "backend") != 0) {
 			return fail(-ENOENT, "send: no node of that name to send to");
 		}
-		v = net_send(nd, to, strtoul(a[3], NULL, 0), argc > 4 && strcmp(a[4], "q1") == 0);
+		v = len < 0 ? len
+		    : len > 0 ? net_send(nd, to, (size_t)len, q1, octets)
+			      : net_send(nd, to, strtoul(a[3], NULL, 0), q1, NULL);
 		return v ? fail(v, "send: a node to backend or the sink to a node, up to 1500 "
-				   "octets, while it has a way there and a free buffer") : 0;
+				   "octets (in hex: up to 70), while it has a way there and a free "
+				   "buffer") : 0;
+	}
+	if (strcmp(a[0], "gpio") == 0 && argc >= 4) {
+		v = app_input(nd, a[2], (int)strtol(a[3], NULL, 0));
+		return v ? fail(v, "gpio <node> <pin> 0|1: a node that runs the app, a pin it "
+				   "named") : 0;
 	}
 	return fail(-EINVAL, "unknown command or too few words");
+}
+
+static void ready_once(void)
+{
+	if (!ready) {
+		ready = true;
+		out_reset();
+		net_reset(1, 0, 0);
+	}
+}
+
+int eng_app(const char *path)
+{
+	int v;
+
+	ready_once();
+	v = app_load(path);
+	return v ? fail(v, "the app: the command line only, a library to read") : 0;
 }
 
 int eng_exec(const char *line)
@@ -174,11 +232,7 @@ int eng_exec(const char *line)
 	char *a[ARGS];
 	int argc = 0;
 
-	if (!ready) {
-		ready = true;
-		out_reset();
-		net_reset(1, 0, 0);
-	}
+	ready_once();
 	strncpy(copy, line, sizeof(copy) - 1U);
 	copy[sizeof(copy) - 1U] = '\0';
 	for (char *t = strtok(copy, " \t\r\n"); t != NULL && argc < ARGS; t = strtok(NULL, " \t\r\n")) {

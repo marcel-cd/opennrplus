@@ -24,10 +24,15 @@ STACK_SRC := $(filter-out $(STACK)/src/mac/config/cfg_pb.c $(STACK)/src/mac/sec/
 ENG_SRC := src/eng_out.c src/eng_hooks.c src/eng_net.c src/eng_cmd.c src/eng_conf.c \
            src/eng_traffic.c src/eng_metrics.c src/eng_report.c src/eng_findings.c \
            src/eng_state.c
-ENG_HDR := src/eng_priv.h include/sim_engine.h
-CONF    := $(STACK)/build-test/plain/onrp_conf.h
+# The developer's app on a node: the command line loads it (simulator/app/);
+# a web page has none.
+ENG_APP_SRC := src/eng_app.c src/eng_app_hooks.c
+ENG_HDR := src/eng_priv.h src/eng_app.h include/sim_engine.h ../app/include/sim_app.h
+CONF_H  := $(STACK)/build-test/plain/onrp_conf.h
 FLAGS   := -std=c11 -O2 -Wall -Wextra -Wno-unused-parameter -I$(STACK)/include -I$(STACK)/sim/include \
-           -Iinclude -DCONFIG_ONRP_NODE_ROUTING=1 -include $(CONF)
+           -Iinclude -I../app/include -DCONFIG_ONRP_NODE_ROUTING=1 -include $(CONF_H)
+# The app's copies take the stack's functions from the program.
+CLI_LINK := -rdynamic -ldl -lm
 WASM_FLAGS := -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,worker,node -sALLOW_MEMORY_GROWTH=1 \
               -sINITIAL_MEMORY=67108864 -sEXPORTED_FUNCTIONS=_eng_exec,_eng_out \
               -sEXPORTED_RUNTIME_METHODS=cwrap
@@ -48,19 +53,19 @@ setup:
 	$(ONRP_SETUP) ncs emsdk node
 
 # The settings' defaults as a header: the stack's Makefile makes it.
-$(CONF):
+$(CONF_H):
 	@$(MAKE) --no-print-directory -C $(STACK) build-test/plain/onrp_conf.h
 
 cli: build/onrp-sim
-build/onrp-sim: $(STACK_SRC) $(ENG_SRC) src/eng_cli.c $(ENG_HDR) $(CONF)
+build/onrp-sim: $(STACK_SRC) $(ENG_SRC) $(ENG_APP_SRC) src/eng_cli.c $(ENG_HDR) $(CONF_H)
 	@mkdir -p build
-	$(CC) $(FLAGS) -o $@ $(STACK_SRC) $(ENG_SRC) src/eng_cli.c -lm
+	$(CC) $(FLAGS) -o $@ $(STACK_SRC) $(ENG_SRC) $(ENG_APP_SRC) src/eng_cli.c $(CLI_LINK)
 
 wasm: build/onrp-sim.mjs
-build/onrp-sim.mjs: $(STACK_SRC) $(ENG_SRC) $(ENG_HDR) $(CONF)
+build/onrp-sim.mjs: $(STACK_SRC) $(ENG_SRC) src/eng_app_none.c $(ENG_HDR) $(CONF_H)
 	$(call onrp-need,emsdk)
 	@mkdir -p build
-	$(EMCC) $(FLAGS) $(WASM_FLAGS) -o $@ $(STACK_SRC) $(ENG_SRC)
+	$(EMCC) $(FLAGS) $(WASM_FLAGS) -o $@ $(STACK_SRC) $(ENG_SRC) src/eng_app_none.c
 
 # The same scenario, the same events: on the PC and in WebAssembly.
 check: cli wasm

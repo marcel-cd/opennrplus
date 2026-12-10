@@ -66,6 +66,68 @@ a =hint= something to know before it becomes one:
 - the gateway's radio without room for confirmed messages
 - a channel on air more than 30 % of the time; a network slow to form
 
+** Your own app
+The simulator runs a node app's own source — the same as on the board, in
+=apps/<name>/= — on every node a scenario adds with
+=node <name> <x> <y> app=. In the app's folder:
+
+#+begin_src sh
+make sim CONF=dev                 # every scenario in sim/, behind the settings file
+make sim SCENARIO=sim/first.sim   # one of them
+#+end_src
+
+=make sim= builds the app for the PC (=build-sim/app.so=) and runs
+=onrp-sim --app build-sim/app.so firmware/conf/dev.conf sim/*.sim=.
+=apps/sensor/sim/first.sim= puts the example on two nodes, one of them two
+hops away behind a node that routes; its readings arrive at the gateway,
+and a message from the backend reaches it:
+
+#+begin_example
+{"ev":"app","t":120000,"node":"far","lvl":"inf","mod":"app","s":"reading 1: 1"}
+{"ev":"msg","t":120141,"node":"gw","from":"far","len":4,"hops":2,"qos":0,"hex":"01000000"}
+{"ev":"msg","t":300045,"node":"far","from":"backend","len":1,"hops":2,"qos":0,"hex":"2a"}
+{"ev":"app","t":300045,"node":"far","lvl":"inf","mod":"app","s":"1 octets on endpoint 0x1c6e"}
+#+end_example
+
+How it runs:
+
+- Every =.c= under the app's =src/= is built, with the app's settings: those
+  of its board build (=make sim= runs =make build= first when there is none
+  or =prj.conf= / =Kconfig= changed since). The stack's settings are the
+  simulator's. =ONRP_SIM_APP= is defined.
+- Each node runs a copy of the app of its own: its variables are that
+  node's. Switched on (=start=, =on <name>=), its =main()= runs; switched off,
+  its work items are dropped. Its variables keep their values across =off=
+  and =on= (on the board they start anew).
+- Every node has joined the network already: =onrp_node_join()= starts it,
+  and the =joined= hook says 0.
+- The node's hooks run as on the board: queued, after what the radio does
+  at that moment; the app may call the node from them.
+- What the app's messages say is the app's: the simulator counts them
+  (=sent=, =got=, =lost= in the report) and shows their octets, but does not
+  know their time on the way.
+
+Of Zephyr's API, the simulator has what node apps use most, on its clock
+(=simulator/app/include/zephyr/=):
+
+- =<zephyr/kernel.h>= :: work items (=k_work=, =k_work_delayable=: submit,
+  schedule, reschedule, cancel), timers (=k_timer=), =k_uptime_get()=,
+  mutexes (never waited on), =printk()=. Nothing that blocks: =k_sleep()=
+  does not build — a work item scheduled for later does the same, on the
+  board too
+- =<zephyr/logging/log.h>= :: =LOG_ERR()= … =LOG_DBG()=, =LOG_HEXDUMP_*()=, at
+  the module's level: an =app= event per line
+- =<zephyr/drivers/gpio.h>= :: pins by their devicetree name
+  (=GPIO_DT_SPEC_GET(DT_ALIAS(led0), gpios)=): an output that changes is a
+  =gpio= event; an input has what =gpio <node> <pin> 0|1= sets, and the
+  app's callbacks run then (a button)
+- =<zephyr/sys/byteorder.h>=, =<zephyr/sys/util.h>=, =<zephyr/device.h>=,
+  =<zephyr/devicetree.h>= :: the helpers apps use
+
+A header that is not there (a sensor's, the settings, the shell) stops the
+build with its name: that part runs on the board only, or under
+=#ifdef ONRP_SIM_APP= with a stand-in (a reading made up).
+
 ** The current estimate
 Per node, from its radio's on-time in the run: the time it transmits and
 receives times what the radio draws then, plus what it draws in between —
@@ -103,7 +165,8 @@ rest is not the simulator's.
   a slot every second, or sleeping with a slot every 2.5 s — its report
   (octets, period in s, confirmed or not) and a message from the backend
   to each such node (period in s, octets)
-- =node <name> <x> <y> [sink|<kind>]= :: a node; =sink= the gateway's radio
+- =node <name> <x> <y> [sink|app|<kind>]= :: a node; =sink= the gateway's
+  radio, =app= one that runs your app (=onrp-sim --app <library>=, [[*Your own app]])
 - =start= :: every node on; a node added later starts at once
 - =run <ms>= :: simulated time
 - =off <name>=, =on <name>= :: its power
@@ -111,8 +174,11 @@ rest is not the simulator's.
 - =sleepy <name> on|off= :: it associates anew with the other kind of link
 - =jam <channel> <dBm>=, =unjam= :: an interferer on a channel, heard by
   every node at that level; all of them off
-- =send <from> <to> <octets> [q1]= :: one message, a node to =backend= or
-  the sink to a node, up to 1500 octets; =q1=: confirmed by the far end
+- =send <from> <to> <octets>|0x<hex> [q1]= :: one message, a node to
+  =backend= or the sink to a node: so many octets (up to 1500), or these
+  (=0x2a01=, up to 70); =q1=: confirmed by the far end
+- =gpio <name> <pin> 0|1= :: an input of a node that runs your app (a
+  button): its callbacks run
 - =mark= :: the measurement starts here (after the network formed, before
   a fault)
 - =report= :: the results since the mark
@@ -136,7 +202,11 @@ JSON objects, one per line; those that happen at a time carry =t= in ms.
 - =role= :: =node=, =router=
 - =data= :: a report at the sink or a message from the backend at a node:
   =node=, =from=, =hops=, =lat= (ms on its way), =len=, =qos=
-- =msg=, =sent= :: a message of =send= arrived; what became of it
+- =msg=, =sent= :: a message of =send= or of your app arrived (=hex=: its
+  octets); what became of it
+- =app= :: a line of your app's log: =node=, =lvl= (=err=, =wrn=, =inf=,
+  =dbg=), =mod= (its log module), =s=
+- =gpio= :: an output of your app changed: =node=, =pin=, =v=
 - =summary= :: of =report=: =nodes=, =linked=, =up_s=, =routers=, =deepest=,
   =sent=, =delivered=, =lost=, =delivered_pm=, =lat_p50=, =lat_p95=, =lat_max=,
   =problems=, =hints=
@@ -176,6 +246,6 @@ happened since the last call.
 - The radio is a model: path loss by distance, noise, capture, optional
   fading. It shows how the protocol behaves, not the range in a real
   building.
-- The nodes run two built-in apps (one that reports, the sink). A
-  developer's own app in the simulator is not built.
+- Beside your own app, the nodes run two built-in apps (one that reports,
+  the sink). A web page runs only these: it cannot build an app.
 - Up to 64 nodes (=ONRP_SIM_MAX_NODES=).

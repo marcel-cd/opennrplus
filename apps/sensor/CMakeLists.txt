@@ -12,4 +12,6 @@ find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(sensor)
 onrp_node_app()
 
-target_sources(app PRIVATE src/main.c)
+# Every .c under src/: the same files `make sim` builds for the simulator.
+file(GLOB_RECURSE app_sources CONFIGURE_DEPENDS src/*.c)
+target_sources(app PRIVATE ${app_sources})

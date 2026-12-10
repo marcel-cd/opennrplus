@@ -70,8 +70,8 @@ static void node_line(struct eng_node *nd, int hops, unsigned int span_s)
 	uint32_t tbs = 0, retx = 0, ra = 0, ra_no = 0;
 
 	meas_current(nd, &c);
-	(void)onrp_node_status(&nd->dev, &ns);
-	if (!nd->sink && nd->on && nd->dev.pt != NULL && onrp_mac_status_get(nd->dev.pt, &st) == 0) {
+	(void)onrp_node_status(nd->dev, &ns);
+	if (!nd->sink && nd->on && nd->dev->pt != NULL && onrp_mac_status_get(nd->dev->pt, &st) == 0) {
 		tbs = st.stats.data.tbs - nd->m.tbs0;
 		retx = st.stats.data.retx - nd->m.retx0;
 		ra = st.stats.ra_tx - nd->m.ra0;
@@ -87,7 +87,7 @@ static void node_line(struct eng_node *nd, int hops, unsigned int span_s)
 		    "\"fwd\":%u,\"fwd_lost\":%u,"
 		    "\"tx_ms\":%u,\"rx_ms\":%u,\"wakes\":%u,\"ua_on\":%u,\"ua_off\":%u,"
 		    "\"days_on\":%u,\"days_off\":%u}",
-		    out_q(nd->name), out_q(nd->sink ? "sink" : k->name), nd->on ? "true" : "false",
+		    out_q(nd->name), out_q(nd->sink ? "sink" : nd->app ? "app" : k->name), nd->on ? "true" : "false",
 		    hops, out_q(nd->linked ? net_name(nd->parent) : ""), nd->linked ? nd->rssi_dbm : 0,
 		    nd->linked ? st.link_mcs : 0U, nd->routing ? "true" : "false", ns.children,
 		    nd->first_link != 0U ? (int)(nd->first_link / ONRP_PHY_TICKS_PER_MS / 1000U) : -1,
@@ -100,7 +100,7 @@ static void node_line(struct eng_node *nd, int hops, unsigned int span_s)
 		    (unsigned int)(nd->m.dl_got ? nd->m.dl_lat_sum / nd->m.dl_got : 0U),
 		    (unsigned int)nd->m.dl_lat_max,
 		    tbs ? (unsigned int)((tbs + retx) * 10U / tbs) : 0U, (unsigned int)ra,
-		    (unsigned int)ra_no, (unsigned int)nd->fwd, (unsigned int)nd->dev.net.stats.fwd_lost, c.tx_ms, c.rx_ms,
+		    (unsigned int)ra_no, (unsigned int)nd->fwd, (unsigned int)nd->dev->net.stats.fwd_lost, c.tx_ms, c.rx_ms,
 		    c.wakes, c.ua_on, c.ua_off, c.days_on, c.days_off);
 	}
 	if (nd->sink || !nd->on) {
@@ -114,8 +114,8 @@ static void node_line(struct eng_node *nd, int hops, unsigned int span_s)
 	if (nd->m.sent >= 5U && (nd->m.got + 2U) * 100U < nd->m.sent * 95U) {
 		find_note(R_LOST, nd, (long)(nd->m.got * 100U / nd->m.sent), false);
 	}
-	if (nd->dev.net.stats.fwd_lost != 0U) {
-		find_note(R_DROPPED, nd, (long)nd->dev.net.stats.fwd_lost, true);
+	if (nd->dev->net.stats.fwd_lost != 0U) {
+		find_note(R_DROPPED, nd, (long)nd->dev->net.stats.fwd_lost, true);
 	}
 	if (nd->m.refused != 0U) {
 		find_note(R_FULL, nd, (long)nd->m.refused, true);

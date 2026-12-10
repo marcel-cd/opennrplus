@@ -20,9 +20,9 @@ void net_state(void)
 		struct onrp_node_status st = {0};
 		struct onrp_mac_status ms = {0};
 
-		(void)onrp_node_status(&nd->dev, &st);
-		if (!nd->sink && nd->on && nd->dev.pt != NULL) {
-			(void)onrp_mac_status_get(nd->dev.pt, &ms);
+		(void)onrp_node_status(nd->dev, &st);
+		if (!nd->sink && nd->on && nd->dev->pt != NULL) {
+			(void)onrp_mac_status_get(nd->dev->pt, &ms);
 		}
 		linked += nd->linked;
 		routers += nd->routing;
@@ -47,7 +47,7 @@ void net_state(void)
 void net_status(struct eng_node *nd)
 {
 	static char text[1600];
-	struct onrp_mac *mac[2] = {nd->dev.pt, nd->dev.ft};
+	struct onrp_mac *mac[2] = {nd->dev->pt, nd->dev->ft};
 
 	for (unsigned int i = 0; i < 2U; i++) {
 		struct onrp_mac_status st;
