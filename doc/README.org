@@ -35,9 +35,10 @@ doc/
 │   ├── sim.org
 │   └── update.org
 ├── plans/                  numbered plans, one folder each
-│   └── 01_gateway/
-│       ├── status.org      steps and tasks, one line each, with state
-│       └── detail.org      the description of every task
+│   ├── 01_gateway/
+│   │   ├── status.org      steps and tasks, one line each, with state
+│   │   └── detail.org      the description of every task
+│   └── 02_website/
 └── private/                local only, gitignored — not in the repository
 #+end_example
 
@@ -175,6 +176,11 @@ doc/
   gateway (nRF9151 DK + Olimex ESP32-POE2), single-operator cloud with the
   CoJP join server, Thingy:91 X nodes and a router; one and two hops, end to
   end
+
+- [[file:plans/02_website/status.org][plans/02_website/]] :: Plan: how a
+  developer uses the repository (=make setup=, =apps/<name>/=, agents, out of
+  tree), and opennr.plus, the website for developers (its own repository,
+  =../opennrplus-web=), its pages from =doc/developer/=
 
 Conventions:
 
