@@ -106,12 +106,17 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
           'tb/+/dev/+/event',
           'tb/+/dev/+/update',
           'tb/+/dev/+/app',
-          'app/+/down',
         ],
         (err) => {
           if (err) this.log.error(`subscribe failed: ${err.message}`);
         },
       );
+      // QoS 1: the broker hands a message on with the lower of the
+      // publisher's and the subscription's QoS, and the backend's QoS is
+      // the mesh's (doc/cloud/app-messages.org).
+      this.client?.subscribe('app/+/down', { qos: 1 }, (err) => {
+        if (err) this.log.error(`subscribe failed: ${err.message}`);
+      });
     });
     this.client.on('reconnect', () => this.log.debug('reconnecting…'));
     this.client.on('error', (err) => this.log.error(`mqtt error: ${err.message}`));

@@ -48,8 +48,8 @@ describe('a node app’s own messages', () => {
       },
     }).finish();
     const back = onrp.cloud.DownlinkEnvelope.decode(bytes).deviceCommand!;
-    expect(Array.from(back.appMessage)).toEqual([0x2a]);
-    expect(back.meshEnvelope.length).toBe(0);
+    expect(Array.from(back.appMessage ?? [])).toEqual([0x2a]);
+    expect(back.meshEnvelope?.length ?? 0).toBe(0);
     expect(back.qos).toBe(1);
   });
 });

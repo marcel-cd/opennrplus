@@ -122,7 +122,10 @@ product, a private repository of one's own with this one as =upstream=.
   - =apps/sensor/= builds for both boards (DK: 303 KB, 71 % of its slot);
     =make new-app NAME=demo= gives an app with the owner's copyright line
     and licence and its own product ID, and it builds.
-- Open :: flashing and running it on the bench (with the gateway).
+  - On the bench: =apps/sensor/= flashed on a DK joins through the gateway
+    and sends its reading every minute. =make new-app= writes nothing
+    outside the app's folder, so pulling upstream meets no change of the
+    developer's.
 
 *** 1.5 A developer's app in the simulator
 The simulator runs the developer's own app code, not only its built-in apps:
@@ -193,7 +196,13 @@ app's backend, and back.
   the demo node (=mac send= text is an app message), the cloud
   (=AppMessagesService=), the broker's listener; firmware builds, cloud
   tests, the listener tried in a container (=doc/cloud/app-messages.org=).
-- Open :: the bench test there, with 1.4's.
+- Result :: 2026-12-10, bench: the example's reading on =app/<eui64>/up=
+  every minute; =app/<eui64>/down= reaches the app with QoS 0 and 1 (the
+  QoS 1 one confirmed by the node); the demo node's =mac send hello= on
+  =app/<eui64>/up=, its reports on OpenNR+'s endpoints as before. Found
+  there: the cloud's subscription to =app/+/down= now QoS 1 (the broker
+  passed every message on as QoS 0), and the example declares its endpoint
+  with =ONRP_CVG_EP_APP_Q1= (without it a QoS 1 message never arrives).
 
 ** 2 Content: the developer pages
 Pages in =doc/developer/=, written for someone who does not know the project:

@@ -78,7 +78,8 @@ static void on_link(void *user, enum onrp_node_link state)
     led_blink(state != ONRP_NODE_LINK_UP);   /* searching, joining… */
 }
 
-static const struct onrp_node_ep eps[] = {{.ep = EP_SENSOR}};
+/* with its QoS 1 partner: what the backend sends with QoS 1 travels there */
+static const struct onrp_node_ep eps[] = {{.ep = EP_SENSOR, .ep_q1 = ONRP_CVG_EP_APP_Q1}};
 
 static const struct onrp_node_hooks hooks = {
     .data = on_data,

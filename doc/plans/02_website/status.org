@@ -8,11 +8,11 @@ what is open: [[file:detail.org][detail.org]].
 - [X] 1.1 Versions in the repository, =make setup= into the setup folder
 - [X] 1.2 Builds from the setup folder only: no system Python, no local paths
 - [-] 1.3 Rules for agents: =AGENTS.md=, the stack's rules apart from an app's
-- [-] 1.4 A developer's app in =apps/<name>/=
+- [X] 1.4 A developer's app in =apps/<name>/=
 - [X] 1.5 A developer's app in the simulator
 - [ ] 1.6 Gateway images in the releases
 - [-] 1.7 An app out of tree
-- [-] 1.8 An app's own messages reach its backend
+- [X] 1.8 An app's own messages reach its backend
 
 ** 2 Content: the developer pages in =doc/developer/=
 - [ ] 2.1 The status up to date: README, the node page

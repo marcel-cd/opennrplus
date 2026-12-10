@@ -31,8 +31,10 @@ static struct onrp_node node;
 static const struct gpio_dt_spec led = GPIO_DT_SPEC_GET(DT_ALIAS(led0), gpios);
 
 /* The app's own endpoint: its messages reach its backend as they are, on
- * app/<eui64>/up, and the backend's come back on it (doc/cloud/app-messages.org). */
-static const struct onrp_node_ep eps[] = {{.ep = ONRP_CVG_EP_APP}};
+ * app/<eui64>/up, and the backend's come back on it (doc/cloud/app-messages.org).
+ * Its QoS 1 partner too: without it, a message the backend sends with QoS 1
+ * never arrives. */
+static const struct onrp_node_ep eps[] = {{.ep = ONRP_CVG_EP_APP, .ep_q1 = ONRP_CVG_EP_APP_Q1}};
 
 static void start_or_join(struct k_work *w);
 static void report(struct k_work *w);

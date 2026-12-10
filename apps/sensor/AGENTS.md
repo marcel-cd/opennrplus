@@ -55,4 +55,6 @@ own.
   `CONFIG_ONRP_NODE_UPDATE_VENDOR` in `prj.conf`.
 - Its messages go on `ONRP_CVG_EP_APP`, in the app's own format; they
   reach its backend as they are, on the cloud's broker (`app/<eui64>/up`,
-  and `app/<eui64>/down` back: `doc/cloud/app-messages.org`).
+  and `app/<eui64>/down` back: `doc/cloud/app-messages.org`). The endpoint
+  is declared with its QoS 1 partner, `ONRP_CVG_EP_APP_Q1`: without it a
+  message sent with QoS 1 never arrives.

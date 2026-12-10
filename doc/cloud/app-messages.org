@@ -1,9 +1,8 @@
 #+OPTIONS: ^:{}
 * An app's own messages (node ↔ the app's backend)
-Status: built 2026-12-10 (plan 02, task 1.8; firmware builds, cloud tests, the
-broker's listener tried); bench test below. What a node's app sends, in its own
-format, reaches the app's backend as it is — and the backend's messages reach
-the app. Nobody on the way reads them.
+Status: built and tried on the bench 2026-12-10 (plan 02, task 1.8; below).
+What a node's app sends, in its own format, reaches the app's backend as it is
+— and the backend's messages reach the app. Nobody on the way reads them.
 
 ** The path
 #+begin_example
@@ -20,7 +19,10 @@ Back the same way: the backend publishes on =app/<eui64>/down=; the cloud
 sends it through the gateway that heard the node last (before its first
 message, the gateway that admitted it) in a =DeviceCommandFrame=
 (=app_message=); the gateway's radio sends it on the app's endpoint; the app's
-=data= hook gets it (=onrp_node_msg.ep= is =ONRP_CVG_EP_APP=).
+=data= hook gets it (=onrp_node_msg.ep= is =ONRP_CVG_EP_APP=). A message with
+QoS 1 travels on =ONRP_CVG_EP_APP_Q1=: the app declares its endpoint with both
+numbers (={ONRP_CVG_EP_APP, ONRP_CVG_EP_APP_Q1}=, as the example does), else it
+never gets one.
 
 OpenNR+'s own messages (the demo node's reports, its diagnostics; a mesh
 =Envelope= on 0x1C6E) keep their own endpoint and topics: an app's message is
@@ -52,13 +54,15 @@ seen (its last seen time) and names its gateway (the way to it). A message
 from a node that has not joined is dropped, as every frame of such a node; a
 message for a node without a gateway is dropped and noted in the cloud's log.
 
-** Bench test (open)
-Gateway (host and radio, link version 13) and a node with the example app
-(=apps/sensor=), the cloud with an =APP_MQTT_PASSWORD=:
+** Bench test
+2026-12-10: a gateway (host and radio, link version 13), a DK with the example
+app (=apps/sensor=), a DK with the demo node, the cloud with an
+=APP_MQTT_PASSWORD=.
 
-- =mosquitto_sub … -t 'app/+/up'= shows the example's reading, 4 octets, every
-  minute
-- =mosquitto_pub … app/<eui64>/down -q 1 -m hi= reaches the app: its log says
-  =2 octets on endpoint 0x1c74=
-- the demo node (=firmware/node=): =mac send hello= arrives on =app/<eui64>/up=
-  as =hello=; its sensor reports still reach the Nodes page
+- =mosquitto_sub … -t 'app/+/up'= shows the example's reading, 4 octets
+  (=01000000=, =02000000=, …), every minute
+- =mosquitto_pub … app/<eui64>/down -m hi=, with =-q 0= and with =-q 1=, reaches
+  the app: its log says =2 octets on endpoint 0x1c74=; the gateway's radio
+  says =delivered= for the QoS 1 one once the node confirmed it
+- the demo node's =mac send hello= arrives on =app/<eui64>/up= as =68656c6c6f=;
+  its reports still go on OpenNR+'s endpoint and reach the Nodes page
