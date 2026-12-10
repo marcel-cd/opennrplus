@@ -42,9 +42,10 @@ build/onrp-sim ../../firmware/conf/dev.conf scenarios/warehouse.sim
 
 45 minutes of it take one second. It answers, per run:
 
-- how long until every node has its way to the gateway (here 158 s)
+- how long until every node has its way to the gateway (here 156 s)
 - how many reports arrived and how long they took, per node and in all
-  (1320 of 1320; half within 0.5 s, 95 % within 1.6 s)
+  (1320 of 1320; half within 0.65 s, 95 % within 2.05 s); a copy that came
+  again (=dup=) is counted once
 - which nodes route, how deep the tree is, how busy each channel is
 - each node's radio on-time and a rough current (below)
 - the same again after a fault you script (a router off for five minutes:
@@ -59,7 +60,7 @@ a =hint= something to know before it becomes one:
 - reports lost on the way; a router that dropped what it should pass on
 - a node's own buffers full (its link takes messages more slowly than
   they come)
-- links at the edge of their reach
+- links at the edge of reach
 - random access crowded: nodes that send without a slot get no answer
 - many transmissions per block; many nodes behind one router
 - slow reports; messages from the backend that reach a sleeping node late
@@ -72,12 +73,13 @@ The simulator runs a node app's own source — the same as on the board, in
 =node <name> <x> <y> app=. In the app's folder:
 
 #+begin_src sh
-make sim CONF=dev                 # every scenario in sim/, behind the settings file
+make sim CONF=dev                 # every scenario in sim/, each in a world of its own
 make sim SCENARIO=sim/first.sim   # one of them
 #+end_src
 
 =make sim= builds the app for the PC (=build-sim/app.so=) and runs
-=onrp-sim --app build-sim/app.so firmware/conf/dev.conf sim/*.sim=.
+=onrp-sim --app build-sim/app.so firmware/conf/dev.conf <scenario>= once per
+file in =sim/= (a =scenario= event names each file when there are several).
 =apps/sensor/sim/first.sim= puts the example on two nodes, one of them two
 hops away behind a node that routes; its readings arrive at the gateway,
 and a message from the backend reaches it:
@@ -157,9 +159,9 @@ rest is not the simulator's.
   a building with walls (about 40 m)
 - =world [seed] [fading_db] [exp]= :: the same world settings, keeping the
   settings and kinds given before; before the first node
-- =set <key> <value>= :: a setting: =mcs=, =part=, =door= (before the first
-  node) or a runtime key of the stack (=mesh.orphan_hold_s=,
-  =airtime.battery.listen_every=, ...)
+- =set <key> <value>= :: a setting: =mcs=, =part=, =door= or a runtime key
+  of the stack (=mesh.orphan_hold_s=, =airtime.battery.listen_every=, ...),
+  before the first node: a node takes the settings when it is added
 - =kind <name> [link=listen|slot|sleep] [size=] [every=] [qos=0|1] [down=] [down_size=]= ::
   a kind of node: its link — always listening and sending by random access,
   a slot every second, or sleeping with a slot every 2.5 s — its report
@@ -201,20 +203,21 @@ JSON objects, one per line; those that happen at a time carry =t= in ms.
 - =parent= :: =node=, =parent=, =ch=, =rssi= (dBm), =cost=
 - =role= :: =node=, =router=
 - =data= :: a report at the sink or a message from the backend at a node:
-  =node=, =from=, =hops=, =lat= (ms on its way), =len=, =qos=
+  =node=, =from=, =hops=, =lat= (ms on its way), =len=, =qos=; =dup= (true)
+  for a copy that came again
 - =msg=, =sent= :: a message of =send= or of your app arrived (=hex=: its
   octets); what became of it
 - =app= :: a line of your app's log: =node=, =lvl= (=err=, =wrn=, =inf=,
   =dbg=), =mod= (its log module), =s=
 - =gpio= :: an output of your app changed: =node=, =pin=, =v=
 - =summary= :: of =report=: =nodes=, =linked=, =up_s=, =routers=, =deepest=,
-  =sent=, =delivered=, =lost=, =delivered_pm=, =lat_p50=, =lat_p95=, =lat_max=,
+  =sent=, =delivered=, =lost=, =dup=, =delivered_pm=, =lat_p50=, =lat_p95=, =lat_max=,
   =problems=, =hints=
 - =result= :: of =report=, per node: its place in the tree (=hops=, =parent=,
   =rssi=, =mcs=, =router=, =children=), its link's history (=first_link_s=,
-  =link_losses=, =unlinked_s=), its reports (=sent=, =got=, =lost=, =refused=,
+  =link_losses=, =unlinked_s=), its reports (=sent=, =got=, =lost=, =dup=, =refused=,
   =lat_p50=, =lat_p95=, =lat_max=), the backend's messages (=dl_sent=,
-  =dl_got=, =dl_refused=, =dl_lat_avg=, =dl_lat_max=), its radio (=tries_x10=:
+  =dl_got=, =dl_dup=, =dl_refused=, =dl_lat_avg=, =dl_lat_max=), its radio (=tries_x10=:
   transmissions per block times ten; =ra=, =ra_noresp=: sends by random
   access and those without an answer; =tx_ms=, =rx_ms=, =wakes=), what it
   passed on (=fwd=, =fwd_lost=) and its current (=ua_on=, =ua_off= in µA,

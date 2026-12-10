@@ -127,19 +127,33 @@ static void on_data(void *user, const struct onrp_node_msg *msg)
 		    (unsigned int)msg->len, msg->hops, (unsigned int)msg->qos, hex(msg));
 		return;
 	}
+	bool dup = false;
+
 	if (traffic && nd->sink && src != NULL) {
-		src->m.got++;
-		eng.delivered++;
-		meas_latency(src, lat);
+		dup = !traffic_first(&src->up_seen, msg->data);
+		if (dup) {
+			src->m.dup++;
+		} else {
+			src->m.got++;
+			eng.delivered++;
+			meas_latency(src, lat);
+		}
 	} else if (traffic && !nd->sink) {
-		nd->m.dl_got++;
-		nd->m.dl_lat_sum += lat;
-		nd->m.dl_lat_max = lat > nd->m.dl_lat_max ? lat : nd->m.dl_lat_max;
+		dup = !traffic_first(&nd->dl_seen, msg->data);
+		if (dup) {
+			nd->m.dl_dup++;
+		} else {
+			nd->m.dl_got++;
+			nd->m.dl_lat_sum += lat;
+			nd->m.dl_lat_max = lat > nd->m.dl_lat_max ? lat : nd->m.dl_lat_max;
+		}
 	}
-	out("{\"ev\":%s,\"t\":%u,\"node\":%s,\"from\":%s,\"len\":%u,\"hops\":%u,\"lat\":%u,\"qos\":%u}",
+	out("{\"ev\":%s,\"t\":%u,\"node\":%s,\"from\":%s,\"len\":%u,\"hops\":%u,\"lat\":%u,"
+	    "\"qos\":%u%s}",
 	    traffic ? "\"data\"" : "\"msg\"", eng_ms(), out_q(nd->name),
 	    out_q(msg->from == ONRP_NODE_BACKEND ? "backend" : net_name(msg->from)),
-	    (unsigned int)msg->len, msg->hops, (unsigned int)lat, (unsigned int)msg->qos);
+	    (unsigned int)msg->len, msg->hops, (unsigned int)lat, (unsigned int)msg->qos,
+	    dup ? ",\"dup\":true" : "");
 }
 
 static void on_forwarded(void *user, uint32_t from, bool up)

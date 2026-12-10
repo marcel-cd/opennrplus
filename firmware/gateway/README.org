@@ -7,7 +7,7 @@ Gateway firmware, split into a host and a radio:
   SLIP link to the radio, join server.
 
 - =radio/= :: Zephyr app on the nRF9151 DK: PHY up (nrf91 backend, immediate
-  power profile), link to the host (=src/modules/link=); the MAC (mesh root /
-  sink) comes with plan task 4.2
+  power profile), link to the host (=src/modules/link=), the stack's node as
+  the mesh's sink
 
 - =Makefile= :: =make help=

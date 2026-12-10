@@ -1,0 +1,301 @@
+#+OPTIONS: ^:{}
+* Without hardware: the simulator
+The simulator runs a whole network on your PC: the gateway's radio (the
+sink), up to 64 nodes, your app on some of them. It is the stack's own code
+on a simulated radio. You describe the network in a text file, a
+/scenario/: where the nodes stand, what they send, what happens. It runs
+far faster than real time (40 minutes of the workshop below take 0.2 s)
+and tells you whether every node found its way to the gateway, how many
+messages arrived and how fast, what each node's radio costs, and, in plain
+words, what to change. Try a layout there before you place boards, and a
+change to your app before you flash it.
+
+** What you need
+The tools of your app (=make setup= in your app's folder, see
+[[file:what-you-need.org][What you need]]) and a C compiler. No board, no
+modem firmware. The first =make sim= builds the simulator.
+
+** A first run: the example app
+#+begin_src sh
+cd apps/sensor
+make sim CONF=dev
+#+end_src
+
+=CONF= names your network's settings file, =firmware/conf/<name>.conf=
+(=dev= is the development network's; or ~CONF := dev~ in =.makelocal=).
+=make sim= builds your app for the PC (=build-sim/app.so=; the first time
+it runs =make build= for the app's settings) and runs the scenarios in your
+app's =sim/= folder. The example's =sim/first.sim= puts the app on two
+nodes: =near= beside the gateway, =far= two hops away behind a node that
+routes. Out comes one event per line, as JSON (shortened):
+
+#+begin_example
+{"ev":"parent","t":24406,"node":"near","parent":"gw","ch":1657,"rssi":-86,"cost":0}
+{"ev":"parent","t":84671,"node":"far","parent":"r","ch":1675,"rssi":-94,"cost":14}
+{"ev":"app","t":120000,"node":"far","lvl":"inf","mod":"app","s":"reading 1: 1"}
+{"ev":"msg","t":120141,"node":"gw","from":"far","len":4,"hops":2,"qos":0,"hex":"01000000"}
+{"ev":"msg","t":300045,"node":"far","from":"backend","len":1,"hops":2,"qos":0,"hex":"2a"}
+{"ev":"app","t":300045,"node":"far","lvl":"inf","mod":"app","s":"1 octets on endpoint 0x1c74"}
+{"ev":"summary","t":310000,"span_s":310,"nodes":3,"linked":3,"up_s":84, … "sent":9,"delivered":9,"lost":0,"dup":0,"delivered_pm":1000, … "problems":0,"hints":1}
+{"ev":"expect","t":310000,"what":"delivered_pm","op":">=","limit":900,"value":1000,"ok":true}
+#+end_example
+
+=near= has the gateway as its parent after 24 s, =far= the router =r=
+after 85 s. Every minute the app logs a reading and its four octets arrive
+at the gateway (=hex=). At 300 s a message from the backend, one octet
+=2a=, reaches =far= on the app's endpoint. At the end the report: 9 of 9
+messages arrived, no problem, one hint, and the scenario's limit holds.
+
+** Your own network
+*** Describe it
+A scenario is a text file, one command per line; =#= starts a comment.
+Places are in metres, =run= in milliseconds, periods in seconds. A
+workshop of 60 m by 30 m with walls: the gateway in the office at one
+end, four machines on mains, three door sensors on a battery, and one more
+in a shed 50 m behind the workshop. Save it in your app's folder as
+=sim/workshop.sim=:
+
+#+begin_example
+# A workshop of 60 m by 30 m with walls, the gateway in the office at
+# one end; a shed 50 m behind the workshop.
+world 5 0 45
+kind machine link=slot size=32 every=20
+kind door link=sleep size=8 every=120 qos=1 down=300
+power battery_mah=1000
+node gw 0 15 sink
+node m1 20 5 machine
+node m2 20 25 machine
+node m3 40 15 machine
+node m4 60 5 machine
+node d1 10 0 door
+node d2 30 30 door
+node d3 55 30 door
+node shed 110 15 door
+start
+run 600000
+mark
+run 1800000
+report
+expect unlinked == 0
+expect delivered_pm >= 990
+#+end_example
+
+- =world 5 0 45= :: the world: seed 5 for its random numbers (the same
+  seed, the same run), no fading, and how fast the signal falls with
+  distance: 45 for a building with walls (a link carries about 40 m), 30
+  for open ground (about 250 m)
+- =kind= :: a kind of node and its traffic. A machine reports 32 octets
+  every 20 s on a link with a slot every second. A door sleeps between its
+  slots (one every 2.5 s), reports 8 octets every 2 minutes, confirmed
+  (QoS 1), and gets a message from the backend every 5 minutes
+- =power= :: what the current estimate assumes; here a 1000 mAh battery
+- =node= :: a node: its name, where it stands, its kind; =sink= is the
+  gateway's radio. A node that does not sleep may route; one that sleeps
+  does not
+- =start=, ~run 600000~ :: every node on, then ten minutes to form the
+  network
+- =mark=, =run=, =report= :: half an hour measured, then its results
+- =expect= :: your limits: every node linked, 99 % of the reports delivered
+
+*** Run it
+#+begin_src sh
+make sim CONF=dev SCENARIO=sim/workshop.sim | grep -E '"ev":"(finding|summary|expect)"'
+#+end_src
+
+#+begin_example
+{"ev":"finding","level":"problem","s":"1 node without a way to the gateway (shed): no node that may route is within reach. Move them closer, put a node that may route in between, or add a gateway."}
+{"ev":"finding","level":"hint","s":"3 nodes with a link at the edge of reach (m3, d2, d3), the weakest at -100 dBm: expect repeats, and losses when something moves. A node that may route nearer by gives a better parent."}
+{"ev":"summary","t":2400000,"span_s":1800,"nodes":8,"linked":7,"up_s":-1,"routers":2,"deepest":2,"sent":405,"delivered":405,"lost":0,"dup":0,"delivered_pm":1000,"lat_p50":633,"lat_p95":986,"lat_max":5986,"problems":1,"hints":1}
+{"ev":"expect","t":2400000,"what":"unlinked","op":"==","limit":0,"value":1,"ok":false}
+{"ev":"expect","t":2400000,"what":"delivered_pm","op":">=","limit":990,"value":1000,"ok":true}
+make: *** [.../simulator/app/app.mk:47: sim] Error 1
+#+end_example
+
+The shed has no way to the gateway: the doors sleep, so they do not route,
+and the nearest machine is 50 m away. A limit does not hold, so the run
+fails — a scenario can guard your layout in CI.
+
+*** Change it, run again
+Put a machine between the workshop and the shed — ~node m5 85 15 machine~
+after the shed's line — and run the same command again:
+
+#+begin_example
+{"ev":"finding","level":"hint","s":"3 nodes with a link at the edge of reach (m3, d2, d3), the weakest at -100 dBm: …"}
+{"ev":"finding","level":"hint","s":"the network took 380 s until every node had its way: each level of routers adds about a minute."}
+{"ev":"summary","t":2400000,"span_s":1800,"nodes":9,"linked":9,"up_s":380,"routers":4,"deepest":4,"sent":510,"delivered":510,"lost":0,"dup":0,"delivered_pm":1000,"lat_p50":131,"lat_p95":1431,"lat_max":6431,"problems":0,"hints":2}
+#+end_example
+
+Every node has its way now, 510 of 510 reports arrived, half of them within
+0.13 s, and both limits hold. The shed is four hops out. Links at the edge
+deserve a second run with fading (~world 5 6 45~: each reception ±6 dB at
+random) and a few seeds: here, with fading, =m3= loses its link three
+times and drops two of =m4='s reports it should pass on — a problem:
+508 of 510 arrive, and two of =m3='s own came twice (=dup=: counted once).
+
+** Your app in your network
+Add nodes that run your app (=app= in place of a kind) and a message from
+the backend to one of them, after =mark=:
+
+#+begin_example
+node s1 15 25 app
+node s2 50 25 app
+...
+mark
+send gw s2 0x0102
+#+end_example
+
+#+begin_src sh
+make sim CONF=dev SCENARIO=sim/workshop.sim | grep '"s2"'
+#+end_src
+
+#+begin_example
+{"ev":"gpio","t":0,"node":"s2","pin":"led0","v":0}
+{"ev":"parent","t":152539,"node":"s2","parent":"m3","ch":1665,"rssi":-80,"cost":10}
+{"ev":"app","t":180000,"node":"s2","lvl":"inf","mod":"app","s":"reading 1: 1"}
+{"ev":"msg","t":180131,"node":"gw","from":"s2","len":4,"hops":2,"qos":0,"hex":"01000000"}
+{"ev":"msg","t":600039,"node":"s2","from":"backend","len":2,"hops":2,"qos":0,"hex":"0102"}
+{"ev":"app","t":600039,"node":"s2","lvl":"inf","mod":"app","s":"2 octets on endpoint 0x1c74"}
+{"ev":"result","name":"s2","kind":"app","on":true,"hops":2,"parent":"m3", … "sent":30,"got":30,"lost":0,"dup":0, …}
+#+end_example
+
+How your app runs there:
+
+- Built from your source :: every =.c= under =src/=, with your app's
+  settings from its board build; =ONRP_SIM_APP= is defined.
+- A copy per node :: its variables are that node's. Switched on (=start=,
+  =on=), its =main()= runs; switched off, its work items are dropped, but
+  its variables keep their values (on a board it starts anew).
+- Joined already :: =onrp_node_join()= starts the node, the =joined= hook
+  says 0. Hooks run as on the board: queued, after what the radio does.
+- Your messages are yours :: counted (=sent=, =got=, =lost=) and shown
+  (=hex=), but their time on the way is not known (latencies stay 0).
+- Its link :: =power_constrained= gets it a sleeping link, else it always
+  listens; =may_route= lets it route.
+
+Of Zephyr, the simulator has what node apps use most, on its clock: work
+items and timers, logging (each line an =app= event), GPIO by devicetree
+name (an output that changes is a =gpio= event; an input takes what
+=gpio= sets, and your callbacks run), byte order and the util macros.
+Nothing that blocks: =k_sleep()= does not build; a work item scheduled for
+later does the same, on a board too. A header that is not there (a
+sensor's driver, the shell) stops the build with its name: keep that part
+in a file of its own, with a stand-in under =#ifdef ONRP_SIM_APP=.
+
+** Your settings
+=make sim= runs your scenario behind the settings file of =CONF=. The
+simulator takes the network's MCS, part length and door and the initial
+runtime settings (=CONFIG_ONRP_CFG_...=); the rest (buffers, the gateway's
+and the apps' part) is not its business. To try another value, add a =set=
+line before the first node: the key is the setting's name in lower case
+with dots, =CONFIG_ONRP_CFG_KEEPALIVE_UL_PERIOD_S= is
+=keepalive.ul_period_s=. In the workshop,
+~set airtime.battery.listen_every 1~ makes the doors listen in every slot:
+their current with the radio switched off between exchanges doubles,
+from 454 to 929 µA.
+
+Begin a scenario with =world=, as above: =reset= starts everything anew,
+and forgets the settings file and every =set= before it. =make sim= without
+=SCENARIO= runs every file in =sim/=, each in a world of its own, a
+=scenario= event naming the file before its events.
+
+** Reading the results
+=report= writes, for what happened since =mark=:
+
+- =summary= :: the network: =nodes= (without the sink), =linked=, =up_s=
+  (when every node had its way; -1: not yet), =routers=, =deepest= (hops),
+  =sent=, =delivered=, =lost=, =dup= (copies that came again: a repeat after
+  a lost acknowledgement, counted once), =delivered_pm= (per mille), =lat_p50=,
+  =lat_p95=, =lat_max= (ms on the way), =problems=, =hints=
+- =result= :: one per node: its place (=hops=, =parent=, =rssi=, =router=,
+  =children=), its link (=first_link_s=, =link_losses=, =unlinked_s=), its
+  reports (=sent=, =got=, =lost=, =dup=, =refused=, latencies), the backend's
+  messages to it (=dl_sent=, =dl_got=, =dl_dup=, =dl_lat_avg=, =dl_lat_max=), its
+  radio (=tries_x10=: transmissions per block times ten; =ra=,
+  =ra_noresp=: sends by random access, those without an answer; =tx_ms=,
+  =rx_ms=, =wakes=), what it passed on (=fwd=, =fwd_lost=), its current
+- =channel= :: how much of the time each channel was on air (=busy_pm=)
+- =finding= :: in plain words, naming the nodes and what to change. A
+  =problem= does not work (no way to the gateway, reports lost, a router
+  that dropped what it should pass on, full buffers); a =hint= is worth
+  knowing before it becomes one (weak links, crowded random access, many
+  nodes behind one router, slow messages, a busy channel, slow forming)
+- =expect= :: each limit with its value and =ok=
+
+The current is an estimate from the radio's on-time, not a measurement:
+good for comparing two set-ups, not for a data sheet. Each node gets it
+twice: =ua_on= with the radio left activated between its exchanges (as the
+firmware does today), =ua_off= with it switched off, and with
+=battery_mah= the days a battery lasts. For the door =d1= in the
+workshop: 2029 µA or 454 µA, 20 or 91 days on 1000 mAh. =power= changes
+what it assumes ([[*Commands][Commands]]).
+
+Along the way come =link=, =parent= (with =rssi= in dBm), =role= (routes
+or not), =data= (a built-in node's report, with its latency), =msg= and
+=sent= (a message of your app or of =send=; what became of it), =app=,
+=gpio= and =err= (a command refused, and why).
+
+** Commands
+- ~world [seed] [fading_db] [exp]~ :: the world, before the first node.
+  =exp= is ten times the path-loss exponent: 30 open ground, 45 a building
+- ~reset [seed] [fading_db] [exp]~ :: everything anew (settings too)
+- ~kind <name> [link=listen|slot|sleep] [size=] [every=] [qos=0|1] [down=] [down_size=]~ ::
+  a kind of node. =link=: always listening and sending by random access
+  (the default), a slot every second, or asleep with a slot every 2.5 s.
+  Its report: =size= octets (12) every =every= s (10), =qos= 1 confirmed.
+  =down=: a message from the backend every so many s, =down_size= octets
+  (12). Six kinds of your own; =node= and =sleepy= are built in
+- ~node <name> <x> <y> [sink|app|<kind>]~ :: a node, names up to 11
+  characters; without a kind, =node=
+- ~set <key> <value>~ :: a setting, before the first node; =mcs=, =part=,
+  =door= or a runtime key
+- =start=, ~run <ms>~ :: every node on (one added later starts at once);
+  simulated time
+- ~off <name>~, ~on <name>~, ~move <name> <x> <y>~ :: power, place
+- ~sleepy <name> on|off~ :: a built-in node associates anew, sleeping or not
+- ~jam <channel> <dBm>~, =unjam= :: an interferer every node hears; all off
+- ~send <from> <to> <octets>|0x<hex> [q1]~ :: one message, a node to
+  =backend= or the sink to a node: so many octets (up to 1500) or these
+  (up to 70); =q1= confirmed
+- ~gpio <name> <pin> 0|1~ :: an input of a node that runs your app, by
+  its devicetree name (=sw0=)
+- =mark=, =report= :: the measurement starts; its results
+- ~expect <what> >=|<=|== <number>~ :: a limit on =delivered_pm=,
+  =lat_p95=, =lat_max=, =linked=, =unlinked=, =up_s=, =lost=, =problems=,
+  =hints=, =routers= or =deepest=
+- ~power key=value ...~ :: =tx_ma= (235), =rx_ma= (47), =floor_on_ua=
+  (2000), =floor_off_ua= (2), =wake_ms= (60), =wake_ma= (37),
+  =battery_mah= (0: no lifetime)
+- =state=, ~status <name>~ :: every node as it stands; a node's MAC status
+  as =mac status= prints it on a board
+- ~radio on|off~, ~log on|off~ :: every transmission and reception, the
+  MAC's log lines, as events
+
+** The simulator by itself
+=make sim= runs ~onrp-sim --app build-sim/app.so <settings file> <scenario>~.
+Without your app, from OpenNR+'s =simulator/engine/= folder (=make help=
+in your app's folder says where OpenNR+ is):
+
+#+begin_src sh
+cd simulator/engine
+make cli                                  # build/onrp-sim
+build/onrp-sim scenarios/line5.sim
+build/onrp-sim ../../firmware/conf/dev.conf scenarios/warehouse.sim
+printf 'status n8\n' | build/onrp-sim scenarios/hall30.sim -
+#+end_src
+
+Its scenarios: =line5.sim= (a line, five hops), =hall30.sim= (30 nodes in
+a hall), =router-dies.sim= (a router off, the nodes behind it find another
+way) and =warehouse.sim= (26 nodes with traffic, a fault and limits). =-=
+reads commands from your keyboard or a pipe. The exit code is 0 when every
+command was taken and every limit holds, 1 when not, 2 when a file cannot
+be read.
+
+The simulator also builds for a web page (=make wasm=, WebAssembly); a
+page to run it in the browser, without your app, is still to come.
+
+** What it is not
+- The radio is a model: path loss by distance, noise, collisions, optional
+  fading. It shows how the network behaves, not the range in your
+  building: check that on the bench.
+- The gateway's host and the cloud are not in it: the sink is where
+  messages end, and =send= stands in for your backend.

@@ -74,7 +74,7 @@ const envSchema = z.object({
     .optional(),
   OPERATOR_NAME: z.string().min(1).max(120).default('Operator'),
 
-  // Bearer token for `/api/admin/registry/*` (factory-cli, lab tool).
+  // Bearer token for `/api/admin/*`: the registry (factory-cli, lab tool), the network.
   // Empty = every request refused (fail-closed). Never reuse AUTH_SECRET.
   PLATFORM_ADMIN_TOKEN: z.string().default(''),
 });

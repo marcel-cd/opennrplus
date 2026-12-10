@@ -42,9 +42,16 @@ endif
 
 .PHONY: sim sim-build
 
+# One run per scenario, each in a world of its own behind the settings file;
+# with several, a "scenario" event names the file before its events. Fails
+# when one does.
 sim: sim-build
+	$(need-conf)
 	@test -n "$(SCENARIO)" || (echo "No scenario: sim/*.sim in the app's folder, or SCENARIO=<file>."; exit 1)
-	$(SIM_ENGINE) --app $(SIM_LIB) $(SIM_SETTINGS) $(SCENARIO)
+	@rc=0; for s in $(SCENARIO); do \
+		[ $(words $(SCENARIO)) -eq 1 ] || printf '{"ev":"scenario","file":"%s"}\n' "$$s"; \
+		$(SIM_ENGINE) --app $(SIM_LIB) $(SIM_SETTINGS) "$$s" || rc=$$?; \
+	done; exit $$rc
 
 sim-build: $(SIM_LIB)
 	@$(MAKE) --no-print-directory -C $(SIM_DIR)/engine cli

@@ -40,6 +40,8 @@ cloud/infra/ca/*.pem
 cloud/infra/ca/*.srl
 cloud/infra/ca/*.csr
 cloud/infra/ca/*.ext
+# The gateway host's Secure Boot signing key (MODE=release) — never commit
+firmware/gateway/host/secure_boot_signing_key*.pem
 
 # Editors
 .cache/

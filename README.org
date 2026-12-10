@@ -32,9 +32,9 @@ Not yet: a gateway without a cloud, update campaigns in the cloud and the
 gateway's own update, a low-power node measured in a running network, a long
 run end to end.
 
-For app developers: =doc/developer/what-you-need.org= (boards, modem
-firmware, tools), =apps/README.org= (your app), =doc/developer/node.org= (the
-node's API).
+For app developers: =doc/developer/=, starting with =what-you-need.org=
+(boards, modem firmware, tools) and =first-app.org= (your app); the node's API
+is =node.org=.
 
 ** Layout
 One repository for everything: the node firmware, the gateway, the shared mesh
@@ -45,7 +45,7 @@ them is one commit.
   DLC/routing → API), shared by node and gateway radio
 
 - =firmware/tybus/= :: Zephyr module: event bus + table-driven state machines
-  used by the project's node
+  used by the node firmwares, the gateway's radio and the apps
 
 - =firmware/join/= :: The join protocol for both sides (EDHOC, OSCORE, CoJP):
   the node and the gateway's join server
@@ -102,6 +102,15 @@ cloud's Makefile runs pnpm); its README / AGENTS.md has the details.
   only what that part needs.
 
 What to install yourself, and how: =doc/developer/what-you-need.org=.
+
+** Contributing
+Thank you for your interest in this project.
+
+This repository is maintained personally and *does not accept external pull
+requests or feature requests*.
+
+Because the project is released under an open-source license, you are welcome
+to fork the code, modify it, and maintain your own version for your own needs.
 
 ** Licence
 Apache-2.0 (=LICENSE=, =NOTICE=). Source files carry

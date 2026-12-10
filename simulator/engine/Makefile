@@ -78,7 +78,7 @@ check: cli wasm
 	done
 
 test: cli
-	@python3 test/stories.py
+	@$(PYTHON3) test/stories.py
 
 clean:
 	rm -f build/onrp-sim build/onrp-sim.mjs build/onrp-sim.wasm build/cli.out build/wasm.out

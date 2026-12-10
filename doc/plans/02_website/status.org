@@ -18,12 +18,12 @@ what is open: [[file:detail.org][detail.org]].
 - [X] 2.1 The status up to date: README, the node page
 - [X] 2.2 What you need: boards, modem firmware, =make setup=
 - [ ] 2.3 The first network on the bench
-- [ ] 2.4 The first app
-- [ ] 2.5 Without hardware: the simulator
-- [ ] 2.6 The gateway: host, radio, own hardware
-- [ ] 2.7 The cloud: run it, where a node's messages arrive
-- [ ] 2.8 How it works, in plain words
-- [ ] 2.9 Contributing to the stack
+- [X] 2.4 The first app
+- [X] 2.5 Without hardware: the simulator
+- [X] 2.6 The gateway: host, radio, own hardware
+- [X] 2.7 The cloud: run it, where a node's messages arrive
+- [X] 2.8 How it works, in plain words
+- [X] 2.9 Contributing to the stack
 
 ** 3 Site: =../opennrplus-web=
 - [ ] 3.1 Astro project and the landing page

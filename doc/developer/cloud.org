@@ -1,0 +1,278 @@
+#+OPTIONS: ^:{}
+* The cloud
+The cloud adds your gateways, keeps the network's record (which nodes joined,
+which wait for your approval), holds the network's settings and keys, brings
+updates to your nodes, and has the operator UI. Your app's own messages pass
+through it to your backend, unread.
+
+It runs on your PC: the database and the MQTT broker in Docker, the backend
+and the UI with the Node.js of the setup folder. One operator account, one
+network.
+
+** What runs where
+With the ports of =cloud/.env.example=:
+
+- Postgres :: the network's record; port 5432, on your PC only
+- Mosquitto, the broker :: 1883 for the backend (on your PC only), 8883 for
+  the gateways (TLS with their certificates), 8884 for your backend (TLS with
+  a user and a password)
+- The backend :: =http://localhost:3000/api/=; a gateway reaches it on port
+  3000 too
+- The operator UI :: =http://localhost:5173/=; it passes =/api= on to the
+  backend
+
+The data stays in =cloud/infra/data/=, the dev CA's keys in
+=cloud/infra/ca/=. Both are kept out of git.
+
+** First start
+You need Docker and the repository: [[file:what-you-need.org][What you need]].
+Then, in =cloud/=:
+
+#+begin_src sh
+make setup                    # Node.js and pnpm, into ~/.opennrplus
+EXTRA_SAN="IP:192.168.1.20" \
+  ./infra/ca/make-dev-ca.sh   # the dev CA, once; your PC's address: below
+cp .env.example .env          # then fill it in: below
+make install                  # the packages
+make infra-up                 # Postgres and Mosquitto in Docker
+make migrate                  # the database's tables
+make dev                      # the backend and the UI; keeps running
+#+end_src
+
+Open =http://localhost:5173/= and log in with =OPERATOR_EMAIL= and
+=OPERATOR_PASSWORD= from =.env=.
+
+*** Your PC's address
+Your PC's address in the LAN (=ip -4 addr= shows it) is where gateways and
+other computers reach the cloud. Keep it: a fixed one for your PC in your
+router.
+
+- A gateway built with =dev.conf= :: reaches the broker under the name
+  =mosquitto=, which is in the dev broker's certificate, at the address its
+  settings file names: 192.168.1.10. Is your PC at another one? A settings
+  file of your own: [[file:gateway.org][The gateway]], “The settings file”.
+- What connects by the address itself :: your backend on another
+  computer, a gateway built without that name. It needs the address in the
+  broker's certificate: the CA script puts it there (=EXTRA_SAN=). The
+  script makes the CA once and refuses to run again, so give it the address
+  at the first start.
+
+If your PC runs a firewall, let in TCP 3000 (a gateway's hello), TCP 8883
+(the broker) and UDP 5353 (mDNS: the gateway finds the cloud by it).
+
+*** What to fill in
+In =.env=, the three lines with =<…>= and two more:
+
+- =AUTH_SECRET= :: =openssl rand -hex 32=. The backend does not start while
+  it is still the placeholder.
+- =OPERATOR_EMAIL=, =OPERATOR_PASSWORD= :: your login, the password at least
+  10 characters. There is no sign-up: this is the one account, set anew from
+  =.env= at every start.
+- =APP_MQTT_PASSWORD= :: =openssl rand -hex 16=: your backend's password on
+  the broker. Empty, nobody gets in there.
+- =PLATFORM_ADMIN_TOKEN= :: =openssl rand -hex 32=: the token for
+  =/api/admin/…=. Empty, those refuse every request.
+- =MQTT_HOST= :: your PC's address, the one in =EXTRA_SAN=: the broker's
+  address the cloud gives a gateway when it adds it.
+
+Another Postgres or Mosquitto already on your PC? Change the host ports:
+=POSTGRES_PORT= (and =DATABASE_URL= with it), =MQTT_PORT= (and =MQTT_URL=),
+=MQTT_TLS_PORT=, =MQTT_APP_PORT=. Keep =BACKEND_PORT= at 3000: the UI passes
+=/api= there.
+
+The broker reads =APP_MQTT_PASSWORD= when it starts: after a change,
+=make infra-down= and =make infra-up=.
+
+*** Every later start
+The containers come back with Docker (after =make infra-down=: =make
+infra-up=). Then:
+
+#+begin_src sh
+make dev        # Ctrl-C stops it
+#+end_src
+
+After a =git pull=: =make install= and =make migrate= first. =make
+infra-down= stops the containers; the data stays. =make help= lists the
+rest.
+
+** Adding a gateway
+Build and flash the gateway first: [[file:gateway.org][The gateway]]. It makes
+its own key; there is nothing secret on a label and nothing to type.
+
+*In your LAN* (the usual case on a desk):
+
+1. Plug the gateway into Ethernet.
+2. Gateways → Add a gateway. Within a few seconds it is listed under “Found
+   in your network”, with its fingerprint.
+3. Compare the fingerprint with the one the gateway shows (its log, its setup
+   page) and click Add.
+
+It gets its certificate and the network, connects to the broker and its
+radio starts sending beacons. The gateway's page shows it online.
+
+*In another network*:
+
+1. Add a gateway → Get a pairing code: valid for 15 minutes, once.
+2. Hold the gateway's button for 3 seconds. Its setup page opens for 10
+   minutes: =http://onrp-gw-xxxxxx.local/= (the last six digits of its
+   Ethernet address), or its IP address.
+3. Enter the cloud's address and the code there.
+
+Gateways → the gateway → Remove takes it out again: its certificate is
+revoked and the broker cuts it off.
+
+** Adding nodes
+A node that has not joined looks for a network by itself. Nodes → Add nodes
+shows the three ways in; none gives a node the network's keys without a
+decision:
+
+- At the gateway :: a short press of its join button (=BUT1= on the Olimex
+  board) lets the next node in, for 2 minutes.
+- Approve it here :: Open joining; a new node waits on the page until you
+  compare its key fingerprint and approve it.
+- Registered beforehand :: its public key, in the form on the page or by
+  the [[*The REST API][REST API]]; it joins without approval whenever joining is
+  open.
+
+A node shows on the Nodes page once it has joined. Its side:
+[[file:node.org][The node]].
+
+** The operator UI
+- Home :: the network at a glance: its numbers, its nodes, recent activity.
+- Nodes :: every node: how it is connected, how well, what it reports; Add
+  nodes.
+- Gateways :: every gateway: its certificate, radio and host, the airtime
+  profiles it runs, its events; Add a gateway.
+- Network :: its tabs: Overview, Mesh (who hangs from whom), Traffic,
+  Airtime, Settings (a change reaches every gateway at once), Security (the
+  network keys, changing them), Diagnostics (the live reports of every
+  gateway and node, and how often they come).
+- Updates :: new firmware for your nodes over the mesh: add the build's
+  =zephyr.ota= (=make ota=), start, then install on all of them together.
+- Problems :: what needs a look, each with what to check first.
+
+Your app's own messages do not show in the UI: they go to your backend only.
+The UI shows that the node was seen.
+
+** Your node's messages
+What your app sends on its own endpoint (=ONRP_CVG_EP_APP=,
+[[file:node.org][The node]]) comes out of the broker as it is:
+
+#+begin_example
+your app   onrp_node_send(&node, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, …)
+  └─ the mesh, the gateway, the cloud    nobody reads it
+      └─ the broker: app/<eui64>/up      the octets your app sent, nothing more
+          └─ your backend, any MQTT client
+#+end_example
+
+Your backend logs in on the broker's own listener for it: TLS on port 8884
+(=MQTT_APP_PORT=), user =APP_MQTT_USER= (=app=), password
+=APP_MQTT_PASSWORD=. That user may use =app/#= and nothing else.
+
+- =app/<eui64>/up= :: a node's message. The topic names the node: its EUI-64,
+  16 lower-case hex digits, as the Nodes page shows it. Sent with QoS 1, not
+  retained.
+- =app/<eui64>/down= :: a message for the node, 1 to 1500 octets. It goes
+  through the gateway that heard the node last. Your MQTT QoS is the mesh's:
+  0 best effort; 1 (or 2) the node confirms it, and it is sent again until
+  then.
+
+*** Reading them
+No MQTT client on your PC? The broker's container has one. In =cloud/=:
+
+#+begin_src sh
+PW=$(grep '^APP_MQTT_PASSWORD=' .env | cut -d= -f2-)
+docker exec opennrplus-mosquitto mosquitto_sub -h localhost -p 8884 \
+  --cafile /mosquitto/ca/ca-chain.pem -u app -P "$PW" -t 'app/+/up' -F '%t %x'
+#+end_src
+
+The example app (=apps/sensor=) sends a reading every minute:
+
+#+begin_example
+app/622f1e4e1e45a506/up 3b000000
+#+end_example
+
+A message for that node (your app gets it in its =data= hook):
+
+#+begin_src sh
+docker exec opennrplus-mosquitto mosquitto_pub -h localhost -p 8884 \
+  --cafile /mosquitto/ca/ca-chain.pem -u app -P "$PW" \
+  -t app/622f1e4e1e45a506/down -q 1 -m hi
+#+end_src
+
+With =mosquitto-clients= on your PC: the same with =-p 8884= and
+=--cafile infra/ca/ca-chain.pem=. The CA's chain is what your backend trusts
+the broker by.
+
+*** Your backend
+Any MQTT client will do. In Node.js with the =mqtt= package (=npm install
+mqtt=), with a copy of =cloud/infra/ca/ca-chain.pem=:
+
+#+begin_src js
+import { readFileSync } from 'node:fs';
+import mqtt from 'mqtt';
+
+const client = mqtt.connect('mqtts://localhost:8884', {
+  username: 'app',
+  password: process.env.APP_MQTT_PASSWORD,
+  ca: readFileSync('ca-chain.pem'),
+  clientId: 'my-backend', // the same at every start,
+  clean: false,           // so the broker keeps what came while it was away
+});
+
+client.on('connect', () => client.subscribe('app/+/up', { qos: 1 }));
+
+client.on('message', (topic, message) => {
+  const eui64 = topic.split('/')[1];
+  console.log(eui64, message.toString('hex'));
+  // an answer the node confirms:
+  // client.publish(`app/${eui64}/down`, Buffer.from([1]), { qos: 1 });
+});
+#+end_src
+
+The cloud keeps none of these messages. Your backend gets the ones that
+came while it was away only through its own session (=clientId=, =clean:
+false=, QoS 1), as above.
+
+From another computer, connect to your PC's address, the one you gave the
+CA script (=EXTRA_SAN=).
+
+*** What is dropped
+- A message from a node that has not joined.
+- A message for a node with no gateway yet, or one longer than 1500 octets:
+  the cloud's log says so.
+- A QoS 1 message for an app that declared its endpoint without the QoS 1
+  partner (=ONRP_CVG_EP_APP_Q1=): the app never gets it.
+
+** The REST API
+For your tools, =/api/admin/…= with the token =PLATFORM_ADMIN_TOKEN= from
+=.env=. Without it the answer is 403. In =cloud/=:
+
+#+begin_src sh
+T=$(grep '^PLATFORM_ADMIN_TOKEN=' .env | cut -d= -f2-)
+curl -s -H "Authorization: Bearer $T" localhost:3000/api/admin/registry/nodes
+curl -s -H "Authorization: Bearer $T" localhost:3000/api/admin/network
+#+end_src
+
+- =GET /api/admin/registry/nodes= :: every node the cloud knows: =eui64=,
+  =serial=, =keyFingerprint=, =claimState= (=unclaimed=, =pending_admin=,
+  =committed=, =blocked=), =longRdId=, =hwModel=, how, when and at which
+  gateway it got in.
+- =POST /api/admin/registry/nodes= :: a node registered beforehand (your
+  production line):
+  ={"serial": "DNR-A0001", "eui64": "<16 hex>", "publicKeyHex": "<128 hex>", "hwModel": 64}=
+  — the public key from =onrp_node_id_public()= on the node (the project's
+  node shows it with =id pub= on its shell), =hwModel= 64 for a Thingy:91 X,
+  65 for an nRF9151 DK; the serial =DNR-= and up to 12 capital letters or
+  digits, as on the node's label.
+- =GET /api/admin/network= :: the Network ID, the configuration's version,
+  the channel, the report interval, the settings you changed, the join
+  key's fingerprint. Never the keys.
+- =PUT /api/admin/network= :: changes them, as the Network → Settings page
+  does: ={"channel": n, "reportIntervalS": n, "mac": {"<group>": {"<field>": value}}}=,
+  =null= puts a value back. Every gateway gets it at once.
+
+=GET /api/health= needs no token: the backend's state, for your monitoring.
+
+The rest of =/api/= serves the operator UI, behind the operator's login,
+and the gateways; =http://localhost:3000/api/docs= lists every route.

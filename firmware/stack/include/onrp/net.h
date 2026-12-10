@@ -192,10 +192,13 @@ const struct onrp_net_ep *onrp_net_ep_find(const struct onrp_net *n, uint16_t ep
 /* The first CVG sequence number of every new flow (12 bits used): random
  * at start, so a peer that restarted does not look like a duplicate. */
 void onrp_net_sn_seed(struct onrp_net *n, uint32_t seed);
-/* A new association with `peer` (a new CVG entity, 6.1; the link's DLC
- * state): its flows, SDUs on the way out and coming in are forgotten.
- * The backend address names a PT's flows with its sink. */
-void onrp_net_peer_reset(struct onrp_net *n, uint32_t peer);
+/* A new association with `peer` (the link's DLC state): SDUs on the way
+ * out are forgotten; what it sent us too when it started its flows anew
+ * (`kept` false: a new CVG entity, 6.1). A peer that kept them (its Setup
+ * Cause: after a lost link, a move, a channel change) sends again what we
+ * may have had: its numbers keep telling a repeat (6.2.5). The backend
+ * address names a PT's flows with its sink. */
+void onrp_net_peer_reset(struct onrp_net *n, uint32_t peer, bool kept);
 
 /* Routing header + CVG octets in front of the payload of a complete SDU
  * to `dst` (ONRP_MAC_LONG_ID_BACKEND: uplink) on `ep`; 0 if we cannot

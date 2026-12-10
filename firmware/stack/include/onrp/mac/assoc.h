@@ -73,6 +73,10 @@ struct onrp_mac_assoc_ind {
 	bool by_peer;           /* RELEASED: the peer sent it */
 	bool power_const;       /* FT: the child's Power Const (6.4.2.4); PT: ours */
 	bool ft_mode;           /* FT: the child's FT Mode */
+	/* FT, ACCEPTED: the child's Setup Cause (-4 6.4.2.4, enum
+	 * onrp_mac_setup_cause) — initial or new flows: it starts its flows
+	 * anew; else it kept them across the association. */
+	uint8_t setup_cause;
 	/* ACCEPTED: the link (plan 4.7) — FT: its profile's name and what it
 	 * gave; PT: what the FT sent (profile NULL). */
 	const char *profile;

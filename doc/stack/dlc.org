@@ -230,11 +230,18 @@ windows of the MAC (=doc/stack/mac.org=, “Broadcast window (as built)”);
     once that one is done (bench 2026-12-09: the install's control stayed
     behind the download's, and a low-power node of the old firmware never
     asked for it).
-- A child that associates anew: what it sent us is forgotten, our numbers count on :: - /Clause/:
-    -5 6.2.5, 6.2.7
-  - /Why/: It may have started again (its numbers anew) or kept its flows (a
-    new association without a restart). Started where they once did, ours
-    were duplicates to a child that kept its flow: its first messages after
+- A child that associates anew: what it sent us is forgotten only when it
+  starts its flows anew — its Setup Cause “initial association” or “new set
+  of flows”; after a lost link, a move or a channel change it kept them, and
+  so do we. Our numbers count on either way :: - /Clause/: -4 6.4.2.4 (Setup
+  Cause), -5 6.1, 6.2.5, 6.2.7
+  - /Why/: A child that kept its flows sends again what its link did not
+    see confirmed — the gateway had it, its acknowledgement was lost —
+    with the same number: forgotten, it was taken twice (simulator, a
+    router at the edge with fading, 2026-12-10). A restarted child says
+    “initial” (its numbers start anew, random), so its first messages are
+    not taken for repeats. Ours started where they once did were
+    duplicates to a child that kept its flow: its first messages after
     the association were dropped (7.1c, simulator). A PT gives its link up after =loss.max_missed= (3)
     occurrences without an answer, before =harq.max_retx= (3) is used up.
 - One PDU per link in the MAC at a time; the next when it is delivered :: - /Clause/:
@@ -245,6 +252,13 @@ windows of the MAC (=doc/stack/mac.org=, “Broadcast window (as built)”);
     -5 5.2.3.1 “assign a sequence number for the SDU”
   - /Why/: Nothing reads it in service type 2 but a test system: it tells a
     PDU sent again from a new one.
+- A forwarded SDU longer than the link carries just now (random access
+  while the router associates anew, a lower MCS) waits for its slot, within
+  its lifetime; only one that no link can carry is dropped :: - /Clause/:
+    -5 5.2.7.2
+  - /Why/: A router passes a segment on as it is, it cannot cut it anew;
+    dropped, a child's report was lost each time its router lost its link
+    (simulator, 2026-12-10).
 - *Segmentation in the CVG, end to end*: a segment per DLC SDU, each with its
   own routing header, cut to what the link's MAC SDU carries :: - /Clause/: -5
     6.2.2.4, 6.2.7, 6.2.8

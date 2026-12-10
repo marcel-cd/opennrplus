@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
 /*
  * cloud-downlink_001.proto — Wire schema for MQTT downlinks from the
  *                             cloud to the gateway.

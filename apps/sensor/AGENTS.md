@@ -31,6 +31,21 @@ Paths such as `firmware/…` and `doc/…` are OpenNR+'s: the repository's
 root here, or where `make help` says for an app in a repository of its
 own.
 
+## Adding to it
+
+How, with an example (a thermometer on the Thingy's BME688):
+`doc/developer/first-app.org`.
+
+- A file: any `.c` in `src/` is built.
+- What one board needs (a sensor switched on in the devicetree, its
+  driver): `boards/<board>.overlay` and `boards/<board>.conf`, the board's
+  full name (`nrf9151dk_nrf9151_ns`, `thingy91x_nrf9151_ns`). A new file
+  there takes `make config BOARD=…` (a fresh build folder).
+- The app's own build options: `Kconfig` (beside the network's) and
+  `prj.conf`.
+- Done when both boards build (`make build BOARD=dk`, `BOARD=thingy`) and
+  `make sim` runs.
+
 ## Rules
 
 - Everything of this app is in this folder. Nothing outside it changes:

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
 /*
  * cloud-enrol_001.proto — Wire schema for the gateway enrolment
  *                         handshake (HTTPS, not MQTT).

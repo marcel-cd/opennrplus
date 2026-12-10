@@ -30,7 +30,7 @@ static bool emit;
 struct sum {
 	unsigned int nodes, linked, routers, problems, hints;
 	int deepest;
-	uint32_t sent, got, lost, p50, p95, max;
+	uint32_t sent, got, lost, dup, p50, p95, max;
 	int up_s; /* -1: not every node has had a link yet */
 };
 
@@ -81,8 +81,8 @@ static void node_line(struct eng_node *nd, int hops, unsigned int span_s)
 		out("{\"ev\":\"result\",\"name\":%s,\"kind\":%s,\"on\":%s,\"hops\":%d,\"parent\":%s,"
 		    "\"rssi\":%d,\"mcs\":%u,\"router\":%s,\"children\":%u,\"first_link_s\":%d,"
 		    "\"link_losses\":%u,\"unlinked_s\":%u,\"sent\":%u,\"got\":%u,\"lost\":%u,"
-		    "\"refused\":%u,\"lat_p50\":%u,\"lat_p95\":%u,\"lat_max\":%u,\"dl_sent\":%u,"
-		    "\"dl_got\":%u,\"dl_refused\":%u,"
+		    "\"dup\":%u,\"refused\":%u,\"lat_p50\":%u,\"lat_p95\":%u,\"lat_max\":%u,\"dl_sent\":%u,"
+		    "\"dl_got\":%u,\"dl_dup\":%u,\"dl_refused\":%u,"
 		    "\"dl_lat_avg\":%u,\"dl_lat_max\":%u,\"tries_x10\":%u,\"ra\":%u,\"ra_noresp\":%u,"
 		    "\"fwd\":%u,\"fwd_lost\":%u,"
 		    "\"tx_ms\":%u,\"rx_ms\":%u,\"wakes\":%u,\"ua_on\":%u,\"ua_off\":%u,"
@@ -93,10 +93,12 @@ static void node_line(struct eng_node *nd, int hops, unsigned int span_s)
 		    nd->first_link != 0U ? (int)(nd->first_link / ONRP_PHY_TICKS_PER_MS / 1000U) : -1,
 		    (unsigned int)nd->m.link_losses,
 		    (unsigned int)(unl / ONRP_PHY_TICKS_PER_MS / 1000U), (unsigned int)nd->m.sent,
-		    (unsigned int)nd->m.got, (unsigned int)nd->m.lost, (unsigned int)nd->m.refused,
+		    (unsigned int)nd->m.got, (unsigned int)nd->m.lost, (unsigned int)nd->m.dup,
+		    (unsigned int)nd->m.refused,
 		    (unsigned int)meas_pct(nd, 50), (unsigned int)meas_pct(nd, 95),
 		    (unsigned int)meas_pct(nd, 100), (unsigned int)nd->m.dl_sent,
-		    (unsigned int)nd->m.dl_got, (unsigned int)nd->m.dl_refused,
+		    (unsigned int)nd->m.dl_got, (unsigned int)nd->m.dl_dup,
+		    (unsigned int)nd->m.dl_refused,
 		    (unsigned int)(nd->m.dl_got ? nd->m.dl_lat_sum / nd->m.dl_got : 0U),
 		    (unsigned int)nd->m.dl_lat_max,
 		    tbs ? (unsigned int)((tbs + retx) * 10U / tbs) : 0U, (unsigned int)ra,
@@ -165,6 +167,7 @@ static void summarise(struct sum *s, bool with_output)
 		s->sent += nd->m.sent;
 		s->got += nd->m.got;
 		s->lost += nd->m.lost;
+		s->dup += nd->m.dup;
 		memcpy(&all[n_all], nd->m.lat, k * sizeof(all[0]));
 		n_all += k;
 		node_line(nd, hops, span_s);
@@ -195,11 +198,11 @@ static void summarise(struct sum *s, bool with_output)
 	if (emit) {
 		out("{\"ev\":\"summary\",\"t\":%u,\"span_s\":%u,\"nodes\":%u,\"linked\":%u,\"up_s\":%d,"
 		    "\"routers\":%u,\"deepest\":%d,\"sent\":%u,\"delivered\":%u,\"lost\":%u,"
-		    "\"delivered_pm\":%u,\"lat_p50\":%u,\"lat_p95\":%u,\"lat_max\":%u,"
+		    "\"dup\":%u,\"delivered_pm\":%u,\"lat_p50\":%u,\"lat_p95\":%u,\"lat_max\":%u,"
 		    "\"problems\":%u,\"hints\":%u}",
 		    eng_ms(), span_s, s->nodes, s->linked, s->up_s, s->routers, s->deepest,
 		    (unsigned int)s->sent, (unsigned int)s->got, (unsigned int)s->lost,
-		    s->sent ? (unsigned int)((uint64_t)s->got * 1000U / s->sent) : 0U,
+		    (unsigned int)s->dup, s->sent ? (unsigned int)((uint64_t)s->got * 1000U / s->sent) : 0U,
 		    (unsigned int)s->p50, (unsigned int)s->p95, (unsigned int)s->max, s->problems,
 		    s->hints);
 	}

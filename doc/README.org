@@ -16,7 +16,14 @@ doc/
 │   ├── host-link.org
 │   └── layout.org
 ├── developer/              for app developers: how to build on the stack
-│   └── node.org
+│   ├── what-you-need.org   boards, modem firmware, tools
+│   ├── first-app.org       your app: make it, simulate it, flash it
+│   ├── node.org            the node's API
+│   ├── simulator.org       without hardware
+│   ├── gateway.org         building and running a gateway
+│   ├── cloud.org           running the cloud; your messages at your backend
+│   ├── how-it-works.org    the network in plain words
+│   └── contributing.org    no external pull requests; forks welcome
 ├── cloud/                  cloud: the join, the network configuration, app messages
 │   ├── app-messages.org
 │   ├── cojp.org
@@ -51,6 +58,31 @@ doc/
 - [[file:developer/what-you-need.org][developer/what-you-need.org]] :: For app
   developers: the boards, Nordic's modem firmware and how to flash it, the
   tools (=make setup=, what is left to install), the radio rules
+
+- [[file:developer/first-app.org][developer/first-app.org]] :: Your first app:
+  =make new-app=, a thermometer from the example, the simulator, a sensor in
+  the app's =boards/=, on a board, its messages at your backend, a coding
+  agent, a repository of its own
+
+- [[file:developer/simulator.org][developer/simulator.org]] :: Without
+  hardware: scenarios, your own network, traffic and settings, your own app,
+  the results and findings
+
+- [[file:developer/gateway.org][developer/gateway.org]] :: The gateway: host
+  and radio, the link, wiring, the settings file, building, flashing, release
+  mode, the shells, adding it to a cloud, the custom board
+
+- [[file:developer/cloud.org][developer/cloud.org]] :: The cloud: the first
+  start, adding gateways and nodes, the operator UI, your app's messages over
+  MQTT, the REST API
+
+- [[file:developer/how-it-works.org][developer/how-it-works.org]] :: The
+  network in plain words: members, routers, the sink; how it comes up, the
+  join, a message's way, settings, the update; DECT NR+ and what OpenNR+ adds
+
+- [[file:developer/contributing.org][developer/contributing.org]] :: The
+  repository takes no external pull requests or feature requests; forks are
+  welcome
 
 - [[file:developer/node.org][developer/node.org]] :: For app developers (shown
   as HTML in the cloud): the node — one object for the network on a device;

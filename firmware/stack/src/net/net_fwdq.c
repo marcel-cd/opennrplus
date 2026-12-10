@@ -187,9 +187,13 @@ void net_fwd_pump(struct onrp_net *n, uint64_t now_us)
 	while ((q = next_one(n, blocked)) != NULL) {
 		int err = push(n, q, now_us);
 
-		if (err == -ENOBUFS || err == -EAGAIN) {
+		if (err == -ENOBUFS || err == -EAGAIN || err == -EMSGSIZE) {
 			/* No room in the MAC yet: the next indication; not
-			 * associated: its (re)association (H1). */
+			 * associated: its (re)association (H1); longer than the
+			 * link carries just now (random access while it
+			 * associates anew, a lower MCS): its slot again — a
+			 * forwarded SDU is not cut anew. Its lifetime bounds
+			 * the wait (5.2.7.2). */
 			blocked[q - n->fwd] = true;
 		} else if (err != 0) {
 			q->used = false; /* refused for good (too long, no such child) */

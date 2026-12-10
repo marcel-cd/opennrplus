@@ -3,7 +3,7 @@
 # network that routes (a built-in one, `relay`, without reports of its
 # own). Every reading arrives at the gateway as a "msg", its octets in
 # "hex"; then a message from the backend to `far`, and the report.
-reset 1 0 45
+world 1 0 45
 kind relay every=0
 node gw 0 0 sink
 node near 20 0 app

@@ -46,6 +46,7 @@ struct eng_kind {
 struct eng_meas {
 	uint32_t sent, got, lost;   /* its reports: handed over, at the sink, given up */
 	uint32_t dl_sent, dl_got;   /* messages from the backend to it */
+	uint32_t dup, dl_dup;       /* ... copies that came again: not counted as got */
 	uint32_t refused;           /* reports its own buffers had no room for */
 	uint32_t dl_refused;        /* ... and the sink's, for messages to it */
 	uint32_t dl_lat_max, dl_lat_sum;
@@ -57,6 +58,14 @@ struct eng_meas {
 	struct onrp_sim_radio radio0; /* the radio's counters at the mark */
 	uint32_t tbs0, retx0;       /* ... and the MAC's */
 	uint32_t ra0, ra_noresp0;
+};
+
+/* The numbers of the reports (or the backend's messages) seen at their end:
+ * the highest and the 63 before it, so a copy that comes again is known. */
+struct eng_seen {
+	uint32_t top;
+	uint64_t bits; /* bit i: top - i seen */
+	bool any;
 };
 
 struct eng_node {
@@ -72,11 +81,12 @@ struct eng_node {
 	uint16_t channel;
 	struct onrp_node *dev; /* the node: own, or the app's once it set it up */
 	struct onrp_node own;
-	uint32_t seq, fwd;
+	uint32_t seq, dl_seq, fwd; /* its reports' numbers, the backend's to it; passed on */
 	uint64_t next_report, next_down; /* world ticks */
 	uint64_t since;       /* switched on, or the link lost */
 	uint64_t first_link;  /* when it first had one, 0: never */
 	int msg_handle;       /* a message of `send` on its way, 0: none */
+	struct eng_seen up_seen, dl_seen; /* its reports at the sink, the backend's at it */
 	struct eng_meas m;
 };
 
@@ -165,6 +175,9 @@ int conf_power(int argc, char **argv);
 size_t eng_payload(uint8_t *p, size_t len, bool report, uint32_t seq);
 void traffic_tick(uint64_t now);
 bool traffic_is_report(const uint8_t *data, size_t len, uint32_t *sent_ms);
+/* A report's (a backend message's) first copy at its end; false: it came
+ * again (a repeat after a lost acknowledgement), or its number is too old. */
+bool traffic_first(struct eng_seen *s, const uint8_t *data);
 
 /* eng_hooks.c: the apps' hooks, the watchers of the air and of the log. */
 extern const struct onrp_node_hooks eng_hooks;

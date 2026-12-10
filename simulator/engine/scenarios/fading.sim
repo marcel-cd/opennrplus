@@ -1,0 +1,26 @@
+# A workshop of 60 m by 30 m with walls, the gateway in the office at one
+# end, a shed 50 m behind it; every reception fades by up to 6 dB. The
+# router m3 is at the edge of the gateway's reach and loses its link a few
+# times: what it was passing on waits for the link, and a report the
+# gateway had already, sent again after a lost acknowledgement, is taken
+# once.
+world 5 6 45
+kind machine link=slot size=32 every=20
+kind door link=sleep size=8 every=120 qos=1 down=300
+node gw 0 15 sink
+node m1 20 5 machine
+node m2 20 25 machine
+node m3 40 15 machine
+node m4 60 5 machine
+node d1 10 0 door
+node d2 30 30 door
+node d3 55 30 door
+node shed 110 15 door
+node m5 85 15 machine
+start
+run 600000
+mark
+run 1800000
+report
+expect unlinked == 0
+expect delivered_pm >= 990

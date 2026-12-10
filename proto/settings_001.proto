@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
 /*
  * settings_001.proto — What a gateway was built with (plan 01, 4.10b;
  *                      doc/stack/settings.org).

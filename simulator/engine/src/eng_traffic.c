@@ -48,6 +48,29 @@ bool traffic_is_report(const uint8_t *data, size_t len, uint32_t *sent_ms)
 	return len >= HDR && (data[0] == 'R' || data[0] == 'D');
 }
 
+bool traffic_first(struct eng_seen *s, const uint8_t *data)
+{
+	uint32_t seq = (uint32_t)data[4] | ((uint32_t)data[5] << 8) | ((uint32_t)data[6] << 16) |
+		       ((uint32_t)data[7] << 24);
+
+	if (!s->any || seq > s->top) {
+		uint32_t ahead = s->any ? seq - s->top : 64U;
+
+		s->bits = (ahead >= 64U ? 0U : s->bits << ahead) | 1U;
+		s->top = seq;
+		s->any = true;
+		return true;
+	}
+	if (s->top - seq >= 64U) {
+		return false;
+	}
+	uint64_t bit = (uint64_t)1U << (s->top - seq);
+	bool first = (s->bits & bit) == 0U;
+
+	s->bits |= bit;
+	return first;
+}
+
 void traffic_tick(uint64_t now)
 {
 	static uint8_t p[ONRP_NET_SDU_MAX];
@@ -73,11 +96,12 @@ void traffic_tick(uint64_t now)
 			}
 		}
 		if (k->down_ms != 0U && gw != NULL && gw->on && now >= nd->next_down) {
-			size_t len = fill(p, k->down_size, 'D', nd->m.dl_sent);
+			size_t len = fill(p, k->down_size, 'D', nd->dl_seq);
 
 			nd->next_down = now + ONRP_PHY_MS_TO_TICKS(k->down_ms);
 			if (onrp_node_send(gw->dev, nd->long_id, ONRP_CVG_EP_APP,
 					   k->qos ? ONRP_NODE_QOS_1 : ONRP_NODE_QOS_0, p, len) > 0) {
+				nd->dl_seq++;
 				nd->m.dl_sent++;
 			} else {
 				/* The sink has no room (or no way there) now: as a

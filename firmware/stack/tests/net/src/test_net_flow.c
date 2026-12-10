@@ -77,8 +77,13 @@ ZTEST(net_flow, test_per_source_and_endpoint)
 	zassert_ok(onrp_net_rx(&sink, PT_ID, b, (size_t)n, 0, &rx));
 	zassert_equal(onrp_net_rx(&sink, PT_ID, b, (size_t)n, 0, &rx), -EALREADY);
 	zassert_equal(sink.stats.dup, 1);
-	/* A new association: a new CVG entity, the number may start anew. */
-	onrp_net_peer_reset(&sink, PT_ID);
+	/* An association anew after a lost link: the child kept its flows and
+	 * sends again what was not confirmed; a copy the sink had goes. */
+	onrp_net_peer_reset(&sink, PT_ID, true);
+	zassert_equal(rx_at_sink(PT_ID, 7), -EALREADY, "a repeat after a lost link");
+	zassert_ok(rx_at_sink(PT_ID, 8));
+	/* An initial association: a new CVG entity, the number may start anew. */
+	onrp_net_peer_reset(&sink, PT_ID, false);
 	zassert_ok(rx_at_sink(PT_ID, 7));
 	zassert_equal(rx_at_sink(PT_ID + 1, 7), -EALREADY, "the other flow kept");
 }

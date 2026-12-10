@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
 /*
  * diagnostics_001.proto — Diagnostics on command (plan 01, 6.2;
  *                         doc/stack/diagnostics.org).

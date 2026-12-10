@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # The settings file in the firmwares' Makefiles (plan 4.10, doc/stack/
-# settings.md): firmware/conf/$(CONF).conf. CONF on the command line or
+# settings.org): firmware/conf/$(CONF).conf. CONF on the command line or
 # in .makelocal (CONF := dev); include after .makelocal. Every configure
 # stops without it (conf.cmake checks again); a build directory made
 # with another file is configured again.

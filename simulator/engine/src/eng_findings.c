@@ -94,13 +94,13 @@ void find_end(void)
 			"time. Spread them over time or send them unconfirmed.", N(R_GW_FULL));
 	}
 	if (bucket[R_WEAK].n) {
-		find_say(false, "%u %s with a link at the edge of their reach (%s), the weakest at "
+		find_say(false, "%u %s with a link at the edge of reach (%s), the weakest at "
 			"%ld dBm: expect repeats, and losses when something moves. A node that may "
 			"route nearer by gives a better parent.", N(R_WEAK), bucket[R_WEAK].worst);
 	}
 	if (bucket[R_RA].n) {
 		find_say(false, "random access is crowded: %u %s got no answer to more than a "
-			"fifth of their sends (%s), the worst to %ld %%. A slot for this kind of "
+			"fifth of the sends (%s), the worst to %ld %%. A slot for this kind of "
 			"node (link=slot) keeps them apart.", N(R_RA), bucket[R_RA].worst);
 	}
 	if (bucket[R_TRIES].n) {
@@ -118,7 +118,7 @@ void find_end(void)
 			bucket[R_SLOW].names, bucket[R_SLOW].worst);
 	}
 	if (bucket[R_DL_SLOW].n) {
-		find_say(false, "a message from the backend reaches %u %s that sleep only after up "
+		find_say(false, "a message from the backend reaches %u sleeping %s only after up "
 			"to %ld s (%s): they listen every few slots (airtime.battery.repetition, "
 			".listen_every).", bucket[R_DL_SLOW].n, bucket[R_DL_SLOW].n == 1U ? one : many,
 			bucket[R_DL_SLOW].worst, bucket[R_DL_SLOW].names);

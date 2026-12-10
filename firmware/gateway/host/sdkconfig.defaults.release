@@ -33,8 +33,8 @@ CONFIG_ONRP_KEYSTORE_SOFT=y
 #                                        is wrapped per-entry; key extraction
 #                                        requires both eFuse + nvs_keys.
 #   4. JTAG / debug surfaces eFuse-off — done via espefuse.py at
-#                                        manufacturing flash, not Kconfig.
-#                                        See docs/manufacturing.md.
+#                                        manufacturing flash, not Kconfig
+#                                        (that step is not written yet).
 #
 # All four are ONE-WAY at first flash (eFuse burns are irreversible).
 # Don't enable on a dev board you want to keep using as a dev board.
@@ -48,7 +48,8 @@ CONFIG_SECURE_FLASH_ENC_ENABLED=y
 CONFIG_SECURE_FLASH_ENCRYPTION_MODE_RELEASE=y
 
 # --- Secure boot V2 ---------------------------------------------------
-# Needs an offline ECDSA-P256 signing key + signed-image build pipeline.
+# Needs an offline RSA-3072 signing key (Secure Boot V2 on the classic
+# ESP32 signs with RSA-PSS) + signed-image build pipeline.
 # The bootloader verifies the app image's signature on every boot; reset
 # vector and partition table are also signed. Pairs with #27 (OTA
 # verify-before-flash) — the runtime check on OTA payload integrity is
@@ -69,7 +70,7 @@ CONFIG_NVS_ENCRYPTION=y
 # --- Debug surfaces ---------------------------------------------------
 # Compile-time stack guard + drop OpenOCD awareness. The actual JTAG
 # eFuse disable (DIS_USB_JTAG, HARD_DIS_JTAG, DIS_DOWNLOAD_*) is burned
-# via espefuse.py at provisioning — not Kconfig. See docs/manufacturing.md
-# for the canonical eFuse list.
+# via espefuse.py at provisioning — not Kconfig (the provisioning step and
+# its eFuse list are not written yet).
 CONFIG_ESP_SYSTEM_HW_STACK_GUARD=y
 # CONFIG_ESP_DEBUG_OCDAWARE is not set

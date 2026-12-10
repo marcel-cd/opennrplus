@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+// SPDX-License-Identifier: Apache-2.0
+
 /*
  * mesh-messages_001.proto — Wire schema for the mesh application
  *                           protocol carried over the tsch_frame data

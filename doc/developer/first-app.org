@@ -1,0 +1,259 @@
+#+OPTIONS: ^:{}
+* Your first app
+An app is one folder: its code, its settings, its scenarios for the
+simulator, and =AGENTS.md=, the rules for you and your coding agent. The
+network — radio, joining, routing, keys, the update — is the node's
+(=doc/developer/node.org=); your app says what to send and what to do with
+what arrives.
+
+This page makes an app, changes it into a thermometer, runs it in the
+simulator, puts it on a board and reads its messages at your backend. It
+assumes the tools are set up (=doc/developer/what-you-need.org=).
+
+** Make it
+At the repository's root:
+
+#+begin_src sh
+make new-app NAME=meter
+#+end_src
+
+#+begin_example
+apps/meter: made from apps/sensor. Next:
+  cd apps/meter && make setup && make build BOARD=dk CONF=dev
+  make sim CONF=dev    # the app in the simulator, no board needed
+  its rules for you and your coding agent: apps/meter/AGENTS.md
+#+end_example
+
+=apps/meter/= is a copy of the example, =apps/sensor/=, with your name in the
+copyright lines (=OWNER="Name <mail>"=, else git's =user.name= and
+=user.email=), its licence (=LICENCE=<SPDX id>=, else Apache-2.0) and a
+product ID of its own for updates. What is in it:
+
+- =src/main.c= :: the app: it joins by itself, sends a reading every minute
+  while it has its link, shows the link on the LED. Every =.c= in =src/= is
+  built.
+- =prj.conf=, =Kconfig= :: its build settings; =VERSION= its version
+- =sim/first.sim= :: a scenario for =make sim=: a gateway, the app on two
+  nodes, one of them two hops away
+- =Makefile=, =CMakeLists.txt=, =sysbuild.conf= :: the rules every node app
+  shares, from =apps/=
+- =AGENTS.md= (=CLAUDE.md= points to it) :: the rules, see
+  [[*With a coding agent][With a coding agent]]
+
+Everything of your app stays in its folder: you change nothing outside it,
+so pulling a newer OpenNR+ never meets a change of yours.
+
+** What it does
+=main.c= in short: the node with one endpoint, three hooks and a timer.
+
+- The endpoint :: =ONRP_CVG_EP_APP=, the app's own, with its QoS 1 partner
+  =ONRP_CVG_EP_APP_Q1=. What goes on it is yours: the gateway and the cloud
+  pass it on as it is.
+- The hooks :: =link= (the LED), =joined= (no network found: again in a
+  minute), =data= (a message from your backend).
+- The start :: =onrp_node_init()=, then =onrp_node_start()= if the board has
+  joined a network before, else =onrp_node_join()=.
+- The reading :: a work item every 60 s: =onrp_node_send()= to
+  =ONRP_NODE_BACKEND= while the link is up.
+
+Nothing in it waits: Zephyr's work items and the node's hooks, no
+=k_sleep()=. That is also what lets it run in the simulator.
+
+** Change it: a thermometer
+The reading becomes a temperature, 2 octets in 0.01 °C, little-endian. In
+=report()=:
+
+#+begin_src c
+	int16_t centi;
+	uint8_t reading[2];
+
+	(void)temp_read(&centi);
+	sys_put_le16((uint16_t)centi, reading);
+	int err = onrp_node_send(&node, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, ONRP_NODE_QOS_0,
+				 reading, sizeof(reading));
+#+end_src
+
+=temp_read()= goes into a file of its own, =src/temp.c=. The Thingy:91 X has
+a BME688 (Zephyr's =bme680= driver); the DK has none, and the simulator has
+no sensor drivers — there it gives a stand-in:
+
+#+begin_src c
+#ifndef ONRP_SIM_APP
+#include <zephyr/device.h>
+#include <zephyr/drivers/sensor.h>
+
+static const struct device *const bme = DEVICE_DT_GET_ANY(bosch_bme680);
+#endif
+
+int temp_read(int16_t *centi)
+{
+#ifndef ONRP_SIM_APP
+	struct sensor_value v;
+
+	if (bme != NULL && device_is_ready(bme) && sensor_sample_fetch(bme) == 0 &&
+	    sensor_channel_get(bme, SENSOR_CHAN_AMBIENT_TEMP, &v) == 0) {
+		*centi = (int16_t)(v.val1 * 100 + v.val2 / 10000);
+		return 0;
+	}
+#endif
+	*centi = 2150;   /* no sensor: 21.50 °C */
+	return -ENODEV;
+}
+#+end_src
+
+And the backend may switch the LED: a message of 1 octet, 0 off, else on.
+The =data= hook:
+
+#+begin_src c
+static void on_data(void *user, const struct onrp_node_msg *m)
+{
+	if (m->ep == ONRP_CVG_EP_APP && m->len == 1) {
+		(void)gpio_pin_set_dt(&led, m->data[0] != 0);
+		LOG_INF("LED %s", m->data[0] != 0 ? "on" : "off");
+	}
+}
+#+end_src
+
+** Try it in the simulator
+=make sim= builds your app for the computer and runs it on the nodes of
+each scenario in =sim/=, no board needed. In =sim/first.sim=, the line that
+sends a message from the backend to the node =far= becomes =send gw far
+0x00=: the LED off.
+
+#+begin_src sh
+cd apps/meter
+make sim CONF=dev
+#+end_src
+
+#+begin_example
+{"ev":"app","t":24406,"node":"near","lvl":"inf","mod":"app","s":"link 2"}
+{"ev":"app","t":60000,"node":"near","lvl":"inf","mod":"app","s":"temperature 21.50 C: 1"}
+{"ev":"msg","t":60003,"node":"gw","from":"near","len":2,"hops":1,"qos":0,"hex":"6608"}
+...
+{"ev":"gpio","t":300045,"node":"far","pin":"led0","v":0}
+{"ev":"app","t":300045,"node":"far","lvl":"inf","mod":"app","s":"LED off"}
+{"ev":"summary","t":310000,"span_s":310,"nodes":3,"linked":3,...,"delivered_pm":1000,...}
+#+end_example
+
+One event per line: your app's log (=app=), its pins (=gpio=), its messages
+at the gateway with their octets (=msg=, =6608= is 2150), then a summary and
+findings. =t= is the simulated time in milliseconds: five minutes take a
+few seconds. Your own network, traffic and settings in a scenario:
+=doc/developer/simulator.org=.
+
+** A sensor: the app's boards/
+What one board needs goes into the app's =boards/= folder, named after the
+board; Zephyr takes it on top of everything else. The BME688 is in the
+Thingy's devicetree but switched off, and the sensor drivers are not built
+by default:
+
+#+begin_src sh
+# boards/thingy91x_nrf9151_ns.conf
+CONFIG_SENSOR=y
+#+end_src
+
+#+begin_src c
+/* boards/thingy91x_nrf9151_ns.overlay */
+&bme680 {
+	status = "okay";
+};
+#+end_src
+
+A new file in =boards/= needs a fresh build folder: =make config= (=make
+build= only builds again).
+
+#+begin_src sh
+make config BOARD=thingy CONF=dev
+make build BOARD=dk CONF=dev
+#+end_src
+
+#+begin_example
+           FLASH:      320640 B       800 KB     39.14%    (the Thingy)
+           FLASH:      303652 B       416 KB     71.28%    (the DK)
+#+end_example
+
+Your app is done when both boards build and =make sim= runs.
+
+** On a board
+#+begin_src sh
+make probes                                   # the J-Link probes and what is behind them
+make flash BOARD=thingy JLINK_SERIAL=<serial>
+make monitor BOARD=thingy                     # its console; out: Ctrl-A Ctrl-X
+#+end_src
+
+The serials go into =.makelocal= in the app's folder (=JLINK_SERIAL_dk :=
+...=, =JLINK_SERIAL_thingy := ...=), so the commands need only =BOARD=; the
+console is found by itself (two Thingys connected: =PORT_thingy :=
+/dev/...=). The
+first build makes =keys/=: the signing key your boards take images with,
+and the update key. Keep them, never commit them.
+
+On its first start the board makes its identity — its EUI-64 and a key pair
+— and looks for a network that lets devices in. Let it in at the gateway:
+press its button BUT1 briefly, and the next node that looks gets in. (The
+cloud's Add nodes page has the other ways: approve it there, or register it
+beforehand.) Then its console shows =link 2= and a temperature every minute.
+
+** Its messages at your backend
+The cloud's broker hands your app's messages to your backend as they are:
+=app/<eui64>/up=, and back =app/<eui64>/down=. Your backend logs in on the
+broker's listener for it, with the password from the cloud's =.env=
+(=doc/developer/cloud.org=). From the =cloud/= folder:
+
+#+begin_src sh
+mosquitto_sub -h localhost -p 8884 --cafile infra/ca/ca-chain.pem \
+  -u app -P "$APP_MQTT_PASSWORD" -t 'app/+/up' -v
+#+end_src
+
+#+begin_example
+app/128567378726f2b2/up 2a0a
+app/128567378726f2b2/up 370a
+app/128567378726f2b2/up 400a
+#+end_example
+
+A Thingy at its desk: =400a= is 0x0a40, 2624, 26.24 °C. The LED off,
+confirmed by the node (=-q 1=); its console says =LED off=:
+
+#+begin_src sh
+printf '\000' | mosquitto_pub -h localhost -p 8884 --cafile infra/ca/ca-chain.pem \
+  -u app -P "$APP_MQTT_PASSWORD" -t app/<eui64>/down -q 1 -s
+#+end_src
+
+The node's EUI-64 is in its console at the start (=identity loaded: EUI-64
+...=) and on the cloud's Nodes page.
+
+** A new version
+Raise =VERSION=, then =make ota BOARD=...= makes the update file,
+=build-<board>/zephyr.ota=, for the cloud's Updates page: the network brings
+it to every board of your product (=CONFIG_ONRP_NODE_UPDATE_VENDOR= in
+=prj.conf=, made for you by =make new-app=). More in =doc/developer/node.org=,
+"Your firmware" and "The update".
+
+** With a coding agent
+Your app's =AGENTS.md= is written for any coding agent (Claude Code reads it
+through =CLAUDE.md=): what the app is, how to build and try it, and the
+rules — nothing outside the folder changes, the stack only through its
+public headers, nothing that blocks, a sensor's driver in a file of its own
+with a stand-in for the simulator, the licence header. Give your agent the
+app's folder and this page, and say what the app should do. It is done when
+both boards build and =make sim= runs.
+
+** In a repository of its own
+For a product of your own, the app can live in its own repository, outside
+OpenNR+:
+
+#+begin_src sh
+make new-app NAME=meter DIR=~/src/meter
+#+end_src
+
+Its =Makefile= names the OpenNR+ commit it was made from (=ONRP_REF=); the
+first =make= fetches that commit into the setup folder. That commit must be
+on GitHub (pushed). To build against a clone of your own — when you change
+OpenNR+ too — say where in the app's =.makelocal=:
+
+#+begin_src sh
+echo 'ONRP_ROOT := /path/to/opennrplus' > ~/src/meter/.makelocal
+cd ~/src/meter && make sim CONF=dev
+#+end_src
+
+To move to a newer OpenNR+, change =ONRP_REF= to its commit.

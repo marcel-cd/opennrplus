@@ -246,7 +246,10 @@ cloud.
 - Done when :: someone following only this page sees a node's report in the
   cloud.
 - Open :: once a gateway runs a network without a cloud (01, 2.6), the page
-  starts there: one step and one install less.
+  starts there: one step and one install less. =dev.conf= names this bench's
+  broker address (192.168.1.10): a developer's cloud elsewhere needs a
+  settings file of its own — or the address comes from the cloud when it
+  adds the gateway.
 
 *** 2.4 The first app
 =make new-app=, the sensor in 30 lines (=node.org=), in the simulator first,
@@ -258,6 +261,18 @@ the work is done (both boards build).
 - Done when :: a new app, started from this page, runs on a node and its
   messages arrive at the backend; an agent, given only the app's folder
   and this page, builds one (the agent test of 1.3).
+- Result :: 2026-12-10: =doc/developer/first-app.org=, from a run: =make
+  new-app NAME=meter=, a thermometer (the Thingy's BME688 in a file of its
+  own, a stand-in on the DK and in the simulator), the LED from the backend,
+  =make sim= (=6608=, the LED off), the sensor switched on in the app's
+  =boards/= (=make config= after a new file there), both boards built; in a
+  repository of its own (=DIR=, =ONRP_ROOT= in =.makelocal=). The example's
+  =AGENTS.md= says how to add files, board parts, options, and when the work
+  is done. =make new-app= copies only the example's tracked files.
+  On the bench: the meter on a Thingy sends its BME688's temperature every
+  minute (=app/<eui64>/up 400a=, 26.24 °C), and an octet from the backend
+  switches its LED off.
+- Open :: the agent test, with 1.3.
 
 *** 2.5 Without hardware: the simulator
 The simulator from the command line: run a scenario, describe one's own
@@ -265,6 +280,23 @@ network, traffic and settings file, run one's own app (1.5), read the results
 and findings. From =doc/simulator/engine.org=, written for a developer.
 
 - Done when :: a scenario of one's own network runs from this page alone.
+- Result :: 2026-12-10: =doc/developer/simulator.org=, every command run: the
+  example, a workshop of one's own (a shed without a way, a machine that
+  fixes it, fading), one's app in it, settings, the results, the commands.
+  Fixed on the way: the example's scenario began with =reset= and so ran
+  without the settings file (now =world=); =make sim= ran every file of
+  =sim/= in one world (now one run each); a report that came twice counted
+  as delivered and hid losses (now =dup=, counted once); =make sim=
+  without =CONF= says so; the stories run with the setup's Python.
+  Found there, in the stack, and fixed (=doc/stack/dlc.org=): after a lost
+  link a node sent again a report the gateway had (its acknowledgement was
+  lost), and the sink took it twice — it forgot a child's numbers at every
+  association; now only when the child's Setup Cause says it starts anew. A
+  router dropped a child's report that did not fit its link while it
+  associated anew; now it waits, within its lifetime. The simulator's
+  stories have a fading workshop for both.
+- Open :: the simulator advises =link=slot= for app nodes, whose link it
+  cannot set; settings-file lines it ignores are counted but not shown.
 
 *** 2.6 The gateway
 For those who build or change a gateway: host and radio and what each does,
@@ -272,6 +304,12 @@ the link between them, building and flashing both, the custom board's KiCad
 files.
 
 - Done when :: a gateway is built and running from this page alone.
+- Result :: 2026-12-10: =doc/developer/gateway.org=: the two parts, the link,
+  wiring, the settings file (=dev.conf= is the project's bench: another
+  cloud takes a file of one's own), building (run), flashing, release mode,
+  the shells, adding it to a cloud, the custom board. The radio's build now
+  notices another settings file.
+- Open :: built and running from the page on a fresh machine, with 2.3.
 
 *** 2.7 The cloud
 Run it, add a gateway, the operator UI; where a node's messages arrive and
@@ -279,6 +317,11 @@ how an application's backend gets them (MQTT, API).
 
 - Done when :: the cloud runs from this page alone and a backend reads a
   node's message.
+- Result :: 2026-12-10: =doc/developer/cloud.org=: the first start (from the
+  Makefile, not run on a fresh machine), adding gateways and nodes, the UI,
+  the app's messages (read on the bench, a Node.js backend with its own
+  session tried), the REST API (=/api/admin/*=, tried read-only).
+- Open :: the first start on a fresh machine, with 2.3.
 
 *** 2.8 How it works
 The network in plain words, with pictures: members, parents, routers, the
@@ -288,6 +331,10 @@ depth.
 
 - Done when :: a developer new to DECT NR+ knows the words the other pages
   use.
+- Result :: 2026-12-10: =doc/developer/how-it-works.org=: the picture and
+  the words, a network coming up and healing, the join, a message's way and
+  QoS, settings, the update, DECT NR+ and what OpenNR+ adds. Pictures as
+  text drawings.
 
 *** 2.9 Contributing
 Building and testing the stack (its tests, the simulator check), the rules
@@ -297,7 +344,14 @@ GitHub).
 
 - Done when :: a pull request to the stack can be prepared from this page
   alone.
-- Open :: CI on GitHub for pull requests.
+- Decided :: 2026-12-10: no contributions for now — the page (and the
+  README) says the repository is maintained personally and takes no external
+  pull requests or feature requests; forks are welcome. The fixes the
+  draft of a full page found stay: licence headers on the protos and the
+  gateway's Makefile, the join tests' output folders, a cloud file over 400
+  lines split, the simulator's tests on the setup's Python.
+- Open :: a full page (tests, rules, pull requests), once contributions are
+  taken; CI on GitHub.
 
 ** 3 Site
 *** 3.1 Astro project and the landing page

@@ -44,13 +44,16 @@ On your machine, left to install yourself:
   segger.com)
 - libusb 1.0 :: flashing the gateway's host
 - Docker :: the cloud's database and broker
+- mosquitto-clients :: your app's messages on your PC (=mosquitto_sub=,
+  =mosquitto_pub=)
 - Serial ports for your user :: the group that may open them (=dialout= on
   Ubuntu and Debian, =uucp= on Arch), then log in again
 
 On Ubuntu 24.04:
 
 #+begin_src sh
-sudo apt install git make curl gcc picocom libusb-1.0-0 docker.io docker-compose-v2
+sudo apt install git make curl gcc picocom libusb-1.0-0 docker.io docker-compose-v2 \
+  mosquitto-clients
 sudo usermod -aG dialout,docker $USER        # then log in again
 sudo apt install ./JLink_Linux_V*_x86_64.deb # the J-Link package from segger.com
 #+end_src

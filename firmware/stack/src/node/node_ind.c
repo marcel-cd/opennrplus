@@ -27,6 +27,7 @@
 
 #include <string.h>
 
+#include <onrp/mac/msg.h>
 #include <onrp/node.h>
 
 #include "node_priv.h"
@@ -167,7 +168,13 @@ static void ft_assoc(struct onrp_node *n, const struct onrp_mac_assoc_ind *a)
 		return; /* a request it turned away: no child came or went */
 	}
 	if (came && n->cfg.role == ONRP_NODE_SINK) {
-		onrp_net_peer_reset(&n->net, a->peer_long_id); /* 6.1 */
+		/* -5 6.1, 6.2.5: a child that kept its flows (a lost link, a
+		 * move) sends again what its link did not see confirmed; the
+		 * sink keeps its numbers, so a copy it had already goes. */
+		bool kept = a->setup_cause != ONRP_MAC_SETUP_INITIAL &&
+			    a->setup_cause != ONRP_MAC_SETUP_NEW_FLOWS;
+
+		onrp_net_peer_reset(&n->net, a->peer_long_id, kept);
 	}
 	node_post(n, &e);
 }

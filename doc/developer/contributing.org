@@ -1,0 +1,9 @@
+#+OPTIONS: ^:{}
+* Contributing
+Thank you for your interest in this project.
+
+This repository is maintained personally and *does not accept external pull
+requests or feature requests*.
+
+Because the project is released under an open-source license, you are welcome
+to fork the code, modify it, and maintain your own version for your own needs.

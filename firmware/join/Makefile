@@ -41,7 +41,7 @@ plain-check:
 
 test: plain-check
 	$(call onrp-need,ncs zephyr-sdk)
-	$(TWISTER) -T $(TESTS) -p native_sim --outdir $(TEST_OUT) --inline-logs \
+	$(TWISTER) -T $(TESTS) -p native_sim --outdir $(TEST_OUT) --clobber-output --inline-logs \
 		--no-detailed-test-id -v
 
 # The node's crypto backend on the DK: built here, run on a board with

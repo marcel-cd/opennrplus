@@ -86,7 +86,7 @@ void onrp_net_sn_seed(struct onrp_net *n, uint32_t seed)
 	n->sn_seed = (uint16_t)(seed & ONRP_CVG_SN_MASK);
 }
 
-void onrp_net_peer_reset(struct onrp_net *n, uint32_t peer)
+void onrp_net_peer_reset(struct onrp_net *n, uint32_t peer, bool kept)
 {
 	/* A PT has one link, and its flows are with the backend: all of it. */
 	bool all = !n->sink;
@@ -94,10 +94,10 @@ void onrp_net_peer_reset(struct onrp_net *n, uint32_t peer)
 	for (unsigned int i = 0; i < ONRP_NET_FLOW_MAX; i++) {
 		struct onrp_net_flow *f = &n->flow[i];
 
-		if (f->used && (all || f->peer == peer)) {
-			/* What it sent us is forgotten (it may have started again);
-			 * ours count on (6.2.7): one that kept its flow would take
-			 * them for duplicates if they started where they once did. */
+		if (f->used && (all || f->peer == peer) && !kept) {
+			/* What it sent us is forgotten (it started again); ours
+			 * count on (6.2.7): one that kept its flow would take them
+			 * for duplicates if they started where they once did. */
 			f->rx_valid = false;
 			f->rx_top = 0;
 			f->rx_seen = 0;

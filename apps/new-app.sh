@@ -30,8 +30,14 @@ dst=${outside:-$apps/$name}
 
 mkdir -p "$dst"
 dst=$(cd "$dst" && pwd)
-tar -C "$apps/sensor" --exclude='build*' --exclude=keys --exclude=.makelocal \
-	--exclude=compile_commands.json -cf - . | tar -C "$dst" -xf -
+# The example's files as the repository has them: none of its builds, keys,
+# local settings or an editor's caches.
+if files=$(git -C "$apps/sensor" ls-files . 2>/dev/null) && [ -n "$files" ]; then
+	(cd "$apps/sensor" && printf '%s\n' "$files" | tar -cf - -T -) | tar -C "$dst" -xf -
+else
+	tar -C "$apps/sensor" --exclude='build*' --exclude=keys --exclude=.makelocal \
+		--exclude=compile_commands.json --exclude=.cache -cf - . | tar -C "$dst" -xf -
+fi
 
 # A repository of its own: its Makefile fetches OpenNR+ at this commit.
 if [ -n "$outside" ]; then

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
 # ==============================================================================
 # OpenNR+ gateway — host (ESP32, ESP-IDF) and radio (nRF9151 DK, Zephyr).
 #
@@ -201,7 +203,7 @@ radio-config:
 
 radio-build:
 	$(call onrp-need,ncs zephyr-sdk)
-	@if [ ! -d $(RADIO_BUILD) ] || [ -n "$(call conf-stale,$(RADIO_BUILD)/CMakeCache.txt)" ] || \
+	@if [ ! -d $(RADIO_BUILD) ] || [ -n "$(call conf-stale,$(RADIO_BUILD)/radio/CMakeCache.txt)" ] || \
 	    [ -n "$(call sdk-stale,$(RADIO_BUILD)/radio/CMakeCache.txt)" ]; then \
 		$(MAKE) --no-print-directory radio-config; \
 	else $(WEST) build --build-dir $(RADIO_BUILD) radio; fi

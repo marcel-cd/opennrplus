@@ -5,26 +5,23 @@
 // wire). Every uplink carries the MQTT v5 content-type
 // "application/x-protobuf".
 
-import type { AirtimeProfileReport } from '../entities/network-config.js';
-import type { GatewaySettingsReport } from '../entities/settings.js';
 import { onrp } from '../proto/generated/uplinks.js';
 import { decodeAirtime } from './airtime-uplink.js';
-import { type DecodedDiag, decodeDiagReport, decodeGatewayDiag } from './diag-uplink.js';
-import {
-  decodeOpaquePayload,
-  type GatewayEventType,
-  gatewayEventTypeToString,
-} from './gateway-event-uplink.js';
-import {
-  type DecodedJoinLog,
-  type DecodedJoinNode,
-  decodeJoinLog,
-  decodeJoinNode,
-  HOWS,
-  type JoinHow,
-} from './join-uplink.js';
+import { decodeDiagReport, decodeGatewayDiag } from './diag-uplink.js';
+import { decodeOpaquePayload, gatewayEventTypeToString } from './gateway-event-uplink.js';
+import { decodeJoinLog, decodeJoinNode, HOWS } from './join-uplink.js';
+import { batteryPercentFromMv, signalBarsFromRssi } from './readings.js';
 import { decodeGatewaySettings } from './settings-uplink.js';
 import type { ParsedTopic } from './topics.js';
+import type {
+  DecodedNodeEvent,
+  DecodedSensorReport,
+  DecodedUplink,
+  GatewayLinkContext,
+} from './uplink-types.js';
+
+export { batteryPercentFromMv, signalBarsFromRssi } from './readings.js';
+export type * from './uplink-types.js';
 
 export const PROTOBUF_CONTENT_TYPE = 'application/x-protobuf';
 
@@ -33,163 +30,6 @@ export function isProtobufContentType(ct: string | null | undefined): boolean {
   if (!ct) return false;
   const head = ct.split(';', 1)[0]?.trim().toLowerCase() ?? '';
   return head === PROTOBUF_CONTENT_TYPE;
-}
-
-// ── Adapters: mesh-raw values → friendly internal shape ────────────
-//
-// OnrpStatusReport carries raw readings (battery_mv, rssi_dbm); the
-// cloud stores friendly values (0-100 % battery, 0-4 signal bars).
-
-// Energizer L91 (2× AA Li-FeS2 in series): datasheet L91GL0618, 1 mA
-// discharge profile, cell voltage doubled. [pack mV, %], descending.
-const L91_PAIR: ReadonlyArray<readonly [number, number]> = [
-  [3450, 100],
-  [3424, 84],
-  [3402, 69],
-  [3382, 57],
-  [3360, 51],
-  [3344, 48],
-  [3316, 45],
-  [3204, 42],
-  [3154, 39],
-  [3122, 33],
-  [3096, 27],
-  [3054, 21],
-  [3022, 15],
-  [2978, 9],
-  [2928, 5],
-  [2842, 2],
-  [2758, 1],
-  [2400, 0],
-];
-
-/**
- * Battery level from the Energizer L91 curve in 10 % steps, rounded up (the
- * node-side battery_pct_from_mv, integer arithmetic included). An OpenNR+
- * node with another cell needs its own curve once its status message exists
- * (5.4).
- */
-export function batteryPercentFromMv(mv: number): number {
-  if (!Number.isFinite(mv)) return 0;
-  const v = Math.trunc(mv);
-  let pct = 0;
-  if (v >= L91_PAIR[0]![0]) {
-    pct = 100;
-  } else {
-    for (let i = 1; i < L91_PAIR.length; i++) {
-      const [loMv, loP] = L91_PAIR[i]!;
-      if (v < loMv) continue;
-      const [hiMv, hiP] = L91_PAIR[i - 1]!;
-      const span = hiMv - loMv;
-      pct = loP + Math.floor(((v - loMv) * (hiP - loP) + Math.floor(span / 2)) / span);
-      break;
-    }
-  }
-  return Math.floor((pct + 9) / 10) * 10;
-}
-
-export function signalBarsFromRssi(dbm: number): number {
-  // -90 dBm or weaker = 0 bars, -50 dBm or stronger = 4 bars.
-  const FLOOR = -90;
-  const CEIL = -50;
-  if (!Number.isFinite(dbm)) return 0;
-  if (dbm <= FLOOR) return 0;
-  if (dbm >= CEIL) return 4;
-  return Math.round(((dbm - FLOOR) / (CEIL - FLOOR)) * 4);
-}
-
-// ── Protobuf decode → internal shape ───────────────────────────────
-
-export interface DecodedGatewayStatus {
-  ts: Date;
-  gatewayCode: string;
-  firmware: string;
-  uptimeSec: number;
-  nodeCount: number;
-  meshDepth: number;
-  region?: string;
-  // Compiled-in hardware-model code; 0 = unset (the registry's model applies).
-  hwModel: number;
-  /** Joining (plan 3.4d2): seconds left, 0 closed, -1 until closed. */
-  joiningLeftSec: number;
-  joiningHow?: JoinHow;
-  /** Its airtime profiles (plan 4.7), when this status carries them. */
-  airtime?: AirtimeProfileReport[];
-}
-
-export interface DecodedGatewayEvent {
-  ts: Date;
-  type: GatewayEventType;
-  payload: Record<string, unknown>;
-}
-
-/** Gateway-added link context from `GatewayDeviceFrame`; any field may be absent. */
-export interface GatewayLinkContext {
-  /** Gateway wall-clock when the mesh frame arrived. */
-  receivedAt?: Date;
-  /** Last-hop signal at the gateway's radio, dBm. */
-  meshRssiDbm?: number;
-  /** Last-hop link quality indicator, 0-255. */
-  meshLqi?: number;
-  /** Hops from the node to the gateway; 1 = direct child. */
-  hopCount?: number;
-  /** EUI-64 of the upstream neighbour, 8 bytes. */
-  upstreamNeighborEui64?: Uint8Array;
-}
-
-export interface DecodedDeviceStatus {
-  ts: Date;
-  deviceCode?: string;
-  battery: number;
-  signal: number;
-  firmware?: string;
-  meshDepth?: number;
-  /** Adaptive TX power toward the parent, dBm (proto3: absent = 0). */
-  txPowerToParentDbm: number;
-  /** Path loss to the parent, dB. */
-  parentPathLossDb: number;
-  /** Power of the node's ACKs and broadcasts, dBm. */
-  ackBroadcastTxPowerDbm: number;
-  gatewayContext: GatewayLinkContext;
-}
-
-/** The demo node's sensors (OnrpSensorReport, plan 5.4); absent: not read. */
-export interface DecodedSensorReport {
-  ts: Date;
-  temperatureCc?: number;
-  humidityCpct?: number;
-  pressurePa?: number;
-  gasOhm?: number;
-  batteryMv?: number;
-  charging?: boolean;
-  uptimeSec: number;
-  /** The events' outbox (plan 4.5f): events waiting, events a full ring dropped. */
-  outboxPending?: number;
-  outboxLost?: number;
-}
-
-/**
- * A button press or motion at the node (OnrpNodeEvent, plan 5.4). From the
- * node's outbox (plan 4.5f, rule Q1) it has the ring's name and its
- * number in it — a repeat carries the same two — and, while the node's
- * clock still knows, its age when this copy was sent.
- */
-export interface DecodedNodeEvent {
-  ts: Date;
-  kind: 'button' | 'motion';
-  uptimeSec: number;
-  outbox?: { epoch: number; seq: number };
-  ageSec?: number;
-}
-
-export interface DecodedNodeUpdate {
-  ts: Date;
-  processId: number;
-  imageId: number;
-  state: 'receiving' | 'waiting' | 'has_file' | 'installing' | 'failed' | 'not_in';
-  percent: number;
-  forThisNode: boolean;
-  reason?: 'no_key' | 'wrong_key' | 'bad_image' | 'no_room' | 'flash_error';
 }
 
 const UPDATE_STATES = [
@@ -209,34 +49,6 @@ const UPDATE_REASONS = [
   'no_room',
   'flash_error',
 ] as const;
-
-export interface DecodedNodeInfo {
-  ts: Date;
-  hwModel: number;
-  firmware: string;
-  build?: string;
-}
-
-/** The node app's own message: its octets as the app sent them (02 1.8). */
-export interface DecodedAppMessage {
-  ts: Date;
-  message: Uint8Array;
-}
-
-export type DecodedUplink =
-  | { kind: 'gw/status'; data: DecodedGatewayStatus }
-  | { kind: 'dev/app'; data: DecodedAppMessage }
-  | { kind: 'gw/event'; data: DecodedGatewayEvent }
-  | { kind: 'dev/status'; data: DecodedDeviceStatus }
-  | { kind: 'dev/sensor'; data: DecodedSensorReport }
-  | { kind: 'dev/info'; data: DecodedNodeInfo }
-  | { kind: 'dev/update'; data: DecodedNodeUpdate }
-  | { kind: 'dev/node-event'; data: DecodedNodeEvent }
-  | { kind: 'gw/join-node'; data: DecodedJoinNode }
-  | { kind: 'gw/join-log'; data: DecodedJoinLog }
-  | { kind: 'gw/diag'; data: DecodedDiag }
-  | { kind: 'dev/diag'; data: DecodedDiag }
-  | { kind: 'gw/settings'; data: GatewaySettingsReport & { ts: Date } };
 
 /** 0xFFFFFFFF on the wire is "until closed". */
 function joiningLeft(s: number): number {

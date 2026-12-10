@@ -94,6 +94,16 @@ def main():
     good &= check("warehouse: the backend's messages reach the tags", all(t["dl_got"] >= 5 for t in tags))
     good &= check("warehouse: sensors on slots need no random access", all(s["ra"] < 5 for s in sensors))
 
+    # Links at the edge, with fading: a router loses its link now and then.
+    ev, code = run("../../firmware/conf/dev.conf", "scenarios/fading.sim")
+    summ = [e for e in ev if e["ev"] == "summary"][0]
+    res = [e for e in ev if e["ev"] == "result"]
+    losses = sum(e["link_losses"] for e in res if e["router"])
+    good &= check(f"fading: routers lost their link {losses} times, {summ['delivered']} of "
+                  f"{summ['sent']} reports arrived, none twice, none dropped on the way",
+                  code == 0 and losses > 0 and summ["delivered"] == summ["sent"] and summ["dup"] == 0
+                  and all(e["fwd_lost"] == 0 for e in res))
+
     ev, code = run("test/broken.sim")
     said = " ".join(e["s"] for e in ev if e["ev"] == "finding")
     good &= check("a bad setup: the node out of reach is named, the crowded random access too; "

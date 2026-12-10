@@ -6,8 +6,9 @@ import { type CanActivate, type ExecutionContext, Injectable, Logger } from '@ne
 import { env } from '../config/env.js';
 
 /**
- * Guards the registry surface `/api/admin/registry/*` (factory-cli, lab
- * tool): `Authorization: Bearer <token>` against `PLATFORM_ADMIN_TOKEN`,
+ * Guards the admin surface `/api/admin/*` — the node registry (factory-cli,
+ * lab tool) and the network (`/api/admin/network`):
+ * `Authorization: Bearer <token>` against `PLATFORM_ADMIN_TOKEN`,
  * compared in constant time. Fail-closed: an empty token refuses all.
  */
 @Injectable()

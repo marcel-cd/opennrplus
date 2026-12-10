@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
 menu "OpenNR+ Gateway"
 
     # ---------------------------------------------------------------
@@ -123,8 +125,9 @@ menu "OpenNR+ Gateway"
         default "192.168.1.10"
         help
             IPv4 the ONRP_HOSTS_OVERRIDE_HOST resolves to. Ignored
-            if hostname is empty. Override per-developer in
-            menuconfig if your dev Mosquitto lives elsewhere.
+            if hostname is empty. The settings file sets it (dev.conf:
+            the project's bench); a dev Mosquitto elsewhere takes a
+            settings file of your own (doc/developer/gateway.org).
 
     choice ONRP_GW_TRANSPORT
         prompt "Network transport"
