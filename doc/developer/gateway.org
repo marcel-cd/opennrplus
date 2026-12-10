@@ -79,16 +79,16 @@ cloud may change later), its cloud and broker, its Ethernet. The radio takes
 the network's fixed settings (MCS, sizes) and its own (the fleet size).
 Secrets never go into it.
 
-=dev.conf= is the development network. It finds the cloud in your LAN and
-reaches the cloud's broker under the name =mosquitto= (the name in the dev
-broker's certificate) at the address =192.168.1.10=. Is your cloud on
-another machine? Make a file of your own:
+=dev.conf= is the development network. It finds the cloud in your LAN; the
+cloud's broker address comes from the cloud when it adds the gateway (its
+=make broker-address=, [[file:cloud.org][The cloud]]): no address is built
+in. A network of your own (other settings, a cloud on the internet):
 
 #+begin_src sh
 cp firmware/conf/dev.conf firmware/conf/lab.conf
 # in lab.conf:
-#   CONFIG_ONRP_CONF_NAME="lab"                  the file names itself
-#   CONFIG_ONRP_HOSTS_OVERRIDE_IP="192.168.0.42" the machine of your cloud
+#   CONFIG_ONRP_CONF_NAME="lab"                                the file names itself
+#   CONFIG_ONRP_CLOUD_URL="https://cloud.example.com/api"     a cloud to ask first
 #+end_src
 
 Then build the gateway and your nodes with =CONF=lab=. Instead of typing it

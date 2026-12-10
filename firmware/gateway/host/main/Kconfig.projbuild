@@ -79,17 +79,13 @@ menu "OpenNR+ Gateway"
 
     config ONRP_BROKER_HOST_OVERRIDE
         string "MQTT broker host override (optional)"
-        default "mosquitto"
+        default ""
         help
             If non-empty, overrides the broker host the cloud names
-            when it adds the gateway. Useful when developing against a
-            tunnel whose hostname doesn't match what the cloud reports
-            back. Leave empty in production.
-
-            Default "mosquitto" pairs with ONRP_HOSTS_OVERRIDE_HOST
-            below: the cert's SAN includes DNS:mosquitto, so connecting
-            to mqtts://mosquitto:8883 passes hostname validation, and
-            the static hosts entry routes it to the right LAN IP.
+            when it adds the gateway (its MQTT_HOST, set with the
+            cloud's `make broker-address`). Empty: the cloud's, the
+            usual case. For a tunnel whose name the cloud does not know;
+            with ONRP_HOSTS_OVERRIDE_HOST for a name without DNS.
 
     config ONRP_BROKER_PORT_OVERRIDE
         int "MQTT broker port override (0 = the port the cloud names)"
@@ -108,26 +104,18 @@ menu "OpenNR+ Gateway"
 
     config ONRP_HOSTS_OVERRIDE_HOST
         string "Static hosts entry: hostname"
-        default "mosquitto"
+        default ""
         help
-            Maps a hostname to an IP at boot (Linux /etc/hosts equivalent).
-            Useful when the broker's TLS cert SAN doesn't include the
-            actual deployment IP — e.g. dev Mosquitto cert lists
-            CN=mosquitto / SAN=DNS:mosquitto, but the broker is reachable
-            at 192.168.x.y. Setting this to "mosquitto" lets the gateway
-            connect to mqtts://mosquitto:8883 (matching the cert SAN)
-            while DNS resolves to the IP below.
-
-            Leave empty to disable. Wired via lwIP's DNS_LOCAL_HOSTLIST.
+            Maps a hostname to an IP at boot (Linux /etc/hosts equivalent),
+            for a broker override by a name no DNS knows. Empty: none.
+            Wired via lwIP's DNS_LOCAL_HOSTLIST.
 
     config ONRP_HOSTS_OVERRIDE_IP
         string "Static hosts entry: IPv4 address"
-        default "192.168.1.10"
+        default ""
         help
             IPv4 the ONRP_HOSTS_OVERRIDE_HOST resolves to. Ignored
-            if hostname is empty. The settings file sets it (dev.conf:
-            the project's bench); a dev Mosquitto elsewhere takes a
-            settings file of your own (doc/developer/gateway.org).
+            if hostname is empty.
 
     choice ONRP_GW_TRANSPORT
         prompt "Network transport"

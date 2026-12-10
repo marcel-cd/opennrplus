@@ -31,7 +31,11 @@
 
 static const char *TAG = "mqtt";
 
-#define PUB_QUEUE  16U
+/* Messages waiting: at a connect every module publishes at once (status,
+ * settings, airtime, join, the boot event, the nodes' frames) — more than
+ * 16 there dropped the boot event at every start. PUB_BYTES bounds the
+ * heap; a slot is a pointer. */
+#define PUB_QUEUE  32U
 #define PUB_BYTES  (12U * 1024U) /* the heap the queued payloads may take (no PSRAM) */
 #define PUB_STACK  4096U
 #define PUB_PRIO   4

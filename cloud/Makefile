@@ -11,7 +11,7 @@ include ../setup/sdk.mk
 
 PNPM = $(ONRP_SETUP) check node && pnpm
 
-.PHONY: help setup install dev build test typecheck lint format infra-up infra-down migrate pnpm
+.PHONY: help setup install dev build test typecheck lint format infra-up infra-down broker-address migrate pnpm
 
 help:
 	@echo "make setup        Node.js and pnpm, once (setup folder: $(ONRP_SDK_DIR))"
@@ -19,6 +19,8 @@ help:
 	@echo "make dev          backend and frontend in watch mode"
 	@echo "make build | test | typecheck | lint | format"
 	@echo "make infra-up     Postgres and Mosquitto in Docker (infra-down stops them)"
+	@echo "make broker-address [ADDR=<ip>]  the broker's address for the gateways: this"
+	@echo "                  machine's in the LAN (found, or ADDR); certificate and MQTT_HOST"
 	@echo "make migrate      the database schema (backend db:migrate)"
 	@echo "make pnpm ARGS=\"...\"  any other pnpm command"
 
@@ -33,6 +35,9 @@ dev build test typecheck lint format:
 
 infra-up:
 	$(PNPM) infra:up
+
+broker-address:
+	@infra/ca/broker-address.sh $(ADDR)
 
 infra-down:
 	$(PNPM) infra:down

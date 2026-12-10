@@ -29,8 +29,9 @@
 # Usage:
 #   ./infra/ca/make-dev-ca.sh
 #   EXTRA_SAN="IP:192.168.1.20,DNS:myhost.local" ./infra/ca/make-dev-ca.sh
-# EXTRA_SAN adds names to the broker cert, so a gateway on the LAN can
-# verify the broker by the address it connects to (MQTT_HOST).
+# EXTRA_SAN adds names to the broker cert. The address the gateways
+# connect to (MQTT_HOST) goes in with broker-address.sh (`make
+# broker-address`), after .env exists: it issues the broker cert anew.
 # Refuses to overwrite an existing PKI, so a second run never rotates keys
 # that gateways or Mosquitto already trust.
 set -euo pipefail

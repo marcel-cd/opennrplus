@@ -246,10 +246,7 @@ cloud.
 - Done when :: someone following only this page sees a node's report in the
   cloud.
 - Open :: once a gateway runs a network without a cloud (01, 2.6), the page
-  starts there: one step and one install less. =dev.conf= names this bench's
-  broker address (192.168.1.10): a developer's cloud elsewhere needs a
-  settings file of its own — or the address comes from the cloud when it
-  adds the gateway.
+  starts there: one step and one install less.
 
 *** 2.4 The first app
 =make new-app=, the sensor in 30 lines (=node.org=), in the simulator first,
@@ -321,6 +318,17 @@ how an application's backend gets them (MQTT, API).
   Makefile, not run on a fresh machine), adding gateways and nodes, the UI,
   the app's messages (read on the bench, a Node.js backend with its own
   session tried), the REST API (=/api/admin/*=, tried read-only).
+- Decided :: 2026-12-10: the broker's address is a parameter of the cloud's
+  setup, not of the firmware: =make broker-address= finds the machine's LAN
+  address (or takes =ADDR=), issues the broker's certificate for it from the
+  dev CA and sets =MQTT_HOST=, which the cloud gives every gateway it adds.
+  =dev.conf= names no address any more (the name =mosquitto= and its hosts
+  entry are gone; the overrides stay, empty, for a tunnel).
+- Result :: 2026-12-10, bench: the gateway host without the override
+  connects to =mqtts://192.168.1.10:8884=, the certificate checked by its IP
+  address (mbedTLS 4.0); the nodes reach the cloud as before. Found there:
+  the host's publish queue (16) dropped the boot event at every connect,
+  now 32.
 - Open :: the first start on a fresh machine, with 2.3.
 
 *** 2.8 How it works

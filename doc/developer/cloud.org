@@ -30,9 +30,9 @@ Then, in =cloud/=:
 
 #+begin_src sh
 make setup                    # Node.js and pnpm, into ~/.opennrplus
-EXTRA_SAN="IP:192.168.1.20" \
-  ./infra/ca/make-dev-ca.sh   # the dev CA, once; your PC's address: below
+./infra/ca/make-dev-ca.sh     # the dev CA, once
 cp .env.example .env          # then fill it in: below
+make broker-address           # your PC's address for the gateways: below
 make install                  # the packages
 make infra-up                 # Postgres and Mosquitto in Docker
 make migrate                  # the database's tables
@@ -43,19 +43,21 @@ Open =http://localhost:5173/= and log in with =OPERATOR_EMAIL= and
 =OPERATOR_PASSWORD= from =.env=.
 
 *** Your PC's address
-Your PC's address in the LAN (=ip -4 addr= shows it) is where gateways and
-other computers reach the cloud. Keep it: a fixed one for your PC in your
-router.
+Your PC's address in the LAN is where gateways and other computers reach the
+broker. =make broker-address= finds it (or takes =ADDR=<address>=), puts it
+into the broker's certificate and into =.env= as =MQTT_HOST=, and restarts
+the broker if it runs:
 
-- A gateway built with =dev.conf= :: reaches the broker under the name
-  =mosquitto=, which is in the dev broker's certificate, at the address its
-  settings file names: 192.168.1.10. Is your PC at another one? A settings
-  file of your own: [[file:gateway.org][The gateway]], “The settings file”.
-- What connects by the address itself :: your backend on another
-  computer, a gateway built without that name. It needs the address in the
-  broker's certificate: the CA script puts it there (=EXTRA_SAN=). The
-  script makes the CA once and refuses to run again, so give it the address
-  at the first start.
+#+begin_example
+$ make broker-address
+Broker address 192.168.1.10: in the broker's certificate (DNS:localhost,DNS:mosquitto,IP:127.0.0.1,IP:192.168.1.10) and MQTT_HOST in .env.
+#+end_example
+
+The cloud gives that address to every gateway it adds, so no gateway's
+firmware names it. Keep it: a fixed address for your PC in your router. Has
+it changed? =make broker-address= again, restart =make dev=, and add the
+gateways anew (they keep the address they were given). More names in the
+certificate: ~EXTRA_SAN="DNS:myhost.local"~ before it.
 
 If your PC runs a firewall, let in TCP 3000 (a gateway's hello), TCP 8883
 (the broker) and UDP 5353 (mDNS: the gateway finds the cloud by it).
@@ -72,8 +74,7 @@ In =.env=, the three lines with =<…>= and two more:
   the broker. Empty, nobody gets in there.
 - =PLATFORM_ADMIN_TOKEN= :: =openssl rand -hex 32=: the token for
   =/api/admin/…=. Empty, those refuse every request.
-- =MQTT_HOST= :: your PC's address, the one in =EXTRA_SAN=: the broker's
-  address the cloud gives a gateway when it adds it.
+- =MQTT_HOST= :: leave it: =make broker-address= sets it.
 
 Another Postgres or Mosquitto already on your PC? Change the host ports:
 =POSTGRES_PORT= (and =DATABASE_URL= with it), =MQTT_PORT= (and =MQTT_URL=),
@@ -234,8 +235,8 @@ The cloud keeps none of these messages. Your backend gets the ones that
 came while it was away only through its own session (=clientId=, =clean:
 false=, QoS 1), as above.
 
-From another computer, connect to your PC's address, the one you gave the
-CA script (=EXTRA_SAN=).
+From another computer, connect to your PC's address, the one of =make
+broker-address=.
 
 *** What is dropped
 - A message from a node that has not joined.

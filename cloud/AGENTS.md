@@ -41,7 +41,9 @@ Node.js and pnpm come from the setup folder: `make` runs pnpm with them
 
 First start: `make setup`, `./infra/ca/make-dev-ca.sh` (dev PKI, generated
 locally), `cp .env.example .env` and fill in the placeholders,
-`make install`, `make infra-up`, `make migrate`, `make dev`, log in with
+`make broker-address` (this machine's LAN address into the broker cert and
+`MQTT_HOST`: what a gateway is given), `make install`, `make infra-up`,
+`make migrate`, `make dev`, log in with
 `OPERATOR_EMAIL` / `OPERATOR_PASSWORD`.
 
 `make dev`, `make typecheck`, `make test`, `make lint`, `make format`,
