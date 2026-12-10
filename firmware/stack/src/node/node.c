@@ -50,6 +50,20 @@ void node_give(struct onrp_node *n, struct onrp_mac *mac)
 	}
 }
 
+/* A random first CVG sequence number (-5 6.1) for its flows: after a
+ * restart ours do not look like repeats to a peer that kept its flow — a
+ * sink keeps those of a node behind a router (only a child's association
+ * at the sink itself clears them). Once its instance is there, before the
+ * start: a node's first message is queued before it (its info at boot). */
+static void seed(struct onrp_node *n)
+{
+	const struct onrp_mac *mac = member(n) ? n->pt : n->ft;
+
+	if (mac != NULL && mac->env != NULL) {
+		onrp_net_sn_seed(&n->net, mac->env->random(mac->env->ctx));
+	}
+}
+
 /* The data service on the instances (anew: flows, buffers). */
 static void net_init(struct onrp_node *n)
 {
@@ -58,6 +72,7 @@ static void net_init(struct onrp_node *n)
 	if (member(n) && n->cfg.may_route) {
 		onrp_net_router_set(&n->net, n->pt, n->ft);
 	}
+	seed(n);
 	node_svc_init(n); /* CDD with the role and identity (node_svc.c) */
 }
 
@@ -152,6 +167,9 @@ int onrp_node_init_env(struct onrp_node *n, const struct onrp_node_cfg *cfg,
 		node_give(n, n->ft);
 	}
 	n->attached = err == 0;
+	if (n->attached) {
+		seed(n); /* its instances there now */
+	}
 	return err;
 }
 

@@ -75,7 +75,8 @@ ZTEST(net_share, test_one_node_cannot_take_all)
 		const struct onrp_net_txq *q = &net.tx[i];
 
 		if (q->used) {
-			zassert_mem_equal(q->sdu, h2 == h ? b : a, sizeof(b), "its content");
+			zassert_mem_equal(q->sdu, h2 == h ? b : a, h2 == h ? sizeof(b) : sizeof(a),
+					  "its content");
 		}
 	}
 

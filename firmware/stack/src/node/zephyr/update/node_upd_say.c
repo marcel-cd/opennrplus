@@ -128,7 +128,8 @@ void node_upd_say(const struct onrp_ota_evt *e)
 		put(e->process, e->image, NOT_IN, 0U, false, R_NONE);
 		break;
 	case ONRP_OTA_EVT_STARTED:
-		put(e->process, e->image, RECEIVING, 0U, mine, R_NONE);
+		/* A resumed transfer goes on from what it has. */
+		put(e->process, e->image, RECEIVING, e->percent, mine, R_NONE);
 		break;
 	case ONRP_OTA_EVT_PROGRESS:
 		put(e->process, e->image, RECEIVING, e->percent, mine, R_NONE);

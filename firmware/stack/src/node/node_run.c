@@ -84,10 +84,6 @@ static int start(struct onrp_node *n, bool pledge, const struct onrp_mac_pledge_
 		err = -EALREADY;
 	} else {
 		err = prepare(n, pledge, s);
-		/* A random first CVG sequence number (-5 6.1): after a
-		 * restart ours do not look like duplicates to a peer that
-		 * kept its flow. */
-		onrp_net_sn_seed(&n->net, mac->env->random(mac->env->ctx));
 		err = err ? err : onrp_mac_start(mac);
 		n->running = err == 0;
 	}

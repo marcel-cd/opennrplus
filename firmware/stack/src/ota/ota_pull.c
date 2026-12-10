@@ -133,12 +133,16 @@ static int accept(struct onrp_ota *o, uint32_t off, const uint8_t *data, size_t 
 		return -EBUSY;
 	}
 	if (off <= p->got && end > p->got) {
-		bool ahead = p->ahead_end > p->ahead && p->ahead < end;
+		/* It reaches the run kept ahead — up to its start too: one run
+		 * from 0 then (else got stopped at that start, and the requests,
+		 * which skip what it has, never asked for anything again). */
+		bool ahead = p->ahead_end > p->ahead && p->ahead <= end;
 
 		err = put(o, p->got, ahead ? p->ahead : end, off, data);
 		if (err == 0 && ahead) {
 			err = put(o, p->ahead_end, end, off, data);
-			p->got = end > p->ahead_end ? end : p->ahead_end;
+			/* Beyond the run not taken now (-EBUSY): asked again. */
+			p->got = err == 0 && end > p->ahead_end ? end : p->ahead_end;
 			p->ahead = p->ahead_end = 0;
 		} else if (err == 0) {
 			p->got = end;

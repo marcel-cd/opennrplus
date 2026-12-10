@@ -4,7 +4,7 @@
 /*
  * The node (<onrp/node.h>, plan 4.5n) in the simulator: a sink and a
  * member, the hooks in their order, a message each way, the refusals, the
- * keys by Key Index, a new identity.
+ * keys by Key Index, a new identity, a first sequence number at random.
  */
 
 #include <errno.h>
@@ -143,33 +143,36 @@ static const struct onrp_node_hooks hooks = {
 	.child = child,
 };
 
-static const struct onrp_node_ep eps[] = {{ONRP_CVG_EP_APP}};
+static const struct onrp_node_ep eps[] = {{ONRP_CVG_EP_APP, ONRP_CVG_EP_APP_Q1}};
 
-static void setup_pair(void)
+/* A node on simulator node ix, as after its boot. */
+static void node_up(struct onrp_node *n, int ix, enum onrp_node_role role, uint32_t id,
+		    struct seen *s)
 {
 	struct onrp_mac_cfg cfg = cfg_firmware();
 	const struct onrp_sim_node_env_cfg ec = {.fixed = test_fixed, .phy = test_phy_cfg()};
-	struct onrp_node_cfg nc = {
-		.role = ONRP_NODE_SINK,
-		.long_id = SINK_ID,
+	const struct onrp_node_cfg nc = {
+		.role = role,
+		.long_id = id,
 		.channel = TEST_CHANNEL(0),
 		.settings = &cfg,
 		.endpoints = eps,
 		.n_endpoints = 1,
 		.hooks = &hooks,
-		.user = &s_sink,
+		.user = s,
 	};
 
+	zassert_ok(onrp_sim_node_env(&w, ix, n, &nc, &ec));
+	zassert_ok(onrp_node_keys_set(n, 0, test_cipher_key, test_integrity_key));
+}
+
+static void setup_pair(void)
+{
 	world_init(&w, 5, 0);
 	memset(&s_sink, 0, sizeof(s_sink));
 	memset(&s_member, 0, sizeof(s_member));
-	zassert_ok(onrp_sim_node_env(&w, node_at(&w, 0, 0), &sink, &nc, &ec));
-	nc.role = ONRP_NODE_MEMBER;
-	nc.long_id = MEMBER_ID;
-	nc.user = &s_member;
-	zassert_ok(onrp_sim_node_env(&w, node_at(&w, 20, 0), &member, &nc, &ec));
-	zassert_ok(onrp_node_keys_set(&sink, 0, test_cipher_key, test_integrity_key));
-	zassert_ok(onrp_node_keys_set(&member, 0, test_cipher_key, test_integrity_key));
+	node_up(&sink, node_at(&w, 0, 0), ONRP_NODE_SINK, SINK_ID, &s_sink);
+	node_up(&member, node_at(&w, 20, 0), ONRP_NODE_MEMBER, MEMBER_ID, &s_member);
 }
 
 ZTEST(node, test_hooks_and_messages)
@@ -278,6 +281,41 @@ ZTEST(node, test_pledge_and_role)
 	zassert_ok(onrp_node_stop(&member));
 	zassert_ok(onrp_node_role_set(&member, ONRP_NODE_MEMBER));
 	zassert_equal(onrp_node_pt(&member)->role, ONRP_MAC_ROLE_PT);
+}
+
+/* The number its QoS 1 flow to the backend goes on with. */
+static uint16_t q1_sn(const struct onrp_node *n)
+{
+	for (unsigned int i = 0; i < ONRP_NET_FLOW_MAX; i++) {
+		const struct onrp_net_flow *f = &n->net.flow[i];
+
+		if (f->used && f->ep == ONRP_CVG_EP_APP_Q1) {
+			return f->tx_sn;
+		}
+	}
+	ztest_test_fail();
+	return 0;
+}
+
+/* A node's first message, queued before its start (its info at boot):
+ * its flow begins at a random sequence number. On the bench of 2026-12-10
+ * it began at 0 after every boot: the sink, which keeps the flows of a
+ * node behind a router, took it for a repeat, confirmed it and dropped
+ * it. Two members as after their boot (the simulator restarts none). */
+ZTEST(node, test_first_number_random)
+{
+	static const uint8_t hi[] = "hi";
+	static struct onrp_node again;
+	static struct seen s_again;
+
+	setup_pair();
+	memset(&s_again, 0, sizeof(s_again));
+	node_up(&again, node_at(&w, 40, 0), ONRP_NODE_MEMBER, MEMBER_ID, &s_again);
+	zassert_true(onrp_node_send(&member, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, ONRP_NODE_QOS_1,
+				    hi, 2) > 0);
+	zassert_true(onrp_node_send(&again, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, ONRP_NODE_QOS_1,
+				    hi, 2) > 0);
+	zassert_not_equal(q1_sn(&member), q1_sn(&again), "both began at %u", q1_sn(&member));
 }
 
 ZTEST_SUITE(node, NULL, NULL, NULL, NULL, NULL);

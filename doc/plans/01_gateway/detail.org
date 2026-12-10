@@ -919,10 +919,28 @@ hardware model over the mesh. Four steps, 7.1a to 7.1d.
     losing its parent, DK1 through it in 41 s, DK3 from the radio in 51 s.
     The radio's status names why a listening child's DL TB waits (no free
     block, failed, held).
-- Next :: DK2, the router's second child: its transfer slot opens every
-  32 s and ends 10 s later without a block (the router answers its
-  uplinks there, sends no block; DK1's transfer before it worked).
-  Then why the router's reports were not sent.
+    DK2 behind the router stood at 27922 octets for 9 hours: a block lost,
+    the next ones kept ahead of it, then the lost one came again and ended
+    exactly where they began (every block as long). The child did not join
+    the two: it stopped at the ahead run's start, had every block after it
+    within 10 s and asked for nothing more; every 30 s it started again,
+    got the First Block only, its slot ended. Now a block up to the run's
+    start joins it (=test_ota_entity.c=, node 0.1.17); likely also the
+    Thingys' earlier stops at 30 and 40 %. A resumed transfer reports its
+    percent, not 0.
+    0.1.17 to the DKs, run from the cloud's API: every DK had the file in
+    90 s, the two behind the router too, and installed. The cloud did not
+    learn the new version of those two: a node's info, queued at boot
+    before its start, took sequence number 0 after every restart (drawn
+    at the start only); the radio keeps the flows of a node behind a
+    router, took it for a repeat, confirmed and dropped it. Now drawn as
+    soon as the node's instance is there (=test_node.c=, node 0.1.18).
+    0.1.18 from the cloud's API: the DKs had the file in 70 s, the
+    Thingys in 43 s; each installed, and the cloud showed every node's new
+    version within 2 min, the two behind the router too. They found the
+    router's cell again a minute after its restart.
+- Next :: why the router's reports were not sent (not seen since 0.1.12).
+  Then close 7.1c: the status page and the docs against the bench.
   A DK behind the router took the Thingy file's first block and sent no
   update report after (its last: receiving, 0 %).
 - Open :: the radio's beacons late (about a fifth: =beacons 385, late

@@ -8,7 +8,8 @@
  * (5.4); "general error" from the parent drops what the child has and
  * keeps it from a Start Transfer to that parent for 300 s (5.3). A child
  * that runs the file's version already does not take it again: a leaf
- * leaves, a router keeps it only to pass on (impl.).
+ * leaves, a router keeps it only to pass on (impl.). A block lost once:
+ * the ones after it kept ahead, the file completes all the same.
  */
 
 #include <errno.h>
@@ -28,6 +29,8 @@ static uint8_t file[CAP];
 static uint32_t total;
 static uint64_t now;
 static int takes, starts, skips;
+static uint32_t lose_from = UINT32_MAX; /* the first Block Transfer from here on lost */
+static uint32_t lost = UINT32_MAX;      /* ... its offset */
 static struct {
 	bool to_pt;
 	uint8_t msg[ONRP_OTA_MSG_MAX_HDR + ONRP_OTA_BUF];
@@ -106,6 +109,14 @@ static void flow(int n)
 		k = n_box;
 		n_box = 0;
 		for (int i = 0; i < k; i++) {
+			struct onrp_ota_msg m;
+
+			if (box[i].to_pt && onrp_ota_msg_decode(box[i].msg, box[i].len, &m) == 0 &&
+			    m.id == ONRP_OTA_MSG_BLOCK && m.offset >= lose_from) {
+				lost = m.offset;
+				lose_from = UINT32_MAX;
+				continue;
+			}
 			onrp_ota_rx(box[i].to_pt ? &pt : &ft, box[i].to_pt ? FT_ID : PT_ID,
 				    !box[i].to_pt, box[i].msg, box[i].len, now);
 		}
@@ -238,6 +249,25 @@ ZTEST(ota_entity, test_runs_it_already)
 	onrp_ota_status(&pt, &st);
 	zassert_true(st.complete && st.mine);
 	zassert_equal(takes, 1);
+}
+
+/* The bench of 2026-12-10: a DK whose block came after the next ones —
+ * the run kept ahead begins where that block ends — stayed at its offset
+ * for hours: it asked for nothing more (it had the rest), its parent sent
+ * the First Block every 30 s and nothing else. */
+ZTEST(ota_entity, test_block_lost_once)
+{
+	struct onrp_ota_status st;
+	const struct onrp_ota_ctl ctl = {.process = 4, .action = ONRP_OTA_ACTION_DISTRIBUTE};
+
+	setup(&ctl, NULL);
+	lose_from = 200U; /* blocks of 91 octets: one of the first few */
+	lost = UINT32_MAX;
+	flow(400);
+	onrp_ota_status(&pt, &st);
+	zassert_not_equal(lost, UINT32_MAX, "a block was lost");
+	zassert_true(st.complete, "the file there (at %u of %u)", pt.pull.got, total);
+	zassert_mem_equal(mem[1], file, total);
 }
 
 ZTEST_SUITE(ota_entity, NULL, NULL, NULL, NULL, NULL);

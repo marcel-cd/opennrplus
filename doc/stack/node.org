@@ -82,9 +82,13 @@ A member's CVG flow runs end to end, to the sink; a new parent is not a new
 CVG entity there. So the member keeps its flow — its sequence numbers and
 the SDUs it holds for a parent (4.5c-2) — across every change of parent.
 The sink starts a child's flow anew when that child associates with it
-directly (-5 6.1); its first SDU is then taken whatever its number. A
-start draws a new random first sequence number, so a member that
-restarted does not look like a duplicate to a sink that kept its flow.
+directly (-5 6.1); its first SDU is then taken whatever its number. The
+node draws a random first sequence number as soon as its MAC instance is
+there, before its start, so a member that restarted does not look like a
+duplicate to a sink that kept its flow — the sink keeps those of a node
+behind a router. Drawn only at the start, a message queued before it (the
+node's info at boot) began at 0 after every restart, and the sink
+confirmed it and dropped it as a repeat.
 
 Before the node, the node app reset its flow at each association, which
 dropped what waited for the parent; a reset at a router would have

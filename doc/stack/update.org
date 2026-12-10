@@ -93,7 +93,10 @@ one's.
   now (its =room=, a node's write buffer); a block it cannot take is not
   received and asked again. A block is written where it is new, each octet
   once after the erase; one run beyond the received start is kept, others
-  asked again.
+  asked again. A block that reaches that run, up to its first octet, joins
+  it: the received start moves to its end (a lost block, the next ones
+  there first — the usual case, as every block is as long).
+  Of a block the store takes only up to the run, the rest is asked again.
 - The headers of the first block (OTA file header, the header in clear):
   a node that does not route and finds another vendor or model — or a
   vendor EndPoint in the control element other than its own — sends general
