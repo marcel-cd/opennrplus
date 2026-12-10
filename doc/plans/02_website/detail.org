@@ -85,6 +85,12 @@ folder has =make help=; commands run without questions and print little.
 - Done when :: an agent in a fresh fork, asked for a small app, builds it in
   =apps/<name>/=, touches nothing else and does not use the project's
   copyright line.
+- Result :: 2026-12-10: =AGENTS.md= in the root, =firmware/node=,
+  =firmware/gateway=, =cloud= and every app; each =CLAUDE.md= only imports
+  it. The root's rules in two parts: for every change (commits, flashing,
+  the modem firmware) and for OpenNR+ itself; an app's =AGENTS.md= has its
+  owner's copyright line and keeps the agent in the app's folder.
+- Open :: the test with an agent in a fresh fork.
 
 *** 1.4 A developer's app in =apps/<name>/=
 =make new-app NAME=<name>= copies the demo app into =apps/<name>/=: source,
@@ -95,8 +101,28 @@ product, a private repository of one's own with this one as =upstream=.
 
 - Done when :: an app made this way builds, flashes and runs, and a later
   =git pull upstream main= merges without a conflict.
-- Open :: the demo node app moves from =firmware/node/= into =apps/= as the
-  template, or stays there and is copied.
+- Decided :: 2026-12-10
+  - =firmware/node/= stays: the project's node, the demo sensor app with
+    the bench tools (ping-pong, the MAC and key shells, measurement
+    builds), about 80 files. Copied as a template it would hand a
+    developer the stack's bench mechanics. It is built with the shared
+    rules like any app.
+  - The template is a small example, =apps/sensor/= (one =main.c=): it
+    joins by itself, sends a reading every minute, shows its link on the
+    LED, only through =<onrp/node.h>=.
+  - What every node app needs is shared in =apps/=: the make rules
+    (=app.mk=), the CMake part (=app.cmake=: the stack's modules, the
+    settings file, the board's files), =node.conf= (modem, TF-M, stack,
+    joining, the update, what the node keeps in flash), =Kconfig.node=
+    (the hardware model, the network's app settings), =boards/=.
+- Result :: 2026-12-10
+  - =firmware/node/= built with the shared rules: for the DK, the Thingy
+    and the DK's floor measurement the same Kconfig, MCUboot and
+    devicetree as before, code size equal.
+  - =apps/sensor/= builds for both boards (DK: 303 KB, 71 % of its slot);
+    =make new-app NAME=demo= gives an app with the owner's copyright line
+    and licence and its own product ID, and it builds.
+- Open :: flashing and running it on the bench (with the gateway).
 
 *** 1.5 A developer's app in the simulator
 The simulator runs the developer's own app code, not only its built-in apps:
@@ -127,6 +153,18 @@ there.
   =make setup=.
 - Open :: how the app finds stack, tybus and join there (today the node app
   names them by a path relative to =firmware/node/app=).
+
+*** 1.8 An app's own messages reach its backend
+The gateway host passes on only the project's own messages (the mesh
+Envelope, =proto/mesh-messages_001.proto=); an app's own format on its
+endpoint is dropped there ("no cloud topic for raw bytes"). An app's
+messages, in its own format, through the gateway and the cloud to the
+app's backend, and back.
+
+- Done when :: the example's reading arrives at a backend the developer
+  runs, and a message from there at the node.
+- Open :: how the backend gets them (MQTT, the cloud's API, a webhook);
+  what the cloud keeps of them.
 
 ** 2 Content: the developer pages
 Pages in =doc/developer/=, written for someone who does not know the project:
@@ -160,10 +198,13 @@ cloud.
 *** 2.4 The first app
 =make new-app=, the sensor in 30 lines (=node.org=), in the simulator first,
 then on a node; its messages at the backend. The out-of-tree way (1.7) at
-the end.
+the end. Written for agents too: an app's =AGENTS.md= points here for how
+to add files, a sensor (the app's =boards/=), its own settings, and when
+the work is done (both boards build).
 
 - Done when :: a new app, started from this page, runs on a node and its
-  messages arrive at the backend.
+  messages arrive at the backend; an agent, given only the app's folder
+  and this page, builds one (the agent test of 1.3).
 
 *** 2.5 Without hardware: the simulator
 The simulator from the command line: run a scenario, describe one's own

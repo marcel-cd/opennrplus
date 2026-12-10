@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+# SPDX-License-Identifier: Apache-2.0
+
+cmake_minimum_required(VERSION 3.20.0)
+
+# Built as every node app is (../app.cmake): the stack's modules, the
+# settings file, ../node.conf and the board's part.
+include(${CMAKE_CURRENT_SOURCE_DIR}/../app.cmake)
+
+find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
+
+project(sensor)
+onrp_node_app()
+
+target_sources(app PRIVATE src/main.c)

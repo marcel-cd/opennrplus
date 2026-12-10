@@ -32,7 +32,12 @@ them is one commit.
 - =firmware/conf/= :: The settings files: one per network, every firmware is
   built with it (=CONF=<name>=; =doc/stack/settings.org=)
 
-- =firmware/node/= :: Node firmware (Zephyr, nRF9151)
+- =apps/= :: Node apps, one folder each: the example (=sensor/=), the
+  rules every node app is built with; =make new-app NAME=<name>= makes
+  yours
+
+- =firmware/node/= :: The project's node firmware (Zephyr, nRF9151): the
+  demo sensor app and the bench tools
 
 - =firmware/gateway/= :: Gateway firmware: =host/= (ESP-IDF, ESP32) + =radio/=
   (Zephyr, nRF9151 DK: PHY + host link; MAC / mesh root to come)
@@ -59,7 +64,7 @@ them is one commit.
 - Path :: What
 
 No submodules. Each part builds from its own directory with =make …= (the
-cloud's Makefile runs pnpm); its README / CLAUDE.md has the details.
+cloud's Makefile runs pnpm); its README / AGENTS.md has the details.
 
 ** Hardware
 - nRF9151 DK and Thingy:91 X (both nRF9151). The original Thingy:91 (nRF9160)

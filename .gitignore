@@ -64,3 +64,5 @@ __pycache__/
 
 # Image signing keys (firmware/node/Makefile SIGN_KEY) — never commit them
 firmware/keys/
+# ... and an app's (apps/app.mk: SIGN_KEY, OTA_KEY)
+apps/*/keys/

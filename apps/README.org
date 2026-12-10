@@ -1,0 +1,17 @@
+#+OPTIONS: ^:{}
+* apps
+Node apps: one folder each, built with the rules every node app shares.
+
+- =sensor/= :: The example: joins by itself, sends a reading every minute,
+  shows its link on the LED. =make new-app NAME=<name>= at the repository's
+  root copies it into =<name>/= for an app of your own.
+- =app.mk=, =app.cmake= :: The make rules and the CMake part of every node
+  app (=firmware/node= too).
+- =node.conf=, =Kconfig.node= :: What every node is built with: the modem,
+  TF-M, the stack, joining, the update, what it keeps in flash; the
+  hardware model and the network's app settings.
+- =boards/= :: Each board's part: its hardware model, the update's store.
+- =new-app.sh= :: =make new-app=.
+
+An app changes only its own folder; how to build on the stack:
+=doc/developer/node.org=.

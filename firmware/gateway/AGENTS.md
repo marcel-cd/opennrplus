@@ -1,0 +1,163 @@
+# AGENTS.md — OpenNR+ gateway
+
+Gateway firmware: `host/` (ESP-IDF 6.0, classic ESP32) bridges the
+mesh to the cloud's MQTT broker; `radio/` (Zephyr / NCS 3.3.0, nRF9151
+DK) runs the stack's node as the mesh's sink (`<onrp/node.h>`: radio,
+FT, data service) and the link to the host.
+The link between them: `doc/gateway/host-link.org` — change code and
+spec together. The monorepo rules in `../../AGENTS.md` apply.
+
+**Trust the code over any doc** — `host/main/app/app.c` is the
+authoritative wiring of what's compiled in.
+
+## Build
+
+```bash
+cd firmware/gateway
+make setup                  # the tools, once (setup folder, ~/.opennrplus)
+make host-build  CONF=dev   # first run configures (target esp32)
+make radio-build CONF=dev   # first run configures (nrf9151dk/nrf9151/ns)
+make help
+```
+
+`CONF` names the settings file, `firmware/conf/<name>.conf` (plan 4.10,
+doc/stack/settings.org; or `CONF := dev` in `.makelocal`): no build
+without one. The host takes a changed file only with `make host-config`
+(ESP-IDF keeps its sdkconfig; the build says so).
+
+The DK's J-Link serial goes into `.makelocal` (`RADIO_JLINK_SERIAL`,
+gitignored). The radio's shell is on VCOM0 (`make radio-monitor`):
+`update` (the node update it gives: control element and CDD number, the
+child served with its offset and rate, the ones waiting their turn, the
+transfer slot's TBs, the host link's reads; `gw_update_shell.c`),
+`link stats | cfg | fleet | test`, `mac status | children | release |
+move | send | send-q1 | cfg | set` (`mac status` ends with the data
+service's send buffers in use: for whom, how far, how long they wait;
+`mac children` shows under each child its DL TB, what is queued, how it
+listens and its transfer slot;
+`mac move [channel]`: the cell changes
+its channel without a break, plan 4.5e; `mac send-q1`: with QoS 1, plan
+4.5f) (the FT, started once the host gave both a usable `!F` — keys from
+it — and the whole MAC configuration, `!C`; `mac status` and `link cfg` say
+which one is missing;
+`mac send <long_id|eui64> <text>` / `send-len` send data to a child
+through DLC + CVG; data from children goes to the host as `M` frames,
+`D` frames from the host go down — layouts in doc/stack/dlc.org and
+doc/gateway/host-link.org, link version 2: flash radio and host
+together; a pledge — a child without MAC security, "Join path" in
+doc/stack/mac.org — gets `P` frames and the CoJP endpoint only, and
+`mac send` to it uses that). The host's dev shell has
+`radio-link`, `radio-net`, `radio-supervise`, `radio-reset`, and
+`join` (open / close / nodes / remove / log): the join server on the
+host (`modules/join_server`, plan 2.5, doc/gateway/join-server.org) —
+pledges' CoJP messages go to it, not to the cloud. Its window (`join
+open` or the Olimex button BUT1) reaches the radio as `!J` (plan 4.9,
+link version 3; version 4 adds `!K`, the MAC key pairs by Key Index of
+a rekey, plan 5.5; version 5 `!A`, the airtime profiles, plan 4.7;
+version 6 `?D` / `!D`, the diagnostics, plan 6.2; version 7 `!S`, what
+the radio was built with, plan 4.10b; version 8 `!C` / `!S` as numbered
+protobuf settings, `onrp.cfg.MacConfig`, and `!A` with each profile's id,
+plan 4.5d-3a; version 9 QoS 1: `M` / `D` on the endpoint 0x1C72, plan
+4.5f; version 10 frames of up to 1536 octets — a message of 1500, plan
+4.8; version 11 `!C` as the whole MAC configuration, the radio has none of
+its own, plan 2.8; version 12 `U`, the node update's file and control, plan
+7.1c: the host keeps the files in its `update` partition, `modules/update`,
+the radio is the first parent, `modules/mac/gw_update.c`): only then do the beacons announce joining and the FT
+take pledges (`mac status`: `joining open, … s left`). The operator
+opens joining from the UI too (Remote, plan 3.4d2: `tb/<gw>/join/cmd`,
+an unknown node waits as pending until approved); `join close` closes
+both. The
+radio's network (`!F`) comes from the cloud's retained `NetworkConfig`
+(`modules/net_config`, doc/cloud/network-config.org); `radio-net set` is
+for a bench without cloud and is replaced by the next `NetworkConfig`.
+
+The host is the master of the MAC configuration (rule C2): it holds the
+starting values (the settings file's `CONFIG_ONRP_CFG_*`, which the
+radio's build does not take), puts the cloud's changes on top in one
+place (`modules/net_config/net_config_cfg.c`; the join server takes it
+from there) and sends the radio every field as `!C` — always, also
+without a cloud. The radio has no values of its own and keeps its MAC
+down without it. The link's heartbeat period and frame size are no
+settings: constants next to the link version (the radio's `link.h`, the
+host's `slip_bridge.h`). `make host-test` checks that path too (`t_cfg`,
+`t_initial`: they need the host built).
+
+## Cloud
+
+A gateway without a certificate says hello to a cloud until an operator
+adds it there (G1, plan 2.7, `doc/cloud/gateways.org`; `host/main/cloud/`:
+`hello*.c`, `discover.c`): the address from a pairing code first, then
+`CONFIG_ONRP_CLOUD_URL` (a maker's), then the cloud that announces
+`_opennrplus._tcp` in the LAN. The answer brings its certificate and its
+code (`identity_get_code()`: the root of its topics; never built in).
+Shell: `cloud` (state, fingerprint, code, its cloud), `cloud check`,
+`cloud forget`, `cloud pair <address> <code>`. BUT1 held for 3 s opens
+the setup page (`modules/setup_page`, `http://onrp-gw-xxxxxx.local/`) for
+ten minutes; a short press opens joining as before. Never log a pairing
+code.
+
+Once added, the gateway asks its cloud where it stands (`hello_check()`,
+`cloud/standing.c`: three failed broker connections, a minute after
+start, daily; plan 3.5): not listed there any more, it forgets and says
+hello again. It keeps the CA of the cloud that added it and takes
+certificates from that one only (`enrol_pin.c`) until a person lets it go
+(Disconnect, `cloud forget`, a pairing code). Every forget publishes
+`CLOUD_EVENT_FORGOTTEN`: a module that holds anything of the cloud's
+network clears it there (net_config, device_roster, join_server, mqtt).
+Native tests of that logic: `make host-test`.
+
+The join servers of a network share each member's join record through the
+cloud (plan 2.9, doc/gateway/join-server.org): the join server sends a
+member changes and new keys over the OSCORE context of its join, so every
+node report carries that record (`join_report.c`), and a gateway that hears
+a member it has no record of asks the cloud for it (`JoinNode` NEED →
+`JoinCommand.record`; `join_need.c`, `join_import.c`). Each gateway numbers
+its updates `(counter << 8) | block` (`join_ssn.c`); a gateway of a cloud
+sends none without a broker session; a node that answers none waits until
+it is heard again (`join_ask.c`). Never log a join record. Native tests:
+`make host-test` (`t_ssn`, `t_ask`; `t_osc` needs the host built).
+
+## Hardware
+
+| Board | Notes |
+|---|---|
+| Olimex ESP32-POE2, WROVER-E | 4 MB flash, 8 MB PSRAM (on). Ethernet: internal EMAC + LAN8710A, clock out of GPIO0. Radio UART + nRF reset on UEXT; CTS on GPIO33 (GPIO16/17 are the PSRAM's). |
+| nRF9151 DK | Radio. uart1 on Arduino D2/D3/D6/D7, VDD_GPIO 3.3 V. |
+
+Wiring and power: `hardware/gateway/README.org`. Pins in code:
+`host/main/radio_pins.h` (Kconfig defaults) and the Ethernet menu in
+`host/main/Kconfig.projbuild`.
+
+## Rules
+
+- **Never commit, never flash** without an explicit per-action
+  instruction in the immediately preceding user message
+  (`make host-flash`, radio flashing). The user flashes.
+- **Never `make MODE=release host-flash` on a dev board** — the first
+  flash burns eFuses (flash encryption, secure boot), one way.
+- **Switching MODE needs a fresh sdkconfig**: `make host-distclean`
+  first (idf.py fullclean keeps `host/sdkconfig`).
+- **Dev shell: `make host-shell` (picocom), not `host-monitor`** —
+  idf.py monitor mangles linenoise. Exit picocom with Ctrl-A Ctrl-X.
+- **Cloud wire is the `_001` generation**: MQTT topic root `tb/`, the
+  `proto/*_001` envelopes (protobuf `onrp.*`, append-only). The radio
+  link is SLIP framing as specified in `doc/gateway/host-link.org`
+  (CRC, versions, heartbeat, `!F`, Long RD IDs); both sides follow
+  that spec.
+- **Supervision resets the radio** after 3 missed heartbeats. While
+  debugging the radio (halted in a debugger), run `radio-supervise off`
+  in the host shell first.
+- **The modem firmware (`mfw-nr+*`) never goes into the tree**;
+  `make radio-modem-flash` takes it from the repo root or ~/Downloads.
+- **RAM**: the PSRAM is part of the heap (blocks under 4 KiB stay
+  internal); internal RAM is still the scarce one: no new large static
+  buffers without checking `make host-size`. A node's
+  message (up to 1500 octets) is a callback field in the cloud envelopes:
+  encode it from, decode it into the link frame (`mesh_relay.c`,
+  `mesh_down.c`) — never a static field of that size.
+- Licence header on every source file: `SPDX-License-Identifier:
+  Apache-2.0` plus the copyright line `SPDX-FileCopyrightText:
+  Copyright 2026 Marcel Graber <marcel@clever.design>`. Docs only in
+  `doc/`.
+- tybus pattern as in the node: `static const` tables, cross-module
+  events in `host/main/bus/events.h`.

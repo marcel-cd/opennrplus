@@ -1,0 +1,37 @@
+# AGENTS.md — sensor
+
+A node app on OpenNR+, the DECT NR+ mesh: it joins the network by itself,
+sends a reading to the backend every minute and shows its link on the
+LED. It runs on the nRF9151 (nRF9151 DK, Thingy:91 X) and uses the network
+through the node, `<onrp/node.h>`. The headers are the reference
+(`node.h`, `node_join.h`, `node_zephyr.h` in
+`firmware/stack/include/onrp/`); `doc/developer/node.org` explains them.
+
+## Build
+
+```bash
+make setup                        # the tools, once (~/.opennrplus)
+make build BOARD=dk CONF=dev      # BOARD=thingy for the Thingy:91 X
+make help                         # flash, update file, monitor, ...
+```
+
+`CONF` names the network's settings file, `firmware/conf/<name>.conf`
+(or `CONF := dev` in `.makelocal`). The board's J-Link serial goes into
+`.makelocal` (`JLINK_SERIAL_dk := ...`; `make probes` lists them).
+
+## Rules
+
+- Everything of this app is in this folder. Nothing outside it changes:
+  not the stack, not the shared build in `apps/` (`app.mk`, `app.cmake`,
+  `node.conf`, `boards/`), not other apps. When the stack lacks
+  something, say so instead of changing it.
+- The stack only through its public headers, `firmware/stack/include/onrp/`.
+- Every source file begins with
+  `SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>`
+  and `SPDX-License-Identifier: Apache-2.0`.
+- Small files: one responsibility per file, about 300 lines at most.
+- Never flash a board, never commit, unless asked to.
+- The Nordic modem firmware (`mfw-nr+*`) never goes into git; nor do the
+  keys in `keys/` (MCUboot's signing key, the update key).
+- The app's version is `VERSION`; its product ID for updates is
+  `CONFIG_ONRP_NODE_UPDATE_VENDOR` in `prj.conf`.

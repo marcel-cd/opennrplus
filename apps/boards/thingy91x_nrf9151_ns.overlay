@@ -1,0 +1,13 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The update's store (doc/node/update.org, "On the node"): the external
+ * flash, which also holds MCUboot's second slot and the settings; the
+ * store's range is CONFIG_ONRP_NODE_UPDATE_STORE_OFFSET in
+ * thingy91x_nrf9151_ns.conf.
+ */
+/ {
+	aliases {
+		onrp-update-flash = &flash_ext;
+	};
+};

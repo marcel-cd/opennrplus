@@ -90,9 +90,9 @@ its second slot; a wrong tag erases the slot again.
 ** On the node
 Every member takes the update into use by itself: the stack does it
 (=CONFIG_ONRP_NODE_UPDATE=, =doc/stack/update.org=, “On a Zephyr node (as
-built)”); the node app enables it in =app/prj.conf= and gives the board's
-facts in =app/boards/=: the alias =onrp-update-flash= and where the file's
-store lies in that flash.
+built)”); every node app has it (=apps/node.conf=), and the board's facts
+come from =apps/boards/=: the alias =onrp-update-flash= and where the
+file's store lies in that flash.
 
 - nRF9151 DK :: the external GD25WB256 (otherwise unused), 1 MB from 0.
   Its driver keeps it in deep power-down between accesses; the measurement
@@ -163,7 +163,7 @@ no update signed with another; a new key means a cable flash.
 - Hardware model :: =CONFIG_ONRP_NODE_HW_MODEL= (Thingy:91 X 64, nRF9151 DK
   65; =cloud/packages/shared/src/entities/hw-models.ts=), in the Join
   Request and in the image: MCUboot's TLV =0xa0=, one octet, in the signed
-  part. =CONFIG_MCUBOOT_EXTRA_IMGTOOL_ARGS= in =app/boards/<board>.conf=
+  part. =CONFIG_MCUBOOT_EXTRA_IMGTOOL_ARGS= in =apps/boards/<board>.conf=
   sets it; the build stops when it differs from the Kconfig value.
 - Build :: =git describe= of the source (=-dirty= with local changes), in
   the node's info and its diagnostics; not in the image header.
@@ -171,8 +171,8 @@ no update signed with another; a new key means a cable flash.
 =imgtool.py dumpinfo build-dk/app/zephyr/zephyr.signed.bin= shows the
 version and the TLVs.
 
-A new board: a number in =hw-models.ts= (64 to 255), its default in the
-app's =Kconfig= and the TLV in its =app/boards/<board>.conf=.
+A new board: a number in =hw-models.ts= (64 to 255), its default in
+=apps/Kconfig.node= and the TLV in its =apps/boards/<board>.conf=.
 
 ** What the node reports
 After each start and each join a member sends an =OnrpNodeInfo=

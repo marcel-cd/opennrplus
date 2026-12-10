@@ -13,7 +13,7 @@
  * from the devicetree; without the node this does nothing.
  *
  * A build that runs the flash's driver (the update's store, CONFIG_SPI_NOR
- * with the node enabled in boards/nrf9151dk_nrf9151_ns.overlay) leaves it
+ * with the node enabled in apps/boards/nrf9151dk_nrf9151_ns.overlay) leaves it
  * to the driver: device runtime PM keeps it in deep power-down between
  * accesses, and these pins are the SPI driver's.
  */

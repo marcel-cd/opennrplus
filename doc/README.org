@@ -2,7 +2,8 @@
 * OpenNR+ documentation
 All documentation of the monorepo lives in this folder. Component READMEs
 (=firmware/*/=, =proto/=, =hardware/*/=) only say what their folder contains;
-the CLAUDE.md files hold the working rules.
+the AGENTS.md files hold the working rules (the CLAUDE.md files point
+to them).
 
 #+begin_example
 doc/
