@@ -35,6 +35,15 @@ fi
 [ -f "$d/host/flash_args" ] && [ -f "$d/radio/merged.hex" ] || die "no gateway images in $d"
 head -2 "$d/README.txt"
 
+host() { "$ESPTOOL" --chip esp32 -p "$port" -b 460800 --before default-reset "$@"; }
+
+# The host waits in its bootloader while the radio is flashed: running, it
+# resets a radio it has not heard for 6 s (slip_supervise.c), also one half
+# erased, and that one comes up locked. Radio refused: the host runs again.
+echo "Host: $port, held while the radio is flashed"
+host --after no-reset flash-id >/dev/null || die "the host does not answer on $port"
+trap 'host --after hard-reset flash-id >/dev/null 2>&1 || true' EXIT
+
 # As `west flash` does it: only what the image covers, read back, reset.
 echo "Radio: J-Link $probe"
 nrfutil device program --firmware "$d/radio/merged.hex" --serial-number "$probe" \
@@ -44,6 +53,6 @@ nrfutil device program --firmware "$d/radio/merged.hex" --serial-number "$probe"
 # As `idf.py flash` does it: the files and places of flash_args.
 echo "Host: $port"
 cd "$d/host"
-"$ESPTOOL" --chip esp32 -p "$port" -b 460800 --before default-reset --after hard-reset \
-	write-flash "@flash_args"
+host --after hard-reset write-flash "@flash_args"
+trap - EXIT
 echo "Both flashed. The gateway looks for its cloud: doc/developer/first-network.org"
