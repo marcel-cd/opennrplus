@@ -4,21 +4,24 @@
 /* The look of the developer UI (plan 6.3a): light only, one accent. */
 :root {
   color-scheme: light;
-  --bg: #f7f7f8;
+  --bg: #f5f8fb;
   --surface: #ffffff;
-  --surface-2: #fafafb;
-  --muted-bg: #f4f4f5;
-  --border: #e4e4e7;
-  --border-strong: #d4d4d8;
-  --row: #f0f0f2;
-  --text: #18181b;
-  --text-2: #3f3f46;
-  --hint: #63636b;
-  --accent: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-bg: #eef3ff;
-  --accent-border: #c7d7fe;
-  --accent-ink: #1e3a8a;
+  --surface-2: #fafcfd;
+  --muted-bg: #f0f4f8;
+  --border: #e1e7ef;
+  --border-strong: #cdd6e2;
+  --row: #edf1f6;
+  --text: #11182b;
+  --text-2: #364158;
+  --hint: #5b667c;
+  --accent: #2141ae;
+  --accent-hover: #1a348c;
+  --accent-bg: #edf2fd;
+  --accent-border: #c3d0f5;
+  --accent-ink: #1a3186;
+  /* The logo's teal and cyan: for the wordmark's plus, not for text. */
+  --brand-teal: #0bb2d2;
+  --brand-cyan: #24cee8;
   --ok: #15803d;
   --ok-dot: #16a34a;
   --ok-bg: #ecfdf3;

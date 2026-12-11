@@ -19,6 +19,7 @@ import {
   IconProblem,
   IconUpdate,
 } from '../ui/Icons.js';
+import { Brand } from './Brand.js';
 
 // The repository's doc/ folder, if the build names it (plan 6.3a).
 const DOCS_URL: string | undefined = import.meta.env.VITE_DOCS_URL;
@@ -57,10 +58,7 @@ export function Sidebar() {
   const conf = useNetworkSettings().data?.gateways[0]?.confName;
   return (
     <nav className="side" aria-label="Main">
-      <div className="brand">
-        <b>OpenNR+</b>
-        <span>Cloud</span>
-      </div>
+      <Brand />
       <Item to="/" exact icon={<IconHome />} label="Home" />
       <Item to="/nodes" icon={<IconNode />} label="Nodes" />
       <Item to="/gateways" icon={<IconGateway />} label="Gateways" />

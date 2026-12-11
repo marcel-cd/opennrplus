@@ -3,6 +3,7 @@
 
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
+import { Brand } from '../components/shell/Brand.js';
 import { signIn } from '../lib/auth.js';
 
 export const Route = createFileRoute('/_auth/login')({
@@ -37,10 +38,7 @@ function LoginPage() {
 
   return (
     <form className="auth-card" onSubmit={submit}>
-      <div className="brand">
-        <b>OpenNR+</b>
-        <span>Cloud</span>
-      </div>
+      <Brand />
       <h1 style={{ fontSize: 20 }}>Sign in</h1>
       <span className="hint">The operator account of this cloud (OPERATOR_EMAIL in its .env).</span>
       <label className="lbl">

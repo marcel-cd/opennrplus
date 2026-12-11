@@ -179,8 +179,9 @@ The modem firmware is not in them (Nordic's licence).
   for 6 s) and the DK locked itself; =make flash= now holds the host in its
   bootloader meanwhile. The host reported a fixed text as its version; now
   the one it was built as.
-- Open :: the first release on GitHub, and =make flash= taking it from
-  there.
+- Result :: 2026-12-11: release =gateway/0.1.0= on GitHub; its download is
+  the archive built here (same checksum).
+- Open :: =make flash= run once with the download.
 
 *** 1.7 An app out of tree
 An app in a repository of its own: it takes OpenNR+ at a version, and with
@@ -413,7 +414,18 @@ GitHub.
 
 - Done when :: =npm run build= gives the site and the landing page reads
   well on a phone and a desktop.
-- Open :: the look: its own, or that of the simulator's web app (01, 9.3).
+- Decided :: 2026-12-11: one light theme, no dark one. The logo (the layers
+  of a stack, a plus, the radio above), its colours (navy =#11182b=, blue
+  =#2141ae=, teal =#0bb2d2=, cyan =#24cee8=) and Inter, served by the site
+  itself; the cloud's UI has the same. Pictures carry the landing page:
+  the cloud's pages as screenshots of a running network, the boards. What
+  works today and what OpenNR+ is built on are the README's lists, taken at
+  build time: the landing page has no facts of its own.
+- Result :: 2026-12-11: Astro 7; the landing page (what it is, the way from
+  the app to the backend, the cloud in pictures, the boards, three ways in,
+  the status), looked at on a phone and a desktop. Not in git yet.
+- Open :: a picture of the Thingy:91 X; the logo as its maker's vector file
+  (the one in use is redrawn from the sheet).
 
 *** 3.2 The developer pages at build time
 The build takes =doc/developer/*.org= from =main= (a clone from GitHub; a
@@ -426,6 +438,10 @@ to source files go to GitHub; images are copied.
   link check finds no broken link.
 - Decided :: pandoc, not an Org parser in JavaScript: the pages are already
   checked with pandoc (=make -C doc html=).
+- Result :: 2026-12-11: =scripts/docs.mjs= (=ONRP_ROOT=<folder>= for a local
+  checkout); the nine pages with the list of pages, each page's headings,
+  the page before and after; the build ends with the link check (361 links,
+  none broken), from a local checkout and from GitHub's =main=.
 
 *** 3.3 Search, links, nothing from other hosts
 A search over the site's pages without a service (Pagefind, built with the
@@ -434,6 +450,11 @@ no trackers, no fonts or scripts from other hosts.
 
 - Done when :: a word from any page finds that page, and no page loads
   anything from another host.
+- Result :: 2026-12-11: Pagefind on a page of its own (the header's box
+  leads there), every developer page links its Org file, the build's check
+  refuses a page that loads from another host; no inline script or style.
+  The search's WebAssembly needs ='wasm-unsafe-eval'= in the server's CSP
+  (4.1).
 
 *** 3.4 The simulator in the browser
 The simulator's web app (01, 9.3) as a page of the site, with a few

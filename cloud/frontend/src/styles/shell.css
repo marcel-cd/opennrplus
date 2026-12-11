@@ -19,17 +19,6 @@
 }
 .side .brand {
   padding: 4px 12px 20px;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.side .brand b {
-  font-size: 18px;
-  letter-spacing: -0.01em;
-}
-.side .brand span {
-  font-size: 13px;
-  color: var(--hint);
 }
 .nav {
   display: flex;

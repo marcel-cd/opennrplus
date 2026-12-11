@@ -27,9 +27,9 @@ what is open: [[file:detail.org][detail.org]].
 - [X] 2.9 Contributing to the stack
 
 ** 3 Site: =../opennrplus-web=
-- [ ] 3.1 Astro project and the landing page
-- [ ] 3.2 The developer pages from =main= at build time
-- [ ] 3.3 Search, links to GitHub, nothing from other hosts
+- [X] 3.1 Astro project and the landing page
+- [X] 3.2 The developer pages from =main= at build time
+- [X] 3.3 Search, links to GitHub, nothing from other hosts
 - [ ] 3.4 The simulator in the browser
 
 ** 4 Online: opennr.plus

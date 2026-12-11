@@ -229,3 +229,29 @@
   color: var(--hint);
   background: var(--muted-bg);
 }
+
+/* The logo and the name: "Open" light, "NR" bold, the plus in the logo's teal. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand .wordmark {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.brand .wordmark b {
+  font-weight: 700;
+}
+.brand .wordmark i {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--brand-teal);
+}
+.brand .brand-part {
+  font-size: 13px;
+  color: var(--hint);
+  align-self: flex-end;
+  padding-bottom: 2px;
+}

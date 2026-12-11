@@ -19,15 +19,3 @@
   flex-direction: column;
   gap: 16px;
 }
-.auth-card .brand {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.auth-card .brand b {
-  font-size: 18px;
-}
-.auth-card .brand span {
-  color: var(--hint);
-  font-size: 13px;
-}
