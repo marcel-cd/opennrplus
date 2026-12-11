@@ -12,6 +12,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "esp_app_desc.h"
 #include "esp_log.h"
 #include "esp_system.h"
 #include "esp_timer.h"
@@ -101,7 +102,7 @@ static void host_of(onrp_diag_HostDiag *h)
 	slip_bridge_link_info(&li);
 	join_server_status(&js);
 	h->uptime_s = (uint32_t)(esp_timer_get_time() / 1000000);
-	strncpy(h->firmware, CONFIG_ONRP_GW_FIRMWARE_VERSION, sizeof(h->firmware) - 1);
+	strncpy(h->firmware, esp_app_get_description()->version, sizeof(h->firmware) - 1);
 	h->reset_reason = (uint32_t)esp_reset_reason();
 	h->heap_free = esp_get_free_heap_size();
 	h->heap_min = esp_get_minimum_free_heap_size();

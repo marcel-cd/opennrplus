@@ -15,6 +15,7 @@
 
 #include "cloud_url.h"
 #include "enrol.h"
+#include "esp_app_desc.h"
 #include "esp_log.h"
 #include "keystore/keystore.h"
 #include "pb_decode.h"
@@ -73,7 +74,7 @@ static bool make_request(hello_ask_t *a)
 	}
 	a->req.csr_der.size = (pb_size_t)n;
 	a->req.hw_model = CONFIG_ONRP_GW_HW_MODEL;
-	strlcpy(a->req.firmware, CONFIG_ONRP_GW_FIRMWARE_VERSION, sizeof(a->req.firmware));
+	strlcpy(a->req.firmware, esp_app_get_description()->version, sizeof(a->req.firmware));
 	return true;
 }
 

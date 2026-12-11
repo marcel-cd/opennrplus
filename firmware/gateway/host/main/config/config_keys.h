@@ -4,10 +4,9 @@
  * @file   config_keys.h
  * @brief  Enum of every NVS-backed gateway setting.
  *
- * Only NVS-persisted values appear here. Compile-time constants (e.g.
- * the firmware version) are read from CONFIG_ONRP_GW_FIRMWARE_VERSION
- * directly — putting them through the registry would force runtime
- * lookups for values that can't change.
+ * Only NVS-persisted values appear here. What is fixed in the build is
+ * read where it is: CONFIG_ONRP_GW_*, the firmware version from
+ * esp_app_get_description() (git's, host/CMakeLists.txt).
  */
 #ifndef CONFIG_CONFIG_KEYS_H
 #define CONFIG_CONFIG_KEYS_H

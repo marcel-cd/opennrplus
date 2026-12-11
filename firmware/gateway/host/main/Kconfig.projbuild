@@ -142,10 +142,6 @@ menu "OpenNR+ Gateway"
             its hello and in GatewayStatus.hw_model. 1: the Olimex
             ESP32-POE2 with the nRF9151 DK as its radio. 0: not said.
 
-    config ONRP_GW_FIRMWARE_VERSION
-        string "Reported firmware version"
-        default "0.1.0-dev"
-
     config ONRP_GW_REGION
         string "Region label (optional)"
         default "dev"

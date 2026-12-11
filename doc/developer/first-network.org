@@ -129,6 +129,7 @@ That is your network. Next: an app of your own on the same node,
 - The node finds no network :: the gateway's shell says =MAC running=? Press
   BUT1 again: one press lets one node in, for two minutes. The node looks
   again every minute.
-- The flash is refused :: a board from another project or a locked one:
+- The flash is refused :: a board from another project, or one whose flash
+  was interrupted (it locks itself):
   =make radio-recover= (the gateway's radio) or =make recover BOARD=dk= (a
   node), then flash again. The modem firmware stays.

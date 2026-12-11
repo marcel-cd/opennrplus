@@ -40,6 +40,16 @@ execute_process(
 if(NOT _ver_dirty EQUAL 0)
     set(PROJECT_VER "${PROJECT_VER}-dirty")
 endif()
+# The cloud shows it: a new commit configures anew.
+execute_process(
+    COMMAND git rev-parse --path-format=absolute --git-path logs/HEAD
+    WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
+    OUTPUT_VARIABLE _git_head
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET)
+if(EXISTS "${_git_head}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_git_head}")
+endif()
 
 project(onrp_gateway_host)
 

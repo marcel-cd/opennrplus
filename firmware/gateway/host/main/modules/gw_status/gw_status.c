@@ -31,6 +31,7 @@
 #include <stdatomic.h>
 #include <string.h>
 #include <time.h>
+#include "esp_app_desc.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "modules/join_server/join_server.h"
@@ -122,7 +123,7 @@ static size_t build_status_proto(uint8_t *buf, size_t buf_sz, uint32_t *airtime)
 	env.which_payload = onrp_cloud_UplinkEnvelope_gateway_status_tag;
 	onrp_cloud_GatewayStatus *st = &env.payload.gateway_status;
 
-	strncpy(st->firmware, CONFIG_ONRP_GW_FIRMWARE_VERSION,
+	strncpy(st->firmware, esp_app_get_description()->version,
 	        sizeof(st->firmware) - 1);
 	st->uptime_sec = (uint32_t)(esp_timer_get_time() / 1000000);
 	st->node_count = (uint32_t)atomic_load(&s_node_count);

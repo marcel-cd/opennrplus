@@ -28,6 +28,7 @@
 #include "bus/events.h"
 #include "bus/tybus.h"
 #include "cloud/identity.h"
+#include "esp_app_desc.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
@@ -104,7 +105,7 @@ static void publish_boot_event(void)
 	 * verbatim so that decode is a simple UTF-8 → JSON.parse step. */
 	int plen = snprintf((char *)ev->payload.bytes, sizeof(ev->payload.bytes),
 		"{\"firmware\":\"%s\",\"reason\":\"%s\"}",
-		CONFIG_ONRP_GW_FIRMWARE_VERSION, reason);
+		esp_app_get_description()->version, reason);
 	if (plen < 0 || plen >= (int)sizeof(ev->payload.bytes)) {
 		ESP_LOGW(TAG, "boot payload overflow");
 		return;

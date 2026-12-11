@@ -184,9 +184,11 @@ make radio-flash
 make host-flash
 #+end_src
 
-A DK that refuses the flash (a board from another project, a locked one):
-=make radio-recover= erases it, the modem firmware stays; then
-=make radio-flash= again.
+A DK that refuses the flash (a board from another project, or a flash that
+was interrupted: the DK locks itself): =make radio-recover= erases it, the
+modem firmware stays; then flash it again. The host resets a radio it has
+not heard for 6 s, a half-flashed one too: =make flash= holds it meanwhile,
+before =make radio-flash= say =radio-supervise off= in =make host-shell=.
 
 ** Release mode
 The default, =MODE=dev=, is for your bench: a shell on the host's serial

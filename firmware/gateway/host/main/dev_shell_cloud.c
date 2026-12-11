@@ -30,6 +30,7 @@
 #include "cloud/hello.h"
 #include "cloud/identity.h"
 #include "config/config.h"
+#include "esp_app_desc.h"
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -141,7 +142,7 @@ static int cmd_info(int argc, char **argv)
 	printf("  broker         %s:%u\n",
 	       host[0] ? host : "(unset)", port);
 	printf("  commissioned   %s\n", committed ? "yes" : "no");
-	printf("  firmware       %s\n", CONFIG_ONRP_GW_FIRMWARE_VERSION);
+	printf("  firmware       %s\n", esp_app_get_description()->version);
 	return 0;
 }
 
