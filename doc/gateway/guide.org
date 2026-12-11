@@ -22,7 +22,7 @@ network]].
   every node reaches, directly or through routers. It sends the beacons,
   takes the nodes' messages to the host and the host's messages to the
   nodes. It is the stack's node in the sink role
-  ([[file:../node/guide.org][Using the node]], "A gateway's radio").
+  ([[*A radio of your own][A radio of your own]]).
 
 The radio keeps nothing of the network in flash. At every start the host
 gives it the Network ID, its own Long RD ID, the network keys, the channel
@@ -88,13 +88,8 @@ A network with other settings, a gateway you ship: build it yourself, as
 below.
 
 ** The settings file
-Every build needs one: =CONF=dev= means =firmware/conf/dev.conf=. It is one
-file for every firmware of a network — the gateway's host and radio, the
-nodes and their apps — and each build takes its part by the settings'
-names. The host takes the first values of the network's settings (which the
-cloud may change later), its cloud and broker, its Ethernet. The radio takes
-the network's fixed settings (MCS, sizes) and its own (the fleet size).
-Secrets never go into it.
+Every build needs one: =CONF=dev= means =firmware/conf/dev.conf=, one file
+for every firmware of a network. Secrets never go into it.
 
 =dev.conf= is the development network. It finds the cloud in your LAN; the
 cloud's broker address comes from the cloud when it adds the gateway (its

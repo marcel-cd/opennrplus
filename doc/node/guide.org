@@ -1,58 +1,20 @@
 #+OPTIONS: ^:{}
 * Using the node
-
-A few hooks are still to come; this page names them where they are meant to
-go ([[*Coming][Coming]]).
-
 OpenNR+ runs the radio network for you: finding a network, joining it
 securely, keeping the link, routing through other nodes and carrying your
-messages, sent again from hop to hop when one is lost. Your app decides what
-to send, what to do with what arrives, and the things only it can know — for
-example that it runs on a battery.
+messages. Your app decides what to send and what to do with what arrives.
 
-This page shows how an app uses the *node*: one object that holds everything
-the network needs on a device. Most apps need nothing else. Every type, hook
-and function, with its parameters and what it returns, is in the
-[[file:api.org][Node API]].
+It does that through the *node*: one object that holds everything the
+network needs on a device. This page shows how an app uses it. Every type,
+hook and function, with its parameters and what it returns, is in the
+[[file:api.org][Node API]]; the words (node, router, sink, backend) are explained in
+[[file:../getting-started/how-it-works.org][How it works]].
 
+Two more words:
 
-** Two levels
-- *The node* (=<onrp/node.h>=) :: - /Use it when/: almost always: a sensor, an
-    actuator, a gateway's radio, a node that may route
-    - /You write/: your endpoints, your hooks, a few lines of setup
-- *The building blocks* (radio, MAC, data service, join library) :: - /Use it
-    when/: you need something the node does not do: a test tool, a
-    measurement, an unusual gateway
-    - /You write/: the wiring the node would have done for you
-
-The node is built from the same building blocks; nothing is hidden from an app
-that needs them.
-
-** Words used here
-- *Node* :: A device that is part of a network: it found it, joined it and
-  keeps a link to a *parent*.
-
-- *Parent* :: The device a node talks to. Either the sink or a router.
-
-- *Router* :: A node that also serves nodes of its own. It becomes one
-  only when its parent asks it to.
-
-- *Sink* :: The root of a network: the device with the connection to the
-  backend (for example a gateway's radio). It has no parent.
-
-- *Backend* :: Where a node's messages go by default: past the sink (your
-  gateway host, your cloud). Address =ONRP_NODE_BACKEND=.
-
-- *Endpoint* :: A 16-bit number that says which app a message is for (like a
-  port). Your app serves its own; some are reserved (joining).
-
-- *Long RD ID* :: A device's 32-bit address in the network, given when it
-  joins.
-
-- *EUI-64* :: A device's permanent 64-bit identity, made at its first start.
-
-- *Settings* :: The network's parameters (timings, sizes). Your build sets
-  their first values; the network's operator may change them at runtime.
+- Endpoint :: a 16-bit number that says which app a message is for, like a
+  port. Your app's own is =ONRP_CVG_EP_APP=.
+- Long RD ID :: a device's 32-bit address in the network, given when it joins.
 
 ** A sensor in 30 lines
 A node that sends a reading every minute and switches an LED when a message
@@ -120,116 +82,31 @@ On =ONRP_CVG_EP_APP= the message is yours: the gateway and the cloud pass it
 on as it is, to your backend ([[file:../cloud/guide.org][Running the cloud]]). The example app
 =apps/sensor/= is this code, complete.
 
-** A node that may route
-#+begin_src C
-const struct onrp_node_cfg cfg = {
-    .role = ONRP_NODE_ROLE_NODE,
-    .may_route = true,
-    /* ... */
-};
-#+end_src
-
-That is all. The node shares the radio between its two jobs, becomes a router
-only when its parent asks it to, gives the role back when nobody needs it,
-passes on its children's messages and holds them when its own parent is gone for
-a moment. Your app sees the same hooks; =child= tells it about its own children
-while it routes.
-
-A node that says it is power constrained should not route: set =may_route=
-only on devices that can keep their receiver on.
-
-Build it with =CONFIG_ONRP_NODE_ROUTING=y=: the node then holds a second
-instance for its cell (about 38 KB more RAM); without it =onrp_node_init()=
-returns =-ENOTSUP= for =may_route=. The gateway gives a node that may route
-an always-listening link, so its parent can make it a router at once.
-
-On a desk every board hears every other. For a test of hops,
-=onrp_node_ignore_parent(n, long_id)= keeps a node from ever taking that FT as
-its parent (development only; not kept across a restart).
-
 ** Joining a network
-A new device has its identity (an EUI-64 and a key pair) but no network keys
-yet. It joins:
+A new device has its identity (an EUI-64 and a key pair it made itself) but
+no network keys yet. It joins:
 
 #+begin_src C
 onrp_node_join(&node);   /* for example on a button press */
 #+end_src
 
-The node searches the networks that let devices in, joins one securely (EDHOC;
-nothing secret is installed in production), stores what it got (the network
-keys, its Long RD ID) and restarts as a node of that network. The =link=
-hook reports each phase. A device that has joined starts as one at every
-boot; =onrp_node_leave()= forgets the network.
+The node looks for a network that lets devices in, joins it securely, stores
+what it got (the network's keys, its address) and restarts as a node of that
+network. The =joined= hook tells how it ended; the =link= hook reports the
+link. A device that has joined starts as a node of its network at every
+boot. =onrp_node_leave()= forgets the network.
 
 A network lets devices in only while someone has opened joining at the
-gateway: its button, or the cloud's Add nodes page. Whether a device may
-join is decided by the join server on the gateway host, not by the radio.
+gateway: its button, or the cloud's Add nodes page.
 
-** Storage and identity
-The node keeps its identity, the network keys and the membership across
-restarts, in Zephyr's settings (flash):
+The node keeps its identity, the network's keys and what the join gave it
+in flash (=CONFIG_ONRP_NODE_STORE=, on by default). Keys are never logged.
 
-- =CONFIG_ONRP_NODE_STORE=y= (the default) :: the network keys and the node's
-  own cost; with joining (=CONFIG_ONRP_NODE_JOIN=) also its identity (EUI-64,
-  key pair, serial) and the membership — nothing to write yourself
-
-- Without it :: everything in RAM, lost at a reset (measurement builds)
-
-Storage of your own instead (the hooks =load=, =save=, =erase=) is to come.
-
-Keys are never logged; logs and shells show key check values only.
-
-** Settings
-Your build gives every setting its first value (the settings file of your
-network). At runtime, all of them at once (=<onrp/mac/config.h>=):
-
-#+begin_src C
-struct onrp_mac_cfg c;
-const char *why;
-
-onrp_mac_cfg_defaults(&c);                          /* your build's values */
-onrp_mac_cfg_key_set(&c, "keepalive.ul_period_s", 60);
-int err = onrp_node_settings_set(&node, &c, &why);  /* checked as a whole; refused: why says what */
-#+end_src
-
-The node keeps them across a restart. On a gateway they come from your
-backend (the cloud's network settings); a node takes what it needs from its
-parent. Every setting has a safe range; a value outside it is refused.
-=onrp_mac_cfg_key_name(i)= lists the keys by name.
-
-** Hooks: getting into the node
-Hooks are how your app gets into everything the node does: to watch it, to
-add to it, to decide or to say no. All of them are optional; without a hook
-the node does what it does by default.
-
-- *Before-hooks* (=before_…=) run before the node does something. They may
-  change what it is about to do, or refuse it: return =ONRP_NODE_GO= to go
-  on, =ONRP_NODE_REFUSE= to stop it.
-- *After-hooks* report what happened. They return nothing.
-
-What you can get into:
-
-- Start and stop :: =before_start=, =started=, =before_stop=, =stopped= — for
-  example refuse a start while the supply is too low, or switch off sensors
-  after a stop.
-- The link :: =link=, =parent= — its state (off, searching, up,
-  lost) and the parent it took.
-- Routing (a node that may route) :: =before_route=, =role= — decline when
-  its parent asks it to route (for example its supply is weak); learn when
-  it routes or gave the role back.
-- Messages :: =before_send=, =sent=, =data=, =forwarded= — add to or refuse
-  what goes out; learn that it arrived; see what arrives and what passes
-  through.
-- Children (a router) :: =child= — learn who came and went.
-- Joining :: =before_join=, =joined= — refuse a join (not now), learn how it
-  ended.
-- The update and the network's data :: =update=, =take_update=, =config_data= — see
-  [[*The update][The update]].
-- Everything :: =event= — every event of the node's MAC, for your logs or
-  metrics.
-
-Two examples. A message that must arrive: QoS 1, and sent again when the
-gateway has not confirmed it in time, or when the node could not take it:
+** A message that must arrive
+=ONRP_NODE_QOS_0= is best effort: each link on the way repeats the message
+for a while. =ONRP_NODE_QOS_1= is confirmed by the gateway and repeated until
+then. Send again when it was not confirmed in time, or when the node could
+not take it:
 
 #+begin_src c
 static bool pending;        /* an alarm the gateway has not confirmed */
@@ -266,206 +143,102 @@ be lost, see [[file:../cloud/guide.org][Running the cloud]], "What is dropped". 
 be lost there either, your backend answers with a message of its own, and the
 node sends again until that answer came.
 
-A node that routes only while its supply is good:
+** Saving power
+A device that should save power (a battery, say) sets =power_constrained=
+in its configuration, or later with =onrp_node_power_constrained_set()=. Its
+parent then gives it a link that lets it sleep between its turns. How often
+it may send and listen is the network's choice (its airtime profiles), not
+the device's.
 
-#+begin_src c
-static int before_route(void *user)
-{
-	return supply_ok() ? ONRP_NODE_GO : ONRP_NODE_REFUSE;   /* your code */
-}
+** A node that may route
+#+begin_src C
+const struct onrp_node_cfg cfg = {
+    .role = ONRP_NODE_ROLE_NODE,
+    .may_route = true,
+    /* ... */
+};
 #+end_src
 
-Some things a hook cannot do, so that the network keeps working for every
-device in it: a router passes every message on (=forwarded= only shows
-them), and the timing of the radio is never waited for a hook.
+Build it with =CONFIG_ONRP_NODE_ROUTING=y= (about 38 KB more RAM). The node
+then becomes a router when its parent asks it to, gives the role back when
+nobody needs it, and passes on its children's messages. Your app sees the
+same hooks; =child= tells it who came and went. Set =may_route= only on
+devices that can keep their receiver on.
 
-*** Coming
-Hooks meant for the node, not built yet; until then the node does what is
-said here:
+- =before_route= :: decline when the parent asks, for example while the
+  supply is weak
+- =onrp_node_route_cost_set()= :: a higher cost makes other nodes prefer
+  another parent
+- =onrp_node_ignore_parent()= :: on a desk every board hears every other;
+  this makes a test with hops possible
 
-- Radio and power :: =before_radio_on=, =radio_off=, =idle= — an external
-  front end switched with the radio, your peripherals asleep while the node
-  has nothing to do; =uplink_soon= — a sensor read just before the next
-  uplink, so the value is fresh.
-- The parent :: =before_parent= — refuse one (a minimum signal). Today:
-  =onrp_node_ignore_parent()= on a bench, see [[*A node that may route][A node that may route]].
-- Children :: =before_child= (refuse a device) and =airtime= (its link). Today:
-  every device that may join is taken, and its link comes from the network's
-  airtime profiles.
-- Settings and keys :: =before_settings=, =settings=, =keys= — check or refuse
-  new settings, learn that keys changed (never the keys themselves).
-- Storage :: =load=, =save=, =erase= — your own storage instead of Zephyr's
-  settings.
+** Hooks
+Hooks are how the node tells your app what happens and asks it what only
+the app can know. All are optional.
 
-** Threads: where your code runs
-- Your *hooks run in the node's own thread*, never in the radio's. Keep them
-  short; you may call any =onrp_node_*()= function from them, except
+- =before_…= hooks run before the node does something and may refuse it:
+  return =ONRP_NODE_GO= or =ONRP_NODE_REFUSE=.
+- The others report what happened.
+
+The ones most apps use: =link= (the link's state), =data= (a message
+arrived), =sent= (what became of one you sent), =joined= (how a join ended).
+All of them: [[file:api.org][Node API]], =struct onrp_node_hooks=.
+
+** Threads
+- Your hooks run in the node's own thread, never in the radio's. Keep them
+  short. You may call any =onrp_node_…()= function from them, except
   =onrp_node_init()=.
-- Four run in the thread that called the function instead, because they
-  decide about that call: =before_start=, =before_stop=, =before_send=,
-  =before_join=. Don't call the same function again from them.
-- Every =onrp_node_*()= function may be called from any thread.
-- Your own work (a work item, a thread) runs beside the hooks. What both
-  change needs a lock: a =k_mutex=, or hand it to one of the two. An
-  interrupt handler calls no =onrp_node_*()= function: it submits a work
-  item.
-- The radio's timing work runs in the stack's threads; nothing your app does
-  can make it late. The radio never waits for a hook: when your parent asks
-  the node to route, =before_route= runs in the node's thread and the node
-  acts on its answer afterwards.
-- The node's thread takes the hooks' events from a queue
-  (=CONFIG_ONRP_NODE_EVT_QUEUE_LEN=); received messages wait beside it
-  (=CONFIG_ONRP_NODE_MSG_BYTES= octets in all). A hook that takes too long
-  fills them; what does not fit is dropped and counted
-  (=onrp_node_zephyr_drops()=), the =event= hook's first.
-
-** What your app decides
-The stack does not know why a device behaves as it does. These are yours:
-
-- The device should save power (a battery, say) ::
-  =power_constrained = true= (its parent may give it a sparse link)
-
-- It may serve other devices :: =may_route = true=
-
-- How much it costs to route through it :: =onrp_node_route_cost_set()= (a high cost
-  keeps it a leaf)
-
-- When to join :: =onrp_node_join()=
-
-- A parent it must not take (a bench) :: =onrp_node_ignore_parent()=
-
-- Whether to route when its parent asks :: =before_route=
-
-- Which endpoints it serves and what it does with them :: =endpoints=, the
-  =data= hook
-
-- Where it stores its secrets :: =CONFIG_ONRP_NODE_STORE= or the storage hooks
+- =before_start=, =before_stop=, =before_send= and =before_join= run in the
+  thread that called the function. Don't call that function again from them.
+- Every =onrp_node_…()= function may be called from any thread, but not from
+  an interrupt handler: submit a work item there.
+- What your own threads and your hooks both change needs a lock.
+- Nothing your app does can make the radio late: it never waits for a hook.
 
 ** Your firmware: version, model, key
-Your node's application is updated over the mesh as an MCUboot image.
-Three things make it one:
+Your node's application is updated over the mesh as an MCUboot image. Three
+things make it yours:
 
-- Its version :: =VERSION= in your app's folder (Zephyr's version file).
-  Raise it with each release; the node reports it after each start, the
-  cloud shows it.
+- Its version :: =VERSION= in your app's folder. Raise it with each release;
+  the node reports it after each start, and the cloud shows it.
 - Its hardware model :: =CONFIG_ONRP_NODE_HW_MODEL=, the number the cloud
-  knows your board by. The build writes it into the signed image (TLV
-  =0xa0= in =CONFIG_MCUBOOT_EXTRA_IMGTOOL_ARGS=, =apps/boards/<board>.conf=),
-  so an image for another board is refused.
-- Its signing key :: one per product, kept out of git; the boards take
-  only images signed with the key their bootloader was built with.
+  knows your board by. The build writes it into the signed image, so an
+  image for another board is refused.
+- Its signing key :: one per product, kept out of git. A board takes only
+  images signed with the key its bootloader was built with.
 
 ** The update
-The node brings your firmware's update file to every device the way TS 103
-874-4 says: hop by hop, each parent serving its own children, controlled by
-the network's configuration data (CDD, TS 103 636-5 Annex C) — the node does
-all of that.
-
-On Zephyr a node also takes it into use by itself with
-=CONFIG_ONRP_NODE_UPDATE= (it needs joining and MCUboot): it keeps the file
-in your board's external flash, decrypts and unpacks it into the
-bootloader's second slot, restarts, and the new image confirms itself once
-its link is up — else the bootloader goes back to the old one. Your app
+The network brings your firmware's update file to every device, hop by hop.
+With =CONFIG_ONRP_NODE_UPDATE= the node also takes it into use by itself: it
+keeps the file in your board's external flash, unpacks it into the
+bootloader's second slot and restarts. The new image confirms itself once
+its link is up; else the bootloader goes back to the old one. Your app
 gives the board's facts:
 
 - The flash :: the devicetree alias =onrp-update-flash= in your board's
   overlay, and where the file's store lies in it:
-  =CONFIG_ONRP_NODE_UPDATE_STORE_OFFSET= (and =_SIZE=, 1 MB) — a range
+  =CONFIG_ONRP_NODE_UPDATE_STORE_OFFSET= (and =_SIZE=, 1 MB), a range
   nothing else uses.
 - Your product :: =CONFIG_ONRP_NODE_UPDATE_VENDOR=, your product's UUID,
-  the one you pack the file for; =hw_model= in the configuration.
+  the one you pack the file for.
 - The key :: one AES-128 key per product, given to each board once by
-  cable: =update key <32 hex digits>= on the shell, shown back only as its
-  key check value.
+  cable: =update key <32 hex digits>= on the shell.
 
-Your =update= hook still hears the way, and a failure to take it into use
-(no key, another key, a file that does not check); =take_update= is only
-told. =update= on the shell shows where it stands.
+The =update= hook reports the progress: started, every 10 %, complete,
+failed, skipped (a file that is not this device's). =update= on the shell
+shows where it stands. A file travels at about 6 KB per second per hop.
 
-Without it — another platform, a store of your own — your app gives it
-three things and does one:
-
-- Who the device is :: =vendor= in the configuration, your product's UUID
-  (16 octets), and =hw_model=. A file of another vendor or model is never
-  taken into use; a node that may route keeps it anyway, to pass it on.
-- A store :: =struct onrp_ota_store= — =capacity=, =read=, =write=, =erase= —
-  over a place for one file (external flash on a node: about 400 KB for an
-  application image). A =read= may finish later: return =-EINPROGRESS= and
-  call =onrp_node_update_read_done(n, len)= when the octets are there (a
-  gateway's radio fetches them from its host so). =write= and =erase= run in
-  the node's context, a block in every frame: nothing there may wait for the
-  flash — buffer the writes (say how much you take now with =room=; a write
-  you cannot take returns =-EBUSY=, the block comes again) and erase ahead
-  elsewhere. Give it in the configuration (=update_store=) or with
-  =onrp_node_update_store()=.
-- After a restart :: if the store holds a whole file from before, say so with
-  =onrp_node_update_hold(n, length)=: the node checks it and passes it on
-  without fetching it again.
-- Taking it into use :: =take_update= is called once when the network says
-  so and the file is your device's and checked; it hands you the file's
-  length. Decrypt and unpack it into the bootloader's second slot and
-  restart. =update= reports the way there — asked (it waits for its turn),
-  started, every 10 %, complete, failed (why), skipped (not your device's)
-  — for your backend.
-
-While a child fetches the file its parent gives it a slot in every frame:
-about 6 KB per second per hop. A parent serves three children at a time;
-the others are told to come back in a few minutes.
-
-** Build options (Kconfig)
+** Build options
 - =CONFIG_ONRP_NODE= :: the node
+- =CONFIG_ONRP_NODE_JOIN= :: joining and the device's key pair
+- =CONFIG_ONRP_NODE_STORE= :: its storage in flash (on by default)
+- =CONFIG_ONRP_NODE_ROUTING= :: a node that may route
+- =CONFIG_ONRP_NODE_UPDATE= :: taking the update into use by itself (needs
+  joining and MCUboot)
+- =CONFIG_ONRP_NODE_THREAD_STACK_SIZE=, =_PRIORITY= :: the thread your hooks
+  run in (2048 octets, priority 7)
+- =CONFIG_ONRP_NODE_EVT_QUEUE_LEN=, =CONFIG_ONRP_NODE_MSG_BYTES= :: what may
+  wait for that thread: 8 events, 2048 octets of received messages. A hook
+  that takes too long fills them, and what does not fit is dropped.
 
-- =CONFIG_ONRP_NODE_STORE= :: storage in Zephyr's settings (on by default)
-
-- =CONFIG_ONRP_NODE_ROUTING= :: a node that may route: a second MAC instance
-  for its cell (about 38 KB of RAM)
-
-- =CONFIG_ONRP_NODE_THREAD_STACK_SIZE=, =CONFIG_ONRP_NODE_THREAD_PRIORITY= ::
-  the node's thread, where your hooks run (2048 octets, priority 7)
-
-- =CONFIG_ONRP_NODE_EVT_QUEUE_LEN= :: events waiting for that thread (8)
-
-- =CONFIG_ONRP_NODE_JOIN= :: joining and the device's key pair (needs the join
-  library, =CONFIG_ONRP_JOIN=, and =CONFIG_ONRP_NODE_STORE=); its thread's
-  stack =CONFIG_ONRP_NODE_JOIN_STACK_SIZE= (8192)
-
-- =CONFIG_ONRP_NODE_UPDATE= :: a node takes the update into use by itself
-  (needs joining and MCUboot): =_VENDOR= (your product's UUID), =_STORE_OFFSET=
-  and =_STORE_SIZE= (the file's store on the flash of the alias
-  =onrp-update-flash=), =_CONFIRM_S= (a new image not confirmed after this
-  long goes back, 600 s)
-
-- =CONFIG_ONRP_NODE_MSG_BYTES= :: received messages waiting for that thread
-  (2048 octets)
-
-- Coming :: a shell of the node's own (status, settings, keys as check
-  values, join) and the stack's counters for your diagnostics
-
-** When the node is not enough
-Use the building blocks directly — the node is made of them:
-
-- Radio :: - /Header/: =<onrp/phy.h>=
-  - /For/: raw transmissions and receptions (a measurement tool)
-- MAC :: - /Header/: =<onrp/mac/core.h>=, =<onrp/mac/zephyr.h>=
-  - /For/: one MAC instance with full control
-- Radio multiplexer :: - /Header/: =<onrp/phy/mux.h>=
-  - /For/: two MAC instances on one radio
-- Data service :: - /Header/: =<onrp/net.h>=
-  - /For/: messages over a MAC you run yourself
-- Join library :: - /Header/: =<onrp/join/…>=
-  - /For/: EDHOC, OSCORE and the join messages
-
-A join client of your own starts the node as a pledge with
-=onrp_node_start_pledge(n, networks)=: without keys, on a join link that
-carries the join endpoint only; the next =onrp_node_start()= runs it with
-its keys again.
-
-Inside a node, its blocks are reachable too (=<onrp/node_adv.h>=): =onrp_node_pt()=,
-=onrp_node_ft()=, =onrp_node_net()=, between =onrp_node_lock()= and
-=onrp_node_unlock()= (for a status line or a bench command). A tool that uses
-the radio while the node is stopped — a measurement — gets every radio event
-with =onrp_node_radio_tap(cb, user)=, in the radio's thread; your
-=before_start= keeps the node off while it runs.
-
-If you find yourself copying the same wiring into a second app, tell us: it
-probably belongs in the node.
+=make new-app= sets them for you (=prj.conf= in your app's folder).
