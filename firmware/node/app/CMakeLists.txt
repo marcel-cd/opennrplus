@@ -46,11 +46,18 @@ endif()
 # (node_diag.h has the stub); the stack's state as their messages from
 # firmware/stack/src/diag/, next to our generated diagnostics_001.pb.h.
 # The source the firmware was built from (the diagnostics, the node's
-# info): git describe at configure time.
+# info): git describe at configure time; a new commit configures anew.
 execute_process(COMMAND git describe --always --dirty --abbrev=7
                 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
                 OUTPUT_VARIABLE ONRP_NODE_FW_VERSION
                 OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+execute_process(COMMAND git rev-parse --path-format=absolute --git-path logs/HEAD
+                WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+                OUTPUT_VARIABLE _git_head
+                OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+if(EXISTS "${_git_head}")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_git_head}")
+endif()
 zephyr_compile_definitions(ONRP_NODE_FW_VERSION="${ONRP_NODE_FW_VERSION}")
 if(CONFIG_ONRP_NODE_DIAG)
   list(APPEND app_sources ${CMAKE_CURRENT_SOURCE_DIR}/../../stack/src/diag/diag_pb.c)

@@ -4,10 +4,14 @@
  * The update's store (doc/node/update.org, "On the node"): the external
  * flash, which also holds MCUboot's second slot and the settings; the
  * store's range is CONFIG_ONRP_NODE_UPDATE_STORE_OFFSET in
- * thingy91x_nrf9151_ns.conf.
+ * thingy91x_nrf9151_ns.conf. And which LED is led0.
  */
 / {
 	aliases {
 		onrp-update-flash = &flash_ext;
+		/* An app's plain LED (alias led0, as on the DK): the RGB LED's
+		 * green, not its red as the board has it — an app lights it
+		 * while its link is up. */
+		led0 = &green_led;
 	};
 };

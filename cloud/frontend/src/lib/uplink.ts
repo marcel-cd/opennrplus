@@ -7,9 +7,10 @@ import { gatewayName } from './nodes.js';
 
 /**
  * Where a node hangs and how well (plan 4.5g): its parent is the FT whose
- * Long RD ID it reports (mac.ftLongId) — a gateway's sink or a router.
- * Without its live round the parent is unknown: then the gateway its data
- * comes through stands in, as before diagnostics.
+ * Long RD ID it reports (mac.ftLongId) — a gateway's sink or a router —
+ * or, without a round of its own, the FT that lists it as a child
+ * (network-model.ts). A parent nobody reports is unknown: then the gateway
+ * its data comes through stands in, as before diagnostics.
  */
 export type UplinkVia = 'router' | 'gateway' | 'serving' | 'none';
 
@@ -21,7 +22,7 @@ export interface Uplink {
   gateway: Gateway | undefined;
   /**
    * Its parent's view of it (`child`): the gateway radio's, or its
-   * router's — a router reports its cell, not its children, so none yet.
+   * router's.
    */
   child: Section | undefined;
   /** RSSI-2 (0.5 dB): ↓ the node hears its parent, ↑ its parent hears it; null: none heard. */

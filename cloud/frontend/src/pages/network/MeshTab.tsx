@@ -33,8 +33,7 @@ export function MeshTab() {
         {on && (
           <Hint>
             ↓ the node hears its parent · ↑ its parent hears the node · margin: how far the signal
-            is above the noise; above 10 dB is comfortable at MCS 3. A router reports its cell, not
-            its children: their links show ↓ only.
+            is above the noise; above 10 dB is comfortable at MCS 3.
           </Hint>
         )}
         {unplaced.length > 0 && (
@@ -51,7 +50,8 @@ export function MeshTab() {
             <MeshLinksTable nodes={nodes} />
             <div className="foot hint">
               Margin above 10 dB is comfortable at MCS 3. Clock drift: how far the node's crystal
-              runs from its parent's; the radio corrects it.
+              runs from its parent's; the radio corrects it. A node that sends no diagnostics (an
+              app without them) shows what its parent measures.
             </div>
           </>
         )}

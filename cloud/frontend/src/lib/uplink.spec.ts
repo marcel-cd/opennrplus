@@ -81,6 +81,20 @@ describe('hops', () => {
   it('unknown without diagnostics', () => {
     expect(node(off(), 'dk2').hops).toBeNull();
   });
+
+  it('a node that sends no diagnostics: from the FT that lists it', () => {
+    const d = { ...DIAG, live: DIAG.live.filter((e) => e.deviceId !== 'th1') };
+    expect(node(model(d), 'th1').hops).toBe(1);
+    // Behind a router that lists its children: one more.
+    const r = structuredClone(DIAG);
+    r.live = r.live.filter((e) => e.deviceId !== 'dk2');
+    r.live.find((e) => e.deviceId === 'th2')!.children = [{ longId: 260, rssi_2: -66 }];
+    const dk2 = node(model(r), 'dk2');
+    expect([dk2.up.via, dk2.hops]).toEqual(['router', 2]);
+    // Listed by nobody: unknown.
+    const n = { ...DIAG, live: DIAG.live.filter((e) => e.deviceId !== 'dk2') };
+    expect(node(model(n), 'dk2').hops).toBeNull();
+  });
 });
 
 describe('a link’s margin', () => {

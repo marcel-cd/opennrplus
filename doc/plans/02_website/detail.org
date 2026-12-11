@@ -173,7 +173,14 @@ The modem firmware is not in them (Nordic's licence).
   setup-flash= (esptool, nrfutil).
 - Result :: 2026-12-10: the archive of 0.1.0: both images, their version
   0.1.0, the licences of everything linked in, 1.1 MB, built in 35 s.
-- Open :: flashing a gateway with it; the first release on GitHub.
+- Result :: 2026-12-11, bench: =make flash IMAGES=<folder>= flashes radio
+  and host in 31 s; the nodes come back, the cloud shows 0.1.0. Found
+  there: the host reset the radio in the middle of its flash (no heartbeat
+  for 6 s) and the DK locked itself; =make flash= now holds the host in its
+  bootloader meanwhile. The host reported a fixed text as its version; now
+  the one it was built as.
+- Open :: the first release on GitHub, and =make flash= taking it from
+  there.
 
 *** 1.7 An app out of tree
 An app in a repository of its own: it takes OpenNR+ at a version, and with
@@ -222,6 +229,19 @@ app's backend, and back.
   there: the cloud's subscription to =app/+/down= now QoS 1 (the broker
   passed every message on as QoS 0), and the example declares its endpoint
   with =ONRP_CVG_EP_APP_Q1= (without it a QoS 1 message never arrives).
+
+*** 1.9 An app's node sends diagnostics
+The diagnostics of a node (plan 01, 6.2: its link, time sync, counters,
+every interval while the operator has them on) are built into the demo node
+only (=firmware/node/app/src/modules/diag/=). A node that runs an app sends
+none: the cloud's Network pages show what its parent measures, and say so.
+An app's node sends them as the demo node does, without code in the app.
+
+- Done when :: the example app on a board shows on Network › Mesh as fully
+  as the demo node, and the app's =src/= has no line for it.
+- Open :: where the rounds live (the stack's node, or a part of the shared
+  app build that a setting switches on); the system section's values an
+  app has no source for (battery, charging); flash and RAM they cost.
 
 ** 2 Content: the developer pages
 Pages in =doc/developer/=, written for someone who does not know the project:

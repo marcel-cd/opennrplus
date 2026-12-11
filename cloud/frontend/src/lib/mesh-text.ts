@@ -114,6 +114,8 @@ export function vertexFacts(v: MeshVertex, on: boolean, lv: Liveness | null): [s
   if (v.kind === 'router') {
     facts.push(['Its cell', on ? detailOf(v, on) : '—']);
   }
+  // An app that sends none: what shows is its parent's view of it.
+  if (on && !n.live) facts.push(['Diagnostics', 'none from this node']);
   facts.push(['Long RD ID', hex32(n.longId)]);
   return facts;
 }

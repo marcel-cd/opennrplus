@@ -57,8 +57,20 @@ describe('DiagLiveStore', () => {
     l.apply(rep('radio', 1, true, ['mac', {}]), 'g', null);
     l.apply(rep('node', 1, true, ['mac', {}]), 'g', 'n1');
     l.apply(rep('node', 1, true, ['mac', {}]), 'g', 'n2');
-    expect(l.list()).toHaveLength(4);
+    expect(l.list(90_000)).toHaveLength(4);
     l.clear();
-    expect(l.list()).toEqual([]);
+    expect(l.list(90_000)).toEqual([]);
+  });
+
+  it('leaves out a reporter not heard for too long, and takes it back with its next round', () => {
+    const l = new DiagLiveStore();
+    const e = l.apply(rep('node', 1, true, ['mac', { mcs: 3 }]), 'g', 'n1');
+    const t = e.at.getTime();
+    expect(l.list(90_000, t + 90_000)).toHaveLength(1);
+    expect(l.list(90_000, t + 90_001)).toEqual([]);
+    // Its next round goes on from what it had.
+    const again = l.apply(rep('node', 2, false, ['sync', { rssi_2: -50 }]), 'g', 'n1');
+    expect(again.sections).toEqual({ mac: { mcs: 3 }, sync: { rssi_2: -50 } });
+    expect(l.list(90_000)).toHaveLength(1);
   });
 });

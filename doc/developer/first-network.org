@@ -89,7 +89,8 @@ the release's gateway is built with the same one.
 The node makes its own key at its first start and looks for a network that
 lets devices in. Let it in: press the Olimex's button BUT1 briefly. The next
 node that looks gets in, within two minutes. Its LED lights when it has its
-link, and Nodes in the cloud lists it.
+link (the DK's LED 1, the Thingy's in green), and Nodes in the cloud lists
+it.
 
 #+begin_example
 $ make monitor BOARD=dk                 (out: Ctrl-A Ctrl-X)

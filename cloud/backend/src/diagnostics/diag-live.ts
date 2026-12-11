@@ -9,12 +9,19 @@ interface Child {
   data: Record<string, unknown>;
 }
 
+/** Rounds a reporter may miss before its values count as old. */
+export const DIAG_STALE_ROUNDS = 3;
+
 /**
  * Each reporter's latest diagnostics round, in memory only (plan 6.3b,
  * "only do realtime"). A node sends every section in a full round and in
  * between only what changed, the counters as their rise: the values are
  * merged, the counters added up (DiagTotals). The radio's `child`
  * sections come one per child; a child not in the last two rounds is gone.
+ * A reporter not heard for DIAG_STALE_ROUNDS intervals is left out of the
+ * list (a node flashed with an app that sends none, a gateway gone): its
+ * last values are no longer how it is. Its entry stays, for the changes of
+ * its next round to go on.
  */
 export class DiagLiveStore {
   private readonly by = new Map<string, DiagLive>();
@@ -55,8 +62,9 @@ export class DiagLiveStore {
     return e;
   }
 
-  list(): DiagLive[] {
-    return [...this.by.values()];
+  /** Every reporter heard in the last `maxAgeMs`. */
+  list(maxAgeMs: number, now: number = Date.now()): DiagLive[] {
+    return [...this.by.values()].filter((e) => now - e.at.getTime() <= maxAgeMs);
   }
 
   /** Off: nothing kept. */

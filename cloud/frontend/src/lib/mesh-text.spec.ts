@@ -32,6 +32,16 @@ describe('what a card says', () => {
     expect(f.Hops).toBe('2');
     expect(f['Signal ↓ / ↑']).toBe('-35.0 dBm / —');
     expect(f.Status).toBe('Online');
+    expect(f.Diagnostics).toBeUndefined();
+  });
+
+  it('a node that sends no diagnostics: said so, its hops from its parent', () => {
+    const d = { ...DIAG, live: DIAG.live.filter((e) => e.deviceId !== 'th1') };
+    const th1 = meshGraph(buildNetworkModel(d, [GW], VIEWS)).vertices.find(
+      (x) => x.id === 'node:th1',
+    )!;
+    const f = Object.fromEntries(vertexFacts(th1, true, 'online'));
+    expect([f.Diagnostics, f.Hops, f.Parent]).toEqual(['none from this node', '1', 'GW-Olimex']);
   });
 });
 

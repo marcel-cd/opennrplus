@@ -13,6 +13,7 @@ what is open: [[file:detail.org][detail.org]].
 - [-] 1.6 Gateway images in the releases
 - [-] 1.7 An app out of tree
 - [X] 1.8 An app's own messages reach its backend
+- [ ] 1.9 An app's node sends diagnostics
 
 ** 2 Content: the developer pages in =doc/developer/=
 - [X] 2.1 The status up to date: README, the node page

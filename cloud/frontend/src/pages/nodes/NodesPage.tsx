@@ -137,7 +137,7 @@ export function NodesPage() {
           Radio address: the Long RD ID the network gave it at joining, and the Short RD ID it
           picked itself (TS 103 636-4 4.2.3).{' '}
           {on
-            ? 'Signal ↓ the node hears its parent, ↑ its parent hears the node; margin: how far above the noise. A router reports its cell, not its children: for a node behind a router, ↑, margin and profile stay empty.'
+            ? 'Signal ↓ the node hears its parent, ↑ its parent hears the node; margin: how far above the noise.'
             : 'Signal, margin, profile and hops show while diagnostics are on.'}
         </div>
       </Card>

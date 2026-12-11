@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { DiagLive, DiagnosticsState, Gateway } from '@opennrplus/shared';
-import { hostLive, nodeLive, num, radioLive, type Section, sec } from './diag.js';
+import { childOf, hostLive, nodeLive, num, radioLive, type Section, sec } from './diag.js';
 import { type NodeView, servingGateway } from './nodes.js';
 import { type Uplink, uplinkOf } from './uplink.js';
 
@@ -12,7 +12,10 @@ export interface NodeModel extends NodeView {
   live: DiagLive | undefined;
   /** Its parent's view of it (`child`): the gateway radio's, or its router's. */
   child: Section | undefined;
-  /** Its Long RD ID; its parent's (live: mac.ftLongId), null unknown. */
+  /**
+   * Its Long RD ID; its parent's — as it reports it (live: mac.ftLongId),
+   * without a round of its own the FT that lists it as a child — null unknown.
+   */
   longId: number | null;
   parent: number | null;
   /** A router: its cell (live `cell`, plan 4.5g). */
@@ -77,6 +80,14 @@ export function buildNetworkModel(
     radio: radioLive(diag, g.id),
     sink: num(sec(radioLive(diag, g.id), 'mac'), 'longId'),
   }));
+  // A node that sends no diagnostics (an app without them): its parent is
+  // the FT that lists it as a child, a gateway's radio or a router.
+  for (const n of base) {
+    if (n.live || n.longId == null) continue;
+    const g = sinks.find((s) => s.sink != null && childOf(s.radio, n.longId));
+    const r = base.find((x) => x !== n && x.longId != null && childOf(x.live, n.longId));
+    n.parent = g?.sink ?? r?.longId ?? null;
+  }
   const byId = new Map(base.filter((n) => n.longId != null).map((n) => [n.longId as number, n]));
   const sinkIds = new Set(sinks.flatMap((g) => (g.sink != null ? [g.sink] : [])));
   const nodes: NodeModel[] = base.map((n) => {

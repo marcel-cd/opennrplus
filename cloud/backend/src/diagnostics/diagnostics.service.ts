@@ -15,7 +15,7 @@ import { network } from '../db/schema/network.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { SettingsService } from '../gateways/settings.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
-import { DiagLiveStore } from './diag-live.js';
+import { DIAG_STALE_ROUNDS, DiagLiveStore } from './diag-live.js';
 import { DiagTell } from './diag-tell.js';
 
 /**
@@ -90,7 +90,7 @@ export class DiagnosticsService implements OnModuleInit {
       on: this.on,
       intervalS: this.intervalS(),
       intervalSet: this.intervalSet,
-      live: this.on ? this.live.list() : [],
+      live: this.on ? this.live.list(DIAG_STALE_ROUNDS * this.intervalS() * 1000) : [],
     };
   }
 
