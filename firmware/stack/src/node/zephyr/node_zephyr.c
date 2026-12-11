@@ -21,6 +21,7 @@
 #include <onrp/mac/zephyr.h>
 #include <onrp/node_id.h>
 #include <onrp/node_zephyr.h>
+#include <onrp/node_adv.h>
 #include <onrp/phy/nrf91.h>
 
 #include "node_zephyr_priv.h"
@@ -128,7 +129,7 @@ static void unlock_fn(void *ctx)
 /* A member that may route: its PT and FT on the multiplexer. */
 static bool muxed(const struct onrp_node_cfg *c)
 {
-	return ONRP_NODE_MACS > 1U && c->role == ONRP_NODE_MEMBER && c->may_route;
+	return ONRP_NODE_MACS > 1U && c->role == ONRP_NODE_ROLE_NODE && c->may_route;
 }
 
 /* The radio for the role (doc/stack/mac.org): an FT immediate — a router's
@@ -136,7 +137,7 @@ static bool muxed(const struct onrp_node_cfg *c)
  * a PT standby with LBT for its random access; set while it is idle. */
 static enum onrp_phy_profile profile_of(const struct onrp_node_cfg *c, enum onrp_node_role role)
 {
-	return role == ONRP_NODE_SINK || (role == ONRP_NODE_MEMBER && muxed(c))
+	return role == ONRP_NODE_ROLE_SINK || (role == ONRP_NODE_ROLE_NODE && muxed(c))
 		       ? ONRP_PHY_PROFILE_IMMEDIATE
 		       : ONRP_PHY_PROFILE_STANDBY_LBT;
 }
@@ -148,7 +149,7 @@ static void starting(void *ctx, enum onrp_node_role role)
 	int err = onrp_phy_profile_set(onrp_phy_nrf91(), profile_of(&n->cfg, role));
 
 	if (err) {
-		LOG_WRN("radio profile for the %s: %d", role == ONRP_NODE_SINK ? "sink" : "member",
+		LOG_WRN("radio profile for the %s: %d", role == ONRP_NODE_ROLE_SINK ? "sink" : "member",
 			err);
 	}
 }
@@ -215,7 +216,7 @@ int onrp_node_init(struct onrp_node *n, const struct onrp_node_cfg *cfg)
 	if (node != NULL) {
 		return -EALREADY;
 	}
-	if (n == NULL || cfg == NULL || (cfg->role == ONRP_NODE_SINK && cfg->network_id == 0U)) {
+	if (n == NULL || cfg == NULL || (cfg->role == ONRP_NODE_ROLE_SINK && cfg->network_id == 0U)) {
 		return -EINVAL;
 	}
 	k_mutex_init(&lock);

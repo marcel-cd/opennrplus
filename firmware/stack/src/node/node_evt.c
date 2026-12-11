@@ -211,8 +211,8 @@ void onrp_node_evt_run(struct onrp_node *n, const struct onrp_node_evt *e)
 		}
 		break;
 	case ONRP_NODE_EVT_CDD:
-		if (h->cdd != NULL) {
-			h->cdd(u, e->msg.ep, e->msg.len != 0 ? e->msg.data : NULL, e->msg.len);
+		if (h->config_data != NULL) {
+			h->config_data(u, e->msg.ep, e->msg.len != 0 ? e->msg.data : NULL, e->msg.len);
 		}
 		break;
 	default:

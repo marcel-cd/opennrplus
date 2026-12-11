@@ -23,6 +23,8 @@
 
 #include <onrp/mac/msg.h>
 #include <onrp/node_zephyr.h>
+#include <onrp/node_adv.h>
+#include <onrp/node_net.h>
 #include <tybus/tybus.h>
 
 #include "events.h"
@@ -209,7 +211,7 @@ int gw_mac_init(void)
 	 * up on the stack's own, which never run — the FT starts on the
 	 * host's only (gw_mac_cfg_give(), rule C2). */
 	const struct onrp_node_cfg nc = {
-		.role = ONRP_NODE_SINK,
+		.role = ONRP_NODE_ROLE_SINK,
 		.long_id = 1,
 		.network_id = CONFIG_ONRP_RADIO_NETWORK_ID,
 		.settings = NULL,

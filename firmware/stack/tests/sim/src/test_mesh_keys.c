@@ -18,6 +18,8 @@
 #include <zephyr/ztest.h>
 
 #include <onrp/sim/node_env.h>
+#include <onrp/node_adv.h>
+#include <onrp/node_net.h>
 
 #include "scenario.h"
 
@@ -58,7 +60,7 @@ static void add(struct onrp_node *n, enum onrp_node_role role, uint32_t id, int 
 		.role = role,
 		.may_route = id == ROUTER_ID,
 		.long_id = id,
-		.channel = role == ONRP_NODE_SINK ? cell : up,
+		.channel = role == ONRP_NODE_ROLE_SINK ? cell : up,
 		.settings = &cfg,
 		.endpoints = eps,
 		.n_endpoints = 1,
@@ -88,9 +90,9 @@ static void tree(uint64_t seed)
 	rd = node_at(&w, 40, 0);
 	ld = node_at(&w, 80, 0);
 	onrp_sim_link_loss_set(&w, sd, ld, ONRP_SIM_LOSS_BLOCKED);
-	add(&sink, ONRP_NODE_SINK, SINK_ID, sd, 0, TEST_CHANNEL(0), &at_sink);
-	add(&router, ONRP_NODE_MEMBER, ROUTER_ID, rd, TEST_CHANNEL(0), TEST_CHANNEL(1), NULL);
-	add(&leaf, ONRP_NODE_MEMBER, LEAF_ID, ld, TEST_CHANNEL(1), 0, &at_leaf);
+	add(&sink, ONRP_NODE_ROLE_SINK, SINK_ID, sd, 0, TEST_CHANNEL(0), &at_sink);
+	add(&router, ONRP_NODE_ROLE_NODE, ROUTER_ID, rd, TEST_CHANNEL(0), TEST_CHANNEL(1), NULL);
+	add(&leaf, ONRP_NODE_ROLE_NODE, LEAF_ID, ld, TEST_CHANNEL(1), 0, &at_leaf);
 	zassert_ok(onrp_node_start(&sink));
 	zassert_ok(onrp_mac_start(onrp_node_ft(&router))); /* by hand, as 4.5a */
 	zassert_ok(onrp_node_start(&router));

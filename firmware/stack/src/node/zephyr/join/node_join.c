@@ -18,6 +18,8 @@
 #include <onrp/cvg/ep.h>
 #include <onrp/node_id.h>
 #include <onrp/node_join.h>
+#include <onrp/node_adv.h>
+#include <onrp/node_net.h>
 
 #include "../node_zephyr_priv.h"
 #include "node_join_priv.h"
@@ -164,7 +166,7 @@ int onrp_node_join(struct onrp_node *n)
 {
 	const struct onrp_node_hooks *h = n != NULL ? n->cfg.hooks : NULL;
 
-	if (n == NULL || n != node || n->cfg.role != ONRP_NODE_MEMBER) {
+	if (n == NULL || n != node || n->cfg.role != ONRP_NODE_ROLE_NODE) {
 		return -EINVAL;
 	}
 	if (join_run_running()) {

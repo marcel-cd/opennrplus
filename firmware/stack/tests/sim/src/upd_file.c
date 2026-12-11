@@ -8,6 +8,7 @@
 #include <zephyr/ztest.h>
 
 #include <onrp/ota_msg.h>
+#include <onrp/node_adv.h>
 
 #include "scenario.h"
 #include "upd_file.h"

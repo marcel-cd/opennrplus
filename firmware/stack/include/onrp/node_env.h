@@ -40,7 +40,7 @@ struct onrp_node_evt {
 	bool join; /* LINK, PARENT: a join's link, none of the app's (J1) */
 	union {
 		enum onrp_node_link link;
-		struct onrp_node_ft parent;
+		struct onrp_node_parent parent;
 		bool route;
 		struct {
 			int handle;

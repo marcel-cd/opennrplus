@@ -19,6 +19,7 @@
 
 #include "mesh_net.h"
 #include "scenario.h"
+#include <onrp/sink.h>
 
 #define GW 0
 #define R  1
@@ -33,7 +34,7 @@ static struct onrp_sim w;
 
 static void status(struct mesh *m, int i, struct onrp_mac_win_status *st)
 {
-	zassert_ok(onrp_node_win_status(&m->node[i].dev, st));
+	zassert_ok(onrp_sink_broadcast_status(&m->node[i].dev, st));
 }
 
 /* Run until node i's window is known to all its children (≤ 30 s): ms. */
@@ -97,9 +98,9 @@ ZTEST(mesh_win, test_two_hops)
 	zassert_equal(mesh_parent(m, L0), GW);
 
 	/* The gateway's window for R and L0, then R's for its leaves. */
-	zassert_ok(onrp_node_win_open(&m->node[GW].dev, NULL, 0));
+	zassert_ok(onrp_sink_broadcast_open(&m->node[GW].dev, NULL, 0));
 	ms = until_told(m, GW, 2);
-	zassert_ok(onrp_node_win_open(&m->node[R].dev, NULL, 0));
+	zassert_ok(onrp_sink_broadcast_open(&m->node[R].dev, NULL, 0));
 	printf("mesh win: the gateway's children told in %u ms, R's in %u ms\n", ms,
 	       until_told(m, R, 2));
 	status(m, GW, &st);
@@ -108,9 +109,9 @@ ZTEST(mesh_win, test_two_hops)
 	       "%u (%u-%u, MCS%u, %u octets); to all at most %u octets\n",
 	       st.block, st.start, st.start + st.len - 1U, st.mcs, (unsigned int)st.max, rs.block,
 	       rs.start, rs.start + rs.len - 1U, rs.mcs, (unsigned int)rs.max,
-	       (unsigned int)onrp_node_send_all_max(&m->node[GW].dev, ONRP_CVG_EP_APP));
+	       (unsigned int)onrp_sink_broadcast_max(&m->node[GW].dev, ONRP_CVG_EP_APP));
 	zassert_true(rs.listening, "R listens in the gateway's window");
-	zassert_true(onrp_node_send_all_max(&m->node[GW].dev, ONRP_CVG_EP_APP) >= LEN);
+	zassert_true(onrp_sink_broadcast_max(&m->node[GW].dev, ONRP_CVG_EP_APP) >= LEN);
 
 	/* 40 to all, one at a time every 20 ms at most: as fast as R passes
 	 * them on — it misses a frame of its own where its cell has its
@@ -121,7 +122,7 @@ ZTEST(mesh_win, test_two_hops)
 		if (st.queued == 0U && s % 2 == 0) {
 			memset(p, 0, sizeof(p));
 			p[0] = (uint8_t)sent;
-			int h = onrp_node_send_all(&m->node[GW].dev, ONRP_CVG_EP_APP, p,
+			int h = onrp_sink_broadcast(&m->node[GW].dev, ONRP_CVG_EP_APP, p,
 						   sizeof(p));
 
 			zassert_true(h > 0, "send to all: %d", h);
@@ -149,8 +150,8 @@ ZTEST(mesh_win, test_two_hops)
 	zassert_equal(m->node[R].dev.net.stats.all_fwd, MSGS);
 
 	/* Closed: told the end, nobody listens any more. */
-	zassert_ok(onrp_node_win_close(&m->node[R].dev));
-	zassert_ok(onrp_node_win_close(&m->node[GW].dev));
+	zassert_ok(onrp_sink_broadcast_close(&m->node[R].dev));
+	zassert_ok(onrp_sink_broadcast_close(&m->node[GW].dev));
 	until_ended(m, R);
 	until_ended(m, GW);
 	for (int i = R; i < m->n; i++) {
@@ -181,9 +182,9 @@ ZTEST(mesh_win, test_end_lost)
 	mesh_start(m);
 	mesh_run(m, 30000, 5000);
 	zassert_equal(mesh_parent(m, 1), GW);
-	zassert_ok(onrp_node_win_open(&m->node[GW].dev, NULL, 0));
+	zassert_ok(onrp_sink_broadcast_open(&m->node[GW].dev, NULL, 0));
 	until_told(m, GW, 1);
-	zassert_true(onrp_node_send_all(&m->node[GW].dev, ONRP_CVG_EP_APP, p, sizeof(p)) > 0);
+	zassert_true(onrp_sink_broadcast(&m->node[GW].dev, ONRP_CVG_EP_APP, p, sizeof(p)) > 0);
 	onrp_sim_run_for(&w, MS(1000));
 	zassert_equal(m->node[1].all_got, 1);
 

@@ -32,6 +32,8 @@
 #include <zephyr/settings/settings.h>
 
 #include <onrp/node.h>
+#include <onrp/node_adv.h>
+#include <onrp/node_net.h>
 #if defined(CONFIG_ONRP_MAC_CONFIG_PB)
 #include <onrp/mac/config_pb.h>
 #endif
@@ -168,10 +170,10 @@ void node_zephyr_store_load(struct onrp_node *n)
 	if (keys_len != 0 && give_keys(n) != 0) {
 		LOG_WRN("stored MAC keys unreadable: set them again");
 	}
-	if (have_cost && n->cfg.role == ONRP_NODE_MEMBER) {
-		(void)onrp_node_cost_set(n, cost);
+	if (have_cost && n->cfg.role == ONRP_NODE_ROLE_NODE) {
+		(void)onrp_node_route_cost_set(n, cost);
 	}
-	if (routed != 0U && n->cfg.role == ONRP_NODE_MEMBER) {
+	if (routed != 0U && n->cfg.role == ONRP_NODE_ROLE_NODE) {
 		(void)onrp_node_routed_for_set(n, routed);
 	}
 #if defined(CONFIG_ONRP_MAC_CONFIG_PB)
@@ -216,10 +218,10 @@ void node_zephyr_store_save(void *ctx)
 	err = v[1] != 0U ? settings_save_one("mac/keys", v, sizeof(v))
 			 : settings_delete("mac/keys");
 	memset(v, 0, sizeof(v));
-	if (err == 0 && n->cfg.role == ONRP_NODE_MEMBER) {
+	if (err == 0 && n->cfg.role == ONRP_NODE_ROLE_NODE) {
 		err = settings_save_one("mac/cost", &c, sizeof(c));
 	}
-	if (err == 0 && n->cfg.role == ONRP_NODE_MEMBER) {
+	if (err == 0 && n->cfg.role == ONRP_NODE_ROLE_NODE) {
 		err = r != 0U ? settings_save_one("mac/routed", &r, sizeof(r))
 			      : settings_delete("mac/routed");
 	}

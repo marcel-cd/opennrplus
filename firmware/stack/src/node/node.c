@@ -18,13 +18,14 @@
 
 #include <onrp/cvg/ep.h>
 #include <onrp/node.h>
+#include <onrp/node_adv.h>
 #include <onrp/util.h>
 
 #include "node_priv.h"
 
 static bool member(const struct onrp_node *n)
 {
-	return n->cfg.role == ONRP_NODE_MEMBER;
+	return n->cfg.role == ONRP_NODE_ROLE_NODE;
 }
 
 void node_give(struct onrp_node *n, struct onrp_mac *mac)
@@ -111,7 +112,7 @@ int onrp_node_init_env(struct onrp_node *n, const struct onrp_node_cfg *cfg,
 {
 	if (n == NULL || cfg == NULL || env == NULL || env->attach == NULL || env->radio == NULL ||
 	    cfg->n_endpoints > ONRP_NODE_EP_MAX || (cfg->n_endpoints != 0 && cfg->endpoints == NULL) ||
-	    (cfg->role == ONRP_NODE_SINK && cfg->may_route)) {
+	    (cfg->role == ONRP_NODE_ROLE_SINK && cfg->may_route)) {
 		return -EINVAL;
 	}
 	if (cfg->may_route && ONRP_NODE_MACS < 2U) {
@@ -119,7 +120,7 @@ int onrp_node_init_env(struct onrp_node *n, const struct onrp_node_cfg *cfg,
 	}
 	memset(n, 0, sizeof(*n));
 	/* Its instances by role: a sink's FT, a member's PT, a router's FT. */
-	if (cfg->role == ONRP_NODE_SINK) {
+	if (cfg->role == ONRP_NODE_ROLE_SINK) {
 		n->ft = &n->mac[0];
 	} else {
 		n->pt = &n->mac[0];
@@ -199,7 +200,7 @@ int onrp_node_role_set(struct onrp_node *n, enum onrp_node_role role)
 {
 	int err = 0;
 
-	if (n == NULL || !n->attached || (role == ONRP_NODE_SINK && n->cfg.may_route)) {
+	if (n == NULL || !n->attached || (role == ONRP_NODE_ROLE_SINK && n->cfg.may_route)) {
 		return -EINVAL;
 	}
 	node_lock(n);
@@ -208,8 +209,8 @@ int onrp_node_role_set(struct onrp_node *n, enum onrp_node_role role)
 	} else if (role != n->cfg.role) {
 		/* One instance changes its role (a router has none to spare). */
 		n->cfg.role = role;
-		n->pt = role == ONRP_NODE_MEMBER ? &n->mac[0] : NULL;
-		n->ft = role == ONRP_NODE_SINK ? &n->mac[0] : NULL;
+		n->pt = role == ONRP_NODE_ROLE_NODE ? &n->mac[0] : NULL;
+		n->ft = role == ONRP_NODE_ROLE_SINK ? &n->mac[0] : NULL;
 		n->linked = false;
 		n->pledge = false;
 		err = node_reinit(n);

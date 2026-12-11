@@ -17,6 +17,8 @@
 #include "mesh_net.h"
 #include "scenario.h"
 #include "upd_file.h"
+#include <onrp/node_adv.h>
+#include <onrp/sink.h>
 
 #define LEAVES   32
 #define MODEL    65
@@ -56,7 +58,7 @@ ZTEST(mesh_update_cell, test_32_children)
 		upd_run(&w, 10);
 	}
 	t0 = onrp_sim_now(&w);
-	zassert_ok(onrp_node_update_control(&m->node[0].dev, &ctl));
+	zassert_ok(onrp_sink_update_control(&m->node[0].dev, &ctl));
 	for (uint32_t t = 0; t < 900000U && done < LEAVES; t += 1000U) {
 		upd_run(&w, 1000);
 		done = 0;

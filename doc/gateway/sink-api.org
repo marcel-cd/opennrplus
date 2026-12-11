@@ -1,0 +1,255 @@
+#+OPTIONS: ^:{}
+# Made by doc/site/api.py from the headers in firmware/stack/include/onrp/
+# (make -C doc api): change the comments there, not this file.
+* Sink API
+What only a gateway's radio calls: =<onrp/sink.h>=. The sink is the root of
+a network. It is a node set up with the role =ONRP_NODE_ROLE_SINK=: it is
+set up, started and sends as every node does
+([[file:../node/api.org][Node API]]); these functions come on top. You need
+them only to build a gateway's radio of your own:
+[[file:guide.org][Running a gateway]] uses the one in the repository.
+
+** Joining
+- [[*onrp_sink_join_open()][onrp_sink_join_open()]] :: Lets new devices join for a time.
+
+*** onrp_sink_join_open()
+#+begin_src c
+int onrp_sink_join_open(struct onrp_node *n, uint32_t seconds);
+#+end_src
+Lets new devices join for a time. The routers follow. Kept across a stop and start.
+
+- Parameters ::
+  - =n= :: The sink.
+  - =seconds= :: How long; =ONRP_MAC_JOIN_UNTIL_CLOSED=: until closed; 0: closes it.
+- Returns :: 0, or =-EINVAL= when not the sink.
+- Header :: =<onrp/sink.h>=
+
+** Messages to all
+- [[*onrp_sink_broadcast_open()][onrp_sink_broadcast_open()]] :: Opens the broadcast window: a short part of every frame in which the nodes listen for a message to all.
+- [[*onrp_sink_broadcast()][onrp_sink_broadcast()]] :: Sends one message to every node, once into each cell's broadcast window down the tree (QoS 0).
+- [[*onrp_sink_broadcast_max()][onrp_sink_broadcast_max()]] :: The longest message [[*onrp_sink_broadcast()][onrp_sink_broadcast()]] takes now: it must fit one radio block, so fewer octets while a child's link is slower.
+- [[*onrp_sink_broadcast_close()][onrp_sink_broadcast_close()]] :: Closes the broadcast window: each child is told the end.
+- [[*onrp_sink_broadcast_status()][onrp_sink_broadcast_status()]] :: Reads the broadcast window's state: open or not, the children told of it and in it, messages waiting and sent.
+
+*** onrp_sink_broadcast_open()
+#+begin_src c
+int onrp_sink_broadcast_open(struct onrp_node *n, const uint32_t *members, size_t count);
+#+end_src
+Opens the broadcast window: a short part of every frame in which the nodes listen for a message to all. Each child is told on its own, and the routers pass the window and its messages on. Open it before [[*onrp_sink_broadcast()][onrp_sink_broadcast()]]; a listening node spends about a tenth of the time receiving, so close it when done.
+
+- Parameters ::
+  - =n= :: The sink.
+  - =members= :: The children to tell, by Long RD ID; NULL: every child, later ones too.
+  - =count= :: How many are named.
+- Returns :: 0 when open.
+  - =-EINVAL= :: No cell runs.
+  - =-ENOSPC= :: No room in the frame for a window.
+- Header :: =<onrp/sink.h>=
+
+*** onrp_sink_broadcast()
+#+begin_src c
+int onrp_sink_broadcast(struct onrp_node *n, uint16_t ep, const void *data, size_t len);
+#+end_src
+Sends one message to every node, once into each cell's broadcast window down the tree (QoS 0). A node gets it in its =data= hook from =ONRP_NODE_BACKEND= with =broadcast= set. A node that missed it is not sent it again.
+
+- Parameters ::
+  - =n= :: The sink.
+  - =ep= :: The endpoint.
+  - =data= :: The message's octets; copied.
+  - =len= :: How many, up to [[*onrp_sink_broadcast_max()][onrp_sink_broadcast_max()]].
+- Returns :: A handle (> 0) for the =sent= hook; delivered there means it went out into the window, not that a node has it.
+  - =-EAGAIN= :: No window is open ([[*onrp_sink_broadcast_open()][onrp_sink_broadcast_open()]]).
+  - =-ENOBUFS= :: Four wait already; the next =sent= makes room.
+  - =-EMSGSIZE= :: Longer than [[*onrp_sink_broadcast_max()][onrp_sink_broadcast_max()]].
+  - =-EPERM= :: The =before_send= hook refused.
+  - =-EINVAL= :: Not the sink.
+- Header :: =<onrp/sink.h>=
+
+*** onrp_sink_broadcast_max()
+#+begin_src c
+size_t onrp_sink_broadcast_max(struct onrp_node *n, uint16_t ep);
+#+end_src
+The longest message [[*onrp_sink_broadcast()][onrp_sink_broadcast()]] takes now: it must fit one radio block, so fewer octets while a child's link is slower.
+
+- Parameters ::
+  - =n= :: The sink.
+  - =ep= :: The endpoint.
+- Returns :: The length in octets; 174 with the default settings.
+- Header :: =<onrp/sink.h>=
+
+*** onrp_sink_broadcast_close()
+#+begin_src c
+int onrp_sink_broadcast_close(struct onrp_node *n);
+#+end_src
+Closes the broadcast window: each child is told the end.
+
+- Parameters ::
+  - =n= :: The sink.
+- Returns :: 0, or =-EINVAL= when no cell runs.
+- Header :: =<onrp/sink.h>=
+
+*** onrp_sink_broadcast_status()
+#+begin_src c
+int onrp_sink_broadcast_status(struct onrp_node *n, struct onrp_mac_win_status *st);
+#+end_src
+Reads the broadcast window's state: open or not, the children told of it and in it, messages waiting and sent.
+
+- Parameters ::
+  - =n= :: The sink.
+  - =st= :: Filled with the state (=<onrp/mac/win.h>=).
+- Returns :: 0, or =-EINVAL=.
+- Header :: =<onrp/sink.h>=
+
+** Configuration data
+- [[*onrp_sink_config_data_set()][onrp_sink_config_data_set()]] :: Sets an item of the network's configuration data.
+- [[*onrp_sink_config_data_seq_set()][onrp_sink_config_data_seq_set()]] :: Sets the number the next change continues from.
+
+*** onrp_sink_config_data_set()
+#+begin_src c
+int onrp_sink_config_data_set(struct onrp_node *n, uint16_t ep, const void *data, size_t len);
+#+end_src
+Sets an item of the network's configuration data. Every node gets it hop by hop and hears of it in its =config_data= hook; each change has a new number.
+
+- Parameters ::
+  - =n= :: The sink.
+  - =ep= :: The item's endpoint.
+  - =data= :: The item's octets.
+  - =len= :: How many; 0 removes the item.
+- Returns :: 0 when set.
+  - =-EINVAL= :: Not the sink.
+  - =-ENOSPC= :: Too much data (=ONRP_CDD_DATA_MAX=).
+- Header :: =<onrp/sink.h>=
+
+*** onrp_sink_config_data_seq_set()
+#+begin_src c
+int onrp_sink_config_data_seq_set(struct onrp_node *n, uint8_t seq);
+#+end_src
+Sets the number the next change continues from. The sink's host gives it after a restart, so the nodes see a newer change as newer.
+
+- Parameters ::
+  - =n= :: The sink.
+  - =seq= :: The number.
+- Returns :: 0, or =-EINVAL=.
+- Header :: =<onrp/sink.h>=
+
+** Software update
+- [[*onrp_sink_update_control()][onrp_sink_update_control()]] :: Sets the update's control, which every node hears: which file and what to do with it.
+
+*** onrp_sink_update_control()
+#+begin_src c
+int onrp_sink_update_control(struct onrp_node *n, const struct onrp_ota_ctl *ctl);
+#+end_src
+Sets the update's control, which every node hears: which file and what to do with it.
+
+- Parameters ::
+  - =n= :: The sink.
+  - =ctl= :: The process, the file's ID and length, and the action: 1 distribute, 2 take into use, 3 take into use after the delay, 0 stop.
+- Returns :: 0, or =-EINVAL=.
+- Header :: =<onrp/sink.h>=
+
+** Settings
+- [[*onrp_node_settings_set()][onrp_node_settings_set()]] :: Gives the device new settings: checked, passed to the running node at once and kept across a restart.
+
+*** onrp_node_settings_set()
+#+begin_src c
+int onrp_node_settings_set(struct onrp_node *n, const struct onrp_mac_cfg *cfg, const char **why);
+#+end_src
+Gives the device new settings: checked, passed to the running node at once and kept across a restart. The sink gets them from its host; a node takes what it needs from its parent.
+
+- Parameters ::
+  - =n= :: The node.
+  - =cfg= :: The settings.
+  - =why= :: Set to the reason when a value is refused; may be NULL.
+- Returns :: 0 when taken, =-EINVAL= when a value is outside its safe range.
+- Header :: =<onrp/sink.h>=
+
+** Keys
+- [[*struct onrp_node_key_info][struct onrp_node_key_info]] :: One of the node's MAC key pairs, as [[*onrp_node_keys_info()][onrp_node_keys_info()]] gives it: never the keys themselves.
+- [[*onrp_node_keys_set()][onrp_node_keys_set()]] :: Gives the node a pair of MAC keys.
+- [[*onrp_node_keys_use()][onrp_node_keys_use()]] :: Seals with this pair from now on.
+- [[*onrp_node_keys_drop()][onrp_node_keys_drop()]] :: Forgets a pair.
+- [[*onrp_node_keys_clear()][onrp_node_keys_clear()]] :: Forgets every pair, while the node is stopped.
+- [[*onrp_node_keys_info()][onrp_node_keys_info()]] :: Reads one of the pairs the node holds: its Key Index, whether it seals, and the keys' check values.
+
+*** struct onrp_node_key_info
+#+begin_src c
+struct onrp_node_key_info {
+    uint8_t index;
+    bool seals;
+    uint8_t kcv_cipher[3];
+    uint8_t kcv_integrity[3];
+};
+#+end_src
+One of the node's MAC key pairs, as [[*onrp_node_keys_info()][onrp_node_keys_info()]] gives it: never the keys themselves.
+
+- Fields ::
+  - =uint8_t index= :: Its Key Index, 0 to 3.
+  - =bool seals= :: The node seals what it sends with this pair.
+  - =uint8_t kcv_cipher[3]= :: The cipher key's check value: AES-128 of zeros, 3 octets.
+  - =uint8_t kcv_integrity[3]= :: The integrity key's check value.
+- Header :: =<onrp/sink.h>=
+
+*** onrp_node_keys_set()
+#+begin_src c
+int onrp_node_keys_set(struct onrp_node *n, uint8_t index, const uint8_t cipher[16],
+    const uint8_t integrity[16]);
+#+end_src
+Gives the node a pair of MAC keys. It opens what arrives under this pair from now on. The node holds up to two pairs and keeps them across restarts; the first pair also seals. A new pair replaces the one under its Key Index, else the one that does not seal. A node gets its keys by joining: the sink gets them from its host, with this.
+
+- Parameters ::
+  - =n= :: The node.
+  - =index= :: The pair's Key Index, 0 to 3.
+  - =cipher= :: The cipher key, 16 octets.
+  - =integrity= :: The integrity key, 16 octets.
+- Returns :: 0, or =-EINVAL=.
+- Header :: =<onrp/sink.h>=
+
+*** onrp_node_keys_use()
+#+begin_src c
+int onrp_node_keys_use(struct onrp_node *n, uint8_t index);
+#+end_src
+Seals with this pair from now on. The backend decides when: once every node has the new pair.
+
+- Parameters ::
+  - =n= :: The node.
+  - =index= :: The pair's Key Index.
+- Returns :: 0, or =-ENOENT= when it holds no such pair.
+- Header :: =<onrp/sink.h>=
+
+*** onrp_node_keys_drop()
+#+begin_src c
+int onrp_node_keys_drop(struct onrp_node *n, uint8_t index);
+#+end_src
+Forgets a pair.
+
+- Parameters ::
+  - =n= :: The node.
+  - =index= :: The pair's Key Index.
+- Returns :: 0 when forgotten.
+  - =-EBUSY= :: It is the pair that seals.
+  - =-ENOENT= :: It holds no such pair.
+- Header :: =<onrp/sink.h>=
+
+*** onrp_node_keys_clear()
+#+begin_src c
+int onrp_node_keys_clear(struct onrp_node *n);
+#+end_src
+Forgets every pair, while the node is stopped.
+
+- Parameters ::
+  - =n= :: The node.
+- Returns :: 0, or =-EBUSY= when the node runs.
+- Header :: =<onrp/sink.h>=
+
+*** onrp_node_keys_info()
+#+begin_src c
+int onrp_node_keys_info(struct onrp_node *n, unsigned int i, struct onrp_node_key_info *out);
+#+end_src
+Reads one of the pairs the node holds: its Key Index, whether it seals, and the keys' check values.
+
+- Parameters ::
+  - =n= :: The node.
+  - =i= :: Which of the pairs it holds: 0 or 1.
+  - =out= :: Filled with the pair's info.
+- Returns :: 0, or =-ENOENT= when there is none.
+- Header :: =<onrp/sink.h>=

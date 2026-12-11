@@ -14,6 +14,7 @@
 #include <zephyr/logging/log.h>
 
 #include <onrp/mac/core.h>
+#include <onrp/sink.h>
 
 #include "gw_mac.h"
 #include "link.h"
@@ -41,7 +42,7 @@ static uint32_t left_s(void)
 
 void gw_mac_join_apply(void)
 {
-	int err = onrp_node_join_open(gw_mac_node(), left_s()); /* kept across a restart */
+	int err = onrp_sink_join_open(gw_mac_node(), left_s()); /* kept across a restart */
 
 	if (err) {
 		LOG_WRN("joining not applied (%d)", err);

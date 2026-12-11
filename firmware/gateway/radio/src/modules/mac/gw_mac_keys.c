@@ -17,6 +17,7 @@
 #include <zephyr/logging/log.h>
 
 #include <onrp/mac/core.h>
+#include <onrp/node_net.h>
 
 #include "gw_mac.h"
 #include "link.h"

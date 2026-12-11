@@ -22,6 +22,8 @@
 #include "mesh_net.h"
 #include "scenario.h"
 #include "upd_file.h"
+#include <onrp/node_adv.h>
+#include <onrp/sink.h>
 
 #define GW 0
 #define T1 1
@@ -103,7 +105,7 @@ static uint32_t one(uint64_t seed)
 	for (int i = T1; i < m->n; i++) {
 		lost0[i] = m->node[i].dev.pt->stats.lost;
 	}
-	zassert_ok(onrp_node_update_control(&m->node[GW].dev, &ctl));
+	zassert_ok(onrp_sink_update_control(&m->node[GW].dev, &ctl));
 	for (t = 0; t < 600000U && !all_done(m); t += 10U) {
 		for (int i = T2; i < m->n && t % REPORT_MS == 0U; i++) {
 			uint8_t p[8] = {0};
@@ -179,7 +181,7 @@ ZTEST(mesh_update_router, test_router_after_its_transfer)
 	mesh_start(m);
 	mesh_run(m, 10000, 5000);
 	hold(m, &ctl);
-	zassert_ok(onrp_node_update_control(&m->node[G].dev, &ctl));
+	zassert_ok(onrp_sink_update_control(&m->node[G].dev, &ctl));
 	zassert_ok(onrp_mac_power_constrained_set(m->node[R].dev.pt, true)); /* as the bench's */
 	mesh_start_node(m, R);
 	for (uint32_t t = 0; t < 600000U && m->node[L].upd[ONRP_OTA_EVT_COMPLETE] == 0; t += 10U) {

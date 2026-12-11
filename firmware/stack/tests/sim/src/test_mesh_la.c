@@ -19,6 +19,7 @@
 #include <zephyr/ztest.h>
 
 #include <onrp/sim/node_env.h>
+#include <onrp/node_net.h>
 
 #include "scenario.h"
 
@@ -71,7 +72,7 @@ static void add(struct onrp_node *n, enum onrp_node_role role, uint32_t id, int 
 		.settings = &cfg,
 		.endpoints = eps,
 		.n_endpoints = 1,
-		.hooks = role == ONRP_NODE_SINK ? &h_sink : &h_node,
+		.hooks = role == ONRP_NODE_ROLE_SINK ? &h_sink : &h_node,
 	};
 	const struct onrp_sim_node_env_cfg ec = {.fixed = test_fixed, .phy = test_phy_cfg()};
 
@@ -88,8 +89,8 @@ static void setup(uint64_t seed, int snr_db)
 	up = false;
 	sd = node_at(&w, 0, 0);
 	nd = node_at(&w, 10, 0);
-	add(&sink, ONRP_NODE_SINK, SINK_ID, sd, TEST_CHANNEL(0));
-	add(&node, ONRP_NODE_MEMBER, NODE_ID, nd, 0);
+	add(&sink, ONRP_NODE_ROLE_SINK, SINK_ID, sd, TEST_CHANNEL(0));
+	add(&node, ONRP_NODE_ROLE_NODE, NODE_ID, nd, 0);
 	snr_set(snr_db);
 	zassert_ok(onrp_node_start(&sink));
 	zassert_ok(onrp_node_start(&node));

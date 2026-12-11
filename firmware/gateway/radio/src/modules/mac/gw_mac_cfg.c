@@ -30,6 +30,7 @@
 #include <zephyr/logging/log.h>
 #include <onrp/mac/config.h>
 #include <onrp/mac/config_pb.h>
+#include <onrp/node_net.h>
 #include <tybus/tybus.h>
 
 #include "events.h"

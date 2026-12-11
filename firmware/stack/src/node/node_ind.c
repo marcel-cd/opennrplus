@@ -139,7 +139,7 @@ static void pt_assoc(struct onrp_node *n, const struct onrp_mac_assoc_ind *a)
 	onrp_net_on_mac_assoc(&n->net, pt); /* what waited for a parent (H1) */
 	n->linked = true;
 	node_link(n, ONRP_NODE_LINK_UP);
-	e.parent = (struct onrp_node_ft){
+	e.parent = (struct onrp_node_parent){
 		.long_id = a->peer_long_id,
 		.network_id = onrp_phy_network_id(pt->env->phy),
 		.rssi_dbm = (int16_t)(a->rssi_2 / 2),
@@ -167,7 +167,7 @@ static void ft_assoc(struct onrp_node *n, const struct onrp_mac_assoc_ind *a)
 	if (a->event == ONRP_MAC_ASSOC_REJECTED) {
 		return; /* a request it turned away: no child came or went */
 	}
-	if (came && n->cfg.role == ONRP_NODE_SINK) {
+	if (came && n->cfg.role == ONRP_NODE_ROLE_SINK) {
 		/* -5 6.1, 6.2.5: a child that kept its flows (a lost link, a
 		 * move) sends again what its link did not see confirmed; the
 		 * sink keeps its numbers, so a copy it had already goes. */

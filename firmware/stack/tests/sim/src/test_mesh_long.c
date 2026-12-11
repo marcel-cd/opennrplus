@@ -20,6 +20,7 @@
 
 #include <onrp/mac/airtime.h>
 #include <onrp/sim/node_env.h>
+#include <onrp/node_net.h>
 
 #include "scenario.h"
 
@@ -181,10 +182,10 @@ static void setup(uint64_t seed, bool far)
 	ok = lost = up1 = up2 = 0;
 	sd = node_at(&w, 0, 0);
 	nd = node_at(&w, 10, 5);
-	add(&sink, ONRP_NODE_SINK, SINK_ID, sd, TEST_CHANNEL(0));
+	add(&sink, ONRP_NODE_ROLE_SINK, SINK_ID, sd, TEST_CHANNEL(0));
 	zassert_ok(onrp_node_start(&sink));
 	if (!far) {
-		add(&near, ONRP_NODE_MEMBER, NEAR_ID, nd, 0);
+		add(&near, ONRP_NODE_ROLE_NODE, NEAR_ID, nd, 0);
 		zassert_ok(onrp_node_start(&near));
 		(void)until(&up1, 1, NULL, 0, 120);
 		zassert_true(up1, "the leaf with the sink");
@@ -195,9 +196,9 @@ static void setup(uint64_t seed, bool far)
 	f2 = node_at(&w, 80, -10);
 	onrp_sim_link_loss_set(&w, sd, f1, ONRP_SIM_LOSS_BLOCKED);
 	onrp_sim_link_loss_set(&w, sd, f2, ONRP_SIM_LOSS_BLOCKED);
-	add(&router, ONRP_NODE_MEMBER, R_ID, rd, 0);
-	add(&far1, ONRP_NODE_MEMBER, FAR1_ID, f1, 0);
-	add(&far2, ONRP_NODE_MEMBER, FAR2_ID, f2, 0);
+	add(&router, ONRP_NODE_ROLE_NODE, R_ID, rd, 0);
+	add(&far1, ONRP_NODE_ROLE_NODE, FAR1_ID, f1, 0);
+	add(&far2, ONRP_NODE_ROLE_NODE, FAR2_ID, f2, 0);
 	zassert_ok(onrp_node_start(&router));
 	onrp_sim_run_for(&w, MS(30000));
 	zassert_ok(onrp_node_start(&far1));

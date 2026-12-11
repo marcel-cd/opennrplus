@@ -105,7 +105,7 @@ static const struct onrp_node_hooks hooks = {
 int main(void)
 {
 	const struct onrp_node_cfg cfg = {
-		.role = ONRP_NODE_MEMBER,
+		.role = ONRP_NODE_ROLE_NODE,
 		.hw_model = CONFIG_ONRP_NODE_HW_MODEL,
 		/* On mains; a device on a battery says so (true): its parent
 		 * then gives it a link that lets it sleep. */

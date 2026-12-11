@@ -13,6 +13,7 @@
 #include <zephyr/ztest.h>
 
 #include <onrp/sim/node_env.h>
+#include <onrp/node_net.h>
 
 #include "scenario.h"
 
@@ -45,7 +46,7 @@ static void add(struct onrp_node *n, uint32_t id, int dev, const struct onrp_nod
 	static const struct onrp_node_ep eps[] = {{ONRP_CVG_EP_APP}};
 	struct onrp_mac_cfg cfg = cfg_firmware();
 	const struct onrp_node_cfg nc = {
-		.role = id == SINK_ID ? ONRP_NODE_SINK : ONRP_NODE_MEMBER,
+		.role = id == SINK_ID ? ONRP_NODE_ROLE_SINK : ONRP_NODE_ROLE_NODE,
 		.may_route = id != SINK_ID,
 		.long_id = id,
 		.channel = id == SINK_ID ? TEST_CHANNEL(0) : 0,

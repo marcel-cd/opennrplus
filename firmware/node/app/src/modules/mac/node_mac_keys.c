@@ -16,6 +16,7 @@
 #include <zephyr/kernel.h>
 
 #include "node_mac.h"
+#include <onrp/node_net.h>
 
 /* One pair under its Key Index alone: seal with it, forget the rest. */
 static int alone(uint8_t index, const uint8_t cipher[16], const uint8_t integrity[16])

@@ -22,7 +22,7 @@ network]].
   every node reaches, directly or through routers. It sends the beacons,
   takes the nodes' messages to the host and the host's messages to the
   nodes. It is the stack's node in the sink role
-  ([[file:../node/guide.org][the node]], "A gateway's radio").
+  ([[file:../node/guide.org][Using the node]], "A gateway's radio").
 
 The radio keeps nothing of the network in flash. At every start the host
 gives it the Network ID, its own Long RD ID, the network keys, the channel
@@ -44,10 +44,6 @@ know as a developer:
 - Halting the radio in a debugger stops its heartbeat: type
   =radio-supervise off= in the host shell first.
 
-Every frame, every field: [[file:host-link.org][Host ↔ radio
-link]]. A change of the link changes that document and both firmwares
-together.
-
 ** Wiring
 One 10-pin cable from the Olimex's UEXT connector to the DK's Arduino
 header: the UART, its flow control and the radio's reset.
@@ -68,7 +64,7 @@ header: the UART, its flow control and the radio's reset.
 - The Olimex's PoE supply is not isolated. With PoE on, put a USB isolator
   between it and your PC.
 
-Why these pins, the power options: =hardware/gateway/README.org=. The pins
+Why these pins, the power options: [[file:../../hardware/gateway/README.org][hardware/gateway/README.org]]. The pins
 in the code: =firmware/gateway/host/main/Kconfig.projbuild= (host) and
 =firmware/gateway/radio/boards/nrf9151dk_nrf9151_ns.overlay= (radio).
 
@@ -102,7 +98,7 @@ Secrets never go into it.
 
 =dev.conf= is the development network. It finds the cloud in your LAN; the
 cloud's broker address comes from the cloud when it adds the gateway (its
-=make broker-address=, [[file:../cloud/guide.org][The cloud]]): no address is built
+=make broker-address=, [[file:../cloud/guide.org][Running the cloud]]): no address is built
 in. A network of your own (other settings, a cloud on the internet):
 
 #+begin_src sh
@@ -285,22 +281,71 @@ A short press of BUT1 opens joining instead: one new node may join within
 =join.window_s= (120 s in =dev.conf=), as =join open= does.
 
 Running a cloud, removing or replacing a gateway:
-[[file:../cloud/guide.org][The cloud]]; how adding works:
-[[file:../cloud/gateways.org][Adding a gateway]].
+[[file:../cloud/guide.org][Running the cloud]].
+
+** A radio of your own
+The gateway's radio is the sink of the network, a node set up with the role
+=ONRP_NODE_ROLE_SINK=. It passes the nodes' messages to your host and the host's
+messages to the nodes, takes the network's keys from your backend and lets new
+devices in when someone allows it.
+
+#+begin_src C
+static struct onrp_node node;
+
+static void on_data(void *user, const struct onrp_node_msg *m)
+{
+    host_send_uplink(m->from, m->ep, m->data, m->len);   /* your code; from: its Long RD ID */
+}
+
+static void on_child(void *user, const struct onrp_node_child *c)
+{
+    host_send_child_event(c);                                  /* your code */
+}
+
+static const struct onrp_node_hooks hooks = {.data = on_data, .child = on_child};
+
+/* When your host has told it which network to run: */
+int radio_run(const struct host_network *h)
+{
+    const struct onrp_node_cfg cfg = {
+        .role = ONRP_NODE_ROLE_SINK,
+        .network_id = h->network_id,
+        .long_id = h->sink_long_id,
+        .channel = h->channel,        /* 0: the settings' (there 0: a quiet one) */
+        .endpoints = eps,
+        .n_endpoints = n_eps,
+        .hooks = &hooks,
+    };
+    int err = onrp_node_init(&node, &cfg);
+
+    err = err ? err : onrp_node_keys_set(&node, 0, h->cipher_key, h->integrity_key);
+    return err ? err : onrp_node_start(&node);
+}
+
+/* A message from your host for a node: */
+int radio_downlink(uint32_t long_id, uint16_t ep, const uint8_t *data, size_t len)
+{
+    return onrp_node_send(&node, long_id, ep, ONRP_NODE_QOS_0, data, len);
+}
+#+end_src
+
+The sink finds the way to the node — directly or through routers — and
+floods it down the tree when it does not know one yet.
+
+*Which link each node gets* is your choice as the network's operator: your
+airtime profiles (how often a node may send, how often it listens),
+registered with =onrp_airtime_profile_register()=, and a selector,
+=onrp_airtime_selector_set()= (=<onrp/mac/airtime.h>=), that picks one for each
+device that asks — a node that said it is power constrained can get a
+sparse link, one that may route a dense one.
+
+For the update, the radio tells the node when its host has the file
+(=onrp_node_update_hold()=) and sets the control with
+=onrp_sink_update_control()=: which file, and whether to pass it on or take
+it into use. Every function of the sink: [[file:sink-api.org][Sink API]].
 
 ** The custom board
 The firmware runs on the Olimex and the DK. A gateway on one board — an
-ESP32-S3 host, the nRF9151, W5500 Ethernet, USB-C, a microSD card and a
-mikroBUS socket for an LTE add-on — is drawn in KiCad 10, in
-=hardware/gateway/=:
-
-- =revA/= :: the first revision, ordered: the project
-  =opennrplus-gateway.kicad_pro=, one schematic sheet per block, the board
-  (4 layers, 100 × 70 mm), the bill of materials
-  (=opennrplus-gateway-bom.csv=), the schematic as PDF (=out/=) and 3D
-  models KiCad does not have (=3d/=)
-- =revB/= :: the next revision, in work: rev A with its changes
-
-The firmware does not run on it yet. Its design, pins and parts:
-[[file:hardware.org][Gateway board]]; its layout:
-[[file:layout.org][Layout]].
+ESP32-S3 host, the nRF9151, Ethernet, USB-C, a microSD card and a socket
+for an LTE add-on — is drawn in KiCad 10, in =hardware/gateway/=. The
+firmware does not run on it yet.

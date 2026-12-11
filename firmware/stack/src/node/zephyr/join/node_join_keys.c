@@ -17,6 +17,7 @@
 #include <zephyr/logging/log.h>
 
 #include "node_join_priv.h"
+#include <onrp/node_net.h>
 
 LOG_MODULE_DECLARE(onrp_node, CONFIG_ONRP_NODE_LOG_LEVEL);
 

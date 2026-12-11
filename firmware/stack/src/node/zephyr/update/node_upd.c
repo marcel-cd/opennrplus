@@ -27,6 +27,7 @@
 
 #include "../node_zephyr_priv.h"
 #include "node_upd_priv.h"
+#include <onrp/node_adv.h>
 
 LOG_MODULE_DECLARE(onrp_node, CONFIG_ONRP_NODE_LOG_LEVEL);
 
@@ -67,7 +68,7 @@ static bool uuid_parse(const char *s, uint8_t out[16])
 
 void node_upd_cfg(struct onrp_node_cfg *c)
 {
-	if (c->role != ONRP_NODE_MEMBER) {
+	if (c->role != ONRP_NODE_ROLE_NODE) {
 		return;
 	}
 	if (c->vendor == NULL) {
@@ -98,7 +99,7 @@ int node_upd_init(struct onrp_node *n)
 	uint16_t image;
 	int err;
 
-	if (n->cfg.role != ONRP_NODE_MEMBER) {
+	if (n->cfg.role != ONRP_NODE_ROLE_NODE) {
 		return 0;
 	}
 	k_work_queue_init(&wq);

@@ -46,7 +46,7 @@ static void c_link(void *u, enum onrp_node_link state)
 	}
 }
 
-static void c_parent(void *u, const struct onrp_node_ft *parent)
+static void c_parent(void *u, const struct onrp_node_parent *parent)
 {
 	eng_hooks.parent(u, parent);
 	if (APP(u)->parent != NULL) {
@@ -134,7 +134,7 @@ static void c_take_update(void *u, const struct onrp_ota_evt *e)
 
 static void c_cdd(void *u, uint16_t ep, const uint8_t *data, size_t len)
 {
-	APP(u)->cdd(USR(u), ep, data, len);
+	APP(u)->config_data(USR(u), ep, data, len);
 }
 
 /* The engine's hooks always (link, parent, role, sent, data, forwarded,
@@ -166,7 +166,7 @@ void app_chain(struct app_node *an, const struct onrp_node_hooks *app, void *use
 		.event = h->event != NULL ? c_event : NULL,
 		.update = h->update != NULL ? c_update : NULL,
 		.take_update = h->take_update != NULL ? c_take_update : NULL,
-		.cdd = h->cdd != NULL ? c_cdd : NULL,
+		.config_data = h->config_data != NULL ? c_cdd : NULL,
 	};
 }
 

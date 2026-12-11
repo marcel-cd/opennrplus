@@ -16,6 +16,7 @@
 
 #include "mesh_net.h"
 #include "scenario.h"
+#include <onrp/sink.h>
 
 #define GW    0
 #define SLEEP 1
@@ -44,7 +45,7 @@ ZTEST(mesh_cdd_sleeper, test_a_sleeping_node_learns_a_new_cdd)
 
 	s0 = m->node[SLEEP].cdd_got;
 	a0 = m->node[AWAKE].cdd_got;
-	zassert_ok(onrp_node_cdd_set(&m->node[GW].dev, 0x1C74, item, sizeof(item)));
+	zassert_ok(onrp_sink_config_data_set(&m->node[GW].dev, 0x1C74, item, sizeof(item)));
 	/* Its uplinks: a keep-alive or a report within 10 s, so two of them. */
 	for (int s = 0; s < 30 && m->node[SLEEP].cdd_got == s0; s++) {
 		mesh_run(m, 1000, 5000);

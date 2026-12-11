@@ -19,6 +19,7 @@
 #include <onrp/cvg/ep.h>
 #include <onrp/join/member.h>
 #include <onrp/mac/config_pb.h>
+#include <onrp/node_net.h>
 
 #include "node_join_priv.h"
 

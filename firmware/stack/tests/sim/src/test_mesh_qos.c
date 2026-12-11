@@ -19,6 +19,7 @@
 
 #include <onrp/mac/airtime.h>
 #include <onrp/sim/node_env.h>
+#include <onrp/node_net.h>
 
 #include "scenario.h"
 
@@ -147,10 +148,10 @@ static void setup(uint64_t seed)
 	bd = node_at(&w, 40, 30);
 	ld = node_at(&w, 80, 15);
 	onrp_sim_link_loss_set(&w, sd, ld, ONRP_SIM_LOSS_BLOCKED);
-	add(&sink, ONRP_NODE_SINK, SINK_ID, sd, TEST_CHANNEL(0));
-	add(&ra, ONRP_NODE_MEMBER, A_ID, ad, 0);
-	add(&rb, ONRP_NODE_MEMBER, B_ID, bd, 0);
-	add(&leaf, ONRP_NODE_MEMBER, LEAF_ID, ld, 0);
+	add(&sink, ONRP_NODE_ROLE_SINK, SINK_ID, sd, TEST_CHANNEL(0));
+	add(&ra, ONRP_NODE_ROLE_NODE, A_ID, ad, 0);
+	add(&rb, ONRP_NODE_ROLE_NODE, B_ID, bd, 0);
+	add(&leaf, ONRP_NODE_ROLE_NODE, LEAF_ID, ld, 0);
 	zassert_ok(onrp_node_start(&sink));
 	zassert_ok(onrp_node_start(&ra));
 	zassert_ok(onrp_node_start(&rb));

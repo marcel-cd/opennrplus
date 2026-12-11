@@ -27,6 +27,8 @@
 #include "mesh_net.h"
 #include "scenario.h"
 #include "upd_file.h"
+#include <onrp/node_adv.h>
+#include <onrp/sink.h>
 
 #define GW 0
 #define T1 1
@@ -107,7 +109,7 @@ ZTEST(mesh_update_down, test_messages_down_during_an_update)
 	unsigned int most = 0, refused = 0;
 
 	hold(m, &ctl);
-	zassert_ok(onrp_node_update_control(&m->node[GW].dev, &ctl));
+	zassert_ok(onrp_sink_update_control(&m->node[GW].dev, &ctl));
 	for (uint32_t t = 0; t < 20U * 60000U; t += 10U) {
 		for (int i = T1; i < m->n; i++) {
 			/* Node i's turn: 10 s after the control, then every 90 s,

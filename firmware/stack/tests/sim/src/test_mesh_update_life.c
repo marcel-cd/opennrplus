@@ -30,6 +30,8 @@
 #include "mesh_net.h"
 #include "scenario.h"
 #include "upd_file.h"
+#include <onrp/node_adv.h>
+#include <onrp/sink.h>
 
 #define GW 0
 #define T1 1
@@ -174,27 +176,27 @@ ZTEST(mesh_update_life, test_one_update_after_the_other)
 
 	/* 1. File A to the nodes of its model. */
 	hold(m, 5, &ctl);
-	zassert_ok(onrp_node_update_control(&m->node[GW].dev, &ctl));
+	zassert_ok(onrp_sink_update_control(&m->node[GW].dev, &ctl));
 	want = 1;
 	run(m, 300000, both, "1 file A");
 	zassert_true(both(m), "T1 and T2 have file A");
 
 	/* 2. Stopped. */
 	ctl.action = ONRP_OTA_ACTION_NONE;
-	zassert_ok(onrp_node_update_control(&m->node[GW].dev, &ctl));
+	zassert_ok(onrp_sink_update_control(&m->node[GW].dev, &ctl));
 	run(m, 60000, NULL, "2 stopped");
 
 	/* 3. File B, a new process. */
 	ctl = (struct onrp_ota_ctl){.process = 4, .action = ONRP_OTA_ACTION_DISTRIBUTE};
 	hold(m, 9, &ctl);
-	zassert_ok(onrp_node_update_control(&m->node[GW].dev, &ctl));
+	zassert_ok(onrp_sink_update_control(&m->node[GW].dev, &ctl));
 	want = 2;
 	run(m, 300000, both, "3 file B");
 	zassert_true(both(m), "T1 and T2 have file B");
 
 	/* 4. Installed: both take it, restart 30 s later with it. */
 	ctl.action = ONRP_OTA_ACTION_USE;
-	zassert_ok(onrp_node_update_control(&m->node[GW].dev, &ctl));
+	zassert_ok(onrp_sink_update_control(&m->node[GW].dev, &ctl));
 	run(m, 120000, taken, "4 install");
 	zassert_true(taken(m), "T1 and T2 take file B");
 	mesh_stop_node(m, T1);
@@ -215,7 +217,7 @@ ZTEST(mesh_update_life, test_one_update_after_the_other)
 	/* 5. File B again: they run it. */
 	ctl = (struct onrp_ota_ctl){.process = 5, .action = ONRP_OTA_ACTION_USE};
 	hold(m, 9, &ctl);
-	zassert_ok(onrp_node_update_control(&m->node[GW].dev, &ctl));
+	zassert_ok(onrp_sink_update_control(&m->node[GW].dev, &ctl));
 	run(m, 180000, NULL, "5 file B again");
 	zassert_equal(m->node[T1].upd[ONRP_OTA_EVT_TAKE], 1, "T1 does not take it again");
 	zassert_equal(m->node[T2].upd[ONRP_OTA_EVT_TAKE], 1, "T2 does not take it again");

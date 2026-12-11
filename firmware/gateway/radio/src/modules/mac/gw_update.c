@@ -19,6 +19,8 @@
 #include <zephyr/sys/util.h>
 
 #include <onrp/node.h>
+#include <onrp/node_adv.h>
+#include <onrp/sink.h>
 #include <onrp/ota_msg.h>
 
 #include "gw_mac.h"
@@ -173,8 +175,8 @@ static void apply(uint8_t seq, const struct onrp_ota_ctl *c, const char *when)
 	struct onrp_node *node = gw_mac_node();
 	int err, held = 0;
 
-	(void)onrp_node_cdd_seq_set(node, seq == 1U ? 255U : (uint8_t)(seq - 1U));
-	err = onrp_node_update_control(node, c);
+	(void)onrp_sink_config_data_seq_set(node, seq == 1U ? 255U : (uint8_t)(seq - 1U));
+	err = onrp_sink_update_control(node, c);
 	if (err == 0 && c->action != 0U) {
 		held = onrp_node_update_hold(node, ONRP_OTA_FILE_HDR_UUID + c->length);
 	}

@@ -1,149 +1,59 @@
 #+OPTIONS: ^:{}
 * The settings file
-Plan 01, 4.10; rule C2 (=doc/architecture.org=). Decided 2026-12-03: a change that
-would break a running network's communication is not possible from the Web UI
-or in running code; values like the MCS are set before compiling; ONE file
-holds all settings of a network, the master a stack user edits; the build
-checks that it is set.
-
-** One file per network
-=firmware/conf/<name>.conf=, Kconfig lines (=CONFIG_ONRP_…=…=) and comments,
-nothing else. =dev.conf= is the development network, =test.conf= the simulator
-tests'. Every firmware of the network is built with it:
+One file holds the settings of a network: =firmware/conf/<name>.conf=. Every
+firmware of that network — the gateway's host and radio, the nodes, your
+apps — is built with it, so they fit together. =dev.conf= is the development
+network.
 
 #+begin_src sh
-make -C firmware/gateway radio-config CONF=dev   # or CONF := dev in .makelocal
-make -C firmware/gateway host-config  CONF=dev
-make -C firmware/node    config BOARD=thingy CONF=dev
+make -C firmware/gateway radio-build CONF=dev
+make -C firmware/gateway host-build  CONF=dev
+make -C apps/sensor build BOARD=dk   CONF=dev
 #+end_src
 
-Each build takes its part by the settings' names
-(=firmware/conf/ conf.cmake=):
+=CONF := dev= in a folder's =.makelocal= saves typing it. There is no build
+without a settings file. The gateway host takes a changed file only with
+=make host-config=.
 
-- =CONFIG_ONRP_CONF_NAME= :: - /Go to/: every build
-  - /What/: the file names itself (checked)
-- =CONFIG_ONRP_NET_*=, =CONFIG_ONRP_PHY_RX_MAX_LEN= :: - /Go to/: radio, node,
-    host
-  - /What/: the network's fixed settings and buffers
-    (=firmware/stack/Kconfig.conf=)
-- =CONFIG_ONRP_CFG_*= :: - /Go to/: node, host
-  - /What/: the runtime keys' initial values (=firmware/stack/Kconfig.conf=).
-    Not to the gateway's radio: its host gives it the whole configuration
-    (=!C=)
-- other =CONFIG_ONRP_PHY_*=, =CONFIG_ONRP_MAC_*= :: - /Go to/: radio, node
-  - /What/: the stack's build options
-- =CONFIG_ONRP_RADIO_*= :: - /Go to/: gateway radio
-  - /What/: initial Network ID, fleet size, the buffer towards the host
-- =CONFIG_ONRP_NODE_*= :: - /Go to/: node
-  - /What/: the node's own
-- =CONFIG_ONRP_APP_*= :: - /Go to/: node, gateway host
-  - /What/: the apps' settings (=firmware/conf/Kconfig.apps=): the report
-    interval the network hands out, the diagnostics interval the cloud's
-    command carries (6.3b)
-- any other =CONFIG_ONRP_*= :: - /Go to/: gateway host
-  - /What/: a cloud's address built in, broker, transport, region, status
-    period
+** What is in it
+Kconfig lines (=CONFIG_ONRP_…=…=) and comments. Each build takes its part
+by the settings' names:
 
-Not in the file: secrets (Wi-Fi and MQTT passwords: local files as before), a device's identity (gateway code, keys), the board's wiring and
-features (pins, battery, sensors: board files), the build mode
-(=MODE=dev|release=, the host's eFuses), the parameters of the link between
-the gateway's host and its radio (heartbeat period, largest frame: constants
-fixed with the link's version, =doc/gateway/host-link.org=).
+- =CONFIG_ONRP_NET_*= :: the network's fixed settings, for every firmware
+- =CONFIG_ONRP_CFG_*= :: the first values of the settings a running network
+  may change, for the nodes and the gateway host
+- =CONFIG_ONRP_RADIO_*= :: the gateway radio's own
+- =CONFIG_ONRP_NODE_*= :: the node's own
+- =CONFIG_ONRP_APP_*= :: the apps': the report interval, the diagnostics
+  interval
+- any other =CONFIG_ONRP_*= :: the gateway host's: its cloud, its broker,
+  Ethernet, region
 
-** Fixed, initial, the rest
-- *Fixed* (=CONFIG_ONRP_NET_*=): what a running network cannot change — MCS,
-  part length, random access door, MAC security mode — and the buffers. The
-  MAC gets them once with its environment (=struct onrp_mac_fixed=,
-  =<onrp/mac/config.h>=): no configuration field, no =mac set=, not in =!C=,
-  not in the Web UI; =onrp_mac_init()= refuses ones that do not fit. A node takes
-  the network's over the air: it sends at the MCS of its FT's beacon until
-  associated, then at the one the Association Response names (OpenNR+ airtime
-  IE), at most its own (=CONFIG_ONRP_NET_MCS= on a node is its highest,
-  announced as RD Capability Max MCS; an FT rejects a node below its MCS).
-  Part length and door come in the Association Response and the RACH IE. An
-  airtime profile's length is code; 0 is the network's.
-- *Initial* (=CONFIG_ONRP_CFG_*=, =CONFIG_ONRP_RADIO_NETWORK_ID=): the runtime
-  settings (=doc/stack/mac.org=, “Configuration”) and the Network ID. The
-  initial values are the nodes' and the gateway host's: the host is the
-  master of the gateway's configuration (rule C2) — it puts the cloud's
-  changes on top and gives its radio the whole (=!C=,
-  =doc/gateway/host-link.org=); the radio is built without them, has none of
-  its own and does not start its MAC without the host's. The cloud
-  may change a setting within its *safe range*
-  (=firmware/stack/src/mac/config/cfg_ranges.h=: no value in it breaks the
-  network — e.g. TX power 0..23 dBm, a child dropped after 3 silent UL
-  periods at the earliest); changes outside it the host does not take — the
-  network then runs on the initial values, said once in its log — and the
-  radio refuses a configuration outside it. The Network ID and the channel
-  come from the cloud as before (=!F=); without a channel from the cloud, the
-  host's initial one.
-- *The rest*: the gateway's and the nodes' own settings.
+Not in the file: secrets (passwords), a device's identity and keys, a
+board's pins and features, the build mode (=MODE=dev|release=).
+
+** Fixed and changeable
+- Fixed (=CONFIG_ONRP_NET_*=) :: what a running network cannot change
+  without breaking: the radio's speed (MCS), the length of a transmission,
+  the random access window, the security mode, the buffers. To change one,
+  change the file, then build and flash every device. A node takes the
+  network's values from its parent; its own MCS is the highest it can do,
+  and a network refuses a node that cannot reach the network's.
+- Changeable (=CONFIG_ONRP_CFG_*=) :: beacon periods, timeouts, transmit
+  power, the airtime profiles and more. The file holds their first values.
+  The cloud may change them in a running network (Network › Settings),
+  each within its safe range: no value in that range breaks the network.
+  The gateway host gives them to its radio, and the nodes take what they
+  need from their parents.
 
 ** What the build checks
-- *No file, no firmware.* =make … config= stops without =CONF=; =conf.cmake=
-  stops without the file, or when it does not name itself
-  (=CONFIG_ONRP_CONF_NAME="<name>"=); the stack's CMake stops when a build has
-  no settings name.
-- *Every value as written.* Zephyr stops on an unknown setting or a value out
-  of its Kconfig range; =conf_verify.cmake= compares every value of the part
-  with the build's after Kconfig and stops on any difference (ESP-IDF only
-  warns; the host takes a changed file only with =make host-config=).
-- *The network's values fit together*
-  (=firmware/stack/src/conf/ conf_check.c=, static assertions): a runtime
-  key's initial value within its safe range; the transport block of the MCS
-  and the part length within =CONFIG_ONRP_PHY_RX_MAX_LEN=
-  (=<onrp/phy/tbs_table.h>=, the transport block sizes as constant
-  expressions); the door at least two parts and an Association Request;
-  security mode 0 or 1. The coded keys (beacon periods, countToTrigger,
-  quality, rejectTime, ULPeriod) are checked against their code tables when
-  the MAC starts.
+- No file, no firmware: a build stops without =CONF=, and when the file
+  does not name itself (=CONFIG_ONRP_CONF_NAME="<name>"=).
+- Every value as written: an unknown setting or a value out of its range
+  stops the build.
+- The values fit together: a first value outside its safe range, or a
+  transmission longer than the receive buffer, stops the build with the
+  setting named.
 
-Tried 2026-12-03 on the radio: no =CONF= — stopped before configuring; MCS 4
-with 4-subslot parts (311 octets) and a TX power of −5 dBm — both named by
-the compiler; =CONFIG_ONRP_PHY_RX_MAX_LEN=900= and an unknown
-=CONFIG_ONRP_RADIO_NO_SUCH= — stopped by Kconfig.
-
-** Defaults and ranges: one place each
-- Defaults: =firmware/stack/Kconfig.conf= (the stack's: the fixed settings,
-  the buffers and the message discard times, the runtime keys),
-  =firmware/conf/Kconfig.apps= (the apps'), the firmwares' Kconfig (theirs).
-  The plain-C check reads =Kconfig.conf= too (=scripts/conf_header.py=); the
-  gateway host sources it.
-- Safe ranges: =cfg_ranges.h=, for the runtime check and the build.
-- The stack's own constants (beacon area, response window, ...) are
-  implementation choices, not settings.
-
-** The cloud: from the gateway (4.10b)
-The cloud keeps no copy of the settings, their initial values or their
-ranges. The radio sends what it was built with and what it runs after every
-=!V= and after a configuration applied, in =!S= parts
-(=doc/gateway/host-link.org=; =proto/settings_001.proto=): the file's name,
-the fixed settings, and the MAC configuration as whole =onrp.cfg.MacConfig=
-messages (=proto/mac-config_001.proto=, from the stack's
-=<onrp/mac/config_pb.h>=) — the running one, the lowest and the highest safe
-values — with each coded field's allowed values. Settings are numbered and
-named by the protobuf, never by strings on a link (rule C2, decided
-2026-12-05); an airtime profile's fields by the profile's id. The host
-concatenates the parts, adds its own (its file's name; the MAC settings'
-initial values as a =MacConfig= too — its own, with each airtime profile's
-fields as the radio names them in =!A=; the apps' settings as
-=onrp.settings.AppConfig=: =report_interval_s= its join server hands out,
-=diag_interval_s= the cloud's diagnostics command carries; the largest
-=MacConfig= its join server hands to a node, =node_mac_config_max=) and
-publishes them
-retained on =tb/<gw>/gw/settings=; at every broker connect it asks the radio
-for them again (=?V=), so none is lost before the connection. The cloud stores
-the last report per gateway (=gateways.settings=), shows it on Network ›
-Settings (the fixed values, the settings in groups with plain names, the
-file's value, the one in use and the range) and checks the operator's changes
-against it (=changeProblems()=, =GET /api/network/settings=); gateways built
-with another file or other fixed settings are flagged. What the operator set
-is stored as a =MacConfig= too (=network.mac_config=) and goes to the
-gateways in =NetworkConfig.mac_config=. Channel and report interval are
-stored only when the operator set them; else each gateway takes its file's.
-
-** The stack's own constants
-What the standard fixes and the implementation chose — not settings — is
-named and explained in one header, =firmware/stack/src/mac/core/ mac_consts.h=
-(dectRachResourceFailure, dectProTime, scanStatusValid; beacon area, RACH
-response window, RX guard, clock error, search and retry counts).
+The defaults of every setting are in =firmware/stack/Kconfig.conf= (the
+stack's) and =firmware/conf/Kconfig.apps= (the apps').

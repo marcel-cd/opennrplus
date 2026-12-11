@@ -35,6 +35,7 @@
 #include <zephyr/sys/util.h>
 
 #include "node_upd_priv.h"
+#include <onrp/node_adv.h>
 
 LOG_MODULE_DECLARE(onrp_node, CONFIG_ONRP_NODE_LOG_LEVEL);
 

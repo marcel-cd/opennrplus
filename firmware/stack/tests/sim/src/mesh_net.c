@@ -12,6 +12,8 @@
 #include <zephyr/ztest.h>
 
 #include <onrp/sim/node_env.h>
+#include <onrp/node_adv.h>
+#include <onrp/node_net.h>
 
 #include "mesh_net.h"
 #include "scenario.h"
@@ -143,7 +145,7 @@ static const struct onrp_node_hooks hooks = {
 	.forwarded = on_forwarded,
 	.update = on_update,
 	.take_update = on_take,
-	.cdd = on_cdd,
+	.config_data = on_cdd,
 };
 
 /* Node kind at (x, y): its node (role, channels) on the simulator, keyed. */
@@ -166,7 +168,7 @@ static int add(struct mesh *m, enum mesh_kind kind, int32_t x, int32_t y, uint16
 	}
 
 	const struct onrp_node_cfg nc = {
-		.role = kind == MESH_GW ? ONRP_NODE_SINK : ONRP_NODE_MEMBER,
+		.role = kind == MESH_GW ? ONRP_NODE_ROLE_SINK : ONRP_NODE_ROLE_NODE,
 		.may_route = kind == MESH_ROUTER,
 		.long_id = nd->long_id,
 		.settings = &cfg,

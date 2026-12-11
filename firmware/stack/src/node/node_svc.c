@@ -211,7 +211,7 @@ void node_svc_init(struct onrp_node *n)
 					 .item = cdd_item, .children = cdd_children,
 					 .pending = cdd_pending, .ctx = n};
 
-	onrp_cdd_init(&n->cdd, n->cfg.long_id, n->cfg.role == ONRP_NODE_SINK, &cp);
+	onrp_cdd_init(&n->cdd, n->cfg.long_id, n->cfg.role == ONRP_NODE_ROLE_SINK, &cp);
 }
 
 void node_svc_update_init(struct onrp_node *n)

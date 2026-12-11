@@ -3,12 +3,12 @@
 An app is one folder: its code, its settings, its scenarios for the
 simulator, and =AGENTS.md=, the rules for you and your coding agent. The
 network — radio, joining, routing, keys, the update — is the node's
-(=doc/node/guide.org=); your app says what to send and what to do with
+([[file:../node/guide.org][Using the node]]); your app says what to send and what to do with
 what arrives.
 
 This page makes an app, changes it into a thermometer, runs it in the
 simulator, puts it on a board and reads its messages at your backend. It
-assumes the tools are set up (=doc/getting-started/what-you-need.org=).
+assumes the tools are set up ([[file:what-you-need.org][What you need]]).
 
 ** Make it
 At the repository's root:
@@ -148,7 +148,7 @@ int button_init(void (*pressed)(void))
 }
 #+end_src
 
-A press that must reach the gateway: [[file:../node/guide.org][the node]], "A message
+A press that must reach the gateway: [[file:../node/guide.org][Using the node]], "A message
 that must arrive". In a scenario, =gpio <node> sw0 1= presses it, =gpio
 <node> sw0 0= lets go. The hooks run in another thread than =pressed()=:
 what both change needs a lock.
@@ -178,7 +178,7 @@ One event per line: your app's log (=app=), its pins (=gpio=), its messages
 at the gateway with their octets (=msg=, =6608= is 2150), then a summary and
 findings. =t= is the simulated time in milliseconds: five minutes take a
 few seconds. Your own network, traffic and settings in a scenario:
-=doc/simulator/guide.org=.
+[[file:../simulator/guide.org][Using the simulator]].
 
 ** A sensor: the app's boards/
 What one board needs goes into the app's =boards/= folder, named after the
@@ -237,7 +237,7 @@ beforehand.) Then its console shows =link 2= and a temperature every minute.
 The cloud's broker hands your app's messages to your backend as they are:
 =app/<eui64>/up=, and back =app/<eui64>/down=. Your backend logs in on the
 broker's listener for it, with the password from the cloud's =.env=
-(=doc/cloud/guide.org=). From the =cloud/= folder:
+([[file:../cloud/guide.org][Running the cloud]]). From the =cloud/= folder:
 
 #+begin_src sh
 mosquitto_sub -h localhost -p 8884 --cafile infra/ca/ca-chain.pem \
@@ -265,7 +265,7 @@ The node's EUI-64 is in its console at the start (=identity loaded: EUI-64
 Raise =VERSION=, then =make ota BOARD=...= makes the update file,
 =build-<board>/zephyr.ota=, for the cloud's Updates page: the network brings
 it to every board of your product (=CONFIG_ONRP_NODE_UPDATE_VENDOR= in
-=prj.conf=, made for you by =make new-app=). More in =doc/node/guide.org=,
+=prj.conf=, made for you by =make new-app=). More in [[file:../node/guide.org][Using the node]],
 "Your firmware" and "The update".
 
 ** With a coding agent

@@ -15,6 +15,7 @@
 #include <onrp/cvg.h>
 #include <onrp/mac/data.h>
 #include <onrp/mac/hdr.h>
+#include <onrp/node_adv.h>
 
 #include "node_data.h"
 #include "node_mac.h"

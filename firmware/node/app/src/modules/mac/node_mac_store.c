@@ -108,7 +108,7 @@ int node_mac_store_ignore_set(uint32_t long_id)
 			    : settings_delete("app/ignore");
 	if (err == 0) {
 		ignore = long_id;
-		err = onrp_node_ignore_ft(node_mac_node(), long_id);
+		err = onrp_node_ignore_parent(node_mac_node(), long_id);
 	}
 	return err;
 }

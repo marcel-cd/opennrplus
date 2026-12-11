@@ -97,7 +97,7 @@ infra-down= stops the containers; the data stays. =make help= lists the
 rest.
 
 ** Adding a gateway
-Build and flash the gateway first: [[file:../gateway/guide.org][The gateway]]. It makes
+Build and flash the gateway first: [[file:../gateway/guide.org][Running a gateway]]. It makes
 its own key; there is nothing secret on a label and nothing to type.
 
 *In your LAN* (the usual case on a desk):
@@ -136,7 +136,7 @@ decision:
   open.
 
 A node shows on the Nodes page once it has joined. Its side:
-[[file:../node/guide.org][The node]].
+[[file:../node/guide.org][Using the node]].
 
 ** The operator UI
 - Home :: the network at a glance: its numbers, its nodes, recent activity.
@@ -157,7 +157,7 @@ The UI shows that the node was seen.
 
 ** Your node's messages
 What your app sends on its own endpoint (=ONRP_CVG_EP_APP=,
-[[file:../node/guide.org][The node]]) comes out of the broker as it is:
+[[file:../node/guide.org][Using the node]]) comes out of the broker as it is:
 
 #+begin_example
 your app   onrp_node_send(&node, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, …)

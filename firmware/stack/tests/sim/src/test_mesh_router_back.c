@@ -18,6 +18,7 @@
 
 #include "mesh_net.h"
 #include "scenario.h"
+#include <onrp/node_adv.h>
 
 #define GW 0
 #define A  1

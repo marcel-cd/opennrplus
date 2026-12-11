@@ -14,6 +14,7 @@
 
 #include <onrp/cvg.h>
 #include <onrp/mac/config.h>
+#include <onrp/node_net.h>
 
 #include "eng_priv.h"
 
@@ -162,7 +163,7 @@ int net_add(const char *name, int32_t x_mm, int32_t y_mm, bool sink, int kind, b
 	nd->long_id = sink ? ENG_GW_ID : 0x00000100U + (uint32_t)eng.n;
 
 	const struct onrp_node_cfg nc = {
-		.role = sink ? ONRP_NODE_SINK : ONRP_NODE_MEMBER,
+		.role = sink ? ONRP_NODE_ROLE_SINK : ONRP_NODE_ROLE_NODE,
 		.may_route = !sink && !nd->sleepy, /* one that sleeps does not offer to */
 		.power_constrained = nd->sleepy,
 		.long_id = nd->long_id,

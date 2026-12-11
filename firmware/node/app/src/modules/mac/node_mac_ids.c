@@ -14,6 +14,7 @@
 
 #include <onrp/node_id.h>
 #include <onrp/node_join.h>
+#include <onrp/node_adv.h>
 
 #include "node_mac.h"
 

@@ -23,6 +23,7 @@
 
 #include <onrp/cvg/ep.h>
 #include <onrp/node_id.h>
+#include <onrp/node_adv.h>
 
 #include "../node_zephyr_priv.h"
 #include "node_join_priv.h"

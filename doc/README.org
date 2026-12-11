@@ -1,10 +1,8 @@
 #+OPTIONS: ^:{}
 * OpenNR+ documentation
-All documentation of the repository is in this folder, one folder per part of
-the system. This page is its index: the sections and their documents, in the
-order to read them. In each section the first document is the one to start
-with; the ones after it go deeper. The website shows the same sections in the
-same order.
+For people who build with OpenNR+: one folder per part of the system. This
+page is the index: the sections and their documents, in the order to read
+them. The website shows the same sections in the same order.
 
 ** Getting started
 - [[file:getting-started/how-it-works.org][How it works]] :: The network in
@@ -20,109 +18,40 @@ same order.
   messages at your backend
 
 ** Node
-What runs on a node: your app, and the project's own node firmware.
-
-- [[file:node/guide.org][Using the node]] :: How an app uses the node: a
-  sensor, a gateway's radio, a node that may route; joining, storage,
-  settings, hooks, threads
-- [[file:node/api.org][Node API]] :: The configuration, every hook, every
-  function, the build options
-- [[file:node/identity.org][Identity]] :: A node's EUI-64 and the key pair it
-  makes itself; registering known nodes
-- [[file:node/join.org][Join client]] :: A node without a network looking
-  for one, the button, what a join stores
-- [[file:node/sensor-app.org][Sensor app]] :: The demo node's application:
-  reports, events, the LED
-- [[file:node/update.org][Node update]] :: A node's update over the mesh:
-  MCUboot, the slots, the signing key
-- [[file:node/power.org][Power measurements]] :: Setup, measurement builds,
-  results
-- [[file:node/pingpong.org][Ping-pong]] :: The measurement tool: timing,
-  commands, results
+- [[file:node/guide.org][Using the node]] :: How your app uses the network:
+  sending and receiving, joining, settings, hooks, the update
+- [[file:node/api.org][Node API]] :: Every type, hook and function, each
+  with its parameters and what it returns
 
 ** Gateway
-- [[file:gateway/guide.org][Running a gateway]] :: Host and radio, wiring,
+- [[file:gateway/guide.org][Running a gateway]] :: Its two boards, wiring,
   flashing a release, building, the shells, adding it to a cloud
-- [[file:gateway/host-link.org][Host ↔ radio link]] :: The UART link between
-  host and radio: framing, versions, every frame type
-- [[file:gateway/join-server.org][Join server]] :: The join server on the
-  gateway host: the join key, the node registry, the join log
-- [[file:gateway/hardware.org][The board]] :: The gateway's own board, rev A:
-  blocks, power, pin maps, antennas, bill of materials
-- [[file:gateway/layout.org][Board layout]] :: Rev A's PCB: stack-up, rules,
-  placement, routing
-- [[file:gateway/bom-stock.org][Board parts]] :: Rev A's parts in stock at the
-  distributors, dated
+- [[file:gateway/sink-api.org][Sink API]] :: What a gateway's radio calls
+  on top of the Node API: joining, messages to all, keys, settings
 
 ** Cloud
 - [[file:cloud/guide.org][Running the cloud]] :: The first start, adding
-  gateways and nodes, the operator UI, your app's messages over MQTT, the
-  REST API
-- [[file:cloud/gateways.org][Adding a gateway]] :: Found in the LAN and added
-  with a click, a pairing code, a board replaced; what protects it
-- [[file:cloud/network-config.org][Network configuration]] :: The network's
-  settings from the cloud to the gateway and its radio
-- [[file:cloud/cojp.org][The join in the cloud]] :: The cloud's part in a
-  join: approvals, the roster, the record
-- [[file:cloud/app-messages.org][App messages]] :: An app's own messages
-  between a node and the app's backend: endpoint, topics, the listener
+  gateways and nodes, the operator UI, your app's messages at your backend
 
 ** Simulator
 - [[file:simulator/guide.org][Using the simulator]] :: Without hardware:
   scenarios, your own network, your own app, the results
-- [[file:simulator/engine.org][The simulator program]] :: The simulator from
-  the command line and in a web page: its commands and events
-- [[file:simulator/scenarios.org][The stack's simulator]] :: The simulated
-  radios the stack's tests run on: the model, determinism
 
-** Stack
-How the mesh is built inside (=firmware/stack/=).
-
-- [[file:stack/mesh.org][The mesh]] :: Who routes, how a network comes up
-  and heals, loops, a lost parent, joining over several hops
-- [[file:stack/mac.org][MAC]] :: The MAC to TS 103 636-4: frame layout,
-  association, data with HARQ, time sync, the broadcast window
-- [[file:stack/dlc.org][DLC / CVG]] :: The layers above to TS 103 636-5:
-  field layouts, endpoints, segmentation, QoS 1
-- [[file:stack/node.org][The node inside]] :: What the node holds, the
-  environment that runs it, its files
-- [[file:stack/settings.org][The settings file]] :: One file per network
-  for every firmware: its parts, safe ranges, what the build checks
-- [[file:stack/diagnostics.org][Diagnostics]] :: What every device reports
-  while the operator has diagnostics on
-- [[file:stack/cdd.org][Configuration Data Distribution]] :: How a change
-  spreads hop by hop (TS 103 636-5 Annex C)
-- [[file:stack/update.org][Software update]] :: The update in the stack
-  (TS 103 874-4): messages, states, the store, airtime
-
-** Join
-The join's security (=firmware/join/=), shared by node and gateway.
-
-- [[file:join/protocol.org][Join protocol]] :: The join on the air: EDHOC
-  over CoAP, CoJP over OSCORE; sizes, timers, states
-- [[file:join/library.org][Join library]] :: EDHOC, OSCORE, CoAP and CBOR on
-  the PSA crypto API; its tests
+** Network
+- [[file:stack/settings.org][The settings file]] :: One file per network for
+  every firmware: what is in it, what is fixed, what the cloud may change
 
 ** Project
-- [[file:architecture.org][Architecture]] :: Goals, layers, the binding
-  implementation choices (S1, R1, …)
-- [[file:security.org][Security requirements]] :: The EU requirements (CRA,
-  EN 18031) and what OpenNR+ does about each
 - [[file:contributing.org][Contributing]] :: No external pull requests for
   now; forks are welcome
-- [[file:plans/01_gateway/status.org][Plan 01: the gateway]] :: The demo
-  gateway, the cloud, nodes and a router, end to end
-- [[file:plans/02_website/status.org][Plan 02: the website]] :: How a
-  developer uses the repository, and opennr.plus
 
 ** Writing documents
-- One folder per part of the system; a new document goes into its folder and
-  into the list above, at its place in the order.
-- A document's title is its name in the list and on the website: short.
-- The first document of a section, =getting-started/= and =node/api.org= are
-  for users of OpenNR+: no plan numbers or rule IDs there.
-- Plans: =plans/NN_name/= with =status.org= (one line per task) and
-  =detail.org= (one section per task).
-- File names lowercase with hyphens, no spaces. Measurement and research
-  results carry their date.
-- =private/= is local only: not in git, never linked.
+- A document is for someone who builds with OpenNR+: what a thing does, how
+  to use it, what you see. As short as it can be, in plain words.
+- Not here: how OpenNR+ was developed. No plan numbers, rule IDs, dates of
+  decisions or measurements, no comparisons with other stacks.
+- A document's title is its name in the list above and on the website:
+  short. A new document goes into its part's folder and into the list.
+- Naming another document means linking it.
+- =node/api.org= and =gateway/sink-api.org= are made from the documentation
+  comments in the headers (=make api=): change them there.

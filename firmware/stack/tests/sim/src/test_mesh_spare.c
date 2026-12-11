@@ -17,6 +17,7 @@
 
 #include <onrp/mac/airtime.h>
 #include <onrp/sim/node_env.h>
+#include <onrp/node_net.h>
 
 #include "scenario.h"
 
@@ -107,9 +108,9 @@ ZTEST(mesh_spare, test_spare_without_a_slot_made_a_router)
 	rd = node_at(&w, 40, 0);
 	ld = node_at(&w, 80, 0);
 	onrp_sim_link_loss_set(&w, sd, ld, ONRP_SIM_LOSS_BLOCKED);
-	add(&sink, ONRP_NODE_SINK, SINK_ID, sd, TEST_CHANNEL(0), &at_sink);
-	add(&spare, ONRP_NODE_MEMBER, SPARE_ID, rd, 0, NULL);
-	add(&leaf, ONRP_NODE_MEMBER, LEAF_ID, ld, 0, &at_leaf);
+	add(&sink, ONRP_NODE_ROLE_SINK, SINK_ID, sd, TEST_CHANNEL(0), &at_sink);
+	add(&spare, ONRP_NODE_ROLE_NODE, SPARE_ID, rd, 0, NULL);
+	add(&leaf, ONRP_NODE_ROLE_NODE, LEAF_ID, ld, 0, &at_leaf);
 	zassert_ok(onrp_node_start(&sink));
 	zassert_ok(onrp_node_start(&spare));
 	onrp_sim_run_for(&w, MS(30000));

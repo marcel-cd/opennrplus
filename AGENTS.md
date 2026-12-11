@@ -36,11 +36,20 @@ an SDK installed elsewhere. Every folder that builds has `make help`.
 
 ## Rules for OpenNR+ itself
 
-- **Documentation lives in `doc/` only** (index: `doc/README.org`): one
-  topic folder per area (`node/`, later `gateway/`, …). Component
-  READMEs only say what their folder is. Don't create other docs folders.
-  `doc/private/` is gitignored: local-only documents, never committed,
-  never referenced from tracked files.
+- **`doc/` is for people who build with OpenNR+** (index:
+  `doc/README.org`, the website shows the same): what a thing does, how to
+  use it, what you see — as short as it can be, in plain words. No plan
+  numbers, rule IDs, dates of decisions or measurements, no comparisons
+  with other stacks, nothing about how OpenNR+ was developed. Naming
+  another document means linking it. `doc/node/api.org` is made from the
+  headers' documentation comments (`make -C doc api`).
+- **The design records are in `doc/private/`**, not in git: the
+  architecture with the binding implementation choices, the specifications
+  of the stack, the host link and the cloud, the measurement logs, the
+  plans. A code comment or an AGENTS.md that cites `doc/<path>` not found
+  in `doc/` means `doc/private/<path>` (`doc/stack/mac.org`,
+  `doc/architecture.org`, `doc/plans/…`). Work on OpenNR+ itself keeps them
+  up to date as before; they never go into `doc/` or onto the website.
 - **Documents are Org mode** (`.org`, read in Emacs), never Markdown —
   READMEs too (`README.org`), `doc/private/` as well; only `CLAUDE.md` and
   `AGENTS.md` stay Markdown (the tools expect them):
@@ -48,12 +57,7 @@ an SDK installed elsewhere. Every folder that builds has `make help`.
   description list `- term :: text`), links to headings by title
   (`[[*Heading]]`). `make -C doc html` makes the HTML pages
   (`doc/build/html/`, also what the cloud serves); check a page there
-  before calling a document done. `doc/README.org` is the index: the
-  sections (one folder per part of the system) and their documents in
-  order, a document's title its short name there; the website shows the
-  same. For users of OpenNR+ — `doc/getting-started/`, each section's
-  first document (`guide.org`), `doc/node/api.org` — no plan numbers or
-  rule IDs.
+  before calling a document done.
 - **Small files, clean architecture.** One responsibility per file; a
   module is a folder with its public header(s) and a few focused `.c`
   files. Target ≤ 300 lines, hard limit 400 per `.c` / `.h` (also tests

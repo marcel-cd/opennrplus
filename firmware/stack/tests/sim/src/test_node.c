@@ -13,6 +13,8 @@
 #include <zephyr/ztest.h>
 
 #include <onrp/sim/node_env.h>
+#include <onrp/node_adv.h>
+#include <onrp/node_net.h>
 
 #include "scenario.h"
 
@@ -69,7 +71,7 @@ static void link(void *u, enum onrp_node_link st)
 	mark(u, st == ONRP_NODE_LINK_UP ? 'U' : st == ONRP_NODE_LINK_SEARCHING ? 's' : 'o');
 }
 
-static void parent(void *u, const struct onrp_node_ft *ft)
+static void parent(void *u, const struct onrp_node_parent *ft)
 {
 	zassert_equal(ft->long_id, SINK_ID);
 	mark(u, 'P');
@@ -171,8 +173,8 @@ static void setup_pair(void)
 	world_init(&w, 5, 0);
 	memset(&s_sink, 0, sizeof(s_sink));
 	memset(&s_member, 0, sizeof(s_member));
-	node_up(&sink, node_at(&w, 0, 0), ONRP_NODE_SINK, SINK_ID, &s_sink);
-	node_up(&member, node_at(&w, 20, 0), ONRP_NODE_MEMBER, MEMBER_ID, &s_member);
+	node_up(&sink, node_at(&w, 0, 0), ONRP_NODE_ROLE_SINK, SINK_ID, &s_sink);
+	node_up(&member, node_at(&w, 20, 0), ONRP_NODE_ROLE_NODE, MEMBER_ID, &s_member);
 }
 
 ZTEST(node, test_hooks_and_messages)
@@ -272,14 +274,14 @@ ZTEST(node, test_pledge_and_role)
 	zassert_ok(onrp_node_stop(&member));
 
 	/* The member becomes a sink (a bench FT) and back. */
-	zassert_ok(onrp_node_role_set(&member, ONRP_NODE_SINK));
+	zassert_ok(onrp_node_role_set(&member, ONRP_NODE_ROLE_SINK));
 	zassert_is_null(onrp_node_pt(&member));
 	zassert_equal(onrp_node_ft(&member)->role, ONRP_MAC_ROLE_FT);
 	zassert_equal(onrp_mac_keys_index(member.ft), 0, "its keys kept");
 	zassert_ok(onrp_node_start(&member));
-	zassert_equal(onrp_node_role_set(&member, ONRP_NODE_MEMBER), -EBUSY);
+	zassert_equal(onrp_node_role_set(&member, ONRP_NODE_ROLE_NODE), -EBUSY);
 	zassert_ok(onrp_node_stop(&member));
-	zassert_ok(onrp_node_role_set(&member, ONRP_NODE_MEMBER));
+	zassert_ok(onrp_node_role_set(&member, ONRP_NODE_ROLE_NODE));
 	zassert_equal(onrp_node_pt(&member)->role, ONRP_MAC_ROLE_PT);
 }
 
@@ -310,7 +312,7 @@ ZTEST(node, test_first_number_random)
 
 	setup_pair();
 	memset(&s_again, 0, sizeof(s_again));
-	node_up(&again, node_at(&w, 40, 0), ONRP_NODE_MEMBER, MEMBER_ID, &s_again);
+	node_up(&again, node_at(&w, 40, 0), ONRP_NODE_ROLE_NODE, MEMBER_ID, &s_again);
 	zassert_true(onrp_node_send(&member, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, ONRP_NODE_QOS_1,
 				    hi, 2) > 0);
 	zassert_true(onrp_node_send(&again, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, ONRP_NODE_QOS_1,

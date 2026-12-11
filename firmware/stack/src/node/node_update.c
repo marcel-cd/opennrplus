@@ -13,15 +13,17 @@
 
 #include <onrp/cvg/ep.h>
 #include <onrp/node.h>
+#include <onrp/node_adv.h>
+#include <onrp/sink.h>
 
 #include "node_priv.h"
 
 static bool sink(const struct onrp_node *n)
 {
-	return n->cfg.role == ONRP_NODE_SINK;
+	return n->cfg.role == ONRP_NODE_ROLE_SINK;
 }
 
-int onrp_node_cdd_set(struct onrp_node *n, uint16_t ep, const void *data, size_t len)
+int onrp_sink_config_data_set(struct onrp_node *n, uint16_t ep, const void *data, size_t len)
 {
 	int err;
 
@@ -35,7 +37,7 @@ int onrp_node_cdd_set(struct onrp_node *n, uint16_t ep, const void *data, size_t
 	return err;
 }
 
-int onrp_node_cdd_seq_set(struct onrp_node *n, uint8_t seq)
+int onrp_sink_config_data_seq_set(struct onrp_node *n, uint8_t seq)
 {
 	if (n == NULL || !n->attached || !sink(n)) {
 		return -EINVAL;
@@ -47,7 +49,7 @@ int onrp_node_cdd_seq_set(struct onrp_node *n, uint8_t seq)
 	return 0;
 }
 
-int onrp_node_cdd_get(struct onrp_node *n, uint16_t ep, void *buf, size_t cap, uint8_t *seq)
+int onrp_node_config_data_get(struct onrp_node *n, uint16_t ep, void *buf, size_t cap, uint8_t *seq)
 {
 	const uint8_t *p;
 	size_t len;
@@ -69,7 +71,7 @@ int onrp_node_cdd_get(struct onrp_node *n, uint16_t ep, void *buf, size_t cap, u
 	return r;
 }
 
-int onrp_node_update_control(struct onrp_node *n, const struct onrp_ota_ctl *ctl)
+int onrp_sink_update_control(struct onrp_node *n, const struct onrp_ota_ctl *ctl)
 {
 	uint8_t buf[ONRP_OTA_CTL_MAX];
 	int len;
@@ -80,7 +82,7 @@ int onrp_node_update_control(struct onrp_node *n, const struct onrp_ota_ctl *ctl
 	/* TS 103 874-4 Annex A: the OTA Control Element, the data item of
 	 * endpoint 0x8007. */
 	len = onrp_ota_ctl_encode(ctl, buf, sizeof(buf));
-	return len < 0 ? len : onrp_node_cdd_set(n, ONRP_CVG_EP_OTA, buf, (size_t)len);
+	return len < 0 ? len : onrp_sink_config_data_set(n, ONRP_CVG_EP_OTA, buf, (size_t)len);
 }
 
 int onrp_node_update_store(struct onrp_node *n, const struct onrp_ota_store *s)

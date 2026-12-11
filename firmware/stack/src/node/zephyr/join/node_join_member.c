@@ -15,6 +15,8 @@
 
 #include <onrp/join/edhoc.h>
 #include <onrp/node_id.h>
+#include <onrp/node_adv.h>
+#include <onrp/node_net.h>
 
 #include "node_join_priv.h"
 

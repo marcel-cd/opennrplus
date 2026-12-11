@@ -18,6 +18,8 @@
 #include <onrp/cvg/relay.h>
 #include <onrp/id.h>
 #include <onrp/sim/node_env.h>
+#include <onrp/node_adv.h>
+#include <onrp/node_net.h>
 
 #include "scenario.h"
 
@@ -77,10 +79,10 @@ static void add(struct onrp_node *n, enum onrp_node_role role, bool may_route, u
 		.role = role,
 		.may_route = may_route,
 		.long_id = id,
-		.channel = role == ONRP_NODE_SINK ? cell : up, /* 0: search all */
+		.channel = role == ONRP_NODE_ROLE_SINK ? cell : up, /* 0: search all */
 		.settings = &cfg,
-		.endpoints = role == ONRP_NODE_SINK ? sink_eps : pledge ? pledge_eps : app_eps,
-		.n_endpoints = role == ONRP_NODE_SINK ? 2 : 1,
+		.endpoints = role == ONRP_NODE_ROLE_SINK ? sink_eps : pledge ? pledge_eps : app_eps,
+		.n_endpoints = role == ONRP_NODE_ROLE_SINK ? 2 : 1,
 		.hooks = &hooks,
 		.user = s,
 	};
@@ -128,11 +130,11 @@ ZTEST(mesh_join, test_through_a_router)
 	d2 = node_at(&w, 80, 10);
 	onrp_sim_link_loss_set(&w, sd, d1, ONRP_SIM_LOSS_BLOCKED);
 	onrp_sim_link_loss_set(&w, sd, d2, ONRP_SIM_LOSS_BLOCKED);
-	add(&sink, ONRP_NODE_SINK, false, SINK_ID, sd, 0, TEST_CHANNEL(0), &s_sink);
-	add(&router, ONRP_NODE_MEMBER, true, ROUTER_ID, rd, TEST_CHANNEL(0), TEST_CHANNEL(1),
+	add(&sink, ONRP_NODE_ROLE_SINK, false, SINK_ID, sd, 0, TEST_CHANNEL(0), &s_sink);
+	add(&router, ONRP_NODE_ROLE_NODE, true, ROUTER_ID, rd, TEST_CHANNEL(0), TEST_CHANNEL(1),
 	    &s_router);
-	add(&p1, ONRP_NODE_MEMBER, false, P1_ID, d1, TEST_CHANNEL(1), 0, &s_p1);
-	add(&p2, ONRP_NODE_MEMBER, false, P2_ID, d2, TEST_CHANNEL(1), 0, &s_p2);
+	add(&p1, ONRP_NODE_ROLE_NODE, false, P1_ID, d1, TEST_CHANNEL(1), 0, &s_p1);
+	add(&p2, ONRP_NODE_ROLE_NODE, false, P2_ID, d2, TEST_CHANNEL(1), 0, &s_p2);
 
 	/* The sink opens joining; its router (set by hand, 4.5a) follows. */
 	zassert_ok(onrp_node_start(&sink));
@@ -214,9 +216,9 @@ ZTEST(mesh_join, test_out_of_range)
 	rd = node_at(&w, 40, 0);
 	d1 = node_at(&w, 80, 0);
 	onrp_sim_link_loss_set(&w, sd, d1, ONRP_SIM_LOSS_BLOCKED);
-	add(&sink, ONRP_NODE_SINK, false, SINK_ID, sd, 0, TEST_CHANNEL(0), &s_sink);
-	add(&router, ONRP_NODE_MEMBER, true, ROUTER_ID, rd, 0, 0, &s_router);
-	add(&p1, ONRP_NODE_MEMBER, false, P1_ID, d1, 0, 0, &s_p1);
+	add(&sink, ONRP_NODE_ROLE_SINK, false, SINK_ID, sd, 0, TEST_CHANNEL(0), &s_sink);
+	add(&router, ONRP_NODE_ROLE_NODE, true, ROUTER_ID, rd, 0, 0, &s_router);
+	add(&p1, ONRP_NODE_ROLE_NODE, false, P1_ID, d1, 0, 0, &s_p1);
 
 	zassert_ok(onrp_node_start(&sink));
 	zassert_ok(onrp_mac_join_open(onrp_node_ft(&sink), 600));

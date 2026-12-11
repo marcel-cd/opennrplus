@@ -18,6 +18,8 @@
 #include "mesh_net.h"
 #include "scenario.h"
 #include "upd_file.h"
+#include <onrp/node_adv.h>
+#include <onrp/sink.h>
 
 #define GW      0
 #define LEAVES  5
@@ -54,7 +56,7 @@ ZTEST(mesh_update_load, test_five_children)
 	memcpy(upd_store(GW)->mem, file, total);
 	zassert_ok(onrp_node_update_hold(&m->node[GW].dev, total));
 	t0 = onrp_sim_now(&w);
-	zassert_ok(onrp_node_update_control(&m->node[GW].dev, &ctl));
+	zassert_ok(onrp_sink_update_control(&m->node[GW].dev, &ctl));
 
 	for (uint32_t t = 0; t < 300000U; t += 100U) {
 		int done = 0;

@@ -80,7 +80,7 @@ static void check(struct k_work *w)
 	int err;
 
 	ARG_UNUSED(w);
-	if (onrp_node_status(node_upd_node(), &st) == 0 && st.role == ONRP_NODE_MEMBER &&
+	if (onrp_node_status(node_upd_node(), &st) == 0 && st.role == ONRP_NODE_ROLE_NODE &&
 	    st.linked && !st.pledge) {
 		err = boot_write_img_confirmed();
 		if (err == 0) {

@@ -21,6 +21,8 @@
 #include <zephyr/ztest.h>
 
 #include <onrp/cvg/ep.h>
+#include <onrp/node_adv.h>
+#include <onrp/sink.h>
 
 #include "mesh_net.h"
 #include "scenario.h"
@@ -54,7 +56,7 @@ static uint32_t until_cdd(struct mesh *m, uint8_t seq)
 		int have = 0;
 
 		for (int i = 1; i < m->n; i++) {
-			have += onrp_node_cdd_get(&m->node[i].dev, ONRP_CVG_EP_OTA, buf, sizeof(buf),
+			have += onrp_node_config_data_get(&m->node[i].dev, ONRP_CVG_EP_OTA, buf, sizeof(buf),
 						  &s) > 0 &&
 				s == seq;
 		}
@@ -138,7 +140,7 @@ ZTEST(mesh_update, test_two_hops)
 
 	/* Action 1: CDD to every node, then the file hop by hop. */
 	t0 = onrp_sim_now(&w);
-	zassert_ok(onrp_node_update_control(&m->node[GW].dev, &ctl));
+	zassert_ok(onrp_sink_update_control(&m->node[GW].dev, &ctl));
 	ms = until_cdd(m, 1);
 	printf("mesh update: the control element reached every node in %u ms\n", ms);
 	for (uint32_t t = 0; t < 900000U; t += 1000U) {
@@ -173,7 +175,7 @@ ZTEST(mesh_update, test_two_hops)
 
 	/* Action 2: taken into use where the file is the device's. */
 	ctl.action = ONRP_OTA_ACTION_USE;
-	zassert_ok(onrp_node_update_control(&m->node[GW].dev, &ctl));
+	zassert_ok(onrp_sink_update_control(&m->node[GW].dev, &ctl));
 	ms = until_cdd(m, 2);
 	upd_run(&w, 1000);
 	printf("mesh update: action 2 reached every node in %u ms\n", ms);

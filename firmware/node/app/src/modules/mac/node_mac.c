@@ -19,6 +19,8 @@
 #include <zephyr/sys/atomic.h>
 
 #include <onrp/node_zephyr.h>
+#include <onrp/node_adv.h>
+#include <onrp/node_net.h>
 #include <tybus/tybus.h>
 
 #include "app.h"
@@ -67,7 +69,7 @@ static void on_link(void *user, enum onrp_node_link state)
 		tyBusPublish(APP_EVENT_LINK_OFF, NULL, 0);
 		return;
 	}
-	if (onrp_node_status(&node, &st) != 0 || st.pledge || st.role != ONRP_NODE_MEMBER) {
+	if (onrp_node_status(&node, &st) != 0 || st.pledge || st.role != ONRP_NODE_ROLE_NODE) {
 		return; /* the LED and the sensor app follow a member's link */
 	}
 	tyBusPublish(state == ONRP_NODE_LINK_UP ? APP_EVENT_LINK_UP : APP_EVENT_LINK_SEARCH, NULL,
@@ -165,7 +167,7 @@ int node_mac_init(onrp_phy_evt_cb_t tap)
 	/* Long RD ID 0: the device's temporary one until the join server
 	 * gives one (TS 103 636-4 4.2.3.2); the build's network until joined. */
 	const struct onrp_node_cfg nc = {
-		.role = ONRP_NODE_MEMBER,
+		.role = ONRP_NODE_ROLE_NODE,
 		/* A router: two instances on the radio (plan 4.5g). */
 		.may_route = IS_ENABLED(CONFIG_ONRP_NODE_ROUTING) && node_mac_store_route(),
 		.network_id = CONFIG_ONRP_NODE_NETWORK_ID,
@@ -184,7 +186,7 @@ int node_mac_init(onrp_phy_evt_cb_t tap)
 
 	if (err == 0 && node_mac_store_ignore() != 0U) {
 		LOG_WRN("development: FT 0x%08x ignored ('mac ignore off')", node_mac_store_ignore());
-		err = onrp_node_ignore_ft(&node, node_mac_store_ignore());
+		err = onrp_node_ignore_parent(&node, node_mac_store_ignore());
 	}
 	return err;
 }
@@ -196,8 +198,8 @@ struct onrp_node *node_mac_node(void)
 
 static int start(enum onrp_mac_role role, const struct onrp_mac_pledge_search *s, bool pledge)
 {
-	int err = onrp_node_role_set(&node, role == ONRP_MAC_ROLE_FT ? ONRP_NODE_SINK
-								  : ONRP_NODE_MEMBER);
+	int err = onrp_node_role_set(&node, role == ONRP_MAC_ROLE_FT ? ONRP_NODE_ROLE_SINK
+								  : ONRP_NODE_ROLE_NODE);
 
 	if (err == 0) {
 		err = pledge ? onrp_node_start_pledge(&node, s) : onrp_node_start(&node);
@@ -245,7 +247,7 @@ bool node_mac_linked(void)
 	struct onrp_node_status st;
 
 	return onrp_node_status(&node, &st) == 0 && st.running && st.linked && !st.pledge &&
-	       st.role == ONRP_NODE_MEMBER;
+	       st.role == ONRP_NODE_ROLE_NODE;
 }
 
 int node_mac_status(struct onrp_mac_status *st)

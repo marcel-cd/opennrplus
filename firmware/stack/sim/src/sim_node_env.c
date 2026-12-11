@@ -10,6 +10,7 @@
 #include <errno.h>
 
 #include <onrp/sim/node_env.h>
+#include <onrp/node_adv.h>
 
 struct slot {
 	struct onrp_node *n;

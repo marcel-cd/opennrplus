@@ -20,6 +20,7 @@
 #include <onrp/cvg/ep.h>
 #include <onrp/mac/core.h>
 #include <onrp/node.h>
+#include <onrp/node_adv.h>
 
 #include "gw_mac.h"
 #include "gw_update.h"
@@ -31,7 +32,7 @@ static const char *const action_str[] = {"none", "distribute", "take into use",
 static void control(const struct shell *sh, const struct gw_update_stats *u)
 {
 	uint8_t item[ONRP_OTA_CTL_MAX], seq = 0;
-	int n = onrp_node_cdd_get(gw_mac_node(), ONRP_CVG_EP_OTA, item, sizeof(item), &seq);
+	int n = onrp_node_config_data_get(gw_mac_node(), ONRP_CVG_EP_OTA, item, sizeof(item), &seq);
 
 	if (!u->have_ctl) {
 		shell_print(sh, "control  none (the host's: %u)", u->seq);

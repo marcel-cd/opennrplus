@@ -28,6 +28,7 @@
 #include "node_mac.h"
 #include "node_mac_shell.h"
 #include "node_mac_store.h"
+#include <onrp/node_adv.h>
 
 static const char *auto_str(void)
 {

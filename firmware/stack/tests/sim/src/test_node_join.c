@@ -13,6 +13,8 @@
 #include <string.h>
 #include <zephyr/ztest.h>
 #include <onrp/sim/node_env.h>
+#include <onrp/node_adv.h>
+#include <onrp/node_net.h>
 #include "scenario.h"
 
 #define SINK_ID   0x00000100U
@@ -37,7 +39,7 @@ static void on_link(void *u, enum onrp_node_link st)
 	s->ups += s->up ? 1U : 0U;
 }
 
-static void on_parent(void *u, const struct onrp_node_ft *ft)
+static void on_parent(void *u, const struct onrp_node_parent *ft)
 {
 	(void)ft;
 	((struct seen *)u)->parents++;
@@ -108,8 +110,8 @@ ZTEST(node_join, test_apps_see_no_join_link)
 	int h;
 
 	world_init(&w, 5, 0);
-	node_up(&sink, node_at(&w, 0, 0), ONRP_NODE_SINK, SINK_ID, &s_sink);
-	node_up(&member, node_at(&w, 20, 0), ONRP_NODE_MEMBER, MEMBER_ID, &s_member);
+	node_up(&sink, node_at(&w, 0, 0), ONRP_NODE_ROLE_SINK, SINK_ID, &s_sink);
+	node_up(&member, node_at(&w, 20, 0), ONRP_NODE_ROLE_NODE, MEMBER_ID, &s_member);
 	onrp_node_svc_set(&member, &svc);
 	zassert_ok(onrp_node_start(&sink));
 	zassert_ok(onrp_mac_join_open(onrp_node_ft(&sink), 120));

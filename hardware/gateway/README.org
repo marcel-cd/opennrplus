@@ -1,8 +1,7 @@
 #+OPTIONS: ^:{}
 * OpenNR+ gateway hardware
 First gateway: nRF9151 DK (radio) + Olimex ESP32-POE-WROVER (host) in a
-3D-printed enclosure. Wiring, power path and board variants are recorded here;
-the plan is =doc/plans/01_gateway/=.
+3D-printed enclosure. Wiring, power path and board variants are recorded here.
 
 ** Boards
 - Olimex ESP32-POE-WROVER :: - /Variant / revision/: ESP32-WROVER-E (4 MB flash,
@@ -95,7 +94,5 @@ KiCad's library does not ship (STEP models of the ESP32-S3-WROOM-1U, the
 nRF9151, the RJ45 jack and an LTE Cat.1 7 Click shown plugged into the
 mikroBUS socket), which the board refers to relative to the project folder;
 =gateway.kicad_sym= (listed in =sym-lib-table=) holds the one schematic symbol
-KiCad's library lacks, the TPS25200. Design notes, decisions, pin maps and BOM
-rules: =doc/gateway/hardware.org=, layout: =doc/gateway/layout.org=. =revB/= is
-the next revision in work; it starts as a copy of rev A, and its changes are
-listed in =doc/gateway/layout.org=.
+KiCad's library lacks, the TPS25200. =revB/= is the next revision in work; it
+starts as a copy of rev A.

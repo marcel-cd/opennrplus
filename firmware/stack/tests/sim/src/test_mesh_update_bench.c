@@ -29,6 +29,8 @@
 #include "mesh_net.h"
 #include "scenario.h"
 #include "upd_file.h"
+#include <onrp/node_adv.h>
+#include <onrp/sink.h>
 
 #define GW 0
 #define D1 1
@@ -116,7 +118,7 @@ ZTEST(mesh_update_bench, test_bench)
 	bool restarted = false, paused = false;
 	uint32_t t, dropped, dropped_done;
 
-	zassert_ok(onrp_node_update_control(&m->node[GW].dev, &ctl));
+	zassert_ok(onrp_sink_update_control(&m->node[GW].dev, &ctl));
 	for (t = 0; t < 900000U; t += 10U) {
 		bool all = restarted;
 

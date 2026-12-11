@@ -83,8 +83,8 @@ them is one commit.
 - =setup/= :: The tools of the builds: their versions, the SDK's west
   manifest, =make setup=
 
-- =doc/= :: All documentation — architecture, node tools and measurements;
-  index in =doc/README.org=
+- =doc/= :: The documentation, for people who build with OpenNR+; its index
+  is =doc/README.org=
 
 No submodules. Each part builds from its own directory with =make …= (the
 cloud's Makefile runs pnpm); its README / AGENTS.md has the details.

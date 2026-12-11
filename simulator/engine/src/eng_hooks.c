@@ -44,7 +44,7 @@ static void on_link(void *user, enum onrp_node_link state)
 	}
 }
 
-static void on_parent(void *user, const struct onrp_node_ft *parent)
+static void on_parent(void *user, const struct onrp_node_parent *parent)
 {
 	struct eng_node *nd = user;
 

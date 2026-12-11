@@ -27,6 +27,7 @@
 #include <onrp/mac/core.h>
 #include <onrp/mac/data.h>
 #include <onrp/net.h>
+#include <onrp/node_adv.h>
 
 #include "gw_data.h"
 #include "gw_mac.h"

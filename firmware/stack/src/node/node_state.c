@@ -15,6 +15,8 @@
 
 #include <onrp/mac/sec.h>
 #include <onrp/node.h>
+#include <onrp/node_adv.h>
+#include <onrp/node_net.h>
 #include <onrp/util.h>
 
 #include "node_priv.h"
@@ -188,7 +190,7 @@ int onrp_node_keys_info(struct onrp_node *n, unsigned int i, struct onrp_node_ke
 
 int onrp_node_power_constrained_set(struct onrp_node *n, bool on)
 {
-	if (n == NULL || n->cfg.role != ONRP_NODE_MEMBER) {
+	if (n == NULL || n->cfg.role != ONRP_NODE_ROLE_NODE) {
 		return -EINVAL;
 	}
 	node_lock(n);
@@ -200,11 +202,11 @@ int onrp_node_power_constrained_set(struct onrp_node *n, bool on)
 	return 0;
 }
 
-int onrp_node_cost_set(struct onrp_node *n, uint8_t cost)
+int onrp_node_route_cost_set(struct onrp_node *n, uint8_t cost)
 {
 	int err = 0;
 
-	if (n == NULL || n->cfg.role != ONRP_NODE_MEMBER) {
+	if (n == NULL || n->cfg.role != ONRP_NODE_ROLE_NODE) {
 		return -EINVAL;
 	}
 	node_lock(n);
@@ -217,11 +219,11 @@ int onrp_node_cost_set(struct onrp_node *n, uint8_t cost)
 	return err;
 }
 
-int onrp_node_ignore_ft(struct onrp_node *n, uint32_t long_id)
+int onrp_node_ignore_parent(struct onrp_node *n, uint32_t long_id)
 {
 	int err = 0;
 
-	if (n == NULL || n->cfg.role != ONRP_NODE_MEMBER) {
+	if (n == NULL || n->cfg.role != ONRP_NODE_ROLE_NODE) {
 		return -EINVAL;
 	}
 	node_lock(n);
@@ -250,7 +252,7 @@ int onrp_node_channel_move(struct onrp_node *n, uint16_t channel)
 
 int onrp_node_routed_for_set(struct onrp_node *n, uint32_t long_id)
 {
-	if (n == NULL || n->cfg.role != ONRP_NODE_MEMBER) {
+	if (n == NULL || n->cfg.role != ONRP_NODE_ROLE_NODE) {
 		return -EINVAL;
 	}
 	node_lock(n);

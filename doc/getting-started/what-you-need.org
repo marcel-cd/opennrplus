@@ -13,7 +13,7 @@ need only the tools.
   Olimex ESP32-POE-WROVER, its host, on your LAN by Ethernet (powered over Ethernet
   or by USB). One 10-pin cable between them, and the DK's I/O voltage set to
   3.3 V once with Nordic's Board Configurator (nRF Connect for Desktop):
-  =hardware/gateway/README.org=.
+  [[file:../../hardware/gateway/README.org][hardware/gateway/README.org]].
 
 - To flash a Thingy:91 X :: an external J-Link probe on its debug connector
   (10-pin SWD cable). The DK has its probe on board.

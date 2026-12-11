@@ -12,12 +12,14 @@
 
 #include <onrp/cvg/ep.h>
 #include <onrp/node.h>
+#include <onrp/node_adv.h>
+#include <onrp/sink.h>
 
 #include "node_priv.h"
 
 static bool member(const struct onrp_node *n)
 {
-	return n->cfg.role == ONRP_NODE_MEMBER;
+	return n->cfg.role == ONRP_NODE_ROLE_NODE;
 }
 
 static bool before(int (*hook)(void *user), void *user)
@@ -196,11 +198,11 @@ int onrp_node_send(struct onrp_node *n, uint32_t to, uint16_t ep, enum onrp_node
 	return r;
 }
 
-int onrp_node_join_open(struct onrp_node *n, uint32_t seconds)
+int onrp_sink_join_open(struct onrp_node *n, uint32_t seconds)
 {
 	int err;
 
-	if (n == NULL || !n->attached || n->cfg.role != ONRP_NODE_SINK) {
+	if (n == NULL || !n->attached || n->cfg.role != ONRP_NODE_ROLE_SINK) {
 		return -EINVAL;
 	}
 	node_lock(n);

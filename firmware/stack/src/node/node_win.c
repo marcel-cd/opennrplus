@@ -14,10 +14,11 @@
 #include <string.h>
 
 #include <onrp/node.h>
+#include <onrp/sink.h>
 
 #include "node_priv.h"
 
-int onrp_node_win_open(struct onrp_node *n, const uint32_t *members, size_t count)
+int onrp_sink_broadcast_open(struct onrp_node *n, const uint32_t *members, size_t count)
 {
 	int err;
 
@@ -30,7 +31,7 @@ int onrp_node_win_open(struct onrp_node *n, const uint32_t *members, size_t coun
 	return err;
 }
 
-int onrp_node_win_close(struct onrp_node *n)
+int onrp_sink_broadcast_close(struct onrp_node *n)
 {
 	int err;
 
@@ -43,7 +44,7 @@ int onrp_node_win_close(struct onrp_node *n)
 	return err;
 }
 
-int onrp_node_win_status(struct onrp_node *n, struct onrp_mac_win_status *st)
+int onrp_sink_broadcast_status(struct onrp_node *n, struct onrp_mac_win_status *st)
 {
 	struct onrp_mac_win_status p;
 
@@ -65,14 +66,14 @@ int onrp_node_win_status(struct onrp_node *n, struct onrp_mac_win_status *st)
 	return 0;
 }
 
-int onrp_node_send_all(struct onrp_node *n, uint16_t ep, const void *data, size_t len)
+int onrp_sink_broadcast(struct onrp_node *n, uint16_t ep, const void *data, size_t len)
 {
 	const struct onrp_node_hooks *h;
 	struct onrp_node_out out = {.to = ONRP_MAC_LONG_ID_BROADCAST, .ep = ep,
 				    .qos = ONRP_NODE_QOS_0, .data = data, .len = len};
 	int r;
 
-	if (n == NULL || !n->attached || n->cfg.role != ONRP_NODE_SINK) {
+	if (n == NULL || !n->attached || n->cfg.role != ONRP_NODE_ROLE_SINK) {
 		return -EINVAL;
 	}
 	h = n->cfg.hooks;
@@ -86,11 +87,11 @@ int onrp_node_send_all(struct onrp_node *n, uint16_t ep, const void *data, size_
 	return r;
 }
 
-size_t onrp_node_send_all_max(struct onrp_node *n, uint16_t ep)
+size_t onrp_sink_broadcast_max(struct onrp_node *n, uint16_t ep)
 {
 	size_t m;
 
-	if (n == NULL || !n->attached || n->cfg.role != ONRP_NODE_SINK) {
+	if (n == NULL || !n->attached || n->cfg.role != ONRP_NODE_ROLE_SINK) {
 		return 0;
 	}
 	node_lock(n);

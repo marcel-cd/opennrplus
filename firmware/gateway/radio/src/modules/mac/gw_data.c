@@ -22,6 +22,7 @@
 #include <onrp/cvg.h>
 #include <onrp/mac/data.h>
 #include <onrp/mac/hdr.h>
+#include <onrp/node_adv.h>
 #include <tybus/tybus.h>
 
 #include "gw_data.h"

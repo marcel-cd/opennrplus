@@ -125,10 +125,10 @@ physical layer (-3), the MAC (-4) and the data link and convergence layers
   its cloud; the node's API for your app; the simulator that runs all of it
   on your computer.
 
+The way the nodes share the air and find their routes is inspired by
+Contiki-NG's Orchestra and RPL-lite; the code is OpenNR+'s own.
+
 ** More
-- =doc/stack/mesh.org= :: how the mesh forms and heals, in depth
-- =doc/stack/mac.org=, =doc/stack/dlc.org= :: the MAC and the data link as
-  built
-- =doc/join/protocol.org= :: the join, message by message
-- =doc/node/update.org= :: the update on a node
-- =doc/architecture.org= :: the design and its decisions
+- [[file:../node/guide.org][Using the node]] :: the network from your app's side
+- [[file:../stack/settings.org][The settings file]] :: what a network's settings are and who may change them
+- [[file:../gateway/guide.org][Running a gateway]], [[file:../cloud/guide.org][Running the cloud]] :: the two ends of the way to your backend

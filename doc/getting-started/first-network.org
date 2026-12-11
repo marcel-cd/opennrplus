@@ -39,11 +39,11 @@ make dev                      # keeps running: leave it open
 #+end_src
 
 Open =http://localhost:5173/= and log in. What each step does:
-[[file:../cloud/guide.org][The cloud]].
+[[file:../cloud/guide.org][Running the cloud]].
 
 ** The gateway
 Wire the two boards with one 10-pin cable and set the DK to 3.3 V:
-[[file:../gateway/guide.org][The gateway]], "Wiring". Connect both to your PC by USB. In another
+[[file:../gateway/guide.org][Running a gateway]], "Wiring". Connect both to your PC by USB. In another
 terminal, in =firmware/gateway/=:
 
 #+begin_src sh
@@ -121,7 +121,7 @@ That is your network. Next: an app of your own on the same node,
 - The gateway is not listed :: Is it in the same network as your PC? The
   PC's firewall must let in TCP 3000 and UDP 5353. =cloud= in the gateway's
   shell says what it looks for. Otherwise use a pairing code:
-  [[file:../gateway/guide.org][The gateway]], "Adding it to a cloud".
+  [[file:../gateway/guide.org][Running a gateway]], "Adding it to a cloud".
 - Added, but not online :: TCP 8883 in the firewall; and is =MQTT_HOST= in
   =cloud/.env= your PC's address? (=make broker-address=, then add the
   gateway anew.)

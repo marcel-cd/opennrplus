@@ -19,6 +19,8 @@
 #include "mesh_net.h"
 #include "scenario.h"
 #include "upd_file.h"
+#include <onrp/node_adv.h>
+#include <onrp/sink.h>
 
 #define MODEL    65
 #define FILE_LEN 248046U
@@ -40,7 +42,7 @@ static uint32_t start(struct mesh *m, struct onrp_ota_ctl *ctl)
 		upd_run(&w, 10);
 	}
 	zassert_equal(m->node[0].upd[ONRP_OTA_EVT_COMPLETE], 1, "the gateway's file checks");
-	zassert_ok(onrp_node_update_control(&m->node[0].dev, ctl));
+	zassert_ok(onrp_sink_update_control(&m->node[0].dev, ctl));
 	return total;
 }
 
