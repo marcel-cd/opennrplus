@@ -3,7 +3,7 @@
 # ==============================================================================
 # OpenNR+ gateway — host (ESP32, ESP-IDF) and radio (nRF9151 DK, Zephyr).
 #
-# Host: Olimex ESP32-POE2 (ESP32-WROVER-E). Radio: nRF9151 DK.
+# Host: Olimex ESP32-POE-WROVER (ESP32-WROVER-E). Radio: nRF9151 DK.
 #
 #   make flash                       flash both with a release's images (no build)
 #   make host-build                  build (first run configures)

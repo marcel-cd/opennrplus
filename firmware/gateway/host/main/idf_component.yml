@@ -4,7 +4,7 @@ dependencies:
   # esp-mqtt moved out of the core IDF tree in 6.0 (managed component).
   espressif/mqtt:
     version: "*"
-  # LAN87xx PHY driver (the Olimex ESP32-POE2 has a LAN8710A on the
+  # LAN87xx PHY driver (the Olimex ESP32-POE-WROVER has a LAN8710A on the
   # internal EMAC) — moved to the component registry in IDF 6.0.
   espressif/lan87xx:
     version: "^1.0.0"

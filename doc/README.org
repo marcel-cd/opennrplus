@@ -218,7 +218,7 @@ doc/
   nodes (=make sim=)
 
 - [[file:plans/01_gateway/status.org][plans/01_gateway/]] :: Plan: demo
-  gateway (nRF9151 DK + Olimex ESP32-POE2), single-operator cloud with the
+  gateway (nRF9151 DK + Olimex ESP32-POE-WROVER), single-operator cloud with the
   CoJP join server, Thingy:91 X nodes and a router; one and two hops, end to
   end
 

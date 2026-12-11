@@ -8,7 +8,7 @@ what the tests and the bench showed: [[file:detail.org][detail.org]].
 - [X] 1.1 Wire DK ↔ Olimex
 
 ** 2 Host: the gateway host on the Olimex
-- [X] 2.1 Port the gateway host to the Olimex ESP32-POE2
+- [X] 2.1 Port the gateway host to the Olimex ESP32-POE-WROVER
 - [X] 2.2 The OpenNR+ radio link in place of the EFR link
 - [X] 2.3 Enrol at the cloud, MQTT over mTLS, status and roster
 - [X] 2.4 Network configuration (C2): cloud → host → radio, at runtime

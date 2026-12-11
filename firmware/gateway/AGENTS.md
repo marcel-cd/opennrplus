@@ -132,7 +132,7 @@ it is heard again (`join_ask.c`). Never log a join record. Native tests:
 
 | Board | Notes |
 |---|---|
-| Olimex ESP32-POE2, WROVER-E | 4 MB flash, 8 MB PSRAM (on). Ethernet: internal EMAC + LAN8710A, clock out of GPIO0. Radio UART + nRF reset on UEXT; CTS on GPIO33 (GPIO16/17 are the PSRAM's). |
+| Olimex ESP32-POE-WROVER, WROVER-E | 4 MB flash, 8 MB PSRAM (on). Ethernet: internal EMAC + LAN8710A, clock out of GPIO0. Radio UART + nRF reset on UEXT; CTS on GPIO33 (GPIO16/17 are the PSRAM's). |
 | nRF9151 DK | Radio. uart1 on Arduino D2/D3/D6/D7, VDD_GPIO 3.3 V. |
 
 Wiring and power: `hardware/gateway/README.org`. Pins in code:

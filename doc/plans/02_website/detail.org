@@ -263,7 +263,7 @@ the node API is not built, though node and gateway use =<onrp/node.h>=.
   errors and Kconfig options of the headers.
 
 *** 2.2 What you need
-The boards (nRF9151 DK, Thingy:91 X, the gateway's Olimex ESP32-POE2); the
+The boards (nRF9151 DK, Thingy:91 X, the gateway's Olimex ESP32-POE-WROVER); the
 DECT NR+ PHY modem firmware: from Nordic sales, not in the repository, how to
 flash it; =make setup= on Linux, macOS and WSL2; J-Link; the radio rules (EU:
 EN 301 406-2).

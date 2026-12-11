@@ -1,5 +1,5 @@
 #
-# OpenNR+ gateway host — ESP-IDF defaults for the Olimex ESP32-POE2
+# OpenNR+ gateway host — ESP-IDF defaults for the Olimex ESP32-POE-WROVER
 # (ESP32-WROVER-E: 4 MB flash, 8 MB PSRAM; LAN8710A Ethernet on the
 # internal EMAC; nRF9151 DK radio on UART2 via UEXT — see radio_pins.h
 # and hardware/gateway/README.org).

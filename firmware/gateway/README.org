@@ -2,7 +2,7 @@
 * gateway
 Gateway firmware, split into a host and a radio:
 
-- =host/= :: ESP-IDF 6.0 app on a classic ESP32, the Olimex ESP32-POE2
+- =host/= :: ESP-IDF 6.0 app on a classic ESP32, the Olimex ESP32-POE-WROVER
   (ESP32-WROVER-E): Ethernet, its way into a cloud (hello, setup page), MQTT,
   SLIP link to the radio, join server.
 

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel@clever.design>
 // SPDX-License-Identifier: Apache-2.0
 /*
- * Host ↔ radio pin map — Olimex ESP32-POE2 (WROVER-E) to the nRF9151 DK,
+ * Host ↔ radio pin map — Olimex ESP32-POE-WROVER (WROVER-E) to the nRF9151 DK,
  * all on the Olimex UEXT connector. Wiring table and the reasons for
  * each pin: hardware/gateway/README.org.
  *

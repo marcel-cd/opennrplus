@@ -5,7 +5,7 @@ arrive on your PC. The gateway is flashed with a release, the node with the
 example app.
 
 You need the boards, the modem firmware and the programs of
-[[file:what-you-need.org][What you need]]: a gateway (an Olimex ESP32-POE2 and an nRF9151 DK), a node
+[[file:what-you-need.org][What you need]]: a gateway (an Olimex ESP32-POE-WROVER and an nRF9151 DK), a node
 (another nRF9151 DK or a Thingy:91 X), and the repository:
 
 #+begin_src sh

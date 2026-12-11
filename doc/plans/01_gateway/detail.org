@@ -1,7 +1,7 @@
 #+OPTIONS: ^:{}
 * 01 Gateway — details
 Goal: a demo gateway — the *nRF9151 DK* (DECT NR+ radio, the network's sink)
-with the *Olimex ESP32-POE2* (host) — and a *single-operator cloud*.
+with the *Olimex ESP32-POE-WROVER* (host) — and a *single-operator cloud*.
 *Thingy:91 X* nodes join and send sensor data end to end, over one and two
 hops. Progress: [[file:status.org][status.org]].
 
@@ -20,7 +20,7 @@ it.
 - Decided :: the pins (=hardware/gateway/README.org=): DK uart1 remapped to
   the free Arduino pins D2/D3/D6/D7; on the Olimex, pins that Olimex marks
   as free, away from the EMAC.
-- Result :: 2026-12-07: the ESP32-POE2 and a new DK are wired by that table
+- Result :: 2026-12-07: the ESP32-POE-WROVER and a new DK are wired by that table
   (CTS on GPIO33) and the link runs without an error. The power path: 8.6.
 
 ** 2 Host: the gateway host on the Olimex
@@ -32,7 +32,7 @@ relays (assignment, flow, participant, team, project state).
 
 - Done when :: the host boots on PoE and is on Ethernet.
 - Decided :: Wi-Fi and BLE stay off until the RAM budget is known.
-- Result :: 2026-12-07, on the ESP32-POE2 (WROVER-E, 4 MB flash, 8 MB
+- Result :: 2026-12-07, on the ESP32-POE-WROVER (WROVER-E, 4 MB flash, 8 MB
   PSRAM): Ethernet with its clock on GPIO0 and the radio link with CTS on
   GPIO33 work. Fed by PoE: 8.6.
 
@@ -93,7 +93,7 @@ Long RD IDs.
 - Decided :: admission Local only (J2).
   - wiping the gateway removes the network (=doc/security.org= (m))
   - admin without a cloud by a Bluetooth app comes later, on a gateway with
-    the RAM for Bluetooth (the ESP32-POE2 has it, the custom board too)
+    the RAM for Bluetooth (the ESP32-POE-WROVER has it, the custom board too)
   - into a cloud later: the cloud gives new keys, the network rekeys (5.5)
 - Open :: an app's own messages (=doc/cloud/app-messages.org=) with no cloud
   to pass them to: not lost, and seen without another system (the gateway's
@@ -1053,8 +1053,9 @@ How host and radio are fed in a gateway (from 1.1 and 2.1).
 
 - Done when :: both boards run from the Ethernet cable, and what they draw
   is in =hardware/gateway/README.org=.
-- Steps :: the ESP32-POE2's converter delivers up to 25 W: measure both
-  boards with the Joulescope, then put the DK on that rail, on its own
+- Steps :: the ESP32-POE-WROVER takes PoE to 802.3af: measure both boards
+  with the Joulescope and what its 5 V rail has left, then put the DK on
+  that rail, on its own
   supply, or on a PoE splitter that feeds both.
 
 *** 8.7 A node without a network: what looking costs

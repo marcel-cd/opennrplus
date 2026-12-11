@@ -1,14 +1,14 @@
 #+OPTIONS: ^:{}
 * OpenNR+ gateway hardware
-First gateway: nRF9151 DK (radio) + Olimex ESP32-POE2 (host) in a
+First gateway: nRF9151 DK (radio) + Olimex ESP32-POE-WROVER (host) in a
 3D-printed enclosure. Wiring, power path and board variants are recorded here;
 the plan is =doc/plans/01_gateway/=.
 
 ** Boards
-- Olimex ESP32-POE2 :: - /Variant / revision/: ESP32-WROVER-E (4 MB flash,
+- Olimex ESP32-POE-WROVER :: - /Variant / revision/: ESP32-WROVER-E (4 MB flash,
     8 MB PSRAM); revision /to record/ (printed on the PCB)
-  - /Notes/: PoE output up to 25 W, enough to feed the DK as well; *not
-    isolated* (USB isolator when debugging on PoE). Ethernet PHY LAN8710A
+  - /Notes/: PoE to IEEE 802.3af; *not isolated* (USB isolator when
+    debugging on PoE). Micro USB with the programmer (CH340). Ethernet PHY LAN8710A
     (RMII, clock out of GPIO0). GPIO16 and GPIO17 are the PSRAM's: UEXT pin
     5 is GPIO33.
 - nRF9151 DK :: - /Variant / revision/: /to record:/ board revision, board
@@ -71,9 +71,9 @@ they are. - *Levels:* both sides run at 3.3 V once the DK's VDD_GPIO is set to
 despite the setting. If it stays at 1.8 V, a level shifter is needed.
 
 ** Power
-The ESP32-POE2's PoE converter delivers up to 25 W (802.3at), with 5 V for
-external circuits beside its 12 V / 24 V output. Whether its 5 V output
-carries the DK through the DECT transmit peaks is to be measured.
+The ESP32-POE-WROVER takes PoE to IEEE 802.3af and makes its 5 V from it.
+What that 5 V rail has left beside the board itself, and whether it carries
+the DK through the DECT transmit peaks, is to be measured.
 
 - (a) :: - /Feeds the DK from/: Olimex +5 V
   - /Note/: One cable; if the measurement leaves clear headroom

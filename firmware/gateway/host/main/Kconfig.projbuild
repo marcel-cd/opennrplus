@@ -140,7 +140,7 @@ menu "OpenNR+ Gateway"
             This gateway's hardware-model code, as the cloud lists them
             (cloud/packages/shared/src/entities/hw-models.ts): said in
             its hello and in GatewayStatus.hw_model. 1: the Olimex
-            ESP32-POE2 with the nRF9151 DK as its radio. 0: not said.
+            ESP32-POE-WROVER with the nRF9151 DK as its radio. 0: not said.
 
     config ONRP_GW_REGION
         string "Region label (optional)"
@@ -180,14 +180,14 @@ menu "OpenNR+ Gateway"
             default 0
             help
                 The ESP32 generates the RMII clock and drives it to the
-                PHY. Olimex ESP32-POE2 (WROVER-E): GPIO0 — GPIO16 and
+                PHY. Olimex ESP32-POE-WROVER (WROVER-E): GPIO0 — GPIO16 and
                 GPIO17 are the PSRAM's.
 
         config ONRP_GW_ETH_PIN_PHY_POWER
             int "PHY power-enable GPIO (-1 = none)"
             default 12
             help
-                Driven high before the PHY init. Olimex ESP32-POE2:
+                Driven high before the PHY init. Olimex ESP32-POE-WROVER:
                 GPIO12 switches the PHY (and its oscillator) on.
 
     endmenu
@@ -214,7 +214,7 @@ menu "OpenNR+ Gateway"
             int "UART CTS GPIO (from nRF RTS)"
             default 33
             help
-                UEXT pin 5: GPIO33 on the ESP32-POE2 (GPIO16 is the
+                UEXT pin 5: GPIO33 on the ESP32-POE-WROVER (GPIO16 is the
                 PSRAM's).
 
         config ONRP_GW_RADIO_PIN_RESET
@@ -230,7 +230,7 @@ menu "OpenNR+ Gateway"
         help
             The gateway's button opens joining for one node (Local,
             join.window_s; plan 4.9), as `join open` does. Olimex
-            ESP32-POE2: BUT1 on GPIO34 (input only, pull-up on the
+            ESP32-POE-WROVER: BUT1 on GPIO34 (input only, pull-up on the
             board, low while pressed).
 
     menu "MQTT"

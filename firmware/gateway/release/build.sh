@@ -100,7 +100,7 @@ cat >"$d/README.txt" <<EOF
 OpenNR+ gateway $version
 commit    $commit
 settings  firmware/conf/dev.conf, host MODE=dev (its shell on, no eFuses)
-host      Olimex ESP32-POE2 (ESP32-WROVER-E)
+host      Olimex ESP32-POE-WROVER (ESP32-WROVER-E)
 radio     nRF9151 DK, with Nordic's DECT NR+ PHY modem firmware on it (not
           in here: from Nordic)
 

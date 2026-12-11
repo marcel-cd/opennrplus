@@ -12,7 +12,7 @@
  * button is still down when it ends, BUTTON_EVENT_HELD goes on the bus
  * — the setup page opens, the window the press opened closes
  * (join_events.c).
- * CONFIG_ONRP_GW_JOIN_BUTTON_GPIO (Olimex ESP32-POE2: BUT1, GPIO34,
+ * CONFIG_ONRP_GW_JOIN_BUTTON_GPIO (Olimex ESP32-POE-WROVER: BUT1, GPIO34,
  * input only, pull-up on the board, low while pressed); -1: none.
  */
 

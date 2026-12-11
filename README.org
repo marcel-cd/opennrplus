@@ -22,7 +22,7 @@ Status: *runs on the bench.* What works today:
   confirmed end to end if asked (QoS 1).
 - Joining: a new device joins securely (EDHOC, CoJP) through the gateway's
   join server; the operator approves it, or the network takes known ones.
-- The gateway (an Olimex ESP32-POE2 and an nRF9151 DK) and the cloud: one
+- The gateway (an Olimex ESP32-POE-WROVER and an nRF9151 DK) and the cloud: one
   operator's gateways, nodes, settings and diagnostics in a web UI.
 - Your own app on a node, in the simulator too; its messages to your
   backend and back.
@@ -91,7 +91,7 @@ cloud's Makefile runs pnpm); its README / AGENTS.md has the details.
 
 ** Hardware and tools
 - nRF9151 DK and Thingy:91 X (both nRF9151); the gateway: an nRF9151 DK and
-  an Olimex ESP32-POE2. The original Thingy:91 (nRF9160) cannot run DECT
+  an Olimex ESP32-POE-WROVER. The original Thingy:91 (nRF9160) cannot run DECT
   NR+.
 - The DECT NR+ *PHY* modem firmware (=mfw-nr+-phy_nrf91x1_*=) from Nordic
   Semiconductor. It is not public — ask Nordic sales — and its licence

@@ -41,9 +41,9 @@ Decisions here are binding until changed in this file.
   (BME688, ADXL367, nPM1300, button, RGB LED).
 
 - Gateway :: ESP32 host + nRF9151 radio: Ethernet + PoE + Wi-Fi, LTE as add-on
-  module. First gateway: nRF9151 DK as radio + Olimex ESP32-POE2 as host
-  (classic ESP32 with PSRAM, Ethernet on its EMAC, PoE up to 25 W, not
-  isolated), both CE-marked, in a 3D-printed enclosure — plan
+  module. First gateway: nRF9151 DK as radio + Olimex ESP32-POE-WROVER as
+  host (classic ESP32 with PSRAM, Ethernet on its EMAC, PoE to 802.3af,
+  not isolated), both CE-marked, in a 3D-printed enclosure — plan
   =doc/plans/01_gateway/=. A custom board (ESP32-S3 + nRF9151 SiP,
   =hardware/gateway/=) comes later.
 

@@ -1,7 +1,7 @@
 #+OPTIONS: ^:{}
 * The gateway
 A gateway connects your network of nodes to your cloud. It is two boards
-wired together: the *gateway host*, an Olimex ESP32-POE2 on your LAN, and the
+wired together: the *gateway host*, an Olimex ESP32-POE-WROVER on your LAN, and the
 *gateway radio*, an nRF9151 DK. This page wires them, flashes them with a
 release or builds them, and adds the gateway to a cloud. The boards, the
 tools and Nordic's modem firmware: [[file:what-you-need.org][What you need]];
@@ -9,7 +9,7 @@ step by step with a cloud and a node: [[file:first-network.org][Your first
 network]].
 
 ** The two parts
-- The gateway host :: The Olimex ESP32-POE2 (ESP32-WROVER-E, ESP-IDF),
+- The gateway host :: The Olimex ESP32-POE-WROVER (ESP32-WROVER-E, ESP-IDF),
   =firmware/gateway/host/=. It is on your LAN by Ethernet and talks to the
   cloud over MQTT with TLS, with a certificate the cloud gave it. It runs
   the *join server*: a new node's join is decided here, not in the cloud.
