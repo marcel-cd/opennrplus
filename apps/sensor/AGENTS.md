@@ -5,7 +5,7 @@ sends a reading to the backend every minute and shows its link on the
 LED. It runs on the nRF9151 (nRF9151 DK, Thingy:91 X) and uses the network
 through the node, `<onrp/node.h>`. The headers are the reference
 (`node.h`, `node_join.h`, `node_zephyr.h` in
-`firmware/stack/include/onrp/`); `doc/developer/node.org` explains them.
+`firmware/stack/include/onrp/`); `doc/node/guide.org` explains them.
 
 ## Build
 
@@ -34,7 +34,7 @@ own.
 ## Adding to it
 
 How, with an example (a thermometer on the Thingy's BME688):
-`doc/developer/first-app.org`.
+`doc/getting-started/first-app.org`.
 
 - A file: any `.c` in `src/` is built.
 - What one board needs (a sensor switched on in the devicetree, its

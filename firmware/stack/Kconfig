@@ -139,7 +139,7 @@ menuconfig ONRP_NODE
 	  The node (onrp/node.h, onrp/node_zephyr.h; plan 4.5n): one object
 	  for the network on a device — the radio, the MAC instances, the
 	  data service, what it keeps across restarts — and the app's hooks
-	  on its own thread. doc/developer/node.org.
+	  on its own thread. doc/node/guide.org.
 
 if ONRP_NODE
 

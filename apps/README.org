@@ -19,4 +19,5 @@ Node apps: one folder each, built with the rules every node app shares.
   instead.
 
 An app changes only its own folder. Your first one:
-=doc/developer/first-app.org=; the node's API: =doc/developer/node.org=.
+=doc/getting-started/first-app.org=; the node: =doc/node/guide.org=, its API
+=doc/node/api.org=.

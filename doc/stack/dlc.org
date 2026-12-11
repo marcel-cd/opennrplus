@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* DLC / CVG (plan 01, tasks 4.3a and 4.3c)
+* DLC / CVG
 Status: built and run on the boards 2026-11-30 (4.3c; the first form, 4.3a,
 ran 2026-11-29); boards: “Bench test 4.3c” below. Application data goes node →
 radio → host → MQTT → cloud and back through the DLC and the convergence layer

@@ -3,7 +3,7 @@
 
 /*
  * OpenNR+ simulator — many radios in one process, in virtual time, plain
- * C (doc/stack/sim.org). The pieces:
+ * C (doc/simulator/scenarios.org). The pieces:
  *
  *  - Clock and queue: virtual stack time (1 / 69.12 MHz ticks), a
  *    discrete-event queue; equal times run in the order they were

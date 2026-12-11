@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* Join (cloud side)
+* The join in the cloud
 Status: since plan 01, 3.4a (2026-12-01) the cloud joins no node itself. The
 join server runs on the gateway host (=doc/gateway/join-server.org=; rule J3 in
 =doc/architecture.org=): EDHOC with the node's key pair, then CoJP over OSCORE

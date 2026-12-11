@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* Node join client
+* Join client
 Status: built and bench-tested 2026-12-01 (plan 01, 5.2b; Thingy:91 X and the
 gateway, results below). The protocol: =doc/join/protocol.org=; the join
 server: =doc/gateway/join-server.org=.

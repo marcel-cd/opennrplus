@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* Security requirements (CRA, EN 18031)
+* Security requirements
 A living map from the EU cybersecurity requirements to what OpenNR+ does about
 each, with its state. Every design decision that touches security is checked
 against it and updates it. Started 2026-12-01.

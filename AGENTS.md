@@ -48,8 +48,12 @@ an SDK installed elsewhere. Every folder that builds has `make help`.
   description list `- term :: text`), links to headings by title
   (`[[*Heading]]`). `make -C doc html` makes the HTML pages
   (`doc/build/html/`, also what the cloud serves); check a page there
-  before calling a document done. `doc/developer/` is for app developers:
-  no plan numbers or rule IDs there.
+  before calling a document done. `doc/README.org` is the index: the
+  sections (one folder per part of the system) and their documents in
+  order, a document's title its short name there; the website shows the
+  same. For users of OpenNR+ — `doc/getting-started/`, each section's
+  first document (`guide.org`), `doc/node/api.org` — no plan numbers or
+  rule IDs.
 - **Small files, clean architecture.** One responsibility per file; a
   module is a folder with its public header(s) and a few focused `.c`
   files. Target ≤ 300 lines, hard limit 400 per `.c` / `.h` (also tests

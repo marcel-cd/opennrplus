@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* Gateway board (rev A) — BOM stock check
+* Board parts
 Stock snapshot of the parts in
 =hardware/gateway/revA/opennrplus-gateway-bom.csv=, taken *2026-11-28* from
 the BOM tools of Mouser and DigiKey. Stock changes daily: repeat the upload before

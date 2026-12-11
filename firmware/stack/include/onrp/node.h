@@ -3,7 +3,7 @@
 
 /*
  * The node: one object for the network on a device (plan 4.5n). For app
- * developers: doc/developer/node.org; inside: doc/stack/node.org.
+ * developers: doc/node/guide.org; inside: doc/stack/node.org.
  *
  * The core is plain C: it holds the MAC instances, the radio multiplexer
  * of a node that may route and the data service, keeps their state across
@@ -108,7 +108,7 @@ struct onrp_node_child {
 	bool routes;
 };
 
-/* Every member optional (NULL: the node's default). doc/developer/node.org.
+/* Every member optional (NULL: the node's default). doc/node/guide.org.
  * before_start, before_stop and before_send run in the thread that called
  * the function; every other hook in the node's own thread (Zephyr), never
  * in the radio's. before_parent, before_child, airtime and the join's
@@ -136,7 +136,7 @@ struct onrp_node_hooks {
 	/* Every MAC indication, for logs and diagnostics; the octets of a
 	 * PDU or an SDU are not kept (rx.pdu, data.sdu NULL). */
 	void (*event)(void *user, const struct onrp_mac_ind *ind);
-	/* The software update (TS 103 874-4, doc/developer/node.org): its
+	/* The software update (TS 103 874-4, doc/node/guide.org): its
 	 * progress — started, every 10 %, complete, failed, skipped (not
 	 * this device's); take_update: take the file in the store into use
 	 * now (the control element allows it, the file is this device's and

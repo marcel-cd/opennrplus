@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* An app's own messages (node ↔ the app's backend)
+* App messages
 Status: built and tried on the bench 2026-12-10 (plan 02, task 1.8; below).
 What a node's app sends, in its own format, reaches the app's backend as it is
 — and the backend's messages reach the app. Nobody on the way reads them.

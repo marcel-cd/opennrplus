@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The device's identity (plan 4.5n, doc/developer/node.org): its EUI-64
+ * The device's identity (plan 4.5n, doc/node/guide.org): its EUI-64
  * and, for joining (CONFIG_ONRP_NODE_JOIN), its P-256 key pair — made at
  * the first start, kept in flash ("id/rec": EUI-64, private key, serial),
  * never logged; its fingerprint is what a label and the join server show.

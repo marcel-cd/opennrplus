@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* Node identity and lab registration
+* Identity
 Status: plan 01, task 5.1. Built 2026-12-01 with a pre-shared key, reworked
 the same day for =doc/architecture.org= K1: a key pair the node makes itself,
 no secret in the lab; bench-tested 2026-12-01 on the Thingy:91 X (steps

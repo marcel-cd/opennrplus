@@ -3,7 +3,7 @@
 
 /*
  * Joining a network (CONFIG_ONRP_NODE_JOIN, plan 4.5n; rules J1, J2, K1;
- * doc/developer/node.org, doc/join/protocol.org). A member without the
+ * doc/node/guide.org, doc/join/protocol.org). A member without the
  * network's keys joins as a pledge: on a join link to an FT that announces
  * joining — its own network if it is a member already, else any, the
  * strongest first, one that refuses it skipped — EDHOC and CoJP with the

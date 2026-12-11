@@ -1,9 +1,9 @@
 #+OPTIONS: ^:{}
-* The simulator as a program
+* The simulator program
 A network of the stack's nodes in one simulated world, as a program: the
 same code runs from the command line and, compiled to WebAssembly, in a web
 page (=simulator/engine/=, plan 9.1). It runs the real MAC, data service and
-node code; only the radio is simulated (=doc/stack/sim.org=). Text commands
+node code; only the radio is simulated (=doc/simulator/scenarios.org=). Text commands
 go in, events come out.
 
 ** Build and run

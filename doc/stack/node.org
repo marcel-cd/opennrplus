@@ -1,7 +1,7 @@
 #+OPTIONS: ^:{}
-* The stack node: how it works inside (plan 4.5n)
+* The node inside
 
-For app developers the node is described in [[file:../developer/node.org][developer/node.org]]. This page is
+For app developers the node is described in [[file:../node/guide.org][Using the node]] and the [[file:../node/api.org][Node API]]. This page is
 how it is built: what it holds, which environment runs it, how a MAC's
 indication becomes the data service's work and an app's hook.
 

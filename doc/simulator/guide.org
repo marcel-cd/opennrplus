@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* Without hardware: the simulator
+* Using the simulator
 The simulator runs a whole network on your PC: the gateway's radio (the
 sink), up to 64 nodes, your app on some of them. It is the stack's own code
 on a simulated radio. You describe the network in a text file, a
@@ -12,7 +12,7 @@ change to your app before you flash it.
 
 ** What you need
 The tools of your app (=make setup= in your app's folder, see
-[[file:what-you-need.org][What you need]]) and a C compiler. No board, no
+[[file:../getting-started/what-you-need.org][What you need]]) and a C compiler. No board, no
 modem firmware. The first =make sim= builds the simulator.
 
 ** A first run: the example app

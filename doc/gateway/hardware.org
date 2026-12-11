@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* Gateway board (rev A)
+* The board
 The custom gateway board: ESP32-S3 host + nRF9151 DECT NR+ radio on one PCB.
 KiCad project: =hardware/gateway/revA/opennrplus-gateway.kicad_pro= (KiCad 10,
 one sheet per block). Status 2026-11-29: schematic complete, ERC clean; board

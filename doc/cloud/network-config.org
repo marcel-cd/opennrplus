@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* Network configuration (cloud → gateway → radio)
+* Network configuration
 Status: built 2026-11-30 (plan 01, task 2.4; cloud unit tests, firmware
 builds); bench test below. Rule C2 in =doc/architecture.org=: the network's
 values and its MAC timings and options live in the cloud and reach the radio

@@ -1,11 +1,11 @@
 #+OPTIONS: ^:{}
-* The gateway
+* Running a gateway
 A gateway connects your network of nodes to your cloud. It is two boards
 wired together: the *gateway host*, an Olimex ESP32-POE-WROVER on your LAN, and the
 *gateway radio*, an nRF9151 DK. This page wires them, flashes them with a
 release or builds them, and adds the gateway to a cloud. The boards, the
-tools and Nordic's modem firmware: [[file:what-you-need.org][What you need]];
-step by step with a cloud and a node: [[file:first-network.org][Your first
+tools and Nordic's modem firmware: [[file:../getting-started/what-you-need.org][What you need]];
+step by step with a cloud and a node: [[file:../getting-started/first-network.org][Your first
 network]].
 
 ** The two parts
@@ -19,10 +19,10 @@ network]].
 
 - The gateway radio :: The nRF9151 DK (Zephyr, nRF Connect SDK),
   =firmware/gateway/radio/=. It is the network's *sink*: the root that
-  every member reaches, directly or through routers. It sends the beacons,
-  takes the members' messages to the host and the host's messages to the
-  members. It is the stack's node in the sink role
-  ([[file:node.org][the node]], "A gateway's radio").
+  every node reaches, directly or through routers. It sends the beacons,
+  takes the nodes' messages to the host and the host's messages to the
+  nodes. It is the stack's node in the sink role
+  ([[file:../node/guide.org][the node]], "A gateway's radio").
 
 The radio keeps nothing of the network in flash. At every start the host
 gives it the Network ID, its own Long RD ID, the network keys, the channel
@@ -35,7 +35,7 @@ know as a developer:
 - The radio's network starts only when the host has given it both: the
   network (Network ID, Long RD ID, keys, channel) and the whole MAC
   configuration.
-- A member's message goes to the host with the member's EUI-64 and the
+- A node's message goes to the host with the node's EUI-64 and the
   endpoint it came on; the host sends it on to the cloud. The host's
   messages go down the same way.
 - The radio sends a heartbeat every 2 s. When the host misses 3 of them
@@ -44,7 +44,7 @@ know as a developer:
 - Halting the radio in a debugger stops its heartbeat: type
   =radio-supervise off= in the host shell first.
 
-Every frame, every field: [[file:../gateway/host-link.org][Host ↔ radio
+Every frame, every field: [[file:host-link.org][Host ↔ radio
 link]]. A change of the link changes that document and both firmwares
 together.
 
@@ -102,7 +102,7 @@ Secrets never go into it.
 
 =dev.conf= is the development network. It finds the cloud in your LAN; the
 cloud's broker address comes from the cloud when it adds the gateway (its
-=make broker-address=, [[file:cloud.org][The cloud]]): no address is built
+=make broker-address=, [[file:../cloud/guide.org][The cloud]]): no address is built
 in. A network of your own (other settings, a cloud on the internet):
 
 #+begin_src sh
@@ -245,11 +245,11 @@ The radio's commands:
 
 - =mac status= :: the network: running or what it still waits for from the
   host, its channel, joining open, counters, the send buffers
-- =mac children= :: its members and their links
-- =mac send <long_id|eui64> <text>= :: a message to a member on the app's
+- =mac children= :: its children (the nodes linked to it) and their links
+- =mac send <long_id|eui64> <text>= :: a message to a node on the app's
   endpoint (=mac send-q1=: with QoS 1)
 - =link stats=, =link cfg=, =link fleet= :: the link's counters; what the
-  host gave it; the members' EUI-64 and Long RD ID
+  host gave it; the nodes' EUI-64 and Long RD ID
 - =update= :: the node update it passes on
 
 ** First start
@@ -285,7 +285,7 @@ A short press of BUT1 opens joining instead: one new node may join within
 =join.window_s= (120 s in =dev.conf=), as =join open= does.
 
 Running a cloud, removing or replacing a gateway:
-[[file:cloud.org][The cloud]]; how adding works:
+[[file:../cloud/guide.org][The cloud]]; how adding works:
 [[file:../cloud/gateways.org][Adding a gateway]].
 
 ** The custom board
@@ -302,5 +302,5 @@ mikroBUS socket for an LTE add-on — is drawn in KiCad 10, in
 - =revB/= :: the next revision, in work: rev A with its changes
 
 The firmware does not run on it yet. Its design, pins and parts:
-[[file:../gateway/hardware.org][Gateway board]]; its layout:
-[[file:../gateway/layout.org][Layout]].
+[[file:hardware.org][Gateway board]]; its layout:
+[[file:layout.org][Layout]].

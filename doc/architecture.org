@@ -154,7 +154,7 @@ umbrella =<onrp/phy.h>=; as built in 4.2c):
 
 *** Simulation
 =firmware/stack/sim/= (plain C, =<onrp/sim.h>=; how to write a scenario:
-=doc/stack/sim.org=) runs the real MAC (and later DLC / CVG) on the PC, many
+=doc/simulator/scenarios.org=) runs the real MAC (and later DLC / CVG) on the PC, many
 nodes in one process, in virtual time:
 
 - a virtual clock in stack ticks and a discrete-event queue;

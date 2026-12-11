@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* The software update in the stack (plan 01, task 7.1c)
+* Software update
 Status: built in the stack and run in the simulator (2026-12-08); on a
 Zephyr member the store in external flash and taking the file into use are
 built too ([[*On a Zephyr node (as built)]]); the gateway's radio serves its
@@ -219,7 +219,7 @@ stack, on every node, no configuration. =doc/stack/mac.org=, “The update's
 airtime (as built)”.
 
 ** The node's API
-For app developers: =doc/developer/node.org=, “The update”.
+For app developers: =doc/node/guide.org=, “The update”.
 
 - Configuration :: =vendor= (16 octets), =hw_model=, =update_store=.
 - Hooks :: =update= (asked, started, every 10 %, complete, failed with why,

@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* Join security library (=firmware/join/=)
+* Join library
 Status: built and unit-tested 2026-12-01 (plan 01, 5.1 rework, then 2.5 /
 5.2): 46 tests on native_sim, against RFC 9529 trace 2 and RFC 8613 Appendix
 C, and the join end to end. Used by the gateway's join server (2.5) and the

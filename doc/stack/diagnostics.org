@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* Diagnostics on command
+* Diagnostics
 Plan 01, 6.2 and 6.3b. Decided 2026-12-02: a command lets the
 network and all its nodes send diagnostics — everything we can get — for
 the complete network, periodically. 2026-12-03 (6.3b): *live only* — the data

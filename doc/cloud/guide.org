@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* The cloud
+* Running the cloud
 The cloud adds your gateways, keeps the network's record (which nodes joined,
 which wait for your approval), holds the network's settings and keys, brings
 updates to your nodes, and has the operator UI. Your app's own messages pass
@@ -25,7 +25,7 @@ The data stays in =cloud/infra/data/=, the dev CA's keys in
 =cloud/infra/ca/=. Both are kept out of git.
 
 ** First start
-You need Docker and the repository: [[file:what-you-need.org][What you need]].
+You need Docker and the repository: [[file:../getting-started/what-you-need.org][What you need]].
 Then, in =cloud/=:
 
 #+begin_src sh
@@ -97,7 +97,7 @@ infra-down= stops the containers; the data stays. =make help= lists the
 rest.
 
 ** Adding a gateway
-Build and flash the gateway first: [[file:gateway.org][The gateway]]. It makes
+Build and flash the gateway first: [[file:../gateway/guide.org][The gateway]]. It makes
 its own key; there is nothing secret on a label and nothing to type.
 
 *In your LAN* (the usual case on a desk):
@@ -136,7 +136,7 @@ decision:
   open.
 
 A node shows on the Nodes page once it has joined. Its side:
-[[file:node.org][The node]].
+[[file:../node/guide.org][The node]].
 
 ** The operator UI
 - Home :: the network at a glance: its numbers, its nodes, recent activity.
@@ -157,7 +157,7 @@ The UI shows that the node was seen.
 
 ** Your node's messages
 What your app sends on its own endpoint (=ONRP_CVG_EP_APP=,
-[[file:node.org][The node]]) comes out of the broker as it is:
+[[file:../node/guide.org][The node]]) comes out of the broker as it is:
 
 #+begin_example
 your app   onrp_node_send(&node, ONRP_NODE_BACKEND, ONRP_CVG_EP_APP, …)

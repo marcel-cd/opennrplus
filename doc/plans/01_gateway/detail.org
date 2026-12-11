@@ -383,7 +383,7 @@ Forming the mesh and healing it over routers. Builds on 4.2 and 4.3a / 4.3b.
   - 4.5c (2026-12-04) :: healing (L1, H1), simulator. A router dies, another
     in range: back after 24 s. Gateway restart of 10 s / 60 s: router back
     after 25 s / 62 s. A better parent taken once, after 950 s. No loop.
-  - 4.5n (2026-12-05) :: the stack node (=doc/developer/node.org=): what apps
+  - 4.5n (2026-12-05) :: the stack node (=doc/node/guide.org=): what apps
     would copy is in the stack, apps use hooks. Mesh scenarios run on it;
     bench as before. Apps' sources −375 lines, images not smaller.
   - 4.5d-1 (2026-12-04) :: downlink over hops (D1), simulator. 3 hops by the

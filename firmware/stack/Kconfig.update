@@ -30,7 +30,7 @@ menuconfig ONRP_NODE_UPDATE
 	  and restarts. The new image confirms itself once the node has its
 	  link again, else MCUboot goes back. The app gives only the board's
 	  facts (the alias, the store's place). Off where the join is off
-	  (the measurement builds). doc/developer/node.org, "The update".
+	  (the measurement builds). doc/node/guide.org, "The update".
 
 if ONRP_NODE_UPDATE
 

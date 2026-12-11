@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* The mesh: how it forms and how it heals
+* The mesh
 Plan 01, 4.5: the design, decided point by point on 2026-12-03 (section 17)
 and built since. Multi-hop is not only PT and FT, it is forming the mesh and
 healing it; how fast and how large is configurable, because use cases
@@ -848,7 +848,7 @@ Three networks, as examples of what the keys do — not built-in profiles:
 
 ** 15 How it is tested
 *Simulator first.* It has positions, path loss per pair and blocked links
-(=doc/stack/sim.org=); its 16 nodes were raised to 64 (4.5a). One scenario per
+(=doc/simulator/scenarios.org=); its 16 nodes were raised to 64 (4.5a). One scenario per
 row of section 8 and per rule of section 4, each with numbers:
 
 - A line of 5 and a grid of 30, switched on together :: time until every node

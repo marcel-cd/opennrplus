@@ -6,35 +6,19 @@ and what of it is the standard's and what OpenNR+ adds. The other developer
 pages use these words.
 
 ** The picture
-#+begin_example
-                    the cloud (optional): operator UI, nodes, settings,
-                    │                     your app's messages to your backend
-                    │ MQTT over TLS, Ethernet
-   ┌────────────────┴───────────────┐
-   │ gateway host (ESP32)           │  the join server, the network's settings
-   │   │ serial link                │
-   │ gateway radio (nRF9151): sink  │  beacons, route cost 0
-   └────────────────┬───────────────┘
-            DECT NR+│
-         ┌──────────┼───────────┐
-       member     router      member          a router: a member that serves
-                  │    │                      members of its own (a cell)
-               member  router
-                         │
-                       member                 up to many hops
-#+end_example
+#+CAPTION: The network: the cloud, the gateway with its host and its radio (the sink), and the mesh of nodes and routers.
+[[file:network.jpeg]]
 
 - Node :: a device in the network: an nRF9151 with Nordic's modem firmware
-  and OpenNR+. Your app runs on it.
-- Sink :: the root: the gateway's radio. Everything a member sends goes there
+  and OpenNR+. Your app runs on it. Once it has joined, it has the network's
+  keys and a link to its *parent*, the sink or a router.
+- Sink :: the root: the gateway's radio. Everything a node sends goes there
   by default.
-- Member :: a node that joined: it has the network's keys and a link to its
-  *parent*, the sink or a router.
-- Router :: a member that also serves members of its own: its *cell*. A node
+- Router :: a node that also serves nodes of its own: its *cell*. A node
   becomes one only when its parent asks it to.
 - Gateway host :: the gateway's computer: it connects the sink to the cloud,
   runs the join server and holds the network's settings.
-- Backend :: where a member's messages go past the sink: the gateway host,
+- Backend :: where a node's messages go past the sink: the gateway host,
   the cloud, your own system behind it.
 
 ** How a network comes up
@@ -43,24 +27,24 @@ pages use these words.
 2. A node in its range searches — 11 channels, 2 s each — takes the best one
    it hears and associates: it gets its link, a place in every frame where it
    may send and where it listens.
-3. A member that may route becomes a router when its parent asks it to — one
+3. A node that may route becomes a router when its parent asks it to — one
    at the edge of the parent's cell, or one a node without a parent asked
    for. It picks a channel of its own, sends beacons with its own cost (its
-   parent's plus its link's) and takes members of its own.
+   parent's plus its link's) and takes nodes of its own.
 4. Nodes out of the gateway's range hear that router and associate with it.
    Level by level: about 30 s each.
 
-The network heals the same way. A member that loses its parent looks for the
+The network heals the same way. A node that loses its parent looks for the
 next one; a router that loses its parent says "no route" in its beacons at
-once and stays, so its members wait instead of searching, and everything goes
+once and stays, so its nodes wait instead of searching, and everything goes
 on when it has a parent again. The route cost — how many transmissions a link
 needs, added up to the sink — picks the parents, and no node takes one below
 itself.
 
-Time on the radio is in frames of 10 ms. A member's link is a slot every so
-many frames: every second for an ordinary member, every 100 ms for a router;
-a low-power member gets a sparser one and sleeps in between. Which link each
-member gets is the network's choice (its airtime profiles), not the member's.
+Time on the radio is in frames of 10 ms. A node's link is a slot every so
+many frames: every second for an ordinary node, every 100 ms for a router;
+a low-power node gets a sparser one and sleeps in between. Which link each
+node gets is the network's choice (its airtime profiles), not the node's.
 
 ** How a device gets in
 A new board has an identity of its own, made at its first start: an EUI-64
@@ -75,7 +59,7 @@ EDHOC: proves its key pair ─────────────────�
                                                        or a button at the gateway
               ◄──────────────────────────────────────  the network's keys, the
                                                        Network ID, its address
-restarts as a member: its links encrypted from now on
+restarts as a node of the network: its links encrypted from now on
 #+end_example
 
 Nothing secret is installed at the factory: each device's key pair is made on
@@ -85,13 +69,13 @@ nodes page). It works through routers too, and without a cloud: the join
 server is on the gateway host.
 
 ** How a message finds its way
-- Up :: a member sends to =ONRP_NODE_BACKEND=. Each hop passes it to its
+- Up :: a node sends to =ONRP_NODE_BACKEND=. Each hop passes it to its
   parent, to the sink, to the gateway host, and on: OpenNR+'s own messages
   into the cloud; your app's own, as they are, to your backend.
-- Down :: each member registers with the sink after it took a parent, so the
+- Down :: each node registers with the sink after it took a parent, so the
   sink knows the path; a message for it goes hop by hop down that path.
 - To all :: the sink sends one message into a broadcast window that each cell
-  gives its members; every router passes it on into its own.
+  gives its nodes; every router passes it on into its own.
 
 Every link confirms each radio block and sends it again when it was lost; a
 lost block costs a repeat, not the message. That is QoS 0. With QoS 1 the
@@ -104,11 +88,11 @@ Every link is encrypted and authenticated with the network's keys (AES-128).
 The keys can be changed while the network runs.
 
 ** Settings
-A network's settings — beacon periods, timeouts, how many members a router
+A network's settings — beacon periods, timeouts, how many nodes a router
 takes, the airtime profiles, the radio's channel and power — start in its
 settings file (=firmware/conf/<name>.conf=), the same for every firmware of
 that network. What a running network may change, the cloud changes at the
-gateway host; the host gives them to its radio, and the members take what
+gateway host; the host gives them to its radio, and the nodes take what
 they need from their parents. What it may not change (the radio's numbers
 every device must agree on) stays the build's.
 
@@ -117,8 +101,8 @@ Your firmware for a new version goes into an update file (=make ota=),
 encrypted with your product's key, and into the cloud. The gateway host
 keeps it; its radio is the first parent that serves it. The network says
 which file and what to do — pass it on, take it into use — and every node
-hears that within seconds. Each parent serves the file to its members, a
-slot in every frame, about 6 KB per second per hop, three members at a time;
+hears that within seconds. Each parent serves the file to its nodes, a
+slot in every frame, about 6 KB per second per hop, three nodes at a time;
 each router passes it on in the same way. A node of your product takes it
 into use: it decrypts and unpacks it for the bootloader, restarts, and keeps
 the new image only if its link comes up — else it goes back to the old one.
@@ -136,7 +120,7 @@ physical layer (-3), the MAC (-4) and the data link and convergence layers
   scheduled access, encryption) and the data link (routing header, hops,
   QoS), bit for bit as written.
 - What the standard leaves open, OpenNR+ decides :: who routes, the route
-  cost, healing; which link each member gets; how a device joins and gets
+  cost, healing; which link each node gets; how a device joins and gets
   its keys (EDHOC, CoJP); how an update reaches every node; the gateway and
   its cloud; the node's API for your app; the simulator that runs all of it
   on your computer.

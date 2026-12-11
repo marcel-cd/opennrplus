@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* MAC (plan 01, tasks 4.2 and 4.5)
+* MAC
 Status: agreed 2026-11-28 (values: see Configuration). The binding rules (S1,
 R1, A1, T2, ...) are in =doc/architecture.org=; this file fixes the parameters
 and the frame layout. 4.2 builds the base: one FT (the gateway radio, sink)
@@ -21,7 +21,7 @@ PT role” in one device. Choices the spec leaves open are marked “(impl.)”.
     instance-based interface in the standard's terms, today's code becomes the
     =nrf91= backend; MAC core skeleton (instance-based, event-driven, no OS)
     with its configuration (C2) and Zephyr shell; =sim= backend +
-    discrete-event simulator with a channel model (=doc/stack/sim.org=)
+    discrete-event simulator with a channel model (=doc/simulator/scenarios.org=)
   - /Test/: =make -C firmware/stack test= (91/91 with the simulator: FT
     broadcast to 2 PTs, range, collisions, LBT, RSSI, HARQ timing,
     determinism; 2026-11-28); =pp= on the boards: to re-run after flashing
@@ -1742,7 +1742,7 @@ searched for (one CMAC per candidate, each a further chance for a forged MIC)
 (=ONRP_MAC_TB_MAX= 128 = the default =ONRP_PHY_RX_MAX_LEN=); association PDUs
 before padding are capped at =ONRP_MAC_PDU_MAX= 77, whose block fits 128
 octets at every MCS 0–4. The simulator now behaves like the modem
-(doc/stack/sim.org); without the padding step 14 of its 54 tests fail (the FT
+(doc/simulator/scenarios.org); without the padding step 14 of its 54 tests fail (the FT
 counts the MIC errors), with it all pass.
 
 *Checks.*

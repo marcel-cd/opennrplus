@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* Join server on the gateway host
+* Join server
 Status: built and bench-tested 2026-12-01 (plan 01, 2.5b): Local admission,
 the node registry, the join log (the bench: =doc/node/join.org=); its reports
 to the cloud (3.4b, below); the cloud's decisions — Known, approved,

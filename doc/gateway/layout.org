@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* Gateway board (rev A) — layout
+* Board layout
 PCB layout of the gateway board described in =hardware.org=: board, fab,
 stack-up, rules, placement and routing of the finished board (2026-11-29:
 fully routed, DRC without errors, board and schematic match). KiCad project:

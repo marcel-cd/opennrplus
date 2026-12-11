@@ -32,7 +32,7 @@ Not yet: a gateway without a cloud, update campaigns in the cloud and the
 gateway's own update, a low-power node measured in a running network, a long
 run end to end.
 
-For app developers: =doc/developer/=, starting with =what-you-need.org=
+For app developers: =doc/getting-started/=, starting with =what-you-need.org=
 (boards, modem firmware, tools), =first-network.org= (a gateway, the cloud, a
 node) and =first-app.org= (your app, in the simulator too); the node's API is
 =node.org=.
@@ -102,7 +102,7 @@ cloud's Makefile runs pnpm); its README / AGENTS.md has the details.
   =setup/versions= and =setup/west.yml=. A part's own =make setup= sets up
   only what that part needs.
 
-What to install yourself, and how: =doc/developer/what-you-need.org=.
+What to install yourself, and how: =doc/getting-started/what-you-need.org=.
 
 ** Contributing
 Thank you for your interest in this project.

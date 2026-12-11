@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* Configuration Data Distribution (plan 01, task 7.1c)
+* Configuration Data Distribution
 Status: built in the stack and run in the simulator (2026-12-08); not on the
 boards yet. CDD is TS 103 636-5 V2.2.1 Annex C: every node keeps the
 network's configuration data and passes it on hop by hop. In OpenNR+ it

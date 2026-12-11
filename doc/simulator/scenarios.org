@@ -1,5 +1,5 @@
 #+OPTIONS: ^:{}
-* Simulator
+* The stack's simulator
 Many simulated radios in one process, in virtual time, running the real MAC
 core (=firmware/stack/sim/=, API =<onrp/sim.h>=; design:
 =doc/architecture.org=, Simulation). Plain C; the tests use ztest on

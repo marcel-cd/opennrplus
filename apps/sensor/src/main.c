@@ -4,11 +4,11 @@
 /*
  * sensor — an example node app.
  *
- * A member that joins the network by itself, sends a reading to the
+ * A node that joins the network by itself, sends a reading to the
  * backend every minute while it has its link, and shows the link on its
  * LED. The node (<onrp/node.h>) does the rest: radio, search,
  * association, routing, keys, the update.
- * doc/developer/node.org.
+ * doc/node/guide.org.
  */
 
 #include <errno.h>
@@ -41,7 +41,7 @@ static void report(struct k_work *w);
 static K_WORK_DELAYABLE_DEFINE(retry_work, start_or_join);
 static K_WORK_DELAYABLE_DEFINE(report_work, report);
 
-/* A member of a network starts with its stored keys; a new device joins. */
+/* A node of a network starts with its stored keys; a new device joins. */
 static void start_or_join(struct k_work *w)
 {
 	struct onrp_node_join_info ji;

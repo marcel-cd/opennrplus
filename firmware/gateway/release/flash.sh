@@ -55,4 +55,4 @@ echo "Host: $port"
 cd "$d/host"
 host --after hard-reset write-flash "@flash_args"
 trap - EXIT
-echo "Both flashed. The gateway looks for its cloud: doc/developer/first-network.org"
+echo "Both flashed. The gateway looks for its cloud: doc/getting-started/first-network.org"

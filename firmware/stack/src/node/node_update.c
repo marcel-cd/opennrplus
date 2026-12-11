@@ -3,7 +3,7 @@
 
 /*
  * The node: the API of its configuration data (CDD) and of the update
- * (<onrp/node.h>; doc/developer/node.org; doc/stack/cdd.org, update.org).
+ * (<onrp/node.h>; doc/node/guide.org; doc/stack/cdd.org, update.org).
  * Callable from any thread: each takes the environment's lock, then
  * runs what became due (node_svc.c).
  */
