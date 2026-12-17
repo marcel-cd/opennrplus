@@ -1,0 +1,87 @@
+#+OPTIONS: ^:{}
+* Patents
+DECT NR+ is an open standard: everyone can read it. Parts of it are patented
+all the same. This page says what we looked at, what we did about it in
+OpenNR+, and what is left to you.
+
+We are not lawyers. We tried to keep OpenNR+ clear of other people's
+patents, by our own reading of them; we cannot promise that it infringes
+none.
+
+** What is declared
+Companies tell ETSI which of their patents a standard may need. The list is
+public: [[https://ipr.etsi.org][ETSI's IPR database]]. In December 2026 it holds nine declarations for DECT
+NR+ (TS 103 636 and TS 103 874), one patent family each, all from one
+company:
+
+- MAC (part 4) :: encryption in a mesh, scheduling, addresses, association,
+  the timing of beacons
+- MAC and data link (parts 4 and 5) :: how the configuration spreads, the
+  way down to a node (two families)
+- IPv6 profile :: how an IPv6 address is made
+
+None is declared for the radio and the physical layer (parts 1 to 3).
+
+The company has undertaken to license these patents on fair, reasonable and
+non-discriminatory terms (FRAND). That is a promise to offer a licence, not
+a free one. ETSI does not check whether a declared patent is valid or really
+needed. And a patent nobody declared can matter too.
+
+** What we did
+We looked for patents on DECT NR+ and on mesh networks, declared or not,
+read the European claims and compared them with what OpenNR+ does. Where we
+could, we took a way that is outside the claims as we read them:
+
+- The counters that protect a link are set between its two devices, never by
+  a beacon.
+- A node is told its slots in a message to it alone, never in a beacon or
+  for a group.
+- A router does not announce how many nodes it has; a node chooses its
+  parent by the cost of the way and the quality of the link.
+- A router always passes a message to all on to its nodes: never by chance,
+  or by how many neighbours it has.
+- There is no IP in the mesh, so no addresses are made for it.
+- No beacon says which version of the network's configuration its sender
+  holds; a parent sends the configuration to each of its nodes.
+- Nothing announces how messages find their way down to a node; a node
+  registers with the gateway because its settings say so.
+- A node installs an update when it is told to; no message names a time for
+  it.
+
+** Where this leaves the standard
+For the last three points OpenNR+ does not do what the standard writes.
+Devices with OpenNR+ work together all the same; a device of another maker
+in the same network would notice.
+
+- The configuration (TS 103 636-5, Annex C) :: the standard puts the
+  configuration's number into every beacon. OpenNR+ sends 0 there and tells
+  each node the number in a message of its own.
+- The way down (TS 103 636-4, 5.13) :: the standard's announcement of
+  source routing is not sent, and there is no limit of hops: the gateway
+  writes the whole path.
+- The update (TS 103 874-4, Annex A) :: “take into use after a delay” is not
+  supported.
+
+** What a stack cannot avoid
+Two things the standard requires of every device, so OpenNR+ does them:
+
+- Short and long addresses :: declared. In December 2026, as far as we
+  found, the European Patent Office has refused it and an appeal is open;
+  it is granted in Finland and in the United States.
+- The network's number in two parts :: how a receiver tells its own network
+  from another. Not declared, but a patent that may cover it is in force in
+  parts of Europe. It happens in the radio chip's firmware, not in OpenNR+.
+
+** What is left to you
+- The licence :: the Apache License 2.0 gives you the rights of those who
+  wrote OpenNR+, their patents included. It cannot give you rights to anyone
+  else's.
+- The chip :: do not assume that the radio chip or its firmware comes with a
+  patent licence. Ask its maker.
+- Your product :: if you sell devices with OpenNR+, whether you need a
+  licence is yours to find out: which patents are in force in your
+  countries, and whether your product uses them. We read the European
+  claims; those of other countries can differ. ETSI's database names the
+  contact for each declaration.
+- Your changes :: a change to the stack can bring in what we left out. Look
+  at the claims before you change one of the points above.

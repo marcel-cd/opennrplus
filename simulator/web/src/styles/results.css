@@ -1,0 +1,247 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+   SPDX-License-Identifier: Apache-2.0 */
+
+/* The results, the runs and their comparison. */
+.block {
+  margin-top: 18px;
+}
+.block-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.shot-title {
+  margin-top: 4px;
+}
+.shot-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+.kpi {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kpi .label {
+  font-weight: 600;
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+.kpi .v {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.kpi .u {
+  font-size: 14px;
+  color: var(--hint);
+  font-weight: 500;
+}
+.kpi.bad {
+  border-color: var(--err-border);
+  background: var(--err-bg);
+}
+.limits,
+.findings,
+.channels {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.limits li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+.limits .mark {
+  font-weight: 800;
+}
+.limits li.ok .mark {
+  color: var(--ok);
+}
+.limits li.bad {
+  color: var(--err);
+}
+.limits li.changed {
+  font-weight: 600;
+}
+.limits .val {
+  color: var(--hint);
+  font-variant-numeric: tabular-nums;
+}
+.findings li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  max-width: 1000px;
+}
+.findings .badge {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+.findings .problem .badge {
+  background: var(--err-bg);
+  color: var(--err);
+}
+.channels li {
+  display: grid;
+  grid-template-columns: 50px 220px 60px;
+  gap: 10px;
+  align-items: center;
+}
+.channels meter {
+  width: 100%;
+}
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.sort-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+.sort-table th,
+.sort-table td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+.sort-table thead th {
+  background: var(--muted-bg);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+}
+.sort-table thead th button {
+  border: none;
+  background: none;
+  padding: 0;
+  font-weight: 650;
+  color: var(--text-2);
+}
+.sort-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sort-table .sort {
+  display: inline-block;
+  width: 12px;
+  font-size: 9px;
+  color: var(--accent);
+}
+.sort-table tbody tr:hover {
+  background: var(--surface-2);
+}
+.sort-table tr.bad td {
+  color: var(--err);
+}
+.sort-table tr.off td {
+  color: var(--off);
+}
+.sort-table td.bad {
+  color: var(--err);
+  font-weight: 600;
+}
+.sort-table td.ok {
+  color: var(--ok);
+}
+.sort-table td.acts {
+  display: flex;
+  gap: 12px;
+}
+.better {
+  color: var(--ok);
+  font-weight: 650;
+}
+.worse {
+  color: var(--err);
+  font-weight: 650;
+}
+.compare-sum {
+  max-width: 640px;
+  border: 1px solid var(--border);
+}
+.compare-sum tr.changed th {
+  font-weight: 650;
+}
+td.changed {
+  background: var(--warn-bg);
+}
+.runs-table {
+  margin-bottom: 16px;
+}
+.compare {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.compare-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-weight: 650;
+  margin-bottom: 10px;
+}
+.compare-head .side.a::before,
+.compare-head .side.b::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 6px;
+  background: var(--navy);
+}
+.compare-head .side.b::before {
+  background: var(--teal);
+}
+pre.diff {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 0;
+  overflow-x: auto;
+  margin: 0;
+}
+pre.diff span {
+  display: block;
+  padding: 0 12px;
+}
+pre.diff .del {
+  background: var(--err-bg);
+  color: var(--err);
+}
+pre.diff .add {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+pre.diff .gap {
+  color: var(--hint);
+}
+.mg {
+  color: var(--m);
+  font-weight: 600;
+}

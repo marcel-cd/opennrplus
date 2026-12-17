@@ -1,0 +1,4 @@
+name: onrp-join
+build:
+  cmake: .
+  kconfig: Kconfig

@@ -1,0 +1,88 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * A node's flash on the nRF9151 DK (doc/node/update.org, "On the
+ * node"): MCUboot, its two slots in the internal flash (swap using
+ * move) and the settings. The app (nrf9151dk_nrf9151_ns.overlay) and
+ * its MCUboot (apps/app.mk gives it this file) are built with it. Nodes
+ * in the field keep their MCUboot and their settings and take every new
+ * image into slot 1: never move or resize a partition.
+ *
+ *   0x00000  MCUboot                          48 KB
+ *   0x0c000  (unused)                         16 KB
+ *   0x10000  slot 0                          448 KB
+ *     0x10000  TF-M, after MCUboot's header   32 KB
+ *     0x18000  the app                       416 KB
+ *   0x80000  slot 1: the same, the update    448 KB
+ *   0xf0000  (unused)                         32 KB
+ *   0xf8000  settings (NVS)                    8 KB
+ *   0xfa000  (unused)                         24 KB
+ *
+ * TF-M's minimal profile has no storage of its own.
+ */
+
+/delete-node/ &boot_partition;
+/delete-node/ &slot0_partition;
+/delete-node/ &slot1_partition;
+/delete-node/ &tfm_ps_partition;
+/delete-node/ &tfm_its_partition;
+/delete-node/ &tfm_otp_partition;
+/delete-node/ &storage_partition;
+
+&flash0 {
+	partitions {
+		boot_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			label = "mcuboot";
+			reg = <0x0 0xc000>;
+		};
+
+		slot0_partition: partition@10000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-0";
+			reg = <0x10000 0x70000>;
+			ranges = <0x0 0x10000 0x70000>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			slot0_s_partition: partition@0 {
+				compatible = "zephyr,mapped-partition";
+				label = "image-0-secure";
+				reg = <0x0 0x8000>;
+			};
+
+			slot0_ns_partition: partition@8000 {
+				compatible = "zephyr,mapped-partition";
+				label = "image-0-nonsecure";
+				reg = <0x8000 0x68000>;
+			};
+		};
+
+		slot1_partition: partition@80000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-1";
+			reg = <0x80000 0x70000>;
+			ranges = <0x0 0x80000 0x70000>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			slot1_s_partition: partition@0 {
+				compatible = "zephyr,mapped-partition";
+				label = "image-1-secure";
+				reg = <0x0 0x8000>;
+			};
+
+			slot1_ns_partition: partition@8000 {
+				compatible = "zephyr,mapped-partition";
+				label = "image-1-nonsecure";
+				reg = <0x8000 0x68000>;
+			};
+		};
+
+		storage_partition: partition@f8000 {
+			compatible = "zephyr,mapped-partition";
+			label = "storage";
+			reg = <0xf8000 0x2000>;
+		};
+	};
+};

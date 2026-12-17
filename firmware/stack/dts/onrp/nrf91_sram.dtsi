@@ -1,0 +1,86 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The nRF91's SRAM in every OpenNR+ firmware on it (the gateway radio
+ * and the node apps): `#include <onrp/nrf91_sram.dtsi>` in the board's
+ * overlay. It replaces the board's layout because the DECT NR+ PHY build
+ * of the modem library (CONFIG_NRF_MODEM_LINK_BINARY_DECT_PHY, the
+ * stack's nRF91 PHY) needs a control area of 0x728 octets
+ * (NRF_MODEM_SHMEM_CTRL_SIZE), more than the 0x4e8 the boards keep for
+ * the cellular one.
+ *
+ * TF-M's part, ONRP_NRF91_SRAM_SECURE, is 32 KB unless the overlay
+ * defines it before the include: the Thingy:91 X has 16 KB (0x4000) —
+ * TF-M's minimal profile uses less than 8 KB, its app needs the rest.
+ *
+ *   0x2000_0000  secure: TF-M                         32 KB (or 16)
+ *   then         non-secure, from its start:
+ *                  shared with the modem: control    0x728
+ *                                         to it      8320 (8 KB and
+ *                                                     the heap's 128)
+ *                                         from it    8192
+ *                  the application, up to 0x2004_0000
+ *
+ * The modem reads only the first 128 KB of SRAM: its part stays at the
+ * start of the non-secure one. The library takes the sizes from here,
+ * not from CONFIG_NRF_MODEM_LIB_SHMEM_TX_SIZE / _RX_SIZE.
+ */
+
+#ifndef ONRP_NRF91_SRAM_SECURE
+#define ONRP_NRF91_SRAM_SECURE 0x8000
+#endif
+
+/delete-node/ &sram0_s;
+/delete-node/ &sram0_ns;
+
+&sram0 {
+#if ONRP_NRF91_SRAM_SECURE == 0x8000
+	sram0_s: sram@0 {
+		reg = <0x0 0x8000>;
+	};
+
+	sram0_ns: sram@8000 {
+		reg = <0x8000 0x38000>;
+		ranges = <0x0 0x8000 0x38000>;
+	};
+#elif ONRP_NRF91_SRAM_SECURE == 0x4000
+	sram0_s: sram@0 {
+		reg = <0x0 0x4000>;
+	};
+
+	sram0_ns: sram@4000 {
+		reg = <0x4000 0x3c000>;
+		ranges = <0x0 0x4000 0x3c000>;
+	};
+#else
+#error "ONRP_NRF91_SRAM_SECURE: 0x8000 or 0x4000"
+#endif
+};
+
+&sram0_ns {
+	#address-cells = <1>;
+	#size-cells = <1>;
+
+	sram0_ns_modem: sram0_ns@0 {
+		reg = <0x0 0x47a8>;
+		ranges = <0x0 0x0 0x47a8>;
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		cpuapp_cpucell_ipc_shm_ctrl: sram0_ns_modem@0 {
+			reg = <0x0 0x728>;
+		};
+
+		cpuapp_cpucell_ipc_shm_heap: sram0_ns_modem@728 {
+			reg = <0x728 0x2080>;
+		};
+
+		cpucell_cpuapp_ipc_shm_heap: sram0_ns_modem@27a8 {
+			reg = <0x27a8 0x2000>;
+		};
+	};
+
+	sram0_ns_app: sram0_ns@47a8 {
+		reg = <0x47a8 (0x40000 - ONRP_NRF91_SRAM_SECURE - 0x47a8)>;
+	};
+};

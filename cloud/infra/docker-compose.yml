@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+
+# Dev infrastructure: Postgres and Mosquitto. Credentials and host ports
+# are dev defaults, overridable from ../.env (pnpm infra:up passes it), so
+# the stack can run next to other local Postgres / Mosquitto instances;
+# data lives in ./data (gitignored).
+# Run infra/ca/make-dev-ca.sh first: Mosquitto's mTLS listener needs its
+# certificates and the revocation list.
+name: opennrplus-cloud
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: opennrplus-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-opennrplus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-opennrplus}
+      POSTGRES_DB: ${POSTGRES_DB:-opennrplus}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: opennrplus-mosquitto
+    restart: unless-stopped
+    # Starts mosquitto and makes it read the revocation list (ca/crl.pem)
+    # again whenever the backend rewrote it.
+    entrypoint: ["/bin/sh", "/mosquitto/run.sh"]
+    # 1883 = backend service connection, anonymous: loopback only.
+    # 8883 = mTLS gateway listener (reachable from the LAN); client certs
+    #        chain to the dev IoT CA. Host side: MQTT_PORT / MQTT_TLS_PORT
+    #        (MQTT_TLS_PORT is also what a gateway is told at enrolment).
+    # 8884 = the app's backend: TLS, APP_MQTT_USER / APP_MQTT_PASSWORD,
+    #        app/# only (doc/cloud/app-messages.org). Host side: MQTT_APP_PORT.
+    ports:
+      - "127.0.0.1:${MQTT_PORT:-1883}:1883"
+      - "${MQTT_TLS_PORT:-8883}:8883"
+      - "${MQTT_APP_PORT:-8884}:8884"
+    environment:
+      APP_MQTT_USER: ${APP_MQTT_USER:-app}
+      APP_MQTT_PASSWORD: ${APP_MQTT_PASSWORD:-}
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./acl.conf:/mosquitto/config/acl.conf:ro
+      - ./mosquitto-run.sh:/mosquitto/run.sh:ro
+      - ./ca:/mosquitto/ca:ro
+      - ./data/mosquitto/data:/mosquitto/data
+      - ./data/mosquitto/log:/mosquitto/log

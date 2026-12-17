@@ -1,0 +1,21 @@
+# A line in a building, then a second way round: `alt` is added beside the
+# router in the middle, that router is switched off, and the nodes behind
+# it find the way over `alt`. Later the router comes back.
+reset 3 0 45
+node gw 0 0 sink
+node n1 30 0
+node n2 60 12
+node n3 90 0
+node n4 120 0
+start
+run 480000
+state
+node alt 60 -12
+run 120000
+state
+off n2
+run 240000
+state
+on n2
+run 120000
+state

@@ -1,0 +1,75 @@
+# nanopb generation hints for cloud-downlink_001.proto.
+#
+# Wire format and field semantics live in the .proto file; this file
+# only constrains nanopb's C-side struct layout. Symmetric with
+# cloud-uplink_001.options.
+
+# Keep the package prefix on C symbol names (default M_STRIP_PACKAGE
+# would drop it), symmetric with cloud-uplink_001 and the other proto
+# generations: the gateway's host names them `onrp_cloud_*`, apart from
+# `onrp_mesh_*`.
+* mangle_names:M_NONE
+
+# ── DownlinkEnvelope ────────────────────────────────────────────────
+# gateway_code mirrors the topic axis (`tb/<gw>/...`); same shape as
+# UplinkEnvelope.gateway_code.
+onrp.cloud.DownlinkEnvelope.gateway_code   max_size:17
+
+# ── DeviceCommandFrame ──────────────────────────────────────────────
+# 8-byte IEEE EUI-64. fixed_length:true gives a flat byte array on the
+# C side — matches the convention used by
+# GatewayDeviceFrame.upstream_neighbor_eui64.
+onrp.cloud.DeviceCommandFrame.target_eui64  max_size:8 fixed_length:true
+
+# `mesh_envelope` and `app_message` carry the message for the node as it
+# is, up to the network's largest (1500 octets). No max_size: a callback
+# field — the host reads it straight into the `D` frame through the
+# submsg_callback hook (as devices_roster below); a static field of that
+# size would be in every DownlinkEnvelope the host holds.
+onrp.cloud.DownlinkEnvelope.device_command  submsg_callback:true
+
+# ── DevicesRoster ───────────────────────────────────────────────────
+# The variant's repeated `devices` field has no max_count, so nanopb
+# keeps it FT_CALLBACK. nanopb's oneof dispatch initialises the variant
+# (zeroing the union) before reading its fields, which drops a callback
+# the caller put on the union variant. The submsg_callback generates
+# `cb_payload` at the envelope level: it fires after the variant is
+# initialised and before its fields are read (pb_decode.c,
+# decode_callback_field), the hook to install the inner callbacks.
+# device_command, network_config: the same.
+onrp.cloud.DownlinkEnvelope.devices_roster  submsg_callback:true
+
+# ── NetworkConfig ───────────────────────────────────────────────────
+# The keys as flat 16-byte arrays. `mac_config` by callback (a static
+# MacConfig would put ~0.7 KB into the DownlinkEnvelope union, on the
+# stack of every decoder of it): the host installs its reader through the
+# submsg_callback hook, as for devices_roster, and keeps the encoded
+# message as it came.
+onrp.cloud.DownlinkEnvelope.network_config  submsg_callback:true
+onrp.cloud.NetworkConfig.mac_config         type:FT_CALLBACK
+onrp.cloud.NetworkConfig.mac_integrity_key  max_size:16 fixed_length:true
+onrp.cloud.NetworkConfig.mac_cipher_key     max_size:16 fixed_length:true
+# The network's join key: 32 bytes or empty.
+onrp.cloud.NetworkConfig.join_key           max_size:32
+onrp.cloud.MacKeyPair.integrity_key         max_size:16 fixed_length:true
+onrp.cloud.MacKeyPair.cipher_key            max_size:16 fixed_length:true
+
+# ── DeviceRosterEntry ───────────────────────────────────────────────
+# Make eui64 + serial + hw_model FT_STATIC. Without these constraints
+# nanopb falls back to FT_CALLBACK, which doesn't compose cleanly with
+# oneof variants (the variant's union is re-initialised at oneof
+# dispatch, dropping any caller-installed callbacks) and forces an
+# extra inner pb_decode per repeated entry. Bounding the strings
+# matches `DeviceCommandFrame.target_eui64` (same 8-byte IEEE EUI-64)
+# and the serial shape `DNR-<≤12 alnum>` → 16 char max,
+# rounded up to 32 for headroom. hw_model matches the same 32-byte
+# headroom convention.
+onrp.cloud.DeviceRosterEntry.eui64         max_size:8 fixed_length:true
+onrp.cloud.DeviceRosterEntry.serial        max_size:32
+onrp.cloud.DeviceRosterEntry.hw_model      max_size:32
+onrp.cloud.DeviceRosterEntry.key_fp        max_size:16
+
+# ── NodeRecord ─────────────────────────────────────────────
+onrp.cloud.NodeRecord.eui64                max_size:8 fixed_length:true
+onrp.cloud.NodeRecord.join_record          max_size:128
+onrp.cloud.NodeRecord.public_key           max_size:64 fixed_length:true

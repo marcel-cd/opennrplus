@@ -1,0 +1,23 @@
+{
+  "name": "@opennrplus/mqtt-tap",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "mqtt-tap": "./src/tap.ts"
+  },
+  "scripts": {
+    "start": "tsx src/tap.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@opennrplus/shared": "workspace:*",
+    "mqtt": "^5.16.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

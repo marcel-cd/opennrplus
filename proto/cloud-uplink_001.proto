@@ -1,0 +1,480 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * cloud-uplink_001.proto — Wire schema for MQTT uplinks from the
+ *                          gateway to the cloud.
+ *
+ * Owned by: the cloud. Imported into the gateway host via the same
+ *           nanopb path as mesh-messages_001.proto, and consumed by
+ *           @opennrplus/shared on the cloud side via protobufjs codegen.
+ *
+ * Topic axes (the others named at their variants below):
+ *   tb/<gw>/gw/status          — gateway-self heartbeat
+ *   tb/<gw>/gw/event           — gateway-self lifecycle (boot/ota/error)
+ *   tb/<gw>/dev/<eui64>/status — a node's status, forwarded from the mesh
+ *   tb/<gw>/dev/<eui64>/event  — a node's event, forwarded from the mesh
+ *
+ * Format selection at MQTT layer:
+ *   MQTT v5 PUBLISH property `content-type`:
+ *     "application/x-protobuf" → payload is a UplinkEnvelope encoded
+ *                                 per this file.
+ *   The cloud drops a message with any other content type.
+ *
+ * Versioning — "immutable schema generations" (same rule as
+ * mesh-messages_001.proto):
+ *   This file (the `_001` generation) is APPEND-ONLY once a gateway
+ *   ships in the wild. Add fields to existing messages and new
+ *   variants to the UplinkEnvelope.oneof; never remove, rename, or
+ *   re-number what's already shipped.
+ *
+ *   Breaking changes ⇒ create `cloud-uplink_002.proto` with its own
+ *   independent UplinkEnvelope type, signalled via a new content-type
+ *   parameter (e.g. `application/x-protobuf; v=2`).
+ *
+ * Tag groups (UplinkEnvelope oneof):
+ *   10–19  : gateway-forwarded device frames (mesh-originated)
+ *   20–29  : gateway-self variants
+ *   30–39  : the network the gateway runs
+ *   40+    : free for future categories (append-only)
+ *
+ * Security:
+ *   The MQTT transport is mTLS-pinned per gateway (the certificate
+ *   fingerprint checked in MqttIngressService). A node's message inside
+ *   `mesh_envelope` came under the network's MAC security (TS 103 636-4
+ *   5.9) to the gateway; it carries no signature of its own.
+ */
+
+syntax = "proto3";
+
+/*
+ * package onrp.cloud — keeps generated symbol names (`onrp_cloud_*`)
+ * apart from onrp.mesh's (`onrp_mesh_*`) in the gateway's host.
+ */
+package onrp.cloud;
+
+import "google/protobuf/timestamp.proto";
+import "diagnostics_001.proto";
+import "settings_001.proto";
+
+// MQTT uplink wrapper. Exactly one of `payload` is set per frame; the
+// topic axis (`gw/status`, `dev/<dev>/event`, etc.) and `payload`
+// kind must be consistent — the cloud rejects mismatches.
+message UplinkEnvelope {
+  // Gateway wall-clock at the moment of publish. Distinct from any
+  // device-side timestamp carried inside `mesh_envelope` (devices
+  // have no RTC); used by the cloud to order frames within a small
+  // window. Drift between gateway clock and cloud is bounded by NTP.
+  google.protobuf.Timestamp ts = 1;
+
+  // Self-describing gateway code (duplicates the topic axis).
+  // Self-description means a frame captured into a log file can be
+  // decoded and dispatched without the topic context — useful for
+  // replay + diagnostics.
+  string gateway_code = 2;
+
+  oneof payload {
+    // ── 10–19: gateway-forwarded device frames ─────────────────────
+    // Wraps a node's message as it came, plus gateway-added context
+    // (hop count, delay, arrival time).
+    GatewayDeviceFrame device_frame = 10;
+
+    // ── 20–29: gateway-self ─────────────────────────────────────────
+    // Gateway-originated frames — no corresponding mesh message.
+    // Authenticated by the MQTT mTLS cert pin (gateway proves its own
+    // identity).
+    GatewayStatus         gateway_status          = 20;
+    GatewayEvent          gateway_event           = 21;
+    // The gateway's join server, on tb/<gw>/gw/join.
+    JoinNode              join_node               = 24;
+    JoinLogEntry          join_log                = 25;
+    // Diagnostics, on tb/<gw>/gw/diag: one section of the
+    // radio's or the host's round per message.
+    GatewayDiag           gateway_diag            = 26;
+    // What the gateway was built with, retained on
+    // tb/<gw>/gw/settings: the radio's parts and the host's, merged.
+    onrp.settings.Settings gateway_settings       = 27;
+    // A node's word on the update, on
+    // tb/<gw>/dev/<eui64>/update.
+    NodeUpdateReport      node_update             = 28;
+    // What became of a message to a node (link version 14), on
+    // tb/<gw>/dev/<eui64>/sent.
+    DeviceCommandResult   command_result          = 29;
+
+    // ── 30–39: the network the gateway runs ─────────────────────────
+    // Retained on tb/<gw>/network/state.
+    NetworkState          network_state           = 30;
+  }
+  // The old update's rollout reports (22, 23): the node update is TS 103
+  // 874-4 now, its nodes report with NodeUpdateReport.
+  reserved 22, 23;
+  reserved "gateway_mesh_ota_status", "mesh_ota_leaf_status";
+}
+
+// ════════════════════════════════════════════════════════════════════
+// 10–19 · gateway-forwarded device frames
+// ════════════════════════════════════════════════════════════════════
+
+// Wrapper for a node's message forwarded from the mesh. Carries the
+// verbatim mesh envelope plus gateway-added context the node cannot
+// know itself:
+// signal at the gateway's radio, hop count, intermediate parent,
+// arrival timing.
+//
+// Append-only growth: add new context fields here with new tag numbers;
+// never remove or renumber what's already shipped.
+message GatewayDeviceFrame {
+  // Verbatim onrp.mesh.Envelope bytes. Cloud dispatches on
+  // onrp.mesh.Envelope.which_payload (onrp_sensor_report,
+  // onrp_node_event, etc.). No re-encode happens on the gateway hop.
+  bytes mesh_envelope = 1;
+
+  // Device code (matches the tb/<gw>/dev/<device_code>/... axis).
+  // Duplicates the topic for self-description: a frame captured into
+  // a log file can be decoded + dispatched without topic context.
+  string device_code = 2;
+
+  // Gateway clock when the mesh frame arrived (before MQTT publish).
+  // Distinct from UplinkEnvelope.ts which is publish time — the delta
+  // is the gateway's upstream queueing + transmit latency, useful for
+  // diagnosing congested LTE links.
+  optional google.protobuf.Timestamp received_at = 3;
+
+  // Signal strength at the gateway's radio for the most
+  // recent hop carrying this frame. Negative dBm; typical -90 to -30.
+  // Use sint32 (zig-zag) for compact encoding of small negatives.
+  optional sint32 mesh_rssi_dbm = 4;
+
+  // Link quality indicator for the most recent hop. 0–255;
+  // higher is better. Vendor interpretation varies — the cloud should
+  // treat this as opaque and only compare values from the same chip.
+  optional uint32 mesh_lqi = 5;
+
+  // Hop count from device to gateway. 1 = direct child of the
+  // coordinator; >1 means the frame traversed N-1 relays.
+  optional uint32 hop_count = 6;
+
+  // EUI-64 of the upstream neighbor in a multi-hop path (or the
+  // device itself when hop_count == 1). 8 bytes raw, big-endian.
+  // Powers the Mesh tab's parent/child tree visualisation once
+  // multi-hop mesh ships.
+  optional bytes upstream_neighbor_eui64 = 7;
+
+  // The node app's own message, as its app sent it on the app's endpoint
+  // (ONRP_CVG_EP_APP, <onrp/cvg/ep.h>), instead of mesh_envelope: neither
+  // the gateway nor the cloud reads it; the cloud passes it on to the
+  // app's backend (app/<eui64>/up, doc/cloud/app-messages.org). On
+  // tb/<gw>/dev/<eui64>/app.
+  bytes app_message = 8;
+
+  // How long the message was on its way from the node to the gateway's
+  // radio, in ms, as the mesh counted it (the DLC's Delay field: queues,
+  // repeats, every hop). Absent: not known. With hop_count from the
+  // radio's `M` frame (link version 14).
+  optional uint32 mesh_delay_ms = 9;
+
+  // Fields 10+ reserved for future gateway-side enrichment.
+}
+
+// What became of a message to a node that the cloud sent with a
+// reference (DeviceCommandFrame.ref): on tb/<gw>/dev/<eui64>/sent.
+message DeviceCommandResult {
+  // The cloud's reference, as it came.
+  uint32 ref = 1;
+  // With QoS 1: the node confirmed it. With QoS 0: its link took it.
+  // false: given up after the mesh's repeats, or refused by the gateway
+  // (no such node, too long, the network down).
+  bool delivered = 2;
+}
+
+// ════════════════════════════════════════════════════════════════════
+// 20–29 · gateway-self payloads
+// ════════════════════════════════════════════════════════════════════
+
+// Gateway heartbeat, published on tb/<gw>/gw/status at the cadence
+// configured in firmware (~60 s). The cloud checks it as
+// GatewayStatusUplink (packages/shared/src/mqtt/payloads.ts).
+message GatewayStatus {
+  // Build identifier reported by firmware. Accepts release semver
+  // (`0.1.0`, `1.2.3-rc.1`) or git-describe output
+  // (`0e8b1a0-dirty`, `v0.1.0-3-g0e8b1a0-dirty`) — the shape the
+  // cloud's check enforces. Cloud only displays + audits.
+  string firmware = 1;
+
+  // Gateway uptime since last boot, in seconds.
+  uint32 uptime_sec = 2;
+
+  // Number of mesh nodes currently joined to this gateway. Powers the
+  // node count on the cloud's gateway pages.
+  uint32 node_count = 3;
+
+  // Mesh depth from this gateway's perspective. 0 = gateway is root
+  // of a fresh mesh; otherwise the deepest node's hop count.
+  uint32 mesh_depth = 4;
+
+  // Optional deployment region label (e.g. "eu-central", "dev").
+  // Surfaced for fleet operators; not used in routing.
+  optional string region = 5;
+
+  // The radio's firmware version, as the radio reports it on the host
+  // link (`!V`). Same shape as `firmware` above. The gateway's image
+  // carries the radio's, and the host keeps its radio at that one (rule
+  // U1, doc/gateway/update.org); this field shows what the radio runs.
+  // Empty until the host has heard the radio.
+  string radio_firmware = 6;
+
+  // The gateway's hardware-model code (the cloud's hw-models table,
+  // kind: gateway). 0 = unset. Set in firmware from
+  // CONFIG_ONRP_GW_HW_MODEL.
+  uint32 hw_model = 7;
+
+  // Joining at this gateway: seconds left, 0 closed,
+  // 0xFFFFFFFF until closed; which window — Remote if the operator's is
+  // open, else Local. Sent again at once when it opens or closes.
+  uint32       joining_left_s = 8;
+  JoinNode.How joining_how    = 9;
+
+  // The gateway's airtime profiles (doc/architecture.org
+  // "Airtime rules"): the network app's code in its radio firmware and
+  // the stack's default. Sent in the first status after the host
+  // connects and after the radio reports them again; absent otherwise —
+  // the cloud keeps the last.
+  AirtimeProfiles airtime = 10;
+}
+
+// One airtime profile: what a node's link gets (TS 103 636-4 6.4.3.3
+// Repetition and Length; the rest implementation-specific). The fields
+// whose bit is in `tunable` are set by the network configuration's
+// airtime entries by the profile's number (onrp.cfg.Airtime);
+// the values here are the firmware's. Name and label are for
+// people.
+message AirtimeProfile {
+  string name          = 1; // [a-z0-9_], at most 15
+  string label         = 2; // for the UI, at most 31
+  uint32 tunable       = 3; // bit 0 repetition, 1 length, 2 listen_every, 3 always_listen
+  uint32 repetition    = 4; // frames between allocations; 0: random access only
+  uint32 length        = 5; // subslots of its UL / DL part, 2..8
+  uint32 listen_every  = 6; // the node listens in every n-th allocation
+  bool   always_listen = 7; // its receiver on between operations
+  uint32 id            = 8; // its number (onrp.cfg.Airtime.profile); 0 the default
+}
+
+// One section of the gateway's diagnostics round
+// (diagnostics_001.proto): the radio's — its bytes as the radio encoded
+// them (`!D`, doc/gateway/host-link.org) — or the host's own.
+message GatewayDiag {
+  enum Source {
+    SOURCE_UNSPECIFIED = 0;
+    SOURCE_RADIO       = 1;
+    SOURCE_HOST        = 2;
+  }
+  Source           source = 1;
+  onrp.diag.Report report = 2;
+}
+
+message AirtimeProfiles {
+  repeated AirtimeProfile profiles = 1; // at most 8
+}
+
+// Gateway-level lifecycle event, published on tb/<gw>/gw/event.
+// Routes into the cloud's gateway_audit table alongside online /
+// offline / claim / release rows.
+message GatewayEvent {
+  enum Type {
+    // proto3 zero-value sentinel. MUST never appear on the wire;
+    // cloud rejects frames where type == TYPE_UNSPECIFIED.
+    TYPE_UNSPECIFIED  = 0;
+
+    // Gateway just booted (post-Wi-Fi-up, post-cert-load).
+    TYPE_BOOT         = 1;
+
+    // The gateway's own update (rule U1, doc/gateway/update.org).
+    // Payload JSON {state, version, …}: state "receiving", "stored",
+    // "refused" (with reason), "trial" (with from), "good",
+    // "rolled_back" (with running and reason).
+    TYPE_OTA_PROGRESS = 2;
+
+    // Generic gateway-level error (parse failure, peripheral fault,
+    // mesh coordinator error). Payload bytes carry a structured
+    // diagnostic; cloud parses per `type`.
+    TYPE_ERROR        = 3;
+
+    // A node update file the cloud sent: stored or not.
+    // Payload JSON {imageId, length, stored, reason}.
+    TYPE_UPDATE_FILE  = 4;
+  }
+  Type type = 1;
+
+  // Opaque payload bytes. Mirrors today's z.record(z.unknown())
+  // shape — firmware is free to ship per-event fields without
+  // requiring a coordinated proto bump. Cloud unpacks per `type`
+  // (boot reason, OTA progress fields, error code).
+  bytes payload = 2;
+}
+
+// ════════════════════════════════════════════════════════════════════
+// The gateway's join server (doc/gateway/join-server.org)
+// ════════════════════════════════════════════════════════════════════
+
+// A node in the join server's registry, on tb/<gw>/gw/join: when the
+// join server admits a node, admits it again or removes it, and every
+// node again after each connect (CHANGE_SYNC). The gateway decided; the
+// cloud keeps the record (node_registry) and makes the device.
+message JoinNode {
+  enum Change {
+    CHANGE_UNSPECIFIED = 0;
+    CHANGE_ADMITTED    = 1;  // its first join at this gateway
+    CHANGE_REJOINED    = 2;  // joined again with the same key
+    CHANGE_REMOVED     = 3;  // removed at the gateway (`join remove`)
+    CHANGE_SYNC        = 4;  // in the registry, after a connect
+    CHANGE_PENDING     = 5;  // unknown, asked while joining was open for
+                             // the operator: waits for the approval (with
+                             // its key; no Long RD ID yet)
+    CHANGE_KEYS        = 6;  // took the network's MAC keys under
+                             // key_index (its join, or a Parameter
+                             // Update)
+    CHANGE_RECORD      = 7;  // its join record moved on (an update it
+                             // answered): the cloud keeps the newest
+    CHANGE_NEED        = 8;  // this gateway serves the node and has no
+                             // record of its join: it asks the cloud for
+                             // it (answer: JoinCommand.record)
+  }
+  // How it was admitted (doc/architecture.org J2).
+  enum How {
+    HOW_UNSPECIFIED = 0;
+    HOW_LOCAL       = 1;  // the gateway's button window
+    HOW_REMOTE      = 2;  // approved by the operator
+    HOW_KNOWN       = 3;  // its public key registered beforehand
+  }
+  Change change     = 1;
+  bytes  eui64      = 2;  // 8 bytes, big-endian
+  bytes  public_key = 3;  // P-256 x || y, 64 bytes: its EDHOC credential (K1)
+  uint32 long_rd_id = 4;  // TS 103 636-4 4.2.3.2
+  uint32 hw_model   = 5;
+  How    how        = 6;
+  uint32 key_index  = 7;  // the newest Key Index the node holds (K2)
+  // The gateway's record of the node's join: what a join server
+  // needs to send this node changes and new keys, as the join library
+  // exports it. With ADMITTED, REJOINED, KEYS, RECORD and SYNC. The cloud
+  // keeps it and gives it to the gateway that serves the node next; it
+  // does not read it.
+  bytes  join_record = 8;
+}
+
+// One decision of the join server (its join log, J3), on tb/<gw>/gw/join:
+// as it happens, and the whole log again after each connect — `seq`
+// counts up for good at the gateway, the cloud keeps each one once.
+message JoinLogEntry {
+  enum Event {
+    EVENT_UNSPECIFIED   = 0;
+    EVENT_ADMITTED      = 1;
+    EVENT_REJOINED      = 2;
+    EVENT_PENDING       = 3;
+    EVENT_REFUSED       = 4;
+    EVENT_EDHOC_FAILED  = 5;
+    EVENT_REMOVED       = 6;
+    EVENT_WINDOW_OPEN   = 7;
+    EVENT_WINDOW_CLOSED = 8;
+  }
+  uint32 seq    = 1;
+  // Unix seconds; below 10^9 the gateway's uptime (no time yet).
+  uint32 t      = 2;
+  Event  event  = 3;
+  bytes  eui64  = 4;  // 8 bytes; empty for the window's events
+  // admitted: JoinNode.How; refused: the reason's code; window open: its
+  // seconds, -1 until closed; EDHOC failed: the error; removed: 0 at the
+  // gateway, 1 released in the cloud, 2 blocked in the cloud.
+  sint32 detail = 5;
+  string reason = 6;  // refused: the reason in words
+  // window open / closed: which window — Local (the gateway's button or
+  // shell) or Remote (opened by the operator)
+  JoinNode.How how = 7;
+}
+
+// A node's word on the software update (doc/node/update.org;
+// TS 103 874-4 5.4: "an indication to backend" on a vendor endpoint): from
+// its report on the CVG endpoint 0x1C73, which the gateway turns into this.
+// One whenever its state changes, and every 10 % while it receives.
+message NodeUpdateReport {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    RECEIVING  = 1;  // pulling the file from its parent
+    WAITING    = 2;  // its parent serves others first: its turn comes
+    HAS_FILE   = 3;  // the whole file, checked
+    INSTALLING = 4;  // taking it into use: unpacking, then a restart
+    FAILED     = 5;
+    NOT_IN_IT  = 6;  // not its file (another model's or product's, or the version
+                     // it runs) and no children to pass it on to
+  }
+  enum Reason {
+    REASON_UNSPECIFIED = 0;
+    NO_KEY      = 1;  // no update key on the node
+    WRONG_KEY   = 2;  // the file does not open with its key, or is damaged
+    BAD_IMAGE   = 3;  // the image inside is not the one the file names
+    NO_ROOM     = 4;  // its store or its second slot is too small
+    FLASH_ERROR = 5;
+    NOT_STARTED = 6;  // the new image did not start: the boot loader refused it or went back
+  }
+  uint32 process_id    = 1;  // OTA Process ID
+  uint32 image_id      = 2;  // OTA Software Image ID
+  State  state         = 3;
+  uint32 percent       = 4;  // RECEIVING: 0..100
+  bool   for_this_node = 5;  // its own file; false: a router keeps it for its children
+  Reason reason        = 6;  // FAILED
+  // The file's header is read: for_this_node says whose the file is.
+  // False before it, and from a node's firmware that does not say it
+  // (then for_this_node is known only with HAS_FILE and NOT_IN_IT).
+  bool   header_read   = 7;
+}
+
+// Gateway → cloud: the network this gateway runs (doc/architecture.org
+// J3), from the gateway that runs it, not from one that follows another's.
+// What the cloud shows of the network, and the cloud's backup of it: with
+// it a board that replaces this one takes the network over (RESTORE in
+// NetworkConfig) and no node notices. Retained on tb/<gw>/network/state,
+// published at each connect and at every change. Carries the network's
+// keys: only in the gateway's mTLS session, never logged.
+message NetworkState {
+  // The 32-bit DECT NR+ Network ID (TS 103 636-4 4.2.3.1).
+  uint32 network_id        = 1;
+  // The gateway's own Long RD ID, the sink's (TS 103 636-4 4.2.3.2).
+  uint32 sink_long_rd_id   = 2;
+  // The pair the radio seals with and its Key Index (TS 103 636-4
+  // 5.9.1, 6.4.3.1), 16 octets each.
+  uint32 key_index         = 3;
+  bytes  mac_integrity_key = 4;
+  bytes  mac_cipher_key    = 5;
+  // A second pair during a key change: the next one while it is handed
+  // out, the previous one in the grace. other_index 0xFF: none.
+  uint32 other_index         = 6;
+  bytes  other_integrity_key = 7;
+  bytes  other_cipher_key    = 8;
+
+  // Where a key change stands (K2).
+  enum Phase {
+    NONE        = 0;
+    HANDING_OUT = 1; // the next pair goes to the nodes
+    GRACE       = 2; // the gateway seals with the new pair, still opens the old
+  }
+  Phase  phase             = 9;
+  // Seconds since the phase began (since the gateway's start if it
+  // restarted in it), and why the key change began.
+  uint32 phase_s           = 10;
+  string reason            = 11;
+
+  // The join servers' P-256 private key (32 octets): the key the nodes
+  // pinned (K1).
+  bytes  join_key          = 12;
+  // The Long RD IDs the gateway gives its nodes, first and last.
+  uint32 long_rd_first     = 13;
+  uint32 long_rd_last      = 14;
+  // The version of the settings the nodes are sent (rule C2): the
+  // gateway counts it.
+  uint32 settings_version  = 15;
+  // NetworkConfig.rekey_requests it took last.
+  uint32 rekey_requests    = 16;
+  // The nodes in its registry.
+  uint32 nodes             = 17;
+  // The operating channel; 0: the radio scans.
+  uint32 channel           = 18;
+}

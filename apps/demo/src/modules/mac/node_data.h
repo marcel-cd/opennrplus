@@ -1,0 +1,38 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * node_data — application data of the PT through DLC + CVG
+ * (<onrp/net.h>, doc/stack/dlc.org): payloads up to the backend on an
+ * endpoint (the application one numbered, duplicates removed; longer
+ * than one uplink in CVG segments), what comes down logged (text if
+ * printable, else hex). Serves the application, CoJP and CoJP
+ * management endpoints. By hand: `mac send` (the stack's shell).
+ */
+
+#ifndef NODE_DATA_H_
+#define NODE_DATA_H_
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include <onrp/mac/core.h>
+#include <onrp/net.h>
+#include <onrp/node.h>
+
+/* The endpoints the node serves (TS 103 636-5 6.2.4.2). */
+extern const uint16_t node_data_eps[];
+extern const uint8_t node_data_n_eps;
+
+/* The node's `received` hook (its thread): a message for one of them. */
+void node_data_on_msg(const struct onrp_node_msg *msg);
+
+/* A payload to the backend on endpoint `ep`, in CVG segments if longer
+ * than one uplink: our handle (>= 1), or -EAGAIN not running / not
+ * associated, -EMSGSIZE too long, -ENOBUFS too many
+ * waiting, or another negative errno. qos: ONRP_NODE_QOS_1 (the
+ * application endpoint only) is repeated until the gateway's radio
+ * confirmed it, and waits for a link instead of -EAGAIN (rule Q1). */
+int node_data_send(uint16_t ep, enum onrp_node_qos qos, const uint8_t *data, size_t len);
+
+#endif /* NODE_DATA_H_ */

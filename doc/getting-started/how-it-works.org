@@ -1,0 +1,133 @@
+#+OPTIONS: ^:{}
+* How it works
+The network in plain words: who is in it, how it comes up, how a device gets
+in, how a message finds its way, how settings and updates reach every device,
+and what of it is the standard's and what OpenNR+ adds. The other developer
+pages use these words.
+
+** The picture
+#+CAPTION: The network: the cloud, the gateway with its host and its radio (the sink), and the mesh of nodes and routers.
+[[file:network.jpeg]]
+
+- Node :: a device in the network: an nRF9151 with Nordic's modem firmware
+  and OpenNR+. Your app runs on it. Once it has joined, it has the network's
+  keys and a link to its *parent*, the sink or a router.
+- Sink :: the root: the gateway's radio. Everything a node sends goes there
+  by default.
+- Router :: a node that also serves nodes of its own: its *cell*. A node
+  becomes one only when its parent asks it to.
+- Gateway host :: the gateway's computer: it makes the network at its
+  first start and runs it (its ID, its keys, the join server, its settings),
+  with a cloud or without one, and connects the sink to the cloud. Several
+  gateways can run one network: the first one runs it, the others follow it
+  through the cloud.
+- Backend :: where a node's messages go past the sink: the gateway host,
+  the cloud, your own system behind it.
+
+** How a network comes up
+1. The gateway's radio picks a quiet channel and sends beacons: "this network,
+   route cost 0".
+2. Every parent also announces itself on one channel all share, the beacon
+   channel. A node that searches listens there first, for 4 s, takes the best
+   parent it hears and associates: it gets its link, a place in every frame
+   where it may send and where it listens. A node that hears none there goes
+   through all 11 channels, 2 s each.
+3. A node that may route becomes a router when its parent asks it to — one
+   at the edge of the parent's cell, or one a node without a parent asked
+   for. It picks a channel of its own, sends beacons with its own cost (its
+   parent's plus its link's) and takes nodes of its own.
+4. Nodes out of the gateway's range hear that router and associate with it.
+   Level by level: about 30 s each.
+
+The network heals the same way. A node that loses its parent looks for the
+next one; a router that loses its parent says "no route" in its beacons at
+once and stays, so its nodes wait instead of searching, and everything goes
+on when it has a parent again. The route cost — how many transmissions a link
+needs, added up to the sink — picks the parents, and no node takes one below
+itself.
+
+Time on the radio is in frames of 10 ms. A node's link is a slot every so
+many frames: every second for an ordinary node, every 100 ms for a router;
+a low-power node gets a sparser one and sleeps in between. Which link each
+node gets is the network's choice (its airtime profiles), not the node's.
+
+** How a device gets in
+A new board has an identity of its own, made at its first start: an EUI-64
+and a key pair. It has no network keys.
+
+#+CAPTION: How a device gets in: it finds a network that is open for joining, associates without keys, proves its key pair to the join server on the gateway host, gets the network's keys and its address, and associates again with them.
+[[file:join.jpeg]]
+
+Nothing secret is installed at the factory: each device's key pair is made on
+the device, and the network's keys come only through the join. Joining is
+open only when someone opens it (a button at the gateway, the cloud's Add
+nodes page). It works through routers too, and without a cloud: the join
+server is on the gateway host.
+
+** How a message finds its way
+- Up :: a node sends to =ONRP_NODE_BACKEND=. Each hop passes it to its
+  parent, to the sink, to the gateway host, and on: OpenNR+'s own messages
+  into the cloud; your app's own, as they are, to your backend.
+- Down :: each node registers with the sink after it took a parent, so the
+  sink knows the path; a message for it goes hop by hop down that path.
+- To all :: the sink hands one message to each of its nodes, and every node
+  hands it on to its own: each node gets it at its next wake-up, confirmed
+  by its link.
+
+Every link confirms each radio block and sends it again when it was lost; a
+lost block costs a repeat, not the message. That is QoS 0. With QoS 1 the
+far end of the mesh confirms the whole message — the gateway, for a message
+up — and the sender repeats it until then, for minutes, across a router that
+went away. A message holds up to 1500
+bytes; the stack cuts it into blocks and puts it together again.
+
+Every link is encrypted and authenticated with the network's keys (AES-128).
+The keys can be changed while the network runs.
+
+** Settings
+A network's settings — beacon periods, timeouts, how many nodes a router
+takes, the airtime profiles, the radio's channel and power — start in its
+settings file (=firmware/conf/<name>.conf=), the same for every firmware of
+that network. What a running network may change, the cloud changes at the
+gateway host; the host gives them to its radio, and the nodes take what
+they need from their parents. What it may not change (the radio's numbers
+every device must agree on) stays the build's.
+
+** The update
+The gateway takes its own update from the cloud, host and radio in one
+file: [[file:../gateway/updating.org][Updating a gateway]]. A node's goes over the mesh.
+Your firmware for a new version goes into an update file (=make ota=),
+encrypted with your product's key, and into the cloud. The gateway host
+keeps it; its radio is the first parent that serves it. The network says
+which file and what to do — pass it on, take it into use — and every node
+hears that within seconds. Each parent serves the file to its nodes, a
+slot in every frame, about 6 KB per second per hop, three nodes at a time;
+each router passes it on in the same way. A node of your product takes it
+into use: it decrypts and unpacks it for the bootloader, restarts, and keeps
+the new image only if its link comes up — else it goes back to the old one.
+
+** DECT NR+, Release 2 and OpenNR+
+DECT NR+ (ETSI TS 103 636, DECT-2020 NR) is a radio standard for many
+devices without a cellular network: licence-exempt in the DECT band (in
+Europe 1880–1900 MHz), mesh by design. Its parts: the radio (-2), the
+physical layer (-3), the MAC (-4) and the data link and convergence layers
+(-5). Release 2 is version 2 of these parts.
+
+- Nordic's modem firmware :: the physical layer: it sends and receives the
+  radio's packets at the microsecond.
+- The standard, as OpenNR+ builds it :: the MAC (beacons, association,
+  scheduled access, encryption) and the data link (routing header, hops,
+  QoS), bit for bit as written.
+- What the standard leaves open, OpenNR+ decides :: who routes, the route
+  cost, healing; which link each node gets; how a device joins and gets
+  its keys (EDHOC, CoJP); how an update reaches every node; the gateway and
+  its cloud; the node's API for your app; the simulator that runs all of it
+  on your computer.
+
+The way the nodes share the air and find their routes is inspired by
+Contiki-NG's Orchestra and RPL-lite; the code is OpenNR+'s own.
+
+** More
+- [[file:../node/guide.org][Using the node]] :: the network from your app's side
+- [[file:../stack/settings.org][The settings file]] :: what a network's settings are and who may change them
+- [[file:../gateway/guide.org][Running a gateway]], [[file:../cloud/guide.org][Running the cloud]] :: the two ends of the way to your backend

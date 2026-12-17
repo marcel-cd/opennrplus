@@ -1,0 +1,43 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+   SPDX-License-Identifier: Apache-2.0 */
+
+/* The look of the developer UI: light only, one accent. */
+:root {
+  color-scheme: light;
+  --bg: #f5f8fb;
+  --surface: #ffffff;
+  --surface-2: #fafcfd;
+  --muted-bg: #f0f4f8;
+  --border: #e1e7ef;
+  --border-strong: #cdd6e2;
+  --row: #edf1f6;
+  --text: #11182b;
+  --text-2: #364158;
+  --hint: #5b667c;
+  --accent: #2141ae;
+  --accent-hover: #1a348c;
+  --accent-bg: #edf2fd;
+  --accent-border: #c3d0f5;
+  --accent-ink: #1a3186;
+  /* The logo's teal and cyan: for the wordmark's plus, not for text. */
+  --brand-teal: #0bb2d2;
+  --brand-cyan: #24cee8;
+  --ok: #15803d;
+  --ok-dot: #16a34a;
+  --ok-bg: #ecfdf3;
+  --ok-border: #abefc6;
+  --ok-ink: #14532d;
+  --warn: #b45309;
+  --warn-bg: #fffbeb;
+  --warn-chip: #fef3c7;
+  --warn-ink: #92400e;
+  --err: #b91c1c;
+  --err-bg: #fef2f2;
+  --err-border: #fecaca;
+  --planned: #6b21a8;
+  --planned-bg: #f3e8ff;
+  --font: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius: 12px;
+  --radius-sm: 8px;
+}

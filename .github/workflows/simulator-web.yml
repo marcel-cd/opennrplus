@@ -1,0 +1,71 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+#
+# The simulator's web page (simulator/web/, doc/simulator/web.org), built
+# on every push to main that changes it, the engine or the stack it runs,
+# and put on the standing release simulator/web: its tag moves to the commit
+# it was built from, its file is onrp-sim-web.tar.gz (the page's folder).
+# The website takes it from there at its build (/simulator/). Started by
+# hand too (Actions › Simulator in the browser › Run workflow).
+
+name: Simulator in the browser
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'simulator/**'
+      - 'firmware/stack/**'
+      - 'firmware/conf/**'
+      - 'setup/**'
+      - '.github/workflows/simulator-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# A newer push makes an older build pointless.
+concurrency:
+  group: simulator-web
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The setup folder, kept by the tools' versions
+        uses: actions/cache@v4
+        with:
+          path: ~/.opennrplus
+          key: onrp-setup-sim-${{ hashFiles('setup/versions', 'setup/west.yml', 'setup/lib.sh', 'setup/parts/*.sh') }}
+
+      # The engine takes the stack's settings from NCS's Kconfig scripts and
+      # builds with Emscripten; the page with Node.js and pnpm.
+      - name: The tools of the simulator's builds
+        run: setup/setup.sh ncs emsdk node
+
+      - name: Build and test the page
+        run: |
+          make -C simulator/web test
+          make -C simulator/web build
+
+      - name: The page's folder as one file
+        run: tar -C simulator/web/dist -czf onrp-sim-web.tar.gz .
+
+      - name: Onto the standing release simulator/web
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -f simulator/web "$GITHUB_SHA"
+          git push -f origin refs/tags/simulator/web
+          notes="The simulator's web page, built from $GITHUB_SHA. Made anew on every push to main that changes it; the website (opennr.plus/simulator/) takes it from here."
+          if gh release view simulator/web >/dev/null 2>&1; then
+            gh release edit simulator/web --notes "$notes" --prerelease
+            gh release upload simulator/web onrp-sim-web.tar.gz --clobber
+          else
+            gh release create simulator/web --prerelease --title 'Simulator in the browser' \
+              --notes "$notes" onrp-sim-web.tar.gz
+          fi

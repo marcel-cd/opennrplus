@@ -1,0 +1,56 @@
+#+OPTIONS: ^:{}
+* Updating a gateway
+One file updates a gateway's host and radio together:
+=gateway-<version>.bin=, in a release's download or made with =make
+gateway-image= in =firmware/gateway= (it builds the radio, then the host with
+the radio's image inside, into =firmware/gateway/build/=). The gateway takes
+it from its cloud while it runs. Nordic's modem firmware is not part of it:
+that one goes on by cable only (=make radio-modem-flash=, [[file:guide.org][Running a gateway]]).
+
+** From the cloud
+On the Updates page, under Gateways:
+
+1. /Add gateway image…/ and choose the file. The cloud checks that it is a
+   gateway image and shows its version.
+2. Next to the gateway, /Update to <version>/. The gateway must be online.
+
+What the page then says, in this order, in about a minute:
+
+- /sent, waiting for the gateway/, then /Receiving <version>/ :: the file
+  goes to the gateway (1.3 MB) and into its second slot.
+- /stored, restarting into it/ :: the file passed its check.
+- /Trying <version>/ :: the new firmware runs. If it carries a new radio
+  image, the host puts it on its radio first (about 25 s).
+- /Updated to <version>/ :: the radio runs, the link to it is up and the
+  gateway reached the cloud again: it keeps the new firmware.
+
+Meanwhile the gateway's nodes lose it for about half a minute and come back
+by themselves. A key change or an open joining window goes on after the
+restart.
+
+** When the new one does not work
+A new firmware that does not start, or does not reach its radio or the
+cloud within 10 minutes, is not kept: the gateway starts its old firmware
+again and puts the old image back on its radio, by itself. The page then
+says /<version> failed, …: back on <old version>/ with the reason; when the
+radio did not take its image, also what the radio's bootloader said. A
+radio image that does not start comes back after 10 minutes, one the
+radio refuses (signed with another key) at once.
+
+** The first time
+A gateway flashed with a firmware from before the update existed takes its
+first one by cable (=make flash=, [[file:guide.org][Running a gateway]]): the
+host's bootloader that can go back to the old firmware and the radio's
+bootloader that takes an image from the host come only that way.
+
+** Your own builds
+The radio takes only images signed with the key it was flashed with.
+=make radio-build= makes that key once, =firmware/gateway/radio/keys/mcuboot.pem=
+(never in git): keep it, and build every image for your gateways with it
+(~RADIO_SIGN_KEY := <path>~ in =firmware/gateway/.makelocal=). A build with
+another key is refused by the radio, and the gateway goes back to its old
+firmware.
+
+A build without =make gateway-image= (=make host-build=) carries no radio
+image: such a host leaves its radio as it is, for working on the radio by
+cable.

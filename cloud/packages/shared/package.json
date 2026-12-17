@@ -1,0 +1,30 @@
+{
+  "name": "@opennrplus/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zod schemas, MQTT topic builders and protobuf codecs shared by the OpenNR+ backend and frontend",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./entities": "./src/entities/index.ts",
+    "./mqtt": "./src/mqtt/index.ts",
+    "./mqtt/encoding": "./src/mqtt/encoding.ts",
+    "./proto": "./src/proto/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "codegen:proto": "pbjs --path ../../../proto -t static-module -w es6 -o src/proto/generated/uplinks.js ../../../proto/mesh-messages_001.proto ../../../proto/cloud-uplink_001.proto ../../../proto/cloud-downlink_001.proto ../../../proto/cloud-enrol_001.proto && pbts -o src/proto/generated/uplinks.d.ts src/proto/generated/uplinks.js"
+  },
+  "dependencies": {
+    "protobufjs": "^8.8.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "protobufjs-cli": "^2.7.1",
+    "typescript": "^7.0.2"
+  }
+}

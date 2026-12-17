@@ -1,0 +1,16 @@
+# nanopb generation hints for settings_001.proto.
+# Keep in sync with settings_001.proto.
+
+* mangle_names:M_NONE
+
+onrp.settings.Settings.conf_name      max_size:32
+onrp.settings.Settings.host_conf_name max_size:32
+
+# The MAC's parts by callback: the radio encodes each from its own
+# struct, in the part it goes in; the host's Settings (its app part)
+# stays small (nothing in the firmware decodes a Settings).
+onrp.settings.Settings.mac_initial type:FT_CALLBACK
+onrp.settings.Settings.mac_value   type:FT_CALLBACK
+onrp.settings.Settings.mac_min     type:FT_CALLBACK
+onrp.settings.Settings.mac_max     type:FT_CALLBACK
+onrp.settings.Settings.mac_coded   type:FT_CALLBACK

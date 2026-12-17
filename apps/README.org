@@ -1,0 +1,26 @@
+#+OPTIONS: ^:{}
+* apps
+Node apps: one folder each, built with the rules every node app shares.
+
+- =sensor/= :: The example: joins by itself, sends a reading every minute,
+  shows its link on the LED; =sim/= its scenarios for =make sim=, the app
+  in the simulator. =make new-app NAME=<name>= at the repository's root
+  copies it into =<name>/= for an app of your own.
+- =demo/= :: The project's sensor demo and the firmware of its bench: the
+  Thingy:91 X's sensors, its button and motion as events, the LED; with
+  the stack's shell and radio test tools.
+- =app.mk=, =app.cmake= :: The make rules and the CMake part of every node
+  app; =make sim= from =simulator/app/=.
+- =node.conf=, =Kconfig.node= :: What every node is built with: the modem,
+  TF-M, the stack, joining, the update, what it keeps in flash; the
+  hardware model and the network's app settings.
+- =boards/= :: Each board's part: its hardware model, the update's store.
+- =new-app.sh= :: =make new-app=; with =DIR=<folder>=, an app in a
+  repository of its own: its Makefile names the OpenNR+ commit
+  (=ONRP_REF=), the first =make= fetches it into the setup folder, and
+  =ONRP_ROOT := <path>= in its =.makelocal= takes a clone of one's own
+  instead.
+
+An app changes only its own folder. Your first one:
+=doc/getting-started/first-app.org=; the node: =doc/node/guide.org=, its API
+=doc/node/api.org=.

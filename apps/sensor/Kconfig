@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "sensor"
+
+# The hardware model and the network's app settings: as every node app.
+source "$(ONRP_ROOT)/apps/Kconfig.node"
+
+module = APP
+module-str = sensor
+source "subsys/logging/Kconfig.template.log_config"
+
+source "Kconfig.zephyr"

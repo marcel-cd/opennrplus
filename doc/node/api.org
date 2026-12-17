@@ -1,0 +1,997 @@
+#+OPTIONS: ^:{}
+# Made by doc/site/api.py from the headers in firmware/stack/include/onrp/
+# (make -C doc api): change the comments there, not this file.
+* Node API
+What an app on a node calls, and what the node calls in the app. An app
+includes =<onrp/node.h>= and, on Zephyr, =<onrp/node_zephyr.h>=; joining is
+=<onrp/node_join.h>=, the device's identity =<onrp/node_id.h>=. How to use
+it, with examples: [[file:guide.org][Using the node]].
+
+Every function takes the node, =struct onrp_node *n=, and returns 0 or a
+negative errno unless its entry says otherwise. Each section starts with
+the list of its entries.
+
+** Set up
+- [[*onrp_node_init()][onrp_node_init()]] :: Sets the node up and brings the radio up (the nRF91's modem).
+
+*** onrp_node_init()
+#+begin_src c
+int onrp_node_init(struct onrp_node *node, const struct onrp_node_cfg *config);
+#+end_src
+Sets the node up and brings the radio up (the nRF91's modem). The first call of an app, once, from a thread: it blocks until the modem answers. It does not start the node: call [[*onrp_node_start()][onrp_node_start()]] afterwards for a device that has joined its network, [[*onrp_node_join()][onrp_node_join()]] for one that has not ([[*onrp_node_join_info()][onrp_node_join_info()]] tells which).
+
+The node reads from flash what it kept: its identity, the network's keys, its Long RD ID. From now on the hooks run on the node's own thread (=CONFIG_ONRP_NODE_THREAD_STACK_SIZE=, =…_PRIORITY=). One node per device.
+
+- Parameters ::
+  - =node= :: The node: an object the app defines, =static=, and gives to every other function. Its content is the node's.
+  - =config= :: The node's configuration: the role and the hooks. Copied, except what =endpoints= and =hooks= point to.
+- Returns :: 0 when set up, else a negative errno. Any other than the ones below is the radio's, for example when the modem does not run the DECT NR+ firmware.
+  - =-EALREADY= :: A node is set up already.
+  - =-ENOTSUP= :: =may_route= without =CONFIG_ONRP_NODE_ROUTING=.
+  - =-EINVAL= :: =node= or =config= is NULL, more endpoints than [[*ONRP_NODE_ENDPOINTS_MAX][ONRP_NODE_ENDPOINTS_MAX]], an endpoint with an odd number, =endpoint_count= without =endpoints=, or the sink without a =network_id=.
+- Header :: =<onrp/node_zephyr.h>=
+
+** Configuration and hooks
+- [[*struct onrp_node_hooks][struct onrp_node_hooks]] :: The app's hooks: how the node tells the app what happens and asks it what only the app can know.
+- [[*struct onrp_node_cfg][struct onrp_node_cfg]] :: A node's configuration, given once to [[*onrp_node_init()][onrp_node_init()]], which copies it.
+- [[*struct onrp_node_status][struct onrp_node_status]] :: What a node is doing now: filled by [[*onrp_node_status()][onrp_node_status()]].
+- [[*struct onrp_node][struct onrp_node]] :: The node: one object for the network on a device.
+
+*** struct onrp_node_hooks
+#+begin_src c
+struct onrp_node_hooks {
+    int (*before_start)(void *user);
+    void (*started)(void *user);
+    int (*before_stop)(void *user);
+    void (*stopped)(void *user, int reason);
+    void (*link)(void *user, enum onrp_node_link state);
+    void (*parent)(void *user, const struct onrp_node_parent *parent);
+    int (*before_route)(void *user);
+    void (*role)(void *user, bool routing);
+    int (*before_send)(void *user, struct onrp_node_out *msg);
+    void (*sent)(void *user, int handle, bool delivered);
+    void (*received)(void *user, const struct onrp_node_msg *msg);
+    void (*forwarded)(void *user, uint32_t from, bool up);
+    void (*child)(void *user, const struct onrp_node_child *child);
+    int (*before_join)(void *user);
+    void (*joined)(void *user, int result);
+    void (*event)(void *user, const struct onrp_mac_ind *event);
+    void (*update)(void *user, const struct onrp_ota_evt *event);
+    void (*take_update)(void *user, const struct onrp_ota_evt *event);
+    void (*config_data)(void *user, uint16_t endpoint, const uint8_t *data, size_t len);
+};
+#+end_src
+The app's hooks: how the node tells the app what happens and asks it what only the app can know. Every hook is optional: leave out (NULL) what the app does not need. The struct must stay valid while the node exists: make it =static const=.
+
+=before_start=, =before_stop=, =before_send= and =before_join= run in the thread that called the function, before it does anything; they return [[*ONRP_NODE_GO][ONRP_NODE_GO]] or [[*ONRP_NODE_REFUSE][ONRP_NODE_REFUSE]]. Every other hook runs in the node's own thread, never in the radio's: keep it short, and call any function of the node from it except [[*onrp_node_init()][onrp_node_init()]]. =user= is the pointer from [[*struct onrp_node_cfg][struct onrp_node_cfg]].
+
+- Fields ::
+  - =int (*before_start)(void *user)= :: Asked by [[*onrp_node_start()][onrp_node_start()]]: may the node start? Refuse while the supply is too low, say; the call then returns =-ECANCELED=.
+  - =void (*started)(void *user)= :: The node was started and looks for its parent.
+  - =int (*before_stop)(void *user)= :: Asked by [[*onrp_node_stop()][onrp_node_stop()]]: may the node stop? If the hook refuses, the call returns =-ECANCELED=.
+  - =void (*stopped)(void *user, int reason)= :: The node stopped. =reason= is always 0 today.
+  - =void (*link)(void *user, enum onrp_node_link state)= :: The link to the parent changed; =state= is the new one. The hook an app needs first: send when it reports =ONRP_NODE_LINK_UP=. Not called on the sink.
+  - =void (*parent)(void *user, const struct onrp_node_parent *parent)= :: The node took this parent: at its first link and whenever it moves to another.
+  - =int (*before_route)(void *user)= :: A node that may route: its parent asks it to become a router. May it? Refuse while its supply is weak, say.
+  - =void (*role)(void *user, bool routing)= :: The node became a router (=routing= true), or gave the role back for lack of children.
+  - =int (*before_send)(void *user, struct onrp_node_out *msg)= :: Asked by [[*onrp_node_send()][onrp_node_send()]] for every message of the app: the hook may change the message in =msg= or refuse it; the call then returns =-EPERM=.
+  - =void (*sent)(void *user, int handle, bool delivered)= :: What became of a message, once for every handle [[*onrp_node_send()][onrp_node_send()]] returned. =delivered= true: with QoS 0 the parent took it, with QoS 1 the gateway confirmed it. False: it was given up, and the app sends it again if it still matters. Its buffer is free now.
+  - =void (*received)(void *user, const struct onrp_node_msg *msg)= :: A message arrived on one of the app's endpoints. =msg= and its bytes are valid only during the hook.
+  - =void (*forwarded)(void *user, uint32_t from, bool up)= :: A router: it passed on a message of the node =from= (its Long RD ID), =up= towards the sink or down. For counters and LEDs; the message itself is not the app's.
+  - =void (*child)(void *user, const struct onrp_node_child *child)= :: A router or the sink: a node took it as its parent, or left it.
+  - =int (*before_join)(void *user)= :: Asked before every join: may the node join now? If the hook refuses, [[*onrp_node_join()][onrp_node_join()]] returns =-ECANCELED=; a try of the node's own ([[*onrp_node_start()][onrp_node_start()]] without a network) is made again after its pause. For those tries the hook runs in the system work queue's thread.
+  - =void (*joined)(void *user, int result)= :: A join ended. =result=: 0 the node joined and looks for its parent as a node of its network; =-ETIMEDOUT= no network that lets devices in took it in time; =-EACCES= the network refused it; =-ECANCELED= [[*onrp_node_join_stop()][onrp_node_join_stop()]] ended it; else another negative errno. After a failure the node is as it was before; a device without a network that was started tries again by itself.
+  - =void (*event)(void *user, const struct onrp_mac_ind *event)= :: Every event of the radio protocol below the node, for logs and diagnostics (=struct onrp_mac_ind=, =<onrp/mac/ind.h>=). They are frequent: most apps leave it out. The bytes of a received block are not kept (=rx.pdu= and =data.sdu= are NULL).
+  - =void (*update)(void *user, const struct onrp_ota_evt *event)= :: The software update's progress, a [[*struct onrp_ota_evt][struct onrp_ota_evt]]: started, every 10 %, complete, failed, or skipped because the file is not for this device.
+  - =void (*take_update)(void *user, const struct onrp_ota_evt *event)= :: The update file is complete, checked and for this device, and the network allows taking it into use. On Zephyr with =CONFIG_ONRP_NODE_UPDATE= the node does that itself and the hook only hears of it; elsewhere the app does it here.
+  - =void (*config_data)(void *user, uint16_t endpoint, const uint8_t *data, size_t len)= :: An item of the network's configuration data came or changed on endpoint =endpoint=, or was removed (=data= NULL). See [[*onrp_node_config_data_get()][onrp_node_config_data_get()]].
+- Header :: =<onrp/node.h>=
+
+*** struct onrp_node_cfg
+#+begin_src c
+struct onrp_node_cfg {
+    enum onrp_node_role role;
+    bool may_route;
+    bool power_constrained;
+    uint32_t long_id;
+    uint32_t network_id;
+    uint8_t hw_model;
+    uint16_t channel;
+    const struct onrp_mac_cfg *settings;
+    const uint16_t *endpoints;
+    uint8_t endpoint_count;
+    const struct onrp_node_hooks *hooks;
+    void *user;
+    const uint8_t *product_uuid;
+    const struct onrp_ota_store *update_store;
+    const struct onrp_ota_version *running_version;
+};
+#+end_src
+A node's configuration, given once to [[*onrp_node_init()][onrp_node_init()]], which copies it. Start from ={0}= and set what the app needs: on an app's node that is the role and the hooks. What =endpoints= and =hooks= point to is not copied and must stay valid: make both =static const=.
+
+- Fields ::
+  - =enum onrp_node_role role= :: =ONRP_NODE_ROLE_NODE= for an app's node.
+  - =bool may_route= :: The node may become a router when its parent asks. For a device that can keep its receiver on. Needs =CONFIG_ONRP_NODE_ROUTING=: without it [[*onrp_node_init()][onrp_node_init()]] returns =-ENOTSUP=.
+  - =bool power_constrained= :: The device should save power: its parent gives it a link that lets it sleep.
+  - =uint32_t long_id= :: The device's Long RD ID, its address in the network. Leave 0 on a node: it gets its ID when it joins and keeps it in flash. The sink sets its own.
+  - =uint32_t network_id= :: The network's ID. Leave 0 on a node: joining gives it. The sink must set its own.
+  - =uint8_t hw_model= :: The number the cloud knows this board by, sent when the node joins: =CONFIG_ONRP_NODE_HW_MODEL=. An update file made for another model is refused.
+  - =uint16_t channel= :: The radio channel. Leave 0: the channel of the network's settings; a node searches.
+  - =const struct onrp_mac_cfg *settings= :: The network's settings. Leave NULL: those of the build's settings file.
+  - =const uint16_t *endpoints= :: The endpoints the app sends and gets messages on. An endpoint is a 16-bit number that says which app a message is for, like a port. Leave NULL: the app has its own, [[*ONRP_NODE_ENDPOINT_APP][ONRP_NODE_ENDPOINT_APP]]. Only an app that needs other endpoints gives a list; it then has those and no other. Not copied: =static const=.  A number of your own: even, from 0x0100 to 0x40FE, not 0x1C6E to 0x1C76 (OpenNR+'s). An odd one: =-EINVAL=. The number after each is the stack's, for the endpoint's QoS 1 messages on air. Every endpoint takes QoS 0 and QoS 1 messages: =qos= of [[*onrp_node_send()][onrp_node_send()]] says which, per message.
+  - =uint8_t endpoint_count= :: The number of entries in =endpoints=; 0 with NULL. More than [[*ONRP_NODE_ENDPOINTS_MAX][ONRP_NODE_ENDPOINTS_MAX]]: =-EINVAL=.
+  - =const struct onrp_node_hooks *hooks= :: The app's hooks; NULL: none. Not copied: =static const=.
+  - =void *user= :: Any pointer of the app's, passed to every hook as =user=. May be NULL.
+  - =const uint8_t *product_uuid= :: The update: the product's UUID, 16 bytes; the node takes only a file made for it. Leave NULL on Zephyr: it is =CONFIG_ONRP_NODE_UPDATE_PRODUCT_UUID=.
+  - =const struct onrp_ota_store *update_store= :: The update: where the file is kept. Leave NULL on Zephyr: the board's external flash.
+  - =const struct onrp_ota_version *running_version= :: The update: the version the device runs; a file of that version is not taken again. Leave NULL on Zephyr: the running image's.
+- Header :: =<onrp/node.h>=
+
+*** struct onrp_node_status
+#+begin_src c
+struct onrp_node_status {
+    enum onrp_node_role role;
+    bool running;
+    bool linked;
+    bool joining;
+    bool routing;
+    uint32_t long_id;
+    uint32_t network_id;
+    uint32_t parent;
+    uint16_t channel;
+    uint8_t cost;
+    uint8_t children;
+};
+#+end_src
+What a node is doing now: filled by [[*onrp_node_status()][onrp_node_status()]].
+
+- Fields ::
+  - =enum onrp_node_role role= :: The node's role: a node or the sink.
+  - =bool running= :: True while the node is started.
+  - =bool linked= :: True while the node has a link to its parent, so messages can be sent. False while it is joining.
+  - =bool joining= :: True while the node is joining a network. The app cannot send messages then.
+  - =bool routing= :: True while the node is a router: other nodes use it as their parent.
+  - =uint32_t long_id= :: The node's own address in the network (its Long RD ID). Before it has joined: a temporary one, 0x10000 or higher.
+  - =uint32_t network_id= :: The ID of the node's network.
+  - =uint32_t parent= :: The address (Long RD ID) of the node's parent. 0: it has no parent now.
+  - =uint16_t channel= :: The radio channel (carrier number) of its parent's cell.
+  - =uint8_t cost= :: What its parent's path to the sink costs, about 8 per hop; 255: none.
+  - =uint8_t children= :: A router or the sink: how many nodes have it as their parent.
+- Header :: =<onrp/node.h>=
+
+*** struct onrp_node
+#+begin_src c
+struct onrp_node;
+#+end_src
+The node: one object for the network on a device. Define one (static) and give it to every function.
+
+Its fields are the node's own: read them through the functions.
+
+- Header :: =<onrp/node.h>=
+
+** Start and stop
+- [[*onrp_node_start()][onrp_node_start()]] :: Brings the node into its network: the one call an app needs after [[*onrp_node_init()][onrp_node_init()]].
+- [[*onrp_node_stop()][onrp_node_stop()]] :: Stops the node: the radio goes quiet, no message goes or arrives.
+- [[*onrp_node_status()][onrp_node_status()]] :: Reads what the node is doing now: whether it runs, has its link or is joining, its own Long RD ID, its parent.
+
+*** onrp_node_start()
+#+begin_src c
+int onrp_node_start(struct onrp_node *node);
+#+end_src
+Brings the node into its network: the one call an app needs after [[*onrp_node_init()][onrp_node_init()]]. It returns at once; the rest happens in the background.
+
+A device that has joined a network before uses what it kept in flash (the network's keys, its Long RD ID, the network's settings) and looks for a parent. The =link= hook reports =ONRP_NODE_LINK_SEARCHING=, then =ONRP_NODE_LINK_UP= once messages go.
+
+A device without a network joins one first, by itself (as [[*onrp_node_join()][onrp_node_join()]], with =CONFIG_ONRP_NODE_JOIN=): it takes a network that lets devices in, and the =joined= hook tells how each join ended. After a join that found none it tries again after a pause, until it has a network or [[*onrp_node_stop()][onrp_node_stop()]]: 5 s, so it is in within half a minute after someone opened joining. A device that saves power (=power_constrained=) pauses 30 s, then twice as long each time, up to 10 minutes (=CONFIG_ONRP_NODE_JOIN_PAUSE_MAX_S=). The =before_join= hook is asked before every try, in the system work queue's thread for the node's own; a try it refuses is made again after the pause. Once joined, the node goes on as above.
+
+- Parameters ::
+  - =node= :: The node, set up with [[*onrp_node_init()][onrp_node_init()]].
+- Returns :: 0 when it runs or, without a network, joins one; else a negative errno. Any other than the ones below is the radio's.
+  - =-EALREADY= :: The node runs already, or tries to join already.
+  - =-ECANCELED= :: The =before_start= hook refused.
+  - =-EINVAL= :: =node= is NULL or not set up.
+- Header :: =<onrp/node.h>=
+
+*** onrp_node_stop()
+#+begin_src c
+int onrp_node_stop(struct onrp_node *node);
+#+end_src
+Stops the node: the radio goes quiet, no message goes or arrives. The =link= hook reports =ONRP_NODE_LINK_OFF=. A device without a network stops trying to join; a join that runs ends (=joined= hook: =-ECANCELED=). What the node keeps in flash stays, so [[*onrp_node_start()][onrp_node_start()]] brings it back into its network. A message that still waits goes out after the next start, if it is not too old by then.
+
+- Parameters ::
+  - =node= :: The node.
+- Returns :: 0 when stopped, else a negative errno.
+  - =-EALREADY= :: The node neither runs nor tries to join.
+  - =-ECANCELED= :: The =before_stop= hook refused.
+  - =-EINVAL= :: =node= is NULL or not set up.
+- Header :: =<onrp/node.h>=
+
+*** onrp_node_status()
+#+begin_src c
+int onrp_node_status(struct onrp_node *node, struct onrp_node_status *status);
+#+end_src
+Reads what the node is doing now: whether it runs, has its link or is joining, its own Long RD ID, its parent. For a shell command or a report; to act on a change use the =link= hook instead of asking again and again.
+
+- Parameters ::
+  - =node= :: The node.
+  - =status= :: Where the status is written. Must not be NULL.
+- Returns :: 0, or =-EINVAL= when =node= or =status= is NULL or the node is not set up.
+- Header :: =<onrp/node.h>=
+
+** Messages
+- [[*onrp_node_send()][onrp_node_send()]] :: Sends a message to the app's backend.
+
+*** onrp_node_send()
+#+begin_src c
+int onrp_node_send(struct onrp_node *node, uint32_t to, uint16_t endpoint, enum onrp_node_qos qos,
+    const void *data, size_t len);
+#+end_src
+Sends a message to the app's backend. The call returns at once with a handle; the =sent= hook tells later what became of the message:
+
+- With =ONRP_NODE_QOS_0=: delivered when the parent took it. Not delivered when that did not happen within 60 s (the setting =dlc.tx_discard_ms=).
+- With =ONRP_NODE_QOS_1=: delivered when the gateway confirmed it. Not delivered when it did not within 5 minutes (=cvg.arq_life_ms=), or when a join started meanwhile.
+
+A node has four buffers for messages of up to 256 bytes and one for a longer message (=CONFIG_ONRP_NET_TX_BUFS=, =CONFIG_ONRP_NET_TX_LONG_BUFS=); a message stays in its buffer until =sent= reports it.
+
+- Parameters ::
+  - =node= :: The node, set up with [[*onrp_node_init()][onrp_node_init()]].
+  - =to= :: Where the message goes. On a node always [[*ONRP_NODE_BACKEND][ONRP_NODE_BACKEND]]: a node sends to its backend and needs no address of the gateway, the network finds the way. A node cannot send to another node. Any other value returns =-EINVAL=. (Only the sink sends to one node, by its Long RD ID.)
+  - =endpoint= :: The endpoint the message travels on: for most apps [[*ONRP_NODE_ENDPOINT_APP][ONRP_NODE_ENDPOINT_APP]], which every app has. An app that declared endpoints of its own (=endpoints= in [[*struct onrp_node_cfg][struct onrp_node_cfg]]) names one of those; another one returns =-ENOENT=.
+  - =qos= :: How sure this message is, chosen for each message: =ONRP_NODE_QOS_0=: best effort. =ONRP_NODE_QOS_1=: confirmed by the gateway, repeated until then.
+  - =data= :: The message to send: any bytes, in the app's own format. It is copied before the call returns. NULL only with =len= 0.
+  - =len= :: The length of the message in bytes, at most 1500. A message longer than 256 bytes is sent in several radio blocks and uses the one long buffer.
+- Returns :: A handle, 1 or higher: the =sent= hook names it. A negative errno when the message was not taken; no =sent= follows then.
+  - =-EAGAIN= :: QoS 0: the node has no link now. Send again when the =link= hook reports =ONRP_NODE_LINK_UP=. QoS 1 is taken without a link and waits for it, its 5 minutes running. Either: the node is joining.
+  - =-EINVAL= :: =to= is not [[*ONRP_NODE_BACKEND][ONRP_NODE_BACKEND]], =data= is NULL with a =len=, or the node is not set up.
+  - =-ENOENT= :: =endpoint= is not one of the app's endpoints.
+  - =-ENOTSUP= :: QoS 1 on one of OpenNR+'s own endpoints that has none.
+  - =-EMSGSIZE= :: Longer than 1500 bytes.
+  - =-ENOBUFS= :: No buffer is free: too many messages wait. Send again after the next =sent=.
+  - =-EPERM= :: The =before_send= hook refused.
+- Header :: =<onrp/node.h>=
+
+** Power and routing
+- [[*onrp_node_power_constrained_set()][onrp_node_power_constrained_set()]] :: Tells the parent that this node is power constrained, or no longer.
+- [[*onrp_node_route_cost_set()][onrp_node_route_cost_set()]] :: Sets what routing through this node costs, for a node that may route.
+- [[*ONRP_NODE_IGNORE_GATEWAYS][ONRP_NODE_IGNORE_GATEWAYS]] :: For onrp_node_ignore_parent(): no gateway is taken as the parent, however many the node hears.
+- [[*onrp_node_ignore_parent()][onrp_node_ignore_parent()]] :: For tests: names one parent the node never takes.
+
+*** onrp_node_power_constrained_set()
+#+begin_src c
+int onrp_node_power_constrained_set(struct onrp_node *node, bool constrained);
+#+end_src
+Tells the parent that this node is power constrained, or no longer. A power-constrained node gets a link that lets it sleep between its turns. Why it is (a battery, say) is the app's to know; the same as =power_constrained= in [[*struct onrp_node_cfg][struct onrp_node_cfg]], changed later.
+
+The parent hears it when the node next associates: after a start, or when it takes a new parent. The link it has now stays as it is.
+
+- Parameters ::
+  - =node= :: The node.
+  - =constrained= :: True: the node is power constrained. False: it is not.
+- Returns :: 0, or =-EINVAL= when =node= is NULL or the sink.
+- Header :: =<onrp/node.h>=
+
+*** onrp_node_route_cost_set()
+#+begin_src c
+int onrp_node_route_cost_set(struct onrp_node *node, uint8_t cost);
+#+end_src
+Sets what routing through this node costs, for a node that may route. The cost is added to the cost of its own path to the sink; the other nodes pick the parent with the lowest. Raise it on a device that should route only when no other can, for example while its supply is weak. The node keeps the value across restarts.
+
+- Parameters ::
+  - =node= :: The node.
+  - =cost= :: 0 (the default): nothing added. A good link costs 8, so 8 makes this node look one hop farther away, 16 two. 255: it never routes.
+- Returns :: 0, or =-EINVAL= when =node= is NULL or the sink.
+- Header :: =<onrp/node.h>=
+
+*** ONRP_NODE_IGNORE_GATEWAYS
+#+begin_src c
+#define ONRP_NODE_IGNORE_GATEWAYS 0xFFFFFFFFU
+#+end_src
+For onrp_node_ignore_parent(): no gateway is taken as the parent, however many the node hears. The broadcast Long RD ID (TS 103 636-4 4.2.3.2), which no device has.
+
+- Header :: =<onrp/node.h>=
+
+*** onrp_node_ignore_parent()
+#+begin_src c
+int onrp_node_ignore_parent(struct onrp_node *node, uint32_t parent_long_id);
+#+end_src
+For tests: names one parent the node never takes. On a desk every board hears every other and all take a gateway as their parent; with the gateways ignored, a node has to go through a router. It counts from the node's next choice of a parent (its start, a lost parent): a parent it has now is kept. Not kept across a restart.
+
+- Parameters ::
+  - =node= :: The node.
+  - =parent_long_id= :: The Long RD ID of the parent to ignore, as the cloud's Mesh page or that device's [[*onrp_node_status()][onrp_node_status()]] shows it; [[*ONRP_NODE_IGNORE_GATEWAYS][ONRP_NODE_IGNORE_GATEWAYS]]: every gateway (a network with several). 0: none is ignored. An ID no device has changes nothing.
+- Returns :: 0, or =-EINVAL= when =node= is NULL or the sink.
+- Header :: =<onrp/node.h>=
+
+** Configuration data and the update
+- [[*onrp_node_config_data_get()][onrp_node_config_data_get()]] :: Reads an item of the network's configuration data: bytes the sink gives every node, kept by each.
+- [[*onrp_node_update_status()][onrp_node_update_status()]] :: Reads where the software update stands on this node: the file the network announces, how much of it the node has, the children it passes it on to.
+- [[*enum onrp_ota_state][enum onrp_ota_state]] :: What the update does on this node now: =state= of [[*struct onrp_ota_status][struct onrp_ota_status]].
+- [[*enum onrp_ota_evt_type][enum onrp_ota_evt_type]] :: What happened: =type= of [[*struct onrp_ota_evt][struct onrp_ota_evt]].
+- [[*enum onrp_ota_why][enum onrp_ota_why]] :: Why an update failed: =why= of [[*struct onrp_ota_evt][struct onrp_ota_evt]].
+- [[*struct onrp_ota_evt][struct onrp_ota_evt]] :: An event of the software update, as the =update= and =take_update= hooks get it.
+- [[*struct onrp_ota_stats][struct onrp_ota_stats]] :: The update's counters since the node was set up: =stats= of [[*struct onrp_ota_status][struct onrp_ota_status]].
+- [[*struct onrp_ota_status][struct onrp_ota_status]] :: Where the software update stands on a node: filled by [[*onrp_node_update_status()][onrp_node_update_status()]].
+
+*** onrp_node_config_data_get()
+#+begin_src c
+int onrp_node_config_data_get(struct onrp_node *node, uint16_t endpoint, void *buf,
+    size_t buf_size, uint8_t *number);
+#+end_src
+Reads an item of the network's configuration data: bytes the sink gives every node, kept by each. The =config_data= hook tells when an item came or changed. Today the only item is the stack's own, the update's control on =ONRP_CVG_EP_OTA=; an app has no item of its own yet.
+
+- Parameters ::
+  - =node= :: The node.
+  - =endpoint= :: The endpoint that names the item.
+  - =buf= :: Where the item is copied to. NULL only with =buf_size= 0.
+  - =buf_size= :: The room at =buf= in bytes; an item has at most 255.
+  - =number= :: Set to the number of the data the node holds, 1 to 255: it is another one after every change. 0: the node holds no data. May be NULL.
+- Returns :: The item's length in bytes, or a negative errno.
+  - =-ENOENT= :: The node holds no item on =endpoint=.
+  - =-ENOBUFS= :: =buf_size= is smaller than the item.
+  - =-EINVAL= :: =node= is NULL or not set up, or =buf= is NULL with a =buf_size=.
+- Header :: =<onrp/node.h>=
+
+*** onrp_node_update_status()
+#+begin_src c
+int onrp_node_update_status(struct onrp_node *node, struct onrp_ota_status *status);
+#+end_src
+Reads where the software update stands on this node: the file the network announces, how much of it the node has, the children it passes it on to. To follow an update as it runs, use the =update= hook.
+
+- Parameters ::
+  - =node= :: The node.
+  - =status= :: Where the update's state is written, a [[*struct onrp_ota_status][struct onrp_ota_status]]. Must not be NULL.
+- Returns :: 0, or =-EINVAL= when =node= or =status= is NULL or the node is not set up.
+- Header :: =<onrp/node.h>=
+
+*** enum onrp_ota_state
+#+begin_src c
+enum onrp_ota_state {
+    ONRP_OTA_IDLE,
+    ONRP_OTA_RETRIEVE,
+    ONRP_OTA_DISTRIBUTE,
+};
+#+end_src
+What the update does on this node now: =state= of [[*struct onrp_ota_status][struct onrp_ota_status]].
+
+- Values ::
+  - =ONRP_OTA_IDLE= :: Nothing to do: no update is announced, it is not for this node, the node has no store, or it has the file and no children to pass it to.
+  - =ONRP_OTA_RETRIEVE= :: The node fetches the file from its parent, or waits for its turn there.
+  - =ONRP_OTA_DISTRIBUTE= :: A router, the sink: it has the whole file and passes it on.
+- Header :: =<onrp/node.h>=
+
+*** enum onrp_ota_evt_type
+#+begin_src c
+enum onrp_ota_evt_type {
+    ONRP_OTA_EVT_STARTED,
+    ONRP_OTA_EVT_PROGRESS,
+    ONRP_OTA_EVT_COMPLETE,
+    ONRP_OTA_EVT_FAILED,
+    ONRP_OTA_EVT_SKIPPED,
+    ONRP_OTA_EVT_TAKE,
+    ONRP_OTA_EVT_ASKED,
+};
+#+end_src
+What happened: =type= of [[*struct onrp_ota_evt][struct onrp_ota_evt]].
+
+- Values ::
+  - =ONRP_OTA_EVT_STARTED= :: The first block came from the parent; =total= is the file's length.
+  - =ONRP_OTA_EVT_PROGRESS= :: Another 10 % came: =percent=, =offset=.
+  - =ONRP_OTA_EVT_COMPLETE= :: The whole file is here and its check sum is right; =for_this_device= says whether it is for this device.
+  - =ONRP_OTA_EVT_FAILED= :: The transfer, the check or taking it into use failed: =why=.
+  - =ONRP_OTA_EVT_SKIPPED= :: The file is not for this device and it does not route: it stays out of this update.
+  - =ONRP_OTA_EVT_TAKE= :: Take the file into use now. The =take_update= hook gets this one, not the =update= hook.
+  - =ONRP_OTA_EVT_ASKED= :: The node asked its parent for the file and waits for its turn.
+- Header :: =<onrp/node.h>=
+
+*** enum onrp_ota_why
+#+begin_src c
+enum onrp_ota_why {
+    ONRP_OTA_WHY_NONE,
+    ONRP_OTA_WHY_ABORTED,
+    ONRP_OTA_WHY_LENGTH,
+    ONRP_OTA_WHY_CHECK,
+    ONRP_OTA_WHY_STORE,
+    ONRP_OTA_WHY_HIGH_LOAD,
+    ONRP_OTA_WHY_TAKE,
+};
+#+end_src
+Why an update failed: =why= of [[*struct onrp_ota_evt][struct onrp_ota_evt]].
+
+- Values ::
+  - =ONRP_OTA_WHY_NONE= :: No failure.
+  - =ONRP_OTA_WHY_ABORTED= :: The node's parent ended the transfer with an error.
+  - =ONRP_OTA_WHY_LENGTH= :: The file's length is not the one the network announced.
+  - =ONRP_OTA_WHY_CHECK= :: The file's check sum is wrong: it is fetched again.
+  - =ONRP_OTA_WHY_STORE= :: The device's store failed or is too small for the file.
+  - =ONRP_OTA_WHY_HIGH_LOAD= :: The node's parent is busy; the node asks again later.
+  - =ONRP_OTA_WHY_TAKE= :: Taking the file into use failed: no update key, or the file did not decrypt, unpack or check; or, after the restart, the new image did not start (the boot loader refused its signature, or the image did not reach the network within =CONFIG_ONRP_NODE_UPDATE_CONFIRM_S= seconds and the boot loader went back). The device runs on with the software it had and does not take the same file of the same update again.
+- Header :: =<onrp/node.h>=
+
+*** struct onrp_ota_evt
+#+begin_src c
+struct onrp_ota_evt {
+    uint8_t type;
+    uint8_t why;
+    uint8_t process_id;
+    uint16_t image_id;
+    uint8_t percent;
+    bool for_this_device;
+    bool header_read;
+    uint32_t offset;
+    uint32_t total;
+};
+#+end_src
+An event of the software update, as the =update= and =take_update= hooks get it.
+
+- Fields ::
+  - =uint8_t type= :: What happened: an [[*enum onrp_ota_evt_type][enum onrp_ota_evt_type]].
+  - =uint8_t why= :: With =ONRP_OTA_EVT_FAILED=: an [[*enum onrp_ota_why][enum onrp_ota_why]].
+  - =uint8_t process_id= :: The update's number, as the network announces it.
+  - =uint16_t image_id= :: The file's ID.
+  - =uint8_t percent= :: How much of the file the node has, 0 to 100, in steps of 10.
+  - =bool for_this_device= :: The file is for this device: its product and hardware model, and not the version it runs. False until =header_read= is true.
+  - =bool header_read= :: The file's header is read: =for_this_device= says whose the file is. False with =ONRP_OTA_EVT_STARTED= of a new file, which comes before its first block is read; true once the node has the file's first 82 octets at the latest, and always with =ONRP_OTA_EVT_SKIPPED= and =ONRP_OTA_EVT_COMPLETE=.
+  - =uint32_t offset= :: Bytes of the file the node has, counted from its start.
+  - =uint32_t total= :: The file's length in bytes; 0 before the first block.
+- Header :: =<onrp/node.h>=
+
+*** struct onrp_ota_stats
+#+begin_src c
+struct onrp_ota_stats {
+    uint32_t msg_in;
+    uint32_t msg_out;
+    uint32_t bad;
+    uint32_t blocks_in;
+    uint32_t blocks_out;
+    uint32_t high_load;
+    uint32_t served;
+    uint32_t queued;
+    uint32_t reads;
+    uint32_t passes;
+    uint32_t pass_out;
+};
+#+end_src
+The update's counters since the node was set up: =stats= of [[*struct onrp_ota_status][struct onrp_ota_status]].
+
+- Fields ::
+  - =uint32_t msg_in= :: Update messages received.
+  - =uint32_t msg_out= :: Update messages sent.
+  - =uint32_t bad= :: Messages received that did not decode.
+  - =uint32_t blocks_in= :: Blocks of the file received.
+  - =uint32_t blocks_out= :: Blocks of the file sent to children.
+  - =uint32_t high_load= :: "Busy" answers: sent as a parent, heard as a child.
+  - =uint32_t served= :: Children that got the whole file from this node.
+  - =uint32_t queued= :: Children that had to wait for their turn.
+  - =uint32_t reads= :: Reads of the device's store.
+  - =uint32_t passes= :: Times it sent the file once through its window to several children.
+  - =uint32_t pass_out= :: Blocks it sent into its window.
+- Header :: =<onrp/node.h>=
+
+*** struct onrp_ota_status
+#+begin_src c
+struct onrp_ota_status {
+    uint8_t state;
+    bool has_control;
+    struct onrp_ota_ctl control;
+    bool complete;
+    bool for_this_device;
+    bool header_read;
+    uint32_t parent;
+    uint32_t offset;
+    uint32_t total;
+    uint8_t serving;
+    uint8_t waiting;
+    bool started;
+    uint32_t rate;
+    uint32_t child;
+    uint32_t child_offset;
+    bool child_fast;
+    uint8_t queue_count;
+    uint32_t queue[8];
+    struct onrp_ota_stats stats;
+};
+#+end_src
+Where the software update stands on a node: filled by [[*onrp_node_update_status()][onrp_node_update_status()]].
+
+- Fields ::
+  - =uint8_t state= :: What it does now: an [[*enum onrp_ota_state][enum onrp_ota_state]].
+  - =bool has_control= :: The network announces an update; =control= is valid.
+  - =struct onrp_ota_ctl control= :: What the network announces: =control.process_id= the update's number, =control.image_id= the file's ID, =control.image_len= the image's length and =control.action= (0 off, 1 pass the file on, 2 take it into use).
+  - =bool complete= :: The node has the whole file, checked.
+  - =bool for_this_device= :: The file is for this device: its product and hardware model, and not the version it runs. False until =header_read= is true.
+  - =bool header_read= :: The file's header is read: =for_this_device= says whose the file is. False before the node has the file's first 82 octets, and for a moment while it checks the whole file after its transfer (it reads the header again from its store).
+  - =uint32_t parent= :: The Long RD ID of the parent it fetches from now; 0: none.
+  - =uint32_t offset= :: Bytes of the file it has, counted from its start.
+  - =uint32_t total= :: The file's length in bytes; 0: not known yet.
+  - =uint8_t serving= :: 1 while it passes the file on to a child; one child at a time.
+  - =uint8_t waiting= :: 1 while it waits before it asks its parent again.
+  - =bool started= :: True while the node has asked its parent and waits for the first block.
+  - =uint32_t rate= :: Bytes per second now: received from its parent, or sent to the child it serves.
+  - =uint32_t child= :: The Long RD ID of the child it serves; 0: none.
+  - =uint32_t child_offset= :: How far into the file that child is, in bytes.
+  - =bool child_fast= :: That child gets the file in airtime of its own, not as messages.
+  - =uint8_t queue_count= :: Children that wait for their turn.
+  - =uint32_t queue[8]= :: The first of them by Long RD ID, in order.
+  - =struct onrp_ota_stats stats= :: Counters: [[*struct onrp_ota_stats][struct onrp_ota_stats]].
+- Header :: =<onrp/node.h>=
+
+** Joining
+- [[*struct onrp_node_join_info][struct onrp_node_join_info]] :: Where the node's join stands and what joining gave it: filled by [[*onrp_node_join_info()][onrp_node_join_info()]].
+- [[*onrp_node_join()][onrp_node_join()]] :: Joins a network now.
+- [[*onrp_node_join_stop()][onrp_node_join_stop()]] :: Ends a running join, and the node's own tries to join.
+- [[*onrp_node_leave()][onrp_node_leave()]] :: Leaves the network: the node stops and forgets what joining gave it (the network's keys, the network's ID, its Long RD ID), in flash too.
+- [[*onrp_node_join_info()][onrp_node_join_info()]] :: Reads where the join stands and whether the device has a network.
+
+*** struct onrp_node_join_info
+#+begin_src c
+struct onrp_node_join_info {
+    bool joined;
+    bool running;
+    bool searching;
+    uint32_t search_left_s;
+    uint32_t retry_in_s;
+    uint8_t excluded;
+    uint8_t state;
+    int error;
+    uint32_t network_id;
+    uint32_t long_id;
+    uint32_t report_interval_s;
+    char network_fingerprint[ONRP_NODE_FINGERPRINT_STR_LEN];
+    size_t stack_unused;
+};
+#+end_src
+Where the node's join stands and what joining gave it: filled by [[*onrp_node_join_info()][onrp_node_join_info()]]. For a shell command or a display; the app needs none of it to get into a network.
+
+- Fields ::
+  - =bool joined= :: The device has joined a network: its keys and IDs are in flash. Survives a restart.
+  - =bool running= :: A join runs now.
+  - =bool searching= :: A join runs and has found no parent that lets devices in yet.
+  - =uint32_t search_left_s= :: Seconds until that search gives up.
+  - =uint32_t retry_in_s= :: A started device without a network, between two joins: seconds until it tries again by itself. 0: a join runs, or none is planned.
+  - =uint8_t excluded= :: Networks that refused the device during this join.
+  - =uint8_t state= :: The join's step (=enum onrp_pledge_state=, =<onrp/join/pledge.h>=).
+  - =int error= :: How the last join ended: 0, or a negative errno as in the =joined= hook.
+  - =uint32_t network_id= :: Joined: its network's ID. Else 0.
+  - =uint32_t long_id= :: Joined: the Long RD ID the network gave it. Else 0.
+  - =uint32_t report_interval_s= :: Joined: how often the network asks the app to report, in seconds; 0: it did not say.
+  - =char network_fingerprint[ONRP_NODE_FINGERPRINT_STR_LEN]= :: Joined: the fingerprint of the network's join key, 32 hex digits. The cloud shows the same.
+  - =size_t stack_unused= :: Bytes of the join thread's stack never used, for tuning it.
+- Header :: =<onrp/node_join.h>=
+
+*** onrp_node_join()
+#+begin_src c
+int onrp_node_join(struct onrp_node *node);
+#+end_src
+Joins a network now. Most apps never call this: [[*onrp_node_start()][onrp_node_start()]] joins a device that has no network, by itself and again until it has one. Call it for a join at once, without the pause between the node's own tries (a button), or to let a device that has a network join it anew. The call returns at once; the join runs on a thread of its own and the =joined= hook tells how it ended.
+
+The node looks for a parent that lets devices in: a network does that only while someone has opened joining at its gateway (its button, or the cloud's Add nodes page). It then proves its key pair to the network's join server and gets the network's keys, the network's ID and its Long RD ID. It keeps them in flash and starts as a node of that network by itself.
+
+A device without a network takes any network that lets it in, the strongest first; one that has joined before looks for its own only. The search gives up after 3 minutes (the setting =join.search_s=). While the join runs, the app's messages are refused (=-EAGAIN=) and a QoS 1 message that waited is given up.
+
+- Parameters ::
+  - =node= :: The node, set up with [[*onrp_node_init()][onrp_node_init()]]. It need not be started; a node that runs is stopped for the join.
+- Returns :: 0 when the join started, else a negative errno.
+  - =-EALREADY= :: A join runs already.
+  - =-ECANCELED= :: The =before_join= hook refused.
+  - =-EINVAL= :: =node= is NULL, not set up, or the sink.
+- Header :: =<onrp/node_join.h>=
+
+*** onrp_node_join_stop()
+#+begin_src c
+void onrp_node_join_stop(struct onrp_node *node);
+#+end_src
+Ends a running join, and the node's own tries to join. The =joined= hook reports =-ECANCELED= for a join that ran, and the node goes on as it was before: a node of its network if it had one, else stopped until [[*onrp_node_start()][onrp_node_start()]] or [[*onrp_node_join()][onrp_node_join()]].
+
+- Parameters ::
+  - =node= :: The node.
+- Header :: =<onrp/node_join.h>=
+
+*** onrp_node_leave()
+#+begin_src c
+int onrp_node_leave(struct onrp_node *node);
+#+end_src
+Leaves the network: the node stops and forgets what joining gave it (the network's keys, the network's ID, its Long RD ID), in flash too. It is a new device again and stays stopped; [[*onrp_node_start()][onrp_node_start()]] joins anew, this network or another. Its identity, the key pair, stays.
+
+- Parameters ::
+  - =node= :: The node.
+- Returns :: 0 when it left, also when it had no network; else a negative errno of the flash.
+  - =-EBUSY= :: A join runs: end it first ([[*onrp_node_join_stop()][onrp_node_join_stop()]]).
+  - =-EINVAL= :: =node= is NULL or not set up.
+- Header :: =<onrp/node_join.h>=
+
+*** onrp_node_join_info()
+#+begin_src c
+void onrp_node_join_info(struct onrp_node *node, struct onrp_node_join_info *info);
+#+end_src
+Reads where the join stands and whether the device has a network. Callable at any time after [[*onrp_node_init()][onrp_node_init()]].
+
+- Parameters ::
+  - =node= :: The node.
+  - =info= :: Where the join's state is written. Must not be NULL.
+- Header :: =<onrp/node_join.h>=
+
+** Identity
+- [[*ONRP_NODE_EUI64_LEN][ONRP_NODE_EUI64_LEN]] :: The length of an EUI-64 in bytes.
+- [[*ONRP_NODE_PUBLIC_KEY_LEN][ONRP_NODE_PUBLIC_KEY_LEN]] :: The length of a coordinate of the public key (P-256) in bytes.
+- [[*ONRP_NODE_SERIAL_LEN_MAX][ONRP_NODE_SERIAL_LEN_MAX]] :: The longest serial: its length in characters, without its end (a 0 byte).
+- [[*ONRP_NODE_FINGERPRINT_STR_LEN][ONRP_NODE_FINGERPRINT_STR_LEN]] :: The room for the key's fingerprint as text: 32 hex digits and the end.
+- [[*ONRP_NODE_EUI64_STR_LEN][ONRP_NODE_EUI64_STR_LEN]] :: The room for an EUI-64 as text: 16 hex digits and the end.
+- [[*ONRP_NODE_TEMP_LONG_ID_MIN][ONRP_NODE_TEMP_LONG_ID_MIN]] :: The lowest temporary Long RD ID; the join server gives the ones below.
+- [[*onrp_node_id_eui64()][onrp_node_id_eui64()]] :: The device's EUI-64: its unique 64-bit name, the same in every network.
+- [[*onrp_node_id_chip_eui64()][onrp_node_id_chip_eui64()]] :: The EUI-64 made from the chip's device ID (a local address).
+- [[*onrp_node_id_eui64_str()][onrp_node_id_eui64_str()]] :: Writes an EUI-64 as 16 hex digits.
+- [[*onrp_node_id_temp_long_id()][onrp_node_id_temp_long_id()]] :: The Long RD ID a device uses until it has joined: made from its EUI-64.
+- [[*onrp_node_id_have()][onrp_node_id_have()]] :: Whether the device has its key pair.
+- [[*onrp_node_id_public()][onrp_node_id_public()]] :: The device's public key, to register the device with a network before it joins.
+- [[*onrp_node_id_fingerprint()][onrp_node_id_fingerprint()]] :: The fingerprint of the device's public key: a short form to print on a label.
+- [[*onrp_node_id_serial()][onrp_node_id_serial()]] :: The device's serial: your product's own, its format the app's.
+- [[*onrp_node_id_serial_set()][onrp_node_id_serial_set()]] :: Sets the device's serial, once, at production.
+- [[*onrp_node_id_renew()][onrp_node_id_renew()]] :: Makes a new key pair and forgets the serial: every network sees a new device and has to let it in again.
+
+*** ONRP_NODE_EUI64_LEN
+#+begin_src c
+#define ONRP_NODE_EUI64_LEN           8U
+#+end_src
+The length of an EUI-64 in bytes.
+
+- Header :: =<onrp/node_id.h>=
+
+*** ONRP_NODE_PUBLIC_KEY_LEN
+#+begin_src c
+#define ONRP_NODE_PUBLIC_KEY_LEN      32U
+#+end_src
+The length of a coordinate of the public key (P-256) in bytes.
+
+- Header :: =<onrp/node_id.h>=
+
+*** ONRP_NODE_SERIAL_LEN_MAX
+#+begin_src c
+#define ONRP_NODE_SERIAL_LEN_MAX      16U
+#+end_src
+The longest serial: its length in characters, without its end (a 0 byte).
+
+- Header :: =<onrp/node_id.h>=
+
+*** ONRP_NODE_FINGERPRINT_STR_LEN
+#+begin_src c
+#define ONRP_NODE_FINGERPRINT_STR_LEN 33U
+#+end_src
+The room for the key's fingerprint as text: 32 hex digits and the end.
+
+- Header :: =<onrp/node_id.h>=
+
+*** ONRP_NODE_EUI64_STR_LEN
+#+begin_src c
+#define ONRP_NODE_EUI64_STR_LEN       17U
+#+end_src
+The room for an EUI-64 as text: 16 hex digits and the end.
+
+- Header :: =<onrp/node_id.h>=
+
+*** ONRP_NODE_TEMP_LONG_ID_MIN
+#+begin_src c
+#define ONRP_NODE_TEMP_LONG_ID_MIN 0x00010000U
+#+end_src
+The lowest temporary Long RD ID; the join server gives the ones below.
+
+- Header :: =<onrp/node_id.h>=
+
+*** onrp_node_id_eui64()
+#+begin_src c
+void onrp_node_id_eui64(uint8_t eui64[ONRP_NODE_EUI64_LEN]);
+#+end_src
+The device's EUI-64: its unique 64-bit name, the same in every network. The cloud lists a device by it. It is made from the chip's device ID at the first start and kept with the key pair.
+
+- Parameters ::
+  - =eui64= :: Where the 8 bytes are written. Must not be NULL.
+- Header :: =<onrp/node_id.h>=
+
+*** onrp_node_id_chip_eui64()
+#+begin_src c
+void onrp_node_id_chip_eui64(uint8_t eui64[ONRP_NODE_EUI64_LEN]);
+#+end_src
+The EUI-64 made from the chip's device ID (a local address).
+
+- Parameters ::
+  - =eui64= :: Where the 8 bytes are written.
+- Header :: =<onrp/node_id.h>=
+
+*** onrp_node_id_eui64_str()
+#+begin_src c
+void onrp_node_id_eui64_str(const uint8_t eui64[ONRP_NODE_EUI64_LEN],
+    char text[ONRP_NODE_EUI64_STR_LEN]);
+#+end_src
+Writes an EUI-64 as 16 hex digits.
+
+- Parameters ::
+  - =eui64= :: The EUI-64.
+  - =text= :: Where the text is written, with its end (a 0 byte).
+- Header :: =<onrp/node_id.h>=
+
+*** onrp_node_id_temp_long_id()
+#+begin_src c
+uint32_t onrp_node_id_temp_long_id(void);
+#+end_src
+The Long RD ID a device uses until it has joined: made from its EUI-64. Joining replaces it with the one the network gives.
+
+- Returns :: The temporary Long RD ID, [[*ONRP_NODE_TEMP_LONG_ID_MIN][ONRP_NODE_TEMP_LONG_ID_MIN]] or higher.
+- Header :: =<onrp/node_id.h>=
+
+*** onrp_node_id_have()
+#+begin_src c
+bool onrp_node_id_have(void);
+#+end_src
+Whether the device has its key pair. It makes one at its first start and keeps it in flash; it is never logged. With =CONFIG_ONRP_NODE_JOIN=.
+
+- Returns :: True when it has one.
+- Header :: =<onrp/node_id.h>=
+
+*** onrp_node_id_public()
+#+begin_src c
+int onrp_node_id_public(uint8_t x[ONRP_NODE_PUBLIC_KEY_LEN], uint8_t y[ONRP_NODE_PUBLIC_KEY_LEN]);
+#+end_src
+The device's public key, to register the device with a network before it joins. The private key never leaves the device.
+
+- Parameters ::
+  - =x= :: Where the key's x coordinate is written, 32 bytes.
+  - =y= :: Where the key's y coordinate is written, 32 bytes.
+- Returns :: 0, or =-ENOENT= when it has no key pair.
+- Header :: =<onrp/node_id.h>=
+
+*** onrp_node_id_fingerprint()
+#+begin_src c
+bool onrp_node_id_fingerprint(char text[ONRP_NODE_FINGERPRINT_STR_LEN]);
+#+end_src
+The fingerprint of the device's public key: a short form to print on a label. The cloud shows the same for a device that asks to join, so an operator can compare the two.
+
+- Parameters ::
+  - =text= :: Where the 32 hex digits are written, with the end (a 0 byte).
+- Returns :: True when it has a key pair; false: =text= is not filled.
+- Header :: =<onrp/node_id.h>=
+
+*** onrp_node_id_serial()
+#+begin_src c
+const char *onrp_node_id_serial(void);
+#+end_src
+The device's serial: your product's own, its format the app's.
+
+- Returns :: The serial; "" when none is set.
+- Header :: =<onrp/node_id.h>=
+
+*** onrp_node_id_serial_set()
+#+begin_src c
+int onrp_node_id_serial_set(const char *serial);
+#+end_src
+Sets the device's serial, once, at production. It is kept in flash with the key pair; the network does not use it.
+
+- Parameters ::
+  - =serial= :: 1 to [[*ONRP_NODE_SERIAL_LEN_MAX][ONRP_NODE_SERIAL_LEN_MAX]] characters, in your product's own format.
+- Returns :: 0 when stored, else a negative errno of the flash.
+  - =-EEXIST= :: A serial is set already; only [[*onrp_node_id_renew()][onrp_node_id_renew()]] removes it.
+  - =-EINVAL= :: NULL, empty or too long.
+  - =-ENOENT= :: The device has no key pair yet.
+- Header :: =<onrp/node_id.h>=
+
+*** onrp_node_id_renew()
+#+begin_src c
+int onrp_node_id_renew(void);
+#+end_src
+Makes a new key pair and forgets the serial: every network sees a new device and has to let it in again. For a device that changes hands.
+
+- Returns :: 0, else a negative errno of the flash.
+  - =-ENOENT= :: The device has no key pair yet.
+- Header :: =<onrp/node_id.h>=
+
+** Constants
+- [[*ONRP_NODE_BACKEND][ONRP_NODE_BACKEND]] :: The address of the app's backend, behind the gateway: =to= of every message a node sends, =from= of every message it gets.
+- [[*ONRP_NODE_GO][ONRP_NODE_GO]] :: What a =before_…= hook returns to let the node go on.
+- [[*ONRP_NODE_REFUSE][ONRP_NODE_REFUSE]] :: What a =before_…= hook returns to refuse.
+- [[*ONRP_NODE_ENDPOINTS_MAX][ONRP_NODE_ENDPOINTS_MAX]] :: The most endpoints an app may declare.
+- [[*ONRP_NODE_ENDPOINT_APP][ONRP_NODE_ENDPOINT_APP]] :: The endpoint for an app's own messages: what goes on it is the app's, in the app's own format.
+
+*** ONRP_NODE_BACKEND
+#+begin_src c
+#define ONRP_NODE_BACKEND 0xFFFFFFFEU
+#+end_src
+The address of the app's backend, behind the gateway: =to= of every message a node sends, =from= of every message it gets. A node needs no other address.
+
+- Header :: =<onrp/node.h>=
+
+*** ONRP_NODE_GO
+#+begin_src c
+#define ONRP_NODE_GO      0
+#+end_src
+What a =before_…= hook returns to let the node go on.
+
+- Header :: =<onrp/node.h>=
+
+*** ONRP_NODE_REFUSE
+#+begin_src c
+#define ONRP_NODE_REFUSE  1
+#+end_src
+What a =before_…= hook returns to refuse.
+
+- Header :: =<onrp/node.h>=
+
+*** ONRP_NODE_ENDPOINTS_MAX
+#+begin_src c
+#define ONRP_NODE_ENDPOINTS_MAX  4U
+#+end_src
+The most endpoints an app may declare.
+
+- Header :: =<onrp/node.h>=
+
+*** ONRP_NODE_ENDPOINT_APP
+#+begin_src c
+#define ONRP_NODE_ENDPOINT_APP      0x1C74U
+#+end_src
+The endpoint for an app's own messages: what goes on it is the app's, in the app's own format. The gateway and the cloud pass it on as it is.
+
+- Header :: =<onrp/node.h>=
+
+** Types
+- [[*enum onrp_node_role][enum onrp_node_role]] :: What a device is in its network.
+- [[*enum onrp_node_link][enum onrp_node_link]] :: The state of a node's link to its parent, as the =link= hook reports it.
+- [[*enum onrp_node_child_event][enum onrp_node_child_event]] :: What happened to a child, in [[*struct onrp_node_child][struct onrp_node_child]].
+- [[*enum onrp_node_qos][enum onrp_node_qos]] :: How sure a message is, chosen per message in [[*onrp_node_send()][onrp_node_send()]].
+- [[*ONRP_NODE_DELAY_UNKNOWN][ONRP_NODE_DELAY_UNKNOWN]] :: =delay_ms= of a received message when its time on the way is not known.
+- [[*struct onrp_node_msg][struct onrp_node_msg]] :: A message that arrived for one of the app's endpoints: the =received= hook's argument.
+- [[*struct onrp_node_out][struct onrp_node_out]] :: A message on its way out: the =before_send= hook's argument, filled with what [[*onrp_node_send()][onrp_node_send()]] was given.
+- [[*struct onrp_node_parent][struct onrp_node_parent]] :: The parent a node took: the =parent= hook's argument.
+- [[*struct onrp_node_child][struct onrp_node_child]] :: A child that came or went: the =child= hook's argument.
+
+*** enum onrp_node_role
+#+begin_src c
+enum onrp_node_role {
+    ONRP_NODE_ROLE_NODE,
+    ONRP_NODE_ROLE_SINK,
+};
+#+end_src
+What a device is in its network. Set in [[*struct onrp_node_cfg][struct onrp_node_cfg]].
+
+- Values ::
+  - =ONRP_NODE_ROLE_NODE= :: A node: it joins a network and has a parent. What an app runs on.
+  - =ONRP_NODE_ROLE_SINK= :: The sink: the root of a network, a gateway's radio (=<onrp/sink.h>=).
+- Header :: =<onrp/node.h>=
+
+*** enum onrp_node_link
+#+begin_src c
+enum onrp_node_link {
+    ONRP_NODE_LINK_OFF,
+    ONRP_NODE_LINK_SEARCHING,
+    ONRP_NODE_LINK_UP,
+    ONRP_NODE_LINK_LOST,
+};
+#+end_src
+The state of a node's link to its parent, as the =link= hook reports it. Messages go only in =ONRP_NODE_LINK_UP=. While the node joins, the hook stays silent: the join's own link is not the app's.
+
+- Values ::
+  - =ONRP_NODE_LINK_OFF= :: The node is stopped.
+  - =ONRP_NODE_LINK_SEARCHING= :: It was started and looks for a parent.
+  - =ONRP_NODE_LINK_UP= :: The node has a link to its parent: messages can be sent, and the ones that waited go out now.
+  - =ONRP_NODE_LINK_LOST= :: The node lost its parent and looks for another one by itself.
+- Header :: =<onrp/node.h>=
+
+*** enum onrp_node_child_event
+#+begin_src c
+enum onrp_node_child_event {
+    ONRP_NODE_CHILD_CAME,
+    ONRP_NODE_CHILD_WENT,
+};
+#+end_src
+What happened to a child, in [[*struct onrp_node_child][struct onrp_node_child]].
+
+- Values ::
+  - =ONRP_NODE_CHILD_CAME= :: A node took this one as its parent.
+  - =ONRP_NODE_CHILD_WENT= :: The child left or was lost.
+- Header :: =<onrp/node.h>=
+
+*** enum onrp_node_qos
+#+begin_src c
+enum onrp_node_qos {
+    ONRP_NODE_QOS_0,
+    ONRP_NODE_QOS_1,
+};
+#+end_src
+How sure a message is, chosen per message in [[*onrp_node_send()][onrp_node_send()]].
+
+- Values ::
+  - =ONRP_NODE_QOS_0= :: Best effort, for readings that come again anyway. Each link on the way confirms the message and repeats it for up to 60 s; a message that sat in a router that died is lost. Needs a link when sent.
+  - =ONRP_NODE_QOS_1= :: Confirmed end to end, for what must arrive: by the gateway for a node's message, by the node for the backend's. Repeated until then, for up to 5 minutes (the setting =cvg.arq_life_ms=); a repeat is not delivered twice. May be sent without a link: it waits for one.
+- Header :: =<onrp/node.h>=
+
+*** ONRP_NODE_DELAY_UNKNOWN
+#+begin_src c
+#define ONRP_NODE_DELAY_UNKNOWN (-1)
+#+end_src
+=delay_ms= of a received message when its time on the way is not known.
+
+- Header :: =<onrp/node.h>=
+
+*** struct onrp_node_msg
+#+begin_src c
+struct onrp_node_msg {
+    uint16_t endpoint;
+    uint32_t from;
+    const uint8_t *data;
+    size_t len;
+    int16_t rssi_dbm;
+    int8_t snr_db;
+    int8_t tx_power_dbm;
+    int32_t delay_ms;
+    uint8_t hops;
+    uint8_t qos;
+    bool broadcast;
+};
+#+end_src
+A message that arrived for one of the app's endpoints: the =received= hook's argument. It is valid only during the hook.
+
+- Fields ::
+  - =uint16_t endpoint= :: The endpoint the app declared, also for a message that came with QoS 1.
+  - =uint32_t from= :: Who sent it. On a node always [[*ONRP_NODE_BACKEND][ONRP_NODE_BACKEND]]. On the sink the Long RD ID of the node that sent it.
+  - =const uint8_t *data= :: The message's bytes, as the sender gave them. Copy what you need after the hook returns.
+  - =size_t len= :: The length of the message in bytes, up to 1500.
+  - =int16_t rssi_dbm= :: How strong the last hop was received, in dBm. The last hop: on a node its parent's transmission, on the sink that of the child that handed the message over.
+  - =int8_t snr_db= :: The signal-to-noise ratio of the last hop, in dB.
+  - =int8_t tx_power_dbm= :: The power the last hop's sender transmitted with, in dBm, as its radio said in the block's header. =tx_power_dbm - rssi_dbm= is that hop's path loss in dB.
+  - =int32_t delay_ms= :: How long the message was on its way, in milliseconds: from [[*onrp_node_send()][onrp_node_send()]] on the sending device (a message from the backend: from the sink) until this device received it. Most of it is waiting: at every hop the message waits for the link's next turn, up to the link's period (1 s by default), and again when a block had to be repeated.  The devices on the way add up their own times, so no clocks have to agree. Each counts the wait for its link's turn ahead, from the link's schedule: right within a few milliseconds per hop, unless a turn was skipped. On a link without a slot (random access) the wait for the channel and a repeated request are not counted: the delay is then too short by that wait. [[*ONRP_NODE_DELAY_UNKNOWN][ONRP_NODE_DELAY_UNKNOWN]] (-1) for a message sent to every node at once (=broadcast=) and for one whose sender gave no time.
+  - =uint8_t hops= :: The number of hops the message travelled.
+  - =uint8_t qos= :: The [[*enum onrp_node_qos][enum onrp_node_qos]] it was sent with.
+  - =bool broadcast= :: The sink sent it to every node at once, not to this one alone.
+- Header :: =<onrp/node.h>=
+
+*** struct onrp_node_out
+#+begin_src c
+struct onrp_node_out {
+    uint32_t to;
+    uint16_t endpoint;
+    uint8_t qos;
+    const uint8_t *data;
+    size_t len;
+};
+#+end_src
+A message on its way out: the =before_send= hook's argument, filled with what [[*onrp_node_send()][onrp_node_send()]] was given. The hook may change any field; the node sends what it finds here afterwards and checks it as it checks the call's arguments.
+
+- Fields ::
+  - =uint32_t to= :: On a node [[*ONRP_NODE_BACKEND][ONRP_NODE_BACKEND]]; on the sink a node's Long RD ID.
+  - =uint16_t endpoint= :: The endpoint the message travels on.
+  - =uint8_t qos= :: How it is sent: an [[*enum onrp_node_qos][enum onrp_node_qos]].
+  - =const uint8_t *data= :: The message's bytes. The hook may point it to other bytes, which must stay valid until the hook returns.
+  - =size_t len= :: The length of the message in bytes.
+- Header :: =<onrp/node.h>=
+
+*** struct onrp_node_parent
+#+begin_src c
+struct onrp_node_parent {
+    uint32_t long_id;
+    uint32_t network_id;
+    uint16_t channel;
+    int16_t rssi_dbm;
+    uint8_t cost;
+};
+#+end_src
+The parent a node took: the =parent= hook's argument. The gateway's radio, or a router.
+
+- Fields ::
+  - =uint32_t long_id= :: The parent's address (Long RD ID).
+  - =uint32_t network_id= :: The ID of the parent's network.
+  - =uint16_t channel= :: The radio channel (carrier number) of its cell.
+  - =int16_t rssi_dbm= :: How strong the node hears it, in dBm.
+  - =uint8_t cost= :: What its path to the sink costs: 0 the sink itself, about 8 more per hop; 255: no path.
+- Header :: =<onrp/node.h>=
+
+*** struct onrp_node_child
+#+begin_src c
+struct onrp_node_child {
+    uint32_t long_id;
+    uint8_t event;
+    bool routes;
+};
+#+end_src
+A child that came or went: the =child= hook's argument.
+
+- Fields ::
+  - =uint32_t long_id= :: The child's address (Long RD ID).
+  - =uint8_t event= :: An [[*enum onrp_node_child_event][enum onrp_node_child_event]].
+  - =bool routes= :: True when the child is a router itself.
+- Header :: =<onrp/node.h>=

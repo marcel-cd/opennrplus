@@ -1,0 +1,17 @@
+# nanopb generation hints for mesh-messages_001.proto.
+#
+# Static fields with max_size become fixed-size arrays in the
+# generated C structs.
+#
+# Keep in sync with mesh-messages_001.proto.
+
+# Keep nanopb's package prefix on C symbol names (default is
+# M_STRIP_PACKAGE which would drop it): the C code names them
+# `onrp_mesh_*`, apart from onrp.cloud's `onrp_cloud_*` in the gateway's
+# host — see mesh-messages_001.proto header comment.
+* mangle_names:M_NONE
+
+# ── 20–29 ─────────────────────────────────────────────────────────
+onrp.mesh.OnrpStatusReport.firmware_version          max_size:16
+onrp.mesh.OnrpNodeInfo.firmware                      max_size:24
+onrp.mesh.OnrpNodeInfo.build                         max_size:32

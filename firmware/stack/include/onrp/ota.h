@@ -1,0 +1,269 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * OpenNR+ software update — the OTA management application of TS 103
+ * 874-4 V2.1.1 (rule O1; doc/stack/update.org), one entity per node, in
+ * the core. Plain C; the node runs it (<onrp/node.h>), the formats are
+ * <onrp/ota_msg.h>.
+ *
+ *  - Controlled through CDD: the OTA Control Element (Annex A) names the
+ *    process, the image and what is allowed (onrp_ota_control()).
+ *  - States (5.2, Figures 5.2-2 / 5.2-3): idle; retrieve — it pulls the
+ *    file from its parent; distribute — an FT that holds the whole file
+ *    offers it to its children and serves them one at a time, the others
+ *    in the order they asked (no "high load" for a parent merely busy).
+ *  - The file lives in the platform's store (struct onrp_ota_store),
+ *    whose reads may complete later (onrp_ota_read_done()).
+ *  - Taking it into use (5.4) and the progress are events to the node.
+ */
+
+#ifndef ONRP_OTA_H_
+#define ONRP_OTA_H_
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include <onrp/ota_evt.h>
+#include <onrp/ota_msg.h>
+#include <onrp/ota_store.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define ONRP_OTA_IN_FLIGHT  4U   /* Block Requests a child keeps open (impl.) */
+#define ONRP_OTA_WANT_MAX   8U   /* Block Requests of the child served, to answer */
+#define ONRP_OTA_OFFER_MAX  32U  /* children a parent tells and queues (one per child) */
+#define ONRP_OTA_BUF        256U /* a block sent as a message (the First Block) */
+#define ONRP_OTA_RUNS       16U  /* ranges of the file a child keeps beyond [0, got) (a pass) */
+#define ONRP_OTA_PASS_HEAD  64U  /* FT: the file's first octets kept for a late First Block (a pass) */
+/* The file ahead of the child served (and the check's pieces): one read
+ * of the store at a time into it, so a block is there when its transfer
+ * TB is built (impl.: a block and the next read — at a gateway's host
+ * link, 1 Mbaud, a read of 900 octets in about 10 ms: 90 KB/s). */
+#define ONRP_OTA_RA         1536U
+#define ONRP_OTA_READ_MAX   1024U /* the longest read */
+/* The OTA file header with a UUID and the header in clear: what a node
+ * reads from the first block to know whether the file is its own. */
+#define ONRP_OTA_HEAD_LEN   (ONRP_OTA_FILE_HDR_UUID + ONRP_OTA_CLEAR_LEN)
+
+/* What the entity needs from the node.
+ *  - send: a message to the neighbour peer on endpoint 0x8007, hop by
+ *    hop; > 0 taken, -ENOBUFS later, other < 0 not now.
+ *  - room: the longest message to peer that one MAC SDU carries (the
+ *    block size, 6.7: "up to the maximum CVG SDU" — the FT's choice).
+ *  - airtime: the update's airtime for child on / off; on: 0
+ *    given, < 0 none free now.
+ *  - children: an FT's children (up to max into ids), 0 without one.
+ *  - event: see above. random: a random number.
+ * The pass (several children at once through the FT's broadcast window,
+ * doc/stack/update.org; all NULL: one child at a time):
+ *  - pass_open: the window for these children (again: the new list), 0
+ *    or < 0 (none now). pass_close: it ends, each child told.
+ *  - pass_send: one message into it, to the FT's children only: > 0
+ *    taken, -ENOBUFS its queue full (again at the next poll), other < 0
+ *    not now.
+ *  - pass_room: the longest message it takes now (0: not open); *told,
+ *    *total: the children that know it, those it is for; *queued: its
+ *    messages not sent yet.
+ *  - parent_win: a PT: its parent's window is on now. */
+struct onrp_ota_port {
+	int (*send)(void *ctx, uint32_t peer, const uint8_t *msg, size_t len);
+	size_t (*room)(void *ctx, uint32_t peer);
+	int (*airtime)(void *ctx, uint32_t child, bool on);
+	int (*children)(void *ctx, uint32_t *ids, int max);
+	void (*event)(void *ctx, const struct onrp_ota_evt *e);
+	uint32_t (*random)(void *ctx);
+	int (*pass_open)(void *ctx, const uint32_t *ids, int n);
+	void (*pass_close)(void *ctx);
+	int (*pass_send)(void *ctx, const uint8_t *msg, size_t len);
+	size_t (*pass_room)(void *ctx, uint8_t *told, uint8_t *total, uint8_t *queued);
+	bool (*parent_win)(void *ctx);
+	void *ctx;
+};
+
+/* An image's version, as the file's header in clear names it (MCUboot's). */
+struct onrp_ota_version {
+	uint8_t major, minor;
+	uint16_t revision;
+	uint32_t build;
+};
+
+/* The device (5.4): its vendor (a UUID per product) and hardware model;
+ * can_route: it keeps a file of another device to pass it on; ep: a
+ * vendor EndPoint it recognises (Annex A.2 extension; 0 none); runs (when
+ * has_runs): the version it runs — a file of its model with that version
+ * is not its own to take again, only one to pass on (impl.). */
+struct onrp_ota_cfg {
+	uint8_t vendor[16];
+	uint8_t hw_model;
+	bool can_route;
+	uint16_t ep;
+	bool has_runs;
+	struct onrp_ota_version runs;
+};
+
+/* ---- Internal state (ota_priv.h works on it) -------------------------------------- */
+
+/* The file the store holds. */
+struct onrp_ota_file {
+	bool valid;        /* image, length, total hold (a transfer began) */
+	bool complete;     /* all of it, its image ID checked */
+	bool mine;         /* vendor and model are this device's */
+	bool head;         /* the headers were read */
+	uint8_t process;
+	uint16_t image;
+	uint32_t length;   /* the software image file's (4.2) */
+	uint32_t total;    /* the OTA file's: header + length */
+	uint16_t hdr_len;
+};
+
+/* PT: its transfer from its parent. */
+struct onrp_ota_pull {
+	uint8_t st;        /* ota_priv.h PULL_* */
+	uint32_t parent;   /* the FT that offered it */
+	uint8_t process;
+	uint64_t at_ms;    /* the next Start Transfer not before */
+	uint64_t last_ms;  /* its last answer */
+	uint64_t start_ms; /* the transfer's start (its rate) */
+	uint32_t start_got;
+	uint32_t got;      /* [0, got) received */
+	struct onrp_ota_run {
+		uint32_t a, b; /* [a, b): received, beyond got, apart from the others */
+	} run[ONRP_OTA_RUNS];
+	uint8_t n_run;     /* sorted by a */
+	uint16_t bs;       /* the block size its parent sends */
+	uint8_t pct;
+	uint8_t skip;      /* 1 + a process it stays out of, 0 none */
+	bool owe_done;     /* Block Transfer Completed not taken by the data service yet */
+	uint32_t ban_ft;   /* no Start Transfer to it before ban_ms (5.3) */
+	uint64_t ban_ms;
+	struct {
+		bool used;
+		uint32_t off;
+		uint64_t at_ms;
+	} req[ONRP_OTA_IN_FLIGHT];
+	uint16_t head_n;   /* octets of head[] known */
+	uint8_t head[ONRP_OTA_HEAD_LEN];
+};
+
+/* FT: the child it serves (one at a time). */
+struct onrp_ota_serve {
+	bool used;
+	bool airtime;      /* it has the update's airtime (from its first Block Request) */
+	bool first;        /* a First Block Transfer owed */
+	bool fast;         /* its blocks go in the transfer slot's TBs (onrp_ota_fill()) */
+	uint8_t n_want;
+	uint32_t child;
+	uint64_t start_ms, last_ms, fill_ms;
+	uint32_t sent;     /* octets of the file sent to it */
+	uint32_t hi;       /* the furthest octet sent + 1 */
+	uint32_t want[ONRP_OTA_WANT_MAX]; /* Block Requests to answer */
+};
+
+/* FT: a child told the image is there, or waiting for its turn. */
+struct onrp_ota_offer {
+	uint32_t child;
+	uint8_t fail;      /* 1 + a Block Transfer Failure cause owed to it, 0 none */
+	uint8_t tries;     /* Software Image Available sent */
+	bool owed;         /* one to send */
+	bool done;         /* it completed (or stays out) */
+	bool queued;       /* it asked (Start Transfer, a Block Request): served in turn */
+	bool pass;         /* in the pass now */
+	bool passed;       /* it was in a pass of this process: it asks for its gaps, starts none */
+	bool first;        /* ... its First Block Transfer owed */
+	uint64_t at_ms;    /* the next one not before */
+	uint64_t q_ms;     /* queued since; its turn by that */
+	uint64_t seen_ms;  /* its last Start Transfer or Block Request */
+};
+
+struct onrp_ota {
+	struct onrp_ota_cfg cfg;
+	struct onrp_ota_store store;
+	struct onrp_ota_port port;
+	bool has_store;
+	bool has_ctl;
+	struct onrp_ota_ctl ctl;
+	uint8_t state;     /* enum onrp_ota_state */
+	uint64_t now_ms;
+	struct onrp_ota_file file;
+	struct onrp_ota_pull pull;
+	struct onrp_ota_serve serve;
+	/* FT: the pass — the file once through its window to the children in
+	 * it (ota_pass.c). */
+	struct {
+		bool on;
+		bool streaming;  /* the blocks go (every child told, or the wait over) */
+		uint32_t off;    /* the next block's offset */
+		uint64_t start_ms;
+		uint32_t blocks;
+		uint64_t not_before; /* the children's random delay after the offers (5.3): they gather */
+		uint64_t retry_ms; /* no window at the last try: none before then */
+		bool want;         /* one waits for the window: nobody served alone meanwhile */
+		uint64_t want_until;
+		uint16_t head_len; /* the window's First Block: its octets, for a child that missed it */
+		uint8_t head[ONRP_OTA_PASS_HEAD];
+	} pass;
+	struct onrp_ota_offer offer[ONRP_OTA_OFFER_MAX];
+	uint8_t n_offer;
+	/* Taking into use (5.4): once per process. */
+	uint8_t taken;     /* 1 + the process taken into use, 0 none */
+	/* The store (ota_io.c): rb holds [ra_off, ra_off + ra_n) of the file;
+	 * one read at a time appends to it. */
+	bool rd_wait;      /* -EINPROGRESS: onrp_ota_read_done() comes */
+	uint32_t rd_off;   /* the read with the store: where, how long */
+	uint16_t rd_len;
+	uint8_t rd_gen;    /* a read for an older window counts for nothing */
+	uint8_t rd_err;    /* reads failed in a row */
+	uint8_t ra_gen;
+	uint32_t ra_off;
+	uint16_t ra_n;
+	bool staged;       /* a message's data the data service did not take yet */
+	uint32_t chk_off;  /* the check: next octet, CRC so far */
+	uint16_t chk_crc;
+	uint8_t rb[ONRP_OTA_RA];
+	struct onrp_ota_stats stats;
+};
+
+/* ---- API ---------------------------------------------------------------------------- */
+
+void onrp_ota_init(struct onrp_ota *o, const struct onrp_ota_cfg *cfg,
+		   const struct onrp_ota_port *port);
+/* The platform's store (NULL: none — no update on this node). */
+void onrp_ota_store_set(struct onrp_ota *o, const struct onrp_ota_store *s);
+/* The OTA Control Element of the node's CDC changed (NULL: gone). */
+void onrp_ota_control(struct onrp_ota *o, const struct onrp_ota_ctl *c, uint64_t now_ms);
+/* The store holds a complete OTA file of `total` octets (the sink's from
+ * its host; a node's after a restart): checked, then distributed. */
+int onrp_ota_hold(struct onrp_ota *o, uint32_t total, uint64_t now_ms);
+/* A file of `total` octets: 1 the store holds it whole and checked, 0 it
+ * could, -ENODEV no store, -EFBIG longer than the store (or no file). */
+int onrp_ota_holds(const struct onrp_ota *o, uint32_t total);
+/* A message from the neighbour `from` on endpoint 0x8007; from_child: it
+ * came from a child of this node's FT (else from its parent). */
+void onrp_ota_rx(struct onrp_ota *o, uint32_t from, bool from_child, const uint8_t *msg,
+		 size_t len, uint64_t now_ms);
+/* PT: its parent now (0: none). */
+void onrp_ota_parent(struct onrp_ota *o, uint32_t parent, uint64_t now_ms);
+/* FT: a child came or went. */
+void onrp_ota_child(struct onrp_ota *o, uint32_t child, bool came, uint64_t now_ms);
+/* The read the store took with -EINPROGRESS ended: len octets, or < 0. */
+void onrp_ota_read_done(struct onrp_ota *o, int result, uint64_t now_ms);
+/* FT, the transfer slot's TB for child (onrp_mac_xfer_fill_set()): the
+ * next Block Transfer it asked for, written to msg (at most cap octets),
+ * its length; 0 none now. Reads ahead; sends nothing. */
+int onrp_ota_fill(struct onrp_ota *o, uint32_t child, uint8_t *msg, size_t cap, uint64_t now_ms);
+/* Timers and what waits for a buffer; when to call it next (0: never). */
+void onrp_ota_poll(struct onrp_ota *o, uint64_t now_ms);
+uint64_t onrp_ota_due_ms(const struct onrp_ota *o);
+
+/* Where the update stands: <onrp/ota_evt.h>. */
+void onrp_ota_status(const struct onrp_ota *o, struct onrp_ota_status *st);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* ONRP_OTA_H_ */

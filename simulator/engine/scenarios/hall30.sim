@@ -1,0 +1,37 @@
+# 30 nodes in a hall of 100 m by 60 m with walls (a link carries about
+# 40 m), the gateway at one end; six of them sleep between their slots.
+reset 7 0 45
+node gw 3 30 sink
+node n1 47.8 33.1
+node n2 89.3 28.2
+node n3 24.3 30.6 sleepy
+node n4 63.4 45.2
+node n5 16.3 19.8
+node n6 16.0 46.1
+node n7 69.0 6.2
+node n8 94.4 54.2
+node n9 65.5 36.0 sleepy
+node n10 21.9 4.8
+node n11 54.5 7.1
+node n12 24.7 16.6
+node n13 46.8 47.8
+node n14 48.2 18.5 sleepy
+node n15 81.9 40.8
+node n16 35.7 15.9
+node n17 33.4 7.7
+node n18 75.4 24.8
+node n19 8.0 14.9
+node n20 14.4 36.7 sleepy
+node n21 92.8 43.4
+node n22 78.1 13.2
+node n23 57.2 27.3
+node n24 24.8 42.1
+node n25 34.8 50.0 sleepy
+node n26 16.8 55.4
+node n27 40.7 27.6
+node n28 73.1 52.9 sleepy
+node n29 25.3 53.4
+node n30 45.1 9.4
+start
+run 300000
+state

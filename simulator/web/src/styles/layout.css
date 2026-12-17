@@ -1,0 +1,214 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+   SPDX-License-Identifier: Apache-2.0 */
+
+/* The page: the bar on top, the map beside the scenario's parts, the run,
+   then the results, the text and the runs. */
+.app {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 0 20px 32px;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 14px 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.brand .home {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+}
+.brand .word {
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--navy);
+}
+.brand .plus {
+  color: var(--teal);
+}
+.brand .what {
+  font-size: 21px;
+  font-weight: 400;
+  color: var(--accent);
+  letter-spacing: -0.01em;
+}
+.scenario-name {
+  font-weight: 600;
+  color: var(--text-2);
+  padding: 3px 10px;
+  background: var(--muted-bg);
+  border-radius: 999px;
+}
+.scenario-name .edited {
+  font-weight: 450;
+  color: var(--hint);
+}
+.top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.top-actions .sep {
+  width: 1px;
+  height: 22px;
+  background: var(--border-strong);
+  margin: 0 4px;
+}
+.inline-label {
+  color: var(--hint);
+  font-size: 13px;
+}
+.link-box {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-sm);
+}
+.link-box input {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-sm);
+}
+.banner.bad {
+  background: var(--err-bg);
+  border: 1px solid var(--err-border);
+  color: var(--err);
+}
+
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 1050px) {
+  .work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.run-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin: 16px 0;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.run-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 340px;
+  min-width: 0;
+}
+.run-state progress {
+  width: 180px;
+  height: 8px;
+  accent-color: var(--teal);
+}
+.run-flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.flag {
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--muted-bg);
+  color: var(--text-2);
+  border: 1px solid transparent;
+}
+.flag.bad {
+  background: var(--err-bg);
+  color: var(--err);
+  border-color: var(--err-border);
+}
+.flag.ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.lower {
+  padding: 4px 18px 18px;
+}
+.lower-panel {
+  padding-top: 12px;
+}
+.empty {
+  color: var(--hint);
+  padding: 24px 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+}
+.tabs [role="tab"] {
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  padding: 10px 12px 8px;
+  color: var(--hint);
+  font-weight: 600;
+}
+.tabs [role="tab"][aria-selected="true"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.tabs [role="tab"]:hover {
+  color: var(--accent);
+}
+
+.foot {
+  margin-top: 20px;
+  color: var(--hint);
+  font-size: 12.5px;
+  max-width: 900px;
+}
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(17 24 43 / 55%);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 650;
+  pointer-events: none;
+  z-index: 10;
+}

@@ -1,0 +1,1 @@
+ALTER TABLE "gateways" ADD COLUMN "lan_address" text;

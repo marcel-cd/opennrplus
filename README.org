@@ -1,0 +1,137 @@
+#+OPTIONS: ^:{}
+[[https://opennr.plus][file:doc/logo.svg]]
+
+* An open mesh network for DECT NR+
+OpenNR+ is a mesh stack for *DECT NR+* (ETSI TS 103 636, DECT-2020 NR),
+written for Zephyr on the Nordic nRF91x1 family, with a gateway, a cloud and
+a simulator. Your app sends messages in its own format; joining, routing,
+keys and updates are the network's.
+
+*[[https://opennr.plus][opennr.plus]]* · [[https://opennr.plus/docs/][Documentation]] · [[https://opennr.plus/docs/getting-started/what-you-need/][Getting started]] · [[https://opennr.plus/docs/node/api/][Node API]]
+
+#+begin_quote
+*A real-world project wanted.* OpenNR+ runs on the bench. I am looking for a
+first real-world project to use it in: sensors where there is no cellular
+coverage, a site or a building of your own, a product that needs a network
+of its own. If you have one, write to me: [[mailto:marcel.graber@gmail.com][marcel.graber@gmail.com]].
+— Marcel Graber, who builds OpenNR+
+#+end_quote
+
+- *Standard:* MAC (TS 103 636-4) and DLC/convergence layer (TS 103 636-5)
+  built to *Release 2* from the start — the message formats and procedures
+  are the spec's, bit for bit.
+- *Scheduling and routing:* Orchestra-style deterministic slot allocation and
+  RPL-lite-style routing, implemented inside what the spec leaves to the
+  implementation (the router's resource allocation policy, route cost,
+  Selective Source Routing). Own implementation — no Contiki-NG code.
+- *No IP over the mesh:* an app sends messages in its own format through one
+  small API (=<onrp/node.h>=); they reach its backend as they are.
+- *Radio:* Nordic's PHY-only DECT NR+ modem firmware; the modem does the
+  microsecond timing, the stack schedules operations ahead in modem time.
+
+[[https://opennr.plus/docs/getting-started/how-it-works/][file:doc/getting-started/network.jpeg]]
+
+Status: *runs on the bench.* What works today:
+
+- The mesh: MAC and DLC to Release 2, encrypted; routers and multi-hop,
+  healing, channel changes without a break; messages of up to 1500 octets,
+  confirmed end to end if asked (QoS 1).
+- Joining: a new device joins securely (EDHOC, CoJP) through the gateway's
+  join server; the operator approves it, or the network takes known ones.
+- The gateway (an Olimex ESP32-POE-WROVER and an nRF9151 DK) runs the
+  network, with a cloud or without one: its own page shows the nodes,
+  removes one, changes the keys and keeps an encrypted backup.
+- The cloud: one operator's gateways, nodes, settings and diagnostics in a
+  web UI; several gateways in one network; a broken gateway's board
+  replaced while its nodes go on as before; its secrets encrypted at rest.
+- Your own app on a node, in the simulator too; its messages to your
+  backend and back.
+- Updates: a node's over the mesh, hop by hop; the gateway's own, host and
+  radio in one file from the cloud, going back by itself when the new one
+  does not work.
+
+Not yet: a low-power node measured in a running network, a long run end to
+end.
+
+For app developers: start with [[https://opennr.plus/docs/getting-started/what-you-need/][What you need]] (boards, modem firmware,
+tools), then [[https://opennr.plus/docs/getting-started/first-network/][Your first network]] (a gateway, the cloud, a node) and
+[[https://opennr.plus/docs/getting-started/first-app/][Your first app]] (your app, in the simulator too). Every function a node
+app calls: [[https://opennr.plus/docs/node/api/][Node API]]. The same pages are in =doc/=.
+
+** Layout
+One repository for everything: the node firmware, the gateway, the shared mesh
+stack, the schema and the gateway hardware. A change that touches several of
+them is one commit.
+
+- =firmware/stack/= :: Zephyr module: the mesh itself (PHY layer → MAC →
+  DLC/routing → API), shared by node and gateway radio
+
+- =firmware/tybus/= :: Zephyr module: event bus + table-driven state machines
+  used by the node firmwares, the gateway's radio and the apps
+
+- =firmware/join/= :: The join protocol for both sides (EDHOC, OSCORE, CoJP):
+  the node and the gateway's join server
+
+- =firmware/conf/= :: The settings files: one per network, every firmware is
+  built with it (=CONF=<name>=; =doc/stack/settings.org=)
+
+- =apps/= :: Node apps, one folder each: the example (=sensor/=), the
+  project's sensor demo (=demo/=), the rules every node app is built
+  with; =make new-app NAME=<name>= makes yours (=DIR=<folder>=: in a
+  repository of its own)
+
+- =firmware/gateway/= :: Gateway firmware: =host/= (ESP-IDF, ESP32: the
+  network and its keys, the join server, the cloud's MQTT, the update of
+  host and radio) + =radio/= (Zephyr, nRF9151 DK, behind MCUboot: the
+  mesh's sink, the link to the host)
+
+- =cloud/= :: Cloud (Node.js / TypeScript): adding gateways, the nodes and
+  their approval, the network's settings, MQTT, the operator UI; an app's
+  messages to its backend; single operator, one network
+
+- =proto/= :: Protobuf schema (nanopb) shared by node, gateway and cloud:
+  OpenNR+'s own messages, the gateway's MQTT envelopes
+
+- =simulator/= :: The simulator as a program: a simulated network on the
+  command line and in a web page (WebAssembly); a node app's own code on
+  its nodes (=make sim= in the app's folder)
+
+- =hardware/gateway/= :: Gateway hardware: wiring of the first gateway
+  (nRF9151 DK + Olimex) and the custom board (KiCad), one folder per revision
+  (=revA/=)
+
+- =setup/= :: The tools of the builds: their versions, the SDK's west
+  manifest, =make setup=
+
+- =doc/= :: The documentation, for people who build with OpenNR+; its index
+  is =doc/README.org=
+
+No submodules. Each part builds from its own directory with =make …= (the
+cloud's Makefile runs pnpm); its README / AGENTS.md has the details.
+
+** Hardware and tools
+- nRF9151 DK and Thingy:91 X (both nRF9151); the gateway: an nRF9151 DK and
+  an Olimex ESP32-POE-WROVER. The original Thingy:91 (nRF9160) cannot run DECT
+  NR+.
+- The DECT NR+ *PHY* modem firmware (=mfw-nr+-phy_nrf91x1_*=) from Nordic
+  Semiconductor. It is not public — ask Nordic sales — and its licence
+  forbids open distribution, so it is not in this repository (=.gitignore=
+  keeps it out).
+- =make setup= puts every tool the builds use into the setup folder,
+  =~/.opennrplus/= (another with =ONRP_SDK_DIR=); the versions are in
+  =setup/versions= and =setup/west.yml=. A part's own =make setup= sets up
+  only what that part needs.
+
+What to install yourself, and how: [[https://opennr.plus/docs/getting-started/what-you-need/][What you need]].
+
+** Contributing
+No external pull requests or feature requests; forks are welcome:
+[[file:CONTRIBUTING.org][CONTRIBUTING.org]].
+
+** Licence
+Apache-2.0 (=LICENSE=, =NOTICE=). Source files carry
+=SPDX-License-Identifier: Apache-2.0= and the copyright line
+=SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>=.
+
+Before operating a radio: DECT NR+ uses regulated spectrum. Check the carrier,
+TX power and channel-access rules for your country (EU: ETSI EN 301 406-2).

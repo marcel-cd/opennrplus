@@ -1,0 +1,84 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+   SPDX-License-Identifier: Apache-2.0 */
+
+/* The text view: numbered lines, the refused ones marked. Every part keeps
+   to 20 px a line (TextView.tsx, LH) and 8 px at the top. */
+.editor {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  height: 460px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface);
+}
+.gutter {
+  overflow: hidden;
+  background: var(--muted-bg);
+  border-right: 1px solid var(--border);
+}
+.gutter-in {
+  padding: 8px 8px 0 0;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 20px;
+  color: #8a95a8;
+}
+.gutter-in .err {
+  color: #fff;
+  background: var(--err);
+  font-weight: 700;
+}
+.marks {
+  position: absolute;
+  left: 48px;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.mark-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 20px;
+  background: rgb(185 28 28 / 10%);
+  border-left: 3px solid var(--err);
+}
+.editor textarea {
+  position: relative;
+  border: none;
+  border-radius: 0;
+  resize: none;
+  padding: 8px 10px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 20px;
+  background: transparent;
+  white-space: pre;
+  overflow: auto;
+  height: 100%;
+}
+.editor textarea:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent-border);
+}
+.errs {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  color: var(--err);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.errs .link-btn {
+  color: var(--err);
+  font-weight: 650;
+}
+.text-view .hint code {
+  font-size: 12px;
+}

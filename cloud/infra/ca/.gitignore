@@ -1,0 +1,3 @@
+# Dev-only PKI — never commit. Each developer regenerates locally.
+*.pem
+*.srl

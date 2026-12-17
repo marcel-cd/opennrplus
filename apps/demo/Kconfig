@@ -1,0 +1,118 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "OpenNR+ demo"
+
+# The hardware model and the apps' settings: as every node app.
+rsource "../Kconfig.node"
+
+menu "OpenNR+ demo"
+
+config ONRP_NODE_NETWORK_ID
+	hex "Network ID"
+	default 0x00DECE01
+	help
+	  32-bit DECT NR+ Network ID (TS 103 636-4 4.2.3.1). Both sides of
+	  a ping-pong must use the same value. Neither the 24 MSB nor the
+	  8 LSB may be zero.
+
+choice ONRP_NODE_PROFILE
+	prompt "PHY power profile at boot"
+	default ONRP_NODE_PROFILE_STANDBY_NO_LBT
+	help
+	  The power profile (onrp/phy/power.h) until the application picks
+	  one. Which one fits is application logic: the ping-pong roles
+	  set their own when they start (ft / pong: immediate; pt / ping:
+	  standby without LBT, or standby with LBT when LBT is on), unless
+	  overridden with `pp set mode`. Default: the lowest idle current.
+
+config ONRP_NODE_PROFILE_IMMEDIATE
+	bool "Immediate (nrf91: low latency)"
+
+config ONRP_NODE_PROFILE_STANDBY_LBT
+	bool "Standby with LBT (nrf91: low latency with standby)"
+
+config ONRP_NODE_PROFILE_STANDBY_NO_LBT
+	bool "Standby without LBT (nrf91: non-LBT with standby)"
+
+endchoice
+
+config ONRP_NODE_BATTERY
+	bool "Battery powered"
+	default y if BOARD_THINGY91X
+	help
+	  The PT sets Power const in its Association Request; the
+	  gateway's airtime profile decides its link from that
+	  (doc/architecture.org "Airtime rules"). `mac power` on the board
+	  overrides it.
+	  Default: the Thingy:91 X yes, the DK (mains) no.
+
+config ONRP_NODE_MAC_STORE
+	bool "Flash and settings: the node keeps its keys, and starts at boot"
+	default y
+	select FLASH
+	select FLASH_PAGE_LAYOUT
+	select FLASH_MAP
+	select NVS
+	select SETTINGS
+	help
+	  Zephyr settings on NVS, in the partition manager's
+	  settings_storage partition: nRF9151 DK internal flash, Thingy:91 X
+	  external flash (Nordic's factory layout). On them the node keeps
+	  its MAC keys (CONFIG_ONRP_NODE_STORE: `mac keys`, the join) and
+	  what the board was told on the shell (`mac power`, `mac route`,
+	  `mac ignore`). At boot the node starts. Plain flash, for the bench
+	  (doc/stack/mac.org, open points). Off in the measurement builds
+	  (meas.conf): no flash driver, no settings, no start.
+
+# The apps' settings the network hands out.
+
+config ONRP_NODE_SENSOR_APP
+	bool "The demo node: sensor reports, events, the RGB LED"
+	default y if BOARD_THINGY91X
+	depends on ONRP_NODE_JOIN
+	select SENSOR
+	select LED
+	select PWM
+	help
+	  The sensor app (doc/node/sensor-app.org): the BME688 and the
+	  nPM1300 charger every report interval (the Join Response's, C1)
+	  while joined; the ADXL367's motion and the button as events; the
+	  RGB LED for the join's state and the operator's colour. Thingy:91
+	  X. Off in the measurement builds (no join there).
+
+if ONRP_NODE_SENSOR_APP
+
+# The accelerometer's activity interrupt on the global work thread;
+# inactivity is of no interest (one event per motion).
+choice ADXL367_TRIGGER_MODE
+	default ADXL367_TRIGGER_GLOBAL_THREAD
+endchoice
+
+config ADXL367_INACTIVITY_DETECTION_MODE
+	default n
+
+config ONRP_NODE_OUTBOX_SIZE
+	int "Events kept until the backend confirmed them"
+	default 16
+	range 2 64
+	help
+	  The events' outbox (rule Q1): a ring in flash; a
+	  full one drops its oldest event, counted and reported.
+
+endif
+
+config ONRP_NODE_FLOOR
+	bool "Floor build: do nothing"
+	help
+	  Set by floor.conf (`make config MEAS=floor`): main() returns at
+	  once — the modem is never started, no UART, no GPIO. The current
+	  floor of chip and board.
+
+module = APP
+module-str = app
+source "subsys/logging/Kconfig.template.log_config"
+
+endmenu
+
+source "Kconfig.zephyr"

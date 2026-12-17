@@ -1,0 +1,104 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+#
+# A gateway release, built when its tag is pushed: git tag gateway/<version>
+# <commit> && git push origin gateway/<version>. The same build as `make
+# release` (firmware/gateway/release/build.sh); its archive and the update
+# file for the cloud go onto the tag's GitHub release, made if there is none.
+#
+# A trial without a release: started by hand (Actions › Gateway release › Run
+# workflow, or gh workflow run gateway-release.yml --ref <branch>), it builds
+# the tree's version (RELEASE in firmware/gateway/Makefile) as
+# <RELEASE>-trial.<run>, tagged only in the build's own clone, and keeps the
+# files with the run (its artifacts, 7 days) instead.
+#
+# Needs the radio's signing key as the secret RADIO_SIGN_KEY (the content of
+# firmware/gateway/radio/keys/mcuboot.pem): a radio takes only images signed
+# with the key it was flashed with (rule U1, doc/gateway/update.org).
+
+name: Gateway release
+
+on:
+  push:
+    tags: ['gateway/*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: The version (a tag's and the tree's must be the same)
+        run: |
+          m=$(sed -n 's/^RELEASE *?= *//p' firmware/gateway/Makefile)
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            v=${GITHUB_REF_NAME#gateway/}
+            [ "$v" = "$m" ] || { echo "tag $v, but firmware/gateway/Makefile has RELEASE $m: raise it in the commit"; exit 1; }
+          else
+            m=$m-trial.$GITHUB_RUN_NUMBER # a released version's tag may name another commit
+          fi
+          echo "VERSION=$m" >> "$GITHUB_ENV"
+
+      - name: Room on the disk and the system's tools
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler gperf
+
+      - name: The setup folder, kept by the tools' versions
+        uses: actions/cache@v4
+        with:
+          path: ~/.opennrplus
+          key: onrp-setup-${{ hashFiles('setup/versions', 'setup/west.yml', 'setup/lib.sh', 'setup/parts/*.sh') }}
+
+      - name: The tools of the gateway's build
+        run: setup/setup.sh ncs zephyr-sdk idf
+
+      - name: The radio's signing key
+        env:
+          KEY: ${{ secrets.RADIO_SIGN_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "no secret RADIO_SIGN_KEY: the radios take only images signed with the maker's key"; exit 1; }
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/mcuboot.pem"
+
+      - name: Build
+        run: |
+          RADIO_SIGN_KEY=$RUNNER_TEMP/mcuboot.pem \
+            make -C firmware/gateway release RELEASE=$VERSION
+
+      - name: A trial's files, with the run
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: onrp-gateway-${{ env.VERSION }}
+          path: |
+            firmware/gateway/build/release/onrp-gateway-${{ env.VERSION }}.tar.gz
+            firmware/gateway/build/release/onrp-gateway-${{ env.VERSION }}/gateway-${{ env.VERSION }}.bin
+          retention-days: 7
+
+      - name: Onto the release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$VERSION
+          d=firmware/gateway/build/release
+          files="$d/onrp-gateway-$v.tar.gz $d/onrp-gateway-$v/gateway-$v.bin"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" $files --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "Gateway $v" \
+              --notes-file "$d/onrp-gateway-$v/README.txt" $files
+          fi
+
+      - name: The key goes
+        if: always()
+        run: rm -f "$RUNNER_TEMP/mcuboot.pem"

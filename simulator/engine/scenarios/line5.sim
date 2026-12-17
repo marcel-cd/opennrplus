@@ -1,0 +1,12 @@
+# A line of 5 in a building (a link carries about 40 m): each node reaches
+# only its neighbours, so the last one is five hops from the gateway.
+reset 1 0 45
+node gw 0 0 sink
+node n1 30 0
+node n2 60 0
+node n3 90 0
+node n4 120 0
+node n5 150 0
+start
+run 600000
+state

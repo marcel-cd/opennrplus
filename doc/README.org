@@ -1,0 +1,61 @@
+#+OPTIONS: ^:{}
+* OpenNR+ documentation
+For people who build with OpenNR+: one folder per part of the system. This
+page is the index: the sections and their documents, in the order to read
+them. The website shows the same sections in the same order.
+
+** Getting started
+- [[file:getting-started/how-it-works.org][How it works]] :: The network in
+  plain words: nodes, routers, the gateway; how it comes up, how a device
+  joins, a message's way
+- [[file:getting-started/what-you-need.org][What you need]] :: The boards,
+  Nordic's modem firmware, the tools (=make setup=), the radio rules
+- [[file:getting-started/first-network.org][Your first network]] :: A gateway
+  from a release, the cloud on your PC, one node: from nothing to its
+  messages on your PC
+- [[file:getting-started/first-app.org][Your first app]] :: =make new-app=, a
+  thermometer from the example, in the simulator and on a board, its
+  messages at your backend
+
+** Node
+- [[file:node/guide.org][Using the node]] :: How your app uses the network:
+  sending and receiving, joining, settings, hooks, the update
+- [[file:node/api.org][Node API]] :: Every type, hook and function, each
+  with its parameters and what it returns
+
+** Gateway
+- [[file:gateway/guide.org][Running a gateway]] :: Its two boards, wiring,
+  flashing a release, building, the shells, adding it to a cloud
+- [[file:gateway/updating.org][Updating a gateway]] :: One file for host and
+  radio, from the cloud; going back by itself when it does not work
+- [[file:gateway/sink-api.org][Sink API]] :: What a gateway's radio calls
+  on top of the Node API: joining, messages to all, keys, settings
+
+** Cloud
+- [[file:cloud/guide.org][Running the cloud]] :: The first start, adding
+  gateways and nodes, the operator UI, your app's messages at your backend
+
+** Simulator
+- [[file:simulator/guide.org][Using the simulator]] :: Without hardware:
+  scenarios, your own network, your own app, the results
+
+** Network
+- [[file:stack/settings.org][The settings file]] :: One file per network for
+  every firmware: what is in it, what is fixed, what the cloud may change
+
+** Project
+- [[file:contributing.org][Contributing]] :: No external pull requests for
+  now; forks are welcome
+- [[file:patents.org][Patents]] :: What is declared for DECT NR+, what we
+  did about it, what is left to you
+
+** Writing documents
+- A document is for someone who builds with OpenNR+: what a thing does, how
+  to use it, what you see. As short as it can be, in plain words.
+- Not here: how OpenNR+ was developed. No plan numbers, rule IDs, dates of
+  decisions or measurements, no comparisons with other stacks.
+- A document's title is its name in the list above and on the website:
+  short. A new document goes into its part's folder and into the list.
+- Naming another document means linking it.
+- =node/api.org= and =gateway/sink-api.org= are made from the documentation
+  comments in the headers (=make api=): change them there.

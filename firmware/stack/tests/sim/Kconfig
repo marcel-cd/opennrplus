@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+#
+# The stack's settings (Kconfig.conf): the sources are
+# compiled in directly (CMakeLists.txt), not through the stack module.
+
+rsource "../../Kconfig.conf"
+rsource "../../Kconfig.net"
+
+config ONRP_NODE_ROUTING
+	def_bool y
+	help
+	  The node with two MAC instances and the radio multiplexer
+	  (onrp/node.h): the scenarios' routers.
+
+config ONRP_MAC_CONFIG_PB
+	def_bool y
+	help
+	  The MAC configuration as protobuf (cfg_pb.c, compiled in directly,
+	  CMakeLists.txt): the network's settings by configuration data
+	  (node_cfg.c).
+
+source "Kconfig.zephyr"

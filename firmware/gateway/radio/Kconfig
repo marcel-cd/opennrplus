@@ -1,0 +1,49 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "OpenNR+ gateway radio"
+
+menu "OpenNR+ gateway radio"
+
+# Set in the settings file, firmware/conf/<name>.conf: the
+# radio's part is every CONFIG_ONRP_RADIO_* there, with the network's
+# fixed settings. Not the starting values of the changeable ones
+# (CONFIG_ONRP_CFG_*): the host holds them and sends the radio the whole
+# configuration (`!C`, rule C2). Not the host link's parameters either:
+# src/modules/link/link.h.
+
+config ONRP_RADIO_NETWORK_ID
+	hex "Network ID until the host pushes one"
+	default 0x00DECE01
+	help
+	  32-bit DECT NR+ Network ID (TS 103 636-4 4.2.3.1) the radio starts
+	  with: the network's initial one. The host's `!F` (doc/gateway/
+	  host-link.org, from the cloud) replaces it when the MAC starts.
+	  Neither the 24 MSB nor the 8 LSB may be zero.
+
+config ONRP_RADIO_UP_BYTES
+	int "Messages from the mesh waiting for the host link (bytes)"
+	default 4096
+	help
+	  A ring between the node's thread and the link: each message with 8
+	  octets before it. At least one of the largest (ONRP_NET_SDU_MAX);
+	  one that does not fit is dropped and logged.
+
+config ONRP_RADIO_FLEET_SIZE
+	int "Fleet table entries"
+	default 500
+	help
+	  Nodes the radio maps between EUI-64 and Long RD ID (`F` frames).
+	  Keep in step with the host's DEVICE_ROSTER_MAX_ENTRIES.
+
+module = APP
+module-str = app
+source "subsys/logging/Kconfig.template.log_config"
+
+module = LINK
+module-str = host link
+source "subsys/logging/Kconfig.template.log_config"
+
+endmenu
+
+source "Kconfig.zephyr"

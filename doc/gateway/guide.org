@@ -1,0 +1,388 @@
+#+OPTIONS: ^:{}
+* Running a gateway
+A gateway runs your network of nodes, and connects it to your cloud if you
+have one. It is two boards
+wired together: the *gateway host*, an Olimex ESP32-POE-WROVER on your LAN, and the
+*gateway radio*, an nRF9151 DK. This page wires them, flashes them with a
+release or builds them, and adds the gateway to a cloud. The boards, the
+tools and Nordic's modem firmware: [[file:../getting-started/what-you-need.org][What you need]];
+step by step with a cloud and a node: [[file:../getting-started/first-network.org][Your first
+network]].
+
+** The two parts
+- The gateway host :: The Olimex ESP32-POE-WROVER (ESP32-WROVER-E, ESP-IDF),
+  =firmware/gateway/host/=. It is on your LAN by Ethernet and talks to the
+  cloud over MQTT with TLS, with a certificate the cloud gave it. It runs
+  the *join server*: a new node's join is decided here, not in the cloud.
+  It is the master of the network's settings: it holds their first values
+  from the settings file, puts the cloud's changes on top and gives the
+  radio the whole set. It also keeps the files of a node update.
+
+- The gateway radio :: The nRF9151 DK (Zephyr, nRF Connect SDK),
+  =firmware/gateway/radio/=. It is the network's *sink*: the root that
+  every node reaches, directly or through routers. It sends the beacons,
+  takes the nodes' messages to the host and the host's messages to the
+  nodes. It is the stack's node in the sink role
+  ([[*A radio of your own][A radio of your own]]).
+
+The radio keeps nothing of the network in flash. At every start the host
+gives it the Network ID, its own Long RD ID, the network keys, the channel
+and the settings. Without them its radio is up but sends nothing.
+
+** The link between them
+A UART at 1 Mbaud with RTS/CTS, SLIP frames with a CRC-16. What you need to
+know as a developer:
+
+- The radio's network starts only when the host has given it both: the
+  network (Network ID, Long RD ID, keys, channel) and the whole MAC
+  configuration.
+- A node's message goes to the host with the node's EUI-64 and the
+  endpoint it came on; the host sends it on to the cloud. The host's
+  messages go down the same way.
+- The radio sends a heartbeat every 2 s. When the host misses 3 of them
+  (6 s), or the link versions of the two firmwares differ, it resets the
+  radio. So flash host and radio from the same commit.
+- Halting the radio in a debugger stops its heartbeat: type
+  =radio-supervise off= in the host shell first.
+
+** Wiring
+One 10-pin cable from the Olimex's UEXT connector to the DK's Arduino
+header: the UART, its flow control and the radio's reset.
+
+| UEXT | Olimex | Signal                  | nRF9151 DK   |
+|------+--------+-------------------------+--------------|
+|    2 | GND    | ground                  | GND          |
+|    3 | GPIO4  | host RTS → radio CTS    | P0.03 (D3)   |
+|    4 | GPI36  | radio TX → host RX      | P0.02 (D2)   |
+|    5 | GPIO33 | radio RTS → host CTS    | P0.06 (D6)   |
+|    6 | GPIO13 | host → radio reset      | RESET        |
+|   10 | GPIO5  | host TX → radio RX      | P0.07 (D7)   |
+
+- No supply line between the boards: UEXT 1 (+3.3 V) stays open. The DK
+  runs from its own USB, the Olimex from Power over Ethernet or its USB.
+- Set the DK's I/O voltage to 3.3 V once (Nordic's Board Configurator) and
+  measure it at a header pin: some DKs stay at 1.8 V.
+- The Olimex's PoE supply is not isolated. With PoE on, put a USB isolator
+  between it and your PC.
+
+Why these pins, the power options: [[file:../../hardware/gateway/README.org][hardware/gateway/README.org]]. The pins
+in the code: =firmware/gateway/host/main/Kconfig.projbuild= (host) and
+=firmware/gateway/radio/boards/nrf9151dk_nrf9151_ns.overlay= (radio).
+
+** Flashing a release
+Without building anything: =make flash= takes the gateway release that goes
+with your checkout from GitHub and flashes both boards. In
+=firmware/gateway/=:
+
+#+begin_src sh
+make setup-flash         # esptool and nrfutil only
+make probes              # the DK's serial, then into .makelocal:
+                         #   RADIO_JLINK_SERIAL := <serial>
+make radio-modem-flash   # once per DK: Nordic's modem firmware
+make flash               # the radio, then the host
+#+end_src
+
+A release is both firmwares built from one commit with =CONF=dev=, the host
+in dev mode: flash nodes built with =CONF=dev= from the same checkout. The
+host keeps its settings and its cloud. Another version: =RELEASE=<version>=.
+A network with other settings, a gateway you ship: build it yourself, as
+below.
+
+** The settings file
+Every build needs one: =CONF=dev= means =firmware/conf/dev.conf=, one file
+for every firmware of a network. Secrets never go into it.
+
+=dev.conf= is the development network. It finds the cloud in your LAN; the
+cloud's broker address comes from the cloud when it adds the gateway (its
+=make broker-address=, [[file:../cloud/guide.org][Running the cloud]]): no address is built
+in. A network of your own (other settings, a cloud on the internet):
+
+#+begin_src sh
+cp firmware/conf/dev.conf firmware/conf/lab.conf
+# in lab.conf:
+#   CONFIG_ONRP_CONF_NAME="lab"                                the file names itself
+#   CONFIG_ONRP_CLOUD_URL="https://cloud.example.com/api"     a cloud to ask first
+#+end_src
+
+Then build the gateway and your nodes with =CONF=lab=. Instead of typing it
+each time: ~CONF := lab~ in =firmware/gateway/.makelocal= (not in git).
+
+A change in the file reaches the radio with its next =radio-build=. The host
+keeps the values it was configured with: run =make host-config= after a
+change (its build stops and says so otherwise). Another file (=CONF=<name>=)
+makes the next build of each configure anew. Every setting and its range:
+[[file:../stack/settings.org][The settings file]].
+
+** Building
+In =firmware/gateway/=:
+
+#+begin_src sh
+make setup                  # once: nRF Connect SDK, Zephyr SDK, nrfutil, ESP-IDF
+make host-build  CONF=dev   # the host (the first run configures)
+make radio-build CONF=dev   # the radio (the first run configures)
+#+end_src
+
+The end of each, shortened:
+
+#+begin_example
+$ make host-build CONF=dev
+...
+onrp_gateway_host.bin binary size 0xe86a0 bytes. Smallest app partition is 0x180000 bytes. 0x97960 bytes (39%) free.
+...
+Project build complete. To flash, run:
+ idf.py flash
+
+$ make radio-build CONF=dev
+...
+Memory region         Used Size  Region Size  %age Used
+           FLASH:      314592 B     950106 B     33.11%
+             RAM:      166166 B     211032 B     78.74%
+...
+[18/18] Completed 'mcuboot'
+#+end_example
+
+Flash with =make host-flash=, not with =idf.py flash= as ESP-IDF suggests:
+the Makefile finds the port. =make help= lists every target and shows the
+port and the probe it found:
+
+#+begin_example
+$ make help
+...
+make host-flash                          flash over /dev/serial/by-id/usb-1a86_USB_Serial-if00-port0
+make host-shell                          dev shell (picocom, exit: Ctrl-A Ctrl-X)
+...
+make radio-flash                        flash the radio (J-Link <serial>)
+...
+make probes                             connected J-Links and the chip behind each
+#+end_example
+
+=make host-test= runs the host's logic on your PC (the cloud, the join
+records, the settings), without a board: =host-test: 11 run, 0 failed=.
+
+** Flashing
+Tell the Makefile which board is which, in =firmware/gateway/.makelocal=:
+
+#+begin_src sh
+RADIO_JLINK_SERIAL := <serial>      # the DK's probe: make probes lists them
+# HOST_PORT := /dev/serial/by-id/usb-1a86_...   only with several CH340s attached
+#+end_src
+
+The host's port is found by itself when one Olimex (its CH340, USB vendor
+1a86) is attached. Then:
+
+#+begin_src sh
+make radio-modem-flash   # once per DK: the modem firmware (What you need)
+make radio-flash
+make host-flash
+#+end_src
+
+A DK that refuses the flash (a board from another project, or a flash that
+was interrupted: the DK locks itself): =make radio-recover= erases it, the
+modem firmware stays; then flash it again. The host resets a radio it has
+not heard for 6 s, a half-flashed one too: =make flash= and
+=make radio-flash= hold the host meanwhile, when it is on USB. After this
+first flash by cable, updates come from the cloud: [[file:updating.org][Updating a gateway]].
+
+** Release mode
+The default, =MODE=dev=, is for your bench: a shell on the host's serial
+port, its key in flash unencrypted. =MODE=release= is for a gateway you ship: no
+shell, flash encryption, Secure Boot (only images signed with your key
+start) and encrypted settings storage.
+
+#+begin_quote
+*Warning:* the first release flash burns the ESP32's eFuses. That is one
+way: the board never runs a dev build again. Never flash a release build on
+a board you want to keep for development.
+#+end_quote
+
+Switching the mode needs a fresh ESP-IDF configuration:
+
+#+begin_src sh
+make host-distclean                      # drops host/sdkconfig
+make MODE=release host-build CONF=<name>
+make MODE=release host-flash             # burns eFuses: one way
+#+end_src
+
+The build signs the images with ESP-IDF's Secure Boot key, by default
+=firmware/gateway/host/secure_boot_signing_key.pem=. Keep it out of git and
+safe: without it no later image starts on those boards. The radio has no
+release mode of its own.
+
+** The shells
+- The host's shell :: =make host-shell= (picocom, 115200 baud; leave with
+  Ctrl-A Ctrl-X). Its log runs in the same terminal. Use it, not
+  =make host-monitor=: ESP-IDF's monitor garbles the shell's line editing.
+  Prompt =gateway>=, =help= lists the commands. In dev mode only.
+- The radio's shell :: =make radio-monitor= (the DK's first virtual serial
+  port, picocom; Ctrl-A Ctrl-X). Prompt =onrp-gw:~$=, its log beside it.
+
+The host's commands:
+
+- =cloud= :: where it stands with its cloud, its key's fingerprint, its
+  code there; =cloud check= (ask the cloud now), =cloud forget= (leave it),
+  =cloud pair <address> <code>= (a pairing code)
+- =radio-link= :: the link: versions, firmware of radio and modem, the last
+  heartbeat (=PHY down=, =PHY up= or =MAC running=, children), counters
+- =net= :: the network the gateway runs: its Network ID, whether it is its
+  own or another gateway's, the Key Index, a key change under way;
+  =net rekey= starts a key change
+- =radio-net= :: the network the radio got (keys only as set or unset);
+  =radio-net set <network_id> <sink_long_rd_id> <cipher_key> <integrity_key>
+  [channel]= replaces the gateway's own by hand (keys 32 hex digits each;
+  its nodes lose it), =radio-net clear=
+- =radio-reset=, =radio-supervise on|off= :: reset the radio; turn the reset
+  on missed heartbeats off and on
+- =join= :: the join server: =join open [s]=, =join close=, =join nodes=,
+  =join remove <eui64>=, =join log=
+- =info=, =nvs-dump=, =restart=, =ping= :: identity, the stored settings
+  (secrets masked), a restart, a ping
+
+The radio's commands:
+
+- =mac status= :: the network: running or what it still waits for from the
+  host, its channel, joining open, counters, the send buffers
+- =mac children= :: its children (the nodes linked to it) and their links
+- =mac send <long_id|eui64> <text>= :: a message to a node on the app's
+  endpoint (=mac send-q1=: with QoS 1)
+- =link stats=, =link cfg=, =link fleet= :: the link's counters; what the
+  host gave it; the nodes' EUI-64 and Long RD ID
+- =update= :: the node update it passes on
+
+** First start
+1. The host gets its address by DHCP and makes its key pair (the first start
+   only). It looks for a cloud: the address of a pairing code first, then
+   one built in (=CONFIG_ONRP_CLOUD_URL=), then a cloud that announces
+   itself in your LAN.
+2. The host makes its network: a Network ID and keys of its own, the
+   settings from the settings file. It keeps it from then on.
+3. The radio starts, its link to the host comes up, and the radio starts
+   the network: =radio-link= on the host says =MAC running=; =mac status= on
+   the radio says what is missing if it does not.
+
+The gateway runs its network with a cloud or without one. Added to a cloud
+([[*Adding it to a cloud][Adding it to a cloud]]), it keeps the network and
+the cloud shows it; removed again, it runs it on.
+
+** Adding it to a cloud
+The gateway makes its own key and asks a cloud to add it; you decide in the
+cloud's web page.
+
+- Same LAN as the cloud :: Gateways → Add a gateway. The gateway is listed
+  with its fingerprint within a few seconds. Compare it with what =cloud=
+  shows in the host's shell (or the setup page), then Add.
+- Another network :: Gateways → Add a gateway → Get a pairing code. Hold the
+  Olimex's button BUT1 for 3 s: the gateway's setup page opens for 10
+  minutes at =http://onrp-gw-xxxxxx.local/= (the last six digits of its
+  Ethernet address) or its IP address. Enter the cloud's address and the
+  code there, or type =cloud pair <address> <code>= in the host's shell.
+
+A short press of BUT1 opens joining instead: one new node may join within
+=join.window_s= (120 s in =dev.conf=), as =join open= does.
+
+Running a cloud, removing or replacing a gateway:
+[[file:../cloud/guide.org][Running the cloud]].
+
+** Without a cloud
+The gateway's page is where you run the network then. Hold BUT1 for 3 s:
+the page opens for 10 minutes at =http://onrp-gw-xxxxxx.local/= or the
+gateway's IP address.
+
+- The network :: its Network ID, its keys' Key Index, a key change under
+  way.
+- The nodes :: each node with its ID, its model, how it came in, the Key
+  Index it holds and its last message. Remove takes a node out; the network
+  then changes its keys, so that node no longer gets in.
+- Change keys :: every node gets new network keys.
+- The app messages :: the last message of each node, and the last 256 as a
+  text file. The gateway keeps them in its memory until it restarts; with a
+  cloud they go to your backend as well.
+- The backup :: see below.
+
+A new node joins by the buttons: a short press of BUT1 opens joining, then
+the node's button.
+
+*** The backup
+The network lives in the gateway. If its host board breaks, a new board
+needs the network back, or every node has to be reset by hand. The backup
+holds what it needs: the Network ID, the network's join key and the nodes.
+
+- Download it on the page, with a passphrase of your choice (at least 8
+  characters). The file opens only with that passphrase: keep both.
+- Download it again after a node was added or removed: the page says how
+  many changes the last download lacks.
+- On a new board (no nodes yet), Restore a backup takes the file and the
+  passphrase. The radio starts the network again with new keys, and every
+  node joins again by itself within minutes, keeping its ID. A node that
+  waited long already may take up to an hour.
+
+Restore a backup on a replacement only: two gateways with the same network
+disturb each other. With a cloud you need no file: the cloud keeps the
+backup, and the new board takes it when you add it in the old one's place.
+
+** A radio of your own
+The gateway's radio is the sink of the network, a node set up with the role
+=ONRP_NODE_ROLE_SINK=. It passes the nodes' messages to your host and the host's
+messages to the nodes, takes the network's keys from your backend and lets new
+devices in when someone allows it.
+
+#+begin_src C
+static struct onrp_node node;
+
+static void on_message(void *user, const struct onrp_node_msg *m)
+{
+    host_send_uplink(m->from, m->endpoint, m->data, m->len);   /* your code; from: its Long RD ID */
+}
+
+static void on_child(void *user, const struct onrp_node_child *c)
+{
+    host_send_child_event(c);                                  /* your code */
+}
+
+static const struct onrp_node_hooks hooks = {.received = on_message, .child = on_child};
+
+/* When your host has told it which network to run: */
+int radio_run(const struct host_network *h)
+{
+    const struct onrp_node_cfg cfg = {
+        .role = ONRP_NODE_ROLE_SINK,
+        .network_id = h->network_id,
+        .long_id = h->sink_long_id,
+        .channel = h->channel,        /* 0: the settings' (there 0: a quiet one) */
+        .endpoints = eps,
+        .endpoint_count = n_eps,
+        .hooks = &hooks,
+    };
+    int err = onrp_node_init(&node, &cfg);
+
+    err = err ? err : onrp_node_keys_set(&node, 0, h->cipher_key, h->integrity_key);
+    return err ? err : onrp_node_start(&node);
+}
+
+/* A message from your host for a node: */
+int radio_downlink(uint32_t long_id, uint16_t ep, const uint8_t *data, size_t len)
+{
+    return onrp_node_send(&node, long_id, ep, ONRP_NODE_QOS_0, data, len);
+}
+#+end_src
+
+The sink finds the way to the node — directly or through routers — and
+floods it down the tree when it does not know one yet.
+
+*Which link each node gets* is your choice as the network's operator: your
+airtime profiles (how often a node may send, how often it listens),
+registered with =onrp_airtime_profile_register()=, and a selector,
+=onrp_airtime_selector_set()= (=<onrp/mac/airtime.h>=), that picks one for each
+device that asks — a node that said it is power constrained can get a
+sparse link, one that may route a dense one.
+
+For an update, the radio gives the stack a store that reads the file from
+your host (=update_store= of the configuration) and calls
+=onrp_sink_update_control()=: which file, and whether the nodes pass it on
+or take it into use. Every function of the sink:
+[[file:sink-api.org][Sink API]].
+
+** The custom board
+The firmware runs on the Olimex and the DK. A gateway on one board — an
+ESP32-S3 host, the nRF9151, Ethernet, USB-C, a microSD card and a socket
+for an LTE add-on — is drawn in KiCad 10, in =hardware/gateway/=. The
+firmware does not run on it yet.

@@ -1,0 +1,59 @@
+#+OPTIONS: ^:{}
+* The settings file
+One file holds the settings of a network: =firmware/conf/<name>.conf=. Every
+firmware of that network — the gateway's host and radio, the nodes, your
+apps — is built with it, so they fit together. =dev.conf= is the development
+network.
+
+#+begin_src sh
+make -C firmware/gateway radio-build CONF=dev
+make -C firmware/gateway host-build  CONF=dev
+make -C apps/sensor build BOARD=dk   CONF=dev
+#+end_src
+
+=CONF := dev= in a folder's =.makelocal= saves typing it. There is no build
+without a settings file. The gateway host takes a changed file only with
+=make host-config=.
+
+** What is in it
+Kconfig lines (=CONFIG_ONRP_…=…=) and comments. Each build takes its part
+by the settings' names:
+
+- =CONFIG_ONRP_NET_*= :: the network's fixed settings, for every firmware
+- =CONFIG_ONRP_CFG_*= :: the first values of the settings a running network
+  may change, for the nodes and the gateway host
+- =CONFIG_ONRP_RADIO_*= :: the gateway radio's own
+- =CONFIG_ONRP_NODE_*= :: the node's own
+- =CONFIG_ONRP_APP_*= :: the apps': the report interval, the diagnostics
+  interval
+- any other =CONFIG_ONRP_*= :: the gateway host's: its cloud, its broker,
+  Ethernet, region
+
+Not in the file: secrets (passwords), a device's identity and keys, a
+board's pins and features, the build mode (=MODE=dev|release=).
+
+** Fixed and changeable
+- Fixed (=CONFIG_ONRP_NET_*=) :: what a running network cannot change
+  without breaking: the radio's speed (MCS), the length of a transmission,
+  the random access window, the security mode, the buffers. To change one,
+  change the file, then build and flash every device. A node takes the
+  network's values from its parent; its own MCS is the highest it can do,
+  and a network refuses a node that cannot reach the network's.
+- Changeable (=CONFIG_ONRP_CFG_*=) :: beacon periods, timeouts, transmit
+  power, the airtime profiles and more. The file holds their first values.
+  The cloud may change them in a running network (Network › Settings),
+  each within its safe range: no value in that range breaks the network.
+  The gateway host gives them to its radio, and the nodes take what they
+  need from their parents.
+
+** What the build checks
+- No file, no firmware: a build stops without =CONF=, and when the file
+  does not name itself (=CONFIG_ONRP_CONF_NAME="<name>"=).
+- Every value as written: an unknown setting or a value out of its range
+  stops the build.
+- The values fit together: a first value outside its safe range, or a
+  transmission longer than the receive buffer, stops the build with the
+  setting named.
+
+The defaults of every setting are in =firmware/stack/Kconfig.conf= (the
+stack's) and =firmware/conf/Kconfig.apps= (the apps').

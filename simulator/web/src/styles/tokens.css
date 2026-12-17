@@ -1,0 +1,36 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+   SPDX-License-Identifier: Apache-2.0 */
+
+/* The website's look: light, Inter, the logo's colours (navy, blue, teal). */
+:root {
+  color-scheme: light;
+  --bg: #f5f8fb;
+  --surface: #ffffff;
+  --surface-2: #fafcfd;
+  --muted-bg: #f0f4f8;
+  --border: #e1e7ef;
+  --border-strong: #cdd6e2;
+  --text: #11182b;
+  --text-2: #364158;
+  --hint: #5b667c;
+  --navy: #11182b;
+  --accent: #2141ae;
+  --accent-hover: #1a348c;
+  --accent-bg: #edf2fd;
+  --accent-border: #c3d0f5;
+  --teal: #0bb2d2;
+  --teal-ink: #08798f;
+  --ok: #15803d;
+  --ok-bg: #ecfdf3;
+  --fair: #d97706;
+  --warn-bg: #fffbeb;
+  --warn-ink: #92400e;
+  --err: #b91c1c;
+  --err-bg: #fef2f2;
+  --err-border: #fecaca;
+  --off: #9aa4b5;
+  --font: "Inter Variable", system-ui, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --radius: 12px;
+  --radius-sm: 8px;
+}

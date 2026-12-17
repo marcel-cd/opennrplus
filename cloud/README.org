@@ -1,0 +1,6 @@
+#+OPTIONS: ^:{}
+* cloud
+The OpenNR+ cloud: adding gateways (their mTLS certificates from a dev CA), the
+CoJP join server, MQTT ingress and the operator UI, for one operator and one
+network. Layout and commands: =AGENTS.md=; running it:
+=../doc/cloud/guide.org=.

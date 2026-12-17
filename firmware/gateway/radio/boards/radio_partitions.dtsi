@@ -1,0 +1,59 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The radio's flash (rule U1, doc/gateway/update.org): MCUboot and one
+ * application slot, which the host fills over MCUboot's serial recovery.
+ * Both the radio (nrf9151dk_nrf9151_ns.overlay) and its MCUboot
+ * (../sysbuild/mcuboot.overlay) are built with it. The radios in the
+ * field keep their MCUboot and take every new image into this slot:
+ * never move or resize a partition.
+ *
+ *   0x00000  MCUboot                          48 KB
+ *   0x0c000  (unused)                         16 KB
+ *   0x10000  slot 0                          960 KB
+ *     0x10000  TF-M, after MCUboot's header   32 KB
+ *     0x18000  the radio                     928 KB
+ *
+ * No settings partition: the radio keeps nothing, the host gives it its
+ * keys and configuration at every start. TF-M's minimal profile has no
+ * storage of its own.
+ */
+
+/delete-node/ &boot_partition;
+/delete-node/ &slot0_partition;
+/delete-node/ &slot1_partition;
+/delete-node/ &tfm_ps_partition;
+/delete-node/ &tfm_its_partition;
+/delete-node/ &tfm_otp_partition;
+/delete-node/ &storage_partition;
+
+&flash0 {
+	partitions {
+		boot_partition: partition@0 {
+			compatible = "zephyr,mapped-partition";
+			label = "mcuboot";
+			reg = <0x0 0xc000>;
+		};
+
+		slot0_partition: partition@10000 {
+			compatible = "zephyr,mapped-partition";
+			label = "image-0";
+			reg = <0x10000 0xf0000>;
+			ranges = <0x0 0x10000 0xf0000>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			slot0_s_partition: partition@0 {
+				compatible = "zephyr,mapped-partition";
+				label = "image-0-secure";
+				reg = <0x0 0x8000>;
+			};
+
+			slot0_ns_partition: partition@8000 {
+				compatible = "zephyr,mapped-partition";
+				label = "image-0-nonsecure";
+				reg = <0x8000 0xe8000>;
+			};
+		};
+	};
+};

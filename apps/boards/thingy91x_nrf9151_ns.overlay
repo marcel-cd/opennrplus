@@ -1,0 +1,25 @@
+/* SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The update's store (doc/node/update.org, "On the node"): the external
+ * flash, which also holds MCUboot's second slot and the settings; the
+ * store's range is CONFIG_ONRP_NODE_UPDATE_STORE_OFFSET in
+ * thingy91x_nrf9151_ns.conf. And which LED is led0.
+ *
+ * The flash as the board has it (b0, MCUboot, slot 0 inside, slot 1 and
+ * the settings in the external flash: doc/node/update.org); the SRAM: the
+ * stack's, for the DECT NR+ PHY modem library, with 16 KB for TF-M.
+ */
+
+#define ONRP_NRF91_SRAM_SECURE 0x4000
+#include <onrp/nrf91_sram.dtsi>
+
+/ {
+	aliases {
+		onrp-update-flash = &flash_ext;
+		/* An app's plain LED (alias led0, as on the DK): the RGB LED's
+		 * green, not its red as the board has it — an app lights it
+		 * while its link is up. */
+		led0 = &green_led;
+	};
+};

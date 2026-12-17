@@ -1,0 +1,77 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * settings_001.proto — What a gateway was built with
+ *                      (doc/stack/settings.org).
+ *
+ * Every firmware of a network is built with one settings file
+ * (firmware/conf/<name>.conf). The gateway reports what it holds, so the
+ * cloud keeps no copy of the keys, their initial values or their ranges:
+ * the file's name, the network's fixed settings (what a running network
+ * cannot change), every runtime setting — the MAC's (onrp.cfg.MacConfig)
+ * and the apps' the network hands out — with the file's value, the
+ * running one and its safe range, each by its numbered field.
+ *
+ * The radio sends its part in several Settings messages (`!S`,
+ * doc/gateway/host-link.org), the host adds its own; the host publishes
+ * their concatenation — protobuf merges it: each singular field is in one
+ * part only, the repeated ones add up —
+ * as onrp.cloud.UplinkEnvelope.gateway_settings, retained, on
+ * tb/<gw>/gw/settings. Used by the radio (nanopb), the host (nanopb) and
+ * the cloud (protobufjs). Append-only once shipped (proto/README.org).
+ */
+
+syntax = "proto3";
+
+package onrp.settings;
+
+import "mac-config_001.proto";
+
+// What a running network cannot change (struct onrp_mac_fixed and the
+// buffers; firmware/stack/Kconfig.conf).
+message Fixed {
+  uint32 mcs        = 1; // PLCF MCS of the network
+  uint32 part_len   = 2; // subslots of a link's UL / DL part
+  uint32 door       = 3; // subslots of the random access door
+  uint32 security   = 4; // MAC security mode: 0 none, 1 mode 1
+  uint32 rx_max_len = 5; // the largest transport block, octets
+  uint32 sdu_max    = 6; // the largest message, octets
+  uint32 tx_bufs    = 7;
+  uint32 rx_bufs    = 8;
+}
+
+// One runtime key the cloud may set (doc/stack/mac.org, Configuration;
+// "airtime.<profile>.<field>" for an airtime profile's tunable field;
+// "report_interval_s" for the apps').
+// The apps' settings the network hands out (Kconfig.apps): named and
+// numbered as the MAC's (rule C2, never a name on a link).
+message AppConfig {
+  optional uint32 report_interval_s = 1; // a node reports every (C1)
+  optional uint32 diag_interval_s   = 2; // a diagnostics round every
+}
+
+// Every setting by its field: the settings file's value,
+// the running one and the safe range, each a whole message. The radio
+// sends them in several parts, the host its own: each field below is in
+// exactly one part, the coded lists add up.
+message Settings {
+  string conf_name      = 1; // the radio's settings file
+  Fixed  fixed          = 2;
+  reserved 3;                // keys by name (retired)
+  string host_conf_name = 4; // the host's settings file: the same name
+  reserved 5;                // the apps' keys by name (retired)
+  onrp.cfg.MacConfig mac_initial = 6; // the settings file's
+  onrp.cfg.MacConfig mac_value   = 7; // the running one
+  onrp.cfg.MacConfig mac_min     = 8; // the safe range
+  onrp.cfg.MacConfig mac_max     = 9;
+  // A field with coded values (TS 103 636-4 code tables): only these.
+  repeated onrp.cfg.Coded mac_coded = 10;
+  AppConfig app_initial = 11; // the host's: its settings file's
+  AppConfig app_value   = 12; // the running one (the network's)
+  AppConfig app_min     = 13;
+  AppConfig app_max     = 14;
+  // The host's: the largest MacConfig its join server hands to a node in
+  // one update (octets) — the cloud refuses a larger one.
+  uint32 node_mac_config_max = 15;
+}

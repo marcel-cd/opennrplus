@@ -1,0 +1,296 @@
+#+OPTIONS: ^:{}
+* Using the node
+OpenNR+ runs the radio network for you: finding a network, joining it
+securely, keeping the link, routing through other nodes and carrying your
+messages. Your app decides what to send and what to do with what arrives.
+
+It does that through the *node*: one object that holds everything the
+network needs on a device. This page shows how an app uses it. Every type,
+hook and function, with its parameters and what it returns, is in the
+[[file:api.org][Node API]]; the words (node, router, sink, backend) are explained in
+[[file:../getting-started/how-it-works.org][How it works]].
+
+Two more words:
+
+- Endpoint :: a 16-bit number that says which app a message is for, like a
+  port. Your app's own is =ONRP_NODE_ENDPOINT_APP=.
+- Long RD ID :: a device's 32-bit address in the network, given when it joins.
+
+** A sensor in 30 lines
+A node that sends a reading every minute and switches an LED when a message
+arrives for it.
+
+#+begin_src C
+#include <onrp/node.h>
+
+#define EP_SENSOR ONRP_NODE_ENDPOINT_APP  /* the app's own endpoint */
+
+static struct onrp_node node;
+
+static void on_message(void *user, const struct onrp_node_msg *m)
+{
+    if (m->endpoint == EP_SENSOR && m->len == 1) {
+        led_set(m->data[0]);              /* your code */
+    }
+}
+
+static void on_link(void *user, enum onrp_node_link state)
+{
+    led_blink(state != ONRP_NODE_LINK_UP);   /* searching, joining… */
+}
+
+static const struct onrp_node_hooks hooks = {
+    .received = on_message,
+    .link = on_link,
+};
+
+int app_start(void)
+{
+    const struct onrp_node_cfg cfg = {
+        .role = ONRP_NODE_ROLE_NODE,
+        .hooks = &hooks,
+        .power_constrained = true,   /* a low-power device: see below */
+    };
+    int err = onrp_node_init(&node, &cfg);
+
+    return err ? err : onrp_node_start(&node);
+}
+
+void every_minute(void)
+{
+    uint8_t reading[4];
+
+    read_sensor(reading);                 /* your code */
+    (void)onrp_node_send(&node, ONRP_NODE_BACKEND, EP_SENSOR, ONRP_NODE_QOS_0, reading,
+                         sizeof(reading));
+}
+#+end_src
+
+What the node did for you: it brought the radio up, read its identity and its
+keys from flash, searched for its network, associated, keeps the link,
+registers with the sink so messages can reach it, and sends your reading —
+again if it was lost on the way, until it is too old. A device that has not
+joined a network yet joins one first, by itself (see
+[[*Joining a network][Joining a network]]).
+
+On =ONRP_NODE_ENDPOINT_APP= the message is yours: the gateway and the cloud pass it
+on as it is, to your backend ([[file:../cloud/guide.org][Running the cloud]]). The example app
+=apps/sensor/= is this code, complete.
+
+** Joining a network
+A new device has its identity (an EUI-64 and a key pair it made itself) but
+no network keys yet. =onrp_node_start()= sees that and joins: your app has
+nothing to do.
+
+The node looks for a network that lets devices in, joins it securely, stores
+what it got (the network's keys, its address) and goes on as a node of that
+network. The =joined= hook tells how a join ended; the =link= hook reports
+the link. A device that has joined starts as a node of its network at every
+boot. =onrp_node_leave()= forgets the network.
+
+A network lets devices in only while someone has opened joining at the
+gateway: its button, or the cloud's Add nodes page. While none does, the
+node keeps looking: it is in within half a minute after joining was opened.
+A device that saves power (=power_constrained=) pauses between its tries,
+since each keeps the receiver on for 3 minutes: 30 s, then twice as long each
+time, up to 10 minutes (=CONFIG_ONRP_NODE_JOIN_PAUSE_MAX_S=). For a join at
+once on such a device, on a button press:
+
+#+begin_src C
+onrp_node_join(&node);
+#+end_src
+
+The =before_join= hook is asked before every try and may refuse it: a
+device that should join only after a button press refuses until then.
+
+A node that was off while the network changed its keys hears its network
+but gets no answer with its old keys. It joins again by itself, also while
+joining is closed: the gateway knows it and lets it in without approval,
+with the keys in use now, and it keeps its address. If that fails, it tries
+again after 1 minute, then twice as long each time, up to 1 hour.
+
+The node keeps its identity, the network's keys and what the join gave it
+in flash (=CONFIG_ONRP_NODE_STORE=, on by default). Keys are never logged.
+
+** A message that must arrive
+=ONRP_NODE_QOS_0= is best effort: each link on the way repeats the message
+for a while. =ONRP_NODE_QOS_1= is confirmed by the gateway and repeated until
+then. Send again when it was not confirmed in time, or when the node could
+not take it:
+
+#+begin_src c
+static bool pending;        /* an alarm the gateway has not confirmed */
+static int alarm_handle;    /* its message; < 0: refused just now */
+
+static void send_alarm(void)
+{
+	static const uint8_t alarm = 1;
+
+	pending = true;
+	alarm_handle = onrp_node_send(&node, ONRP_NODE_BACKEND, EP_SENSOR, ONRP_NODE_QOS_1,
+				      &alarm, 1);
+}
+
+static void sent(void *user, int handle, bool delivered)
+{
+	if (handle == alarm_handle && delivered) {
+		pending = false;
+	} else if (pending && (handle == alarm_handle || alarm_handle < 0)) {
+		send_alarm();       /* given up, or a buffer is free now */
+	}
+}
+
+static void link(void *user, enum onrp_node_link state)
+{
+	if (state == ONRP_NODE_LINK_UP && pending && alarm_handle < 0) {
+		send_alarm();       /* refused while the node joined */
+	}
+}
+#+end_src
+
+Confirmed means: the gateway has it. From there to your backend it can still
+be lost, see [[file:../cloud/guide.org][Running the cloud]], "What is dropped". What must not
+be lost there either, your backend answers with a message of its own, and the
+node sends again until that answer came.
+
+** What comes with a message
+The =received= hook gets more than the bytes (=struct onrp_node_msg=):
+
+- =from=, =endpoint=, =qos= :: who sent it, on which endpoint, with which
+  QoS; =broadcast= when the sink sent it to every node at once
+- =hops= :: how many hops it travelled
+- =delay_ms= :: how long it was on its way, in milliseconds. Most of that
+  is waiting for each link's next turn: up to 1 s per hop by default.
+- =rssi_dbm=, =snr_db=, =tx_power_dbm= :: the last hop's signal here and its
+  sender's power; =tx_power_dbm - rssi_dbm= is that hop's path loss
+
+#+begin_src c
+static void on_message(void *user, const struct onrp_node_msg *m)
+{
+	LOG_INF("%u bytes after %d ms over %u hops, %d dBm", (unsigned int)m->len,
+		(int)m->delay_ms, m->hops, m->rssi_dbm);
+}
+#+end_src
+
+** Saving power
+A device that should save power (a battery, say) sets =power_constrained=
+in its configuration, or later with =onrp_node_power_constrained_set()=. Its
+parent then gives it a link that lets it sleep between its turns. How often
+it may send and listen is the network's choice (its airtime profiles), not
+the device's.
+
+** A node that may route
+#+begin_src C
+const struct onrp_node_cfg cfg = {
+    .role = ONRP_NODE_ROLE_NODE,
+    .may_route = true,
+    /* ... */
+};
+#+end_src
+
+Build it with =CONFIG_ONRP_NODE_ROUTING=y= (about 38 KB more RAM). The node
+then becomes a router when its parent asks it to, gives the role back when
+nobody needs it, and passes on its children's messages. Your app sees the
+same hooks; =child= tells it who came and went. Set =may_route= only on
+devices that can keep their receiver on.
+
+- =before_route= :: decline when the parent asks, for example while the
+  supply is weak
+- =onrp_node_route_cost_set()= :: a higher cost makes other nodes prefer
+  another parent
+- =onrp_node_ignore_parent()= :: on a desk every board hears every other;
+  this makes a test with hops possible: one parent the node never takes,
+  or =ONRP_NODE_IGNORE_GATEWAYS= for none of the gateways
+
+** Hooks
+Hooks are how the node tells your app what happens and asks it what only
+the app can know. All are optional.
+
+- =before_…= hooks run before the node does something and may refuse it:
+  return =ONRP_NODE_GO= or =ONRP_NODE_REFUSE=.
+- The others report what happened.
+
+The ones most apps use: =link= (the link's state), =received= (a message
+arrived), =sent= (what became of one you sent), =joined= (how a join ended).
+All of them: [[file:api.org][Node API]], =struct onrp_node_hooks=.
+
+** Threads
+- Your hooks run in the node's own thread, never in the radio's. Keep them
+  short. You may call any =onrp_node_…()= function from them, except
+  =onrp_node_init()=.
+- =before_start=, =before_stop=, =before_send= and =before_join= run in the
+  thread that called the function. Don't call that function again from them.
+- Every =onrp_node_…()= function may be called from any thread, but not from
+  an interrupt handler: submit a work item there.
+- What your own threads and your hooks both change needs a lock.
+- Nothing your app does can make the radio late: it never waits for a hook.
+
+** Your firmware: version, model, key
+Your node's application is updated over the mesh as an MCUboot image. Three
+things make it yours:
+
+- Its version :: =VERSION= in your app's folder. Raise it with each release;
+  the node reports it after each start, and the cloud shows it.
+- Its hardware model :: =CONFIG_ONRP_NODE_HW_MODEL=, the number the cloud
+  knows your board by. The build writes it into the signed image, so an
+  image for another board is refused.
+- Its signing key :: one per product, kept out of git. A board takes only
+  images signed with the key its bootloader was built with.
+
+** The update
+The network brings your firmware's update file to every device, hop by hop.
+With =CONFIG_ONRP_NODE_UPDATE= the node also takes it into use by itself: it
+keeps the file in your board's external flash, unpacks it into the
+bootloader's second slot and restarts. The new image confirms itself once
+its link is up; else the bootloader goes back to the old one. Your app
+gives the board's facts:
+
+- The flash :: the devicetree alias =onrp-update-flash= in your board's
+  overlay, and where the file's store lies in it:
+  =CONFIG_ONRP_NODE_UPDATE_STORE_OFFSET= (and =_SIZE=, 1 MB), a range
+  nothing else uses.
+- Your product :: =CONFIG_ONRP_NODE_UPDATE_PRODUCT_UUID=, your product's UUID,
+  the one you pack the file for.
+- The key :: one AES-128 key per product, given to each board once by
+  cable: =update key <32 hex digits>= on the shell.
+
+The =update= hook reports the progress: started, every 10 %, complete,
+failed, skipped (a file that is not this device's). =update= on the shell
+shows where it stands. A file travels at about 6 KB per second per hop.
+
+** On the board's shell
+A build with a shell (=CONFIG_SHELL=, as =make new-app= sets it) has the
+node's commands, whatever your app does:
+
+- =mac= :: the link's state and counters; =mac stop= and =mac start=
+- =mac send <text>= :: a message to your backend by hand, on your app's
+  endpoint
+- =join= :: the network the board joined; =join start=, =join stop=, =join
+  forget= (leave it)
+- =id= :: the board's EUI-64 and the fingerprint of its key
+- =mac route on=, =mac power battery=, =mac ignore <address>= :: what one
+  board is on your desk, over what your app configured: a router, a
+  low-power device, a board that must not take a certain parent
+  (=mac ignore gateways=: no gateway, so it goes through a router; from
+  its next choice of a parent, a restart makes it now). Kept in flash;
+  =default= or =off= takes it back.
+
+** Build options
+- =CONFIG_ONRP_NODE= :: the node
+- =CONFIG_ONRP_NODE_JOIN= :: joining and the device's key pair
+- =CONFIG_ONRP_NODE_STORE= :: its storage in flash (on by default)
+- =CONFIG_ONRP_NODE_ROUTING= :: a node that may route
+- =CONFIG_ONRP_NODE_UPDATE= :: taking the update into use by itself (needs
+  joining and MCUboot)
+- =CONFIG_ONRP_NODE_SHELL= :: the node's shell commands (on with a shell;
+  15 KB flash, 3 KB RAM)
+- =CONFIG_ONRP_NODE_DIAG= :: the node tells your cloud what it is (hardware
+  model, your app's version) and, while you have them switched on there,
+  sends its diagnostics. On by default; 8 KB flash, 7 KB RAM.
+- =CONFIG_ONRP_NODE_THREAD_STACK_SIZE=, =_PRIORITY= :: the thread your hooks
+  run in (2048 bytes, priority 7)
+- =CONFIG_ONRP_NODE_EVT_QUEUE_LEN=, =CONFIG_ONRP_NODE_MSG_BYTES= :: what may
+  wait for that thread: 8 events, 2048 bytes of received messages. A hook
+  that takes too long fills them, and what does not fit is dropped.
+
+=make new-app= sets them for you (=prj.conf= in your app's folder).
