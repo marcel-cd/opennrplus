@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: make rules
 
   stack:
@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # native_sim builds 32-bit: the C compiler's 32-bit libraries.
       - name: Room on the disk and the system's tools
@@ -48,7 +48,7 @@ jobs:
 
       # The builds' setup folder (below), only read here.
       - name: The setup folder, kept by the tools' versions
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.opennrplus
           key: onrp-setup-${{ hashFiles('setup/versions', 'setup/west.yml', 'setup/lib.sh', 'setup/parts/*.sh') }}
@@ -64,7 +64,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Room on the disk and the system's tools
         run: |
@@ -74,7 +74,7 @@ jobs:
 
       # The same folder as a gateway release's: one cache for both.
       - name: The setup folder, kept by the tools' versions
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.opennrplus
           key: onrp-setup-${{ hashFiles('setup/versions', 'setup/west.yml', 'setup/lib.sh', 'setup/parts/*.sh') }}
@@ -103,11 +103,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The same folder as the simulator's web page build: one cache for both.
       - name: The setup folder, kept by the tools' versions
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.opennrplus
           key: onrp-setup-sim-${{ hashFiles('setup/versions', 'setup/west.yml', 'setup/lib.sh', 'setup/parts/*.sh') }}
@@ -123,7 +123,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: The tools of the cloud
         run: setup/setup.sh node

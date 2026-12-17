@@ -34,10 +34,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: The setup folder, kept by the tools' versions
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.opennrplus
           key: onrp-setup-sim-${{ hashFiles('setup/versions', 'setup/west.yml', 'setup/lib.sh', 'setup/parts/*.sh') }}
