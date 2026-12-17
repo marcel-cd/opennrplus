@@ -119,10 +119,11 @@ then. Send again when it was not confirmed in time, or when the node could
 not take it:
 
 #+begin_src c
-static bool pending;        /* an alarm the gateway has not confirmed */
-static int alarm_handle;    /* its message; < 0: refused just now */
+static K_MUTEX_DEFINE(lock);  /* the two below: your thread and the hooks */
+static bool pending;          /* an alarm the gateway has not confirmed */
+static int alarm_handle;      /* its message; < 0: refused just now */
 
-static void send_alarm(void)
+static void send_alarm(void)  /* with the lock held */
 {
 	static const uint8_t alarm = 1;
 
@@ -131,22 +132,38 @@ static void send_alarm(void)
 				      &alarm, 1);
 }
 
+void alarm(void)              /* your code: a work item, a button */
+{
+	k_mutex_lock(&lock, K_FOREVER);
+	send_alarm();
+	k_mutex_unlock(&lock);
+}
+
 static void sent(void *user, int handle, bool delivered)
 {
+	k_mutex_lock(&lock, K_FOREVER);
 	if (handle == alarm_handle && delivered) {
 		pending = false;
 	} else if (pending && (handle == alarm_handle || alarm_handle < 0)) {
 		send_alarm();       /* given up, or a buffer is free now */
 	}
+	k_mutex_unlock(&lock);
 }
 
 static void link(void *user, enum onrp_node_link state)
 {
+	k_mutex_lock(&lock, K_FOREVER);
 	if (state == ONRP_NODE_LINK_UP && pending && alarm_handle < 0) {
 		send_alarm();       /* refused while the node joined */
 	}
+	k_mutex_unlock(&lock);
 }
 #+end_src
+
+The lock is held while sending: a hook never sees a handle before it is
+stored. The hooks run without the node's own lock, so yours cannot meet it
+there. Several messages that must arrive in order: send the next when the
+one before is confirmed, and keep the waiting ones in a queue of your own.
 
 Confirmed means: the gateway has it. From there to your backend it can still
 be lost, see [[file:../cloud/guide.org][Running the cloud]], "What is dropped". What must not
@@ -177,7 +194,10 @@ A device that should save power (a battery, say) sets =power_constrained=
 in its configuration, or later with =onrp_node_power_constrained_set()=. Its
 parent then gives it a link that lets it sleep between its turns. How often
 it may send and listen is the network's choice (its airtime profiles), not
-the device's.
+the device's. When it lost its parent and finds nothing, it pauses between
+its searches, longer each time, up to the network's
+=mesh.search_pause_max_s= (10 minutes by default). A device on mains does
+not pause: it is back as soon as its parent is.
 
 ** A node that may route
 #+begin_src C

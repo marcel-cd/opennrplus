@@ -174,13 +174,16 @@ How your app runs there:
   (=hex=), but their time on the way is not known (latencies stay 0). Each
   =onrp_node_send()= counts: a QoS 1 message the node gave up and your app
   sent again is one =lost= and one more =sent=.
-- Its link :: =power_constrained= gets it a sleeping link, else it always
-  listens; =may_route= lets it route.
+- Its link :: =power_constrained= gets it a sleeping link and pauses
+  between its searches, else it always listens and searches on;
+  =may_route= lets it route.
 
 Of Zephyr, the simulator has what node apps use most, on its clock: work
-items and timers, logging (each line an =app= event), GPIO by devicetree
-name (an output that changes is a =gpio= event; an input takes what
-=gpio= sets, and your callbacks run), byte order and the util macros.
+items and timers, mutexes (one thread: they never wait), logging (each
+line an =app= event), GPIO by devicetree name (an output that changes is a
+=gpio= event; an input takes what =gpio= sets, and your callbacks run on
+the edge its interrupt asks for, as on a board), byte order and the util
+macros.
 Nothing that blocks: =k_sleep()= does not build; a work item scheduled for
 later does the same, on a board too. A header that is not there (a
 sensor's driver, the shell) stops the build with its name: keep that part

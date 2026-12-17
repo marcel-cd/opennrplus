@@ -148,7 +148,13 @@ struct onrp_node_cfg {
 	 * without it `onrp_node_init()` returns `-ENOTSUP`.
 	 */
 	bool may_route;
-	/** The device should save power: its parent gives it a link that lets it sleep. */
+	/**
+	 * The device should save power: its parent gives it a link that lets
+	 * it sleep, and after a search that found nothing it pauses before the
+	 * next (up to the network's `mesh.search_pause_max_s`). False, on
+	 * mains: it always listens, and searches on without pauses, so it is
+	 * back as soon as its parent is.
+	 */
 	bool power_constrained;
 	/**
 	 * The device's Long RD ID, its address in the network. Leave 0 on a

@@ -112,7 +112,7 @@ A node's configuration, given once to [[*onrp_node_init()][onrp_node_init()]], w
 - Fields ::
   - =enum onrp_node_role role= :: =ONRP_NODE_ROLE_NODE= for an app's node.
   - =bool may_route= :: The node may become a router when its parent asks. For a device that can keep its receiver on. Needs =CONFIG_ONRP_NODE_ROUTING=: without it [[*onrp_node_init()][onrp_node_init()]] returns =-ENOTSUP=.
-  - =bool power_constrained= :: The device should save power: its parent gives it a link that lets it sleep.
+  - =bool power_constrained= :: The device should save power: its parent gives it a link that lets it sleep, and after a search that found nothing it pauses before the next (up to the network's =mesh.search_pause_max_s=). False, on mains: it always listens, and searches on without pauses, so it is back as soon as its parent is.
   - =uint32_t long_id= :: The device's Long RD ID, its address in the network. Leave 0 on a node: it gets its ID when it joins and keeps it in flash. The sink sets its own.
   - =uint32_t network_id= :: The network's ID. Leave 0 on a node: joining gives it. The sink must set its own.
   - =uint8_t hw_model= :: The number the cloud knows this board by, sent when the node joins: =CONFIG_ONRP_NODE_HW_MODEL=. An update file made for another model is refused.
@@ -240,7 +240,7 @@ A node has four buffers for messages of up to 256 bytes and one for a longer mes
   - =qos= :: How sure this message is, chosen for each message: =ONRP_NODE_QOS_0=: best effort. =ONRP_NODE_QOS_1=: confirmed by the gateway, repeated until then.
   - =data= :: The message to send: any bytes, in the app's own format. It is copied before the call returns. NULL only with =len= 0.
   - =len= :: The length of the message in bytes, at most 1500. A message longer than 256 bytes is sent in several radio blocks and uses the one long buffer.
-- Returns :: A handle, 1 or higher: the =sent= hook names it. A negative errno when the message was not taken; no =sent= follows then.
+- Returns :: A handle, 1 or higher: the =sent= hook names it. Every message taken gets the next number (after 2147483647, 1 again), so a handle names one message while it waits. A negative errno when the message was not taken; no =sent= follows then.
   - =-EAGAIN= :: QoS 0: the node has no link now. Send again when the =link= hook reports =ONRP_NODE_LINK_UP=. QoS 1 is taken without a link and waits for it, its 5 minutes running. Either: the node is joining.
   - =-EINVAL= :: =to= is not [[*ONRP_NODE_BACKEND][ONRP_NODE_BACKEND]], =data= is NULL with a =len=, or the node is not set up.
   - =-ENOENT= :: =endpoint= is not one of the app's endpoints.
@@ -262,7 +262,7 @@ int onrp_node_power_constrained_set(struct onrp_node *node, bool constrained);
 #+end_src
 Tells the parent that this node is power constrained, or no longer. A power-constrained node gets a link that lets it sleep between its turns. Why it is (a battery, say) is the app's to know; the same as =power_constrained= in [[*struct onrp_node_cfg][struct onrp_node_cfg]], changed later.
 
-The parent hears it when the node next associates: after a start, or when it takes a new parent. The link it has now stays as it is.
+The parent hears it when the node next associates: after a start, or when it takes a new parent. The link it has now stays as it is. Its next search (a lost parent) pauses, or not, at once.
 
 - Parameters ::
   - =node= :: The node.

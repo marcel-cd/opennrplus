@@ -4,8 +4,9 @@
 /*
  * The pins of an app in the simulator (<zephyr/drivers/gpio.h>), by their
  * devicetree name: an output that changes goes to the engine (an event);
- * an input has the value the scenario set, and every callback added runs
- * when it is set.
+ * an input has the value the scenario set, and the callbacks for it run
+ * when that matches the interrupt configured for it (an edge, or a level
+ * reached), as on a board.
  */
 
 #include <errno.h>
@@ -23,6 +24,7 @@ const struct device z_sim_gpio_port = {.name = "gpio"};
 struct pin {
 	const char *name;
 	int value;
+	gpio_flags_t irq; /* the interrupt configured: GPIO_INT_EDGE_*, _LEVEL_* */
 };
 
 static struct pin pins[PINS];
@@ -93,8 +95,15 @@ int gpio_pin_toggle_dt(const struct gpio_dt_spec *spec)
 
 int gpio_pin_interrupt_configure_dt(const struct gpio_dt_spec *spec, gpio_flags_t flags)
 {
-	(void)flags;
-	return find(spec->name, true) != NULL ? 0 : -ENOMEM;
+	struct pin *p = find(spec->name, true);
+
+	if (p == NULL) {
+		return -ENOMEM;
+	}
+	p->irq = (flags & GPIO_INT_DISABLE) != 0U
+			 ? 0U
+			 : flags & (GPIO_INT_EDGE_BOTH | GPIO_INT_LEVEL_ACTIVE | GPIO_INT_LEVEL_INACTIVE);
+	return 0;
 }
 
 int gpio_add_callback(const struct device *port, struct gpio_callback *callback)
@@ -129,9 +138,19 @@ int z_sim_gpio_input(const char *name, int value)
 		return 0;
 	}
 	p->value = value != 0;
+	/* A level interrupt fires once here: the scenario's value holds until
+	 * it sets another, where a board would fire again and again. */
+	gpio_flags_t want = p->value != 0 ? GPIO_INT_EDGE_RISING | GPIO_INT_LEVEL_ACTIVE
+					  : GPIO_INT_EDGE_FALLING | GPIO_INT_LEVEL_INACTIVE;
+
+	if ((p->irq & want) == 0U) {
+		return 0;
+	}
 	for (struct gpio_callback *cb = callbacks, *next; cb != NULL; cb = next) {
 		next = cb->next;
-		cb->handler(&z_sim_gpio_port, cb, cb->pin_mask);
+		if (cb->z_sim_pin == NULL || strcmp(cb->z_sim_pin, p->name) == 0) {
+			cb->handler(&z_sim_gpio_port, cb, cb->pin_mask);
+		}
 	}
 	return 0;
 }

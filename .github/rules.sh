@@ -31,9 +31,11 @@ out=$(git grep -nE '\b[Pp]lan [0-9]+\.[0-9]+|\btask [0-9]+\.[0-9]+|open-tasks' -
 	'*.mk' '*Makefile' '*.cmake' '*.yml' '*.dts*' ':!.github/rules.sh')
 [ -z "$out" ] || fail "Code that cites a plan (cite the rule, the clause or the record)" "$out"
 
+api="doc/node/api.org doc/gateway/sink-api.org"
+before=$(cat $api | cksum)
 make -s -C doc api >/dev/null || exit 1
-out=$(git status --porcelain -- doc/node/api.org doc/gateway/sink-api.org)
-[ -z "$out" ] || fail "API pages not made from the headers (make -C doc api)" "$out"
+[ "$(cat $api | cksum)" = "$before" ] ||
+	fail "API pages not made from the headers (made now: look, then commit them)" "$api"
 
 [ $bad -eq 0 ] && echo "rules: ok"
 exit $bad

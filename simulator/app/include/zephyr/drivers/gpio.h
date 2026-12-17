@@ -5,8 +5,11 @@
  * Zephyr's <zephyr/drivers/gpio.h> for an app in the simulator, through
  * a pin's devicetree name (src/app_gpio.c): an output that changes is an
  * event of the simulator ("gpio"); an input takes the value the scenario
- * sets (`gpio <node> <pin> 0|1`), and its callbacks run then. Values are
- * logical: 1 is active. Pins of a port by number are not here.
+ * sets (`gpio <node> <pin> 0|1`), and its callbacks run then, as its
+ * interrupt was configured: on the edge asked for, or once when the level
+ * asked for is reached; with no interrupt configured, none. Values are
+ * logical: 1 is active, a rising edge goes to active. Pins of a port by
+ * number are not here.
  */
 
 #ifndef SIM_ZEPHYR_DRIVERS_GPIO_H_
@@ -64,6 +67,7 @@ struct gpio_callback {
 	struct gpio_callback *next;
 	gpio_callback_handler_t handler;
 	gpio_port_pins_t pin_mask;
+	const char *z_sim_pin; /* the simulator's: its pin's name; NULL any pin */
 };
 
 static inline void gpio_init_callback(struct gpio_callback *cb, gpio_callback_handler_t handler,
@@ -71,6 +75,7 @@ static inline void gpio_init_callback(struct gpio_callback *cb, gpio_callback_ha
 {
 	cb->handler = handler;
 	cb->pin_mask = pin_mask;
+	cb->z_sim_pin = NULL;
 }
 
 static inline int gpio_is_ready_dt(const struct gpio_dt_spec *spec)
@@ -83,14 +88,18 @@ int gpio_pin_set_dt(const struct gpio_dt_spec *spec, int value);
 int gpio_pin_get_dt(const struct gpio_dt_spec *spec);
 int gpio_pin_toggle_dt(const struct gpio_dt_spec *spec);
 int gpio_pin_interrupt_configure_dt(const struct gpio_dt_spec *spec, gpio_flags_t flags);
-/* Every callback added runs when the scenario sets an input. */
+/* A callback added here runs for any input's interrupt; through
+ * gpio_add_callback_dt() only for its pin's. */
 int gpio_add_callback(const struct device *port, struct gpio_callback *callback);
 int gpio_remove_callback(const struct device *port, struct gpio_callback *callback);
 
 static inline int gpio_add_callback_dt(const struct gpio_dt_spec *spec,
 				       struct gpio_callback *callback)
 {
-	return gpio_add_callback(spec->port, callback);
+	int err = gpio_add_callback(spec->port, callback);
+
+	callback->z_sim_pin = err == 0 ? spec->name : NULL;
+	return err;
 }
 
 #endif /* SIM_ZEPHYR_DRIVERS_GPIO_H_ */

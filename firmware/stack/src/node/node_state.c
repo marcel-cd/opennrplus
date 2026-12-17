@@ -199,6 +199,9 @@ int onrp_node_power_constrained_set(struct onrp_node *n, bool on)
 	if (n->attached && !n->pledge) {
 		(void)onrp_mac_power_constrained_set(n->pt, on);
 	}
+	if (n->attached) {
+		(void)onrp_mac_search_on_set(n->pt, !on);
+	}
 	node_unlock(n);
 	return 0;
 }

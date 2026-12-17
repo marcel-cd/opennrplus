@@ -197,8 +197,10 @@ int onrp_node_status(struct onrp_node *node, struct onrp_node_status *status);
  * @param len   The length of the message in bytes, at most 1500. A
  *              message longer than 256 bytes is sent in several radio
  *              blocks and uses the one long buffer.
- * @return A handle, 1 or higher: the `sent` hook names it. A negative
- *         errno when the message was not taken; no `sent` follows then.
+ * @return A handle, 1 or higher: the `sent` hook names it. Every message
+ *         taken gets the next number (after 2147483647, 1 again), so a
+ *         handle names one message while it waits. A negative errno
+ *         when the message was not taken; no `sent` follows then.
  * @retval -EAGAIN    QoS 0: the node has no link now. Send again when
  *                    the `link` hook reports `ONRP_NODE_LINK_UP`. QoS 1
  *                    is taken without a link and waits for it, its 5
@@ -225,7 +227,8 @@ int onrp_node_send(struct onrp_node *node, uint32_t to, uint16_t endpoint, enum 
  * `power_constrained` in `struct onrp_node_cfg`, changed later.
  *
  * The parent hears it when the node next associates: after a start, or
- * when it takes a new parent. The link it has now stays as it is.
+ * when it takes a new parent. The link it has now stays as it is. Its
+ * next search (a lost parent) pauses, or not, at once.
  *
  * @param node The node.
  * @param constrained True: the node is power constrained. False: it is not.

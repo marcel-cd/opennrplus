@@ -178,6 +178,11 @@ uint8_t onrp_mac_parent_app_seq(const struct onrp_mac *mac, uint32_t *sink);
  * 6.4.2.4); the FT's airtime profile may give it a sparser link.
  * Why (a battery, say) is the application's. */
 int onrp_mac_power_constrained_set(struct onrp_mac *mac, bool on);
+/* PT: a pass that found nothing is followed by the next at once, never
+ * by a pause — a device on mains has nothing to save; off (the start):
+ * pauses up to mesh.search_pause_max_s (rule N1). Why is the
+ * application's. */
+int onrp_mac_search_on_set(struct onrp_mac *mac, bool on);
 
 /* PT: a pledge — it has no keys yet and associates without MAC
  * security, whatever security.mode says; the FT takes it if it has room

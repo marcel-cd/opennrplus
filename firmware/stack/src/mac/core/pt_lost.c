@@ -19,7 +19,9 @@
  *    time up to mesh.search_pause_max_s (0: none), drawn between half and
  *    the whole of that (rule N1, as RPL-lite's timers). Without them a
  *    node that finds nothing for long would keep its receiver on all the
- *    time. Each pass starts at a random channel (N1).
+ *    time. A node on mains has nothing to save and searches on without
+ *    them (onrp_mac_search_on_set()): it is back as soon as its parent is.
+ *    Each pass starts at a random channel (N1).
  *  - A parent without room (it refused the node, or released it): the
  *    node needs a router there. With the network's beacon channel it
  *    waits for one in short passes — that channel, where the new router
@@ -152,7 +154,7 @@ uint64_t mac_pt_search_pause(const struct onrp_mac *mac)
 	uint64_t pass = mac_pt_search_pass(mac);
 	uint64_t p, r;
 
-	if (max == 0 || pt->passes < 2U) {
+	if (max == 0 || pt->passes < 2U || mac->search_on) {
 		return 0;
 	}
 	p = ONRP_MIN(pass << ONRP_MIN(pt->passes - 2U, SHIFT_MAX), max);

@@ -71,9 +71,11 @@ The reading becomes a temperature, 2 bytes in 0.01 °C, little-endian. In
 	sys_put_le16((uint16_t)centi, reading);
 	int err = onrp_node_send(&node, ONRP_NODE_BACKEND, ONRP_NODE_ENDPOINT_APP, ONRP_NODE_QOS_0,
 				 reading, sizeof(reading));
+	LOG_INF("temperature %d in 0.01 C: %d", centi, err);
 #+end_src
 
-=temp_read()= goes into a file of its own, =src/temp.c=. The Thingy:91 X has
+=temp_read()= goes into a file of its own, =src/temp.c=, declared in
+=src/temp.h= (=int temp_read(int16_t *centi);=) for =main.c=. The Thingy:91 X has
 a BME688 (Zephyr's =bme680= driver); the DK has none, and the simulator has
 no sensor drivers — there it gives a stand-in:
 
@@ -147,8 +149,9 @@ int button_init(void (*pressed)(void))
 }
 #+end_src
 
-A press that must reach the gateway: [[file:../node/guide.org][Using the node]], "A message
-that must arrive". In a scenario, =gpio <node> sw0 1= presses it, =gpio
+A contact that counts both ways, a door: =GPIO_INT_EDGE_BOTH=, and
+=settled()= reads which way it went. A press that must reach the gateway:
+[[file:../node/guide.org][Using the node]], "A message that must arrive". In a scenario, =gpio <node> sw0 1= presses it, =gpio
 <node> sw0 0= lets go. The hooks run in another thread than =pressed()=:
 what both change needs a lock.
 
@@ -164,12 +167,12 @@ make sim CONF=dev
 #+end_src
 
 #+begin_example
-{"ev":"app","t":24406,"node":"near","lvl":"inf","mod":"app","s":"link 2"}
-{"ev":"app","t":60000,"node":"near","lvl":"inf","mod":"app","s":"temperature 21.50 C: 1"}
-{"ev":"msg","t":60003,"node":"gw","from":"near","len":2,"hops":1,"delay_ms":3,"qos":0,"hex":"6608"}
+{"ev":"app","t":4509,"node":"near","lvl":"inf","mod":"app","s":"link 2"}
+{"ev":"app","t":60000,"node":"near","lvl":"inf","mod":"app","s":"temperature 2150 in 0.01 C: 1"}
+{"ev":"msg","t":60137,"node":"gw","from":"near","len":2,"hops":1,"delay_ms":138,"qos":0,"hex":"6608"}
 ...
-{"ev":"gpio","t":300045,"node":"far","pin":"led0","v":0}
-{"ev":"app","t":300045,"node":"far","lvl":"inf","mod":"app","s":"LED off"}
+{"ev":"gpio","t":300491,"node":"far","pin":"led0","v":0}
+{"ev":"app","t":300491,"node":"far","lvl":"inf","mod":"app","s":"LED off"}
 {"ev":"summary","t":310000,"span_s":310,"nodes":3,"linked":3,...,"delivered_pm":1000,...}
 #+end_example
 
@@ -206,8 +209,8 @@ make build BOARD=dk CONF=dev
 #+end_src
 
 #+begin_example
-           FLASH:      320640 B       800 KB     39.14%    (the Thingy)
-           FLASH:      303652 B       416 KB     71.28%    (the DK)
+           FLASH:      356116 B     806762 B     44.14%    (the Thingy)
+           FLASH:      339208 B     417642 B     81.22%    (the DK)
 #+end_example
 
 Your app is done when both boards build and =make sim= runs.

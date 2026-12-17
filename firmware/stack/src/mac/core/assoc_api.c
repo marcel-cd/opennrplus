@@ -36,6 +36,15 @@ int onrp_mac_power_constrained_set(struct onrp_mac *mac, bool on)
 	return 0;
 }
 
+int onrp_mac_search_on_set(struct onrp_mac *mac, bool on)
+{
+	if (!ok(mac) || mac->role != ONRP_MAC_ROLE_PT) {
+		return -EINVAL;
+	}
+	mac->search_on = on;
+	return 0;
+}
+
 int onrp_mac_pledge_set(struct onrp_mac *mac, bool on)
 {
 	if (!ok(mac) || mac->role != ONRP_MAC_ROLE_PT || mac->running) {

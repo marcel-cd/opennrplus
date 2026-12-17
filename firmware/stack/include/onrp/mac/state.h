@@ -310,6 +310,7 @@ struct onrp_mac {
 	uint8_t key_seal;
 	bool assoc_off;        /* PT: do not associate (onrp_mac_pt_assoc_set()) */
 	bool power_const;      /* PT: Power Const (onrp_mac_power_constrained_set(), 6.4.2.4) */
+	bool search_on;        /* PT: no pauses between search passes (onrp_mac_search_on_set(), N1) */
 	bool pledge;           /* PT: joins without MAC security (onrp_mac_pledge_set()) */
 	uint32_t ignore_ft;    /* PT, development: an FT it never takes, 0 none,
 				* broadcast: every gateway */

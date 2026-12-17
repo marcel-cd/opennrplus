@@ -17,7 +17,7 @@ make help                         # flash, update file, monitor, ...
 ```
 
 `make sim` runs this app's own code on simulated nodes, no board needed
-(`doc/simulator/engine.org`, "Your own app"): the scenarios in `sim/`
+(`doc/simulator/guide.org`, "Your app in your network"): the scenarios in `sim/`
 place the nodes; the output is one JSON event per line — the app's log
 (`"ev":"app"`), its pins (`"gpio"`), its messages at the gateway with
 their bytes (`"msg"`, `"hex"`), then the report. Try a change there
@@ -60,7 +60,8 @@ How, with an example (a thermometer on the Thingy's BME688):
   Every `.c` under `src/` is built (for the board and for the simulator).
 - Nothing that blocks: no `k_sleep()` or waiting loops — work items
   (`k_work_schedule()`) and the node's hooks. Of Zephyr's API the
-  simulator has work items, timers, logging, GPIO and byte order; a part
+  simulator has work items, timers, mutexes, logging, GPIO (its
+  interrupts as configured: an edge, a level) and byte order; a part
   that needs more (a sensor's driver) goes into its own file, with a
   stand-in under `#ifdef ONRP_SIM_APP`.
 - Never flash a board, never commit, unless asked to.
@@ -70,6 +71,7 @@ How, with an example (a thermometer on the Thingy's BME688):
   `CONFIG_ONRP_NODE_UPDATE_PRODUCT_UUID` in `prj.conf`.
 - Its messages go on `ONRP_NODE_ENDPOINT_APP`, in the app's own format; they
   reach its backend as they are, on the cloud's broker (`app/<eui64>/up`,
-  and `app/<eui64>/down` back: `doc/cloud/app-messages.org`). The app has
+  and `app/<eui64>/down` back: `doc/cloud/guide.org`, "Your node's
+  messages"). The app has
   that endpoint without declaring it; how sure a message is, is chosen per
   message in `onrp_node_send()` (`ONRP_NODE_QOS_0`, `ONRP_NODE_QOS_1`).
