@@ -1,0 +1,137 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+#
+# Every push to main checked: the rules a machine can check (make rules),
+# the stack's tests, the simulator, the cloud, and the builds of the gateway
+# and the two apps. Each part is a job of its own, so a red one names the
+# part. The builds sign with a key made for the run and thrown away (a
+# build check only: releases sign with the maker's key). Started by hand too
+# (Actions › Check › Run workflow).
+
+name: Check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push makes an older check pointless.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    name: Rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: make rules
+
+  stack:
+    name: Stack tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      # native_sim builds 32-bit: the C compiler's 32-bit libraries.
+      - name: Room on the disk and the system's tools
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-multilib device-tree-compiler gperf
+
+      # The builds' setup folder (below), only read here.
+      - name: The setup folder, kept by the tools' versions
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.opennrplus
+          key: onrp-setup-${{ hashFiles('setup/versions', 'setup/west.yml', 'setup/lib.sh', 'setup/parts/*.sh') }}
+
+      - name: The tools of the tests
+        run: setup/setup.sh ncs zephyr-sdk
+
+      - name: Plain-C check and the unit tests on native_sim
+        run: make -C firmware/stack test
+
+  builds:
+    name: Gateway and app builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Room on the disk and the system's tools
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler gperf
+
+      # The same folder as a gateway release's: one cache for both.
+      - name: The setup folder, kept by the tools' versions
+        uses: actions/cache@v4
+        with:
+          path: ~/.opennrplus
+          key: onrp-setup-${{ hashFiles('setup/versions', 'setup/west.yml', 'setup/lib.sh', 'setup/parts/*.sh') }}
+
+      - name: The tools of the builds
+        run: setup/setup.sh ncs zephyr-sdk idf
+
+      - name: Gateway host, its tests on the PC
+        run: make -C firmware/gateway host-test
+
+      - name: Gateway radio and host (the update file)
+        run: make -C firmware/gateway gateway-image CONF=dev
+
+      - name: Demo app, DK and Thingy:91 X
+        run: |
+          make -C apps/demo config BOARD=dk CONF=dev
+          make -C apps/demo config BOARD=thingy CONF=dev
+
+      - name: Sensor app, DK and Thingy:91 X
+        run: |
+          make -C apps/sensor config BOARD=dk CONF=dev
+          make -C apps/sensor config BOARD=thingy CONF=dev
+
+  simulator:
+    name: Simulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      # The same folder as the simulator's web page build: one cache for both.
+      - name: The setup folder, kept by the tools' versions
+        uses: actions/cache@v4
+        with:
+          path: ~/.opennrplus
+          key: onrp-setup-sim-${{ hashFiles('setup/versions', 'setup/west.yml', 'setup/lib.sh', 'setup/parts/*.sh') }}
+
+      - name: The tools of the simulator's builds
+        run: setup/setup.sh ncs emsdk node
+
+      - name: Command line and WebAssembly give the same events; the examples
+        run: make -C simulator/engine check test
+
+  cloud:
+    name: Cloud
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The tools of the cloud
+        run: setup/setup.sh node
+
+      - name: Packages, types, lint, tests, build
+        run: |
+          make -C cloud install
+          make -C cloud typecheck
+          make -C cloud lint
+          make -C cloud test
+          make -C cloud build

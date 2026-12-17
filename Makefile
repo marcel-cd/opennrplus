@@ -5,7 +5,7 @@
 # own Makefile (`make help` there): an app in apps/<name>,
 # firmware/gateway, firmware/stack, firmware/join, simulator/engine, cloud.
 
-.PHONY: help setup new-app
+.PHONY: help setup new-app rules
 
 help:
 	@echo "make setup   every tool of every part into the setup folder"
@@ -15,6 +15,8 @@ help:
 	@echo "             your node app in apps/<name>, made from apps/sensor;"
 	@echo "             DIR: in a repository of its own there, with OpenNR+"
 	@echo "             fetched at this commit"
+	@echo "make rules   the rules a machine can check: file sizes, licence"
+	@echo "             headers, no plan cited in code, the API pages"
 	@echo "Then: make -C apps/<name> help, make -C firmware/gateway help (or"
 	@echo "      stack, join), make -C simulator/engine help,"
 	@echo "      make -C cloud help"
@@ -24,3 +26,6 @@ setup:
 
 new-app:
 	@apps/new-app.sh "$(NAME)" "$(OWNER)" "$(LICENCE)" "$(DIR)"
+
+rules:
+	@sh .github/rules.sh
