@@ -115,7 +115,7 @@ ZTEST(mesh_restart, test_other_channel)
 static uint64_t until_cost(struct mesh *m, int i, bool no, uint32_t ms)
 {
 	for (uint32_t t = 0; t < ms; t += 100) {
-		if ((m->node[i].dev.ft->ft.route_cost == ONRP_MAC_ROUTE_COST_NO) == no) {
+		if ((m->node[i].dev.ft->ft->route_cost == ONRP_MAC_ROUTE_COST_NO) == no) {
 			return onrp_sim_now(&w);
 		}
 		onrp_sim_run_for(&w, MS(100));
@@ -149,7 +149,7 @@ ZTEST(mesh_restart, test_no_route_down)
 	zassert_equal(mesh_parent(m, 3), 2, "L under B, B a router");
 	mesh_run(m, 20000, 5000);
 
-	uint8_t ca = m->node[A].dev.ft->ft.route_cost, cb = m->node[2].dev.ft->ft.route_cost;
+	uint8_t ca = m->node[A].dev.ft->ft->route_cost, cb = m->node[2].dev.ft->ft->route_cost;
 
 	t0 = onrp_sim_now(&w);
 	mesh_stop_node(m, GW);
@@ -167,7 +167,7 @@ ZTEST(mesh_restart, test_no_route_down)
 	zassert_true(ta != 0 && tb != 0, "a route again at A and B");
 	printf("mesh no route down: the gateway back — A a route again (cost %u), B (cost %u) "
 	       "%llu ms after A; L lost %u\n",
-	       m->node[A].dev.ft->ft.route_cost, m->node[2].dev.ft->ft.route_cost,
+	       m->node[A].dev.ft->ft->route_cost, m->node[2].dev.ft->ft->route_cost,
 	       (unsigned long long)((tb - ta) / ONRP_PHY_TICKS_PER_MS),
 	       (unsigned int)m->node[3].dev.pt->stats.lost);
 	zassert_true(tb - ta <= MS(2500), "B within a beacon period");

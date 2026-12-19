@@ -29,7 +29,7 @@
 void mac_pt_chmove_take(struct onrp_mac *mac, const struct onrp_mac_cluster_beacon *cb,
 			uint64_t t0)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	uint64_t at;
 	uint32_t f;
 
@@ -53,7 +53,7 @@ void mac_pt_chmove_take(struct onrp_mac *mac, const struct onrp_mac_cluster_beac
 
 uint16_t mac_pt_carrier(const struct onrp_mac *mac, uint64_t t)
 {
-	const struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac_pt_state *pt = mac->pt;
 
 	return pt->mv_on && t + EARLY_TICKS >= mac_pt_frame_start(mac, pt->mv_frame)
 		       ? pt->mv_carrier
@@ -62,7 +62,7 @@ uint16_t mac_pt_carrier(const struct onrp_mac *mac, uint64_t t)
 
 void mac_pt_chmove_tick(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	uint16_t was = pt->ft.carrier;
 
 	if (!pt->mv_on) {

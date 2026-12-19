@@ -30,14 +30,14 @@
 
 bool mac_pt_lis_wanted(const struct onrp_mac *mac)
 {
-	return mac->state == ONRP_MAC_STATE_SYNCED && mac->pt.as.state == ONRP_MAC_ASSOC_DONE &&
-	       mac->pt.lk.always_listen && mac_pt_ask_listens(mac);
+	return mac->state == ONRP_MAC_STATE_SYNCED && mac->pt->as.state == ONRP_MAC_ASSOC_DONE &&
+	       mac->pt->lk.always_listen && mac_pt_ask_listens(mac);
 }
 
 /* The radio has another operation of ours. */
 static bool busy(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac_pt_state *pt = mac->pt;
 
 	return pt->cb_open || pt->ra.on_air || pt->ra.rx_open || pt->d.occ_ul || pt->d.occ_rx ||
 	       pt->win.open;
@@ -47,7 +47,7 @@ static bool busy(const struct onrp_mac *mac)
  * off); UINT64_MAX: none. */
 static uint64_t next_op(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac_pt_state *pt = mac->pt;
 	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
 	uint32_t gap = c->timing_valid ? c->timing[onrp_phy_profile(mac->env->phy)].gap : 0;
 	uint64_t at = UINT64_MAX, lo, hi;
@@ -72,14 +72,14 @@ void mac_pt_lis_before(struct onrp_mac *mac, uint64_t t)
 	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
 	uint32_t gap = c->timing_valid ? c->timing[onrp_phy_profile(mac->env->phy)].gap : 0;
 
-	if (mac->pt.d.lis_open && mac->pt.d.lis_end + gap > t) {
+	if (mac->pt->d.lis_open && mac->pt->d.lis_end + gap > t) {
 		mac_pt_lis_stop(mac);
 	}
 }
 
 void mac_pt_lis_stop(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	if (d->lis_open) {
 		(void)onrp_phy_cancel(mac->env->phy, MAC_HANDLE(mac, MAC_H_PT_LIS, d->lis_seq));
@@ -90,7 +90,7 @@ void mac_pt_lis_stop(struct onrp_mac *mac)
 
 void mac_pt_lis_tick(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 	uint64_t end = next_op(mac);
 	uint64_t start = mac_earliest(mac, now, ONRP_PHY_OP_RX);
 
@@ -111,11 +111,11 @@ void mac_pt_lis_tick(struct onrp_mac *mac, uint64_t now)
 	d->lis_wake = 0;
 	/* At most a Cluster Beacon period at a time (no next operation:
 	 * keep-alive by random access comes within UL_PERIOD anyway). */
-	end = ONRP_MIN(end, start + (uint64_t)mac->pt.period * ONRP_PHY_FRAME_TICKS);
+	end = ONRP_MIN(end, start + (uint64_t)mac->pt->period * ONRP_PHY_FRAME_TICKS);
 	/* F1: its FT's cell changes the channel in there — up to that
 	 * frame, the next window on the new one. */
-	if (mac->pt.mv_on && start < mac_pt_frame_start(mac, mac->pt.mv_frame)) {
-		end = ONRP_MIN(end, mac_pt_frame_start(mac, mac->pt.mv_frame));
+	if (mac->pt->mv_on && start < mac_pt_frame_start(mac, mac->pt->mv_frame)) {
+		end = ONRP_MIN(end, mac_pt_frame_start(mac, mac->pt->mv_frame));
 	}
 	if (end < start + LIS_MIN) {
 		d->lis_wake = end == UINT64_MAX ? 0 : start + LIS_MIN; /* after that one */
@@ -141,13 +141,13 @@ void mac_pt_lis_tick(struct onrp_mac *mac, uint64_t now)
 
 static void lis_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint64_t now)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 	bool sdu = false;
 	int got;
 
 	/* Its parent's broadcast window (PLCF type 1): heard here. */
 	if (rx->plcf.type == ONRP_PHY_PLCF_TYPE_1 &&
-	    rx->plcf.transmitter_id == mac->pt.ft.short_id) {
+	    rx->plcf.transmitter_id == mac->pt->ft.short_id) {
 		mac_pt_win_rx(mac, rx, now);
 		return;
 	}
@@ -158,13 +158,13 @@ static void lis_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 		return;
 	}
 	/* Else only the FT's unicast to us (its beacons come here too). */
-	if (rx->plcf.type != ONRP_PHY_PLCF_TYPE_2 || rx->plcf.transmitter_id != mac->pt.ft.short_id ||
+	if (rx->plcf.type != ONRP_PHY_PLCF_TYPE_2 || rx->plcf.transmitter_id != mac->pt->ft.short_id ||
 	    rx->plcf.receiver_id != onrp_phy_short_id(mac->env->phy) ||
-	    mac->pt.as.state != ONRP_MAC_ASSOC_DONE) {
+	    mac->pt->as.state != ONRP_MAC_ASSOC_DONE) {
 		return;
 	}
 	got = mac_pt_dl_open(mac, rx, now, &sdu);
-	if (mac->pt.as.state != ONRP_MAC_ASSOC_DONE) {
+	if (mac->pt->as.state != ONRP_MAC_ASSOC_DONE) {
 		return; /* it released us */
 	}
 	if (sdu || got == MAC_DL_DUP) {
@@ -177,7 +177,7 @@ static void lis_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 
 void mac_pt_lis_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	if (MAC_H_SEQ(evt->handle) != (d->lis_seq & 0xFFFFFFU)) {
 		return;
@@ -196,7 +196,7 @@ void mac_pt_lis_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 
 uint64_t mac_pt_lis_wake(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	if (!mac_pt_lis_wanted(mac) || d->lis_open || busy(mac)) {
 		return 0;

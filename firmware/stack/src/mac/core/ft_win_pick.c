@@ -44,20 +44,20 @@ uint64_t mac_ft_win_dl_mask(const struct onrp_mac *mac, uint8_t p, uint8_t b)
 {
 	const struct onrp_mac_alloc a = {.valid = true, .block = b, .part = p, .repeat = 1};
 
-	return bits(mac_alloc_dl(&mac->ft.fm, &a), (uint32_t)p + mac->ft.fm.guard);
+	return bits(mac_alloc_dl(&mac->ft->fm, &a), (uint32_t)p + mac->ft->fm.guard);
 }
 
 uint8_t mac_ft_win_dl(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_ft_win *w = &mac->ft.win;
+	const struct onrp_mac_ft_win *w = &mac->ft->win;
 	const struct onrp_mac_alloc a = {.valid = true, .block = w->block, .part = w->part};
 
-	return mac_alloc_dl(&mac->ft.fm, &a);
+	return mac_alloc_dl(&mac->ft->fm, &a);
 }
 
 uint64_t mac_ft_win_mask(const struct onrp_mac *mac, uint32_t f)
 {
-	const struct onrp_mac_ft_win *w = &mac->ft.win;
+	const struct onrp_mac_ft_win *w = &mac->ft->win;
 
 	return w->open && f >= w->first ? mac_ft_win_dl_mask(mac, w->part, w->block) : 0U;
 }
@@ -65,7 +65,7 @@ uint64_t mac_ft_win_mask(const struct onrp_mac *mac, uint32_t f)
 /* The block for the window, or -ENOSPC. */
 int mac_ft_win_pick(const struct onrp_mac *mac, uint8_t p)
 {
-	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
+	const struct onrp_mac_fmap_info *fm = &mac->ft->fm;
 	uint8_t n = mac_fmap_blocks(fm, p);
 	/* The update's transfer region while a child has it; one only
 	 * kept for the next child may take the window (an update's pass uses
@@ -86,7 +86,7 @@ int mac_ft_win_pick(const struct onrp_mac *mac, uint8_t p)
 			continue;
 		}
 		for (unsigned int j = 0; j < ONRP_MAC_CHILD_MAX; j++) {
-			const struct onrp_mac_child *c = &mac->ft.child[j];
+			const struct onrp_mac_child *c = &mac->ft->child[j];
 
 			if (c->used && c->alloc.valid &&
 			    (mac_alloc_span(fm, &c->alloc) & m) != 0U) {

@@ -97,8 +97,16 @@ struct onrp_mac_env {
 
 /* ---- Instance --------------------------------------------------------------- */
 
+/* The memory of an instance's roles, the caller's for the instance's
+ * life: ft for an FT (a cell's state, its children), pt for a PT (its
+ * search and its link to a parent); NULL for a role it never takes.
+ * Before the first onrp_mac_init(); every later one keeps it. */
+void onrp_mac_mem_set(struct onrp_mac *mac, struct onrp_mac_ft_state *ft,
+		      struct onrp_mac_pt_state *pt);
+
 /* Set up an instance; cfg == NULL: the defaults. Does not touch the
- * PHY. Also resets a stopped instance to a new role / identity. */
+ * PHY. Also resets a stopped instance to a new role / identity.
+ * -EINVAL also when the role has no memory (onrp_mac_mem_set()). */
 int onrp_mac_init(struct onrp_mac *mac, const struct onrp_mac_env *env,
 		  enum onrp_mac_role role, uint32_t long_id, const struct onrp_mac_cfg *cfg);
 

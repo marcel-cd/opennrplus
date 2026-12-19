@@ -66,10 +66,10 @@
 int onrp_mac_ft_follow(struct onrp_mac *ft, struct onrp_mac *pt)
 {
 	if (ft == NULL || pt == NULL || ft == pt || ft->env == NULL || pt->env == NULL ||
-	    ft->role != ONRP_MAC_ROLE_FT || pt->role != ONRP_MAC_ROLE_PT || ft->running) {
+	    !MAC_FT(ft) || pt->role != ONRP_MAC_ROLE_PT || ft->running) {
 		return -EINVAL;
 	}
-	ft->ft.follow = pt;
+	ft->ft->follow = pt;
 	pt->router_ft = ft;
 	return 0;
 }
@@ -77,14 +77,14 @@ int onrp_mac_ft_follow(struct onrp_mac *ft, struct onrp_mac *pt)
 /* The PT is associated as a router, has a slot and a grid with a rate. */
 bool mac_ft_follow_ready(const struct onrp_mac *mac)
 {
-	const struct onrp_mac *pt = mac->ft.follow;
+	const struct onrp_mac *pt = mac->ft->follow;
 
 	/* Its association says FT Mode: the parent placed the slot around
 	 * the cell's beacons (Time to next, T3). */
 	return pt != NULL && pt->running && pt->state == ONRP_MAC_STATE_SYNCED &&
-	       pt->pt.as.state == ONRP_MAC_ASSOC_DONE && pt->pt.as.ft_mode &&
-	       pt->pt.as.mode_change == MAC_MODE_NONE && pt->pt.as.alloc.valid &&
-	       (pt->pt.drift_valid || pt->pt.d.t2_valid);
+	       pt->pt->as.state == ONRP_MAC_ASSOC_DONE && pt->pt->as.ft_mode &&
+	       pt->pt->as.mode_change == MAC_MODE_NONE && pt->pt->as.alloc.valid &&
+	       (pt->pt->drift_valid || pt->pt->d.t2_valid);
 }
 
 uint64_t mac_ft_follow_wait(void)
@@ -94,12 +94,12 @@ uint64_t mac_ft_follow_wait(void)
 
 uint32_t mac_ft_parent_period(const struct onrp_mac *pt)
 {
-	return pt->pt.period != 0 ? pt->pt.period : pt->par.cluster_period_frames;
+	return pt->pt->period != 0 ? pt->pt->period : pt->par.cluster_period_frames;
 }
 
 uint32_t mac_ft_follow_phase(const struct onrp_mac *mac)
 {
-	uint32_t cp = mac->ft.follow != NULL ? mac_ft_parent_period(mac->ft.follow) : 0U;
+	uint32_t cp = mac->ft->follow != NULL ? mac_ft_parent_period(mac->ft->follow) : 0U;
 
 	/* Not on the parent's beacon frame nor next to it (its window and
 	 * the last-minute scan before ours). */
@@ -122,14 +122,14 @@ uint32_t mac_ft_door_start(const struct onrp_mac *mac)
 
 uint32_t mac_ft_follow_ttn_us(const struct onrp_mac *mac)
 {
-	const struct onrp_mac *pt = mac->ft.follow;
+	const struct onrp_mac *pt = mac->ft->follow;
 
 	if (mac->state == ONRP_MAC_STATE_BEACON && pt != NULL) {
 		/* Its cell runs (a new parent): its next Cluster Beacon as
 		 * it is, from the new parent's last one (the same period both). */
 		uint64_t period = (uint64_t)mac_ft_parent_period(pt) * ONRP_PHY_FRAME_TICKS;
-		uint64_t tp = mac_pt_frame_start(pt, pt->pt.cb_frame);
-		uint64_t tc = mac_ft_frame_time(mac, mac->ft.next_cb);
+		uint64_t tp = mac_pt_frame_start(pt, pt->pt->cb_frame);
+		uint64_t tc = mac_ft_frame_time(mac, mac->ft->next_cb);
 
 		while (tc < tp) {
 			tc += (uint64_t)mac->par.cluster_period_frames * ONRP_PHY_FRAME_TICKS;
@@ -146,21 +146,21 @@ uint32_t mac_ft_follow_ttn_us(const struct onrp_mac *mac)
 
 void mac_ft_route_update(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 
 	if (ft->letgo_at != 0) {
 		return; /* letting go is for good: "no route" until it stops */
 	}
 	const struct onrp_mac *pt = ft->follow;
 
-	if (pt->pt.look.moving) {
+	if (pt->pt->look.moving) {
 		return; /* its own move: the last cost meanwhile */
 	}
-	bool up = pt->state == ONRP_MAC_STATE_SYNCED && pt->pt.as.state == ONRP_MAC_ASSOC_DONE;
-	uint16_t cost = up ? mac_pt_cost_through(pt, &pt->pt.ft, true) : ONRP_MAC_ROUTE_COST_NONE;
+	bool up = pt->state == ONRP_MAC_STATE_SYNCED && pt->pt->as.state == ONRP_MAC_ASSOC_DONE;
+	uint16_t cost = up ? mac_pt_cost_through(pt, &pt->pt->ft, true) : ONRP_MAC_ROUTE_COST_NONE;
 
 	if (cost < ONRP_MAC_ROUTE_COST_NO) {
-		ft->route_sink = pt->pt.ft.route_sink;
+		ft->route_sink = pt->pt->ft.route_sink;
 		ft->route_cost = (uint8_t)cost;
 		ft->noroute_at = 0;
 		return;
@@ -175,12 +175,12 @@ void mac_ft_route_update(struct onrp_mac *mac, uint64_t now)
 
 void mac_ft_follow_prepare(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	const struct onrp_mac *pt = ft->follow;
 
 	ft->resv[0] = ft->resv[1] = ft->resv[2] = ft->resv[3] = (struct onrp_mac_ft_resv){0};
 	if (pt == NULL || pt->state != ONRP_MAC_STATE_SYNCED ||
-	    pt->pt.as.state != ONRP_MAC_ASSOC_DONE) {
+	    pt->pt->as.state != ONRP_MAC_ASSOC_DONE) {
 		return;
 	}
 	/* The scan's frames on the parent's grid, the PT's times kept free
@@ -189,7 +189,7 @@ void mac_ft_follow_prepare(struct onrp_mac *mac, uint64_t now)
 	ft->delta = mac_ft_follow_delta(mac);
 	ft->anc = (struct onrp_mac_ft_anchor){
 		.frame = 0, .t = mac_pt_frame_start(pt, ft->off) + (uint64_t)(int64_t)ft->delta,
-		.ppb = pt->pt.drift_ppb};
+		.ppb = pt->pt->drift_ppb};
 	mac_fmap_build(mac, &ft->fm);
 	ft->resv[0] = mac_ft_resv_slot(mac);
 	ft->resv[1] = mac_ft_resv_beacon(mac, mac_ft_parent_period(pt));
@@ -197,7 +197,7 @@ void mac_ft_follow_prepare(struct onrp_mac *mac, uint64_t now)
 
 void mac_ft_follow_tick(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	const struct onrp_mac *pt = ft->follow;
 
 	if (pt == NULL) {
@@ -207,14 +207,14 @@ void mac_ft_follow_tick(struct onrp_mac *mac, uint64_t now)
 	/* Rule T3: without a parent (or before its slot) no reservation — its
 	 * PT claims time (a); a new parent or a new slot: the plan anew, the
 	 * cell kept (b, c). */
-	if (pt->state != ONRP_MAC_STATE_SYNCED || pt->pt.as.state != ONRP_MAC_ASSOC_DONE ||
-	    !pt->pt.as.ft_mode || pt->pt.as.mode_change != MAC_MODE_NONE) {
+	if (pt->state != ONRP_MAC_STATE_SYNCED || pt->pt->as.state != ONRP_MAC_ASSOC_DONE ||
+	    !pt->pt->as.ft_mode || pt->pt->as.mode_change != MAC_MODE_NONE) {
 		ft->resv[0].valid = false;
 		ft->resv[1].valid = false;
 	} else {
 		struct onrp_mac_ft_resv s = mac_ft_resv_slot(mac);
 
-		if (!ft->resv[0].valid || ft->parent != pt->pt.ft.long_id || !s.valid ||
+		if (!ft->resv[0].valid || ft->parent != pt->pt->ft.long_id || !s.valid ||
 		    s.first != ft->resv[0].first || s.lo != ft->resv[0].lo ||
 		    s.repeat != ft->resv[0].repeat) {
 			(void)mac_ft_follow_replan(mac, now);
@@ -241,7 +241,7 @@ void mac_ft_follow_tick(struct onrp_mac *mac, uint64_t now)
 		step = ONRP_CLAMP((int64_t)(mac_pt_frame_start(pt, n + ft->off) +
 					    (uint64_t)(int64_t)ft->delta - have) / 16,
 				  -STEP_MAX, STEP_MAX);
-		ppb += ((int64_t)pt->pt.drift_ppb - ppb) / RATE_GAIN;
+		ppb += ((int64_t)pt->pt->drift_ppb - ppb) / RATE_GAIN;
 	}
 	ft->anc = (struct onrp_mac_ft_anchor){
 		.frame = n, .t = have + (uint64_t)step, .ppb = (int32_t)ppb};

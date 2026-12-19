@@ -54,12 +54,12 @@
 bool mac_ft_route_refuses(const struct onrp_mac *mac, const struct onrp_mac_child *c,
 			  uint32_t long_id)
 {
-	const struct onrp_mac *pt = mac->ft.follow;
+	const struct onrp_mac *pt = mac->ft->follow;
 
 	/* Rule L1, 1: never its own parent as a child; and no new child
 	 * while it says "no route" (one that chose it before). */
-	return pt != NULL && ((pt->pt.as.state == ONRP_MAC_ASSOC_DONE && pt->pt.ft.long_id == long_id) ||
-			      (c == NULL && mac->ft.noroute_at != 0));
+	return pt != NULL && ((pt->pt->as.state == ONRP_MAC_ASSOC_DONE && pt->pt->ft.long_id == long_id) ||
+			      (c == NULL && mac->ft->noroute_at != 0));
 }
 
 void mac_ft_route_take(struct onrp_mac *mac, struct onrp_mac_child *c, const struct mac_updu *u)
@@ -77,8 +77,8 @@ void mac_ft_route_take(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 		 * routers on need only from now on — the next at the edge
 		 * would be idle too. */
 		c->route = ONRP_MAC_ROUTE_NONE;
-		if (!mac->ft.by_need) {
-			mac->ft.by_need = true;
+		if (!mac->ft->by_need) {
+			mac->ft->by_need = true;
 			mac_log(mac, ONRP_MAC_LOG_INF,
 				"0x%08x gave its role back: routers on need only",
 				(unsigned int)c->long_id);
@@ -111,16 +111,16 @@ static void add_ch(struct onrp_mac_route_ie *r, uint16_t ch)
 void mac_ft_route_channels(const struct onrp_mac *mac, struct onrp_mac_route_ie *r)
 {
 	*r = (struct onrp_mac_route_ie){0};
-	add_ch(r, mac->ft.carrier);
-	if (mac->ft.mv_on) {
-		add_ch(r, mac->ft.mv_carrier); /* where its cell goes (F1) */
+	add_ch(r, mac->ft->carrier);
+	if (mac->ft->mv_on) {
+		add_ch(r, mac->ft->mv_carrier); /* where its cell goes (F1) */
 	}
-	if (mac->ft.follow != NULL) {
-		add_ch(r, mac->ft.follow->pt.ft.carrier); /* its parent's */
+	if (mac->ft->follow != NULL) {
+		add_ch(r, mac->ft->follow->pt->ft.carrier); /* its parent's */
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		if (mac->ft.child[i].used) {
-			add_ch(r, mac->ft.child[i].cell); /* its routers' */
+		if (mac->ft->child[i].used) {
+			add_ch(r, mac->ft->child[i].cell); /* its routers' */
 		}
 	}
 }
@@ -152,7 +152,7 @@ void mac_ft_route_ask(struct onrp_mac *mac, struct onrp_mac_child *c,
 		return; /* it found this cell meanwhile */
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *r = &mac->ft.child[i];
+		const struct onrp_mac_child *r = &mac->ft->child[i];
 
 		if (r->used && r->route != ONRP_MAC_ROUTE_NONE && r->route_for == ask->asker) {
 			return; /* it has its router (one per asker) */
@@ -174,7 +174,7 @@ static bool asked_for(const struct onrp_mac *mac, const struct onrp_mac_child *c
 
 void mac_ft_route_tick(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	uint64_t period = (uint64_t)mac->par.cluster_period_frames * ONRP_PHY_FRAME_TICKS;
 	struct onrp_mac_child *edge = NULL, *need = NULL;
 	uint64_t lapse = (uint64_t)mac->cfg.keepalive.forget_after * mac_ul_period_ticks(mac);

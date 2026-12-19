@@ -63,7 +63,7 @@ static bool excluded(const struct onrp_mac *mac, uint32_t network_id)
 static struct onrp_mac_ft_seen *slot_for(struct onrp_mac *mac, uint32_t network_id,
 					 uint32_t long_id)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 
 	for (int i = 0; i < pt->n_cand; i++) {
 		if (pt->cand[i].long_id == long_id && pt->cand[i].network_id == network_id) {
@@ -193,21 +193,21 @@ static bool ignored(const struct onrp_mac *mac, const struct onrp_mac_ft_seen *c
 
 bool mac_pt_allowed(const struct onrp_mac *mac, const struct onrp_mac_ft_seen *c)
 {
-	const struct onrp_mac *ft = mac->router_ft;
+	const struct onrp_mac *ft = MAC_CELL(mac);
 
 	if (c->route_cost == ONRP_MAC_ROUTE_COST_NO || ignored(mac, c)) {
 		return false; /* no route; ignored by hand */
 	}
 	/* 5.8.5: no request to an FT before its rejectTime is over. Another
 	 * parent until then; none heard: it asks for a router (pt_ask.c). */
-	if (mac->pt.as.hold_ft == c->long_id && mac->pt.as.hold_until > mac_now(mac)) {
+	if (mac->pt->as.hold_ft == c->long_id && mac->pt->as.hold_until > mac_now(mac)) {
 		return false;
 	}
 	if (ft == NULL || !ft->running) {
 		return true; /* nothing below it */
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		if (ft->ft.child[i].used && ft->ft.child[i].long_id == c->long_id) {
+		if (ft->ft->child[i].used && ft->ft->child[i].long_id == c->long_id) {
 			return false;
 		}
 	}
@@ -215,8 +215,8 @@ bool mac_pt_allowed(const struct onrp_mac *mac, const struct onrp_mac_ft_seen *c
 	uint64_t wait = (uint64_t)(mac->cfg.mesh.router_max_cost / 8U) *
 			ft->par.cluster_period_frames * ONRP_PHY_FRAME_TICKS;
 
-	return ft->ft.noroute_at == 0 || c->route_cost <= ft->ft.last_cost ||
-	       mac_now(mac) - ft->ft.noroute_at >= wait;
+	return ft->ft->noroute_at == 0 || c->route_cost <= ft->ft->last_cost ||
+	       mac_now(mac) - ft->ft->noroute_at >= wait;
 }
 
 /* Its Load Info says no room (6.4.3.10; rule A1): such an FT comes after
@@ -226,12 +226,12 @@ bool mac_pt_allowed(const struct onrp_mac *mac, const struct onrp_mac_ft_seen *c
  * node after a restart is still counted there too). */
 static bool no_room(const struct onrp_mac *mac, const struct onrp_mac_ft_seen *c)
 {
-	return c->full && c->long_id != mac->pt.parent_id;
+	return c->full && c->long_id != mac->pt->parent_id;
 }
 
 int mac_pt_pick(const struct onrp_mac *mac, uint32_t skip)
 {
-	const struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac_pt_state *pt = mac->pt;
 	int best = -1;
 	bool best_ok = false, best_full = false;
 
@@ -265,7 +265,7 @@ int mac_pt_pick(const struct onrp_mac *mac, uint32_t skip)
 
 int mac_pt_choose(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac_pt_state *pt = mac->pt;
 	int best = mac_pt_pick(mac, 0);
 	bool best_ok = best >= 0 && quality_ok(&pt->cand[best]);
 

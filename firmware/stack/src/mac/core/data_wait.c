@@ -38,8 +38,8 @@ static uint32_t us(uint64_t ticks)
 
 static uint32_t pt_wait(const struct onrp_mac *mac, uint64_t now)
 {
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
-	const struct onrp_mac_pt_data *d = &mac->pt.d;
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
+	const struct onrp_mac_pt_data *d = &mac->pt->d;
 	/* Before it: the queue (a block in flight keeps its entry), a block
 	 * without an SDU (the Resynchronizing HPC, a keep-alive). */
 	uint32_t ahead = d->tb && d->tb_q == MAC_NO_IX ? 1U : 0U;
@@ -86,7 +86,7 @@ static uint32_t ft_wait(const struct onrp_mac *mac, uint32_t peer, uint64_t now)
 				     c->alloc.part, &f, &blk)) {
 			return 0;
 		}
-		t = mac_ft_frame_time(mac, f) + (mac_fmap_ul(&mac->ft.fm, blk) + c->alloc.part) * S;
+		t = mac_ft_frame_time(mac, f) + (mac_fmap_ul(&mac->ft->fm, blk) + c->alloc.part) * S;
 		return t > now ? us(t - now) : 0;
 	}
 	if (c == NULL || !c->alloc.valid || c->alloc.repeat == 0) {
@@ -98,10 +98,10 @@ static uint32_t ft_wait(const struct onrp_mac *mac, uint32_t peer, uint64_t now)
 	f = f <= c->alloc.first ? c->alloc.first
 				: c->alloc.first + (f - c->alloc.first + every - 1U) / every * every;
 	for (unsigned int i = 0; i < ONRP_MAC_DL_QUEUE; i++) {
-		ahead += mac->ft.dlq[i].used && mac->ft.dlq[i].peer == peer ? 1U : 0U;
+		ahead += mac->ft->dlq[i].used && mac->ft->dlq[i].peer == peer ? 1U : 0U;
 	}
 	t = mac_ft_frame_time(mac, f + ahead * every) +
-	    (mac_alloc_dl(&mac->ft.fm, &c->alloc) + c->alloc.part) * S;
+	    (mac_alloc_dl(&mac->ft->fm, &c->alloc) + c->alloc.part) * S;
 	return t > now ? us(t - now) : 0;
 }
 
@@ -110,7 +110,7 @@ uint32_t onrp_mac_data_wait_us(const struct onrp_mac *mac, uint32_t peer)
 	if (mac == NULL || mac->env == NULL || !mac->running) {
 		return 0;
 	}
-	return mac->role == ONRP_MAC_ROLE_PT ? pt_wait(mac, mac_now(mac))
+	return !MAC_FT(mac) ? pt_wait(mac, mac_now(mac))
 					     : ft_wait(mac, peer, mac_now(mac));
 }
 
@@ -141,11 +141,11 @@ uint32_t mac_data_repeat_us(const struct onrp_mac *mac, uint32_t peer,
 	if (rx->plcf.format != ONRP_PHY_FMT_HARQ) {
 		return 0;
 	}
-	if (mac->role == ONRP_MAC_ROLE_PT) {
+	if (!MAC_FT(mac)) {
 		/* A downlink: its feedback goes up in our next occurrence, the
 		 * block comes again in the one we listen in after that. */
-		a = &mac->pt.as.alloc;
-		h = &mac->pt.d.dl_rx;
+		a = &mac->pt->as.alloc;
+		h = &mac->pt->d.dl_rx;
 		every = 2U * (a->listen_every != 0 ? a->listen_every : 1U);
 	} else {
 		const struct onrp_mac_child *c = mac_ft_child_find((struct onrp_mac *)mac, peer);

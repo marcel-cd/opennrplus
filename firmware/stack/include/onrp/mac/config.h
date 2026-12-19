@@ -135,7 +135,8 @@ struct onrp_mac_cfg {
 		uint32_t sr_validity_s;
 	} mesh;
 	struct {
-		/* FT: children it accepts (<= ONRP_MAC_CHILD_MAX); more get
+		/* FT: children it accepts (<= ONRP_MAC_CHILD_LIMIT; a cell
+		 * takes at most its table, ONRP_MAC_CHILD_MAX); more get
 		 * reject cause "no sufficient HW capacity" (Table 6.4.2.5-2). */
 		uint8_t max_children;
 		/* rejectTime of a reject (Table 6.4.2.5-2 code); also the

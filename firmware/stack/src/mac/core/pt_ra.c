@@ -27,17 +27,17 @@
 
 static uint16_t cw_min(const struct onrp_mac *mac)
 {
-	return (uint16_t)(8U * mac->pt.ra.rach.cw_min_sig);
+	return (uint16_t)(8U * mac->pt->ra.rach.cw_min_sig);
 }
 
 static uint16_t cw_max(const struct onrp_mac *mac)
 {
-	return (uint16_t)(256U * mac->pt.ra.rach.cw_max_sig);
+	return (uint16_t)(256U * mac->pt->ra.rach.cw_max_sig);
 }
 
 static void backoff_draw(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 
 	ra->backoff = (uint16_t)(mac->env->random(mac->env->ctx) % (ra->cw + 1U));
 	ra->need_plan = true;
@@ -46,7 +46,7 @@ static void backoff_draw(struct onrp_mac *mac)
 
 void mac_pt_ra_beacon(struct onrp_mac *mac, const struct mac_beacon *b, uint32_t frame)
 {
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 
 	if (b->has_token) {
 		ra->has_nonce = true;
@@ -72,7 +72,7 @@ void mac_pt_ra_beacon(struct onrp_mac *mac, const struct mac_beacon *b, uint32_t
 
 void mac_pt_ra_begin(struct onrp_mac *mac, uint8_t job, uint64_t now)
 {
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 
 	(void)now;
 	ra->job = job;
@@ -85,7 +85,7 @@ void mac_pt_ra_begin(struct onrp_mac *mac, uint8_t job, uint64_t now)
 
 static void cancel_ops(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 
 	if (ra->on_air) {
 		(void)onrp_phy_cancel(mac->env->phy, MAC_HANDLE(mac, MAC_H_PT_RA, ra->tx_seq));
@@ -102,14 +102,14 @@ static void cancel_ops(struct onrp_mac *mac)
 void mac_pt_ra_stop(struct onrp_mac *mac)
 {
 	cancel_ops(mac);
-	mac->pt.ra.job = MAC_RA_NONE;
-	mac->pt.ra.wake = 0;
-	mac->pt.ra.need_plan = false;
+	mac->pt->ra.job = MAC_RA_NONE;
+	mac->pt->ra.wake = 0;
+	mac->pt->ra.need_plan = false;
 }
 
 void mac_pt_ra_answered(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 
 	/* 5.3.4: no collision; CW_CURRENT = CW_MIN, timer stopped. The
 	 * window ends with the answer (semi-continuous); its OP_DONE no
@@ -125,7 +125,7 @@ void mac_pt_ra_answered(struct onrp_mac *mac)
 /* Hand the planned transmission (and its response window) to the PHY. */
 static void send(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 	struct onrp_phy *phy = mac->env->phy;
 
 	/* A newer beacon since the request was built: its Beacon Nonce
@@ -134,17 +134,17 @@ static void send(struct onrp_mac *mac, uint64_t now)
 		(void)mac_pt_assoc_request(mac);
 	}
 
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 	bool fb = ra->job == MAC_RA_DATA && d->fb_pending;
 	const struct onrp_phy_tx tx = {
 		.start_time = ra->tx_time,
 		.handle = MAC_HANDLE(mac, MAC_H_PT_RA, ++ra->tx_seq),
 		.carrier = ra->rach.channel ? ra->rach.channel_no : mac_pt_carrier(mac, ra->tx_time),
-		.receiver_id = mac->pt.ft.short_id,
+		.receiver_id = mac->pt->ft.short_id,
 		.mcs = ra->mcs, /* a request: signalling; data: the link's */
 		.tx_power = mac->par.tx_power_code,
 		.lbt_period = MAC_STF_GI_TICKS, /* MINIMUM_LBT_PERIOD (7.2) */
-		.lbt_threshold_dbm = mac_chan_thr_max(onrp_phy_caps(phy), mac->pt.ft.carrier),
+		.lbt_threshold_dbm = mac_chan_thr_max(onrp_phy_caps(phy), mac->pt->ft.carrier),
 		.hdr = ONRP_PHY_HDR_T2_NO_HARQ, /* 5.8.4: answered by a MAC PDU */
 		/* 5.5.1: feedback for the FT's DL TB "in the next packet". */
 		.fb = fb ? (struct onrp_phy_fb){.format = ONRP_PHY_FB_FORMAT_1,
@@ -190,7 +190,7 @@ static void send(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_ra_tick(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 
 	if (ra->fail_running && mac_due(mac, ra->fail_at, now)) {
 		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: dectRachResourceFailure expired");
@@ -212,7 +212,7 @@ void mac_pt_ra_tick(struct onrp_mac *mac, uint64_t now)
 
 static void tx_done(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 
 	ra->on_air = false;
 	if (evt->result == ONRP_PHY_OK) {
@@ -220,7 +220,7 @@ static void tx_done(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 
 		mac->stats.ra_tx++;
 		if (job == MAC_RA_DATA) {
-			struct onrp_mac_pt_data *d = &mac->pt.d;
+			struct onrp_mac_pt_data *d = &mac->pt->d;
 
 			mac->stats.data.ra_tx++;
 			mac->stats.data.keepalive += d->tb_ka && d->rv_ix == 0;
@@ -251,7 +251,7 @@ static void tx_done(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 
 static void window_done(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 
 	ra->rx_open = false;
 	if (ra->job != MAC_RA_REQUEST && ra->job != MAC_RA_DATA) {
@@ -277,7 +277,7 @@ static void window_done(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_ra_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 	uint32_t seq = MAC_H_SEQ(evt->handle);
 
 	if (MAC_H_KIND(evt->handle) == MAC_H_PT_RA) {

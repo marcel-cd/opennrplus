@@ -55,7 +55,7 @@ uint8_t mac_link_estimate(const struct onrp_mac *mac, const struct onrp_mac_ft_s
 
 void mac_pt_link_count(struct onrp_mac *mac, uint32_t transmissions)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	int32_t sample = (int32_t)(ONRP_MIN(transmissions, 31U) * TX_COST * 8U);
 
 	if (pt->link_q != 0) {
@@ -70,8 +70,8 @@ uint8_t mac_pt_link_cost(const struct onrp_mac *mac)
 	if (hops(mac)) {
 		return TX_COST;
 	}
-	return mac->pt.link_q != 0 ? (uint8_t)ONRP_MIN((mac->pt.link_q + 4U) / 8U, 254U)
-				   : mac_link_estimate(mac, &mac->pt.ft);
+	return mac->pt->link_q != 0 ? (uint8_t)ONRP_MIN((mac->pt->link_q + 4U) / 8U, 254U)
+				   : mac_link_estimate(mac, &mac->pt->ft);
 }
 
 uint16_t mac_pt_cost_through(const struct onrp_mac *mac, const struct onrp_mac_ft_seen *ft,
@@ -87,7 +87,7 @@ uint16_t mac_pt_cost_through(const struct onrp_mac *mac, const struct onrp_mac_f
 
 bool mac_pt_can_route(const struct onrp_mac *mac)
 {
-	return mac->role == ONRP_MAC_ROLE_PT && mac->router_ft != NULL && mac->own_cost < 255U &&
-	       mac_pt_cost_through(mac, &mac->pt.ft, mac->pt.link_q != 0) <=
+	return !MAC_FT(mac) && MAC_CELL(mac) != NULL && mac->own_cost < 255U &&
+	       mac_pt_cost_through(mac, &mac->pt->ft, mac->pt->link_q != 0) <=
 		       mac->cfg.mesh.router_max_cost;
 }

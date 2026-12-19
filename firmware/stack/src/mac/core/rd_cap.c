@@ -36,7 +36,7 @@ void mac_rd_cap_fill(const struct onrp_mac *mac, struct onrp_mac_ie_val *v)
 	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
 	const struct onrp_phy_band *b = c->band_count > 0 ? &c->band[0] : NULL;
 	int gain = b != NULL ? (b->rx_gain_db + 10) / 2 : 5;
-	bool ft = mac->role == ONRP_MAC_ROLE_FT;
+	bool ft = MAC_FT(mac);
 
 	*v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_RD_CAP};
 	/* A.2.0: Release 2 — the release of this MAC, not the modem's
@@ -93,7 +93,7 @@ void mac_assoc_indicate(const struct onrp_mac *mac, const struct onrp_mac_assoc_
 	struct onrp_mac_ind ind = {.type = ONRP_MAC_IND_ASSOC, .assoc = *a};
 
 	ind.assoc.role = mac->role;
-	if (mac->role == ONRP_MAC_ROLE_PT) {
+	if (!MAC_FT(mac)) {
 		ind.assoc.pledge = mac->pledge;
 	}
 	mac_indicate(mac, &ind);

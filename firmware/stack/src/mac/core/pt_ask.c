@@ -42,19 +42,19 @@
 
 static bool ft_runs(const struct onrp_mac *mac)
 {
-	return mac->router_ft != NULL && mac->router_ft->running;
+	return MAC_CELL(mac) != NULL && MAC_CELL(mac)->running;
 }
 
 static bool may_ask(const struct onrp_mac *mac)
 {
-	return (mac->pt.passes > 0 || mac_pt_waits(mac)) && mac->cfg.mesh.routers_per_parent > 0 &&
+	return (mac->pt->passes > 0 || mac_pt_waits(mac)) && mac->cfg.mesh.routers_per_parent > 0 &&
 	       !ft_runs(mac) && !mac_pt_search_any(mac) &&
 	       (!mac_sec_on(mac) || mac_keys_ready(mac));
 }
 
 static int build(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	bool sec = mac_sec_on(mac);
 	struct onrp_mac_pdu_builder b;
 	const struct onrp_mac_ie_val v = {
@@ -89,7 +89,7 @@ uint64_t mac_pt_ask_lead(const struct onrp_mac *mac)
 
 uint64_t mac_pt_ask(struct onrp_mac *mac, uint64_t now, uint64_t t, uint64_t until)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	struct onrp_phy *phy = mac->env->phy;
 	const struct onrp_phy_caps *c = onrp_phy_caps(phy);
 	uint32_t gap = c->timing_valid ? c->timing[onrp_phy_profile(phy)].gap : 0;
@@ -152,12 +152,12 @@ void mac_pt_ask_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 
 bool mac_pt_ask_listens(const struct onrp_mac *mac)
 {
-	return !mac->pt.as.appointed && !ft_runs(mac); /* a router's FT has the gaps (T3) */
+	return !mac->pt->as.appointed && !ft_runs(mac); /* a router's FT has the gaps (T3) */
 }
 
 void mac_pt_ask_heard(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	struct mac_updu u;
 	int err;
 

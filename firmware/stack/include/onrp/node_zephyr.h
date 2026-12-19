@@ -68,7 +68,10 @@ extern "C" {
  *         below is the radio's, for example when the modem does not
  *         run the DECT NR+ firmware.
  * @retval -EALREADY  A node is set up already.
- * @retval -ENOTSUP   `may_route` without `CONFIG_ONRP_NODE_ROUTING`.
+ * @retval -ENOTSUP   A role the build has no memory for: `may_route`
+ *                    without `CONFIG_ONRP_NODE_ROUTING`, the sink
+ *                    without `CONFIG_ONRP_NODE_SINK`, a member in a
+ *                    build with `CONFIG_ONRP_NODE_SINK` alone.
  * @retval -EINVAL    `node` or `config` is NULL, more endpoints than
  *                    `ONRP_NODE_ENDPOINTS_MAX`, an endpoint with an odd
  *                    number, `endpoint_count` without `endpoints`, or

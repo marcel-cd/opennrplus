@@ -76,7 +76,7 @@ static bool placed(const struct onrp_mac_child *c)
 bool mac_ft_xfer_any(const struct onrp_mac *mac)
 {
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		if (placed(&mac->ft.child[i])) {
+		if (placed(&mac->ft->child[i])) {
 			return true;
 		}
 	}
@@ -86,23 +86,23 @@ bool mac_ft_xfer_any(const struct onrp_mac *mac)
 /* The region holds: a child has it, or it is kept for the next. */
 static bool held(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_ft_xg *g = &mac->ft.xg;
+	const struct onrp_mac_ft_xg *g = &mac->ft->xg;
 
 	return g->valid && (mac_ft_xfer_any(mac) || mac_now(mac) < g->keep_until);
 }
 
 uint64_t mac_ft_xfer_spans(const struct onrp_mac *mac)
 {
-	return held(mac) ? mac->ft.xg.span : 0U;
+	return held(mac) ? mac->ft->xg.span : 0U;
 }
 
 uint64_t mac_ft_xfer_mask(const struct onrp_mac *mac, uint32_t f)
 {
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *c = &mac->ft.child[i];
+		const struct onrp_mac_child *c = &mac->ft->child[i];
 
 		if (mac_ft_xfer_on(c) && f >= c->xa.first) {
-			return mac->ft.xg.span;
+			return mac->ft->xg.span;
 		}
 	}
 	return 0U;
@@ -112,7 +112,7 @@ bool mac_ft_xfer_clash(const struct onrp_mac *mac, const struct onrp_mac_alloc *
 		       const struct onrp_mac_child *self)
 {
 	(void)self; /* one region: no slot meets it, whoever asks */
-	return a->valid && (mac_alloc_span(&mac->ft.fm, a) & mac_ft_xfer_spans(mac)) != 0U;
+	return a->valid && (mac_alloc_span(&mac->ft->fm, a) & mac_ft_xfer_spans(mac)) != 0U;
 }
 
 /* Children's slots (and old slots of those moving) in span, but self's:
@@ -121,11 +121,11 @@ bool mac_ft_xfer_clash(const struct onrp_mac *mac, const struct onrp_mac_alloc *
 static unsigned int load(const struct onrp_mac *mac, const struct onrp_mac_child *self,
 			 uint64_t span)
 {
-	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
+	const struct onrp_mac_fmap_info *fm = &mac->ft->fm;
 	unsigned int n = 0;
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *c = &mac->ft.child[i];
+		const struct onrp_mac_child *c = &mac->ft->child[i];
 
 		if (!c->used || c == self) {
 			continue;
@@ -142,11 +142,11 @@ static unsigned int own_frames(const struct onrp_mac *mac, uint64_t span)
 	uint32_t e = mac->cfg.rach.every_frames;
 	unsigned int n = 0;
 
-	if (e != 0U && (span & mac_fmap_door_mask(&mac->ft.fm)) != 0U) {
+	if (e != 0U && (span & mac_fmap_door_mask(&mac->ft->fm)) != 0U) {
 		n += 1000U / e; /* the response block in door frames */
 	}
 	for (unsigned int i = 0; i < 2U; i++) { /* a router's PT slot, its parent's beacon */
-		const struct onrp_mac_ft_resv *r = &mac->ft.resv[i];
+		const struct onrp_mac_ft_resv *r = &mac->ft->resv[i];
 
 		n += r->valid && r->repeat != 0U && mac_ft_resv_span(mac, i, span) ? 3000U / r->repeat
 										    : 0U;
@@ -157,7 +157,7 @@ static unsigned int own_frames(const struct onrp_mac *mac, uint64_t span)
 /* Blocks of the grid (the network's part) span meets. */
 static unsigned int blocks(const struct onrp_mac *mac, uint64_t span)
 {
-	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
+	const struct onrp_mac_fmap_info *fm = &mac->ft->fm;
 	unsigned int n = 0;
 
 	for (uint8_t b = 0; b < fm->blocks; b++) {
@@ -172,7 +172,7 @@ static unsigned int blocks(const struct onrp_mac *mac, uint64_t span)
  * transfer, the link's only). */
 static uint8_t dl_len(const struct onrp_mac *mac, const struct onrp_mac_child *c)
 {
-	size_t cap = mac->ft.xtx.buf != NULL ? ONRP_MIN(mac->ft.xtx.cap, ONRP_PHY_RX_MAX_LEN) : 0U;
+	size_t cap = mac->ft->xtx.buf != NULL ? ONRP_MIN(mac->ft->xtx.cap, ONRP_PHY_RX_MAX_LEN) : 0U;
 	uint8_t best = c->alloc.part;
 
 	for (uint8_t n = c->alloc.part; cap != 0U && n <= ONRP_PHY_MAX_SUBSLOTS; n++) {
@@ -188,7 +188,7 @@ static uint8_t dl_len(const struct onrp_mac *mac, const struct onrp_mac_child *c
 static struct onrp_mac_ft_xg geometry(const struct onrp_mac *mac, uint8_t u, uint8_t ulen,
 				      uint8_t dlen)
 {
-	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
+	const struct onrp_mac_fmap_info *fm = &mac->ft->fm;
 	uint8_t dl = (uint8_t)(u + ulen + fm->gap);
 
 	return (struct onrp_mac_ft_xg){
@@ -200,7 +200,7 @@ static struct onrp_mac_ft_xg geometry(const struct onrp_mac *mac, uint8_t u, uin
 /* Where the region may go: not where others send or the cell keeps time. */
 static bool allowed(const struct onrp_mac *mac, const struct onrp_mac_ft_xg *g)
 {
-	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
+	const struct onrp_mac_fmap_info *fm = &mac->ft->fm;
 	uint64_t door = mac_fmap_door_mask(fm) & ~mac_fmap_span(fm, fm->resp_block);
 	uint64_t fixed = bits(0, fm->beacon_len) | door | mac_ft_resv_win_mask(mac) |
 			 mac_ft_win_mask(mac, UINT32_MAX);
@@ -214,18 +214,18 @@ static bool allowed(const struct onrp_mac *mac, const struct onrp_mac_ft_xg *g)
 static bool pick(const struct onrp_mac *mac, const struct onrp_mac_child *c,
 		 struct onrp_mac_ft_xg *out)
 {
-	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
+	const struct onrp_mac_fmap_info *fm = &mac->ft->fm;
 	uint8_t ulen = c->alloc.part;
 	unsigned int best = UINT32_MAX;
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		if (&mac->ft.child[i] != c && placed(&mac->ft.child[i])) {
+		if (&mac->ft->child[i] != c && placed(&mac->ft->child[i])) {
 			return false;
 		}
 	}
-	if (held(mac) && mac->ft.xg.ulen == ulen && mac->ft.xg.dlen == dl_len(mac, c) &&
-	    allowed(mac, &mac->ft.xg)) {
-		*out = mac->ft.xg; /* the one kept: its slots moved off already */
+	if (held(mac) && mac->ft->xg.ulen == ulen && mac->ft->xg.dlen == dl_len(mac, c) &&
+	    allowed(mac, &mac->ft->xg)) {
+		*out = mac->ft->xg; /* the one kept: its slots moved off already */
 		return true;
 	}
 	for (uint8_t dlen = dl_len(mac, c); dlen >= ulen && best == UINT32_MAX; dlen--) {
@@ -259,8 +259,8 @@ static bool pick(const struct onrp_mac *mac, const struct onrp_mac_child *c,
  * its cell's reservations known (T3). */
 void mac_ft_xfer_place(struct onrp_mac *mac, struct onrp_mac_child *c)
 {
-	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
-	struct onrp_mac_ft_xg *g = &mac->ft.xg;
+	const struct onrp_mac_fmap_info *fm = &mac->ft->fm;
+	struct onrp_mac_ft_xg *g = &mac->ft->xg;
 
 	if (c->route == ONRP_MAC_ROUTE_ASKED) {
 		return; /* again at the next frame's work (mac_ft_xfer_tick) */
@@ -283,7 +283,7 @@ void mac_ft_xfer_place(struct onrp_mac *mac, struct onrp_mac_child *c)
 			load(mac, c, g->span));
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		struct onrp_mac_child *d = &mac->ft.child[i];
+		struct onrp_mac_child *d = &mac->ft->child[i];
 
 		if (d->used && d != c && !d->moving && d->alloc.valid &&
 		    (mac_alloc_span(fm, &d->alloc) & g->span) != 0U) {
@@ -305,7 +305,7 @@ void mac_ft_xfer_tick(struct onrp_mac *mac)
 	bool any = false;
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		struct onrp_mac_child *c = &mac->ft.child[i];
+		struct onrp_mac_child *c = &mac->ft->child[i];
 
 		/* Its end not told, nothing heard there for MAC_XFER_GONE frames:
 		 * it dropped the slot itself (pt_xfer.c, 16 answers missed) or
@@ -321,7 +321,7 @@ void mac_ft_xfer_tick(struct onrp_mac *mac)
 		any |= placed(c);
 	}
 	if (any) {
-		mac->ft.xg.keep_until = mac_now(mac) + (uint64_t)MAC_XFER_KEEP_MS *
+		mac->ft->xg.keep_until = mac_now(mac) + (uint64_t)MAC_XFER_KEEP_MS *
 							       ONRP_PHY_TICKS_PER_MS;
 	}
 }

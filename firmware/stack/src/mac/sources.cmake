@@ -131,9 +131,8 @@ set(ONRP_MAC_SEC_OBERON_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/sec/aes_oberon.c
 )
 
-# The core's Zephyr shell (CONFIG_ONRP_MAC_ZEPHYR).
+# The core on Zephyr: the node's ports (CONFIG_ONRP_MAC_ZEPHYR).
 set(ONRP_MAC_ZEPHYR_SOURCES
-  ${CMAKE_CURRENT_LIST_DIR}/zephyr/mac_zephyr.c
   ${CMAKE_CURRENT_LIST_DIR}/zephyr/mac_zephyr_port.c
   ${CMAKE_CURRENT_LIST_DIR}/zephyr/mac_zephyr_env.c
   ${CMAKE_CURRENT_LIST_DIR}/zephyr/mac_zephyr_clock.c

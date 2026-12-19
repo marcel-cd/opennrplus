@@ -47,7 +47,7 @@
 
 void mac_ft_nbc_send(struct onrp_mac *mac, uint32_t f)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	uint16_t ch = mac->cfg.beacon.network_channel;
 	uint64_t t0 = mac_ft_frame_time(mac, f);
 	uint32_t r;
@@ -98,7 +98,7 @@ void mac_ft_nbc_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	if (evt->type != ONRP_PHY_EVT_OP_DONE) {
 		return;
 	}
-	mac->ft.nbc_busy = false;
+	mac->ft->nbc_busy = false;
 	/* Not counted with the cell's beacons (stats.tx): a copy of one. */
 	if (evt->result == ONRP_PHY_OK) {
 		mac->stats.nbc++;

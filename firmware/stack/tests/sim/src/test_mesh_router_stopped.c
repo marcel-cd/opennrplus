@@ -43,7 +43,7 @@ ZTEST(mesh_router_stopped, test_uplinks_go_on)
 	 * then A's cell stops. */
 	ft = m->node[A].dev.ft;
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		struct onrp_mac_child *c = &ft->ft.child[i];
+		struct onrp_mac_child *c = &ft->ft->child[i];
 
 		if (c->used && c->long_id == m->node[L].long_id) {
 			c->moving = true;

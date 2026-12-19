@@ -184,7 +184,7 @@ ZTEST(mac_assoc_checks, test_stale_nonce_rejected)
 	zassert_equal(onrp_mac_stats(&ft)->assoc_ok, 0);
 
 	/* The current Beacon Nonce: accepted. */
-	door_send(pdu, craft(pdu, sizeof(pdu), &keys, ft.ft.nonce[0], 0xA5A50002U, 8));
+	door_send(pdu, craft(pdu, sizeof(pdu), &keys, ft.ft->nonce[0], 0xA5A50002U, 8));
 	answer(&keys, &r, &token);
 	zassert_true(r.accepted);
 	zassert_equal(ft_log.assoc[ONRP_MAC_ASSOC_ACCEPTED], 1);
@@ -197,11 +197,11 @@ ZTEST(mac_assoc_checks, test_foreign_or_tampered_dropped)
 
 	setup(22);
 	/* Keys swapped: another network's keys. */
-	door_send(pdu, craft(pdu, sizeof(pdu), &other, ft.ft.nonce[0], 1000, 1));
+	door_send(pdu, craft(pdu, sizeof(pdu), &other, ft.ft->nonce[0], 1000, 1));
 	zassert_equal(rec_count(&rr, ONRP_PHY_EVT_RX), 0, "answered a foreign key");
 	zassert_equal(onrp_mac_stats(&ft)->sec_err, 1);
 	/* One ciphered octet changed. */
-	len = craft(pdu, sizeof(pdu), &keys, ft.ft.nonce[0], 1001, 2);
+	len = craft(pdu, sizeof(pdu), &keys, ft.ft->nonce[0], 1001, 2);
 	pdu[len - 8] ^= 0x01;
 	door_send(pdu, len);
 	zassert_equal(rec_count(&rr, ONRP_PHY_EVT_RX), 0, "answered a changed PDU");
@@ -218,7 +218,7 @@ ZTEST(mac_assoc_checks, test_plain_rejected)
 
 	/* join.max_pledges 0: no join links, S1 without exception. */
 	setup_pledges(23, 0);
-	door_send(pdu, craft(pdu, sizeof(pdu), NULL, ft.ft.nonce[0], 0, 3));
+	door_send(pdu, craft(pdu, sizeof(pdu), NULL, ft.ft->nonce[0], 0, 3));
 	answer(NULL, &r, &token);
 	zassert_false(r.accepted);
 	zassert_equal(r.reject_cause, ONRP_MAC_REJECT_NON_SECURED, "S1: security required");
@@ -234,7 +234,7 @@ ZTEST(mac_assoc_checks, test_plain_is_a_pledge)
 	/* With room for a pledge the plain request gets a plain
 	 * accept, and the child is a join link. */
 	setup(26);
-	door_send(pdu, craft(pdu, sizeof(pdu), NULL, ft.ft.nonce[0], 0, 3));
+	door_send(pdu, craft(pdu, sizeof(pdu), NULL, ft.ft->nonce[0], 0, 3));
 	answer(NULL, &r, &token);
 	zassert_true(r.accepted);
 	zassert_ok(onrp_mac_child_get(&ft, 0, &ci));

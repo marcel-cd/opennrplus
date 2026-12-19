@@ -101,7 +101,7 @@ ZTEST(mesh_better, test_appears)
 	mesh_run(m, 30000, 5000);
 	m->node[l].got = 0;
 	m->node[l].max_gap = 0;
-	was = m->node[b].dev.ft->ft.route_cost;
+	was = m->node[b].dev.ft->ft->route_cost;
 	t0 = onrp_sim_now(&w);
 	onrp_sim_link_loss_set(&w, m->node[GW].ix, m->node[b].ix, gb);
 	for (int s = 0; s < 1800 && mesh_parent(m, b) != GW; s += 10) {
@@ -110,7 +110,7 @@ ZTEST(mesh_better, test_appears)
 	printf("mesh better: B to the gateway after %llu s (its cost %u, was %u through A); "
 	       "%u looks; L: %u reports, longest gap %llu ms, %u lost, link lost %u\n",
 	       (unsigned long long)((onrp_sim_now(&w) - t0) / ONRP_PHY_MS_TO_TICKS(1000)),
-	       m->node[b].dev.ft->ft.route_cost, was, (unsigned int)m->node[b].dev.pt->stats.looks,
+	       m->node[b].dev.ft->ft->route_cost, was, (unsigned int)m->node[b].dev.pt->stats.looks,
 	       m->node[l].got, (unsigned long long)(m->node[l].max_gap / ONRP_PHY_TICKS_PER_MS),
 	       (unsigned int)m->node[l].sent_lost, (unsigned int)m->node[l].dev.pt->stats.lost);
 	zassert_equal(mesh_parent(m, b), GW, "B moved");

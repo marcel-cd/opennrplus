@@ -41,12 +41,12 @@
 
 uint16_t mac_ft_carrier(const struct onrp_mac *mac, uint32_t f)
 {
-	return mac->ft.mv_on && f >= mac->ft.mv_frame ? mac->ft.mv_carrier : mac->ft.carrier;
+	return mac->ft->mv_on && f >= mac->ft->mv_frame ? mac->ft->mv_carrier : mac->ft->carrier;
 }
 
 bool mac_ft_chmove_first(const struct onrp_mac *mac, const struct onrp_mac_child *c)
 {
-	return mac->ft.mv_on && c->alloc.valid && c->d.mv_told < MV_TOLD_FIRST;
+	return mac->ft->mv_on && c->alloc.valid && c->d.mv_told < MV_TOLD_FIRST;
 }
 
 bool mac_ft_chan_loaded(const struct onrp_mac_chan *c)
@@ -59,7 +59,7 @@ bool mac_ft_chan_loaded(const struct onrp_mac_chan *c)
 bool mac_ft_chmove_ie(const struct onrp_mac *mac, uint32_t f, uint32_t off_us,
 		      struct onrp_mac_cluster_beacon *cb)
 {
-	const struct onrp_mac_ft_state *ft = &mac->ft;
+	const struct onrp_mac_ft_state *ft = mac->ft;
 
 	if (!ft->mv_on || f >= ft->mv_frame) {
 		return false;
@@ -75,7 +75,7 @@ bool mac_ft_chmove_ie(const struct onrp_mac *mac, uint32_t f, uint32_t off_us,
 
 int mac_ft_chmove_start(struct onrp_mac *mac, uint16_t carrier, const char *why)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	uint32_t period = ONRP_MAX(mac->par.cluster_period_frames, 1U);
 	uint32_t lead = (uint32_t)mac->cfg.mesh.channel_lead_s * 100U; /* frames */
 	uint32_t at;
@@ -109,7 +109,7 @@ int mac_ft_chmove_start(struct onrp_mac *mac, uint16_t carrier, const char *why)
 
 void mac_ft_chmove_tick(struct onrp_mac *mac, uint32_t f, uint64_t now)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	uint16_t was = ft->carrier;
 
 	/* A frame later: nothing of a frame before mv_frame is planned any
@@ -142,7 +142,7 @@ void mac_ft_chmove_tick(struct onrp_mac *mac, uint32_t f, uint64_t now)
 void mac_ft_chmove_scanned(struct onrp_mac *mac, const struct onrp_mac_chan *best,
 			   const struct onrp_mac_chan *cur)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	bool want = ft->mv_want;
 
 	ft->mv_want = false;
@@ -165,9 +165,9 @@ void mac_ft_chmove_scanned(struct onrp_mac *mac, const struct onrp_mac_chan *bes
 
 int onrp_mac_ft_channel_move(struct onrp_mac *mac, uint16_t carrier)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 
-	if (mac->role != ONRP_MAC_ROLE_FT || mac->state != ONRP_MAC_STATE_BEACON) {
+	if (!MAC_FT(mac) || mac->state != ONRP_MAC_STATE_BEACON) {
 		return -EINVAL;
 	}
 	if (ft->mv_on || ft->mv_want) {

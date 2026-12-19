@@ -196,7 +196,7 @@ ZTEST(mesh_qos, test_router_dies_holding_them)
 	int sd = 0, pd;
 
 	setup(72);
-	p = leaf.pt->pt.ft.long_id == A_ID ? &ra : &rb;
+	p = leaf.pt->pt->ft.long_id == A_ID ? &ra : &rb;
 	q = p == &ra ? &rb : &ra;
 	pd = p == &ra ? 1 : 2;
 	/* The router cannot pass them on, takes them, and dies. */
@@ -218,7 +218,7 @@ ZTEST(mesh_qos, test_router_dies_holding_them)
 	zassert_ok(onrp_node_stop(p));
 	leaf_up = false;
 	until_leaf(600);
-	zassert_true(leaf_up && leaf.pt->pt.ft.long_id == q->cfg.long_id,
+	zassert_true(leaf_up && leaf.pt->pt->ft.long_id == q->cfg.long_id,
 		     "the leaf under the other router");
 	onrp_sim_run_for(&w, MS(200000));
 	TC_PRINT("after the router died: QoS 1 at the sink %u %u %u (repeats %u, confirmed %u, "

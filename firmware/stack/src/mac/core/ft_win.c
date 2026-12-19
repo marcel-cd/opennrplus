@@ -57,13 +57,13 @@ static bool fit(const struct onrp_mac *mac, const struct onrp_mac_child *c)
 static void retell(struct onrp_mac *mac)
 {
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		struct onrp_mac_child *c = &mac->ft.child[i];
+		struct onrp_mac_child *c = &mac->ft->child[i];
 
 		if (c->used && c->win == ONRP_MAC_WIN_TOLD) {
 			c->win = ONRP_MAC_WIN_ADD;
 		}
 	}
-	mac->ft.win.gen = (uint8_t)(mac->ft.win.gen % 255U + 1U); /* 1..255 */
+	mac->ft->win.gen = (uint8_t)(mac->ft->win.gen % 255U + 1U); /* 1..255 */
 }
 
 /* The lowest MCS of its children's links now (none: the signalling's). */
@@ -72,7 +72,7 @@ static uint8_t lowest(const struct onrp_mac *mac)
 	uint8_t m = UINT8_MAX;
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *c = &mac->ft.child[i];
+		const struct onrp_mac_child *c = &mac->ft->child[i];
 
 		if (c->used && (c->win == ONRP_MAC_WIN_ADD || c->win == ONRP_MAC_WIN_TOLD)) {
 			m = ONRP_MIN(m, mac_ft_link_mcs(mac, c));
@@ -85,11 +85,11 @@ static uint8_t lowest(const struct onrp_mac *mac)
  * all, else the ones named; each told the window or its end. */
 static void apply(struct onrp_mac *mac)
 {
-	struct onrp_mac_ft_win *w = &mac->ft.win;
+	struct onrp_mac_ft_win *w = &mac->ft->win;
 
 	w->all = w->follow || (w->own && w->own_all);
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		struct onrp_mac_child *c = &mac->ft.child[i];
+		struct onrp_mac_child *c = &mac->ft->child[i];
 		bool in = fit(mac, c) && (w->all || (w->own && c->win_own));
 
 		if (in && c->win != ONRP_MAC_WIN_TOLD) {
@@ -106,7 +106,7 @@ static void apply(struct onrp_mac *mac)
 /* The window opened: its block picked, its counter drawn. */
 static int begin(struct onrp_mac *mac)
 {
-	struct onrp_mac_ft_win *w = &mac->ft.win;
+	struct onrp_mac_ft_win *w = &mac->ft->win;
 	int b;
 
 	if (w->open) {
@@ -131,18 +131,18 @@ static int begin(struct onrp_mac *mac)
 /* Neither wants it any more: what waits goes, each child its own slot again. */
 static void shut(struct onrp_mac *mac)
 {
-	mac->ft.win.open = false;
+	mac->ft->win.open = false;
 	mac_ft_win_flush(mac);
 	/* -4 6.4.3.3: each child its own slot again (ft_win_tell.c). */
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		struct onrp_mac_child *c = &mac->ft.child[i];
+		struct onrp_mac_child *c = &mac->ft->child[i];
 
 		if (c->used && c->win != ONRP_MAC_WIN_NONE) {
 			c->win = ONRP_MAC_WIN_END;
 		}
 	}
 	mac_log(mac, ONRP_MAC_LOG_INF, "broadcast window closed after %u SDUs",
-		(unsigned int)mac->ft.win.sent);
+		(unsigned int)mac->ft->win.sent);
 	mac_ft_win_tick(mac);
 	if (mac->running && mac->state == ONRP_MAC_STATE_BEACON) {
 		mac_ft_arm(mac);
@@ -154,11 +154,11 @@ int onrp_mac_win_open(struct onrp_mac *mac, const uint32_t *ids, size_t n)
 	struct onrp_mac_ft_win *w;
 	int err;
 
-	if (mac == NULL || mac->env == NULL || mac->role != ONRP_MAC_ROLE_FT || !mac->running ||
+	if (mac == NULL || mac->env == NULL || !MAC_FT(mac) || !mac->running ||
 	    mac->state != ONRP_MAC_STATE_BEACON || (ids == NULL && n != 0)) {
 		return -EINVAL;
 	}
-	w = &mac->ft.win;
+	w = &mac->ft->win;
 	err = begin(mac);
 	if (err != 0) {
 		return err;
@@ -166,7 +166,7 @@ int onrp_mac_win_open(struct onrp_mac *mac, const uint32_t *ids, size_t n)
 	w->own = true;
 	w->own_all = ids == NULL;
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		struct onrp_mac_child *c = &mac->ft.child[i];
+		struct onrp_mac_child *c = &mac->ft->child[i];
 
 		c->win_own = c->used && !w->own_all && member(ids, n, c->long_id);
 	}
@@ -183,16 +183,16 @@ int onrp_mac_win_close(struct onrp_mac *mac)
 {
 	struct onrp_mac_ft_win *w;
 
-	if (mac == NULL || mac->env == NULL || mac->role != ONRP_MAC_ROLE_FT) {
+	if (mac == NULL || mac->env == NULL || !MAC_FT(mac)) {
 		return -EINVAL;
 	}
-	w = &mac->ft.win;
+	w = &mac->ft->win;
 	if (!w->own) {
 		return -EALREADY;
 	}
 	w->own = w->own_all = false;
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		mac->ft.child[i].win_own = false;
+		mac->ft->child[i].win_own = false;
 	}
 	if (w->follow) {
 		apply(mac); /* its parent's window still wants it: every child */
@@ -204,7 +204,7 @@ int onrp_mac_win_close(struct onrp_mac *mac)
 
 void mac_ft_win_child(struct onrp_mac *mac, struct onrp_mac_child *c)
 {
-	const struct onrp_mac_ft_win *w = &mac->ft.win;
+	const struct onrp_mac_ft_win *w = &mac->ft->win;
 
 	/* A child that comes while the window is open for all is told it; one
 	 * named again (associated anew) is told it again. */
@@ -225,13 +225,13 @@ void mac_ft_win_moved(struct onrp_mac *mac, struct onrp_mac_child *c)
 
 void mac_ft_win_follow(struct onrp_mac *mac)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	bool on;
 
 	if (!mac->running || ft->follow == NULL || mac->state != ONRP_MAC_STATE_BEACON) {
 		return;
 	}
-	on = ft->follow->pt.win.on;
+	on = ft->follow->pt->win.on;
 	if (on && !ft->win.follow) {
 		if (begin(mac) != 0) {
 			mac_log(mac, ONRP_MAC_LOG_WRN, "broadcast window: no block beside the parent's");
@@ -251,7 +251,7 @@ void mac_ft_win_follow(struct onrp_mac *mac)
 
 void mac_ft_win_parent(struct onrp_mac *mac)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	struct onrp_mac_ft_win *w = &ft->win;
 
 	if (!mac->running || ft->follow == NULL || ft->fm.pitch == 0U) {

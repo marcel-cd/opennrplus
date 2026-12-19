@@ -162,8 +162,8 @@ ZTEST(mac_airtime, test_listening)
 	zassert_equal(pt_log.assoc[ONRP_MAC_ASSOC_ACCEPTED], 1);
 	/* The node knows it from the FT's airtime IE only; its status says so
 	 * (the diagnostics). */
-	zassert_true(pt.pt.lk.always_listen, "the FT said: always listening");
-	zassert_equal(pt.pt.lk.repetition, 0);
+	zassert_true(pt.pt->lk.always_listen, "the FT said: always listening");
+	zassert_equal(pt.pt->lk.repetition, 0);
 
 	struct onrp_mac_status st;
 
@@ -215,7 +215,7 @@ ZTEST(mac_airtime, test_random_access)
 	world(73, &cfg);
 	child(&ci, "ra_only");
 	zassert_false(ci.alloc.valid);
-	zassert_false(pt.pt.lk.always_listen);
+	zassert_false(pt.pt->lk.always_listen);
 
 	int down = pt_log.data_rx, up = ft_log.data_rx;
 
@@ -272,8 +272,8 @@ ZTEST(mac_airtime, test_own_profile)
 	zassert_true(ci.alloc.valid);
 	zassert_equal(ci.alloc.repeat, 20, "its Repetition from the configuration");
 	zassert_equal(ci.alloc.len, 3, "its own length");
-	zassert_equal(pt.pt.lk.repetition, 20, "the node got it from the FT");
-	zassert_equal(pt.pt.lk.length, 3);
+	zassert_equal(pt.pt->lk.repetition, 20, "the node got it from the FT");
+	zassert_equal(pt.pt->lk.length, 3);
 
 	int up = ft_log.data_rx, down = pt_log.data_rx;
 

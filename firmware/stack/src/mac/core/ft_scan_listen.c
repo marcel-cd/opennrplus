@@ -28,7 +28,7 @@
 
 void mac_ft_scan_listen_begin(struct onrp_mac *mac)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	bool on = ft->follow != NULL && !ft->rescan && mac->cfg.beacon.network_channel != 0U;
 
 	ft->n_near = 0;
@@ -41,7 +41,7 @@ void mac_ft_scan_listen_begin(struct onrp_mac *mac)
  * (all of them: then every one stays, the measurement decides). */
 static void listen_end(struct onrp_mac *mac)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	uint8_t k = 0;
 
 	ft->listen_left = 0;
@@ -64,7 +64,7 @@ static void listen_end(struct onrp_mac *mac)
 
 bool mac_ft_scan_listen_next(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 
 	for (uint64_t later = 0; ft->listen_left != 0U; later += ONRP_PHY_FRAME_TICKS) {
 		uint64_t t = mac_earliest(mac, now, ONRP_PHY_OP_RX) + later;
@@ -108,7 +108,7 @@ bool mac_ft_scan_listen_next(struct onrp_mac *mac, uint64_t now)
 /* A Network Beacon heard there, of any network: its sender's channel. */
 static void listen_heard(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	struct onrp_mac_hdr hdr;
 	struct mac_beacon b;
 	uint16_t ch;
@@ -131,7 +131,7 @@ static void listen_heard(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx
 
 bool mac_ft_scan_listen_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 
 	if (ft->listen_left == 0U) {
 		return false;

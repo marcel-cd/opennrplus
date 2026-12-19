@@ -88,8 +88,8 @@ static unsigned int measured(struct onrp_node *n)
 {
 	unsigned int k = 0;
 
-	for (int i = 0; i < n->ft->ft.n_chan; i++) {
-		k += n->ft->ft.chan[i].done;
+	for (int i = 0; i < n->ft->ft->n_chan; i++) {
+		k += n->ft->ft->chan[i].done;
 	}
 	return k;
 }
@@ -119,7 +119,7 @@ ZTEST(mesh_spare, test_spare_without_a_slot_made_a_router)
 		onrp_sim_run_for(&w, MS(100));
 	}
 	zassert_true(spare.linked, "the spare associated");
-	zassert_false(spare.pt->pt.as.alloc.valid, "random access only: no slot");
+	zassert_false(spare.pt->pt->as.alloc.valid, "random access only: no slot");
 	onrp_sim_run_for(&w, MS(30000));
 
 	zassert_ok(onrp_node_start(&leaf));
@@ -130,7 +130,7 @@ ZTEST(mesh_spare, test_spare_without_a_slot_made_a_router)
 		 spare.ft->running ? "yes" : "no", leaf_up ? "yes" : "no",
 		 (unsigned int)leaf.pt->stats.asks);
 	zassert_true(spare.ft->running, "the sink's word reached the spare without a slot");
-	zassert_true(leaf_up && leaf.pt->pt.ft.long_id == SPARE_ID, "the leaf on the spare's cell");
+	zassert_true(leaf_up && leaf.pt->pt->ft.long_id == SPARE_ID, "the leaf on the spare's cell");
 
 	zassert_true(onrp_node_send(&leaf, ONRP_NODE_BACKEND, ONRP_NODE_ENDPOINT_APP,
 			ONRP_NODE_QOS_0, up, 2) > 0);
@@ -141,9 +141,9 @@ ZTEST(mesh_spare, test_spare_without_a_slot_made_a_router)
 	 * random access held off waits (the simulator, all ten
 	 * were skipped, the cell's channel chosen blind). */
 	TC_PRINT("the spare's scan: %u of %u channels measured; %u operation(s) refused\n",
-		 measured(&spare), (unsigned int)spare.ft->ft.n_chan,
+		 measured(&spare), (unsigned int)spare.ft->ft->n_chan,
 		 (unsigned int)spare.mux.stats.overlaps);
-	zassert_equal(measured(&spare), spare.ft->ft.n_chan, "every channel measured");
+	zassert_equal(measured(&spare), spare.ft->ft->n_chan, "every channel measured");
 }
 
 ZTEST_SUITE(mesh_spare, NULL, NULL, NULL, NULL, NULL);

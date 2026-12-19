@@ -27,7 +27,7 @@
 /* The search's channel; else its FT's at t (rule F1: it may change). */
 static uint16_t rx_carrier(const struct onrp_mac *mac, uint64_t t)
 {
-	return mac->state == ONRP_MAC_STATE_SEARCH ? mac->pt.chan[mac->pt.ch_ix]
+	return mac->state == ONRP_MAC_STATE_SEARCH ? mac->pt->chan[mac->pt->ch_ix]
 						   : mac_pt_carrier(mac, t);
 }
 
@@ -41,7 +41,7 @@ int mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur)
 	const struct onrp_phy_rx rx = {
 		.start_time = start,
 		.handle = MAC_HANDLE(mac, MAC_H_PT_RX,
-				     mac->pt.rx_seq = (mac->pt.rx_seq + 1U) & (MAC_WIN_SEQ - 1U)),
+				     mac->pt->rx_seq = (mac->pt->rx_seq + 1U) & (MAC_WIN_SEQ - 1U)),
 		.duration = dur,
 		/* A Cluster Beacon window: by its middle, where the beacon is
 		 * expected (it opens early by its guard). */
@@ -54,13 +54,13 @@ int mac_pt_rx_open(struct onrp_mac *mac, uint64_t start, uint32_t dur)
 	};
 	int err = onrp_phy_rx(phy, &rx);
 
-	mac->pt.cb_open = err == 0;
+	mac->pt->cb_open = err == 0;
 	return err;
 }
 
 void mac_pt_start(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	struct onrp_phy *phy = mac->env->phy;
 
 	*pt = (struct onrp_mac_pt_state){0};
@@ -92,7 +92,7 @@ void mac_pt_start(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_on_timer(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	uint64_t now = mac_now(mac);
 
 	mac_pt_orphan_tick(mac, now); /* H1 */
@@ -148,15 +148,15 @@ static void on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 		mac_pt_seen(mac, &b, rx, carrier);
 		return;
 	}
-	if (b.ft_long_id != mac->pt.ft.long_id) {
+	if (b.ft_long_id != mac->pt->ft.long_id) {
 		return;
 	}
 	if (b.kind == ONRP_MAC_BEACON_CLUSTER) {
 		mac_pt_chmove_take(mac, &b.cb, rx->stf_time); /* F1: its cell changes the channel */
 	}
-	if (b.kind == ONRP_MAC_BEACON_CLUSTER && !mac->pt.got && mac_pt_t2_fresh(mac, rx->stf_time)) {
+	if (b.kind == ONRP_MAC_BEACON_CLUSTER && !mac->pt->got && mac_pt_t2_fresh(mac, rx->stf_time)) {
 		mac_pt_grid_heard(mac, &b, rx); /* a router's (CB_M 0): T2 keeps the time */
-	} else if (b.kind == ONRP_MAC_BEACON_CLUSTER && !mac->pt.got) {
+	} else if (b.kind == ONRP_MAC_BEACON_CLUSTER && !mac->pt->got) {
 		ind = (struct onrp_mac_ind){.type = ONRP_MAC_IND_SYNC};
 		mac_pt_grid_update(mac, &b, rx, &ind.sync);
 		mac_indicate(mac, &ind);
@@ -208,7 +208,7 @@ void mac_pt_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 		break;
 	case ONRP_PHY_EVT_OP_DONE:
 		/* Only the window opened last moves the state on. */
-		if (MAC_H_SEQ(evt->handle) != mac->pt.rx_seq) {
+		if (MAC_H_SEQ(evt->handle) != mac->pt->rx_seq) {
 			break;
 		}
 		if (mac->state == ONRP_MAC_STATE_SEARCH) {

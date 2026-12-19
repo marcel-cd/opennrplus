@@ -33,7 +33,7 @@
 
 uint64_t mac_ft_frame_time(const struct onrp_mac *mac, uint32_t n)
 {
-	const struct onrp_mac_ft_anchor *a = &mac->ft.anc;
+	const struct onrp_mac_ft_anchor *a = &mac->ft->anc;
 	int64_t span = ((int64_t)n - (int64_t)a->frame) * (int64_t)ONRP_PHY_FRAME_TICKS;
 
 	/* The anchor's rate (a router's: its parent's, ft_follow.c). */
@@ -43,12 +43,12 @@ uint64_t mac_ft_frame_time(const struct onrp_mac *mac, uint32_t n)
 /* The next beacon: its frame and kind (a Cluster Beacon wins a tie). */
 uint32_t mac_ft_beacon_next(const struct onrp_mac *mac, uint8_t *kind)
 {
-	if (mac->ft.next_nb < mac->ft.next_cb) {
+	if (mac->ft->next_nb < mac->ft->next_cb) {
 		*kind = ONRP_MAC_BEACON_NETWORK;
-		return mac->ft.next_nb;
+		return mac->ft->next_nb;
 	}
 	*kind = ONRP_MAC_BEACON_CLUSTER;
-	return mac->ft.next_cb;
+	return mac->ft->next_cb;
 }
 
 /* Past the beacon of `kind` in frame f: the periods it signalled. */
@@ -57,18 +57,18 @@ static void advance(struct onrp_mac *mac, uint8_t kind, uint32_t f)
 	uint32_t np = mac->par.network_period_frames;
 
 	if (kind == ONRP_MAC_BEACON_CLUSTER) {
-		mac->ft.next_cb = f + mac->par.cluster_period_frames;
-		while (mac->ft.next_nb <= f) {
-			mac->ft.next_nb += np; /* shared the frame: skipped */
+		mac->ft->next_cb = f + mac->par.cluster_period_frames;
+		while (mac->ft->next_nb <= f) {
+			mac->ft->next_nb += np; /* shared the frame: skipped */
 		}
 	} else {
-		mac->ft.next_nb = f + np;
+		mac->ft->next_nb = f + np;
 	}
 }
 
 bool mac_ft_beacon_in(const struct onrp_mac *mac, uint32_t f)
 {
-	const struct onrp_mac_ft_state *ft = &mac->ft;
+	const struct onrp_mac_ft_state *ft = mac->ft;
 
 	return (ft->tx_busy && f == ft->tx_frame) ||
 	       (f >= ft->next_cb && (f - ft->next_cb) % mac->par.cluster_period_frames == 0) ||
@@ -77,7 +77,7 @@ bool mac_ft_beacon_in(const struct onrp_mac *mac, uint32_t f)
 
 static void ft_send(struct onrp_mac *mac, uint8_t kind, uint32_t f)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	/* Access Token (5.8.2, impl.): a fresh random Beacon Nonce in
 	 * every beacon; the FT accepts the last ONRP_MAC_NONCES. */
 	uint32_t nonce = mac->env->random(mac->env->ctx);
@@ -133,7 +133,7 @@ static void ft_send(struct onrp_mac *mac, uint8_t kind, uint32_t f)
 
 void mac_ft_begin(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	uint32_t half = mac->par.cluster_period_frames / 2U;
 	uint64_t from = mac_earliest(mac, now, ONRP_PHY_OP_RSSI) + mac->env->margin +
 			2U * ONRP_PHY_FRAME_TICKS;
@@ -192,7 +192,7 @@ static bool carrier_ok(const struct onrp_phy_caps *c, uint16_t carrier)
 
 void mac_ft_start(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	uint16_t want = mac->par.carrier;
 
 	ft->tx_busy = false;
@@ -246,7 +246,7 @@ void mac_ft_beacon_due(struct onrp_mac *mac, uint64_t now, uint32_t upto)
 	if (f > upto) {
 		return;
 	}
-	if (mac->ft.tx_busy) {
+	if (mac->ft->tx_busy) {
 		mac->stats.late++; /* the previous one still holds buf */
 		mac->stats.late_beacon++;
 	} else {
@@ -257,7 +257,7 @@ void mac_ft_beacon_due(struct onrp_mac *mac, uint64_t now, uint32_t upto)
 
 static void tx_done(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	struct onrp_mac_ind ind = {
 		.type = ONRP_MAC_IND_TX_DONE,
 		.tx = {
@@ -305,7 +305,7 @@ void mac_ft_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 		} else if ((MAC_H_SEQ(evt->handle) & MAC_WIN_SEQ) != 0) {
 			mac_ft_win_on_evt(mac, evt); /* its broadcast window */
 		} else if (evt->type == ONRP_PHY_EVT_OP_DONE &&
-		    MAC_H_SEQ(evt->handle) == (mac->ft.seq & 0xFFFFFFU)) {
+		    MAC_H_SEQ(evt->handle) == (mac->ft->seq & 0xFFFFFFU)) {
 			tx_done(mac, evt);
 		}
 		break;

@@ -181,7 +181,7 @@ ZTEST(net_arq, test_lifetime_over)
 static void until_back(void)
 {
 	for (int s = 0; s < 90 && !(pt.state == ONRP_MAC_STATE_SYNCED &&
-				    pt.pt.as.state == ONRP_MAC_ASSOC_DONE); s++) {
+				    pt.pt->as.state == ONRP_MAC_ASSOC_DONE); s++) {
 		onrp_sim_run_for(&w, MS(1000));
 	}
 	onrp_sim_run_for(&w, MS(3000));

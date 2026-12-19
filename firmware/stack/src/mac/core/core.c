@@ -89,6 +89,15 @@ static int short_id_pick(struct onrp_mac *mac)
 
 /* ---- Instance and requests ------------------------------------------------------ */
 
+void onrp_mac_mem_set(struct onrp_mac *mac, struct onrp_mac_ft_state *ft,
+		      struct onrp_mac_pt_state *pt)
+{
+	if (mac != NULL) {
+		mac->ft = ft;
+		mac->pt = pt;
+	}
+}
+
 int onrp_mac_init(struct onrp_mac *mac, const struct onrp_mac_env *env,
 		  enum onrp_mac_role role, uint32_t long_id, const struct onrp_mac_cfg *cfg)
 {
@@ -109,12 +118,26 @@ int onrp_mac_init(struct onrp_mac *mac, const struct onrp_mac_env *env,
 	if (onrp_mac_fixed_check(&env->fixed, &why) != 0) {
 		return -EINVAL;
 	}
+	/* The role's memory, given before (onrp_mac_mem_set()). */
+	struct onrp_mac_ft_state *ft = mac->ft;
+	struct onrp_mac_pt_state *pt = mac->pt;
+
+	if ((role == ONRP_MAC_ROLE_FT && ft == NULL) || (role == ONRP_MAC_ROLE_PT && pt == NULL)) {
+		return -EINVAL;
+	}
 	if (cfg == NULL) {
 		onrp_mac_cfg_defaults(&def);
 		cfg = &def;
 	}
 
 	memset(mac, 0, sizeof(*mac));
+	mac->ft = ft;
+	mac->pt = pt;
+	if (role == ONRP_MAC_ROLE_FT) {
+		memset(ft, 0, sizeof(*ft));
+	} else {
+		memset(pt, 0, sizeof(*pt));
+	}
 	mac->env = env;
 	mac->role = (uint8_t)role;
 	mac->long_id = long_id;
@@ -125,10 +148,12 @@ int onrp_mac_init(struct onrp_mac *mac, const struct onrp_mac_env *env,
 	mac->cfg = *cfg;
 	/* FT: the network's MCS; PT: its highest, until it hears its FT. */
 	mac->par.mcs = env->fixed.mcs;
-	/* The gateway is the sink: Route Info names itself, cost 0. */
-	mac->ft.route_sink = long_id;
-	mac->ft.route_cost = 0;
-	mac->ft.xtx.ix = -1; /* no child's update TBs */
+	if (role == ONRP_MAC_ROLE_FT) {
+		/* The gateway is the sink: Route Info names itself, cost 0. */
+		ft->route_sink = long_id;
+		ft->route_cost = 0;
+		ft->xtx.ix = -1; /* no child's update TBs */
+	}
 	return 0;
 }
 
@@ -151,7 +176,7 @@ int onrp_mac_start(struct onrp_mac *mac)
 
 	mac->gen++;
 	mac->running = true;
-	if (mac->role == ONRP_MAC_ROLE_FT) {
+	if (MAC_FT(mac)) {
 		mac_ft_start(mac, now);
 	} else {
 		mac_pt_start(mac, now);
@@ -171,8 +196,10 @@ int onrp_mac_stop(struct onrp_mac *mac)
 	mac->wake_at = 0;
 	mac->state = ONRP_MAC_STATE_IDLE;
 	mac->gen++; /* events of the operations below are ignored */
-	mac->ft.tx_busy = false;
-	mac->ft.nbc_busy = false;
+	if (MAC_FT(mac)) {
+		mac->ft->tx_busy = false;
+		mac->ft->nbc_busy = false;
+	}
 	(void)onrp_phy_harq_responder_set(mac->env->phy, NULL, NULL);
 	mac->env->timer_stop(mac->env->ctx);
 	(void)onrp_phy_cancel(mac->env->phy, ONRP_PHY_HANDLE_ALL);
@@ -200,7 +227,7 @@ int onrp_mac_config_set(struct onrp_mac *mac, const struct onrp_mac_cfg *cfg)
 	mac->cfg = *cfg;
 	mac->par = p;
 	mac_log(mac, ONRP_MAC_LOG_INF, "configuration %u applied", (unsigned int)cfg->version);
-	if (mac->role == ONRP_MAC_ROLE_FT && mac->running) {
+	if (MAC_FT(mac) && mac->running) {
 		mac_ft_child_limit(mac);
 	}
 	return 0;
@@ -208,12 +235,12 @@ int onrp_mac_config_set(struct onrp_mac *mac, const struct onrp_mac_cfg *cfg)
 
 int onrp_mac_ft_route_set(struct onrp_mac *mac, uint32_t sink, uint8_t cost)
 {
-	if (mac == NULL || mac->env == NULL || sink == ONRP_MAC_LONG_ID_NONE ||
-	    sink == ONRP_MAC_LONG_ID_BROADCAST) {
+	if (mac == NULL || mac->env == NULL || !MAC_FT(mac) ||
+	    sink == ONRP_MAC_LONG_ID_NONE || sink == ONRP_MAC_LONG_ID_BROADCAST) {
 		return -EINVAL;
 	}
-	mac->ft.route_sink = sink;
-	mac->ft.route_cost = cost;
+	mac->ft->route_sink = sink;
+	mac->ft->route_cost = cost;
 	return 0;
 }
 
@@ -225,7 +252,7 @@ void onrp_mac_on_phy_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	    MAC_H_GEN(evt->handle) != (mac->gen & 0xFU)) {
 		return;
 	}
-	if (mac->role == ONRP_MAC_ROLE_FT) {
+	if (MAC_FT(mac)) {
 		mac_ft_on_evt(mac, evt);
 	} else {
 		mac_pt_on_evt(mac, evt);
@@ -243,7 +270,7 @@ void onrp_mac_wake_at(struct onrp_mac *mac, uint64_t at)
 	}
 	/* An FT outside its frame work (scanning, waiting for its PT) is
 	 * woken by that; the wake-up follows at its next timer. */
-	if (mac->role == ONRP_MAC_ROLE_PT) {
+	if (!MAC_FT(mac)) {
 		mac_pt_timer_arm(mac);
 	} else if (mac->state == ONRP_MAC_STATE_BEACON) {
 		mac_ft_arm(mac);
@@ -261,7 +288,7 @@ void onrp_mac_on_timer(struct onrp_mac *mac)
 		mac->wake_at = 0;
 		mac_indicate(mac, &ind);
 	}
-	if (mac->role == ONRP_MAC_ROLE_FT) {
+	if (MAC_FT(mac)) {
 		mac_ft_on_timer(mac);
 	} else {
 		mac_pt_on_timer(mac);

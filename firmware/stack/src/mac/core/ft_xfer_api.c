@@ -21,7 +21,7 @@
 static struct onrp_mac_child *find(struct onrp_mac *mac, uint32_t id)
 {
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		struct onrp_mac_child *c = &mac->ft.child[i];
+		struct onrp_mac_child *c = &mac->ft->child[i];
 
 		if (c->used && c->long_id == id) {
 			return c;
@@ -35,7 +35,7 @@ int onrp_mac_xfer_open(struct onrp_mac *mac, uint32_t child)
 	struct onrp_mac_child *c;
 	unsigned int n = 0;
 
-	if (mac == NULL || mac->env == NULL || mac->role != ONRP_MAC_ROLE_FT || !mac->running ||
+	if (mac == NULL || mac->env == NULL || !MAC_FT(mac) || !mac->running ||
 	    mac->state != ONRP_MAC_STATE_BEACON) {
 		return -EINVAL;
 	}
@@ -49,7 +49,7 @@ int onrp_mac_xfer_open(struct onrp_mac *mac, uint32_t child)
 		return -EALREADY;
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *d = &mac->ft.child[i];
+		const struct onrp_mac_child *d = &mac->ft->child[i];
 
 		n += d->used && d->xfer != ONRP_MAC_XFER_NONE && d->xfer != ONRP_MAC_XFER_END;
 		ending |= d != c && d->used && d->xfer == ONRP_MAC_XFER_END;
@@ -75,7 +75,7 @@ int onrp_mac_xfer_close(struct onrp_mac *mac, uint32_t child)
 {
 	struct onrp_mac_child *c;
 
-	if (mac == NULL || mac->env == NULL || mac->role != ONRP_MAC_ROLE_FT) {
+	if (mac == NULL || mac->env == NULL || !MAC_FT(mac)) {
 		return -EINVAL;
 	}
 	c = find(mac, child);
@@ -92,7 +92,7 @@ int onrp_mac_xfer_close(struct onrp_mac *mac, uint32_t child)
 		 * names a new one off it — the same Add 0, a move (ft_move.c:
 		 * the old one served until it is heard in the new one). */
 		if (c->alloc.valid &&
-		    (mac_alloc_span(&mac->ft.fm, &c->alloc) & mac->ft.xg.span) != 0U) {
+		    (mac_alloc_span(&mac->ft->fm, &c->alloc) & mac->ft->xg.span) != 0U) {
 			(void)mac_ft_move(mac, c, "it leaves the update's transfer region");
 		}
 	}
@@ -109,8 +109,8 @@ int onrp_mac_xfer_buf_set(struct onrp_mac *mac, uint8_t *buf, size_t cap)
 		return -EINVAL;
 	}
 	mac_ft_xtx_reset(mac);
-	mac->ft.xtx.buf = buf;
-	mac->ft.xtx.cap = buf != NULL ? (uint16_t)cap : 0U;
+	mac->ft->xtx.buf = buf;
+	mac->ft->xtx.cap = buf != NULL ? (uint16_t)cap : 0U;
 	return 0;
 }
 
@@ -121,24 +121,24 @@ int onrp_mac_xfer_fill_set(struct onrp_mac *mac,
 	if (mac == NULL) {
 		return -EINVAL;
 	}
-	mac->ft.xtx.fill = fill;
-	mac->ft.xtx.fill_ctx = ctx;
+	mac->ft->xtx.fill = fill;
+	mac->ft->xtx.fill_ctx = ctx;
 	return 0;
 }
 
 static void ft_status(const struct onrp_mac *mac, struct onrp_mac_xfer_status *st)
 {
-	const struct onrp_mac_ft_xtx *x = &mac->ft.xtx;
-	const struct onrp_mac_ft_xg *g = &mac->ft.xg;
+	const struct onrp_mac_ft_xtx *x = &mac->ft->xtx;
+	const struct onrp_mac_ft_xg *g = &mac->ft->xg;
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *c = &mac->ft.child[i];
+		const struct onrp_mac_child *c = &mac->ft->child[i];
 
 		st->open += c->used && c->xfer != ONRP_MAC_XFER_NONE && c->xfer != ONRP_MAC_XFER_END;
 		st->told += c->used && c->xfer == ONRP_MAC_XFER_TOLD;
 		st->waiting += c->used && c->xfer == ONRP_MAC_XFER_WAIT;
 	}
-	st->child = x->ix >= 0 ? mac->ft.child[x->ix].long_id : 0U;
+	st->child = x->ix >= 0 ? mac->ft->child[x->ix].long_id : 0U;
 	st->tbs = x->tbs;
 	st->acked = x->acked;
 	st->retx = x->retx;
@@ -160,11 +160,11 @@ int onrp_mac_xfer_status(const struct onrp_mac *mac, struct onrp_mac_xfer_status
 		return -EINVAL;
 	}
 	memset(st, 0, sizeof(*st));
-	if (mac->role == ONRP_MAC_ROLE_FT) {
+	if (MAC_FT(mac)) {
 		ft_status(mac, st);
 	}
-	x = &mac->pt.xfer;
-	if (mac->role == ONRP_MAC_ROLE_PT) {
+	x = &mac->pt->xfer;
+	if (!MAC_FT(mac)) {
 		st->on = x->on;
 		st->ul = x->ul;
 		st->dl = x->dl;
@@ -193,7 +193,7 @@ void mac_ft_xfer_child(struct onrp_mac *mac, struct onrp_mac_child *c)
 void mac_ft_xfer_ie(const struct onrp_mac *mac, const struct onrp_mac_child *c, uint32_t ref,
 		    struct onrp_mac_ie_val *v)
 {
-	const struct onrp_mac_ft_xg *g = &mac->ft.xg;
+	const struct onrp_mac_ft_xg *g = &mac->ft->xg;
 
 	/* -4 6.4.3.3: Table 6.4.3.3-1 11 (the first resource DL), Add 1,
 	 * Repeat 001 every frame from the frame with that SFN after the one

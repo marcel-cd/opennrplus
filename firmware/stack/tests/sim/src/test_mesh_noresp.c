@@ -99,10 +99,10 @@ static void until_change(struct mesh *m)
 		}
 	}
 	zassert_true(nd->dev.ft->running, "made a router");
-	for (int t = 0; t < 6000 && pt->pt.as.mode_change == MAC_MODE_NONE; t++) {
+	for (int t = 0; t < 6000 && pt->pt->as.mode_change == MAC_MODE_NONE; t++) {
 		onrp_sim_run_for(&w, MS(10));
 	}
-	zassert_equal(pt->pt.as.mode_change, MAC_MODE_WANT, "its scan chose, it wants to tell");
+	zassert_equal(pt->pt->as.mode_change, MAC_MODE_WANT, "its scan chose, it wants to tell");
 }
 
 ZTEST(mesh_noresp, test_new_association_selects_again)
@@ -134,10 +134,10 @@ ZTEST(mesh_noresp, test_new_association_selects_again)
 	zassert_equal(dropped(pt), 0, "no answer came");
 
 	block(m, false);
-	for (int t = 0; t < 900 && pt->pt.as.state != ONRP_MAC_ASSOC_DONE; t++) {
+	for (int t = 0; t < 900 && pt->pt->as.state != ONRP_MAC_ASSOC_DONE; t++) {
 		onrp_sim_run_for(&w, MS(100));
 	}
-	zassert_equal(pt->pt.as.state, ONRP_MAC_ASSOC_DONE, "answered again: associated");
+	zassert_equal(pt->pt->as.state, ONRP_MAC_ASSOC_DONE, "answered again: associated");
 	mesh_check(m);
 }
 
@@ -164,10 +164,10 @@ ZTEST(mesh_noresp, test_mode_change_given_up)
 		 pt->stats.ra_noresp - n0, s, b);
 	zassert_false(nd->dev.ft->running, "the change given up: its FT stopped");
 	zassert_equal(pt->stats.ra_noresp - n0, NORESP_MAX, "after the bound");
-	zassert_equal(pt->pt.as.state, ONRP_MAC_ASSOC_DONE, "still associated ...");
-	zassert_false(pt->pt.as.ft_mode, "... as a plain PT");
-	zassert_false(pt->pt.as.appointed, "the role went back");
-	zassert_equal(pt->pt.as.mode_change, MAC_MODE_NONE);
+	zassert_equal(pt->pt->as.state, ONRP_MAC_ASSOC_DONE, "still associated ...");
+	zassert_false(pt->pt->as.ft_mode, "... as a plain PT");
+	zassert_false(pt->pt->as.appointed, "the role went back");
+	zassert_equal(pt->pt->as.mode_change, MAC_MODE_NONE);
 	zassert_equal(pt->state, ONRP_MAC_STATE_SYNCED);
 	zassert_true(b + 1U >= s / 2U, "beacons heard meanwhile: %u in %u s", b, s);
 	zassert_equal(dropped(pt), 0, "no answer came");
@@ -183,29 +183,29 @@ ZTEST(mesh_noresp, test_parent_gone_during_the_change)
 	mesh_start(m);
 	until_change(m);
 	block(m, true);
-	for (int t = 0; t < 400 && pt->pt.as.mode_change != MAC_MODE_SENT; t++) {
+	for (int t = 0; t < 400 && pt->pt->as.mode_change != MAC_MODE_SENT; t++) {
 		onrp_sim_run_for(&w, MS(10));
 	}
-	zassert_equal(pt->pt.as.mode_change, MAC_MODE_SENT, "the change asked for");
+	zassert_equal(pt->pt->as.mode_change, MAC_MODE_SENT, "the change asked for");
 	onrp_sim_run_for(&w, MS(1000));
 	mesh_stop_node(m, GW);
 	for (int t = 0; t < 600 && pt->state != ONRP_MAC_STATE_SEARCH; t++) {
 		onrp_sim_run_for(&w, MS(100));
 	}
 	zassert_equal(pt->state, ONRP_MAC_STATE_SEARCH, "its parent lost");
-	zassert_equal(pt->pt.as.mode_change, MAC_MODE_NONE, "the change went with the association");
+	zassert_equal(pt->pt->as.mode_change, MAC_MODE_NONE, "the change went with the association");
 	onrp_sim_run_for(&w, MS(30000));
 
 	uint64_t t0 = onrp_sim_now(&w);
 
 	block(m, false);
 	mesh_start_node(m, GW);
-	for (int t = 0; t < 1200 && pt->pt.as.state != ONRP_MAC_ASSOC_DONE; t++) {
+	for (int t = 0; t < 1200 && pt->pt->as.state != ONRP_MAC_ASSOC_DONE; t++) {
 		onrp_sim_run_for(&w, MS(100));
 	}
 	TC_PRINT("parent back: associated after %u s, %u requests unanswered, %u answers dropped "
 		 "(state)\n", secs_since(t0), pt->stats.ra_noresp, pt->stats.resp_state);
-	zassert_equal(pt->pt.as.state, ONRP_MAC_ASSOC_DONE, "associated again");
+	zassert_equal(pt->pt->as.state, ONRP_MAC_ASSOC_DONE, "associated again");
 	zassert_equal(pt->stats.resp_state, 0, "no answer dropped because of its state");
 	mesh_check(m);
 }

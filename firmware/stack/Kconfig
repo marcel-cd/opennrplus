@@ -116,6 +116,17 @@ source "subsys/logging/Kconfig.template.log_config"
 
 endif # ONRP_MAC_ZEPHYR
 
+config ONRP_MAC_CHILD_MAX
+	int "Children a cell keeps"
+	range 1 32
+	default 32 if ONRP_NODE_SINK
+	default 16
+	help
+	  The table of an FT's children, about 0.9 KB of RAM each: a
+	  gateway's radio keeps 32, a router 16. The network's
+	  assoc.max_children limits it at runtime; a cell with a smaller
+	  table takes, and announces in its beacons, only as many as it has.
+
 config ONRP_MAC_CONFIG_PB
 	bool "The MAC configuration as protobuf (MacConfig)"
 	default y if ONRP_NODE
@@ -148,8 +159,17 @@ config ONRP_NODE_ROUTING
 	help
 	  A member that may route (onrp_node_cfg.may_route; rules E1, T3)
 	  runs a PT towards its parent and an FT for its
-	  children on one radio (onrp/phy/mux.h): about 38 KB more RAM.
-	  Off: a leaf or a sink only.
+	  children on one radio (onrp/phy/mux.h): the cell's state, about
+	  1 KB per child (ONRP_MAC_CHILD_MAX), and its code, about 40 KB.
+	  Off: a leaf, or a sink with ONRP_NODE_SINK.
+
+config ONRP_NODE_SINK
+	bool "The node is a sink: a gateway's radio"
+	help
+	  Its one MAC instance runs the network's first cell (an FT); it
+	  never looks for a parent, so the parent's search and link are not
+	  in its RAM. Off: a member (a leaf, or a router with
+	  ONRP_NODE_ROUTING); onrp_node_init() then refuses the sink role.
 
 config ONRP_NODE_STORE
 	bool "Keep the MAC keys and the own cost in flash"
@@ -177,11 +197,12 @@ config ONRP_NODE_JOIN
 
 config ONRP_NODE_JOIN_STACK_SIZE
 	int "Join thread stack"
-	default 8192
+	default 4096
 	depends on ONRP_NODE_JOIN
 	help
-	  P-256 and the join's message buffers. The join's info says how
-	  much of it was never used.
+	  P-256 and the join's message buffers: a join used 2.9 KB on the
+	  nRF9151. The join's info (`join` in the shell) says how much of it
+	  was never used.
 
 config ONRP_NODE_JOIN_PAUSE_MAX_S
 	int "A device that saves power, without a network: the longest pause between two joins (s)"

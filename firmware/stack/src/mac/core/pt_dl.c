@@ -21,9 +21,9 @@
 int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint64_t now,
 		   bool *sdu)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 	struct mac_dpdu_rx dp;
-	int err = mac_dpdu_open(mac, &d->rx, mac->pt.ft.long_id, !mac_sec_on(mac), rx->data,
+	int err = mac_dpdu_open(mac, &d->rx, mac->pt->ft.long_id, !mac_sec_on(mac), rx->data,
 				rx->len, &dp);
 
 	*sdu = false;
@@ -60,8 +60,8 @@ int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	if (dp.has_route_info && dp.route_info.sink_addr != 0U) {
 		/* Its parent's CDD number in an answer: the one place a node
 		 * learns it from (C1: not from a beacon). */
-		mac->pt.ft.route_sink = dp.route_info.sink_addr;
-		mac->pt.ft.app_seq = dp.route_info.app_seq;
+		mac->pt->ft.route_sink = dp.route_info.sink_addr;
+		mac->pt->ft.app_seq = dp.route_info.app_seq;
 	}
 	if (dp.has_cb) {
 		mac_pt_chmove_take(mac, &dp.cb, rx->stf_time); /* F1: its cell changes the channel */
@@ -86,13 +86,13 @@ int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	if (d->held != dp.mem_full) {
 		/* H1: its SDUs wait while the FT's answers say "memory full". */
 		d->held = dp.mem_full;
-		mac_log(mac, ONRP_MAC_LOG_INF, "PT: 0x%08x %s", (unsigned int)mac->pt.ft.long_id,
+		mac_log(mac, ONRP_MAC_LOG_INF, "PT: 0x%08x %s", (unsigned int)mac->pt->ft.long_id,
 			d->held ? "has no room: SDUs wait" : "has room again");
 	}
 	if (dp.sdu != NULL) {
 		mac->stats.data.rx++;
 		*sdu = true;
-		mac_data_ind_rx(mac, mac->pt.ft.long_id, mac->pt.ft.short_id, mac->pledge, rx, &dp);
+		mac_data_ind_rx(mac, mac->pt->ft.long_id, mac->pt->ft.short_id, mac->pledge, rx, &dp);
 	}
 	if (dp.has_rel) {
 		mac_pt_assoc_released(mac, dp.rel_cause, now);
@@ -102,7 +102,7 @@ int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 
 void mac_pt_dl_rx(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 	const struct onrp_phy_rx_info *rx = &evt->rx;
 	const struct onrp_phy_fb *fb = &rx->plcf.fb;
 	const struct onrp_phy_harq *h = &rx->plcf.harq;
@@ -113,7 +113,7 @@ void mac_pt_dl_rx(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 		mac->stats.rx_err++;
 		return;
 	}
-	if (rx->plcf.transmitter_id != mac->pt.ft.short_id) {
+	if (rx->plcf.transmitter_id != mac->pt->ft.short_id) {
 		return;
 	}
 	mac->stats.rx_err += !ok;
@@ -137,7 +137,7 @@ void mac_pt_dl_rx(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 
 	mac_harq_first(&d->dl_rx, rx, ok); /* what a block of the FT's took (data_wait.c) */
 
-	if (mac->pt.as.state != ONRP_MAC_ASSOC_DONE) {
+	if (mac->pt->as.state != ONRP_MAC_ASSOC_DONE) {
 		return; /* released by it */
 	}
 	if (tb) {
@@ -145,7 +145,7 @@ void mac_pt_dl_rx(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 		d->fb_pending = true;
 		d->fb_process = h->process;
 		d->fb_ack = got != 0;
-		mac->pt.xfer.got += got == MAC_DL_OPENED && h->process != MAC_DL_PROCESS;
+		mac->pt->xfer.got += got == MAC_DL_OPENED && h->process != MAC_DL_PROCESS;
 	}
 	if (!mine) {
 		return;

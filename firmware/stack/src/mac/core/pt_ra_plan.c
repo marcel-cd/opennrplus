@@ -33,9 +33,9 @@ struct door {
 
 static bool door_get(const struct onrp_mac *mac, struct door *d)
 {
-	const struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	const struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 	const struct onrp_mac_rach *r = &ra->rach;
-	uint32_t frames = 2U * mac->pt.period;
+	uint32_t frames = 2U * mac->pt->period;
 
 	if (!ra->rach_ok || r->repeat > ONRP_MAC_REPEAT_FRAMES || r->validity == 0) {
 		return false;
@@ -60,7 +60,7 @@ static uint64_t pos_time(const struct onrp_mac *mac, const struct door *d, uint3
 
 static bool fits(const struct onrp_mac *mac, const struct door *d, uint16_t p)
 {
-	uint8_t n = mac->pt.ra.subslots;
+	uint8_t n = mac->pt->ra.subslots;
 
 	return (d->max_len == 0 || n <= d->max_len) && p * U + n * S <= d->len * S;
 }
@@ -77,8 +77,8 @@ static bool next_door(const struct door *d, uint32_t *f)
 
 uint64_t mac_pt_ra_window_open(const struct onrp_mac *mac, uint32_t f, uint64_t t)
 {
-	return onrp_phy_harq_resp_time(t, mac->pt.ra.subslots, mac_pt_frame_start(mac, f),
-				       mac->pt.ra.ft_delay);
+	return onrp_phy_harq_resp_time(t, mac->pt->ra.subslots, mac_pt_frame_start(mac, f),
+				       mac->pt->ra.ft_delay);
 }
 
 uint64_t mac_pt_ra_window_len(const struct onrp_mac *mac)
@@ -86,8 +86,8 @@ uint64_t mac_pt_ra_window_len(const struct onrp_mac *mac)
 	int n = onrp_phy_subslots_for(mac_sig_mcs(mac), ONRP_MAC_PDU_MAX);
 
 	/* Data: the answer fills the link's length. */
-	if (mac->pt.ra.job == MAC_RA_DATA) {
-		n = ONRP_MAX(n, (int)mac->pt.lk.length);
+	if (mac->pt->ra.job == MAC_RA_DATA) {
+		n = ONRP_MAX(n, (int)mac->pt->lk.length);
 	}
 
 	uint64_t tail = n > 0 ? (uint64_t)n + 1U : (uint64_t)ONRP_PHY_MAX_SUBSLOTS;
@@ -102,11 +102,11 @@ uint64_t mac_pt_ra_window_len(const struct onrp_mac *mac)
  * frames). */
 static bool slot_free(const struct onrp_mac *mac, uint64_t lo, uint64_t hi)
 {
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
 	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
 	uint64_t gap = (c->timing_valid ? c->timing[onrp_phy_profile(mac->env->phy)].gap : 0U) + S;
 
-	const struct onrp_mac_pt_data *d = &mac->pt.d;
+	const struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	if (as->state != ONRP_MAC_ASSOC_DONE || !as->alloc.valid) {
 		return true;
@@ -115,7 +115,7 @@ static bool slot_free(const struct onrp_mac *mac, uint64_t lo, uint64_t hi)
 	 * off what is planned here, pt_xfer.c). */
 	if (d->occ_x && (d->occ_wake != 0 || d->occ_ul || d->occ_rx)) {
 		uint64_t at = mac_pt_frame_start(mac, d->occ_frame);
-		const struct onrp_mac_pt_xfer *x = &mac->pt.xfer;
+		const struct onrp_mac_pt_xfer *x = &mac->pt->xfer;
 
 		if (hi > at + x->ul * S - gap && lo < at + (uint64_t)(x->dl + x->dlen) * S + gap) {
 			return false;
@@ -137,9 +137,9 @@ static bool slot_free(const struct onrp_mac *mac, uint64_t lo, uint64_t hi)
  * while its cell runs (rule T3 a). */
 static bool clear(struct onrp_mac *mac, uint32_t f, uint64_t t)
 {
-	uint64_t lo = t - U, hi = t + mac->pt.ra.subslots * S, clo, chi, a, e;
+	uint64_t lo = t - U, hi = t + mac->pt->ra.subslots * S, clo, chi, a, e;
 
-	if (mac->pt.ra.job == MAC_RA_REQUEST || mac->pt.ra.job == MAC_RA_DATA) {
+	if (mac->pt->ra.job == MAC_RA_REQUEST || mac->pt->ra.job == MAC_RA_DATA) {
 		hi = mac_pt_ra_window_open(mac, f, t) + mac_pt_ra_window_len(mac);
 	}
 	return (!mac_pt_cb_window(mac, &clo, &chi) || hi < clo || lo > chi) &&
@@ -178,7 +178,7 @@ uint64_t mac_pt_ra_first(const struct onrp_mac *mac, uint64_t now, uint32_t door
 
 void mac_pt_ra_plan(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 	uint64_t earliest = mac_earliest(mac, now, ONRP_PHY_OP_TX) + U + mac->env->margin;
 	struct door d;
 	uint32_t f;
@@ -240,7 +240,7 @@ void mac_pt_ra_plan(struct onrp_mac *mac, uint64_t now)
 
 bool mac_pt_cb_window(const struct onrp_mac *mac, uint64_t *lo, uint64_t *hi)
 {
-	const struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac_pt_state *pt = mac->pt;
 	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
 	uint32_t gap = c->timing_valid ? c->timing[onrp_phy_profile(mac->env->phy)].gap : 0;
 	uint32_t g = mac_pt_grid_guard(mac, pt->n_next);

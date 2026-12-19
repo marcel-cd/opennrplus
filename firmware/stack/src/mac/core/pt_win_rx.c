@@ -37,8 +37,8 @@ static uint64_t idle_at(const struct onrp_mac_pt_win *w)
 
 static bool active(const struct onrp_mac *mac)
 {
-	return mac->pt.win.on && mac->state == ONRP_MAC_STATE_SYNCED &&
-	       mac->pt.as.state == ONRP_MAC_ASSOC_DONE;
+	return mac->pt->win.on && mac->state == ONRP_MAC_STATE_SYNCED &&
+	       mac->pt->as.state == ONRP_MAC_ASSOC_DONE;
 }
 
 /* An operation [a, e) of the PT around the window's RX [t0, *t1) whose
@@ -64,7 +64,7 @@ static bool fit(uint64_t a, uint64_t e, uint64_t gap, uint64_t t0, uint64_t *t1,
  * cell's check has them. */
 static bool own_free(const struct onrp_mac *mac, uint64_t t0, uint64_t *t1, uint64_t dl)
 {
-	const struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac_pt_state *pt = mac->pt;
 	const struct onrp_mac_pt_data *d = &pt->d;
 	uint64_t gap = mac_radio_gap(mac);
 	uint64_t a, e;
@@ -95,7 +95,7 @@ static bool own_free(const struct onrp_mac *mac, uint64_t t0, uint64_t *t1, uint
 
 static bool free_at(const struct onrp_mac *mac, uint64_t t0, uint64_t *t1, uint64_t dl)
 {
-	const struct onrp_mac *ft = mac->router_ft;
+	const struct onrp_mac *ft = MAC_CELL(mac);
 
 	return own_free(mac, t0, t1, dl) &&
 	       (ft == NULL || !ft->running || mac_ft_cell_free(ft, t0, *t1)); /* T3 */
@@ -104,7 +104,7 @@ static bool free_at(const struct onrp_mac *mac, uint64_t t0, uint64_t *t1, uint6
 /* Plan the next RX (wake), or open it if it is due. */
 static void next_rx(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_win *w = &mac->pt.win;
+	struct onrp_mac_pt_win *w = &mac->pt->win;
 	uint32_t g = mac_t2_guard(mac);
 	uint64_t earliest = mac_earliest(mac, now, ONRP_PHY_OP_RX);
 	uint64_t ahead = mac_wake_ahead(mac, ONRP_PHY_OP_RX);
@@ -156,7 +156,7 @@ static void next_rx(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_win_tick(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_win *w = &mac->pt.win;
+	struct onrp_mac_pt_win *w = &mac->pt->win;
 
 	if (!active(mac)) {
 		return;
@@ -176,7 +176,7 @@ void mac_pt_win_tick(struct onrp_mac *mac, uint64_t now)
 
 uint64_t mac_pt_win_wake(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_pt_win *w = &mac->pt.win;
+	const struct onrp_mac_pt_win *w = &mac->pt->win;
 
 	if (!active(mac)) {
 		return 0;
@@ -189,7 +189,7 @@ uint64_t mac_pt_win_wake(const struct onrp_mac *mac)
 
 void mac_pt_win_before(struct onrp_mac *mac, uint64_t t)
 {
-	struct onrp_mac_pt_win *w = &mac->pt.win;
+	struct onrp_mac_pt_win *w = &mac->pt->win;
 
 	if (w->open && w->t1 + mac_radio_gap(mac) > t) {
 		(void)onrp_phy_cancel(mac->env->phy,
@@ -202,14 +202,14 @@ void mac_pt_win_before(struct onrp_mac *mac, uint64_t t)
 
 bool mac_pt_win_meets(const struct onrp_mac *mac, uint64_t t0, uint64_t t1)
 {
-	const struct onrp_mac_pt_win *w = &mac->pt.win;
+	const struct onrp_mac_pt_win *w = &mac->pt->win;
 
 	return w->open && w->t0 < t1 && t0 < w->t1;
 }
 
 void mac_pt_win_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	struct onrp_mac_pt_win *w = &mac->pt.win;
+	struct onrp_mac_pt_win *w = &mac->pt->win;
 
 	if (MAC_H_SEQ(evt->handle) != (MAC_WIN_SEQ | w->seq)) {
 		return;

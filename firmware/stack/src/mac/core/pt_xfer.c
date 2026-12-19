@@ -37,8 +37,8 @@
 
 static void router(struct onrp_mac *mac)
 {
-	if (mac->router_ft != NULL) {
-		mac_ft_win_parent(mac->router_ft); /* T3: its cell keeps it free */
+	if (MAC_CELL(mac) != NULL) {
+		mac_ft_win_parent(MAC_CELL(mac)); /* T3: its cell keeps it free */
 	}
 }
 
@@ -50,8 +50,8 @@ static uint8_t len_of(const struct onrp_mac_resource *r)
 void mac_pt_xfer_take(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, uint32_t f,
 		      uint64_t now)
 {
-	struct onrp_mac_pt_xfer *x = &mac->pt.xfer;
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	struct onrp_mac_pt_xfer *x = &mac->pt->xfer;
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
 	uint8_t dl = r->res[0].start_subslot, ul = r->res[1].start_subslot;
 	uint8_t dlen = len_of(&r->res[0]);
 	uint8_t d = (uint8_t)(r->sfn_value - mac_pt_frame_sfn(mac, f));
@@ -74,14 +74,14 @@ void mac_pt_xfer_take(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, 
 	mac_log(mac, ONRP_MAC_LOG_INF,
 		"PT: transfer slot of 0x%08x: UL %u (%u subslots), DL %u (%u) every frame from "
 		"frame %u",
-		(unsigned int)mac->pt.ft.long_id, ul, x->len, dl, dlen, (unsigned int)x->first);
+		(unsigned int)mac->pt->ft.long_id, ul, x->len, dl, dlen, (unsigned int)x->first);
 	router(mac);
 	mac_pt_data_realloc(mac, now); /* its next occurrence may come sooner */
 }
 
 bool mac_pt_xfer_end(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r)
 {
-	struct onrp_mac_pt_xfer *x = &mac->pt.xfer;
+	struct onrp_mac_pt_xfer *x = &mac->pt->xfer;
 
 	if (x->on) {
 		mac_pt_xfer_drop(mac, "its parent ended it");
@@ -97,16 +97,16 @@ bool mac_pt_xfer_end(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r)
 
 void mac_pt_xfer_drop(struct onrp_mac *mac, const char *why)
 {
-	struct onrp_mac_pt_xfer *x = &mac->pt.xfer;
+	struct onrp_mac_pt_xfer *x = &mac->pt->xfer;
 
 	if (!x->on) {
 		return;
 	}
 	x->on = false;
 	mac_log(mac, ONRP_MAC_LOG_INF, "PT: transfer slot of 0x%08x ends: %s",
-		(unsigned int)mac->pt.ft.long_id, why);
+		(unsigned int)mac->pt->ft.long_id, why);
 	router(mac);
-	if (mac->pt.as.state == ONRP_MAC_ASSOC_DONE) {
+	if (mac->pt->as.state == ONRP_MAC_ASSOC_DONE) {
 		mac_pt_route_again(mac); /* E1: its parent made no router meanwhile (ft_route.c) */
 	}
 }
@@ -115,7 +115,7 @@ void mac_pt_xfer_drop(struct onrp_mac *mac, const char *why)
  * answer within a frame (as pt_win_rx.c keeps off it). */
 static bool ra_meets(const struct onrp_mac *mac, uint64_t lo, uint64_t hi)
 {
-	const struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	const struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 	uint64_t gap = mac_radio_gap(mac);
 
 	if (ra->job == MAC_RA_NONE || ra->need_plan || ra->wake == 0) {
@@ -127,8 +127,8 @@ static bool ra_meets(const struct onrp_mac *mac, uint64_t lo, uint64_t hi)
 
 bool mac_pt_xfer_next(const struct onrp_mac *mac, uint64_t earliest, uint32_t *f, uint64_t *lo)
 {
-	const struct onrp_mac_pt_xfer *x = &mac->pt.xfer;
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	const struct onrp_mac_pt_xfer *x = &mac->pt->xfer;
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
 	uint32_t g = mac_t2_guard(mac);
 	/* From the frame `earliest` falls in: a late region (its DL part to
 	 * subslot 40) leaves `earliest` in the next frame already. */
@@ -145,8 +145,8 @@ bool mac_pt_xfer_next(const struct onrp_mac *mac, uint64_t earliest, uint32_t *f
 		    (cb && e >= clo && a <= chi) || ra_meets(mac, a, e)) {
 			continue;
 		}
-		if (mac->router_ft != NULL && (mac_ft_moving_meets(mac->router_ft, a, e) ||
-					       !mac_ft_cell_free(mac->router_ft, a, e))) {
+		if (MAC_CELL(mac) != NULL && (mac_ft_moving_meets(MAC_CELL(mac), a, e) ||
+					       !mac_ft_cell_free(MAC_CELL(mac), a, e))) {
 			continue; /* T3: its cell's beacons do not give way */
 		}
 		*f = k;
@@ -158,7 +158,7 @@ bool mac_pt_xfer_next(const struct onrp_mac *mac, uint64_t earliest, uint32_t *f
 
 void mac_pt_xfer_ran(struct onrp_mac *mac, bool sent, bool answered)
 {
-	struct onrp_mac_pt_xfer *x = &mac->pt.xfer;
+	struct onrp_mac_pt_xfer *x = &mac->pt->xfer;
 
 	x->sent += sent;
 	x->answered += sent && answered;

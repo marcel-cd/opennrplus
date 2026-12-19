@@ -12,14 +12,15 @@
 #include <string.h>
 
 #include <onrp/mac/core.h>
+#include <onrp/util.h>
 
 #include "data_priv.h"
 
 struct onrp_mac_child *mac_ft_child_find(struct onrp_mac *mac, uint32_t long_id)
 {
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		if (mac->ft.child[i].used && mac->ft.child[i].long_id == long_id) {
-			return &mac->ft.child[i];
+		if (mac->ft->child[i].used && mac->ft->child[i].long_id == long_id) {
+			return &mac->ft->child[i];
 		}
 	}
 	return NULL;
@@ -28,8 +29,8 @@ struct onrp_mac_child *mac_ft_child_find(struct onrp_mac *mac, uint32_t long_id)
 struct onrp_mac_child *mac_ft_child_by_short(struct onrp_mac *mac, uint16_t short_id)
 {
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		if (mac->ft.child[i].used && mac->ft.child[i].short_id == short_id) {
-			return &mac->ft.child[i];
+		if (mac->ft->child[i].used && mac->ft->child[i].short_id == short_id) {
+			return &mac->ft->child[i];
 		}
 	}
 	return NULL;
@@ -40,23 +41,28 @@ int mac_ft_child_count(const struct onrp_mac *mac)
 	int n = 0;
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		n += mac->ft.child[i].used;
+		n += mac->ft->child[i].used;
 	}
 	return n;
 }
 
+unsigned int mac_ft_children_max(const struct onrp_mac *mac)
+{
+	return ONRP_MIN((unsigned int)mac->cfg.assoc.max_children, ONRP_MAC_CHILD_MAX);
+}
+
 void mac_ft_child_limit(struct onrp_mac *mac)
 {
-	int over = -(int)mac->cfg.assoc.max_children;
+	int over = -(int)mac_ft_children_max(mac);
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		over += mac->ft.child[i].used && !mac->ft.child[i].release_pending;
+		over += mac->ft->child[i].used && !mac->ft->child[i].release_pending;
 	}
 	while (over-- > 0) {
 		struct onrp_mac_child *weak = NULL;
 
 		for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-			struct onrp_mac_child *c = &mac->ft.child[i];
+			struct onrp_mac_child *c = &mac->ft->child[i];
 
 			if (c->used && !c->release_pending && c->route == ONRP_MAC_ROUTE_NONE &&
 			    (weak == NULL || c->rssi_2 < weak->rssi_2)) {
@@ -67,19 +73,18 @@ void mac_ft_child_limit(struct onrp_mac *mac)
 			return; /* routers only: their children hang from them */
 		}
 		mac_log(mac, ONRP_MAC_LOG_INF, "FT: 0x%08x released, more children than "
-			"assoc.max_children (%u)", (unsigned int)weak->long_id,
-			(unsigned int)mac->cfg.assoc.max_children);
+			"it takes (%u)", (unsigned int)weak->long_id, mac_ft_children_max(mac));
 		mac_ft_release_start(mac, weak, ONRP_MAC_RELEASE_NO_HW_RESOURCES);
 	}
 }
 
 struct onrp_mac_child *mac_ft_child_new(struct onrp_mac *mac)
 {
-	if (mac_ft_child_count(mac) >= mac->cfg.assoc.max_children) {
+	if (mac_ft_child_count(mac) >= (int)mac_ft_children_max(mac)) {
 		return NULL;
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		struct onrp_mac_child *c = &mac->ft.child[i];
+		struct onrp_mac_child *c = &mac->ft->child[i];
 
 		if (!c->used) {
 			memset(c, 0, sizeof(*c));
@@ -105,14 +110,14 @@ void mac_ft_child_free(struct onrp_mac *mac, struct onrp_mac_child *c)
 bool mac_ft_span_used(const struct onrp_mac *mac, uint32_t f, uint64_t span)
 {
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *c = &mac->ft.child[i];
+		const struct onrp_mac_child *c = &mac->ft->child[i];
 
 		if (c->used && mac_alloc_in(&c->alloc, f) &&
-		    (mac_alloc_span(&mac->ft.fm, &c->alloc) & span) != 0) {
+		    (mac_alloc_span(&mac->ft->fm, &c->alloc) & span) != 0) {
 			return true;
 		}
 		if (c->used && c->moving && mac_alloc_in(&c->old, f) &&
-		    (mac_alloc_span(&mac->ft.fm, &c->old) & span) != 0) {
+		    (mac_alloc_span(&mac->ft->fm, &c->old) & span) != 0) {
 			return true; /* its old slot, until it took the new one */
 		}
 	}
@@ -124,13 +129,13 @@ bool mac_ft_span_used(const struct onrp_mac *mac, uint32_t f, uint64_t span)
 
 bool mac_ft_block_used(const struct onrp_mac *mac, uint32_t f, uint8_t blk)
 {
-	return mac_ft_span_used(mac, f, mac_fmap_span(&mac->ft.fm, blk));
+	return mac_ft_span_used(mac, f, mac_fmap_span(&mac->ft->fm, blk));
 }
 
 void mac_ft_child_info(const struct onrp_mac *mac, const struct onrp_mac_child *c,
 		       struct onrp_mac_child_info *out)
 {
-	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
+	const struct onrp_mac_fmap_info *fm = &mac->ft->fm;
 	uint64_t now = mac_now(mac);
 	uint32_t f = mac_alloc_next(&c->alloc, mac_ft_frame_of(mac, now) + 1U);
 
@@ -176,7 +181,7 @@ void mac_ft_child_forget(struct onrp_mac *mac, uint64_t now)
 	uint64_t join = ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.join.pledge_time_s * 1000U);
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		struct onrp_mac_child *c = &mac->ft.child[i];
+		struct onrp_mac_child *c = &mac->ft->child[i];
 
 		if (!c->used || c->release_pending) {
 			continue;

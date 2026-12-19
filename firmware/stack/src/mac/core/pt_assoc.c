@@ -33,23 +33,23 @@
 
 void mac_pt_assoc_state(struct onrp_mac *mac, uint8_t st)
 {
-	if (mac->pt.as.state != st) {
+	if (mac->pt->as.state != st) {
 		mac_log(mac, ONRP_MAC_LOG_DBG, "PT association: %s -> %s",
-			onrp_mac_assoc_state_str(mac->pt.as.state), onrp_mac_assoc_state_str(st));
+			onrp_mac_assoc_state_str(mac->pt->as.state), onrp_mac_assoc_state_str(st));
 	}
-	mac->pt.as.state = st;
+	mac->pt->as.state = st;
 }
 
 /* The link's TX counter towards the FT (5.9.1.1: random start). */
 static struct onrp_sec_tx_ctr *link_tx(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	struct onrp_mac_pt_assoc *as = &mac->pt->as;
 
-	if (!as->tx_ready || as->tx_peer != mac->pt.ft.long_id) {
+	if (!as->tx_ready || as->tx_peer != mac->pt->ft.long_id) {
 		onrp_sec_tx_init(&as->tx, mac->env->random(mac->env->ctx),
 				 (uint16_t)mac->env->random(mac->env->ctx));
 		as->tx_ready = true;
-		as->tx_peer = mac->pt.ft.long_id;
+		as->tx_peer = mac->pt->ft.long_id;
 	}
 	return &as->tx;
 }
@@ -65,23 +65,23 @@ static int add(struct onrp_mac_pdu_builder *b, const struct onrp_mac_ie_val *v, 
  * its first beacon, the phase is what it can promise). */
 static void ft_mode_fill(const struct onrp_mac *mac, struct onrp_mac_assoc_req *r)
 {
-	const struct onrp_mac *ft = mac->router_ft;
+	const struct onrp_mac *ft = MAC_CELL(mac);
 
-	if (ft == NULL || !ft->running || ft->ft.carrier == 0) {
+	if (ft == NULL || !ft->running || ft->ft->carrier == 0) {
 		return;
 	}
 	r->ft_mode = true;
 	r->nb_period = (uint8_t)onrp_mac_nb_period_code(ft->cfg.beacon.network_period_ms);
 	r->cb_period = (uint8_t)onrp_mac_cb_period_code(ft->cfg.beacon.cluster_period_ms);
-	r->next_cluster_channel = ft->ft.carrier;
+	r->next_cluster_channel = ft->ft->carrier;
 	r->time_to_next_us = mac_ft_follow_ttn_us(ft); /* N1: drawn from its ID */
 }
 
 int mac_pt_assoc_request(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
-	uint32_t ft = mac->pt.ft.long_id;
+	uint32_t ft = mac->pt->ft.long_id;
 	bool sec = mac_sec_on(mac);
 	struct onrp_mac_pdu_builder b;
 	struct onrp_mac_ie_val v = {.type = ONRP_MAC_IE_ASSOC_REQ};
@@ -93,9 +93,9 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 
 	int err = mac_updu_begin(mac, &b, ra->pdu, sizeof(ra->pdu), ft, sn, hpc, sec);
 
-	v.assoc_req.setup_cause = mac->pt.as.mode_change != MAC_MODE_NONE ? ONRP_MAC_SETUP_MODE_CHANGE
-				  : mac->pt.look.moving   ? ONRP_MAC_SETUP_MOBILITY
-				  : mac->pt.as.was_assoc ? ONRP_MAC_SETUP_REASSOC_ERROR
+	v.assoc_req.setup_cause = mac->pt->as.mode_change != MAC_MODE_NONE ? ONRP_MAC_SETUP_MODE_CHANGE
+				  : mac->pt->look.moving   ? ONRP_MAC_SETUP_MOBILITY
+				  : mac->pt->as.was_assoc ? ONRP_MAC_SETUP_REASSOC_ERROR
 							 : ONRP_MAC_SETUP_INITIAL;
 	v.assoc_req.power_const = mac->power_const;
 	v.assoc_req.n_flows = 1;
@@ -138,18 +138,18 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 
 void mac_pt_assoc_release(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 
 	mac_pt_ra_stop(mac);
 	/* In the next occurrence of the allocation — no beacon, no
 	 * RACH IE needed (5.8.6: "on a RACH or scheduled resource"). */
-	if (mac->pt.as.state == ONRP_MAC_ASSOC_DONE &&
+	if (mac->pt->as.state == ONRP_MAC_ASSOC_DONE &&
 	    mac_pt_data_release(mac, ONRP_MAC_RELEASE_TERMINATION)) {
 		mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_RELEASING);
 		return;
 	}
 
-	int len = mac_release_build(mac, link_tx(mac), mac->pt.ft.long_id,
+	int len = mac_release_build(mac, link_tx(mac), mac->pt->ft.long_id,
 				    ONRP_MAC_RELEASE_TERMINATION, mac_sec_on(mac), ra->pdu,
 				    sizeof(ra->pdu));
 
@@ -172,7 +172,7 @@ void mac_pt_assoc_start(struct onrp_mac *mac, uint64_t now)
 		return;
 	}
 	/* A change of operating mode keeps the association meanwhile. */
-	if (mac->pt.as.mode_change == MAC_MODE_NONE) {
+	if (mac->pt->as.mode_change == MAC_MODE_NONE) {
 		mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_RA);
 	}
 	mac_pt_ra_begin(mac, MAC_RA_REQUEST, now);
@@ -181,12 +181,12 @@ void mac_pt_assoc_start(struct onrp_mac *mac, uint64_t now)
 /* The association went (5.8.6: configuration, buffers, timers gone). */
 void mac_pt_assoc_drop(struct onrp_mac *mac, uint8_t event, uint8_t cause, bool by_peer)
 {
-	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	struct onrp_mac_pt_assoc *as = &mac->pt->as;
 	bool was = as->state == ONRP_MAC_ASSOC_DONE || as->state == ONRP_MAC_ASSOC_RELEASING;
 	struct onrp_mac_assoc_ind a = {
 		.event = event,
-		.peer_long_id = mac->pt.ft.long_id,
-		.peer_short_id = mac->pt.ft.short_id,
+		.peer_long_id = mac->pt->ft.long_id,
+		.peer_short_id = mac->pt->ft.short_id,
 		.cause = cause,
 		.by_peer = by_peer,
 	};
@@ -209,15 +209,15 @@ void mac_pt_assoc_drop(struct onrp_mac *mac, uint8_t event, uint8_t cause, bool 
  * one whose FT does not run (not appointed) asks as a PT. */
 static bool can_start(const struct onrp_mac *mac)
 {
-	return !mac->assoc_off && mac->pt.ra.rach_ok && mac->pt.ra.has_nonce &&
+	return !mac->assoc_off && mac->pt->ra.rach_ok && mac->pt->ra.has_nonce &&
 	       (!mac_sec_on(mac) || mac_keys_ready(mac)) &&
-	       (mac->router_ft == NULL || !mac->router_ft->running ||
-		mac->router_ft->ft.carrier != 0);
+	       (MAC_CELL(mac) == NULL || !MAC_CELL(mac)->running ||
+		MAC_CELL(mac)->ft->carrier != 0);
 }
 
 void mac_pt_assoc_synced(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	struct onrp_mac_pt_assoc *as = &mac->pt->as;
 
 	if (mac->state != ONRP_MAC_STATE_SYNCED) {
 		return;
@@ -236,7 +236,7 @@ void mac_pt_assoc_synced(struct onrp_mac *mac, uint64_t now)
 		return;
 	}
 	/* 5.8.5: rejectTime holds for that FT, also across a new sync. */
-	if (as->hold_ft == mac->pt.ft.long_id && as->hold_until > now) {
+	if (as->hold_ft == mac->pt->ft.long_id && as->hold_until > now) {
 		mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_HOLD);
 		return;
 	}
@@ -255,8 +255,8 @@ void mac_pt_assoc_synced(struct onrp_mac *mac, uint64_t now)
 void mac_pt_assoc_lost(struct onrp_mac *mac)
 {
 	mac_pt_ra_stop(mac);
-	if (mac->pt.as.state == ONRP_MAC_ASSOC_DONE) {
-		mac->pt.as.was_assoc = true;
+	if (mac->pt->as.state == ONRP_MAC_ASSOC_DONE) {
+		mac->pt->as.was_assoc = true;
 	}
 	mac_pt_assoc_drop(mac, ONRP_MAC_ASSOC_LOST, 0, false);
 }
@@ -264,7 +264,7 @@ void mac_pt_assoc_lost(struct onrp_mac *mac)
 void mac_pt_assoc_sent(struct onrp_mac *mac, uint8_t job)
 {
 	if (job == MAC_RA_REQUEST) {
-		if (mac->pt.as.mode_change == MAC_MODE_NONE) {
+		if (mac->pt->as.mode_change == MAC_MODE_NONE) {
 			mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_WAIT);
 		}
 		return;
@@ -276,8 +276,8 @@ void mac_pt_assoc_sent(struct onrp_mac *mac, uint8_t job)
 
 void mac_pt_assoc_hold(struct onrp_mac *mac, uint16_t secs, uint64_t now)
 {
-	mac->pt.as.hold_until = now + ONRP_PHY_MS_TO_TICKS((uint64_t)secs * 1000U);
-	mac->pt.as.hold_ft = mac->pt.ft.long_id;
+	mac->pt->as.hold_until = now + ONRP_PHY_MS_TO_TICKS((uint64_t)secs * 1000U);
+	mac->pt->as.hold_ft = mac->pt->ft.long_id;
 	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_HOLD);
 }
 

@@ -91,13 +91,13 @@ ZTEST(mesh_update_listen, test_children_that_always_listen)
 	upd_stores(m, true);
 	mesh_start(m);
 	ft = m->node[GW].dev.ft;
-	ft->ft.by_need = true; /* they stay nodes */
+	ft->ft->by_need = true; /* they stay nodes */
 	mesh_run(m, 60000, 5000);
 	for (int k = L; k <= KIDS; k++) {
 		zassert_equal(mesh_parent(m, k), GW);
 		for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-			if (ft->ft.child[i].used && ft->ft.child[i].long_id == m->node[k].long_id) {
-				c[k] = &ft->ft.child[i];
+			if (ft->ft->child[i].used && ft->ft->child[i].long_id == m->node[k].long_id) {
+				c[k] = &ft->ft->child[i];
 			}
 		}
 		zassert_true(c[k] != NULL && c[k]->lk.always_listen && c[k]->alloc.valid,

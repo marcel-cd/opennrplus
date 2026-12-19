@@ -40,7 +40,7 @@ static struct onrp_mac_sdu_q *head(struct onrp_mac *mac, uint32_t peer)
 	struct onrp_mac_sdu_q *best = NULL;
 
 	for (unsigned int i = 0; i < ONRP_MAC_DL_QUEUE; i++) {
-		struct onrp_mac_sdu_q *e = &mac->ft.dlq[i];
+		struct onrp_mac_sdu_q *e = &mac->ft->dlq[i];
 
 		if (e->used && e->peer == peer &&
 		    (best == NULL || (int32_t)(e->handle - best->handle) < 0)) {
@@ -55,7 +55,7 @@ uint8_t mac_ft_dl_queued(const struct onrp_mac *mac, uint32_t peer)
 	uint8_t n = 0;
 
 	for (unsigned int i = 0; i < ONRP_MAC_DL_QUEUE; i++) {
-		n += mac->ft.dlq[i].used && mac->ft.dlq[i].peer == peer && !mac->ft.dlq[i].ctl;
+		n += mac->ft->dlq[i].used && mac->ft->dlq[i].peer == peer && !mac->ft->dlq[i].ctl;
 	}
 	return n;
 }
@@ -79,7 +79,7 @@ void mac_ft_dl_next(struct onrp_mac *mac, struct onrp_mac_child *c)
 		c->d.dl_state = MAC_DL_NONE;
 		return;
 	}
-	c->d.dl_ix = (uint8_t)(e - mac->ft.dlq);
+	c->d.dl_ix = (uint8_t)(e - mac->ft->dlq);
 	c->d.dl_state = MAC_DL_READY;
 	c->d.dl_ndi ^= 1U; /* a new TB on the process (5.5.1) */
 	e->built = false;
@@ -153,7 +153,7 @@ int mac_ft_dl_build(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_
 		e->tb_mcs = mcs;
 		e->win = kind;
 		e->xk = xk;
-		e->win_gen = xk ? c->xgen : mac->ft.win.gen;
+		e->win_gen = xk ? c->xgen : mac->ft->win.gen;
 		e->win_ref = d->move_ref;
 	}
 	return len;
@@ -186,7 +186,7 @@ void mac_ft_dl_unsent(struct onrp_mac *mac, struct onrp_mac_child *c)
 /* The TB is done: delivered or given up; the next one. */
 static void finish(struct onrp_mac *mac, struct onrp_mac_child *c, bool delivered)
 {
-	struct onrp_mac_sdu_q *e = &mac->ft.dlq[c->d.dl_ix];
+	struct onrp_mac_sdu_q *e = &mac->ft->dlq[c->d.dl_ix];
 
 	e->used = false;
 	if (e->win != 0) {
@@ -213,7 +213,7 @@ void mac_ft_dl_feedback(struct onrp_mac *mac, struct onrp_mac_child *c, bool has
 		finish(mac, c, true);
 		return;
 	}
-	if (mac->ft.dlq[c->d.dl_ix].ctl) {
+	if (mac->ft->dlq[c->d.dl_ix].ctl) {
 		mac->stats.data.nacked++;
 		c->d.dl_skip = false;
 		finish(mac, c, false); /* the window's IE: sealed anew for the next try */
@@ -249,7 +249,7 @@ void mac_ft_dl_feedback(struct onrp_mac *mac, struct onrp_mac_child *c, bool has
 bool mac_ft_dl_occasion(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f)
 {
 	struct onrp_mac_child_data *d = &c->d;
-	struct onrp_mac_sdu_q *e = &mac->ft.dlq[d->dl_ix];
+	struct onrp_mac_sdu_q *e = &mac->ft->dlq[d->dl_ix];
 	int len, ix = mac_ft_child_ix(mac, c);
 
 	d->move_ref = f; /* the frame it goes in (a window's IE) */
@@ -259,7 +259,7 @@ bool mac_ft_dl_occasion(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t
 	}
 
 	const struct onrp_phy_tx tx = {
-		.start_time = mac_ft_frame_time(mac, f) + mac_alloc_dl(&mac->ft.fm, &c->alloc) * S,
+		.start_time = mac_ft_frame_time(mac, f) + mac_alloc_dl(&mac->ft->fm, &c->alloc) * S,
 		.handle = MAC_HANDLE(mac, MAC_H_FT_DLO, ((++d->dlo_seq & 0x7FFFFU) << 5) | (uint32_t)ix),
 		.carrier = mac_ft_carrier(mac, f),
 		.receiver_id = c->short_id,
@@ -283,7 +283,7 @@ bool mac_ft_dl_occasion(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t
 void mac_ft_dl_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
 	uint32_t seq = MAC_H_SEQ(evt->handle);
-	struct onrp_mac_child *c = &mac->ft.child[seq & 0x1FU];
+	struct onrp_mac_child *c = &mac->ft->child[seq & 0x1FU];
 
 	if (evt->type != ONRP_PHY_EVT_OP_DONE || !c->used || !c->d.dlo_open ||
 	    (seq >> 5) != (c->d.dlo_seq & 0x7FFFFU)) {
@@ -304,7 +304,7 @@ void mac_ft_dl_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 void mac_ft_dl_flush(struct onrp_mac *mac, struct onrp_mac_child *c)
 {
 	for (unsigned int i = 0; i < ONRP_MAC_DL_QUEUE; i++) {
-		struct onrp_mac_sdu_q *e = &mac->ft.dlq[i];
+		struct onrp_mac_sdu_q *e = &mac->ft->dlq[i];
 
 		if (e->used && e->peer == c->long_id) {
 			e->used = false;

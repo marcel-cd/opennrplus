@@ -38,7 +38,7 @@
 void mac_pt_t2_record(struct onrp_mac *mac, uint16_t sn, uint8_t rv, uint32_t frame, uint8_t ul,
 		      uint64_t t)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	struct onrp_mac_ul_hist *h = &pt->d.hist[pt->d.hist_ix++ % ONRP_MAC_UL_HIST];
 
 	*h = (struct onrp_mac_ul_hist){
@@ -66,7 +66,7 @@ static const struct onrp_mac_ul_hist *find(const struct onrp_mac_pt_data *d, uin
 
 void mac_pt_t2_apply(struct onrp_mac *mac, const struct onrp_mac_time_corr *tc, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	struct onrp_mac_pt_data *d = &pt->d;
 	const struct onrp_mac_ul_hist *h = find(d, tc->ref_sn, tc->ref_rv);
 	int32_t corr = tc->ticks;
@@ -104,7 +104,7 @@ void mac_pt_t2_apply(struct onrp_mac *mac, const struct onrp_mac_time_corr *tc, 
 	mac->stats.data.t2++;
 	mac_log(mac, ONRP_MAC_LOG_DBG, "PT: T2 %d ticks (SN %u RV %u), drift %d ppb", (int)corr,
 		tc->ref_sn, tc->ref_rv, (int)pt->drift_ppb);
-	if (!d->t2_only && mac->pt.as.cb_skip) {
+	if (!d->t2_only && mac->pt->as.cb_skip) {
 		d->t2_only = true; /* CB_M = 1: no more beacon windows */
 		if (!pt->cb_open) {
 			pt->t_cb = 0;
@@ -125,21 +125,21 @@ bool mac_pt_t2_follows(const struct onrp_mac *mac)
 {
 	/* Not while it changes its operating mode: the beacons for a fresh
 	 * nonce (pt_route.c). */
-	return mac->state == ONRP_MAC_STATE_SYNCED && mac->pt.as.state == ONRP_MAC_ASSOC_DONE &&
-	       mac->pt.d.t2_only && mac->pt.as.mode_change == MAC_MODE_NONE;
+	return mac->state == ONRP_MAC_STATE_SYNCED && mac->pt->as.state == ONRP_MAC_ASSOC_DONE &&
+	       mac->pt->d.t2_only && mac->pt->as.mode_change == MAC_MODE_NONE;
 }
 
 bool mac_pt_t2_fresh(const struct onrp_mac *mac, uint64_t now)
 {
-	const struct onrp_mac_pt_data *d = &mac->pt.d;
+	const struct onrp_mac_pt_data *d = &mac->pt->d;
 
-	return mac->pt.as.state == ONRP_MAC_ASSOC_DONE && d->anchor_t2 &&
+	return mac->pt->as.state == ONRP_MAC_ASSOC_DONE && d->anchor_t2 &&
 	       now - d->t2_at < (uint64_t)mac->cfg.t2.fallback_after * mac_ul_period_ticks(mac);
 }
 
 uint64_t mac_pt_t2_deadline(const struct onrp_mac *mac)
 {
-	return mac_pt_t2_follows(mac) ? mac->pt.d.t2_at + (uint64_t)mac->cfg.t2.fallback_after *
+	return mac_pt_t2_follows(mac) ? mac->pt->d.t2_at + (uint64_t)mac->cfg.t2.fallback_after *
 								  mac_ul_period_ticks(mac)
 				      : 0;
 }
@@ -151,7 +151,7 @@ void mac_pt_t2_tick(struct onrp_mac *mac, uint64_t now)
 	if (!mac_due(mac, at, now)) {
 		return;
 	}
-	mac->pt.d.t2_only = false;
+	mac->pt->d.t2_only = false;
 	mac_log(mac, ONRP_MAC_LOG_WRN, "PT: no T2 correction for %u UL periods",
 		mac->cfg.t2.fallback_after);
 	mac_pt_cb_resume(mac, now);

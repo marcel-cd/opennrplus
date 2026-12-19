@@ -103,8 +103,8 @@ static void setup(uint64_t seed, int snr_db)
 static const struct onrp_mac_child *child(void)
 {
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		if (sink.ft->ft.child[i].used && sink.ft->ft.child[i].long_id == NODE_ID) {
-			return &sink.ft->ft.child[i];
+		if (sink.ft->ft->child[i].used && sink.ft->ft->child[i].long_id == NODE_ID) {
+			return &sink.ft->ft->child[i];
 		}
 	}
 	return NULL;
@@ -137,13 +137,13 @@ ZTEST(mesh_la, test_near_runs_at_the_networks_mcs)
 	talk(5);
 	TC_PRINT("near: UL MCS %u, DL MCS %u, SNR %d dB, CQI from the sink %u; %u up, %u down; "
 		 "refused %u, slot every %u frames, DL nacked %u retx %u\n",
-		 node.pt->pt.d.la.mcs, child()->d.la.mcs, node.pt->pt.d.la.snr_q2 / 4,
-		 node.pt->pt.d.la.peer_cqi, at_sink, at_node, refused,
-		 (unsigned int)node.pt->pt.as.alloc.repeat, (unsigned int)sink.ft->stats.data.nacked,
+		 node.pt->pt->d.la.mcs, child()->d.la.mcs, node.pt->pt->d.la.snr_q2 / 4,
+		 node.pt->pt->d.la.peer_cqi, at_sink, at_node, refused,
+		 (unsigned int)node.pt->pt->as.alloc.repeat, (unsigned int)sink.ft->stats.data.nacked,
 		 (unsigned int)sink.ft->stats.data.retx);
-	zassert_equal(node.pt->pt.d.la.mcs, 3, "uplink at radio.mcs");
+	zassert_equal(node.pt->pt->d.la.mcs, 3, "uplink at radio.mcs");
 	zassert_equal(child()->d.la.mcs, 3, "downlink at radio.mcs");
-	zassert_equal(node.pt->pt.d.la.peer_cqi, 5, "the sink reports MCS-4 (Table 6.2.2-3)");
+	zassert_equal(node.pt->pt->d.la.peer_cqi, 5, "the sink reports MCS-4 (Table 6.2.2-3)");
 	zassert_equal(at_sink, 5);
 	zassert_equal(at_node, 5);
 }
@@ -153,10 +153,10 @@ ZTEST(mesh_la, test_edge_associates_and_runs_at_mcs1)
 	setup(82, 6);
 	talk(8);
 	TC_PRINT("edge: SNR %d dB, UL MCS %u, DL MCS %u; %u up, %u down, lost %u\n",
-		 node.pt->pt.d.la.snr_q2 / 4, node.pt->pt.d.la.mcs, child()->d.la.mcs, at_sink,
+		 node.pt->pt->d.la.snr_q2 / 4, node.pt->pt->d.la.mcs, child()->d.la.mcs, at_sink,
 		 at_node, (unsigned int)node.pt->stats.lost);
-	zassert_true(node.pt->pt.d.la.snr_q2 < 4 * 9, "below what an MCS3 beacon needs");
-	zassert_equal(node.pt->pt.d.la.mcs, 1, "uplink at the signalling MCS");
+	zassert_true(node.pt->pt->d.la.snr_q2 < 4 * 9, "below what an MCS3 beacon needs");
+	zassert_equal(node.pt->pt->d.la.mcs, 1, "uplink at the signalling MCS");
 	zassert_equal(child()->d.la.mcs, 1, "downlink at the signalling MCS");
 	zassert_equal(at_sink, 8, "its data arrives");
 	zassert_equal(at_node, 8);
@@ -169,7 +169,7 @@ ZTEST(mesh_la, test_link_turns_bad_and_recovers)
 
 	setup(83, 25);
 	talk(5);
-	zassert_equal(node.pt->pt.d.la.mcs, 3);
+	zassert_equal(node.pt->pt->d.la.mcs, 3);
 	lost0 = node.pt->stats.lost;
 	at_sink = at_node = 0;
 
@@ -177,10 +177,10 @@ ZTEST(mesh_la, test_link_turns_bad_and_recovers)
 	talk(12);
 	TC_PRINT("bad: SNR %d dB, UL MCS %u, DL MCS %u; %u up, %u down of 12; UL blocks lost %u, "
 		 "again %u\n",
-		 node.pt->pt.d.la.snr_q2 / 4, node.pt->pt.d.la.mcs, child()->d.la.mcs, at_sink,
+		 node.pt->pt->d.la.snr_q2 / 4, node.pt->pt->d.la.mcs, child()->d.la.mcs, at_sink,
 		 at_node, (unsigned int)node.pt->stats.data.failed,
 		 (unsigned int)node.pt->stats.data.retx);
-	zassert_true(node.pt->pt.d.la.mcs < 3, "the uplink fell back");
+	zassert_true(node.pt->pt->d.la.mcs < 3, "the uplink fell back");
 	zassert_true(child()->d.la.mcs < 3, "the downlink fell back");
 	zassert_equal(node.pt->stats.lost, lost0, "the association held");
 	zassert_equal(at_sink, 12, "every message up arrived (the DLC repeats what failed)");
@@ -189,9 +189,9 @@ ZTEST(mesh_la, test_link_turns_bad_and_recovers)
 	snr_set(25);
 	at_sink = at_node = 0;
 	talk(40);
-	TC_PRINT("good again: UL MCS %u, DL MCS %u; %u up, %u down of 40\n", node.pt->pt.d.la.mcs,
+	TC_PRINT("good again: UL MCS %u, DL MCS %u; %u up, %u down of 40\n", node.pt->pt->d.la.mcs,
 		 child()->d.la.mcs, at_sink, at_node);
-	zassert_equal(node.pt->pt.d.la.mcs, 3, "the uplink climbed back");
+	zassert_equal(node.pt->pt->d.la.mcs, 3, "the uplink climbed back");
 	zassert_equal(child()->d.la.mcs, 3, "the downlink climbed back");
 	zassert_equal(at_sink, 40);
 	zassert_equal(at_node, 40);

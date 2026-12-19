@@ -213,7 +213,7 @@ ZTEST(mesh_delay, test_random_access)
 	mesh_start(m);
 	mesh_run(m, 60000, 5000);
 	zassert_equal(mesh_parent(m, 2), 1);
-	zassert_false(leaf->dev.pt->pt.as.alloc.valid, "its link has no allocation");
+	zassert_false(leaf->dev.pt->pt->as.alloc.valid, "its link has no allocation");
 	leaf->got = 0;
 	leaf->delay_under = leaf->delay_over = 0;
 

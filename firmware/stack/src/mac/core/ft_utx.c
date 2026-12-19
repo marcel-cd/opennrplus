@@ -37,7 +37,7 @@ static uint64_t ss_time(const struct onrp_mac *mac, uint32_t f, uint32_t ss)
  * window. */
 static void door_run(const struct onrp_mac *mac, uint8_t *a, uint8_t *n)
 {
-	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
+	const struct onrp_mac_fmap_info *fm = &mac->ft->fm;
 
 	mac_ft_resv_run(mac_ft_resv_win_keep(mac), fm->door_start,
 			(uint8_t)(fm->door_start + fm->door_len), a, n);
@@ -53,7 +53,7 @@ uint64_t mac_ft_door_rx_mask(const struct onrp_mac *mac)
 
 void mac_ft_door_open(struct onrp_mac *mac, uint32_t f)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	uint8_t a, n;
 	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
 	uint32_t gap = c->timing_valid ? c->timing[onrp_phy_profile(mac->env->phy)].gap : 0;
@@ -106,7 +106,7 @@ static uint64_t tx_span(const struct onrp_mac_fmap_info *fm, uint32_t ss, uint32
 /* Block blk of frame f is free for an FT transmission. */
 static bool block_free(const struct onrp_mac *mac, uint32_t f, uint8_t blk, uint8_t subslots)
 {
-	const struct onrp_mac_ft_state *ft = &mac->ft;
+	const struct onrp_mac_ft_state *ft = mac->ft;
 	const struct onrp_mac_fmap_info *fm = &ft->fm;
 	uint32_t lo = mac_fmap_ul(fm, blk);
 	uint64_t span = ((1ULL << subslots) - 1U) << lo;
@@ -129,7 +129,7 @@ static bool block_free(const struct onrp_mac *mac, uint32_t f, uint8_t blk, uint
 bool mac_ft_utx_slot(struct onrp_mac *mac, uint64_t from, uint64_t until, uint8_t subslots,
 		     uint32_t *frame, uint8_t *blk)
 {
-	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
+	const struct onrp_mac_fmap_info *fm = &mac->ft->fm;
 
 	for (uint32_t f = mac_ft_frame_of(mac, from); f <= mac_ft_frame_of(mac, until); f++) {
 		for (uint8_t b = 0; b < fm->blocks; b++) {
@@ -149,7 +149,7 @@ int mac_ft_utx_send(struct onrp_mac *mac, uint8_t kind, uint32_t peer, uint16_t 
 		    const uint8_t *pdu, uint16_t len, uint8_t mcs, uint32_t f, uint8_t blk,
 		    uint8_t ss)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	unsigned int i;
 
 	for (i = 0; i < ONRP_MAC_FT_TX_SLOTS && ft->utx[i].busy; i++) {
@@ -216,7 +216,7 @@ static void release_done(struct onrp_mac *mac, uint32_t peer, uint8_t result)
 void mac_ft_utx_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
 	uint32_t seq = MAC_H_SEQ(evt->handle);
-	struct onrp_mac_ft_tx *u = &mac->ft.utx[seq & 1U];
+	struct onrp_mac_ft_tx *u = &mac->ft->utx[seq & 1U];
 
 	if (evt->type != ONRP_PHY_EVT_OP_DONE || !u->busy || (u->seq & 0x7FFFFFU) != (seq >> 1)) {
 		return;
@@ -242,7 +242,7 @@ uint32_t mac_ft_release_next(const struct onrp_mac *mac)
 	uint32_t f = UINT32_MAX;
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *c = &mac->ft.child[i];
+		const struct onrp_mac_child *c = &mac->ft->child[i];
 
 		if (c->used && c->release_pending && c->release_frame < f) {
 			f = c->release_frame;
@@ -254,7 +254,7 @@ uint32_t mac_ft_release_next(const struct onrp_mac *mac)
 void mac_ft_release_due(struct onrp_mac *mac, uint32_t f)
 {
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		struct onrp_mac_child *c = &mac->ft.child[i];
+		struct onrp_mac_child *c = &mac->ft->child[i];
 		uint8_t pdu[ONRP_MAC_TB_MAX];
 
 		if (!c->used || !c->release_pending || c->release_frame > f) {
@@ -267,7 +267,7 @@ void mac_ft_release_due(struct onrp_mac *mac, uint32_t f)
 		int err = len < 0 ? len
 				  : mac_ft_utx_send(mac, MAC_UTX_RELEASE, c->long_id, c->short_id, pdu,
 						    (uint16_t)len, mac_sig_mcs(mac), c->release_frame, blk,
-						    mac_alloc_dl(&mac->ft.fm, &c->alloc));
+						    mac_alloc_dl(&mac->ft->fm, &c->alloc));
 
 		if (err) {
 			c->release_frame = UINT32_MAX; /* not again */

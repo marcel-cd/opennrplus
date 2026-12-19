@@ -51,7 +51,7 @@ int mac_ft_assoc_resp_build(struct onrp_mac *mac, const struct mac_updu *u,
 	v.assoc_ctrl.ul_period = mac->par.ul_period_code;
 	err = add(&b, &v, err);
 	if (vd->ok && vd->alloc.valid) {
-		mac_alloc_ie(&vd->alloc, &mac->ft.fm, &v);
+		mac_alloc_ie(&vd->alloc, &mac->ft->fm, &v);
 		err = add(&b, &v, err);
 	}
 	if (vd->ok) {

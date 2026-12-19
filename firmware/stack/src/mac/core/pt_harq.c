@@ -49,7 +49,7 @@ static bool ka_due(const struct onrp_mac_pt_data *d, uint32_t f)
 
 bool mac_pt_ul_wanted(const struct onrp_mac *mac, uint32_t f)
 {
-	const struct onrp_mac_pt_data *d = &mac->pt.d;
+	const struct onrp_mac_pt_data *d = &mac->pt->d;
 	bool queued = false;
 
 	for (unsigned int i = 0; i < ONRP_MAC_UL_QUEUE && !d->held && !mac_pt_in_doubt(mac); i++) {
@@ -58,16 +58,16 @@ bool mac_pt_ul_wanted(const struct onrp_mac *mac, uint32_t f)
 	return d->tb || queued || d->fb_pending || d->resync || d->release || ka_due(d, f) ||
 	       d->missed != 0U ||
 	       d->hello || /* a new slot: heard there at once */
-	       mac->pt.ask_pending || /* "route for me" to pass on */
-	       d->mem_told != mac->pt.mem_full; /* our memory, full or free again (H1) */
+	       mac->pt->ask_pending || /* "route for me" to pass on */
+	       d->mem_told != mac->pt->mem_full; /* our memory, full or free again (H1) */
 }
 
 static void tb_end(struct onrp_mac *mac, enum mac_data_end end);
 
 bool mac_pt_data_release(struct onrp_mac *mac, uint8_t cause)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
 
 	if (!as->alloc.valid || (mac_sec_on(mac) && !mac_keys_ready(mac))) {
 		return false;
@@ -83,8 +83,8 @@ bool mac_pt_data_release(struct onrp_mac *mac, uint8_t cause)
 /* A new UL TB filling n subslots: its part, or what the door takes. */
 static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 {
-	struct onrp_mac_pt_assoc *as = &mac->pt.as;
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_assoc *as = &mac->pt->as;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 	struct onrp_mac_sdu_q *e = d->release || d->held || mac_pt_in_doubt(mac) ? NULL : q_head(d);
 	bool resync = mac_sec_on(mac) && !d->release && (d->resync || !d->link);
 	uint8_t hdr = d->release && mac_sec_on(mac) ? MAC_DH_ONE_TIME
@@ -107,7 +107,7 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 	int room = mac_dpdu_room(mac, mcs, hdr, false, n);
 	/* "Route for me" to pass on: beside the SDU if both fit, else
 	 * in the next TB; not in a release. */
-	bool ask = mac->pt.ask_pending && !d->release &&
+	bool ask = mac->pt->ask_pending && !d->release &&
 		   (e == NULL || e->len + MAC_ASK_IE_LEN <= (size_t)room);
 
 	if (e != NULL && e->len > room) {
@@ -117,13 +117,13 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 	const struct mac_dpdu_tx in = {
 		.hdr = hdr,
 		.mcs = mcs,
-		.peer = mac->pt.ft.long_id,
+		.peer = mac->pt->ft.long_id,
 		.release = d->release,
 		.rel_cause = d->rel_cause,
 		.keepalive = e == NULL && !d->release &&
 			     (ka_due(d, f) || d->hello || d->missed != 0U),
-		.mem_full = mac->pt.mem_full && !d->release, /* H1, to the parent */
-		.ask = ask ? &mac->pt.ask : NULL,
+		.mem_full = mac->pt->mem_full && !d->release, /* H1, to the parent */
+		.ask = ask ? &mac->pt->ask : NULL,
 		.sdu = e != NULL ? e->sdu : NULL,
 		.sdu_len = e != NULL ? e->len : 0U,
 		.subslots = n,
@@ -136,7 +136,7 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 		return len;
 	}
 	if (in.ask != NULL) {
-		mac->pt.ask_pending = false; /* once: the asker asks again */
+		mac->pt->ask_pending = false; /* once: the asker asks again */
 		mac->stats.asks_passed++;
 	}
 	d->tb = true;
@@ -156,9 +156,9 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 
 int mac_pt_ul_tb(struct onrp_mac *mac, uint32_t f, struct onrp_phy_harq *h)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 
-	if (!d->tb && ul_build(mac, f, mac->pt.as.len) < 0) {
+	if (!d->tb && ul_build(mac, f, mac->pt->as.len) < 0) {
 		return -EINVAL;
 	}
 	*h = (struct onrp_phy_harq){
@@ -168,7 +168,7 @@ int mac_pt_ul_tb(struct onrp_mac *mac, uint32_t f, struct onrp_phy_harq *h)
 
 int mac_pt_ul_tb_ra(struct onrp_mac *mac, uint32_t f, uint8_t n)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	if (!d->tb && ul_build(mac, f, n) < 0) {
 		return -EINVAL;
@@ -179,7 +179,7 @@ int mac_pt_ul_tb_ra(struct onrp_mac *mac, uint32_t f, uint8_t n)
 /* The TB is done; its SDU delivered, given up or flushed. */
 static void tb_end(struct onrp_mac *mac, enum mac_data_end end)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	if (d->tb_q != MAC_NO_IX) {
 		struct onrp_mac_sdu_q *e = &d->q[d->tb_q];
@@ -199,7 +199,7 @@ static void tb_end(struct onrp_mac *mac, enum mac_data_end end)
 
 void mac_pt_ul_acked(struct onrp_mac *mac, uint32_t f)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	mac->stats.data.acked++;
 	if (d->tb_resync) {
@@ -208,7 +208,7 @@ void mac_pt_ul_acked(struct onrp_mac *mac, uint32_t f)
 		d->resync = false;
 		onrp_sec_rx_expect(&d->rx, d->tb_hpc);
 		mac_log(mac, ONRP_MAC_LOG_INF, "PT: link HPC with 0x%08x set up (HPC %u)",
-			(unsigned int)mac->pt.ft.long_id, (unsigned int)d->tb_hpc);
+			(unsigned int)mac->pt->ft.long_id, (unsigned int)d->tb_hpc);
 	}
 	d->mem_told = d->tb_mem; /* the FT read it */
 	tb_end(mac, MAC_DATA_DELIVERED);
@@ -218,7 +218,7 @@ void mac_pt_ul_acked(struct onrp_mac *mac, uint32_t f)
 /* NACK, or no answer at all: the next RV, or given up. */
 void mac_pt_ul_nacked(struct onrp_mac *mac, bool rv0)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	d->rv_ix++;
 	d->rv_zero = rv0;
@@ -231,7 +231,7 @@ void mac_pt_ul_nacked(struct onrp_mac *mac, bool rv0)
 
 void mac_pt_ul_done(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 	bool gone;
 
 	if (d->occ_fb || d->occ_heard) {
@@ -252,7 +252,7 @@ void mac_pt_ul_done(struct onrp_mac *mac, uint64_t now)
 	} /* else the same TB again: the link is in doubt, not the block */
 	if (gone) {
 		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: %u responses of 0x%08x missing: lost", d->missed,
-			(unsigned int)mac->pt.ft.long_id);
+			(unsigned int)mac->pt->ft.long_id);
 		mac_pt_sync_lost(mac, d->missed, now);
 	}
 }

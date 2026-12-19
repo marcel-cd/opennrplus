@@ -21,9 +21,18 @@
 extern "C" {
 #endif
 
-/* Children an FT keeps (assoc.max_children limits it at runtime). */
+/* The most children a cell may keep: assoc.max_children's range. */
+#define ONRP_MAC_CHILD_LIMIT 32U
+
+/* Children an FT keeps, its table (CONFIG_ONRP_MAC_CHILD_MAX, at most
+ * ONRP_MAC_CHILD_LIMIT). assoc.max_children limits it at runtime: a cell
+ * takes the lower of the two. */
 #ifndef ONRP_MAC_CHILD_MAX
-#define ONRP_MAC_CHILD_MAX 32U
+#if defined(CONFIG_ONRP_MAC_CHILD_MAX)
+#define ONRP_MAC_CHILD_MAX ((unsigned int)CONFIG_ONRP_MAC_CHILD_MAX)
+#else
+#define ONRP_MAC_CHILD_MAX ONRP_MAC_CHILD_LIMIT
+#endif
 #endif
 
 /* PT: where its association stands. */

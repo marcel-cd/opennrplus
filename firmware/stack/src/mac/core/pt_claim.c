@@ -18,8 +18,8 @@
 
 bool mac_pt_claims(const struct onrp_mac *mac)
 {
-	const struct onrp_mac *ft = mac->router_ft;
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	const struct onrp_mac *ft = MAC_CELL(mac);
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
 
 	/* Its cell runs — or measures on its parent's grid, its first scan
 	 * (a PT without a slot keeps its beacon windows and its
@@ -27,7 +27,7 @@ bool mac_pt_claims(const struct onrp_mac *mac)
 	return ft != NULL && ft->running &&
 	       (ft->state == ONRP_MAC_STATE_BEACON || mac_ft_scan_first(ft)) &&
 	       !(mac->state == ONRP_MAC_STATE_SYNCED && as->state == ONRP_MAC_ASSOC_DONE &&
-		 as->mode_change == MAC_MODE_NONE && ft->ft.resv[0].valid);
+		 as->mode_change == MAC_MODE_NONE && ft->ft->resv[0].valid);
 }
 
 bool mac_pt_claim(struct onrp_mac *mac, int kind, uint64_t from, uint64_t until, uint64_t min,
@@ -40,10 +40,10 @@ bool mac_pt_claim(struct onrp_mac *mac, int kind, uint64_t from, uint64_t until,
 		 * now begins around it (the appointment came in the
 		 * answer to a random access, its window still open, and the
 		 * cell's first measurement met it). */
-		if (mac->router_ft != NULL && !mac->router_ft->running) {
-			mac_ft_claim_note(mac->router_ft, kind, from, until);
+		if (MAC_CELL(mac) != NULL && !MAC_CELL(mac)->running) {
+			mac_ft_claim_note(MAC_CELL(mac), kind, from, until);
 		}
 		return true; /* the radio is its own */
 	}
-	return mac_ft_claim(mac->router_ft, kind, from, until, min, t0, t1);
+	return mac_ft_claim(MAC_CELL(mac), kind, from, until, min, t0, t1);
 }

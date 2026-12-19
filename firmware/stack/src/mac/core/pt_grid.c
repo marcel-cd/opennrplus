@@ -41,12 +41,12 @@ uint64_t mac_pt_grid_at(const struct onrp_mac *mac, uint32_t frames)
 {
 	int64_t span = (int64_t)frames * ONRP_PHY_FRAME_TICKS;
 
-	return mac->pt.base + (uint64_t)(span + span * mac->pt.drift_ppb / PPB);
+	return mac->pt->base + (uint64_t)(span + span * mac->pt->drift_ppb / PPB);
 }
 
 uint32_t mac_pt_grid_guard(const struct onrp_mac *mac, uint32_t frames)
 {
-	uint64_t span = ((uint64_t)frames + mac->pt.age) * ONRP_PHY_FRAME_TICKS;
+	uint64_t span = ((uint64_t)frames + mac->pt->age) * ONRP_PHY_FRAME_TICKS;
 	uint64_t g = span * MAC_CLOCK_PPM_MAX / 1000000U + GUARD_MIN_TICKS;
 
 	/* Never more than half a frame (a window per beacon, impl.). */
@@ -56,7 +56,7 @@ uint32_t mac_pt_grid_guard(const struct onrp_mac *mac, uint32_t frames)
 static void sync_fill(const struct onrp_mac *mac, uint8_t event, int32_t offset,
 		      struct onrp_mac_sync *s)
 {
-	const struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac_pt_state *pt = mac->pt;
 
 	*s = (struct onrp_mac_sync){
 		.event = event,
@@ -75,7 +75,7 @@ static void sync_fill(const struct onrp_mac *mac, uint8_t event, int32_t offset,
 
 void mac_pt_grid_take(struct onrp_mac *mac, const struct onrp_mac_ft_seen *ft)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 
 	pt->ft = *ft;
 	pt->period = period_frames(ft->cb_period, mac->par.cluster_period_frames);
@@ -125,7 +125,7 @@ void mac_pt_grid_take(struct onrp_mac *mac, const struct onrp_mac_ft_seen *ft)
 void mac_pt_grid_update(struct onrp_mac *mac, const struct mac_beacon *b,
 			const struct onrp_phy_rx_info *rx, struct onrp_mac_sync *s)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	uint32_t n = pt->n_next;
 	int32_t offset = (int32_t)(int64_t)(rx->stf_time - pt->expect);
 	bool tracked = pt->locked;
@@ -163,7 +163,7 @@ void mac_pt_grid_update(struct onrp_mac *mac, const struct mac_beacon *b,
 void mac_pt_grid_heard(struct onrp_mac *mac, const struct mac_beacon *b,
 		       const struct onrp_phy_rx_info *rx)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 
 	pt->cb_frame = pt->base_frame + pt->n_next;
 	pt->got = true;
@@ -175,14 +175,14 @@ void mac_pt_grid_heard(struct onrp_mac *mac, const struct mac_beacon *b,
 	pt->ft.joining = b->joining;
 	/* A router's cell joins while its parent's does (J2). */
 	if (pt->as.state == ONRP_MAC_ASSOC_DONE) {
-		mac_ft_join_follow(mac->router_ft, b->joining,
+		mac_ft_join_follow(MAC_CELL(mac), b->joining,
 				   rx->stf_time + (2U * pt->period + 1U) * ONRP_PHY_FRAME_TICKS);
 	}
 }
 
 uint32_t mac_pt_frame_of(const struct onrp_mac *mac, uint64_t t)
 {
-	const struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac_pt_state *pt = mac->pt;
 
 	/* Drift inside a few frames is far below a frame: nominal frames. */
 	return t > pt->base ? pt->base_frame + (uint32_t)((t - pt->base) / ONRP_PHY_FRAME_TICKS)
@@ -191,20 +191,20 @@ uint32_t mac_pt_frame_of(const struct onrp_mac *mac, uint64_t t)
 
 uint64_t mac_pt_frame_start(const struct onrp_mac *mac, uint32_t f)
 {
-	const struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac_pt_state *pt = mac->pt;
 
 	return mac_pt_grid_at(mac, f > pt->base_frame ? f - pt->base_frame : 0);
 }
 
 uint8_t mac_pt_frame_sfn(const struct onrp_mac *mac, uint32_t f)
 {
-	return (uint8_t)(mac->pt.base_sfn + (f - mac->pt.base_frame));
+	return (uint8_t)(mac->pt->base_sfn + (f - mac->pt->base_frame));
 }
 
 int onrp_mac_pt_frame_time(const struct onrp_mac *mac, uint32_t frames, uint64_t *t)
 {
-	if (mac == NULL || mac->env == NULL || mac->role != ONRP_MAC_ROLE_PT ||
-	    mac->state != ONRP_MAC_STATE_SYNCED || !mac->pt.locked || t == NULL) {
+	if (mac == NULL || mac->env == NULL || MAC_FT(mac) ||
+	    mac->state != ONRP_MAC_STATE_SYNCED || !mac->pt->locked || t == NULL) {
 		return -EAGAIN;
 	}
 	*t = mac_pt_grid_at(mac, frames);

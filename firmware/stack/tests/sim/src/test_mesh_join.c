@@ -225,7 +225,7 @@ ZTEST(mesh_join, test_out_of_range)
 	onrp_sim_run_for(&w, MS(150000));
 	zassert_true(router.linked);
 	zassert_false(router.ft->running, "a member again, the sink makes routers on need");
-	zassert_true(onrp_node_ft(&sink)->ft.by_need);
+	zassert_true(onrp_node_ft(&sink)->ft->by_need);
 
 	t0 = onrp_sim_now(&w);
 	zassert_ok(onrp_node_start_pledge(&p1, NULL));

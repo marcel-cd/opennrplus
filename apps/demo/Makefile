@@ -13,17 +13,21 @@
 # Own build dir each, so they and the normal build can be flashed in
 # turn: make flash BOARD=dk MEAS=floor
 MEAS ?=
+BENCH ?=
 ifeq ($(MEAS),)
-  APP_ARGS :=
+  EXTRA :=
 else ifeq ($(MEAS),floor)
-  APP_ARGS := '-Ddemo_EXTRA_CONF_FILE=meas.conf;floor.conf'
+  EXTRA := meas.conf floor.conf
 else ifeq ($(MEAS),idle)
-  APP_ARGS := -Ddemo_EXTRA_CONF_FILE=meas.conf
+  EXTRA := meas.conf
 else
   $(error MEAS must be empty, floor or idle)
 endif
+EXTRA += $(if $(BENCH),bench.conf)
+semi := ;
+APP_ARGS := $(if $(strip $(EXTRA)),'-Ddemo_EXTRA_CONF_FILE=$(subst $() ,$(semi),$(strip $(EXTRA)))')
 
-BUILDDIR ?= build-$(BOARD)$(if $(MEAS),-$(MEAS))
+BUILDDIR ?= build-$(BOARD)$(if $(MEAS),-$(MEAS))$(if $(BENCH),-bench)
 # The project's keys (doc/node/update.org): firmware/keys/, never in git.
 SIGN_KEY ?= $(abspath ../../firmware/keys/node-mcuboot.pem)
 OTA_KEY  ?= $(abspath ../../firmware/keys/node-update.key)
@@ -31,6 +35,8 @@ OTA_KEY  ?= $(abspath ../../firmware/keys/node-update.key)
 define APP_HELP
 @echo "MEAS=floor|idle  with config/build/flash: a measurement build, no UART;"
 @echo "                 floor = nothing runs, idle = radio on, nothing scheduled"
+@echo "BENCH=1          with config/build/flash: the radio's test tools (pp, radio)"
+@echo "                 and the threads' stack use on the shell"
 endef
 
 include ../app.mk

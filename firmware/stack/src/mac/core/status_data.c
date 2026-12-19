@@ -25,16 +25,16 @@ void mac_status_data(const struct onrp_mac *mac, struct onrp_mac_status *st)
 	struct onrp_mac_data_status *x = &st->data;
 
 	*x = (struct onrp_mac_data_status){0};
-	if (mac->role == ONRP_MAC_ROLE_FT) {
-		x->t2_valid = mac->ft.t2_valid;
-		x->t2_corr = mac->ft.t2_last;
+	if (MAC_FT(mac)) {
+		x->t2_valid = mac->ft->t2_valid;
+		x->t2_corr = mac->ft->t2_last;
 		for (unsigned int i = 0; i < ONRP_MAC_DL_QUEUE; i++) {
-			x->queued += mac->ft.dlq[i].used;
+			x->queued += mac->ft->dlq[i].used;
 		}
 		return;
 	}
 
-	const struct onrp_mac_pt_data *d = &mac->pt.d;
+	const struct onrp_mac_pt_data *d = &mac->pt->d;
 	uint64_t now = mac_now(mac);
 
 	x->link = d->link;

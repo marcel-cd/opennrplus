@@ -37,10 +37,10 @@ ZTEST(mesh_cdd_sleeper, test_a_sleeping_node_learns_a_new_cdd)
 	(void)mesh_leaf(m, 0, 20, 0);
 	zassert_ok(onrp_mac_power_constrained_set(m->node[SLEEP].dev.pt, true));
 	mesh_start(m);
-	for (int s = 0; s < 600 && !m->node[SLEEP].dev.pt->pt.d.t2_only; s += 5) {
+	for (int s = 0; s < 600 && !m->node[SLEEP].dev.pt->pt->d.t2_only; s += 5) {
 		mesh_run(m, 5000, 5000);
 	}
-	zassert_true(m->node[SLEEP].dev.pt->pt.d.t2_only, "it hears no beacons");
+	zassert_true(m->node[SLEEP].dev.pt->pt->d.t2_only, "it hears no beacons");
 	mesh_run(m, 30000, 5000);
 
 	s0 = m->node[SLEEP].cdd_got;
@@ -57,7 +57,7 @@ ZTEST(mesh_cdd_sleeper, test_a_sleeping_node_learns_a_new_cdd)
 	uint32_t sink;
 
 	mesh_run(m, 15000, 5000);
-	zassert_true(m->node[SLEEP].dev.pt->pt.d.t2_only, "still no beacons");
+	zassert_true(m->node[SLEEP].dev.pt->pt->d.t2_only, "still no beacons");
 	zassert_equal(onrp_mac_parent_app_seq(m->node[SLEEP].dev.pt, &sink),
 		      onrp_mac_app_seq(m->node[GW].dev.ft), "its parent's number");
 	mesh_check(m);

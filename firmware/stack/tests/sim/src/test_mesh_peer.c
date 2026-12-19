@@ -171,7 +171,7 @@ static void setup(uint64_t seed, bool leaf_sleeps)
 /* The router the leaf hangs under. */
 static int leaf_router(void)
 {
-	return dev[LEAF].pt->pt.ft.long_id == A_ID ? RA : RB;
+	return dev[LEAF].pt->pt->ft.long_id == A_ID ? RA : RB;
 }
 
 ZTEST(mesh_peer, test_one_cell)

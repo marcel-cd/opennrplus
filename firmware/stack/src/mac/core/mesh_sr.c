@@ -28,13 +28,13 @@
  * J1); it registers as a member, after the join. */
 static bool registers(const struct onrp_mac *mac)
 {
-	return mac->state == ONRP_MAC_STATE_SYNCED && mac->pt.as.state == ONRP_MAC_ASSOC_DONE &&
+	return mac->state == ONRP_MAC_STATE_SYNCED && mac->pt->as.state == ONRP_MAC_ASSOC_DONE &&
 	       mac->cfg.mesh.source_routing != 0U && !mac->pledge;
 }
 
 void mac_pt_sr_tick(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	bool changed = pt->sr_sink != pt->ft.route_sink || pt->sr_id != pt->ft.long_id;
 
 	if (!registers(mac)) {
@@ -60,5 +60,5 @@ void mac_pt_sr_tick(struct onrp_mac *mac, uint64_t now)
 
 uint64_t mac_pt_sr_wake(const struct onrp_mac *mac)
 {
-	return registers(mac) ? mac->pt.sr_due : 0;
+	return registers(mac) ? mac->pt->sr_due : 0;
 }

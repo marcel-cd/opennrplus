@@ -28,7 +28,10 @@ OTA_HEADER_VERSION = 0
 VENDOR_UUID = 0x02          # TS 103 874-4 Table 4.2-2
 FORMAT = 1                  # the software image file's layout (impl.)
 DICT_SIZE = 8 * 1024        # LZMA2 dictionary: what the node unpacks with
-LC, LP, PB = 3, 0, 2        # LZMA properties (nrf_compress reads them)
+# LZMA properties (nrf_compress reads them): lp 1 for Thumb code, two
+# octets aligned; lc + lp = 1 keeps the node's table at 7 KB (16 KB with
+# lc 3), and the file comes out a little smaller than with lc 3.
+LC, LP, PB = 0, 1, 2
 CLEAR_FMT = ">BB BBHI I 32s 12s"   # format, model, version, length, hash, nonce
 CLEAR_LEN = struct.calcsize(CLEAR_FMT)
 OTA_HDR_FMT = ">BIHB16s"           # version, length, image ID, vendor type, UUID

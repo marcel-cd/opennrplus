@@ -34,14 +34,14 @@
 
 uint16_t mac_ft_scan_frames(const struct onrp_mac *mac)
 {
-	return mac->ft.follow != NULL && !mac->ft.rescan && mac->cfg.beacon.network_channel == 0U
+	return mac->ft->follow != NULL && !mac->ft->rescan && mac->cfg.beacon.network_channel == 0U
 		       ? (uint16_t)ONRP_MIN(mac->par.cluster_period_frames, UINT16_MAX)
 		       : 1U;
 }
 
 bool mac_ft_scan_first(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_ft_state *ft = &mac->ft;
+	const struct onrp_mac_ft_state *ft = mac->ft;
 
 	/* On its parent's grid: the parent's Cluster Beacon window is
 	 * reserved (mac_ft_follow_prepare(), the PT was associated). */
@@ -51,7 +51,7 @@ bool mac_ft_scan_first(const struct onrp_mac *mac)
 
 void mac_ft_scan_next(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 
 	uint64_t later = 0; /* a refused start: this much later (frames' ticks) */
 
@@ -132,7 +132,7 @@ static void scan_take(struct onrp_mac_ft_state *ft, const struct onrp_phy_rssi_i
 
 void mac_ft_scan_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 
 	if (MAC_H_SEQ(evt->handle) != (ft->scan_seq & 0xFFFFFFU) || ft->scan_ix >= ft->n_chan) {
 		return;

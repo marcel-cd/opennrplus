@@ -30,7 +30,7 @@
 
 int onrp_mac_join_open(struct onrp_mac *mac, uint32_t seconds)
 {
-	if (mac == NULL || mac->env == NULL || mac->role != ONRP_MAC_ROLE_FT) {
+	if (mac == NULL || mac->env == NULL || !MAC_FT(mac)) {
 		return -EINVAL;
 	}
 	if (seconds == 0U) {

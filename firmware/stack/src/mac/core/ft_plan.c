@@ -41,7 +41,7 @@ static int plan_fail(struct onrp_mac *mac, const char *what)
  * drawn one (N1) — both where no reservation is. */
 static int beacons_door(struct onrp_mac *mac, uint32_t cb)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	uint32_t own_cp = mac->par.cluster_period_frames;
 	uint32_t np = mac->par.network_period_frames;
 	uint32_t e = mac->cfg.rach.every_frames;
@@ -74,11 +74,11 @@ static int beacons_door(struct onrp_mac *mac, uint32_t cb)
 
 int mac_ft_follow_begin(struct onrp_mac *mac, uint64_t from)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	const struct onrp_mac *pt = ft->follow;
 	uint32_t cp = mac_ft_parent_period(pt);
 	uint32_t own_cp = mac->par.cluster_period_frames;
-	uint32_t want = (pt->pt.cb_frame % cp + mac_ft_follow_phase(mac)) % cp;
+	uint32_t want = (pt->pt->cb_frame % cp + mac_ft_follow_phase(mac)) % cp;
 	uint32_t f;
 
 	/* Room before frame 0 for the first last-minute scan, in a frame the
@@ -93,7 +93,7 @@ int mac_ft_follow_begin(struct onrp_mac *mac, uint64_t from)
 	ft->delta = mac_ft_follow_delta(mac);
 	ft->anc = (struct onrp_mac_ft_anchor){
 		.frame = 0, .t = mac_pt_frame_start(pt, ft->off) + (uint64_t)(int64_t)ft->delta,
-		.ppb = pt->pt.drift_ppb};
+		.ppb = pt->pt->drift_ppb};
 	mac_fmap_build(mac, &ft->fm);
 	ft->resv[0] = mac_ft_resv_slot(mac);
 	ft->resv[1] = mac_ft_resv_beacon(mac, cp);
@@ -108,7 +108,7 @@ int mac_ft_follow_begin(struct onrp_mac *mac, uint64_t from)
 	if (beacons_door(mac, 0) != 0) {
 		return -ENOSPC;
 	}
-	ft->parent = pt->pt.ft.long_id;
+	ft->parent = pt->pt->ft.long_id;
 	mac_ft_route_update(mac, mac_now(mac));
 	mac_log(mac, ONRP_MAC_LOG_INF,
 		"router: frame 0 = parent frame %u + %d subslots, beacons %u frames after the "
@@ -123,7 +123,7 @@ int mac_ft_follow_begin(struct onrp_mac *mac, uint64_t from)
 
 int mac_ft_follow_replan(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	const struct onrp_mac *pt = ft->follow;
 	uint32_t e = mac->cfg.rach.every_frames;
 	uint32_t n = mac_ft_frame_of(mac, now) + 1U;
@@ -143,7 +143,7 @@ int mac_ft_follow_replan(struct onrp_mac *mac, uint64_t now)
 	ft->resv[1] = mac_ft_resv_beacon(mac, mac_ft_parent_period(pt));
 	ft->resv[2] = mac_ft_resv_win(mac);
 	ft->resv[3] = mac_ft_resv_xfer(mac);
-	ft->parent = pt->pt.ft.long_id;
+	ft->parent = pt->pt->ft.long_id;
 	if (mac_ft_resv_meets(mac, ft->next_cb, mac->par.cluster_period_frames, beacon) ||
 	    beacons_door(mac, ft->next_cb) != 0) {
 		(void)plan_fail(mac, "its new parent's times");

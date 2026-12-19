@@ -16,7 +16,7 @@
 #ifndef ONRP_MAC_CFG_RANGES_H_
 #define ONRP_MAC_CFG_RANGES_H_
 
-#include <onrp/mac/assoc.h> /* ONRP_MAC_CHILD_MAX */
+#include <onrp/mac/assoc.h> /* ONRP_MAC_CHILD_LIMIT */
 
 /* Safe (C2): a child is dropped after 3 silent UL periods at the
  * earliest, a link lost after 2 missed appointments; TX power 0..23 dBm
@@ -26,7 +26,7 @@
 	X(RACH_EVERY_FRAMES, rach.every_frames, 1, 255)                                            \
 	X(RACH_CW_MIN_SIG, rach.cw_min_sig, 0, 7)                                                  \
 	X(RACH_CW_MAX_SIG, rach.cw_max_sig, 0, 7)                                                  \
-	X(ASSOC_MAX_CHILDREN, assoc.max_children, 1, ONRP_MAC_CHILD_MAX)                           \
+	X(ASSOC_MAX_CHILDREN, assoc.max_children, 1, ONRP_MAC_CHILD_LIMIT)                         \
 	X(MESH_ROUTERS_PER_PARENT, mesh.routers_per_parent, 0, 8)                                  \
 	X(MESH_ROUTER_MAX_COST, mesh.router_max_cost, 8, 254)                                      \
 	X(MESH_COST, mesh.cost, 0, 1)                                                              \

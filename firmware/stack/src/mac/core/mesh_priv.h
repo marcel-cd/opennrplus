@@ -243,6 +243,18 @@ bool mac_ft_claim_meets(const struct onrp_mac *mac, const struct onrp_mac_alloc 
 void mac_ft_claim_note(struct onrp_mac *mac, int kind, uint64_t t0, uint64_t t1);
 uint64_t mac_ft_claim_mask(const struct onrp_mac *mac, uint32_t f);
 uint64_t mac_ft_resv_mask(const struct onrp_mac *mac, uint32_t f);
+/* A router's PT claims time from its cell (T3 a); one without a cell has
+ * the radio to itself: [from, until] as asked. */
+static inline bool mac_pt_cell_claim(struct onrp_mac *mac, int kind, uint64_t from, uint64_t until,
+				     uint64_t min, uint64_t *t0, uint64_t *t1)
+{
+	if (MAC_CELL(mac) == NULL) {
+		*t0 = from;
+		*t1 = until;
+		return true;
+	}
+	return mac_ft_claim(MAC_CELL(mac), kind, from, until, min, t0, t1);
+}
 
 /* A node's registration with the sink (mesh_sr.c, rule D1): the PT's
  * tick and its wake. */

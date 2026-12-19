@@ -53,7 +53,7 @@ static bool nonce_ok(const struct onrp_mac *mac, const struct mac_updu *u)
 		return false;
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_NONCES; i++) {
-		if (mac->ft.nonce[i] == u->token) {
+		if (mac->ft->nonce[i] == u->token) {
 			return true;
 		}
 	}
@@ -75,7 +75,7 @@ static bool pledge_ok(struct onrp_mac *mac, const struct onrp_mac_child *c)
 		return c->sec == ONRP_MAC_LINK_PLAIN; /* it is one already */
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		n += mac->ft.child[i].used && mac->ft.child[i].sec == ONRP_MAC_LINK_PLAIN;
+		n += mac->ft->child[i].used && mac->ft->child[i].sec == ONRP_MAC_LINK_PLAIN;
 	}
 	return n < mac->cfg.join.max_pledges;
 }
@@ -131,7 +131,7 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 		 * frames). */
 		v->alloc = c->alloc;
 		v->alloc.first = mac_alloc_next(&c->alloc, frame + 1U);
-	} else if (c == NULL && mac_ft_child_count(mac) >= mac->cfg.assoc.max_children) {
+	} else if (c == NULL && mac_ft_child_count(mac) >= (int)mac_ft_children_max(mac)) {
 		reject(v, ONRP_MAC_REJECT_NO_HW_CAPACITY, t);
 	} else if (v->lk.repetition == 0) {
 		/* Random access only: no allocation. */
@@ -209,12 +209,12 @@ static void request(struct onrp_mac *mac, const struct mac_updu *u,
 		reject(&vd, ONRP_MAC_REJECT_NO_HW_CAPACITY, mac->par.reject_timer_code);
 	}
 
-	int len = mac_ft_assoc_resp_build(mac, u, &vd, vd.ok ? &c->tx : &mac->ft.anon_tx, pdu,
+	int len = mac_ft_assoc_resp_build(mac, u, &vd, vd.ok ? &c->tx : &mac->ft->anon_tx, pdu,
 					  sizeof(pdu));
 	int err = len < 0 ? len
 			  : mac_ft_utx_send(mac, MAC_UTX_RESP, u->hdr.tx_addr, rx->plcf.transmitter_id,
 					    pdu, (uint16_t)len, mac_sig_mcs(mac), f, blk,
-					    mac_fmap_ul(&mac->ft.fm, blk));
+					    mac_fmap_ul(&mac->ft->fm, blk));
 
 	if (err) {
 		mac_log(mac, ONRP_MAC_LOG_WRN, "response to 0x%08x: not sent (%d)",

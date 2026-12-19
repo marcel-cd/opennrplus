@@ -47,7 +47,7 @@ static struct mesh *room(uint64_t seed)
 	}
 	mesh_start(m);
 	mesh_run(m, SETTLE_MS, 5000);
-	zassert_true(m->node[GW].dev.ft->ft.by_need, "the gateway still makes routers on its own");
+	zassert_true(m->node[GW].dev.ft->ft->by_need, "the gateway still makes routers on its own");
 	mesh_start_node(m, L);
 	for (int s = 0; s < 300 && mesh_parent(m, L) != A; s += 5) {
 		mesh_run(m, 5000, 5000);

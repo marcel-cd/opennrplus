@@ -256,6 +256,7 @@ ZTEST(mac_core, test_init_checks)
 	const struct onrp_mac_env bad = {0};
 
 	world_init(&w, 1, 0);
+	test_mac_mem(&m);
 	(void)node_at(&w, 0, 0);
 	zassert_equal(onrp_mac_init(&m, &bad, ONRP_MAC_ROLE_FT, 0x101, NULL), -EINVAL);
 

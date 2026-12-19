@@ -23,11 +23,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include <onrp/mac/assoc.h> /* ONRP_MAC_CHILD_MAX */
+
 #define ONRP_NODE_ALL_MAX  200U /* a message to all, octets */
 #define ONRP_NODE_ALL_HDR  6U
 #define ONRP_NODE_ALL_HDR_FROM 11U /* version 1, from a node */
 #define ONRP_NODE_ALL_HELD 2U   /* messages a node holds for its children */
-#define ONRP_NODE_ALL_KIDS 32U  /* as ONRP_MAC_CHILD_MAX */
+#define ONRP_NODE_ALL_KIDS ONRP_MAC_CHILD_MAX /* a cell's children */
 #define ONRP_NODE_ALL_WAY  8U   /* copies on their way to a child */
 #define ONRP_NODE_ALL_SEEN 8U   /* numbers remembered: a second copy is dropped */
 /* A child not reached this long after the message came misses it (as

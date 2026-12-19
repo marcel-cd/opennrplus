@@ -8,8 +8,8 @@
  * (<onrp/node.h>, modules/mac) brings the radio up and starts.
  *
  * The radio's test tools (`pp`, `radio`) are the stack's
- * (CONFIG_ONRP_BENCH_RADIO): they use the radio while the node is stopped
- * (`mac stop`).
+ * (CONFIG_ONRP_BENCH_RADIO, a build with BENCH=1): they use the radio
+ * while the node is stopped (`mac stop`).
  */
 
 #include <zephyr/kernel.h>
@@ -59,7 +59,9 @@ int app_init(void)
 	 * measures it); the node sets its own at each start. */
 	(void)onrp_phy_profile_set(onrp_phy_nrf91(), BOOT_PROFILE);
 
-	LOG_INF("ready — 'pp ping' on one board, 'pp pong' on the other ('mac stop' first)");
+	if (IS_ENABLED(CONFIG_ONRP_BENCH_RADIO)) {
+		LOG_INF("ready — 'pp ping' on one board, 'pp pong' on the other ('mac stop' first)");
+	}
 	/* The node starts: a member of its network, or with keys given by
 	 * hand; a board without a network joins one by itself (the stack,
 	 * J2). Not in the measurement builds: they never start the MAC. */

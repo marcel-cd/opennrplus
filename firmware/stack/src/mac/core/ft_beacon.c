@@ -62,9 +62,9 @@ void mac_ft_cb_ie(const struct onrp_mac *mac, uint32_t f, uint32_t off_us,
  * of the door area. */
 void mac_ft_rach_ie(const struct onrp_mac *mac, uint32_t f, struct onrp_mac_ie_val *v)
 {
-	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
+	const struct onrp_mac_fmap_info *fm = &mac->ft->fm;
 	uint32_t every = mac->cfg.rach.every_frames;
-	uint32_t rem = (f + every - mac->ft.door_phase % every) % every;
+	uint32_t rem = (f + every - mac->ft->door_phase % every) % every;
 	uint8_t len = fm->door_ann_len;
 	/* Whole slots when it is a slot multiple, else subslots. */
 	bool slots = len % 2U == 0U;
@@ -101,10 +101,10 @@ static void network_beacon(const struct onrp_mac *mac, uint32_t f, uint32_t late
 	v->nb.nb_period = mac->par.nb_period_code;
 	v->nb.cb_period = mac->par.cb_period_code;
 	/* Where that Cluster Beacon is: here, or after a channel change (F1). */
-	v->nb.next_cluster_channel = mac_ft_carrier(mac, mac->ft.next_cb);
+	v->nb.next_cluster_channel = mac_ft_carrier(mac, mac->ft->next_cb);
 	/* From the start of this packet (frame f, or late_us into it) to
 	 * the next Cluster Beacon (6.4.2.2); frames are 10 ms. */
-	v->nb.time_to_next_us = (mac->ft.next_cb - f) * 10000U - late_us;
+	v->nb.time_to_next_us = (mac->ft->next_cb - f) * 10000U - late_us;
 }
 
 /* How full it is (6.4.3.10; rule A1): the children it may have and the
@@ -115,11 +115,11 @@ static void network_beacon(const struct onrp_mac *mac, uint32_t f, uint32_t late
 
 static void load_info(const struct onrp_mac *mac, struct onrp_mac_ie_val *v)
 {
-	unsigned int max = mac->cfg.assoc.max_children, ft = 0, all = 0;
+	unsigned int max = mac_ft_children_max(mac), ft = 0, all = 0;
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		all += mac->ft.child[i].used;
-		ft += mac->ft.child[i].used && mac->ft.child[i].ft_mode;
+		all += mac->ft->child[i].used;
+		ft += mac->ft->child[i].used && mac->ft->child[i].ft_mode;
 	}
 	*v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_LOAD_INFO};
 	v->load_info.max_assoc = (uint16_t)max;
@@ -171,8 +171,8 @@ static int build(const struct onrp_mac *mac, uint8_t kind, uint32_t f, uint32_t 
 	}
 	if (err >= 0) {
 		v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_ROUTE_INFO};
-		v.route_info.sink_addr = mac->ft.route_sink;
-		v.route_info.route_cost = mac->ft.route_cost;
+		v.route_info.sink_addr = mac->ft->route_sink;
+		v.route_info.route_cost = mac->ft->route_cost;
 		/* C1: no beacon carries the CDC's number (-5 C.2.1.1 is not
 		 * followed here): the field is 0, the number goes by unicast
 		 * (ft_resp.c; -4 6.4.3.20 allows it there). */
@@ -226,17 +226,17 @@ int onrp_mac_app_seq_set(struct onrp_mac *mac, uint8_t seq)
 	if (mac == NULL) {
 		return -EINVAL;
 	}
-	mac->ft.app_seq = seq; /* the answers to its children carry it (ft_resp.c) */
+	mac->ft->app_seq = seq; /* the answers to its children carry it (ft_resp.c) */
 	return 0;
 }
 
 uint8_t onrp_mac_app_seq(const struct onrp_mac *mac)
 {
-	return mac != NULL ? mac->ft.app_seq : 0U;
+	return mac != NULL ? mac->ft->app_seq : 0U;
 }
 
 uint8_t onrp_mac_parent_app_seq(const struct onrp_mac *mac, uint32_t *sink)
 {
-	*sink = mac != NULL ? mac->pt.ft.route_sink : 0U;
-	return mac != NULL ? mac->pt.ft.app_seq : 0U;
+	*sink = mac != NULL ? mac->pt->ft.route_sink : 0U;
+	return mac != NULL ? mac->pt->ft.app_seq : 0U;
 }

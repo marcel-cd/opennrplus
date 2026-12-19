@@ -271,7 +271,9 @@ const struct onrp_node_cfg cfg = {
 };
 #+end_src
 
-Build it with =CONFIG_ONRP_NODE_ROUTING=y= (about 38 KB more RAM). The node
+Build it with =CONFIG_ONRP_NODE_ROUTING=y=: about 54 KB more flash and
+31 KB more RAM, with room for 16 children (=CONFIG_ONRP_MAC_CHILD_MAX=,
+0.9 KB of RAM each). The node
 then becomes a router when its parent asks it to, gives the role back when
 nobody needs it, and passes on its children's messages. Your app sees the
 same hooks; =child= tells it who came and went. Set =may_route= only on
@@ -365,6 +367,9 @@ node's commands, whatever your app does:
 - =CONFIG_ONRP_NODE_JOIN= :: joining and the device's key pair
 - =CONFIG_ONRP_NODE_STORE= :: its storage in flash (on by default)
 - =CONFIG_ONRP_NODE_ROUTING= :: a node that may route
+- =CONFIG_ONRP_MAC_CHILD_MAX= :: how many children such a node takes (16;
+  0.9 KB of RAM each). The network's =assoc.max_children= can lower it,
+  never raise it.
 - =CONFIG_ONRP_NODE_UPDATE= :: taking the update into use by itself (needs
   joining and MCUboot)
 - =CONFIG_ONRP_NODE_SHELL= :: the node's shell commands (on with a shell;

@@ -77,7 +77,7 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 		return;
 	}
 	if (dl) {
-		struct onrp_mac_sdu_q *e = &mac->ft.dlq[d->dl_ix];
+		struct onrp_mac_sdu_q *e = &mac->ft->dlq[d->dl_ix];
 
 		d->move_ref = f; /* the frame it goes in (a window's IE) */
 		len = mac_ft_dl_build(mac, c, e);
@@ -90,11 +90,11 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 		struct onrp_mac_route_ie ch;
 		struct onrp_mac_ie_val cb, rach;
 		/* F1: the cell's next channel, as in an answer on a slot. */
-		bool mv = mac->ft.mv_on && f < mac->ft.mv_frame;
+		bool mv = mac->ft->mv_on && f < mac->ft->mv_frame;
 
 		if (mv) {
 			mac_ft_cb_ie(mac, f,
-				     (uint32_t)mac_fmap_ul(&mac->ft.fm, blk) * 10000U /
+				     (uint32_t)mac_fmap_ul(&mac->ft->fm, blk) * 10000U /
 					     ONRP_PHY_SUBSLOTS_PER_FRAME,
 				     &cb);
 			mac_ft_rach_ie(mac, f, &rach);
@@ -112,7 +112,7 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 			.peer = c->long_id,
 			.subslots = c->alloc.part,
 			.key_pref = d->key_pref,
-			.mem_full = mac->ft.mem_full, /* H1 */
+			.mem_full = mac->ft->mem_full, /* H1 */
 			.route = mac_ft_route_ie(c),
 			.route_ch = &ch,
 			.cb = mv ? &cb : NULL,
@@ -127,7 +127,7 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 	}
 	if (len < 0 || mac_ft_utx_send(mac, MAC_UTX_DATA, c->long_id, c->short_id, buf,
 				       (uint16_t)len, mcs, f, blk,
-				       mac_fmap_ul(&mac->ft.fm, blk)) != 0) {
+				       mac_fmap_ul(&mac->ft->fm, blk)) != 0) {
 		mac_log(mac, ONRP_MAC_LOG_WRN, "answer to 0x%08x: not sent (%d)",
 			(unsigned int)c->long_id, len);
 		return;
@@ -135,7 +135,7 @@ static void respond(struct onrp_mac *mac, struct onrp_mac_child *c,
 	if (dl) {
 		d->dl_ra = true;
 		d->dl_utx = true;
-		d->dl_utx_seq = mac->ft.utx_seq;
+		d->dl_utx_seq = mac->ft->utx_seq;
 		d->dl_at = mac_ft_frame_time(mac, f);
 		mac_ft_dl_sent(mac, c);
 	}
@@ -254,12 +254,12 @@ void mac_ft_ra_dl(struct onrp_mac *mac, struct onrp_mac_child *c)
 	d->dl_try = 0;
 	d->move_ref = f; /* the frame it goes in (a window's IE) */
 
-	struct onrp_mac_sdu_q *e = &mac->ft.dlq[d->dl_ix];
+	struct onrp_mac_sdu_q *e = &mac->ft->dlq[d->dl_ix];
 	int len = mac_ft_dl_build(mac, c, e);
 	int err = len < 0 ? len
 			  : mac_ft_utx_send(mac, MAC_UTX_DATA, c->long_id, c->short_id, e->tb,
 					    (uint16_t)len, e->tb_mcs, f, blk,
-					    mac_fmap_ul(&mac->ft.fm, blk));
+					    mac_fmap_ul(&mac->ft->fm, blk));
 
 	if (err != 0) {
 		d->dl_fails++;
@@ -274,7 +274,7 @@ void mac_ft_ra_dl(struct onrp_mac *mac, struct onrp_mac_child *c)
 	}
 	d->dl_ra = true;
 	d->dl_utx = true;
-	d->dl_utx_seq = mac->ft.utx_seq;
+	d->dl_utx_seq = mac->ft->utx_seq;
 	d->dl_at = mac_ft_frame_time(mac, f);
 	mac_ft_dl_sent(mac, c);
 }
@@ -296,7 +296,7 @@ uint64_t mac_ft_ra_wake(const struct onrp_mac *mac)
 	uint64_t at = 0;
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *c = &mac->ft.child[i];
+		const struct onrp_mac_child *c = &mac->ft->child[i];
 		const struct onrp_mac_child_data *d = &c->d;
 		uint64_t t = d->dl_try;
 
@@ -321,7 +321,7 @@ void mac_ft_ra_tick(struct onrp_mac *mac, uint64_t now)
 	uint64_t wait = (uint64_t)MAC_ACK_DOORS * mac->cfg.rach.every_frames * ONRP_PHY_FRAME_TICKS;
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		struct onrp_mac_child *c = &mac->ft.child[i];
+		struct onrp_mac_child *c = &mac->ft->child[i];
 		struct onrp_mac_child_data *d = &c->d;
 
 		if (!c->used || !c->lk.always_listen) {

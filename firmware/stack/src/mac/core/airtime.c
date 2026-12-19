@@ -51,7 +51,7 @@ bool mac_airtime_same(const struct onrp_airtime_link *a, const struct onrp_airti
 
 void mac_pt_link_take(struct onrp_mac *mac, const struct mac_updu *u)
 {
-	struct onrp_airtime_link *lk = &mac->pt.lk;
+	struct onrp_airtime_link *lk = &mac->pt->lk;
 	const struct onrp_mac_res_alloc *r = &u->alloc;
 
 	*lk = (struct onrp_airtime_link){.length = ONRP_MAC_PART_MIN, .listen_every = 1};

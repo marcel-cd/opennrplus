@@ -38,15 +38,15 @@ struct mac_frames mac_ft_router_beacons(const struct onrp_mac *mac, const struct
 	uint32_t cp = mac->par.cluster_period_frames;
 	int32_t ms = onrp_mac_cb_period_ms(u->req.cb_period);
 	uint32_t ttn = u->req.time_to_next_us;
-	uint32_t len = mac->ft.fm.beacon_len * 10000U / ONRP_PHY_SUBSLOTS_PER_FRAME;
+	uint32_t len = mac->ft->fm.beacon_len * 10000U / ONRP_PHY_SUBSLOTS_PER_FRAME;
 	struct mac_frames b = {0};
 
-	if (!u->req.ft_mode || ms < 10 || cp == 0 || mac->ft.next_cb <= req) {
+	if (!u->req.ft_mode || ms < 10 || cp == 0 || mac->ft->next_cb <= req) {
 		return b;
 	}
 
 	/* Our last Cluster Beacon at or before the request. */
-	uint32_t prev = mac->ft.next_cb - cp * ((mac->ft.next_cb - req + cp - 1U) / cp);
+	uint32_t prev = mac->ft->next_cb - cp * ((mac->ft->next_cb - req + cp - 1U) / cp);
 	uint32_t first = ttn / 10000U, last = (ttn + len) / 10000U;
 
 	b.period = (uint32_t)ms / 10U;
@@ -78,14 +78,14 @@ static bool door_locked(const struct onrp_mac *mac, const struct onrp_mac_alloc 
 	uint32_t e = mac->cfg.rach.every_frames;
 
 	return e != 0 && a->repeat % e == 0 &&
-	       (mac_alloc_meets(a, mac->ft.door_phase, e) ||
-		mac_alloc_meets(a, mac->ft.door_phase + 1U, e));
+	       (mac_alloc_meets(a, mac->ft->door_phase, e) ||
+		mac_alloc_meets(a, mac->ft->door_phase + 1U, e));
 }
 
 static bool usable(const struct onrp_mac *mac, const struct onrp_mac_alloc *a, bool strict,
 		   const struct onrp_mac_child *self, const struct mac_frames *avoid)
 {
-	const struct onrp_mac_ft_state *ft = &mac->ft;
+	const struct onrp_mac_ft_state *ft = mac->ft;
 	uint64_t mask = mac_alloc_mask(&ft->fm, a);
 
 	if (!mac_ft_lms_free(mac, mask) || (strict && (ft->lms_possible & mask) != 0)) {
@@ -121,7 +121,7 @@ int mac_ft_alloc_pick(const struct onrp_mac *mac, uint32_t long_id,
 		      uint32_t salt, struct onrp_mac_alloc *out)
 {
 	uint8_t r = k->repetition;
-	uint32_t blocks = mac_fmap_blocks(&mac->ft.fm, k->length);
+	uint32_t blocks = mac_fmap_blocks(&mac->ft->fm, k->length);
 	uint32_t total = (uint32_t)r * blocks;
 
 	if (r == 0) {

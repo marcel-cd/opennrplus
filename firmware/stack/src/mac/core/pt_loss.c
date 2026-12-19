@@ -32,7 +32,7 @@
 
 bool mac_pt_in_doubt(const struct onrp_mac *mac)
 {
-	return mac->pt.d.missed >= mac->cfg.loss.max_missed;
+	return mac->pt->d.missed >= mac->cfg.loss.max_missed;
 }
 
 static void missed(struct onrp_mac_pt_data *d, uint64_t now)
@@ -45,16 +45,16 @@ static void missed(struct onrp_mac_pt_data *d, uint64_t now)
 
 void mac_pt_loss_beacon(struct onrp_mac *mac, uint64_t now)
 {
-	if (mac->pt.d.missed == 0U) {
-		missed(&mac->pt.d, now);
+	if (mac->pt->d.missed == 0U) {
+		missed(&mac->pt->d, now);
 	}
 }
 
 bool mac_pt_loss_missed(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 	uint64_t silence =
-		(uint64_t)mac->cfg.loss.max_missed * mac->pt.period * ONRP_PHY_FRAME_TICKS;
+		(uint64_t)mac->cfg.loss.max_missed * mac->pt->period * ONRP_PHY_FRAME_TICKS;
 
 	missed(d, now);
 	return mac_pt_in_doubt(mac) && now - d->miss_at >= silence;
@@ -68,13 +68,13 @@ bool mac_pt_loss_missed(struct onrp_mac *mac, uint64_t now)
  * last answer plus one period. */
 uint64_t mac_pt_ul_deadline(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
 
 	if (mac->state != ONRP_MAC_STATE_SYNCED || as->state != ONRP_MAC_ASSOC_DONE ||
 	    !as->alloc.valid) {
 		return 0;
 	}
-	return mac_pt_frame_start(mac, mac->pt.d.ka_frame + ((uint32_t)mac->cfg.loss.unanswered_after - 1U) *
+	return mac_pt_frame_start(mac, mac->pt->d.ka_frame + ((uint32_t)mac->cfg.loss.unanswered_after - 1U) *
 							     mac_ul_period_frames(mac));
 }
 
@@ -88,6 +88,6 @@ void mac_pt_ul_watch(struct onrp_mac *mac, uint64_t now)
 	mac->stats.data.ul_stuck++;
 	mac_log(mac, ONRP_MAC_LOG_WRN,
 		"PT: no uplink to 0x%08x answered for %u keep-alive periods: lost",
-		(unsigned int)mac->pt.ft.long_id, mac->cfg.loss.unanswered_after);
+		(unsigned int)mac->pt->ft.long_id, mac->cfg.loss.unanswered_after);
 	mac_pt_sync_lost(mac, 0, now);
 }

@@ -17,8 +17,8 @@
 extern "C" {
 #endif
 
-/* Set up (nothing on air); env runs it. 0, -EINVAL, -ENOTSUP (may_route
- * without CONFIG_ONRP_NODE_ROUTING). On Zephyr: onrp_node_init(). */
+/* Set up (nothing on air); env runs it. 0, -EINVAL, -ENOTSUP (a role the
+ * build has no memory for, <onrp/node.h>). On Zephyr: onrp_node_init(). */
 int onrp_node_init_env(struct onrp_node *n, const struct onrp_node_cfg *cfg,
 		       const struct onrp_node_env *env);
 /* onrp_node_start() and onrp_node_stop() without the join's part: the
@@ -36,7 +36,7 @@ int onrp_node_stop_plain(struct onrp_node *n);
 int onrp_node_start_pledge(struct onrp_node *n, const struct onrp_mac_pledge_search *s);
 /* While stopped: a node or the sink, from the next start; the instance
  * and the data service start anew. -EBUSY running, -EINVAL a sink that
- * may route. */
+ * may route, -ENOTSUP a role the build has no memory for (<onrp/node.h>). */
 int onrp_node_role_set(struct onrp_node *n, enum onrp_node_role role);
 /* While stopped: a new Long RD ID and Network ID (0: unchanged), from
  * the next start; the data service starts anew. -EBUSY running. */

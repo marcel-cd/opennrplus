@@ -117,6 +117,43 @@ static int attach(struct onrp_node *n)
 /* What an app has that declares no endpoint: its own. */
 static const uint16_t app_eps[] = {ONRP_NODE_ENDPOINT_APP};
 
+/* The build has no memory for the role (<onrp/node.h>). */
+static bool no_memory(enum onrp_node_role role, bool may_route)
+{
+	return (may_route && ONRP_NODE_MACS < 2U) || (role == ONRP_NODE_ROLE_SINK && !ONRP_NODE_CELL) ||
+	       (role != ONRP_NODE_ROLE_SINK && !ONRP_NODE_MEMBER);
+}
+
+/* Its instances by role, each with its role's memory (<onrp/node.h>): a
+ * sink's FT, a member's PT, a router's FT. */
+static void instances(struct onrp_node *n, const struct onrp_node_cfg *cfg)
+{
+#if ONRP_NODE_CELL
+	struct onrp_mac_ft_state *cell = &n->cell;
+#else
+	struct onrp_mac_ft_state *cell = NULL;
+#endif
+#if ONRP_NODE_MEMBER
+	struct onrp_mac_pt_state *link = &n->link;
+#else
+	struct onrp_mac_pt_state *link = NULL;
+#endif
+
+	n->pt = NULL;
+	n->ft = NULL;
+	if (cfg->role == ONRP_NODE_ROLE_SINK) {
+		n->ft = &n->mac[0];
+		onrp_mac_mem_set(n->ft, cell, NULL);
+		return;
+	}
+	n->pt = &n->mac[0];
+	onrp_mac_mem_set(n->pt, NULL, link);
+	if (cfg->may_route) {
+		n->ft = &n->mac[ONRP_NODE_MACS - 1U];
+		onrp_mac_mem_set(n->ft, cell, NULL);
+	}
+}
+
 int onrp_node_init_env(struct onrp_node *n, const struct onrp_node_cfg *cfg,
 		       const struct onrp_node_env *env)
 {
@@ -125,20 +162,14 @@ int onrp_node_init_env(struct onrp_node *n, const struct onrp_node_cfg *cfg,
 	    (cfg->role == ONRP_NODE_ROLE_SINK && cfg->may_route)) {
 		return -EINVAL;
 	}
-	if (cfg->may_route && ONRP_NODE_MACS < 2U) {
+	if (no_memory(cfg->role, cfg->may_route)) {
 		return -ENOTSUP;
 	}
 	memset(n, 0, sizeof(*n));
 	/* Every parent gives the same links: before the settings, whose
 	 * airtime values go by the profiles' ids. */
 	onrp_airtime_standard();
-	/* Its instances by role: a sink's FT, a member's PT, a router's FT. */
-	if (cfg->role == ONRP_NODE_ROLE_SINK) {
-		n->ft = &n->mac[0];
-	} else {
-		n->pt = &n->mac[0];
-		n->ft = cfg->may_route ? &n->mac[ONRP_NODE_MACS - 1U] : NULL;
-	}
+	instances(n, cfg);
 	n->cfg = *cfg;
 	if (n->cfg.endpoints == NULL) {
 		n->cfg.endpoints = app_eps;
@@ -230,14 +261,16 @@ int onrp_node_role_set(struct onrp_node *n, enum onrp_node_role role)
 	if (n == NULL || !n->attached || (role == ONRP_NODE_ROLE_SINK && n->cfg.may_route)) {
 		return -EINVAL;
 	}
+	if (no_memory(role, false)) {
+		return -ENOTSUP;
+	}
 	node_lock(n);
 	if (n->running) {
 		err = -EBUSY;
 	} else if (role != n->cfg.role) {
 		/* One instance changes its role (a router has none to spare). */
 		n->cfg.role = role;
-		n->pt = role == ONRP_NODE_ROLE_NODE ? &n->mac[0] : NULL;
-		n->ft = role == ONRP_NODE_ROLE_SINK ? &n->mac[0] : NULL;
+		instances(n, &n->cfg);
 		n->linked = false;
 		n->pledge = false;
 		err = node_reinit(n);

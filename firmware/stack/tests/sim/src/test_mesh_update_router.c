@@ -204,9 +204,9 @@ ZTEST(mesh_update_router, test_router_after_its_transfer)
 		}
 		/* Its cell's channel scan while its transfer slot is on: the
 		 * slot unheard (on the bench: its parent lost). */
-		scanning += m->node[R].dev.pt->pt.xfer.on &&
+		scanning += m->node[R].dev.pt->pt->xfer.on &&
 			    m->node[R].dev.ft->state == ONRP_MAC_STATE_SCAN &&
-			    m->node[R].dev.ft->ft.scan_ix < m->node[R].dev.ft->ft.n_chan;
+			    m->node[R].dev.ft->ft->scan_ix < m->node[R].dev.ft->ft->n_chan;
 		upd_run(&w, 10);
 	}
 	upd_print(m, R, "R");

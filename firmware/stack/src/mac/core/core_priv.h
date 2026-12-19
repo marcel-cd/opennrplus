@@ -33,6 +33,23 @@
 #include <onrp/mac/msg.h>
 #include <onrp/mac/pdu.h>
 
+/* ---- A cell's code in the build ---------------------------------------------- */
+
+/* A node that may route or be a sink keeps a cell (<onrp/node.h>), and so
+ * does every build that is no node's (the simulator's, the tests'). A
+ * leaf's never runs one: its FT branches fold away, and the linker drops
+ * the cell's code (ft_*.c). */
+#if defined(CONFIG_ONRP_NODE_ROUTING) || defined(CONFIG_ONRP_NODE_SINK) ||                        \
+	!defined(CONFIG_ONRP_NODE)
+#define MAC_CELLS 1
+#else
+#define MAC_CELLS 0
+#endif
+/* The instance runs a cell (an FT). */
+#define MAC_FT(mac)   (MAC_CELLS && (mac)->role == ONRP_MAC_ROLE_FT)
+/* A router's PT: its own cell, else NULL. */
+#define MAC_CELL(mac) (MAC_CELLS ? (mac)->router_ft : NULL)
+
 /* ---- Operation handles: kind(4) | generation(4) | sequence(24) ------------- */
 
 enum mac_handle_kind {
@@ -138,10 +155,10 @@ void mac_ft_beacon_due(struct onrp_mac *mac, uint64_t now, uint32_t upto);
 bool mac_ft_beacon_in(const struct onrp_mac *mac, uint32_t f);
 /* The channel is known: set up the grid, start beaconing. */
 void mac_ft_begin(struct onrp_mac *mac, uint64_t now);
-/* ONRP_MAC_IND_CHANNEL for mac->ft.carrier (ch: its scan result). */
+/* ONRP_MAC_IND_CHANNEL for mac->ft->carrier (ch: its scan result). */
 void mac_ft_channel_indicate(struct onrp_mac *mac, const struct onrp_mac_chan *ch);
 void mac_ft_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
-/* The scan chose `ix` of mac->ft.chan (initial scan: start beaconing). */
+/* The scan chose `ix` of mac->ft->chan (initial scan: start beaconing). */
 void mac_ft_scan_done(struct onrp_mac *mac, int ix, uint64_t now);
 uint64_t mac_ft_frame_time(const struct onrp_mac *mac, uint32_t frame);
 /* First frame starting at or after `t` in which a one-frame measurement

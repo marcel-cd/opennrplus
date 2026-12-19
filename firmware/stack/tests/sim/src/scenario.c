@@ -23,9 +23,34 @@ void world_log(struct onrp_sim *w)
 	onrp_sim_log_set(w, console_log, w);
 }
 
+/* The role memory of the MACs a test sets up itself (onrp_mac_mem_set()):
+ * each instance its own, both roles, until the next world_init(). */
+#define MEM_MAX 16U
+static struct {
+	const struct onrp_mac *mac;
+	struct onrp_mac_ft_state ft;
+	struct onrp_mac_pt_state pt;
+} mem[MEM_MAX];
+
+void test_mac_mem(struct onrp_mac *mac)
+{
+	size_t i = 0;
+
+	while (i < MEM_MAX && mem[i].mac != NULL && mem[i].mac != mac) {
+		i++;
+	}
+	zassert_true(i < MEM_MAX, "more than %u MACs in one test", MEM_MAX);
+	mem[i].mac = mac;
+	onrp_mac_mem_set(mac, &mem[i].ft, &mem[i].pt);
+}
+
 void world_init(struct onrp_sim *w, uint64_t seed, uint8_t fading_db)
 {
 	struct onrp_sim_cfg c;
+
+	for (size_t i = 0; i < MEM_MAX; i++) {
+		mem[i].mac = NULL;
+	}
 
 	onrp_sim_cfg_defaults(&c);
 	c.seed = seed;
@@ -236,6 +261,7 @@ void mac_attach(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_ma
 	};
 
 	memset(log, 0, sizeof(*log));
+	test_mac_mem(mac);
 	zassert_ok(onrp_sim_mac_attach(w, node, mac, &mc));
 }
 

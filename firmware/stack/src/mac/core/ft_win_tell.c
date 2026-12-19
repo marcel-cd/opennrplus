@@ -44,7 +44,7 @@ bool mac_ft_win_pending(const struct onrp_mac_child *c)
 static bool queued(const struct onrp_mac *mac, const struct onrp_mac_child *c)
 {
 	for (unsigned int i = 0; i < ONRP_MAC_DL_QUEUE; i++) {
-		const struct onrp_mac_sdu_q *e = &mac->ft.dlq[i];
+		const struct onrp_mac_sdu_q *e = &mac->ft->dlq[i];
 
 		if (e->used && e->ctl && e->peer == c->long_id) {
 			return true;
@@ -55,7 +55,7 @@ static bool queued(const struct onrp_mac *mac, const struct onrp_mac_child *c)
 
 void mac_ft_win_tick(struct onrp_mac *mac)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	unsigned int free = 0;
 
 	mac_ft_xfer_tick(mac); /* transfer slots waiting for a block */
@@ -95,7 +95,7 @@ void mac_ft_win_tick(struct onrp_mac *mac)
 bool mac_ft_win_ie(const struct onrp_mac *mac, const struct onrp_mac_child *c, uint32_t ref,
 		   struct onrp_mac_ie_val *v, uint8_t *kind, bool *xk)
 {
-	const struct onrp_mac_ft_win *w = &mac->ft.win;
+	const struct onrp_mac_ft_win *w = &mac->ft->win;
 
 	*xk = c->xfer == ONRP_MAC_XFER_END;
 	if (c->win != ONRP_MAC_WIN_END && c->xfer == ONRP_MAC_XFER_ADD && c->xa.valid &&
@@ -136,7 +136,7 @@ bool mac_ft_win_ie(const struct onrp_mac *mac, const struct onrp_mac_child *c, u
 	struct onrp_mac_alloc a = c->alloc;
 
 	a.first = mac_alloc_next(&c->alloc, ref + 1U);
-	mac_alloc_ie(&a, &mac->ft.fm, v);
+	mac_alloc_ie(&a, &mac->ft->fm, v);
 	return true;
 }
 
@@ -171,7 +171,7 @@ void mac_ft_win_done(struct onrp_mac *mac, struct onrp_mac_child *c,
 		return;
 	}
 	if (e->win == ONRP_MAC_WIN_ADD && c->win == ONRP_MAC_WIN_ADD &&
-	    e->win_gen == mac->ft.win.gen) {
+	    e->win_gen == mac->ft->win.gen) {
 		c->win = ONRP_MAC_WIN_TOLD;
 		mac_log(mac, ONRP_MAC_LOG_DBG, "broadcast window: 0x%08x told",
 			(unsigned int)c->long_id);

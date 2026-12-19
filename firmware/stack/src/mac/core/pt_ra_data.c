@@ -29,17 +29,17 @@
 
 bool mac_pt_ra_ul(const struct onrp_mac *mac)
 {
-	return mac->pt.as.state == ONRP_MAC_ASSOC_DONE && !mac->pt.as.alloc.valid;
+	return mac->pt->as.state == ONRP_MAC_ASSOC_DONE && !mac->pt->as.alloc.valid;
 }
 
 uint8_t mac_pt_ra_len(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_rach *r = &mac->pt.ra.rach;
+	const struct onrp_mac_rach *r = &mac->pt->ra.rach;
 	uint8_t door = (uint8_t)(r->res.len_slots ? 2U * r->res.length : r->res.length);
 	uint8_t max = (uint8_t)(r->max_len_slots ? 2U * r->max_rach_length : r->max_rach_length);
-	uint8_t n = mac->pt.lk.length;
+	uint8_t n = mac->pt->lk.length;
 
-	if (!mac->pt.ra.rach_ok || door < 2U) {
+	if (!mac->pt->ra.rach_ok || door < 2U) {
 		return ONRP_MAC_PART_MIN; /* no RACH IE yet: the smallest part */
 	}
 	n = ONRP_MIN(n, (uint8_t)(door / 2U));
@@ -51,8 +51,8 @@ uint8_t mac_pt_ra_len(const struct onrp_mac *mac)
 
 void mac_pt_ra_data_tick(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 	uint32_t f = mac_pt_frame_of(mac, now);
 	uint8_t n = mac_pt_ra_len(mac);
 
@@ -76,11 +76,11 @@ void mac_pt_ra_data_tick(struct onrp_mac *mac, uint64_t now)
 
 uint64_t mac_pt_ra_data_wake(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_pt_data *d = &mac->pt.d;
+	const struct onrp_mac_pt_data *d = &mac->pt->d;
 	uint64_t now = mac_now(mac);
 
-	if (mac->state != ONRP_MAC_STATE_SYNCED || mac->pt.as.state != ONRP_MAC_ASSOC_DONE ||
-	    !mac_pt_ra_ul(mac) || mac->pt.ra.job != MAC_RA_NONE ||
+	if (mac->state != ONRP_MAC_STATE_SYNCED || mac->pt->as.state != ONRP_MAC_ASSOC_DONE ||
+	    !mac_pt_ra_ul(mac) || mac->pt->ra.job != MAC_RA_NONE ||
 	    !mac_pt_ul_wanted(mac, mac_pt_frame_of(mac, now))) {
 		return 0;
 	}
@@ -89,12 +89,12 @@ uint64_t mac_pt_ra_data_wake(const struct onrp_mac *mac)
 
 void mac_pt_ra_data_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 	uint64_t now = mac_now(mac);
 	bool sdu = false;
 	int got;
 
-	if (rx->plcf.type != ONRP_PHY_PLCF_TYPE_2 || rx->plcf.transmitter_id != mac->pt.ft.short_id ||
+	if (rx->plcf.type != ONRP_PHY_PLCF_TYPE_2 || rx->plcf.transmitter_id != mac->pt->ft.short_id ||
 	    rx->plcf.receiver_id != onrp_phy_short_id(mac->env->phy)) {
 		return; /* a beacon, or not to us */
 	}
@@ -104,7 +104,7 @@ void mac_pt_ra_data_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 	}
 	mac_pt_ra_answered(mac);
 	mac->stats.data.resp++;
-	if (mac->pt.as.state != ONRP_MAC_ASSOC_DONE) {
+	if (mac->pt->as.state != ONRP_MAC_ASSOC_DONE) {
 		return; /* it released us */
 	}
 	d->ra_tb = false;
@@ -120,7 +120,7 @@ void mac_pt_ra_data_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 
 void mac_pt_ra_data_noresp(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	mac->stats.data.miss++;
 	mac_pt_ul_nacked(mac, false);

@@ -52,7 +52,7 @@ enum mac_ra_job { MAC_RA_NONE = 0, MAC_RA_REQUEST = 1, MAC_RA_RELEASE = 2, MAC_R
 void mac_airtime_link(const struct onrp_mac *mac, const struct onrp_airtime_who *who,
 		      const struct onrp_airtime_profile **pol, struct onrp_airtime_link *lk);
 bool mac_airtime_same(const struct onrp_airtime_link *a, const struct onrp_airtime_link *b);
-/* PT: its link from an accepted Association Response, into mac->pt.lk. */
+/* PT: its link from an accepted Association Response, into mac->pt->lk. */
 struct mac_updu;
 void mac_pt_link_take(struct onrp_mac *mac, const struct mac_updu *u);
 
@@ -200,6 +200,9 @@ struct onrp_mac_child *mac_ft_child_by_short(struct onrp_mac *mac, uint16_t shor
 struct onrp_mac_child *mac_ft_child_new(struct onrp_mac *mac);
 void mac_ft_child_free(struct onrp_mac *mac, struct onrp_mac_child *c);
 int mac_ft_child_count(const struct onrp_mac *mac);
+/* The children it takes: assoc.max_children, at most its table
+ * (ONRP_MAC_CHILD_MAX). */
+unsigned int mac_ft_children_max(const struct onrp_mac *mac);
 /* assoc.max_children lowered below what is there (C2: a setting applies
  * at once): the children too many are released (5.8.6, "no hardware
  * resources"), the ones heard weakest first — a router serves them best —

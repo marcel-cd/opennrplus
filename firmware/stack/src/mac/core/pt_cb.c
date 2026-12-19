@@ -31,12 +31,12 @@
  * the clock's worst case since the grid's base. */
 static uint32_t guard(const struct onrp_mac *mac, uint64_t now)
 {
-	return mac_pt_t2_fresh(mac, now) ? mac_t2_guard(mac) : mac_pt_grid_guard(mac, mac->pt.n_next);
+	return mac_pt_t2_fresh(mac, now) ? mac_t2_guard(mac) : mac_pt_grid_guard(mac, mac->pt->n_next);
 }
 
 void mac_pt_cb_plan(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	uint64_t earliest = mac_earliest(mac, now, ONRP_PHY_OP_RX) + mac->env->margin;
 
 	if (mac_pt_t2_follows(mac)) {
@@ -60,7 +60,7 @@ void mac_pt_cb_plan(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_cb_open(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	uint32_t g = guard(mac, mac_now(mac));
 	uint64_t s = pt->expect - g, e = s + 2U * g + MAC_CB_TAIL_TICKS, t0, t1;
 
@@ -71,7 +71,7 @@ void mac_pt_cb_open(struct onrp_mac *mac)
 	 * cell keeps free for it; what does not fit is missed, never a clash. */
 	/* Its cell only while it runs: a stopped one's state is stale. */
 	const struct onrp_mac *cell =
-		mac->router_ft != NULL && mac->router_ft->running ? mac->router_ft : NULL;
+		MAC_CELL(mac) != NULL && MAC_CELL(mac)->running ? MAC_CELL(mac) : NULL;
 
 	if (cell != NULL && mac_ft_resv_room(cell, pt->expect, &t0, &t1)) {
 		s = ONRP_MAX(s, t0);
@@ -100,7 +100,7 @@ void mac_pt_cb_open(struct onrp_mac *mac)
 
 void mac_pt_cb_resume(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 
 	if (mac->state != ONRP_MAC_STATE_SYNCED || pt->t_cb != 0 || pt->cb_open ||
 	    mac_pt_t2_follows(mac)) {
@@ -123,7 +123,7 @@ void mac_pt_cb_resume(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_sync_lost(struct onrp_mac *mac, uint8_t missed, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	struct onrp_mac_ind ind = {
 		.type = ONRP_MAC_IND_SYNC,
 		.sync = {
@@ -152,7 +152,7 @@ void mac_pt_cb_synced(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_cb_done(struct onrp_mac *mac, uint8_t result, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 
 	pt->cb_open = false;
 	if (pt->got) {

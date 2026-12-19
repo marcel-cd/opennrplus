@@ -70,7 +70,7 @@ static bool beacon_announces(void)
 	struct onrp_mac_ie ie;
 	struct onrp_mac_ie_val v;
 
-	zassert_true(onrp_mac_pdu_parse(ft.ft.buf, sizeof(ft.ft.buf), &h, &it) >= 0);
+	zassert_true(onrp_mac_pdu_parse(ft.ft->buf, sizeof(ft.ft->buf), &h, &it) >= 0);
 	zassert_equal(h.type, ONRP_MAC_HDR_BEACON);
 	while (onrp_mac_ie_next(&it, &ie) > 0) {
 		if (ie.type == ONRP_MAC_IE_JOINING_INFO) {

@@ -134,6 +134,10 @@ void mac_node_keyed(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onr
  * first uplink after the association); asserts it happens in time. */
 void until_link(struct onrp_sim *w, const struct onrp_mac *pt, uint32_t max_ms);
 
+/* Memory for both roles of a MAC the test sets up itself, until the next
+ * world_init() (onrp_mac_mem_set(); mac_attach() gives it). */
+void test_mac_mem(struct onrp_mac *mac);
+
 /* Attach a MAC to the node (indications into log), don't start it. */
 void mac_attach(struct onrp_sim *w, int node, struct onrp_mac *mac, enum onrp_mac_role role,
 		uint32_t long_id, const struct onrp_mac_cfg *cfg, struct ind_log *log);

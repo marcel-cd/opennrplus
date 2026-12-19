@@ -30,8 +30,8 @@
 
 void mac_pt_assoc_noresp(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_assoc *as = &mac->pt.as;
-	struct onrp_mac_pt_ra *ra = &mac->pt.ra;
+	struct onrp_mac_pt_assoc *as = &mac->pt->as;
+	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 
 	if (++as->noresp < MAC_ASSOC_NORESP_MAX) {
 		mac_pt_assoc_start(mac, now);
@@ -45,13 +45,13 @@ void mac_pt_assoc_noresp(struct onrp_mac *mac, uint64_t now)
 	}
 	const struct onrp_mac_assoc_ind a = {
 		.event = ONRP_MAC_ASSOC_UNANSWERED,
-		.peer_long_id = mac->pt.ft.long_id,
-		.peer_short_id = mac->pt.ft.short_id,
+		.peer_long_id = mac->pt->ft.long_id,
+		.peer_short_id = mac->pt->ft.short_id,
 	};
 
 	mac_log(mac, ONRP_MAC_LOG_WRN,
 		"PT: 0x%08x answered none of %u Association Requests: selecting an FT again",
-		(unsigned int)mac->pt.ft.long_id, MAC_ASSOC_NORESP_MAX);
+		(unsigned int)mac->pt->ft.long_id, MAC_ASSOC_NORESP_MAX);
 	ra->fail_running = false;
 	ra->rach_ok = false;
 	mac_pt_search(mac, now);

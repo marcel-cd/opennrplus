@@ -29,7 +29,7 @@
 
 void mac_ft_hold_tick(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	uint64_t hold = ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.mesh.orphan_hold_s * 1000U);
 	int n = mac_ft_child_count(mac);
 
@@ -47,7 +47,7 @@ void mac_ft_hold_tick(struct onrp_mac *mac, uint64_t now)
 
 void mac_ft_let_go(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 
 	if (ft->noroute_at == 0) {
 		ft->noroute_at = now != 0 ? now : 1U; /* and says so from now on */
@@ -67,7 +67,7 @@ void mac_ft_let_go(struct onrp_mac *mac, uint64_t now)
 
 bool mac_ft_let_go_done(const struct onrp_mac *mac, uint64_t now)
 {
-	const struct onrp_mac_ft_state *ft = &mac->ft;
+	const struct onrp_mac_ft_state *ft = mac->ft;
 	uint64_t bound = (uint64_t)mac->cfg.keepalive.forget_after * mac_ul_period_ticks(mac);
 
 	return ft->letgo_at != 0 &&
@@ -97,15 +97,15 @@ int onrp_mac_memory_full_set(struct onrp_mac *mac, bool full)
 	if (mac == NULL) {
 		return -EINVAL;
 	}
-	if (mac->role == ONRP_MAC_ROLE_PT) {
-		if (full != mac->pt.mem_full) {
-			mac->pt.mem_full = full; /* the next uplink says so (pt_harq.c) */
+	if (!MAC_FT(mac)) {
+		if (full != mac->pt->mem_full) {
+			mac->pt->mem_full = full; /* the next uplink says so (pt_harq.c) */
 			mac_log(mac, ONRP_MAC_LOG_INF, "PT: memory %s", full ? "full" : "free again");
 		}
 		return 0;
 	}
-	if (full != mac->ft.mem_full) {
-		mac->ft.mem_full = full;
+	if (full != mac->ft->mem_full) {
+		mac->ft->mem_full = full;
 		mac_log(mac, ONRP_MAC_LOG_INF, "FT: memory %s", full ? "full" : "free again");
 	}
 	return 0;

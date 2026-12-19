@@ -48,7 +48,7 @@
 
 void mac_pt_backups_take(struct onrp_mac *mac, int chosen)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	uint32_t skip = 1U << chosen;
 
 	pt->n_backup = 0;
@@ -80,7 +80,7 @@ static uint8_t to_front(struct onrp_mac_pt_state *pt, uint8_t at, uint16_t c)
 
 void mac_pt_no_room(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	uint64_t frames = (uint64_t)mac->cfg.keepalive.ul_period_s * 100U +
 			  (uint64_t)pt->n_chan * mac->par.cluster_period_frames +
 			  mac->par.network_period_frames;
@@ -99,12 +99,12 @@ void mac_pt_no_room(struct onrp_mac *mac, uint64_t now)
 
 bool mac_pt_waits(const struct onrp_mac *mac)
 {
-	return mac->pt.wait_until != 0U && mac_now(mac) < mac->pt.wait_until;
+	return mac->pt->wait_until != 0U && mac_now(mac) < mac->pt->wait_until;
 }
 
 void mac_pt_search_order(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	uint16_t c[ONRP_MAC_CHAN_MAX];
 	uint32_t r = pt->n_chan > 1U ? mac->env->random(mac->env->ctx) % pt->n_chan : 0U;
 
@@ -134,7 +134,7 @@ void mac_pt_search_order(struct onrp_mac *mac)
 
 bool mac_pt_backups_done(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac_pt_state *pt = mac->pt;
 
 	/* ... or it waits for a router: these channels only. */
 	return pt->n_first != 0 && pt->ch_ix == pt->n_first &&
@@ -143,13 +143,13 @@ bool mac_pt_backups_done(const struct onrp_mac *mac)
 
 uint64_t mac_pt_search_pass(const struct onrp_mac *mac)
 {
-	return (uint64_t)mac->pt.n_chan * (mac->par.cluster_period_frames + MAC_SEARCH_EXTRA_FRAMES) *
+	return (uint64_t)mac->pt->n_chan * (mac->par.cluster_period_frames + MAC_SEARCH_EXTRA_FRAMES) *
 	       ONRP_PHY_FRAME_TICKS;
 }
 
 uint64_t mac_pt_search_pause(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac_pt_state *pt = mac->pt;
 	uint64_t max = ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.mesh.search_pause_max_s * 1000U);
 	uint64_t pass = mac_pt_search_pass(mac);
 	uint64_t p, r;
@@ -165,15 +165,15 @@ uint64_t mac_pt_search_pause(const struct onrp_mac *mac)
 
 int onrp_mac_parent_leave(struct onrp_mac *mac)
 {
-	if (mac == NULL || mac->role != ONRP_MAC_ROLE_PT || !mac->running) {
+	if (mac == NULL || MAC_FT(mac) || !mac->running) {
 		return -EINVAL;
 	}
-	if (mac->state != ONRP_MAC_STATE_SYNCED || mac->pt.as.state != ONRP_MAC_ASSOC_DONE) {
+	if (mac->state != ONRP_MAC_STATE_SYNCED || mac->pt->as.state != ONRP_MAC_ASSOC_DONE) {
 		return -EALREADY;
 	}
 	mac->stats.loops++;
 	mac_log(mac, ONRP_MAC_LOG_WRN, "PT: a loop through 0x%08x: leaves it (rule L1)",
-		(unsigned int)mac->pt.ft.long_id);
+		(unsigned int)mac->pt->ft.long_id);
 	mac_pt_search(mac, mac_now(mac));
 	return 0;
 }

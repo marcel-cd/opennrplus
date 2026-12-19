@@ -63,7 +63,7 @@ ZTEST(mesh_ask, test_member_routes)
 	int p;
 
 	mesh_run(m, SETTLE_MS, 5000);
-	zassert_true(gw->ft.by_need, "the gateway still makes routers on its own");
+	zassert_true(gw->ft->by_need, "the gateway still makes routers on its own");
 	zassert_true(gw->stats.appointed > 0, "no router was made at all");
 
 	t0 = onrp_sim_now(&w);
@@ -111,8 +111,8 @@ ZTEST(mesh_ask, test_nobody_may_route)
 	       (unsigned int)nd->dev.pt->stats.asks, (unsigned int)gw->stats.appointed);
 	zassert_false(nd->assoc);
 	/* Every channel in every pass after the first (LBT may skip one). */
-	zassert_true(nd->dev.pt->stats.asks + nd->dev.pt->stats.ra_busy >= 2U * nd->dev.pt->pt.n_chan,
-		     "%u asks on %u channels", (unsigned int)nd->dev.pt->stats.asks, nd->dev.pt->pt.n_chan);
+	zassert_true(nd->dev.pt->stats.asks + nd->dev.pt->stats.ra_busy >= 2U * nd->dev.pt->pt->n_chan,
+		     "%u asks on %u channels", (unsigned int)nd->dev.pt->stats.asks, nd->dev.pt->pt->n_chan);
 	zassert_equal(gw->stats.appointed, 0);
 	for (int i = 1; i < m->n; i++) {
 		zassert_equal(m->node[i].dev.pt->stats.asks_passed, 0, "node %d", i);

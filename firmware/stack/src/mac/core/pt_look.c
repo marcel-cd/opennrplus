@@ -36,18 +36,18 @@ static uint64_t dwell(const struct onrp_mac *mac)
 
 bool mac_pt_look_may(const struct onrp_mac *mac)
 {
-	const struct onrp_mac *ft = mac->router_ft;
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	const struct onrp_mac *ft = MAC_CELL(mac);
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
 
 	return mac->cfg.mesh.scan_interval_s != 0 && ft != NULL && ft->running &&
-	       ft->state == ONRP_MAC_STATE_BEACON && ft->ft.resv[0].valid &&
+	       ft->state == ONRP_MAC_STATE_BEACON && ft->ft->resv[0].valid &&
 	       mac->state == ONRP_MAC_STATE_SYNCED && as->state == ONRP_MAC_ASSOC_DONE &&
-	       as->mode_change == MAC_MODE_NONE && !mac->pt.look.moving && mac->pt.n_chan != 0;
+	       as->mode_change == MAC_MODE_NONE && !mac->pt->look.moving && mac->pt->n_chan != 0;
 }
 
 bool mac_pt_look_busy(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_pt_look *lk = &mac->pt.look;
+	const struct onrp_mac_pt_look *lk = &mac->pt->look;
 
 	return lk->open || lk->end != 0 || lk->tgt.long_id != 0;
 }
@@ -57,7 +57,7 @@ bool mac_pt_look_busy(const struct onrp_mac *mac)
 uint64_t mac_pt_look_spacing(const struct onrp_mac *mac)
 {
 	uint64_t p = ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.mesh.scan_interval_s * 1000U) /
-		     ONRP_MAX(mac->pt.n_chan, 1U);
+		     ONRP_MAX(mac->pt->n_chan, 1U);
 	uint64_t r = ((uint64_t)mac->env->random(mac->env->ctx) << 32) |
 		     mac->env->random(mac->env->ctx);
 
@@ -67,7 +67,7 @@ uint64_t mac_pt_look_spacing(const struct onrp_mac *mac)
 
 bool mac_pt_look_open(struct onrp_mac *mac, uint64_t s, uint64_t e)
 {
-	struct onrp_mac_pt_look *lk = &mac->pt.look;
+	struct onrp_mac_pt_look *lk = &mac->pt->look;
 
 	mac_pt_lis_before(mac, s); /* always listening ends first */
 	mac_pt_win_before(mac, s); /* ... the broadcast window's RX */
@@ -93,11 +93,11 @@ bool mac_pt_look_open(struct onrp_mac *mac, uint64_t s, uint64_t e)
 /* The next part of the look, or its end. */
 static void part(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_look *lk = &mac->pt.look;
+	struct onrp_mac_pt_look *lk = &mac->pt->look;
 	uint64_t t = mac_earliest(mac, now, ONRP_PHY_OP_RX), e = lk->end;
 
 	if (t + PART_MIN > e ||
-	    !mac_ft_claim(mac->router_ft, MAC_CLAIM_WIN, t, e, PART_MIN, &t, &e) ||
+	    !mac_pt_cell_claim(mac, MAC_CLAIM_WIN, t, e, PART_MIN, &t, &e) ||
 	    !mac_pt_look_open(mac, t, e)) {
 		lk->end = 0;
 		mac_pt_look_judge(mac, now);
@@ -106,7 +106,7 @@ static void part(struct onrp_mac *mac, uint64_t now)
 
 static void start(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	struct onrp_mac_pt_look *lk = &pt->look;
 
 	lk->carrier = pt->chan[lk->ch++ % pt->n_chan];
@@ -119,7 +119,7 @@ static void start(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_look_stop(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_look *lk = &mac->pt.look;
+	struct onrp_mac_pt_look *lk = &mac->pt->look;
 
 	if (lk->open) {
 		(void)onrp_phy_cancel(mac->env->phy,
@@ -139,7 +139,7 @@ void mac_pt_look_stop(struct onrp_mac *mac)
 
 void mac_pt_look_tick(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_look *lk = &mac->pt.look;
+	struct onrp_mac_pt_look *lk = &mac->pt->look;
 
 	if (!mac_pt_look_may(mac)) {
 		if (!lk->moving && (lk->open || lk->end != 0 || lk->tgt.long_id != 0)) {
@@ -153,7 +153,7 @@ void mac_pt_look_tick(struct onrp_mac *mac, uint64_t now)
 	}
 	if (lk->wake == 0 && lk->tgt.long_id == 0) {
 		if (lk->ch == 0) {
-			lk->ch = (uint8_t)(mac->env->random(mac->env->ctx) % mac->pt.n_chan); /* N1 */
+			lk->ch = (uint8_t)(mac->env->random(mac->env->ctx) % mac->pt->n_chan); /* N1 */
 		}
 		lk->wake = now + mac_pt_look_spacing(mac);
 		return;
@@ -171,7 +171,7 @@ void mac_pt_look_tick(struct onrp_mac *mac, uint64_t now)
 
 static void on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 {
-	struct onrp_mac_pt_look *lk = &mac->pt.look;
+	struct onrp_mac_pt_look *lk = &mac->pt->look;
 	struct mac_beacon b;
 	struct onrp_mac_hdr hdr;
 
@@ -189,7 +189,7 @@ static void on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 
 void mac_pt_look_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	struct onrp_mac_pt_look *lk = &mac->pt.look;
+	struct onrp_mac_pt_look *lk = &mac->pt->look;
 
 	if (MAC_H_SEQ(evt->handle) != (MAC_LOOK_SEQ | lk->seq)) {
 		return; /* one it stopped */

@@ -32,7 +32,7 @@ static void indicate(struct onrp_mac *mac, bool route)
 {
 	const struct onrp_mac_ind ind = {
 		.type = ONRP_MAC_IND_ROUTE,
-		.route = {.route = route, .parent_long_id = mac->pt.ft.long_id},
+		.route = {.route = route, .parent_long_id = mac->pt->ft.long_id},
 	};
 
 	mac_indicate(mac, &ind);
@@ -40,7 +40,7 @@ static void indicate(struct onrp_mac *mac, bool route)
 
 void mac_pt_route_ie(struct onrp_mac *mac, const struct onrp_mac_route_ie *ie)
 {
-	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	struct onrp_mac_pt_assoc *as = &mac->pt->as;
 	bool route = ie->route;
 
 	if (route) {
@@ -53,7 +53,7 @@ void mac_pt_route_ie(struct onrp_mac *mac, const struct onrp_mac_route_ie *ie)
 	as->appointed = route;
 	as->had_child = false;
 	mac->stats.appointed += route;
-	mac_log(mac, ONRP_MAC_LOG_INF, "PT: 0x%08x %s", (unsigned int)mac->pt.ft.long_id,
+	mac_log(mac, ONRP_MAC_LOG_INF, "PT: 0x%08x %s", (unsigned int)mac->pt->ft.long_id,
 		route ? "makes it a router" : "ends its routing");
 	if (route) {
 		mac_pt_lis_stop(mac); /* the radio's gaps are its FT's now (T3) */
@@ -69,7 +69,7 @@ void mac_pt_route_ie(struct onrp_mac *mac, const struct onrp_mac_route_ie *ie)
  * mesh.search_pause_max_s; within that it comes by once more. */
 static uint64_t idle_limit(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
 	uint64_t t = ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.mesh.router_idle_s * 1000U);
 	uint64_t need = ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.mesh.search_pause_max_s * 1000U) +
 			2U * mac_pt_search_pass(mac);
@@ -81,8 +81,8 @@ static uint64_t idle_limit(const struct onrp_mac *mac)
 static uint32_t a_child(const struct onrp_mac *ft)
 {
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		if (ft->ft.child[i].used) {
-			return ft->ft.child[i].long_id;
+		if (ft->ft->child[i].used) {
+			return ft->ft->child[i].long_id;
 		}
 	}
 	return 0;
@@ -92,7 +92,7 @@ static uint32_t a_child(const struct onrp_mac *ft)
  * stops its FT, the mode change says PT only. */
 static bool idle(struct onrp_mac *mac, const struct onrp_mac *ft, uint64_t now)
 {
-	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	struct onrp_mac_pt_assoc *as = &mac->pt->as;
 
 	if (ft->state != ONRP_MAC_STATE_BEACON || mac_ft_child_count(ft) > 0) {
 		as->had_child |= mac_ft_child_count(ft) > 0;
@@ -110,12 +110,12 @@ static bool idle(struct onrp_mac *mac, const struct onrp_mac *ft, uint64_t now)
 
 void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_assoc *as = &mac->pt.as;
-	const struct onrp_mac *ft = mac->router_ft;
+	struct onrp_mac_pt_assoc *as = &mac->pt->as;
+	const struct onrp_mac *ft = MAC_CELL(mac);
 	/* Its cell routes once its scan chose a channel (ft.c clears the old
 	 * one at a start): earlier, the request would go into the scan's
 	 * windows (simulator, gateway restart). */
-	bool routes = ft != NULL && ft->running && ft->ft.carrier != 0;
+	bool routes = ft != NULL && ft->running && ft->ft->carrier != 0;
 
 	if (routes && as->ft_mode && as->mode_change == MAC_MODE_NONE && idle(mac, ft, now)) {
 		as->appointed = false;
@@ -130,14 +130,14 @@ void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now)
 
 	/* Its cell changed the channel (rule F1): the parent keeps its own
 	 * and its other routers' cells off it, so it is told again. */
-	bool cell = routes && as->ft_mode && as->told_cell != ft->ft.carrier;
+	bool cell = routes && as->ft_mode && as->told_cell != ft->ft->carrier;
 
 	if (as->state != ONRP_MAC_ASSOC_DONE || as->mode_change != MAC_MODE_NONE ||
 	    (routes == as->ft_mode && !cell)) {
 		return;
 	}
 	as->mode_change = MAC_MODE_WANT;
-	mac_log(mac, ONRP_MAC_LOG_INF, "PT: tells 0x%08x %s", (unsigned int)mac->pt.ft.long_id,
+	mac_log(mac, ONRP_MAC_LOG_INF, "PT: tells 0x%08x %s", (unsigned int)mac->pt->ft.long_id,
 		cell ? "its cell's new channel" : routes ? "it routes" : "it no longer routes");
 	mac_pt_cb_resume(mac, now); /* a fresh Beacon Nonce, the RACH IE */
 }
@@ -145,7 +145,7 @@ void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now)
 /* The change is off: an appointment goes back, the node stops its FT. */
 static void role_back(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	struct onrp_mac_pt_assoc *as = &mac->pt->as;
 
 	as->mode_change = MAC_MODE_NONE;
 	if (as->appointed) {
@@ -157,17 +157,17 @@ static void role_back(struct onrp_mac *mac)
 void mac_pt_mode_rejected(struct onrp_mac *mac)
 {
 	mac_log(mac, ONRP_MAC_LOG_WRN, "PT: 0x%08x refused the change",
-		(unsigned int)mac->pt.ft.long_id);
+		(unsigned int)mac->pt->ft.long_id);
 	role_back(mac);
 }
 
 void mac_pt_mode_give_up(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	struct onrp_mac_pt_assoc *as = &mac->pt->as;
 
 	mac_log(mac, ONRP_MAC_LOG_WRN,
 		"PT: 0x%08x answered none of %u requests to change the mode: it stays a plain PT",
-		(unsigned int)mac->pt.ft.long_id, MAC_ASSOC_NORESP_MAX);
+		(unsigned int)mac->pt->ft.long_id, MAC_ASSOC_NORESP_MAX);
 	role_back(mac);
 	/* (impl.) Its association still says FT Mode (its cell's
 	 * new channel, or the role it gave back): its parent counts it a
@@ -182,10 +182,10 @@ void mac_pt_mode_give_up(struct onrp_mac *mac, uint64_t now)
  * sleep through a search pause). */
 void mac_pt_orphan_tick(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
-	const struct onrp_mac *ft = mac->router_ft;
+	struct onrp_mac_pt_state *pt = mac->pt;
+	const struct onrp_mac *ft = MAC_CELL(mac);
 
-	if (ft == NULL || !ft->running || ft->ft.noroute_at == 0) {
+	if (ft == NULL || !ft->running || ft->ft->noroute_at == 0) {
 		pt->orphan_poll = 0;
 		return;
 	}
@@ -206,12 +206,12 @@ void mac_pt_orphan_tick(struct onrp_mac *mac, uint64_t now)
 
 uint64_t mac_pt_orphan_wake(const struct onrp_mac *mac, uint64_t now)
 {
-	const struct onrp_mac *ft = mac->router_ft;
+	const struct onrp_mac *ft = MAC_CELL(mac);
 
-	if (ft == NULL || !ft->running || ft->ft.noroute_at == 0) {
+	if (ft == NULL || !ft->running || ft->ft->noroute_at == 0) {
 		return 0;
 	}
-	return mac->pt.orphan_poll != 0 ? mac->pt.orphan_poll : now;
+	return mac->pt->orphan_poll != 0 ? mac->pt->orphan_poll : now;
 }
 
 /* Associated (not a mode change): a node its cell routed for — it lost
@@ -222,7 +222,7 @@ uint64_t mac_pt_orphan_wake(const struct onrp_mac *mac, uint64_t now)
  * given back for lack of children (impl.). */
 void mac_pt_route_again(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 
 	if (mac->routed_for == 0U || pt->as.appointed || pt->as.ft_mode ||
 	    !mac_pt_can_route(mac) || mac->cfg.mesh.routers_per_parent == 0U) {

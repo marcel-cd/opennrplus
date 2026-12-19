@@ -35,14 +35,14 @@ static void plan(struct onrp_mac *mac, uint64_t now);
 /* Associated, or releasing on the allocation. */
 static bool active(const struct onrp_mac *mac)
 {
-	return mac->pt.as.state == ONRP_MAC_ASSOC_DONE ||
-	       (mac->pt.as.state == ONRP_MAC_ASSOC_RELEASING && mac->pt.d.release);
+	return mac->pt->as.state == ONRP_MAC_ASSOC_DONE ||
+	       (mac->pt->as.state == ONRP_MAC_ASSOC_RELEASING && mac->pt->d.release);
 }
 
 void mac_pt_data_begin(struct onrp_mac *mac, uint64_t now, uint32_t ft_hpc, uint16_t ft_sn,
 		       uint16_t ul_period_s)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	*d = (struct onrp_mac_pt_data){.tb_q = MAC_NO_IX, .ul_period_s = ul_period_s,
 				       .anchor_t2 = d->anchor_t2, .ul_seq = d->ul_seq,
@@ -62,7 +62,7 @@ void mac_pt_data_begin(struct onrp_mac *mac, uint64_t now, uint32_t ft_hpc, uint
 
 void mac_pt_data_end(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	if (d->occ_ul) {
 		(void)onrp_phy_cancel(mac->env->phy, MAC_HANDLE(mac, MAC_H_PT_UL, d->ul_seq));
@@ -93,14 +93,14 @@ void mac_pt_data_end(struct onrp_mac *mac)
 
 void mac_pt_data_realloc(struct onrp_mac *mac, uint64_t now)
 {
-	if (!mac->pt.d.occ_ul && !mac->pt.d.occ_rx) {
+	if (!mac->pt->d.occ_ul && !mac->pt->d.occ_rx) {
 		plan(mac, now); /* else the old slot's DL window end plans it */
 	}
 }
 
 uint64_t mac_pt_data_wake(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_pt_data *d = &mac->pt.d;
+	const struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	return active(mac) && !d->occ_ul && !d->occ_rx ? d->occ_wake : 0;
 }
@@ -109,8 +109,8 @@ uint64_t mac_pt_data_wake(const struct onrp_mac *mac)
  * Cluster Beacon window. */
 static void plan(struct onrp_mac *mac, uint64_t now)
 {
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 	uint64_t earliest = mac_earliest(mac, now, ONRP_PHY_OP_TX) + mac->env->margin;
 	uint32_t g = mac_t2_guard(mac);
 	uint32_t f = mac_alloc_next(&as->alloc, mac_pt_frame_of(mac, earliest) + 1U);
@@ -124,7 +124,7 @@ static void plan(struct onrp_mac *mac, uint64_t now)
 	/* Not before the grid has a rate (two Cluster Beacons, or T2): at
 	 * 40 ppm a 1-s-old single-beacon anchor is 40 µs off, an answer then
 	 * lands a subslot later (5.5.1, n where the reception ended). */
-	if (!mac->pt.drift_valid && !d->t2_valid) {
+	if (!mac->pt->drift_valid && !d->t2_valid) {
 		return;
 	}
 	uint32_t xf;
@@ -134,7 +134,7 @@ static void plan(struct onrp_mac *mac, uint64_t now)
 	 * its plans) is stale — on the bench it kept every uplink back, the
 	 * parent forgot the node, the node never noticed. */
 	const struct onrp_mac *cell =
-		mac->router_ft != NULL && mac->router_ft->running ? mac->router_ft : NULL;
+		MAC_CELL(mac) != NULL && MAC_CELL(mac)->running ? MAC_CELL(mac) : NULL;
 
 	for (int i = 0; i < 64; i++, f = mac_alloc_next(&as->alloc, f + 1U)) {
 		uint64_t fs = mac_pt_frame_start(mac, f);
@@ -171,9 +171,9 @@ static void plan(struct onrp_mac *mac, uint64_t now)
 void mac_pt_occ_parts(const struct onrp_mac *mac, uint8_t *ul, uint8_t *dl, uint8_t *ulen,
 		      uint8_t *dlen)
 {
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
-	const struct onrp_mac_pt_xfer *x = &mac->pt.xfer;
-	bool xo = mac->pt.d.occ_x && x->on;
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
+	const struct onrp_mac_pt_xfer *x = &mac->pt->xfer;
+	bool xo = mac->pt->d.occ_x && x->on;
 
 	*ul = xo ? x->ul : as->ul_start;
 	*dl = xo ? x->dl : as->dl_start;
@@ -183,7 +183,7 @@ void mac_pt_occ_parts(const struct onrp_mac *mac, uint8_t *ul, uint8_t *dl, uint
 
 static bool ul_send(struct onrp_mac *mac, uint64_t now, uint64_t t)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 	struct onrp_phy_harq h;
 	int len = mac_pt_ul_tb(mac, d->occ_frame, &h);
 
@@ -195,7 +195,7 @@ static bool ul_send(struct onrp_mac *mac, uint64_t now, uint64_t t)
 		.start_time = t,
 		.handle = MAC_HANDLE(mac, MAC_H_PT_UL, ++d->ul_seq),
 		.carrier = mac_pt_carrier(mac, t),
-		.receiver_id = mac->pt.ft.short_id,
+		.receiver_id = mac->pt->ft.short_id,
 		.mcs = d->tb_mcs,
 		.tx_power = mac->par.tx_power_code,
 		.hdr = ONRP_PHY_HDR_T2_HARQ,
@@ -231,15 +231,15 @@ static bool ul_send(struct onrp_mac *mac, uint64_t now, uint64_t t)
 
 static void run(struct onrp_mac *mac, uint64_t now)
 {
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 	uint32_t f = d->occ_frame;
 	uint64_t fs = mac_pt_frame_start(mac, f);
 	uint8_t ul, dl, len, dlen;
 	uint64_t t;
 	bool listen;
 
-	if (d->occ_x && !mac->pt.xfer.on) {
+	if (d->occ_x && !mac->pt->xfer.on) {
 		d->occ_wake = 0;
 		plan(mac, now); /* the transfer slot went meanwhile */
 		return;
@@ -258,7 +258,7 @@ static void run(struct onrp_mac *mac, uint64_t now)
 		    ul_send(mac, now, t);
 	if (d->occ_ul || listen) {
 		/* The answer at n + D + 1 (5.5.1), or the DL part. */
-		uint64_t at = d->occ_ul ? onrp_phy_harq_resp_time(t, len, fs, mac->pt.ra.ft_delay)
+		uint64_t at = d->occ_ul ? onrp_phy_harq_resp_time(t, len, fs, mac->pt->ra.ft_delay)
 					: fs + dl * S;
 		uint32_t early = d->occ_ul ? mac_t2_early(mac, (uint32_t)(at - t - len * S))
 					   : mac_t2_guard(mac);
@@ -280,7 +280,7 @@ static void run(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_data_tick(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	if (!active(mac)) {
 		return;
@@ -300,7 +300,7 @@ void mac_pt_data_tick(struct onrp_mac *mac, uint64_t now)
 /* The UL of an occurrence is done. */
 static void ul_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	if (evt->type != ONRP_PHY_EVT_OP_DONE || MAC_H_SEQ(evt->handle) != (d->ul_seq & 0xFFFFFFU)) {
 		return;
@@ -319,7 +319,7 @@ static void ul_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 /* The DL window of an occurrence: what came, its end. */
 static void dl_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	struct onrp_mac_pt_data *d = &mac->pt.d;
+	struct onrp_mac_pt_data *d = &mac->pt->d;
 
 	if (MAC_H_SEQ(evt->handle) != (d->dl_seq & 0xFFFFFFU)) {
 		return;

@@ -168,8 +168,8 @@ static void setup(uint64_t seed, bool others)
 	zassert_ok(onrp_sink_other_gateways_set(&dev[GB], others));
 	zassert_equal(onrp_sink_other_gateways_set(&dev[A1], true), -EINVAL, "a sink's only");
 	run(60000);
-	zassert_equal(dev[A1].pt->pt.ft.long_id, GA_ID);
-	zassert_equal(dev[B1].pt->pt.ft.long_id, GB_ID);
+	zassert_equal(dev[A1].pt->pt->ft.long_id, GA_ID);
+	zassert_equal(dev[B1].pt->pt->ft.long_id, GB_ID);
 }
 
 static int send(int k, uint32_t to, enum onrp_node_qos qos)

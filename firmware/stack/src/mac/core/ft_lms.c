@@ -47,7 +47,7 @@ uint64_t mac_ft_lms_mask(const struct onrp_mac *mac)
 
 void mac_ft_lms_measure(struct onrp_mac *mac, uint64_t start, uint32_t frame)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	uint8_t a, n;
 
 	lms_run(mac, &a, &n);
@@ -82,10 +82,10 @@ static uint64_t own_use(const struct onrp_mac *mac, uint32_t f)
 		return 0;
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *c = &mac->ft.child[i];
+		const struct onrp_mac_child *c = &mac->ft->child[i];
 
 		if (c->used && mac_alloc_in(&c->alloc, f)) {
-			m |= mac_alloc_mask(&mac->ft.fm, &c->alloc);
+			m |= mac_alloc_mask(&mac->ft->fm, &c->alloc);
 		}
 	}
 	return m | mac_ft_xfer_mask(mac, f); /* transfer slots: a child may send there */
@@ -93,7 +93,7 @@ static uint64_t own_use(const struct onrp_mac *mac, uint32_t f)
 
 static void classify(struct onrp_mac *mac, const struct onrp_phy_rssi_info *r)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 	int8_t thr = mac_chan_thr_max(onrp_phy_caps(mac->env->phy), ft->carrier);
 	uint64_t keep = own_use(mac, ft->lms_frame);
 	uint64_t busy = ft->fm.busy, possible = ft->lms_possible;
@@ -134,7 +134,7 @@ static void classify(struct onrp_mac *mac, const struct onrp_phy_rssi_info *r)
 
 void mac_ft_lms_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 
 	if (MAC_H_SEQ(evt->handle) != (ft->lms_seq & 0xFFFFFFU)) {
 		return;
@@ -169,7 +169,7 @@ bool mac_ft_lms_frame(const struct onrp_mac *mac, uint32_t f, bool strict)
 uint32_t mac_ft_lms_next(const struct onrp_mac *mac, uint32_t after)
 {
 	uint32_t period = mac->par.cluster_period_frames;
-	uint32_t cb = mac->ft.next_cb;
+	uint32_t cb = mac->ft->next_cb;
 	uint32_t f;
 
 	/* Two before the next Cluster Beacon still ahead — not one the last
@@ -201,24 +201,24 @@ void mac_ft_lms_recheck(struct onrp_mac *mac)
 	/* Rule T3: a slot given after the next measurement was planned (a
 	 * router child's new one met it, simulator) moves the
 	 * measurement, not the slot. */
-	if (!mac_ft_lms_frame(mac, mac->ft.next_lms, true)) {
-		mac->ft.next_lms = mac_ft_lms_next(mac, mac_ft_frame_of(mac, mac_now(mac)) + 1U);
+	if (!mac_ft_lms_frame(mac, mac->ft->next_lms, true)) {
+		mac->ft->next_lms = mac_ft_lms_next(mac, mac_ft_frame_of(mac, mac_now(mac)) + 1U);
 	}
 }
 
 static bool lms_valid(const struct onrp_mac *mac)
 {
-	return mac->ft.fm.busy_valid && mac_now(mac) <= mac->ft.lms_at + LMS_VALID_TICKS;
+	return mac->ft->fm.busy_valid && mac_now(mac) <= mac->ft->lms_at + LMS_VALID_TICKS;
 }
 
 bool mac_ft_lms_free(const struct onrp_mac *mac, uint64_t mask)
 {
-	return lms_valid(mac) && (mac->ft.fm.busy & mask) == 0;
+	return lms_valid(mac) && (mac->ft->fm.busy & mask) == 0;
 }
 
 void mac_ft_door_announce(struct onrp_mac *mac, uint8_t *start, uint8_t *len)
 {
-	const struct onrp_mac_fmap_info *fm = &mac->ft.fm;
+	const struct onrp_mac_fmap_info *fm = &mac->ft->fm;
 	uint8_t best = 0, best_at = fm->door_start, run = 0;
 	uint64_t keep = mac_ft_resv_win_keep(mac); /* a router: its parent's window */
 

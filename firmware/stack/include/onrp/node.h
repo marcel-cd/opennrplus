@@ -36,14 +36,28 @@ extern "C" {
  * doc/stack/cdd.org, update.org). */
 #define ONRP_NODE_EP_STACK 10U
 
-/* MAC instances a node holds (each about 38 KB): two and the radio
- * multiplexer for a node that may route (CONFIG_ONRP_NODE_ROUTING: the
- * simulator's tests and the nRF91), else one — a sink's
- * FT or a member's PT. */
+/* MAC instances a node holds: two and the radio multiplexer for a node
+ * that may route (CONFIG_ONRP_NODE_ROUTING: the simulator's tests and the
+ * nRF91), else one — a sink's FT or a member's PT. */
 #if defined(CONFIG_ONRP_NODE_ROUTING)
 #define ONRP_NODE_MACS 2U
 #else
 #define ONRP_NODE_MACS 1U
+#endif
+
+/* The memory of the roles its instances take (onrp_mac_mem_set()): a
+ * cell's (about 36 KB with 32 children) only in a node that may route or
+ * be a sink (CONFIG_ONRP_NODE_SINK); a parent's search and link (about
+ * 5 KB) in every one that may be a member. */
+#if defined(CONFIG_ONRP_NODE_ROUTING) || defined(CONFIG_ONRP_NODE_SINK)
+#define ONRP_NODE_CELL 1
+#else
+#define ONRP_NODE_CELL 0
+#endif
+#if defined(CONFIG_ONRP_NODE_ROUTING) || !defined(CONFIG_ONRP_NODE_SINK)
+#define ONRP_NODE_MEMBER 1
+#else
+#define ONRP_NODE_MEMBER 0
 #endif
 
 #include <onrp/node_env.h>
@@ -73,6 +87,12 @@ struct onrp_node {
 	struct onrp_node_all all; /* messages to all (<onrp/node_all.h>) */
 	struct onrp_node_peer peer; /* messages node to node (<onrp/node_peer.h>) */
 	struct onrp_mac mac[ONRP_NODE_MACS];
+#if ONRP_NODE_CELL
+	struct onrp_mac_ft_state cell; /* the FT's: a sink's or a router's */
+#endif
+#if ONRP_NODE_MEMBER
+	struct onrp_mac_pt_state link; /* the PT's: a member's */
+#endif
 	struct onrp_mac *pt; /* a member's: mac[0]; else NULL */
 	struct onrp_mac *ft; /* a sink's: mac[0]; a router's: mac[1]; else NULL */
 #if ONRP_NODE_MACS > 1

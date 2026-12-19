@@ -33,15 +33,15 @@
 
 static void router(struct onrp_mac *mac)
 {
-	if (mac->router_ft != NULL) {
-		mac_ft_win_parent(mac->router_ft); /* T3: its cell keeps it free */
+	if (MAC_CELL(mac) != NULL) {
+		mac_ft_win_parent(MAC_CELL(mac)); /* T3: its cell keeps it free */
 	}
 }
 
 void mac_pt_win_take(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, uint32_t f,
 		     uint64_t now)
 {
-	struct onrp_mac_pt_win *w = &mac->pt.win;
+	struct onrp_mac_pt_win *w = &mac->pt->win;
 	uint8_t len = (uint8_t)(r->res[0].len_slots ? 2U * r->res[0].length : r->res[0].length);
 	uint8_t d = (uint8_t)(r->sfn_value - mac_pt_frame_sfn(mac, f));
 	bool was = w->on;
@@ -69,7 +69,7 @@ void mac_pt_win_take(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, u
 	}
 	mac_log(mac, ONRP_MAC_LOG_INF,
 		"PT: 0x%08x's broadcast window: subslots %u-%u every frame from frame %u",
-		(unsigned int)mac->pt.ft.long_id, w->start, w->start + w->len - 1U,
+		(unsigned int)mac->pt->ft.long_id, w->start, w->start + w->len - 1U,
 		(unsigned int)w->first);
 	router(mac);
 }
@@ -77,7 +77,7 @@ void mac_pt_win_take(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, u
 /* r restates the slot the PT has (its DL / UL parts and Repetition). */
 bool mac_pt_own_slot(const struct onrp_mac *mac, const struct onrp_mac_res_alloc *r)
 {
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
 
 	if (r->alloc_type == ONRP_MAC_ALLOC_RELEASE_ALL) {
 		return !as->alloc.valid;
@@ -89,7 +89,7 @@ bool mac_pt_own_slot(const struct onrp_mac *mac, const struct onrp_mac_res_alloc
 
 bool mac_pt_win_end(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r)
 {
-	struct onrp_mac_pt_win *w = &mac->pt.win;
+	struct onrp_mac_pt_win *w = &mac->pt->win;
 
 	if (w->on) {
 		mac_pt_win_drop(mac, "its parent ended it");
@@ -105,7 +105,7 @@ bool mac_pt_win_end(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r)
 
 void mac_pt_win_drop(struct onrp_mac *mac, const char *why)
 {
-	struct onrp_mac_pt_win *w = &mac->pt.win;
+	struct onrp_mac_pt_win *w = &mac->pt->win;
 
 	if (!w->on) {
 		return;
@@ -114,21 +114,21 @@ void mac_pt_win_drop(struct onrp_mac *mac, const char *why)
 	w->on = false;
 	w->wake = 0;
 	mac_log(mac, ONRP_MAC_LOG_INF, "PT: broadcast window of 0x%08x ends: %s",
-		(unsigned int)mac->pt.ft.long_id, why);
+		(unsigned int)mac->pt->ft.long_id, why);
 	router(mac);
 }
 
 void mac_pt_win_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint64_t now)
 {
-	struct onrp_mac_pt_win *w = &mac->pt.win;
+	struct onrp_mac_pt_win *w = &mac->pt->win;
 	struct mac_dpdu_rx dp;
 	int err;
 
 	if (!w->on || rx->truncated || rx->plcf.type != ONRP_PHY_PLCF_TYPE_1 ||
-	    rx->plcf.transmitter_id != mac->pt.ft.short_id) {
+	    rx->plcf.transmitter_id != mac->pt->ft.short_id) {
 		return;
 	}
-	err = mac_dpdu_open(mac, &w->rx, mac->pt.ft.long_id, !mac_sec_on(mac), rx->data, rx->len,
+	err = mac_dpdu_open(mac, &w->rx, mac->pt->ft.long_id, !mac_sec_on(mac), rx->data, rx->len,
 			    &dp);
 	if (err == -EALREADY) {
 		mac->stats.replay++;
@@ -151,8 +151,8 @@ void mac_pt_win_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	const struct onrp_mac_ind ind = {
 		.type = ONRP_MAC_IND_DATA,
 		.data = {
-			.peer_long_id = mac->pt.ft.long_id,
-			.peer_short_id = mac->pt.ft.short_id,
+			.peer_long_id = mac->pt->ft.long_id,
+			.peer_short_id = mac->pt->ft.short_id,
 			.flow = ONRP_MAC_IE_UP_FLOW1,
 			.rssi_2 = rx->rssi_2,
 			.snr = rx->snr,

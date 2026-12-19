@@ -25,18 +25,18 @@ int onrp_mac_child_dl_format(const struct onrp_mac *mac, uint32_t long_id, char 
 	const struct onrp_mac_child *c = NULL;
 	unsigned int queued = 0;
 
-	if (mac == NULL || mac->role != ONRP_MAC_ROLE_FT) {
+	if (mac == NULL || !MAC_FT(mac)) {
 		return -EINVAL;
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX && c == NULL; i++) {
-		c = mac->ft.child[i].used && mac->ft.child[i].long_id == long_id ? &mac->ft.child[i]
+		c = mac->ft->child[i].used && mac->ft->child[i].long_id == long_id ? &mac->ft->child[i]
 										   : NULL;
 	}
 	if (c == NULL) {
 		return -ENOENT;
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_DL_QUEUE; i++) {
-		queued += mac->ft.dlq[i].used && mac->ft.dlq[i].peer == long_id ? 1U : 0U;
+		queued += mac->ft->dlq[i].used && mac->ft->dlq[i].peer == long_id ? 1U : 0U;
 	}
 	int n = snprintf(buf, cap,
 			 "DL TB %s (sent %u times, %u of them uncounted), %u queued; listened to "

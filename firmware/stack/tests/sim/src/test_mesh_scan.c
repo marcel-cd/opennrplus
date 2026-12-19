@@ -56,7 +56,7 @@ static const struct onrp_airtime_profile *select_profile(const struct onrp_airti
 
 static bool scanning(const struct onrp_mac *ft)
 {
-	return ft->running && ft->state == ONRP_MAC_STATE_SCAN && !ft->ft.scanned;
+	return ft->running && ft->state == ONRP_MAC_STATE_SCAN && !ft->ft->scanned;
 }
 
 static void report(struct mesh_node *nd)
@@ -104,7 +104,7 @@ static void first_scan(bool beacon_channel)
 		}
 	}
 	zassert_true(scanning(nd->dev.ft), "made a router, its cell scans");
-	zassert_false(pt->pt.as.alloc.valid, "its link has no slot");
+	zassert_false(pt->pt->as.alloc.valid, "its link has no slot");
 
 	uint64_t t0 = onrp_sim_now(&w), sent = 0, arrived = 0;
 	uint32_t b0 = pt->stats.beacons, w0 = pt->stats.data.win_err, k0 = pt->stats.claim_skip;
@@ -113,7 +113,7 @@ static void first_scan(bool beacon_channel)
 	for (int t = 0; t < 600 && scanning(nd->dev.ft); t++) {
 		onrp_sim_run_for(&w, MS(100));
 		zassert_equal(pt->state, ONRP_MAC_STATE_SYNCED, "its PT stays synced");
-		zassert_equal(pt->pt.as.state, ONRP_MAC_ASSOC_DONE, "... and associated");
+		zassert_equal(pt->pt->as.state, ONRP_MAC_ASSOC_DONE, "... and associated");
 		if (sent == 0 && t == report_at) {
 			report(nd); /* random access, 2 or 5 s into the scan */
 			sent = onrp_sim_now(&w);
@@ -134,7 +134,7 @@ static void first_scan(bool beacon_channel)
 	zassert_false(scanning(nd->dev.ft), "the scan ended");
 	if (beacon_channel) {
 		zassert_true(s >= 4 && s <= 8, "a Network Beacon period, a frame per channel: %u s", s);
-		zassert_true(nd->dev.ft->ft.n_near >= 1, "its parent's channel was announced there");
+		zassert_true(nd->dev.ft->ft->n_near >= 1, "its parent's channel was announced there");
 	} else {
 		zassert_true(s >= 15, "a Cluster Beacon period per channel");
 	}
@@ -150,7 +150,7 @@ static void first_scan(bool beacon_channel)
 		onrp_sim_run_for(&w, MS(100));
 	}
 	zassert_equal(nd->dev.ft->state, ONRP_MAC_STATE_BEACON, "its cell beacons");
-	zassert_true(pt->pt.as.ft_mode, "associated as a router");
+	zassert_true(pt->pt->as.ft_mode, "associated as a router");
 	mesh_check(m);
 }
 
@@ -196,10 +196,10 @@ ZTEST(mesh_scan, test_keeps_off_a_cell_announced_there)
 	zassert_equal(mesh_parent(m, R), GW, "under its own gateway");
 	zassert_equal(ft->state, ONRP_MAC_STATE_BEACON, "made a router, its cell beacons");
 	TC_PRINT("the new cell on channel %u; %u channels announced on the beacon channel\n",
-		 ft->ft.carrier, ft->ft.n_near);
-	zassert_true(ft->ft.n_near >= 2, "its parent's and the other gateway's");
-	zassert_not_equal(ft->ft.carrier, TEST_CHANNEL(5), "on the other gateway's channel");
-	zassert_not_equal(ft->ft.carrier, TEST_CHANNEL(2), "on its parent's channel");
+		 ft->ft->carrier, ft->ft->n_near);
+	zassert_true(ft->ft->n_near >= 2, "its parent's and the other gateway's");
+	zassert_not_equal(ft->ft->carrier, TEST_CHANNEL(5), "on the other gateway's channel");
+	zassert_not_equal(ft->ft->carrier, TEST_CHANNEL(2), "on its parent's channel");
 }
 
 ZTEST(mesh_scan, test_first_scan_without_slot)

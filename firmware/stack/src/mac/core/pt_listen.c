@@ -17,7 +17,7 @@
 
 void mac_pt_assoc_tick(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	struct onrp_mac_pt_assoc *as = &mac->pt->as;
 
 	if (as->state == ONRP_MAC_ASSOC_HOLD && mac_due(mac, as->hold_until, now)) {
 		mac_pt_assoc_hold_over(mac, now);
@@ -31,7 +31,7 @@ void mac_pt_assoc_tick(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_timer_arm(struct onrp_mac *mac)
 {
-	const struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac_pt_state *pt = mac->pt;
 	bool synced = mac->state == ONRP_MAC_STATE_SYNCED;
 	/* Only deadlines the timer's handler acts on (and so clears), or a
 	 * due one would fire again at once. */
@@ -47,7 +47,7 @@ void mac_pt_timer_arm(struct onrp_mac *mac)
 		synced ? mac_pt_ra_data_wake(mac) : 0,
 		synced ? mac_pt_lis_wake(mac) : 0,
 		synced ? mac_pt_win_wake(mac) : 0,
-		synced ? mac->pt.look.wake : 0,
+		synced ? mac->pt->look.wake : 0,
 		mac_pt_sr_wake(mac),
 		mac_pt_orphan_wake(mac, mac_now(mac)), /* H1 */
 		mac->wake_at,                  /* onrp_mac_wake_at(): cleared when it fires */

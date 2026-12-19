@@ -40,12 +40,12 @@
 
 static uint8_t *tb_of(struct onrp_mac *mac, unsigned int q)
 {
-	return mac->ft.xtx.buf + (size_t)q * mac->ft.xtx.cap;
+	return mac->ft->xtx.buf + (size_t)q * mac->ft->xtx.cap;
 }
 
 void mac_ft_xtx_reset(struct onrp_mac *mac)
 {
-	struct onrp_mac_ft_xtx *x = &mac->ft.xtx;
+	struct onrp_mac_ft_xtx *x = &mac->ft->xtx;
 
 	mac_st(&x->pub, 0);
 	x->ix = -1;
@@ -54,7 +54,7 @@ void mac_ft_xtx_reset(struct onrp_mac *mac)
 
 void mac_ft_xtx_end(struct onrp_mac *mac, struct onrp_mac_child *c)
 {
-	struct onrp_mac_ft_xtx *x = &mac->ft.xtx;
+	struct onrp_mac_ft_xtx *x = &mac->ft->xtx;
 
 	if (x->ix == mac_ft_child_ix(mac, c)) {
 		mac_st(&x->pub, 0);
@@ -74,7 +74,7 @@ struct fill_ctx {
 static int fill(void *ctx, uint8_t *dst, size_t cap)
 {
 	struct fill_ctx *f = ctx;
-	struct onrp_mac_ft_xtx *x = &f->mac->ft.xtx;
+	struct onrp_mac_ft_xtx *x = &f->mac->ft->xtx;
 
 	f->n = x->fill != NULL ? x->fill(x->fill_ctx, f->child, dst, cap) : 0;
 	return f->n;
@@ -84,8 +84,8 @@ static int fill(void *ctx, uint8_t *dst, size_t cap)
 static int build(struct onrp_mac *mac, struct onrp_mac_child *c, unsigned int q)
 {
 	struct onrp_mac_child_data *d = &c->d;
-	struct onrp_mac_ft_xp *p = &mac->ft.xtx.p[q];
-	const struct onrp_mac_ft_xg *g = &mac->ft.xg;
+	struct onrp_mac_ft_xp *p = &mac->ft->xtx.p[q];
+	const struct onrp_mac_ft_xg *g = &mac->ft->xg;
 	uint8_t ceil = (uint8_t)ONRP_MAX(c->mcs_max, mac_sig_mcs(mac));
 	uint8_t mcs = mac_la_pick(&d->la, mac_la_floor(mac, true, c->alloc.part, ceil), ceil);
 	int tbs = onrp_phy_tbs_bytes(mcs, g->dlen);
@@ -96,7 +96,7 @@ static int build(struct onrp_mac *mac, struct onrp_mac_child *c, unsigned int q)
 	/* Not before the link HPC (S1: the short header), nor while it says
 	 * "memory full" (H1). */
 	if ((mac_link_sec(mac, c) && !d->link) || d->held || tbs <= 0 ||
-	    (size_t)tbs > mac->ft.xtx.cap) {
+	    (size_t)tbs > mac->ft->xtx.cap) {
 		return -EAGAIN;
 	}
 
@@ -115,7 +115,7 @@ static int build(struct onrp_mac *mac, struct onrp_mac_child *c, unsigned int q)
 		.fill_ctx = &fc,
 		.fill_max = (size_t)mac_dpdu_room_long(mac, mcs, MAC_DH_DATA, d->t2_valid, g->dlen),
 	};
-	int len = mac_dpdu_build(mac, &c->tx, &in, tb_of(mac, q), mac->ft.xtx.cap, &sn, &hpc);
+	int len = mac_dpdu_build(mac, &c->tx, &in, tb_of(mac, q), mac->ft->xtx.cap, &sn, &hpc);
 
 	if (len <= 0) {
 		return len < 0 ? len : -EAGAIN;
@@ -128,7 +128,7 @@ static int build(struct onrp_mac *mac, struct onrp_mac_child *c, unsigned int q)
 
 static void publish(struct onrp_mac *mac, struct onrp_mac_child *c, unsigned int q)
 {
-	struct onrp_mac_ft_xtx *x = &mac->ft.xtx;
+	struct onrp_mac_ft_xtx *x = &mac->ft->xtx;
 	struct onrp_mac_ft_xp *p = &x->p[q];
 	int ix = mac_ft_child_ix(mac, c);
 
@@ -140,7 +140,7 @@ static void publish(struct onrp_mac *mac, struct onrp_mac_child *c, unsigned int
 	x->r = (struct onrp_mac_ft_xr){
 		.handle = p->handle,
 		.len = p->len,
-		.carrier = mac->ft.mv_on ? mac_ft_carrier(mac, c->d.move_ref) : mac->ft.carrier,
+		.carrier = mac->ft->mv_on ? mac_ft_carrier(mac, c->d.move_ref) : mac->ft->carrier,
 		.mcs = p->mcs,
 		.tx_power = mac->par.tx_power_code,
 		.harq = {.process = (uint8_t)(1U + q), .ndi = p->ndi, .rv = mac_rv(p->tx)},
@@ -150,7 +150,7 @@ static void publish(struct onrp_mac *mac, struct onrp_mac_child *c, unsigned int
 
 void mac_ft_xtx_prepare(struct onrp_mac *mac, struct onrp_mac_child *c)
 {
-	struct onrp_mac_ft_xtx *x = &mac->ft.xtx;
+	struct onrp_mac_ft_xtx *x = &mac->ft->xtx;
 	int ix = mac_ft_child_ix(mac, c);
 	int pick = -1;
 
@@ -192,7 +192,7 @@ void mac_ft_xtx_prepare(struct onrp_mac *mac, struct onrp_mac_child *c)
 static void done(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_mac_ft_xp *p,
 		 bool ok)
 {
-	struct onrp_mac_ft_xtx *x = &mac->ft.xtx;
+	struct onrp_mac_ft_xtx *x = &mac->ft->xtx;
 
 	if (ok) {
 		x->acked++;
@@ -224,7 +224,7 @@ static void nack(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_mac
 void mac_ft_xtx_feedback(struct onrp_mac *mac, struct onrp_mac_child *c, uint8_t proc, bool ack,
 			 uint32_t f)
 {
-	struct onrp_mac_ft_xtx *x = &mac->ft.xtx;
+	struct onrp_mac_ft_xtx *x = &mac->ft->xtx;
 
 	if (x->ix != mac_ft_child_ix(mac, c)) {
 		return;
@@ -249,7 +249,7 @@ void mac_ft_xtx_feedback(struct onrp_mac *mac, struct onrp_mac_child *c, uint8_t
 
 void mac_ft_xtx_taken(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f)
 {
-	struct onrp_mac_ft_xtx *x = &mac->ft.xtx;
+	struct onrp_mac_ft_xtx *x = &mac->ft->xtx;
 	uint32_t t = mac_ld(&x->taken);
 
 	if (t == 0U || t == x->seen || x->ix != mac_ft_child_ix(mac, c)) {
@@ -272,7 +272,7 @@ void mac_ft_xtx_taken(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f
 
 bool mac_ft_xtx_respond(struct onrp_mac *mac, int ix, struct onrp_phy_tx *resp)
 {
-	struct onrp_mac_ft_xtx *x = &mac->ft.xtx;
+	struct onrp_mac_ft_xtx *x = &mac->ft->xtx;
 	uint32_t w = mac_ld(&x->pub);
 
 	if ((w & XPUB_VALID) == 0U || (int)((w >> 8) & 0x1FU) != ix) {
@@ -292,7 +292,7 @@ bool mac_ft_xtx_respond(struct onrp_mac *mac, int ix, struct onrp_phy_tx *resp)
 
 void mac_ft_xtx_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	struct onrp_mac_ft_xtx *x = &mac->ft.xtx;
+	struct onrp_mac_ft_xtx *x = &mac->ft->xtx;
 
 	for (unsigned int q = 0; q < ONRP_MAC_XFER_PROCS; q++) {
 		struct onrp_mac_ft_xp *p = &x->p[q];

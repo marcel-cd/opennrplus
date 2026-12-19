@@ -30,7 +30,7 @@
  * runs) the next stretch its FT grants; nothing left: on at its end. */
 static void search_part(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	uint64_t t = mac_earliest(mac, now, ONRP_PHY_OP_RX), e = pt->dwell_end;
 
 	if (t >= e || !mac_pt_claim(mac, MAC_CLAIM_WIN, t, e, PART_MIN, &t, &e)) {
@@ -57,7 +57,7 @@ static void search_part(struct onrp_mac *mac, uint64_t now)
 
 static void search_listen(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	uint32_t frames = mac->par.cluster_period_frames;
 
 	/* The network's beacon channel: until every parent's Network Beacon
@@ -80,7 +80,7 @@ static void search_done(struct onrp_mac *mac, uint64_t now);
 
 static void channel_done(struct onrp_mac *mac, uint64_t now)
 {
-	if (++mac->pt.ch_ix < mac->pt.n_chan && !mac_pt_backups_done(mac)) {
+	if (++mac->pt->ch_ix < mac->pt->n_chan && !mac_pt_backups_done(mac)) {
 		search_listen(mac, now);
 		mac_pt_timer_arm(mac);
 	} else {
@@ -96,12 +96,12 @@ static void search_at(struct onrp_mac *mac, uint64_t now, uint64_t at)
 	/* dectRachResourceFailure was about the resources of the FT it leaves
 	 * (5.3.3): left running, it expired at the first tick after the next
 	 * sync — before that FT's RACH IE — and started a search again. */
-	mac->pt.ra.fail_running = false;
+	mac->pt->ra.fail_running = false;
 	mac->par.mcs = mac->env->fixed.mcs; /* until it hears its FT (C2) */
 	mac->state = ONRP_MAC_STATE_SEARCH;
-	mac->pt.ch_ix = 0;
-	mac->pt.n_cand = 0;
-	mac->pt.t_cb = at > now ? at : 0;
+	mac->pt->ch_ix = 0;
+	mac->pt->n_cand = 0;
+	mac->pt->t_cb = at > now ? at : 0;
 	mac_pt_search_order(mac); /* a random first channel, its backups' first (N1) */
 	if (at <= now) {
 		search_listen(mac, now);
@@ -117,7 +117,7 @@ void mac_pt_search(struct onrp_mac *mac, uint64_t now)
 /* A search pass is over: choose, or search again. */
 static void search_done(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	int ix = mac_pt_choose(mac);
 
 	if (ix < 0) {
@@ -150,8 +150,8 @@ static void search_done(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_search_due(struct onrp_mac *mac, uint64_t now)
 {
-	if (mac->pt.dwell_wait) {
-		mac->pt.dwell_wait = false;
+	if (mac->pt->dwell_wait) {
+		mac->pt->dwell_wait = false;
 		channel_done(mac, now); /* its cell had the rest of it (T3 a) */
 	} else {
 		search_listen(mac, now); /* a refused RX, or after a pause */
@@ -160,18 +160,18 @@ void mac_pt_search_due(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_search_closed(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	mac->pt.cb_open = false;
+	mac->pt->cb_open = false;
 	/* A window the radio did not run heard nothing: the same channel
 	 * again later, not the end of a pass. */
 	if (!mac_ran(evt->result) && evt->result != ONRP_PHY_ERR_CANCELED) {
 		mac->stats.data.win_err++;
 		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: search window %s, again in 1 s",
 			onrp_phy_result_str(evt->result));
-		mac->pt.t_cb = evt->time + RETRY_TICKS;
+		mac->pt->t_cb = evt->time + RETRY_TICKS;
 		mac_pt_timer_arm(mac);
 		return;
 	}
-	if (mac_pt_claims(mac) && evt->time + PART_MIN < mac->pt.dwell_end) {
+	if (mac_pt_claims(mac) && evt->time + PART_MIN < mac->pt->dwell_end) {
 		search_part(mac, evt->time); /* more of this channel (T3 a) */
 		mac_pt_timer_arm(mac);
 	} else {

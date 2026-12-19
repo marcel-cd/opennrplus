@@ -27,12 +27,12 @@
 
 bool mac_ft_door_frame(const struct onrp_mac *mac, uint32_t f)
 {
-	return f % mac->cfg.rach.every_frames == mac->ft.door_phase;
+	return f % mac->cfg.rach.every_frames == mac->ft->door_phase;
 }
 
 uint32_t mac_ft_frame_of(const struct onrp_mac *mac, uint64_t t)
 {
-	const struct onrp_mac_ft_anchor *a = &mac->ft.anc;
+	const struct onrp_mac_ft_anchor *a = &mac->ft->anc;
 	int64_t len = (int64_t)ONRP_PHY_FRAME_TICKS;
 	int64_t d = (int64_t)(t - a->t);
 	int64_t n = (int64_t)a->frame + (d >= 0 ? d / len : -((-d + len - 1) / len));
@@ -71,9 +71,9 @@ uint32_t mac_ft_quiet_frame(const struct onrp_mac *mac, uint64_t t)
 	 * frame before (the radio's gap; found with 30 nodes, a
 	 * re-scan refused children's windows and met the last-minute scan). */
 	while (mac_ft_beacon_in(mac, f) || mac_ft_beacon_in(mac, f + 1U) ||
-	       mac_ft_door_frame(mac, f) || f == mac->ft.next_lms ||
-	       f == mac->ft.next_lms + 1U ||
-	       (mac->ft.lms_busy_op && f == mac->ft.lms_frame + 1U) || mac_ft_data_in(mac, f) ||
+	       mac_ft_door_frame(mac, f) || f == mac->ft->next_lms ||
+	       f == mac->ft->next_lms + 1U ||
+	       (mac->ft->lms_busy_op && f == mac->ft->lms_frame + 1U) || mac_ft_data_in(mac, f) ||
 	       mac_ft_resv_frame(mac, f)) {
 		f++;
 	}
@@ -85,7 +85,7 @@ static uint32_t door_from(const struct onrp_mac *mac, uint32_t f)
 {
 	uint32_t every = mac->cfg.rach.every_frames;
 
-	return f + (mac->ft.door_phase + every - f % every) % every;
+	return f + (mac->ft->door_phase + every - f % every) % every;
 }
 
 static uint32_t next_work(const struct onrp_mac *mac)
@@ -93,8 +93,8 @@ static uint32_t next_work(const struct onrp_mac *mac)
 	uint8_t kind;
 	uint32_t f = mac_ft_beacon_next(mac, &kind);
 
-	f = ONRP_MIN(f, mac->ft.next_door);
-	f = ONRP_MIN(f, mac->ft.next_lms);
+	f = ONRP_MIN(f, mac->ft->next_door);
+	f = ONRP_MIN(f, mac->ft->next_lms);
 	f = ONRP_MIN(f, mac_ft_data_next(mac));
 	f = ONRP_MIN(f, mac_ft_win_next(mac));
 	return ONRP_MIN(f, mac_ft_release_next(mac));
@@ -114,7 +114,7 @@ void mac_ft_arm(struct onrp_mac *mac)
 
 void mac_ft_work_begin(struct onrp_mac *mac)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 
 	mac_fmap_build(mac, &ft->fm);
 	ft->next_door = door_from(mac, 0);
@@ -135,7 +135,7 @@ void mac_ft_work_begin(struct onrp_mac *mac)
 
 void mac_ft_on_timer(struct onrp_mac *mac)
 {
-	struct onrp_mac_ft_state *ft = &mac->ft;
+	struct onrp_mac_ft_state *ft = mac->ft;
 
 	if (ft->wait) {
 		mac_ft_begin(mac, mac_now(mac)); /* a router: is its PT ready? */
@@ -193,8 +193,8 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 	    !mac_ft_xfer_any(mac) && /* whole frames: not while a child transfers */
 	    (ft->follow == NULL ||
 	     (!mac_pt_claims(ft->follow) && !mac_pt_look_busy(ft->follow) && /* T3 a */
-	      !ft->follow->pt.win.on && /* whole frames: not while it listens */
-	      !ft->follow->pt.xfer.on))) { /* ... nor transfers */
+	      !ft->follow->pt->win.on && /* whole frames: not while it listens */
+	      !ft->follow->pt->xfer.on))) { /* ... nor transfers */
 		mac_ft_scan_start(mac, now, true);
 	}
 	/* A router's clock after the frame's work: the wake-up armed next

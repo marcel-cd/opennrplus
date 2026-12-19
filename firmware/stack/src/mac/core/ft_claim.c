@@ -53,7 +53,7 @@ static uint64_t alloc_busy(const struct onrp_mac *mac, const struct onrp_mac_all
 	if (!a->valid) {
 		return 0;
 	}
-	s = mac_alloc_in(a, f) ? mac_alloc_span(&mac->ft.fm, a) : 0U;
+	s = mac_alloc_in(a, f) ? mac_alloc_span(&mac->ft->fm, a) : 0U;
 	s |= (s << 1) | (s >> 1);
 	if (a->block == 0 && mac_alloc_in(a, f + 1U)) {
 		s |= 1ULL << (SS - 1U); /* the next frame's window opens in this one */
@@ -72,7 +72,7 @@ static uint64_t nbc_mask(const struct onrp_mac_ft_state *ft, uint32_t f)
 /* The subslots the cell uses in frame f. */
 static uint64_t busy(const struct onrp_mac *mac, uint32_t f)
 {
-	const struct onrp_mac_ft_state *ft = &mac->ft;
+	const struct onrp_mac_ft_state *ft = mac->ft;
 	const struct onrp_mac_fmap_info *fm = &ft->fm;
 	uint64_t m;
 
@@ -117,7 +117,7 @@ static uint64_t busy(const struct onrp_mac *mac, uint32_t f)
  * (mac_ft_cell_free()). */
 static uint64_t win_busy(const struct onrp_mac *mac, uint32_t f)
 {
-	const struct onrp_mac_ft_state *ft = &mac->ft;
+	const struct onrp_mac_ft_state *ft = mac->ft;
 	const struct onrp_mac_fmap_info *fm = &ft->fm;
 	uint64_t m;
 
@@ -182,13 +182,13 @@ static uint64_t claim_bits(const struct onrp_mac *mac, const struct onrp_mac_ft_
 
 uint64_t mac_ft_claim_mask(const struct onrp_mac *mac, uint32_t f)
 {
-	return claim_bits(mac, &mac->ft.claim[0], f) | claim_bits(mac, &mac->ft.claim[1], f);
+	return claim_bits(mac, &mac->ft->claim[0], f) | claim_bits(mac, &mac->ft->claim[1], f);
 }
 
 static bool grant(struct onrp_mac *mac, int kind, uint64_t a, uint64_t e, uint64_t *t0,
 		  uint64_t *t1)
 {
-	mac->ft.claim[kind] = (struct onrp_mac_ft_claim){.t0 = a, .t1 = e};
+	mac->ft->claim[kind] = (struct onrp_mac_ft_claim){.t0 = a, .t1 = e};
 	*t0 = a;
 	*t1 = e;
 	return true;
@@ -207,7 +207,7 @@ bool mac_ft_claim(struct onrp_mac *mac, int kind, uint64_t from, uint64_t until,
 	for (uint32_t f = mac_ft_frame_of(mac, from > gap ? from - gap : 0);
 	     mac_ft_frame_time(mac, f) < until + gap; f++) {
 		uint64_t m = busy_edges(mac, f, false) |
-			     claim_bits(mac, &mac->ft.claim[kind ^ 1], f);
+			     claim_bits(mac, &mac->ft->claim[kind ^ 1], f);
 		uint64_t ft0 = mac_ft_frame_time(mac, f);
 
 		for (uint32_t i = 0; i < SS; i++) {
@@ -236,7 +236,7 @@ bool mac_ft_claim(struct onrp_mac *mac, int kind, uint64_t from, uint64_t until,
 
 bool mac_ft_claim_meets(const struct onrp_mac *mac, const struct onrp_mac_alloc *a)
 {
-	uint64_t span = mac_alloc_span(&mac->ft.fm, a), now = mac_now(mac);
+	uint64_t span = mac_alloc_span(&mac->ft->fm, a), now = mac_now(mac);
 	/* The radio's gap, the margin, and a subslot: its windows open early,
 	 * its answers close late (as busy() widens a block). */
 	uint64_t gap = (uint64_t)mac_radio_gap(mac) + mac->env->margin + S;
@@ -249,7 +249,7 @@ bool mac_ft_claim_meets(const struct onrp_mac *mac, const struct onrp_mac_alloc 
 		}
 	}
 	for (int k = 0; k < 2 && hi != 0 && a->repeat != 0; k++) {
-		const struct onrp_mac_ft_claim *c = &mac->ft.claim[k];
+		const struct onrp_mac_ft_claim *c = &mac->ft->claim[k];
 
 		if (c->t1 <= now) {
 			continue; /* over */
@@ -305,10 +305,10 @@ bool mac_ft_radio_free(const struct onrp_mac *mac, uint64_t t0, uint64_t t1)
 
 void mac_ft_claim_note(struct onrp_mac *mac, int kind, uint64_t t0, uint64_t t1)
 {
-	mac->ft.claim[kind] = (struct onrp_mac_ft_claim){.t0 = t0, .t1 = t1};
+	mac->ft->claim[kind] = (struct onrp_mac_ft_claim){.t0 = t0, .t1 = t1};
 }
 
 void mac_ft_claim_end(struct onrp_mac *mac, int kind)
 {
-	mac->ft.claim[kind] = (struct onrp_mac_ft_claim){0};
+	mac->ft->claim[kind] = (struct onrp_mac_ft_claim){0};
 }

@@ -18,6 +18,7 @@ make setup                      # the tools, once (setup folder, ~/.opennrplus)
 make config BOARD=dk CONF=dev   # pristine; BOARD=thingy for the Thingy:91 X
 make build  BOARD=dk CONF=dev   # incremental
 make flash-all                  # every JLINK_SERIAL_dk* / JLINK_SERIAL_thingy* in .makelocal
+make build BOARD=dk BENCH=1     # with the radio's test tools (bench.conf): build-dk-bench/
 make help
 ```
 
@@ -38,8 +39,9 @@ hardware model `CONFIG_ONRP_NODE_HW_MODEL` and, in the signed image, TLV
 `mac`, `id`, `join`, `update` are the stack's commands
 (`CONFIG_ONRP_NODE_SHELL`, `firmware/stack/src/node/zephyr/shell/`); `pp`
 and `radio` its radio test tools (`CONFIG_ONRP_BENCH_RADIO`,
-`firmware/stack/src/bench/`), which this app switches on. `mac stop`
-before `pp …` or `radio gap`. Never echo or log keys.
+`firmware/stack/src/bench/`), in a build with `BENCH=1` (bench.conf, with
+`kernel thread stacks`). `mac stop` before `pp …` or `radio gap`. Never
+echo or log keys.
 
 ```
 mac, mac status                 state, counters, the keys' check values (KCV)

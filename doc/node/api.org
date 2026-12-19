@@ -27,7 +27,7 @@ The node reads from flash what it kept: its identity, the network's keys, its Lo
   - =config= :: The node's configuration: the role and the hooks. Copied, except what =endpoints= and =hooks= point to.
 - Returns :: 0 when set up, else a negative errno. Any other than the ones below is the radio's, for example when the modem does not run the DECT NR+ firmware.
   - =-EALREADY= :: A node is set up already.
-  - =-ENOTSUP= :: =may_route= without =CONFIG_ONRP_NODE_ROUTING=.
+  - =-ENOTSUP= :: A role the build has no memory for: =may_route= without =CONFIG_ONRP_NODE_ROUTING=, the sink without =CONFIG_ONRP_NODE_SINK=, a member in a build with =CONFIG_ONRP_NODE_SINK= alone.
   - =-EINVAL= :: =node= or =config= is NULL, more endpoints than [[*ONRP_NODE_ENDPOINTS_MAX][ONRP_NODE_ENDPOINTS_MAX]], an endpoint with an odd number, =endpoint_count= without =endpoints=, or the sink without a =network_id=.
 - Header :: =<onrp/node_zephyr.h>=
 

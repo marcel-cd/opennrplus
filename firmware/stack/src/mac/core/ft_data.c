@@ -122,12 +122,12 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	d->t2_rv = h->rv;
 	d->t2_corr = (int32_t)(int64_t)(rx->stf_time -
 					(mac_ft_frame_time(mac, d->ul_frame) +
-					 (d->ul_x ? mac->ft.xg.ul /* its transfer slot */
-						  : mac_alloc_ul(&mac->ft.fm,
+					 (d->ul_x ? mac->ft->xg.ul /* its transfer slot */
+						  : mac_alloc_ul(&mac->ft->fm,
 								 d->ul_old ? &c->old : &c->alloc)) *
 						 S));
-	mac->ft.t2_valid = true;
-	mac->ft.t2_last = d->t2_corr;
+	mac->ft->t2_valid = true;
+	mac->ft->t2_last = d->t2_corr;
 	mac->stats.data.t2++;
 	mac->stats.data.keepalive += dp.keepalive;
 	mac_ft_child_held(mac, c, dp.mem_full); /* H1, from a router below */
@@ -200,7 +200,7 @@ void mac_ft_data_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	}
 
 	uint32_t seq = MAC_H_SEQ(evt->handle);
-	struct onrp_mac_child *c = &mac->ft.child[seq & 0x1FU];
+	struct onrp_mac_child *c = &mac->ft->child[seq & 0x1FU];
 
 	if (!c->used || !c->d.ul_open || (seq >> 5) != (c->d.ul_seq & 0x7FFFFU)) {
 		return;

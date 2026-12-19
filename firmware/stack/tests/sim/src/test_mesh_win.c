@@ -191,9 +191,9 @@ ZTEST(mesh_win, test_end_lost)
 	/* The gateway forgets its window without a word (as after a lost
 	 * end): the leaf listens on, then stops by itself. */
 	ft = m->node[GW].dev.ft;
-	ft->ft.win.open = false;
+	ft->ft->win.open = false;
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		ft->ft.child[i].win = ONRP_MAC_WIN_NONE;
+		ft->ft->child[i].win = ONRP_MAC_WIN_NONE;
 	}
 	mesh_run(m, 50000, 5000);
 	status(m, 1, &st);

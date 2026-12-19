@@ -36,7 +36,7 @@
 
 int mac_ft_child_ix(const struct onrp_mac *mac, const struct onrp_mac_child *c)
 {
-	return (int)(c - mac->ft.child);
+	return (int)(c - mac->ft->child);
 }
 
 /* Interrupt context (nrf91: the modem IPC ISR): no lock, no PHY call. */
@@ -47,7 +47,7 @@ bool mac_ft_harq_responder(struct onrp_phy *phy, const struct onrp_phy_harq_req 
 
 	(void)phy;
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		struct onrp_mac_child_data *d = &mac->ft.child[i].d;
+		struct onrp_mac_child_data *d = &mac->ft->child[i].d;
 		uint32_t w = mac_ld(&d->pub);
 
 		if ((w & PUB_VALID) == 0 || (uint16_t)w != req->plcf.transmitter_id) {
@@ -119,9 +119,9 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 	 * Cluster Beacon message by unicast (6.4.2.3), the Random Access
 	 * Resource IE after it as always. The answer goes in frame move_ref,
 	 * in its block's DL part. */
-	uint32_t off_us = (uint32_t)mac_alloc_dl(&mac->ft.fm, &c->alloc) * 10000U /
+	uint32_t off_us = (uint32_t)mac_alloc_dl(&mac->ft->fm, &c->alloc) * 10000U /
 			  ONRP_PHY_SUBSLOTS_PER_FRAME;
-	bool mv = mac->ft.mv_on && d->move_ref < mac->ft.mv_frame;
+	bool mv = mac->ft->mv_on && d->move_ref < mac->ft->mv_frame;
 
 	if (mv) {
 		mac_ft_cb_ie(mac, d->move_ref, off_us, &cb);
@@ -137,15 +137,15 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 		 * 255 frames, ft_occ.c). */
 		next.first = mac_alloc_next(&c->alloc, d->move_ref + 1U);
 		c->d.move_first = next.first;
-		mac_alloc_ie(&next, &mac->ft.fm, &alloc);
+		mac_alloc_ie(&next, &mac->ft->fm, &alloc);
 	}
 
 	/* The CDD's number, to this child alone: no beacon carries it (C1).
 	 * A child learns a new one here, at its next uplink. */
 	const struct onrp_mac_route_info ri = {
-		.sink_addr = mac->ft.route_sink,
-		.route_cost = (uint8_t)mac->ft.route_cost,
-		.app_seq = mac->ft.app_seq,
+		.sink_addr = mac->ft->route_sink,
+		.route_cost = (uint8_t)mac->ft->route_cost,
+		.app_seq = mac->ft->app_seq,
 	};
 	const struct mac_dpdu_tx in = {
 		.hdr = mac_ft_hdr_kind(mac, c),
@@ -158,8 +158,8 @@ static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_m
 		.t2_ticks = d->t2_corr,
 		.route = mac_ft_route_ie(c), /* E1: until it says FT Mode */
 		.route_ch = &ch,
-		.mem_full = mac->ft.mem_full, /* H1 */
-		.route_info = mac->ft.route_sink != 0U && mac_link_sec(mac, c) ? &ri : NULL,
+		.mem_full = mac->ft->mem_full, /* H1 */
+		.route_info = mac->ft->route_sink != 0U && mac_link_sec(mac, c) ? &ri : NULL,
 		.alloc = c->moving ? &alloc : NULL,
 		.cb = mv ? &cb : NULL,
 		.cb_rach = mv ? &rach : NULL,
@@ -196,7 +196,7 @@ void mac_ft_resp_prepare(struct onrp_mac *mac, struct onrp_mac_child *c)
 	    (!c->lk.always_listen || mac_ft_xfer_knows(c)) &&
 	    !c->moving && /* moving: the answer names the new slot first */
 	    !mac_ft_chmove_first(mac, c)) { /* ... the cell's next channel (F1) */
-		struct onrp_mac_sdu_q *e = &mac->ft.dlq[d->dl_ix];
+		struct onrp_mac_sdu_q *e = &mac->ft->dlq[d->dl_ix];
 
 		len = mac_ft_dl_build(mac, c, e);
 		if (len > 0) {
@@ -217,7 +217,7 @@ void mac_ft_resp_prepare(struct onrp_mac *mac, struct onrp_mac_child *c)
 		return; /* the published one stays */
 	}
 	r->len = (uint16_t)len;
-	r->carrier = mac->ft.mv_on ? mac_ft_carrier(mac, d->move_ref) : mac->ft.carrier;
+	r->carrier = mac->ft->mv_on ? mac_ft_carrier(mac, d->move_ref) : mac->ft->carrier;
 	r->tx_power = mac->par.tx_power_code;
 	d->resp_ctr = (d->resp_ctr + 1U) & 0x1FFFFU;
 	/* seq: counter << 7 | 0 << 6 (the link's; 1: the transfer's, ft_xtx.c)
@@ -257,7 +257,7 @@ void mac_ft_resp_taken(struct onrp_mac *mac, struct onrp_mac_child *c)
 void mac_ft_resp_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
 	uint32_t seq = MAC_H_SEQ(evt->handle);
-	struct onrp_mac_child *c = &mac->ft.child[(seq >> 1) & 0x1FU];
+	struct onrp_mac_child *c = &mac->ft->child[(seq >> 1) & 0x1FU];
 	const struct onrp_mac_resp *r = &c->d.resp[seq & 1U];
 
 	if (evt->type == ONRP_PHY_EVT_OP_DONE && (seq & (1U << 6)) != 0U) {

@@ -40,19 +40,19 @@
 
 static uint16_t cost_now(const struct onrp_mac *mac)
 {
-	return mac_pt_cost_through(mac, &mac->pt.ft, mac->pt.link_q != 0);
+	return mac_pt_cost_through(mac, &mac->pt->ft, mac->pt->link_q != 0);
 }
 
 static bool usable(const struct onrp_mac *mac, const struct onrp_mac_ft_seen *c)
 {
-	return c->has_cb && c->long_id != mac->pt.ft.long_id && !mac_pt_ft_weak(c) &&
+	return c->has_cb && c->long_id != mac->pt->ft.long_id && !mac_pt_ft_weak(c) &&
 	       mac_pt_allowed(mac, c);
 }
 
 /* The cheapest two of its backups and this look's FTs (section 6). */
 static void backups_merge(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 
 	for (int i = 0; i < pt->n_cand; i++) {
 		const struct onrp_mac_ft_seen *c = &pt->cand[i];
@@ -87,7 +87,7 @@ static uint64_t period_ticks(const struct onrp_mac_ft_seen *c)
 /* Its next beacon from `now`: the window's time and half-width. */
 static uint64_t next_beacon(struct onrp_mac *mac, uint64_t now, uint32_t *g)
 {
-	struct onrp_mac_pt_look *lk = &mac->pt.look;
+	struct onrp_mac_pt_look *lk = &mac->pt->look;
 	uint64_t p = period_ticks(&lk->tgt);
 	uint64_t earliest = mac_earliest(mac, now, ONRP_PHY_OP_RX) + mac->env->margin;
 	uint64_t t = lk->tgt.cb_stf + p;
@@ -107,15 +107,15 @@ static void plan_next(struct onrp_mac *mac, uint64_t now)
 	uint32_t g;
 	uint64_t t = next_beacon(mac, now, &g);
 
-	mac->pt.look.wake = t - g - mac_wake_ahead(mac, ONRP_PHY_OP_RX);
+	mac->pt->look.wake = t - g - mac_wake_ahead(mac, ONRP_PHY_OP_RX);
 }
 
 static void drop(struct onrp_mac *mac, const char *why, uint64_t now)
 {
-	struct onrp_mac_pt_look *lk = &mac->pt.look;
+	struct onrp_mac_pt_look *lk = &mac->pt->look;
 
 	mac_log(mac, ONRP_MAC_LOG_INF, "PT: 0x%08x %s: stays with 0x%08x (5.7)",
-		(unsigned int)lk->tgt.long_id, why, (unsigned int)mac->pt.ft.long_id);
+		(unsigned int)lk->tgt.long_id, why, (unsigned int)mac->pt->ft.long_id);
 	lk->tgt.long_id = 0;
 	lk->wake = now + mac_pt_look_spacing(mac);
 }
@@ -128,7 +128,7 @@ static bool cheaper(const struct onrp_mac *mac, const struct onrp_mac_ft_seen *c
 static void measure(struct onrp_mac *mac, const struct onrp_mac_ft_seen *c, uint8_t margin,
 		    uint64_t now)
 {
-	struct onrp_mac_pt_look *lk = &mac->pt.look;
+	struct onrp_mac_pt_look *lk = &mac->pt->look;
 
 	lk->tgt = *c;
 	lk->margin = margin;
@@ -146,7 +146,7 @@ static void measure(struct onrp_mac *mac, const struct onrp_mac_ft_seen *c, uint
 
 void mac_pt_look_judge(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 	struct onrp_mac_pt_look *lk = &pt->look;
 	uint64_t after = ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.mesh.move_after_s * 1000U);
 	const struct onrp_mac_ft_seen *best = NULL;
@@ -180,14 +180,14 @@ void mac_pt_look_judge(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_look_measure(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_look *lk = &mac->pt.look;
+	struct onrp_mac_pt_look *lk = &mac->pt->look;
 	uint32_t g;
 	uint64_t t = next_beacon(mac, now, &g), s = t - g, e = t + g + MAC_CB_TAIL_TICKS, t0, t1;
 
 	lk->carrier = lk->tgt.carrier;
 	lk->heard = false;
 	/* Whole, in time its cell leaves (T3 a); else this one is skipped. */
-	if (!mac_ft_claim(mac->router_ft, MAC_CLAIM_WIN, s, e, e - s, &t0, &t1) ||
+	if (!mac_pt_cell_claim(mac, MAC_CLAIM_WIN, s, e, e - s, &t0, &t1) ||
 	    !mac_pt_look_open(mac, t0, t1)) {
 		lk->tgt.cb_stf = t; /* where it would have been */
 		plan_next(mac, now);
@@ -196,7 +196,7 @@ void mac_pt_look_measure(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_look_heard(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 
 	for (int i = 0; i < pt->n_cand; i++) {
 		if (pt->cand[i].long_id == pt->look.tgt.long_id) {
@@ -208,7 +208,7 @@ void mac_pt_look_heard(struct onrp_mac *mac)
 
 static void move(struct onrp_mac *mac)
 {
-	struct onrp_mac_pt_look *lk = &mac->pt.look;
+	struct onrp_mac_pt_look *lk = &mac->pt->look;
 	uint16_t was = cost_now(mac);
 
 	if (!mac_pt_data_release(mac, ONRP_MAC_RELEASE_MOBILITY)) {
@@ -218,13 +218,13 @@ static void move(struct onrp_mac *mac)
 	lk->moving = true;
 	mac->stats.moves++;
 	mac_log(mac, ONRP_MAC_LOG_INF, "PT: moves from 0x%08x (cost %u) to 0x%08x (cost %u) (5.7)",
-		(unsigned int)mac->pt.ft.long_id, was, (unsigned int)lk->tgt.long_id,
+		(unsigned int)mac->pt->ft.long_id, was, (unsigned int)lk->tgt.long_id,
 		mac_pt_cost_through(mac, &lk->tgt, false));
 }
 
 void mac_pt_look_measured(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_look *lk = &mac->pt.look;
+	struct onrp_mac_pt_look *lk = &mac->pt->look;
 
 	if (lk->count != 0 && !lk->heard) {
 		drop(mac, "not heard", now);
@@ -246,7 +246,7 @@ void mac_pt_look_measured(struct onrp_mac *mac, uint64_t now)
 
 void mac_pt_look_released(struct onrp_mac *mac, uint64_t now)
 {
-	struct onrp_mac_pt_state *pt = &mac->pt;
+	struct onrp_mac_pt_state *pt = mac->pt;
 
 	if (!pt->look.moving) {
 		return;

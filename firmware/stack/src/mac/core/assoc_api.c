@@ -38,7 +38,7 @@ int onrp_mac_power_constrained_set(struct onrp_mac *mac, bool on)
 
 int onrp_mac_search_on_set(struct onrp_mac *mac, bool on)
 {
-	if (!ok(mac) || mac->role != ONRP_MAC_ROLE_PT) {
+	if (!ok(mac) || MAC_FT(mac)) {
 		return -EINVAL;
 	}
 	mac->search_on = on;
@@ -47,7 +47,7 @@ int onrp_mac_search_on_set(struct onrp_mac *mac, bool on)
 
 int onrp_mac_pledge_set(struct onrp_mac *mac, bool on)
 {
-	if (!ok(mac) || mac->role != ONRP_MAC_ROLE_PT || mac->running) {
+	if (!ok(mac) || MAC_FT(mac) || mac->running) {
 		return -EINVAL;
 	}
 	mac->pledge = on;
@@ -56,7 +56,7 @@ int onrp_mac_pledge_set(struct onrp_mac *mac, bool on)
 
 int onrp_mac_pt_ignore_set(struct onrp_mac *mac, uint32_t long_id)
 {
-	if (!ok(mac) || mac->role != ONRP_MAC_ROLE_PT) {
+	if (!ok(mac) || MAC_FT(mac)) {
 		return -EINVAL;
 	}
 	mac->ignore_ft = long_id;
@@ -65,7 +65,7 @@ int onrp_mac_pt_ignore_set(struct onrp_mac *mac, uint32_t long_id)
 
 int onrp_mac_pledge_search_set(struct onrp_mac *mac, const struct onrp_mac_pledge_search *s)
 {
-	if (!ok(mac) || s == NULL || mac->role != ONRP_MAC_ROLE_PT || mac->running ||
+	if (!ok(mac) || s == NULL || MAC_FT(mac) || mac->running ||
 	    s->n_exclude > ONRP_MAC_PLEDGE_EXCLUDE_MAX) {
 		return -EINVAL;
 	}
@@ -80,7 +80,7 @@ bool onrp_mac_link_pledge(const struct onrp_mac *mac, uint32_t peer)
 	if (!ok(mac)) {
 		return false;
 	}
-	if (mac->role == ONRP_MAC_ROLE_PT) {
+	if (!MAC_FT(mac)) {
 		return mac->pledge;
 	}
 	c = mac_ft_child_find((struct onrp_mac *)mac, peer);
@@ -91,7 +91,7 @@ bool onrp_mac_child_routes(const struct onrp_mac *mac, uint32_t long_id)
 {
 	const struct onrp_mac_child *c;
 
-	if (!ok(mac) || mac->role != ONRP_MAC_ROLE_FT) {
+	if (!ok(mac) || !MAC_FT(mac)) {
 		return false;
 	}
 	c = mac_ft_child_find((struct onrp_mac *)mac, long_id);
@@ -100,7 +100,7 @@ bool onrp_mac_child_routes(const struct onrp_mac *mac, uint32_t long_id)
 
 bool onrp_mac_child_is(const struct onrp_mac *mac, uint32_t long_id)
 {
-	return ok(mac) && mac->role == ONRP_MAC_ROLE_FT &&
+	return ok(mac) && MAC_FT(mac) &&
 	       mac_ft_child_find((struct onrp_mac *)mac, long_id) != NULL;
 }
 
@@ -108,9 +108,9 @@ int onrp_mac_child_routers(const struct onrp_mac *mac, uint32_t *ids, int max)
 {
 	int n = 0;
 
-	for (unsigned int i = 0; ok(mac) && mac->role == ONRP_MAC_ROLE_FT && i < ONRP_MAC_CHILD_MAX;
+	for (unsigned int i = 0; ok(mac) && MAC_FT(mac) && i < ONRP_MAC_CHILD_MAX;
 	     i++) {
-		const struct onrp_mac_child *c = &mac->ft.child[i];
+		const struct onrp_mac_child *c = &mac->ft->child[i];
 
 		if (c->used && c->ft_mode && c->alloc.valid && n < max) {
 			ids[n++] = c->long_id;
@@ -121,11 +121,11 @@ int onrp_mac_child_routers(const struct onrp_mac *mac, uint32_t *ids, int max)
 
 int onrp_mac_pt_assoc_set(struct onrp_mac *mac, bool on)
 {
-	if (!ok(mac) || mac->role != ONRP_MAC_ROLE_PT) {
+	if (!ok(mac) || MAC_FT(mac)) {
 		return -EINVAL;
 	}
 
-	struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	struct onrp_mac_pt_assoc *as = &mac->pt->as;
 	uint64_t now = mac_now(mac);
 
 	mac->assoc_off = !on;
@@ -147,7 +147,7 @@ int onrp_mac_pt_assoc_set(struct onrp_mac *mac, bool on)
 
 int onrp_mac_ft_release(struct onrp_mac *mac, uint32_t child_long_id, uint8_t cause)
 {
-	if (!ok(mac) || mac->role != ONRP_MAC_ROLE_FT || !mac->running) {
+	if (!ok(mac) || !MAC_FT(mac) || !mac->running) {
 		return -EINVAL;
 	}
 
@@ -178,12 +178,12 @@ void mac_ft_release_start(struct onrp_mac *mac, struct onrp_mac_child *c, uint8_
 int onrp_mac_child_get(const struct onrp_mac *mac, unsigned int i,
 		       struct onrp_mac_child_info *out)
 {
-	if (!ok(mac) || out == NULL || mac->role != ONRP_MAC_ROLE_FT) {
+	if (!ok(mac) || out == NULL || !MAC_FT(mac)) {
 		return -EINVAL;
 	}
 	for (unsigned int k = 0; k < ONRP_MAC_CHILD_MAX; k++) {
-		if (mac->ft.child[k].used && i-- == 0) {
-			mac_ft_child_info(mac, &mac->ft.child[k], out);
+		if (mac->ft->child[k].used && i-- == 0) {
+			mac_ft_child_info(mac, &mac->ft->child[k], out);
 			return 0;
 		}
 	}
@@ -192,7 +192,7 @@ int onrp_mac_child_get(const struct onrp_mac *mac, unsigned int i,
 
 void mac_pt_alloc_info(const struct onrp_mac *mac, struct onrp_mac_alloc_info *out)
 {
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
 
 	*out = (struct onrp_mac_alloc_info){0};
 	if (!as->alloc.valid) {
@@ -219,19 +219,19 @@ void mac_pt_alloc_info(const struct onrp_mac *mac, struct onrp_mac_alloc_info *o
 
 void mac_status_assoc(const struct onrp_mac *mac, struct onrp_mac_status *st)
 {
-	if (mac->role == ONRP_MAC_ROLE_FT) {
+	if (MAC_FT(mac)) {
 		st->children = (uint8_t)mac_ft_child_count(mac);
-		st->children_max = mac->cfg.assoc.max_children;
-		st->fmap = mac->ft.fm;
-		st->door_phase = (uint8_t)mac->ft.door_phase;
+		st->children_max = (uint8_t)mac_ft_children_max(mac);
+		st->fmap = mac->ft->fm;
+		st->door_phase = (uint8_t)mac->ft->door_phase;
 		return;
 	}
 
-	const struct onrp_mac_pt_assoc *as = &mac->pt.as;
+	const struct onrp_mac_pt_assoc *as = &mac->pt->as;
 	uint64_t now = mac_now(mac);
 
 	st->assoc = as->state;
-	st->cw = mac->pt.ra.cw;
+	st->cw = mac->pt->ra.cw;
 	if (as->state == ONRP_MAC_ASSOC_HOLD && as->hold_until > now) {
 		st->hold_ms = (uint32_t)((as->hold_until - now) / ONRP_PHY_TICKS_PER_MS);
 	}

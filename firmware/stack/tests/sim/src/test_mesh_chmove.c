@@ -86,7 +86,7 @@ static uint32_t got(const struct mesh *m)
 /* Run until node i's cell is on another channel than `was`, at most s seconds. */
 static void until_moved(struct mesh *m, int i, uint16_t was, int s)
 {
-	for (int t = 0; t < s && m->node[i].dev.ft->ft.carrier == was; t += 5) {
+	for (int t = 0; t < s && m->node[i].dev.ft->ft->carrier == was; t += 5) {
 		mesh_run(m, 5000, 2000);
 	}
 }
@@ -95,7 +95,7 @@ ZTEST(mesh_chmove, test_cell_changes_on_command)
 {
 	struct mesh *m = setup(301, TEST_CHANNEL(0), false);
 	struct onrp_mac *gw = m->node[0].dev.ft, *r_ft = m->node[R].dev.ft;
-	uint16_t r_cell = r_ft->ft.carrier, to = TEST_CHANNEL(5);
+	uint16_t r_cell = r_ft->ft->carrier, to = TEST_CHANNEL(5);
 	uint32_t lost0 = lost(m), got0 = got(m);
 	const struct onrp_mac_child *c = NULL;
 
@@ -105,14 +105,14 @@ ZTEST(mesh_chmove, test_cell_changes_on_command)
 	until_moved(m, 0, TEST_CHANNEL(0), 60);
 	mesh_run(m, 10000, 2000);
 	printf("chmove: the gateway's cell on %u; R with it on %u, N on %u; lost %u, reports %u\n",
-	       gw->ft.carrier, m->node[R].dev.pt->pt.ft.carrier, m->node[N].dev.pt->pt.ft.carrier,
+	       gw->ft->carrier, m->node[R].dev.pt->pt->ft.carrier, m->node[N].dev.pt->pt->ft.carrier,
 	       lost(m) - lost0, got(m) - got0);
-	zassert_equal(gw->ft.carrier, to, "the gateway's cell changed");
-	zassert_equal(m->node[R].dev.pt->pt.ft.carrier, to, "R followed");
-	zassert_equal(m->node[N].dev.pt->pt.ft.carrier, to, "N followed");
+	zassert_equal(gw->ft->carrier, to, "the gateway's cell changed");
+	zassert_equal(m->node[R].dev.pt->pt->ft.carrier, to, "R followed");
+	zassert_equal(m->node[N].dev.pt->pt->ft.carrier, to, "N followed");
 	zassert_equal(lost(m), lost0, "nobody lost its parent");
 	zassert_true(got(m) - got0 >= 30, "the reports went on: %u", got(m) - got0);
-	zassert_equal(r_ft->ft.carrier, r_cell, "R's cell stays");
+	zassert_equal(r_ft->ft->carrier, r_cell, "R's cell stays");
 	zassert_equal(mesh_parent(m, L), R);
 
 	/* R's own cell: L follows, the gateway hears of the new channel. */
@@ -123,16 +123,16 @@ ZTEST(mesh_chmove, test_cell_changes_on_command)
 	until_moved(m, R, r_cell, 60);
 	mesh_run(m, 30000, 2000);
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		if (gw->ft.child[i].used && gw->ft.child[i].long_id == m->node[R].long_id) {
-			c = &gw->ft.child[i];
+		if (gw->ft->child[i].used && gw->ft->child[i].long_id == m->node[R].long_id) {
+			c = &gw->ft->child[i];
 		}
 	}
 	printf("chmove: R's cell on %u; L with it on %u; the gateway knows %u; lost %u, "
 	       "reports %u\n",
-	       r_ft->ft.carrier, m->node[L].dev.pt->pt.ft.carrier, c != NULL ? c->cell : 0,
+	       r_ft->ft->carrier, m->node[L].dev.pt->pt->ft.carrier, c != NULL ? c->cell : 0,
 	       lost(m) - lost0, got(m) - got0);
-	zassert_equal(r_ft->ft.carrier, to, "R's cell changed");
-	zassert_equal(m->node[L].dev.pt->pt.ft.carrier, to, "L followed");
+	zassert_equal(r_ft->ft->carrier, to, "R's cell changed");
+	zassert_equal(m->node[L].dev.pt->pt->ft.carrier, to, "L followed");
 	zassert_equal(lost(m), lost0, "nobody lost its parent");
 	zassert_true(c != NULL && c->cell == to, "R told the gateway its cell's channel");
 	zassert_true(got(m) - got0 >= 40, "the reports went on: %u", got(m) - got0);
@@ -144,11 +144,11 @@ ZTEST(mesh_chmove, test_cell_leaves_a_loaded_channel)
 {
 	struct mesh *m = setup(302, 0, true); /* the gateway's channel by scan */
 	struct onrp_mac *gw = m->node[0].dev.ft;
-	uint16_t was = gw->ft.carrier;
+	uint16_t was = gw->ft->carrier;
 	uint32_t lost0 = lost(m);
 	uint64_t t0 = onrp_sim_now(&w);
 
-	zassert_true(gw->ft.scanned, "the gateway's channel came from its scan");
+	zassert_true(gw->ft->scanned, "the gateway's channel came from its scan");
 	/* Busy at the gateway (above -73 dBm), far below its children's
 	 * signals: the links hold, the channel counts as loaded. */
 	printf("chmove: N at the gateway %d dBm, R %d dBm; the interferer -68 dBm\n",
@@ -158,14 +158,14 @@ ZTEST(mesh_chmove, test_cell_leaves_a_loaded_channel)
 	until_moved(m, 0, was, 420);
 	mesh_run(m, 10000, 2000);
 	printf("chmove: loaded channel %u left for %u after %llu s; lost %u (R %u, N %u, L %u)\n",
-	       was, gw->ft.carrier,
+	       was, gw->ft->carrier,
 	       (unsigned long long)((onrp_sim_now(&w) - t0) / ONRP_PHY_TICKS_PER_MS / 1000U),
 	       lost(m) - lost0, m->node[R].dev.pt->stats.lost, m->node[N].dev.pt->stats.lost,
 	       m->node[L].dev.pt->stats.lost);
-	zassert_true(gw->ft.carrier != was, "the cell left the loaded channel");
-	zassert_equal(m->node[N].dev.pt->pt.ft.carrier, gw->ft.carrier, "N followed");
-	zassert_equal(m->node[R].dev.pt->pt.ft.carrier, gw->ft.carrier, "R followed");
-	zassert_true(m->node[R].dev.ft->ft.carrier != gw->ft.carrier, "not onto R's cell");
+	zassert_true(gw->ft->carrier != was, "the cell left the loaded channel");
+	zassert_equal(m->node[N].dev.pt->pt->ft.carrier, gw->ft->carrier, "N followed");
+	zassert_equal(m->node[R].dev.pt->pt->ft.carrier, gw->ft->carrier, "R followed");
+	zassert_true(m->node[R].dev.ft->ft->carrier != gw->ft->carrier, "not onto R's cell");
 	zassert_equal(lost(m), lost0, "nobody lost its parent");
 }
 
@@ -196,16 +196,16 @@ ZTEST(mesh_chmove, test_child_that_missed_it_searches)
 	printf("chmove: N missed it, lost its parent %u time(s), back under node %d on %u after "
 	       "%llu s\n",
 	       m->node[N].dev.pt->stats.lost - n_lost, mesh_parent(m, N),
-	       m->node[N].dev.pt->pt.ft.carrier,
+	       m->node[N].dev.pt->pt->ft.carrier,
 	       (unsigned long long)((onrp_sim_now(&w) - t0) / ONRP_PHY_TICKS_PER_MS / 1000U - 20U));
 	zassert_true(mesh_parent(m, N) >= 0, "N back in the network");
 	zassert_true(mesh_parent(m, N) != 0 ||
-			     m->node[N].dev.pt->pt.ft.carrier == TEST_CHANNEL(4),
+			     m->node[N].dev.pt->pt->ft.carrier == TEST_CHANNEL(4),
 		     "under the gateway: on its new channel");
 	zassert_true(m->node[N].dev.pt->stats.lost > n_lost, "N had to search");
 	zassert_true(m->node[N].got > got0, "its reports arrive again");
 	zassert_equal(lost(m) - m->node[N].dev.pt->stats.lost, others, "the others noticed nothing");
-	zassert_equal(m->node[R].dev.pt->pt.ft.carrier, TEST_CHANNEL(4), "R followed");
+	zassert_equal(m->node[R].dev.pt->pt->ft.carrier, TEST_CHANNEL(4), "R followed");
 }
 
 ZTEST_SUITE(mesh_chmove, NULL, NULL, NULL, NULL, NULL);

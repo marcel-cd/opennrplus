@@ -41,12 +41,12 @@ ZTEST(mesh_listen_retry, test_message_after_busy_tx_slots)
 	(void)mesh_gw(m, 0, 0, TEST_CHANNEL(0));
 	(void)mesh_capable(m, 30, 0, 0, 0); /* may route: always listens (test_spare) */
 	mesh_start(m);
-	m->node[GW].dev.ft->ft.by_need = true; /* N stays a node: no ask, no router */
+	m->node[GW].dev.ft->ft->by_need = true; /* N stays a node: no ask, no router */
 	mesh_run(m, 60000, 5000);
 	zassert_equal(mesh_parent(m, N), GW);
 	ft = m->node[GW].dev.ft;
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *c = &ft->ft.child[i];
+		const struct onrp_mac_child *c = &ft->ft->child[i];
 
 		listens |= c->used && c->long_id == m->node[N].long_id && c->lk.always_listen;
 	}
@@ -55,9 +55,9 @@ ZTEST(mesh_listen_retry, test_message_after_busy_tx_slots)
 	/* Both unicast TX slots taken for 2 s: the message's first try finds
 	 * none (frame 0: they meet no block from now on). */
 	for (unsigned int i = 0; i < ONRP_MAC_FT_TX_SLOTS; i++) {
-		if (!ft->ft.utx[i].busy) {
-			ft->ft.utx[i].busy = true;
-			ft->ft.utx[i].frame = 0;
+		if (!ft->ft->utx[i].busy) {
+			ft->ft->utx[i].busy = true;
+			ft->ft->utx[i].frame = 0;
 			faked[i] = true;
 		}
 	}
@@ -66,7 +66,7 @@ ZTEST(mesh_listen_retry, test_message_after_busy_tx_slots)
 				   msg, sizeof(msg)) > 0);
 	onrp_sim_run_for(&w, MS(2000));
 	for (unsigned int i = 0; i < ONRP_MAC_FT_TX_SLOTS; i++) {
-		ft->ft.utx[i].busy = faked[i] ? false : ft->ft.utx[i].busy;
+		ft->ft->utx[i].busy = faked[i] ? false : ft->ft->utx[i].busy;
 	}
 	mesh_run(m, 10000, 5000);
 	zassert_true(m->node[N].dl_got > got0, "the message arrived");
@@ -86,13 +86,13 @@ ZTEST(mesh_listen_retry, test_message_while_the_one_before_is_with_the_radio)
 	(void)mesh_gw(m, 0, 0, TEST_CHANNEL(0));
 	(void)mesh_capable(m, 30, 0, 0, 0);
 	mesh_start(m);
-	m->node[GW].dev.ft->ft.by_need = true;
+	m->node[GW].dev.ft->ft->by_need = true;
 	mesh_run(m, 60000, 5000);
 	zassert_equal(mesh_parent(m, N), GW);
 	ft = m->node[GW].dev.ft;
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		if (ft->ft.child[i].used && ft->ft.child[i].long_id == m->node[N].long_id) {
-			c = &ft->ft.child[i];
+		if (ft->ft->child[i].used && ft->ft->child[i].long_id == m->node[N].long_id) {
+			c = &ft->ft->child[i];
 		}
 	}
 	zassert_true(c != NULL && c->lk.always_listen, "N always listens");

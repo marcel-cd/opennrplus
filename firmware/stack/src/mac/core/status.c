@@ -30,7 +30,7 @@ int onrp_mac_status_get(const struct onrp_mac *mac, struct onrp_mac_status *st)
 		return -EINVAL;
 	}
 
-	const struct onrp_mac_pt_state *pt = &mac->pt;
+	const struct onrp_mac_pt_state *pt = mac->pt;
 	bool synced = mac->state == ONRP_MAC_STATE_SYNCED || mac->state == ONRP_MAC_STATE_ACQUIRE;
 
 	*st = (struct onrp_mac_status){
@@ -42,11 +42,11 @@ int onrp_mac_status_get(const struct onrp_mac *mac, struct onrp_mac_status *st)
 		.sig_mcs = mac_sig_mcs(mac),
 		.stats = mac->stats,
 	};
-	if (mac->role == ONRP_MAC_ROLE_FT) {
-		st->carrier = mac->state == ONRP_MAC_STATE_BEACON ? mac->ft.carrier : 0;
-		st->frame = mac->ft.next_cb < mac->ft.next_nb ? mac->ft.next_cb : mac->ft.next_nb;
-		st->frame0 = mac->ft.frame0;
-		st->scan_valid = mac->ft.scanned && mac_now(mac) < mac->ft.scan_valid_until;
+	if (MAC_FT(mac)) {
+		st->carrier = mac->state == ONRP_MAC_STATE_BEACON ? mac->ft->carrier : 0;
+		st->frame = mac->ft->next_cb < mac->ft->next_nb ? mac->ft->next_cb : mac->ft->next_nb;
+		st->frame0 = mac->ft->frame0;
+		st->scan_valid = mac->ft->scanned && mac_now(mac) < mac->ft->scan_valid_until;
 		st->join_left_s = onrp_mac_join_left_s(mac);
 		mac_status_assoc(mac, st);
 		mac_status_data(mac, st);

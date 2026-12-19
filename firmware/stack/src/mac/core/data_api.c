@@ -27,8 +27,8 @@ uint64_t mac_ul_period_ticks(const struct onrp_mac *mac)
 {
 	/* PT: the FT's ULPeriod of the Association Response is binding
 	 * (5.8.5, 6.4.3.18); FT: its configuration. */
-	uint32_t s = mac->role == ONRP_MAC_ROLE_PT && mac->pt.d.ul_period_s != 0
-			     ? mac->pt.d.ul_period_s
+	uint32_t s = !MAC_FT(mac) && mac->pt->d.ul_period_s != 0
+			     ? mac->pt->d.ul_period_s
 			     : mac->cfg.keepalive.ul_period_s;
 
 	return ONRP_PHY_MS_TO_TICKS((uint64_t)s * 1000U);
@@ -92,10 +92,10 @@ uint8_t mac_pt_link_mcs(const struct onrp_mac *mac)
 {
 	uint8_t ceil = (uint8_t)ONRP_MAX(mac->par.mcs, mac_sig_mcs(mac));
 	uint8_t n = mac_pt_ra_ul(mac)	      ? mac_pt_ra_len(mac)
-		    : mac->pt.as.alloc.valid ? mac->pt.as.len
+		    : mac->pt->as.alloc.valid ? mac->pt->as.len
 					     : ONRP_MAC_PART_MIN;
 
-	return mac_la_peek(&mac->pt.d.la, mac_la_floor(mac, false, n, ceil), ceil);
+	return mac_la_peek(&mac->pt->d.la, mac_la_floor(mac, false, n, ceil), ceil);
 }
 
 size_t onrp_mac_data_max(const struct onrp_mac *mac)
@@ -106,9 +106,9 @@ size_t onrp_mac_data_max(const struct onrp_mac *mac)
 	/* The PT's part from its allocation; by random access what
 	 * the door takes; not associated: the shortest. FT: the
 	 * shortest, a child's own with onrp_mac_data_max_to(). */
-	if (mac->role == ONRP_MAC_ROLE_PT) {
+	if (!MAC_FT(mac)) {
 		uint8_t n = mac_pt_ra_ul(mac)	      ? mac_pt_ra_len(mac)
-			    : mac->pt.as.alloc.valid ? mac->pt.as.len
+			    : mac->pt->as.alloc.valid ? mac->pt->as.len
 						     : ONRP_MAC_PART_MIN;
 
 		/* At the link's MCS now (link adaptation): an SDU sized for more than a
@@ -125,7 +125,7 @@ size_t onrp_mac_data_max_to(const struct onrp_mac *mac, uint32_t peer)
 {
 	const struct onrp_mac_child *c;
 
-	if (mac == NULL || mac->env == NULL || mac->role == ONRP_MAC_ROLE_PT) {
+	if (mac == NULL || mac->env == NULL || !MAC_FT(mac)) {
 		return onrp_mac_data_max(mac);
 	}
 	c = mac_ft_child_find((struct onrp_mac *)mac, peer);
@@ -167,13 +167,13 @@ int onrp_mac_data_send(struct onrp_mac *mac, uint32_t peer, const uint8_t *sdu, 
 	if (len > onrp_mac_data_max_to(mac, peer)) {
 		return -EMSGSIZE;
 	}
-	if (mac->role == ONRP_MAC_ROLE_PT) {
-		if (mac->pt.as.state != ONRP_MAC_ASSOC_DONE) {
+	if (!MAC_FT(mac)) {
+		if (mac->pt->as.state != ONRP_MAC_ASSOC_DONE) {
 			return -EAGAIN;
 		}
 		/* Picked up by the next occurrence (pt_data.c), or by random
 		 * access (pt_ra_data.c, from the PT's timer). */
-		int h = enqueue(mac, mac->pt.d.q, ONRP_MAC_UL_QUEUE, mac->pt.ft.long_id, sdu, len);
+		int h = enqueue(mac, mac->pt->d.q, ONRP_MAC_UL_QUEUE, mac->pt->ft.long_id, sdu, len);
 
 		mac_pt_timer_arm(mac);
 		return h;
@@ -185,7 +185,7 @@ int onrp_mac_data_send(struct onrp_mac *mac, uint32_t peer, const uint8_t *sdu, 
 		return -EAGAIN;
 	}
 
-	int h = enqueue(mac, mac->ft.dlq, ONRP_MAC_DL_QUEUE, peer, sdu, len);
+	int h = enqueue(mac, mac->ft->dlq, ONRP_MAC_DL_QUEUE, peer, sdu, len);
 
 	if (h > 0 && c->d.dl_state == MAC_DL_NONE) {
 		mac_ft_dl_next(mac, c);

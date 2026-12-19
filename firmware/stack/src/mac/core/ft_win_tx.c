@@ -61,7 +61,7 @@ static void indicate(struct onrp_mac *mac, uint32_t handle, bool sent)
 {
 	const struct onrp_mac_ind ind = {
 		.type = ONRP_MAC_IND_WIN_TX,
-		.win_tx = {.handle = handle, .sent = sent, .room = room(&mac->ft.win)},
+		.win_tx = {.handle = handle, .sent = sent, .room = room(&mac->ft->win)},
 	};
 
 	mac_indicate(mac, &ind);
@@ -71,11 +71,11 @@ int onrp_mac_win_send(struct onrp_mac *mac, const uint8_t *sdu, size_t len)
 {
 	struct onrp_mac_ft_win *w;
 
-	if (mac == NULL || mac->env == NULL || mac->role != ONRP_MAC_ROLE_FT || sdu == NULL ||
+	if (mac == NULL || mac->env == NULL || !MAC_FT(mac) || sdu == NULL ||
 	    len == 0) {
 		return -EINVAL;
 	}
-	w = &mac->ft.win;
+	w = &mac->ft->win;
 	if (!w->open || !mac->running) {
 		return -EAGAIN;
 	}
@@ -101,7 +101,7 @@ int onrp_mac_win_send(struct onrp_mac *mac, const uint8_t *sdu, size_t len)
 
 void mac_ft_win_flush(struct onrp_mac *mac)
 {
-	struct onrp_mac_ft_win *w = &mac->ft.win;
+	struct onrp_mac_ft_win *w = &mac->ft->win;
 
 	for (unsigned int i = 0; i < ONRP_MAC_WIN_QUEUE; i++) {
 		if (w->q[i].used && !(w->tx_open && w->tx_ix == i)) { /* that one goes */
@@ -121,7 +121,7 @@ static bool told(const struct onrp_mac *mac)
 
 uint32_t mac_ft_win_next(const struct onrp_mac *mac)
 {
-	const struct onrp_mac_ft_win *w = &mac->ft.win;
+	const struct onrp_mac_ft_win *w = &mac->ft->win;
 
 	if (!w->open || w->tx_open || head(w) < 0 || !told(mac)) {
 		return UINT32_MAX;
@@ -132,7 +132,7 @@ uint32_t mac_ft_win_next(const struct onrp_mac *mac)
 
 bool mac_ft_win_tx_in(const struct onrp_mac *mac, uint32_t f)
 {
-	return mac->ft.win.tx_open && mac->ft.win.tx_frame == f;
+	return mac->ft->win.tx_open && mac->ft->win.tx_frame == f;
 }
 
 static uint64_t span_in(const struct onrp_mac_fmap_info *fm, const struct onrp_mac_alloc *a,
@@ -147,7 +147,7 @@ static uint64_t span_in(const struct onrp_mac_fmap_info *fm, const struct onrp_m
 /* The block's DL part is taken in frame f. */
 static bool taken(const struct onrp_mac *mac, uint32_t f)
 {
-	const struct onrp_mac_ft_state *ft = &mac->ft;
+	const struct onrp_mac_ft_state *ft = mac->ft;
 	const struct onrp_mac_fmap_info *fm = &ft->fm;
 	uint64_t m = mac_ft_win_mask(mac, f);
 	uint64_t used = mac_ft_resv_mask(mac, f) | mac_ft_claim_mask(mac, f) |
@@ -180,12 +180,12 @@ static bool taken(const struct onrp_mac *mac, uint32_t f)
  * it opened). */
 static uint8_t tx_mcs(const struct onrp_mac *mac, size_t len)
 {
-	const struct onrp_mac_ft_win *w = &mac->ft.win;
+	const struct onrp_mac_ft_win *w = &mac->ft->win;
 	int over = (int)ONRP_MAC_HDR_LEN_RD_BROADCAST + (mac_sec_on(mac) ? 12 : 0) + 2;
 	uint8_t m = UINT8_MAX;
 
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		const struct onrp_mac_child *c = &mac->ft.child[i];
+		const struct onrp_mac_child *c = &mac->ft->child[i];
 
 		if (c->used && (c->win == ONRP_MAC_WIN_TOLD || c->win == ONRP_MAC_WIN_ADD)) {
 			m = ONRP_MIN(m, mac_ft_link_mcs(mac, c));
@@ -202,7 +202,7 @@ static uint8_t tx_mcs(const struct onrp_mac *mac, size_t len)
 /* The PDU of SDU q at mcs into the window's buffer: its length or < 0. */
 static int build(struct onrp_mac *mac, const struct onrp_mac_win_sdu *q, uint8_t mcs)
 {
-	struct onrp_mac_ft_win *w = &mac->ft.win;
+	struct onrp_mac_ft_win *w = &mac->ft->win;
 	bool sec = mac_sec_on(mac);
 	size_t mic = sec ? ONRP_SEC_MIC_LEN : 0U;
 	struct onrp_mac_pdu_builder b;
@@ -230,7 +230,7 @@ static int build(struct onrp_mac *mac, const struct onrp_mac_win_sdu *q, uint8_t
 
 void mac_ft_win_due(struct onrp_mac *mac, uint64_t now, uint32_t f)
 {
-	struct onrp_mac_ft_win *w = &mac->ft.win;
+	struct onrp_mac_ft_win *w = &mac->ft->win;
 	uint64_t t = mac_ft_frame_time(mac, f) + (uint64_t)mac_ft_win_dl(mac) * S;
 	int ix = head(w);
 	uint8_t mcs;
@@ -280,7 +280,7 @@ void mac_ft_win_due(struct onrp_mac *mac, uint64_t now, uint32_t f)
 
 void mac_ft_win_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 {
-	struct onrp_mac_ft_win *w = &mac->ft.win;
+	struct onrp_mac_ft_win *w = &mac->ft->win;
 	struct onrp_mac_win_sdu *q = &w->q[w->tx_ix];
 
 	if (evt->type != ONRP_PHY_EVT_OP_DONE || !w->tx_open ||
