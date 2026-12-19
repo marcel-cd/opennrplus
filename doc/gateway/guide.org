@@ -86,7 +86,8 @@ make flash               # the radio, then the host
 A release is both firmwares built from one commit with =CONF=dev=, the host
 in dev mode: flash nodes built with =CONF=dev= from the same checkout. The
 host keeps its settings and its cloud; =make erase= before makes both boards
-new (the host's key, network and cloud go, the modem firmware stays).
+new (the host's key, network and cloud go, the modem firmware stays): its
+nodes join anew, after =join forget= in their shell.
 Another version: =RELEASE=<version>=.
 A network with other settings, a gateway you ship: build it yourself, as
 below.

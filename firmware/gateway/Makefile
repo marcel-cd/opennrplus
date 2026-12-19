@@ -214,7 +214,7 @@ erase:
 	echo "Radio: J-Link $(RADIO_JLINK_SERIAL), erased"; \
 	nrfutil device recover --serial-number $(RADIO_JLINK_SERIAL) && \
 	echo "Host: $(HOST_PORT), erased" && host --after no-reset erase-flash && \
-	echo "Both erased: make flash"
+	echo "Both erased: make flash. It makes a new network: its nodes join anew (join forget in their shell)."
 
 # What it makes and how it gets to GitHub: release/build.sh.
 release:

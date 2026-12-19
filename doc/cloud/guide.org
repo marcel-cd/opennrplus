@@ -190,8 +190,8 @@ If the old board runs again and reaches the cloud, it drops the network by
 itself and makes one of its own. It can then be added again as a new
 gateway; in your LAN it shows up under “Found in your network”. An old board
 that never reaches the cloud again keeps running the network beside the new
-one, with the same keys. Switch it off for good, or erase its whole flash
-(esptool's =erase-flash=) before you flash it anew.
+one, with the same keys. Switch it off for good, or erase it
+(=make erase= in =firmware/gateway/=) before you flash it anew.
 
 ** Adding nodes
 A node that has not joined looks for a network by itself. Nodes → Add nodes

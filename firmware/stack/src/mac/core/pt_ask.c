@@ -128,8 +128,9 @@ uint64_t mac_pt_ask(struct onrp_mac *mac, uint64_t now, uint64_t t, uint64_t unt
 	/* Once a pass, at its first ask; one that waits for a router said so
 	 * (pt_lost.c). */
 	if (!mac_pt_waits(mac) && pt->ch_ix == 0) {
-		mac_log(mac, ONRP_MAC_LOG_INF, "PT: no parent, asks for a router (pass %u)",
-			(unsigned int)pt->passes);
+		mac_log(mac, ONRP_MAC_LOG_INF,
+			"PT: no parent of network 0x%08x, asks for a router (pass %u)",
+			(unsigned int)onrp_phy_network_id(phy), (unsigned int)pt->passes);
 	}
 	/* The search window opens when the radio is back (T3: one plan). */
 	return ONRP_MAX(t, tx.start_time + (uint64_t)ss * S + gap + mac->env->margin);

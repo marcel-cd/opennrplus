@@ -54,6 +54,7 @@ cd firmware/gateway
 make setup-flash                                  # the two flash tools only
 make probes                                       # the DKs and their serials
 echo 'RADIO_JLINK_SERIAL := <serial>' > .makelocal
+make erase                                        # boards used before: as new
 make radio-modem-flash                            # Nordic's modem firmware, once
 make flash                                        # the release: radio and host
 #+end_src
@@ -61,9 +62,10 @@ make flash                                        # the release: radio and host
 =make flash= fetches the gateway release that goes with your checkout and
 flashes both boards. It finds the Olimex's port by itself; with other USB
 serial adapters attached, name it: =make flash HOST_PORT=<port>= (on macOS
-=/dev/cu.usbserial-…= or =/dev/cu.wchusbserial…=). A gateway that ran before
-keeps its key, its network and its cloud: =make erase= before =make flash=
-makes both boards new (the modem firmware stays).
+=/dev/cu.usbserial-…= or =/dev/cu.wchusbserial…=). =make erase= is for
+boards used before: a flash keeps the host's key, its network and its cloud,
+the erase makes both new (the modem firmware stays). Nodes of an old network
+then join anew ([[*Letting it in][Letting it in]]).
 
 Now connect the Olimex to your LAN by Ethernet, the same network as your PC.
 
@@ -87,25 +89,58 @@ The example app, =apps/sensor/=, sends a number every minute. In its folder:
 cd apps/sensor
 make setup                                        # the nRF Connect SDK: 3.6 GB
 make probes
+make recover BOARD=dk JLINK_SERIAL=<serial>       # a board used before: as new
 make modem-flash BOARD=dk JLINK_SERIAL=<serial>   # once per board
 make build BOARD=dk CONF=dev
 make flash BOARD=dk JLINK_SERIAL=<serial>
 #+end_src
 
 =BOARD=thingy= for a Thingy:91 X. =CONF=dev= is the network's settings file:
-the release's gateway is built with the same one.
+the release's gateway is built with the same one. =make recover= erases a
+board used before, its key and its network with it; the modem firmware
+stays. A flash alone keeps both.
 
+** Letting it in
 The node makes its own key at its first start and looks for a network that
-lets devices in. Let it in: press the Olimex's button BUT1 briefly. The next
-node that looks gets in, within two minutes. Its LED lights when it has its
-link (the DK's LED 1, the Thingy's in green), and Nodes in the cloud lists
-it.
+lets devices in. Watch it in a terminal of its own:
 
 #+begin_example
 $ make monitor BOARD=dk                 (out: Ctrl-A Ctrl-X)
+<inf> onrp_node: no network: looking for one that lets devices in
+#+end_example
+
+Let it in at the gateway: press the Olimex's button BUT1 briefly. Joining
+is open for two minutes, and the next node that looks gets in.
+
+Or in the cloud, where you decide for each node: on the gateway's page
+(Gateways, then your gateway), Joining → Open joining. Within about half a
+minute the node asks. Compare its key fingerprint with the one the node
+says itself, the same 32 digits (=id= in its shell:
+=identity EUI-64 … key …=), then Approve:
+
+#+CAPTION: A node asks to join, on the gateway's page in the cloud.
+[[file:join-asks.png]]
+
+#+CAPTION: Approved: the node joined.
+[[file:join-joined.png]]
+
+Either way, the node joins and gets its link:
+
+#+begin_example
+<inf> onrp_node: joined network 0x… as Long RD ID 0x…; the network's key … pinned, …
 <inf> app: link 2
 <inf> app: reading 1: 1
 #+end_example
+
+Its LED lights when it has its link (the DK's LED 1, the Thingy's in
+green), and Nodes in the cloud lists it. One more way in, a node registered
+beforehand: [[file:../cloud/guide.org::*Adding nodes][Running the cloud: Adding nodes]].
+
+A node that was in another network and was not recovered keeps it: it
+looks only for that network's gateway and says
+=PT: no parent of network 0x…, asks for a router= again and again. Type
+=join forget= in its shell (the monitor's terminal): it forgets that
+network and looks for yours.
 
 ** Its messages
 An app's messages go through the cloud to your own backend, on the broker's
@@ -145,6 +180,10 @@ That is your network. Next: an app of your own on the same node,
 - The node finds no network :: the gateway's shell says =MAC running=? Press
   BUT1 again: one press lets one node in, for two minutes. The node looks
   again every minute.
+- The node asks for a router again and again :: it is still in another
+  network (its log at start: =member of network 0x…=; the gateway's:
+  =net= in its shell). =join forget= in the node's shell, or
+  =make recover=, then flash it again.
 - A flash is refused or breaks off :: a board from another project, or one
   whose flash was interrupted (it locks itself): unplug its USB and plug it
   in again, then =make radio-recover= (the gateway's radio) or
