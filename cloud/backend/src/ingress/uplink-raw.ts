@@ -46,6 +46,8 @@ export function decodedToRaw(decoded: DecodedUplink): Record<string, unknown> {
     decoded.kind === 'dev/node-event' ||
     decoded.kind === 'dev/app' ||
     decoded.kind === 'dev/sent' ||
+    decoded.kind === 'gw/peer-message' ||
+    decoded.kind === 'gw/peer-word' ||
     decoded.kind === 'network/state'
   ) {
     return { ...decoded.data, ts: ts.toISOString() };

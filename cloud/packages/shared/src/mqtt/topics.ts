@@ -19,6 +19,9 @@ export const topics = {
   gatewayDiag: (gw: string) => `${TopicRoot}/${gw}/gw/diag` as const,
   // What the gateway was built with, retained.
   gatewaySettings: (gw: string) => `${TopicRoot}/${gw}/gw/settings` as const,
+  // A node's message to a node under another gateway, and the word on one
+  // sent down here (gateway → cloud): onrp.peer (rule D2).
+  gatewayPeer: (gw: string) => `${TopicRoot}/${gw}/gw/peer` as const,
   // The gateway's own update (cloud → gateway, QoS 1, not retained): its
   // image as it is (rule U1, doc/gateway/update.org).
   gatewayImage: (gw: string) => `${TopicRoot}/${gw}/gw/image` as const,
@@ -50,6 +53,9 @@ export const topics = {
   joinCommand: (gw: string) => `${TopicRoot}/${gw}/join/cmd` as const,
   // Diagnostics on for a time, 0 off (cloud → gateway, not retained).
   diagCommand: (gw: string) => `${TopicRoot}/${gw}/diag/cmd` as const,
+  // A node's message from under another gateway, or the word on one a node
+  // here sent (cloud → gateway, QoS 1, not retained): onrp.peer (rule D2).
+  peerCommand: (gw: string) => `${TopicRoot}/${gw}/peer/cmd` as const,
   // The node update: the file as it is, and the control, retained.
   updateFile: (gw: string) => `${TopicRoot}/${gw}/update/file` as const,
   updateControl: (gw: string) => `${TopicRoot}/${gw}/update/control` as const,
@@ -82,6 +88,7 @@ export interface ParsedTopic {
     | 'update'
     | 'app'
     | 'sent'
+    | 'peer'
     | 'state';
 }
 
@@ -120,7 +127,8 @@ export function parseTopic(topic: string): ParsedTopic | null {
       leaf === 'event' ||
       leaf === 'join' ||
       leaf === 'diag' ||
-      leaf === 'settings'
+      leaf === 'settings' ||
+      leaf === 'peer'
     ) {
       return { root: 'tb', gatewayCode, kind: 'gw', leaf };
     }

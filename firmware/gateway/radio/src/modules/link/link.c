@@ -56,6 +56,11 @@ void link_dispatch(const uint8_t *f, size_t len)
 	case TAG_UPDATE:
 		link_update_on_frame(&f[1], len - 1);
 		break;
+	case TAG_PEER_DOWN:
+	case TAG_PEER_WORD:
+	case TAG_GATEWAYS:
+		link_peer_on_frame(f, len);
+		break;
 	default:
 		link_counters.unknown++;
 		break;

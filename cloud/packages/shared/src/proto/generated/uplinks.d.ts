@@ -3675,6 +3675,12 @@ export namespace onrp {
             /** UplinkEnvelope deviceFrame. */
             deviceFrame?: (onrp.cloud.GatewayDeviceFrame.$Properties|null);
 
+            /** UplinkEnvelope peerMessage. */
+            peerMessage?: (onrp.peer.PeerMessage.$Properties|null);
+
+            /** UplinkEnvelope peerWord. */
+            peerWord?: (onrp.peer.PeerWord.$Properties|null);
+
             /** UplinkEnvelope gatewayStatus. */
             gatewayStatus?: (onrp.cloud.GatewayStatus.$Properties|null);
 
@@ -3703,7 +3709,7 @@ export namespace onrp {
             networkState?: (onrp.cloud.NetworkState.$Properties|null);
 
             /** UplinkEnvelope payload. */
-            payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"|"nodeUpdate"|"commandResult"|"networkState");
+            payload?: ("deviceFrame"|"peerMessage"|"peerWord"|"gatewayStatus"|"gatewayEvent"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"|"nodeUpdate"|"commandResult"|"networkState");
 
             /**
              * Creates a new UplinkEnvelope instance using the specified properties.
@@ -3798,6 +3804,12 @@ export namespace onrp {
                 /** UplinkEnvelope deviceFrame */
                 deviceFrame?: (onrp.cloud.GatewayDeviceFrame.$Properties|null);
 
+                /** UplinkEnvelope peerMessage */
+                peerMessage?: (onrp.peer.PeerMessage.$Properties|null);
+
+                /** UplinkEnvelope peerWord */
+                peerWord?: (onrp.peer.PeerWord.$Properties|null);
+
                 /** UplinkEnvelope gatewayStatus */
                 gatewayStatus?: (onrp.cloud.GatewayStatus.$Properties|null);
 
@@ -3826,7 +3838,7 @@ export namespace onrp {
                 networkState?: (onrp.cloud.NetworkState.$Properties|null);
 
                 /** UplinkEnvelope payload */
-                payload?: ("deviceFrame"|"gatewayStatus"|"gatewayEvent"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"|"nodeUpdate"|"commandResult"|"networkState");
+                payload?: ("deviceFrame"|"peerMessage"|"peerWord"|"gatewayStatus"|"gatewayEvent"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"|"nodeUpdate"|"commandResult"|"networkState");
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -3837,6 +3849,8 @@ export namespace onrp {
               ts?: google.protobuf.Timestamp.$Shape|null;
               gatewayCode?: string|null;
               deviceFrame?: onrp.cloud.GatewayDeviceFrame.$Shape|null;
+              peerMessage?: onrp.peer.PeerMessage.$Shape|null;
+              peerWord?: onrp.peer.PeerWord.$Shape|null;
               gatewayStatus?: onrp.cloud.GatewayStatus.$Shape|null;
               gatewayEvent?: onrp.cloud.GatewayEvent.$Shape|null;
               joinNode?: onrp.cloud.JoinNode.$Shape|null;
@@ -3848,7 +3862,7 @@ export namespace onrp {
               networkState?: onrp.cloud.NetworkState.$Shape|null;
               $unknowns?: Uint8Array[];
             } & (
-              ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewayDiag"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag: onrp.cloud.GatewayDiag.$Shape; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewaySettings"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings: onrp.settings.Settings.$Shape; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "nodeUpdate"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate: onrp.cloud.NodeUpdateReport.$Shape; commandResult?: null; networkState?: null }|{ payload?: "commandResult"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult: onrp.cloud.DeviceCommandResult.$Shape; networkState?: null }|{ payload?: "networkState"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState: onrp.cloud.NetworkState.$Shape })
+              ({ payload?: undefined; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "peerMessage"; deviceFrame?: null; peerMessage: onrp.peer.PeerMessage.$Shape; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "peerWord"; deviceFrame?: null; peerMessage?: null; peerWord: onrp.peer.PeerWord.$Shape; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "joinNode"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "joinLog"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewayDiag"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag: onrp.cloud.GatewayDiag.$Shape; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewaySettings"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings: onrp.settings.Settings.$Shape; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "nodeUpdate"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate: onrp.cloud.NodeUpdateReport.$Shape; commandResult?: null; networkState?: null }|{ payload?: "commandResult"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult: onrp.cloud.DeviceCommandResult.$Shape; networkState?: null }|{ payload?: "networkState"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState: onrp.cloud.NetworkState.$Shape })
             );
         }
 
@@ -5733,8 +5747,14 @@ export namespace onrp {
             /** DownlinkEnvelope updateControl. */
             updateControl?: (onrp.cloud.UpdateControl.$Properties|null);
 
+            /** DownlinkEnvelope peerMessage. */
+            peerMessage?: (onrp.peer.PeerMessage.$Properties|null);
+
+            /** DownlinkEnvelope peerWord. */
+            peerWord?: (onrp.peer.PeerWord.$Properties|null);
+
             /** DownlinkEnvelope payload. */
-            payload?: ("deviceCommand"|"devicesRoster"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl");
+            payload?: ("deviceCommand"|"devicesRoster"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl"|"peerMessage"|"peerWord");
 
             /**
              * Creates a new DownlinkEnvelope instance using the specified properties.
@@ -5844,8 +5864,14 @@ export namespace onrp {
                 /** DownlinkEnvelope updateControl */
                 updateControl?: (onrp.cloud.UpdateControl.$Properties|null);
 
+                /** DownlinkEnvelope peerMessage */
+                peerMessage?: (onrp.peer.PeerMessage.$Properties|null);
+
+                /** DownlinkEnvelope peerWord */
+                peerWord?: (onrp.peer.PeerWord.$Properties|null);
+
                 /** DownlinkEnvelope payload */
-                payload?: ("deviceCommand"|"devicesRoster"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl");
+                payload?: ("deviceCommand"|"devicesRoster"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl"|"peerMessage"|"peerWord");
 
                 /** Unknown fields preserved while decoding when enabled */
                 $unknowns?: Uint8Array[];
@@ -5861,9 +5887,11 @@ export namespace onrp {
               joinCommand?: onrp.cloud.JoinCommand.$Shape|null;
               diagCommand?: onrp.diag.DiagCommand.$Shape|null;
               updateControl?: onrp.cloud.UpdateControl.$Shape|null;
+              peerMessage?: onrp.peer.PeerMessage.$Shape|null;
+              peerWord?: onrp.peer.PeerWord.$Shape|null;
               $unknowns?: Uint8Array[];
             } & (
-              ({ payload?: undefined; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "networkConfig"; deviceCommand?: null; devicesRoster?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "joinCommand"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape; diagCommand?: null; updateControl?: null }|{ payload?: "diagCommand"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand: onrp.diag.DiagCommand.$Shape; updateControl?: null }|{ payload?: "updateControl"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl: onrp.cloud.UpdateControl.$Shape })
+              ({ payload?: undefined; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null; peerMessage?: null; peerWord?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null; peerMessage?: null; peerWord?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null; peerMessage?: null; peerWord?: null }|{ payload?: "networkConfig"; deviceCommand?: null; devicesRoster?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null; diagCommand?: null; updateControl?: null; peerMessage?: null; peerWord?: null }|{ payload?: "joinCommand"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape; diagCommand?: null; updateControl?: null; peerMessage?: null; peerWord?: null }|{ payload?: "diagCommand"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand: onrp.diag.DiagCommand.$Shape; updateControl?: null; peerMessage?: null; peerWord?: null }|{ payload?: "updateControl"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl: onrp.cloud.UpdateControl.$Shape; peerMessage?: null; peerWord?: null }|{ payload?: "peerMessage"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null; peerMessage: onrp.peer.PeerMessage.$Shape; peerWord?: null }|{ payload?: "peerWord"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null; peerMessage?: null; peerWord: onrp.peer.PeerWord.$Shape })
             );
         }
 
@@ -10069,6 +10097,310 @@ export namespace onrp {
 
             /** Shape of a MacConfig. */
             type $Shape = onrp.cfg.MacConfig.$Properties;
+        }
+    }
+
+    /** Namespace peer. */
+    namespace peer {
+
+        /**
+         * Properties of a PeerMessage.
+         * @deprecated Use onrp.peer.PeerMessage.$Properties instead.
+         */
+        interface IPeerMessage extends onrp.peer.PeerMessage.$Properties {
+        }
+
+        /** Represents a PeerMessage. */
+        class PeerMessage {
+
+            /**
+             * Constructs a new PeerMessage.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.peer.PeerMessage.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** PeerMessage fromLongRdId. */
+            fromLongRdId: number;
+
+            /** PeerMessage toLongRdId. */
+            toLongRdId: number;
+
+            /** PeerMessage endpoint. */
+            endpoint: number;
+
+            /** PeerMessage qos. */
+            qos: number;
+
+            /** PeerMessage num. */
+            num: number;
+
+            /** PeerMessage hops. */
+            hops: number;
+
+            /** PeerMessage ageMs. */
+            ageMs?: (number|null);
+
+            /** PeerMessage lifeMs. */
+            lifeMs: number;
+
+            /** PeerMessage payload. */
+            payload: Uint8Array;
+
+            /**
+             * Creates a new PeerMessage instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns PeerMessage instance
+             */
+            static create(properties: onrp.peer.PeerMessage.$Shape): onrp.peer.PeerMessage & onrp.peer.PeerMessage.$Shape;
+            static create(properties?: onrp.peer.PeerMessage.$Properties): onrp.peer.PeerMessage;
+
+            /**
+             * Encodes the specified PeerMessage message. Does not implicitly {@link onrp.peer.PeerMessage.verify|verify} messages.
+             * @param message PeerMessage message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.peer.PeerMessage.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified PeerMessage message, length delimited. Does not implicitly {@link onrp.peer.PeerMessage.verify|verify} messages.
+             * @param message PeerMessage message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.peer.PeerMessage.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a PeerMessage message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.peer.PeerMessage & onrp.peer.PeerMessage.$Shape} PeerMessage
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.peer.PeerMessage & onrp.peer.PeerMessage.$Shape;
+
+            /**
+             * Decodes a PeerMessage message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.peer.PeerMessage & onrp.peer.PeerMessage.$Shape} PeerMessage
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.peer.PeerMessage & onrp.peer.PeerMessage.$Shape;
+
+            /**
+             * Verifies a PeerMessage message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a PeerMessage message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns PeerMessage
+             */
+            static fromObject(object: { [k: string]: any }): onrp.peer.PeerMessage;
+
+            /**
+             * Creates a plain object from a PeerMessage message. Also converts values to other types if specified.
+             * @param message PeerMessage
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.peer.PeerMessage, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this PeerMessage to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for PeerMessage
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace PeerMessage {
+
+            /** Properties of a PeerMessage. */
+            interface $Properties {
+
+                /** PeerMessage fromLongRdId */
+                fromLongRdId?: (number|null);
+
+                /** PeerMessage toLongRdId */
+                toLongRdId?: (number|null);
+
+                /** PeerMessage endpoint */
+                endpoint?: (number|null);
+
+                /** PeerMessage qos */
+                qos?: (number|null);
+
+                /** PeerMessage num */
+                num?: (number|null);
+
+                /** PeerMessage hops */
+                hops?: (number|null);
+
+                /** PeerMessage ageMs */
+                ageMs?: (number|null);
+
+                /** PeerMessage lifeMs */
+                lifeMs?: (number|null);
+
+                /** PeerMessage payload */
+                payload?: (Uint8Array|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a PeerMessage. */
+            type $Shape = onrp.peer.PeerMessage.$Properties;
+        }
+
+        /**
+         * Properties of a PeerWord.
+         * @deprecated Use onrp.peer.PeerWord.$Properties instead.
+         */
+        interface IPeerWord extends onrp.peer.PeerWord.$Properties {
+        }
+
+        /** Represents a PeerWord. */
+        class PeerWord {
+
+            /**
+             * Constructs a new PeerWord.
+             * @param [properties] Properties to set
+             */
+            constructor(properties?: onrp.peer.PeerWord.$Properties);
+
+            /** Unknown fields preserved while decoding when enabled */
+            $unknowns?: Uint8Array[];
+
+            /** PeerWord toLongRdId. */
+            toLongRdId: number;
+
+            /** PeerWord num. */
+            num: number;
+
+            /** PeerWord delivered. */
+            delivered: boolean;
+
+            /** PeerWord lifeMs. */
+            lifeMs: number;
+
+            /**
+             * Creates a new PeerWord instance using the specified properties.
+             * @param [properties] Properties to set
+             * @returns PeerWord instance
+             */
+            static create(properties: onrp.peer.PeerWord.$Shape): onrp.peer.PeerWord & onrp.peer.PeerWord.$Shape;
+            static create(properties?: onrp.peer.PeerWord.$Properties): onrp.peer.PeerWord;
+
+            /**
+             * Encodes the specified PeerWord message. Does not implicitly {@link onrp.peer.PeerWord.verify|verify} messages.
+             * @param message PeerWord message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encode(message: onrp.peer.PeerWord.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Encodes the specified PeerWord message, length delimited. Does not implicitly {@link onrp.peer.PeerWord.verify|verify} messages.
+             * @param message PeerWord message or plain object to encode
+             * @param [writer] Writer to encode to
+             * @returns Writer
+             */
+            static encodeDelimited(message: onrp.peer.PeerWord.$Properties, writer?: $protobuf.Writer): $protobuf.Writer;
+
+            /**
+             * Decodes a PeerWord message from the specified reader or buffer.
+             * @param reader Reader or buffer to decode from
+             * @param [length] Message length if known beforehand
+             * @returns {onrp.peer.PeerWord & onrp.peer.PeerWord.$Shape} PeerWord
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): onrp.peer.PeerWord & onrp.peer.PeerWord.$Shape;
+
+            /**
+             * Decodes a PeerWord message from the specified reader or buffer, length delimited.
+             * @param reader Reader or buffer to decode from
+             * @returns {onrp.peer.PeerWord & onrp.peer.PeerWord.$Shape} PeerWord
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): onrp.peer.PeerWord & onrp.peer.PeerWord.$Shape;
+
+            /**
+             * Verifies a PeerWord message.
+             * @param message Plain object to verify
+             * @returns `null` if valid, otherwise the reason why it is not
+             */
+            static verify(message: { [k: string]: any }): (string|null);
+
+            /**
+             * Creates a PeerWord message from a plain object. Also converts values to their respective internal types.
+             * @param object Plain object
+             * @returns PeerWord
+             */
+            static fromObject(object: { [k: string]: any }): onrp.peer.PeerWord;
+
+            /**
+             * Creates a plain object from a PeerWord message. Also converts values to other types if specified.
+             * @param message PeerWord
+             * @param [options] Conversion options
+             * @returns Plain object
+             */
+            static toObject(message: onrp.peer.PeerWord, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+            /**
+             * Converts this PeerWord to JSON.
+             * @returns JSON object
+             */
+            toJSON(): { [k: string]: any };
+
+            /**
+             * Gets the type url for PeerWord
+             * @param [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns The type url
+             */
+            static getTypeUrl(prefix?: string): string;
+        }
+
+        namespace PeerWord {
+
+            /** Properties of a PeerWord. */
+            interface $Properties {
+
+                /** PeerWord toLongRdId */
+                toLongRdId?: (number|null);
+
+                /** PeerWord num */
+                num?: (number|null);
+
+                /** PeerWord delivered */
+                delivered?: (boolean|null);
+
+                /** PeerWord lifeMs */
+                lifeMs?: (number|null);
+
+                /** Unknown fields preserved while decoding when enabled */
+                $unknowns?: Uint8Array[];
+            }
+
+            /** Shape of a PeerWord. */
+            type $Shape = onrp.peer.PeerWord.$Properties;
         }
     }
 }

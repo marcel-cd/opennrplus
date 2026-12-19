@@ -231,7 +231,7 @@ Sends a message to the app's backend, to another node or to all nodes. The call 
 - With =ONRP_NODE_QOS_0=: delivered when the parent took it. Not delivered when that did not happen within 60 s (the setting =dlc.tx_discard_ms=).
 - With =ONRP_NODE_QOS_1=: delivered when the gateway confirmed it; a message to another node, when that node confirmed it. Not delivered when that did not happen within 5 minutes (=cvg.arq_life_ms=), or when a join started meanwhile.
 
-A message to another node goes up to the gateway's radio, which sends it down to that node: the hops up and the hops down, each waiting for its link's turn. Its 5 minutes count for the whole way. The other node's app gets it as from this node's Long RD ID (=from= in [[*struct onrp_node_msg][struct onrp_node_msg]]), on the same endpoint: both apps must have it. A node without it drops the message; with QoS 1 it counts as delivered, the node took it.
+A message to another node goes up to the gateway's radio, which sends it down to that node: the hops up and the hops down, each waiting for its link's turn. Its 5 minutes count for the whole way. The other node's app gets it as from this node's Long RD ID (=from= in [[*struct onrp_node_msg][struct onrp_node_msg]]), on the same endpoint: both apps must have it. A node without it drops the message; with QoS 1 it counts as delivered, the node took it. A node under another gateway of the network is reached through the gateways' cloud: from this gateway's host to the cloud, to the gateway that heard that node last, down to it; held while a cloud or a gateway is out of reach, as long as its 5 minutes last. Without a cloud only the nodes under this gateway are reached.
 
 A message to all ([[*ONRP_NODE_BROADCAST][ONRP_NODE_BROADCAST]]) goes up to the gateway's radio too, which hands it to every node under it, hop by hop. Each app with the endpoint gets it once, =broadcast= set, as from this node; this node does not get it back. QoS 0 only: nobody reports that they have it. A node asleep gets it when it wakes, if within 60 s of its parent having it. The gateway's radio holds two messages to all at a time; a third that comes meanwhile goes no further.
 
@@ -239,7 +239,7 @@ A node has four buffers for messages of up to 256 bytes and one for a longer mes
 
 - Parameters ::
   - =node= :: The node, set up with [[*onrp_node_init()][onrp_node_init()]].
-  - =to= :: Where the message goes. [[*ONRP_NODE_BACKEND][ONRP_NODE_BACKEND]]: to the app's backend; the node needs no address of the gateway, the network finds the way. Or another node's Long RD ID (its =long_id= in [[*onrp_node_status()][onrp_node_status()]], kept when it joins again): to that node's app. [[*ONRP_NODE_BROADCAST][ONRP_NODE_BROADCAST]]: to the apps of all the nodes under the same gateway. The node itself and 0 return =-EINVAL=. A node under another gateway of the network is not reached: not delivered.
+  - =to= :: Where the message goes. [[*ONRP_NODE_BACKEND][ONRP_NODE_BACKEND]]: to the app's backend; the node needs no address of the gateway, the network finds the way. Or another node's Long RD ID (its =long_id= in [[*onrp_node_status()][onrp_node_status()]], kept when it joins again): to that node's app. [[*ONRP_NODE_BROADCAST][ONRP_NODE_BROADCAST]]: to the apps of all the nodes under the same gateway. The node itself and 0 return =-EINVAL=.
   - =endpoint= :: The endpoint the message travels on: for most apps [[*ONRP_NODE_ENDPOINT_APP][ONRP_NODE_ENDPOINT_APP]], which every app has. An app that declared endpoints of its own (=endpoints= in [[*struct onrp_node_cfg][struct onrp_node_cfg]]) names one of those; another one returns =-ENOENT=.
   - =qos= :: How sure this message is, chosen for each message: =ONRP_NODE_QOS_0=: best effort. =ONRP_NODE_QOS_1=: confirmed by the gateway, repeated until then.
   - =data= :: The message to send: any bytes, in the app's own format. It is copied before the call returns. NULL only with =len= 0.
@@ -935,6 +935,8 @@ struct onrp_node_msg {
     uint8_t hops;
     uint8_t qos;
     bool broadcast;
+    uint32_t to;
+    uint16_t num;
 };
 #+end_src
 A message that arrived for one of the app's endpoints: the =received= hook's argument. It is valid only during the hook.
@@ -951,6 +953,8 @@ A message that arrived for one of the app's endpoints: the =received= hook's arg
   - =uint8_t hops= :: The number of hops the message travelled; from another node, up to the gateway and down.
   - =uint8_t qos= :: The [[*enum onrp_node_qos][enum onrp_node_qos]] it was sent with.
   - =bool broadcast= :: It went to every node at once, not to this one alone: from the backend or from another node (=from=).
+  - =uint32_t to= :: On the sink, while =onrp_sink_other_gateways_set()= is on: the Long RD ID of the node a node sent this message to, one not under this gateway. Hand it on to the gateway that has that node, whose sink sends it down with =onrp_sink_send_from()=. =delay_ms= and =hops= are then those of the way up. 0 for every other message.
+  - =uint16_t num= :: With =to=: the sender's number of the message, for =onrp_sink_tell()= when it was sent with QoS 1.
 - Header :: =<onrp/node.h>=
 
 *** struct onrp_node_out

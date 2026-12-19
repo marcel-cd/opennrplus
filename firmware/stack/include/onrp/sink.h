@@ -5,8 +5,8 @@
  * The sink: what only a gateway's radio does with the node. A sink is a
  * node set up with the role ONRP_NODE_ROLE_SINK; it is set up, started and
  * sends as every node (<onrp/node.h>) and, beside that, opens joining,
- * sends to all, sets the network's configuration data and controls the
- * update. Its keys and settings: <onrp/node_net.h>, included here.
+ * sends to all, sets the network's configuration data, controls the
+ * update and hands messages between nodes on to other gateways. Its keys and settings: <onrp/node_net.h>, included here.
  * doc/gateway/sink-api.org is made from the documentation comments (make
  * -C doc api): no plan numbers or rule IDs in those.
  */
@@ -196,6 +196,90 @@ int onrp_sink_settings_share(struct onrp_node *node, const struct onrp_mac_cfg *
  *                  no room for it (`onrp_sink_config_data_set()`).
  */
 int onrp_sink_update_control(struct onrp_node *node, const struct onrp_ota_ctl *control);
+
+/** @name Nodes under other gateways */
+
+/**
+ * Says whether nodes under other gateways of the network are reached
+ * through this gateway: by its host and the cloud. Off after
+ * `onrp_node_init()`; what is set stays across a stop and start.
+ *
+ * Off, a message from a node to a node the sink has no way to (neither
+ * its own child nor registered under it) goes down the sink's own tree,
+ * to every node. On, it goes to the sink's `received` hook instead, `to`
+ * set to that node and `num` to the sender's number; `hops` and
+ * `delay_ms` are the way up's. Hand it on to the gateway that heard that
+ * node last; its sink sends it down with `onrp_sink_send_from()`. With
+ * QoS 1, tell the sender what became of it with `onrp_sink_tell()`. A
+ * sender that hears nothing gives up after its 5 minutes and a minute
+ * (`cvg.arq_life_ms` and `ONRP_NODE_PEER_GRACE_MS`): not delivered.
+ *
+ * @param node The sink.
+ * @param on   true while the host has a cloud to hand such messages to.
+ * @return 0, or `-EINVAL` when `node` is NULL, not set up or not the sink.
+ */
+int onrp_sink_other_gateways_set(struct onrp_node *node, bool on);
+
+/**
+ * Sends a node's message that came from under another gateway down to
+ * its destination under this one, as from that node: what the other
+ * sink's `received` hook got, `to` set. The destination's app gets it
+ * with `from` the sender, `hops` the hops up there and down here,
+ * `delay_ms` the whole way's.
+ *
+ * Its 5 minutes (`cvg.arq_life_ms`) count from the sender's
+ * `onrp_node_send()`: `delay_ms` is the time it has been on its way so
+ * far, the way up and every hold since added; the way down gets what is
+ * left. The `sent` hook names the handle: with QoS 1 delivered when the
+ * destination confirmed it, not delivered when it did not within what
+ * was left; with QoS 0 delivered when the first hop took it. Tell the
+ * other gateway, whose sink tells the sender (`onrp_sink_tell()`).
+ *
+ * @param node The sink.
+ * @param msg  The message: `from` the sender's and `to` the
+ *             destination's Long RD ID (neither 0 nor 0xFFFFFFFE or
+ *             higher, not the same, `to` not the sink's own),
+ *             `endpoint`, `qos` (0 or 1), `num` (not used here), `hops`,
+ *             `delay_ms` (`ONRP_NODE_DELAY_UNKNOWN` when not known: the
+ *             way down then has its full 5 minutes), `data` and `len`.
+ *             The data is copied before the call returns. A destination
+ *             the sink has no way to is sent down its whole tree.
+ * @return A handle, 1 or higher, named by the `sent` hook later; a
+ *         negative errno when the message was not taken, no `sent`
+ *         follows then.
+ * @retval -EINVAL    A field above is not as said, `data` is NULL with a
+ *                    `len`; `node` is NULL, not set up or not the sink.
+ * @retval -EMSGSIZE  `len` over 1488 (`ONRP_NODE_PEER_MAX`).
+ * @retval -ETIMEDOUT `delay_ms` has reached the 5 minutes: not delivered.
+ * @retval -EAGAIN    The sink is not running. Not delivered, or send it
+ *                    again once it runs, while its time lasts.
+ * @retval -ENOBUFS   No buffer is free. Send it again after the next
+ *                    `sent`, while its time lasts.
+ */
+int onrp_sink_send_from(struct onrp_node *node, const struct onrp_node_msg *msg);
+
+/**
+ * Tells a node under this sink what became of its QoS 1 message to a node
+ * under another gateway: what that gateway's `sent` hook said for its
+ * `onrp_sink_send_from()`, or not delivered when the message could not
+ * be handed on. The node's `sent` hook then says the same. The sink sends
+ * it to the node with QoS 1, again a second later when it found no
+ * buffer.
+ *
+ * @param node      The sink.
+ * @param to        The sender's Long RD ID: `from` of the message.
+ * @param num       `num` of the message, as the sink's `received` hook
+ *                  had it.
+ * @param delivered true: the destination confirmed it.
+ * @return 0 when it is on its way.
+ * @retval -EINVAL  `to` is 0, 0xFFFFFFFE or higher or the sink's own;
+ *                  `node` is NULL, not set up or not the sink.
+ * @retval -EAGAIN  The sink is not running: the sender gives up by
+ *                  itself after its time.
+ * @retval -ENOBUFS The sink has 8 messages between nodes on their way
+ *                  (`ONRP_NODE_PEER_WAY`): try again a second later.
+ */
+int onrp_sink_tell(struct onrp_node *node, uint32_t to, uint16_t num, bool delivered);
 
 #ifdef __cplusplus
 }

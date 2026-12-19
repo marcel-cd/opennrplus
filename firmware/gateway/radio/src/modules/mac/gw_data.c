@@ -48,10 +48,13 @@ const uint8_t gw_data_n_eps = ARRAY_SIZE(gw_data_eps);
 /* What stands before each message in the ring. */
 struct up_hdr {
 	uint32_t long_id; /* the source */
+	uint32_t to;      /* 0, or a node under another gateway (gw_peer.c) */
 	uint32_t delay_ms; /* LINK_DELAY_UNKNOWN: not known */
-	uint16_t ep;
+	uint16_t ep;      /* the wire's; to another gateway the app's */
 	uint16_t len;
+	uint16_t num;     /* to another gateway: the sender's number */
 	uint8_t hops;
+	uint8_t qos;
 };
 
 /* One writer (the node's thread), one reader (the tybus thread): the
@@ -85,10 +88,13 @@ void gw_data_on_msg(const struct onrp_node_msg *msg)
 {
 	const struct up_hdr h = {
 		.long_id = msg->from,
+		.to = msg->to,
 		.delay_ms = msg->delay_ms >= 0 ? (uint32_t)msg->delay_ms : LINK_DELAY_UNKNOWN,
-		.ep = wire_ep(msg->endpoint, msg->qos),
+		.ep = msg->to != 0U ? msg->endpoint : wire_ep(msg->endpoint, msg->qos),
 		.len = (uint16_t)msg->len,
+		.num = msg->num,
 		.hops = msg->hops,
+		.qos = msg->qos,
 	};
 
 	LOG_INF("data from 0x%08x, endpoint 0x%04x (%s), %u octets, %u hop(s), %d ms, %d dBm",
@@ -116,6 +122,20 @@ static bool up_next(struct up_hdr *h, uint8_t *data)
 	return true;
 }
 
+/* tybus thread: one to a node under another gateway, as `N`. */
+static void up_peer(const struct up_hdr *m, const uint8_t *data)
+{
+	const struct onrp_node_msg pm = {
+		.from = m->long_id, .to = m->to, .num = m->num, .endpoint = m->ep, .qos = m->qos,
+		.hops = m->hops, .data = data, .len = m->len,
+		.delay_ms = m->delay_ms == LINK_DELAY_UNKNOWN ? ONRP_NODE_DELAY_UNKNOWN
+							      : (int32_t)m->delay_ms};
+	int err = gw_peer_up(&pm);
+
+	LOG_INF("N to the host: 0x%08x to 0x%08x, endpoint 0x%04x, %u octets%s", m->long_id,
+		m->to, m->ep, m->len, err ? " — link send failed" : "");
+}
+
 /* tybus thread: `M` frames. */
 static void on_up(const TyBusEvent *ev)
 {
@@ -125,7 +145,12 @@ static void on_up(const TyBusEvent *ev)
 
 	ARG_UNUSED(ev);
 	gw_ref_flush(); /* `R` frames owed */
+	gw_peer_flush(); /* `W` frames owed */
 	while (up_next(&m, data)) {
+		if (m.to != 0U) {
+			up_peer(&m, data);
+			continue;
+		}
 		link_eui_of(m.long_id, eui);
 
 		int err = link_uplink(eui, m.ep, m.hops, m.delay_ms, data, m.len);
@@ -142,6 +167,9 @@ void gw_data_on_sent(int handle, bool delivered)
 {
 	/* QoS 0: its link took it; QoS 1: the node's CVG confirmed it. */
 	LOG_INF("data %d: %s", handle, delivered ? "delivered" : "lost");
+	if (gw_peer_sent(handle, delivered)) {
+		return; /* from under another gateway: told with `W` */
+	}
 	gw_ref_sent(handle, delivered); /* the host asked: told with `R` */
 }
 
@@ -242,10 +270,12 @@ void gw_data_init(void)
 {
 	tyBusSubscribe(&sub);
 	link_down_handler_set(on_down);
+	gw_peer_init();
 }
 
 void gw_data_started(void)
 {
+	gw_peer_started(); /* before the MAC's lock: it takes the node's */
 	struct onrp_mac *m = gw_mac_lock();
 	const struct onrp_net *net = onrp_node_net(gw_mac_node());
 

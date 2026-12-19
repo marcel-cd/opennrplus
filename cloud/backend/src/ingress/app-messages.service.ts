@@ -3,14 +3,13 @@
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { GatewayLinkContext } from '@opennrplus/shared/mqtt/encoding';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { devices } from '../db/schema/devices.js';
-import { gateways } from '../db/schema/gateways.js';
 import { nodeRegistry } from '../db/schema/node-registry.js';
 import { toDevice } from '../devices/device-view.js';
-import { registryDeviceCode } from '../nodes/registry-code.js';
+import { servingGateway } from '../nodes/serving-gateway.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { DropLog } from './drop-log.js';
 import { MqttPublisherService } from './mqtt-publisher.service.js';
@@ -82,34 +81,20 @@ export class AppMessagesService {
       this.note(eui64Hex, `${message.length} octets: 1 to ${APP_MESSAGE_MAX} go`);
       return;
     }
-    const [row] = await this.db
-      .select({ gatewayCode: gateways.code })
-      .from(nodeRegistry)
-      .innerJoin(devices, and(eq(devices.code, registryDeviceCode), isNull(devices.releasedAt)))
-      .innerJoin(
-        gateways,
-        eq(
-          gateways.id,
-          sql`coalesce(${devices.servedByGatewayId}, ${nodeRegistry.admittedByGatewayId})`,
-        ),
-      )
-      .where(eq(nodeRegistry.eui64, Buffer.from(eui64Hex, 'hex')))
-      .limit(1);
-    if (!row) {
+    const gw = await servingGateway(this.db, eq(nodeRegistry.eui64, Buffer.from(eui64Hex, 'hex')));
+    if (!gw) {
       this.note(eui64Hex, 'no joined node with a gateway');
       return;
     }
     const qos = mqttQos > 0 ? 1 : 0;
     this.publisher.publishAppCommand(
-      row.gatewayCode,
+      gw.code,
       eui64Hex,
       new Uint8Array(message),
       qos,
       correlationData,
     );
-    this.log.debug(
-      `app/${eui64Hex}/down: ${message.length} octets via ${row.gatewayCode}, QoS ${qos}`,
-    );
+    this.log.debug(`app/${eui64Hex}/down: ${message.length} octets via ${gw.code}, QoS ${qos}`);
   }
 
   private note(eui64Hex: string, why: string): void {

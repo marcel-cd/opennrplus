@@ -34,6 +34,7 @@ set(PROTO_GENERATIONS
     settings_001
     mesh-messages_001
     cloud-enrol_001
+    peer_001
 )
 
 # Schemas that pull in google.protobuf.Timestamp from proto_thirdparty/.
@@ -167,6 +168,10 @@ idf_component_register(
         "modules/mesh_relay/mesh_update.c"
         "modules/mesh_relay/mesh_down.c"
         "modules/mesh_relay/mesh_result.c"
+        "modules/mesh_relay/mesh_peer.c"
+        "modules/mesh_relay/mesh_peer_down.c"
+        "modules/mesh_relay/peer_frame.c"
+        "modules/mesh_relay/peer_hold.c"
         "modules/device_roster/device_roster.c"
         "modules/device_roster/device_roster_decode.c"
         "modules/device_roster/device_roster_decided.c"

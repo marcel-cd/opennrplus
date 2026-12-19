@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define LINK_VERSION       14U /* 14: `M` with hops and delay, `Q` a `D` with a reference and `R` its result; 13: `M` / `D` on the app's own endpoint 0x1C74 / 0x1C75 (doc/cloud/app-messages.org); 12: `U` the node update's file and control; 11: `!C` the whole MAC configuration — the radio has none of its own (C2); 10: frames of up to 1536 octets, a message of 1500; 9: QoS 1 — `M` / `D` on the endpoint 0x1C72; 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the profile id; 7: `!S` the settings; 6: `?D` / `!D` diagnostics (doc/stack/diagnostics.org); 5: `!A` the airtime profiles; 4: `!K` the MAC key pairs by Key Index (K2); 3: `!J` joining open / closed (J2); 2: `M` / `D` / `P` carry the CVG endpoint */
+#define LINK_VERSION       15U /* 15: `N` / `T` a message between nodes under different gateways, `W` the word on it, `G` other gateways reached (rule D2); 14: `M` with hops and delay, `Q` a `D` with a reference and `R` its result; 13: `M` / `D` on the app's own endpoint 0x1C74 / 0x1C75 (doc/cloud/app-messages.org); 12: `U` the node update's file and control; 11: `!C` the whole MAC configuration — the radio has none of its own (C2); 10: frames of up to 1536 octets, a message of 1500; 9: QoS 1 — `M` / `D` on the endpoint 0x1C72; 8: `!C` / `!S` numbered settings (onrp.cfg.MacConfig), `!A` the profile id; 7: `!S` the settings; 6: `?D` / `!D` diagnostics (doc/stack/diagnostics.org); 5: `!A` the airtime profiles; 4: `!K` the MAC key pairs by Key Index (K2); 3: `!J` joining open / closed (J2); 2: `M` / `D` / `P` carry the CVG endpoint */
 /* The link's own parameters, the same on both sides (the host's
  * slip_bridge.h) and no network's choice: not in the settings file. */
 #define LINK_HEARTBEAT_MS  2000U /* `!H` period; the host resets the radio after 3 missed */
@@ -140,6 +140,29 @@ typedef void (*link_down_cb_t)(const uint8_t eui64[LINK_EUI64_LEN], uint16_t ep,
 /* `R` to the host: what became of the `Q` with that reference. */
 int link_down_result(uint16_t ref, bool delivered);
 void link_down_handler_set(link_down_cb_t cb);
+/* Between nodes under different gateways (rule D2, link version 15):
+ * `N` to the host, a node's message to a node under another gateway;
+ * from the host `T` one from under another gateway for the sink to send
+ * down, `W` the word for a sender here, `G` other gateways reached (the
+ * host has a cloud) or not; `W` to the host, the word on a `T`. The
+ * handlers run on the link work queue, the message valid during the call
+ * only. age_ms LINK_DELAY_UNKNOWN: not known. */
+struct link_peer_msg {
+	uint32_t from, to;
+	uint16_t ep, num;
+	uint8_t qos, hops;
+	uint32_t age_ms, life_ms;
+	const uint8_t *data;
+	size_t len;
+};
+struct link_peer_cb {
+	void (*down)(const struct link_peer_msg *m);
+	void (*word)(uint32_t to, uint16_t num, bool delivered);
+	void (*gateways)(bool on);
+};
+int link_peer_up(const struct link_peer_msg *m);
+int link_peer_word(uint32_t to, uint16_t num, bool delivered, uint32_t life_ms);
+void link_peer_handlers_set(const struct link_peer_cb *cb);
 /* `!J` from the host: joining open for `seconds`, 0 closed,
  * LINK_JOIN_UNTIL_CLOSED until closed (link work queue).
  * Without a handler it is counted as unknown. */

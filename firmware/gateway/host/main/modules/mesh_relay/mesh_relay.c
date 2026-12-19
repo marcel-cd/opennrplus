@@ -22,6 +22,7 @@
  */
 
 #include "mesh_relay.h"
+#include "mesh_peer.h"
 
 #include <stdatomic.h>
 #include <stdio.h>
@@ -309,5 +310,6 @@ mesh_relay_init(void)
     }
     ESP_LOGI(TAG, "listening for SLIP app-frame tag '%c'", MESH_UP_TAG);
     mesh_down_init();
+    mesh_peer_init();
     return ESP_OK;
 }

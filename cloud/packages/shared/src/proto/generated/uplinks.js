@@ -11870,6 +11870,8 @@ export const onrp = $root.onrp = (() => {
              * @property {google.protobuf.Timestamp.$Properties|null} [ts] UplinkEnvelope ts
              * @property {string|null} [gatewayCode] UplinkEnvelope gatewayCode
              * @property {onrp.cloud.GatewayDeviceFrame.$Properties|null} [deviceFrame] UplinkEnvelope deviceFrame
+             * @property {onrp.peer.PeerMessage.$Properties|null} [peerMessage] UplinkEnvelope peerMessage
+             * @property {onrp.peer.PeerWord.$Properties|null} [peerWord] UplinkEnvelope peerWord
              * @property {onrp.cloud.GatewayStatus.$Properties|null} [gatewayStatus] UplinkEnvelope gatewayStatus
              * @property {onrp.cloud.GatewayEvent.$Properties|null} [gatewayEvent] UplinkEnvelope gatewayEvent
              * @property {onrp.cloud.JoinNode.$Properties|null} [joinNode] UplinkEnvelope joinNode
@@ -11879,7 +11881,7 @@ export const onrp = $root.onrp = (() => {
              * @property {onrp.cloud.NodeUpdateReport.$Properties|null} [nodeUpdate] UplinkEnvelope nodeUpdate
              * @property {onrp.cloud.DeviceCommandResult.$Properties|null} [commandResult] UplinkEnvelope commandResult
              * @property {onrp.cloud.NetworkState.$Properties|null} [networkState] UplinkEnvelope networkState
-             * @property {"deviceFrame"|"gatewayStatus"|"gatewayEvent"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"|"nodeUpdate"|"commandResult"|"networkState"} [payload] UplinkEnvelope payload
+             * @property {"deviceFrame"|"peerMessage"|"peerWord"|"gatewayStatus"|"gatewayEvent"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"|"nodeUpdate"|"commandResult"|"networkState"} [payload] UplinkEnvelope payload
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -11897,6 +11899,8 @@ export const onrp = $root.onrp = (() => {
              *   ts?: google.protobuf.Timestamp.$Shape|null;
              *   gatewayCode?: string|null;
              *   deviceFrame?: onrp.cloud.GatewayDeviceFrame.$Shape|null;
+             *   peerMessage?: onrp.peer.PeerMessage.$Shape|null;
+             *   peerWord?: onrp.peer.PeerWord.$Shape|null;
              *   gatewayStatus?: onrp.cloud.GatewayStatus.$Shape|null;
              *   gatewayEvent?: onrp.cloud.GatewayEvent.$Shape|null;
              *   joinNode?: onrp.cloud.JoinNode.$Shape|null;
@@ -11908,7 +11912,7 @@ export const onrp = $root.onrp = (() => {
              *   networkState?: onrp.cloud.NetworkState.$Shape|null;
              *   $unknowns?: Array.<Uint8Array>;
              * } & (
-             *   ({ payload?: undefined; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "joinNode"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "joinLog"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewayDiag"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag: onrp.cloud.GatewayDiag.$Shape; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewaySettings"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings: onrp.settings.Settings.$Shape; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "nodeUpdate"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate: onrp.cloud.NodeUpdateReport.$Shape; commandResult?: null; networkState?: null }|{ payload?: "commandResult"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult: onrp.cloud.DeviceCommandResult.$Shape; networkState?: null }|{ payload?: "networkState"; deviceFrame?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState: onrp.cloud.NetworkState.$Shape })
+             *   ({ payload?: undefined; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "deviceFrame"; deviceFrame: onrp.cloud.GatewayDeviceFrame.$Shape; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "peerMessage"; deviceFrame?: null; peerMessage: onrp.peer.PeerMessage.$Shape; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "peerWord"; deviceFrame?: null; peerMessage?: null; peerWord: onrp.peer.PeerWord.$Shape; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewayStatus"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus: onrp.cloud.GatewayStatus.$Shape; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewayEvent"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent: onrp.cloud.GatewayEvent.$Shape; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "joinNode"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode: onrp.cloud.JoinNode.$Shape; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "joinLog"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog: onrp.cloud.JoinLogEntry.$Shape; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewayDiag"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag: onrp.cloud.GatewayDiag.$Shape; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "gatewaySettings"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings: onrp.settings.Settings.$Shape; nodeUpdate?: null; commandResult?: null; networkState?: null }|{ payload?: "nodeUpdate"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate: onrp.cloud.NodeUpdateReport.$Shape; commandResult?: null; networkState?: null }|{ payload?: "commandResult"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult: onrp.cloud.DeviceCommandResult.$Shape; networkState?: null }|{ payload?: "networkState"; deviceFrame?: null; peerMessage?: null; peerWord?: null; gatewayStatus?: null; gatewayEvent?: null; joinNode?: null; joinLog?: null; gatewayDiag?: null; gatewaySettings?: null; nodeUpdate?: null; commandResult?: null; networkState: onrp.cloud.NetworkState.$Shape })
              * )} onrp.cloud.UplinkEnvelope.$Shape
              */
 
@@ -11950,6 +11954,22 @@ export const onrp = $root.onrp = (() => {
              * @instance
              */
             UplinkEnvelope.prototype.deviceFrame = null;
+
+            /**
+             * UplinkEnvelope peerMessage.
+             * @member {onrp.peer.PeerMessage.$Properties|null|undefined} peerMessage
+             * @memberof onrp.cloud.UplinkEnvelope
+             * @instance
+             */
+            UplinkEnvelope.prototype.peerMessage = null;
+
+            /**
+             * UplinkEnvelope peerWord.
+             * @member {onrp.peer.PeerWord.$Properties|null|undefined} peerWord
+             * @memberof onrp.cloud.UplinkEnvelope
+             * @instance
+             */
+            UplinkEnvelope.prototype.peerWord = null;
 
             /**
              * UplinkEnvelope gatewayStatus.
@@ -12028,12 +12048,12 @@ export const onrp = $root.onrp = (() => {
 
             /**
              * UplinkEnvelope payload.
-             * @member {"deviceFrame"|"gatewayStatus"|"gatewayEvent"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"|"nodeUpdate"|"commandResult"|"networkState"|undefined} payload
+             * @member {"deviceFrame"|"peerMessage"|"peerWord"|"gatewayStatus"|"gatewayEvent"|"joinNode"|"joinLog"|"gatewayDiag"|"gatewaySettings"|"nodeUpdate"|"commandResult"|"networkState"|undefined} payload
              * @memberof onrp.cloud.UplinkEnvelope
              * @instance
              */
             $Object.defineProperty(UplinkEnvelope.prototype, "payload", {
-                get: $util.oneOfGetter($oneOfFields = ["deviceFrame", "gatewayStatus", "gatewayEvent", "joinNode", "joinLog", "gatewayDiag", "gatewaySettings", "nodeUpdate", "commandResult", "networkState"]),
+                get: $util.oneOfGetter($oneOfFields = ["deviceFrame", "peerMessage", "peerWord", "gatewayStatus", "gatewayEvent", "joinNode", "joinLog", "gatewayDiag", "gatewaySettings", "nodeUpdate", "commandResult", "networkState"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -12075,6 +12095,10 @@ export const onrp = $root.onrp = (() => {
                     writer.uint32(/* id 2, wireType 2 =*/18).string(message.gatewayCode);
                 if (message.deviceFrame != null && $Object.hasOwnProperty.call(message, "deviceFrame"))
                     $root.onrp.cloud.GatewayDeviceFrame.encode(message.deviceFrame, writer.uint32(/* id 10, wireType 2 =*/82).fork(), _depth + 1).ldelim();
+                if (message.peerMessage != null && $Object.hasOwnProperty.call(message, "peerMessage"))
+                    $root.onrp.peer.PeerMessage.encode(message.peerMessage, writer.uint32(/* id 11, wireType 2 =*/90).fork(), _depth + 1).ldelim();
+                if (message.peerWord != null && $Object.hasOwnProperty.call(message, "peerWord"))
+                    $root.onrp.peer.PeerWord.encode(message.peerWord, writer.uint32(/* id 12, wireType 2 =*/98).fork(), _depth + 1).ldelim();
                 if (message.gatewayStatus != null && $Object.hasOwnProperty.call(message, "gatewayStatus"))
                     $root.onrp.cloud.GatewayStatus.encode(message.gatewayStatus, writer.uint32(/* id 20, wireType 2 =*/162).fork(), _depth + 1).ldelim();
                 if (message.gatewayEvent != null && $Object.hasOwnProperty.call(message, "gatewayEvent"))
@@ -12170,6 +12194,20 @@ export const onrp = $root.onrp = (() => {
                                 break;
                             message.deviceFrame = $root.onrp.cloud.GatewayDeviceFrame.decode(reader, reader.size(), $undefined, _depth + 1, message.deviceFrame);
                             message.payload = "deviceFrame";
+                            continue;
+                        }
+                    case 11: {
+                            if (wireType !== 2)
+                                break;
+                            message.peerMessage = $root.onrp.peer.PeerMessage.decode(reader, reader.size(), $undefined, _depth + 1, message.peerMessage);
+                            message.payload = "peerMessage";
+                            continue;
+                        }
+                    case 12: {
+                            if (wireType !== 2)
+                                break;
+                            message.peerWord = $root.onrp.peer.PeerWord.decode(reader, reader.size(), $undefined, _depth + 1, message.peerWord);
+                            message.payload = "peerWord";
                             continue;
                         }
                     case 20: {
@@ -12300,6 +12338,26 @@ export const onrp = $root.onrp = (() => {
                             return "deviceFrame." + error;
                     }
                 }
+                if (message.peerMessage != null && $Object.hasOwnProperty.call(message, "peerMessage")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.peer.PeerMessage.verify(message.peerMessage, _depth + 1);
+                        if (error)
+                            return "peerMessage." + error;
+                    }
+                }
+                if (message.peerWord != null && $Object.hasOwnProperty.call(message, "peerWord")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.peer.PeerWord.verify(message.peerWord, _depth + 1);
+                        if (error)
+                            return "peerWord." + error;
+                    }
+                }
                 if (message.gatewayStatus != null && $Object.hasOwnProperty.call(message, "gatewayStatus")) {
                     if (properties.payload === 1)
                         return "payload: multiple values";
@@ -12424,6 +12482,16 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.cloud.UplinkEnvelope.deviceFrame: object expected");
                     message.deviceFrame = $root.onrp.cloud.GatewayDeviceFrame.fromObject(object.deviceFrame, _depth + 1);
                 }
+                if (object.peerMessage != null) {
+                    if (!$util.isObject(object.peerMessage))
+                        throw $TypeError(".onrp.cloud.UplinkEnvelope.peerMessage: object expected");
+                    message.peerMessage = $root.onrp.peer.PeerMessage.fromObject(object.peerMessage, _depth + 1);
+                }
+                if (object.peerWord != null) {
+                    if (!$util.isObject(object.peerWord))
+                        throw $TypeError(".onrp.cloud.UplinkEnvelope.peerWord: object expected");
+                    message.peerWord = $root.onrp.peer.PeerWord.fromObject(object.peerWord, _depth + 1);
+                }
                 if (object.gatewayStatus != null) {
                     if (!$util.isObject(object.gatewayStatus))
                         throw $TypeError(".onrp.cloud.UplinkEnvelope.gatewayStatus: object expected");
@@ -12501,6 +12569,16 @@ export const onrp = $root.onrp = (() => {
                     object.deviceFrame = $root.onrp.cloud.GatewayDeviceFrame.toObject(message.deviceFrame, options, _depth + 1);
                     if (options.oneofs)
                         object.payload = "deviceFrame";
+                }
+                if (message.peerMessage != null && $Object.hasOwnProperty.call(message, "peerMessage")) {
+                    object.peerMessage = $root.onrp.peer.PeerMessage.toObject(message.peerMessage, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "peerMessage";
+                }
+                if (message.peerWord != null && $Object.hasOwnProperty.call(message, "peerWord")) {
+                    object.peerWord = $root.onrp.peer.PeerWord.toObject(message.peerWord, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "peerWord";
                 }
                 if (message.gatewayStatus != null && $Object.hasOwnProperty.call(message, "gatewayStatus")) {
                     object.gatewayStatus = $root.onrp.cloud.GatewayStatus.toObject(message.gatewayStatus, options, _depth + 1);
@@ -18049,7 +18127,9 @@ export const onrp = $root.onrp = (() => {
              * @property {onrp.cloud.JoinCommand.$Properties|null} [joinCommand] DownlinkEnvelope joinCommand
              * @property {onrp.diag.DiagCommand.$Properties|null} [diagCommand] DownlinkEnvelope diagCommand
              * @property {onrp.cloud.UpdateControl.$Properties|null} [updateControl] DownlinkEnvelope updateControl
-             * @property {"deviceCommand"|"devicesRoster"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl"} [payload] DownlinkEnvelope payload
+             * @property {onrp.peer.PeerMessage.$Properties|null} [peerMessage] DownlinkEnvelope peerMessage
+             * @property {onrp.peer.PeerWord.$Properties|null} [peerWord] DownlinkEnvelope peerWord
+             * @property {"deviceCommand"|"devicesRoster"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl"|"peerMessage"|"peerWord"} [payload] DownlinkEnvelope payload
              * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
              */
 
@@ -18072,9 +18152,11 @@ export const onrp = $root.onrp = (() => {
              *   joinCommand?: onrp.cloud.JoinCommand.$Shape|null;
              *   diagCommand?: onrp.diag.DiagCommand.$Shape|null;
              *   updateControl?: onrp.cloud.UpdateControl.$Shape|null;
+             *   peerMessage?: onrp.peer.PeerMessage.$Shape|null;
+             *   peerWord?: onrp.peer.PeerWord.$Shape|null;
              *   $unknowns?: Array.<Uint8Array>;
              * } & (
-             *   ({ payload?: undefined; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "networkConfig"; deviceCommand?: null; devicesRoster?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null; diagCommand?: null; updateControl?: null }|{ payload?: "joinCommand"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape; diagCommand?: null; updateControl?: null }|{ payload?: "diagCommand"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand: onrp.diag.DiagCommand.$Shape; updateControl?: null }|{ payload?: "updateControl"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl: onrp.cloud.UpdateControl.$Shape })
+             *   ({ payload?: undefined; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null; peerMessage?: null; peerWord?: null }|{ payload?: "deviceCommand"; deviceCommand: onrp.cloud.DeviceCommandFrame.$Shape; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null; peerMessage?: null; peerWord?: null }|{ payload?: "devicesRoster"; deviceCommand?: null; devicesRoster: onrp.cloud.DevicesRoster.$Shape; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null; peerMessage?: null; peerWord?: null }|{ payload?: "networkConfig"; deviceCommand?: null; devicesRoster?: null; networkConfig: onrp.cloud.NetworkConfig.$Shape; joinCommand?: null; diagCommand?: null; updateControl?: null; peerMessage?: null; peerWord?: null }|{ payload?: "joinCommand"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand: onrp.cloud.JoinCommand.$Shape; diagCommand?: null; updateControl?: null; peerMessage?: null; peerWord?: null }|{ payload?: "diagCommand"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand: onrp.diag.DiagCommand.$Shape; updateControl?: null; peerMessage?: null; peerWord?: null }|{ payload?: "updateControl"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl: onrp.cloud.UpdateControl.$Shape; peerMessage?: null; peerWord?: null }|{ payload?: "peerMessage"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null; peerMessage: onrp.peer.PeerMessage.$Shape; peerWord?: null }|{ payload?: "peerWord"; deviceCommand?: null; devicesRoster?: null; networkConfig?: null; joinCommand?: null; diagCommand?: null; updateControl?: null; peerMessage?: null; peerWord: onrp.peer.PeerWord.$Shape })
              * )} onrp.cloud.DownlinkEnvelope.$Shape
              */
 
@@ -18157,17 +18239,33 @@ export const onrp = $root.onrp = (() => {
              */
             DownlinkEnvelope.prototype.updateControl = null;
 
+            /**
+             * DownlinkEnvelope peerMessage.
+             * @member {onrp.peer.PeerMessage.$Properties|null|undefined} peerMessage
+             * @memberof onrp.cloud.DownlinkEnvelope
+             * @instance
+             */
+            DownlinkEnvelope.prototype.peerMessage = null;
+
+            /**
+             * DownlinkEnvelope peerWord.
+             * @member {onrp.peer.PeerWord.$Properties|null|undefined} peerWord
+             * @memberof onrp.cloud.DownlinkEnvelope
+             * @instance
+             */
+            DownlinkEnvelope.prototype.peerWord = null;
+
             // OneOf field names bound to virtual getters and setters
             let $oneOfFields;
 
             /**
              * DownlinkEnvelope payload.
-             * @member {"deviceCommand"|"devicesRoster"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl"|undefined} payload
+             * @member {"deviceCommand"|"devicesRoster"|"networkConfig"|"joinCommand"|"diagCommand"|"updateControl"|"peerMessage"|"peerWord"|undefined} payload
              * @memberof onrp.cloud.DownlinkEnvelope
              * @instance
              */
             $Object.defineProperty(DownlinkEnvelope.prototype, "payload", {
-                get: $util.oneOfGetter($oneOfFields = ["deviceCommand", "devicesRoster", "networkConfig", "joinCommand", "diagCommand", "updateControl"]),
+                get: $util.oneOfGetter($oneOfFields = ["deviceCommand", "devicesRoster", "networkConfig", "joinCommand", "diagCommand", "updateControl", "peerMessage", "peerWord"]),
                 set: $util.oneOfSetter($oneOfFields)
             });
 
@@ -18219,6 +18317,10 @@ export const onrp = $root.onrp = (() => {
                     $root.onrp.diag.DiagCommand.encode(message.diagCommand, writer.uint32(/* id 26, wireType 2 =*/210).fork(), _depth + 1).ldelim();
                 if (message.updateControl != null && $Object.hasOwnProperty.call(message, "updateControl"))
                     $root.onrp.cloud.UpdateControl.encode(message.updateControl, writer.uint32(/* id 27, wireType 2 =*/218).fork(), _depth + 1).ldelim();
+                if (message.peerMessage != null && $Object.hasOwnProperty.call(message, "peerMessage"))
+                    $root.onrp.peer.PeerMessage.encode(message.peerMessage, writer.uint32(/* id 30, wireType 2 =*/242).fork(), _depth + 1).ldelim();
+                if (message.peerWord != null && $Object.hasOwnProperty.call(message, "peerWord"))
+                    $root.onrp.peer.PeerWord.encode(message.peerWord, writer.uint32(/* id 31, wireType 2 =*/250).fork(), _depth + 1).ldelim();
                 if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                     for (let i = 0; i < message.$unknowns.length; ++i)
                         writer.raw(message.$unknowns[i]);
@@ -18331,6 +18433,20 @@ export const onrp = $root.onrp = (() => {
                                 break;
                             message.updateControl = $root.onrp.cloud.UpdateControl.decode(reader, reader.size(), $undefined, _depth + 1, message.updateControl);
                             message.payload = "updateControl";
+                            continue;
+                        }
+                    case 30: {
+                            if (wireType !== 2)
+                                break;
+                            message.peerMessage = $root.onrp.peer.PeerMessage.decode(reader, reader.size(), $undefined, _depth + 1, message.peerMessage);
+                            message.payload = "peerMessage";
+                            continue;
+                        }
+                    case 31: {
+                            if (wireType !== 2)
+                                break;
+                            message.peerWord = $root.onrp.peer.PeerWord.decode(reader, reader.size(), $undefined, _depth + 1, message.peerWord);
+                            message.payload = "peerWord";
                             continue;
                         }
                     }
@@ -18448,6 +18564,26 @@ export const onrp = $root.onrp = (() => {
                             return "updateControl." + error;
                     }
                 }
+                if (message.peerMessage != null && $Object.hasOwnProperty.call(message, "peerMessage")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.peer.PeerMessage.verify(message.peerMessage, _depth + 1);
+                        if (error)
+                            return "peerMessage." + error;
+                    }
+                }
+                if (message.peerWord != null && $Object.hasOwnProperty.call(message, "peerWord")) {
+                    if (properties.payload === 1)
+                        return "payload: multiple values";
+                    properties.payload = 1;
+                    {
+                        let error = $root.onrp.peer.PeerWord.verify(message.peerWord, _depth + 1);
+                        if (error)
+                            return "peerWord." + error;
+                    }
+                }
                 return null;
             };
 
@@ -18507,6 +18643,16 @@ export const onrp = $root.onrp = (() => {
                         throw $TypeError(".onrp.cloud.DownlinkEnvelope.updateControl: object expected");
                     message.updateControl = $root.onrp.cloud.UpdateControl.fromObject(object.updateControl, _depth + 1);
                 }
+                if (object.peerMessage != null) {
+                    if (!$util.isObject(object.peerMessage))
+                        throw $TypeError(".onrp.cloud.DownlinkEnvelope.peerMessage: object expected");
+                    message.peerMessage = $root.onrp.peer.PeerMessage.fromObject(object.peerMessage, _depth + 1);
+                }
+                if (object.peerWord != null) {
+                    if (!$util.isObject(object.peerWord))
+                        throw $TypeError(".onrp.cloud.DownlinkEnvelope.peerWord: object expected");
+                    message.peerWord = $root.onrp.peer.PeerWord.fromObject(object.peerWord, _depth + 1);
+                }
                 return message;
             };
 
@@ -18564,6 +18710,16 @@ export const onrp = $root.onrp = (() => {
                     object.updateControl = $root.onrp.cloud.UpdateControl.toObject(message.updateControl, options, _depth + 1);
                     if (options.oneofs)
                         object.payload = "updateControl";
+                }
+                if (message.peerMessage != null && $Object.hasOwnProperty.call(message, "peerMessage")) {
+                    object.peerMessage = $root.onrp.peer.PeerMessage.toObject(message.peerMessage, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "peerMessage";
+                }
+                if (message.peerWord != null && $Object.hasOwnProperty.call(message, "peerWord")) {
+                    object.peerWord = $root.onrp.peer.PeerWord.toObject(message.peerWord, options, _depth + 1);
+                    if (options.oneofs)
+                        object.payload = "peerWord";
                 }
                 return object;
             };
@@ -30842,6 +30998,906 @@ export const onrp = $root.onrp = (() => {
         })();
 
         return cfg;
+    })();
+
+    onrp.peer = (function() {
+
+        /**
+         * Namespace peer.
+         * @memberof onrp
+         * @namespace
+         */
+        const peer = {};
+
+        peer.PeerMessage = (function() {
+
+            /**
+             * Properties of a PeerMessage.
+             * @typedef {Object} onrp.peer.PeerMessage.$Properties
+             * @property {number|null} [fromLongRdId] PeerMessage fromLongRdId
+             * @property {number|null} [toLongRdId] PeerMessage toLongRdId
+             * @property {number|null} [endpoint] PeerMessage endpoint
+             * @property {number|null} [qos] PeerMessage qos
+             * @property {number|null} [num] PeerMessage num
+             * @property {number|null} [hops] PeerMessage hops
+             * @property {number|null} [ageMs] PeerMessage ageMs
+             * @property {number|null} [lifeMs] PeerMessage lifeMs
+             * @property {Uint8Array|null} [payload] PeerMessage payload
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a PeerMessage.
+             * @memberof onrp.peer
+             * @interface IPeerMessage
+             * @augments onrp.peer.PeerMessage.$Properties
+             * @deprecated Use onrp.peer.PeerMessage.$Properties instead.
+             */
+
+            /**
+             * Shape of a PeerMessage.
+             * @typedef {onrp.peer.PeerMessage.$Properties} onrp.peer.PeerMessage.$Shape
+             */
+
+            /**
+             * Constructs a new PeerMessage.
+             * @memberof onrp.peer
+             * @classdesc Represents a PeerMessage.
+             * @constructor
+             * @param {onrp.peer.PeerMessage.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const PeerMessage = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * PeerMessage fromLongRdId.
+             * @member {number} fromLongRdId
+             * @memberof onrp.peer.PeerMessage
+             * @instance
+             */
+            PeerMessage.prototype.fromLongRdId = 0;
+
+            /**
+             * PeerMessage toLongRdId.
+             * @member {number} toLongRdId
+             * @memberof onrp.peer.PeerMessage
+             * @instance
+             */
+            PeerMessage.prototype.toLongRdId = 0;
+
+            /**
+             * PeerMessage endpoint.
+             * @member {number} endpoint
+             * @memberof onrp.peer.PeerMessage
+             * @instance
+             */
+            PeerMessage.prototype.endpoint = 0;
+
+            /**
+             * PeerMessage qos.
+             * @member {number} qos
+             * @memberof onrp.peer.PeerMessage
+             * @instance
+             */
+            PeerMessage.prototype.qos = 0;
+
+            /**
+             * PeerMessage num.
+             * @member {number} num
+             * @memberof onrp.peer.PeerMessage
+             * @instance
+             */
+            PeerMessage.prototype.num = 0;
+
+            /**
+             * PeerMessage hops.
+             * @member {number} hops
+             * @memberof onrp.peer.PeerMessage
+             * @instance
+             */
+            PeerMessage.prototype.hops = 0;
+
+            /**
+             * PeerMessage ageMs.
+             * @member {number|null|undefined} ageMs
+             * @memberof onrp.peer.PeerMessage
+             * @instance
+             */
+            PeerMessage.prototype.ageMs = null;
+
+            /**
+             * PeerMessage lifeMs.
+             * @member {number} lifeMs
+             * @memberof onrp.peer.PeerMessage
+             * @instance
+             */
+            PeerMessage.prototype.lifeMs = 0;
+
+            /**
+             * PeerMessage payload.
+             * @member {Uint8Array} payload
+             * @memberof onrp.peer.PeerMessage
+             * @instance
+             */
+            PeerMessage.prototype.payload = $util.newBuffer([]);
+
+            // OneOf field names bound to virtual getters and setters
+            let $oneOfFields;
+
+            // Virtual OneOf for proto3 optional field
+            $Object.defineProperty(PeerMessage.prototype, "_ageMs", {
+                get: $util.oneOfGetter($oneOfFields = ["ageMs"]),
+                set: $util.oneOfSetter($oneOfFields)
+            });
+
+            /**
+             * Creates a new PeerMessage instance using the specified properties.
+             * @function create
+             * @memberof onrp.peer.PeerMessage
+             * @static
+             * @param {onrp.peer.PeerMessage.$Properties=} [properties] Properties to set
+             * @returns {onrp.peer.PeerMessage} PeerMessage instance
+             * @type {{
+             *   (properties: onrp.peer.PeerMessage.$Shape): onrp.peer.PeerMessage & onrp.peer.PeerMessage.$Shape;
+             *   (properties?: onrp.peer.PeerMessage.$Properties): onrp.peer.PeerMessage;
+             * }}
+             */
+            PeerMessage.create = function(properties) {
+                return new PeerMessage(properties);
+            };
+
+            /**
+             * Encodes the specified PeerMessage message. Does not implicitly {@link onrp.peer.PeerMessage.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.peer.PeerMessage
+             * @static
+             * @param {onrp.peer.PeerMessage.$Properties} message PeerMessage message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            PeerMessage.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.fromLongRdId != null && $Object.hasOwnProperty.call(message, "fromLongRdId") && message.fromLongRdId !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.fromLongRdId);
+                if (message.toLongRdId != null && $Object.hasOwnProperty.call(message, "toLongRdId") && message.toLongRdId !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.toLongRdId);
+                if (message.endpoint != null && $Object.hasOwnProperty.call(message, "endpoint") && message.endpoint !== 0)
+                    writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.endpoint);
+                if (message.qos != null && $Object.hasOwnProperty.call(message, "qos") && message.qos !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.qos);
+                if (message.num != null && $Object.hasOwnProperty.call(message, "num") && message.num !== 0)
+                    writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.num);
+                if (message.hops != null && $Object.hasOwnProperty.call(message, "hops") && message.hops !== 0)
+                    writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.hops);
+                if (message.ageMs != null && $Object.hasOwnProperty.call(message, "ageMs"))
+                    writer.uint32(/* id 7, wireType 0 =*/56).uint32(message.ageMs);
+                if (message.lifeMs != null && $Object.hasOwnProperty.call(message, "lifeMs") && message.lifeMs !== 0)
+                    writer.uint32(/* id 8, wireType 0 =*/64).uint32(message.lifeMs);
+                if (message.payload != null && $Object.hasOwnProperty.call(message, "payload") && message.payload.length)
+                    writer.uint32(/* id 9, wireType 2 =*/74).bytes(message.payload);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified PeerMessage message, length delimited. Does not implicitly {@link onrp.peer.PeerMessage.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.peer.PeerMessage
+             * @static
+             * @param {onrp.peer.PeerMessage.$Properties} message PeerMessage message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            PeerMessage.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a PeerMessage message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.peer.PeerMessage
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.peer.PeerMessage & onrp.peer.PeerMessage.$Shape} PeerMessage
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            PeerMessage.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.peer.PeerMessage();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.fromLongRdId = value;
+                            else
+                                delete message.fromLongRdId;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.toLongRdId = value;
+                            else
+                                delete message.toLongRdId;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.endpoint = value;
+                            else
+                                delete message.endpoint;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.qos = value;
+                            else
+                                delete message.qos;
+                            continue;
+                        }
+                    case 5: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.num = value;
+                            else
+                                delete message.num;
+                            continue;
+                        }
+                    case 6: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.hops = value;
+                            else
+                                delete message.hops;
+                            continue;
+                        }
+                    case 7: {
+                            if (wireType !== 0)
+                                break;
+                            message.ageMs = reader.uint32();
+                            message._ageMs = "ageMs";
+                            continue;
+                        }
+                    case 8: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.lifeMs = value;
+                            else
+                                delete message.lifeMs;
+                            continue;
+                        }
+                    case 9: {
+                            if (wireType !== 2)
+                                break;
+                            if ((value = reader.bytes()).length)
+                                message.payload = value;
+                            else
+                                delete message.payload;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a PeerMessage message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.peer.PeerMessage
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.peer.PeerMessage & onrp.peer.PeerMessage.$Shape} PeerMessage
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            PeerMessage.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a PeerMessage message.
+             * @function verify
+             * @memberof onrp.peer.PeerMessage
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            PeerMessage.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                let properties = {};
+                if (message.fromLongRdId != null && $Object.hasOwnProperty.call(message, "fromLongRdId"))
+                    if (!$util.isInteger(message.fromLongRdId))
+                        return "fromLongRdId: integer expected";
+                if (message.toLongRdId != null && $Object.hasOwnProperty.call(message, "toLongRdId"))
+                    if (!$util.isInteger(message.toLongRdId))
+                        return "toLongRdId: integer expected";
+                if (message.endpoint != null && $Object.hasOwnProperty.call(message, "endpoint"))
+                    if (!$util.isInteger(message.endpoint))
+                        return "endpoint: integer expected";
+                if (message.qos != null && $Object.hasOwnProperty.call(message, "qos"))
+                    if (!$util.isInteger(message.qos))
+                        return "qos: integer expected";
+                if (message.num != null && $Object.hasOwnProperty.call(message, "num"))
+                    if (!$util.isInteger(message.num))
+                        return "num: integer expected";
+                if (message.hops != null && $Object.hasOwnProperty.call(message, "hops"))
+                    if (!$util.isInteger(message.hops))
+                        return "hops: integer expected";
+                if (message.ageMs != null && $Object.hasOwnProperty.call(message, "ageMs")) {
+                    properties._ageMs = 1;
+                    if (!$util.isInteger(message.ageMs))
+                        return "ageMs: integer expected";
+                }
+                if (message.lifeMs != null && $Object.hasOwnProperty.call(message, "lifeMs"))
+                    if (!$util.isInteger(message.lifeMs))
+                        return "lifeMs: integer expected";
+                if (message.payload != null && $Object.hasOwnProperty.call(message, "payload"))
+                    if (!(message.payload && typeof message.payload.length === "number" || $util.isString(message.payload)))
+                        return "payload: buffer expected";
+                return null;
+            };
+
+            /**
+             * Creates a PeerMessage message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.peer.PeerMessage
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.peer.PeerMessage} PeerMessage
+             */
+            PeerMessage.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.peer.PeerMessage)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.peer.PeerMessage: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.peer.PeerMessage();
+                if (object.fromLongRdId != null)
+                    if ($Number(object.fromLongRdId) !== 0)
+                        message.fromLongRdId = object.fromLongRdId >>> 0;
+                if (object.toLongRdId != null)
+                    if ($Number(object.toLongRdId) !== 0)
+                        message.toLongRdId = object.toLongRdId >>> 0;
+                if (object.endpoint != null)
+                    if ($Number(object.endpoint) !== 0)
+                        message.endpoint = object.endpoint >>> 0;
+                if (object.qos != null)
+                    if ($Number(object.qos) !== 0)
+                        message.qos = object.qos >>> 0;
+                if (object.num != null)
+                    if ($Number(object.num) !== 0)
+                        message.num = object.num >>> 0;
+                if (object.hops != null)
+                    if ($Number(object.hops) !== 0)
+                        message.hops = object.hops >>> 0;
+                if (object.ageMs != null)
+                    message.ageMs = object.ageMs >>> 0;
+                if (object.lifeMs != null)
+                    if ($Number(object.lifeMs) !== 0)
+                        message.lifeMs = object.lifeMs >>> 0;
+                if (object.payload != null)
+                    if (object.payload.length)
+                        if (typeof object.payload === "string")
+                            $util.base64.decode(object.payload, message.payload = $util.newBuffer($util.base64.length(object.payload)), 0);
+                        else if (object.payload.length >= 0)
+                            message.payload = object.payload;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a PeerMessage message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.peer.PeerMessage
+             * @static
+             * @param {onrp.peer.PeerMessage} message PeerMessage
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            PeerMessage.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.fromLongRdId = 0;
+                    object.toLongRdId = 0;
+                    object.endpoint = 0;
+                    object.qos = 0;
+                    object.num = 0;
+                    object.hops = 0;
+                    object.lifeMs = 0;
+                    if (options.bytes === $String)
+                        object.payload = "";
+                    else {
+                        object.payload = [];
+                        if (options.bytes !== $Array)
+                            object.payload = $util.newBuffer(object.payload);
+                    }
+                }
+                if (message.fromLongRdId != null && $Object.hasOwnProperty.call(message, "fromLongRdId"))
+                    object.fromLongRdId = message.fromLongRdId;
+                if (message.toLongRdId != null && $Object.hasOwnProperty.call(message, "toLongRdId"))
+                    object.toLongRdId = message.toLongRdId;
+                if (message.endpoint != null && $Object.hasOwnProperty.call(message, "endpoint"))
+                    object.endpoint = message.endpoint;
+                if (message.qos != null && $Object.hasOwnProperty.call(message, "qos"))
+                    object.qos = message.qos;
+                if (message.num != null && $Object.hasOwnProperty.call(message, "num"))
+                    object.num = message.num;
+                if (message.hops != null && $Object.hasOwnProperty.call(message, "hops"))
+                    object.hops = message.hops;
+                if (message.ageMs != null && $Object.hasOwnProperty.call(message, "ageMs"))
+                    object.ageMs = message.ageMs;
+                if (message.lifeMs != null && $Object.hasOwnProperty.call(message, "lifeMs"))
+                    object.lifeMs = message.lifeMs;
+                if (message.payload != null && $Object.hasOwnProperty.call(message, "payload"))
+                    object.payload = options.bytes === $String ? $util.base64.encode(message.payload, 0, message.payload.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.payload) : message.payload;
+                return object;
+            };
+
+            /**
+             * Converts this PeerMessage to JSON.
+             * @function toJSON
+             * @memberof onrp.peer.PeerMessage
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            PeerMessage.prototype.toJSON = function() {
+                return PeerMessage.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for PeerMessage
+             * @function getTypeUrl
+             * @memberof onrp.peer.PeerMessage
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            PeerMessage.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.peer.PeerMessage";
+            };
+
+            return PeerMessage;
+        })();
+
+        peer.PeerWord = (function() {
+
+            /**
+             * Properties of a PeerWord.
+             * @typedef {Object} onrp.peer.PeerWord.$Properties
+             * @property {number|null} [toLongRdId] PeerWord toLongRdId
+             * @property {number|null} [num] PeerWord num
+             * @property {boolean|null} [delivered] PeerWord delivered
+             * @property {number|null} [lifeMs] PeerWord lifeMs
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+
+            /**
+             * Properties of a PeerWord.
+             * @memberof onrp.peer
+             * @interface IPeerWord
+             * @augments onrp.peer.PeerWord.$Properties
+             * @deprecated Use onrp.peer.PeerWord.$Properties instead.
+             */
+
+            /**
+             * Shape of a PeerWord.
+             * @typedef {onrp.peer.PeerWord.$Properties} onrp.peer.PeerWord.$Shape
+             */
+
+            /**
+             * Constructs a new PeerWord.
+             * @memberof onrp.peer
+             * @classdesc Represents a PeerWord.
+             * @constructor
+             * @param {onrp.peer.PeerWord.$Properties=} [properties] Properties to set
+             * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+             */
+            const PeerWord = function (properties) {
+                if (properties)
+                    for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                        if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                            this[keys[i]] = properties[keys[i]];
+            };
+
+            /**
+             * PeerWord toLongRdId.
+             * @member {number} toLongRdId
+             * @memberof onrp.peer.PeerWord
+             * @instance
+             */
+            PeerWord.prototype.toLongRdId = 0;
+
+            /**
+             * PeerWord num.
+             * @member {number} num
+             * @memberof onrp.peer.PeerWord
+             * @instance
+             */
+            PeerWord.prototype.num = 0;
+
+            /**
+             * PeerWord delivered.
+             * @member {boolean} delivered
+             * @memberof onrp.peer.PeerWord
+             * @instance
+             */
+            PeerWord.prototype.delivered = false;
+
+            /**
+             * PeerWord lifeMs.
+             * @member {number} lifeMs
+             * @memberof onrp.peer.PeerWord
+             * @instance
+             */
+            PeerWord.prototype.lifeMs = 0;
+
+            /**
+             * Creates a new PeerWord instance using the specified properties.
+             * @function create
+             * @memberof onrp.peer.PeerWord
+             * @static
+             * @param {onrp.peer.PeerWord.$Properties=} [properties] Properties to set
+             * @returns {onrp.peer.PeerWord} PeerWord instance
+             * @type {{
+             *   (properties: onrp.peer.PeerWord.$Shape): onrp.peer.PeerWord & onrp.peer.PeerWord.$Shape;
+             *   (properties?: onrp.peer.PeerWord.$Properties): onrp.peer.PeerWord;
+             * }}
+             */
+            PeerWord.create = function(properties) {
+                return new PeerWord(properties);
+            };
+
+            /**
+             * Encodes the specified PeerWord message. Does not implicitly {@link onrp.peer.PeerWord.verify|verify} messages.
+             * @function encode
+             * @memberof onrp.peer.PeerWord
+             * @static
+             * @param {onrp.peer.PeerWord.$Properties} message PeerWord message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            PeerWord.encode = function (message, writer, _depth) {
+                if (!writer)
+                    writer = $Writer.create();
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                if (message.toLongRdId != null && $Object.hasOwnProperty.call(message, "toLongRdId") && message.toLongRdId !== 0)
+                    writer.uint32(/* id 1, wireType 0 =*/8).uint32(message.toLongRdId);
+                if (message.num != null && $Object.hasOwnProperty.call(message, "num") && message.num !== 0)
+                    writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.num);
+                if (message.delivered != null && $Object.hasOwnProperty.call(message, "delivered") && message.delivered !== false)
+                    writer.uint32(/* id 3, wireType 0 =*/24).bool(message.delivered);
+                if (message.lifeMs != null && $Object.hasOwnProperty.call(message, "lifeMs") && message.lifeMs !== 0)
+                    writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.lifeMs);
+                if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                    for (let i = 0; i < message.$unknowns.length; ++i)
+                        writer.raw(message.$unknowns[i]);
+                return writer;
+            };
+
+            /**
+             * Encodes the specified PeerWord message, length delimited. Does not implicitly {@link onrp.peer.PeerWord.verify|verify} messages.
+             * @function encodeDelimited
+             * @memberof onrp.peer.PeerWord
+             * @static
+             * @param {onrp.peer.PeerWord.$Properties} message PeerWord message or plain object to encode
+             * @param {$protobuf.Writer} [writer] Writer to encode to
+             * @returns {$protobuf.Writer} Writer
+             */
+            PeerWord.encodeDelimited = function(message, writer) {
+                return this.encode(message, (writer || $Writer.create()).fork()).ldelim();
+            };
+
+            /**
+             * Decodes a PeerWord message from the specified reader or buffer.
+             * @function decode
+             * @memberof onrp.peer.PeerWord
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @param {number} [length] Message length if known beforehand
+             * @returns {onrp.peer.PeerWord & onrp.peer.PeerWord.$Shape} PeerWord
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            PeerWord.decode = function (reader, length, _end, _depth, _target) {
+                if (!(reader instanceof $Reader))
+                    reader = $Reader.create(reader);
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $Reader.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let end, message, value;
+                if (length === $undefined)
+                    end = reader.len;
+                else {
+                    end = reader.pos + length;
+                    if (end > reader.len)
+                        throw $RangeError("index out of range");
+                    length = reader.len;
+                    reader.len = end;
+                }
+                message = _target || new $root.onrp.peer.PeerWord();
+                while (reader.pos < end) {
+                    let start = reader.pos;
+                    let tag = reader.tag();
+                    if (tag === _end) {
+                        _end = $undefined;
+                        break;
+                    }
+                    let wireType = tag & 7;
+                    switch (tag >>>= 3) {
+                    case 1: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.toLongRdId = value;
+                            else
+                                delete message.toLongRdId;
+                            continue;
+                        }
+                    case 2: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.num = value;
+                            else
+                                delete message.num;
+                            continue;
+                        }
+                    case 3: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.bool())
+                                message.delivered = value;
+                            else
+                                delete message.delivered;
+                            continue;
+                        }
+                    case 4: {
+                            if (wireType !== 0)
+                                break;
+                            if (value = reader.uint32())
+                                message.lifeMs = value;
+                            else
+                                delete message.lifeMs;
+                            continue;
+                        }
+                    }
+                    reader.skipType(wireType, _depth, tag);
+                    if (!reader.discardUnknown) {
+                        $util.makeProp(message, "$unknowns", false);
+                        (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                    }
+                }
+                if (length !== $undefined) {
+                    if (reader.pos !== end)
+                        throw $RangeError("index out of range");
+                    reader.len = length;
+                }
+                if (_end !== $undefined)
+                    throw $Error("missing end group");
+                return message;
+            };
+
+            /**
+             * Decodes a PeerWord message from the specified reader or buffer, length delimited.
+             * @function decodeDelimited
+             * @memberof onrp.peer.PeerWord
+             * @static
+             * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+             * @returns {onrp.peer.PeerWord & onrp.peer.PeerWord.$Shape} PeerWord
+             * @throws {Error} If the payload is not a reader or valid buffer
+             * @throws {$protobuf.util.ProtocolError} If required fields are missing
+             */
+            PeerWord.decodeDelimited = function(reader) {
+                if (!(reader instanceof $Reader))
+                    reader = new $Reader(reader);
+                return this.decode(reader, reader.size());
+            };
+
+            /**
+             * Verifies a PeerWord message.
+             * @function verify
+             * @memberof onrp.peer.PeerWord
+             * @static
+             * @param {Object.<string,*>} message Plain object to verify
+             * @returns {string|null} `null` if valid, otherwise the reason why it is not
+             */
+            PeerWord.verify = function (message, _depth) {
+                if (typeof message !== "object" || message === null)
+                    return "object expected";
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    return "max depth exceeded";
+                if (message.toLongRdId != null && $Object.hasOwnProperty.call(message, "toLongRdId"))
+                    if (!$util.isInteger(message.toLongRdId))
+                        return "toLongRdId: integer expected";
+                if (message.num != null && $Object.hasOwnProperty.call(message, "num"))
+                    if (!$util.isInteger(message.num))
+                        return "num: integer expected";
+                if (message.delivered != null && $Object.hasOwnProperty.call(message, "delivered"))
+                    if (typeof message.delivered !== "boolean")
+                        return "delivered: boolean expected";
+                if (message.lifeMs != null && $Object.hasOwnProperty.call(message, "lifeMs"))
+                    if (!$util.isInteger(message.lifeMs))
+                        return "lifeMs: integer expected";
+                return null;
+            };
+
+            /**
+             * Creates a PeerWord message from a plain object. Also converts values to their respective internal types.
+             * @function fromObject
+             * @memberof onrp.peer.PeerWord
+             * @static
+             * @param {Object.<string,*>} object Plain object
+             * @returns {onrp.peer.PeerWord} PeerWord
+             */
+            PeerWord.fromObject = function (object, _depth) {
+                if (object instanceof $root.onrp.peer.PeerWord)
+                    return object;
+                if (!$util.isObject(object))
+                    throw $TypeError(".onrp.peer.PeerWord: object expected");
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let message = new $root.onrp.peer.PeerWord();
+                if (object.toLongRdId != null)
+                    if ($Number(object.toLongRdId) !== 0)
+                        message.toLongRdId = object.toLongRdId >>> 0;
+                if (object.num != null)
+                    if ($Number(object.num) !== 0)
+                        message.num = object.num >>> 0;
+                if (object.delivered != null)
+                    if (object.delivered)
+                        message.delivered = $Boolean(object.delivered);
+                if (object.lifeMs != null)
+                    if ($Number(object.lifeMs) !== 0)
+                        message.lifeMs = object.lifeMs >>> 0;
+                return message;
+            };
+
+            /**
+             * Creates a plain object from a PeerWord message. Also converts values to other types if specified.
+             * @function toObject
+             * @memberof onrp.peer.PeerWord
+             * @static
+             * @param {onrp.peer.PeerWord} message PeerWord
+             * @param {$protobuf.IConversionOptions} [options] Conversion options
+             * @returns {Object.<string,*>} Plain object
+             */
+            PeerWord.toObject = function (message, options, _depth) {
+                if (!options)
+                    options = {};
+                if (_depth === $undefined)
+                    _depth = 0;
+                if (_depth > $util.recursionLimit)
+                    throw $Error("max depth exceeded");
+                let object = {};
+                if (options.defaults) {
+                    object.toLongRdId = 0;
+                    object.num = 0;
+                    object.delivered = false;
+                    object.lifeMs = 0;
+                }
+                if (message.toLongRdId != null && $Object.hasOwnProperty.call(message, "toLongRdId"))
+                    object.toLongRdId = message.toLongRdId;
+                if (message.num != null && $Object.hasOwnProperty.call(message, "num"))
+                    object.num = message.num;
+                if (message.delivered != null && $Object.hasOwnProperty.call(message, "delivered"))
+                    object.delivered = message.delivered;
+                if (message.lifeMs != null && $Object.hasOwnProperty.call(message, "lifeMs"))
+                    object.lifeMs = message.lifeMs;
+                return object;
+            };
+
+            /**
+             * Converts this PeerWord to JSON.
+             * @function toJSON
+             * @memberof onrp.peer.PeerWord
+             * @instance
+             * @returns {Object.<string,*>} JSON object
+             */
+            PeerWord.prototype.toJSON = function() {
+                return PeerWord.toObject(this, $protobuf.util.toJSONOptions);
+            };
+
+            /**
+             * Gets the type url for PeerWord
+             * @function getTypeUrl
+             * @memberof onrp.peer.PeerWord
+             * @static
+             * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+             * @returns {string} The type url
+             */
+            PeerWord.getTypeUrl = function(prefix) {
+                if (prefix === $undefined)
+                    prefix = "type.googleapis.com";
+                return prefix + "/onrp.peer.PeerWord";
+            };
+
+            return PeerWord;
+        })();
+
+        return peer;
     })();
 
     return onrp;

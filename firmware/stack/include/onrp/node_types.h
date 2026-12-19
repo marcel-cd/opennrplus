@@ -157,6 +157,19 @@ struct onrp_node_msg {
 	uint8_t hops;        /**< The number of hops the message travelled; from another node, up to the gateway and down. */
 	uint8_t qos;         /**< The `enum onrp_node_qos` it was sent with. */
 	bool broadcast;      /**< It went to every node at once, not to this one alone: from the backend or from another node (`from`). */
+	/**
+	 * On the sink, while `onrp_sink_other_gateways_set()` is on: the Long
+	 * RD ID of the node a node sent this message to, one not under this
+	 * gateway. Hand it on to the gateway that has that node, whose sink
+	 * sends it down with `onrp_sink_send_from()`. `delay_ms` and `hops`
+	 * are then those of the way up. 0 for every other message.
+	 */
+	uint32_t to;
+	/**
+	 * With `to`: the sender's number of the message, for
+	 * `onrp_sink_tell()` when it was sent with QoS 1.
+	 */
+	uint16_t num;
 };
 
 /**

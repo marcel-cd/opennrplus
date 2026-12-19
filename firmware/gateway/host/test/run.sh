@@ -91,6 +91,8 @@ HELLO="$HELLO ../main/cloud/cloud_url.c ../main/bus/events.c"
 	t t_builtin '-DCONFIG_ONRP_CLOUD_URL="cloud.example"' t_builtin.c $HELLO
 	t t_ssn t_ssn.c ../main/modules/join_server/join_ssn.c
 	t t_hold t_hold.c ../main/modules/mqtt/pub_hold.c
+	t t_peer_hold t_peer_hold.c ../main/modules/mesh_relay/peer_hold.c \
+		../main/modules/mesh_relay/peer_frame.c ../main/modules/mqtt/pub_hold.c
 	t t_ask t_ask.c ../main/modules/join_server/join_ask.c
 	t t_update t_update.c ../main/modules/update/update_file.c
 	t t_netid t_netid.c ../main/modules/net_config/net_id.c

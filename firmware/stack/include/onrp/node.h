@@ -183,7 +183,12 @@ int onrp_node_status(struct onrp_node *node, struct onrp_node_status *status);
  * node's app gets it as from this node's Long RD ID (`from` in
  * `struct onrp_node_msg`), on the same endpoint: both apps must have it.
  * A node without it drops the message; with QoS 1 it counts as
- * delivered, the node took it.
+ * delivered, the node took it. A node under another gateway of the
+ * network is reached through the gateways' cloud: from this gateway's
+ * host to the cloud, to the gateway that heard that node last, down to
+ * it; held while a cloud or a gateway is out of reach, as long as its 5
+ * minutes last. Without a cloud only the nodes under this gateway are
+ * reached.
  *
  * A message to all (`ONRP_NODE_BROADCAST`) goes up to the gateway's radio
  * too, which hands it to every node under it, hop by hop. Each app with
@@ -204,8 +209,7 @@ int onrp_node_status(struct onrp_node *node, struct onrp_node_status *status);
  *              (its `long_id` in `onrp_node_status()`, kept when it joins
  *              again): to that node's app. `ONRP_NODE_BROADCAST`: to
  *              the apps of all the nodes under the same gateway. The
- *              node itself and 0 return `-EINVAL`. A node under another
- *              gateway of the network is not reached: not delivered.
+ *              node itself and 0 return `-EINVAL`.
  * @param endpoint The endpoint the message travels on: for most apps
  *              `ONRP_NODE_ENDPOINT_APP`, which every app has. An app that
  *              declared endpoints of its own (`endpoints` in

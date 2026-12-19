@@ -242,7 +242,9 @@ int onrp_node_peer_format(const struct onrp_node *n, char *buf, size_t cap)
 	const struct onrp_node_peer *p = &n->peer;
 
 	return snprintf(buf, cap,
-			"node to node: sent %u, received %u, turned %u, refused %u, no word in time %u",
+			"node to node: sent %u, received %u, turned %u, to other gateways %u, from "
+			"them %u, refused %u, no word in time %u",
 			(unsigned int)p->out, (unsigned int)p->in, (unsigned int)p->turned,
-			(unsigned int)p->refused, (unsigned int)p->late);
+			(unsigned int)p->away, (unsigned int)p->far, (unsigned int)p->refused,
+			(unsigned int)p->late);
 }

@@ -3,7 +3,7 @@
 
 import { Inject, Injectable } from '@nestjs/common';
 import { onrp } from '@opennrplus/shared/proto';
-import { eq, isNotNull, sql } from 'drizzle-orm';
+import { eq, isNotNull } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { devices } from '../db/schema/devices.js';
@@ -11,6 +11,7 @@ import { gateways } from '../db/schema/gateways.js';
 import { nodeRegistry } from '../db/schema/node-registry.js';
 import { MqttPublisherService } from '../ingress/mqtt-publisher.service.js';
 import { registryDeviceCode } from '../nodes/registry-code.js';
+import { servingGatewayId } from '../nodes/serving-gateway.js';
 
 /**
  * On is a DiagCommand for LEASE_S, told again every RENEW_MS while on: a
@@ -99,13 +100,7 @@ export class DiagTell {
       .innerJoin(nodeRegistry, eq(registryDeviceCode, devices.code))
       // Through the gateway its last report came by; before the first one,
       // the gateway that admitted it.
-      .innerJoin(
-        gateways,
-        eq(
-          gateways.id,
-          sql`coalesce(${devices.servedByGatewayId}, ${nodeRegistry.admittedByGatewayId})`,
-        ),
-      );
+      .innerJoin(gateways, eq(gateways.id, servingGatewayId));
     return rows.map((r) => ({ ...r, eui64Hex: Buffer.from(r.eui64).toString('hex') }));
   }
 }

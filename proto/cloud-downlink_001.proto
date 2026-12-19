@@ -23,6 +23,7 @@
  * Tag groups (DownlinkEnvelope oneof):
  *   10–19  : cloud → node (the gateway sends it on over the mesh)
  *   20–29  : cloud → gateway
+ *   30–39  : between nodes under different gateways
  */
 
 syntax = "proto3";
@@ -32,6 +33,7 @@ package onrp.cloud;
 import "google/protobuf/timestamp.proto";
 import "diagnostics_001.proto";
 import "mac-config_001.proto";
+import "peer_001.proto";
 
 // MQTT downlink wrapper. Symmetric with UplinkEnvelope on the uplink
 // side. Exactly one of `payload` is set per frame; the topic axis and
@@ -74,6 +76,13 @@ message DownlinkEnvelope {
     // tb/<gw>/update/control. The update file itself comes as it is
     // (TS 103 874-4 4.2, no protobuf) on tb/<gw>/update/file.
     UpdateControl       update_control  = 27;
+
+    // ── 30–39: between nodes under different gateways ───────────────
+    // A node's message from under another gateway, for the radio to send
+    // down, and the word on one a node here sent, on tb/<gw>/peer/cmd
+    // (peer_001.proto).
+    onrp.peer.PeerMessage peer_message  = 30;
+    onrp.peer.PeerWord    peer_word     = 31;
   }
   // Removed: the screen and flow frames of an earlier firmware (11, 12,
   // 14-18); the old update messages (DeviceOtaStart 13, GatewayOtaStart

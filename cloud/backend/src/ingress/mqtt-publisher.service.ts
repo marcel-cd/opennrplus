@@ -213,6 +213,19 @@ export class MqttPublisherService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * A node's message from under another gateway, or the word on one a node
+   * there sent, to the gateway that serves the other end, on
+   * `tb/<gw>/peer/cmd` (rule D2, doc/cloud/peer.org). Not retained: what a
+   * gateway missed while away the cloud holds for it (PeerRelay).
+   */
+  publishPeer(
+    gatewayCode: string,
+    out: Pick<onrp.cloud.IDownlinkEnvelope, 'peerMessage' | 'peerWord'>,
+  ): void {
+    this.publishProto(topics.peerCommand(gatewayCode), out);
+  }
+
+  /**
    * A node update file to a gateway: the file as it is (TS 103
    * 874-4 4.2 — its header says its length and image ID), not retained; the
    * gateway writes it to flash piece by piece.

@@ -82,6 +82,9 @@ uint64_t node_peer_poll(struct onrp_node *n, uint64_t now);
 void node_peer_reset(struct onrp_node *n);
 void node_peer_turn(struct onrp_node *n, const struct onrp_net_rx *rx);
 bool node_peer_sink_sent(struct onrp_node *n, int handle, bool delivered);
+/* The sink: a place for the word to `to` on its message `num`, and the
+ * word sent (0; -ENOBUFS no place). */
+int node_peer_word(struct onrp_node *n, uint32_t to, uint16_t num, bool delivered);
 uint64_t node_peer_sink_poll(struct onrp_node *n);
 uint16_t node_peer_get16(const uint8_t *p);
 uint32_t node_peer_get32(const uint8_t *p);

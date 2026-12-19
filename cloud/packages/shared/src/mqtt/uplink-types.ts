@@ -9,6 +9,9 @@ import type { DecodedDiag } from './diag-uplink.js';
 import type { GatewayEventType } from './gateway-event-uplink.js';
 import type { DecodedJoinLog, DecodedJoinNode, JoinHow } from './join-uplink.js';
 import type { DecodedNetworkState } from './network-state-uplink.js';
+import type { DecodedPeerMessage, DecodedPeerWord } from './peer-uplink.js';
+
+export type { DecodedPeerMessage, DecodedPeerWord } from './peer-uplink.js';
 
 // ── Protobuf decode → internal shape ───────────────────────────────
 
@@ -157,4 +160,6 @@ type DecodedUplinkData =
   | { kind: 'gw/diag'; data: DecodedDiag }
   | { kind: 'dev/diag'; data: DecodedDiag }
   | { kind: 'gw/settings'; data: GatewaySettingsReport & { ts: Date } }
+  | { kind: 'gw/peer-message'; data: DecodedPeerMessage }
+  | { kind: 'gw/peer-word'; data: DecodedPeerWord }
   | { kind: 'network/state'; data: DecodedNetworkState };

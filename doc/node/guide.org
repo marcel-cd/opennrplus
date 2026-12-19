@@ -203,7 +203,11 @@ static void on_message(void *user, const struct onrp_node_msg *m)   /* the lamp 
 - It waits on every hop for the link's next turn, up and down: for two
   nodes next to the gateway about a quarter of a second, for a node that
   sleeps up to its link's period more.
-- A node under another gateway of the same network is not reached.
+- A node under another gateway of the same network is reached through the
+  cloud: this gateway hands the message to the cloud, which hands it to
+  the gateway that heard that node last. While the cloud or that gateway
+  is out of reach the message waits, within its 5 minutes. Without a cloud
+  only the nodes under the same gateway are reached.
 - At most 1488 bytes.
 
 ** To all nodes

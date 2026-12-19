@@ -1,0 +1,56 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * peer_001.proto — A message from one node to a node under another
+ *                  gateway of the network, and the word on it.
+ *
+ * The first gateway's radio has no way to the destination: its host
+ * publishes the message as onrp.cloud.UplinkEnvelope.peer_message on
+ * tb/<gw>/gw/peer; the cloud sends it on as
+ * onrp.cloud.DownlinkEnvelope.peer_message on tb/<gw>/peer/cmd of the
+ * gateway that heard the destination last, whose radio sends it down.
+ * With QoS 1 that radio's word on it goes back the same way as
+ * peer_word, to the gateway that heard the sender last, whose radio
+ * tells the sender. The gateways never talk to each other directly.
+ *
+ * A message lives `life_ms` (the network's cvg.arq_life_ms), counted as
+ * its age: every holder adds the time it held it to `age_ms`, no clocks
+ * agree. Whoever holds it when its age reaches its life drops it; with
+ * QoS 1 the sender is then told not delivered (a word with `delivered`
+ * false), or gives up by itself.
+ *
+ * Used by the gateway's host (nanopb) and the cloud (protobufjs).
+ * Append-only once shipped (proto/README.org).
+ */
+
+syntax = "proto3";
+
+package onrp.peer;
+
+// The message, as the first gateway's radio got it.
+message PeerMessage {
+  uint32 from_long_rd_id = 1; // the sender
+  uint32 to_long_rd_id   = 2; // the destination
+  uint32 endpoint        = 3; // the app's endpoint, as the sender gave it
+  uint32 qos             = 4; // 0 or 1
+  uint32 num             = 5; // the sender's number of it, for the word
+  uint32 hops            = 6; // the hops up to the first gateway
+  // How long it has been on its way, in ms, every hold added. Absent:
+  // not known (the way up gave no time): each holder counts its life
+  // from when it got it.
+  optional uint32 age_ms = 7;
+  uint32 life_ms         = 8; // its life, in ms
+  bytes  payload         = 9; // the app's octets, up to 1488
+}
+
+// What became of a QoS 1 message, for its sender.
+message PeerWord {
+  uint32 to_long_rd_id = 1; // the sender of the message
+  uint32 num           = 2; // the sender's number of it
+  bool   delivered     = 3; // the destination confirmed it
+  // How much longer it may be held on its way back (ms): every holder
+  // sends on what is left. The sender gives up by itself after the
+  // message's life.
+  uint32 life_ms       = 4;
+}

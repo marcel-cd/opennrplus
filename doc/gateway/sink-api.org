@@ -273,6 +273,61 @@ Ends a read the store answered with =-EINPROGRESS=. Call it from another thread 
   - =result= :: The bytes read into the read's =buf=, which must be the =len= asked for; or a negative errno: the read failed and is tried again.
 - Header :: =<onrp/sink.h>=
 
+** Nodes under other gateways
+- [[*onrp_sink_other_gateways_set()][onrp_sink_other_gateways_set()]] :: Says whether nodes under other gateways of the network are reached through this gateway: by its host and the cloud.
+- [[*onrp_sink_send_from()][onrp_sink_send_from()]] :: Sends a node's message that came from under another gateway down to its destination under this one, as from that node: what the other sink's =received= hook got, =to= set.
+- [[*onrp_sink_tell()][onrp_sink_tell()]] :: Tells a node under this sink what became of its QoS 1 message to a node under another gateway: what that gateway's =sent= hook said for its [[*onrp_sink_send_from()][onrp_sink_send_from()]], or not delivered when the message could not be handed on.
+
+*** onrp_sink_other_gateways_set()
+#+begin_src c
+int onrp_sink_other_gateways_set(struct onrp_node *node, bool on);
+#+end_src
+Says whether nodes under other gateways of the network are reached through this gateway: by its host and the cloud. Off after =onrp_node_init()=; what is set stays across a stop and start.
+
+Off, a message from a node to a node the sink has no way to (neither its own child nor registered under it) goes down the sink's own tree, to every node. On, it goes to the sink's =received= hook instead, =to= set to that node and =num= to the sender's number; =hops= and =delay_ms= are the way up's. Hand it on to the gateway that heard that node last; its sink sends it down with [[*onrp_sink_send_from()][onrp_sink_send_from()]]. With QoS 1, tell the sender what became of it with [[*onrp_sink_tell()][onrp_sink_tell()]]. A sender that hears nothing gives up after its 5 minutes and a minute (=cvg.arq_life_ms= and =ONRP_NODE_PEER_GRACE_MS=): not delivered.
+
+- Parameters ::
+  - =node= :: The sink.
+  - =on= :: true while the host has a cloud to hand such messages to.
+- Returns :: 0, or =-EINVAL= when =node= is NULL, not set up or not the sink.
+- Header :: =<onrp/sink.h>=
+
+*** onrp_sink_send_from()
+#+begin_src c
+int onrp_sink_send_from(struct onrp_node *node, const struct onrp_node_msg *msg);
+#+end_src
+Sends a node's message that came from under another gateway down to its destination under this one, as from that node: what the other sink's =received= hook got, =to= set. The destination's app gets it with =from= the sender, =hops= the hops up there and down here, =delay_ms= the whole way's.
+
+Its 5 minutes (=cvg.arq_life_ms=) count from the sender's =onrp_node_send()=: =delay_ms= is the time it has been on its way so far, the way up and every hold since added; the way down gets what is left. The =sent= hook names the handle: with QoS 1 delivered when the destination confirmed it, not delivered when it did not within what was left; with QoS 0 delivered when the first hop took it. Tell the other gateway, whose sink tells the sender ([[*onrp_sink_tell()][onrp_sink_tell()]]).
+
+- Parameters ::
+  - =node= :: The sink.
+  - =msg= :: The message: =from= the sender's and =to= the destination's Long RD ID (neither 0 nor 0xFFFFFFFE or higher, not the same, =to= not the sink's own), =endpoint=, =qos= (0 or 1), =num= (not used here), =hops=, =delay_ms= (=ONRP_NODE_DELAY_UNKNOWN= when not known: the way down then has its full 5 minutes), =data= and =len=. The data is copied before the call returns. A destination the sink has no way to is sent down its whole tree.
+- Returns :: A handle, 1 or higher, named by the =sent= hook later; a negative errno when the message was not taken, no =sent= follows then.
+  - =-EINVAL= :: A field above is not as said, =data= is NULL with a =len=; =node= is NULL, not set up or not the sink.
+  - =-EMSGSIZE= :: =len= over 1488 (=ONRP_NODE_PEER_MAX=).
+  - =-ETIMEDOUT= :: =delay_ms= has reached the 5 minutes: not delivered.
+  - =-EAGAIN= :: The sink is not running. Not delivered, or send it again once it runs, while its time lasts.
+  - =-ENOBUFS= :: No buffer is free. Send it again after the next =sent=, while its time lasts.
+- Header :: =<onrp/sink.h>=
+
+*** onrp_sink_tell()
+#+begin_src c
+int onrp_sink_tell(struct onrp_node *node, uint32_t to, uint16_t num, bool delivered);
+#+end_src
+Tells a node under this sink what became of its QoS 1 message to a node under another gateway: what that gateway's =sent= hook said for its [[*onrp_sink_send_from()][onrp_sink_send_from()]], or not delivered when the message could not be handed on. The node's =sent= hook then says the same. The sink sends it to the node with QoS 1, again a second later when it found no buffer.
+
+- Parameters ::
+  - =node= :: The sink.
+  - =to= :: The sender's Long RD ID: =from= of the message.
+  - =num= :: =num= of the message, as the sink's =received= hook had it.
+  - =delivered= :: true: the destination confirmed it.
+- Returns :: 0 when it is on its way.
+  - =-EINVAL= :: =to= is 0, 0xFFFFFFFE or higher or the sink's own; =node= is NULL, not set up or not the sink.
+  - =-EAGAIN= :: The sink is not running: the sender gives up by itself after its time.
+  - =-ENOBUFS= :: The sink has 8 messages between nodes on their way (=ONRP_NODE_PEER_WAY=): try again a second later.
+- Header :: =<onrp/sink.h>=
+
 ** Settings
 - [[*onrp_node_settings_set()][onrp_node_settings_set()]] :: Gives the device the network's settings: all of them at once, checked, passed to the running node and kept across a restart.
 

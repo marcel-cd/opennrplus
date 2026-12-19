@@ -12,6 +12,7 @@ import { decodeMeshEnvelope, linkContext, present, timestampToDate } from './fra
 import { decodeOpaquePayload, gatewayEventTypeToString } from './gateway-event-uplink.js';
 import { decodeJoinLog, decodeJoinNode, HOWS } from './join-uplink.js';
 import { decodeNetworkState } from './network-state-uplink.js';
+import { decodePeerMessage, decodePeerWord } from './peer-uplink.js';
 import { batteryPercentFromMv, signalBarsFromRssi } from './readings.js';
 import { decodeGatewaySettings } from './settings-uplink.js';
 import type { ParsedTopic } from './topics.js';
@@ -219,6 +220,14 @@ function decodeEnvelope(topic: ParsedTopic, env: onrp.cloud.UplinkEnvelope): Dec
     if (env.joinNode) return { kind: 'gw/join-node', data: decodeJoinNode(env.joinNode, ts) };
     if (env.joinLog) return { kind: 'gw/join-log', data: decodeJoinLog(env.joinLog, ts) };
     throw new Error('expected join_node or join_log payload');
+  }
+
+  if (topic.kind === 'gw' && topic.leaf === 'peer') {
+    if (env.peerMessage) {
+      return { kind: 'gw/peer-message', data: decodePeerMessage(env.peerMessage, ts) };
+    }
+    if (env.peerWord) return { kind: 'gw/peer-word', data: decodePeerWord(env.peerWord, ts) };
+    throw new Error('expected peer_message or peer_word payload');
   }
 
   if (topic.kind === 'network' && topic.leaf === 'state') {

@@ -293,6 +293,9 @@ void onrp_net_on_mac_assoc(struct onrp_net *n, struct onrp_mac *mac);
  * at most (impl.): -ENOBUFS beyond, for that one only. */
 int onrp_net_send_latest(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,
 			 const uint8_t *payload, size_t len);
+/* The sink has a way to dst: a child of its own or a node registered
+ * under it (D1). */
+bool onrp_net_reaches(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst);
 /* A QoS 1 message waiting as handle (sent through mac): given up
  * `left_ms` from now if that is sooner than its own life (a message whose
  * life began before it came here: node to node, rule D2). */

@@ -8,10 +8,14 @@
  * 636-5 5.2.8.2); the sink takes it, finds the other node's address in
  * front and sends it down as its own downlink (5.2.8.3, D1's path). It
  * never leaves the radio: no gateway host, no cloud. The standard has no
- * routing type for this turn; doing it in the sink is ours (impl.). Part
- * of <onrp/node.h>; the call is onrp_node_send() with the other node's
- * Long RD ID, the code src/node/node_peer.c (a member) and
- * node_peer_sink.c (the sink).
+ * routing type for this turn; doing it in the sink is ours (impl.). A
+ * destination the sink has no path to, while other gateways are reached
+ * (onrp_sink_other_gateways_set()), goes to the sink's app instead, for
+ * the gateway host and the cloud to hand on; the sink that has it sends
+ * it down (onrp_sink_send_from()), the first one tells the sender
+ * (onrp_sink_tell()). Part of <onrp/node.h>; the call is onrp_node_send()
+ * with the other node's Long RD ID, the code src/node/node_peer.c (a
+ * member) and node_peer_sink.c, node_peer_far.c (the sink).
  *
  * Its PDUs on ONRP_CVG_EP_PEER, with QoS 1 on ONRP_CVG_EP_PEER_Q1 (impl.),
  * numbers big-endian:
@@ -67,10 +71,12 @@ struct onrp_node_peer {
 		bool ok;           /* ... delivered */
 	} way[ONRP_NODE_PEER_WAY];
 	uint16_t num;          /* a member: the last number given */
-	/* Sent; received; turned (the sink); not taken (the sink full, a
-	 * message to the sink itself or to nobody, an endpoint the app does
-	 * not have, a PDU it does not know); no word in time. */
-	uint32_t out, in, turned, refused, late;
+	bool others;           /* the sink: other gateways reached, through its app */
+	/* Sent; received; turned (the sink); handed to the sink's app for
+	 * another gateway; sent down from another gateway; not taken (the
+	 * sink full, a message to the sink itself or to nobody, an endpoint
+	 * the app does not have, a PDU it does not know); no word in time. */
+	uint32_t out, in, turned, away, far, refused, late;
 };
 
 #endif /* ONRP_NODE_PEER_H_ */

@@ -8,6 +8,7 @@ import { GatewayUpdateModule } from '../gateway-update/gateway-update.module.js'
 import { GatewaysModule } from '../gateways/gateways.module.js';
 import { NetworkModule } from '../network/network.module.js';
 import { NodesModule } from '../nodes/nodes.module.js';
+import { PeerRelayService } from '../peer/peer-relay.service.js';
 import { AppMessagesService } from './app-messages.service.js';
 import { CommandResultService } from './command-result.service.js';
 import { GatewayCheckService } from './gateway-check.service.js';
@@ -33,6 +34,7 @@ import { NodeDataService } from './node-data.service.js';
     NodeDataService,
     AppMessagesService,
     CommandResultService,
+    PeerRelayService,
   ],
   // MqttIngressService: a device release drops the node from its cache.
   exports: [MqttPublisherModule, MqttIngressService],

@@ -46,6 +46,10 @@
 #define TAG_EVENT      'E'
 #define TAG_TEST       'X'
 #define TAG_UPDATE     'U'
+#define TAG_PEER_UP    'N' /* a node's message to a node under another gateway */
+#define TAG_PEER_DOWN  'T' /* one from under another gateway, to send down */
+#define TAG_PEER_WORD  'W' /* the word on one, both ways */
+#define TAG_GATEWAYS   'G' /* other gateways reached or not */
 
 /* ---- link.c ------------------------------------------------------------------- */
 
@@ -113,5 +117,9 @@ void link_frames_on_down(const uint8_t *f, size_t len);
 void link_frames_on_pledge(const uint8_t *f, size_t len);
 void link_frames_on_down_ref(const uint8_t *f, size_t len);
 void link_frames_on_test(const uint8_t *frame, size_t len);
+
+/* ---- peer.c ------------------------------------------------------------------- */
+
+void link_peer_on_frame(const uint8_t *f, size_t len);
 
 #endif /* LINK_PRIV_H_ */

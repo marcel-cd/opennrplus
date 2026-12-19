@@ -130,6 +130,14 @@ bool net_route_path(const struct onrp_net *n, const struct onrp_mac *mac, uint32
 	return true;
 }
 
+bool onrp_net_reaches(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst)
+{
+	uint32_t first, hops[ONRP_DLC_NEXT_HOPS_MAX];
+	uint8_t n_hops;
+
+	return n != NULL && mac != NULL && net_route_path(n, mac, dst, &first, hops, &n_hops);
+}
+
 void onrp_net_on_mac_sr(struct onrp_net *n, struct onrp_mac *mac,
 			const struct onrp_mac_sr_ind *ind)
 {

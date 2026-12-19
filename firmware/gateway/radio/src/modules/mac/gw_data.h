@@ -54,6 +54,16 @@ void gw_ref_sent(int handle, bool delivered);
 void gw_ref_result(uint16_t ref, bool delivered);
 void gw_ref_flush(void);
 void gw_data_kick(void);
+/* Messages between nodes under different gateways (gw_peer.c): the
+ * host's frames' handlers set; at every start the sink told whether other
+ * gateways are reached; one to a node under another gateway to the host
+ * as `N`, and the `W` frames owed (tybus thread); the node's word on a
+ * handle (true: one of these, told with `W`). */
+void gw_peer_init(void);
+void gw_peer_started(void);
+int gw_peer_up(const struct onrp_node_msg *msg);
+void gw_peer_flush(void);
+bool gw_peer_sent(int handle, bool delivered);
 
 /* A payload to a child on endpoint `ep`, in CVG segments if longer than
  * one DL. pledge: it is meant for a join link without MAC security (a

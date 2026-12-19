@@ -17,6 +17,11 @@
  *  - No place free, a message to the sink itself, to the sender itself or
  *    to nobody: not taken, counted. A sender that waits hears nothing and
  *    gives up (node_peer.c).
+ *  - A destination it has no path to (neither a child nor registered,
+ *    D1), while other gateways are reached (onrp_sink_other_gateways_set(),
+ *    node_peer_far.c): to its app, `to` set, with the way up's hops and
+ *    delay; the gateway that has the destination sends it down. No place
+ *    held: the word comes back through the app (onrp_sink_tell()).
  *  - To all (the broadcast address, QoS 0 only): the sink sends it to all
  *    as its own (M1, node_all.c), from the sender; its app hears nothing
  *    of it. Two such held at once already, the sink's own among them: not
@@ -56,6 +61,28 @@ static void result(struct onrp_node *n, unsigned int i)
 	} else if (h != -ENOBUFS && h != -EAGAIN) {
 		memset(&p->way[i], 0, sizeof(p->way[i])); /* it cannot be told */
 	}
+}
+
+/* To a node under another gateway: to the app, for its host (D2). */
+static bool away(struct onrp_node *n, const struct onrp_net_rx *rx, uint32_t to, uint32_t up_ms)
+{
+	const uint8_t *d = rx->data;
+	struct onrp_node_evt e = {.type = ONRP_NODE_EVT_DATA};
+
+	if (!n->peer.others || onrp_net_reaches(&n->net, n->ft, to)) {
+		return false;
+	}
+	e.msg = (struct onrp_node_msg){
+		.endpoint = node_peer_get16(&d[5]), .from = rx->src, .to = to,
+		.num = node_peer_get16(&d[7]), .data = &d[ONRP_NODE_PEER_TO_HDR],
+		.len = rx->len - ONRP_NODE_PEER_TO_HDR, .rssi_dbm = (int16_t)(rx->rssi_2 / 2),
+		.snr_db = (int8_t)(rx->snr / 4), .tx_power_dbm = rx->tx_power_dbm,
+		.delay_ms = up_ms == 0xFFFFFFFFU ? ONRP_NODE_DELAY_UNKNOWN : (int32_t)up_ms,
+		.hops = rx->route.hop_count,
+		.qos = rx->ep == ONRP_CVG_EP_PEER_Q1 ? ONRP_NODE_QOS_1 : ONRP_NODE_QOS_0};
+	n->peer.away++;
+	node_post(n, &e);
+	return true;
 }
 
 /* To all, from the sender (M1). */
@@ -99,8 +126,15 @@ void node_peer_turn(struct onrp_node *n, const struct onrp_net_rx *rx)
 		all(n, rx, up_ms);
 		return;
 	}
+	if (to == 0U || to >= ONRP_NODE_BACKEND || to == n->net.long_id || to == rx->src) {
+		p->refused++;
+		return;
+	}
+	if (!(rx->has_delay && up_ms >= n->net.cfg.arq_life_ms) && away(n, rx, to, up_ms)) {
+		return;
+	}
 	i = place(p);
-	if (i < 0 || to == 0U || to >= ONRP_NODE_BACKEND || to == n->net.long_id || to == rx->src) {
+	if (i < 0) {
 		p->refused++;
 		return;
 	}
@@ -135,6 +169,27 @@ void node_peer_turn(struct onrp_node *n, const struct onrp_net_rx *rx)
 	} else {
 		p->way[i].from = 0U;
 	}
+}
+
+int node_peer_word(struct onrp_node *n, uint32_t to, uint16_t num, bool delivered)
+{
+	struct onrp_node_peer *p = &n->peer;
+	int i = place(p);
+
+	if (i < 0) {
+		return -ENOBUFS;
+	}
+	memset(&p->way[i], 0, sizeof(p->way[i]));
+	p->way[i].from = to;
+	p->way[i].num = num;
+	p->way[i].q1 = true;
+	p->way[i].word = true;
+	p->way[i].ok = delivered;
+	result(n, (unsigned int)i);
+	if (p->way[i].from != 0U && p->way[i].handle == 0) {
+		node_wake(n); /* no buffer: again in a second */
+	}
+	return 0;
 }
 
 bool node_peer_sink_sent(struct onrp_node *n, int handle, bool delivered)

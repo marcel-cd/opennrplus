@@ -56,6 +56,7 @@ package onrp.cloud;
 import "google/protobuf/timestamp.proto";
 import "diagnostics_001.proto";
 import "settings_001.proto";
+import "peer_001.proto";
 
 // MQTT uplink wrapper. Exactly one of `payload` is set per frame; the
 // topic axis (`gw/status`, `dev/<dev>/event`, etc.) and `payload`
@@ -78,6 +79,10 @@ message UplinkEnvelope {
     // Wraps a node's message as it came, plus gateway-added context
     // (hop count, delay, arrival time).
     GatewayDeviceFrame device_frame = 10;
+    // A node's message to a node under another gateway, and the word on
+    // one sent down here, on tb/<gw>/gw/peer (peer_001.proto).
+    onrp.peer.PeerMessage peer_message = 11;
+    onrp.peer.PeerWord    peer_word    = 12;
 
     // ── 20–29: gateway-self ─────────────────────────────────────────
     // Gateway-originated frames — no corresponding mesh message.

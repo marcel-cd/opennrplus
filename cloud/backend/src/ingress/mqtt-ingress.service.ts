@@ -33,6 +33,7 @@ import { GatewaysService } from '../gateways/gateways.service.js';
 import { SettingsService } from '../gateways/settings.service.js';
 import { NetworkStateService } from '../network/network-state.service.js';
 import { JoinReportService } from '../nodes/join-report.service.js';
+import { PeerRelayService } from '../peer/peer-relay.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import { AppMessagesService } from './app-messages.service.js';
 import { CommandResultService } from './command-result.service.js';
@@ -53,6 +54,8 @@ import { decodedToRaw } from './uplink-raw.js';
  *                                 registry, a join log entry
  *   tb/{gw}/network/state         the network the gateway runs, retained
  *                                 (NetworkStateService; J3)
+ *   tb/{gw}/gw/peer               a node's message to a node under another
+ *                                 gateway, the word on one (PeerRelayService)
  *   tb/{gw}/dev/{eui64}/status    node status report
  *   tb/{gw}/dev/{eui64}/app       a node app's own message, and
  *   app/{eui64}/down              its backend's (AppMessagesService)
@@ -91,6 +94,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
     @Inject(AppMessagesService) private readonly apps: AppMessagesService,
     @Inject(CommandResultService) results: CommandResultService,
     @Inject(NetworkStateService) private readonly networkState: NetworkStateService,
+    @Inject(PeerRelayService) private readonly peers: PeerRelayService,
   ) {
     this.nodes = new NodeLookup(db, diagnostics, this.log);
     this.devices = new DeviceUplinks(this.nodes, nodeData, nodeUpdate, apps, results, this.log);
@@ -124,6 +128,7 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
           'tb/+/gw/join',
           'tb/+/gw/diag',
           'tb/+/gw/settings',
+          'tb/+/gw/peer',
           'tb/+/network/state',
           'tb/+/dev/+/status',
           'tb/+/dev/+/event',
@@ -253,6 +258,11 @@ export class MqttIngressService implements OnModuleInit, OnModuleDestroy {
       await this.settings.apply(gatewayId, report);
       await this.diagnostics.settingsChanged();
       this.realtime.publishCacheInvalidate(['network']);
+      return;
+    }
+
+    if (decoded.kind === 'gw/peer-message' || decoded.kind === 'gw/peer-word') {
+      await this.peers.handle(parsed.gatewayCode, decoded);
       return;
     }
 

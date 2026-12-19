@@ -1,0 +1,7 @@
+# nanopb generation hints for peer_001.proto.
+# Keep the package prefix on C symbol names: onrp_peer_*.
+* mangle_names:M_NONE
+
+# `payload`: no max_size, a callback field — the host encodes it from the
+# link frame where it lies and decodes it straight into the frame for
+# the radio.

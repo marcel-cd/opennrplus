@@ -14,6 +14,7 @@ import { nodeEvents, sensorReadings } from '../db/schema/sensor-readings.js';
 import { GatewayAuditService } from '../gateways/audit.service.js';
 import { MqttPublisherService } from '../ingress/mqtt-publisher.service.js';
 import { registryDeviceCode } from '../nodes/registry-code.js';
+import { servingGatewayId } from '../nodes/serving-gateway.js';
 
 const READINGS_MAX = 2000; /* 24 h at one a minute, with room */
 const EVENTS_MAX = 100;
@@ -91,13 +92,7 @@ export class DeviceDataService {
       .innerJoin(nodeRegistry, eq(registryDeviceCode, devices.code))
       // Through the gateway its last report came by; before the first one,
       // the gateway that admitted it.
-      .innerJoin(
-        gateways,
-        eq(
-          gateways.id,
-          sql`coalesce(${devices.servedByGatewayId}, ${nodeRegistry.admittedByGatewayId})`,
-        ),
-      )
+      .innerJoin(gateways, eq(gateways.id, servingGatewayId))
       .where(eq(devices.id, deviceId))
       .limit(1);
     if (!row) throw new NotFoundException('no joined node with a gateway for this device');
