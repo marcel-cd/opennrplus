@@ -5,7 +5,8 @@
  * `mac send`, `mac send-q1`, `mac send-len` — a message to the backend by
  * hand, on the app's own endpoint (ONRP_NODE_ENDPOINT_APP), as the app's
  * onrp_node_send(): up to ONRP_NET_SDU_MAX bytes, longer than one uplink in
- * CVG segments.
+ * CVG segments. `mac send-to`, `send-to-q1`: to another node by its Long
+ * RD ID, or to all (rule D2).
  */
 
 #include <errno.h>
@@ -19,15 +20,15 @@
 
 static uint8_t sdu[ONRP_NET_SDU_MAX + 1]; /* the shell's thread only */
 
-/* The words joined by single spaces: the message. */
-static size_t join(size_t argc, char **argv)
+/* The words from `first` on joined by single spaces: the message. */
+static size_t join_from(size_t first, size_t argc, char **argv)
 {
 	size_t n = 0;
 
-	for (size_t i = 1; i < argc; i++) {
+	for (size_t i = first; i < argc; i++) {
 		size_t l = strlen(argv[i]);
 
-		if (i > 1 && n < sizeof(sdu)) {
+		if (i > first && n < sizeof(sdu)) {
 			sdu[n++] = ' ';
 		}
 		l = MIN(l, sizeof(sdu) - n);
@@ -48,10 +49,15 @@ static size_t sdu_max(void)
 	return m;
 }
 
-static int send(const struct shell *sh, enum onrp_node_qos qos, size_t n, const char *what)
+static size_t join(size_t argc, char **argv)
 {
-	int h = onrp_node_send(node_zephyr_node(), ONRP_NODE_BACKEND, ONRP_NODE_ENDPOINT_APP, qos,
-			       sdu, n);
+	return join_from(1, argc, argv);
+}
+
+static int send_to(const struct shell *sh, uint32_t to, enum onrp_node_qos qos, size_t n,
+		   const char *what)
+{
+	int h = onrp_node_send(node_zephyr_node(), to, ONRP_NODE_ENDPOINT_APP, qos, sdu, n);
 
 	if (h == -EAGAIN) {
 		shell_error(sh, "no link ('mac status')");
@@ -61,6 +67,8 @@ static int send(const struct shell *sh, enum onrp_node_qos qos, size_t n, const 
 		shell_error(sh, "%u messages waiting already — later", ONRP_NET_TX_BUFS);
 	} else if (h == -ENOTSUP) {
 		shell_error(sh, "the app has not the app's own endpoint");
+	} else if (h == -EINVAL && to != ONRP_NODE_BACKEND) {
+		shell_error(sh, "not to itself, nor to all with QoS 1");
 	} else if (h < 0) {
 		shell_error(sh, "error %d", h);
 	} else {
@@ -68,6 +76,38 @@ static int send(const struct shell *sh, enum onrp_node_qos qos, size_t n, const 
 			    (unsigned int)n);
 	}
 	return h < 0 ? h : 0;
+}
+
+static int send(const struct shell *sh, enum onrp_node_qos qos, size_t n, const char *what)
+{
+	return send_to(sh, ONRP_NODE_BACKEND, qos, n, what);
+}
+
+/* <long_id|all> <text>: another node's Long RD ID (0x… or decimal). */
+static int cmd_to(const struct shell *sh, size_t argc, char **argv, enum onrp_node_qos qos)
+{
+	char *end;
+	unsigned long id = strtoul(argv[1], &end, 0);
+
+	if (strcmp(argv[1], "all") == 0) {
+		id = ONRP_NODE_BROADCAST;
+	} else if (*argv[1] == '\0' || *end != '\0' || id == 0 || id >= ONRP_NODE_BACKEND) {
+		shell_error(sh, "a node's Long RD ID (as 'mac status' shows it first), or all");
+		return -EINVAL;
+	}
+	return send_to(sh, (uint32_t)id, qos, join_from(2, argc, argv),
+		       id == ONRP_NODE_BROADCAST ? "text to all" : "text to that node");
+}
+
+int node_sh_cmd_send_to(const struct shell *sh, size_t argc, char **argv)
+{
+	return cmd_to(sh, argc, argv, ONRP_NODE_QOS_0);
+}
+
+/* Delivered once that node confirmed it. */
+int node_sh_cmd_send_to_q1(const struct shell *sh, size_t argc, char **argv)
+{
+	return cmd_to(sh, argc, argv, ONRP_NODE_QOS_1);
 }
 
 int node_sh_cmd_send(const struct shell *sh, size_t argc, char **argv)

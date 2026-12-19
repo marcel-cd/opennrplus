@@ -68,7 +68,7 @@ static void on_message(void *user, const struct onrp_node_msg *msg)
 static void on_sent(void *user, int handle, bool delivered)
 {
 	ARG_UNUSED(user);
-	LOG_INF("data %d to the backend: %s", handle, delivered ? "delivered" : "lost");
+	LOG_INF("data %d: %s", handle, delivered ? "delivered" : "lost");
 	sensor_app_on_sent(handle, delivered); /* the events' outbox */
 }
 

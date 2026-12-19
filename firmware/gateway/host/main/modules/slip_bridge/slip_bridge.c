@@ -53,7 +53,7 @@ portMUX_TYPE           slip_info_mux = portMUX_INITIALIZER_UNLOCKED;
 struct slip_radio_info slip_radio;
 struct slip_bad_frame  slip_bad;
 
-#define SLIP_APP_HANDLER_MAX  8
+#define SLIP_APP_HANDLER_MAX  12
 typedef struct {
     uint8_t                    tag;
     slip_bridge_app_handler_t  cb;

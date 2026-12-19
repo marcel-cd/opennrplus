@@ -28,6 +28,11 @@ onrp.cloud.DeviceCommandFrame.target_eui64  max_size:8 fixed_length:true
 # size would be in every DownlinkEnvelope the host holds.
 onrp.cloud.DownlinkEnvelope.device_command  submsg_callback:true
 
+# ── PeerMessage ─────────────────────────────────────────────────────
+# A node's message from under another gateway: its payload (up to 1488
+# octets) read straight into the `T` frame through the hook, as above.
+onrp.cloud.DownlinkEnvelope.peer_message    submsg_callback:true
+
 # ── DevicesRoster ───────────────────────────────────────────────────
 # The variant's repeated `devices` field has no max_count, so nanopb
 # keeps it FT_CALLBACK. nanopb's oneof dispatch initialises the variant

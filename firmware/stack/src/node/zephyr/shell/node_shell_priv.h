@@ -20,6 +20,9 @@ void node_sh_keys_status(const struct shell *sh);
 int node_sh_cmd_send(const struct shell *sh, size_t argc, char **argv);
 int node_sh_cmd_send_q1(const struct shell *sh, size_t argc, char **argv);
 int node_sh_cmd_send_len(const struct shell *sh, size_t argc, char **argv);
+/* node_mac_shell_send.c: `mac send-to`, `send-to-q1` (another node, or all). */
+int node_sh_cmd_send_to(const struct shell *sh, size_t argc, char **argv);
+int node_sh_cmd_send_to_q1(const struct shell *sh, size_t argc, char **argv);
 /* node_bench.c: `mac power`, `mac route`, `mac ignore`. */
 int node_sh_cmd_power(const struct shell *sh, size_t argc, char **argv);
 int node_sh_cmd_route(const struct shell *sh, size_t argc, char **argv);

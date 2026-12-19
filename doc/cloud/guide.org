@@ -169,6 +169,13 @@ does not reach one of the gateways (the first gateway's page says so) and
 starts when it does. Without the cloud the gateways keep running, each
 with its nodes.
 
+A node's message to a node under another gateway goes through the cloud:
+its gateway hands it over, the cloud gives it to the gateway that heard
+that node last. While the cloud or that gateway is out of reach the
+message waits, at most its 5 minutes from when it was sent; then its
+sender hears not delivered. Without the cloud each gateway's nodes reach
+only each other ([[file:../node/guide.org][Using the node]], “To another node”).
+
 Remove the following gateways before the first one: a following gateway
 removed drops the network and makes one of its own. If the first gateway
 breaks, put a new board in its place, below.

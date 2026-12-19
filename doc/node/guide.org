@@ -348,6 +348,8 @@ node's commands, whatever your app does:
 - =mac= :: the link's state and counters; =mac stop= and =mac start=
 - =mac send <text>= :: a message to your backend by hand, on your app's
   endpoint
+- =mac send-to <long_id|all> <text>= :: the same to another node, by its
+  Long RD ID, or to all nodes; =mac send-to-q1=: with QoS 1
 - =join= :: the network the board joined; =join start=, =join stop=, =join
   forget= (leave it)
 - =id= :: the board's EUI-64 and the fingerprint of its key

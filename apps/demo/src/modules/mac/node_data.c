@@ -43,6 +43,11 @@ void node_data_on_msg(const struct onrp_node_msg *m)
 		LOG_INF("data from the backend, %u octets, %u hop(s), %d ms, %d dBm",
 			(unsigned int)m->len, m->hops, (int)m->delay_ms, m->rssi_dbm);
 		downlink_on_data(m->data, m->len); /* queued, decoded on the work queue */
+	} else if (m->endpoint == ONRP_NODE_ENDPOINT_APP && m->from != ONRP_NODE_BACKEND) {
+		/* From another node (`mac send-to` there), to this one or to all. */
+		LOG_INF("app message from node 0x%08x%s, %u octets, %u hop(s), %d ms: %.*s",
+			m->from, m->broadcast ? " to all" : "", (unsigned int)m->len, m->hops,
+			(int)m->delay_ms, (int)MIN(m->len, 64U), (const char *)m->data);
 	} else if (m->endpoint == ONRP_NODE_ENDPOINT_APP) {
 		/* The app's own: from its backend (app/<eui64>/down). */
 		LOG_INF("app message from the backend, %u octets, %u hop(s), %d ms: %.*s",

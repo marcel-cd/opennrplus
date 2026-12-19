@@ -43,14 +43,16 @@ static const char *TAG = "mesh_peer";
 
 #define HOLD_BYTES (64U * 1024U) /* about forty of the longest (impl.) */
 
-#define REC_BYTES  (PEER_HOLD_REC_HDR + PEER_MSG_HDR + MESH_MSG_MAX)
+#define FRAME_BYTES (PEER_MSG_HDR + MESH_MSG_MAX)
+#define REC_BYTES  (PEER_HOLD_REC_HDR + FRAME_BYTES)
 #define BUF_BYTES  (PEER_MSG_HDR + MESH_MSG_MAX + 96U)
 
 static struct peer_hold s_hold;
 static SemaphoreHandle_t s_lock;
-/* Under s_lock, in the large memory with the hold: a record taken from
- * it, and the encoded envelope. */
-static uint8_t *s_rec, *s_buf;
+/* Under s_lock, in the large memory with the hold: a frame from the
+ * radio with its tag again, a record taken from the hold, the encoded
+ * envelope. */
+static uint8_t *s_in, *s_rec, *s_buf;
 static onrp_cloud_UplinkEnvelope *s_env;
 
 static uint64_t now_ms(void)
@@ -92,7 +94,9 @@ static bool publish(const uint8_t *frame, size_t len, uint32_t held_ms)
 			.to_long_rd_id = f.to, .num = f.num, .delivered = f.qos != 0U,
 			.life_ms = peer_frame_left(frame, len, held_ms)}; /* what is left */
 	} else {
-		return true; /* nothing of ours: gone */
+		ESP_LOGW(TAG, "%c frame of %u octets: not a message nor a word, dropped",
+			 len > 0U ? frame[0] : '-', (unsigned int)len);
+		return true; /* nothing to send again */
 	}
 	return pb_encode(&out, onrp_cloud_UplinkEnvelope_fields, env) &&
 	       mqtt_publish_tb_proto(PEER_TOPIC_UP, s_buf, out.bytes_written) >= 0;
@@ -134,29 +138,53 @@ static void flush(void)
 	xSemaphoreGive(s_lock);
 }
 
-/* slip_rx task: `N` and `W` from the radio. */
-static void on_frame(const uint8_t *frame, size_t len, void *user)
+/* slip_rx task: `N` and `W` from the radio; the bridge hands the frame
+ * without its tag. */
+static void on_frame(uint8_t tag, const uint8_t *payload, size_t n)
 {
 	struct peer_frame f;
-	bool sent;
+	const uint8_t *frame = s_in;
+	size_t len = n + 1U;
+	bool sent = false;
 
-	(void)user;
-	if (!identity_is_enrolled()) {
-		gone(frame, len, NULL); /* no cloud: nowhere to go */
+	if (len > FRAME_BYTES) {
+		ESP_LOGW(TAG, "%c frame of %u octets: too long", tag, (unsigned int)len);
 		return;
 	}
 	xSemaphoreTake(s_lock, portMAX_DELAY);
-	sent = peer_hold_count(&s_hold) == 0U && mqtt_is_connected() && publish(frame, len, 0U);
-	if (!sent && !peer_hold_put(&s_hold, now_ms(), peer_frame_left(frame, len, 0U), frame,
-				    len)) {
-		ESP_LOGW(TAG, "%c frame of %u octets: not held", frame[0], (unsigned int)len);
+	s_in[0] = tag;
+	memcpy(&s_in[1], payload, n);
+	if (!identity_is_enrolled()) {
+		gone(frame, len, NULL); /* no cloud: nowhere to go */
+	} else {
+		sent = peer_hold_count(&s_hold) == 0U && mqtt_is_connected() &&
+		       publish(frame, len, 0U);
+		if (!sent && !peer_hold_put(&s_hold, now_ms(), peer_frame_left(frame, len, 0U),
+					    frame, len)) {
+			ESP_LOGW(TAG, "%c frame of %u octets: not held", tag, (unsigned int)len);
+		}
 	}
-	xSemaphoreGive(s_lock);
 	if (peer_frame_msg(frame, len, &f)) {
 		ESP_LOGI(TAG, "0x%08lx to 0x%08lx under another gateway, %u octets: %s",
 			 (unsigned long)f.from, (unsigned long)f.to, (unsigned int)f.len,
 			 sent ? "to the cloud" : "held");
+	} else if (peer_frame_word(frame, len, &f)) {
+		ESP_LOGI(TAG, "word for 0x%08lx, message %u: %s", (unsigned long)f.to, f.num,
+			 sent ? "to the cloud" : "held");
 	}
+	xSemaphoreGive(s_lock);
+}
+
+static void on_msg(const uint8_t *payload, size_t n, void *user)
+{
+	(void)user;
+	on_frame('N', payload, n);
+}
+
+static void on_word(const uint8_t *payload, size_t n, void *user)
+{
+	(void)user;
+	on_frame('W', payload, n);
 }
 
 esp_err_t mesh_peer_word_to_radio(uint32_t to, uint16_t num, bool delivered, uint32_t life_ms)
@@ -202,7 +230,8 @@ static TyBusSubscriber s_sub = TB_SUBSCRIBER("mesh_peer", kTable, TB_TABLE_ROW_C
 
 void mesh_peer_init(void)
 {
-	uint8_t *mem = heap_caps_malloc(REC_BYTES + BUF_BYTES + HOLD_BYTES, MALLOC_CAP_SPIRAM);
+	uint8_t *mem =
+		heap_caps_malloc(FRAME_BYTES + REC_BYTES + BUF_BYTES + HOLD_BYTES, MALLOC_CAP_SPIRAM);
 
 	s_env = heap_caps_malloc(sizeof(*s_env), MALLOC_CAP_SPIRAM);
 	s_lock = xSemaphoreCreateMutex();
@@ -210,11 +239,12 @@ void mesh_peer_init(void)
 		ESP_LOGE(TAG, "no memory: messages to nodes under other gateways are lost");
 		return;
 	}
-	s_rec = mem;
-	s_buf = &mem[REC_BYTES];
-	peer_hold_init(&s_hold, &mem[REC_BYTES + BUF_BYTES], HOLD_BYTES);
-	if (slip_bridge_register_app_handler('N', on_frame, NULL) != ESP_OK ||
-	    slip_bridge_register_app_handler('W', on_frame, NULL) != ESP_OK) {
+	s_in = mem;
+	s_rec = &mem[FRAME_BYTES];
+	s_buf = &mem[FRAME_BYTES + REC_BYTES];
+	peer_hold_init(&s_hold, &mem[FRAME_BYTES + REC_BYTES + BUF_BYTES], HOLD_BYTES);
+	if (slip_bridge_register_app_handler('N', on_msg, NULL) != ESP_OK ||
+	    slip_bridge_register_app_handler('W', on_word, NULL) != ESP_OK) {
 		ESP_LOGE(TAG, "not set up: messages to nodes under other gateways are lost");
 		return;
 	}
