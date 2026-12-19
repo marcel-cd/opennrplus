@@ -60,10 +60,11 @@ struct mesh_node {
 	uint64_t dl_at;
 	int32_t dl_delay_ms;    /* the last one's delay_ms */
 	/* Messages to all: how many, which (bit n: the one whose first
-	 * octet is n), the last one's Hop-count */
+	 * octet is n), the last one's Hop-count and sender */
 	uint32_t all_got;
 	uint64_t all_seen;
 	uint8_t all_hops;
+	uint32_t all_from;
 	/* The update: its events, when it got the update's control
 	 * (CDD) last and which number, when its transfer began and ended. */
 	uint32_t upd[ONRP_OTA_EVT_TAKE + 1];

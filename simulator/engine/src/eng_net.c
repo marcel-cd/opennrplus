@@ -15,6 +15,7 @@
 #include <onrp/cvg.h>
 #include <onrp/mac/config.h>
 #include <onrp/node_net.h>
+#include <onrp/sink.h>
 
 #include "eng_priv.h"
 
@@ -242,22 +243,26 @@ int net_move(struct eng_node *nd, int32_t x_mm, int32_t y_mm)
 	return onrp_sim_node_move(&eng.w, nd->ix, x_mm, y_mm);
 }
 
-int net_send(struct eng_node *from, struct eng_node *to, size_t len, bool q1, const uint8_t *data)
+int net_send(struct eng_node *from, uint32_t to, size_t len, bool q1, const uint8_t *data)
 {
 	static uint8_t p[ONRP_NET_SDU_MAX];
 	int h;
 
-	if (len > sizeof(p) || (to == NULL && from->sink) || to == from ||
+	if (len > sizeof(p) || (to == ONRP_NODE_BACKEND && from->sink) || to == from->long_id ||
 	    (from->app && from->dev == &from->own)) {
-		return -EINVAL; /* a node to the backend or to a node, the sink to a node */
+		return -EINVAL; /* a node to the backend, a node or all; the sink to a node or all */
 	}
 	if (data != NULL) {
 		memcpy(p, data, len); /* the octets given */
 	} else {
 		len = eng_payload(p, len, false, 0);
 	}
-	h = onrp_node_send(from->dev, to != NULL ? to->long_id : ONRP_NODE_BACKEND, ONRP_NODE_ENDPOINT_APP,
-			   q1 ? ONRP_NODE_QOS_1 : ONRP_NODE_QOS_0, p, len);
+	if (from->sink && to == ONRP_NODE_BROADCAST) {
+		h = q1 ? -EINVAL : onrp_sink_broadcast(from->dev, ONRP_NODE_ENDPOINT_APP, p, len);
+	} else {
+		h = onrp_node_send(from->dev, to, ONRP_NODE_ENDPOINT_APP,
+				   q1 ? ONRP_NODE_QOS_1 : ONRP_NODE_QOS_0, p, len);
+	}
 	if (h > 0) {
 		from->msg_handle = h;
 	}

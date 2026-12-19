@@ -17,6 +17,10 @@
  *  - No place free, a message to the sink itself, to the sender itself or
  *    to nobody: not taken, counted. A sender that waits hears nothing and
  *    gives up (node_peer.c).
+ *  - To all (the broadcast address, QoS 0 only): the sink sends it to all
+ *    as its own (M1, node_all.c), from the sender; its app hears nothing
+ *    of it. Two such held at once already, the sink's own among them: not
+ *    taken.
  */
 
 #include <errno.h>
@@ -54,6 +58,28 @@ static void result(struct onrp_node *n, unsigned int i)
 	}
 }
 
+/* To all, from the sender (M1). */
+static void all(struct onrp_node *n, const struct onrp_net_rx *rx, uint32_t up_ms)
+{
+	const size_t len = rx->len - ONRP_NODE_PEER_TO_HDR;
+	struct onrp_node_all_msg *m = NULL;
+
+	if (rx->ep == ONRP_CVG_EP_PEER && len != 0U && len <= ONRP_NODE_ALL_MAX &&
+	    !(n->all.msg[0].used && n->all.msg[1].used) &&
+	    !(rx->has_delay && up_ms >= n->net.cfg.arq_life_ms)) {
+		m = node_all_hold(n, node_peer_get16(&rx->data[5]), node_all_next(n), 1,
+				  &rx->data[ONRP_NODE_PEER_TO_HDR], len);
+	}
+	if (m == NULL) {
+		n->peer.refused++;
+		return;
+	}
+	m->from = rx->src;
+	m->up = rx->route.hop_count;
+	n->peer.turned++;
+	node_wake(n);
+}
+
 void node_peer_turn(struct onrp_node *n, const struct onrp_net_rx *rx)
 {
 	struct onrp_node_peer *p = &n->peer;
@@ -68,12 +94,16 @@ void node_peer_turn(struct onrp_node *n, const struct onrp_net_rx *rx)
 		return;
 	}
 	to = node_peer_get32(&d[1]);
+	up_ms = rx->has_delay ? (rx->delay_us + 500U) / 1000U : 0xFFFFFFFFU;
+	if (to == ONRP_NODE_BROADCAST) {
+		all(n, rx, up_ms);
+		return;
+	}
 	i = place(p);
 	if (i < 0 || to == 0U || to >= ONRP_NODE_BACKEND || to == n->net.long_id || to == rx->src) {
 		p->refused++;
 		return;
 	}
-	up_ms = rx->has_delay ? (rx->delay_us + 500U) / 1000U : 0xFFFFFFFFU;
 	hdr[0] = ONRP_NODE_PEER_FROM;
 	node_peer_put32(&hdr[1], rx->src);
 	hdr[5] = d[5]; /* the app's endpoint, as it came */

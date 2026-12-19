@@ -34,6 +34,11 @@ extern "C" {
  * other address.
  */
 #define ONRP_NODE_BACKEND 0xFFFFFFFEU
+/**
+ * Every node of the network, the broadcast address: `to` of a message a
+ * node sends to all the others (`onrp_node_send()`).
+ */
+#define ONRP_NODE_BROADCAST 0xFFFFFFFFU
 /** What a `before_…` hook returns to let the node go on. */
 #define ONRP_NODE_GO      0
 /** What a `before_…` hook returns to refuse. */
@@ -106,8 +111,9 @@ struct onrp_node_msg {
 	uint16_t endpoint;
 	/**
 	 * Who sent it. On a node `ONRP_NODE_BACKEND`, or the Long RD ID of the
-	 * node that sent it (answer it with `onrp_node_send()` to that). On
-	 * the sink the Long RD ID of the node that sent it.
+	 * node that sent it (answer it with `onrp_node_send()` to that), also
+	 * for a message to all. On the sink the Long RD ID of the node that
+	 * sent it.
 	 */
 	uint32_t from;
 	/**
@@ -150,7 +156,7 @@ struct onrp_node_msg {
 	int32_t delay_ms;
 	uint8_t hops;        /**< The number of hops the message travelled; from another node, up to the gateway and down. */
 	uint8_t qos;         /**< The `enum onrp_node_qos` it was sent with. */
-	bool broadcast;      /**< The sink sent it to every node at once, not to this one alone. */
+	bool broadcast;      /**< It went to every node at once, not to this one alone: from the backend or from another node (`from`). */
 };
 
 /**

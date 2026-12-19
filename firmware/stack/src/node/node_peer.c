@@ -9,6 +9,9 @@
  *  - A member sends it to the backend address on ONRP_CVG_EP_PEER (QoS 1:
  *    ONRP_CVG_EP_PEER_Q1), the other node's Long RD ID and the app's
  *    endpoint in front. The sink turns it (node_peer_sink.c).
+ *  - To all: the broadcast address in front, QoS 0 only (who missed it
+ *    is not known: no node answers a message to all, M1); the sink sends
+ *    it to all (node_all.c).
  *  - A member takes one from the sink only: its app gets it as from the
  *    sender, with the hops and the delay of the whole way.
  *  - QoS 1 is end to end: the way up confirmed is not yet delivered. The
@@ -61,13 +64,14 @@ int node_peer_send(struct onrp_node *n, uint32_t to, uint16_t ep, uint8_t qos, c
 	int slot = -1;
 	int h;
 
-	if (to == 0U || to >= ONRP_NODE_BACKEND || to == n->net.long_id) {
-		return -EINVAL; /* nobody, the backend's or the broadcast address, itself */
+	if (to == 0U || to == ONRP_NODE_BACKEND || to == n->net.long_id ||
+	    (to == ONRP_NODE_BROADCAST && q1)) {
+		return -EINVAL; /* nobody, the backend's address, itself; to all unconfirmed */
 	}
 	if (node_all_ep(n, ep) != 0) {
 		return -ENOENT;
 	}
-	if (len > ONRP_NODE_PEER_MAX) {
+	if (len > (to == ONRP_NODE_BROADCAST ? ONRP_NODE_ALL_MAX : ONRP_NODE_PEER_MAX)) {
 		return -EMSGSIZE;
 	}
 	for (int i = 0; q1 && i < (int)ONRP_NODE_PEER_WAIT && slot < 0; i++) {

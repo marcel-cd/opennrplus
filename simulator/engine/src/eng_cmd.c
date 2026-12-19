@@ -187,19 +187,23 @@ static int run(int argc, char **a)
 		return net_sleepy(nd, v != 0);
 	}
 	if (strcmp(a[0], "send") == 0 && argc >= 4) {
-		struct eng_node *to = strcmp(a[2], "backend") == 0 ? NULL : net_find(a[2]);
+		const bool back = strcmp(a[2], "backend") == 0, all = strcmp(a[2], "all") == 0;
+		const struct eng_node *to = back || all ? NULL : net_find(a[2]);
 		bool q1 = argc > 4 && strcmp(a[4], "q1") == 0;
 		int len = strncmp(a[3], "0x", 2) == 0 ? hex(&a[3][2], octets) : 0;
+		uint32_t id = back ? ONRP_NODE_BACKEND : all ? ONRP_NODE_BROADCAST : 0U;
 
-		if (to == NULL && strcmp(a[2], "backend") != 0) {
+		if (to == NULL && id == 0U) {
 			return fail(-ENOENT, "send: no node of that name to send to");
 		}
+		id = to != NULL ? to->long_id : id;
 		v = len < 0 ? len
-		    : len > 0 ? net_send(nd, to, (size_t)len, q1, octets)
-			      : net_send(nd, to, strtoul(a[3], NULL, 0), q1, NULL);
-		return v ? fail(v, "send: a node to backend or to another node, the sink to a "
-				   "node, up to 1500 bytes (to a node from a node 1488; in hex: up "
-				   "to 70), while it has a way there and a free buffer") : 0;
+		    : len > 0 ? net_send(nd, id, (size_t)len, q1, octets)
+			      : net_send(nd, id, strtoul(a[3], NULL, 0), q1, NULL);
+		return v ? fail(v, "send: a node to backend, another node or all, the sink to a "
+				   "node or all; up to 1500 bytes (a node to a node 1488, to all "
+				   "200; in hex: up to 70), to all without q1, while it has a way "
+				   "there and a free buffer") : 0;
 	}
 	if (strcmp(a[0], "gpio") == 0 && argc >= 4) {
 		v = app_input(nd, a[2], (int)strtol(a[3], NULL, 0));

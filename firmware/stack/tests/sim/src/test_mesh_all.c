@@ -9,6 +9,9 @@
  * over two hops, and the gateway's app hears one `sent`. Twelve more, each
  * after the one before: all arrive. What the call refuses. A child that
  * is gone: the others get the message, the gateway hears "not delivered".
+ * From a node (rule D2): up to the sink and from there to all, from that
+ * node; every other node gets it once, the sender and the gateway's app
+ * not, the hops up and down counted.
  */
 
 #include <errno.h>
@@ -141,6 +144,61 @@ ZTEST(mesh_all, test_child_gone)
 	zassert_equal(m->node[L1].all_got, 1);
 	zassert_equal(m->node[L2].all_got, 1);
 	zassert_equal(m->node[L0].all_got, 0);
+}
+
+/* Node i to all, QoS 0: what onrp_node_send() returns. */
+static int from(struct mesh *m, int i, uint8_t first, size_t len, enum onrp_node_qos qos)
+{
+	uint8_t p[ONRP_NODE_ALL_MAX + 1U] = {first};
+
+	return onrp_node_send(&m->node[i].dev, ONRP_NODE_BROADCAST, ONRP_NODE_ENDPOINT_APP, qos,
+			      p, len);
+}
+
+ZTEST(mesh_all, test_from_a_node)
+{
+	struct mesh *m = tree(183);
+	struct mesh_node *g = &m->node[GW];
+	const uint32_t ok = g->sent_ok, lost = g->sent_lost;
+	static const uint8_t hops[] = {[R] = 3, [L2] = 4, [L0] = 3};
+	uint32_t l1_ok;
+
+	onrp_sim_run_for(&w, MS(10000)); /* the tree's last reports done */
+	l1_ok = m->node[L1].sent_ok;
+	zassert_equal(from(m, L1, 0, 1, ONRP_NODE_QOS_1), -EINVAL, "to all: QoS 0 only");
+	zassert_equal(from(m, L1, 0, ONRP_NODE_ALL_MAX + 1U, ONRP_NODE_QOS_0), -EMSGSIZE);
+	zassert_true(from(m, L1, 0, LEN, ONRP_NODE_QOS_0) > 0);
+	onrp_sim_run_for(&w, MS(20000));
+	for (int i = R; i < m->n; i++) {
+		printf("mesh all from a node: node %d got %u from 0x%08x, over %u hops\n", i,
+		       (unsigned int)m->node[i].all_got, (unsigned int)m->node[i].all_from,
+		       m->node[i].all_hops);
+		if (i == L1) {
+			continue;
+		}
+		zassert_equal(m->node[i].all_got, 1, "node %d: %u", i, m->node[i].all_got);
+		zassert_equal(m->node[i].all_from, m->node[L1].long_id, "node %d: from L1", i);
+		zassert_equal(m->node[i].all_hops, hops[i], "node %d: up and down", i);
+	}
+	zassert_equal(m->node[L1].all_got, 0, "not back to the sender");
+	zassert_equal(m->node[L1].sent_ok, l1_ok + 1U, "QoS 0: done when the way up is");
+	zassert_equal(g->all_got, 0, "not to the sink's own app");
+	zassert_equal(g->sent_ok + g->sent_lost, ok + lost, "its sent hook hears nothing of it");
+	zassert_equal(g->dev.peer.turned, 1);
+
+	/* One from the gateway's own child, then one from the sink: each once more. */
+	zassert_true(from(m, L0, 1, LEN, ONRP_NODE_QOS_0) > 0);
+	onrp_sim_run_for(&w, MS(20000));
+	zassert_true(all(m, 2, LEN) > 0);
+	(void)until_sent(m, ok + lost + 1U);
+	onrp_sim_run_for(&w, MS(3000));
+	for (int i = R; i < m->n; i++) {
+		zassert_equal(m->node[i].all_got, i == L1 || i == L0 ? 2 : 3, "node %d: %u", i,
+			      m->node[i].all_got);
+	}
+	zassert_equal(m->node[L1].all_hops, 2, "from the sink: down only");
+	zassert_equal(g->dev.all.dup + m->node[R].dev.all.dup, 0);
+	mesh_check(m);
 }
 
 ZTEST_SUITE(mesh_all, NULL, NULL, NULL, NULL, NULL);

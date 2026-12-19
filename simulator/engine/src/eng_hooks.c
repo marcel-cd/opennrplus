@@ -127,11 +127,11 @@ static void on_message(void *user, const struct onrp_node_msg *msg)
 			nd->m.dl_got++;
 		}
 		out("{\"ev\":\"msg\",\"t\":%u,\"node\":%s,\"from\":%s,\"len\":%u,\"hops\":%u,"
-		    "\"delay_ms\":%d,\"qos\":%u,\"hex\":\"%s\"}",
+		    "\"delay_ms\":%d,\"qos\":%u%s,\"hex\":\"%s\"}",
 		    eng_ms(), out_q(nd->name),
 		    out_q(msg->from == ONRP_NODE_BACKEND ? "backend" : net_name(msg->from)),
 		    (unsigned int)msg->len, msg->hops, (int)msg->delay_ms, (unsigned int)msg->qos,
-		    hex(msg));
+		    msg->broadcast ? ",\"all\":true" : "", hex(msg));
 		return;
 	}
 	bool dup = false;
@@ -160,11 +160,12 @@ static void on_message(void *user, const struct onrp_node_msg *msg)
 		}
 	}
 	out("{\"ev\":%s,\"t\":%u,\"node\":%s,\"from\":%s,\"len\":%u,\"hops\":%u,\"lat\":%u,"
-	    "\"delay_ms\":%d,\"qos\":%u%s}",
+	    "\"delay_ms\":%d,\"qos\":%u%s%s}",
 	    traffic ? "\"data\"" : "\"msg\"", eng_ms(), out_q(nd->name),
 	    out_q(msg->from == ONRP_NODE_BACKEND ? "backend" : net_name(msg->from)),
 	    (unsigned int)msg->len, msg->hops, (unsigned int)lat, (int)msg->delay_ms,
-	    (unsigned int)msg->qos, dup ? ",\"dup\":true" : "");
+	    (unsigned int)msg->qos, msg->broadcast ? ",\"all\":true" : "",
+	    dup ? ",\"dup\":true" : "");
 }
 
 static void on_forwarded(void *user, uint32_t from, bool up)

@@ -165,9 +165,9 @@ int onrp_node_status(struct onrp_node *node, struct onrp_node_status *status);
 /** @name Messages */
 
 /**
- * Sends a message to the app's backend, or to another node. The call
- * returns at once with a handle; the `sent` hook tells later what became
- * of the message:
+ * Sends a message to the app's backend, to another node or to all nodes.
+ * The call returns at once with a handle; the `sent` hook tells later what
+ * became of the message:
  *
  * - With `ONRP_NODE_QOS_0`: delivered when the parent took it. Not
  *   delivered when that did not happen within 60 s (the setting
@@ -185,6 +185,14 @@ int onrp_node_status(struct onrp_node *node, struct onrp_node_status *status);
  * A node without it drops the message; with QoS 1 it counts as
  * delivered, the node took it.
  *
+ * A message to all (`ONRP_NODE_BROADCAST`) goes up to the gateway's radio
+ * too, which hands it to every node under it, hop by hop. Each app with
+ * the endpoint gets it once, `broadcast` set, as from this node; this
+ * node does not get it back. QoS 0 only: nobody reports that they have
+ * it. A node asleep gets it when it wakes, if within 60 s of its parent
+ * having it. The gateway's radio holds two messages to all at a time; a
+ * third that comes meanwhile goes no further.
+ *
  * A node has four buffers for messages of up to 256 bytes and one for a
  * longer message (`CONFIG_ONRP_NET_TX_BUFS`, `CONFIG_ONRP_NET_TX_LONG_BUFS`);
  * a message stays in its buffer until `sent` reports it.
@@ -194,9 +202,10 @@ int onrp_node_status(struct onrp_node *node, struct onrp_node_status *status);
  *              app's backend; the node needs no address of the gateway,
  *              the network finds the way. Or another node's Long RD ID
  *              (its `long_id` in `onrp_node_status()`, kept when it joins
- *              again): to that node's app. The node itself, 0 and
- *              0xFFFFFFFF return `-EINVAL`. A node under another gateway
- *              of the network is not reached: not delivered.
+ *              again): to that node's app. `ONRP_NODE_BROADCAST`: to
+ *              the apps of all the nodes under the same gateway. The
+ *              node itself and 0 return `-EINVAL`. A node under another
+ *              gateway of the network is not reached: not delivered.
  * @param endpoint The endpoint the message travels on: for most apps
  *              `ONRP_NODE_ENDPOINT_APP`, which every app has. An app that
  *              declared endpoints of its own (`endpoints` in
@@ -209,7 +218,8 @@ int onrp_node_status(struct onrp_node *node, struct onrp_node_status *status);
  *              It is copied before the call returns. NULL only with
  *              `len` 0.
  * @param len   The length of the message in bytes, at most 1500; to
- *              another node at most 1488 (`ONRP_NODE_PEER_MAX`). A
+ *              another node at most 1488 (`ONRP_NODE_PEER_MAX`), to all
+ *              at most 200 (`ONRP_NODE_ALL_MAX`). A
  *              message longer than 256 bytes is sent in several radio
  *              blocks and uses the one long buffer.
  * @return A handle, 1 or higher: the `sent` hook names it. Every message
@@ -220,12 +230,14 @@ int onrp_node_status(struct onrp_node *node, struct onrp_node_status *status);
  *                    the `link` hook reports `ONRP_NODE_LINK_UP`. QoS 1
  *                    is taken without a link and waits for it, its 5
  *                    minutes running. Either: the node is joining.
- * @retval -EINVAL    `to` is the node itself, 0 or 0xFFFFFFFF, `data` is
- *                    NULL with a `len`, or the node is not set up.
+ * @retval -EINVAL    `to` is the node itself or 0, `ONRP_NODE_BROADCAST`
+ *                    with QoS 1 (send it with QoS 0), `data` is NULL
+ *                    with a `len`, or the node is not set up.
  * @retval -ENOENT    `endpoint` is not one of the app's endpoints.
  * @retval -ENOTSUP   QoS 1 on one of OpenNR+'s own endpoints that has
  *                    none.
- * @retval -EMSGSIZE  Longer than 1500 bytes; to another node, than 1488.
+ * @retval -EMSGSIZE  Longer than 1500 bytes; to another node, than 1488;
+ *                    to all, than 200.
  * @retval -ENOBUFS   No buffer is free: too many messages wait. Send
  *                    again after the next `sent`. To other nodes four
  *                    QoS 1 messages wait for their confirmation at most

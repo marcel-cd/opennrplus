@@ -56,9 +56,11 @@ int node_svc_children(struct onrp_node *n, uint32_t *ids, int max);
 /* node_all.c: a message to all (<onrp/node_all.h>). One came on its
  * endpoint; a copy of one is done (true: it was one); a child came or
  * went; what is owed now, and when next (ms, 0 none); all forgotten. */
-/* Its app's endpoint for a message to all: 0, -ENOENT not declared. One held for its children, owed to each (NULL:
- * it has none). */
+/* Its app's endpoint for a message to all: 0, -ENOENT not declared. One
+ * held for its children, owed to each (NULL: it has none). The sink: the
+ * next number for one. */
 int node_all_ep(const struct onrp_node *n, uint16_t ep);
+uint16_t node_all_next(struct onrp_node *n);
 struct onrp_node_all_msg *node_all_hold(struct onrp_node *n, uint16_t ep, uint16_t seq,
 					uint8_t hops, const uint8_t *data, size_t len);
 void node_all_rx(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_net_rx *rx);

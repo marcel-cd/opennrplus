@@ -21,7 +21,7 @@ const COLS: Col<MsgRow>[] = [
         ? r.ok
           ? 'told: delivered'
           : 'told: not delivered'
-        : `got ${r.m.len} bytes from ${r.m.from}${r.m.qos === 1 ? ', confirmed' : ''}`,
+        : `got ${r.m.len} bytes from ${r.m.from}${r.m.all ? ', sent to all' : ''}${r.m.qos === 1 ? ', confirmed' : ''}`,
   },
   { key: 'hops', label: 'Hops', num: true, value: (r) => (r.k === 'got' ? r.m.hops : '') },
   {

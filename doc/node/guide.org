@@ -206,11 +206,34 @@ static void on_message(void *user, const struct onrp_node_msg *m)   /* the lamp 
 - A node under another gateway of the same network is not reached.
 - At most 1488 bytes.
 
+** To all nodes
+=ONRP_NODE_BROADCAST= as the address sends to every node under the same
+gateway: up to the gateway's radio, from there down to all, hop by hop.
+
+#+begin_src c
+static const uint8_t alarm = 1;
+
+(void)onrp_node_send(&node, ONRP_NODE_BROADCAST, ONRP_NODE_ENDPOINT_APP, ONRP_NODE_QOS_0,
+		     &alarm, 1);
+#+end_src
+
+- Every other node's app with the endpoint gets it once, =broadcast= set
+  and =from= the sender. The sender does not get it back.
+- =ONRP_NODE_QOS_0= only: nobody confirms it. The =sent= hook says
+  delivered when the parent took it.
+- A node that sleeps gets it when it wakes, if within a minute of its
+  parent having it.
+- The gateway's radio holds two messages to all at a time, each until
+  the nodes next to it have it (up to a minute when one of them sleeps); a
+  third sent meanwhile goes no further. Messages to all are for now and
+  then, not for a stream.
+- At most 200 bytes.
+
 ** What comes with a message
 The =received= hook gets more than the bytes (=struct onrp_node_msg=):
 
 - =from=, =endpoint=, =qos= :: who sent it (the backend or a node), on which endpoint, with which
-  QoS; =broadcast= when the sink sent it to every node at once
+  QoS; =broadcast= when it went to every node at once
 - =hops= :: how many hops it travelled
 - =delay_ms= :: how long it was on its way, in milliseconds. Most of that
   is waiting for each link's next turn: up to 1 s per hop by default.

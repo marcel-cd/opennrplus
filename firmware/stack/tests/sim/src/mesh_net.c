@@ -72,6 +72,7 @@ static void on_data(void *user, const struct onrp_node_msg *msg)
 		nd->all_got++; /* to all */
 		nd->all_seen |= msg->len > 0 && msg->data[0] < 64U ? 1ULL << msg->data[0] : 0U;
 		nd->all_hops = msg->hops;
+		nd->all_from = msg->from;
 	} else if (nd->kind == MESH_GW) {
 		got(msg);
 	} else {

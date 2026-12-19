@@ -12,7 +12,8 @@
  *    than one block; to a leaf that sleeps between its slots.
  *  - To a node that is gone: QoS 1 not delivered within the message's
  *    life; QoS 0 is done when the way up is.
- *  - What is refused: itself, nobody, an endpoint the app does not have;
+ *  - What is refused: itself, nobody, to all with QoS 1, an endpoint the
+ *    app does not have;
  *    one the destination's app does not have is dropped there.
  */
 
@@ -265,7 +266,8 @@ ZTEST(mesh_peer, test_refused)
 	setup(85, false);
 	zassert_equal(send(RA, A_ID, 8, 1, ONRP_NODE_QOS_0), -EINVAL, "itself");
 	zassert_equal(send(RA, 0, 8, 1, ONRP_NODE_QOS_0), -EINVAL, "nobody");
-	zassert_equal(send(RA, 0xFFFFFFFFU, 8, 1, ONRP_NODE_QOS_0), -EINVAL, "to all: not yet");
+	zassert_equal(send(RA, ONRP_NODE_BROADCAST, 8, 1, ONRP_NODE_QOS_1), -EINVAL,
+		      "to all: QoS 0 only");
 	zassert_equal(send(RA, B_ID, 8, ONRP_NODE_PEER_MAX + 1U, ONRP_NODE_QOS_0), -EMSGSIZE);
 	zassert_equal(onrp_node_send(&dev[RA], B_ID, EP_X, ONRP_NODE_QOS_0, &x, 1), -ENOENT,
 		      "not one of A's endpoints");

@@ -14,3 +14,7 @@ state
 # down; with q1 n5 hears when n1 has it.
 send n5 n1 20 q1
 run 20000
+# n3 to every node: up to the gateway, then down the line to all; the
+# others get it from n3, n3 not.
+send n3 all 12
+run 20000

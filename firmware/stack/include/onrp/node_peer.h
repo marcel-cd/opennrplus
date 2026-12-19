@@ -15,7 +15,8 @@
  *
  * Its PDUs on ONRP_CVG_EP_PEER, with QoS 1 on ONRP_CVG_EP_PEER_Q1 (impl.),
  * numbers big-endian:
- *  - to (a member to the sink): 0, the destination's Long RD ID (4), the
+ *  - to (a member to the sink): 0, the destination's Long RD ID (4; the
+ *    broadcast address: to all, sent on as <onrp/node_all.h>'s), the
  *    app's endpoint (2), the sender's number of the message (2), the
  *    payload;
  *  - from (the sink to the destination): 1, the sender's Long RD ID (4),

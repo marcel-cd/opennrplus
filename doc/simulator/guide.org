@@ -267,8 +267,9 @@ or not), =data= (a built-in node's report, with its latency), =msg= and
 - ~sleepy <name> on|off~ :: a built-in node associates anew, sleeping or not
 - ~jam <channel> <dBm>~, =unjam= :: an interferer every node hears; all off
 - ~send <from> <to> <bytes>|0x<hex> [q1]~ :: one message, a node to
-  =backend= or to another node, the sink to a node: so many bytes (up to
-  1500; node to node 1488) or these (up to 70); =q1= confirmed
+  =backend=, to another node or to =all=, the sink to a node or to =all=:
+  so many bytes (up to 1500; node to node 1488, to all 200) or these (up
+  to 70); =q1= confirmed, not to all
 - ~gpio <name> <pin> 0|1~ :: an input of a node that runs your app, by
   its devicetree name (=sw0=)
 - =mark=, =report= :: the measurement starts; its results

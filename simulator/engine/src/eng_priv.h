@@ -149,8 +149,9 @@ int net_start(void);
 int net_power(struct eng_node *nd, bool on);
 int net_sleepy(struct eng_node *nd, bool on);
 int net_move(struct eng_node *nd, int32_t x_mm, int32_t y_mm);
-/* data: the message's octets; NULL: the built-in one of len octets. */
-int net_send(struct eng_node *from, struct eng_node *to, size_t len, bool q1, const uint8_t *data);
+/* To a node's Long RD ID, ONRP_NODE_BACKEND or ONRP_NODE_BROADCAST; data:
+ * the message's octets, NULL: the built-in one of len octets. */
+int net_send(struct eng_node *from, uint32_t to, size_t len, bool q1, const uint8_t *data);
 void net_run(uint32_t ms);
 void net_state(void);
 void net_status(struct eng_node *nd); /* its MAC's status, as `mac status` on a board */

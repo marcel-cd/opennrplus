@@ -112,6 +112,7 @@ export interface Msg {
   hops: number;
   delay_ms: number; // -1: not known
   qos: number;
+  all?: boolean; // sent to every node
 }
 
 export type Ev =

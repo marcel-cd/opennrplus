@@ -25,6 +25,18 @@ int node_all_ep(const struct onrp_node *n, uint16_t ep)
 	return -ENOENT;
 }
 
+uint16_t node_all_next(struct onrp_node *n)
+{
+	struct onrp_node_all *a = &n->all;
+
+	if (!a->seeded) { /* a sink that restarted: no number of before */
+		a->seq = (uint16_t)n->ft->env->random(n->ft->env->ctx);
+		a->seeded = true;
+	}
+	a->seq = a->seq == UINT16_MAX ? 1U : a->seq + 1U;
+	return a->seq;
+}
+
 int onrp_sink_broadcast(struct onrp_node *n, uint16_t ep, const void *data, size_t len)
 {
 	const struct onrp_node_hooks *h;
@@ -54,14 +66,7 @@ int onrp_sink_broadcast(struct onrp_node *n, uint16_t ep, const void *data, size
 	} else if (n->all.msg[0].used && n->all.msg[1].used) {
 		r = -ENOBUFS;
 	} else {
-		struct onrp_node_all *a = &n->all;
-
-		if (!a->seeded) { /* a sink that restarted: no number of before */
-			a->seq = (uint16_t)n->ft->env->random(n->ft->env->ctx);
-			a->seeded = true;
-		}
-		a->seq = a->seq == UINT16_MAX ? 1U : a->seq + 1U;
-		m = node_all_hold(n, ep, a->seq, 1, out.data, out.len);
+		m = node_all_hold(n, ep, node_all_next(n), 1, out.data, out.len);
 		if (m == NULL) {
 			r = -EAGAIN; /* no node to give it to */
 		} else {
