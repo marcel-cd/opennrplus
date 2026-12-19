@@ -151,7 +151,7 @@ int button_init(void (*pressed)(void))
 
 A contact that counts both ways, a door: =GPIO_INT_EDGE_BOTH=, and
 =settled()= reads which way it went. A press that must reach the gateway:
-[[file:../node/guide.org][Using the node]], "A message that must arrive". In a scenario, =gpio <node> sw0 1= presses it, =gpio
+[[file:../node/guide.org::*A message that must arrive][Using the node: A message that must arrive]]. In a scenario, =gpio <node> sw0 1= presses it, =gpio
 <node> sw0 0= lets go. The hooks run in another thread than =pressed()=:
 what both change needs a lock.
 
@@ -222,10 +222,10 @@ make flash BOARD=thingy JLINK_SERIAL=<serial>
 make monitor BOARD=thingy                     # its console; out: Ctrl-A Ctrl-X
 #+end_src
 
-The serials go into =.makelocal= in the app's folder (=JLINK_SERIAL_dk :=
-...=, =JLINK_SERIAL_thingy := ...=), so the commands need only =BOARD=; the
-console is found by itself (two Thingys connected: =PORT_thingy :=
-/dev/...=). The
+The serials go into =.makelocal= in the app's folder
+(~JLINK_SERIAL_dk := …~, ~JLINK_SERIAL_thingy := …~), so the commands need
+only =BOARD=; the console is found by itself (two Thingys connected, or
+macOS: ~PORT_thingy := /dev/…~). The
 first build makes =keys/=: the signing key your boards take images with,
 and the update key. Keep them, never commit them.
 
@@ -269,8 +269,9 @@ Raise =VERSION=, then =make ota BOARD=...= makes the update file,
 it to every board of your product (=CONFIG_ONRP_NODE_UPDATE_PRODUCT_UUID= in
 =prj.conf=, made for you by =make new-app=). For a product on several boards
 make the file for each board and add them all: one update brings each board
-its own ([[file:../cloud/guide.org][Running the cloud]], "Updating your nodes"). More in
-[[file:../node/guide.org][Using the node]], "Your firmware" and "The update".
+its own ([[file:../cloud/guide.org::*Updating your nodes][Running the cloud: Updating your nodes]]). More in
+[[file:../node/guide.org::*Your firmware: version, model, key][Using the node: Your firmware]] and
+[[file:../node/guide.org::*The update][The update]].
 
 ** With a coding agent
 Your app's =AGENTS.md= is written for any coding agent (Claude Code reads it

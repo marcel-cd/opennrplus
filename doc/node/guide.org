@@ -166,7 +166,7 @@ there. Several messages that must arrive in order: send the next when the
 one before is confirmed, and keep the waiting ones in a queue of your own.
 
 Confirmed means: the gateway has it. From there to your backend it can still
-be lost, see [[file:../cloud/guide.org][Running the cloud]], "What is dropped". What must not
+be lost, see [[file:../cloud/guide.org::*What is dropped][Running the cloud: What is dropped]]. What must not
 be lost there either, your backend answers with a message of its own, and the
 node sends again until that answer came.
 

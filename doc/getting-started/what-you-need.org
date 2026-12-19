@@ -77,11 +77,13 @@ The stack's own tests on Zephyr's =native_sim= also need the C compiler's
 
 - macOS :: the same Makefiles; git, make and a C compiler from Xcode's
   command line tools, picocom from Homebrew, J-Link and Docker Desktop for
-  macOS.
+  macOS. The boards' serial ports are =/dev/cu.*=: the Olimex's and a DK's
+  are found by themselves, a Thingy's is named in the app's =.makelocal=
+  (~PORT_thingy := /dev/cu.usbmodem…~).
 - Windows :: in WSL2 (Ubuntu), as on Linux; the USB boards reach WSL2 with
   usbipd-win.
 
-Tested on Linux; macOS and WSL2 are not tried yet.
+Tested on Linux; on macOS the gateway's flash, WSL2 is not tried yet.
 
 ** The modem firmware
 The nRF9151 runs DECT NR+ only with Nordic's DECT NR+ PHY modem firmware,

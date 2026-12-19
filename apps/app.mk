@@ -18,9 +18,9 @@
 #   JLINK_SERIAL_thingy := 507002096    # external J-Link on the Thingy's SWD
 #   PORT_thingy         := /dev/ttyACM1 # only if auto-detection picks wrong
 # `make probes` lists the connected J-Links and the chip behind each.
-# Serial ports are found via /dev/serial/by-id: the DK's VCOM belongs
-# to its J-Link serial, the Thingy's console is interface 01 of its
-# USB bridge (nRF9151 UART0).
+# Serial ports are found by the board behind them (setup/boards.mk): the
+# DK's VCOM belongs to its J-Link serial; the Thingy's console is
+# interface 01 of its USB bridge (nRF9151 UART0), on Linux only.
 
 ONRP_APPS_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 ONRP_ROOT     := $(abspath $(ONRP_APPS_DIR)/..)
@@ -31,6 +31,7 @@ export ONRP_ROOT
 -include .makelocal
 include $(ONRP_ROOT)/firmware/conf/conf.mk
 include $(ONRP_ROOT)/setup/sdk.mk
+include $(ONRP_ROOT)/setup/boards.mk
 
 # The tools come from the setup folder (`make setup`, setup/sdk.mk). Its
 # Python has Zephyr's dependencies; sysbuild spawns sub-CMake runs that
@@ -77,11 +78,10 @@ OTA_KEY  ?= $(abspath keys/update.key)
 # strip: `X := 123   # comment` in .makelocal keeps the spaces before '#'.
 JLINK_SERIAL := $(strip $(or $(JLINK_SERIAL),$(JLINK_SERIAL_$(BOARD))))
 
-BYID := /dev/serial/by-id
 ifeq ($(BOARD),dk)
-  PORT_AUTO := $(if $(JLINK_SERIAL),$(firstword $(wildcard $(BYID)/usb-SEGGER_J-Link_*$(JLINK_SERIAL)-if00)))
+  PORT_AUTO := $(call onrp-jlink-port,$(JLINK_SERIAL))
 else
-  PORT_AUTO := $(firstword $(wildcard $(BYID)/usb-Nordic_Semiconductor_Thingy*_X_UART_*-if01))
+  PORT_AUTO := $(ONRP_THINGY_PORT)
 endif
 PORT := $(strip $(or $(PORT),$(PORT_$(BOARD)),$(PORT_AUTO)))
 
@@ -127,19 +127,8 @@ help:
 	$(APP_HELP)
 	@echo "OpenNR+: $(ONRP_ROOT)"
 
-# One line per J-Link: serial, product, target chip. A DK's on-board
-# J-Link also has serial ports; an external probe shows the chip it is
-# wired to, or nothing if the target is unpowered / not connected.
 probes:
-	@nrfutil device list --traits jlink 2>/dev/null \
-	| awk 'NF==1{sn=$$1} /^Product/{$$1=""; sub(/^ +/,""); print sn "|" $$0}' \
-	| while IFS='|' read -r sn prod; do \
-		chip=$$(timeout 20 nrfutil device device-info --serial-number $$sn 2>/dev/null \
-			| awk '/deviceName:/{print $$2}'); \
-		ports=$$(ls $(BYID) 2>/dev/null | grep -c "J-Link_0*$$sn-"); \
-		printf "  %-12s %-13s %-10s %s\n" "$$sn" "$$prod" "$${chip:-no target}" \
-			"$$( [ $$ports -gt 0 ] && echo '(on-board, has VCOM)')"; \
-	done
+	$(ONRP_PROBES)
 
 setup:
 	$(ONRP_SETUP) ncs zephyr-sdk nrfutil
@@ -261,7 +250,8 @@ modem-flash:
 	nrfutil device program --firmware "$(MFW_ZIP)" --serial-number $(JLINK_SERIAL)
 
 monitor:
-	@test -n "$(PORT)" || (echo "No serial port for BOARD=$(BOARD) — set PORT_$(BOARD) in .makelocal"; exit 1)
+	@test -n "$(PORT)" || { echo "No serial port for BOARD=$(BOARD) — set PORT_$(BOARD) := <port> in .makelocal (or pass PORT=...)."; \
+		echo "Serial ports:"; $(ONRP_PORTS_LIST) | sed 's/^/  /'; exit 1; }
 	picocom -b 115200 "$(PORT)"
 
 clean:

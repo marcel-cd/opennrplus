@@ -6,6 +6,7 @@
 # Host: Olimex ESP32-POE-WROVER (ESP32-WROVER-E). Radio: nRF9151 DK.
 #
 #   make flash                       flash both with a release's images (no build)
+#   make erase                       both boards as new (before a flash)
 #   make host-build                  build (first run configures)
 #   make host-flash                  flash over the board's CH340
 #   make host-monitor                serial log (idf.py monitor)
@@ -24,6 +25,8 @@ include ../conf/conf.mk
 # The tools come from the setup folder (`make setup`, setup/sdk.mk):
 # ESP-IDF for the host, the nRF Connect SDK for the radio.
 include ../../setup/sdk.mk
+# The boards on USB: J-Link probes and serial ports, Linux and macOS.
+include ../../setup/boards.mk
 
 # ---------------------------------------------------------------------------
 # Host (ESP-IDF on the classic ESP32)
@@ -51,9 +54,7 @@ endif
 # Serial port: the Olimex's CH340 (USB VID 1a86). With exactly one CH340
 # attached it is picked automatically; otherwise set HOST_PORT in
 # .makelocal or on the command line.
-BYID := /dev/serial/by-id
-HOST_PORT_CANDIDATES := $(wildcard $(BYID)/usb-1a86_*)
-HOST_PORT ?= $(if $(filter 1,$(words $(HOST_PORT_CANDIDATES))),$(HOST_PORT_CANDIDATES))
+HOST_PORT ?= $(if $(filter 1,$(words $(ONRP_CH340_PORTS))),$(ONRP_CH340_PORTS))
 HOST_PORT := $(strip $(HOST_PORT))
 
 define need-port
@@ -61,8 +62,23 @@ define need-port
 		echo "No unique host port (CH340, VID 1a86) found."; \
 		echo "Set HOST_PORT := <port> in .makelocal (or pass HOST_PORT=...)."; \
 		echo "Serial ports:"; \
-		ls -1 $(BYID) 2>/dev/null | sed 's/^/  /' || echo "  (none)"; \
+		$(ONRP_PORTS_LIST) | sed 's/^/  /' || echo "  (none)"; \
 		exit 1; \
+	fi
+endef
+
+# The host resets a radio it has not heard for 6 s (slip_supervise.c), also
+# one half flashed or half erased, and that one comes up locked. With the
+# host on USB it waits in its bootloader while the radio is flashed, and
+# runs again after.
+define hold-host
+host() { "$(ESPTOOL)" --chip esp32 -p "$(HOST_PORT)" -b 460800 --before default-reset "$$@" >/dev/null; }; \
+	if [ -n "$(HOST_PORT)" ] && [ -x "$(ESPTOOL)" ]; then \
+		echo "Host: $(HOST_PORT), held while the radio is flashed"; \
+		host --after no-reset flash-id || { echo "the host does not answer on $(HOST_PORT)"; exit 1; }; \
+		trap 'host --after hard-reset flash-id 2>&1 || true' EXIT; \
+	else \
+		echo "No host on USB: one that runs resets the radio mid-flash (radio-supervise off in its shell first)"; \
 	fi
 endef
 
@@ -82,7 +98,7 @@ IDF_RUN = set -e; $(ONRP_SETUP) check idf; source $(IDF_PATH)/export.sh >/dev/nu
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup setup-flash flash release gateway-image host-config host-build host-size host-test host-flash host-monitor host-shell \
+.PHONY: help setup setup-flash flash erase release gateway-image host-config host-build host-size host-test host-flash host-monitor host-shell \
         host-menuconfig host-clean host-fullclean host-distclean \
         radio-config radio-build radio-flash radio-reset radio-recover radio-modem-flash \
         radio-monitor radio-clean probes
@@ -91,6 +107,7 @@ help:
 	@echo "make setup                               the tools, once (setup folder: $(ONRP_SDK_DIR))"
 	@echo "make setup-flash                         the tools to flash a release only (no SDK, no ESP-IDF)"
 	@echo "make flash           [RELEASE=$(RELEASE)]      flash radio and host with a release's images, from GitHub"
+	@echo "make erase                               both boards as new: the host's key, network, cloud go (modem firmware stays)"
 	@echo "make release                             build the images of release $(RELEASE) from the last commit"
 	@echo "make gateway-image                       the update file: radio, then host with the radio inside"
 	@echo "make host-build      [MODE=dev|release]  build the host (first run configures)"
@@ -138,7 +155,7 @@ gateway-image: radio-build
 	@v=$$($(PYTHON3) -c 'import json,sys; print(json.load(open(sys.argv[1]))["project_version"])' \
 		$(HOST_BUILD)/project_description.json); \
 	mkdir -p build && cp $(HOST_BUILD)/onrp_gateway_host.bin build/gateway-$$v.bin && \
-	echo "Gateway image: build/gateway-$$v.bin ($$(stat -c %s build/gateway-$$v.bin) octets)"
+	echo "Gateway image: build/gateway-$$v.bin ($$(wc -c < build/gateway-$$v.bin | tr -d ' ') octets)"
 
 host-size:
 	$(IDF_RUN) && idf.py -C host size
@@ -186,6 +203,19 @@ flash:
 	@RELEASE="$(RELEASE)" RELEASE_URL="$(RELEASE_URL)" IMAGES="$(IMAGES)" ESPTOOL="$(ESPTOOL)" \
 		release/flash.sh "$(HOST_PORT)" "$(RADIO_JLINK_SERIAL)"
 
+# Both boards as new, before a flash: the host's whole flash (its key, its
+# network, its cloud, the join records), the radio's as radio-recover does
+# it. The modem firmware stays.
+erase:
+	@$(ONRP_SETUP) check nrfutil esptool || { echo "(to flash only: make setup-flash)"; exit 1; }
+	$(need-port)
+	$(need-probe)
+	@$(hold-host); \
+	echo "Radio: J-Link $(RADIO_JLINK_SERIAL), erased"; \
+	nrfutil device recover --serial-number $(RADIO_JLINK_SERIAL) && \
+	echo "Host: $(HOST_PORT), erased" && host --after no-reset erase-flash && \
+	echo "Both erased: make flash"
+
 # What it makes and how it gets to GitHub: release/build.sh.
 release:
 	$(call onrp-need,ncs zephyr-sdk idf)
@@ -213,7 +243,7 @@ RADIO_BUILD := radio/build
 RADIO_MERGED_HEX = $(PYTHON3) ../tools/merged_hex.py $(RADIO_BUILD)
 # strip: `X := 123   # comment` in .makelocal keeps the spaces before '#'.
 RADIO_JLINK_SERIAL := $(strip $(RADIO_JLINK_SERIAL))
-RADIO_PORT ?= $(if $(RADIO_JLINK_SERIAL),$(firstword $(wildcard $(BYID)/usb-SEGGER_J-Link_*$(RADIO_JLINK_SERIAL)-if00)))
+RADIO_PORT ?= $(call onrp-jlink-port,$(RADIO_JLINK_SERIAL))
 RADIO_PORT := $(strip $(RADIO_PORT))
 
 # DECT NR+ PHY modem firmware (from Nordic, never committed).
@@ -233,17 +263,8 @@ define need-probe
 	fi
 endef
 
-# One line per J-Link: serial, product, target chip.
 probes:
-	@nrfutil device list --traits jlink 2>/dev/null \
-	| awk 'NF==1{sn=$$1} /^Product/{$$1=""; sub(/^ +/,""); print sn "|" $$0}' \
-	| while IFS='|' read -r sn prod; do \
-		chip=$$(timeout 20 nrfutil device device-info --serial-number $$sn 2>/dev/null \
-			| awk '/deviceName:/{print $$2}'); \
-		ports=$$(ls $(BYID) 2>/dev/null | grep -c "J-Link_0*$$sn-"); \
-		printf "  %-12s %-13s %-10s %s\n" "$$sn" "$$prod" "$${chip:-no target}" \
-			"$$( [ $$ports -gt 0 ] && echo '(on-board, has VCOM)')"; \
-	done
+	$(ONRP_PROBES)
 
 $(RADIO_SIGN_KEY):
 	$(call onrp-need,ncs)
@@ -269,19 +290,9 @@ radio-build:
 		$(MAKE) --no-print-directory radio-config; \
 	else $(WEST) build --build-dir $(RADIO_BUILD) radio && $(RADIO_MERGED_HEX); fi
 
-# The host resets a radio it has not heard for 6 s, a half-flashed one too,
-# and that one comes up locked: with the host on USB it waits in its
-# bootloader meanwhile, as `make flash` does it, and runs again after.
 radio-flash:
 	$(need-probe)
-	@host() { "$(ESPTOOL)" --chip esp32 -p "$(HOST_PORT)" -b 460800 --before default-reset "$$@" >/dev/null; }; \
-	if [ -n "$(HOST_PORT)" ] && [ -x "$(ESPTOOL)" ]; then \
-		echo "Host: $(HOST_PORT), held while the radio is flashed"; \
-		host --after no-reset flash-id || { echo "the host does not answer on $(HOST_PORT)"; exit 1; }; \
-		trap 'host --after hard-reset flash-id 2>&1 || true' EXIT; \
-	else \
-		echo "No host on USB: one that runs resets the radio mid-flash (radio-supervise off in its shell first)"; \
-	fi; \
+	@$(hold-host); \
 	$(WEST) flash --build-dir $(RADIO_BUILD) --dev-id $(RADIO_JLINK_SERIAL)
 
 # Reset over J-Link: start `make radio-monitor` in another terminal first
@@ -293,11 +304,13 @@ radio-reset:
 # ERASEALL incl. UICR and unlock; the modem firmware stays. Flash after.
 radio-recover:
 	$(need-probe)
+	@$(hold-host); \
 	nrfutil device recover --serial-number $(RADIO_JLINK_SERIAL)
 
 radio-modem-flash:
 	@test -n "$(MFW_ZIP)" || (echo "MFW_ZIP not found — pass MFW_ZIP=path/to/mfw-nr+-phy_nrf91x1_x.y.z.zip"; exit 1)
 	$(need-probe)
+	@$(hold-host); \
 	nrfutil device program --firmware "$(MFW_ZIP)" --serial-number $(RADIO_JLINK_SERIAL)
 
 radio-monitor:

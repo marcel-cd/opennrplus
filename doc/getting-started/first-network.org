@@ -43,9 +43,11 @@ Open =http://localhost:5173/= and log in. What each step does:
 [[file:../cloud/guide.org][Running the cloud]].
 
 ** The gateway
-Wire the two boards with one 10-pin cable and set the DK to 3.3 V:
-[[file:../gateway/guide.org][Running a gateway]], "Wiring". Connect both to your PC by USB. In another
-terminal, in =firmware/gateway/=:
+Six wires join the two boards, from the Olimex's UEXT connector to the DK's
+Arduino header: [[file:../gateway/guide.org::*Wiring][Running a gateway: Wiring]]. Each board has its own USB
+cable to your PC, which powers it too. Once, set the DK's I/O voltage to
+3.3 V in Nordic's Board Configurator: the level of its pins, the same as the
+Olimex's, not its supply. In another terminal, in =firmware/gateway/=:
 
 #+begin_src sh
 cd firmware/gateway
@@ -57,8 +59,13 @@ make flash                                        # the release: radio and host
 #+end_src
 
 =make flash= fetches the gateway release that goes with your checkout and
-flashes both boards. Now connect the Olimex to your LAN by Ethernet, the same
-network as your PC.
+flashes both boards. It finds the Olimex's port by itself; with other USB
+serial adapters attached, name it: =make flash HOST_PORT=<port>= (on macOS
+=/dev/cu.usbserial-…= or =/dev/cu.wchusbserial…=). A gateway that ran before
+keeps its key, its network and its cloud: =make erase= before =make flash=
+makes both boards new (the modem firmware stays).
+
+Now connect the Olimex to your LAN by Ethernet, the same network as your PC.
 
 In the cloud: Gateways → Add a gateway. Within a few seconds the gateway is
 listed there with its fingerprint. Compare it with the one the gateway says
@@ -123,7 +130,13 @@ That is your network. Next: an app of your own on the same node,
 - The gateway is not listed :: Is it in the same network as your PC? The
   PC's firewall must let in TCP 3000 and UDP 5353. =cloud= in the gateway's
   shell says what it looks for. Otherwise use a pairing code:
-  [[file:../gateway/guide.org][Running a gateway]], "Adding it to a cloud".
+  [[file:../gateway/guide.org::*Adding it to a cloud][Running a gateway: Adding it to a cloud]].
+- It looks for another cloud :: a gateway that ran before keeps the cloud
+  it had: =make erase=, then =make flash=.
+- No unique host port :: =make flash= lists the serial ports. The Olimex
+  is =/dev/serial/by-id/usb-1a86_…= on Linux, =/dev/cu.usbserial-…= or
+  =/dev/cu.wchusbserial…= on macOS: name it with =HOST_PORT=<port>=, or
+  ~HOST_PORT := <port>~ in =.makelocal=. Not listed at all: its USB cable.
 - Added, but not online :: TCP 8883 in the firewall; and is =MQTT_HOST= in
   =cloud/.env= your PC's address? (=make broker-address=, then add the
   gateway anew.)
@@ -132,7 +145,9 @@ That is your network. Next: an app of your own on the same node,
 - The node finds no network :: the gateway's shell says =MAC running=? Press
   BUT1 again: one press lets one node in, for two minutes. The node looks
   again every minute.
-- The flash is refused :: a board from another project, or one whose flash
-  was interrupted (it locks itself):
-  =make radio-recover= (the gateway's radio) or =make recover BOARD=dk= (a
-  node), then flash again. The modem firmware stays.
+- A flash is refused or breaks off :: a board from another project, or one
+  whose flash was interrupted (it locks itself): unplug its USB and plug it
+  in again, then =make radio-recover= (the gateway's radio) or
+  =make recover BOARD=dk= (a node), and flash again — the modem firmware
+  too, if its flash broke off. Keep the Olimex on USB while its radio is
+  flashed: the flash holds it, else it resets the radio midway.

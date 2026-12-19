@@ -5,7 +5,7 @@
 # Flashes a gateway with a release's images (`make flash`): the radio,
 # then the host, both from one commit. The images come from GitHub into
 # the setup folder, once, or from IMAGES. The host keeps its settings and
-# its cloud (its nvs partition is not written).
+# its cloud (its nvs partition is not written; `make erase` before: as new).
 #
 #   release/flash.sh <host port> <radio J-Link serial>
 #   RELEASE, RELEASE_URL, ESPTOOL from the Makefile; IMAGES: a folder that
@@ -55,4 +55,5 @@ echo "Host: $port"
 cd "$d/host"
 host --after hard-reset write-flash "@flash_args"
 trap - EXIT
-echo "Both flashed. The gateway looks for its cloud: doc/getting-started/first-network.org"
+echo "Both flashed. A gateway that ran before keeps its key, network and cloud (make erase first: as new)."
+echo "The gateway looks for its cloud: doc/getting-started/first-network.org"

@@ -11,7 +11,7 @@ make -C firmware/gateway host-build  CONF=dev
 make -C apps/sensor build BOARD=dk   CONF=dev
 #+end_src
 
-=CONF := dev= in a folder's =.makelocal= saves typing it. There is no build
+~CONF := dev~ in a folder's =.makelocal= saves typing it. There is no build
 without a settings file. The gateway host takes a changed file only with
 =make host-config=.
 

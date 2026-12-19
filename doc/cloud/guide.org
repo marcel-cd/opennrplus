@@ -174,7 +174,7 @@ its gateway hands it over, the cloud gives it to the gateway that heard
 that node last. While the cloud or that gateway is out of reach the
 message waits, at most its 5 minutes from when it was sent; then its
 sender hears not delivered. Without the cloud each gateway's nodes reach
-only each other ([[file:../node/guide.org][Using the node]], “To another node”).
+only each other ([[file:../node/guide.org::*To another node][Using the node: To another node]]).
 
 Remove the following gateways before the first one: a following gateway
 removed drops the network and makes one of its own. If the first gateway
