@@ -93,7 +93,7 @@ struct onrp_mac_win_tx;
 /* The longest message this firmware sends / takes. */
 #define ONRP_NET_TX_MAX (ONRP_NET_TX_LONG != 0U ? ONRP_NET_SDU_MAX : ONRP_NET_SDU_SHORT)
 #define ONRP_NET_RX_MAX (ONRP_NET_RX_LONG != 0U ? ONRP_NET_SDU_MAX : ONRP_NET_SDU_SHORT)
-#define ONRP_NET_EP_MAX   16U
+#define ONRP_NET_EP_MAX   18U
 /* CVG flows (6.1: one per peer CVG entity and endpoint) with sequence
  * numbers; the least recently used one is forgotten when full. */
 #define ONRP_NET_FLOW_MAX 40U
@@ -266,6 +266,10 @@ void onrp_net_router_set(struct onrp_net *n, struct onrp_mac *up, struct onrp_ma
  * -ENOENT an endpoint not served. PT: dst must be the backend. */
 int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,
 		  const uint8_t *payload, size_t len);
+/* As onrp_net_send(), the payload `pre` and then `payload` (a header of
+ * the caller's in front, copied together: no buffer of the caller's). */
+int onrp_net_send_pre(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,
+		      const uint8_t *pre, size_t pre_len, const uint8_t *payload, size_t len);
 /* onrp_net_rx() — over a join link onrp_net_rx_join() — on an
  * ONRP_MAC_IND_DATA (from the indication). */
 int onrp_net_on_mac_data(struct onrp_net *n, struct onrp_mac *mac,
@@ -289,6 +293,11 @@ void onrp_net_on_mac_assoc(struct onrp_net *n, struct onrp_mac *mac);
  * at most (impl.): -ENOBUFS beyond, for that one only. */
 int onrp_net_send_latest(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,
 			 const uint8_t *payload, size_t len);
+/* A QoS 1 message waiting as handle (sent through mac): given up
+ * `left_ms` from now if that is sooner than its own life (a message whose
+ * life began before it came here: node to node, rule D2). */
+void onrp_net_life_left(struct onrp_net *n, const struct onrp_mac *mac, int handle,
+			uint32_t left_ms);
 /* A handle of the same numbers for something the caller sends in several
  * messages (a message to all, node_all.c): no message of ours gets it. */
 int onrp_net_handle_new(struct onrp_net *n);

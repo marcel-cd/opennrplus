@@ -50,7 +50,11 @@ void node_arq(struct onrp_node *n)
 
 		e.sent.handle = (int)done.handle;
 		e.sent.delivered = done.delivered;
-		node_post(n, &e);
+		/* One node to node: confirmed up to the sink is not yet
+		 * delivered, and the sink's own are its (node_peer.c). */
+		if (!node_peer_sent(n, e.sent.handle, e.sent.delivered)) {
+			node_post(n, &e);
+		}
 	}
 	due = onrp_net_arq_due_us(&n->net);
 	n->arq_due = due;
@@ -109,8 +113,11 @@ static void sent(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_ma
 		e.sent.delivered = done.delivered;
 		/* The CDD's content not delivered goes again (cdd.c). */
 		onrp_cdd_sent(&n->cdd, (int)done.handle, done.delivered);
-		if (!node_all_sent(n, (int)done.handle, done.delivered)) {
-			node_post(n, &e); /* a copy of a message to all: node_all.c tells */
+		/* A copy of a message to all: node_all.c tells; one node to
+		 * node: node_peer.c. */
+		if (!node_all_sent(n, (int)done.handle, done.delivered) &&
+		    !node_peer_sent(n, (int)done.handle, done.delivered)) {
+			node_post(n, &e);
 		}
 	}
 }

@@ -65,6 +65,13 @@
  * proto/mac-config_001.proto. Names the item only: it travels inside the
  * CDD content (0x8005). The stack's own: never the app's. */
 #define ONRP_CVG_EP_CFG        0x1C78U
+/* A message from one node to another (rule D2; <onrp/node_peer.h>): up to
+ * the sink as one to the backend, down from it as the sink's own, the
+ * other node's address and the app's endpoint inside. The stack's own:
+ * never the app's. Its QoS 1 flow beside it, an even and the next number
+ * as an app's. */
+#define ONRP_CVG_EP_PEER       0x1C7AU
+#define ONRP_CVG_EP_PEER_Q1    0x1C7BU
 
 /* ETSI-registered values (portal "DECT-2020 NR Endpoint Multiplexing
  * Addresses", read 2026-11-28). IPv6 is not handled; CDD and the update
@@ -83,10 +90,10 @@
  * under a second number (impl.: which, both ends know without a TX
  * Services Config IE). The app and the backend never see it: the stack
  * takes the next number, so an app's endpoints are even. OpenNR+'s own
- * numbers and the registered ones have no QoS 1, but the two below. */
+ * numbers and the registered ones have no QoS 1, but the three below. */
 static inline bool onrp_cvg_ep_fixed(uint16_t ep)
 {
-	return (ep >= ONRP_CVG_EP_ENVELOPE && ep <= ONRP_CVG_EP_ALL) || ep >= 0x8000U;
+	return (ep >= ONRP_CVG_EP_ENVELOPE && ep <= ONRP_CVG_EP_PEER_Q1) || ep >= 0x8000U;
 }
 
 /* The number an endpoint's QoS 1 messages travel under; 0: it has none. */
@@ -97,6 +104,9 @@ static inline uint16_t onrp_cvg_ep_q1(uint16_t ep)
 	}
 	if (ep == ONRP_CVG_EP_APP) {
 		return ONRP_CVG_EP_APP_Q1;
+	}
+	if (ep == ONRP_CVG_EP_PEER) {
+		return ONRP_CVG_EP_PEER_Q1;
 	}
 	return onrp_cvg_ep_fixed(ep) || (ep & 1U) != 0U ? 0U : (uint16_t)(ep + 1U);
 }
@@ -110,6 +120,9 @@ static inline uint16_t onrp_cvg_ep_of_q1(uint16_t wire)
 	}
 	if (wire == ONRP_CVG_EP_APP_Q1) {
 		return ONRP_CVG_EP_APP;
+	}
+	if (wire == ONRP_CVG_EP_PEER_Q1) {
+		return ONRP_CVG_EP_PEER;
 	}
 	return onrp_cvg_ep_fixed(wire) || (wire & 1U) == 0U ? 0U : (uint16_t)(wire - 1U);
 }

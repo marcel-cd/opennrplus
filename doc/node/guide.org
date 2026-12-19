@@ -170,10 +170,46 @@ be lost, see [[file:../cloud/guide.org][Running the cloud]], "What is dropped". 
 be lost there either, your backend answers with a message of its own, and the
 node sends again until that answer came.
 
+** To another node
+A node sends to another node by its address, its Long RD ID: the node's
+=mac status= shows it first (=PT 0x00000106 …=), =onrp_node_status()= gives
+it as =long_id=. It stays when the node joins again. The message goes up
+to the gateway's radio and down to the other node; no gateway host or
+cloud takes part. The other app gets it with =from= set to the sender, and
+answers it there:
+
+#+begin_src c
+#define LAMP 0x00000106U      /* the other node */
+
+void pressed(void)            /* a switch */
+{
+	static const uint8_t on = 1;
+
+	(void)onrp_node_send(&node, LAMP, ONRP_NODE_ENDPOINT_APP, ONRP_NODE_QOS_1, &on, 1);
+}
+
+static void on_message(void *user, const struct onrp_node_msg *m)   /* the lamp */
+{
+	if (m->from != ONRP_NODE_BACKEND && m->len == 1) {
+		(void)gpio_pin_set_dt(&lamp, m->data[0]);
+	}
+}
+#+end_src
+
+- With =ONRP_NODE_QOS_1= the =sent= hook says delivered once the other node
+  has it, not just the gateway. Not delivered: it was not reached within 5
+  minutes, the whole way counted.
+- Both apps need the endpoint; a node that lacks it drops the message.
+- It waits on every hop for the link's next turn, up and down: for two
+  nodes next to the gateway about a quarter of a second, for a node that
+  sleeps up to its link's period more.
+- A node under another gateway of the same network is not reached.
+- At most 1488 bytes.
+
 ** What comes with a message
 The =received= hook gets more than the bytes (=struct onrp_node_msg=):
 
-- =from=, =endpoint=, =qos= :: who sent it, on which endpoint, with which
+- =from=, =endpoint=, =qos= :: who sent it (the backend or a node), on which endpoint, with which
   QoS; =broadcast= when the sink sent it to every node at once
 - =hops= :: how many hops it travelled
 - =delay_ms= :: how long it was on its way, in milliseconds. Most of that

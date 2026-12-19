@@ -267,8 +267,8 @@ or not), =data= (a built-in node's report, with its latency), =msg= and
 - ~sleepy <name> on|off~ :: a built-in node associates anew, sleeping or not
 - ~jam <channel> <dBm>~, =unjam= :: an interferer every node hears; all off
 - ~send <from> <to> <bytes>|0x<hex> [q1]~ :: one message, a node to
-  =backend= or the sink to a node: so many bytes (up to 1500) or these
-  (up to 70); =q1= confirmed
+  =backend= or to another node, the sink to a node: so many bytes (up to
+  1500; node to node 1488) or these (up to 70); =q1= confirmed
 - ~gpio <name> <pin> 0|1~ :: an input of a node that runs your app, by
   its devicetree name (=sw0=)
 - =mark=, =report= :: the measurement starts; its results
@@ -342,7 +342,9 @@ green 20 dB or more, amber, red 10 dB or less — the edge of reach.
 Routers have a ring, a node without a link is red, one switched off
 grey, a sleeping one dashed. Below come the results of each =report= (or
 each =state=): the summary, your limits, the findings, every node in a
-table to sort, each channel's load.
+table to sort, each channel's load. Above them the run's messages of
+=send= and of your app: who got what from whom, over how many hops and
+how long it was on its way, and what each sender was told.
 
 Every run is kept until you close the page (=Runs=); pick two to see
 them side by side, with what differs and how their texts differ.

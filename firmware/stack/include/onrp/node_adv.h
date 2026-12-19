@@ -75,6 +75,12 @@ int onrp_node_win_status(struct onrp_node *n, struct onrp_mac_win_status *st);
 int onrp_node_win_send(struct onrp_node *n, uint16_t ep, const void *data, size_t len);
 size_t onrp_node_win_max(struct onrp_node *n, uint16_t ep);
 
+/* ---- Node to node (<onrp/node_peer.h>) ---------------------------------------- */
+
+/* Its counters as one line of text (`mac status`): the length
+ * snprintf() gives. */
+int onrp_node_peer_format(const struct onrp_node *n, char *buf, size_t cap);
+
 /* ---- The building blocks ------------------------------------------------------ */
 
 /* The instances (NULL: the role has none). Outside the environment's

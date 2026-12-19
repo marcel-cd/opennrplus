@@ -182,7 +182,7 @@ struct onrp_node_cfg {
 	 * no other. Not copied: `static const`.
 	 *
 	 * A number of your own: even, from 0x0100 to 0x40FE, not 0x1C6E to
-	 * 0x1C76 (OpenNR+'s). An odd one: `-EINVAL`. The number after each is
+	 * 0x1C7B (OpenNR+'s). An odd one: `-EINVAL`. The number after each is
 	 * the stack's, for the endpoint's QoS 1 messages on air. Every
 	 * endpoint takes QoS 0 and QoS 1 messages: `qos` of
 	 * `onrp_node_send()` says which, per message.

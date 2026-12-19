@@ -105,8 +105,9 @@ struct onrp_node_msg {
 	/** The endpoint the app declared, also for a message that came with QoS 1. */
 	uint16_t endpoint;
 	/**
-	 * Who sent it. On a node always `ONRP_NODE_BACKEND`. On the sink the
-	 * Long RD ID of the node that sent it.
+	 * Who sent it. On a node `ONRP_NODE_BACKEND`, or the Long RD ID of the
+	 * node that sent it (answer it with `onrp_node_send()` to that). On
+	 * the sink the Long RD ID of the node that sent it.
 	 */
 	uint32_t from;
 	/**
@@ -147,7 +148,7 @@ struct onrp_node_msg {
 	 * time.
 	 */
 	int32_t delay_ms;
-	uint8_t hops;        /**< The number of hops the message travelled. */
+	uint8_t hops;        /**< The number of hops the message travelled; from another node, up to the gateway and down. */
 	uint8_t qos;         /**< The `enum onrp_node_qos` it was sent with. */
 	bool broadcast;      /**< The sink sent it to every node at once, not to this one alone. */
 };
@@ -159,7 +160,7 @@ struct onrp_node_msg {
  * checks the call's arguments.
  */
 struct onrp_node_out {
-	uint32_t to;         /**< On a node `ONRP_NODE_BACKEND`; on the sink a node's Long RD ID. */
+	uint32_t to;         /**< `ONRP_NODE_BACKEND` or a node's Long RD ID. */
 	uint16_t endpoint;   /**< The endpoint the message travels on. */
 	uint8_t qos;         /**< How it is sent: an `enum onrp_node_qos`. */
 	/**

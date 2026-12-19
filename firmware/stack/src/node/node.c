@@ -180,6 +180,9 @@ int onrp_node_init_env(struct onrp_node *n, const struct onrp_node_cfg *cfg,
 	/* A member's update report to the backend; the sink passes it up. */
 	n->eps[n->n_eps++] = (struct onrp_net_ep){.ep = ONRP_CVG_EP_UPDATE_REPORT};
 	n->eps[n->n_eps++] = (struct onrp_net_ep){.ep = ONRP_CVG_EP_ALL}; /* node_all.c */
+	/* Node to node (node_peer.c): up to the sink and down from it. */
+	n->eps[n->n_eps++] = (struct onrp_net_ep){.ep = ONRP_CVG_EP_PEER};
+	n->eps[n->n_eps++] = (struct onrp_net_ep){.ep = ONRP_CVG_EP_PEER_Q1, .arq = true};
 	net_init(n);
 	node_svc_update_init(n);
 

@@ -3,10 +3,11 @@
 
 // The results of a run, gathered from its events as they come: each
 // `report` (its nodes, findings and channels, then its summary; the limits
-// of the `expect` lines after it), each `state`, and the lines the engine
+// of the `expect` lines after it), each `state`, the messages of `send` and
+// of the apps and what their senders were told, and the lines the engine
 // refused, with the line they came from.
 
-import type { Channel, Ev, Expect, Finding, NodeResult, NodeState, Summary } from './events';
+import type { Channel, Ev, Expect, Finding, Msg, NodeResult, NodeState, Summary } from './events';
 
 export interface Report {
   t: number; // ms when it was written
@@ -28,9 +29,13 @@ export interface LineErr {
   s: string;
 }
 
+/** A message got, or what its sender was told (`told`: delivered or not). */
+export type MsgRow = { k: 'got'; m: Msg } | { k: 'told'; t: number; node: string; ok: boolean };
+
 export interface Outcome {
   reports: Report[];
   states: Snapshot[];
+  messages: MsgRow[];
   errs: LineErr[];
   limits: Expect[]; // `expect` before any report
   events: number;
@@ -39,6 +44,7 @@ export interface Outcome {
 export const emptyOutcome = (): Outcome => ({
   reports: [],
   states: [],
+  messages: [],
   errs: [],
   limits: [],
   events: 0,
@@ -93,6 +99,12 @@ export class Gather {
         case 'err':
           this.o.errs.push({ line: from.line, settings: from.settings, s: e.s });
           break;
+        case 'msg':
+          this.o.messages.push({ k: 'got', m: e });
+          break;
+        case 'sent':
+          this.o.messages.push({ k: 'told', t: e.t, node: e.node, ok: e.ok });
+          break;
         default:
           break;
       }
@@ -105,6 +117,7 @@ export class Gather {
       ...this.o,
       reports: this.o.reports.slice(),
       states: this.o.states.slice(),
+      messages: this.o.messages.slice(),
       errs: this.o.errs.slice(),
       limits: this.o.limits.slice(),
     };

@@ -23,16 +23,18 @@
 
 #include <onrp/node_all.h>
 #include <onrp/node_cfg.h>
+#include <onrp/node_peer.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* The stack's own endpoints, served on every node beside the app's: CDD's
- * two, the update's and its report's, the one of a message to all, and
- * the one of a service (the join's, <onrp/node_env.h>), the node's own
- * messages' two (<onrp/cvg/ep.h>; doc/stack/cdd.org, update.org). */
-#define ONRP_NODE_EP_STACK 8U
+ * two, the update's and its report's, the one of a message to all, the
+ * two of a message node to node, and the one of a service (the join's,
+ * <onrp/node_env.h>), the node's own messages' two (<onrp/cvg/ep.h>;
+ * doc/stack/cdd.org, update.org). */
+#define ONRP_NODE_EP_STACK 10U
 
 /* MAC instances a node holds (each about 38 KB): two and the radio
  * multiplexer for a node that may route (CONFIG_ONRP_NODE_ROUTING: the
@@ -69,6 +71,7 @@ struct onrp_node {
 	uint8_t unanswered;   /* a member: parents that answered none of its requests, in a row */
 	struct onrp_ota ota; /* the update (doc/stack/update.org) */
 	struct onrp_node_all all; /* messages to all (<onrp/node_all.h>) */
+	struct onrp_node_peer peer; /* messages node to node (<onrp/node_peer.h>) */
 	struct onrp_mac mac[ONRP_NODE_MACS];
 	struct onrp_mac *pt; /* a member's: mac[0]; else NULL */
 	struct onrp_mac *ft; /* a sink's: mac[0]; a router's: mac[1]; else NULL */
@@ -162,27 +165,38 @@ int onrp_node_status(struct onrp_node *node, struct onrp_node_status *status);
 /** @name Messages */
 
 /**
- * Sends a message to the app's backend. The call returns at once with a
- * handle; the `sent` hook tells later what became of the message:
+ * Sends a message to the app's backend, or to another node. The call
+ * returns at once with a handle; the `sent` hook tells later what became
+ * of the message:
  *
  * - With `ONRP_NODE_QOS_0`: delivered when the parent took it. Not
  *   delivered when that did not happen within 60 s (the setting
  *   `dlc.tx_discard_ms`).
- * - With `ONRP_NODE_QOS_1`: delivered when the gateway confirmed it. Not
- *   delivered when it did not within 5 minutes (`cvg.arq_life_ms`), or
+ * - With `ONRP_NODE_QOS_1`: delivered when the gateway confirmed it; a
+ *   message to another node, when that node confirmed it. Not delivered
+ *   when that did not happen within 5 minutes (`cvg.arq_life_ms`), or
  *   when a join started meanwhile.
+ *
+ * A message to another node goes up to the gateway's radio, which sends
+ * it down to that node: the hops up and the hops down, each waiting for
+ * its link's turn. Its 5 minutes count for the whole way. The other
+ * node's app gets it as from this node's Long RD ID (`from` in
+ * `struct onrp_node_msg`), on the same endpoint: both apps must have it.
+ * A node without it drops the message; with QoS 1 it counts as
+ * delivered, the node took it.
  *
  * A node has four buffers for messages of up to 256 bytes and one for a
  * longer message (`CONFIG_ONRP_NET_TX_BUFS`, `CONFIG_ONRP_NET_TX_LONG_BUFS`);
  * a message stays in its buffer until `sent` reports it.
  *
  * @param node  The node, set up with `onrp_node_init()`.
- * @param to    Where the message goes. On a node always
- *              `ONRP_NODE_BACKEND`: a node sends to its backend and needs
- *              no address of the gateway, the network finds the way. A
- *              node cannot send to another node. Any other value returns
- *              `-EINVAL`. (Only the sink sends to one node, by its Long
- *              RD ID.)
+ * @param to    Where the message goes. `ONRP_NODE_BACKEND`: to the
+ *              app's backend; the node needs no address of the gateway,
+ *              the network finds the way. Or another node's Long RD ID
+ *              (its `long_id` in `onrp_node_status()`, kept when it joins
+ *              again): to that node's app. The node itself, 0 and
+ *              0xFFFFFFFF return `-EINVAL`. A node under another gateway
+ *              of the network is not reached: not delivered.
  * @param endpoint The endpoint the message travels on: for most apps
  *              `ONRP_NODE_ENDPOINT_APP`, which every app has. An app that
  *              declared endpoints of its own (`endpoints` in
@@ -194,7 +208,8 @@ int onrp_node_status(struct onrp_node *node, struct onrp_node_status *status);
  * @param data  The message to send: any bytes, in the app's own format.
  *              It is copied before the call returns. NULL only with
  *              `len` 0.
- * @param len   The length of the message in bytes, at most 1500. A
+ * @param len   The length of the message in bytes, at most 1500; to
+ *              another node at most 1488 (`ONRP_NODE_PEER_MAX`). A
  *              message longer than 256 bytes is sent in several radio
  *              blocks and uses the one long buffer.
  * @return A handle, 1 or higher: the `sent` hook names it. Every message
@@ -205,14 +220,16 @@ int onrp_node_status(struct onrp_node *node, struct onrp_node_status *status);
  *                    the `link` hook reports `ONRP_NODE_LINK_UP`. QoS 1
  *                    is taken without a link and waits for it, its 5
  *                    minutes running. Either: the node is joining.
- * @retval -EINVAL    `to` is not `ONRP_NODE_BACKEND`, `data` is NULL with
- *                    a `len`, or the node is not set up.
+ * @retval -EINVAL    `to` is the node itself, 0 or 0xFFFFFFFF, `data` is
+ *                    NULL with a `len`, or the node is not set up.
  * @retval -ENOENT    `endpoint` is not one of the app's endpoints.
  * @retval -ENOTSUP   QoS 1 on one of OpenNR+'s own endpoints that has
  *                    none.
- * @retval -EMSGSIZE  Longer than 1500 bytes.
+ * @retval -EMSGSIZE  Longer than 1500 bytes; to another node, than 1488.
  * @retval -ENOBUFS   No buffer is free: too many messages wait. Send
- *                    again after the next `sent`.
+ *                    again after the next `sent`. To other nodes four
+ *                    QoS 1 messages wait for their confirmation at most
+ *                    (`ONRP_NODE_PEER_WAIT`).
  * @retval -EPERM     The `before_send` hook refused.
  */
 int onrp_node_send(struct onrp_node *node, uint32_t to, uint16_t endpoint, enum onrp_node_qos qos,

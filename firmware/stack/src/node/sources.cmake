@@ -14,6 +14,8 @@ set(ONRP_NODE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/node_win.c
   ${CMAKE_CURRENT_LIST_DIR}/node_all.c
   ${CMAKE_CURRENT_LIST_DIR}/node_all_api.c
+  ${CMAKE_CURRENT_LIST_DIR}/node_peer.c
+  ${CMAKE_CURRENT_LIST_DIR}/node_peer_sink.c
   ${CMAKE_CURRENT_LIST_DIR}/node_svc.c
   ${CMAKE_CURRENT_LIST_DIR}/node_pass.c
   ${CMAKE_CURRENT_LIST_DIR}/node_cfg.c

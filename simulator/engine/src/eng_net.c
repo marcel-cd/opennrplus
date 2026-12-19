@@ -247,9 +247,9 @@ int net_send(struct eng_node *from, struct eng_node *to, size_t len, bool q1, co
 	static uint8_t p[ONRP_NET_SDU_MAX];
 	int h;
 
-	if (len > sizeof(p) || (to != NULL && !from->sink) || (to == NULL && from->sink) ||
+	if (len > sizeof(p) || (to == NULL && from->sink) || to == from ||
 	    (from->app && from->dev == &from->own)) {
-		return -EINVAL; /* a node to the backend, or the sink to a node */
+		return -EINVAL; /* a node to the backend or to a node, the sink to a node */
 	}
 	if (data != NULL) {
 		memcpy(p, data, len); /* the octets given */

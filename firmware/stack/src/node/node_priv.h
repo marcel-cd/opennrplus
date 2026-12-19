@@ -66,6 +66,24 @@ bool node_all_sent(struct onrp_node *n, int handle, bool delivered);
 void node_all_child(struct onrp_node *n, uint32_t child, bool came);
 uint64_t node_all_poll(struct onrp_node *n, uint64_t now);
 void node_all_reset(struct onrp_node *n);
+/* node_peer.c, node_peer_sink.c: a message node to node
+ * (<onrp/node_peer.h>). A member's to another node (onrp_node_send()'s
+ * checks and handle); one came on its endpoints; a message of ours is done
+ * (true: it was the stack's, the app hears later or never); what is due
+ * now and when next (ms, 0 none); all forgotten. The sink: its turn, its
+ * own messages done, what is due. Big-endian octets. */
+int node_peer_send(struct onrp_node *n, uint32_t to, uint16_t ep, uint8_t qos, const uint8_t *data,
+		   size_t len);
+void node_peer_rx(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_net_rx *rx);
+bool node_peer_sent(struct onrp_node *n, int handle, bool delivered);
+uint64_t node_peer_poll(struct onrp_node *n, uint64_t now);
+void node_peer_reset(struct onrp_node *n);
+void node_peer_turn(struct onrp_node *n, const struct onrp_net_rx *rx);
+bool node_peer_sink_sent(struct onrp_node *n, int handle, bool delivered);
+uint64_t node_peer_sink_poll(struct onrp_node *n);
+uint16_t node_peer_get16(const uint8_t *p);
+uint32_t node_peer_get32(const uint8_t *p);
+void node_peer_put32(uint8_t *p, uint32_t v);
 /* Its FT's buffers and fill for the update's transfer TBs. */
 void node_svc_xfer(struct onrp_node *n, struct onrp_mac *ft);
 /* node_cfg.c: the network's settings from the CDD item (ONRP_CVG_EP_CFG):

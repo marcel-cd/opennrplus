@@ -175,6 +175,7 @@ int onrp_node_stop_plain(struct onrp_node *n)
 	n->running = false;
 	n->linked = false;
 	node_all_reset(n); /* messages to all on their way: not delivered */
+	node_peer_reset(n); /* ... and those node to node waiting for the sink's word */
 	node_unlock(n);
 	if (!was) {
 		return -EALREADY;
@@ -217,6 +218,10 @@ int onrp_node_send(struct onrp_node *n, uint32_t to, uint16_t ep, enum onrp_node
 	node_lock(n);
 	if (n->pledge && wire != ONRP_CVG_EP_COJP) {
 		r = -EAGAIN; /* it joins: no network to send in yet (J1) */
+	} else if (member(n) && out.to != ONRP_NODE_BACKEND) {
+		/* To another node: through the sink (rule D2). */
+		r = node_peer_send(n, out.to, out.endpoint, out.qos, out.data, out.len);
+		node_arq(n);
 	} else {
 		r = onrp_net_send(&n->net, member(n) ? n->pt : n->ft, out.to, wire, out.data,
 				  out.len);

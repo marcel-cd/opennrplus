@@ -66,6 +66,21 @@ void net_arq_begin(const struct onrp_net *n, struct onrp_net_txq *q, uint64_t no
 	q->arq_end_us = now_us + (uint64_t)n->cfg.arq_life_ms * 1000U;
 }
 
+void onrp_net_life_left(struct onrp_net *n, const struct onrp_mac *mac, int handle,
+			uint32_t left_ms)
+{
+	const uint64_t end = mac != NULL ? net_now_us(mac) + (uint64_t)left_ms * 1000U : 0U;
+
+	for (unsigned int i = 0; n != NULL && mac != NULL && i < ONRP_NET_TX_BUFS; i++) {
+		struct onrp_net_txq *q = &n->tx[i];
+
+		if (q->used && (int)q->handle == handle && q->arq != NET_ARQ_NO &&
+		    end < q->arq_end_us) {
+			q->arq_end_us = end;
+		}
+	}
+}
+
 void net_arq_wait(struct onrp_net *n, struct onrp_net_txq *q, uint64_t now_us)
 {
 	uint64_t base = ((uint64_t)n->cfg.arq_retry_ms * 1000U)

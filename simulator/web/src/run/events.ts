@@ -102,6 +102,18 @@ export interface NodeState {
   fwd: number;
 }
 
+/** A message of `send` or of an app, as a node got it (`from`: a node or
+ * `backend`). The built-in traffic's are `data` events, not these. */
+export interface Msg {
+  t: number;
+  node: string;
+  from: string;
+  len: number;
+  hops: number;
+  delay_ms: number; // -1: not known
+  qos: number;
+}
+
 export type Ev =
   | ({ ev: 'summary' } & Summary)
   | ({ ev: 'result' } & NodeResult)
@@ -114,6 +126,8 @@ export type Ev =
   | { ev: 'parent'; t: number; node: string; parent: string; ch: number; rssi: number }
   | { ev: 'role'; t: number; node: string; router: boolean }
   | { ev: 'err'; t: number; s: string }
+  | ({ ev: 'msg' } & Msg)
+  | { ev: 'sent'; t: number; node: string; ok: boolean }
   | { ev: 'other'; t?: number };
 
 /** The events of a piece of the engine's output. */

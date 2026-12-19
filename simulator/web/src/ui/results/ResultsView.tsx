@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // The results of a run: each `report` (summary, limits, findings, each
-// node, each channel) and each `state`, picked by its time.
+// node, each channel) and each `state`, picked by its time; the messages
+// of the whole run.
 
 import { useEffect, useState } from 'react';
 import type { Report, Snapshot } from '../../run/results';
 import type { RunRecord } from '../../run/useRun';
 import { fmtClock } from '../../scenario/steps';
+import { MsgTable } from './MsgTable';
 import { NodeTable } from './NodeTable';
 import { StateTable } from './StateTable';
 import { Cards, Channels, Findings, Limits } from './Summary';
@@ -83,6 +85,7 @@ export function ResultsView({ run, stale, battery }: Props) {
         </p>
       ) : null}
       {run.outcome.limits.length > 0 ? <Limits limits={run.outcome.limits} /> : null}
+      {run.outcome.messages.length > 0 ? <MsgTable rows={run.outcome.messages} /> : null}
       {shots.length === 0 ? (
         <p className="empty">
           {run.status === 'running'

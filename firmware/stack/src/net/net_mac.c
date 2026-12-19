@@ -198,13 +198,21 @@ static struct onrp_net_txq *buf_take(struct onrp_net *n, bool arq, size_t len)
 int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,
 		  const uint8_t *payload, size_t len)
 {
+	return onrp_net_send_pre(n, mac, dst, ep, NULL, 0, payload, len);
+}
+
+int onrp_net_send_pre(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,
+		      const uint8_t *pre, size_t pre_len, const uint8_t *payload, size_t len)
+{
 	struct onrp_net_txq *q = NULL;
 	struct onrp_net_flow *f;
 	bool busy;
 
-	if (n == NULL || mac == NULL || (payload == NULL && len != 0)) {
+	if (n == NULL || mac == NULL || (payload == NULL && len != 0) ||
+	    (pre == NULL && pre_len != 0)) {
 		return -EINVAL;
 	}
+	len += pre_len; /* the message is the two together */
 	if (!net_ep_tx(n, ep)) {
 		return -ENOENT;
 	}
@@ -253,8 +261,11 @@ int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16
 	q->ctl = false;
 	q->in_us = net_now_us(mac);
 	net_arq_begin(n, q, q->in_us); /* QoS 1 on a service type 4 endpoint */
-	if (len != 0) {
-		memcpy(q->sdu, payload, len);
+	if (pre_len != 0) {
+		memcpy(q->sdu, pre, pre_len);
+	}
+	if (len > pre_len) {
+		memcpy(q->sdu + pre_len, payload, len - pre_len);
 	}
 	if (link_head(n, q->peer, &busy) == q) {
 		int err = push(n, mac, q);

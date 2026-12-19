@@ -197,9 +197,9 @@ static int run(int argc, char **a)
 		v = len < 0 ? len
 		    : len > 0 ? net_send(nd, to, (size_t)len, q1, octets)
 			      : net_send(nd, to, strtoul(a[3], NULL, 0), q1, NULL);
-		return v ? fail(v, "send: a node to backend or the sink to a node, up to 1500 "
-				   "bytes (in hex: up to 70), while it has a way there and a free "
-				   "buffer") : 0;
+		return v ? fail(v, "send: a node to backend or to another node, the sink to a "
+				   "node, up to 1500 bytes (to a node from a node 1488; in hex: up "
+				   "to 70), while it has a way there and a free buffer") : 0;
 	}
 	if (strcmp(a[0], "gpio") == 0 && argc >= 4) {
 		v = app_input(nd, a[2], (int)strtol(a[3], NULL, 0));

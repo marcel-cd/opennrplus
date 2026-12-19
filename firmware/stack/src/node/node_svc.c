@@ -222,6 +222,7 @@ void node_svc_init(struct onrp_node *n)
 		onrp_cdd_seq_set(&n->cdd, (uint8_t)(m->env->random(m->env->ctx) % 255U + 1U));
 	}
 	node_all_reset(n);
+	node_peer_reset(n);
 }
 
 void node_svc_update_init(struct onrp_node *n)
@@ -259,6 +260,10 @@ bool node_svc_data(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_
 	}
 	if (rx->ep == ONRP_CVG_EP_ALL) {
 		node_all_rx(n, mac, rx);
+		return true;
+	}
+	if (rx->ep == ONRP_CVG_EP_PEER || rx->ep == ONRP_CVG_EP_PEER_Q1) {
+		node_peer_rx(n, mac, rx);
 		return true;
 	}
 	return false;
@@ -323,6 +328,8 @@ uint64_t node_svc_poll(struct onrp_node *n)
 	onrp_cdd_poll(&n->cdd, now);
 	onrp_ota_poll(&n->ota, now);
 	c = node_all_poll(n, now);
+	a = node_peer_poll(n, now);
+	c = c == 0U ? a : (a == 0U || c < a ? c : a);
 	n->svc_busy = false;
 	a = onrp_cdd_due_ms(&n->cdd, now);
 	b = onrp_ota_due_ms(&n->ota);

@@ -75,6 +75,8 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 	}
 	(void)onrp_net_stats_format(&ns, text, sizeof(text));
 	shell_print(sh, "%s", text);
+	(void)onrp_node_peer_format(node_zephyr_node(), text, sizeof(text));
+	shell_print(sh, "%s", text);
 	node_sh_keys_status(sh);
 	return 0;
 }

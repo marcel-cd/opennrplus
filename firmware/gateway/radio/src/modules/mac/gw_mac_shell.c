@@ -79,6 +79,8 @@ static int cmd_status(const struct shell *sh, size_t argc, char **argv)
 	gw_data_stats(&ns);
 	(void)onrp_net_stats_format(&ns, text, sizeof(text));
 	shell_print(sh, "%s", text);
+	(void)onrp_node_peer_format(gw_mac_node(), text, sizeof(text));
+	shell_print(sh, "%s", text);
 	send_bufs(sh, text, sizeof(text));
 	return 0;
 }
