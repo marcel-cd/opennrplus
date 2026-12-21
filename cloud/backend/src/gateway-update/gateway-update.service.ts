@@ -8,7 +8,7 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import type { GatewayUpdate } from '@opennrplus/shared';
+import { espChipName, type GatewayUpdate } from '@opennrplus/shared';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
@@ -44,15 +44,16 @@ export class GatewayUpdateService {
   ) {}
 
   /**
-   * Sends the image on `tb/<code>/gw/image`. Refused (409) when the
-   * gateway is offline or its last update is under way
-   * (gateway-update.rules.ts); 503 while the cloud has no broker session.
+   * Sends the image on `tb/<code>/gw/image`. Refused (409) when the image
+   * is for another host chip than the gateway's model has, the gateway is
+   * offline or its last update is under way (gateway-update.rules.ts);
+   * 503 while the cloud has no broker session.
    * The broker's refusal comes later, as `not_sent`.
    */
   async start(gatewayId: string, imageId: string, actorUserId: string): Promise<GatewayRow> {
     const g = await this.gateways.get(gatewayId);
     const image = await this.images.get(imageId);
-    const why = updateRefusal(g, new Date());
+    const why = updateRefusal(g, espChipName(image.chipId), new Date());
     if (why) throw new ConflictException(why);
     if (!this.publisher.connected) {
       throw new ServiceUnavailableException(

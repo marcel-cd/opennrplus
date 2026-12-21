@@ -1,9 +1,11 @@
 #+OPTIONS: ^:{}
 * Updating a gateway
 One file updates a gateway's host and radio together:
-=gateway-<version>.bin=, in a release's download or made with =make
-gateway-image= in =firmware/gateway= (it builds the radio, then the host with
-the radio's image inside, into =firmware/gateway/build/=). The gateway takes
+=gateway-<version>-<board>.bin= in a release's download (=olimex= or =reva=),
+or =gateway-<version>.bin= made with =make gateway-image= in
+=firmware/gateway= (it builds the radio, then the host with the radio's image
+inside, into =firmware/gateway/build/=). A file is for one board: the cloud
+reads its chip and sends it only to gateways of that board. The gateway takes
 it from its cloud while it runs. Nordic's modem firmware is not part of it:
 that one goes on by cable only (=make radio-modem-flash=, [[file:guide.org][Running a gateway]]).
 
@@ -11,8 +13,10 @@ that one goes on by cable only (=make radio-modem-flash=, [[file:guide.org][Runn
 On the Updates page, under Gateways:
 
 1. /Add gateway image…/ and choose the file. The cloud checks that it is a
-   gateway image and shows its version.
-2. Next to the gateway, /Update to <version>/. The gateway must be online.
+   gateway image and shows its version and the chip it is for (ESP32: the
+   Olimex, ESP32-S3: rev A).
+2. Next to the gateway, /Update to <version>/. The gateway must be online
+   and of the image's board; for another one the row says /not this image/.
 
 What the page then says, in this order, in about a minute:
 

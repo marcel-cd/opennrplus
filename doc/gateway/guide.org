@@ -84,7 +84,9 @@ make flash               # the radio, then the host
 #+end_src
 
 A release is both firmwares built from one commit with =CONF=dev=, the host
-in dev mode: flash nodes built with =CONF=dev= from the same checkout. The
+in dev mode, for each board: the Olimex with the DK, and the custom board
+(=BOARD=reva=, [[*The custom board]]). Flash nodes built with =CONF=dev= from
+the same checkout. The
 host keeps its settings and its cloud; =make erase= before makes both boards
 new (the host's key, network and cloud go, the modem firmware stays): its
 nodes join anew, after =join forget= in their shell.
@@ -391,6 +393,8 @@ or take it into use. Every function of the sink:
 The firmware runs on the Olimex and the DK. A gateway on one board — an
 ESP32-S3 host, the nRF9151, Ethernet, USB-C, a microSD card and a socket
 for an LTE add-on — is drawn in KiCad 10, in =hardware/gateway/=. The
-firmware runs on rev A: =BOARD=reva= with the targets above (no release
-yet). Its radio is flashed with a J-Link on its SWD connector, its host
-over USB-C once its USB bridge (a CP2105) is set to modem mode.
+firmware runs on rev A: =BOARD=reva= with the targets above, a release's
+images too (=make flash BOARD=reva=). Its radio is flashed with a J-Link on
+its SWD connector (=RADIO_JLINK_SERIAL=), its host over USB-C. Until its USB
+bridge (a CP2105) is set to modem mode, the host goes into its bootloader by
+hand: =make= asks for it — hold BOOT, press RESET, let go of BOOT.

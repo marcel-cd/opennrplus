@@ -18,12 +18,22 @@ vi.mock('../gateways/gateways.service.js', () => ({ GatewaysService: class {} })
 vi.mock('../gateways/audit.service.js', () => ({ GatewayAuditService: class {} }));
 
 /** The service with fakes: the gateway's row, an image, the broker. */
-function setup(o: { lastSeenAt?: Date | null; update?: GatewayUpdate; connected?: boolean } = {}) {
+function setup(
+  o: {
+    lastSeenAt?: Date | null;
+    update?: GatewayUpdate;
+    connected?: boolean;
+    hwModel?: number;
+    chipId?: number;
+  } = {},
+) {
   const row = {
     id: 'g1',
     code: 'GW-07',
     lastSeenAt: o.lastSeenAt === undefined ? new Date() : o.lastSeenAt,
     update: o.update ?? null,
+    hwModel: o.hwModel ?? 1,
+    reportedHwModel: o.hwModel ?? 1,
   };
   const set = vi.fn((patch: { update: GatewayUpdate }) => ({
     where: () => ({ returning: async () => [{ ...row, update: patch.update }] }),
@@ -41,7 +51,13 @@ function setup(o: { lastSeenAt?: Date | null; update?: GatewayUpdate; connected?
     db,
     { get: async () => row, announce: vi.fn() } as unknown as GatewaysService,
     {
-      get: async () => ({ id: 'i1', version: 'v0.4.0', size: 4, data: Buffer.from('abcd') }),
+      get: async () => ({
+        id: 'i1',
+        version: 'v0.4.0',
+        chipId: o.chipId ?? 0,
+        size: 4,
+        data: Buffer.from('abcd'),
+      }),
     } as unknown as GatewayImagesService,
     publisher as unknown as MqttPublisherService,
     audit as unknown as GatewayAuditService,
@@ -95,6 +111,16 @@ describe('GatewayUpdateService.start', () => {
       expect(t.publisher.publishGatewayImage).not.toHaveBeenCalled();
       expect(t.audit.record).not.toHaveBeenCalled();
     }
+  });
+
+  it('sends no image for another host chip than the gateway has', async () => {
+    const t = setup({ hwModel: 2, chipId: 0 });
+    await expect(t.svc.start('g1', 'i1', 'u')).rejects.toThrow(/for ESP32, .*runs on ESP32-S3/);
+    expect(t.publisher.publishGatewayImage).not.toHaveBeenCalled();
+    expect(t.audit.record).not.toHaveBeenCalled();
+    const fits = setup({ hwModel: 2, chipId: 9 });
+    await fits.svc.start('g1', 'i1', 'u');
+    expect(fits.publisher.publishGatewayImage).toHaveBeenCalled();
   });
 
   it('503 while the cloud has no broker session, nothing recorded', async () => {

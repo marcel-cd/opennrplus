@@ -27,6 +27,10 @@ export const Gateway = z.object({
   radioFirmware: z.string().nullable(),
   // Its last own update (rule U1): the last `gateway_update`; null: none.
   update: GatewayUpdate.nullable(),
+  // Its hardware model (HW_MODELS): from its hello when it was added, and
+  // the one its gw/status reports; null or 0: not said.
+  hwModel: z.number().int().nullish(),
+  reportedHwModel: z.number().int().nullish(),
   uptimeSec: z.number().int().nonnegative().nullable(),
   nodeCount: z.number().int().nonnegative().nullable(),
   meshDepth: z.number().int().min(0).max(16).nullable(),

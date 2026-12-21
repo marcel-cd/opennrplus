@@ -23,7 +23,10 @@ make help
 ```
 
 `make flash` flashes both with a release's images from GitHub, without a
-build (`make setup-flash`: esptool and nrfutil only). `RELEASE` in the
+build (`make setup-flash`: esptool and nrfutil only); a release has a set
+for each board (`onrp-gateway-<version>-olimex|reva`, `RELEASE_BOARD`).
+Where esptool cannot put the host into its bootloader (rev A's CP2105 in
+GPIO mode) `release/host_boot.sh` asks for BOOT and RESET by hand. `RELEASE` in the
 Makefile is the version that goes with the tree: `make release` builds its
 archive from the last commit (`release/build.sh`, always dev.conf and
 MODE=dev), `make flash IMAGES=<folder>` tries it on the bench. On GitHub
@@ -174,7 +177,7 @@ step goes out as a `TYPE_OTA_PROGRESS` event. Native tests: `t_smp`,
 |---|---|
 | Olimex ESP32-POE-WROVER, WROVER-E | 4 MB flash, 8 MB PSRAM (on). Ethernet: internal EMAC + LAN8710A, clock out of GPIO0. Radio UART + nRF reset on UEXT; CTS on GPIO33 (GPIO16/17 are the PSRAM's). |
 | nRF9151 DK | Radio. uart1 on Arduino D2/D3/D6/D7, VDD_GPIO 3.3 V. |
-| OpenNR+ gateway board, rev A (`BOARD=reva`) | ESP32-S3-WROOM-1U-N16R8 host (16 MB flash, octal PSRAM; W5500 Ethernet on SPI2, `eth_w5500.c`) and nRF9151 radio on one board. Host: the target decides the board (`host/main/Kconfig.board`: pins, `ONRP_GW_BOARD_REVA`; `sdkconfig.defaults.<target>`; one `dependencies.lock.<target>` each); the radio's reset is high-active. Radio: Zephyr board `radio/boards/opennrplus_gateway/` (pins in its `_common.dtsi`), MCUboot `sysbuild/mcuboot_opennrplus_gateway.overlay`; SWD on the TC2030 (an external J-Link). Host port and radio console: the CP2105's first and second port; a new CP2105's ECI is in GPIO mode (no DTR): esptool cannot enter download mode until it is set to modem mode (doc/gateway/hardware.org, "CP2105"). No release images. |
+| OpenNR+ gateway board, rev A (`BOARD=reva`) | ESP32-S3-WROOM-1U-N16R8 host (16 MB flash, octal PSRAM; W5500 Ethernet on SPI2, `eth_w5500.c`) and nRF9151 radio on one board. Host: the target decides the board (`host/main/Kconfig.board`: pins, `ONRP_GW_BOARD_REVA`; `sdkconfig.defaults.<target>`; one `dependencies.lock.<target>` each); the radio's reset is high-active. Radio: Zephyr board `radio/boards/opennrplus_gateway/` (pins in its `_common.dtsi`), MCUboot `sysbuild/mcuboot_opennrplus_gateway.overlay`; SWD on the TC2030 (an external J-Link). Host port and radio console: the CP2105's first and second port; a new CP2105's ECI is in GPIO mode (no DTR): esptool cannot enter download mode until it is set to modem mode (doc/gateway/hardware.org, "CP2105"); until then `make` asks for BOOT and RESET by hand (`release/host_boot.sh`). |
 
 Wiring and power: `hardware/gateway/README.org`. Pins in code:
 `host/main/radio_pins.h` (Kconfig defaults) and the Ethernet menu in

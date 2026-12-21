@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Gateway, GatewayImage } from '@opennrplus/shared';
+import { type Gateway, type GatewayImage, gatewayImageMismatch } from '@opennrplus/shared';
 import { Link } from '@tanstack/react-router';
 import { ago } from '../../lib/format.js';
 import { gatewayUpdateText, updateUnderWay } from '../../lib/gateway-update-text.js';
@@ -38,6 +38,14 @@ export function GatewayUpdateRows({
   const confirm = useConfirm();
   const action = (g: Gateway) => {
     if (!image) return <span className="hint">add an image first</span>;
+    const misfit = gatewayImageMismatch(image.chip, g.reportedHwModel || g.hwModel);
+    if (misfit) {
+      return (
+        <span className="hint" title={misfit}>
+          not this image: it is for {image.chip}
+        </span>
+      );
+    }
     if (!gatewayOnline(g)) return <span className="hint">offline</span>;
     if (updateUnderWay(g.update)) return <span className="hint">wait for its update</span>;
     const same = g.firmware === image.version;

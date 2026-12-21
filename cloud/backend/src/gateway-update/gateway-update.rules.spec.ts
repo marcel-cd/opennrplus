@@ -16,7 +16,14 @@ const ago = (ms: number) => new Date(now.getTime() - ms);
 const MIN = 60_000;
 
 function gw(o: Partial<UpdateTarget> = {}): UpdateTarget {
-  return { code: 'GW-01', lastSeenAt: ago(20_000), update: null, ...o };
+  return {
+    code: 'GW-01',
+    lastSeenAt: ago(20_000),
+    update: null,
+    hwModel: 1,
+    reportedHwModel: 1,
+    ...o,
+  };
 }
 function last(state: GatewayUpdate['state'], agoMs: number): GatewayUpdate {
   return { state, version: 'v1.2.0', from: null, running: null, reason: null, at: ago(agoMs) };
@@ -24,31 +31,53 @@ function last(state: GatewayUpdate['state'], agoMs: number): GatewayUpdate {
 
 describe('updateRefusal: when an image may go to a gateway', () => {
   it('lets an online gateway without an update have one', () => {
-    expect(updateRefusal(gw(), now)).toBeNull();
+    expect(updateRefusal(gw(), 'ESP32', now)).toBeNull();
+  });
+
+  it('sends a gateway only an image for its own host chip', () => {
+    expect(updateRefusal(gw(), 'ESP32-S3', now)).toMatch(/for ESP32-S3.*runs on ESP32/);
+    const reva = gw({ hwModel: 2, reportedHwModel: 2 });
+    expect(updateRefusal(reva, 'ESP32-S3', now)).toBeNull();
+    expect(updateRefusal(reva, 'ESP32', now)).toMatch(/for ESP32, .*runs on ESP32-S3/);
+  });
+
+  it('goes by the model the gateway reports, else by its hello', () => {
+    expect(updateRefusal(gw({ hwModel: 1, reportedHwModel: 2 }), 'ESP32-S3', now)).toBeNull();
+    expect(updateRefusal(gw({ hwModel: 2, reportedHwModel: 0 }), 'ESP32-S3', now)).toBeNull();
+    expect(updateRefusal(gw({ hwModel: 2, reportedHwModel: null }), 'ESP32-S3', now)).toBeNull();
+  });
+
+  it('sends none to a gateway whose model is not known', () => {
+    expect(updateRefusal(gw({ hwModel: null, reportedHwModel: null }), 'ESP32', now)).toMatch(
+      /no gateway model known/,
+    );
+    expect(updateRefusal(gw({ hwModel: 64, reportedHwModel: 64 }), 'ESP32', now)).toMatch(
+      /no gateway model known/,
+    );
   });
 
   it('refuses a gateway that is offline or never seen', () => {
-    expect(updateRefusal(gw({ lastSeenAt: ago(131_000) }), now)).toMatch(/offline/);
-    expect(updateRefusal(gw({ lastSeenAt: null }), now)).toMatch(/offline/);
+    expect(updateRefusal(gw({ lastSeenAt: ago(131_000) }), 'ESP32', now)).toMatch(/offline/);
+    expect(updateRefusal(gw({ lastSeenAt: null }), 'ESP32', now)).toMatch(/offline/);
   });
 
   it('refuses while the last update is under way, within 15 min', () => {
     for (const s of ['sent', 'receiving', 'stored', 'trial'] as const) {
-      expect(updateRefusal(gw({ update: last(s, 14 * MIN) }), now)).toMatch(/still at/);
+      expect(updateRefusal(gw({ update: last(s, 14 * MIN) }), 'ESP32', now)).toMatch(/still at/);
     }
   });
 
   it('takes the date as the database gives it back (a string)', () => {
     const u = { ...last('receiving', MIN), at: ago(MIN).toISOString() as unknown as Date };
-    expect(updateRefusal(gw({ update: u }), now)).toMatch(/v1\.2\.0/);
+    expect(updateRefusal(gw({ update: u }), 'ESP32', now)).toMatch(/v1\.2\.0/);
   });
 
   it('lets an update go once the last one ended or went silent for 15 min', () => {
     for (const s of ['good', 'refused', 'rolled_back', 'not_sent'] as const) {
-      expect(updateRefusal(gw({ update: last(s, MIN) }), now)).toBeNull();
+      expect(updateRefusal(gw({ update: last(s, MIN) }), 'ESP32', now)).toBeNull();
     }
-    expect(updateRefusal(gw({ update: last('receiving', 15 * MIN) }), now)).toBeNull();
-    expect(updateRefusal(gw({ update: last('trial', 20 * MIN) }), now)).toBeNull();
+    expect(updateRefusal(gw({ update: last('receiving', 15 * MIN) }), 'ESP32', now)).toBeNull();
+    expect(updateRefusal(gw({ update: last('trial', 20 * MIN) }), 'ESP32', now)).toBeNull();
   });
 });
 

@@ -5,6 +5,7 @@ import {
   GATEWAY_ONLINE_THRESHOLD_MS,
   type GatewayUpdate,
   GatewayUpdateState,
+  gatewayImageMismatch,
 } from '@opennrplus/shared';
 
 /**
@@ -29,14 +30,21 @@ export interface UpdateTarget {
   code: string;
   lastSeenAt: Date | string | null;
   update: GatewayUpdate | null;
+  /** The model of its hello, and the one its status reports. */
+  hwModel: number | null;
+  reportedHwModel: number | null;
 }
 
 /**
- * Why a gateway cannot be sent an image now, null when it can: it is
- * offline (no status within GATEWAY_ONLINE_THRESHOLD_MS), or its last
- * update is under way and its last word is younger than UPDATE_UNDER_WAY_MS.
+ * Why a gateway cannot be sent an image for `chip` now, null when it can:
+ * the image is for another host chip than its model has (the one it
+ * reports, else its hello's), it is offline (no status within
+ * GATEWAY_ONLINE_THRESHOLD_MS), or its last update is under way and its
+ * last word is younger than UPDATE_UNDER_WAY_MS.
  */
-export function updateRefusal(g: UpdateTarget, now: Date): string | null {
+export function updateRefusal(g: UpdateTarget, chip: string, now: Date): string | null {
+  const misfit = gatewayImageMismatch(chip, g.reportedHwModel || g.hwModel);
+  if (misfit) return `${g.code}: ${misfit}`;
   const seen = g.lastSeenAt ? new Date(g.lastSeenAt).getTime() : null;
   if (seen == null || now.getTime() - seen > GATEWAY_ONLINE_THRESHOLD_MS) {
     return `${g.code} is offline: an update goes only to a gateway that is connected`;

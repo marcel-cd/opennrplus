@@ -9,7 +9,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import type { GatewayImage } from '@opennrplus/shared';
+import { espChipName, type GatewayImage } from '@opennrplus/shared';
 import { desc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
@@ -20,13 +20,14 @@ const listed = {
   id: gatewayImages.id,
   version: gatewayImages.version,
   project: gatewayImages.project,
+  chipId: gatewayImages.chipId,
   size: gatewayImages.size,
   sha256: gatewayImages.sha256,
   uploadedAt: gatewayImages.uploadedAt,
 };
 
-function toImage(r: Omit<GatewayImageRow, 'data'>): GatewayImage {
-  return { ...r, sha256: Buffer.from(r.sha256).toString('hex') };
+function toImage({ chipId, ...r }: Omit<GatewayImageRow, 'data'>): GatewayImage {
+  return { ...r, chip: espChipName(chipId), sha256: Buffer.from(r.sha256).toString('hex') };
 }
 
 /**
@@ -69,10 +70,17 @@ export class GatewayImagesService {
     if (same) throw new ConflictException(`this image is here already (${same.version})`);
     const [row] = await this.db
       .insert(gatewayImages)
-      .values({ version: f.version, project: f.project, size: f.size, sha256: f.sha256, data })
+      .values({
+        version: f.version,
+        project: f.project,
+        chipId: f.chipId,
+        size: f.size,
+        sha256: f.sha256,
+        data,
+      })
       .returning(listed);
     if (!row) throw new Error('gateway image not stored');
-    this.log.log(`gateway image ${f.version}, ${f.size} octets`);
+    this.log.log(`gateway image ${f.version} for ${espChipName(f.chipId)}, ${f.size} octets`);
     return toImage(row);
   }
 

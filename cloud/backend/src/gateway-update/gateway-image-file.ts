@@ -2,12 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createHash } from 'node:crypto';
-import { GATEWAY_IMAGE_MAX, GATEWAY_IMAGE_PROJECT } from '@opennrplus/shared';
+import {
+  espChipName,
+  GATEWAY_IMAGE_MAX,
+  GATEWAY_IMAGE_PROJECT,
+  gatewayChips,
+  HW_MODELS_BY_KIND,
+} from '@opennrplus/shared';
 
 /**
  * A gateway image (doc/gateway/update.org, "The image"): the host's ESP-IDF
  * application image as esptool makes it. Its image header starts with
- * 0xE9; the first segment's data, at offset 32, starts with the
+ * 0xE9 and names the chip at offset 12 (chip_id, 16 bits); the first
+ * segment's data, at offset 32, starts with the
  * application description (esp_app_desc_t): magic 0xABCD5432 (little
  * endian), secure_version (4), reserved (8), version (32), project_name
  * (32), time, date, idf_ver, app_elf_sha256 — 256 octets in all. The
@@ -16,12 +23,15 @@ import { GATEWAY_IMAGE_MAX, GATEWAY_IMAGE_PROJECT } from '@opennrplus/shared';
 export interface GatewayImageFile {
   version: string;
   project: string;
+  /** esp_image_header_t.chip_id: the host chip it is for. */
+  chipId: number;
   size: number;
   /** SHA-256 of the whole file. */
   sha256: Buffer;
 }
 
 const IMAGE_MAGIC = 0xe9;
+const CHIP_AT = 12;
 const DESC_AT = 32;
 const DESC_MAGIC = 0xabcd5432;
 const DESC_LEN = 256;
@@ -65,9 +75,17 @@ export function readGatewayImage(buf: Buffer): GatewayImageFile {
   }
   const version = cText(buf, VERSION_AT, NAME_LEN);
   if (!version) throw new GatewayImageError('its version is empty or not readable');
+  const chipId = buf.readUInt16LE(CHIP_AT);
+  const chip = espChipName(chipId);
+  if (!HW_MODELS_BY_KIND.gateway.some((m) => m.chip === chip)) {
+    throw new GatewayImageError(
+      `an image for ${chip}: no gateway runs on it (the gateways: ${gatewayChips()})`,
+    );
+  }
   return {
     version,
     project,
+    chipId,
     size: buf.length,
     sha256: createHash('sha256').update(buf).digest(),
   };

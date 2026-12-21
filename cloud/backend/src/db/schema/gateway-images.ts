@@ -17,6 +17,8 @@ export const gatewayImages = pgTable('gateway_images', {
   // esp_app_desc_t.version and .project_name.
   version: text('version').notNull(),
   project: text('project').notNull(),
+  // The chip it is for: esp_image_header_t.chip_id (ESP_CHIPS, shared).
+  chipId: integer('chip_id').notNull(),
   size: integer('size').notNull(),
   // SHA-256 of the whole file.
   sha256: bytea('sha256').notNull().unique(),

@@ -136,8 +136,10 @@
 .upd-order {
   margin: 0 0 14px;
 }
-.upd-nodes td:first-child .sub,
 .upd-files td .sub {
+  display: block;
+}
+.upd-nodes td:first-child .sub {
   display: block;
 }
 

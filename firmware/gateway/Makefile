@@ -31,15 +31,18 @@ include ../../setup/boards.mk
 
 # The gateway's boards (hardware/gateway/README.org); `BOARD := reva` in
 # .makelocal for the board of our own. The host's chip decides its board
-# (host/main/Kconfig.board). Releases are the Olimex's only.
+# (host/main/Kconfig.board). A release has the images of both, each set
+# by its RELEASE_BOARD name (release/build.sh).
 BOARD ?= dk
 ifeq ($(BOARD),dk)
+    RELEASE_BOARD := olimex
     RADIO_BOARD := nrf9151dk/nrf9151/ns
     HOST_TARGET ?= esp32
     HOST_PORTS   = $(ONRP_CH340_PORTS)
     HOST_BRIDGE := the Olimex's CH340, VID 1a86
     RADIO_PORT  ?= $(call onrp-jlink-port,$(RADIO_JLINK_SERIAL))
 else ifeq ($(BOARD),reva)
+    RELEASE_BOARD := reva
     RADIO_BOARD := opennrplus_gateway/nrf9151/ns
     # Its MCUboot's own overlay: the host link on the board's pins.
     RADIO_MCUBOOT_OVERLAY := $(abspath radio/sysbuild/mcuboot_opennrplus_gateway.overlay)
@@ -96,21 +99,14 @@ endef
 # host on USB it waits in its bootloader while the radio is flashed, and
 # runs again after.
 define hold-host
-host() { "$(ESPTOOL)" --chip $(HOST_TARGET) -p "$(HOST_PORT)" -b 460800 --before default-reset "$$@" >/dev/null; }; \
+. $(CURDIR)/release/host_boot.sh; \
+	host() { "$(ESPTOOL)" --chip $(HOST_TARGET) -p "$(HOST_PORT)" -b 460800 --before $$ONRP_HOST_BEFORE "$$@" >/dev/null; }; \
 	if [ -n "$(HOST_PORT)" ] && [ -x "$(ESPTOOL)" ]; then \
 		echo "Host: $(HOST_PORT), held while the radio is flashed"; \
-		host --after no-reset flash-id || { echo "the host does not answer on $(HOST_PORT)"; exit 1; }; \
+		host_boot "$(ESPTOOL)" $(HOST_TARGET) "$(HOST_PORT)" || { echo "the host does not answer on $(HOST_PORT)"; exit 1; }; \
 		trap 'host --after hard-reset flash-id 2>&1 || true' EXIT; \
 	else \
 		echo "No host on USB: one that runs resets the radio mid-flash (radio-supervise off in its shell first)"; \
-	fi
-endef
-
-# The releases are the Olimex's.
-define need-release-board
-	@if [ "$(BOARD)" != dk ]; then \
-		echo "BOARD=$(BOARD): no release for this board yet (make host-flash, radio-flash)"; \
-		exit 1; \
 	fi
 endef
 
@@ -126,7 +122,7 @@ RADIO_IMAGE ?=
 # The gateway release that goes with this tree: what `make flash` fetches
 # and `make release` builds (tag gateway/<RELEASE>). Another one:
 # RELEASE=<version>; images on this machine: IMAGES=<folder>.
-RELEASE      ?= 0.3.0
+RELEASE      ?= 0.4.0
 RELEASE_URL  ?= https://github.com/marcel-cd/opennrplus/releases/download
 
 IDF_RUN = set -e; $(ONRP_SETUP) check idf; source $(IDF_PATH)/export.sh >/dev/null; export SDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS_LIST)"
@@ -142,9 +138,9 @@ help:
 	@echo "BOARD=$(BOARD)                                dk: Olimex + nRF9151 DK; reva: the OpenNR+ gateway board, rev A"
 	@echo "make setup                               the tools, once (setup folder: $(ONRP_SDK_DIR))"
 	@echo "make setup-flash                         the tools to flash a release only (no SDK, no ESP-IDF)"
-	@echo "make flash           [RELEASE=$(RELEASE)]      flash radio and host with a release's images, from GitHub"
+	@echo "make flash           [RELEASE=$(RELEASE)]      flash radio and host with a release's images, from GitHub ($(RELEASE_BOARD))"
 	@echo "make erase                               both boards as new: the host's key, network, cloud go (modem firmware stays)"
-	@echo "make release                             build the images of release $(RELEASE) from the last commit"
+	@echo "make release                             build the images of release $(RELEASE) from the last commit, both boards"
 	@echo "make gateway-image                       the update file: radio, then host with the radio inside"
 	@echo "make host-build      [MODE=dev|release]  build the host (first run configures)"
 	@echo "make host-size                           image and memory usage"
@@ -233,11 +229,11 @@ host-distclean: host-fullclean
 # A release: host and radio from one commit, with the default settings file
 # ---------------------------------------------------------------------------
 flash:
-	$(need-release-board)
 	@$(ONRP_SETUP) check nrfutil esptool || { echo "(to flash only: make setup-flash)"; exit 1; }
 	$(need-port)
 	$(need-probe)
-	@RELEASE="$(RELEASE)" RELEASE_URL="$(RELEASE_URL)" IMAGES="$(IMAGES)" ESPTOOL="$(ESPTOOL)" \
+	@RELEASE="$(RELEASE)" RELEASE_URL="$(RELEASE_URL)" RELEASE_BOARD=$(RELEASE_BOARD) \
+		HOST_TARGET=$(HOST_TARGET) IMAGES="$(IMAGES)" ESPTOOL="$(ESPTOOL)" \
 		release/flash.sh "$(HOST_PORT)" "$(RADIO_JLINK_SERIAL)"
 
 # Both boards as new, before a flash: the host's whole flash (its key, its
@@ -255,7 +251,6 @@ erase:
 
 # What it makes and how it gets to GitHub: release/build.sh.
 release:
-	$(need-release-board)
 	$(call onrp-need,ncs zephyr-sdk idf)
 	@release/build.sh "$(RELEASE)"
 

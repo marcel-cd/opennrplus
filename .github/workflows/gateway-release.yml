@@ -3,8 +3,9 @@
 #
 # A gateway release, built when its tag is pushed: git tag gateway/<version>
 # <commit> && git push origin gateway/<version>. The same build as `make
-# release` (firmware/gateway/release/build.sh); its archive and the update
-# file for the cloud go onto the tag's GitHub release, made if there is none.
+# release` (firmware/gateway/release/build.sh); each board's archive and
+# update file for the cloud go onto the tag's GitHub release, made if there
+# is none.
 #
 # A trial without a release: started by hand (Actions › Gateway release › Run
 # workflow, or gh workflow run gateway-release.yml --ref <branch>), it builds
@@ -80,8 +81,9 @@ jobs:
         with:
           name: onrp-gateway-${{ env.VERSION }}
           path: |
-            firmware/gateway/build/release/onrp-gateway-${{ env.VERSION }}.tar.gz
-            firmware/gateway/build/release/onrp-gateway-${{ env.VERSION }}/gateway-${{ env.VERSION }}.bin
+            firmware/gateway/build/release/onrp-gateway-${{ env.VERSION }}-*.tar.gz
+            firmware/gateway/build/release/onrp-gateway-${{ env.VERSION }}-*/gateway-${{ env.VERSION }}-*.bin
+            firmware/gateway/build/release/notes.txt
           retention-days: 7
 
       - name: Onto the release
@@ -91,12 +93,12 @@ jobs:
         run: |
           v=$VERSION
           d=firmware/gateway/build/release
-          files="$d/onrp-gateway-$v.tar.gz $d/onrp-gateway-$v/gateway-$v.bin"
+          files=$(ls $d/onrp-gateway-$v-*.tar.gz $d/onrp-gateway-$v-*/gateway-$v-*.bin)
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" $files --clobber
           else
             gh release create "$GITHUB_REF_NAME" --verify-tag --title "Gateway $v" \
-              --notes-file "$d/onrp-gateway-$v/README.txt" $files
+              --notes-file "$d/notes.txt" $files
           fi
 
       - name: The key goes
