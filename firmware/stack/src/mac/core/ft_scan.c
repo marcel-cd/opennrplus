@@ -6,10 +6,11 @@
  * candidate channel (chan.c) is measured for SCAN_MEAS_DURATION, one
  * frame (7.2). A frame does not see the beacons of cells nearby, which
  * come once in 1-2 s (two cells of other branches on one channel had cut
- * off the end of a hall, simulator): a router's first scan listens
- * on the network's beacon channel first, where they announce their
- * channels (ft_scan_listen.c) — without that channel it measures each
- * one for a Cluster Beacon period (impl.). Each subslot by its highest RSSI-1 over the measurement (step
+ * off the end of a hall, simulator): a first scan, a router's or a
+ * gateway's, listens on the network's beacon channel first, where they
+ * announce their channels (ft_scan_listen.c) — without that channel a
+ * router measures each one for a Cluster Beacon period (impl.). Each
+ * subslot by its highest RSSI-1 over the measurement (step
  * 3), classified as free / possible / busy; the measurement itself:
  * ft_scan_run.c. No early stop (step 4 is a "may"). Here: the
  * candidates, the choice, and what it starts — the beaconing (ft.c) or,
@@ -181,7 +182,7 @@ void mac_ft_scan_start(struct onrp_mac *mac, uint64_t now, bool rescan)
 	ft->scan_retry = 0;
 	ft->scan_left = 0;
 	ft->rescan = rescan;
-	mac_ft_scan_listen_begin(mac); /* a router's first scan: the beacon channel first */
+	mac_ft_scan_listen_begin(mac); /* a first scan: the beacon channel first */
 	mac->stats.scans++;
 	mac_log(mac, ONRP_MAC_LOG_INF,
 		"%s: %d channels from %u, %u frame(s) each (free <= %d dBm, possible <= %d dBm)",

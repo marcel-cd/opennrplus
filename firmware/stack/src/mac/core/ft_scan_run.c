@@ -19,8 +19,8 @@
  *    keeps off it. Missing a few frames of the period is fine; missing
  *    its parent's beacons for 20 s was not (bench: a PT without a slot,
  *    its windows and random access refused for the whole scan).
- *  - A router's first scan listens on the network's beacon channel
- *    first, then a frame per channel (ft_scan_listen.c).
+ *  - A first scan, a router's or a gateway's, listens on the network's
+ *    beacon channel first, then a frame per channel (ft_scan_listen.c).
  */
 
 #include <errno.h>
@@ -56,7 +56,7 @@ void mac_ft_scan_next(struct onrp_mac *mac, uint64_t now)
 	uint64_t later = 0; /* a refused start: this much later (frames' ticks) */
 
 	if (mac_ft_scan_listen_next(mac, now)) {
-		return; /* a router's first scan: the beacon channel first */
+		return; /* a first scan: the beacon channel first */
 	}
 	while (ft->scan_ix < ft->n_chan) {
 		uint64_t t = mac_earliest(mac, now, ONRP_PHY_OP_RSSI) + later;

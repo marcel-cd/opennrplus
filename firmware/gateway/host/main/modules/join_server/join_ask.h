@@ -68,6 +68,8 @@ join_ask_unanswered_t join_ask_unanswered(join_ask_t *a, const uint8_t eui64[8],
 bool join_ask_waits(const join_ask_t *a, const uint8_t eui64[8]);
 /* The cloud has no record of it. true: the first time (say so). */
 bool join_ask_none(join_ask_t *a, const uint8_t eui64[8], uint32_t now_s);
+/* The cloud said it has none, and gave none since. */
+bool join_ask_said_none(const join_ask_t *a, const uint8_t eui64[8]);
 /* The cloud gave its record: it has one now, it gets updates again, the
  * count starts again; when the cloud was asked stays noted (not again
  * within the limit, should that record not work either). */

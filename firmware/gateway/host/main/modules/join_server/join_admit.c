@@ -12,6 +12,11 @@
  *   - approved by the operator (Remote) with this key: admitted — the
  *     approval is the decision;
  *   - Known or approved with another key: refused;
+ *   - joined in the network (the cloud's roster), no record of its join
+ *     here (it lost its network near another gateway than its own): the
+ *     cloud is asked for the record and the node asks again — then
+ *     registered here, its key checked against the record (join_need.c);
+ *     the cloud has none: as an unknown node below;
  *   - unknown, the Local window open: admitted, the window closes (one
  *     node per window);
  *   - unknown, the operator's window open (Remote): pending —
@@ -151,6 +156,22 @@ static void decided(const struct onrp_jrc_node *node, const uint8_t fp[],
 	}
 }
 
+/* A member whose join record is at another gateway: it waits for it. */
+static void member_waits(const struct onrp_jrc_node *node, struct onrp_cojp_resp *resp)
+{
+	struct onrp_mac_cfg c;
+	char eui[17];
+
+	net_config_cfg(&c);
+	resp->status = ONRP_COJP_PENDING;
+	resp->retry_after_s = c.join.retry_after_s;
+	if (!node->again) {
+		join_eui64_str(node->eui64, eui);
+		ESP_LOGI(TAG, "%s, a member of the network, waits for its join record from the "
+			 "cloud, asks again in %u s", eui, (unsigned int)resp->retry_after_s);
+	}
+}
+
 /* Unknown, the operator's window open. */
 static void pending(const struct onrp_jrc_node *node, const uint8_t fp[],
 		    struct onrp_cojp_resp *resp)
@@ -177,6 +198,7 @@ void join_admit(void *user, const struct onrp_jrc_node *node, struct onrp_cojp_r
 	device_roster_decision_t d;
 	join_registry_entry_t e;
 	net_config_net_t net;
+	uint32_t member_id = 0;
 
 	(void)user;
 	_Static_assert(sizeof(fp) == DEVICE_ROSTER_FP_LEN, "the cloud's fingerprint");
@@ -192,6 +214,9 @@ void join_admit(void *user, const struct onrp_jrc_node *node, struct onrp_cojp_r
 		again(node, fp, &e, &net, resp);
 	} else if (has_d) {
 		decided(node, fp, &d, &net, resp);
+	} else if (join_need_roster_id(node->eui64, &member_id) &&
+		   join_need_member_joins(node->eui64, member_id)) {
+		member_waits(node, resp);
 	} else if (join_window_take()) {
 		admit_new(node, fp, JOIN_HOW_LOCAL, &net, resp);
 	} else if (join_window_left_how(JOIN_HOW_REMOTE) != 0U) {

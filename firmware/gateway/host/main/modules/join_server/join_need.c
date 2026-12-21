@@ -87,6 +87,27 @@ static void ask(const uint8_t eui64[8], uint32_t long_rd_id, const char *why)
 	join_report_need(eui64, long_rd_id);
 }
 
+bool join_need_member_joins(const uint8_t eui64[8], uint32_t long_rd_id)
+{
+	bool may_ask = atomic_load(&s_up) && join_registry_count() < JOIN_REGISTRY_MAX &&
+		       mqtt_is_connected();
+	bool none = false, now = false;
+
+	if (!may_ask) {
+		return false;
+	}
+	taskENTER_CRITICAL(&s_mux);
+	none = join_ask_said_none(&s_ask, eui64);
+	if (!none) {
+		now = join_ask_no_record(&s_ask, eui64, now_s(), true);
+	}
+	taskEXIT_CRITICAL(&s_mux);
+	if (now) {
+		ask(eui64, long_rd_id, "it joins here, no record of its join here");
+	}
+	return !none;
+}
+
 void join_need_start(void)
 {
 	atomic_store(&s_up, true);

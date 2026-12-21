@@ -4,7 +4,8 @@
 /*
  * FT channel selection (TS 103 636-4 5.1.2): the background scan of band
  * 1 (its 11 channels without the network's beacon channel, which is no
- * cell's; one frame each), free (<= -85 dBm) / possible (<= -75
+ * cell's; one frame each, after a Network Beacon period of listening on
+ * the beacon channel, ft_scan_listen.c), free (<= -85 dBm) / possible (<= -75
  * dBm, "-52 dBm - 23 dBm") / busy per subslot, the choice — all free
  * first, else fewest busy, then fewest possible; radio.channel overrides
  * it; scanStatusValid (300 s) starts a re-scan that does not disturb
@@ -50,11 +51,15 @@ static void fresh_world(void)
 	world_init(&w, 2, 0);
 }
 
+/* The first scan listens for a Network Beacon period (4 s) and two
+ * frames before it measures. */
+#define LISTEN_MS 4020U
+
 /* An FT scanning (radio.channel 0); returns the channel it chose. */
 static uint16_t run_ft(void)
 {
 	mac_node(&w, node_at(&w, 0, 0), &ft, ONRP_MAC_ROLE_FT, FT_ID, NULL, &ft_log);
-	onrp_sim_run_for(&w, MS(500));
+	onrp_sim_run_for(&w, MS(LISTEN_MS + 500U));
 	zassert_equal(ft_log.channel, 1);
 	zassert_true(ft_log.chan.scanned);
 	zassert_equal(ft_log.chan.channels, TEST_CHANNELS - 1, "all but the beacon channel");
@@ -82,8 +87,8 @@ ZTEST(mac_scan, test_quiet_channel_wins)
 	zassert_equal(st.state, ONRP_MAC_STATE_BEACON);
 	zassert_equal(st.carrier, 1669);
 	zassert_true(st.scan_valid);
-	/* 10 frames of measurement, then the first beacon. */
-	zassert_true(ft_log.tx[0].start_time < MS(140), "first beacon at %u us",
+	/* The listening, 10 frames of measurement, then the first beacon. */
+	zassert_true(ft_log.tx[0].start_time < MS(LISTEN_MS + 140U), "first beacon at %u us",
 		     (unsigned int)ONRP_PHY_TICKS_TO_US(ft_log.tx[0].start_time));
 }
 
@@ -139,8 +144,9 @@ ZTEST(mac_scan, test_rescan_keeps_beacons)
 	load_all_but(3, TEST_CHANNELS, -60);
 	mac_node(&w, node_at(&w, 10, 0), &pt, ONRP_MAC_ROLE_PT, PT_ID, NULL, &pt_log);
 	mac_node(&w, node_at(&w, 0, 0), &ft, ONRP_MAC_ROLE_FT, FT_ID, NULL, &ft_log);
-	/* scanStatusValid is 300 s: one re-scan in 310 s. */
-	onrp_sim_run_for(&w, MS(310000));
+	/* scanStatusValid is 300 s: one re-scan in 310 s after the
+	 * listening. */
+	onrp_sim_run_for(&w, MS(LISTEN_MS + 310000U));
 
 	const struct onrp_mac_stats *s = onrp_mac_stats(&ft);
 

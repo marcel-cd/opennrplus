@@ -2,21 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * MAC core, FT: a router's first scan listens before it measures (TS 103
+ * MAC core, FT: a cell's first scan listens before it measures (TS 103
  * 636-4 5.1.2; the measurement: ft_scan_run.c). With the network's beacon
  * channel (beacon.network_channel) every parent in range announces itself
  * there with its own channel (ft_nbc.c; 6.4.2.2 Next Cluster Channel).
  *
- *  - The new router listens there for one Network Beacon period, in the
- *    runs of the measurement (whole frames without an operation of its
- *    own or its PT's, MAC_SCAN_RUN_MAX at most, rule T3), and reads the
- *    Network Beacons of every network.
+ *  - The new router, or the gateway as it starts, listens there for one
+ *    Network Beacon period and reads the Network Beacons of every
+ *    network. A router in the runs of the measurement (whole frames
+ *    without an operation of its own or its PT's, MAC_SCAN_RUN_MAX at
+ *    most, rule T3); a gateway in one go. A gateway's one-frame
+ *    measurement does not see the cells of another gateway in range (of
+ *    its network or another): it came up on a channel one of them used.
  *  - The channels they name are no candidates; all named: every one
- *    stays, and the measurement decides. Then a frame per channel, as a
- *    gateway's scan.
- *  - Before: a Cluster Beacon period on each channel, to see the beacons
- *    of cells nearby in the RSSI — 20 s with ten channels. Without the
- *    beacon channel it is still so (mac_ft_scan_frames()).
+ *    stays, and the measurement decides. Then a frame per channel.
+ *  - Before: a router measured a Cluster Beacon period on each channel,
+ *    to see the beacons of cells nearby in the RSSI — 20 s with ten
+ *    channels. Without the beacon channel it is still so
+ *    (mac_ft_scan_frames()).
  */
 
 #include <errno.h>
@@ -29,7 +32,7 @@
 void mac_ft_scan_listen_begin(struct onrp_mac *mac)
 {
 	struct onrp_mac_ft_state *ft = mac->ft;
-	bool on = ft->follow != NULL && !ft->rescan && mac->cfg.beacon.network_channel != 0U;
+	bool on = !ft->rescan && mac->cfg.beacon.network_channel != 0U;
 
 	ft->n_near = 0;
 	ft->listen_left = on ? (uint16_t)ONRP_MIN(mac->par.network_period_frames +

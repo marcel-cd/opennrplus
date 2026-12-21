@@ -143,6 +143,13 @@ bool join_ask_none(join_ask_t *a, const uint8_t eui64[8], uint32_t now_s)
 	return first;
 }
 
+bool join_ask_said_none(const join_ask_t *a, const uint8_t eui64[8])
+{
+	const join_ask_node_t *n = find_in(a, eui64);
+
+	return n != NULL && (n->flags & F_NONE) != 0U;
+}
+
 void join_ask_given(join_ask_t *a, const uint8_t eui64[8])
 {
 	join_ask_node_t *n = find(a, eui64);

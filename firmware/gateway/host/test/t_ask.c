@@ -78,6 +78,12 @@ int main(void)
 	CHECK(join_ask_none(&a, y, t0 + 3 + every)); /* a node nothing was noted of */
 	CHECK(!join_ask_none(&a, y, t0 + 4 + every));
 
+	CASE("the cloud has none: a member that joins waits no longer, until it gives one");
+	CHECK(join_ask_said_none(&a, x) && join_ask_said_none(&a, y));
+	join_ask_given(&a, y);
+	CHECK(!join_ask_said_none(&a, y));
+	CHECK(!join_ask_said_none(&a, (const uint8_t[8]){9, 9, 9, 9, 9, 9, 9, 9}));
+
 	CASE("five updates unanswered, the node not heard: it gives up its place, silently");
 	memset(&a, 0, sizeof(a));
 	CHECK(unanswered(x, 4, t0, true) == JOIN_ASK_GO_ON);

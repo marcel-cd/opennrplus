@@ -228,6 +228,11 @@ void join_need_clear(void);
 /* The joined node of the cloud's roster with this EUI-64: its Long RD ID
  * (not 0); false: not listed as joined. */
 bool join_need_roster_id(const uint8_t eui64[8], uint32_t *long_rd_id);
+/* A member of the cloud's roster asks to join here, and this gateway has
+ * no record of its join: the cloud is asked for it (join_ask's limit).
+ * true: one may come, the member asks again; false: the cloud has none,
+ * or none can be asked now (no broker session, the registry full). */
+bool join_need_member_joins(const uint8_t eui64[8], uint32_t long_rd_id);
 
 /* A member's join record from the cloud (join_import.c), on the
  * join task: into the registry and the node's record, then the update

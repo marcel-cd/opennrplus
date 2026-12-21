@@ -202,6 +202,41 @@ ZTEST(mesh_scan, test_keeps_off_a_cell_announced_there)
 	zassert_not_equal(ft->ft->carrier, TEST_CHANNEL(2), "on its parent's channel");
 }
 
+/* A second gateway that starts beside a running one keeps off its
+ * channel the same way: it listens on the beacon channel before it
+ * measures. The weak signal everywhere else again: a frame alone took the
+ * running one's channel (a second gateway of the bench did so). */
+ZTEST(mesh_scan, test_gateway_keeps_off_a_cell_announced_there)
+{
+	static struct onrp_mac first, second;
+	static struct ind_log first_log, second_log;
+	struct onrp_mac_cfg fc, sc;
+	int a, b;
+
+	world_init(&w, 47, 0);
+	onrp_mac_cfg_defaults(&fc);
+	fc.radio.channel = TEST_CHANNEL(5);
+	onrp_mac_cfg_defaults(&sc); /* radio.channel 0: it scans */
+	for (int i = 1; i < TEST_CHANNELS; i++) {
+		if (i != 5) {
+			interferer(&w, TEST_CHANNEL(i), -80); /* "possible", not free */
+		}
+	}
+	a = node_at(&w, 0, 0);
+	b = node_at(&w, 30, 0);
+	mac_node(&w, a, &first, ONRP_MAC_ROLE_FT, 0x00000900U, &fc, &first_log);
+	onrp_sim_run_for(&w, MS(3000)); /* it beacons, on both channels */
+	mac_node(&w, b, &second, ONRP_MAC_ROLE_FT, 0x00000a00U, &sc, &second_log);
+	for (int t = 0; t < 300 && second.state != ONRP_MAC_STATE_BEACON; t++) {
+		onrp_sim_run_for(&w, MS(100));
+	}
+	zassert_equal(second.state, ONRP_MAC_STATE_BEACON, "the second gateway's cell beacons");
+	TC_PRINT("the second gateway on channel %u; %u channel(s) announced on the beacon "
+		 "channel\n", second.ft->carrier, second.ft->n_near);
+	zassert_true(second.ft->n_near >= 1, "the first gateway's channel was announced there");
+	zassert_not_equal(second.ft->carrier, TEST_CHANNEL(5), "on the first gateway's channel");
+}
+
 ZTEST(mesh_scan, test_first_scan_without_slot)
 {
 	first_scan(true);

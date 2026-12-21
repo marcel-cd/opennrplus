@@ -75,8 +75,8 @@ uint16_t mac_ft_scan_frames(const struct onrp_mac *mac);
  * meanwhile waits no longer (impl.; a frame between runs is not measured,
  * the radio's gap: 1 in 21). */
 #define MAC_SCAN_RUN_MAX     20U
-/* A router's first scan listens on the network's beacon channel first
- * (ft_scan_listen.c): set up with a scan's start; the next run of it with
+/* A first scan (a router's, a gateway's) listens on the network's beacon
+ * channel first (ft_scan_listen.c): set up with a scan's start; the next run of it with
  * the radio (false: none, or none any more); an event of the scan's while
  * it listens (true: it was the listening's). */
 void mac_ft_scan_listen_begin(struct onrp_mac *mac);
