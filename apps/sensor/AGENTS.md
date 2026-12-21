@@ -23,8 +23,10 @@ place the nodes; the output is one JSON event per line — the app's log
 their bytes (`"msg"`, `"hex"`), then the report. Try a change there
 first, then on a board.
 
-`CONF` names the network's settings file, `firmware/conf/<name>.conf`
-(or `CONF := dev` in `.makelocal`). The board's J-Link serial goes into
+`CONF` names the network's settings file, `firmware/conf/<name>.conf`, or
+gives a file's path: an app in a repository of its own has its own,
+`conf/<name>.conf`, which its Makefile names (or `CONF := dev` in
+`.makelocal`). The board's J-Link serial goes into
 `.makelocal` (`JLINK_SERIAL_dk := ...`; `make probes` lists them).
 
 Paths such as `firmware/…` and `doc/…` are OpenNR+'s: the repository's

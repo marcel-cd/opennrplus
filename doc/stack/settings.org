@@ -15,6 +15,16 @@ make -C apps/sensor build BOARD=dk   CONF=dev
 without a settings file. The gateway host takes a changed file only with
 =make host-config=.
 
+=CONF= may also give a file's path (it has a =/= or ends in =.conf=), a
+file of your own outside OpenNR+. An app in a repository of its own has
+one, =conf/<name>.conf=, and its =Makefile= names it
+([[file:../getting-started/first-app.org::*In a repository of its own][Your first app: In a repository of its own]]).
+A gateway for that network is built with the same file:
+
+#+begin_src sh
+make -C firmware/gateway radio-build host-build CONF=~/src/meter/conf/meter.conf
+#+end_src
+
 ** What is in it
 Kconfig lines (=CONFIG_ONRP_…=…=) and comments. Each build takes its part
 by the settings' names:

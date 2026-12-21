@@ -108,7 +108,7 @@ MFW_ZIP ?= $(firstword $(wildcard $(ONRP_ROOT)/mfw-nr+-phy_nrf91x1_*.zip) \
 help:
 	@echo "make setup                          the tools, once (setup folder: $(ONRP_SDK_DIR))"
 	@echo "make config      [BOARD=dk|thingy] CONF=<name>  pristine configure + build"
-	@echo "                                    (CONF: the settings file firmware/conf/<name>.conf, or in .makelocal)"
+	@echo "                                    (CONF: firmware/conf/<name>.conf, or a file's path; or in .makelocal)"
 	@echo "make build       [BOARD=dk|thingy]  incremental build"
 	@echo "make sim                            the app in the simulator: the scenarios in sim/"
 	@echo "                                    (SCENARIO=<file>), behind the settings file CONF"

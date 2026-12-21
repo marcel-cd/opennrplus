@@ -287,17 +287,26 @@ For a product of your own, the app can live in its own repository, outside
 OpenNR+:
 
 #+begin_src sh
-make new-app NAME=meter DIR=~/src/meter
+make new-app NAME=meter DIR=~/src/meter REF=gateway/<version>
 #+end_src
 
-Its =Makefile= names the OpenNR+ commit it was made from (=ONRP_REF=); the
-first =make= fetches that commit into the setup folder. That commit must be
-on GitHub (pushed). To build against a clone of your own — when you change
-OpenNR+ too — say where in the app's =.makelocal=:
+Its =Makefile= names the OpenNR+ it is built with (=ONRP_REF=): with =REF=
+a release, by its tag on GitHub's Releases page; without, the commit it was
+made from, which must be on GitHub (pushed). The first =make= fetches it
+into the setup folder. Take the release whose gateway you flash: then the
+app and the gateway have the same OpenNR+.
+
+The network's settings are the app's own, =conf/meter.conf=: made from
+OpenNR+'s =dev.conf=, with which the gateway of a release is built. Change a
+value of the network (=CONFIG_ONRP_NET_*=) there and build the gateway with
+that file too ([[file:../stack/settings.org][The settings file]]).
+
+To build against a clone of your own — when you change OpenNR+ too — say
+where in the app's =.makelocal=:
 
 #+begin_src sh
 echo 'ONRP_ROOT := /path/to/opennrplus' > ~/src/meter/.makelocal
-cd ~/src/meter && make sim CONF=dev
+cd ~/src/meter && make sim
 #+end_src
 
-To move to a newer OpenNR+, change =ONRP_REF= to its commit.
+To move to a newer OpenNR+, change =ONRP_REF= to its tag (or commit).

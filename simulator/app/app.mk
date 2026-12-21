@@ -24,7 +24,7 @@ SIM_APP_HDR  := $(shell find $(APP_SRC)/src $(APP_SRC)/include -name '*.h' 2>/de
 SIM_LIB_SRC  := $(wildcard $(SIM_DIR)/app/src/*.c)
 SIM_LIB_HDR  := $(shell find $(SIM_DIR)/app/include $(SIM_DIR)/app/src -name '*.h')
 SCENARIO     ?= $(wildcard $(APP_SRC)/sim/*.sim)
-SIM_SETTINGS := $(ONRP_ROOT)/firmware/conf/$(CONF).conf
+SIM_SETTINGS := $(ONRP_CONF_FILE)
 
 # The simulator's stack: its settings, a node that may route. The app's
 # main() is called when its node is switched on; ONRP_SIM_APP says where
@@ -64,11 +64,14 @@ $(SIM_AUTOCONF): $(APP_SRC)/prj.conf $(APP_SRC)/Kconfig
 $(SIM_STACK):
 	@$(MAKE) --no-print-directory -C $(ONRP_ROOT)/firmware/stack build-test/plain/onrp_conf.h
 
-# The app's settings without those the stack's header has: the simulator's.
+# The app's settings without those the stack's header has, and without the
+# stack's own build options (CONFIG_ONRP_MAC_*, _NET_*, _PHY_*): the
+# simulator's. Some size the node's structures (the cell's children,
+# CONFIG_ONRP_MAC_CHILD_MAX): the app's copy must have the engine's.
 $(SIM_CONF): $(SIM_AUTOCONF) $(SIM_STACK)
 	@mkdir -p $(dir $@)
 	@sed -n 's/^#define \(CONFIG_[A-Za-z0-9_]*\).*/\1/p' $(SIM_STACK) > $@.stack
-	@grep -v -w -F -f $@.stack $(SIM_AUTOCONF) > $@
+	@grep -v -w -F -f $@.stack $(SIM_AUTOCONF) | grep -v -E '^#define CONFIG_ONRP_(MAC|NET|PHY)_' > $@
 	@rm -f $@.stack
 
 $(SIM_LIB): $(SIM_APP_SRC) $(SIM_APP_HDR) $(SIM_LIB_SRC) $(SIM_LIB_HDR) $(SIM_CONF) $(SIM_STACK) \

@@ -5,13 +5,16 @@
 # A new node app from the example (apps/sensor): apps/<name>/ with the
 # developer's copyright line and licence, its own product ID for updates,
 # version 0.1.0 — or, with a folder, an app in a repository of its own
-# there, which fetches OpenNR+ at this repository's commit. Run by
-# `make new-app NAME=<name> [DIR=<folder>]` at the repository's root.
+# there, which fetches OpenNR+ at this repository's commit (or a release's
+# tag) and has the network's settings file of its own, conf/<name>.conf.
+# Run by `make new-app NAME=<name> [DIR=<folder> [REF=<tag>]]` at the
+# repository's root.
 #
-#   new-app.sh <name> [owner] [licence] [folder]
+#   new-app.sh <name> [owner] [licence] [folder] [ref]
 #   owner:   default "<git user.name> <<git user.email>>"
 #   licence: an SPDX identifier, default Apache-2.0
 #   folder:  a repository of its own there; default apps/<name> in this one
+#   ref:     the OpenNR+ it fetches, e.g. gateway/0.4.0; default this commit
 
 set -euo pipefail
 
@@ -21,12 +24,17 @@ name=${1:-}
 owner=${2:-"$(git config user.name) <$(git config user.email)>"}
 licence=${3:-Apache-2.0}
 outside=${4:-}
+ref=${5:-}
 year=$(date +%Y)
 
 [[ $name =~ ^[a-z][a-z0-9_-]*$ ]] || { echo "NAME: lower case letters, digits, - or _ (e.g. NAME=meter)" >&2; exit 1; }
 [ "$owner" != " <>" ] || { echo "no owner: OWNER=\"Name <mail>\" (or git config user.name / user.email)" >&2; exit 1; }
 dst=${outside:-$apps/$name}
 [ -e "$dst" ] && { echo "$dst exists already" >&2; exit 1; }
+[ -z "$ref" ] || [ -n "$outside" ] || { echo "REF: only with DIR (an app in a repository of its own)" >&2; exit 1; }
+ref=${ref:-$(git -C "$root" rev-parse HEAD)}
+git -C "$root" rev-parse -q --verify "$ref^{commit}" >/dev/null ||
+	{ echo "REF=$ref: no such tag or commit here (git fetch --tags?)" >&2; exit 1; }
 
 mkdir -p "$dst"
 dst=$(cd "$dst" && pwd)
@@ -39,9 +47,9 @@ else
 		--exclude=compile_commands.json --exclude=.cache -cf - . | tar -C "$dst" -xf -
 fi
 
-# A repository of its own: its Makefile fetches OpenNR+ at this commit.
+# A repository of its own: its Makefile fetches OpenNR+ at the ref, its
+# settings file is its own.
 if [ -n "$outside" ]; then
-	ref=$(git -C "$root" rev-parse HEAD)
 	url=$(git -C "$root" remote get-url origin 2>/dev/null || echo "$root")
 	url=$(echo "$url" | sed -E 's|^git@([^:]+):|https://\1/|')
 	cat > "$dst/Makefile" <<EOF
@@ -60,6 +68,9 @@ ONRP_REF := $ref
 ONRP_URL := $url
 
 -include .makelocal
+# The network's settings: the app's own file (CONF=<name> takes OpenNR+'s
+# firmware/conf/<name>.conf instead).
+CONF ?= conf/$name.conf
 ONRP_ROOT ?= \$(or \$(ONRP_SDK_DIR),\$(HOME)/.opennrplus)/opennrplus/\$(ONRP_REF)
 
 include \$(ONRP_ROOT)/apps/app.mk
@@ -71,6 +82,26 @@ include \$(ONRP_ROOT)/apps/app.mk
 		git checkout -q FETCH_HEAD
 EOF
 	printf '%s\n' 'build/' 'build-*/' 'keys/' '.makelocal' 'compile_commands.json' > "$dst/.gitignore"
+	mkdir -p "$dst/conf"
+	{
+		sed -n '1,2p' "$root/firmware/conf/dev.conf"
+		cat <<EOF
+#
+# The settings of $name's network: ONE file for every firmware of the
+# network — the gateway's radio and host, the nodes and their apps
+# (OpenNR+'s doc/stack/settings.org). The Makefile builds with it (CONF).
+# Made from OpenNR+'s dev.conf, with which a gateway from an OpenNR+
+# release is built: a changed CONFIG_ONRP_NET_* needs a gateway built with
+# this file (make -C <OpenNR+>/firmware/gateway radio-build host-build
+# CONF=<this file>). Secrets (passwords, pairing codes) and a device's
+# identity never go here.
+
+CONFIG_ONRP_CONF_NAME="$name"
+EOF
+		sed -n '/^CONFIG_ONRP_CONF_NAME=/,$p' "$root/firmware/conf/dev.conf" | tail -n +2
+	} > "$dst/conf/$name.conf"
+	sed -i -e 's|^make build BOARD=dk CONF=dev      #|make build BOARD=dk               #|' \
+		-e 's|^make sim CONF=dev                 #|make sim                          #|' "$dst/AGENTS.md"
 fi
 
 uuid=$(cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen | tr 'A-Z' 'a-z')
@@ -94,7 +125,13 @@ fi
 where=${outside:-apps/$name}
 echo "$where: made from apps/sensor. Next:"
 [ -n "$outside" ] && echo "  OpenNR+ comes from $url at $ref: that commit must be there (pushed)"
-echo "  cd $where && make setup && make build BOARD=dk CONF=dev"
-echo "  make sim CONF=dev    # the app in the simulator, no board needed"
+if [ -n "$outside" ]; then
+	echo "  cd $where && make setup && make build BOARD=dk"
+	echo "  make sim             # the app in the simulator, no board needed"
+	echo "  the network's settings: $where/conf/$name.conf"
+else
+	echo "  cd $where && make setup && make build BOARD=dk CONF=dev"
+	echo "  make sim CONF=dev    # the app in the simulator, no board needed"
+fi
 echo "  its rules for you and your coding agent: $where/AGENTS.md"
 echo "  AGENTS.md's first lines and sim/first.sim still say what the example does: make them your app's"
