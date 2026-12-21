@@ -35,4 +35,11 @@ void net_transport_register_netif(net_transport_t which, esp_netif_t *netif);
 esp_err_t net_wifi_backend_start(void);
 esp_err_t net_eth_backend_start(void);
 
+/* The board's Ethernet driver, installed but not started (eth.c starts
+ * it): eth_emac.c (the ESP32's EMAC and a LAN87xx PHY, the Olimex) or
+ * eth_w5500.c (a W5500 on SPI, rev A) — main/CMakeLists.txt builds the
+ * one of the target. */
+#include "esp_eth_driver.h"
+esp_err_t net_eth_driver_install(esp_eth_handle_t *out);
+
 #endif /* MOD_NET_INTERNAL_H */

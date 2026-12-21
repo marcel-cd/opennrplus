@@ -1,0 +1,24 @@
+/*
+ * SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Non-secure: the radio, after TF-M.
+ */
+
+/dts-v1/;
+#include <arm/nordic/nrf9151_ns_laca.dtsi>
+#include "opennrplus_gateway_nrf9151_common.dtsi"
+
+/ {
+	chosen {
+		zephyr,flash = &flash0;
+		zephyr,sram = &sram0_ns_app;
+		zephyr,code-partition = &slot0_ns_partition;
+	};
+};
+
+/* Off unless the firmware takes it: TF-M claims uart1 for its log when
+ * it is on. */
+&uart1 {
+	status = "disabled";
+};

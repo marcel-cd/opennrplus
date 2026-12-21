@@ -6,10 +6,18 @@ dependencies:
   # esp-mqtt moved out of the core IDF tree in 6.0 (managed component).
   espressif/mqtt:
     version: "*"
-  # LAN87xx PHY driver (the Olimex ESP32-POE-WROVER has a LAN8710A on the
-  # internal EMAC) — moved to the component registry in IDF 6.0.
+  # The boards' Ethernet drivers, moved to the component registry in IDF
+  # 6.0: LAN87xx PHY (the Olimex ESP32-POE-WROVER has a LAN8710A on the
+  # internal EMAC), W5500 on SPI (rev A, ESP32-S3). main/CMakeLists.txt
+  # takes the one of the target.
   espressif/lan87xx:
     version: "^1.0.0"
+    rules:
+      - if: "target == esp32"
+  espressif/w5500:
+    version: "*"
+    rules:
+      - if: "target == esp32s3"
   # mDNS / DNS-SD: the gateway finds a cloud in its LAN
   # (_opennrplus._tcp, cloud/discover.c) and answers to its own name
   # onrp-gw-xxxxxx.local for the setup page.

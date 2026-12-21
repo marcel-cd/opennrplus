@@ -1,9 +1,10 @@
 # SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
 # SPDX-License-Identifier: Apache-2.0
 # ==============================================================================
-# OpenNR+ gateway — host (ESP32, ESP-IDF) and radio (nRF9151 DK, Zephyr).
+# OpenNR+ gateway — host (ESP32, ESP-IDF) and radio (nRF9151, Zephyr).
 #
-# Host: Olimex ESP32-POE-WROVER (ESP32-WROVER-E). Radio: nRF9151 DK.
+# BOARD=dk (default): host Olimex ESP32-POE-WROVER, radio nRF9151 DK.
+# BOARD=reva: the OpenNR+ gateway board, rev A (ESP32-S3 + W5500, nRF9151).
 #
 #   make flash                       flash both with a release's images (no build)
 #   make erase                       both boards as new (before a flash)
@@ -28,10 +29,33 @@ include ../../setup/sdk.mk
 # The boards on USB: J-Link probes and serial ports, Linux and macOS.
 include ../../setup/boards.mk
 
+# The gateway's boards (hardware/gateway/README.org); `BOARD := reva` in
+# .makelocal for the board of our own. The host's chip decides its board
+# (host/main/Kconfig.board). Releases are the Olimex's only.
+BOARD ?= dk
+ifeq ($(BOARD),dk)
+    RADIO_BOARD := nrf9151dk/nrf9151/ns
+    HOST_TARGET ?= esp32
+    HOST_PORTS   = $(ONRP_CH340_PORTS)
+    HOST_BRIDGE := the Olimex's CH340, VID 1a86
+    RADIO_PORT  ?= $(call onrp-jlink-port,$(RADIO_JLINK_SERIAL))
+else ifeq ($(BOARD),reva)
+    RADIO_BOARD := opennrplus_gateway/nrf9151/ns
+    # Its MCUboot's own overlay: the host link on the board's pins.
+    RADIO_MCUBOOT_OVERLAY := $(abspath radio/sysbuild/mcuboot_opennrplus_gateway.overlay)
+    HOST_TARGET := esp32s3
+    HOST_PORTS   = $(call onrp-cp2105-ports,0)
+    HOST_BRIDGE := the board's CP2105, its first port
+    # The radio's console: the CP2105's second port (a J-Link on the
+    # board's SWD connector has none).
+    RADIO_PORT  ?= $(call onrp-cp2105-ports,1)
+else
+    $(error Unknown BOARD=$(BOARD): dk or reva)
+endif
+
 # ---------------------------------------------------------------------------
 # Host (ESP-IDF on the classic ESP32)
 # ---------------------------------------------------------------------------
-HOST_TARGET ?= esp32
 
 # Build profile: sdkconfig.defaults.<HOST_MODE>. dev = soft keys, dev
 # shell, plain mqtt:// allowed. release = flash encryption + secure boot:
@@ -51,15 +75,15 @@ ifneq ("$(wildcard host/sdkconfig.defaults.local)","")
     SDKCONFIG_DEFAULTS_LIST := $(SDKCONFIG_DEFAULTS_LIST);sdkconfig.defaults.local
 endif
 
-# Serial port: the Olimex's CH340 (USB VID 1a86). With exactly one CH340
+# Serial port: the board's USB bridge (HOST_BRIDGE). With exactly one
 # attached it is picked automatically; otherwise set HOST_PORT in
 # .makelocal or on the command line.
-HOST_PORT ?= $(if $(filter 1,$(words $(ONRP_CH340_PORTS))),$(ONRP_CH340_PORTS))
+HOST_PORT ?= $(if $(filter 1,$(words $(HOST_PORTS))),$(HOST_PORTS))
 HOST_PORT := $(strip $(HOST_PORT))
 
 define need-port
 	@if [ -z "$(HOST_PORT)" ]; then \
-		echo "No unique host port (CH340, VID 1a86) found."; \
+		echo "No unique host port ($(HOST_BRIDGE)) found."; \
 		echo "Set HOST_PORT := <port> in .makelocal (or pass HOST_PORT=...)."; \
 		echo "Serial ports:"; \
 		$(ONRP_PORTS_LIST) | sed 's/^/  /' || echo "  (none)"; \
@@ -72,7 +96,7 @@ endef
 # host on USB it waits in its bootloader while the radio is flashed, and
 # runs again after.
 define hold-host
-host() { "$(ESPTOOL)" --chip esp32 -p "$(HOST_PORT)" -b 460800 --before default-reset "$$@" >/dev/null; }; \
+host() { "$(ESPTOOL)" --chip $(HOST_TARGET) -p "$(HOST_PORT)" -b 460800 --before default-reset "$$@" >/dev/null; }; \
 	if [ -n "$(HOST_PORT)" ] && [ -x "$(ESPTOOL)" ]; then \
 		echo "Host: $(HOST_PORT), held while the radio is flashed"; \
 		host --after no-reset flash-id || { echo "the host does not answer on $(HOST_PORT)"; exit 1; }; \
@@ -81,6 +105,17 @@ host() { "$(ESPTOOL)" --chip esp32 -p "$(HOST_PORT)" -b 460800 --before default-
 		echo "No host on USB: one that runs resets the radio mid-flash (radio-supervise off in its shell first)"; \
 	fi
 endef
+
+# The releases are the Olimex's.
+define need-release-board
+	@if [ "$(BOARD)" != dk ]; then \
+		echo "BOARD=$(BOARD): no release for this board yet (make host-flash, radio-flash)"; \
+		exit 1; \
+	fi
+endef
+
+# Configured for another chip (another board): configured again.
+target-stale = $(filter-out "$(HOST_TARGET)",$(shell sed -n 's/^CONFIG_IDF_TARGET=//p' host/sdkconfig 2>/dev/null))
 
 HOST_BUILD := host/build
 # The radio's signed image the host carries (rule U1, doc/gateway/update.org):
@@ -104,6 +139,7 @@ IDF_RUN = set -e; $(ONRP_SETUP) check idf; source $(IDF_PATH)/export.sh >/dev/nu
         radio-monitor radio-clean probes
 
 help:
+	@echo "BOARD=$(BOARD)                                dk: Olimex + nRF9151 DK; reva: the OpenNR+ gateway board, rev A"
 	@echo "make setup                               the tools, once (setup folder: $(ONRP_SDK_DIR))"
 	@echo "make setup-flash                         the tools to flash a release only (no SDK, no ESP-IDF)"
 	@echo "make flash           [RELEASE=$(RELEASE)]      flash radio and host with a release's images, from GitHub"
@@ -113,12 +149,12 @@ help:
 	@echo "make host-build      [MODE=dev|release]  build the host (first run configures)"
 	@echo "make host-size                           image and memory usage"
 	@echo "make host-test                           the host's plain logic on the PC (cc; no ESP-IDF)"
-	@echo "make host-flash                          flash over $(or $(HOST_PORT),<no unique CH340 port>)"
+	@echo "make host-flash                          flash over $(or $(HOST_PORT),<no unique host port>)"
 	@echo "make host-monitor                        serial log (idf.py monitor, exit: Ctrl-])"
 	@echo "make host-shell                          dev shell (picocom, exit: Ctrl-A Ctrl-X)"
 	@echo "make host-menuconfig"
 	@echo "make host-clean | host-fullclean | host-distclean (also drops host/sdkconfig)"
-	@echo "make radio-config                       pristine configure + build of the radio (nRF9151 DK)"
+	@echo "make radio-config                       pristine configure + build of the radio ($(RADIO_BOARD))"
 	@echo "make radio-build                        incremental build (configures on first run)"
 	@echo "make radio-flash                        flash the radio (J-Link $(or $(RADIO_JLINK_SERIAL),not set))"
 	@echo "make radio-reset                        reset the radio (open radio-monitor first to see the boot log)"
@@ -142,7 +178,7 @@ host-config:
 # build directory when it was made with another ESP-IDF.
 host-build:
 	@if [ -n "$(call idf-stale,$(HOST_BUILD)/CMakeCache.txt)" ]; then rm -rf $(HOST_BUILD); fi
-	@if [ ! -f host/sdkconfig ] || [ ! -d $(HOST_BUILD) ] || \
+	@if [ ! -f host/sdkconfig ] || [ ! -d $(HOST_BUILD) ] || [ -n "$(target-stale)" ] || \
 	    [ -n "$(call conf-stale,$(HOST_BUILD)/CMakeCache.txt)" ]; then \
 		$(MAKE) --no-print-directory host-config; fi
 	$(IDF_RUN) && idf.py -C host -DRADIO_IMAGE=$(RADIO_IMAGE) build
@@ -197,6 +233,7 @@ host-distclean: host-fullclean
 # A release: host and radio from one commit, with the default settings file
 # ---------------------------------------------------------------------------
 flash:
+	$(need-release-board)
 	@$(ONRP_SETUP) check nrfutil esptool || { echo "(to flash only: make setup-flash)"; exit 1; }
 	$(need-port)
 	$(need-probe)
@@ -218,18 +255,18 @@ erase:
 
 # What it makes and how it gets to GitHub: release/build.sh.
 release:
+	$(need-release-board)
 	$(call onrp-need,ncs zephyr-sdk idf)
 	@release/build.sh "$(RELEASE)"
 
 # ---------------------------------------------------------------------------
-# Radio (nRF9151 DK, Zephyr / NCS) — same toolchain setup as a node app (apps/app.mk)
+# Radio (nRF9151, Zephyr / NCS) — same toolchain setup as a node app (apps/app.mk)
 # ---------------------------------------------------------------------------
 # The setup's Python has Zephyr's dependencies (sysbuild sub-CMake runs
 # don't inherit -DPython3_EXECUTABLE, so it also goes first in PATH).
 PYTHON3_DIR := $(dir $(PYTHON3))
 WEST         = PATH="$(PYTHON3_DIR):$(ZEPHYR_BASE)/scripts:$$PATH" west
 
-RADIO_BOARD := nrf9151dk/nrf9151/ns
 # MCUboot's signing key of the radio (rule U1, doc/gateway/update.org): made
 # at the first build, never in git. A radio flashed with it takes only images
 # signed with it, from the host too: keep it, and use the same one for every
@@ -238,12 +275,13 @@ RADIO_SIGN_KEY ?= $(abspath radio/keys/mcuboot.pem)
 IMGTOOL        := $(NCS_DIR)/bootloader/mcuboot/scripts/imgtool.py
 # Fixed path (not overridable): radio-config / radio-clean delete it.
 RADIO_BUILD := radio/build
+# Built for another board: configured again.
+board-stale = $(filter-out $(RADIO_BOARD),$(shell sed -n 's/^BOARD:STRING=//p' $(1) 2>/dev/null))
 # MCUboot and the radio as one file, radio/build/merged.hex: what `west
 # flash` writes, for the release (release/build.sh).
 RADIO_MERGED_HEX = $(PYTHON3) ../tools/merged_hex.py $(RADIO_BUILD)
 # strip: `X := 123   # comment` in .makelocal keeps the spaces before '#'.
 RADIO_JLINK_SERIAL := $(strip $(RADIO_JLINK_SERIAL))
-RADIO_PORT ?= $(call onrp-jlink-port,$(RADIO_JLINK_SERIAL))
 RADIO_PORT := $(strip $(RADIO_PORT))
 
 # DECT NR+ PHY modem firmware (from Nordic, never committed).
@@ -255,7 +293,7 @@ MFW_ZIP ?= $(firstword $(wildcard ../../mfw-nr+-phy_nrf91x1_*.zip) \
 define need-probe
 	$(call onrp-need,nrfutil)
 	@if [ -z "$(RADIO_JLINK_SERIAL)" ]; then \
-		echo "No J-Link serial for the radio (nRF9151 DK)."; \
+		echo "No J-Link serial for the radio."; \
 		echo "Set RADIO_JLINK_SERIAL := <serial> in .makelocal (or pass RADIO_JLINK_SERIAL=...)."; \
 		echo "Connected probes:"; \
 		$(MAKE) --no-print-directory probes; \
@@ -279,6 +317,8 @@ radio-config: $(RADIO_SIGN_KEY)
 	rm -rf radio/build
 	$(WEST) build -b $(RADIO_BOARD) -p always --build-dir $(RADIO_BUILD) radio -- \
 		-DPython3_EXECUTABLE=$(PYTHON3) -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+		-DBOARD_ROOT=$(abspath radio) \
+		$(if $(RADIO_MCUBOOT_OVERLAY),-Dmcuboot_DTC_OVERLAY_FILE=$(RADIO_MCUBOOT_OVERLAY)) \
 		'-DSB_CONFIG_BOOT_SIGNATURE_KEY_FILE="$(RADIO_SIGN_KEY)"'
 	@ln -sf radio/compile_commands.json $(RADIO_BUILD)/compile_commands.json
 	@$(RADIO_MERGED_HEX)
@@ -286,6 +326,7 @@ radio-config: $(RADIO_SIGN_KEY)
 radio-build:
 	$(call onrp-need,ncs zephyr-sdk)
 	@if [ ! -d $(RADIO_BUILD) ] || [ -n "$(call conf-stale,$(RADIO_BUILD)/radio/CMakeCache.txt)" ] || \
+	    [ -n "$(call board-stale,$(RADIO_BUILD)/radio/CMakeCache.txt)" ] || \
 	    [ -n "$(call sdk-stale,$(RADIO_BUILD)/radio/CMakeCache.txt)" ]; then \
 		$(MAKE) --no-print-directory radio-config; \
 	else $(WEST) build --build-dir $(RADIO_BUILD) radio && $(RADIO_MERGED_HEX); fi

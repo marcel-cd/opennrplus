@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+
+config HW_STACK_PROTECTION
+	default ARCH_HAS_STACK_PROTECTION
+
+if BOARD_OPENNRPLUS_GATEWAY_NRF9151 || BOARD_OPENNRPLUS_GATEWAY_NRF9151_NS
+
+# The non-secure image starts where the devicetree's code partition says
+# (after TF-M).
+config BOARD_OPENNRPLUS_GATEWAY
+	select USE_DT_CODE_PARTITION if BOARD_OPENNRPLUS_GATEWAY_NRF9151_NS
+
+endif

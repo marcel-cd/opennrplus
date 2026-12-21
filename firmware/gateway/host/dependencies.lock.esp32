@@ -50,6 +50,6 @@ direct_dependencies:
 - espressif/mqtt
 - idf
 - livekit/nanopb
-manifest_hash: 290afa554cd7f74551bf144dd4427f04eca9c4a6db5a64bc94195a8711667f39
+manifest_hash: e06d074f4c1020eceaf31188102cccb4ef40fff10ef4f75ffb0d707d3cfd6b26
 target: esp32
 version: 3.0.0

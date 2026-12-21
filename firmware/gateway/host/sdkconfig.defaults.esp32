@@ -1,0 +1,16 @@
+#
+# The Olimex ESP32-POE-WROVER (ESP32-WROVER-E: 4 MB flash, 8 MB PSRAM;
+# LAN8710A Ethernet on the internal EMAC; the nRF9151 DK on UART2 via
+# UEXT). Read by ESP-IDF after sdkconfig.defaults for the target esp32.
+#
+
+# --- Flash ---
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_40M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="4MB"
+
+# --- PSRAM ---
+# GPIO16 and GPIO17 are the PSRAM's. The WROVER-E's chip is revision 3: no
+# workaround for the PSRAM's cache.
+CONFIG_ESP32_REV_MIN_3=y

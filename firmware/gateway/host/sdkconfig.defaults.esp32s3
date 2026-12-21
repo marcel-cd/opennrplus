@@ -1,0 +1,21 @@
+#
+# The OpenNR+ gateway board, rev A (ESP32-S3-WROOM-1U-N16R8: 16 MB flash,
+# 8 MB octal PSRAM; a W5500 on SPI2; the nRF9151 on UART2). Read by
+# ESP-IDF after sdkconfig.defaults for the target esp32s3.
+#
+
+# --- Flash ---
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="16MB"
+
+# --- PSRAM ---
+# Octal, on IO35..IO37 (the module's own).
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+
+# --- Console ---
+# UART0 only: the ESP32-S3's own USB pins (IO19/IO20) are the mikroBUS's
+# I²C on this board.
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y

@@ -1,6 +1,6 @@
 # AGENTS.md — OpenNR+ gateway
 
-Gateway firmware: `host/` (ESP-IDF 6.1.1, classic ESP32) bridges the
+Gateway firmware: `host/` (ESP-IDF 6.1.1, the ESP32 or rev A's ESP32-S3) bridges the
 mesh to the cloud's MQTT broker; `radio/` (Zephyr / NCS 3.4.3, nRF9151
 DK) runs the stack's node as the mesh's sink (`<onrp/node.h>`: radio,
 FT, data service) and the link to the host.
@@ -17,6 +17,8 @@ cd firmware/gateway
 make setup                  # the tools, once (setup folder, ~/.opennrplus)
 make host-build  CONF=dev   # first run configures (target esp32)
 make radio-build CONF=dev   # first run configures (nrf9151dk/nrf9151/ns)
+make radio-build CONF=dev BOARD=reva   # the gateway board, rev A (opennrplus_gateway/nrf9151/ns)
+make host-build  CONF=dev BOARD=reva   # its host (target esp32s3; a board change configures anew)
 make help
 ```
 
@@ -172,6 +174,7 @@ step goes out as a `TYPE_OTA_PROGRESS` event. Native tests: `t_smp`,
 |---|---|
 | Olimex ESP32-POE-WROVER, WROVER-E | 4 MB flash, 8 MB PSRAM (on). Ethernet: internal EMAC + LAN8710A, clock out of GPIO0. Radio UART + nRF reset on UEXT; CTS on GPIO33 (GPIO16/17 are the PSRAM's). |
 | nRF9151 DK | Radio. uart1 on Arduino D2/D3/D6/D7, VDD_GPIO 3.3 V. |
+| OpenNR+ gateway board, rev A (`BOARD=reva`) | ESP32-S3-WROOM-1U-N16R8 host (16 MB flash, octal PSRAM; W5500 Ethernet on SPI2, `eth_w5500.c`) and nRF9151 radio on one board. Host: the target decides the board (`host/main/Kconfig.board`: pins, `ONRP_GW_BOARD_REVA`; `sdkconfig.defaults.<target>`; one `dependencies.lock.<target>` each); the radio's reset is high-active. Radio: Zephyr board `radio/boards/opennrplus_gateway/` (pins in its `_common.dtsi`), MCUboot `sysbuild/mcuboot_opennrplus_gateway.overlay`; SWD on the TC2030 (an external J-Link). Host port and radio console: the CP2105's first and second port; a new CP2105's ECI is in GPIO mode (no DTR): esptool cannot enter download mode until it is set to modem mode (doc/gateway/hardware.org, "CP2105"). No release images. |
 
 Wiring and power: `hardware/gateway/README.org`. Pins in code:
 `host/main/radio_pins.h` (Kconfig defaults) and the Ethernet menu in

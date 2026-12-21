@@ -25,6 +25,12 @@ export const HW_MODELS: ReadonlyArray<HwModelDef> = [
     description: 'nRF9151 DK radio + Olimex ESP32-POE-WROVER host',
     kind: 'gateway',
   },
+  {
+    code: 2,
+    slug: 'Gateway-Board-A',
+    description: 'OpenNR+ gateway board, rev A (ESP32-S3 host, nRF9151 radio)',
+    kind: 'gateway',
+  },
   { code: 64, slug: 'Node-Thingy91X', description: 'Thingy:91 X (nRF9151)', kind: 'node' },
   { code: 65, slug: 'Node-nRF9151DK', description: 'nRF9151 DK as a node', kind: 'node' },
 ] as const;

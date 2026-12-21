@@ -1,0 +1,28 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * MCUboot of the OpenNR+ gateway board's radio, in place of mcuboot.overlay
+ * (the Makefile's BOARD=reva): serial recovery on the host link (rule U1),
+ * uart1 at the radio's speed and flow control
+ * (../boards/opennrplus_gateway_nrf9151_ns.overlay); its pins are the
+ * board's. The flash as the radio has it: one slot
+ * (../boards/radio_partitions.dtsi).
+ */
+
+#include "../boards/radio_partitions.dtsi"
+
+&uart1 {
+	status = "okay";
+	current-speed = <1000000>;
+	hw-flow-control;
+};
+
+/ {
+	chosen {
+		zephyr,uart-mcumgr = &uart1;
+		/* MCUboot runs from its own partition: what its app.overlay
+		 * says, which this file replaces. */
+		zephyr,code-partition = &boot_partition;
+	};
+};

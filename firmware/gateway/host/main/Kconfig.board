@@ -1,0 +1,140 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+#
+# The gateway's boards, by the chip `make host-config` sets (the
+# Makefile's BOARD): the Olimex ESP32-POE-WROVER (ESP32) with an nRF9151
+# DK as its radio, or the OpenNR+ gateway board rev A (ESP32-S3, its own
+# nRF9151; hardware/gateway/revA). Wiring: hardware/gateway/README.org.
+
+config ONRP_GW_BOARD_REVA
+    bool
+    default y if IDF_TARGET_ESP32S3
+    help
+        The OpenNR+ gateway board, rev A: Ethernet by a W5500 on SPI, the
+        radio on the same board. Else the Olimex ESP32-POE-WROVER.
+
+menu "Ethernet (EMAC + LAN87xx)"
+    depends on !ONRP_GW_BOARD_REVA
+
+    config ONRP_GW_ETH_PHY_ADDR
+        int "PHY address"
+        range 0 31
+        default 0
+
+    config ONRP_GW_ETH_PIN_MDC
+        int "SMI MDC GPIO"
+        default 23
+
+    config ONRP_GW_ETH_PIN_MDIO
+        int "SMI MDIO GPIO"
+        default 18
+
+    config ONRP_GW_ETH_PIN_RMII_CLK
+        int "RMII 50 MHz clock output GPIO (0, 16 or 17)"
+        default 0
+        help
+            The ESP32 generates the RMII clock and drives it to the
+            PHY. Olimex ESP32-POE-WROVER (WROVER-E): GPIO0 — GPIO16 and
+            GPIO17 are the PSRAM's.
+
+    config ONRP_GW_ETH_PIN_PHY_POWER
+        int "PHY power-enable GPIO (-1 = none)"
+        default 12
+        help
+            Driven high before the PHY init. Olimex ESP32-POE-WROVER:
+            GPIO12 switches the PHY (and its oscillator) on.
+
+endmenu
+
+menu "Ethernet (W5500 on SPI)"
+    depends on ONRP_GW_BOARD_REVA
+
+    config ONRP_GW_W5500_SPI_MHZ
+        int "SPI clock (MHz)"
+        range 1 40
+        default 20
+        help
+            The W5500's SPI clock, on SPI2's own pins (IO MUX).
+
+    config ONRP_GW_W5500_PIN_SCLK
+        int "SCLK GPIO"
+        default 12
+
+    config ONRP_GW_W5500_PIN_MOSI
+        int "MOSI GPIO"
+        default 11
+
+    config ONRP_GW_W5500_PIN_MISO
+        int "MISO GPIO"
+        default 13
+
+    config ONRP_GW_W5500_PIN_CS
+        int "CS GPIO"
+        default 10
+
+    config ONRP_GW_W5500_PIN_INT
+        int "INT GPIO (low while the W5500 has news)"
+        default 14
+
+    config ONRP_GW_W5500_PIN_RST
+        int "RST GPIO (low resets the W5500)"
+        default 9
+
+endmenu
+
+menu "Radio link (nRF9151)"
+
+    config ONRP_GW_RADIO_UART_BAUD
+        int "UART baud rate"
+        default 1000000
+
+    config ONRP_GW_RADIO_PIN_TX
+        int "UART TX GPIO (to nRF RX)"
+        default 4 if ONRP_GW_BOARD_REVA
+        default 5
+
+    config ONRP_GW_RADIO_PIN_RX
+        int "UART RX GPIO (from nRF TX)"
+        default 5 if ONRP_GW_BOARD_REVA
+        default 36
+
+    config ONRP_GW_RADIO_PIN_RTS
+        int "UART RTS GPIO (to nRF CTS)"
+        default 6 if ONRP_GW_BOARD_REVA
+        default 4
+
+    config ONRP_GW_RADIO_PIN_CTS
+        int "UART CTS GPIO (from nRF RTS)"
+        default 7 if ONRP_GW_BOARD_REVA
+        default 33
+        help
+            Olimex: UEXT pin 5, GPIO33 on the ESP32-POE-WROVER (GPIO16 is
+            the PSRAM's).
+
+    config ONRP_GW_RADIO_PIN_RESET
+        int "nRF reset GPIO"
+        default 15 if ONRP_GW_BOARD_REVA
+        default 13
+
+    config ONRP_GW_RADIO_RESET_ACTIVE_HIGH
+        bool "The reset GPIO resets the nRF when high"
+        default y if ONRP_GW_BOARD_REVA
+        help
+            Rev A: high switches a transistor that pulls the nRF's
+            nRESET low; its gate's pull-down keeps the nRF running while
+            the ESP32-S3 starts. Olimex: the GPIO drives nRESET itself,
+            open drain, low resets (a 2.2 kΩ pull-up releases it).
+
+endmenu
+
+config ONRP_GW_JOIN_BUTTON_GPIO
+    int "Join button GPIO (-1: none)"
+    range -1 48
+    default 0 if ONRP_GW_BOARD_REVA
+    default 34
+    help
+        The gateway's button opens joining for one node (Local,
+        join.window_s), as `join open` does. Low while pressed, the
+        board's pull-up. Olimex ESP32-POE-WROVER: BUT1 on GPIO34. Rev A:
+        BOOT / USER on GPIO0 (a boot strap: held while the board starts,
+        the ESP32-S3 waits for a flash).

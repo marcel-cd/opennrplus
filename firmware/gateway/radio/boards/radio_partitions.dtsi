@@ -3,8 +3,8 @@
  *
  * The radio's flash (rule U1, doc/gateway/update.org): MCUboot and one
  * application slot, which the host fills over MCUboot's serial recovery.
- * Both the radio (nrf9151dk_nrf9151_ns.overlay) and its MCUboot
- * (../sysbuild/mcuboot.overlay) are built with it. The radios in the
+ * The radio (each board's overlay here) and its MCUboot
+ * (../sysbuild/mcuboot*.overlay) are built with it. The radios in the
  * field keep their MCUboot and take every new image into this slot:
  * never move or resize a partition.
  *

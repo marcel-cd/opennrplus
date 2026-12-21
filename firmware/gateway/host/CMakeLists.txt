@@ -21,6 +21,9 @@ endif()
 list(APPEND SDKCONFIG_DEFAULTS ${ONRP_CONF_FRAGMENT})
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+# One lock of the managed components per chip: the boards take different
+# Ethernet drivers (main/idf_component.yml).
+idf_build_set_property(DEPENDENCIES_LOCK dependencies.lock.${IDF_TARGET})
 
 # Monorepo: version from the newest gateway/<semver> tag only —
 # ESP-IDF's default `git describe` would also match the node's tags.

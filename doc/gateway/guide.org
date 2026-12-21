@@ -391,4 +391,6 @@ or take it into use. Every function of the sink:
 The firmware runs on the Olimex and the DK. A gateway on one board — an
 ESP32-S3 host, the nRF9151, Ethernet, USB-C, a microSD card and a socket
 for an LTE add-on — is drawn in KiCad 10, in =hardware/gateway/=. The
-firmware does not run on it yet.
+firmware runs on rev A: =BOARD=reva= with the targets above (no release
+yet). Its radio is flashed with a J-Link on its SWD connector, its host
+over USB-C once its USB bridge (a CP2105) is set to modem mode.

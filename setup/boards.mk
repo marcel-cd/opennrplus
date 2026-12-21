@@ -9,6 +9,8 @@
 #
 #   $(call onrp-jlink-port,<serial>)  a J-Link's first serial port (a DK's VCOM0)
 #   ONRP_CH340_PORTS                   the CH340 bridges (the Olimex's, USB vendor 1a86)
+#   $(call onrp-cp2105-ports,<0|1>)     the CP2105 bridges' first or second port
+#                                      (the OpenNR+ gateway board's; Linux only)
 #   ONRP_THINGY_PORT                   a Thingy:91 X's console (Linux only)
 #   ONRP_PORTS_LIST                    a command that lists the serial ports
 #   ONRP_PROBES                        a recipe: one line per J-Link
@@ -19,12 +21,14 @@ onrp-jlink-port = $(if $(1),$(firstword $(sort $(wildcard /dev/cu.usbmodem*$(str
 # WCH's own driver, else Apple's (which names other USB bridges the same way).
 ONRP_CH340_PORTS := $(or $(wildcard /dev/cu.wchusbserial*),$(wildcard /dev/cu.usbserial-*))
 ONRP_THINGY_PORT :=
+onrp-cp2105-ports =
 ONRP_PORTS_LIST  := ls -1 /dev/cu.* 2>/dev/null
 onrp-jlink-ports-sh = ls /dev/cu.usbmodem* 2>/dev/null | grep -c "$$sn"
 else
 ONRP_BYID := /dev/serial/by-id
 onrp-jlink-port = $(if $(1),$(firstword $(wildcard $(ONRP_BYID)/usb-SEGGER_J-Link_*$(strip $(1))-if00)))
 ONRP_CH340_PORTS := $(wildcard $(ONRP_BYID)/usb-1a86_*)
+onrp-cp2105-ports = $(wildcard $(ONRP_BYID)/usb-Silicon_Labs_CP2105_*-if0$(strip $(1))-port0)
 ONRP_THINGY_PORT := $(firstword $(wildcard $(ONRP_BYID)/usb-Nordic_Semiconductor_Thingy*_X_UART_*-if01))
 ONRP_PORTS_LIST  := ls -1 $(ONRP_BYID) 2>/dev/null
 onrp-jlink-ports-sh = ls $(ONRP_BYID) 2>/dev/null | grep -c "J-Link_0*$$sn-"

@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 /*
- * Host ↔ radio pin map — Olimex ESP32-POE-WROVER (WROVER-E) to the nRF9151 DK,
- * all on the Olimex UEXT connector. Wiring table and the reasons for
- * each pin: hardware/gateway/README.org.
+ * Host ↔ radio pin map (Kconfig.board): the Olimex ESP32-POE-WROVER
+ * (WROVER-E) to the nRF9151 DK, all on the Olimex UEXT connector — the
+ * comments below are its pins; or the gateway board rev A, the ESP32-S3's
+ * GPIO4..7 and GPIO15 to the nRF9151 on the same board. Wiring tables and
+ * the reasons for each pin: hardware/gateway/README.org, and rev A's
+ * schematic.
  *
  * Callers MUST NOT poke the reset line directly — go through
  * modules/radio_ctrl.
@@ -23,7 +26,7 @@
 #define RADIO_PIN_UART_RTS    CONFIG_ONRP_GW_RADIO_PIN_RTS   /* UEXT 3 → DK P0.03 (nRF CTS) */
 #define RADIO_PIN_UART_CTS    CONFIG_ONRP_GW_RADIO_PIN_CTS   /* UEXT 5 ← DK P0.06 (nRF RTS) */
 
-/* nRF nRESET: open drain, active low, released = high (2.2k pull-up on
- * the Olimex keeps the nRF running while the ESP32 boots). No boot-strap
- * line: the nRF9151 has none. */
+/* The nRF's reset (radio_ctrl_gpio.c has both polarities). Olimex: nRESET,
+ * open drain, low resets; its 2.2k pull-up keeps the nRF running while the
+ * ESP32 boots. */
 #define RADIO_PIN_RESET       CONFIG_ONRP_GW_RADIO_PIN_RESET /* UEXT 6 → DK RESET */

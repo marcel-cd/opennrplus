@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+/*
+ * The radio on the OpenNR+ gateway board (boards/opennrplus_gateway/):
+ * the host link on uart1, wired on the board to the ESP32-S3, at 1 Mbaud
+ * with RTS/CTS; the console on uart0. The flash: radio_partitions.dtsi
+ * (MCUboot is built with it too); the SRAM: the stack's, for the DECT NR+
+ * PHY modem library.
+ */
+
+#include "radio_partitions.dtsi"
+#include <onrp/nrf91_sram.dtsi>
+
+&uart1 {
+	status = "okay";
+	current-speed = <1000000>;
+	hw-flow-control;
+};
+
+/ {
+	chosen {
+		onrp,host-link = &uart1;
+	};
+};

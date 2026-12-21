@@ -135,12 +135,14 @@ menu "OpenNR+ Gateway"
     config ONRP_GW_HW_MODEL
         int "Gateway hardware-model code (0..255)"
         range 0 255
+        default 2 if ONRP_GW_BOARD_REVA
         default 1
         help
             This gateway's hardware-model code, as the cloud lists them
             (cloud/packages/shared/src/entities/hw-models.ts): said in
             its hello and in GatewayStatus.hw_model. 1: the Olimex
-            ESP32-POE-WROVER with the nRF9151 DK as its radio. 0: not said.
+            ESP32-POE-WROVER with the nRF9151 DK as its radio. 2: the
+            OpenNR+ gateway board, rev A. 0: not said.
 
     config ONRP_GW_REGION
         string "Region label (optional)"
@@ -160,78 +162,8 @@ menu "OpenNR+ Gateway"
 
     endmenu
 
-    menu "Ethernet (EMAC + LAN87xx)"
-
-        config ONRP_GW_ETH_PHY_ADDR
-            int "PHY address"
-            range 0 31
-            default 0
-
-        config ONRP_GW_ETH_PIN_MDC
-            int "SMI MDC GPIO"
-            default 23
-
-        config ONRP_GW_ETH_PIN_MDIO
-            int "SMI MDIO GPIO"
-            default 18
-
-        config ONRP_GW_ETH_PIN_RMII_CLK
-            int "RMII 50 MHz clock output GPIO (0, 16 or 17)"
-            default 0
-            help
-                The ESP32 generates the RMII clock and drives it to the
-                PHY. Olimex ESP32-POE-WROVER (WROVER-E): GPIO0 — GPIO16 and
-                GPIO17 are the PSRAM's.
-
-        config ONRP_GW_ETH_PIN_PHY_POWER
-            int "PHY power-enable GPIO (-1 = none)"
-            default 12
-            help
-                Driven high before the PHY init. Olimex ESP32-POE-WROVER:
-                GPIO12 switches the PHY (and its oscillator) on.
-
-    endmenu
-
-    menu "Radio link (nRF9151)"
-
-        config ONRP_GW_RADIO_UART_BAUD
-            int "UART baud rate"
-            default 1000000
-
-        config ONRP_GW_RADIO_PIN_TX
-            int "UART TX GPIO (to nRF RX)"
-            default 5
-
-        config ONRP_GW_RADIO_PIN_RX
-            int "UART RX GPIO (from nRF TX)"
-            default 36
-
-        config ONRP_GW_RADIO_PIN_RTS
-            int "UART RTS GPIO (to nRF CTS)"
-            default 4
-
-        config ONRP_GW_RADIO_PIN_CTS
-            int "UART CTS GPIO (from nRF RTS)"
-            default 33
-            help
-                UEXT pin 5: GPIO33 on the ESP32-POE-WROVER (GPIO16 is the
-                PSRAM's).
-
-        config ONRP_GW_RADIO_PIN_RESET
-            int "nRF nRESET GPIO (open drain, active low)"
-            default 13
-
-    endmenu
-
-    config ONRP_GW_JOIN_BUTTON_GPIO
-        int "Join button GPIO (-1: none)"
-        range -1 39
-        default 34
-        help
-            The gateway's button opens joining for one node (Local,
-            join.window_s), as `join open` does. Olimex
-            ESP32-POE-WROVER: BUT1 on GPIO34 (input only, pull-up on the
-            board, low while pressed).
+    # The board: its pins, its Ethernet, its radio link, its button.
+    rsource "Kconfig.board"
 
     menu "MQTT"
 

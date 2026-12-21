@@ -71,6 +71,17 @@ if(_have_proto)
     set(PROTO_GEN_INCS "${PROTO_GEN_DIR}")
 endif()
 
+# The board's Ethernet driver (modules/net/net_internal.h), by the target:
+# the ESP32's EMAC with a LAN87xx (Olimex), a W5500 on SPI (rev A, ESP32-S3).
+idf_build_get_property(_target IDF_TARGET)
+if(_target STREQUAL "esp32")
+    set(ETH_DRIVER_SRCS "modules/net/eth_emac.c")
+    set(ETH_DRIVER_REQUIRES espressif__lan87xx)
+else()
+    set(ETH_DRIVER_SRCS "modules/net/eth_w5500.c")
+    set(ETH_DRIVER_REQUIRES espressif__w5500 esp_driver_spi)
+endif()
+
 idf_component_register(
     SRCS
         "app_main.c"
@@ -108,6 +119,7 @@ idf_component_register(
         "modules/net/net.c"
         "modules/net/wifi.c"
         "modules/net/eth.c"
+        ${ETH_DRIVER_SRCS}
         "modules/mqtt/mqtt.c"
         "modules/mqtt/mqtt_cfg.c"
         "modules/mqtt/mqtt_pub.c"
@@ -237,7 +249,7 @@ idf_component_register(
         esp_driver_gpio
         esp_driver_uart
         esp_eth
-        espressif__lan87xx
+        ${ETH_DRIVER_REQUIRES}
         lwip
         esp_event
         esp_netif

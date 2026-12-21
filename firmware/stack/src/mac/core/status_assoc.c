@@ -75,13 +75,19 @@ int mac_status_assoc_format(const struct onrp_mac_status *st, char *buf, size_t 
 
 		n += mac_fmt(buf, cap, n,
 			     "children %u/%u, requests %u (accepted %u, rejected %u), releases %u, "
-			     "MIC errors %u, replays %u; door subslots %u-%u (%u announced), "
-			     "%u blocks of %u",
+			     "MIC errors %u, replays %u; ",
 			     st->children, st->children_max, (unsigned int)x->assoc_req,
 			     (unsigned int)x->assoc_ok, (unsigned int)x->assoc_rej,
 			     (unsigned int)x->releases, (unsigned int)x->sec_err,
-			     (unsigned int)x->replay, f->door_start, f->door_start + f->door_len - 1U,
-			     f->door_ann_len, f->blocks, f->pitch);
+			     (unsigned int)x->replay);
+		/* No door before the cell has its frame map (a MAC still down). */
+		if (f->door_len == 0U) {
+			n += mac_fmt(buf, cap, n, "no door subslots");
+		} else {
+			n += mac_fmt(buf, cap, n, "door subslots %u-%u (%u announced), %u blocks of %u",
+				     f->door_start, f->door_start + f->door_len - 1U,
+				     f->door_ann_len, f->blocks, f->pitch);
+		}
 		if (st->join_left_s == ONRP_MAC_JOIN_UNTIL_CLOSED) {
 			n += mac_fmt(buf, cap, n, "; joining open until closed");
 		} else if (st->join_left_s > 0U) {

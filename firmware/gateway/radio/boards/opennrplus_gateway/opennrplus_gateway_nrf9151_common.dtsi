@@ -1,0 +1,116 @@
+/*
+ * SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The OpenNR+ gateway board's nRF9151, rev A (hardware/gateway/revA,
+ * sheet "Radio nRF9151"). Its pins at 3.3 V (VDD_GPIO from the board's
+ * 3.3 V, switched on after the nRF's own supply).
+ *
+ *   P0.27 / P0.26  console TX / RX: the CP2105's second port
+ *   P0.18 / P0.19  host link TX / RX: the ESP32-S3's GPIO5 / GPIO4
+ *   P0.16 / P0.17  host link RTS / CTS: the ESP32-S3's GPIO7 / GPIO6
+ *   P0.23 / P0.22  LED 1 (green) / LED 2 (yellow), on when high
+ *   P0.08          the ESP32-S3's boot line (GPIO16), pulled up; unused:
+ *                  MCUboot waits for the host at every start instead
+ *
+ * The ESP32-S3 resets the nRF9151 (its GPIO15, through a transistor), as
+ * does the button "nRF RESET". No external flash, no SIM.
+ */
+
+/ {
+	model = "OpenNR+ gateway radio";
+	compatible = "opennrplus,gateway-nrf9151";
+
+	chosen {
+		zephyr,console = &uart0;
+		zephyr,shell-uart = &uart0;
+		zephyr,uart-mcumgr = &uart0;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+		led0: led_0 {
+			gpios = <&gpio0 23 GPIO_ACTIVE_HIGH>;
+			label = "LED 1 (green)";
+		};
+		led1: led_1 {
+			gpios = <&gpio0 22 GPIO_ACTIVE_HIGH>;
+			label = "LED 2 (yellow)";
+		};
+	};
+
+	aliases {
+		led0 = &led0;
+		led1 = &led1;
+		mcuboot-led0 = &led0;
+		watchdog0 = &wdt0;
+	};
+};
+
+&pinctrl {
+	uart0_default: uart0_default {
+		group1 {
+			psels = <NRF_PSEL(UART_TX, 0, 27)>;
+		};
+		group2 {
+			psels = <NRF_PSEL(UART_RX, 0, 26)>;
+			bias-pull-up;
+		};
+	};
+
+	uart0_sleep: uart0_sleep {
+		group1 {
+			psels = <NRF_PSEL(UART_TX, 0, 27)>,
+				<NRF_PSEL(UART_RX, 0, 26)>;
+			low-power-enable;
+		};
+	};
+
+	uart1_default: uart1_default {
+		group1 {
+			psels = <NRF_PSEL(UART_TX, 0, 18)>,
+				<NRF_PSEL(UART_RTS, 0, 16)>;
+		};
+		group2 {
+			psels = <NRF_PSEL(UART_RX, 0, 19)>,
+				<NRF_PSEL(UART_CTS, 0, 17)>;
+			bias-pull-up;
+		};
+	};
+
+	uart1_sleep: uart1_sleep {
+		group1 {
+			psels = <NRF_PSEL(UART_TX, 0, 18)>,
+				<NRF_PSEL(UART_RX, 0, 19)>,
+				<NRF_PSEL(UART_RTS, 0, 16)>,
+				<NRF_PSEL(UART_CTS, 0, 17)>;
+			low-power-enable;
+		};
+	};
+};
+
+&gpiote {
+	status = "okay";
+};
+
+&gpio0 {
+	status = "okay";
+};
+
+&uart0 {
+	status = "okay";
+	current-speed = <115200>;
+	pinctrl-0 = <&uart0_default>;
+	pinctrl-1 = <&uart0_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+/* The host link: its speed and flow control are the firmware's
+ * (radio/boards/opennrplus_gateway_nrf9151_ns.overlay). */
+&uart1 {
+	pinctrl-0 = <&uart1_default>;
+	pinctrl-1 = <&uart1_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+#include <nordic/nrf91xx_partition.dtsi>

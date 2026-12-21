@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+
+# The OpenNR+ gateway board's radio, an nRF9151 (hardware/gateway/revA):
+# opennrplus_gateway/nrf9151/ns for the radio, /nrf9151 for its MCUboot.
+board:
+  name: opennrplus_gateway
+  full_name: OpenNR+ gateway radio
+  socs:
+    - name: nrf9151
+      variants:
+        - name: ns
