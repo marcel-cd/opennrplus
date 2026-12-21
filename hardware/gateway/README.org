@@ -18,7 +18,7 @@ First gateway: nRF9151 DK (radio) + Olimex ESP32-POE-WROVER (host) in a
     firmware ≥ 1.1.0
 ** Wiring host ↔ radio
 UART at 1 Mbaud with RTS/CTS, plus the nRF reset, all on the Olimex UEXT
-connector (one 10-pin IDC cable). Only signals and GND are connected — *no
+connector (10 pins, six of them wired). Only signals and GND are connected — *no
 supply line between the boards* (UEXT 1, +3.3 V, stays open).
 
 - 2 :: - /Olimex/: GND

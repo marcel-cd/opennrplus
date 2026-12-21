@@ -11,7 +11,8 @@ need only the tools.
 
 - The gateway :: two boards wired together: an nRF9151 DK, its radio, and an
   Olimex ESP32-POE-WROVER, its host, on your LAN by Ethernet (powered over Ethernet
-  or by USB). One 10-pin cable between them, and the DK's I/O voltage set to
+  or by USB). Six wires between them
+  ([[file:../gateway/guide.org::*Wiring][Running a gateway: Wiring]]), and the DK's I/O voltage set to
   3.3 V once with Nordic's Board Configurator (nRF Connect for Desktop):
   [[file:../../hardware/gateway/README.org][hardware/gateway/README.org]].
 
