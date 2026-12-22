@@ -131,7 +131,7 @@ IDF_RUN = set -e; $(ONRP_SETUP) check idf; source $(IDF_PATH)/export.sh >/dev/nu
 
 .PHONY: help setup setup-flash flash erase release gateway-image host-config host-build host-size host-test host-flash host-monitor host-shell \
         host-menuconfig host-clean host-fullclean host-distclean \
-        radio-config radio-build radio-flash radio-reset radio-recover radio-modem-flash \
+        radio-config radio-build radio-flash radio-reset radio-recover radio-modem-flash radio-modem-update \
         radio-monitor radio-clean probes
 
 help:
@@ -156,6 +156,7 @@ help:
 	@echo "make radio-reset                        reset the radio (open radio-monitor first to see the boot log)"
 	@echo "make radio-recover                      erase everything incl. UICR, unlock (modem firmware stays)"
 	@echo "make radio-modem-flash                  flash the DECT NR+ PHY modem firmware ($(or $(MFW_ZIP),MFW_ZIP not found))"
+	@echo "make radio-modem-update                 the same over the radio's console, no J-Link (a radio that runs our firmware)"
 	@echo "make radio-monitor                      radio shell on $(or $(RADIO_PORT),<no port found>) (picocom, exit: Ctrl-A Ctrl-X)"
 	@echo "make radio-clean"
 	@echo "make probes                             connected J-Links and the chip behind each"
@@ -348,6 +349,16 @@ radio-modem-flash:
 	$(need-probe)
 	@$(hold-host); \
 	nrfutil device program --firmware "$(MFW_ZIP)" --serial-number $(RADIO_JLINK_SERIAL)
+
+# The same without a J-Link: over the radio's console (USB), taken by the
+# radio's own firmware (its `modem_update`). A new or erased radio has
+# none yet: radio-modem-flash.
+radio-modem-update:
+	@test -n "$(MFW_ZIP)" || (echo "MFW_ZIP not found — pass MFW_ZIP=path/to/mfw-nr+-phy_nrf91x1_x.y.z.zip"; exit 1)
+	@$(ONRP_SETUP) check esptool || { echo "(make setup-flash)"; exit 1; }
+	@test -n "$(RADIO_PORT)" || (echo "The radio's console not found — pass RADIO_PORT=<port>:"; $(ONRP_PORTS_LIST); exit 1)
+	@$(hold-host); \
+	"$(dir $(ESPTOOL))python" ../tools/modem_update.py "$(RADIO_PORT)" "$(MFW_ZIP)"
 
 radio-monitor:
 	@test -n "$(RADIO_PORT)" || (echo "No radio port — set RADIO_JLINK_SERIAL (or RADIO_PORT) in .makelocal"; exit 1)

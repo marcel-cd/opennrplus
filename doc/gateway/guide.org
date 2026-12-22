@@ -192,6 +192,13 @@ not heard for 6 s, a half-flashed one too: every flash of the radio
 holds the host meanwhile, when it is on USB. After this
 first flash by cable, updates come from the cloud: [[file:updating.org][Updating a gateway]].
 
+*** The modem firmware without a J-Link
+=make radio-modem-update= sends Nordic's package over the radio's console (the
+DK's USB, the gateway board's USB-C) to a radio that runs a gateway firmware
+newer than 0.4.0. It takes about a minute, the network stands still
+meanwhile. The modem checks the package's signature first; at the end its
+flash is compared with the package. When it breaks off, start it again.
+
 ** Release mode
 The default, =MODE=dev=, is for your bench: a shell on the host's serial
 port, its key in flash unencrypted. =MODE=release= is for a gateway you ship: no

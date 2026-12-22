@@ -203,7 +203,9 @@ Wiring and power: `hardware/gateway/README.org`. Pins in code:
   debugging the radio (halted in a debugger), run `radio-supervise off`
   in the host shell first.
 - **The modem firmware (`mfw-nr+*`) never goes into the tree**;
-  `make radio-modem-flash` takes it from the repo root or ~/Downloads.
+  `make radio-modem-flash` (J-Link) and `make radio-modem-update` (the
+  radio's console, its `modem_update`) take it from the repo root or
+  ~/Downloads.
 - **RAM**: the PSRAM is part of the heap (blocks under 4 KiB stay
   internal); internal RAM is still the scarce one: no new large static
   buffers without checking `make host-size`. A node's

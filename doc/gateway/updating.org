@@ -7,7 +7,7 @@ or =gateway-<version>.bin= made with =make gateway-image= in
 inside, into =firmware/gateway/build/=). A file is for one board: the cloud
 reads its chip and sends it only to gateways of that board. The gateway takes
 it from its cloud while it runs. Nordic's modem firmware is not part of it:
-that one goes on by cable only (=make radio-modem-flash=, [[file:guide.org][Running a gateway]]).
+that one goes on by cable only ([[file:guide.org][Running a gateway]]).
 
 ** From the cloud
 On the Updates page, under Gateways:

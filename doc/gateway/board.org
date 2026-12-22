@@ -65,7 +65,11 @@ make flash                             # the release: the radio, then the host
 
 After that the cloud updates host and radio together over Ethernet, without
 a J-Link ([[file:updating.org][Updating a gateway]]); the image for this board is
-=gateway-<version>-reva.bin=. Only the modem firmware needs the J-Link again.
+=gateway-<version>-reva.bin=.
+
+A newer modem firmware goes on over the USB-C cable
+([[file:guide.org::*The modem firmware without a J-Link][Running a gateway: The modem firmware without a J-Link]]). The J-Link is for a
+new or erased nRF9151 only.
 
 ** Its files
 In =hardware/gateway/revA/=, for KiCad 10:
