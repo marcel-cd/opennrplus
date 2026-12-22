@@ -310,3 +310,6 @@ cd ~/src/meter && make sim
 #+end_src
 
 To move to a newer OpenNR+, change =ONRP_REF= to its tag (or commit).
+
+One made this way, to start from or to compare with:
+[[https://github.com/marcel-cd/opennrplus-example][opennrplus-example]].
