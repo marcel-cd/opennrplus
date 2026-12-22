@@ -14,7 +14,8 @@ need only the tools.
   or by USB). Six wires between them
   ([[file:../gateway/guide.org::*Wiring][Running a gateway: Wiring]]), and the DK's I/O voltage set to
   3.3 V once with Nordic's Board Configurator (nRF Connect for Desktop):
-  [[file:../../hardware/gateway/README.org][hardware/gateway/README.org]].
+  [[file:../../hardware/gateway/README.org][hardware/gateway/README.org]]. Or one board that you have made
+  yourself: [[file:../gateway/board.org][The gateway board]].
 
 - To flash a Thingy:91 X :: an external J-Link probe on its debug connector
   (10-pin SWD cable). The DK has its probe on board.

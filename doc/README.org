@@ -26,6 +26,8 @@ them. The website shows the same sections in the same order.
 ** Gateway
 - [[file:gateway/guide.org][Running a gateway]] :: Its two boards, wiring,
   flashing a release, building, the shells, adding it to a cloud
+- [[file:gateway/board.org][The gateway board]] :: Host and radio on one
+  board, rev A: what is on it, its first flash, its KiCad files
 - [[file:gateway/updating.org][Updating a gateway]] :: One file for host and
   radio, from the cloud; going back by itself when it does not work
 - [[file:gateway/sink-api.org][Sink API]] :: What a gateway's radio calls

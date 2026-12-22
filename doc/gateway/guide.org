@@ -1,7 +1,8 @@
 #+OPTIONS: ^:{}
 * Running a gateway
 A gateway runs your network of nodes, and connects it to your cloud if you
-have one. It is two boards
+have one. It is one board of our own
+([[file:board.org][The gateway board]]), or two boards you can buy,
 wired together: the *gateway host*, an Olimex ESP32-POE-WROVER on your LAN, and the
 *gateway radio*, an nRF9151 DK. This page wires them, flashes them with a
 release or builds them, and adds the gateway to a cloud. The boards, the
@@ -84,8 +85,8 @@ make flash               # the radio, then the host
 #+end_src
 
 A release is both firmwares built from one commit with =CONF=dev=, the host
-in dev mode, for each board: the Olimex with the DK, and the custom board
-(=BOARD=reva=, [[*The custom board]]). Flash nodes built with =CONF=dev= from
+in dev mode, for each board: the Olimex with the DK, and the gateway board
+(=BOARD=reva=, [[file:board.org][The gateway board]]). Flash nodes built with =CONF=dev= from
 the same checkout. The
 host keeps its settings and its cloud; =make erase= before makes both boards
 new (the host's key, network and cloud go, the modem firmware stays): its
@@ -388,13 +389,3 @@ your host (=update_store= of the configuration) and calls
 =onrp_sink_update_control()=: which file, and whether the nodes pass it on
 or take it into use. Every function of the sink:
 [[file:sink-api.org][Sink API]].
-
-** The custom board
-The firmware runs on the Olimex and the DK. A gateway on one board — an
-ESP32-S3 host, the nRF9151, Ethernet, USB-C, a microSD card and a socket
-for an LTE add-on — is drawn in KiCad 10, in =hardware/gateway/=. The
-firmware runs on rev A: =BOARD=reva= with the targets above, a release's
-images too (=make flash BOARD=reva=). Its radio is flashed with a J-Link on
-its SWD connector (=RADIO_JLINK_SERIAL=), its host over USB-C. Until its USB
-bridge (a CP2105) is set to modem mode, the host goes into its bootloader by
-hand: =make= asks for it — hold BOOT, press RESET, let go of BOOT.

@@ -1,0 +1,75 @@
+#+OPTIONS: ^:{}
+* The gateway board
+A gateway on one board: host, radio, Ethernet and USB on 100 × 70 mm, in
+place of an Olimex and a DK with wires between them. It runs the same
+firmware and does the same in the network. You cannot buy it: its KiCad
+project is in the repository, to have it made or to change it. This is its
+first revision, rev A.
+
+#+CAPTION: Rev A: the ESP32-S3 at the left, the nRF9151 beside the antenna connector, Ethernet at the back.
+[[file:board-reva.jpg]]
+
+** What is on it
+- Host :: an ESP32-S3-WROOM-1U-N16R8: 16 MB flash, 8 MB PSRAM.
+- Radio :: an nRF9151 with an SMA connector for a 1.9 GHz antenna. Connect
+  the antenna before you switch the board on.
+- Ethernet :: a W5500 and an RJ45 jack.
+- USB-C :: the 5 V supply, and two serial ports through one cable (a CP2105):
+  the host's first, the radio's console second.
+- SWD :: a Tag-Connect TC2030-NL footprint for the radio's J-Link.
+- Buttons :: BOOT, a RESET for the ESP32-S3 and a RESET for the nRF9151.
+- microSD card, mikroBUS socket :: for storage and for a Click board, an LTE
+  modem for example. The firmware does not use them yet.
+
+There is no Power over Ethernet on rev A.
+
+BOOT is the gateway's button, as BUT1 is on the Olimex: a short press opens
+joining, 3 s open the setup page ([[file:guide.org::*Adding it to a cloud][Running a gateway: Adding it to a cloud]]).
+Do not hold it while the board starts: the ESP32-S3 then waits for a flash.
+
+#+CAPTION: Rev A in the lower half of a 3D-printed case.
+[[file:board-reva-case.jpg]]
+
+** A new board: the USB bridge
+Once per board, so that the host goes into its bootloader by itself. A new
+CP2105 has no DTR line on its first port until that port is set to modem
+mode. *This is written once and cannot be undone.* On Linux, with
+[[https://github.com/DiUS/cp210x-cfg][cp210x-cfg]] and one such board attached:
+
+#+begin_src sh
+sudo ./cp210x-cfg -m 10c4:ea70            # reads: SCI/ECI mode: ffff on a new chip
+sudo ./cp210x-cfg -m 10c4:ea70 -M 0100    # writes: 0001 is shown then
+#+end_src
+
+- Write only if the first command shows =ffff=. =0001= means it is done.
+- Not =-M 0=, as that tool's own example has it: it sets both ports.
+- Then unplug the board and plug it in again.
+
+Without this step the board works too, but =make= asks for the buttons at
+each flash of the host: hold BOOT, press RESET, let go of BOOT.
+
+** Flashing it
+As in [[file:guide.org::*Flashing a release][Running a gateway: Flashing a release]], with =BOARD=reva=. The radio
+takes a J-Link on the SWD footprint, the host the USB-C cable. In
+=firmware/gateway/=:
+
+#+begin_src sh
+make setup-flash                       # esptool and nrfutil only
+make probes                            # the J-Link's serial, then into .makelocal:
+                                       #   BOARD := reva
+                                       #   RADIO_JLINK_SERIAL := <serial>
+make radio-recover                     # a new nRF9151 is locked
+make radio-modem-flash                 # once per board: Nordic's modem firmware
+make flash                             # the release: the radio, then the host
+#+end_src
+
+After that the cloud updates host and radio together over Ethernet, without
+a J-Link ([[file:updating.org][Updating a gateway]]); the image for this board is
+=gateway-<version>-reva.bin=. Only the modem firmware needs the J-Link again.
+
+** Its files
+In =hardware/gateway/revA/=, for KiCad 10:
+
+- [[file:../../hardware/gateway/revA/out/opennrplus-gateway.pdf][The schematic as PDF]]
+- [[file:../../hardware/gateway/revA/opennrplus-gateway-bom.csv][The bill of materials]]
+- [[file:../../hardware/gateway/README.org][What is in the folder]]
