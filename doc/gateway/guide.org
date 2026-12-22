@@ -124,7 +124,7 @@ makes the next build of each configure anew. Every setting and its range:
 In =firmware/gateway/=:
 
 #+begin_src sh
-make setup                  # once: nRF Connect SDK, Zephyr SDK, nrfutil, ESP-IDF
+make setup                  # once, 6 GB: nRF Connect SDK, Zephyr SDK, nrfutil, ESP-IDF
 make host-build  CONF=dev   # the host (the first run configures)
 make radio-build CONF=dev   # the radio (the first run configures)
 #+end_src
@@ -134,7 +134,7 @@ The end of each, shortened:
 #+begin_example
 $ make host-build CONF=dev
 ...
-onrp_gateway_host.bin binary size 0xe86a0 bytes. Smallest app partition is 0x180000 bytes. 0x97960 bytes (39%) free.
+onrp_gateway_host.bin binary size 0xf5380 bytes. Smallest app partition is 0x180000 bytes. 0x8ac80 bytes (36%) free.
 ...
 Project build complete. To flash, run:
  idf.py flash
@@ -142,8 +142,8 @@ Project build complete. To flash, run:
 $ make radio-build CONF=dev
 ...
 Memory region         Used Size  Region Size  %age Used
-           FLASH:      314592 B     950106 B     33.11%
-             RAM:      166166 B     211032 B     78.74%
+           FLASH:      325036 B     950106 B     34.21%
+             RAM:      162638 B     211032 B     77.07%
 ...
 [18/18] Completed 'mcuboot'
 #+end_example
@@ -164,7 +164,8 @@ make probes                             connected J-Links and the chip behind ea
 #+end_example
 
 =make host-test= runs the host's logic on your PC (the cloud, the join
-records, the settings), without a board: =host-test: 11 run, 0 failed=.
+records, the settings), without a board: =host-test: 19 run, 0 failed, 2
+skipped= (those two need mbedTLS 3.6; Ubuntu 24.04 has an older one).
 
 ** Flashing
 Tell the Makefile which board is which, in =firmware/gateway/.makelocal=:

@@ -85,7 +85,7 @@ The stack's own tests on Zephyr's =native_sim= also need the C compiler's
 - Windows :: in WSL2 (Ubuntu), as on Linux; the USB boards reach WSL2 with
   usbipd-win.
 
-Tested on Linux, and on macOS with the first network; WSL2 is not tried yet.
+Tested on Linux (the gateway's build on a fresh Ubuntu 24.04 too), and on macOS with the first network; WSL2 is not tried yet.
 
 ** The modem firmware
 The nRF9151 runs DECT NR+ only with Nordic's DECT NR+ PHY modem firmware,
