@@ -84,6 +84,12 @@ bytes; the stack cuts it into blocks and puts it together again.
 Every link is encrypted and authenticated with the network's keys (AES-128).
 The keys can be changed while the network runs.
 
+Beacons are not encrypted, so that a new device can find the network. Anybody
+could send a false one. A node that has its link takes only the time from
+them, and when it may ask; the route, the channel and whether joining is open
+it takes from its parent's encrypted messages. It leaves its parent for a
+better one only after that one has answered with the network's keys.
+
 ** Settings
 A network's settings — beacon periods, timeouts, how many nodes a router
 takes, the airtime profiles, the radio's channel and power — start in its

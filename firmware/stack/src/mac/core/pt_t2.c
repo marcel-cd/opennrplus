@@ -19,10 +19,10 @@
  *  - Associated (CB_M = 1) it follows no Cluster Beacons once the first
  *    correction came, while T2 is fresh; without a correction for
  *    t2.fallback_after UL periods it follows them again (pt_cb.c) until
- *    the next one. A router (CB_M 0) follows them all along for
- *    what they carry (its parent's cost, -4 6.4.3.2); while T2 is fresh
- *    the grid stays T2's (mac_pt_t2_fresh()), their windows with T2's
- *    guard.
+ *    the next one. A router (CB_M 0) follows them all along for what
+ *    they show (its parent's route changed, pt_word.c); while T2 is
+ *    fresh the grid stays T2's (mac_pt_t2_fresh()), their windows with
+ *    T2's guard.
  */
 
 #include <stdlib.h>

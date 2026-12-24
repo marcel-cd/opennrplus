@@ -30,11 +30,23 @@
 #define GUARD_MIN_TICKS ((uint32_t)ONRP_PHY_US_TO_TICKS(MAC_RX_GUARD_US))
 #define PPB             1000000000LL
 
-static uint32_t period_frames(uint8_t code, uint32_t fallback)
+uint32_t mac_pt_period_frames(uint8_t code, uint32_t fallback)
 {
 	int32_t ms = onrp_mac_cb_period_ms(code);
 
 	return ms >= 10 ? (uint32_t)ms / 10U : fallback;
+}
+
+uint32_t mac_pt_period_of(const struct onrp_mac *mac, const struct onrp_mac_ft_seen *ft)
+{
+	return mac_pt_period_frames(ft->cb_period, mac->par.cluster_period_frames);
+}
+
+int32_t mac_pt_grid_rate(uint64_t span, uint32_t frames)
+{
+	int64_t nominal = (int64_t)frames * ONRP_PHY_FRAME_TICKS;
+
+	return (int32_t)(((int64_t)span - nominal) * PPB / nominal);
 }
 
 uint64_t mac_pt_grid_at(const struct onrp_mac *mac, uint32_t frames)
@@ -78,7 +90,7 @@ void mac_pt_grid_take(struct onrp_mac *mac, const struct onrp_mac_ft_seen *ft)
 	struct onrp_mac_pt_state *pt = mac->pt;
 
 	pt->ft = *ft;
-	pt->period = period_frames(ft->cb_period, mac->par.cluster_period_frames);
+	pt->period = mac_pt_period_of(mac, ft);
 	pt->drift_ppb = 0;
 	pt->drift_valid = false;
 	pt->missed = 0;
@@ -131,10 +143,7 @@ void mac_pt_grid_update(struct onrp_mac *mac, const struct mac_beacon *b,
 	bool tracked = pt->locked;
 
 	if (tracked && n > 0 && !pt->d.anchor_t2) {
-		/* (measured span - nominal) / nominal, in ppb. */
-		int64_t nominal = (int64_t)n * ONRP_PHY_FRAME_TICKS;
-		int64_t meas = (int64_t)(rx->stf_time - pt->base);
-		int32_t ppb = (int32_t)((meas - nominal) * PPB / nominal);
+		int32_t ppb = mac_pt_grid_rate(rx->stf_time - pt->base, n);
 
 		pt->drift_ppb = pt->drift_valid ? pt->drift_ppb + (ppb - pt->drift_ppb) / 4 : ppb;
 		pt->drift_valid = true;
@@ -167,17 +176,8 @@ void mac_pt_grid_heard(struct onrp_mac *mac, const struct mac_beacon *b,
 
 	pt->cb_frame = pt->base_frame + pt->n_next;
 	pt->got = true;
-	pt->period = period_frames(b->cb.cb_period, pt->period);
-	pt->ft.short_id = rx->plcf.transmitter_id;
 	pt->ft.rssi_2 = rx->rssi_2;
-	pt->ft.route_cost = b->has_route ? b->route.route_cost : ONRP_MAC_ROUTE_COST_NONE;
-	pt->ft.route_sink = b->has_route ? b->route.sink_addr : 0U;
-	pt->ft.joining = b->joining;
-	/* A router's cell joins while its parent's does (J2). */
-	if (pt->as.state == ONRP_MAC_ASSOC_DONE) {
-		mac_ft_join_follow(MAC_CELL(mac), b->joining,
-				   rx->stf_time + (2U * pt->period + 1U) * ONRP_PHY_FRAME_TICKS);
-	}
+	mac_pt_word_beacon(mac, b, rx); /* taken or a hint (S1) */
 }
 
 uint32_t mac_pt_frame_of(const struct onrp_mac *mac, uint64_t t)

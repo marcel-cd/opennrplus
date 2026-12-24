@@ -104,6 +104,16 @@ bool onrp_mac_child_is(const struct onrp_mac *mac, uint32_t long_id)
 	       mac_ft_child_find((struct onrp_mac *)mac, long_id) != NULL;
 }
 
+uint32_t onrp_mac_child_silent_ms(const struct onrp_mac *mac, uint32_t long_id)
+{
+	const struct onrp_mac_child *c = ok(mac) && MAC_FT(mac)
+						 ? mac_ft_child_find((struct onrp_mac *)mac, long_id)
+						 : NULL;
+
+	return c != NULL ? (uint32_t)((mac_now(mac) - c->last_seen) / ONRP_PHY_TICKS_PER_MS)
+			 : UINT32_MAX;
+}
+
 int onrp_mac_child_routers(const struct onrp_mac *mac, uint32_t *ids, int max)
 {
 	int n = 0;

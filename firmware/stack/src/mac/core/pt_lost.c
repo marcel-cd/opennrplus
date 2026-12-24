@@ -9,7 +9,9 @@
  *    taken next (pt_select.c, the same rules) are kept with the choice.
  *    The first pass after a loss listens on their channels first; if one
  *    of them is heard there, it is taken at once (a Cluster Beacon period
- *    each, 2 s) instead of after the whole pass (22 s).
+ *    each, 2 s) instead of after the whole pass (22 s). After an FT that
+ *    gave no valid answer a pass ends early only for one the node knows
+ *    (pt_trust.c), else it hears them all.
  *  - The last parent's channel comes next, in every pass, taken at once
  *    as theirs: a parent that restarts (a gateway's update, a power cut)
  *    is back there, and a random place in the pass found it up to a pass
@@ -55,8 +57,8 @@ void mac_pt_backups_take(struct onrp_mac *mac, int chosen)
 	while (pt->n_backup < ONRP_MAC_BACKUPS) {
 		int b = mac_pt_pick(mac, skip);
 
-		if (b < 0) {
-			break;
+		if (b < 0 || mac_pt_trust(mac, pt->cand[b].long_id) == MAC_TRUST_DOUBT) {
+			break; /* the doubted ones come last */
 		}
 		skip |= 1U << b;
 		if (pt->cand[b].network_id == pt->cand[chosen].network_id) {
@@ -135,10 +137,17 @@ void mac_pt_search_order(struct onrp_mac *mac)
 bool mac_pt_backups_done(const struct onrp_mac *mac)
 {
 	const struct onrp_mac_pt_state *pt = mac->pt;
+	int b;
 
-	/* ... or it waits for a router: these channels only. */
-	return pt->n_first != 0 && pt->ch_ix == pt->n_first &&
-	       (mac_pt_pick(mac, 0) >= 0 || mac_pt_waits(mac));
+	if (pt->n_first == 0 || pt->ch_ix != pt->n_first) {
+		return false;
+	}
+	if (mac_pt_waits(mac)) {
+		return true; /* for a router: these channels only */
+	}
+	/* After an FT that gave no valid answer: only for one it knows. */
+	b = mac_pt_pick(mac, 0);
+	return b >= 0 && mac_pt_trust_rank(mac, pt->cand[b].long_id) <= MAC_TRUST_BACKUP;
 }
 
 uint64_t mac_pt_search_pass(const struct onrp_mac *mac)

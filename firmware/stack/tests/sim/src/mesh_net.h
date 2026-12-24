@@ -79,6 +79,7 @@ struct mesh {
 	uint8_t routers_per_parent; /* mesh.routers_per_parent of every node; 0: the default */
 	uint16_t router_idle_s;     /* mesh.router_idle_s of every node; 0: the default */
 	bool no_beacon_channel;     /* beacon.network_channel 0 for every node */
+	uint8_t mcs;                /* the firmware's MCS (C2) of the next nodes; 0: 3 */
 	const uint8_t *vendor;      /* the update: the next nodes' vendor UUID and model */
 	uint8_t hw_model;
 	int n;

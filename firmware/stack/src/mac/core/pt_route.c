@@ -18,6 +18,11 @@
  *    its cell's first beacon, so the radio has room (rule T3). Refused,
  *    or never answered (pt_noresp.c): the change is off, the role goes
  *    back.
+ *  - Nonce and door come from plain beacons, so a stranger's can spoil the
+ *    request (S1, impl.). Refused for its nonce ("security error"), it
+ *    goes again with the next beacon's, MAC_MODE_ERRS_MAX times in a row,
+ *    then again after assoc.reject_time_s; so does an unanswered one of a
+ *    router with children. Its association and its cell stand meanwhile.
  */
 
 #include <errno.h>
@@ -133,7 +138,8 @@ void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now)
 	bool cell = routes && as->ft_mode && as->told_cell != ft->ft->carrier;
 
 	if (as->state != ONRP_MAC_ASSOC_DONE || as->mode_change != MAC_MODE_NONE ||
-	    (routes == as->ft_mode && !cell)) {
+	    mac->pt->look.trying || /* told after it, or the new parent is */
+	    (routes == as->ft_mode && !cell) || now < as->mode_at) {
 		return;
 	}
 	as->mode_change = MAC_MODE_WANT;
@@ -148,14 +154,37 @@ static void role_back(struct onrp_mac *mac)
 	struct onrp_mac_pt_assoc *as = &mac->pt->as;
 
 	as->mode_change = MAC_MODE_NONE;
+	as->mode_errs = 0;
 	if (as->appointed) {
 		as->appointed = false;
 		indicate(mac, false);
 	}
 }
 
-void mac_pt_mode_rejected(struct onrp_mac *mac)
+/* Not now: mac_pt_mode_tick() begins it again after the pause. */
+static void mode_pause(struct onrp_mac *mac, uint64_t now)
 {
+	struct onrp_mac_pt_assoc *as = &mac->pt->as;
+
+	as->mode_change = MAC_MODE_NONE;
+	as->mode_errs = 0;
+	as->mode_at = now + ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.assoc.reject_time_s * 1000U);
+	mac_log(mac, ONRP_MAC_LOG_WRN, "PT: 0x%08x does not take the change: again in %u s",
+		(unsigned int)mac->pt->ft.long_id, mac->cfg.assoc.reject_time_s);
+}
+
+void mac_pt_mode_rejected(struct onrp_mac *mac, uint8_t cause, uint64_t now)
+{
+	struct onrp_mac_pt_assoc *as = &mac->pt->as;
+
+	if (cause == ONRP_MAC_REJECT_SECURITY_ERROR) {
+		if (++as->mode_errs < MAC_MODE_ERRS_MAX) {
+			as->mode_change = MAC_MODE_WANT; /* with the next beacon's nonce */
+		} else {
+			mode_pause(mac, now);
+		}
+		return;
+	}
 	mac_log(mac, ONRP_MAC_LOG_WRN, "PT: 0x%08x refused the change",
 		(unsigned int)mac->pt->ft.long_id);
 	role_back(mac);
@@ -164,7 +193,12 @@ void mac_pt_mode_rejected(struct onrp_mac *mac)
 void mac_pt_mode_give_up(struct onrp_mac *mac, uint64_t now)
 {
 	struct onrp_mac_pt_assoc *as = &mac->pt->as;
+	const struct onrp_mac *ft = MAC_CELL(mac);
 
+	if (ft != NULL && ft->running && mac_ft_child_count(ft) > 0) {
+		mode_pause(mac, now);
+		return;
+	}
 	mac_log(mac, ONRP_MAC_LOG_WRN,
 		"PT: 0x%08x answered none of %u requests to change the mode: it stays a plain PT",
 		(unsigned int)mac->pt->ft.long_id, MAC_ASSOC_NORESP_MAX);

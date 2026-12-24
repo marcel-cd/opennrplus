@@ -330,7 +330,7 @@ holds what it needs: the Network ID, the network's join key and the nodes.
 - On a new board (no nodes yet), Restore a backup takes the file and the
   passphrase. The radio starts the network again with new keys, and every
   node joins again by itself within minutes, keeping its ID. A node that
-  waited long already may take up to an hour.
+  waited long already may take up to half an hour.
 
 Restore a backup on a replacement only: two gateways with the same network
 disturb each other. With a cloud you need no file: the cloud keeps the

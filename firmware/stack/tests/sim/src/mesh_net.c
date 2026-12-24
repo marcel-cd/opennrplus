@@ -177,6 +177,9 @@ static int add(struct mesh *m, enum mesh_kind kind, int32_t x, int32_t y, uint16
 	if (m->router_idle_s != 0) {
 		cfg.mesh.router_idle_s = m->router_idle_s;
 	}
+	if (m->mcs != 0) {
+		test_fixed.mcs = m->mcs;
+	}
 
 	const struct onrp_node_cfg nc = {
 		.role = kind == MESH_GW ? ONRP_NODE_ROLE_SINK : ONRP_NODE_ROLE_NODE,

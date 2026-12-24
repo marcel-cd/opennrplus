@@ -65,6 +65,26 @@
  * CW doubling from CW_MIN to CW_MAX that is 10-15 s at the defaults; a
  * busy door alone makes 16 misses in a row unlikely (50 % each: 1.5e-5). */
 #define MAC_ASSOC_NORESP_MAX 16U
+/* PT: refusals of a mode change in a row for a Beacon Nonce its parent did
+ * not send, before it pauses (pt_route.c). */
+#define MAC_MODE_ERRS_MAX 4U
+/* PT: an FT it hears but cannot ask for this long and two of its Cluster
+ * Beacon periods (no door in its beacons, or one its own cell always has
+ * the time of): FT selection again. */
+#define MAC_ASSOC_MUTE_MS 30000U
+/* PT: an FT that gave no valid answer ranks behind the others this long
+ * (pt_trust.c): several rounds of a search among FTs that do not answer,
+ * short enough for one that is back. */
+#define MAC_DOUBT_S 600U
+/* PT of a router: a move asks this often, and this long at most
+ * (pt_try.c); its parent forgets it only after keepalive.forget_after
+ * keep-alives (30 s at the defaults). */
+#define MAC_MOVE_REQUESTS 5U
+#define MAC_MOVE_TRY_MS   3000U
+/* ... how long the old parent's release may wait for its slot, and the
+ * longest pause after moves that failed. */
+#define MAC_MOVE_RELEASE_MS 1000U
+#define MAC_MOVE_PAUSE_MAX_S 86400U
 /* PT: a broadcast window in which nothing came for this long
  * is dropped by the PT itself: a lost end must not keep a low-power node
  * listening every frame. */

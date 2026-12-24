@@ -10,10 +10,12 @@
  * pair (K1): a pledge at any parent of its own network, also while joining
  * is closed (J1 for a member, pt_select.c, ft_assoc.c); the join server
  * admits a node it knows without approval and gives it the network's keys
- * now. A join that brings no keys (no parent took it, the join server
- * refused it) leaves the node as it was; the next one waits 1 min, then
- * twice as long each time up to 1 h, a random quarter more (no two nodes
- * in step). Associated again, the waits start anew.
+ * now. A join that brings no keys leaves the node as it was; the next one
+ * waits 1 min, then twice as long each time, a random quarter more (no two
+ * nodes in step): up to 1 h when the join server itself refused it (its
+ * sealed answer), only up to 10 min when nobody took it or answered — any
+ * sender can be a parent that does not (impl.). Associated again, the
+ * waits start anew.
  */
 
 #include <errno.h>
@@ -32,7 +34,8 @@ LOG_MODULE_DECLARE(onrp_node, CONFIG_ONRP_NODE_LOG_LEVEL);
 
 #define JOIN_BACK_AFTER   2U    /* parents in a row that answered none */
 #define JOIN_BACK_FIRST_S 60U   /* the wait after a join back that failed */
-#define JOIN_BACK_MAX_S   3600U /* and its longest */
+#define JOIN_BACK_MAX_S   3600U /* its longest: the join server refused it, */
+#define JOIN_BACK_QUIET_S 600U  /* ... no answer */
 
 static struct onrp_node *node;
 static atomic_t wait_s = ATOMIC_INIT(JOIN_BACK_FIRST_S); /* after the next failed one */
@@ -74,7 +77,8 @@ void node_join_back_linked(void)
 
 bool node_join_back_ended(int result)
 {
-	uint32_t s = (uint32_t)atomic_get(&wait_s);
+	uint32_t max = join_run_refused() ? JOIN_BACK_MAX_S : JOIN_BACK_QUIET_S;
+	uint32_t s = MIN((uint32_t)atomic_get(&wait_s), max);
 	uint8_t eui[ONRP_NODE_EUI64_LEN];
 	uint32_t more;
 
@@ -88,7 +92,7 @@ bool node_join_back_ended(int result)
 		return true;
 	}
 	atomic_set(&not_before_s, (atomic_val_t)(k_uptime_seconds() + s + more));
-	atomic_set(&wait_s, (atomic_val_t)MIN(2U * s, JOIN_BACK_MAX_S));
+	atomic_set(&wait_s, (atomic_val_t)MIN(2U * s, max));
 	LOG_WRN("no way back in (%d): the next try not before %u s, after parents that do "
 		"not answer", result, s + more);
 	return true;

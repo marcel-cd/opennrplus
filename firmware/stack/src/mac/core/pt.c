@@ -151,7 +151,7 @@ static void on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx)
 	if (b.ft_long_id != mac->pt->ft.long_id) {
 		return;
 	}
-	if (b.kind == ONRP_MAC_BEACON_CLUSTER) {
+	if (b.kind == ONRP_MAC_BEACON_CLUSTER && !mac_pt_vouched(mac)) {
 		mac_pt_chmove_take(mac, &b.cb, rx->stf_time); /* F1: its cell changes the channel */
 	}
 	if (b.kind == ONRP_MAC_BEACON_CLUSTER && !mac->pt->got && mac_pt_t2_fresh(mac, rx->stf_time)) {

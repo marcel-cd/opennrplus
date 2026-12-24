@@ -91,7 +91,8 @@ static void channel_done(struct onrp_mac *mac, uint64_t now)
 /* A search pass now, or (at > now) after a pause (pt_lost.c). */
 static void search_at(struct onrp_mac *mac, uint64_t now, uint64_t at)
 {
-	mac_pt_look_stop(mac); /* a move that failed ends here too */
+	mac_pt_trust_left(mac); /* was it of the network? */
+	mac_pt_look_stop(mac);
 	mac_pt_assoc_lost(mac);
 	/* dectRachResourceFailure was about the resources of the FT it leaves
 	 * (5.3.3): left running, it expired at the first tick after the next

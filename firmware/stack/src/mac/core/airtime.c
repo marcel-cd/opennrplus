@@ -49,7 +49,7 @@ bool mac_airtime_same(const struct onrp_airtime_link *a, const struct onrp_airti
 	       a->listen_every == b->listen_every && a->always_listen == b->always_listen;
 }
 
-void mac_pt_link_take(struct onrp_mac *mac, const struct mac_updu *u)
+void mac_pt_link_take(struct onrp_mac *mac, const struct onrp_mac_pt_answer *u)
 {
 	struct onrp_airtime_link *lk = &mac->pt->lk;
 	const struct onrp_mac_res_alloc *r = &u->alloc;

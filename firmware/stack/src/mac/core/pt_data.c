@@ -16,8 +16,9 @@
  *    (t2.guard_us on both sides), where the FT can reach it.
  *  - Skipped: occurrences that touch a planned Cluster Beacon window
  *    (impl.; only while it follows beacons) or the old slot of a child
- *    that moves in its router's cell (rule T3 c); all before the
- *    grid has a rate (two Cluster Beacons, T2; impl.).
+ *    that moves in its router's cell (rule T3 c), or the time of a try of
+ *    another parent (pt_try.c); all before the grid has a rate (two
+ *    Cluster Beacons, T2; impl.).
  *  - The first UL after the association carries the Resynchronizing HPC (S1).
  *  - Its transfer slot (pt_xfer.c): the earlier of the two is the
  *    next occurrence; in the slot's frames it always sends and listens.
@@ -148,7 +149,7 @@ static void plan(struct onrp_mac *mac, uint64_t now)
 		 * handed the radio before the slot moved (a door RX) goes
 		 * first: the new slot's first occurrence that meets it is skipped
 		 * (impl.). */
-		if (lo > earliest && (!cb || hi < clo || lo > chi) &&
+		if (lo > earliest && (!cb || hi < clo || lo > chi) && !mac_pt_try_meets(mac, lo, hi) &&
 		    (cell == NULL ||
 		     (!mac_ft_moving_meets(cell, lo, hi) &&
 		      (f > d->moved_frame + as->alloc.repeat ||
@@ -312,7 +313,7 @@ static void ul_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	} else if (d->tb_rel) { /* 5.8.6: released once the PHY confirms the TX */
 		mac->stats.releases++;
 		mac_pt_assoc_drop(mac, ONRP_MAC_ASSOC_RELEASED, d->rel_cause, false);
-		mac_pt_look_released(mac, evt->time); /* a move goes on */
+		mac_pt_try_released(mac, evt->time); /* a move goes on */
 	}
 }
 

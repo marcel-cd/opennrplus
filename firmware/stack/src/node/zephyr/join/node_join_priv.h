@@ -71,6 +71,9 @@ void join_run_timer(void);
 /* After each message or timer: a joined, refused or failed pledge. */
 void join_run_check(void);
 void join_run_info(struct onrp_node_join_info *info);
+/* The last join ended with the join server's own refusal: sealed, no other
+ * sender can make one (an -EACCES may also be another network's key). */
+bool join_run_refused(void);
 /* How it ended, to the node's joined hook. */
 void join_ended(struct onrp_node *n, int result);
 

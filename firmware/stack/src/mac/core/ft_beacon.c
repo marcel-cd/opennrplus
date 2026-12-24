@@ -226,7 +226,7 @@ int onrp_mac_app_seq_set(struct onrp_mac *mac, uint8_t seq)
 	if (mac == NULL) {
 		return -EINVAL;
 	}
-	mac->ft->app_seq = seq; /* the answers to its children carry it (ft_resp.c) */
+	mac->ft->app_seq = seq; /* the answers to its children carry it (ft_word.c) */
 	return 0;
 }
 

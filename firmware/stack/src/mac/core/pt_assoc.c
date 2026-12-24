@@ -18,7 +18,8 @@
  *           over random access without one; released once the PHY sent
  *           it (5.8.6).
  * The answers: pt_resp.c; none: pt_noresp.c; listening and the timer:
- * pt_listen.c.
+ * pt_listen.c. The request of a move goes to another FT beside the
+ * association, on a link counter of its own (pt_try.c).
  */
 
 #include <errno.h>
@@ -45,6 +46,9 @@ static struct onrp_sec_tx_ctr *link_tx(struct onrp_mac *mac)
 {
 	struct onrp_mac_pt_assoc *as = &mac->pt->as;
 
+	if (mac->pt->look.trying) {
+		return mac_pt_try_tx(mac);
+	}
 	if (!as->tx_ready || as->tx_peer != mac->pt->ft.long_id) {
 		onrp_sec_tx_init(&as->tx, mac->env->random(mac->env->ctx),
 				 (uint16_t)mac->env->random(mac->env->ctx));
@@ -81,7 +85,7 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 {
 	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 	const struct onrp_phy_caps *c = onrp_phy_caps(mac->env->phy);
-	uint32_t ft = mac->pt->ft.long_id;
+	uint32_t ft = mac_pt_ra_ft(mac)->long_id;
 	bool sec = mac_sec_on(mac);
 	struct onrp_mac_pdu_builder b;
 	struct onrp_mac_ie_val v = {.type = ONRP_MAC_IE_ASSOC_REQ};
@@ -94,7 +98,7 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 	int err = mac_updu_begin(mac, &b, ra->pdu, sizeof(ra->pdu), ft, sn, hpc, sec);
 
 	v.assoc_req.setup_cause = mac->pt->as.mode_change != MAC_MODE_NONE ? ONRP_MAC_SETUP_MODE_CHANGE
-				  : mac->pt->look.moving   ? ONRP_MAC_SETUP_MOBILITY
+				  : mac->pt->look.trying  ? ONRP_MAC_SETUP_MOBILITY
 				  : mac->pt->as.was_assoc ? ONRP_MAC_SETUP_REASSOC_ERROR
 							 : ONRP_MAC_SETUP_INITIAL;
 	v.assoc_req.power_const = mac->power_const;
@@ -112,10 +116,10 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 	err = add(&b, &v, err);
 	v = (struct onrp_mac_ie_val){.type = ONRP_MAC_IE_ASSOC_CTRL};
 	/* 5.8.4: a leaf asks not to monitor the Cluster Beacons (T2 keeps
-	 * its time); a router keeps receiving them — the Route Info IE comes
-	 * only in beacons (-4 6.4.3.2), and its cell needs its parent's cost
-	 * (rule L1). The FT's answer decides (none without an
-	 * allocation). */
+	 * its time); a router keeps receiving them — they show at once that
+	 * its parent's route changed (-4 6.4.3.2), which its cell passes on
+	 * (rule L1), and it asks (pt_word.c). The FT's answer decides (none
+	 * without an allocation). */
 	v.assoc_ctrl.cb_m = !ra->req_ft_mode;
 	v.assoc_ctrl.ul_period = mac->par.ul_period_code;
 	err = add(&b, &v, err);
@@ -140,6 +144,7 @@ void mac_pt_assoc_release(struct onrp_mac *mac, uint64_t now)
 {
 	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 
+	mac_pt_try_stop(mac);
 	mac_pt_ra_stop(mac);
 	/* In the next occurrence of the allocation — no beacon, no
 	 * RACH IE needed (5.8.6: "on a RACH or scheduled resource"). */
@@ -171,8 +176,7 @@ void mac_pt_assoc_start(struct onrp_mac *mac, uint64_t now)
 	if (mac_pt_assoc_request(mac) != 0) {
 		return;
 	}
-	/* A change of operating mode keeps the association meanwhile. */
-	if (mac->pt->as.mode_change == MAC_MODE_NONE) {
+	if (!mac_pt_beside(mac)) {
 		mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_RA);
 	}
 	mac_pt_ra_begin(mac, MAC_RA_REQUEST, now);
@@ -191,13 +195,17 @@ void mac_pt_assoc_drop(struct onrp_mac *mac, uint8_t event, uint8_t cause, bool 
 		.by_peer = by_peer,
 	};
 
+	mac_pt_try_stop(mac); /* what ran beside it */
 	as->alloc.valid = false;
 	/* A change of mode belongs to the association: the next one's request
 	 * says what the node is (FT Mode or not, ft_mode_fill()). Kept, it
 	 * left that request without the state that takes its answer — every
 	 * answer dropped, for good (bench). */
 	as->mode_change = MAC_MODE_NONE;
+	as->mode_errs = 0;
+	as->mode_at = 0;
 	as->noresp = 0;
+	as->mute_since = 0;
 	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_NONE);
 	mac_pt_data_end(mac); /* operations, queue; beacons again if synced */
 	if (was) {
@@ -207,12 +215,16 @@ void mac_pt_assoc_drop(struct onrp_mac *mac, uint8_t event, uint8_t cause, bool 
 
 /* A router's PT asks once its running FT has a channel (FT Mode);
  * one whose FT does not run (not appointed) asks as a PT. */
-static bool can_start(const struct onrp_mac *mac)
+bool mac_pt_assoc_wants(const struct onrp_mac *mac)
 {
-	return !mac->assoc_off && mac->pt->ra.rach_ok && mac->pt->ra.has_nonce &&
-	       (!mac_sec_on(mac) || mac_keys_ready(mac)) &&
+	return !mac->assoc_off && (!mac_sec_on(mac) || mac_keys_ready(mac)) &&
 	       (MAC_CELL(mac) == NULL || !MAC_CELL(mac)->running ||
 		MAC_CELL(mac)->ft->carrier != 0);
+}
+
+static bool can_start(const struct onrp_mac *mac)
+{
+	return mac_pt_assoc_wants(mac) && mac->pt->ra.rach_ok && mac->pt->ra.has_nonce;
 }
 
 void mac_pt_assoc_synced(struct onrp_mac *mac, uint64_t now)
@@ -264,7 +276,8 @@ void mac_pt_assoc_lost(struct onrp_mac *mac)
 void mac_pt_assoc_sent(struct onrp_mac *mac, uint8_t job)
 {
 	if (job == MAC_RA_REQUEST) {
-		if (mac->pt->as.mode_change == MAC_MODE_NONE) {
+		mac->pt->as.mute_since = 0;
+		if (!mac_pt_beside(mac)) {
 			mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_WAIT);
 		}
 		return;

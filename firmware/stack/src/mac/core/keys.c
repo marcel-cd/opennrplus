@@ -5,7 +5,8 @@
  * The MAC's two key pairs by Key Index (S1, K2; TS 103 636-4 6.4.3.1):
  * the public calls of <onrp/mac/core.h> and the core's helpers
  * (core_priv.h). A rekey hands out the next pair first (opened only),
- * then the MAC seals with it, then the old one goes.
+ * then the MAC seals with it, then the old one goes. With each new pair a
+ * PT forgets which FTs gave it no valid answer (pt_trust.c).
  */
 
 #include <errno.h>
@@ -15,7 +16,7 @@
 #include <onrp/mac/sec.h>
 #include <onrp/mac/state.h>
 
-#include "core_priv.h"
+#include "assoc_priv.h"
 
 #define KEY_INDEX_MAX 3U
 
@@ -47,6 +48,7 @@ int onrp_mac_keys_add(struct onrp_mac *mac, uint8_t index, const uint8_t cipher_
 	int err = onrp_sec_keys_import(&mac->keys[i].k, integrity_key, cipher_key);
 
 	mac->keys[i].index = index;
+	mac_pt_trust_reset(mac);
 	return err;
 }
 
@@ -62,6 +64,7 @@ int onrp_mac_keys_use(struct onrp_mac *mac, uint8_t index)
 		return -ENOENT;
 	}
 	mac->key_seal = (uint8_t)i;
+	mac_pt_trust_reset(mac);
 	return 0;
 }
 
@@ -101,6 +104,7 @@ int onrp_mac_keys_set(struct onrp_mac *mac, const uint8_t cipher_key[16],
 	onrp_sec_keys_destroy(&mac->keys[1].k);
 	mac->key_seal = 0;
 	mac->keys[0].index = 0;
+	mac_pt_trust_reset(mac);
 	return onrp_sec_keys_import(&mac->keys[0].k, integrity_key, cipher_key);
 }
 

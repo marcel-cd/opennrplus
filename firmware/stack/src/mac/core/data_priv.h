@@ -22,7 +22,8 @@
  *   pt_harq.c     PT: UL HARQ, keep-alive, loss; what the FT sent
  *   pt_t2.c       PT: the grid by T2 (anchor + drift), beacon fallback
  *   status_data.c status and text of the above
- * The broadcast window: win_priv.h.
+ * The broadcast window: win_priv.h. What a parent says of its cell in
+ * these answers, and what its child believes: word_priv.h.
  */
 
 #ifndef ONRP_MAC_DATA_PRIV_H_
@@ -87,6 +88,7 @@ static inline void mac_st(uint32_t *p, uint32_t v)
 
 #include "dpdu.h"
 #include "win_priv.h"
+#include "word_priv.h"
 
 /* ---- data_api.c ---------------------------------------------------------------- */
 

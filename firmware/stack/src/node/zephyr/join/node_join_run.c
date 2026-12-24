@@ -42,6 +42,7 @@ static bool member;  /* pin is valid: only that network */
 static bool running; /* a join runs: the node is a pledge */
 static bool started; /* the pledge sent message_1 */
 static bool unsent;  /* the last message did not reach the MAC */
+static bool refused; /* the last join ended with the join server's refusal */
 static struct onrp_mac_pledge_search search;
 static uint32_t search_until; /* ms: associated by then, or the join ends */
 static uint8_t out[ONRP_COJP_MSG_MAX];
@@ -54,6 +55,11 @@ static uint32_t now_ms(void)
 bool join_run_running(void)
 {
 	return running;
+}
+
+bool join_run_refused(void)
+{
+	return refused;
 }
 
 static void send(size_t len)
@@ -117,6 +123,7 @@ void join_run_start(struct onrp_node *n)
 	int err;
 
 	node = n;
+	refused = false;
 	err = load();
 	/* A member: any parent of its network, also one that does not
 	 * announce joining (its way back in, K2). */
@@ -253,6 +260,7 @@ void join_run_check(void)
 			onrp_cojp_status_str(onrp_pledge_response(&pledge)->status),
 			onrp_pledge_response(&pledge)->reason);
 		if (!search_on()) {
+			refused = true;
 			end(-EACCES);
 		}
 		break;

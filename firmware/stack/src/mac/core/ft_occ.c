@@ -45,6 +45,7 @@ void mac_ft_data_begin(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t 
 		/* The request's (HPC, SN): the child's later PDUs are newer. */
 		onrp_sec_rx_sync(&d->rx, c->req_hpc, c->req_psn);
 	}
+	mac_ft_word_begin(mac, c);
 	d->next_occ = mac_alloc_next(&c->alloc, frame + 1U);
 	mac_ft_win_child(mac, c); /* its broadcast window, told (again) */
 	mac_ft_xfer_child(mac, c); /* its transfer slot anew */
@@ -125,6 +126,18 @@ static void ul_window(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f
 	}
 }
 
+/* The answer to the uplink expected in frame f, built again if it says
+ * something of now: the child's new slot, the cell's next channel and the
+ * time to it (F1), the broadcast window's first frame or its end — their
+ * IEs count from f — or what it says of the cell is no longer so (S1). */
+static void answer_refresh(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f)
+{
+	if (c->moving || mac->ft->mv_on || mac_ft_win_pending(c) || mac_ft_word_stale(mac, c)) {
+		c->d.move_ref = f;
+		mac_ft_resp_prepare(mac, c);
+	}
+}
+
 static void occurrence(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t f, uint64_t now,
 		       const struct onrp_mac_alloc *a)
 {
@@ -146,13 +159,7 @@ static void occurrence(struct onrp_mac *mac, struct onrp_mac_child *c, uint32_t 
 	    !d->dlo_open && !c->lk.always_listen && mac_ft_dl_occasion(mac, c, f)) {
 		return;
 	}
-	if (c->moving || mac->ft->mv_on || mac_ft_win_pending(c)) {
-		/* The answer names its new slot from here, the cell's
-		 * next channel and the time to it (F1), the broadcast window's
-		 * first frame or its end. */
-		d->move_ref = f;
-		mac_ft_resp_prepare(mac, c);
-	}
+	answer_refresh(mac, c, f);
 	ul_window(mac, c, f, now, mac_alloc_ul(&mac->ft->fm, a), a->part,
 		  a == &c->old ? UL_OLD : UL_SLOT);
 }
@@ -248,10 +255,7 @@ void mac_ft_xfer_due(struct onrp_mac *mac, uint64_t now, uint32_t f)
 				      !mac_alloc_in(&c->alloc, f) && !mac_alloc_in(&c->old, f);
 			continue;
 		}
-		if (c->moving || mac->ft->mv_on || mac_ft_win_pending(c)) {
-			d->move_ref = f; /* the answer's IE counts from this frame */
-			mac_ft_resp_prepare(mac, c);
-		}
+		answer_refresh(mac, c, f);
 		ul_window(mac, c, f, now, mac->ft->xg.ul, mac->ft->xg.ulen, UL_XFER);
 	}
 }

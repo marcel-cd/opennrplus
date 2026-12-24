@@ -15,10 +15,12 @@
  * the IE in Network and Cluster Beacons instead (TS 103 874-2 10.3.2).
  *
  * A router's FT is open while its parent's is (rule J2: open at a
- * gateway means open in its whole tree): each beacon of
- * the parent that announces joining keeps it open two beacon periods
- * longer; one without, or no beacon for that long, closes it — one
- * beacon period per level to reach the edge, and to end there.
+ * gateway means open in its whole tree). Its PT takes that from the
+ * parent's sealed answers, a beacon that says something else makes it ask
+ * (S1, pt_word.c); while it is open, every beacon and answer of the parent
+ * keeps it open two beacon periods longer, so it ends by itself when the
+ * parent goes silent. About one beacon period per level to reach the
+ * edge, and to end there.
  */
 
 #include <errno.h>

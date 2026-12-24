@@ -107,7 +107,8 @@ A node that was off while the network changed its keys hears its network
 but gets no answer with its old keys. It joins again by itself, also while
 joining is closed: the gateway knows it and lets it in without approval,
 with the keys in use now, and it keeps its address. If that fails, it tries
-again after 1 minute, then twice as long each time, up to 1 hour.
+again after 1 minute, then twice as long each time, up to 10 minutes, or up
+to 1 hour if the gateway refused it.
 
 The node keeps its identity, the network's keys and what the join gave it
 in flash (=CONFIG_ONRP_NODE_STORE=, on by default). Keys are never logged.

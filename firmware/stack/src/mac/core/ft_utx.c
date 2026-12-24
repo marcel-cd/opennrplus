@@ -63,8 +63,10 @@ void mac_ft_door_open(struct onrp_mac *mac, uint32_t f)
 	uint32_t early = guard > gap ? ONRP_MIN(guard - gap, MAC_RX_GUARD_TICKS) : 0;
 
 	door_run(mac, &a, &n);
-	if (n == 0U) {
-		return; /* all in the parent's window */
+	if (n == 0U || (mac_ft_claim_mask(mac, f) & mac_ft_door_rx_mask(mac)) != 0) {
+		/* All in the parent's window; or its PT asks another parent
+		 * there (pt_try.c): who came to this door comes to the next. */
+		return;
 	}
 
 	const struct onrp_phy_rx rx = {

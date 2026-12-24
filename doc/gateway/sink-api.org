@@ -350,7 +350,7 @@ Most values apply at once, the cell's periods from its next beacon and =radio.ch
 
 ** Keys
 - [[*struct onrp_node_key_info][struct onrp_node_key_info]] :: One of the pairs of network keys a device holds, as [[*onrp_node_keys_info()][onrp_node_keys_info()]] gives it: never the keys themselves.
-- [[*onrp_node_keys_set()][onrp_node_keys_set()]] :: Gives the device a pair of the network's keys: one key that encrypts and one that signs every radio block.
+- [[*onrp_node_keys_set()][onrp_node_keys_set()]] :: Gives the device a pair of the network's keys: one key that encrypts and one that signs what the devices send each other (beacons go as plain text, so that a new device can find the network).
 - [[*onrp_node_keys_use()][onrp_node_keys_use()]] :: Seals with this pair from now on; the other pair still opens what arrives.
 - [[*onrp_node_keys_drop()][onrp_node_keys_drop()]] :: Forgets one pair: what arrives sealed with it is refused from now on.
 - [[*onrp_node_keys_clear()][onrp_node_keys_clear()]] :: Forgets every pair, in the device's store too: for a device that leaves its network.
@@ -379,7 +379,7 @@ One of the pairs of network keys a device holds, as [[*onrp_node_keys_info()][on
 int onrp_node_keys_set(struct onrp_node *node, uint8_t key_index, const uint8_t cipher_key[16],
     const uint8_t integrity_key[16]);
 #+end_src
-Gives the device a pair of the network's keys: one key that encrypts and one that signs every radio block. The backend makes them (16 random bytes each) and the sink's host passes them on; a node gets them by joining and needs no call.
+Gives the device a pair of the network's keys: one key that encrypts and one that signs what the devices send each other (beacons go as plain text, so that a new device can find the network). The backend makes them (16 random bytes each) and the sink's host passes them on; a node gets them by joining and needs no call.
 
 A device holds two pairs, so that keys can change while the network runs: it opens what arrives under either and seals with one. The first pair given seals; a later one only opens until [[*onrp_node_keys_use()][onrp_node_keys_use()]]. A pair given under a Key Index the device holds replaces that pair; else it takes the free place; else it replaces the pair that does not seal. The pairs are kept across a restart.
 

@@ -6,8 +6,9 @@
  * "Data on the allocation"). Feedback ACK if the payload passed and the
  * PDU opened (or it is a duplicate: NDI and MAC SN of the TB accepted
  * last), else NACK, in the next UL. The PDU: T2 correction (pt_t2.c),
- * the route IE (pt_route.c), SDU, Association Release, HPC
- * request (-> resync), the broadcast window and its end (pt_win.c).
+ * what the parent says of its cell (pt_word.c), the route IE
+ * (pt_route.c), SDU, Association Release, HPC request (-> resync), the
+ * broadcast window and its end (pt_win.c).
  * The UL side: pt_harq.c.
  */
 
@@ -57,15 +58,7 @@ int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	if (dp.has_route) {
 		mac_pt_route_ie(mac, &dp.route_ie); /* E1 */
 	}
-	if (dp.has_route_info && dp.route_info.sink_addr != 0U) {
-		/* Its parent's CDD number in an answer: the one place a node
-		 * learns it from (C1: not from a beacon). */
-		mac->pt->ft.route_sink = dp.route_info.sink_addr;
-		mac->pt->ft.app_seq = dp.route_info.app_seq;
-	}
-	if (dp.has_cb) {
-		mac_pt_chmove_take(mac, &dp.cb, rx->stf_time); /* F1: its cell changes the channel */
-	}
+	mac_pt_word_answer(mac, &dp, rx); /* S1: what it says of its cell */
 	/* Add 0 replaces every allocation (6.4.3.3): the window's end and the
 	 * transfer slot's are one IE. */
 	bool ended_w = dp.has_alloc && mac_pt_win_end(mac, &dp.alloc);

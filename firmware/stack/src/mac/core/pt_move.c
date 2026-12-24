@@ -19,25 +19,39 @@
 
 #include "data_priv.h"
 
+bool mac_pt_alloc_usable(const struct onrp_mac_res_alloc *r)
+{
+	return r->alloc_type == ONRP_MAC_ALLOC_DL_UL && r->repeat == ONRP_MAC_REPEAT_FRAMES &&
+	       r->repetition != 0 && r->sfn;
+}
+
+uint8_t mac_pt_alloc_len(const struct onrp_mac_res_alloc *r)
+{
+	return (uint8_t)(r->res[1].len_slots ? 2U * r->res[1].length : r->res[1].length);
+}
+
+uint32_t mac_pt_alloc_first(const struct onrp_mac_res_alloc *r, uint32_t f, uint8_t sfn)
+{
+	uint8_t d = (uint8_t)(r->sfn_value - sfn);
+
+	return f + (d != 0 ? d : 256U);
+}
+
 bool mac_pt_alloc_take(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, uint32_t f)
 {
 	struct onrp_mac_pt_assoc *as = &mac->pt->as;
-	uint8_t d;
 
-	if (r->alloc_type != ONRP_MAC_ALLOC_DL_UL || r->repeat != ONRP_MAC_REPEAT_FRAMES ||
-	    r->repetition == 0 || !r->sfn) {
+	if (!mac_pt_alloc_usable(r)) {
 		return false;
 	}
-	/* The next frame with that SFN after the one it came in. */
-	d = (uint8_t)(r->sfn_value - mac_pt_frame_sfn(mac, f));
-	as->len = (uint8_t)(r->res[1].len_slots ? 2U * r->res[1].length : r->res[1].length);
+	as->len = mac_pt_alloc_len(r);
 	as->alloc = (struct onrp_mac_alloc){
 		.valid = true,
 		.part = as->len,
 		.repeat = r->repetition,
 		/* The FT's: it counts the same. */
 		.listen_every = mac->pt->lk.listen_every,
-		.first = f + (d != 0 ? d : 256U),
+		.first = mac_pt_alloc_first(r, f, mac_pt_frame_sfn(mac, f)),
 	};
 	as->dl_start = r->res[0].start_subslot;
 	as->ul_start = r->res[1].start_subslot;

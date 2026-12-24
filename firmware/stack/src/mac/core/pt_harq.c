@@ -58,6 +58,7 @@ bool mac_pt_ul_wanted(const struct onrp_mac *mac, uint32_t f)
 	return d->tb || queued || d->fb_pending || d->resync || d->release || ka_due(d, f) ||
 	       d->missed != 0U ||
 	       d->hello || /* a new slot: heard there at once */
+	       d->hint || /* a beacon says something else: is it so? (S1) */
 	       mac->pt->ask_pending || /* "route for me" to pass on */
 	       d->mem_told != mac->pt->mem_full; /* our memory, full or free again (H1) */
 }
@@ -121,7 +122,7 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 		.release = d->release,
 		.rel_cause = d->rel_cause,
 		.keepalive = e == NULL && !d->release &&
-			     (ka_due(d, f) || d->hello || d->missed != 0U),
+			     (ka_due(d, f) || d->hello || d->hint || d->missed != 0U),
 		.mem_full = mac->pt->mem_full && !d->release, /* H1, to the parent */
 		.ask = ask ? &mac->pt->ask : NULL,
 		.sdu = e != NULL ? e->sdu : NULL,

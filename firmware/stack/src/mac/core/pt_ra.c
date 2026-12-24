@@ -16,6 +16,9 @@
  *    a bounded number of times, pt_noresp.c). A response resets CW and
  *    stops the timer; so does a RACH IE (5.3.3). Expired: RACH invalid,
  *    association released, FT selection again.
+ *  - A router that tries another FT beside its association (pt_try.c):
+ *    the same, towards that FT and on its grid (mac_pt_ra_ft()); what it
+ *    knows of the door is the beacon it heard, its parent's are no news.
  *  - Data (pt_ra_data.c): the same, the feedback for the FT's DL TB
  *    in the header; its window and its answer go there.
  */
@@ -48,11 +51,14 @@ void mac_pt_ra_beacon(struct onrp_mac *mac, const struct mac_beacon *b, uint32_t
 {
 	struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 
+	if (mac->pt->look.trying) {
+		return; /* its parent's: the door in hand is the other FT's */
+	}
 	if (b->has_token) {
 		ra->has_nonce = true;
 		ra->nonce = b->nonce;
 	}
-	if (b->has_cap) {
+	if (b->has_cap && !mac_pt_sealed(mac)) { /* else its response's (S1) */
 		ra->ft_delay = b->cap.harq_fb_delay;
 	}
 	if (b->kind != ONRP_MAC_BEACON_CLUSTER || !b->has_rach) {
@@ -139,12 +145,12 @@ static void send(struct onrp_mac *mac, uint64_t now)
 	const struct onrp_phy_tx tx = {
 		.start_time = ra->tx_time,
 		.handle = MAC_HANDLE(mac, MAC_H_PT_RA, ++ra->tx_seq),
-		.carrier = ra->rach.channel ? ra->rach.channel_no : mac_pt_carrier(mac, ra->tx_time),
-		.receiver_id = mac->pt->ft.short_id,
+		.carrier = ra->rach.channel ? ra->rach.channel_no : mac_pt_ra_carrier(mac, ra->tx_time),
+		.receiver_id = mac_pt_ra_ft(mac)->short_id,
 		.mcs = ra->mcs, /* a request: signalling; data: the link's */
 		.tx_power = mac->par.tx_power_code,
 		.lbt_period = MAC_STF_GI_TICKS, /* MINIMUM_LBT_PERIOD (7.2) */
-		.lbt_threshold_dbm = mac_chan_thr_max(onrp_phy_caps(phy), mac->pt->ft.carrier),
+		.lbt_threshold_dbm = mac_chan_thr_max(onrp_phy_caps(phy), mac_pt_ra_ft(mac)->carrier),
 		.hdr = ONRP_PHY_HDR_T2_NO_HARQ, /* 5.8.4: answered by a MAC PDU */
 		/* 5.5.1: feedback for the FT's DL TB "in the next packet". */
 		.fb = fb ? (struct onrp_phy_fb){.format = ONRP_PHY_FB_FORMAT_1,
@@ -287,6 +293,8 @@ void mac_pt_ra_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	} else if (seq == (ra->rx_seq & 0xFFFFFFU)) {
 		if (evt->type == ONRP_PHY_EVT_RX && ra->job == MAC_RA_DATA) {
 			mac_pt_ra_data_rx(mac, &evt->rx);
+		} else if (evt->type == ONRP_PHY_EVT_RX && mac->pt->look.trying) {
+			mac_pt_try_rx(mac, &evt->rx);
 		} else if (evt->type == ONRP_PHY_EVT_RX) {
 			mac_pt_assoc_on_rx(mac, &evt->rx, true);
 		} else if (evt->type == ONRP_PHY_EVT_RX_ERR) {

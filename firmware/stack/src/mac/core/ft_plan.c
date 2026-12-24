@@ -15,11 +15,16 @@
  *    the cell keeps its frames and its timing — the new parent's
  *    grid lies at an offset, whole frames and part of one, from the
  *    cell's frame now; the reservations anew; the Network Beacons and the
- *    door moved if they meet them; every child whose slot meets them
- *    moved (ft_move.c), its old slot served until it took the new one.
+ *    door moved if they meet them, the door off the children's slots;
+ *    every child whose slot meets them moved (ft_move.c), its old slot
+ *    served until it took the new one.
  *  - What cannot be planned leaves the router a leaf (logged, counted),
  *    never a cell that collides: before its first beacon it stays one; a
  *    running cell lets its children go (ft_hold.c).
+ *  - So a router does not move to a parent its cell cannot be planned
+ *    around, while it has one (mac_ft_plan_fits(); impl.): seldom, when
+ *    both send their Cluster Beacons at the same time (0.2 % of the
+ *    phases), which the clock then keeps so.
  */
 
 #include <errno.h>
@@ -29,47 +34,107 @@
 
 #include "data_priv.h"
 
-static int plan_fail(struct onrp_mac *mac, const char *what)
+/* The plan is asked for before the move and made after it. Cells lie whole
+ * subslots apart (rule N1), so a few ticks of clock error between the two
+ * can round a reservation a subslot wider: it has to fit 10 us either
+ * side of what was measured (impl.). */
+#define PLAN_SLACK ((int32_t)ONRP_PHY_US_TO_TICKS(10U))
+
+static bool in_door(const struct onrp_mac *mac, const struct onrp_mac_alloc *a, uint32_t d,
+		    uint32_t e)
 {
-	mac->stats.plan_err++;
-	mac_log(mac, ONRP_MAC_LOG_ERR, "router: %s meet the parent's slot, no cell (T3)", what);
-	return -ENOSPC;
+	return a->valid && mac_alloc_hits_door(&mac->ft->fm, a) && mac_alloc_meets(a, d, e);
+}
+
+/* A child's slot (the old one too of a child that moves) lies in the
+ * door's subslots of frames ≡ d (mod e). */
+static bool child_in_door(const struct onrp_mac *mac, uint32_t d, uint32_t e)
+{
+	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
+		const struct onrp_mac_child *c = &mac->ft->child[i];
+
+		if (c->used && (in_door(mac, &c->alloc, d, e) ||
+				(c->moving && in_door(mac, &c->old, d, e)))) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/* The door's frame phase: from the drawn one (N1) the first where no
+ * reservation is — nor, while there is such a one, a child's slot: the
+ * door would take all its occurrences, and it would not even hear of a
+ * new one. UINT32_MAX: none. */
+static uint32_t door_phase(const struct onrp_mac *mac)
+{
+	uint64_t door = mac_fmap_door_mask(&mac->ft->fm);
+	uint32_t e = mac->cfg.rach.every_frames;
+	uint32_t d0 = mac_ft_door_start(mac), any = UINT32_MAX;
+
+	for (uint32_t j = 0; j < e; j++) {
+		uint32_t d = (d0 + j) % e;
+
+		if (mac_ft_resv_meets(mac, d, e, door)) {
+			continue;
+		}
+		if (!child_in_door(mac, d, e)) {
+			return d;
+		}
+		any = any == UINT32_MAX ? d : any;
+	}
+	return any;
+}
+
+/* The beacon area's subslots. */
+static uint64_t beacon_mask(const struct onrp_mac *mac)
+{
+	return (1ULL << mac->ft->fm.beacon_len) - 1U;
 }
 
 /* Its Network Beacons halfway between its Cluster Beacons from frame cb
- * (one of them) on, or a frame later; its door's frame phase from the
- * drawn one (N1) — both where no reservation is. */
-static int beacons_door(struct onrp_mac *mac, uint32_t cb)
+ * (one of them) on, or a frame later, where no reservation is.
+ * UINT32_MAX: nowhere. */
+static uint32_t nb_frame(const struct onrp_mac *mac, uint32_t cb)
 {
-	struct onrp_mac_ft_state *ft = mac->ft;
 	uint32_t own_cp = mac->par.cluster_period_frames;
-	uint32_t np = mac->par.network_period_frames;
-	uint32_t e = mac->cfg.rach.every_frames;
-	uint64_t beacon = (1ULL << ft->fm.beacon_len) - 1U;
-	uint64_t door = mac_fmap_door_mask(&ft->fm);
 
-	ft->next_nb = UINT32_MAX;
-	for (uint32_t j = 0; j <= e && ft->next_nb == UINT32_MAX; j++) {
+	for (uint32_t j = 0; j <= mac->cfg.rach.every_frames; j++) {
 		uint32_t nb = cb + own_cp / 2U + j;
 
-		if ((nb - cb) % own_cp != 0 && !mac_ft_resv_meets(mac, nb, np, beacon)) {
-			ft->next_nb = nb;
+		if ((nb - cb) % own_cp != 0 &&
+		    !mac_ft_resv_meets(mac, nb, mac->par.network_period_frames, beacon_mask(mac))) {
+			return nb;
 		}
 	}
-	if (ft->next_nb == UINT32_MAX) {
-		return plan_fail(mac, "all Network Beacon frames");
-	}
-	ft->door_phase = UINT32_MAX;
-	for (uint32_t j = 0, d0 = mac_ft_door_start(mac); j < e && ft->door_phase == UINT32_MAX;
-	     j++) {
-		uint32_t d = (d0 + j) % e; /* N1 */
+	return UINT32_MAX;
+}
 
-		ft->door_phase = mac_ft_resv_meets(mac, d, e, door) ? UINT32_MAX : d;
+/* The cell with its Cluster Beacons from frame cb on, around the
+ * reservations: its Network Beacons' frame, its door's phase (NULL), or
+ * what finds no place. */
+static const char *no_place(const struct onrp_mac *mac, uint32_t cb, uint32_t *nb, uint32_t *door)
+{
+	if (mac_ft_resv_meets(mac, cb, mac->par.cluster_period_frames, beacon_mask(mac))) {
+		return "its Cluster Beacons";
 	}
-	if (ft->door_phase == UINT32_MAX) {
-		return plan_fail(mac, "all door frames");
+	*nb = nb_frame(mac, cb);
+	if (*nb == UINT32_MAX) {
+		return "all Network Beacon frames";
 	}
-	return 0;
+	*door = door_phase(mac);
+	return *door == UINT32_MAX ? "all door frames" : NULL;
+}
+
+static int plan(struct onrp_mac *mac, uint32_t cb)
+{
+	const char *what = no_place(mac, cb, &mac->ft->next_nb, &mac->ft->door_phase);
+
+	if (what == NULL) {
+		return 0;
+	}
+	mac->stats.plan_err++;
+	mac_log(mac, ONRP_MAC_LOG_ERR, "router: %s meet the parent's times, no cell (T3)", what);
+	return -ENOSPC;
 }
 
 int mac_ft_follow_begin(struct onrp_mac *mac, uint64_t from)
@@ -77,7 +142,6 @@ int mac_ft_follow_begin(struct onrp_mac *mac, uint64_t from)
 	struct onrp_mac_ft_state *ft = mac->ft;
 	const struct onrp_mac *pt = ft->follow;
 	uint32_t cp = mac_ft_parent_period(pt);
-	uint32_t own_cp = mac->par.cluster_period_frames;
 	uint32_t want = (pt->pt->cb_frame % cp + mac_ft_follow_phase(mac)) % cp;
 	uint32_t f;
 
@@ -96,16 +160,11 @@ int mac_ft_follow_begin(struct onrp_mac *mac, uint64_t from)
 		.ppb = pt->pt->drift_ppb};
 	mac_fmap_build(mac, &ft->fm);
 	ft->resv[0] = mac_ft_resv_slot(mac);
-	ft->resv[1] = mac_ft_resv_beacon(mac, cp);
+	ft->resv[1] = mac_ft_resv_beacon(mac, pt->pt->cb_frame, cp);
 	ft->resv[2] = mac_ft_resv_win(mac); /* the parent's broadcast window */
 	ft->resv[3] = mac_ft_resv_xfer(mac); /* its PT's transfer slot */
 
-	uint64_t beacon = (1ULL << ft->fm.beacon_len) - 1U;
-
-	if (mac_ft_resv_meets(mac, 0, own_cp, beacon)) {
-		return plan_fail(mac, "its Cluster Beacons");
-	}
-	if (beacons_door(mac, 0) != 0) {
+	if (plan(mac, 0) != 0) {
 		return -ENOSPC;
 	}
 	ft->parent = pt->pt->ft.long_id;
@@ -129,7 +188,6 @@ int mac_ft_follow_replan(struct onrp_mac *mac, uint64_t now)
 	uint32_t n = mac_ft_frame_of(mac, now) + 1U;
 	uint64_t tc = mac_ft_frame_time(mac, n), half = ONRP_PHY_FRAME_TICKS / 2U;
 	uint32_t m = mac_pt_frame_of(pt, tc + half);
-	uint64_t beacon = (1ULL << ft->fm.beacon_len) - 1U;
 
 	/* Rule T3 b: the cell keeps its frames — the parent's frame nearest to
 	 * ours lies delta before it (the PT counts its frames anew from its
@@ -140,13 +198,11 @@ int mac_ft_follow_replan(struct onrp_mac *mac, uint64_t now)
 	ft->off = m - n;
 	ft->delta = (int32_t)((int64_t)tc - (int64_t)mac_pt_frame_start(pt, m));
 	ft->resv[0] = mac_ft_resv_slot(mac);
-	ft->resv[1] = mac_ft_resv_beacon(mac, mac_ft_parent_period(pt));
+	ft->resv[1] = mac_ft_resv_beacon(mac, pt->pt->cb_frame, mac_ft_parent_period(pt));
 	ft->resv[2] = mac_ft_resv_win(mac);
 	ft->resv[3] = mac_ft_resv_xfer(mac);
 	ft->parent = pt->pt->ft.long_id;
-	if (mac_ft_resv_meets(mac, ft->next_cb, mac->par.cluster_period_frames, beacon) ||
-	    beacons_door(mac, ft->next_cb) != 0) {
-		(void)plan_fail(mac, "its new parent's times");
+	if (plan(mac, ft->next_cb) != 0) {
 		mac_ft_let_go(mac, now); /* no cell around them (T3) */
 		return -ENOSPC;
 	}
@@ -155,8 +211,10 @@ int mac_ft_follow_replan(struct onrp_mac *mac, uint64_t now)
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
 		struct onrp_mac_child *c = &ft->child[i];
 
-		if (c->used && c->alloc.valid && !c->moving && mac_ft_resv_clash(mac, &c->alloc)) {
-			(void)mac_ft_move(mac, c, "it meets the router's new slot (T3 c)");
+		if (c->used && c->alloc.valid && !c->moving &&
+		    (mac_ft_resv_clash(mac, &c->alloc) ||
+		     in_door(mac, &c->alloc, ft->door_phase, e))) {
+			(void)mac_ft_move(mac, c, "it meets the router's new times (T3 c)");
 		}
 	}
 	mac_ft_lms_recheck(mac); /* planned before: off the new plan */
@@ -169,4 +227,38 @@ int mac_ft_follow_replan(struct onrp_mac *mac, uint64_t now)
 		(unsigned int)ft->resv[0].first, (unsigned int)ft->door_phase);
 	mac_ft_arm(mac);
 	return 0;
+}
+
+bool mac_ft_plan_fits(struct onrp_mac *mac, const struct onrp_mac_ft_seen *t,
+		      const struct onrp_mac_pt_answer *a)
+{
+	struct onrp_mac_ft_state *ft = mac->ft;
+	const struct onrp_mac_ft_resv slot = ft->resv[0], beacon = ft->resv[1];
+	const uint32_t off = ft->off;
+	const int32_t delta = ft->delta;
+	uint32_t n = mac_ft_frame_of(mac, t->cb_stf + ONRP_PHY_FRAME_TICKS / 2U), nb, door;
+	uint32_t f = a != NULL ? (uint32_t)((a->stf - t->cb_stf) / ONRP_PHY_FRAME_TICKS) : 0U;
+	int32_t d = (int32_t)(int64_t)(mac_ft_frame_time(mac, n) - t->cb_stf);
+	bool fits = true;
+
+	/* Reserved as mac_ft_follow_replan() would, for this question only —
+	 * its frames counted from the Cluster Beacon it was heard with
+	 * (mac_pt_grid_take()) — and put back. */
+	ft->off = 0U - n;
+	for (int k = -1; k <= 1 && fits; k += 2) {
+		ft->delta = d + k * PLAN_SLACK;
+		ft->resv[0].valid = false;
+		ft->resv[1] = mac_ft_resv_beacon(mac, 0U, mac_pt_period_of(mac, t));
+		if (a != NULL) {
+			ft->resv[0] = mac_ft_resv_offer(
+				mac, &a->alloc,
+				mac_pt_alloc_first(&a->alloc, f, (uint8_t)(t->sfn + f)));
+		}
+		fits = no_place(mac, ft->next_cb, &nb, &door) == NULL;
+	}
+	ft->off = off;
+	ft->delta = delta;
+	ft->resv[0] = slot;
+	ft->resv[1] = beacon;
+	return fits;
 }

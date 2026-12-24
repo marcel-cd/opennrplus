@@ -251,6 +251,11 @@ int mac_pt_choose(const struct onrp_mac *mac);
 /* Take the grid from `ft` (search result): locked if it has a Cluster
  * Beacon, else acquiring from its Network Beacon. */
 void mac_pt_grid_take(struct onrp_mac *mac, const struct onrp_mac_ft_seen *ft);
+/* An FT's Cluster Beacon period in frames (what its beacon said, else the
+ * network's); the rate, in ppb, of an FT's frames against our clock: so
+ * many of them (> 0) took `span` ticks. */
+uint32_t mac_pt_period_of(const struct onrp_mac *mac, const struct onrp_mac_ft_seen *ft);
+int32_t mac_pt_grid_rate(uint64_t span, uint32_t frames);
 /* Predicted start of the frame `frames` after base. */
 uint64_t mac_pt_grid_at(const struct onrp_mac *mac, uint32_t frames);
 /* Our frame count of the frame containing time t (on the grid), and the

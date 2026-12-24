@@ -61,6 +61,9 @@ struct onrp_mac_pt_assoc {
 	bool cb_skip;         /* CB_M 1 granted: no Cluster Beacons while T2 (6.4.3.18) */
 	uint8_t mode_change;  /* enum onrp_mac_mode_change */
 	uint8_t noresp;       /* requests unanswered in a row (since an answer, a new start) */
+	uint8_t mode_errs;    /* mode changes refused in a row for their nonce ... */
+	uint64_t mode_at;     /* ... and none asked for before (pt_route.c) */
+	uint64_t mute_since;  /* could not ask the FT it follows since (0: did, or need not) */
 	bool appointed;       /* the parent made it a router (route IE, E1) */
 	struct onrp_mac_route_ie avoid; /* ... and the channels near it, for the cell */
 	uint64_t idle_since;  /* a router: its cell without a child since (0: has one) */
@@ -77,6 +80,34 @@ struct onrp_mac_pt_assoc {
 	uint16_t rx_sn;
 };
 
+/* What an accepted Association Response gives the PT (pt_resp.c); that of
+ * the FT a router moves to is kept until its old parent has its release
+ * (pt_try.c). */
+struct onrp_mac_pt_answer {
+	uint64_t stf;         /* when it came ... */
+	int16_t rssi_2;       /* ... and how */
+	int16_t snr;
+	uint16_t short_id;    /* its sender's */
+	uint16_t sn;
+	uint32_t hpc;
+	bool secured;         /* its sender is proven (S1) */
+	uint8_t harq_delay;   /* its sender's HARQ feedback delay (6.4.3.5) ... */
+	bool has_cap;         /* ... if it said it */
+	bool has_alloc, has_ctrl, has_airtime;
+	struct onrp_mac_res_alloc alloc;
+	struct onrp_mac_assoc_ctrl ctrl;
+	struct onrp_mac_airtime_ie airtime;
+};
+
+/* An FT heard cheaper than its parent on every look since (pt_cheaper.c). */
+struct onrp_mac_pt_cheap {
+	uint32_t long_id;     /* 0 free */
+	uint32_t since_s;     /* in s of the MAC's clock */
+	uint16_t carrier;
+	uint8_t missed;       /* looks on that channel in a row that did not hear it */
+};
+#define ONRP_MAC_CHEAPER 4U
+
 /* A router looks around for a better parent (TS 103 636-4
  * 5.7; pt_look.c). */
 struct onrp_mac_pt_look {
@@ -90,10 +121,27 @@ struct onrp_mac_pt_look {
 	uint8_t margin;       /* by how much it must stay cheaper (move_gain, or 0) */
 	uint8_t count;        /* beacons in a row still to hear it so (countToTrigger) */
 	bool heard;           /* the current measuring window caught it */
-	uint32_t slow_id;     /* cheaper, but not by move_gain, on every look since: */
-	uint64_t slow_since;
-	bool moving;          /* released its parent for tgt: its cell keeps its cost */
+	uint8_t skipped;      /* windows in a row its cell had the time of */
+	uint64_t stf0;        /* tgt's beacon the measurement began with ... */
+	int32_t drift_ppb;    /* ... and its frame rate against our clock since */
+	struct onrp_mac_pt_cheap cheap[ONRP_MAC_CHEAPER];
+	/* The move (pt_try.c). */
+	bool trying;          /* asks tgt beside its association, until wake at most */
+	bool moving;          /* tgt took it, its parent gets the release: its cell keeps its cost */
+	uint8_t asked;        /* requests tgt left unanswered */
+	uint8_t fails;        /* moves that failed in a row */
+	uint64_t not_before;  /* ... and none before this */
+	struct onrp_sec_tx_ctr tx; /* towards an FT it only tried (S1) ... */
+	uint32_t tx_peer;     /* ... this one; 0 none */
+	struct onrp_mac_pt_answer ans;
 };
+
+/* An FT that gave no valid answer (pt_trust.c). */
+struct onrp_mac_pt_doubt {
+	uint32_t long_id;
+	uint32_t until_s;     /* in s of the MAC's clock; 0 free */
+};
+#define ONRP_MAC_DOUBTS 8U
 
 struct onrp_mac_pt_state {
 	uint16_t chan[ONRP_MAC_CHAN_MAX]; /* channels to search */
@@ -121,6 +169,8 @@ struct onrp_mac_pt_state {
 	uint8_t n_backup;
 	struct onrp_mac_ft_seen cand[ONRP_MAC_CAND_MAX];
 	uint8_t n_cand;
+	struct onrp_mac_pt_doubt doubt[ONRP_MAC_DOUBTS];
+	uint8_t unproven;     /* FTs it chose in a row that gave no valid answer */
 	struct onrp_mac_ft_seen ft;  /* the FT we follow */
 	/* Grid: base = start of a frame of the FT's grid in our time. */
 	uint64_t base;
@@ -136,7 +186,8 @@ struct onrp_mac_pt_state {
 	uint8_t missed;
 	uint32_t rx_seq;      /* RX windows opened */
 	uint32_t base_frame;  /* frames from the first lock to base */
-	uint32_t cb_frame;    /* frame count of the last Cluster Beacon received */
+	uint32_t cb_frame;    /* frame count of the last Cluster Beacon received, or of the
+			       * next as its parent named it (pt_cb.c) */
 	uint64_t t_cb;        /* wake for the next Cluster Beacon window (or a retry); 0 = none */
 	bool cb_open;         /* a search or Cluster Beacon window is with the PHY */
 	struct onrp_mac_pt_ra ra;

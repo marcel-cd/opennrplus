@@ -20,6 +20,12 @@
  *    is no hop limit. An entry missing, a first hop no longer a child or
  *    a chain longer than the IEs hold: no path (the caller floods,
  *    5.2.8.3).
+ *  - A child that registered through a router after the sink last heard it
+ *    itself is not here any more, or never was: it left without a release
+ *    that came, or it asked the sink for a better place and did not hear
+ *    the answer (pt_try.c). By its entry then, not to the child (impl.):
+ *    the MAC keeps it for keepalive.forget_after UL periods more, and what
+ *    went there was lost.
  */
 
 #include <errno.h>
@@ -94,6 +100,16 @@ int net_route_rx(struct onrp_net *n, const struct onrp_mac *mac, const uint8_t *
 	return 0;
 }
 
+/* The child dst is with another parent by now. */
+static bool elsewhere(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst)
+{
+	const struct onrp_net_reg *e = find(n, mac, dst);
+	uint64_t silent_us = (uint64_t)onrp_mac_child_silent_ms(mac, dst) * 1000U;
+
+	return e != NULL && e->via != n->long_id &&
+	       e->at_s >= (uint32_t)((net_now_us(mac) - silent_us) / 1000000U);
+}
+
 bool net_route_path(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst,
 		    uint32_t *first, uint32_t *hops, uint8_t *n_hops)
 {
@@ -102,7 +118,8 @@ bool net_route_path(const struct onrp_net *n, const struct onrp_mac *mac, uint32
 
 	*n_hops = 0;
 	chain[0] = dst;
-	if (onrp_mac_child_is(mac, dst)) {
+	if (onrp_mac_child_is(mac, dst) &&
+	    (mac->cfg.mesh.source_routing == 0U || !elsewhere(n, mac, dst))) {
 		*first = dst;
 		return true;
 	}

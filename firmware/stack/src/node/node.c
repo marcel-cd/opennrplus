@@ -319,7 +319,11 @@ int node_reinit(struct onrp_node *n)
 	int err = 0;
 
 	if (n->pt != NULL) {
+		/* A member's way back in goes to the parent it had (K2). */
+		uint32_t proven = onrp_mac_proven(n->pt);
+
 		err = onrp_mac_init(n->pt, n->pt->env, ONRP_MAC_ROLE_PT, id, &n->settings);
+		(void)onrp_mac_proven_set(n->pt, proven);
 		node_give(n, n->pt);
 	}
 	if (err == 0 && n->ft != NULL) {

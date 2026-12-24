@@ -14,7 +14,8 @@
  *    MAC SN and RV (onrp/mac/ie.h).
  *  - Content: the child's DL TB if one is ready (PLCF format 000 with
  *    the DL HARQ process: the child answers in its next UL), else a
- *    control PDU (format 001): header by link state (dpdu.c), T2.
+ *    control PDU (format 001): header by link state (dpdu.c), T2, what
+ *    the FT says of its cell (ft_word.c).
  *  - Double buffer per child: the thread writes the one not published,
  *    then publishes it with one atomic store (bit 31 valid, bit 16 the
  *    buffer, bits 0-15 the child's Short RD ID). The responder only
@@ -109,73 +110,6 @@ uint8_t mac_ft_hdr_kind(const struct onrp_mac *mac, const struct onrp_mac_child 
 	return c->d.link ? MAC_DH_DATA : MAC_DH_ONE_TIME;
 }
 
-static int control(struct onrp_mac *mac, struct onrp_mac_child *c, struct onrp_mac_resp *r)
-{
-	const struct onrp_mac_child_data *d = &c->d;
-	struct onrp_mac_route_ie ch;
-	struct onrp_mac_ie_val alloc, cb, rach;
-	struct onrp_mac_alloc next = c->alloc;
-	/* F1: the cell's next channel, for a child that hears no beacons — a
-	 * Cluster Beacon message by unicast (6.4.2.3), the Random Access
-	 * Resource IE after it as always. The answer goes in frame move_ref,
-	 * in its block's DL part. */
-	uint32_t off_us = (uint32_t)mac_alloc_dl(&mac->ft->fm, &c->alloc) * 10000U /
-			  ONRP_PHY_SUBSLOTS_PER_FRAME;
-	bool mv = mac->ft->mv_on && d->move_ref < mac->ft->mv_frame;
-
-	if (mv) {
-		mac_ft_cb_ie(mac, d->move_ref, off_us, &cb);
-		mac_ft_rach_ie(mac, d->move_ref, &rach);
-	}
-	r->mv = mv;
-
-	mac_ft_route_channels(mac, &ch);
-	ch.need = c->route_for != 0U; /* made for a node that asked (E1) */
-	if (c->moving) {
-		/* A move: its new slot, named by its first occurrence after
-		 * the frame this answer goes in (an SFN value names one within
-		 * 255 frames, ft_occ.c). */
-		next.first = mac_alloc_next(&c->alloc, d->move_ref + 1U);
-		c->d.move_first = next.first;
-		mac_alloc_ie(&next, &mac->ft->fm, &alloc);
-	}
-
-	/* The CDD's number, to this child alone: no beacon carries it (C1).
-	 * A child learns a new one here, at its next uplink. */
-	const struct onrp_mac_route_info ri = {
-		.sink_addr = mac->ft->route_sink,
-		.route_cost = (uint8_t)mac->ft->route_cost,
-		.app_seq = mac->ft->app_seq,
-	};
-	const struct mac_dpdu_tx in = {
-		.hdr = mac_ft_hdr_kind(mac, c),
-		.mcs = mac_ft_link_mcs(mac, c),
-		.plain = !mac_link_sec(mac, c),
-		.peer = c->long_id,
-		.t2 = d->t2_valid,
-		.t2_sn = d->t2_sn,
-		.t2_rv = d->t2_rv,
-		.t2_ticks = d->t2_corr,
-		.route = mac_ft_route_ie(c), /* E1: until it says FT Mode */
-		.route_ch = &ch,
-		.mem_full = mac->ft->mem_full, /* H1 */
-		.route_info = mac->ft->route_sink != 0U && mac_link_sec(mac, c) ? &ri : NULL,
-		.alloc = c->moving ? &alloc : NULL,
-		.cb = mv ? &cb : NULL,
-		.cb_rach = mv ? &rach : NULL,
-		.subslots = c->alloc.part,
-		.key_pref = d->key_pref,
-	};
-	uint16_t sn;
-	uint32_t hpc;
-	int len = mac_dpdu_build(mac, &c->tx, &in, r->buf, sizeof(r->buf), &sn, &hpc);
-
-	r->hdr = ONRP_PHY_HDR_T2_NO_HARQ;
-	r->harq = (struct onrp_phy_harq){0};
-	r->mcs = in.mcs;
-	return len;
-}
-
 void mac_ft_resp_prepare(struct onrp_mac *mac, struct onrp_mac_child *c)
 {
 	struct onrp_mac_child_data *d = &c->d;
@@ -191,7 +125,7 @@ void mac_ft_resp_prepare(struct onrp_mac *mac, struct onrp_mac_child *c)
 	r->dl_ix = MAC_NO_IX;
 	/* A child that listens gets its DL at once instead (ft_ra.c) — not
 	 * while it knows a transfer slot: then here, as every child. */
-	r->mv = false;
+	r->cb = ONRP_MAC_RESP_CB_NONE;
 	if (d->dl_state == MAC_DL_READY && d->dl_ix != MAC_NO_IX &&
 	    (!c->lk.always_listen || mac_ft_xfer_knows(c)) &&
 	    !c->moving && /* moving: the answer names the new slot first */
@@ -209,7 +143,7 @@ void mac_ft_resp_prepare(struct onrp_mac *mac, struct onrp_mac_child *c)
 		}
 	}
 	if (r->dl_ix == MAC_NO_IX) {
-		len = control(mac, c, r);
+		len = mac_ft_word_build(mac, c, r);
 	}
 	if (len < 0) {
 		mac_log(mac, ONRP_MAC_LOG_ERR, "response for 0x%08x: build failed (%d)",
@@ -243,8 +177,8 @@ void mac_ft_resp_taken(struct onrp_mac *mac, struct onrp_mac_child *c)
 
 	const struct onrp_mac_resp *r = &d->resp[MAC_H_SEQ(t) & 1U];
 
-	if (r->handle == t && r->mv && d->mv_told < UINT8_MAX) {
-		d->mv_told++; /* it named the cell's next channel (F1) */
+	if (r->handle == t) {
+		mac_ft_word_went(c, r);
 	}
 
 	/* It carried the DL TB: on air now, feedback in the next UL. */

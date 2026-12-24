@@ -2,31 +2,31 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * MAC core, the PT of a router: what a look found, and the move
+ * MAC core, the PT of a router: what a look found, and what comes of it
  * (TS 103 636-4 5.7; doc/stack/mesh.org sections 6 and 7).
  *
- *  - Cheaper: the cost through the best FT heard (mesh_cost.c: its cost,
- *    the link estimated from its beacon, its own; rule L1: not its own
- *    child, not "no route") against the cost through its parent (the
- *    link measured). Lower by more than mesh.move_gain: measured at
- *    once; lower at all: noted, and measured once it was so on every
- *    look for mesh.move_after_s (RPL-lite's rule). An unmeasured link
- *    counts as 2 transmissions, so two equal parents never trade places.
- *  - Measured (5.7): a window at each of its next Cluster Beacons; heard
- *    and still so countToTrigger times in a row (the look's counts): it
- *    moves. Once not, or not heard: reset (5.7), dropped until a look
- *    finds it again. 5.7 counts beacons heard RELATIVE_QUALITY above the
- *    parent's; in a mesh the shorter path counts, not the stronger
- *    signal (rule A1) — the count is kept (impl.).
- *  - The move: Association Release to its parent, cause "mobility"
- *    (-4 6.4.2.6), in its next occurrence; then the new one as after a
- *    search (setup cause "mobility", 6.4.2.4). 5.7 allows associating
- *    first; one association at a time is simpler, the gap a few
- *    seconds. Its cell keeps its frames (T3 b, c) and its last cost
- *    meanwhile (ft_follow.c: "no route" would send the routers below it
- *    away for nothing). A move that fails —
- *    refused, beacons lost, random access failed — is a loss (section
- *    5): a search, its old parent's channel first (mac_pt_look_stop()).
+ *  - Cheaper: the cost through an FT heard (mesh_cost.c: its cost, the
+ *    link estimated from its beacon, its own; rule L1: not its own child,
+ *    not "no route") against the cost through its parent (the link
+ *    measured). Lower by more than mesh.move_gain, or lower at all on
+ *    every look for mesh.move_after_s (pt_cheaper.c; RPL-lite's rule): it
+ *    may be measured, the cheapest of those. An unmeasured link counts as
+ *    2 transmissions, so two equal parents never trade places.
+ *  - Measured (5.7): a window at each of its next Cluster Beacons, one
+ *    at least; heard and still so countToTrigger times in a row (the
+ *    look's counts), and with a door to ask at (5.7: "if it enables
+ *    association"): it is tried, and the router moves if it takes it
+ *    (pt_try.c). Its beacons also give its frame rate, so the new slot is
+ *    used at once. Once not, or not heard: reset (5.7), dropped until a
+ *    look finds it again. 5.7 counts beacons heard RELATIVE_QUALITY above
+ *    the parent's; in a mesh the shorter path counts, not the stronger
+ *    signal (rule A1) — the count is kept (impl.). A window its cell has
+ *    the time of (rule T3 a) does not count, SKIP_MAX of them in a row
+ *    end it.
+ *  - Not measured: an FT that says it is full (it would refuse), one
+ *    that gave no valid answer lately (pt_trust.c), one whose beacons lie
+ *    where the cell's own do (ft_plan.c), none at all for a while after a
+ *    move that failed (pt_try.c).
  *  - Backups: the cheapest two FTs its looks heard, kept fresh.
  */
 
@@ -36,7 +36,10 @@
 
 #include "data_priv.h"
 
-#define PPM_MAX MAC_CLOCK_PPM_MAX
+#define PPM_MAX  MAC_CLOCK_PPM_MAX
+/* Measuring windows in a row without a place (impl.): half a minute; what
+ * is in the way now and then only (a last-minute scan) is over by then. */
+#define SKIP_MAX 15U
 
 static uint16_t cost_now(const struct onrp_mac *mac)
 {
@@ -59,7 +62,7 @@ static void backups_merge(struct onrp_mac *mac)
 		uint16_t via = mac_pt_cost_through(mac, c, false);
 		int at = -1;
 
-		if (!usable(mac, c)) {
+		if (!usable(mac, c) || mac_pt_trust(mac, c->long_id) == MAC_TRUST_DOUBT) {
 			continue;
 		}
 		for (uint8_t b = 0; b < pt->n_backup; b++) {
@@ -77,18 +80,11 @@ static void backups_merge(struct onrp_mac *mac)
 	}
 }
 
-static uint64_t period_ticks(const struct onrp_mac_ft_seen *c)
-{
-	int32_t ms = onrp_mac_cb_period_ms(c->cb_period);
-
-	return ONRP_PHY_MS_TO_TICKS(ms > 0 ? (uint32_t)ms : 2000U);
-}
-
 /* Its next beacon from `now`: the window's time and half-width. */
 static uint64_t next_beacon(struct onrp_mac *mac, uint64_t now, uint32_t *g)
 {
 	struct onrp_mac_pt_look *lk = &mac->pt->look;
-	uint64_t p = period_ticks(&lk->tgt);
+	uint64_t p = (uint64_t)mac_pt_period_of(mac, &lk->tgt) * ONRP_PHY_FRAME_TICKS;
 	uint64_t earliest = mac_earliest(mac, now, ONRP_PHY_OP_RX) + mac->env->margin;
 	uint64_t t = lk->tgt.cb_stf + p;
 
@@ -131,50 +127,61 @@ static void measure(struct onrp_mac *mac, const struct onrp_mac_ft_seen *c, uint
 	struct onrp_mac_pt_look *lk = &mac->pt->look;
 
 	lk->tgt = *c;
+	lk->skipped = 0;
+	lk->stf0 = c->cb_stf;
 	lk->margin = margin;
-	lk->count = (uint8_t)ONRP_MAX(mac->cfg.beacon.count_to_trigger, 1U) - 1U; /* the look's */
+	/* The look's counts; one more at least, so its door, its Beacon Nonce
+	 * and its time are fresh when it is asked. */
+	lk->count = (uint8_t)ONRP_MAX(mac->cfg.beacon.count_to_trigger, 2U) - 1U;
 	mac_log(mac, ONRP_MAC_LOG_INF,
 		"PT: 0x%08x on channel %u: cost %u through it, %u now — %u more beacons (5.7)",
 		(unsigned int)c->long_id, c->carrier, mac_pt_cost_through(mac, c, false),
 		cost_now(mac), lk->count);
-	if (lk->count == 0) {
-		mac_pt_look_measured(mac, now);
-		return;
-	}
 	plan_next(mac, now);
+}
+
+/* c may be measured: cheaper long enough, or by enough — but after a move
+ * that failed no longer by enough alone (impl.: a new ID in each look
+ * would be tried after each pause; an FT that is there was heard all
+ * through the pause, which is no shorter than move_after_s). */
+static bool due(struct onrp_mac *mac, const struct onrp_mac_ft_seen *c, uint8_t *margin)
+{
+	uint8_t gain = mac->cfg.mesh.move_gain;
+	bool longer = mac_pt_cheaper_long(mac, c);
+
+	*margin = longer ? 0U : gain;
+	return longer || (mac->pt->look.fails == 0U && cheaper(mac, c, gain));
 }
 
 void mac_pt_look_judge(struct onrp_mac *mac, uint64_t now)
 {
 	struct onrp_mac_pt_state *pt = mac->pt;
 	struct onrp_mac_pt_look *lk = &pt->look;
-	uint64_t after = ONRP_PHY_MS_TO_TICKS((uint64_t)mac->cfg.mesh.move_after_s * 1000U);
 	const struct onrp_mac_ft_seen *best = NULL;
+	uint8_t margin = 0, m;
 
 	backups_merge(mac);
+	mac_pt_cheaper_looked(mac);
 	for (int i = 0; i < pt->n_cand; i++) {
 		const struct onrp_mac_ft_seen *c = &pt->cand[i];
 
-		if (c->long_id == lk->slow_id && !cheaper(mac, c, 0)) {
-			lk->slow_id = 0; /* heard, and not cheaper: from the start */
+		if (!cheaper(mac, c, 0) || mac_pt_trust(mac, c->long_id) == MAC_TRUST_DOUBT) {
+			mac_pt_cheaper_not(mac, c->long_id);
+			continue;
 		}
-		if (usable(mac, c) &&
-		    (best == NULL ||
-		     mac_pt_cost_through(mac, c, false) < mac_pt_cost_through(mac, best, false))) {
+		if (!usable(mac, c) || !due(mac, c, &m) || c->full ||
+		    !mac_ft_plan_fits(MAC_CELL(mac), c, NULL)) {
+			continue;
+		}
+		if (best == NULL ||
+		    mac_pt_cost_through(mac, c, false) < mac_pt_cost_through(mac, best, false)) {
 			best = c;
+			margin = m;
 		}
 	}
 	lk->wake = now + mac_pt_look_spacing(mac);
-	if (best == NULL || !cheaper(mac, best, 0)) {
-		return;
-	}
-	if (cheaper(mac, best, mac->cfg.mesh.move_gain)) {
-		measure(mac, best, mac->cfg.mesh.move_gain, now);
-	} else if (best->long_id != lk->slow_id) {
-		lk->slow_id = best->long_id;
-		lk->slow_since = now;
-	} else if (now - lk->slow_since >= after) {
-		measure(mac, best, 0, now); /* move_after_s */
+	if (best != NULL && now >= lk->not_before) {
+		measure(mac, best, margin, now);
 	}
 }
 
@@ -187,81 +194,50 @@ void mac_pt_look_measure(struct onrp_mac *mac, uint64_t now)
 	lk->carrier = lk->tgt.carrier;
 	lk->heard = false;
 	/* Whole, in time its cell leaves (T3 a); else this one is skipped. */
-	if (!mac_pt_cell_claim(mac, MAC_CLAIM_WIN, s, e, e - s, &t0, &t1) ||
-	    !mac_pt_look_open(mac, t0, t1)) {
+	if (mac_pt_cell_claim(mac, MAC_CLAIM_WIN, s, e, e - s, &t0, &t1) &&
+	    mac_pt_look_open(mac, t0, t1)) {
+		lk->skipped = 0;
+	} else if (++lk->skipped < SKIP_MAX) {
 		lk->tgt.cb_stf = t; /* where it would have been */
 		plan_next(mac, now);
+	} else {
+		/* Beacons keep their place in the cell's frames: waiting on,
+		 * it would never look around again. */
+		drop(mac, "cannot be measured beside its cell", now);
 	}
 }
 
 void mac_pt_look_heard(struct onrp_mac *mac)
 {
 	struct onrp_mac_pt_state *pt = mac->pt;
+	struct onrp_mac_pt_look *lk = &pt->look;
 
 	for (int i = 0; i < pt->n_cand; i++) {
-		if (pt->cand[i].long_id == pt->look.tgt.long_id) {
-			pt->look.tgt = pt->cand[i]; /* its cost, signal, time, RACH IE */
-			pt->look.heard = true;
+		if (pt->cand[i].long_id == lk->tgt.long_id) {
+			uint64_t span = pt->cand[i].cb_stf - lk->stf0;
+
+			lk->tgt = pt->cand[i]; /* its cost, signal, time, RACH IE */
+			lk->drift_ppb = mac_pt_grid_rate(
+				span, (uint32_t)((span + ONRP_PHY_FRAME_TICKS / 2U) /
+						 ONRP_PHY_FRAME_TICKS));
+			lk->heard = true;
 		}
 	}
-}
-
-static void move(struct onrp_mac *mac)
-{
-	struct onrp_mac_pt_look *lk = &mac->pt->look;
-	uint16_t was = cost_now(mac);
-
-	if (!mac_pt_data_release(mac, ONRP_MAC_RELEASE_MOBILITY)) {
-		return; /* nothing to send it on: stays */
-	}
-	mac_pt_assoc_state(mac, ONRP_MAC_ASSOC_RELEASING);
-	lk->moving = true;
-	mac->stats.moves++;
-	mac_log(mac, ONRP_MAC_LOG_INF, "PT: moves from 0x%08x (cost %u) to 0x%08x (cost %u) (5.7)",
-		(unsigned int)mac->pt->ft.long_id, was, (unsigned int)lk->tgt.long_id,
-		mac_pt_cost_through(mac, &lk->tgt, false));
 }
 
 void mac_pt_look_measured(struct onrp_mac *mac, uint64_t now)
 {
 	struct onrp_mac_pt_look *lk = &mac->pt->look;
 
-	if (lk->count != 0 && !lk->heard) {
+	if (!lk->heard) {
 		drop(mac, "not heard", now);
-		return;
-	}
-	if (!cheaper(mac, &lk->tgt, lk->margin)) {
+	} else if (!cheaper(mac, &lk->tgt, lk->margin)) {
 		drop(mac, "no longer cheaper", now);
-		return;
-	}
-	if (lk->count != 0 && --lk->count != 0) {
+	} else if (--lk->count != 0) {
 		plan_next(mac, now);
-		return;
+	} else if (!lk->tgt.has_rach || !lk->tgt.has_nonce || mac->pt->ra.job != MAC_RA_NONE) {
+		drop(mac, "cannot be asked", now);
+	} else {
+		mac_pt_try_start(mac, now);
 	}
-	move(mac);
-	if (!lk->moving) {
-		drop(mac, "cannot be released to", now);
-	}
-}
-
-void mac_pt_look_released(struct onrp_mac *mac, uint64_t now)
-{
-	struct onrp_mac_pt_state *pt = mac->pt;
-
-	if (!pt->look.moving) {
-		return;
-	}
-	if (pt->cb_open) {
-		/* Its old parent's beacon window (CB_M 0): not the new one's. */
-		(void)onrp_phy_cancel(mac->env->phy, MAC_HANDLE(mac, MAC_H_PT_RX, pt->rx_seq));
-		pt->rx_seq = (pt->rx_seq + 1U) & (MAC_WIN_SEQ - 1U);
-		pt->cb_open = false;
-	}
-	pt->t_cb = 0;
-	/* As after a search that chose it (pt_search.c). */
-	pt->cand[0] = pt->look.tgt;
-	pt->n_cand = 1;
-	mac->par.mcs = (uint8_t)ONRP_MIN(pt->cand[0].mcs, mac->env->fixed.mcs);
-	mac_pt_grid_take(mac, &pt->cand[0]);
-	mac_pt_cb_synced(mac, now);
 }

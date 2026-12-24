@@ -111,6 +111,9 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 		mac_ft_moved(mac, c);
 	}
 	mac->stats.rx++;
+	if (dp.keepalive) {
+		mac_ft_word_asked(c, rx->stf_time); /* it asks: the period again (S1) */
+	}
 	c->last_seen = rx->stf_time;
 	c->rssi_2 = rx->rssi_2;
 	c->snr = rx->snr;

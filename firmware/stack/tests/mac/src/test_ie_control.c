@@ -164,7 +164,7 @@ ZTEST(mac_ie_control, test_time_corr)
 
 ZTEST(mac_ie_control, test_time_corr_ref)
 {
-	/* The tagged form (impl.): sub-type 0x02, RV (2) | res (2) | SN
+	/* The tagged form (impl.): sub-type 0x02, RV (2) | joining (2) | SN
 	 * (12), int16 big endian. */
 	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_ESCAPE);
 	struct onrp_mac_pdu_builder b;
@@ -178,7 +178,7 @@ ZTEST(mac_ie_control, test_time_corr_ref)
 	zassert_equal(onrp_mac_ie_payload_encode(&x, buf, sizeof(buf)), -EINVAL);
 	x.time_corr = (struct onrp_mac_time_corr){.has_ref = true, .ref_sn = 0x1000};
 	zassert_equal(onrp_mac_ie_payload_encode(&x, buf, sizeof(buf)), -EINVAL);
-	/* Reserved bits 2-3 of the tag are ignored. */
+	/* Joining 3 is reserved: ignored, not said. */
 	zassert_equal(onrp_mac_ie_payload_decode(ONRP_MAC_IE_ESCAPE,
 						 (const uint8_t[]){0x02, 0x7F, 0xFF, 0x00, 0x05}, 5,
 						 &got), 5);
@@ -186,15 +186,32 @@ ZTEST(mac_ie_control, test_time_corr_ref)
 	zassert_equal(got.time_corr.ref_rv, 1);
 	zassert_equal(got.time_corr.ref_sn, 0xFFF);
 	zassert_equal(got.time_corr.ticks, 5);
+	zassert_equal(got.time_corr.joining, ONRP_MAC_JOINING_NOT_SAID);
 	RX_ERR(ONRP_MAC_IE_ESCAPE, -EMSGSIZE, 0x02, 0x00, 0x01, 0x00);
 
 	/* The builder clamps to int16 and uses MAC_Ext 01: 7E 05 + payload. */
 	zassert_ok(onrp_mac_pdu_begin(&b, buf, sizeof(buf),
 				      &(struct onrp_mac_hdr){.type = ONRP_MAC_HDR_DATA}));
-	zassert_ok(onrp_mac_pdu_add_time_corr_ref(&b, 7, 3, -100000));
+	zassert_ok(onrp_mac_pdu_add_time_corr_ref(&b, 7, 3, ONRP_MAC_JOINING_NOT_SAID, -100000));
 	zassert_equal(b.len, 3 + 7);
 	zassert_mem_equal(&buf[3], ((const uint8_t[]){0x7E, 0x05, 0x02, 0xC0, 0x07, 0x80, 0x00}),
 			  7);
+}
+
+ZTEST(mac_ie_control, test_time_corr_joining)
+{
+	/* Bits 2-3 of the tag (impl., J2): 0 not said, 1 closed, 2 open. */
+	struct onrp_mac_ie_val x = ie_val(ONRP_MAC_IE_ESCAPE);
+	uint8_t buf[16];
+
+	x.time_corr = (struct onrp_mac_time_corr){.ticks = 5, .has_ref = true, .ref_sn = 0xABC,
+						  .ref_rv = 2,
+						  .joining = ONRP_MAC_JOINING_CLOSED};
+	check_ie(&x, (const uint8_t[]){0x02, 0x9A, 0xBC, 0x00, 0x05}, 5);
+	x.time_corr.joining = ONRP_MAC_JOINING_OPEN;
+	check_ie(&x, (const uint8_t[]){0x02, 0xAA, 0xBC, 0x00, 0x05}, 5);
+	x.time_corr.joining = 3; /* reserved */
+	zassert_equal(onrp_mac_ie_payload_encode(&x, buf, sizeof(buf)), -EINVAL);
 }
 
 ZTEST(mac_ie_control, test_airtime)

@@ -125,10 +125,11 @@ uint32_t mac_ft_follow_ttn_us(const struct onrp_mac *mac)
 	const struct onrp_mac *pt = mac->ft->follow;
 
 	if (mac->state == ONRP_MAC_STATE_BEACON && pt != NULL) {
-		/* Its cell runs (a new parent): its next Cluster Beacon as
-		 * it is, from the new parent's last one (the same period both). */
+		/* Its cell runs (a new parent, or one it tries): its next
+		 * Cluster Beacon as it is, from that one's last (the same
+		 * period both). */
 		uint64_t period = (uint64_t)mac_ft_parent_period(pt) * ONRP_PHY_FRAME_TICKS;
-		uint64_t tp = mac_pt_frame_start(pt, pt->pt->cb_frame);
+		uint64_t tp = mac_pt_ra_cb(pt);
 		uint64_t tc = mac_ft_frame_time(mac, mac->ft->next_cb);
 
 		while (tc < tp) {
@@ -192,7 +193,7 @@ void mac_ft_follow_prepare(struct onrp_mac *mac, uint64_t now)
 		.ppb = pt->pt->drift_ppb};
 	mac_fmap_build(mac, &ft->fm);
 	ft->resv[0] = mac_ft_resv_slot(mac);
-	ft->resv[1] = mac_ft_resv_beacon(mac, mac_ft_parent_period(pt));
+	ft->resv[1] = mac_ft_resv_beacon(mac, pt->pt->cb_frame, mac_ft_parent_period(pt));
 }
 
 void mac_ft_follow_tick(struct onrp_mac *mac, uint64_t now)
@@ -236,8 +237,11 @@ void mac_ft_follow_tick(struct onrp_mac *mac, uint64_t now)
 	 * the same — the radio's HARQ grid counts plain subslots from the
 	 * anchor, and at 7 ppm it is a subslot boundary off after 5 s: a
 	 * child's uplink ending there was answered a subslot late, its slot
-	 * then failed (simulator, gateway restart). */
-	if (pt->state == ONRP_MAC_STATE_SYNCED) {
+	 * then failed (simulator, gateway restart). So too with a new parent
+	 * until the cell is planned for its grid and its rate is known: pulled
+	 * to a rate of 0 meanwhile, the cell came 26 us off what its children
+	 * count, and they lost it (simulator, clocks 10 ppm apart). */
+	if (pt->state == ONRP_MAC_STATE_SYNCED && ft->resv[0].valid && pt->pt->drift_valid) {
 		step = ONRP_CLAMP((int64_t)(mac_pt_frame_start(pt, n + ft->off) +
 					    (uint64_t)(int64_t)ft->delta - have) / 16,
 				  -STEP_MAX, STEP_MAX);

@@ -39,6 +39,7 @@ struct mac_dpdu_tx {
 	uint16_t t2_sn;
 	uint8_t t2_rv;
 	int32_t t2_ticks;
+	uint8_t joining;       /* ... with it: enum onrp_mac_joining (J2) */
 	bool release;          /* Association Release (6.4.2.6), MAC_DH_ONE_TIME */
 	uint8_t rel_cause;
 	bool keepalive;        /* Keep alive IE (6.4.3.14) */
@@ -46,12 +47,12 @@ struct mac_dpdu_tx {
 	const struct onrp_mac_route_ie *route_ch; /* ... its channels to keep off */
 	const struct onrp_mac_ask_ie *ask; /* PT: "route for me" it heard, or NULL */
 	bool mem_full;         /* FT: RD Status IE "memory full" (H1) */
-	/* FT: its Route Info IE (-4 6.4.3.9) as its beacons carry it — the
-	 * CDD's number for a child that hears no beacons (-5 C.2.1.1). */
+	/* FT: its Route Info IE (-4 6.4.3.2), sealed — a child takes the
+	 * route from here (S1) — with the CDC's number (-5 C.2.1.1). */
 	const struct onrp_mac_route_info *route_info;
 	const struct onrp_mac_ie_val *alloc; /* FT: a Resource Allocation IE, a move */
-	/* FT: its cell's next channel (F1) — a Cluster Beacon IE and the
-	 * Random Access Resource IE after it (6.4.2.3). */
+	/* FT: its cell's next channel (F1) or beacon period (S1) — a Cluster
+	 * Beacon IE and the Random Access Resource IE after it (6.4.2.3). */
 	const struct onrp_mac_ie_val *cb;
 	const struct onrp_mac_ie_val *cb_rach;
 	const uint8_t *sdu;    /* user plane flow 1 */
@@ -105,8 +106,8 @@ struct mac_dpdu_rx {
 	struct onrp_mac_res_alloc win;
 	bool has_xfer;         /* PT: its transfer slot (Add 1, DL + UL) */
 	struct onrp_mac_res_alloc xfer;
-	bool has_cb;           /* PT: its FT's Cluster Beacon IE by unicast (F1) */
-	bool has_route_info;   /* PT: its FT's Route Info IE by unicast (the CDD's number) */
+	bool has_cb;           /* PT: its FT's Cluster Beacon IE by unicast (F1, S1) */
+	bool has_route_info;   /* PT: its FT's Route Info IE by unicast: route, CDC's number */
 	struct onrp_mac_route_info route_info;
 	struct onrp_mac_cluster_beacon cb;
 	bool has_ask;          /* FT: a member passes on "route for me" */

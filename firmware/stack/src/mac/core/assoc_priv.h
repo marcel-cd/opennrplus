@@ -18,6 +18,7 @@
  *   pt_ra_plan.c  PT: the door, start positions, fit, the window's place
  *   pt_assoc.c    PT: association requests (5.8.4), release (5.8.6)
  *   pt_resp.c     PT: the FT's responses and releases (5.8.5, 5.8.6)
+ *   pt_noresp.c   PT: requests nobody answers, an FT it cannot ask
  *   pt_listen.c   PT: the association's tick (rejectTime, data), the timer
  *   assoc_api.c   the public calls (keys, release, children, status)
  */
@@ -53,8 +54,7 @@ void mac_airtime_link(const struct onrp_mac *mac, const struct onrp_airtime_who 
 		      const struct onrp_airtime_profile **pol, struct onrp_airtime_link *lk);
 bool mac_airtime_same(const struct onrp_airtime_link *a, const struct onrp_airtime_link *b);
 /* PT: its link from an accepted Association Response, into mac->pt->lk. */
-struct mac_updu;
-void mac_pt_link_take(struct onrp_mac *mac, const struct mac_updu *u);
+void mac_pt_link_take(struct onrp_mac *mac, const struct onrp_mac_pt_answer *u);
 
 /* ---- fmap.c ------------------------------------------------------------------- */
 
@@ -249,9 +249,14 @@ void mac_pt_assoc_synced(struct onrp_mac *mac, uint64_t now);
 /* Sync lost: the association goes with it (local release, 5.8.6). */
 void mac_pt_assoc_lost(struct onrp_mac *mac);
 /* Our RA job went out (request: window open; release: done) / no answer
- * (pt_noresp.c: again, or given up); a request. */
+ * (pt_noresp.c: again, or given up); a request; the FT it follows cannot
+ * be asked for too long: searches again (true); it would ask, with a
+ * door and a Beacon Nonce (not switched off, keys, its cell on a
+ * channel). */
 void mac_pt_assoc_sent(struct onrp_mac *mac, uint8_t job);
 void mac_pt_assoc_noresp(struct onrp_mac *mac, uint64_t now);
+bool mac_pt_assoc_mute(struct onrp_mac *mac, uint64_t now);
+bool mac_pt_assoc_wants(const struct onrp_mac *mac);
 void mac_pt_assoc_start(struct onrp_mac *mac, uint64_t now);
 void mac_pt_assoc_state(struct onrp_mac *mac, uint8_t st);
 /* (Re)build the Association Request in ra.pdu: next SN / HPC of the
@@ -267,6 +272,10 @@ void mac_pt_assoc_hold(struct onrp_mac *mac, uint16_t secs, uint64_t now);
 void mac_pt_assoc_hold_over(struct onrp_mac *mac, uint64_t now);
 /* A PDU for us in the RA response window (in_window) or an older one's. */
 void mac_pt_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, bool in_window);
+/* What a response gives, and an accepted one taken as the association
+ * with the FT it follows (pt_resp.c). */
+struct onrp_mac_pt_answer mac_pt_answer(const struct mac_updu *u, const struct onrp_phy_rx_info *rx);
+void mac_pt_assoc_accepted(struct onrp_mac *mac, const struct onrp_mac_pt_answer *u, uint64_t now);
 /* Re-arm the PT's timer for the earliest of its deadlines. */
 void mac_pt_timer_arm(struct onrp_mac *mac);
 void mac_pt_alloc_info(const struct onrp_mac *mac, struct onrp_mac_alloc_info *out);

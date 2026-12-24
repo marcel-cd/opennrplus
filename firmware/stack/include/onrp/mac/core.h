@@ -120,9 +120,10 @@ int onrp_mac_stop(struct onrp_mac *mac);
  * there; radio.channel applies at the next start. */
 int onrp_mac_config_set(struct onrp_mac *mac, const struct onrp_mac_cfg *cfg);
 
-/* FT: the Route Info IE its beacons carry (cl. 6.4.3.2). Default: sink
- * = own Long RD ID, cost 0 (the gateway is the sink); a router sets its
- * parent's route. */
+/* FT: the Route Info IE of its beacons and of its sealed answers, where
+ * its children take it from (cl. 6.4.3.2; S1). Default: sink = own Long
+ * RD ID, cost 0 (the gateway is the sink); a router sets its parent's
+ * route. */
 int onrp_mac_ft_route_set(struct onrp_mac *mac, uint32_t sink, uint8_t cost);
 
 /* A router: `ft` runs its cell on `pt`'s parent grid — rate
@@ -172,6 +173,12 @@ int onrp_mac_own_cost_set(struct onrp_mac *mac, uint8_t cost);
  * its own restarts. */
 int onrp_mac_routed_for_set(struct onrp_mac *mac, uint32_t long_id);
 uint32_t onrp_mac_routed_for(const struct onrp_mac *mac);
+/* PT: the last parent (Long RD ID) that answered it with a valid seal, 0
+ * none. After an FT that gave no such answer, and on a member's way back
+ * in (K2), the PT takes it before one it does not know. Kept over a stop,
+ * not over onrp_mac_init(): the node hands it on. -EINVAL: mac NULL. */
+int onrp_mac_proven_set(struct onrp_mac *mac, uint32_t long_id);
+uint32_t onrp_mac_proven(const struct onrp_mac *mac);
 /* FT: its CDC's Application Sequence Number (-5 Annex C); 0:
  * none (impl.). It goes to each child in the Route Info IE of the answers
  * to its uplinks, never in a beacon (C1: there the field is 0). Kept
@@ -217,9 +224,11 @@ bool onrp_mac_link_pledge(const struct onrp_mac *mac, uint32_t peer);
 /* FT: the child `long_id` routes — its Association Request said FT
  * Mode (6.4.2.4), so it may send others' uplinks. */
 bool onrp_mac_child_routes(const struct onrp_mac *mac, uint32_t long_id);
-/* FT: long_id is an associated member (-5 5.2.8.3); its members in FT
- * mode, up to max of them into ids (the downlink's flooding). */
+/* FT: long_id is an associated member (-5 5.2.8.3); ms since its last
+ * PDU (UINT32_MAX: no member); its members in FT mode, up to max of them
+ * into ids (the downlink's flooding). */
 bool onrp_mac_child_is(const struct onrp_mac *mac, uint32_t long_id);
+uint32_t onrp_mac_child_silent_ms(const struct onrp_mac *mac, uint32_t long_id);
 int onrp_mac_child_routers(const struct onrp_mac *mac, uint32_t *ids, int max);
 
 /* FT: joining open (rule J1) for `seconds` from now, or

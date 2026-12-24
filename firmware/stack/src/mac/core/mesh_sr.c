@@ -13,6 +13,8 @@
  *  - after every association (a new parent; a sink that restarted lost
  *    its table),
  *  - when its parent's sink changed,
+ *  - after a move that failed (pt_try.c): the FT it asked may count it as
+ *    a child, and the sink go by that (net_route.c),
  *  - each mesh.sr_validity_s,
  *
  * and its Route Register names its parent: the routing service is told

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * MAC core, PT: the association's tick — the end of a rejectTime, the
- * occurrences of the allocation once associated (pt_data.c: the UL when
+ * MAC core, PT: the association's tick — the end of a rejectTime, an FT
+ * it cannot ask (pt_noresp.c), the occurrences of the allocation once
+ * associated (pt_data.c: the UL when
  * there is something to send, the DL part of the listen occurrences,
  * impl.: every listen_every-th the FT gave,
  * doc/stack/mac.org "Appointments longer than 2.55 s") — and the one
@@ -22,6 +23,9 @@ void mac_pt_assoc_tick(struct onrp_mac *mac, uint64_t now)
 	if (as->state == ONRP_MAC_ASSOC_HOLD && mac_due(mac, as->hold_until, now)) {
 		mac_pt_assoc_hold_over(mac, now);
 		return;
+	}
+	if (mac_pt_assoc_mute(mac, now)) {
+		return; /* it searches */
 	}
 	mac_pt_data_tick(mac, now);
 	mac_pt_ra_data_tick(mac, now); /* random access for data */

@@ -84,7 +84,8 @@ static int content(struct onrp_mac_pdu_builder *b, const struct mac_dpdu_tx *in,
 		err = onrp_mac_pdu_add(b, &v);
 	}
 	if (err == 0 && in->t2) {
-		err = onrp_mac_pdu_add_time_corr_ref(b, in->t2_sn, in->t2_rv, in->t2_ticks);
+		err = onrp_mac_pdu_add_time_corr_ref(b, in->t2_sn, in->t2_rv, in->joining,
+						     in->t2_ticks);
 	}
 	if (err == 0 && in->route != 0) {
 		struct onrp_mac_ie_val v = {.type = ONRP_MAC_IE_ESCAPE, .prop = ONRP_MAC_PROP_ROUTE};

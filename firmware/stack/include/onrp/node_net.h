@@ -67,7 +67,8 @@ struct onrp_node_key_info {
 
 /**
  * Gives the device a pair of the network's keys: one key that encrypts
- * and one that signs every radio block. The backend makes them (16 random
+ * and one that signs what the devices send each other (beacons go as plain
+ * text, so that a new device can find the network). The backend makes them (16 random
  * bytes each) and the sink's host passes them on; a node gets them by
  * joining and needs no call.
  *

@@ -323,6 +323,8 @@ struct onrp_mac {
 	struct onrp_mac *router_ft; /* it claims time from it (rule T3 a) */
 	uint8_t own_cost;      /* mesh.own_cost: the application's (onrp_mac_own_cost_set()) */
 	uint32_t routed_for;   /* PT: a node its cell routed for (onrp_mac_routed_for_set()) */
+	uint32_t proven;       /* PT: the last parent that answered with a valid seal, kept
+				* over a stop (pt_trust.c); 0 none */
 	/* The role's memory, the caller's (onrp_mac_mem_set()): an FT's
 	 * cell, a PT's link to its parent; NULL where the role has none. */
 	struct onrp_mac_ft_state *ft;

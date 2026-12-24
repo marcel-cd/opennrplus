@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 #include <onrp/mac/data.h>
+#include <onrp/mac/ie.h>
 #include <onrp/mac/sec.h>
 #include <onrp/phy/plcf.h>
 #include <onrp/phy/types.h>
@@ -76,6 +77,13 @@ struct onrp_mac_la {
 	int16_t snr_q2;    /* the peer's signal here, smoothed (0.25 dB) */
 };
 
+/* What a control answer's Cluster Beacon IE is for (ft_word.c). */
+enum onrp_mac_resp_cb {
+	ONRP_MAC_RESP_CB_NONE = 0,
+	ONRP_MAC_RESP_CB_MOVE,   /* the cell's next channel (F1) */
+	ONRP_MAC_RESP_CB_PERIOD, /* its Cluster Beacon period (S1) */
+};
+
 /* FT: one response prepared for the HARQ fast path (onrp/phy/harq.h). */
 struct onrp_mac_resp {
 	uint32_t handle;
@@ -84,9 +92,16 @@ struct onrp_mac_resp {
 	uint8_t mcs, tx_power;  /* PLCF codes */
 	uint8_t hdr;            /* enum onrp_phy_hdr */
 	uint8_t dl_ix;          /* DL queue entry it carries, 0xFF none */
-	bool mv;                /* it names the cell's next channel (F1) */
+	uint8_t cb;             /* its Cluster Beacon IE: enum onrp_mac_resp_cb */
 	struct onrp_phy_harq harq;
 	uint8_t buf[ONRP_MAC_TB_MAX];
+};
+
+/* FT: what its control answers say of the cell (S1, ft_word.c). */
+struct onrp_mac_ft_word {
+	struct onrp_mac_route_info route; /* ... with the CDC's number (C1) */
+	uint8_t joining;        /* enum onrp_mac_joining */
+	uint8_t cb_period;      /* its Cluster Beacon period: the code */
 };
 
 /* FT: a child's data state. pub / taken are shared with the HARQ
@@ -102,6 +117,7 @@ struct onrp_mac_child_data {
 	uint32_t pub;
 	uint32_t taken;
 	struct onrp_mac_resp resp[2];
+	struct onrp_mac_ft_word word; /* what the control answer built last says */
 	uint32_t seen;          /* taken already accounted for */
 	uint32_t resp_ctr;
 	/* Occurrences */
@@ -115,6 +131,8 @@ struct onrp_mac_child_data {
 	uint32_t x_heard;       /* ... the frame it was heard there last */
 	uint8_t bad;            /* uplinks in a row that failed or came again (5.4.3) */
 	uint8_t mv_told;        /* answers that named the cell's next channel (F1) */
+	uint8_t cb_tell;        /* control answers still to name the beacon period (S1) ... */
+	bool cb_new;            /* ... and the next beacon: not only at the link's start */
 	struct onrp_mac_la la;  /* the DL's MCS to this child (link adaptation) */
 	uint32_t cqi_pub;       /* its UL's CQI for the HARQ responder (atomic) */
 	uint32_t ul_frame;      /* frame of the UL window with the PHY */
@@ -220,6 +238,11 @@ struct onrp_mac_pt_data {
 	uint64_t miss_at;       /* the first of them (loss, pt_harq.c) */
 	bool hello;             /* a keep-alive at its next occurrence: a new slot */
 	uint32_t moved_frame;   /* ... taken in this frame */
+	/* Its parent's sealed word (S1, pt_word.c): */
+	bool vouched;           /* it gave its route sealed on this link: beacons only hint */
+	bool join_said;         /* it said sealed whether joining is open (J2) */
+	bool cb_said;           /* ... its Cluster Beacon period */
+	uint8_t hint;           /* a beacon says something else: control answers to ask for */
 	/* T2 */
 	struct onrp_mac_ul_hist hist[ONRP_MAC_UL_HIST];
 	uint8_t hist_ix;

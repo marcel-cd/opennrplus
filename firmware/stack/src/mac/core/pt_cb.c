@@ -12,12 +12,15 @@
  *    keeps the grid (pt_t2.c). When the corrections stop for
  *    t2.fallback_after UL periods, or the association ends, the windows
  *    start again from the last Cluster Beacon received (cb_resume).
- *  - Associated with CB_M = 0 (a router): every beacon, for its
- *    parent's cost; missed ones count as above — not while its parent's
- *    answers keep its grid (T2 fresh): a radio busy with the update's
- *    transfer skips some of its beacons, and a router lost its parent in
- *    its transfer slot so (impl.). Its link's loss is the answers'
- *    (loss.max_missed, loss.unanswered_after).
+ *  - Associated with CB_M = 0 (a router): every beacon, to see that its
+ *    parent's route changed (pt_word.c); missed ones count as above — not
+ *    while its parent's answers keep its grid (T2 fresh): a radio busy
+ *    with the update's transfer skips some of its beacons, and a router
+ *    lost its parent in its transfer slot so (impl.). Its link's loss is
+ *    the answers' (loss.max_missed, loss.unanswered_after).
+ *  - The windows are on cb_frame's frame and those a period apart: the
+ *    last Cluster Beacon received, or the next one as the parent's sealed
+ *    Cluster Beacon IE named it with a new period (mac_pt_cb_told()).
  */
 
 #include <onrp/mac/core.h>
@@ -32,6 +35,18 @@
 static uint32_t guard(const struct onrp_mac *mac, uint64_t now)
 {
 	return mac_pt_t2_fresh(mac, now) ? mac_t2_guard(mac) : mac_pt_grid_guard(mac, mac->pt->n_next);
+}
+
+/* The window after the one at n_next. */
+static void next_window(struct onrp_mac_pt_state *pt)
+{
+	/* The frame count wraps: differences only. */
+	int32_t ahead = (int32_t)(pt->cb_frame - (pt->base_frame + pt->n_next));
+
+	if (ahead <= 0) {
+		ahead = (int32_t)(pt->period - (0U - (uint32_t)ahead) % pt->period);
+	}
+	pt->n_next += (uint32_t)ahead;
 }
 
 void mac_pt_cb_plan(struct onrp_mac *mac, uint64_t now)
@@ -49,7 +64,7 @@ void mac_pt_cb_plan(struct onrp_mac *mac, uint64_t now)
 	uint32_t g = guard(mac, now);
 
 	while (t < earliest + g) {
-		pt->n_next += pt->period;
+		next_window(pt);
 		t = mac_pt_grid_at(mac, pt->n_next);
 		g = guard(mac, now);
 	}
@@ -80,7 +95,7 @@ void mac_pt_cb_open(struct onrp_mac *mac)
 	if (e <= s || !mac_pt_claim(mac, MAC_CLAIM_WIN, s, e, e - s, &t0, &t1) ||
 	    (cell != NULL && mac_ft_moving_meets(cell, s, e))) {
 		mac->stats.claim_skip++;
-		pt->n_next += pt->period;
+		next_window(pt);
 		mac_pt_cb_synced(mac, mac_now(mac));
 		return;
 	}
@@ -93,32 +108,49 @@ void mac_pt_cb_open(struct onrp_mac *mac)
 		 * past and refused again). */
 		mac->stats.data.win_err++;
 		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: Cluster Beacon window refused (%d)", err);
-		pt->n_next += pt->period;
+		next_window(pt);
 		mac_pt_cb_synced(mac, mac_now(mac));
 	}
 }
 
-void mac_pt_cb_resume(struct onrp_mac *mac, uint64_t now)
+/* The next window from now, counted from the grid's base (a T2 anchor may
+ * have moved it). */
+static void plan_from(struct onrp_mac *mac, uint64_t now)
 {
 	struct onrp_mac_pt_state *pt = mac->pt;
+
+	pt->n_next = mac_pt_frame_of(mac, now) - pt->base_frame;
+	next_window(pt);
+	mac_pt_cb_plan(mac, now);
+}
+
+void mac_pt_cb_resume(struct onrp_mac *mac, uint64_t now)
+{
+	const struct onrp_mac_pt_state *pt = mac->pt;
 
 	if (mac->state != ONRP_MAC_STATE_SYNCED || pt->t_cb != 0 || pt->cb_open ||
 	    mac_pt_t2_follows(mac)) {
 		return;
 	}
 
-	/* The next Cluster Beacon after the last one received, counted from
-	 * the grid's base (a T2 anchor may have moved it). */
-	uint32_t next = pt->cb_frame + pt->period;
-	uint32_t now_f = mac_pt_frame_of(mac, now);
-
-	while (next <= now_f || next < pt->base_frame) {
-		next += pt->period;
-	}
-	pt->n_next = next - pt->base_frame;
-	mac_pt_cb_plan(mac, now);
+	plan_from(mac, now);
 	mac_log(mac, ONRP_MAC_LOG_INF, "PT: following the Cluster Beacons of 0x%08x again",
 		(unsigned int)pt->ft.long_id);
+}
+
+void mac_pt_cb_told(struct onrp_mac *mac, const struct onrp_mac_cluster_beacon *cb, uint64_t t0)
+{
+	struct onrp_mac_pt_state *pt = mac->pt;
+
+	pt->period = mac_pt_period_frames(cb->cb_period, pt->period);
+	if (cb->time_to_next) {
+		/* The frame that starts there, to within our grid's error. */
+		pt->cb_frame = mac_pt_frame_of(mac, t0 + ONRP_PHY_FRAME_TICKS / 2U +
+							    ONRP_PHY_US_TO_TICKS(cb->time_to_next_us));
+	}
+	if (pt->t_cb != 0 && !pt->cb_open) {
+		plan_from(mac, mac_now(mac));
+	} /* else after the open window, or once they start again */
 }
 
 void mac_pt_sync_lost(struct onrp_mac *mac, uint8_t missed, uint64_t now)
@@ -176,6 +208,6 @@ void mac_pt_cb_done(struct onrp_mac *mac, uint8_t result, uint64_t now)
 		mac_pt_sync_lost(mac, pt->missed, now);
 		return;
 	}
-	pt->n_next += pt->period;
+	next_window(pt);
 	mac_pt_cb_synced(mac, now);
 }

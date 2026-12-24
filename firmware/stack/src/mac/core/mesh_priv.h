@@ -43,11 +43,14 @@ uint16_t mac_pt_cost_through(const struct onrp_mac *mac, const struct onrp_mac_f
 bool mac_pt_can_route(const struct onrp_mac *mac);
 bool mac_pt_ft_weak(const struct onrp_mac_ft_seen *c);
 
-/* ft_resv.c: the PT's times in the cell's frames — the slot, the
- * parent's Cluster Beacon window (parent period cp); some frame
- * ≡ phase (mod period) has a reserved subslot in mask. */
+/* ft_resv_map.c: the PT's times in the cell's frames — the slot; one a
+ * parent offers it, from the parent's frame first on; the parent's
+ * Cluster Beacon window, in its frames first + j × cp. ft_resv.c: some
+ * frame ≡ phase (mod period) has a reserved subslot in mask. */
 struct onrp_mac_ft_resv mac_ft_resv_slot(const struct onrp_mac *mac);
-struct onrp_mac_ft_resv mac_ft_resv_beacon(const struct onrp_mac *mac, uint32_t cp);
+struct onrp_mac_ft_resv mac_ft_resv_offer(const struct onrp_mac *mac,
+					  const struct onrp_mac_res_alloc *r, uint32_t first);
+struct onrp_mac_ft_resv mac_ft_resv_beacon(const struct onrp_mac *mac, uint32_t first, uint32_t cp);
 /* The time around t the parent's beacon reservation leaves its PT: the
  * reserved subslots less the radio's gap and the margin each side. */
 bool mac_ft_resv_room(const struct onrp_mac *mac, uint64_t t, uint64_t *lo, uint64_t *hi);
@@ -134,7 +137,7 @@ void mac_pt_route_ie(struct onrp_mac *mac, const struct onrp_mac_route_ie *ie);
 void mac_pt_mode_tick(struct onrp_mac *mac, uint64_t now);
 /* pt_route.c: associated — an ask for the node its cell routed for. */
 void mac_pt_route_again(struct onrp_mac *mac);
-void mac_pt_mode_rejected(struct onrp_mac *mac);
+void mac_pt_mode_rejected(struct onrp_mac *mac, uint8_t cause, uint64_t now);
 /* Its requests for the change went unanswered (pt_noresp.c). */
 void mac_pt_mode_give_up(struct onrp_mac *mac, uint64_t now);
 
@@ -186,8 +189,14 @@ bool mac_ft_let_go_done(const struct onrp_mac *mac, uint64_t now);
 void mac_pt_orphan_tick(struct onrp_mac *mac, uint64_t now);
 uint64_t mac_pt_orphan_wake(const struct onrp_mac *mac, uint64_t now);
 
-/* PT: its slot from a Resource Allocation IE that came in frame f
- * (false: one it cannot use); one from a DL — a move (pt_move.c). */
+/* PT: a Resource Allocation IE it can use as its slot; its UL part's
+ * length in subslots (the DL part's too); its first frame, for one that
+ * came in frame f of SFN sfn: the next with the SFN it names; its slot
+ * from one that came in frame f (false: not usable); one from a DL — a
+ * move (pt_move.c). */
+bool mac_pt_alloc_usable(const struct onrp_mac_res_alloc *r);
+uint8_t mac_pt_alloc_len(const struct onrp_mac_res_alloc *r);
+uint32_t mac_pt_alloc_first(const struct onrp_mac_res_alloc *r, uint32_t f, uint8_t sfn);
 bool mac_pt_alloc_take(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, uint32_t f);
 void mac_pt_alloc_moved(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, uint32_t f,
 			uint64_t now);
@@ -232,7 +241,9 @@ void mac_ft_slot_quality(struct onrp_mac *mac, struct onrp_mac_child *c, bool ba
 /* Rule T3 a (ft_claim.c): time the PT of a router claims from its FT while
  * the cell runs — a window or random access — in [from, until), at least
  * min long (min = until - from: all of it); false: none free. The
- * subslots claimed or reserved in frame f. */
+ * subslots claimed or reserved (slot: its PT's slot too) in frame f; what
+ * the cell uses there (ft_busy.c) — for a claim, for a try of its PT's,
+ * for its PT's RX in the parent's broadcast window. */
 enum mac_claim { MAC_CLAIM_WIN = 0, MAC_CLAIM_RA = 1 };
 bool mac_ft_claim(struct onrp_mac *mac, int kind, uint64_t from, uint64_t until, uint64_t min,
 		  uint64_t *t0, uint64_t *t1);
@@ -242,7 +253,9 @@ void mac_ft_claim_end(struct onrp_mac *mac, int kind);
 bool mac_ft_claim_meets(const struct onrp_mac *mac, const struct onrp_mac_alloc *a);
 void mac_ft_claim_note(struct onrp_mac *mac, int kind, uint64_t t0, uint64_t t1);
 uint64_t mac_ft_claim_mask(const struct onrp_mac *mac, uint32_t f);
-uint64_t mac_ft_resv_mask(const struct onrp_mac *mac, uint32_t f);
+uint64_t mac_ft_resv_mask(const struct onrp_mac *mac, uint32_t f, bool slot);
+enum mac_busy { MAC_BUSY_ALL, MAC_BUSY_TRY, MAC_BUSY_WIN };
+uint64_t mac_ft_busy(const struct onrp_mac *mac, uint32_t f, enum mac_busy view);
 /* A router's PT claims time from its cell (T3 a); one without a cell has
  * the radio to itself: [from, until] as asked. */
 static inline bool mac_pt_cell_claim(struct onrp_mac *mac, int kind, uint64_t from, uint64_t until,
@@ -261,27 +274,7 @@ static inline bool mac_pt_cell_claim(struct onrp_mac *mac, int kind, uint64_t fr
 void mac_pt_sr_tick(struct onrp_mac *mac, uint64_t now);
 uint64_t mac_pt_sr_wake(const struct onrp_mac *mac);
 
-/* PT of a router looks around for a better parent (pt_look.c,
- * pt_look_eval.c, -4 5.7). Its windows: MAC_H_PT_RX with
- * MAC_LOOK_SEQ in the sequence. Tick and wake from the PT's timer; a
- * window's events; stopped (a search, the move failed); a look's end; a
- * measuring window: open, a beacon of the target heard, its end; the
- * old parent released (the move goes on). */
-#define MAC_LOOK_SEQ 0x800000U
-bool mac_pt_look_may(const struct onrp_mac *mac);
-/* A look or a measurement runs: its FT's re-scan waits (all its frames
- * would meet the claims). */
-bool mac_pt_look_busy(const struct onrp_mac *mac);
-uint64_t mac_pt_look_spacing(const struct onrp_mac *mac);
-bool mac_pt_look_open(struct onrp_mac *mac, uint64_t s, uint64_t e);
-void mac_pt_look_tick(struct onrp_mac *mac, uint64_t now);
-void mac_pt_look_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
-void mac_pt_look_stop(struct onrp_mac *mac);
-void mac_pt_look_judge(struct onrp_mac *mac, uint64_t now);
-void mac_pt_look_measure(struct onrp_mac *mac, uint64_t now);
-void mac_pt_look_heard(struct onrp_mac *mac);
-void mac_pt_look_measured(struct onrp_mac *mac, uint64_t now);
-void mac_pt_look_released(struct onrp_mac *mac, uint64_t now);
+#include "parent_priv.h"
 
 /* PT of a router (pt_claim.c): its cell runs and it is not on its slot
  * with a parent — its windows are claimed; a claim, or (no claims) all of
@@ -296,8 +289,12 @@ uint32_t mac_ft_parent_period(const struct onrp_mac *pt);
 void mac_ft_route_update(struct onrp_mac *mac, uint64_t now);
 
 /* A router's cell kept through a new parent or a new slot (ft_plan.c,
- * rule T3 b, c); planning failed: it lets its children go (ft_hold.c). */
+ * rule T3 b, c); planning failed: it lets its children go (ft_hold.c).
+ * Whether it could be planned around that FT's times — its Cluster
+ * Beacons, a: and the slot its answer gives (NULL: not known yet). */
 int mac_ft_follow_replan(struct onrp_mac *mac, uint64_t now);
+bool mac_ft_plan_fits(struct onrp_mac *mac, const struct onrp_mac_ft_seen *t,
+		      const struct onrp_mac_pt_answer *a);
 void mac_ft_let_go(struct onrp_mac *mac, uint64_t now);
 /* A moving child's old slot meets [lo, hi) — the PT skips its own
  * occurrence there (rule T3 c, ft_move.c). */

@@ -3,17 +3,18 @@
 
 /*
  * MAC core, PT: its parent's cell changes the channel (rule F1; TS 103
- * 636-4 6.4.2.3). The Cluster Beacon IE of its FT — in a beacon, or by
- * unicast in an answer for a PT that hears none (T2) — names the Next
- * Cluster Channel and the Time to next: the start of the first Cluster
- * Beacon period there, "relative to the start of the transmission of the
- * physical layer packet containing this field" (Table 6.4.2.2-1). Kept as
- * a frame of the FT's in our count, so T2's corrections move it with the
- * grid; every later announcement renews it. From that frame every
- * operation is on the new channel (mac_pt_carrier()): its slot, its
- * random access, its listening, the Cluster Beacon windows. Link, keys,
- * HARQ and queue go on. A PT that heard no announcement loses its parent
- * as ever and searches (its parent's old channel first, then all).
+ * 636-4 6.4.2.3). The Cluster Beacon IE of its FT — by unicast in an
+ * answer, or in a beacon while no sealed answer vouches for the link (S1,
+ * pt_word.c) — names the Next Cluster Channel and the Time to next: the
+ * start of the first Cluster Beacon period there, "relative to the start
+ * of the transmission of the physical layer packet containing this field"
+ * (Table 6.4.2.2-1). Kept as a frame of the FT's in our count, so T2's
+ * corrections move it with the grid; every later announcement renews it.
+ * From that frame every operation is on the new channel
+ * (mac_pt_carrier()): its slot, its random access, its listening, the
+ * Cluster Beacon windows. Link, keys, HARQ and queue go on. A PT that
+ * heard no announcement loses its parent as ever and searches (its
+ * parent's old channel first, then all).
  */
 
 #include <onrp/mac/core.h>

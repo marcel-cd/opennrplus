@@ -69,25 +69,41 @@ static void rejected(struct onrp_mac *mac, const struct onrp_mac_assoc_resp *r, 
 	mac_assoc_indicate(mac, &a);
 	if ((mac->pledge && r->reject_cause == ONRP_MAC_REJECT_NON_SECURED) ||
 	    r->reject_cause == ONRP_MAC_REJECT_NO_HW_CAPACITY ||
-	    r->reject_cause == ONRP_MAC_REJECT_NO_RADIO_CAPACITY || mac->pt->look.moving) {
+	    r->reject_cause == ONRP_MAC_REJECT_NO_RADIO_CAPACITY) {
 		mac->pt->parent_id = 0; /* it does not count the node any more */
 		if (r->reject_cause == ONRP_MAC_REJECT_NO_HW_CAPACITY ||
 		    r->reject_cause == ONRP_MAC_REJECT_NO_RADIO_CAPACITY) {
 			mac_pt_no_room(mac, now);
 		}
-		mac_pt_search(mac, now); /* a move refused: as after a loss */
+		mac_pt_search(mac, now);
 	}
 }
 
+struct onrp_mac_pt_answer mac_pt_answer(const struct mac_updu *u, const struct onrp_phy_rx_info *rx)
+{
+	return (struct onrp_mac_pt_answer){
+		.stf = rx->stf_time, .rssi_2 = rx->rssi_2, .snr = rx->snr,
+		.short_id = rx->plcf.transmitter_id, .sn = u->hdr.sn, .hpc = u->hpc,
+		.secured = u->secured, .has_cap = u->has_cap,
+		.harq_delay = u->cap.phy.harq_fb_delay,
+		.has_alloc = u->has_alloc, .has_ctrl = u->has_ctrl, .has_airtime = u->has_airtime,
+		.alloc = u->alloc, .ctrl = u->ctrl, .airtime = u->airtime,
+	};
+}
+
 /* An accepted response: its allocation (6.4.3.3). */
-static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
-		     const struct onrp_phy_rx_info *rx, uint64_t now)
+void mac_pt_assoc_accepted(struct onrp_mac *mac, const struct onrp_mac_pt_answer *u, uint64_t now)
 {
 	struct onrp_mac_pt_assoc *as = &mac->pt->as;
 	const struct onrp_mac_res_alloc *r = &u->alloc;
 	const struct onrp_airtime_link *k = &mac->pt->lk;
-	uint32_t f = mac_pt_frame_of(mac, rx->stf_time);
+	uint32_t f = mac_pt_frame_of(mac, u->stf);
 
+	if (u->secured) {
+		/* Its parent's, whatever a beacon said (S1, pt_word.c). */
+		mac->pt->ft.short_id = u->short_id;
+		mac->pt->ra.ft_delay = u->has_cap ? u->harq_delay : mac->pt->ra.ft_delay;
+	}
 	mac_pt_link_take(mac, u);
 	if (!u->has_alloc && u->has_airtime) {
 		/* No allocation: random access only. */
@@ -103,7 +119,7 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 		return;
 	}
 	as->rx_hpc = u->hpc;
-	as->rx_sn = u->hdr.sn;
+	as->rx_sn = u->sn;
 	as->was_assoc = true;
 	as->ft_mode = mac->pt->ra.req_ft_mode;
 	as->told_cell = mac->pt->ra.req_cell;
@@ -116,6 +132,7 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 		 * queue go on (the FT began anew and asks for the link HPC
 		 * again, ft_assoc.c). */
 		as->mode_change = MAC_MODE_NONE;
+		as->mode_errs = 0;
 		mac_log(mac, ONRP_MAC_LOG_INF, "PT: 0x%08x took the change: %s, a slot every %u frames",
 			(unsigned int)mac->pt->ft.long_id, as->ft_mode ? "a router" : "PT only",
 			as->alloc.repeat);
@@ -123,8 +140,7 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 		return;
 	}
 	mac->pt->link_q = (uint16_t)(8U * mac_link_estimate(mac, &mac->pt->ft)); /* A1 */
-	mac->pt->look.moving = false; /* a move is done */
-	mac->pt->look.tgt.long_id = 0;
+	mac_pt_trust_took(mac);
 	mac->pt->parent_carrier = mac->pt->ft.carrier; /* searched early after a loss */
 	mac->pt->parent_id = mac->pt->ft.long_id;
 	mac->pt->full_id = 0;
@@ -146,19 +162,19 @@ static void accepted(struct onrp_mac *mac, const struct mac_updu *u,
 	if (u->has_ctrl) {
 		(void)onrp_mac_code_value(ONRP_MAC_CODE_UL_PERIOD_S, u->ctrl.ul_period, &ul_s);
 	}
-	mac_pt_data_begin(mac, now, u->hpc, u->hdr.sn, (uint16_t)ul_s);
+	mac_pt_data_begin(mac, now, u->hpc, u->sn, (uint16_t)ul_s);
 	/* A new link: its data from the signalling MCS up, with what its
 	 * response showed of the FT's signal here (la.c). */
 	mac_la_reset(&mac->pt->d.la, mac_sig_mcs(mac));
-	mac_la_heard(&mac->pt->d.la, rx->snr);
+	mac_la_heard(&mac->pt->d.la, u->snr);
 
 	struct onrp_mac_assoc_ind a = {
 		.event = ONRP_MAC_ASSOC_ACCEPTED,
 		.peer_long_id = mac->pt->ft.long_id,
-		.peer_short_id = rx->plcf.transmitter_id,
+		.peer_short_id = u->short_id,
 		.power_const = mac->power_const,
 		.link = *k,
-		.rssi_2 = rx->rssi_2,
+		.rssi_2 = u->rssi_2,
 	};
 
 	mac_pt_alloc_info(mac, &a.alloc);
@@ -209,19 +225,23 @@ void mac_pt_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx,
 		mac_log(mac, ONRP_MAC_LOG_DBG, "PT: an Association Response while %s: dropped",
 			onrp_mac_assoc_state_str(as->state));
 	} else if (u.has_resp) {
-		/* 5.8.5: our Association Nonce, or it is not our answer. */
+		/* 5.8.5: our Association Nonce, or it is not our answer. The
+		 * standard then selects an FT again; here the request stays
+		 * unanswered and goes again (impl., pt_noresp.c): anyone can
+		 * send an old answer, it must not cost the node its parent. */
 		if (u.secured && (!u.has_token || u.token != mac->pt->ra.req_hpc)) {
 			mac->stats.sec_err++;
-			mac_log(mac, ONRP_MAC_LOG_WRN, "PT: Association Nonce wrong, selecting again");
-			mac_pt_search(mac, now);
+			mac_log(mac, ONRP_MAC_LOG_WRN, "PT: Association Nonce wrong: dropped");
 			return;
 		}
 		mac_pt_ra_answered(mac);
 		as->noresp = 0;
 		if (u.resp.accepted) {
-			accepted(mac, &u, rx, now);
+			const struct onrp_mac_pt_answer a = mac_pt_answer(&u, rx);
+
+			mac_pt_assoc_accepted(mac, &a, now);
 		} else if (as->mode_change != MAC_MODE_NONE) {
-			mac_pt_mode_rejected(mac); /* it stays as it was */
+			mac_pt_mode_rejected(mac, u.resp.reject_cause, now); /* as it was */
 		} else {
 			rejected(mac, &u.resp, now);
 		}

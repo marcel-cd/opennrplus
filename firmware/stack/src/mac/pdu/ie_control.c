@@ -151,9 +151,9 @@ int mac_enc_time_corr(const struct onrp_mac_time_corr *x, bool is_short, struct 
 	}
 	if (x->has_ref) {
 		TX_CHECK(x->ticks >= INT16_MIN && x->ticks <= INT16_MAX && x->ref_rv <= 3 &&
-			 x->ref_sn <= 0x0FFF);
+			 x->ref_sn <= 0x0FFF && x->joining <= ONRP_MAC_JOINING_OPEN);
 		w8(w, ONRP_MAC_PROP_TIME_CORR_REF);
-		w16(w, ((uint32_t)x->ref_rv << 14) | x->ref_sn);
+		w16(w, ((uint32_t)x->ref_rv << 14) | ((uint32_t)x->joining << 12) | x->ref_sn);
 		w16(w, (uint16_t)(int16_t)x->ticks);
 		return 0;
 	}
@@ -181,7 +181,11 @@ int mac_dec_time_corr(struct mac_rd *r, bool is_short, struct onrp_mac_time_corr
 
 		x->has_ref = true;
 		x->ref_rv = (uint8_t)(tag >> 14);
-		x->ref_sn = tag & 0x0FFFU; /* bits 2-3 reserved: ignored (6.4.1) */
+		x->ref_sn = tag & 0x0FFFU;
+		x->joining = (uint8_t)((tag >> 12) & 3U);
+		if (x->joining > ONRP_MAC_JOINING_OPEN) {
+			x->joining = ONRP_MAC_JOINING_NOT_SAID; /* reserved: ignored (6.4.1) */
+		}
 		x->ticks = (int16_t)r16(r);
 		return 0;
 	}
@@ -273,12 +277,12 @@ int onrp_mac_pdu_add_time_corr(struct onrp_mac_pdu_builder *b, int32_t ticks)
 }
 
 int onrp_mac_pdu_add_time_corr_ref(struct onrp_mac_pdu_builder *b, uint16_t sn, uint8_t rv,
-				    int32_t ticks)
+				    uint8_t joining, int32_t ticks)
 {
 	struct onrp_mac_ie_val v = {
 		.type = ONRP_MAC_IE_ESCAPE,
 		.time_corr = {.ticks = ONRP_CLAMP(ticks, INT16_MIN, INT16_MAX), .has_ref = true,
-			      .ref_sn = sn & 0x0FFFU, .ref_rv = rv & 3U},
+			      .ref_sn = sn & 0x0FFFU, .ref_rv = rv & 3U, .joining = joining},
 	};
 
 	return onrp_mac_pdu_add(b, &v);

@@ -44,10 +44,15 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_search.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_look.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_look_eval.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_cheaper.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_try.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_ra_ft.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_trust.c
   ${CMAKE_CURRENT_LIST_DIR}/core/mesh_sr.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_cb.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_select.c
   ${CMAKE_CURRENT_LIST_DIR}/core/pt_grid.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/pt_word.c
   ${CMAKE_CURRENT_LIST_DIR}/core/fmap.c
   ${CMAKE_CURRENT_LIST_DIR}/core/alloc.c
   ${CMAKE_CURRENT_LIST_DIR}/core/tb.c
@@ -59,9 +64,11 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_follow.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_plan.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_resv.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_resv_map.c
   ${CMAKE_CURRENT_LIST_DIR}/core/mesh_cost.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_route.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_hold.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_busy.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_claim.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_move.c
   ${CMAKE_CURRENT_LIST_DIR}/core/la.c
@@ -97,6 +104,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/status_data.c
   ${CMAKE_CURRENT_LIST_DIR}/core/status_dl.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_resp.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_word.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_dl.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_data.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_occ.c

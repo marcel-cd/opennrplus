@@ -20,7 +20,7 @@
 #include <onrp/mac/core.h>
 #include <onrp/util.h>
 
-#include "assoc_priv.h"
+#include "data_priv.h"
 
 #define U ((uint64_t)MAC_STF_GI_TICKS)
 #define S ((uint64_t)ONRP_PHY_SUBSLOT_TICKS)
@@ -35,7 +35,7 @@ static bool door_get(const struct onrp_mac *mac, struct door *d)
 {
 	const struct onrp_mac_pt_ra *ra = &mac->pt->ra;
 	const struct onrp_mac_rach *r = &ra->rach;
-	uint32_t frames = 2U * mac->pt->period;
+	uint32_t frames = 2U * mac_pt_ra_period(mac);
 
 	if (!ra->rach_ok || r->repeat > ONRP_MAC_REPEAT_FRAMES || r->validity == 0) {
 		return false;
@@ -55,7 +55,7 @@ static bool door_get(const struct onrp_mac *mac, struct door *d)
 
 static uint64_t pos_time(const struct onrp_mac *mac, const struct door *d, uint32_t f, uint16_t p)
 {
-	return mac_pt_frame_start(mac, f) + d->start * S + p * U;
+	return mac_pt_ra_frame_start(mac, f) + d->start * S + p * U;
 }
 
 static bool fits(const struct onrp_mac *mac, const struct door *d, uint16_t p)
@@ -77,8 +77,8 @@ static bool next_door(const struct door *d, uint32_t *f)
 
 uint64_t mac_pt_ra_window_open(const struct onrp_mac *mac, uint32_t f, uint64_t t)
 {
-	return onrp_phy_harq_resp_time(t, mac->pt->ra.subslots, mac_pt_frame_start(mac, f),
-				       mac->pt->ra.ft_delay);
+	return onrp_phy_harq_resp_time(t, mac->pt->ra.subslots, mac_pt_ra_frame_start(mac, f),
+				       mac_pt_ra_delay(mac));
 }
 
 uint64_t mac_pt_ra_window_len(const struct onrp_mac *mac)
@@ -111,6 +111,15 @@ static bool slot_free(const struct onrp_mac *mac, uint64_t lo, uint64_t hi)
 	if (as->state != ONRP_MAC_ASSOC_DONE || !as->alloc.valid) {
 		return true;
 	}
+	if (mac->pt->look.trying) {
+		/* Its slot gives way to a try (pt_data.c), but for the
+		 * occurrence the radio has already. */
+		uint8_t ul, dl, ulen, dlen;
+
+		mac_pt_occ_parts(mac, &ul, &dl, &ulen, &dlen);
+		return !(d->occ_ul || d->occ_rx) || hi < d->occ_lo - gap ||
+		       lo > mac_pt_frame_start(mac, d->occ_frame) + (uint64_t)(dl + dlen) * S + gap;
+	}
 	/* A transfer slot's occurrence planned already (later ones keep
 	 * off what is planned here, pt_xfer.c). */
 	if (d->occ_x && (d->occ_wake != 0 || d->occ_ul || d->occ_rx)) {
@@ -142,8 +151,13 @@ static bool clear(struct onrp_mac *mac, uint32_t f, uint64_t t)
 	if (mac->pt->ra.job == MAC_RA_REQUEST || mac->pt->ra.job == MAC_RA_DATA) {
 		hi = mac_pt_ra_window_open(mac, f, t) + mac_pt_ra_window_len(mac);
 	}
-	return (!mac_pt_cb_window(mac, &clo, &chi) || hi < clo || lo > chi) &&
-	       slot_free(mac, lo, hi) && mac_pt_claim(mac, MAC_CLAIM_RA, lo, hi, hi - lo, &a, &e);
+	if ((mac_pt_cb_window(mac, &clo, &chi) && hi >= clo && lo <= chi) ||
+	    !slot_free(mac, lo, hi)) {
+		return false;
+	}
+	/* A try: with a parent and its slot, so asked of its cell always. */
+	return mac->pt->look.trying ? mac_pt_cell_claim(mac, MAC_CLAIM_RA, lo, hi, hi - lo, &a, &e)
+				    : mac_pt_claim(mac, MAC_CLAIM_RA, lo, hi, hi - lo, &a, &e);
 }
 
 uint64_t mac_pt_ra_first(const struct onrp_mac *mac, uint64_t now, uint32_t doors)
@@ -157,7 +171,7 @@ uint64_t mac_pt_ra_first(const struct onrp_mac *mac, uint64_t now, uint32_t door
 		return 0;
 	}
 	f = d.first;
-	at = mac_pt_frame_of(mac, earliest);
+	at = mac_pt_ra_frame_of(mac, earliest);
 	if (d.every != 0 && at > f) {
 		f += (at - f) / d.every * d.every;
 	}
@@ -236,6 +250,9 @@ void mac_pt_ra_plan(struct onrp_mac *mac, uint64_t now)
 	ra->tx_frame = f;
 	ra->tx_time = pos_time(mac, &d, f, p);
 	ra->wake = ra->tx_time - U - mac_wake_ahead(mac, ONRP_PHY_OP_TX);
+	if (mac->pt->look.trying) {
+		mac_pt_data_realloc(mac, now); /* its slot's next occurrence, off it */
+	}
 }
 
 bool mac_pt_cb_window(const struct onrp_mac *mac, uint64_t *lo, uint64_t *hi)

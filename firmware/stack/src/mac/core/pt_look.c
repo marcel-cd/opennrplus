@@ -14,8 +14,9 @@
  *    time its cell leaves (claims, rule T3 a), in parts. Every FT of the
  *    network heard is noted (pt_select.c); the cheapest two become its
  *    backups (section 6, pt_look_eval.c).
- *  - A cheaper FT is measured in its next Cluster Beacons, then the
- *    router moves to it (pt_look_eval.c).
+ *  - A cheaper FT is measured in its next Cluster Beacons
+ *    (pt_look_eval.c), then asked, and the router moves if it takes it
+ *    (pt_try.c).
  *  - Windows: the PT's RX kind with LOOK_SEQ in the sequence (the four
  *    kind bits are all taken).
  */
@@ -127,8 +128,9 @@ void mac_pt_look_stop(struct onrp_mac *mac)
 		lk->seq++; /* its end is ignored */
 		lk->open = false;
 	}
+	mac_pt_try_stop(mac);
 	if (lk->moving) {
-		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: the move to 0x%08x failed: as after a loss",
+		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: its parent lost before the move to 0x%08x",
 			(unsigned int)lk->tgt.long_id);
 	}
 	lk->moving = false;
@@ -141,11 +143,19 @@ void mac_pt_look_tick(struct onrp_mac *mac, uint64_t now)
 {
 	struct onrp_mac_pt_look *lk = &mac->pt->look;
 
+	if (lk->moving) {
+		mac_pt_try_tick(mac, now); /* the old parent's release */
+		return;
+	}
 	if (!mac_pt_look_may(mac)) {
-		if (!lk->moving && (lk->open || lk->end != 0 || lk->tgt.long_id != 0)) {
+		if (mac_pt_look_busy(mac)) {
 			mac_pt_look_stop(mac);
 		}
 		lk->wake = 0;
+		return;
+	}
+	if (lk->trying) {
+		mac_pt_try_tick(mac, now);
 		return;
 	}
 	if (lk->open || lk->end != 0) {
