@@ -106,7 +106,7 @@ static void follows(struct mesh *m, uint16_t ms, const char *what)
 static void gateway_alone(uint16_t from, uint16_t to, bool small_parts)
 {
 	struct mesh *m = linked(2, from, small_parts);
-	char what[48];
+	char what[64];
 
 	period_set(m, GW, to);
 	/* The beacon announced before the change, one with the new period,
