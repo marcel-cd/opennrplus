@@ -14,7 +14,7 @@
 #   owner:   default "<git user.name> <<git user.email>>"
 #   licence: an SPDX identifier, default Apache-2.0
 #   folder:  a repository of its own there; default apps/<name> in this one
-#   ref:     the OpenNR+ it fetches, e.g. gateway/0.4.0; default this commit
+#   ref:     the OpenNR+ it fetches, e.g. gateway/0.5.0; default this commit
 
 set -euo pipefail
 

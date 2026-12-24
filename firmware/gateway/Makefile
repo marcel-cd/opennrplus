@@ -122,7 +122,7 @@ RADIO_IMAGE ?=
 # The gateway release that goes with this tree: what `make flash` fetches
 # and `make release` builds (tag gateway/<RELEASE>). Another one:
 # RELEASE=<version>; images on this machine: IMAGES=<folder>.
-RELEASE      ?= 0.4.0
+RELEASE      ?= 0.5.0
 RELEASE_URL  ?= https://github.com/marcel-cd/opennrplus/releases/download
 
 IDF_RUN = set -e; $(ONRP_SETUP) check idf; source $(IDF_PATH)/export.sh >/dev/null; export SDKCONFIG_DEFAULTS="$(SDKCONFIG_DEFAULTS_LIST)"
