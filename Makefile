@@ -15,7 +15,7 @@ help:
 	@echo "             your node app in apps/<name>, made from apps/sensor;"
 	@echo "             DIR: in a repository of its own there, with its own"
 	@echo "             settings file and OpenNR+ fetched at this commit"
-	@echo "             (REF: at a release, e.g. REF=gateway/0.5.0)"
+	@echo "             (REF: at a release, e.g. REF=gateway/0.5.1)"
 	@echo "make rules   the rules a machine can check: file sizes, licence"
 	@echo "             headers, no plan cited in code, the API pages"
 	@echo "Then: make -C apps/<name> help, make -C firmware/gateway help (or"
