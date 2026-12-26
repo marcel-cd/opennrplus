@@ -12,7 +12,7 @@
  *  - Out: the answer as a `P` frame to the gateway's own pledge (a join
  *    link), or as a `D` frame to the router on the relay endpoint, which
  *    hands it to its pledge (rule J1: only over that pledge's join link).
- * One session per pledge either way (the JRC's, by its EUI-64).
+ * What comes in waits in the inbox (join_inbox.c).
  */
 
 #include <string.h>
@@ -67,59 +67,30 @@ void join_frames_answer(const item_t *it, const uint8_t *msg, size_t len)
 	}
 }
 
-static void queue(const item_t *it)
-{
-	if (!join_server_queue(it)) {
-		ESP_LOGW(TAG, "busy: a CoJP message dropped (the pledge repeats)");
-	}
-}
-
-/* Only the SLIP receive task calls them (4 KB of stack): the item is static. */
 void join_server_handle_uplink(const uint8_t eui64[8], const uint8_t *payload, size_t len)
 {
-	static item_t it;
-
-	if (len == 0U || len > sizeof(it.data)) {
-		ESP_LOGW(TAG, "CoJP message of %u B dropped", (unsigned int)len);
-		return;
-	}
-	it.kind = JOIN_ITEM_MSG;
-	it.relayed = false;
-	it.len = (uint16_t)len;
-	memcpy(it.eui64, eui64, 8);
-	memcpy(it.data, payload, len);
-	queue(&it);
+	join_inbox_put(NULL, eui64, payload, len);
 }
 
 void join_server_handle_relay(const uint8_t router[8], const uint8_t *payload, size_t len)
 {
-	static item_t it;
+	uint8_t eui64[8];
 	const uint8_t *msg;
 	size_t n;
 
-	if (onrp_relay_decode(payload, len, it.eui64, &msg, &n) != 0 || n > sizeof(it.data)) {
+	if (onrp_relay_decode(payload, len, eui64, &msg, &n) != 0) {
 		ESP_LOGW(TAG, "relay message of %u B dropped", (unsigned int)len);
 		return;
 	}
-	it.kind = JOIN_ITEM_MSG;
-	it.relayed = true;
-	memcpy(it.via, router, 8);
-	it.len = (uint16_t)n;
-	memcpy(it.data, msg, n);
-	queue(&it);
+	join_inbox_put(router, eui64, msg, n);
 }
 
 /* 'E' from the radio: sub_type, EUI-64, Long RD ID (host-link.org). */
 static void on_e_frame(const uint8_t *payload, size_t len, void *user)
 {
-	static item_t it; /* the SLIP receive task's, like the uplink's */
-
 	(void)user;
 	if (len >= 1U + 8U && payload[0] == E_CHILD_LOST) {
-		it.kind = JOIN_ITEM_LOST;
-		it.len = 0;
-		memcpy(it.eui64, &payload[1], 8);
-		(void)join_server_queue(&it);
+		join_server_queue_lost(&payload[1]);
 	}
 }
 

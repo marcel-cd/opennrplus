@@ -24,8 +24,8 @@ int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 {
 	struct onrp_mac_pt_data *d = &mac->pt->d;
 	struct mac_dpdu_rx dp;
-	int err = mac_dpdu_open(mac, &d->rx, mac->pt->ft.long_id, !mac_sec_on(mac), rx->data,
-				rx->len, &dp);
+	int err = mac_dpdu_open(mac, &d->rx, &mac->pt->as.tx, mac->pt->ft.long_id,
+				!mac_sec_on(mac), rx->data, rx->len, &dp);
 
 	*sdu = false;
 	if (mac_harq_dup(&d->dl_rx, &rx->plcf, err, &dp)) {
@@ -49,6 +49,11 @@ int mac_pt_dl_open(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	}
 	mac_harq_took(&d->dl_rx, &rx->plcf, dp.hdr.sn);
 	mac->stats.rx++;
+	if (mac->pledge) {
+		/* A join link carries the join only (J1), and nobody sealed
+		 * this: no broadcast window, no transfer slot, no role. */
+		dp.has_route = dp.has_win = dp.has_xfer = false;
+	}
 	if (dp.has_iv && dp.iv_type == ONRP_MAC_IV_ONE_TIME_HPC_REQ) {
 		d->resync = true; /* the FT lost our HPC (5.9.1.3) */
 	}

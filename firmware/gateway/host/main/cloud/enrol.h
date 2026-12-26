@@ -6,8 +6,9 @@
  *         HTTP(S) request that carries the protobuf messages of
  *         cloud-enrol_001.proto (enrol_http.c), and what the cloud
  *         answered into the gateway's identity (enrol_store.c), if the
- *         gateway's pin allows it (enrol_pin.c). The conversation itself:
- *         hello.c.
+ *         gateway's pin allows it (enrol_pin.c) and, for a gateway
+ *         without one, a person's word or no nodes to lose. The
+ *         conversation itself: hello.c.
  */
 #ifndef CLOUD_ENROL_H
 #define CLOUD_ENROL_H
@@ -38,9 +39,12 @@ esp_err_t enrol_http_post(const char *url, const uint8_t *body, size_t body_len,
 
 /* What became of a cloud's "added" answer. */
 typedef enum {
-	ENROL_STORED,    /* its code and certificate are stored */
-	ENROL_UNCHANGED, /* the certificate the gateway has: nothing written */
+	ENROL_STORED,    /* stored: its code and certificate, or for the certificate
+	                  * the gateway has another broker or code */
+	ENROL_UNCHANGED, /* what the gateway has: nothing written */
 	ENROL_NOT_OURS,  /* the gateway belongs to another cloud: nothing written */
+	ENROL_OFFER,     /* the gateway belongs to no cloud, and this one may not
+	                  * be its first without a person's word: nothing written */
 	ENROL_FAILED,    /* the answer misses a part, or the storage failed (logged) */
 } enrol_result_t;
 
@@ -50,16 +54,32 @@ typedef enum {
  * which the mbedtls / esp-mqtt consumers take, and the certificate's
  * SHA-256 fingerprint. identity_is_enrolled() is true afterwards.
  *
- * The first answer's CA chain becomes the gateway's pin (identity.h).
- * While one is stored, a certificate is taken only if the pin allows it
- * (enrol_pin_allows()), and the stored chain stays.
+ * The first answer's CA chain becomes the gateway's pin (identity.h),
+ * if may_pin says so: whoever adds the gateway gets its network's keys,
+ * so one that runs a network with nodes takes its first cloud from a
+ * person, not from the LAN (hello_ask.c decides). While a pin is stored,
+ * a certificate is taken only if the pin allows it (enrol_pin_allows()),
+ * and the stored chain stays.
  *
- * ENROL_FAILED when the storage fails: a gateway that had no
- * certificate has none afterwards (never half of one) and asks again;
- * one that had one keeps what is on file, and its next check stores
- * the answer again.
+ * The certificate names the gateway's code and is signed; the broker's
+ * address is not. So an answer whose code is not its certificate's name
+ * is refused, and one with the certificate on file still brings the
+ * broker's address: a wrong one lasts until the cloud's next answer, and
+ * a cloud with a new address is followed. A wrong broker gets nothing:
+ * the MQTT client talks only to one with a certificate below the pin.
+ *
+ * ENROL_FAILED when the answer misses a part or the storage fails: a
+ * gateway that had no certificate has none afterwards (never half of
+ * one) and asks again; one that had one keeps what is on file, and its
+ * next check stores the answer again.
  */
-enrol_result_t enrol_store(const char *gateway_code, const onrp_cloud_EnrolResponse *resp);
+enrol_result_t enrol_store(const char *gateway_code, const onrp_cloud_EnrolResponse *resp,
+                           bool may_pin);
+
+/* Whether the MQTT client can be built with this broker's address
+ * (enrol_broker.c): a host name, an IPv4 address or an IPv6 address in
+ * brackets, and a port of 1 .. 65535. */
+bool enrol_broker_ok(const char *host, uint32_t port);
 
 /**
  * Whether the certificate of an answer is one of the cloud this gateway
@@ -69,6 +89,13 @@ enrol_result_t enrol_store(const char *gateway_code, const onrp_cloud_EnrolRespo
  * one by time.
  */
 bool enrol_pin_allows(const onrp_cloud_EnrolResponse *resp);
+
+/**
+ * Whether the answer's certificate is made out to this code (its
+ * subject's common name): the code comes beside the certificate,
+ * unsigned. Says nothing about who signed the certificate.
+ */
+bool enrol_pin_names(const onrp_cloud_EnrolResponse *resp, const char *code);
 
 /* The proof of a replaced board: r || s of an ECDSA P-256 signature, over
  * the hello's nonce of this many random octets (HelloRequest.nonce). */

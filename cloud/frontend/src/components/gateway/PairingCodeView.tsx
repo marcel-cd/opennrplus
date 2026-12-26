@@ -54,7 +54,7 @@ export function PairingCodeView({
       )}
       <p>
         Hold the gateway's button for 3 seconds, open its setup page in a browser and enter this
-        address and code.
+        address and code. Then press the button as many times as the page says.
       </p>
       <Hint>{outcome} The code works once and is not shown again.</Hint>
     </div>

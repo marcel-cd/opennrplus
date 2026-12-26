@@ -221,12 +221,13 @@ int onrp_mac_pledge_search_set(struct onrp_mac *mac, const struct onrp_mac_pledg
 /* The link to `peer` (FT: a child's Long RD ID; PT: ignored) is such a
  * join link: no MAC security although the network uses it. */
 bool onrp_mac_link_pledge(const struct onrp_mac *mac, uint32_t peer);
-/* FT: the child `long_id` routes — its Association Request said FT
- * Mode (6.4.2.4), so it may send others' uplinks. */
+/* FT: the member `long_id` routes — its Association Request said FT
+ * Mode (6.4.2.4), so it may send others' uplinks. Never a pledge: its
+ * plain request can claim anything (J1). */
 bool onrp_mac_child_routes(const struct onrp_mac *mac, uint32_t long_id);
-/* FT: long_id is an associated member (-5 5.2.8.3); ms since its last
- * PDU (UINT32_MAX: no member); its members in FT mode, up to max of them
- * into ids (the downlink's flooding). */
+/* FT: long_id is an associated member (-5 5.2.8.3), not a pledge; ms
+ * since its last PDU (UINT32_MAX: no member); its members in FT mode, up
+ * to max of them into ids (the downlink's flooding). */
 bool onrp_mac_child_is(const struct onrp_mac *mac, uint32_t long_id);
 uint32_t onrp_mac_child_silent_ms(const struct onrp_mac *mac, uint32_t long_id);
 int onrp_mac_child_routers(const struct onrp_mac *mac, uint32_t *ids, int max);

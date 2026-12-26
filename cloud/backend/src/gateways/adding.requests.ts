@@ -32,6 +32,7 @@ export async function upsertRequest(
     hwModel: input.hwModel || null,
     firmware: input.firmware || null,
     remoteIp: input.remoteIp ?? null,
+    cloudAddress: input.cloudAddress,
     networkId: input.networkId,
     networkNodes: input.networkNodes,
     lastSeenAt: now,

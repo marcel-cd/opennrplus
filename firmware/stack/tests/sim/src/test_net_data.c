@@ -124,7 +124,8 @@ ZTEST(net_data, test_both_ways)
 	/* The same MAC SDU once more (as after a lost HARQ ACK): removed (6.2.5). */
 	struct onrp_net_rx rx;
 
-	zassert_equal(onrp_net_rx(&fs.net, PT_ID, ft_log.data[0].sdu, ft_log.data[0].len, 0, &rx),
+	zassert_equal(onrp_net_rx(&fs.net, PT_ID, ft_log.data[0].sdu, ft_log.data[0].len,
+				  (uint32_t)(onrp_sim_now(&w) / ONRP_PHY_TICKS_PER_MS), &rx),
 		      -EALREADY);
 	zassert_equal(fs.net.stats.dup, 1);
 
@@ -150,7 +151,7 @@ ZTEST(net_data, test_both_ways)
 	zassert_equal(fs.rx[1].sn, 0, "one higher, across the wrap");
 	zassert_mem_equal(fs.rx[1].data, "again", 5);
 	zassert_equal(fs.rx[2].ep, ONRP_CVG_EP_COJP);
-	zassert_equal(fs.rx[2].sn, 4095, "the CoJP flow starts at the seed too");
+	zassert_equal(fs.rx[2].sn, 1, "a new flow: past every number sent");
 	zassert_true(fs.rx[2].route.has_delay);
 	zassert_equal(fs.rx[2].route.hop_count, 1);
 	zassert_equal(fs.rx[2].route.qos, ONRP_DLC_QOS_SIGNALLING);

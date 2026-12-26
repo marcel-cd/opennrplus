@@ -165,6 +165,7 @@ async function setup(ownerId: string | null = OLD) {
     fingerprint: b.fp,
     csrDer: Buffer.from(b.csrDer),
     remoteIp: '192.168.1.50',
+    cloudAddress: '192.168.1.10:3000',
     firstSeenAt: now,
     lastSeenAt: now,
     decidedAt: null,
@@ -213,6 +214,7 @@ async function setup(ownerId: string | null = OLD) {
       nonce,
       remoteIp,
       direct: true,
+      cloudAddress: '192.168.1.10:3000',
     } satisfies HelloInput);
   return { svc, mem, oldBoard, newBoard, oldReq, newReq, hello };
 }

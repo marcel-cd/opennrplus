@@ -85,6 +85,12 @@ bool onrp_member_plan(const struct onrp_member_net *net, const struct onrp_membe
  * member now has it. */
 void onrp_member_planned(const struct onrp_member_net *net, const struct onrp_member_plan *p,
 			 struct onrp_member_state *st);
+/* Another pair comes under key_index (a key change that starts over, or
+ * the index's next turn: there are four): a member that has the pair from
+ * before does not have this one. st no longer names the index, so that
+ * the member gets the pair (it takes it over the one it has); true if st
+ * named it. */
+bool onrp_member_forget(struct onrp_member_state *st, uint8_t key_index);
 
 /*
  * A member's join record as octets: what a join server needs to

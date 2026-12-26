@@ -58,14 +58,43 @@ void join_roster_init(void);
 void join_roster_sync(void);
 /* What it noted of the cloud's roster, out. */
 void join_roster_clear(void);
-/* A node out of the registry: logged, reported; `join remove` also tells
- * the radio. ESP_ERR_NOT_FOUND if not registered. */
+/* A node out of the registry: logged, reported; removed here, the radio is
+ * told and the cloud's word on it does not count until it took the
+ * removal (join_removed_add()). Not ESP_OK: it was not removed —
+ * ESP_ERR_NOT_FOUND not registered, ESP_ERR_NO_MEM too many removed that
+ * the cloud was not told of, or an NVS error. */
 esp_err_t join_remove(const uint8_t eui64[8], join_removed_t who);
 
-/* What the join task's queue carries (join_server.c): a pledge's
- * message, a child lost, a wake-up for the window's timer, the button,
- * a new join part of the NetworkConfig, a new roster.
- * */
+/* The nodes removed at this gateway that the cloud does not know of yet
+ * (join_removed.c). Init after the registry and the records, before the
+ * roster: it ends a removal the power broke off. */
+esp_err_t join_removed_init(void);
+/* The registry was read from the store: a node of the list that is in it
+ * leaves it, or was admitted anew since and leaves the list. */
+void join_removed_check(void);
+/* Before the node leaves the registry. ESP_OK, also without a cloud;
+ * ESP_ERR_NO_MEM the list is full, or an NVS error: do not remove it.
+ * Any task. */
+esp_err_t join_removed_add(const uint8_t eui64[8], uint32_t long_rd_id);
+/* It was removed here: the cloud's word on it does not count. Quick, RAM
+ * only. Any task. */
+bool join_removed_has(const uint8_t eui64[8]);
+/* It is in the registry again. */
+void join_removed_let_in(const uint8_t eui64[8]);
+/* Every one out (the cloud is forgotten). */
+void join_removed_clear(void);
+/* A session with the cloud began: it is told of every one. Any task. */
+void join_removed_connected(void);
+/* On the join task: the time to the next look (0: none), and the look. */
+uint32_t join_removed_wait_ms(void);
+void join_removed_tick(void);
+void join_removed_iter(void (*visit)(const uint8_t eui64[8], uint32_t long_rd_id, void *user),
+		       void *user);
+
+/* What the join task takes (join_server.c): a message of a pledge or a
+ * member (it waits in the inbox, join_inbox.c); from its queue a child
+ * lost, a wake-up for the window's timer or the inbox, the button, a new
+ * join part of the NetworkConfig, a new roster. */
 enum {
 	JOIN_ITEM_MSG,
 	JOIN_ITEM_LOST,
@@ -73,8 +102,7 @@ enum {
 	JOIN_ITEM_BUTTON,
 	JOIN_ITEM_NETWORK,
 	JOIN_ITEM_ROSTER,
-	JOIN_ITEM_UPDATE, /* new MAC keys or settings in the NetworkConfig */
-	JOIN_ITEM_LAST = JOIN_ITEM_UPDATE,
+	JOIN_ITEM_LAST = JOIN_ITEM_ROSTER,
 	/* With data, so never posted by its kind alone: */
 	JOIN_ITEM_RECORD /* a member's join record from the cloud: join_record_t */
 };
@@ -88,8 +116,8 @@ typedef struct {
 	uint8_t public_key[64]; /* P-256 x || y */
 	uint8_t rec[ONRP_MEMBER_RECORD_MAX];
 } join_record_t;
-/* One item of the join task's queue: a pledge's message names the
- * pledge (eui64); relayed, the router it came through (via). */
+/* One item for the join task: a pledge's message names the pledge
+ * (eui64); relayed, the router it came through (via). */
 typedef struct {
 	uint8_t kind;
 	uint8_t eui64[8];
@@ -102,10 +130,23 @@ typedef struct {
 	};
 } item_t;
 _Static_assert(sizeof(join_record_t) <= ONRP_COJP_MSG_MAX, "an item is no larger for it");
-/* Into the join task's queue; false: full (the pledge repeats). */
-bool join_server_queue(const item_t *it);
-/* The same, waiting up to wait_ms for room (not the SLIP receive task). */
+/* Into the join task's queue, waiting up to wait_ms for room (not the
+ * SLIP receive task); false: full. */
 bool join_server_queue_wait(const item_t *it, uint32_t wait_ms);
+/* A child lost, from the SLIP receive task: dropped rather than taking
+ * the queue's last place (its run gives way or ends by itself). */
+void join_server_queue_lost(const uint8_t eui64[8]);
+
+/* The messages of pledges and members (join_inbox.c), via NULL: over the
+ * gateway's own radio. Put: the SLIP receive task; waiting and get: the
+ * join task. */
+esp_err_t join_inbox_init(void);
+void join_inbox_put(const uint8_t via[8], const uint8_t eui64[8], const uint8_t *msg, size_t len);
+bool join_inbox_waiting(void);
+bool join_inbox_get(item_t *it);
+/* An EUI-64 as the join library names a pledge, and back. */
+uint64_t join_eui64_u64(const uint8_t eui64[8]);
+void join_eui64_from_u64(uint64_t p, uint8_t eui64[8]);
 
 /* The radio's frames (join_frames.c): a pledge's message in (`M` on the
  * CoJP endpoint, or relayed by a router on the relay endpoint), a child
@@ -137,13 +178,14 @@ void join_server_drop_sessions(void);
 void join_changes_init(void);
 void join_changes_bump(void);
 
-/* The gateway's button (join_button.c): its interrupt queues
- * a press for the join task, which opens the Local window if it is still
- * held — and has the button watched: held for 3 seconds it publishes
- * BUTTON_EVENT_HELD (the setup page). */
+/* The gateway's button (join_button.c): its interrupt queues a press for
+ * the join task. join_button_press(): it is a new press and still down;
+ * from then on the button is watched until it is let go, and
+ * BUTTON_EVENT_SHORT or, after 3 seconds, BUTTON_EVENT_HELD goes on the
+ * bus. The join task opens the Local window, unless the setup page
+ * claims the press. */
 esp_err_t join_button_init(void);
-bool join_button_pressed(void);
-void join_button_watch_hold(void);
+bool join_button_press(void);
 
 /* The bus events the join server follows (join_events.c): the radio's
  * boot, the NetworkConfig's join part, the roster. */
@@ -161,7 +203,6 @@ void join_cmd_init(void);
  * one it seals with, the configuration version it runs (struct
  * onrp_member_state). The context's sequence number is the gateways'
  * (join_ssn.h). Any task. */
-esp_err_t join_osc_init(void);
 /* The number of this gateway's Long RD ID block (the NetworkConfig's);
  * 0: none. */
 uint8_t join_block(void);
@@ -175,7 +216,13 @@ esp_err_t join_osc_take(uint32_t long_rd_id, struct onrp_oscore *o,
 /* What it has; false: no context stored. */
 bool join_osc_state(uint32_t long_rd_id, struct onrp_member_state *st);
 void join_osc_remove(uint32_t long_rd_id);
-/* Every node's, out of NVS. */
+/* Around a record read, changed and written back: another task may take
+ * a Key Index out of it (join_server_pair_changes()). Recursive. Inside,
+ * nothing that takes the registry's lock or net_config's. */
+void join_osc_init(void); /* before the others: the lock */
+void join_osc_lock(void);
+void join_osc_unlock(void);
+/* Every node's, out of the store. */
 void join_osc_clear(void);
 
 /* The updates to the members (join_update.c), on the
@@ -184,15 +231,21 @@ void join_osc_clear(void);
  * a member's answer (true: it was one). */
 void join_update_on_joined(void *user, const struct onrp_jrc_node *node,
 			   const struct onrp_oscore *osc);
+/* The record of the join under way (join_joined.c), before the node hears
+ * "ok", with the pair it is given: under key_index, read under that count
+ * of net_config_pairs(). False: not stored, the record of an earlier join
+ * is as it was. */
+bool join_update_store(uint32_t long_rd_id, const struct onrp_oscore *osc, uint8_t key_index,
+		       unsigned int pairs);
 /* join_admit.c took the node of the join under way: admitted, or again
  * (JOIN_REPORT_ADMITTED / _REJOINED). The joined() callback that follows
- * reports it, once the join's record is stored: with it. */
+ * reports it, with the join's record. */
 void join_update_admitted(uint8_t change);
 void join_update_kick(void);
 /* One retry period from now (a node joined: after its association). */
 void join_update_kick_later(void);
-/* Now, asked for by any task: the broker's session is there, a member
- * that gave up its place is heard again. */
+/* Now, asked for by any task: new keys, the broker's session is there, a
+ * member that gave up its place is heard again. */
 void join_update_request(void);
 /* The update under way to this node is given up: its record changed. */
 void join_update_drop(const uint8_t eui64[8]);
@@ -219,7 +272,7 @@ void join_need_start(void); /* the join server is up: members' messages count */
 void join_need_lacks(const uint8_t eui64[8]);
 void join_need_unanswered(const uint8_t eui64[8], uint32_t long_rd_id);
 /* It left its updates unanswered: none for it until it is heard again. */
-bool join_need_waits(const uint8_t eui64[8]);
+bool join_need_waits(const uint8_t eui64[8], uint8_t *tries);
 void join_need_none(const uint8_t eui64[8]);
 void join_need_given(const uint8_t eui64[8]);
 void join_need_done(const uint8_t eui64[8]);

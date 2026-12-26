@@ -64,6 +64,13 @@ export const gateways = pgTable(
     // Where it was last heard in the cloud's own network (a hello straight
     // from a private address); NULL: elsewhere. Its setup page is there.
     lanAddress: text('lan_address'),
+    // This cloud's own address there (`192.168.1.10:3000`): the one that
+    // gateway's setup page names when it asks whether to accept the cloud.
+    cloudAddress: text('cloud_address'),
+    // Added from the found list with nodes of its own: how many. It takes
+    // this cloud only once somebody at the gateway accepted it (G1); NULL
+    // as soon as it is heard, and for every other gateway.
+    waitsWithNodes: integer('waits_with_nodes'),
     // Its key's fingerprint as shown when it was added (`3F9A-2C71-88B0-E4D2`).
     keyFingerprint: text('key_fingerprint'),
     status: text('status').notNull().default('active'),

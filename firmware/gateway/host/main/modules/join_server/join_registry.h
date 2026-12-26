@@ -44,9 +44,17 @@ typedef struct {
 	uint32_t long_rd_id;
 	uint16_t hw_model;
 	uint8_t how; /* join_how_t */
+	uint32_t heard_s; /* its last message here, in seconds since the start; 0: none */
 } join_registry_entry_t;
 
 esp_err_t join_registry_init(void);
+/* The join task: the nodes move to their own partition when the time has
+ * come (join_store_tick()), and the registry is what the store has then,
+ * in one step for every other task. true: it happened. */
+bool join_registry_settle(void);
+
+/* A message from it arrived at this gateway. false: not in the registry. */
+bool join_registry_heard(const uint8_t eui64[8], uint32_t now_s);
 
 /* The entry of eui64 (a copy), false if none. */
 bool join_registry_find(const uint8_t eui64[8], join_registry_entry_t *out);
@@ -77,6 +85,12 @@ void join_registry_iter(join_registry_visit_fn visit, void *user);
 
 /* The nodes in the registry; 0 before join_registry_init(). Any task. */
 unsigned int join_registry_count(void);
+
+/* Whether this gateway surely has no nodes: the registry is loaded, holds
+ * none, and no record in NVS was left that this firmware could not read.
+ * For decisions that would give nodes away (cloud/hello_ask.c): a count
+ * of 0 also means "not loaded yet". Any task. */
+bool join_registry_is_empty(void);
 
 /* How often a node came into the registry or left it, since the gateway
  * was new (join_changes.c): never back. Any task. */

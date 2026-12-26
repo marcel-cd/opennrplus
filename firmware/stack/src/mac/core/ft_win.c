@@ -103,7 +103,8 @@ static void apply(struct onrp_mac *mac)
 	mac_ft_arm(mac);
 }
 
-/* The window opened: its block picked, its counter drawn. */
+/* The window opened: its block picked. Its counter goes on (ft.c): an
+ * earlier window's PDU is older. */
 static int begin(struct onrp_mac *mac)
 {
 	struct onrp_mac_ft_win *w = &mac->ft->win;
@@ -120,9 +121,6 @@ static int begin(struct onrp_mac *mac)
 	w->part = mac_ft_win_part(mac);
 	w->first = mac_ft_frame_of(mac, mac_now(mac)) + 2U;
 	w->next = w->first;
-	/* 5.9.1.1: its counter starts at a true random value. */
-	onrp_sec_tx_init(&w->ctr, mac->env->random(mac->env->ctx),
-			 (uint16_t)mac->env->random(mac->env->ctx));
 	w->open = true;
 	retell(mac);
 	return 0;

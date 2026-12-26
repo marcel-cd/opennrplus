@@ -3,8 +3,8 @@
 
 /*
  * Data PDUs on the allocation, received (TS 103 636-4 5.9.1, S1;
- * built: dpdu.c): the HPC of the Security Info IE (fresh against the
- * link's counter, onrp_sec_rx_check) or of the link's counter
+ * built: dpdu.c): the HPC of the Security Info IE (this link's and
+ * fresh, onrp_sec_link_check) or of the link's counter
  * (onrp_sec_rx_hpc); the caller accepts. Its IEs: the SDU (user plane
  * flow 1), Keep alive, the OpenNR+ IEs (T2, route, "route for me"), an
  * Association Release, RD Status ("memory full"), a Resource
@@ -21,8 +21,9 @@
 #include "data_priv.h"
 
 /* Decipher and check the MIC against the link's counter. */
-static int open_sec(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx, uint32_t peer,
-		    struct mac_dpdu_rx *d, size_t len, size_t *plain)
+static int open_sec(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx,
+		    const struct onrp_sec_tx_ctr *tx, uint32_t peer, struct mac_dpdu_rx *d,
+		    size_t len, size_t *plain)
 {
 	struct onrp_sec_pdu sp;
 	struct onrp_sec_iv iv;
@@ -36,9 +37,12 @@ static int open_sec(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx
 		return -ENOMSG;
 	}
 	if (sp.sec_ie_hpc) {
-		/* Its own HPC: only one we have not seen (replay, S1). */
-		if (onrp_sec_rx_check(rx, sp.info.hpc, sp.hdr.sn) != 0) {
-			return -EALREADY;
+		/* Its own HPC: only one we have not seen (replay, S1), and
+		 * of this association, not a recording of another one. */
+		err = tx != NULL ? onrp_sec_link_check(rx, tx, sp.info.hpc, sp.hdr.sn)
+				 : onrp_sec_rx_check(rx, sp.info.hpc, sp.hdr.sn);
+		if (err) {
+			return err == -ERANGE ? -ENOENT : -EALREADY;
 		}
 		hpc = sp.info.hpc;
 		d->has_iv = true;
@@ -139,8 +143,9 @@ static void take(struct mac_dpdu_rx *d, const struct onrp_mac_ie *ie)
 	}
 }
 
-int mac_dpdu_open(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx, uint32_t peer,
-		  bool plain_ok, const uint8_t *pdu, size_t len, struct mac_dpdu_rx *d)
+int mac_dpdu_open(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx,
+		  const struct onrp_sec_tx_ctr *tx, uint32_t peer, bool plain_ok,
+		  const uint8_t *pdu, size_t len, struct mac_dpdu_rx *d)
 {
 	struct onrp_mac_ie_iter it;
 	struct onrp_mac_ie ie;
@@ -172,7 +177,7 @@ int mac_dpdu_open(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx, 
 	} else if (plain_ok && mac_sec_on(mac)) {
 		return -EACCES; /* a pledge has no keys: not its PDU */
 	} else {
-		int err = open_sec(mac, rx, peer, d, len, &plain);
+		int err = open_sec(mac, rx, tx, peer, d, len, &plain);
 
 		if (err) {
 			return err;

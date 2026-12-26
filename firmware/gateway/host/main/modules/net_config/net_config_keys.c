@@ -11,13 +11,17 @@
 #include "net_config.h"
 #include "net_config_priv.h"
 
+#include <stdatomic.h>
 #include <string.h>
 
 #include "config/config.h"
+#include "modules/join_server/join_server.h"
 #include "modules/slip_bridge/slip_bridge.h"
 
 /* seal_index(1) other_index(1) other_cipher(16) other_integrity(16) */
 #define KEYS_BLOB_LEN (2 + 2 * NET_CONFIG_KEY_LEN)
+
+static atomic_uint s_pairs; /* net_config_pairs() */
 
 static void pack(const net_config_keys_t *k, uint8_t *b)
 {
@@ -62,6 +66,48 @@ esp_err_t net_config_keys_store(const net_config_keys_t *k, bool *changed)
 	return err;
 }
 
+static bool same(const uint8_t c1[NET_CONFIG_KEY_LEN], const uint8_t i1[NET_CONFIG_KEY_LEN],
+		 const uint8_t c2[NET_CONFIG_KEY_LEN], const uint8_t i2[NET_CONFIG_KEY_LEN])
+{
+	return memcmp(c1, c2, NET_CONFIG_KEY_LEN) == 0 && memcmp(i1, i2, NET_CONFIG_KEY_LEN) == 0;
+}
+
+bool net_config_keys_twice(const net_config_net_t *n, const net_config_keys_t *k)
+{
+	return k->other_index != NET_CONFIG_KEY_NONE &&
+	       same(n->key_cipher, n->key_integrity, k->other_cipher, k->other_integrity);
+}
+
+esp_err_t net_config_keys_forget_replaced(const net_config_net_t *n, const net_config_keys_t *k)
+{
+	net_config_net_t was;
+	net_config_keys_t had;
+	bool have = net_config_net_get(&was);
+	esp_err_t err = ESP_OK;
+
+	net_config_keys_get(&had);
+	for (int p = 0; err == ESP_OK && p < 2; p++) {
+		uint8_t index = p == 0 ? k->seal_index : k->other_index;
+		const uint8_t *c = p == 0 ? n->key_cipher : k->other_cipher;
+		const uint8_t *i = p == 0 ? n->key_integrity : k->other_integrity;
+		bool kept = (have && index == had.seal_index &&
+			     same(c, i, was.key_cipher, was.key_integrity)) ||
+			    (index == had.other_index &&
+			     same(c, i, had.other_cipher, had.other_integrity));
+
+		if (index != NET_CONFIG_KEY_NONE && !kept) {
+			/* First: from here on nothing made of the pair before
+			 * counts, so no record names the index again after it
+			 * was cleared. */
+			atomic_fetch_add(&s_pairs, 1u);
+			err = join_server_pair_changes(index);
+		}
+	}
+	memset(&was, 0, sizeof(was));
+	memset(&had, 0, sizeof(had));
+	return err;
+}
+
 void net_config_keys_push(const net_config_net_t *n)
 {
 	net_config_keys_t k;
@@ -72,14 +118,31 @@ void net_config_keys_push(const net_config_net_t *n)
 	memset(&k, 0, sizeof(k));
 }
 
+unsigned int net_config_pairs(void)
+{
+	return atomic_load(&s_pairs);
+}
+
+bool net_config_keys_all(net_config_net_t *net, net_config_keys_t *keys, unsigned int *pairs)
+{
+	net_config_lock();
+	bool have = net_config_net_get(net);
+
+	net_config_keys_get(keys);
+	*pairs = net_config_pairs();
+	net_config_unlock();
+	return have;
+}
+
 bool net_config_keys_newest(uint8_t *index, uint8_t cipher[NET_CONFIG_KEY_LEN],
-                            uint8_t integrity[NET_CONFIG_KEY_LEN])
+                            uint8_t integrity[NET_CONFIG_KEY_LEN], uint8_t *seal,
+                            unsigned int *pairs)
 {
 	net_config_net_t n;
 	net_config_keys_t k;
-	bool have = net_config_net_get(&n);
+	bool have = net_config_keys_all(&n, &k, pairs);
 
-	net_config_keys_get(&k);
+	*seal = k.seal_index;
 	if (have && k.other_index == ((k.seal_index + 1u) & 3u)) {
 		*index = k.other_index; /* handed out now */
 		memcpy(cipher, k.other_cipher, NET_CONFIG_KEY_LEN);

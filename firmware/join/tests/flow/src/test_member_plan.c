@@ -69,4 +69,26 @@ ZTEST(join_member_plan, test_configuration)
 	zassert_true(p.keys && p.seal && p.cfg);
 }
 
+ZTEST(join_member_plan, test_another_pair_under_the_index)
+{
+	struct onrp_member_net net = {.newest = 1, .seal = 0};
+	struct onrp_member_state st = {.hold = 1, .seal = 0, .cfg_version = 5};
+	struct onrp_member_plan p;
+
+	/* The change starts over: the member holds the pair from before. */
+	zassert_false(onrp_member_plan(&net, &st, &p));
+	zassert_true(onrp_member_forget(&st, 1));
+	zassert_true(st.hold == ONRP_MEMBER_NONE && st.seal == 0 && st.cfg_version == 5);
+	zassert_true(onrp_member_plan(&net, &st, &p));
+	zassert_true(p.keys && !p.seal && p.key_index == 1, "the pair again, no switch yet");
+	zassert_false(onrp_member_forget(&st, 1), "nothing left that names it");
+
+	/* The index's next turn, a member away since: both go. */
+	st = (struct onrp_member_state){.hold = 2, .seal = 2};
+	zassert_false(onrp_member_forget(&st, 3));
+	zassert_true(st.hold == 2 && st.seal == 2);
+	zassert_true(onrp_member_forget(&st, 2));
+	zassert_true(st.hold == ONRP_MEMBER_NONE && st.seal == ONRP_MEMBER_NONE);
+}
+
 ZTEST_SUITE(join_member_plan, NULL, NULL, NULL, NULL, NULL);

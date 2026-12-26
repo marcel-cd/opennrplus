@@ -64,13 +64,15 @@ struct onrp_net_stats {
  * endpoint, its sequence numbers. */
 struct onrp_net_flow {
 	uint32_t peer;
-	uint16_t ep;
-	bool used;
-	bool rx_valid;
-	uint16_t tx_sn;   /* the next one we send */
-	uint16_t rx_top;  /* the highest one received */
 	uint32_t rx_seen; /* bit i: rx_top - i received */
 	uint32_t used_at; /* for the eviction */
+	uint16_t ep;
+	uint16_t tx_sn;   /* the next one we send */
+	uint16_t rx_top;  /* the highest one received */
+	uint16_t rx_s;    /* when the last one came, s (16 bits of it) */
+	bool used;
+	bool join;        /* over a join link: apart from the member's of that ID */
+	bool rx_valid;
 };
 
 /* A CVG SDU on its way out, DLC PDU by DLC PDU. */
@@ -94,6 +96,7 @@ struct onrp_net_txq {
 	bool arq_nack;       /* the far end has not got it: again, whole */
 	uint8_t retx;        /* PDUs sent again */
 	bool ctl;            /* sdu is a CVG PDU of ARQ signalling, no payload */
+	bool join;           /* over a join link, a CoJP message; else never over one */
 	uint8_t arq;         /* QoS 1: enum net_arq (net_priv.h), 0 none */
 	uint8_t arq_tries;   /* ... times the whole SDU went out */
 	uint64_t arq_due_us; /* ... waiting for the feedback: again then */
@@ -144,6 +147,7 @@ struct onrp_net_fb {
 /* A CVG SDU coming in, segment by segment. */
 struct onrp_net_rxq {
 	bool used;
+	bool join;         /* over a join link (net_seg.c) */
 	uint32_t src;      /* the flow: routing source, endpoint */
 	uint16_t ep;
 	uint16_t sn;       /* CVG sequence number */
@@ -162,7 +166,8 @@ struct onrp_net {
 	struct onrp_net_cfg cfg;
 	struct onrp_net_ep ep[ONRP_NET_EP_MAX]; /* the endpoints served */
 	uint8_t n_ep;
-	uint16_t sn_seed; /* the first CVG sequence number of a new flow */
+	uint16_t sn_next; /* the first CVG sequence number of the next new flow:
+			   * from a random one on, past every one sent */
 	uint16_t dlc_sn;  /* the next DLC sequence number (all links, impl.) */
 	uint32_t clock;
 	uint32_t tx_seq;

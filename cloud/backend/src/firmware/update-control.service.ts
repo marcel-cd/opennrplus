@@ -10,6 +10,7 @@ import { gateways } from '../db/schema/gateways.js';
 import { type UpdateControlRow, updateControl } from '../db/schema/update-control.js';
 import { MqttPublisherService } from '../ingress/mqtt-publisher.service.js';
 import { RealtimeGateway } from '../realtime/realtime.gateway.js';
+import { offersFile } from './update-in-effect.js';
 import { BRING, INSTALL, NONE } from './update-queue.js';
 
 /** An update file without its bytes. */
@@ -161,12 +162,35 @@ export class UpdateControlService {
     );
   }
 
+  /**
+   * At the backend's start every gateway is told the update as it stands:
+   * its retained control may be older than the row (the backend ended
+   * between the two). One that knows it already ignores the message. A row
+   * that lost its file (deleted while the update was in effect) ends.
+   */
+  async tellAll(): Promise<void> {
+    const r = await this.row();
+    if (!r) return;
+    if (!r.firmwareId && r.action !== NONE) {
+      this.log.warn(`update process ${r.processId} has no file any more: ended`);
+      await this.end(r);
+    } else {
+      await this.publishAll(r);
+    }
+  }
+
   private async publishAll(r: UpdateControlRow): Promise<void> {
     for (const code of await this.codes()) await this.publish(code, r);
   }
 
   private async publish(code: string, r: UpdateControlRow): Promise<void> {
-    if (!r.firmwareId) return;
+    // Its file is gone: "none", retained like any other. An empty message
+    // would only clear the topic; a gateway away now would keep the old one.
+    if (!r.firmwareId) {
+      const none = { processId: r.processId, imageId: 0, length: 0, action: NONE };
+      this.publisher.publishUpdateControl(code, none);
+      return;
+    }
     const f = await this.head(r.firmwareId);
     this.publisher.publishUpdateControl(code, {
       processId: r.processId,
@@ -180,8 +204,8 @@ export class UpdateControlService {
   async toGateway(gatewayId: string): Promise<void> {
     const r = await this.row();
     const [code] = await this.codes(gatewayId);
-    if (!r?.firmwareId || !code) return;
-    if (r.action !== NONE) this.publisher.publishUpdateFile(code, await this.data(r.firmwareId));
+    if (!r || !code) return;
+    if (offersFile(r)) this.publisher.publishUpdateFile(code, await this.data(r.firmwareId));
     await this.publish(code, r);
   }
 }

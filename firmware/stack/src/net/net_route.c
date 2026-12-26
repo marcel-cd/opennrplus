@@ -74,7 +74,17 @@ static void take(struct onrp_net *n, const struct onrp_mac *mac, uint32_t node, 
 	*e = (struct onrp_net_reg){.node = node, .via = via, .at_s = now_s(mac)};
 }
 
-int net_route_rx(struct onrp_net *n, const struct onrp_mac *mac, const uint8_t *pdu, size_t len)
+/* The child dst is with another parent by now. */
+static bool elsewhere(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst)
+{
+	const struct onrp_net_reg *e = find(n, mac, dst);
+	uint64_t silent_us = (uint64_t)onrp_mac_child_silent_ms(mac, dst) * 1000U;
+
+	return e != NULL && e->via != n->long_id &&
+	       e->at_s >= (uint32_t)((net_now_us(mac) - silent_us) / 1000000U);
+}
+
+int net_route_rx(struct onrp_net *n, struct onrp_mac *mac, const uint8_t *pdu, size_t len)
 {
 	struct onrp_dlc_pdu p;
 	struct onrp_dlc_ext x;
@@ -86,6 +96,11 @@ int net_route_rx(struct onrp_net *n, const struct onrp_mac *mac, const uint8_t *
 	if (x.kind == ONRP_DLC_EXT_ROUTE_REG) {
 		take(n, mac, x.route.src, x.sr_id);
 		n->stats.reg_in++;
+		if (onrp_mac_child_is(mac, x.route.src) && elsewhere(n, mac, x.route.src)) {
+			/* Sent to it here just before: the link would wait for
+			 * its answer, and all behind it. */
+			net_mac_recall(n, mac, x.route.src);
+		}
 		return 0;
 	}
 	n->stats.route_err++;
@@ -98,16 +113,6 @@ int net_route_rx(struct onrp_net *n, const struct onrp_mac *mac, const uint8_t *
 		}
 	}
 	return 0;
-}
-
-/* The child dst is with another parent by now. */
-static bool elsewhere(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst)
-{
-	const struct onrp_net_reg *e = find(n, mac, dst);
-	uint64_t silent_us = (uint64_t)onrp_mac_child_silent_ms(mac, dst) * 1000U;
-
-	return e != NULL && e->via != n->long_id &&
-	       e->at_s >= (uint32_t)((net_now_us(mac) - silent_us) / 1000000U);
 }
 
 bool net_route_path(const struct onrp_net *n, const struct onrp_mac *mac, uint32_t dst,

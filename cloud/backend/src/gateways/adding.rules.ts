@@ -31,6 +31,16 @@ export function lanAddressOf(remoteIp: string | undefined | null, direct: boolea
   return direct && remoteIp && isLanAddress(remoteIp) ? remoteIp.replace(/^::ffff:/i, '') : null;
 }
 
+/**
+ * This cloud's address as a gateway in its LAN sees it, `192.168.1.10:3000`: the connection's
+ * own end. Not the request's Host header: that is whatever the sender writes.
+ */
+export function ownAddress(ip: string | undefined, port: number | undefined): string | null {
+  const a = lanAddressOf(ip, true);
+  if (!a || !port) return null;
+  return a.includes(':') ? `[${a}]:${port}` : `${a}:${port}`;
+}
+
 /** A request a proxy passed on says so in one of these headers. */
 export function cameDirect(headers: Record<string, unknown>): boolean {
   return !('x-forwarded-for' in headers || 'forwarded' in headers || 'x-real-ip' in headers);

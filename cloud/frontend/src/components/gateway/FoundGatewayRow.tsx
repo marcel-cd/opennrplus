@@ -5,7 +5,7 @@ import { type FoundGateway, hwModelLabel } from '@opennrplus/shared';
 import { useState } from 'react';
 import { useIgnoreFoundGateway } from '../../hooks/api/gateway-adding.js';
 import { ago, hex32, plural } from '../../lib/format.js';
-import { shownAddress } from '../../lib/gateway-adding.js';
+import { setupPageUrl, shownAddress } from '../../lib/gateway-adding.js';
 import { Hint } from '../ui/Page.js';
 import { AddFoundForm } from './AddFoundForm.js';
 
@@ -13,6 +13,7 @@ import { AddFoundForm } from './AddFoundForm.js';
 export function FoundGatewayRow({ gateway: g }: { gateway: FoundGateway }) {
   const [adding, setAdding] = useState(false);
   const ignore = useIgnoreFoundGateway();
+  const page = setupPageUrl(g.remoteIp);
   return (
     <div className="card found">
       <div className="head">
@@ -23,10 +24,10 @@ export function FoundGatewayRow({ gateway: g }: { gateway: FoundGateway }) {
           <Hint>
             {g.hwModel ? `${hwModelLabel(g.hwModel)} · ` : ''}
             firmware <span className="mono">{g.firmware ?? 'not known'}</span> · address{' '}
-            {g.remoteIp ? (
+            {page ? (
               <a
                 className="mono"
-                href={`http://${shownAddress(g.remoteIp)}/`}
+                href={page}
                 target="_blank"
                 rel="noreferrer"
                 title="Its setup page shows the fingerprint: open for 10 minutes after its button was held for 3 s"
@@ -46,6 +47,12 @@ export function FoundGatewayRow({ gateway: g }: { gateway: FoundGateway }) {
               {g.addsAs === 'follower' && ': added, it follows this cloud’s network instead'}.
             </Hint>
           ) : null}
+          {g.addsAs != null && !!g.networkNodes && (
+            <Hint>
+              If it was never in this cloud, somebody has to accept this cloud at the gateway after
+              Add; its page then says how.
+            </Hint>
+          )}
           {g.addsAs == null && (
             <span className="error-text">
               Not added: this cloud has a network already, and only a gateway without nodes joins

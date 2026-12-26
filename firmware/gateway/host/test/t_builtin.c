@@ -22,6 +22,12 @@ int main(void)
 	CHECK(r.at == HELLO_AT_BUILT_IN && r.answer == HELLO_ANSWER_PENDING);
 	CHECK(seen.n_asked == 1 && script_asked(0, FAR) && seen.looks == 0);
 
+	CASE("a gateway with nodes: the maker chose the built-in cloud, it adds it as before");
+	script_reset("");
+	script_cloud(FAR, HELLO_ANSWER_OFFER);
+	hello_round(NULL, true, &r);
+	CHECK(r.answer == HELLO_ANSWER_ADDED && seen.chosen && strcmp(seen.own, FAR) == 0);
+
 	CASE("a check, its cloud is the built-in one and gives no answer: asked once, not twice");
 	script_reset(FAR);
 	hello_check_run(NULL);

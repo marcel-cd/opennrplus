@@ -13,14 +13,13 @@
 
 #include "esp_err.h"
 
+#include "gw_image.h"
+
 /* gw_image_rx.c */
 esp_err_t gw_image_rx_init(void);
 
 /* gw_image_trial.c */
 esp_err_t gw_image_trial_init(void);
-/* A new image's trial is not over: the other slot holds the image to go
- * back to and takes no new one. */
-bool gw_image_on_trial(void);
 
 /* gw_image_event.c: GatewayEvent TYPE_OTA_PROGRESS, the JSON of
  * doc/gateway/update.org "Events". Versions as gw_image_text() makes

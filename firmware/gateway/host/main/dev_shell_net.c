@@ -26,6 +26,22 @@
 static const char *const PHASE[] = {"none", "handing out the next keys",
 				    "sealing with the new keys, opening the old"};
 
+static const char NO_CLOUD[] =
+	"  no node gets new keys without it, and a removed node still has the network's: the\n"
+	"  change goes on by itself once the connection is back. A cloud that does not come\n"
+	"  back: `cloud forget`, then it goes on at once";
+static const char NO_FOLLOWER[] =
+	"  its nodes would not get the new keys: the change goes on by itself once it is\n"
+	"  connected again. If it is gone for good, remove it in the cloud";
+
+/* What a person can do about it. */
+static void advise(uint8_t waits_for)
+{
+	if (waits_for == REKEY_WAIT_CLOUD || waits_for == REKEY_WAIT_FOLLOWERS) {
+		printf("%s\n", waits_for == REKEY_WAIT_CLOUD ? NO_CLOUD : NO_FOLLOWER);
+	}
+}
+
 static int status(void)
 {
 	net_config_net_t n;
@@ -57,12 +73,17 @@ static int status(void)
 	}
 	printf("\n");
 	if (r.waiting) {
-		printf("waiting: a follower is away (%u of %u away) — %s\n",
-		       (unsigned)r.followers_away, (unsigned)r.followers, r.waiting_reason);
+		printf("a key change waits (%s): %s\n", r.waiting_reason,
+		       rekey_waits_str((rekey_wait_t)r.waits_for));
 	}
-	printf("settings v%u, key change requests taken %u, followers %u\n",
-	       (unsigned)settings_v, (unsigned)r.requests,
-	       (unsigned)r.followers);
+	if (r.stands_for != REKEY_GO) {
+		printf("the key change stands still: %s\n",
+		       rekey_waits_str((rekey_wait_t)r.stands_for));
+	}
+	advise(r.stands_for != REKEY_GO ? r.stands_for : r.waiting ? r.waits_for : REKEY_GO);
+	printf("settings v%u, key change requests taken %u, followers %u (%u away)\n",
+	       (unsigned)settings_v, (unsigned)r.requests, (unsigned)r.followers,
+	       (unsigned)r.followers_away);
 	printf("%u node(s); backup: %s", join_registry_count(),
 	       saved ? "" : "none downloaded yet\n");
 	if (saved) {
@@ -81,11 +102,18 @@ static int cmd_net(int argc, char **argv)
 	if (argc == 2 && strcmp(argv[1], "rekey") == 0) {
 		esp_err_t err = net_config_rekey_start("asked for in the shell");
 
+		if (err == ESP_ERR_NOT_FINISHED) {
+			net_config_rekey_t r;
+
+			net_config_rekey_get(&r);
+			printf("net rekey: waits, %s\n", rekey_waits_str((rekey_wait_t)r.waits_for));
+			advise(r.waits_for);
+			return 0;
+		}
 		printf("net rekey: %s\n", err == ESP_OK ? "started"
-				  : err == ESP_ERR_NOT_FINISHED ? "waiting: a follower is away"
 				  : err == ESP_ERR_INVALID_STATE ? "a follower: the owner changes the keys"
 								 : esp_err_to_name(err));
-		return err == ESP_OK || err == ESP_ERR_NOT_FINISHED ? 0 : 1;
+		return err == ESP_OK ? 0 : 1;
 	}
 	printf("usage: net [rekey]\n");
 	return 1;

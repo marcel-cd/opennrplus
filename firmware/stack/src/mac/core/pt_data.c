@@ -49,6 +49,9 @@ void mac_pt_data_begin(struct onrp_mac *mac, uint64_t now, uint32_t ft_hpc, uint
 				       .anchor_t2 = d->anchor_t2, .ul_seq = d->ul_seq,
 				       .dl_seq = d->dl_seq};
 	onrp_sec_rx_init(&d->rx);
+	/* Its broadcast window's counter goes on from window to window
+	 * (ft_win.c): an old window's PDU is no new one. */
+	onrp_sec_rx_init(&mac->pt->win.rx);
 	if (mac_sec_on(mac)) {
 		/* The response's (HPC, SN): the FT's later PDUs are newer. */
 		onrp_sec_rx_sync(&d->rx, ft_hpc, ft_sn);
@@ -87,6 +90,7 @@ void mac_pt_data_end(struct onrp_mac *mac)
 	d->tb_q = MAC_NO_IX;
 	d->tb_rel = d->release = false;
 	d->t2_only = false;
+	onrp_sec_tx_leap(&mac->pt->as.tx, &d->rx); /* the next one: nothing of this one (S1) */
 	mac_pt_win_drop(mac, "the association ended");
 	mac_pt_xfer_drop(mac, "the association ended");
 	mac_pt_cb_resume(mac, mac_now(mac)); /* still synced: beacons again */

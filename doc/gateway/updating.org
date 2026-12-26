@@ -41,6 +41,15 @@ radio did not take its image, also what the radio's bootloader said. A
 radio image that does not start comes back after 10 minutes, one the
 radio refuses (signed with another key) at once.
 
+** Back to an older version
+An image you put on yourself counts as an update like any other. Version
+0.5.0 and older do not find the nodes of a newer version, which has a place
+of its own for them in the flash: every node has to join anew. Download the
+gateway's backup before ([[file:guide.org][Running a gateway]]). With the newer version put
+on again the nodes from before are there, together with those that joined in
+between. What the gateway does by itself, going back from an update that
+failed, keeps the nodes.
+
 ** The first time
 A gateway flashed with a firmware from before the update existed takes its
 first one by cable (=make flash=, [[file:guide.org][Running a gateway]]): the

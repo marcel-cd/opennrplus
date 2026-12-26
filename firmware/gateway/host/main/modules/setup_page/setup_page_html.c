@@ -4,8 +4,9 @@
  * @file   setup_page_html.c
  * @brief  The setup page's HTML: self-contained, no script, sent in
  *         pieces — the fixed parts straight from flash, the few live
- *         ones through a small buffer. The gateway and its cloud here;
- *         the network, its nodes and the backup: setup_page_net.c.
+ *         ones through a small buffer. The frame, the fingerprint and the
+ *         status here; the cloud: setup_page_cloud.c; the network, its
+ *         nodes and the backup: setup_page_net.c.
  */
 #include "setup_page_priv.h"
 
@@ -15,12 +16,12 @@
 #include <string.h>
 
 #include "cloud/hello.h"
-#include "cloud/identity.h"
 #include "keystore/keystore.h"
-#include "modules/net_config/net_config.h"
 
 static const char HEAD[] =
-	"<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+	"<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">";
+
+static const char STYLE[] =
 	"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
 	"<title>OpenNR+ gateway</title><style>"
 	"body{margin:0;background:#f3f4f6;color:#1b2430;"
@@ -49,8 +50,9 @@ static const char HEAD[] =
 	"td button{padding:.25rem .7rem}"
 	".warn{background:#b3261e}"
 	".note{padding:.6rem .8rem;background:#fff3d1;border-radius:4px;color:#1b2430}"
-	"</style></head><body><main><h1>OpenNR+ gateway</h1>"
-	"<dl><dt>Fingerprint</dt><dd><code>";
+	"</style></head><body><main><h1>OpenNR+ gateway</h1>";
+
+static const char FINGERPRINT[] = "<dl><dt>Fingerprint</dt><dd><code>";
 
 static const char STATUS[] = "</code></dd><dt>Status</dt><dd>";
 
@@ -59,41 +61,11 @@ static const char STATUS_END[] =
 	"compare the two before you add it there. <a href=\"/\">Refresh</a> to see "
 	"the current status.</p>";
 
-static const char FORM[] =
-	"<h2>Connect to a cloud</h2>"
-	"<p>For a cloud that is not in this network: its address and the pairing "
-	"code of its &ldquo;Add a gateway&rdquo;.</p>"
-	"<form method=\"post\" action=\"/\">"
-	"<label>Cloud address<input name=\"address\" required maxlength=\"120\" "
-	"placeholder=\"cloud.example\" autocapitalize=\"none\" autocorrect=\"off\" "
-	"spellcheck=\"false\"></label>"
-	"<label>Pairing code<input name=\"code\" required maxlength=\"32\" "
-	"placeholder=\"K7QP-M2XD\" autocomplete=\"off\" autocapitalize=\"characters\" "
-	"spellcheck=\"false\"></label>"
-	"<button type=\"submit\">Connect</button></form>";
-
-static const char FORGET[] = "<h2>Disconnect from this cloud</h2>";
-
-static const char FORGET_OWNER[] =
-	"<p>The gateway forgets its cloud: its certificate and its name there, "
-	"and what that cloud decided about nodes. Its radio network and its nodes "
-	"stay. ";
-
-static const char FORGET_FOLLOWER[] =
-	"<p>The gateway forgets its cloud: its certificate and its name there, "
-	"and the radio network of the gateway it follows &mdash; that network "
-	"stops here, its nodes are no longer known here, and the gateway makes a "
-	"network of its own. ";
-
-static const char FORGET_END[] =
-	"Any cloud can then add the gateway. Remove it in its cloud first: a "
-	"cloud that still lists it takes it back at once.</p>"
-	"<form method=\"post\" action=\"/forget\">"
-	"<button type=\"submit\" class=\"warn\">Disconnect</button></form>";
-
 static const char TAIL[] =
-	"<p>This page closes by itself ten minutes after the gateway's button was "
-	"held.</p></main></body></html>";
+	"<p>Everything you ask for here waits for the gateway's button: the next page "
+	"says how many short presses confirm it. The page has no password and is not encrypted: while it is open, "
+	"anybody in this network can read it. It closes by itself ten minutes after "
+	"the button was held.</p></main></body></html>";
 
 /* Text into the page: the few characters that mean something in HTML
  * as entities. */
@@ -144,15 +116,35 @@ esp_err_t setup_page_printf(httpd_req_t *req, const char *fmt, ...)
 	return httpd_resp_send_chunk(req, buf, n < (int)sizeof(buf) ? n : (int)sizeof(buf) - 1);
 }
 
+esp_err_t setup_page_head(httpd_req_t *req, const char *refresh, unsigned int after_s)
+{
+	esp_err_t err = httpd_resp_set_type(req, "text/html; charset=utf-8");
+
+	err = err == ESP_OK ? setup_page_fixed(req, HEAD) : err;
+	if (refresh != NULL) {
+		err = err == ESP_OK ? setup_page_printf(req, "<meta http-equiv=\"refresh\" "
+							     "content=\"%u;url=", after_s) : err;
+		err = err == ESP_OK ? setup_page_text(req, refresh) : err;
+		err = err == ESP_OK ? setup_page_fixed(req, "\">") : err;
+	}
+	return err == ESP_OK ? setup_page_fixed(req, STYLE) : err;
+}
+
+esp_err_t setup_page_tail(httpd_req_t *req)
+{
+	esp_err_t err = setup_page_fixed(req, TAIL);
+
+	return err == ESP_OK ? httpd_resp_send_chunk(req, NULL, 0) : err;
+}
+
 esp_err_t setup_page_send(httpd_req_t *req, const char *note)
 {
 	char text[HELLO_TEXT_MAX];
-	esp_err_t err = httpd_resp_set_type(req, "text/html; charset=utf-8");
+	esp_err_t err = setup_page_head(req, NULL, 0);
 
 	hello_state_text(text, sizeof(text));
 	text[0] = (char)toupper((unsigned char)text[0]); /* a sentence on the page */
-	err = err == ESP_OK ? httpd_resp_set_hdr(req, "Cache-Control", "no-store") : err;
-	err = err == ESP_OK ? setup_page_fixed(req, HEAD) : err;
+	err = err == ESP_OK ? setup_page_fixed(req, FINGERPRINT) : err;
 	err = err == ESP_OK ? setup_page_text(req, keystore_fingerprint()) : err;
 	err = err == ESP_OK ? setup_page_fixed(req, STATUS) : err;
 	err = err == ESP_OK ? setup_page_text(req, text) : err;
@@ -162,23 +154,9 @@ esp_err_t setup_page_send(httpd_req_t *req, const char *note)
 		err = err == ESP_OK ? setup_page_text(req, note) : err;
 		err = err == ESP_OK ? setup_page_fixed(req, "</p>") : err;
 	}
+	err = err == ESP_OK ? setup_page_wait_banner(req) : err;
+	err = err == ESP_OK ? setup_page_offer_send(req) : err;
 	err = err == ESP_OK ? setup_page_net_send(req) : err;
-	/* A cloud's address and code while the gateway has no certificate;
-	 * the way out of its cloud while it belongs to one — with a
-	 * certificate, or still pinned to a cloud that no longer lists it
-	 * (then both). */
-	bool added = identity_is_enrolled();
-
-	if (!added) {
-		err = err == ESP_OK ? setup_page_fixed(req, FORM) : err;
-	}
-	if (added || identity_has_pin()) {
-		bool own = net_config_role() == NET_CONFIG_OWNER;
-
-		err = err == ESP_OK ? setup_page_fixed(req, FORGET) : err;
-		err = err == ESP_OK ? setup_page_fixed(req, own ? FORGET_OWNER : FORGET_FOLLOWER) : err;
-		err = err == ESP_OK ? setup_page_fixed(req, FORGET_END) : err;
-	}
-	err = err == ESP_OK ? setup_page_fixed(req, TAIL) : err;
-	return err == ESP_OK ? httpd_resp_send_chunk(req, NULL, 0) : err;
+	err = err == ESP_OK ? setup_page_cloud_send(req) : err;
+	return err == ESP_OK ? setup_page_tail(req) : err;
 }

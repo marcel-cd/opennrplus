@@ -15,6 +15,8 @@ import type { Db } from '../db/client.js';
 import { DB } from '../db/db.module.js';
 import { type FirmwareImageRow, firmwareImages } from '../db/schema/firmware-images.js';
 import { OtaFileError, readOtaFile } from './ota-file.js';
+import { UpdateControlService } from './update-control.service.js';
+import { keptBecause } from './update-in-effect.js';
 
 function toImage(r: Omit<FirmwareImageRow, 'data'>): FirmwareImage {
   return {
@@ -54,7 +56,10 @@ const listed = {
 export class FirmwareService {
   private readonly log = new Logger('Firmware');
 
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(UpdateControlService) private readonly control: UpdateControlService,
+  ) {}
 
   async list(): Promise<FirmwareImage[]> {
     const rows = await this.db
@@ -99,11 +104,19 @@ export class FirmwareService {
     return toImage(row);
   }
 
+  /**
+   * Refused (409) while an update needs the file. In turn with the update's
+   * own changes: none of them starts with a file that goes meanwhile.
+   */
   async remove(id: string): Promise<void> {
-    const gone = await this.db
-      .delete(firmwareImages)
-      .where(eq(firmwareImages.id, id))
-      .returning({ id: firmwareImages.id });
-    if (gone.length === 0) throw new NotFoundException('no such update file');
+    await this.control.exclusive(async () => {
+      const why = keptBecause(await this.control.row(), id);
+      if (why) throw new ConflictException(why);
+      const gone = await this.db
+        .delete(firmwareImages)
+        .where(eq(firmwareImages.id, id))
+        .returning({ id: firmwareImages.id });
+      if (gone.length === 0) throw new NotFoundException('no such update file');
+    });
   }
 }

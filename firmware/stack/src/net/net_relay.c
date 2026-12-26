@@ -70,7 +70,7 @@ int net_relay_down(struct onrp_net *n, const struct onrp_net_rx *rx)
 		n->stats.relay_drop++;
 		return -EPERM; /* only to its own pledges (J1) */
 	}
-	h = onrp_net_send(n, n->down, id, ONRP_CVG_EP_COJP, msg, len);
+	h = onrp_net_send_join(n, n->down, id, msg, len);
 	if (h < 0) {
 		n->stats.relay_drop++;
 		return h;

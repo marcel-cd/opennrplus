@@ -41,3 +41,16 @@ void onrp_member_planned(const struct onrp_member_net *net, const struct onrp_me
 		st->cfg_version = net->cfg_version;
 	}
 }
+
+bool onrp_member_forget(struct onrp_member_state *st, uint8_t key_index)
+{
+	bool named = st->hold == key_index || st->seal == key_index;
+
+	if (st->hold == key_index) {
+		st->hold = ONRP_MEMBER_NONE;
+	}
+	if (st->seal == key_index) {
+		st->seal = ONRP_MEMBER_NONE;
+	}
+	return named;
+}

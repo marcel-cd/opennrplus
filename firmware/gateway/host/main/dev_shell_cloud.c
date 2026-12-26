@@ -14,6 +14,10 @@
  *                                code, pin and that cloud's network
  *   cloud pair <address> <code>  a cloud's address and a pairing code,
  *                                as the setup page's form
+ *   cloud accept <address>       the cloud at this address may add the
+ *                                gateway, for ten minutes: as Accept on
+ *                                the setup page; whoever is at the cable
+ *                                is at the gateway
  *   info                         dump identity state (code, cert, broker, …)
  *   restart                      esp_restart() with 100 ms grace for log flush
  *   nvs-dump                     print every config registry entry (secrets masked)
@@ -35,6 +39,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "keystore/keystore.h"
+#include "modules/join_server/join_registry.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -71,7 +76,14 @@ static void cloud_show(void)
 		printf("belongs to   %s%s\n", url[0] != '\0' ? url : "a cloud (address not kept)",
 		       identity_is_enrolled() ? "" : " (not listed there now)");
 	} else {
-		printf("belongs to   (no cloud: any may add it)\n");
+		printf("belongs to   (no cloud: %s)\n",
+		       join_registry_is_empty()
+			       ? "any may add it"
+			       : "it has nodes, a person accepts the one that may add it");
+	}
+	if (hello_offer(url, sizeof(url))) {
+		printf("waiting      %s wants to add it: `cloud accept %s` if it is yours\n", url,
+		       url);
 	}
 	char ip[16] = "its IP address";
 
@@ -110,7 +122,18 @@ static int cmd_cloud(int argc, char **argv)
 		                     : "not a cloud's address and a pairing code");
 		return err == ESP_OK ? 0 : 1;
 	}
-	printf("usage: cloud | cloud check | cloud forget | cloud pair <address> <code>\n");
+	if (argc == 3 && strcmp(argv[1], "accept") == 0) {
+		esp_err_t err = hello_accept(argv[2]);
+
+		printf("%s\n", err == ESP_OK ? "that cloud may add this gateway, for ten minutes: "
+		                               "`cloud` shows how it goes"
+		             : err == ESP_ERR_INVALID_STATE
+		                     ? "it belongs to a cloud: `cloud forget` first"
+		                     : "not a cloud's address");
+		return err == ESP_OK ? 0 : 1;
+	}
+	printf("usage: cloud | cloud check | cloud forget | cloud pair <address> <code> | "
+	       "cloud accept <address>\n");
 	return 1;
 }
 
@@ -168,8 +191,8 @@ void dev_shell_cloud_register(void)
 	static const esp_console_cmd_t cmds[] = {
 		{ .command = "cloud",
 		  .help    = "the gateway and its cloud: cloud | cloud check | "
-		             "cloud forget | cloud pair <address> <code>",
-		  .hint    = "[check | forget | pair <address> <code>]",
+		             "cloud forget | cloud pair <address> <code> | cloud accept <address>",
+		  .hint    = "[check | forget | pair <address> <code> | accept <address>]",
 		  .func    = cmd_cloud },
 		{ .command = "info",
 		  .help    = "show current identity state",

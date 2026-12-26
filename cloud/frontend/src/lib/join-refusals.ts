@@ -23,6 +23,7 @@ const WHY: Record<number, string> = {
   3: 'the gateway has no room for another node',
   4: 'the gateway has no network yet',
   5: 'it is blocked',
+  6: 'it was removed at the gateway, which has not told the cloud yet',
 };
 
 export const USED_UP = 'the button window was used up: it lets in one node';

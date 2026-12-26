@@ -21,12 +21,14 @@ set(ONRP_NET_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/net_ep.c
   ${CMAKE_CURRENT_LIST_DIR}/net_flow.c
   ${CMAKE_CURRENT_LIST_DIR}/net_seg.c
+  ${CMAKE_CURRENT_LIST_DIR}/net_reasm.c
   ${CMAKE_CURRENT_LIST_DIR}/net_arq.c
   ${CMAKE_CURRENT_LIST_DIR}/net_fmt.c
   ${CMAKE_CURRENT_LIST_DIR}/id.c
 )
 set(ONRP_NET_MAC_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/net_mac.c
+  ${CMAKE_CURRENT_LIST_DIR}/net_send.c
   ${CMAKE_CURRENT_LIST_DIR}/net_mac_done.c
   ${CMAKE_CURRENT_LIST_DIR}/net_share.c
   ${CMAKE_CURRENT_LIST_DIR}/net_mac_rx.c

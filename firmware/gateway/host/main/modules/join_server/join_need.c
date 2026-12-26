@@ -115,16 +115,16 @@ void join_need_start(void)
 
 void join_server_heard(const uint8_t eui64[8])
 {
-	join_registry_entry_t e;
 	uint32_t id = 0;
 
 	if (!atomic_load(&s_up)) {
 		return;
 	}
-	bool mine = join_registry_find(eui64, &e);
+	bool mine = join_registry_heard(eui64, now_s());
 	/* Only a joined node of the cloud's roster: the cloud has no record
-	 * of another one (a pledge, a node the radio cannot name). */
-	bool joined = join_need_roster_id(eui64, &id);
+	 * of another one (a pledge, a node the radio cannot name). Not one
+	 * removed here that the cloud still lists. */
+	bool joined = join_need_roster_id(eui64, &id) && !join_removed_has(eui64);
 	bool full = !mine && join_registry_count() >= JOIN_REGISTRY_MAX;
 	bool may_ask = joined && !full && mqtt_is_connected();
 	bool now = false, say_full = false, back = false;
@@ -177,22 +177,23 @@ void join_need_unanswered(const uint8_t eui64[8], uint32_t long_rd_id)
 	taskENTER_CRITICAL(&s_mux);
 	r = join_ask_unanswered(&s_ask, eui64, now_s(), may_ask);
 	taskEXIT_CRITICAL(&s_mux);
-	if (r != JOIN_ASK_GO_ON) {
+	if (r == JOIN_ASK_GAVE_UP || r == JOIN_ASK_GAVE_UP_ASK) {
 		join_eui64_str(eui64, s);
 		ESP_LOGW(TAG, "%s: %u updates unanswered — no further ones until it is heard "
 			 "again", s, (unsigned)JOIN_ASK_UNANSWERED);
 	}
-	if (r == JOIN_ASK_GAVE_UP_ASK) {
+	if (r == JOIN_ASK_GO_ON_ASK || r == JOIN_ASK_GAVE_UP_ASK) {
 		ask(eui64, long_rd_id, "heard, but it left its updates unanswered");
 	}
 }
 
-bool join_need_waits(const uint8_t eui64[8])
+bool join_need_waits(const uint8_t eui64[8], uint8_t *tries)
 {
 	bool waits;
 
 	taskENTER_CRITICAL(&s_mux);
 	waits = join_ask_waits(&s_ask, eui64);
+	*tries = join_ask_tries(&s_ask, eui64);
 	taskEXIT_CRITICAL(&s_mux);
 	return waits;
 }

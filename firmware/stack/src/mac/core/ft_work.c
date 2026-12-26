@@ -149,6 +149,8 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 	uint64_t rx_from = mac_earliest(mac, now, ONRP_PHY_OP_RX);
 	uint32_t f;
 
+	mac_ft_frames_back(mac, now);
+
 	mac_ft_ra_tick(mac, now);
 	f = next_work(mac);
 	mac_ft_chmove_tick(mac, f, now); /* F1 */

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link } from '@tanstack/react-router';
+import { AcceptAtGateway } from '../../components/gateway/AcceptAtGateway.js';
 import { FoundNotice } from '../../components/gateway/FoundNotice.js';
 import { IconPlus } from '../../components/ui/Icons.js';
 import { LiveMark } from '../../components/ui/Live.js';
@@ -13,6 +14,7 @@ import { useNetworkSettings } from '../../hooks/api/network.js';
 import { useRegisteredNodes } from '../../hooks/api/registered-nodes.js';
 import { hostLive, num, radioLive, sec } from '../../lib/diag.js';
 import { ago, dur, hex32 } from '../../lib/format.js';
+import { waitsToBeAccepted } from '../../lib/gateway-accept.js';
 import { gatewayOnline, nodesThrough, nodeViews } from '../../lib/nodes.js';
 
 /** Every gateway of the network. */
@@ -40,6 +42,9 @@ export function GatewaysPage() {
       }
     >
       <FoundNotice />
+      {rows.filter(waitsToBeAccepted).map((g) => (
+        <AcceptAtGateway key={g.id} gateway={g} />
+      ))}
       <Card flush>
         {rows.length === 0 ? (
           <Empty title={gateways.isLoading ? 'Loading…' : 'No gateway yet'}>
@@ -86,6 +91,8 @@ export function GatewaysPage() {
                       <td>
                         {gatewayOnline(g) ? (
                           <Status tone="ok">Online</Status>
+                        ) : waitsToBeAccepted(g) ? (
+                          <Status tone="warn">Waits to be accepted</Status>
                         ) : (
                           <Status tone="err">Offline</Status>
                         )}

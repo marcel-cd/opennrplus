@@ -57,3 +57,10 @@ export function addedSince(before: Map<string, string>, gateways: Gateway[]): Ga
 export function shownAddress(ip: string | null): string {
   return ip ? ip.replace(/^::ffff:/i, '') : 'not known';
 }
+
+/** The gateway's setup page, a link only when its address is an IP address; else null. */
+export function setupPageUrl(ip: string | null): string | null {
+  const a = shownAddress(ip);
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(a)) return `http://${a}/`;
+  return /^[0-9a-f:]+:[0-9a-f:]*$/i.test(a) ? `http://[${a}]/` : null;
+}

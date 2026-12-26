@@ -19,6 +19,8 @@
  */
 #pragma once
 
+#include <stdbool.h>
+
 #include "esp_err.h"
 
 /**
@@ -30,3 +32,10 @@
  *                         subscription table holds 16)
  */
 esp_err_t gw_image_init(void);
+
+/**
+ * @brief A new image's trial is not over: the other slot holds the image
+ *        to go back to. It takes no new one, and nothing that the old
+ *        image needs may be changed in the flash. Any task.
+ */
+bool gw_image_on_trial(void);

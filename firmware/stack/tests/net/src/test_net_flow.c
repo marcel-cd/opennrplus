@@ -108,4 +108,41 @@ ZTEST(net_flow, test_tx_seed_and_eviction)
 	zassert_true(sink.flow[0].used && sink.flow[0].peer == 1, "1 stayed");
 }
 
+/* More far ends than the table holds, each sent to in turn: a flow that
+ * gave way and comes again repeats no number, so none of its messages is
+ * taken for a repeat. */
+ZTEST(net_flow, test_more_nodes_than_places)
+{
+	const uint32_t nodes = ONRP_NET_FLOW_MAX + 10U;
+	static uint16_t last[ONRP_NET_FLOW_MAX + 10U];
+
+	for (int round = 0; round < 50; round++) {
+		for (uint32_t i = 0; i < nodes; i++) {
+			struct onrp_net_flow *f = net_flow(&sink, 0x100 + i, ONRP_CVG_EP_ENVELOPE);
+			uint16_t ahead = (uint16_t)((f->tx_sn - last[i]) & ONRP_CVG_SN_MASK);
+
+			if (round > 0) {
+				zassert_true(ahead != 0 && ahead < 2048, "node %u, round %d: %u ahead",
+					     i, round, ahead);
+			}
+			last[i] = f->tx_sn;
+			net_flow_sent(&sink, f);
+		}
+	}
+}
+
+/* Its window is forgotten once no repeat can come any more. */
+ZTEST(net_flow, test_started_again_long_after)
+{
+	const uint32_t late = 2U * sink.cfg.arq_life_ms + 2000U;
+	struct onrp_net_rx rx;
+	uint8_t b[32];
+	int n = net_test_pdu(&pt, BACKEND, ONRP_CVG_EP_ENVELOPE, 5, "x", 1, b, sizeof(b));
+
+	zassert_ok(onrp_net_rx(&sink, PT_ID, b, (size_t)n, 0, &rx));
+	zassert_equal(onrp_net_rx(&sink, PT_ID, b, (size_t)n, sink.cfg.arq_life_ms, &rx), -EALREADY);
+	zassert_ok(onrp_net_rx(&sink, PT_ID, b, (size_t)n, sink.cfg.arq_life_ms + late, &rx),
+		   "a new message that happens to have the number");
+}
+
 ZTEST_SUITE(net_flow, NULL, NULL, net_test_setup, NULL, NULL);

@@ -18,16 +18,22 @@
  * Where the cloud is, in this order:
  *   1. an address given with a pairing code (the setup page's form, the
  *      shell's `cloud pair`), kept until used or refused;
- *   2. where its own cloud last answered "added" (identity.h);
- *   3. the one built in (CONFIG_ONRP_CLOUD_URL);
- *   4. the one that announces itself in the LAN (discover.c).
+ *   2. one a person accepted (hello_accept()), for ten minutes;
+ *   3. where its own cloud last answered "added" (identity.h);
+ *   4. the one built in (CONFIG_ONRP_CLOUD_URL);
+ *   5. the one that announces itself in the LAN (discover.c).
  *
  * The gateway belongs to the cloud that added it first (the pin,
  * identity.h) until a person lets it go: hello_forget(), hello_pair().
+ * Whoever adds it gets its network's keys. So a gateway that belongs to
+ * no cloud and runs a network with nodes takes a cloud found in the LAN
+ * only once a person accepted it (hello_offer(), hello_accept()); one
+ * without nodes, the first that adds it.
  */
 #ifndef CLOUD_HELLO_H
 #define CLOUD_HELLO_H
 
+#include <stdbool.h>
 #include <stddef.h>
 
 #include "esp_err.h"
@@ -56,6 +62,29 @@ esp_err_t hello_init(void);
  *         ESP_ERR_INVALID_STATE: the gateway is added to a cloud.
  */
 esp_err_t hello_pair(const char *address, const char *code);
+
+/* Whether hello_pair() would take the two: its return value, and nothing
+ * happens yet. Any task. */
+esp_err_t hello_pair_check(const char *address, const char *code);
+
+/**
+ * The cloud that wants to add this gateway and waits for a person's
+ * word: its address (cloud_url.h) into url (at least CLOUD_URL_MAX);
+ * false: none. Any task.
+ */
+bool hello_offer(char *url, size_t cap);
+
+/**
+ * A person's word: the cloud at this address may add the gateway,
+ * whatever network it runs. The next hello goes there, at once; the
+ * word is used up by the adding and ends after ten minutes. In RAM
+ * only.
+ *
+ * @return ESP_OK; ESP_ERR_INVALID_ARG: not an address;
+ *         ESP_ERR_INVALID_STATE: the gateway belongs to a cloud
+ *         (hello_forget() first).
+ */
+esp_err_t hello_accept(const char *address);
 
 /**
  * A person lets the gateway go from its cloud: the certificate, the

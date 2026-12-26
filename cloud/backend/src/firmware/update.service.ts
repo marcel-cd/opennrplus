@@ -6,6 +6,7 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
@@ -16,8 +17,9 @@ import { devices } from '../db/schema/devices.js';
 import { GatewaysService } from '../gateways/gateways.service.js';
 import { UpdateControlService } from './update-control.service.js';
 import { gatewayUpdateFiles } from './update-gateways.js';
+import { offersFile } from './update-in-effect.js';
 import { allDone, nodeRows, updateNodes } from './update-nodes.js';
-import { BRING, INSTALL, NONE, nodesToUpdate } from './update-queue.js';
+import { BRING, NONE, nodesToUpdate } from './update-queue.js';
 import { UpdateQueueService } from './update-queue.service.js';
 
 const modelName = (code: number) => HW_MODELS_BY_CODE[code]?.description ?? `model ${code}`;
@@ -33,6 +35,8 @@ const modelName = (code: number) => HW_MODELS_BY_CODE[code]?.description ?? `mod
  */
 @Injectable()
 export class UpdateService implements OnApplicationBootstrap {
+  private readonly log = new Logger('Update');
+
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(UpdateControlService) private readonly control: UpdateControlService,
@@ -40,11 +44,16 @@ export class UpdateService implements OnApplicationBootstrap {
     @Inject(UpdateQueueService) private readonly queue: UpdateQueueService,
   ) {}
 
-  onApplicationBootstrap(): void {
+  async onApplicationBootstrap(): Promise<void> {
     this.gatewaysSvc.addLifecycleListener({
       enrolled: (id) => this.control.toGateway(id),
       online: () => undefined, // the control is retained, the file is in its flash
     });
+    try {
+      await this.control.exclusive(() => this.control.tellAll());
+    } catch (err) {
+      this.log.error(`an update without its file not ended: ${(err as Error).message}`);
+    }
   }
 
   /**
@@ -56,8 +65,7 @@ export class UpdateService implements OnApplicationBootstrap {
     await this.control.exclusive(async () => {
       const prev = await this.control.row();
       // A done update stays in effect until the next one replaces it.
-      const busy = prev && (prev.action === BRING || prev.action === INSTALL);
-      if (busy && (await this.status()).step !== 'done') {
+      if (offersFile(prev) && (await this.status()).step !== 'done') {
         throw new ConflictException('an update is running: stop it first');
       }
       const ids = [...new Set(firmwareIds)];

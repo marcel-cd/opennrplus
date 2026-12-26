@@ -46,24 +46,25 @@ static void begin(pb_size_t tag)
 	s_env.which_payload = tag;
 }
 
-static void send(void)
+/* false: not handed over. */
+static bool send(void)
 {
 	pb_ostream_t st = pb_ostream_from_buffer(s_buf, sizeof(s_buf));
 
 	if (!pb_encode(&st, onrp_cloud_UplinkEnvelope_fields, &s_env)) {
 		ESP_LOGW(TAG, "encode failed: %s", PB_GET_ERROR(&st));
-		return;
+		return false;
 	}
-	(void)mqtt_publish_tb_proto(TOPIC, s_buf, st.bytes_written);
+	return mqtt_publish_tb_proto(TOPIC, s_buf, st.bytes_written) == 0;
 }
 
-void join_report_node(join_report_change_t change, const join_registry_entry_t *e)
+bool join_report_node(join_report_change_t change, const join_registry_entry_t *e)
 {
 	uint8_t x[32], y[32];
 	bool key = change != JOIN_REPORT_REMOVED && join_registry_key(e->eui64, x, y) == ESP_OK;
 
 	if (s_lock == NULL || !mqtt_is_connected()) {
-		return;
+		return false;
 	}
 	xSemaphoreTake(s_lock, portMAX_DELAY);
 	begin(onrp_cloud_UplinkEnvelope_join_node_tag);
@@ -93,10 +94,12 @@ void join_report_node(join_report_change_t change, const join_registry_entry_t *
 		n->join_record.size = (pb_size_t)join_osc_export(
 			e->long_rd_id, n->join_record.bytes, sizeof(n->join_record.bytes));
 	}
-	send();
+	bool sent = send();
+
 	memset(n, 0, sizeof(*n)); /* the record's keys */
 	memset(s_buf, 0, sizeof(s_buf));
 	xSemaphoreGive(s_lock);
+	return sent;
 }
 
 void join_report_need(const uint8_t eui64[8], uint32_t long_rd_id)
@@ -111,7 +114,7 @@ void join_report_need(const uint8_t eui64[8], uint32_t long_rd_id)
 	n->change = onrp_cloud_JoinNode_Change_CHANGE_NEED;
 	memcpy(n->eui64, eui64, sizeof(n->eui64));
 	n->long_rd_id = long_rd_id;
-	send();
+	(void)send();
 	xSemaphoreGive(s_lock);
 }
 
@@ -130,7 +133,7 @@ void join_report_pending(const uint8_t eui64[8], const uint8_t x[32], const uint
 	memcpy(n->public_key, x, 32);
 	memcpy(&n->public_key[32], y, 32);
 	n->hw_model = hw_model;
-	send();
+	(void)send();
 	xSemaphoreGive(s_lock);
 }
 
@@ -157,14 +160,14 @@ void join_report_log(const join_log_entry_t *e, uint32_t seq)
 	if (e->event == JOIN_LOG_REFUSED) {
 		strncpy(l->reason, join_log_why_str(e->detail), sizeof(l->reason) - 1);
 	}
-	send();
+	(void)send();
 	xSemaphoreGive(s_lock);
 }
 
 static bool sync_node(const join_registry_entry_t *e, void *user)
 {
 	(void)user;
-	join_report_node(JOIN_REPORT_SYNC, e);
+	(void)join_report_node(JOIN_REPORT_SYNC, e);
 	return true;
 }
 

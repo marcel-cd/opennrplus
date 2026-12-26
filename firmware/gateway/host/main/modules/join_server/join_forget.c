@@ -11,7 +11,9 @@
  *   - which nodes the cloud's roster listed (device_roster.c dropped the
  *     roster and its decisions, and took its nodes out of the radio's
  *     fleet table: the registry's go back in), and what was asked of it.
- * The network's nodes, their records and the log stay.
+ * The network's nodes, their records and the log stay, and the list of the
+ * nodes removed here (join_removed.c): the next cloud may be the same one
+ * again, whose roster still has them.
  *
  * The network went (NETCFG_EVENT_LEFT, net_config_leave(): a follower left
  * with its cloud, or a new board took this one's place with the network,
@@ -68,6 +70,7 @@ void join_forget_network(void)
 	join_update_clear();
 	join_need_clear();
 	join_roster_clear();
+	join_removed_clear();
 	join_log_clear(); /* last: closing a window wrote to it */
 	ESP_LOGW(TAG, "its network is gone: joining closed, %u node(s) and their keys erased",
 		 nodes);

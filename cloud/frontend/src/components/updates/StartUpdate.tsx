@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Device, FirmwareImage } from '@opennrplus/shared';
+import type { Device, FirmwareImage, UpdateStatus } from '@opennrplus/shared';
 import { useRef } from 'react';
 import { useDeleteFirmware, useStartUpdate, useUploadFirmware } from '../../hooks/api/firmware.js';
+import { neededByUpdate } from '../../lib/update-needed.js';
 import { updateVersions } from '../../lib/update-versions.js';
 import { Card } from '../ui/Page.js';
 import { VersionFiles } from './VersionFiles.js';
@@ -14,7 +15,16 @@ import { VersionFiles } from './VersionFiles.js';
  * New firmware comes from the build's zephyr.ota (`make ota`), one file
  * per hardware model.
  */
-export function StartUpdate({ files, devices }: { files: FirmwareImage[]; devices: Device[] }) {
+export function StartUpdate({
+  files,
+  devices,
+  st,
+}: {
+  files: FirmwareImage[];
+  devices: Device[];
+  /** Where the update stands: a file it needs is not deleted. */
+  st: UpdateStatus | undefined;
+}) {
   const upload = useUploadFirmware();
   const remove = useDeleteFirmware();
   const start = useStartUpdate();
@@ -70,6 +80,7 @@ export function StartUpdate({ files, devices }: { files: FirmwareImage[]; device
                 key={v.version}
                 v={v}
                 busy={busy}
+                needed={(f) => neededByUpdate(st, f.id)}
                 onStart={(fs) => start.mutate(fs.map((f) => f.id))}
                 onDelete={(f) => remove.mutate(f.id)}
               />
@@ -77,6 +88,7 @@ export function StartUpdate({ files, devices }: { files: FirmwareImage[]; device
           </table>
         </div>
       )}
+      {remove.error && <p className="error-text">{remove.error.message}</p>}
       {start.error && <p className="error-text">{start.error.message}</p>}
       {upload.error && <p className="error-text">{upload.error.message}</p>}
     </Card>

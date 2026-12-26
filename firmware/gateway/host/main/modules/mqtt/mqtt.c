@@ -23,7 +23,8 @@
  *     `cert-fingerprint=<sha256-hex>` once a cert is on file.
  *
  * URI / username / password come from the config registry. On
- * CONFIG_EVENT_COMMITTED, CLOUD_EVENT_ENROLLED or CLOUD_EVENT_FORGOTTEN
+ * CONFIG_EVENT_COMMITTED, CLOUD_EVENT_ENROLLED (a certificate, or the
+ * broker's new address) or CLOUD_EVENT_FORGOTTEN
  * we re-read everything; if any field changed we tear down + rebuild
  * the esp-mqtt client (none while the gateway has no certificate).
  *
@@ -330,8 +331,12 @@ esp_err_t mqtt_init(void)
 		/* Deferred — build_client logged the reason. State machine
 		 * stays STOPPED until CLOUD_EVENT_ENROLLED arrives. */
 	} else {
-		ESP_LOGE(TAG, "esp_mqtt_client_init failed");
-		return ESP_FAIL;
+		/* What is on file makes no client. No reason to stop the
+		 * start, which would come here again for ever: the gateway runs
+		 * its network, and asks its cloud a minute from now
+		 * (cloud/standing.c); a broker in the answer that differs from
+		 * the one on file is stored and builds the client. */
+		ESP_LOGE(TAG, "esp_mqtt_client_init failed (uri=%s)", mqtt_cfg_uri());
 	}
 	return ESP_OK;
 }

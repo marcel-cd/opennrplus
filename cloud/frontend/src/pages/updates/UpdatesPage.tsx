@@ -41,7 +41,7 @@ export function UpdatesPage() {
       ) : (
         <>
           {s?.step === 'done' && file && <InEffect file={file} />}
-          <StartUpdate files={files} devices={devices} />
+          <StartUpdate files={files} devices={devices} st={s} />
         </>
       )}
       <GatewayUpdates />

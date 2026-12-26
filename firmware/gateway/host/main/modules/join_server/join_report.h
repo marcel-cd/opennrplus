@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "esp_err.h"
@@ -37,8 +38,9 @@ typedef enum {
 /* Subscribes to BROKER_EVENT_CONNECTED for the sync. */
 esp_err_t join_report_init(void);
 /* A node (its public key from the registry and its join record, neither
- * once removed). Any task. */
-void join_report_node(join_report_change_t change, const join_registry_entry_t *e);
+ * once removed). false: not handed over (no session, the queue full).
+ * Any task. */
+bool join_report_node(join_report_change_t change, const join_registry_entry_t *e);
 /* This gateway serves the node and has no record of its join, or one
  * that no longer works: the cloud is asked for it (CHANGE_NEED). Any task. */
 void join_report_need(const uint8_t eui64[8], uint32_t long_rd_id);

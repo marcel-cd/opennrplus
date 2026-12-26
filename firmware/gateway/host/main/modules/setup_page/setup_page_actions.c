@@ -5,8 +5,8 @@
  * @brief  The setup page's network forms (doc/gateway/network-owner.org):
  *         remove a node (its keys change after, K2), change the keys, and
  *         the app messages as a text file — one line each: time, EUI-64,
- *         length, the octets kept in hex. A POST from another site's page
- *         changes nothing (Origin).
+ *         length, the octets kept in hex. The two forms wait for the
+ *         gateway's button (setup_page_ask()).
  */
 #include "setup_page_priv.h"
 
@@ -18,10 +18,13 @@
 #include "esp_log.h"
 
 #include "modules/app_msgs/app_msgs.h"
+#include "modules/join_server/join_registry.h"
 #include "modules/join_server/join_server.h"
 #include "modules/net_config/net_config.h"
 
 static const char *TAG = "setup_page";
+
+static const char NOT_HERE[] = "That is not a node of this gateway (any more).";
 
 static bool parse_eui64(const char *s, uint8_t out[8])
 {
@@ -45,50 +48,82 @@ static const char *rekey_note(esp_err_t err)
 {
 	return err == ESP_OK ? "The network's keys change: the next keys go to every node now."
 	       : err == ESP_ERR_NOT_FINISHED
-		       ? "The key change waits: a follower is away. It starts when every one is "
-			 "reached again."
+		       ? "The key change waits; under Network it says what for. It starts by itself."
 	       : err == ESP_ERR_INVALID_STATE
 		       ? "This gateway follows another gateway's network: that one changes the keys."
 		       : "The keys could not change just now.";
 }
 
-esp_err_t setup_page_on_remove(httpd_req_t *req)
+static void run_remove(setup_page_action_t *a, char *note, size_t cap)
 {
-	char body[64], eui[20], note[SETUP_PAGE_NOTE_MAX];
+	const uint8_t *e = a->eui64;
 	net_config_rekey_t r;
-	uint8_t e[8];
-
-	if (!setup_page_own_form(req)) {
-		return setup_page_send(req, SETUP_PAGE_NOT_OWN);
-	}
-	if (!setup_page_body(req, body, sizeof(body)) ||
-	    httpd_query_key_value(body, "eui64", eui, sizeof(eui)) != ESP_OK ||
-	    !parse_eui64(eui, e)) {
-		return setup_page_send(req, "That is not a node of this gateway.");
-	}
+	char eui[17];
 	esp_err_t err = join_server_remove(e);
 
 	if (err != ESP_OK) {
-		return setup_page_send(req, err == ESP_ERR_NOT_FOUND ? "That node is not registered "
-								       "(any more)."
-								     : "The node could not be removed.");
+		strlcpy(note,
+			err == ESP_ERR_NOT_FOUND ? NOT_HERE
+			: err == ESP_ERR_NO_MEM
+				? "The node was not removed: the gateway cannot note more removals "
+				  "until its cloud has been told of them. Bring the connection to the "
+				  "cloud back, or disconnect from it."
+				: "The node could not be removed.",
+			cap);
+		return;
 	}
+	snprintf(eui, sizeof(eui), "%02x%02x%02x%02x%02x%02x%02x%02x", e[0], e[1], e[2], e[3], e[4],
+		 e[5], e[6], e[7]);
 	ESP_LOGI(TAG, "%s removed on the page", eui);
 	net_config_rekey_get(&r);
-	snprintf(note, sizeof(note), "%s is removed. %s", eui,
+	snprintf(note, cap, "%s is removed. %s", eui,
 		 net_config_role() != NET_CONFIG_OWNER
-			 ? "The gateway that runs the network changes its keys."
-		 : r.waiting ? "The key change that follows waits: a follower is away."
+			 ? "The gateway that runs the network changes its keys once the cloud "
+			   "knows of it."
+		 : r.waiting ? "The key change that follows waits; under Network it says what for."
 			     : "The network's keys change: it gets none of the new ones.");
-	return setup_page_send(req, note);
+}
+
+esp_err_t setup_page_on_remove(httpd_req_t *req)
+{
+	char body[64], eui[20];
+	join_registry_entry_t node;
+	setup_page_action_t *a;
+	uint8_t e[8];
+
+	if (!setup_page_body(req, body, sizeof(body)) ||
+	    httpd_query_key_value(body, "eui64", eui, sizeof(eui)) != ESP_OK ||
+	    !parse_eui64(eui, e) || !join_registry_find(e, &node)) {
+		return setup_page_send(req, NOT_HERE);
+	}
+	a = setup_page_action_new(run_remove, "remove a node");
+	if (a != NULL) {
+		memcpy(a->eui64, e, sizeof(a->eui64));
+		snprintf(a->what, sizeof(a->what), "the node %s is removed from the network, and the "
+			 "network's keys change.", eui);
+	}
+	return setup_page_ask(req, a);
+}
+
+static void run_rekey(setup_page_action_t *a, char *note, size_t cap)
+{
+	(void)a;
+	strlcpy(note, rekey_note(net_config_rekey_start("asked for on the page")), cap);
 }
 
 esp_err_t setup_page_on_rekey(httpd_req_t *req)
 {
-	if (!setup_page_own_form(req)) {
-		return setup_page_send(req, SETUP_PAGE_NOT_OWN);
+	setup_page_action_t *a;
+
+	if (net_config_role() != NET_CONFIG_OWNER) {
+		return setup_page_send(req, rekey_note(ESP_ERR_INVALID_STATE));
 	}
-	return setup_page_send(req, rekey_note(net_config_rekey_start("asked for on the page")));
+	a = setup_page_action_new(run_rekey, "change the keys");
+	if (a != NULL) {
+		strlcpy(a->what, "the network's keys change; every node gets the new ones.",
+			sizeof(a->what));
+	}
+	return setup_page_ask(req, a);
 }
 
 #define MSG_LINE_MAX (48U + 2U * APP_MSGS_KEPT + 2U)
@@ -133,7 +168,6 @@ esp_err_t setup_page_on_messages(httpd_req_t *req)
 {
 	esp_err_t err = httpd_resp_set_type(req, "text/plain; charset=us-ascii");
 
-	err = err == ESP_OK ? httpd_resp_set_hdr(req, "Cache-Control", "no-store") : err;
 	err = err == ESP_OK ? httpd_resp_set_hdr(req, "Content-Disposition",
 						 "attachment; filename=\"onrp-app-messages.txt\"")
 			    : err;

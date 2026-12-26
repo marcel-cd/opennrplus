@@ -20,6 +20,7 @@ The network's settings by name, their first values and their ranges:
 ** Joining
 - [[*ONRP_SINK_JOIN_UNTIL_CLOSED][ONRP_SINK_JOIN_UNTIL_CLOSED]] :: The =seconds= of [[*onrp_sink_join_open()][onrp_sink_join_open()]] that keep joining open until it is closed.
 - [[*onrp_sink_join_open()][onrp_sink_join_open()]] :: Lets new devices join, for a time.
+- [[*onrp_sink_join_send()][onrp_sink_join_send()]] :: Sends a message of the join to a device that is joining.
 
 *** ONRP_SINK_JOIN_UNTIL_CLOSED
 #+begin_src c
@@ -39,6 +40,28 @@ Lets new devices join, for a time. While joining is open the sink's beacons say 
   - =node= :: The sink.
   - =seconds= :: The time joining stays open, in seconds from now; a later call replaces the time. [[*ONRP_SINK_JOIN_UNTIL_CLOSED][ONRP_SINK_JOIN_UNTIL_CLOSED]]: until it is closed. 0: closes it now.
 - Returns :: 0, or =-EINVAL= when =node= is NULL, not set up or not the sink.
+- Header :: =<onrp/sink.h>=
+
+*** onrp_sink_join_send()
+#+begin_src c
+int onrp_sink_join_send(struct onrp_node *node, uint32_t to, const void *data, size_t len);
+#+end_src
+Sends a message of the join to a device that is joining.
+
+It goes to the device's radio link with this sink, without security: the join protocol protects its messages itself. Nothing else can be sent to a device that is joining, and =onrp_node_send()= never uses such a link. What became of the message comes to the =sent= hook, as after =onrp_node_send()=.
+
+- Parameters ::
+  - =node= :: The sink's node.
+  - =to= :: The device's Long RD ID: =from= of the message with =join= set that this one answers.
+  - =data= :: The message's bytes. They are copied.
+  - =len= :: Their number, 1 up to 1500.
+- Returns :: The message's number (1 or more), for the =sent= hook.
+  - =-EPERM= :: No device with that ID is joining at this sink now: its link ended. Nothing to do: it asks again when it comes back.
+  - =-EAGAIN= :: The radio is not started. Send again once it runs.
+  - =-ENOBUFS= :: Too many messages wait, or too many for this device. Send again later, after a =sent= hook.
+  - =-EMSGSIZE= :: The message is longer than 1500 bytes.
+  - =-ENOENT= :: The CoJP endpoint (=ONRP_CVG_EP_COJP=) is not among the endpoints given to =onrp_node_init()=.
+  - =-EINVAL= :: =node= is not a started sink's, or =data= is NULL.
 - Header :: =<onrp/sink.h>=
 
 ** Messages to all

@@ -245,6 +245,7 @@ export class GatewaysService implements OnModuleInit, OnModuleDestroy {
         joiningLeftSec: input.joiningLeftSec ?? null,
         joiningHow: input.joiningHow ?? null,
         lastSeenAt: input.lastSeenAt,
+        waitsWithNodes: null, // it has accepted this cloud
         reportedAt: input.reportedAt,
         updatedAt: new Date(),
       })
@@ -283,7 +284,7 @@ export class GatewaysService implements OnModuleInit, OnModuleDestroy {
     if (!prev) return;
     const [updated] = await this.db
       .update(gateways)
-      .set({ lastSeenAt: now, updatedAt: now })
+      .set({ lastSeenAt: now, waitsWithNodes: null, updatedAt: now })
       .where(eq(gateways.id, id))
       .returning();
     if (!updated) return;

@@ -159,13 +159,32 @@ esp_err_t net_config_net_set(const net_config_net_t *net)
 	return err;
 }
 
+/* The network part and the rekey part into NVS, under the lock. The
+ * nodes' records first (net_config_keys_forget_replaced()). Then the
+ * rekey part before the sealing pair: at the switch the old pair is in
+ * both when the power goes between the two, and nothing is lost
+ * (net_config_rekey.c, repair()); the other way round it would be gone. */
+static esp_err_t store_keys(const net_config_net_t *net, const net_config_keys_t *k,
+			    bool *changed)
+{
+	uint8_t blob[NET_BLOB_LEN];
+	esp_err_t err = net_config_keys_forget_replaced(net, k);
+
+	err = err == ESP_OK ? net_config_keys_store(k, changed) : err;
+	if (err == ESP_OK) {
+		pack(net, blob);
+		err = config_set_blob(CFG_RADIO_NET, blob, sizeof(blob));
+		memset(blob, 0, sizeof(blob));
+	}
+	return err;
+}
+
 esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *mac,
                          const net_config_join_t *join, const net_config_keys_t *keys)
 {
 	static net_config_mac_t was_mac; /* under the lock */
-	uint8_t blob[NET_BLOB_LEN];
 	net_config_net_t was;
-	bool join_changed = false, keys_changed = false, mac_changed;
+	bool join_changed = false, keys_changed = false, mac_changed, changed = false;
 	esp_err_t err;
 
 	net_config_lock();
@@ -177,15 +196,8 @@ esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *ma
 	mac_changed = !net_config_mac_get(&was_mac) || was_mac.version != mac->version ||
 		      was_mac.len != mac->len || memcmp(was_mac.pb, mac->pb, mac->len) != 0;
 	memset(&was_mac, 0, sizeof(was_mac));
-	pack(net, blob);
-	err = config_set_blob(CFG_RADIO_NET, blob, sizeof(blob));
-	memset(blob, 0, sizeof(blob));
-	if (err == ESP_OK) {
-		bool changed = false;
-
-		err = net_config_keys_store(keys, &changed);
-		keys_changed = keys_changed || changed;
-	}
+	err = store_keys(net, keys, &changed);
+	keys_changed = keys_changed || changed;
 	if (err == ESP_OK) {
 		err = config_set_blob(CFG_RADIO_MAC, mac, mac_blob_len(mac));
 	}
@@ -218,15 +230,11 @@ esp_err_t net_config_set(const net_config_net_t *net, const net_config_mac_t *ma
 
 esp_err_t net_config_keys_change(const net_config_net_t *net, const net_config_keys_t *k)
 {
-	uint8_t blob[NET_BLOB_LEN];
 	bool changed = false;
 	esp_err_t err;
 
 	net_config_lock();
-	pack(net, blob);
-	err = config_set_blob(CFG_RADIO_NET, blob, sizeof(blob));
-	memset(blob, 0, sizeof(blob));
-	err = err == ESP_OK ? net_config_keys_store(k, &changed) : err;
+	err = store_keys(net, k, &changed);
 	if (err == ESP_OK) {
 		push_net(); /* `!F` with the sealing pair, `!K` with both */
 	}

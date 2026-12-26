@@ -32,6 +32,14 @@ void hello_cloud_url(char *out, size_t cap)
 	strlcpy(out, url, cap);
 }
 
+/* The cloud found in the LAN gives no answer: look again, and try its
+ * next address. */
+static void forget_lan(void)
+{
+	s_lan_url[0] = '\0';
+	s_lan_turn++;
+}
+
 /* The built-in cloud, else the one in the LAN. HELLO_AT_NONE: no cloud
  * answered in the LAN. */
 static hello_at_t usual(char *url)
@@ -49,11 +57,30 @@ static hello_at_t usual(char *url)
 	return HELLO_AT_LAN;
 }
 
-/* One hello; the address of an "added" is the cloud's from now on. */
+/* The address of an "added" is the cloud's from now on. But the answer
+ * proves no address: the certificate in it is no secret. So one found in
+ * the LAN does not take the place of one that the LAN could not give back
+ * — given by a person with a pairing code, or an https one: that cloud
+ * is asked first again the next time, and corrects what a stranger's
+ * answer changed. */
+static void keep_address(hello_at_t at, const char *url)
+{
+	char own[CLOUD_URL_MAX] = "";
+	bool has = identity_get_cloud_url(own, sizeof(own)) == ESP_OK && own[0] != '\0';
+
+	if ((has && strcmp(own, url) == 0) ||
+	    (has && at == HELLO_AT_LAN && (cloud_url_is_https(own) || identity_cloud_url_given()))) {
+		return;
+	}
+	(void)identity_set_cloud_url(url, at == HELLO_AT_PAIR);
+}
+
+/* One hello, and what its answer means for the addresses. */
 static hello_answer_t ask_at(hello_ask_t *ask, hello_round_t *r, hello_at_t at, const char *url,
                              const char *code)
 {
-	char own[CLOUD_URL_MAX] = "";
+	/* Named by a person or the maker, not found in the LAN. */
+	bool chosen = at == HELLO_AT_PAIR || at == HELLO_AT_ACCEPTED || at == HELLO_AT_BUILT_IN;
 
 	r->at = at;
 	strlcpy(r->url, url, sizeof(r->url));
@@ -63,11 +90,15 @@ static hello_answer_t ask_at(hello_ask_t *ask, hello_round_t *r, hello_at_t at, 
 	taskEXIT_CRITICAL(&s_mux);
 	if (at == HELLO_AT_PAIR) {
 		hello_state_set(HELLO_PAIRING, r->host);
+	} else if (at == HELLO_AT_ACCEPTED) {
+		hello_state_set(HELLO_ACCEPTED, r->host);
 	}
-	r->answer = hello_ask(ask, url, code);
-	if ((r->answer == HELLO_ANSWER_ADDED || r->answer == HELLO_ANSWER_SAME) &&
-	    (identity_get_cloud_url(own, sizeof(own)) != ESP_OK || strcmp(own, url) != 0)) {
-		(void)identity_set_cloud_url(url);
+	r->answer = hello_ask(ask, url, code, chosen);
+	if (r->answer == HELLO_ANSWER_ADDED || r->answer == HELLO_ANSWER_SAME) {
+		keep_address(at, url);
+		hello_offer_clear(); /* used up */
+	} else if (r->answer != HELLO_ANSWER_NONE) {
+		hello_offer_set(r->answer == HELLO_ANSWER_OFFER ? url : "");
 	}
 	return r->answer;
 }
@@ -90,20 +121,28 @@ void hello_round(hello_ask_t *ask, bool with_pair, hello_round_t *r)
 		memset(code, 0, sizeof(code));
 		return;
 	}
+	if (with_pair && hello_accepted_get(url) &&
+	    ask_at(ask, r, HELLO_AT_ACCEPTED, url, "") != HELLO_ANSWER_NONE) {
+		return;
+	}
 	if (identity_get_cloud_url(own, sizeof(own)) == ESP_OK && own[0] != '\0' &&
 	    ask_at(ask, r, HELLO_AT_OWN, own, "") != HELLO_ANSWER_NONE) {
 		return;
 	}
+	/* Whoever was asked so far is silent. Was it found in the LAN, it may
+	 * have another address there by now. */
+	if (s_lan_url[0] != '\0' && strcmp(s_lan_url, r->url) == 0) {
+		forget_lan();
+	}
 
 	hello_at_t at = usual(url);
 
-	if (at == HELLO_AT_NONE || strcmp(url, own) == 0) {
-		return; /* nobody else to ask: r is its own cloud's silence, or nobody */
+	if (at == HELLO_AT_NONE || strcmp(url, r->url) == 0) {
+		return; /* nobody else to ask: r is that silence, or nobody */
 	}
 	if (ask_at(ask, r, at, url, "") == HELLO_ANSWER_NONE && at == HELLO_AT_LAN) {
 		/* The cloud may have moved, or this is not the address to
 		 * reach it at: look again, try its next one. */
-		s_lan_url[0] = '\0';
-		s_lan_turn++;
+		forget_lan();
 	}
 }

@@ -5,14 +5,15 @@
  * written and read back as the join library lays it out; a record an
  * earlier firmware stored (the context as that firmware laid it out, a
  * plain sequence number) read into the gateways' numbers; the record as
- * it is reported to the cloud. */
+ * it is reported to the cloud; another pair under a Key Index. */
 
 #include <string.h>
 
 #include "check.h"
-#include "nvs.h"
 
 #include "modules/join_server/join_priv.h"
+#include "modules/join_server/join_server.h"
+#include "modules/join_server/join_store.h"
 #include "modules/net_config/net_config.h"
 
 /* ---- The world around the tested file ---------------------------------- */
@@ -22,6 +23,7 @@ static struct {
 	uint8_t blob[128];
 	size_t len;
 } store[4];
+static bool full; /* the store takes nothing more */
 static uint32_t long_first; /* this gateway's block of Long RD IDs, 0: none */
 
 static int slot(const char *key)
@@ -34,17 +36,11 @@ static int slot(const char *key)
 	return -1;
 }
 
-esp_err_t nvs_open(const char *ns, int mode, nvs_handle_t *out)
-{
-	*out = 1;
-	return strcmp(ns, "joinosc") == 0 ? ESP_OK : ESP_FAIL;
-}
-
-esp_err_t nvs_set_blob(nvs_handle_t h, const char *key, const void *value, size_t len)
+esp_err_t join_store_set(join_store_set_t set, const char *key, const void *value, size_t len)
 {
 	int i = slot(key) >= 0 ? slot(key) : slot("");
 
-	if (i < 0 || len > sizeof(store[i].blob)) {
+	if (full || set != JOIN_STORE_RECORDS || i < 0 || len > sizeof(store[i].blob)) {
 		return ESP_ERR_NO_MEM;
 	}
 	strcpy(store[i].key, key);
@@ -53,11 +49,11 @@ esp_err_t nvs_set_blob(nvs_handle_t h, const char *key, const void *value, size_
 	return ESP_OK;
 }
 
-esp_err_t nvs_get_blob(nvs_handle_t h, const char *key, void *out, size_t *len)
+esp_err_t join_store_get(join_store_set_t set, const char *key, void *out, size_t *len)
 {
 	int i = slot(key);
 
-	if (i < 0) {
+	if (set != JOIN_STORE_RECORDS || i < 0) {
 		return ESP_ERR_NOT_FOUND;
 	}
 	if (store[i].len > *len) {
@@ -68,26 +64,22 @@ esp_err_t nvs_get_blob(nvs_handle_t h, const char *key, void *out, size_t *len)
 	return ESP_OK;
 }
 
-esp_err_t nvs_erase_key(nvs_handle_t h, const char *key)
+esp_err_t join_store_erase(join_store_set_t set, const char *key)
 {
 	int i = slot(key);
 
-	if (i < 0) {
+	if (set != JOIN_STORE_RECORDS || i < 0) {
 		return ESP_ERR_NOT_FOUND;
 	}
 	memset(&store[i], 0, sizeof(store[i]));
 	return ESP_OK;
 }
 
-esp_err_t nvs_erase_all(nvs_handle_t h)
+void join_store_clear(join_store_set_t set)
 {
-	memset(store, 0, sizeof(store));
-	return ESP_OK;
-}
-
-esp_err_t nvs_commit(nvs_handle_t h)
-{
-	return ESP_OK;
+	if (set == JOIN_STORE_RECORDS) {
+		memset(store, 0, sizeof(store));
+	}
 }
 
 bool net_config_join_get(net_config_join_t *out)
@@ -96,6 +88,20 @@ bool net_config_join_get(net_config_join_t *out)
 	out->long_first = long_first;
 	out->long_last = long_first + 0xFF;
 	return long_first != 0;
+}
+
+/* The registry: two nodes, one of them without a record. */
+unsigned int join_registry_count(void)
+{
+	return 2;
+}
+
+void join_registry_iter(join_registry_visit_fn visit, void *user)
+{
+	static const join_registry_entry_t e[2] = {{.long_rd_id = 0x0302}, {.long_rd_id = 0x0301}};
+
+	for (int i = 0; i < 2 && visit(&e[i], user); i++) {
+	}
 }
 
 void onrp_oscore_wipe(struct onrp_oscore *o)
@@ -119,7 +125,7 @@ static void store_old(const char *key, int ver, uint64_t plain_ssn)
 
 	ctx.ssn = plain_ssn;
 	memcpy(&b[head], &ctx, sizeof(ctx));
-	(void)nvs_set_blob(1, key, b, head + sizeof(ctx));
+	(void)join_store_set(JOIN_STORE_RECORDS, key, b, head + sizeof(ctx));
 }
 
 int main(void)
@@ -138,7 +144,6 @@ int main(void)
 	ctx.rx_high = 1;
 	ctx.rx_window = 3;
 	ctx.rx_any = true;
-	CHECK(join_osc_init() == ESP_OK);
 
 	CASE("a record written and read back: every field, the number as stored");
 	long_first = 0x0300;
@@ -150,6 +155,25 @@ int main(void)
 	CHECK(join_osc_state(0x0301, &st) && st.cfg_version == 7);
 	CHECK(store[slot("o0301")].len == 1 + ONRP_MEMBER_RECORD_LEN);
 	CHECK(store[slot("o0301")].blob[0] == 3); /* the record's version in the store */
+
+	CASE("another pair under the index it holds: it holds none, its context stays");
+	CHECK(join_server_pair_changes(2) == ESP_OK);
+	CHECK(join_osc_take(0x0301, &o, &st) == ESP_OK);
+	CHECK(memcmp(&o, &ctx, sizeof(o)) == 0);
+	CHECK(st.hold == ONRP_MEMBER_NONE && st.seal == 1 && st.cfg_version == 7);
+	uint8_t holds, seals;
+
+	CHECK(join_server_node_keys(0x0301, &holds, &seals) && holds == 0xFF && seals == 1);
+	CHECK(!join_server_node_keys(0x0302, &holds, &seals) && holds == 0xFF && seals == 0xFF);
+
+	CASE("a store that takes nothing: said, so that the pair is not stored either");
+	full = true;
+	CHECK(join_server_pair_changes(3) == ESP_OK); /* no record names it: nothing to write */
+	CHECK(join_server_pair_changes(1) != ESP_OK);
+	full = false;
+	CHECK(join_server_pair_changes(1) == ESP_OK);
+	CHECK(join_osc_state(0x0301, &st) && st.seal == ONRP_MEMBER_NONE);
+	CHECK(join_osc_put(0x0301, &ctx, &held) == ESP_OK);
 
 	CASE("no record: none read, none reported");
 	CHECK(join_osc_take(0x0302, &o, &st) != ESP_OK);

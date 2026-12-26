@@ -5,9 +5,9 @@
  * gw_child — see gw_child.h.
  */
 
-#include <zephyr/kernel.h>
-
+#include <onrp/id.h>
 #include <tybus/tybus.h>
+#include <zephyr/kernel.h>
 
 #include "gw_child.h"
 #include "gw_mac.h"
@@ -15,6 +15,7 @@
 
 struct child_evt {
 	uint8_t ev;           /* enum link_child_event */
+	bool join;            /* it joins: long_id is a claim */
 	uint32_t long_id;
 };
 
@@ -25,6 +26,7 @@ void gw_child_on_child(const struct onrp_node_child *c)
 {
 	const struct child_evt e = {
 		.long_id = c->long_id,
+		.join = c->join,
 		.ev = c->event == ONRP_NODE_CHILD_CAME ? LINK_CHILD_JOINED : LINK_CHILD_LOST,
 	};
 
@@ -43,7 +45,12 @@ static void on_child(const TyBusEvent *ev)
 	while (k_msgq_get(&child_q, &e, K_NO_WAIT) == 0) {
 		uint8_t eui[LINK_EUI64_LEN];
 
-		link_eui_of(e.long_id, eui);
+		if (e.join) {
+			/* Not the EUI-64 of the node whose ID it claims. */
+			onrp_id_pseudo_eui(e.long_id, eui);
+		} else {
+			link_eui_of(e.long_id, eui);
+		}
 		(void)link_child_event((enum link_child_event)e.ev, eui, e.long_id);
 	}
 	if (gw_mac_status(&st) == 0) {

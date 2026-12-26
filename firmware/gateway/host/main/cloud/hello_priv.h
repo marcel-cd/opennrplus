@@ -26,6 +26,8 @@ typedef enum {
 	HELLO_ADDED,       /* added: the code and the certificate are stored */
 	HELLO_UNLISTED,    /* its own cloud no longer lists it */
 	HELLO_NOT_OURS,    /* added by a cloud that is not its own: nothing taken */
+	HELLO_OFFER,       /* a cloud wants to add it: waiting for a person's word */
+	HELLO_ACCEPTED,    /* asking the cloud a person accepted */
 } hello_state_t;
 
 /* The state and the cloud's host it is about ("" where none); a change
@@ -37,10 +39,13 @@ void hello_state_set(hello_state_t st, const char *host);
 typedef enum {
 	HELLO_ANSWER_NONE, /* no answer, or one that is none (logged) */
 	HELLO_ANSWER_PENDING,
-	HELLO_ANSWER_ADDED,    /* and the code and certificate are stored */
-	HELLO_ANSWER_SAME,     /* added, with the certificate the gateway has */
+	HELLO_ANSWER_ADDED,    /* added, and something new is stored: the code and
+	                        * certificate, or its broker's new address */
+	HELLO_ANSWER_SAME,     /* added, with what the gateway has */
 	HELLO_ANSWER_REFUSED,
 	HELLO_ANSWER_NOT_OURS, /* added, but the pin says no: nothing stored */
+	HELLO_ANSWER_OFFER,    /* added, but a person has to accept this cloud
+	                        * first: nothing stored */
 	HELLO_ANSWER_REPLACED, /* a new board took its place and its network: the
 	                        * proof verified with the pin (enrol_pin_replaced) */
 } hello_answer_t;
@@ -53,8 +58,11 @@ hello_ask_t *hello_ask_new(void);
 void hello_ask_free(hello_ask_t *a);
 
 /* POST <url>/gateways/hello with the pairing code ("" none); blocks for
- * up to the HTTP timeout, before an https request also for the time. */
-hello_answer_t hello_ask(hello_ask_t *a, const char *url, const char *code);
+ * up to the HTTP timeout, before an https request also for the time.
+ * chosen: a person or the gateway's maker named this address; a gateway
+ * that belongs to no cloud and has nodes takes a certificate from no
+ * other. */
+hello_answer_t hello_ask(hello_ask_t *a, const char *url, const char *code, bool chosen);
 
 /* ---- hello_pair.c: the address and pairing code a person gave -------- */
 
@@ -63,6 +71,18 @@ hello_answer_t hello_ask(hello_ask_t *a, const char *url, const char *code);
 bool hello_pair_get(char *url, char *code);
 /* Used or refused: forgotten — unless a person gave another since. */
 void hello_pair_drop(const char *url, const char *code);
+/* A person decided something else since: forgotten. */
+void hello_pair_clear(void);
+
+/* ---- hello_offer.c: a cloud in the LAN, a person's word for it ------- */
+
+/* The cloud at url wants to add the gateway ("": none does any more). */
+void hello_offer_set(const char *url);
+/* The address a person accepted, into url (CLOUD_URL_MAX); false: none,
+ * or its time is over. */
+bool hello_accepted_get(char *url);
+/* The offer and the word for it are used up, or do not count any more. */
+void hello_offer_clear(void);
 
 /* ---- hello_where.c: where a hello goes, one round of asking ---------- */
 
@@ -70,6 +90,7 @@ void hello_pair_drop(const char *url, const char *code);
 typedef enum {
 	HELLO_AT_NONE, /* nobody: no cloud to ask */
 	HELLO_AT_PAIR,
+	HELLO_AT_ACCEPTED,
 	HELLO_AT_OWN,
 	HELLO_AT_BUILT_IN,
 	HELLO_AT_LAN,
@@ -86,9 +107,10 @@ typedef struct {
  * One round on the hello task: a hello to the first address of the
  * order, and — where the gateway's own cloud gives no answer — one to
  * the next (the cloud may have moved). with_pair: an address a person
- * gave comes first and alone. The address that answers "added" is kept
- * as the cloud's. Blocks for up to two HTTP timeouts and a look into
- * the LAN.
+ * gave comes first and alone, one a person accepted before the others.
+ * The address that answers "added" is kept as the cloud's — but one
+ * found in the LAN does not take the place of one a person gave or of an
+ * https one. Blocks for up to two HTTP timeouts and a look into the LAN.
  */
 void hello_round(hello_ask_t *ask, bool with_pair, hello_round_t *r);
 

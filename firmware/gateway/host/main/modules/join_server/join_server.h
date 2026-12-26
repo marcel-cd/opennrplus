@@ -71,10 +71,27 @@ void join_server_status(join_server_status_t *out);
  * gateway makes. Never logged. ESP_OK, or an NVS / crypto error. Any task. */
 esp_err_t join_server_own_key(uint8_t sk[32]);
 
-/* The Key Index of the newest MAC pair the node with this Long RD ID
- * holds, from the record of its join (K2). false: no record of it. Any
- * task. */
-bool join_server_node_holds(uint32_t long_rd_id, uint8_t *key_index);
+/* From the record of its join (K2), of the node with this Long RD ID: the
+ * Key Index of the newest MAC pair it holds, and of the one it seals with
+ * (the switch it answered last); 0xFF not known. false: no record of it.
+ * Any task. */
+bool join_server_node_keys(uint32_t long_rd_id, uint8_t *holds, uint8_t *seals);
+
+/* Another MAC key pair is about to come under this Key Index (K2): a key
+ * change begins, or starts over while its pair is handed out; a follower
+ * gets the owner's. net_config calls it before it stores the pair, after
+ * net_config_pairs() went up: no node counts as holding the index any
+ * more (its record, in NVS), and no answer to an update sent before makes
+ * it so again. ESP_OK; an NVS error: a record was not stored, do not
+ * store the pair. Any task. */
+esp_err_t join_server_pair_changes(uint8_t key_index);
+
+/* The registry and the nodes' records are there. Any task. */
+bool join_server_is_up(void);
+
+/* The members can be sent an update now: the gateway has no cloud, or a
+ * session with it (join_ssn.h says why). Any task. */
+bool join_server_may_send(void);
 
 /* A node out of the registry at the gateway (the setup page): logged,
  * reported to the cloud, the radio told; the network's keys change (K2,

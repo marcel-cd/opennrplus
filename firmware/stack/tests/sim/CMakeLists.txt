@@ -46,6 +46,9 @@ target_sources(app PRIVATE
   ${test_sources}
 )
 target_include_directories(app PRIVATE ${ONRP_STACK}/include ${ONRP_SIM_INCLUDE} src)
+# The MAC takes its frame counts back every 41 s or so instead of every 124
+# days (src/mac/core/frames.c): every test here runs across it.
+target_compile_definitions(app PRIVATE MAC_FRAMES_MAX=4096UL MAC_FRAMES_KEEP=1100UL)
 
 # The MAC configuration as protobuf: generated here as the
 # stack module does it on a device.

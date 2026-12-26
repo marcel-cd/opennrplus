@@ -17,24 +17,38 @@
  * restarts there — a duplicate that late is not caught. Single hop, a
  * duplicate is a PDU sent again after a lost HARQ ACK (by the MAC, or
  * by the DLC, 5.2.6): the next occurrence, one number back.
+ *
+ * After twice a QoS 1 message's life (6.2.11) without one no repeat can
+ * come any more: the window is forgotten, so a far end that started again
+ * meanwhile loses nothing to it.
+ *
+ * Numbers out: a new flow begins at sn_next, which every number sent on
+ * any flow moves on. A flow forgotten for lack of room (the table is full)
+ * that comes again so begins past all it ever sent — its far end, which
+ * kept its window, takes them.
  */
 
 #include <string.h>
+
+#include <onrp/cvg/ep.h>
 
 #include "net_priv.h"
 
 #define NET_DUP_WINDOW 32U   /* bits of rx_seen */
 #define SN_HALF        2048U /* half the 12-bit cycle */
+#define NET_FLOW_JOIN  4U    /* flows of join links: as many pledges come and
+			      * go as like to, the members keep theirs */
 
-struct onrp_net_flow *net_flow(struct onrp_net *n, uint32_t peer, uint16_t ep)
+static struct onrp_net_flow *flow(struct onrp_net *n, uint32_t peer, uint16_t ep, bool join)
 {
-	struct onrp_net_flow *lru = &n->flow[0];
+	struct onrp_net_flow *lru = &n->flow[0], *old = NULL;
+	unsigned int joins = 0;
 
 	n->clock++;
 	for (unsigned int i = 0; i < ONRP_NET_FLOW_MAX; i++) {
 		struct onrp_net_flow *f = &n->flow[i];
 
-		if (f->used && f->peer == peer && f->ep == ep) {
+		if (f->used && f->join == join && f->peer == peer && f->ep == ep) {
 			f->used_at = n->clock;
 			return f;
 		}
@@ -42,12 +56,27 @@ struct onrp_net_flow *net_flow(struct onrp_net *n, uint32_t peer, uint16_t ep)
 		if (lru->used && (!f->used || f->used_at < lru->used_at)) {
 			lru = f;
 		}
+		if (f->used && f->join) {
+			joins++;
+			old = old == NULL || f->used_at < old->used_at ? f : old;
+		}
 	}
+	lru = join && joins >= NET_FLOW_JOIN ? old : lru;
 	*lru = (struct onrp_net_flow){
-		.used = true, .peer = peer, .ep = ep, .used_at = n->clock,
-		.tx_sn = (uint16_t)(n->sn_seed & ONRP_CVG_SN_MASK),
+		.used = true, .join = join, .peer = peer, .ep = ep, .used_at = n->clock,
+		.tx_sn = n->sn_next,
 	};
 	return lru;
+}
+
+struct onrp_net_flow *net_flow(struct onrp_net *n, uint32_t peer, uint16_t ep)
+{
+	return flow(n, peer, ep, false);
+}
+
+struct onrp_net_flow *net_flow_join(struct onrp_net *n, uint32_t peer)
+{
+	return flow(n, peer, ONRP_CVG_EP_COJP, true);
 }
 
 bool net_flow_rx_dup(struct onrp_net_flow *f, uint16_t sn)
@@ -83,7 +112,23 @@ bool net_flow_rx_seen(const struct onrp_net_flow *f, uint16_t sn)
 
 void onrp_net_sn_seed(struct onrp_net *n, uint32_t seed)
 {
-	n->sn_seed = (uint16_t)(seed & ONRP_CVG_SN_MASK);
+	n->sn_next = (uint16_t)(seed & ONRP_CVG_SN_MASK);
+}
+
+void net_flow_sent(struct onrp_net *n, struct onrp_net_flow *f)
+{
+	f->tx_sn = (uint16_t)((f->tx_sn + 1U) & ONRP_CVG_SN_MASK);
+	n->sn_next = (uint16_t)((n->sn_next + 1U) & ONRP_CVG_SN_MASK);
+}
+
+void net_flow_rx_at(const struct onrp_net *n, struct onrp_net_flow *f, uint32_t now_ms)
+{
+	uint16_t now_s = (uint16_t)(now_ms / 1000U);
+
+	if ((uint16_t)(now_s - f->rx_s) > n->cfg.arq_life_ms / 1000U * 2U) {
+		f->rx_valid = false;
+	}
+	f->rx_s = now_s;
 }
 
 void onrp_net_peer_reset(struct onrp_net *n, uint32_t peer, bool kept)
@@ -94,7 +139,7 @@ void onrp_net_peer_reset(struct onrp_net *n, uint32_t peer, bool kept)
 	for (unsigned int i = 0; i < ONRP_NET_FLOW_MAX; i++) {
 		struct onrp_net_flow *f = &n->flow[i];
 
-		if (f->used && (all || f->peer == peer) && !kept) {
+		if (f->used && !f->join && (all || f->peer == peer) && !kept) {
 			/* What it sent us is forgotten (it started again); ours
 			 * count on (6.2.7): one that kept its flow would take them
 			 * for duplicates if they started where they once did. */
@@ -104,12 +149,31 @@ void onrp_net_peer_reset(struct onrp_net *n, uint32_t peer, bool kept)
 		}
 	}
 	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
-		if (n->tx[i].used && (all || n->tx[i].peer == peer)) {
+		if (n->tx[i].used && !n->tx[i].join && (all || n->tx[i].peer == peer)) {
 			n->tx[i].used = false; /* the MAC drops its queue too (5.8.6) */
 		}
 	}
 	for (unsigned int i = 0; i < ONRP_NET_RX_BUFS; i++) {
-		if (n->rx[i].used && (all || n->rx[i].src == peer)) {
+		if (n->rx[i].used && !n->rx[i].join && (all || n->rx[i].src == peer)) {
+			n->rx[i].used = false;
+		}
+	}
+}
+
+void onrp_net_pledge_reset(struct onrp_net *n, uint32_t peer)
+{
+	for (unsigned int i = 0; i < ONRP_NET_FLOW_MAX; i++) {
+		if (n->flow[i].used && n->flow[i].join && n->flow[i].peer == peer) {
+			n->flow[i].rx_valid = false;
+		}
+	}
+	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
+		if (n->tx[i].used && n->tx[i].join && n->tx[i].dst == peer) {
+			n->tx[i].used = false;
+		}
+	}
+	for (unsigned int i = 0; i < ONRP_NET_RX_BUFS; i++) {
+		if (n->rx[i].used && n->rx[i].join && n->rx[i].src == peer) {
 			n->rx[i].used = false;
 		}
 	}

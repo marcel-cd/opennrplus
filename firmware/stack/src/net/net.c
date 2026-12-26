@@ -243,8 +243,14 @@ static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool rout
 		n->stats.not_ours++;
 		return -EHOSTUNREACH;
 	}
-	/* 6.2.10: ARQ signalling of a QoS 1 flow of ours, no data (net_arq.c). */
+	/* 6.2.10: ARQ signalling of a QoS 1 flow of ours, no data (net_arq.c).
+	 * A join link has none: there it would confirm, unsealed, a message
+	 * to the member whose Long RD ID it claims. */
 	if (onrp_cvg_arq_decode(sdu, len, &arq) == 0) {
+		if ((flags & NET_RX_JOIN) != 0) {
+			n->stats.join_only++;
+			return -EPERM;
+		}
 		if (!net_ep_rx(n, arq.ep, flags) || !net_ep_arq(n, arq.ep)) {
 			n->stats.unknown_ep++;
 			return -ENOENT;
@@ -277,7 +283,9 @@ static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool rout
 	/* 6.2.5 on every numbered SDU; the flow is the end-to-end source
 	 * (4.3.2: CVG runs end to end). */
 	if (c.has_sn) {
-		f = net_flow(n, out->src, c.ep);
+		f = (flags & NET_RX_JOIN) != 0 ? net_flow_join(n, out->src)
+					       : net_flow(n, out->src, c.ep);
+		net_flow_rx_at(n, f, now_ms);
 	}
 	if (c.has_sn && c.si != ONRP_CVG_SI_COMPLETE) {
 		/* 6.2.8: a segment. One of an SDU delivered already is a
@@ -291,7 +299,8 @@ static int deliver(struct onrp_net *n, const uint8_t *sdu, size_t len, bool rout
 			}
 			return -EALREADY;
 		}
-		err = net_reasm(n, out->src, &c, now_ms, &out->data, &out->len, &out->segs);
+		err = net_reasm(n, out->src, &c, now_ms, (flags & NET_RX_JOIN) != 0, &out->data,
+				&out->len, &out->segs);
 		if (err) {
 			n->stats.dup += err == -EALREADY ? 1U : 0U;
 			return err;

@@ -5,7 +5,7 @@
 
 #include "join_registry.h"
 
-#include <stdio.h>
+#include <stdatomic.h>
 #include <string.h>
 
 #include "esp_log.h"
@@ -17,34 +17,22 @@
 
 #include "modules/device_roster/device_roster.h"
 #include "join_priv.h"
+#include "join_store.h"
 #include "modules/net_config/net_config.h"
 
 static const char *TAG = "join_registry";
 
-#define NS       "join"
 #define KEY_NEXT "next"
-#define REC_VER  1U
+#define REC_VER  JOIN_STORE_NODE_VER
 
-/* The record in NVS, key "n<slot>". */
-typedef struct __attribute__((packed)) {
-	uint8_t ver;
-	uint8_t eui64[8];
-	uint8_t x[32], y[32];
-	uint32_t long_rd_id;
-	uint16_t hw_model;
-	uint8_t how;
-} rec_t;
+typedef join_store_node_t rec_t;
 
 static join_registry_entry_t s_tab[JOIN_REGISTRY_MAX];
 static bool s_used[JOIN_REGISTRY_MAX];
 static uint32_t s_next = JOIN_REGISTRY_LONG_ID_FIRST;
 static SemaphoreHandle_t s_lock;
-static nvs_handle_t s_nvs;
-
-static void slot_key(unsigned int slot, char key[8])
-{
-	(void)snprintf(key, 8, "n%03u", slot);
-}
+static atomic_bool s_loaded;
+static atomic_uint s_unread; /* records in the store this firmware could not read */
 
 static int slot_of(const uint8_t eui64[8])
 {
@@ -66,36 +54,96 @@ static void entry_from(const rec_t *r, join_registry_entry_t *e)
 	e->how = r->how;
 }
 
-esp_err_t join_registry_init(void)
+/* Under the lock, or before any other task. */
+static void load(void)
 {
-	unsigned int n = 0;
+	unsigned int n = 0, unread = 0;
 	esp_err_t err;
 
-	s_lock = xSemaphoreCreateMutex();
-	if (s_lock == NULL) {
-		return ESP_ERR_NO_MEM;
-	}
-	err = nvs_open(NS, NVS_READWRITE, &s_nvs);
-	if (err != ESP_OK) {
-		return err;
-	}
-	join_changes_init();
-	(void)nvs_get_u32(s_nvs, KEY_NEXT, &s_next);
+	memset(s_tab, 0, sizeof(s_tab));
+	memset(s_used, 0, sizeof(s_used));
+	(void)join_store_get_u32(JOIN_STORE_REGISTRY, KEY_NEXT, &s_next);
 	for (unsigned int i = 0; i < JOIN_REGISTRY_MAX; i++) {
 		rec_t r;
 		size_t len = sizeof(r);
 		char key[8];
 
-		slot_key(i, key);
-		if (nvs_get_blob(s_nvs, key, &r, &len) == ESP_OK && len == sizeof(r) &&
-		    r.ver == REC_VER) {
+		join_store_node_key(i, key);
+		err = join_store_get(JOIN_STORE_REGISTRY, key, &r, &len);
+		if (err == ESP_OK && len == sizeof(r) && r.ver == REC_VER) {
 			entry_from(&r, &s_tab[i]);
 			s_used[i] = true;
 			n++;
+		} else if (err != ESP_ERR_NVS_NOT_FOUND) {
+			unread++;
 		}
 	}
+	if (unread > 0U) {
+		ESP_LOGW(TAG, "%u record(s) this firmware cannot read", unread);
+	}
+	atomic_store(&s_unread, unread);
 	ESP_LOGI(TAG, "%u node(s), next Long RD ID 0x%04x", n, (unsigned int)s_next);
+}
+
+esp_err_t join_registry_init(void)
+{
+	s_lock = xSemaphoreCreateMutex();
+	if (s_lock == NULL) {
+		return ESP_ERR_NO_MEM;
+	}
+	join_changes_init();
+	load();
+	atomic_store(&s_loaded, true);
 	return ESP_OK;
+}
+
+/* Under the lock: who is in it, and under which Long RD ID. */
+static uint32_t members(void)
+{
+	uint32_t h = 2166136261U; /* FNV-1a */
+
+	for (unsigned int i = 0; i < JOIN_REGISTRY_MAX; i++) {
+		const uint8_t *p = (const uint8_t *)&s_tab[i].long_rd_id;
+
+		for (unsigned int k = 0; s_used[i] && k < 8U + sizeof(s_tab[i].long_rd_id); k++) {
+			h = (h ^ (k < 8U ? s_tab[i].eui64[k] : p[k - 8U])) * 16777619U;
+		}
+	}
+	return h;
+}
+
+bool join_registry_settle(void)
+{
+	bool moved, other;
+	uint32_t before;
+
+	if (join_store_wait_ms() == 0U) {
+		return false; /* nothing waits to move */
+	}
+	xSemaphoreTake(s_lock, portMAX_DELAY);
+	before = members();
+	moved = join_store_tick();
+	if (moved) {
+		load(); /* other slots, and maybe more nodes */
+	}
+	other = moved && members() != before;
+	xSemaphoreGive(s_lock);
+	if (other) {
+		join_changes_bump(); /* the backup lacks them */
+	}
+	return moved;
+}
+
+bool join_registry_heard(const uint8_t eui64[8], uint32_t now_s)
+{
+	xSemaphoreTake(s_lock, portMAX_DELAY);
+	int slot = slot_of(eui64);
+
+	if (slot >= 0) {
+		s_tab[slot].heard_s = now_s > 0U ? now_s : 1U;
+	}
+	xSemaphoreGive(s_lock);
+	return slot >= 0;
 }
 
 bool join_registry_find(const uint8_t eui64[8], join_registry_entry_t *out)
@@ -167,7 +215,7 @@ static uint32_t draw_id(void)
 		}
 		if (!id_taken(id, net.sink_long_rd_id)) {
 			s_next = id + 1U;
-			(void)nvs_set_u32(s_nvs, KEY_NEXT, s_next);
+			(void)join_store_set_u32(JOIN_STORE_REGISTRY, KEY_NEXT, s_next);
 			return id;
 		}
 	}
@@ -177,11 +225,9 @@ static uint32_t draw_id(void)
 static esp_err_t store(unsigned int slot, const rec_t *r)
 {
 	char key[8];
-	esp_err_t err;
 
-	slot_key(slot, key);
-	err = nvs_set_blob(s_nvs, key, r, sizeof(*r));
-	return err == ESP_OK ? nvs_commit(s_nvs) : err;
+	join_store_node_key(slot, key);
+	return join_store_set(JOIN_STORE_REGISTRY, key, r, sizeof(*r));
 }
 
 esp_err_t join_registry_add(const uint8_t eui64[8], const uint8_t x[32], const uint8_t y[32],
@@ -209,6 +255,7 @@ esp_err_t join_registry_add(const uint8_t eui64[8], const uint8_t x[32], const u
 	xSemaphoreGive(s_lock);
 	if (err == ESP_OK) {
 		join_changes_bump(); /* the backup lacks it, the cloud is told */
+		join_removed_let_in(eui64); /* one removed before */
 	}
 	return err;
 }
@@ -224,8 +271,8 @@ esp_err_t join_registry_key(const uint8_t eui64[8], uint8_t x[32], uint8_t y[32]
 	int slot = slot_of(eui64);
 
 	if (slot >= 0) {
-		slot_key((unsigned int)slot, key);
-		err = nvs_get_blob(s_nvs, key, &r, &len);
+		join_store_node_key((unsigned int)slot, key);
+		err = join_store_get(JOIN_STORE_REGISTRY, key, &r, &len);
 	}
 	xSemaphoreGive(s_lock);
 	if (err == ESP_OK) {
@@ -247,8 +294,8 @@ esp_err_t join_registry_set_hw_model(const uint8_t eui64[8], uint16_t hw_model)
 	int slot = slot_of(eui64);
 
 	if (slot >= 0) {
-		slot_key((unsigned int)slot, key);
-		err = nvs_get_blob(s_nvs, key, &r, &len);
+		join_store_node_key((unsigned int)slot, key);
+		err = join_store_get(JOIN_STORE_REGISTRY, key, &r, &len);
 		if (err == ESP_OK) {
 			r.hw_model = hw_model;
 			err = store((unsigned int)slot, &r);
@@ -270,10 +317,9 @@ esp_err_t join_registry_remove(const uint8_t eui64[8])
 	int slot = slot_of(eui64);
 
 	if (slot >= 0) {
-		slot_key((unsigned int)slot, key);
-		err = nvs_erase_key(s_nvs, key);
+		join_store_node_key((unsigned int)slot, key);
+		err = join_store_erase(JOIN_STORE_REGISTRY, key);
 		if (err == ESP_OK) {
-			err = nvs_commit(s_nvs);
 			join_osc_remove(s_tab[slot].long_rd_id); /* its join's context */
 			s_used[slot] = false;
 			memset(&s_tab[slot], 0, sizeof(s_tab[slot]));
@@ -288,19 +334,12 @@ esp_err_t join_registry_remove(const uint8_t eui64[8])
 
 void join_registry_clear(void)
 {
-	char key[8];
-
 	xSemaphoreTake(s_lock, portMAX_DELAY);
-	/* Every slot's key: also a record this firmware did not load. */
-	for (unsigned int i = 0; i < JOIN_REGISTRY_MAX; i++) {
-		slot_key(i, key);
-		(void)nvs_erase_key(s_nvs, key);
-	}
-	(void)nvs_erase_key(s_nvs, KEY_NEXT);
-	(void)nvs_commit(s_nvs);
+	join_store_clear(JOIN_STORE_REGISTRY); /* also a record this firmware did not load */
 	memset(s_tab, 0, sizeof(s_tab));
 	memset(s_used, 0, sizeof(s_used));
 	s_next = JOIN_REGISTRY_LONG_ID_FIRST;
+	atomic_store(&s_unread, 0U);
 	xSemaphoreGive(s_lock);
 }
 
@@ -333,4 +372,10 @@ unsigned int join_registry_count(void)
 	}
 	xSemaphoreGive(s_lock);
 	return n;
+}
+
+bool join_registry_is_empty(void)
+{
+	return atomic_load(&s_loaded) && atomic_load(&s_unread) == 0U &&
+	       join_registry_count() == 0U;
 }

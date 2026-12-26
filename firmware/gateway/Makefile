@@ -144,7 +144,7 @@ help:
 	@echo "make gateway-image                       the update file: radio, then host with the radio inside"
 	@echo "make host-build      [MODE=dev|release]  build the host (first run configures)"
 	@echo "make host-size                           image and memory usage"
-	@echo "make host-test                           the host's plain logic on the PC (cc; no ESP-IDF)"
+	@echo "make host-test                           the host's plain logic on the PC (cc, c++)"
 	@echo "make host-flash                          flash over $(or $(HOST_PORT),<no unique host port>)"
 	@echo "make host-monitor                        serial log (idf.py monitor, exit: Ctrl-])"
 	@echo "make host-shell                          dev shell (picocom, exit: Ctrl-A Ctrl-X)"
@@ -194,7 +194,7 @@ host-size:
 	$(IDF_RUN) && idf.py -C host size
 
 # The host's plain logic on the PC (host/test/run.sh says what and what
-# it needs): no ESP-IDF, no settings file.
+# it needs): no build with ESP-IDF, no settings file.
 host-test:
 	@sh host/test/run.sh
 

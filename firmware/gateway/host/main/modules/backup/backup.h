@@ -40,7 +40,8 @@ bool backup_unsaved(uint32_t *n);
  * MAC keys at Key Index 0, the radio starts it again, role OWNER), its
  * nodes into the registry with their Long RD IDs. Only on a gateway
  * without nodes. *network_id and *nodes what it restored. ESP_OK;
- * ESP_ERR_INVALID_STATE the registry has nodes; ESP_ERR_INVALID_ARG no
+ * ESP_ERR_INVALID_STATE the registry has nodes; ESP_ERR_NOT_FINISHED a
+ * new firmware is on trial (try again when that is over); ESP_ERR_INVALID_ARG no
  * backup file, or a network in it out of its range; ESP_ERR_INVALID_CRC
  * the passphrase does not open it, or it was changed; ESP_ERR_NO_MEM;
  * ESP_FAIL. */

@@ -13,7 +13,8 @@
  * NetworkConfig on tb/<gw>/network brings it (net_config).
  *
  * A gateway that belongs to a cloud (its pin, identity.h) takes a
- * certificate only from that one: enrol_pin.c.
+ * certificate only from that one: enrol_pin.c. One that belongs to none
+ * takes its first only where the caller allows it (may_pin, enrol.h).
  */
 #include "enrol.h"
 
@@ -123,30 +124,78 @@ static bool is_stored(const char *fp_hex)
 	       strcmp(have, fp_hex) == 0;
 }
 
-enrol_result_t enrol_store(const char *gateway_code, const onrp_cloud_EnrolResponse *resp)
+/* The certificate on file came again: its broker and code beside it, if
+ * they are others than the ones on file. Each is written by itself; a
+ * power cut in between leaves a difference for the next answer. */
+static enrol_result_t follow(const char *gateway_code, const onrp_cloud_EnrolResponse *resp)
+{
+	char code[17] = {0};
+	char host[65] = {0};
+	uint16_t port = 0;
+	esp_err_t err = ESP_OK;
+
+	bool same_code = identity_get_code(code, sizeof(code)) == ESP_OK &&
+	                 strcmp(code, gateway_code) == 0;
+	bool same_broker = identity_get_broker_host(host, sizeof(host)) == ESP_OK &&
+	                   identity_get_broker_port(&port) == ESP_OK &&
+	                   strcmp(host, resp->broker_host) == 0 && port == resp->broker_port;
+
+	if (same_code && same_broker) {
+		return ENROL_UNCHANGED;
+	}
+	if (!same_code) {
+		err = identity_set_code(gateway_code);
+	}
+	if (err == ESP_OK && !same_broker) {
+		err = identity_set_broker(resp->broker_host, (uint16_t)resp->broker_port);
+	}
+	if (err != ESP_OK) {
+		ESP_LOGE(TAG, "storing the broker's address: %s", esp_err_to_name(err));
+		return ENROL_FAILED; /* the next check stores it again */
+	}
+	ESP_LOGW(TAG, "the cloud names another broker or code than the ones on file: now %s:%u as %s",
+	         resp->broker_host, (unsigned)resp->broker_port, gateway_code);
+	return ENROL_STORED;
+}
+
+/* What the answer lacks or has wrong; NULL: nothing. */
+static const char *fault_of(const char *gateway_code, const onrp_cloud_EnrolResponse *resp,
+                            bool pinned)
+{
+	return gateway_code == NULL || gateway_code[0] == '\0' ? "no code for the gateway"
+	       : resp->cert_der.size == 0 ? "no certificate"
+	       : !enrol_broker_ok(resp->broker_host, resp->broker_port)
+	               ? "no broker's address this gateway can use"
+	       : !pinned && resp->chain_certs_der_count == 0 ? "no CA chain"
+	       : !enrol_pin_names(resp, gateway_code) ? "a code that is not its certificate's name"
+	                                              : NULL;
+}
+
+enrol_result_t enrol_store(const char *gateway_code, const onrp_cloud_EnrolResponse *resp,
+                           bool may_pin)
 {
 	char fp_hex[65];
+	bool pinned = identity_has_pin();
+	const char *fault = fault_of(gateway_code, resp, pinned);
 
-	if (gateway_code == NULL || gateway_code[0] == '\0' || resp->cert_der.size == 0 ||
-	    resp->broker_host[0] == '\0' || resp->broker_port == 0 ||
-	    resp->broker_port > UINT16_MAX) {
-		ESP_LOGE(TAG, "the cloud's answer misses %s",
-		         gateway_code == NULL || gateway_code[0] == '\0' ? "the gateway's code"
-		         : resp->cert_der.size == 0 ? "the certificate" : "the broker");
+	if (fault != NULL) {
+		ESP_LOGE(TAG, "the cloud's answer is not taken: it has %s", fault);
 		return ENROL_FAILED;
 	}
 	/* The certificate's fingerprint as the cloud knows it: SHA-256
 	 * over its DER (mqtt_cfg.c sends it with every PUBLISH). */
 	sha256_to_hex(resp->cert_der.bytes, resp->cert_der.size, fp_hex);
 	if (is_stored(fp_hex)) {
-		return ENROL_UNCHANGED;
+		return follow(gateway_code, resp);
 	}
 
 	bool had = identity_is_enrolled();
-	bool pinned = identity_has_pin();
 
 	if (pinned && !enrol_pin_allows(resp)) {
 		return ENROL_NOT_OURS; /* logged */
+	}
+	if (!pinned && !may_pin) {
+		return ENROL_OFFER;
 	}
 
 	/* 5 KB for the moment of storing: from the heap, not static. */

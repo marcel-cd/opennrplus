@@ -104,9 +104,13 @@ struct onrp_mac_data_status {
 /* Queue an SDU for the user plane flow 1. PT: to its FT (peer ignored);
  * FT: to the child with Long RD ID `peer`. Returns a handle >= 1 (in
  * ONRP_MAC_IND_DATA_TX), -EAGAIN not associated / no such child,
+ * -EPERM a join link (no MAC security: onrp_mac_link_pledge()),
  * -EMSGSIZE longer than onrp_mac_data_max(), -ENOBUFS queue full,
  * -EINVAL. */
 int onrp_mac_data_send(struct onrp_mac *mac, uint32_t peer, const uint8_t *sdu, size_t len);
+/* The same over a join link, in plain text: a CoJP message, nothing else.
+ * -EPERM: the link is no join link. */
+int onrp_mac_data_send_join(struct onrp_mac *mac, uint32_t peer, const uint8_t *sdu, size_t len);
 
 /* How long an SDU queued now for `peer` (as in onrp_mac_data_send())
  * waits until its transport block has gone out, µs: to the end of its

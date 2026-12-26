@@ -156,13 +156,18 @@ static int enqueue(struct onrp_mac *mac, struct onrp_mac_sdu_q *q, unsigned int 
 	return -ENOBUFS;
 }
 
-int onrp_mac_data_send(struct onrp_mac *mac, uint32_t peer, const uint8_t *sdu, size_t len)
+static int send(struct onrp_mac *mac, uint32_t peer, const uint8_t *sdu, size_t len, bool join)
 {
 	if (mac == NULL || mac->env == NULL || sdu == NULL || len == 0) {
 		return -EINVAL;
 	}
 	if (!mac->running) {
 		return -EAGAIN;
+	}
+	/* A join link has no MAC security: only what is meant for one goes
+	 * out over it, and that over nothing else (J1). */
+	if (onrp_mac_link_pledge(mac, peer) != join) {
+		return -EPERM;
 	}
 	if (len > onrp_mac_data_max_to(mac, peer)) {
 		return -EMSGSIZE;
@@ -194,4 +199,14 @@ int onrp_mac_data_send(struct onrp_mac *mac, uint32_t peer, const uint8_t *sdu, 
 		}
 	}
 	return h;
+}
+
+int onrp_mac_data_send(struct onrp_mac *mac, uint32_t peer, const uint8_t *sdu, size_t len)
+{
+	return send(mac, peer, sdu, len, false);
+}
+
+int onrp_mac_data_send_join(struct onrp_mac *mac, uint32_t peer, const uint8_t *sdu, size_t len)
+{
+	return send(mac, peer, sdu, len, true);
 }

@@ -16,6 +16,18 @@ config ONRP_NET_SDU_SHORT
 	  what a network carries. Longer ones, up to ONRP_NET_SDU_MAX, take a
 	  long buffer below.
 
+config ONRP_NET_FLOW_MAX
+	int "Message flows remembered"
+	default 40
+	range 8 1024
+	help
+	  One for each far end and endpoint, 24 octets of RAM: which
+	  numbers it sent, so a repeat is taken once. A node has a few (the
+	  backend, its parent, its children); a gateway's radio wants one for
+	  each node and endpoint the nodes use, about three times as many as
+	  the network has nodes. When all are in use the one used longest ago
+	  is forgotten: a repeat on it is then taken twice.
+
 config ONRP_NET_TX_LONG_BUFS
 	int "Long messages waiting to be sent"
 	default 1

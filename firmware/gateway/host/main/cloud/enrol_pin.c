@@ -18,6 +18,10 @@
  * gateway's own key, the network it runs and the nonce of the hello it
  * just sent: another cloud, a proof for another board or network, or one
  * saved from an earlier answer makes it drop nothing.
+ *
+ * The gateway's code is believed as the certificate has it: a forged one
+ * would send the gateway's messages to topics nobody reads, over a broker
+ * session that looks well.
  */
 #include "enrol.h"
 
@@ -96,6 +100,30 @@ bool enrol_pin_allows(const onrp_cloud_EnrolResponse *resp)
 	}
 	mbedtls_x509_crt_free(&crt);
 	mbedtls_x509_crt_free(&pin);
+	return ok;
+}
+
+/* The attribute type commonName (X.520, 2.5.4.3), DER. */
+static const uint8_t OID_CN[] = {0x55, 0x04, 0x03};
+
+bool enrol_pin_names(const onrp_cloud_EnrolResponse *resp, const char *code)
+{
+	mbedtls_x509_crt crt;
+	bool ok = false;
+
+	mbedtls_x509_crt_init(&crt);
+	if (psa_crypto_init() == PSA_SUCCESS &&
+	    mbedtls_x509_crt_parse_der(&crt, resp->cert_der.bytes, resp->cert_der.size) == 0) {
+		const mbedtls_x509_name *n = &crt.subject;
+
+		while (n != NULL && (n->oid.len != sizeof(OID_CN) ||
+		                     memcmp(n->oid.p, OID_CN, sizeof(OID_CN)) != 0)) {
+			n = n->next;
+		}
+		ok = n != NULL && n->val.len == strlen(code) &&
+		     memcmp(n->val.p, code, n->val.len) == 0;
+	}
+	mbedtls_x509_crt_free(&crt);
 	return ok;
 }
 

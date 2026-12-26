@@ -34,24 +34,43 @@ static const char *TAG = "join_update";
 
 static uint16_t s_mid;
 
+/* The update protected into out (its length *n), the record with the next
+ * number stored: in one go, the record may be changed by another task (a
+ * key change that starts over). *ssn: the number used, *st: what the node
+ * has. */
+static bool protect(uint32_t long_rd_id, const struct onrp_cojp_update *u, uint8_t *out,
+		    size_t *n, struct onrp_oscore_bind *bind, uint64_t *ssn,
+		    struct onrp_member_state *st)
+{
+	static struct onrp_oscore o;
+	int err = -1;
+
+	join_osc_lock();
+	if (join_osc_take(long_rd_id, &o, st) == ESP_OK) {
+		*ssn = join_ssn_now(o.ssn, join_block());
+		o.ssn = *ssn;
+		err = onrp_member_update_request(&o, u, s_mid++, out, ONRP_COJP_MSG_MAX, n, bind);
+		o.ssn = join_ssn_after(*ssn);
+	}
+	if (err == 0) {
+		err = join_osc_put(long_rd_id, &o, st) == ESP_OK ? 0 : -1;
+	}
+	join_osc_unlock();
+	onrp_oscore_wipe(&o);
+	return err == 0;
+}
+
 bool join_update_send(const join_registry_entry_t *e, const struct onrp_member_plan *p,
 		      const uint8_t cipher[16], const uint8_t integrity[16], const uint8_t *cfg,
 		      size_t cfg_len, struct onrp_oscore_bind *bind)
 {
 	static uint8_t buf[D_HDR + ONRP_COJP_MSG_MAX];
-	static struct onrp_oscore o;
 	static struct onrp_cojp_update u;
 	struct onrp_member_state st;
-	uint64_t ssn;
+	uint64_t ssn = 0;
 	size_t n = 0;
 	char s[17];
-	int err;
 
-	if (join_osc_take(e->long_rd_id, &o, &st) != ESP_OK) {
-		return false;
-	}
-	ssn = join_ssn_now(o.ssn, join_block());
-	o.ssn = ssn;
 	memset(&u, 0, sizeof(u));
 	u.key_index = p->key_index;
 	u.seal = p->seal;
@@ -64,14 +83,11 @@ bool join_update_send(const join_registry_entry_t *e, const struct onrp_member_p
 		u.mac_cfg_len = (uint16_t)cfg_len;
 		memcpy(u.mac_cfg, cfg, cfg_len);
 	}
-	err = onrp_member_update_request(&o, &u, s_mid++, &buf[D_HDR], ONRP_COJP_MSG_MAX, &n, bind);
+
+	bool ok = protect(e->long_rd_id, &u, &buf[D_HDR], &n, bind, &ssn, &st);
+
 	memset(&u, 0, sizeof(u));
-	o.ssn = join_ssn_after(ssn);
-	if (err == 0) {
-		err = join_osc_put(e->long_rd_id, &o, &st) == ESP_OK ? 0 : -1;
-	}
-	onrp_oscore_wipe(&o);
-	if (err != 0) {
+	if (!ok) {
 		return false;
 	}
 	buf[0] = 'D';

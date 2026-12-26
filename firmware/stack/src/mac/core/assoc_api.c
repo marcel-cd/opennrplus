@@ -87,28 +87,37 @@ bool onrp_mac_link_pledge(const struct onrp_mac *mac, uint32_t peer)
 	return c != NULL && mac_sec_on(mac) && c->sec == ONRP_MAC_LINK_PLAIN;
 }
 
+/* A pledge is no member (J1): whatever its request claims — a member's
+ * Long RD ID, FT Mode — nothing of the network's goes to it. */
+static bool is_member(const struct onrp_mac *mac, const struct onrp_mac_child *c)
+{
+	return c->used && (!mac_sec_on(mac) || c->sec != ONRP_MAC_LINK_PLAIN);
+}
+
+static const struct onrp_mac_child *member(const struct onrp_mac *mac, uint32_t long_id)
+{
+	const struct onrp_mac_child *c = ok(mac) && MAC_FT(mac)
+						 ? mac_ft_child_find((struct onrp_mac *)mac, long_id)
+						 : NULL;
+
+	return c != NULL && is_member(mac, c) ? c : NULL;
+}
+
 bool onrp_mac_child_routes(const struct onrp_mac *mac, uint32_t long_id)
 {
-	const struct onrp_mac_child *c;
+	const struct onrp_mac_child *c = member(mac, long_id);
 
-	if (!ok(mac) || !MAC_FT(mac)) {
-		return false;
-	}
-	c = mac_ft_child_find((struct onrp_mac *)mac, long_id);
 	return c != NULL && c->ft_mode;
 }
 
 bool onrp_mac_child_is(const struct onrp_mac *mac, uint32_t long_id)
 {
-	return ok(mac) && MAC_FT(mac) &&
-	       mac_ft_child_find((struct onrp_mac *)mac, long_id) != NULL;
+	return member(mac, long_id) != NULL;
 }
 
 uint32_t onrp_mac_child_silent_ms(const struct onrp_mac *mac, uint32_t long_id)
 {
-	const struct onrp_mac_child *c = ok(mac) && MAC_FT(mac)
-						 ? mac_ft_child_find((struct onrp_mac *)mac, long_id)
-						 : NULL;
+	const struct onrp_mac_child *c = member(mac, long_id);
 
 	return c != NULL ? (uint32_t)((mac_now(mac) - c->last_seen) / ONRP_PHY_TICKS_PER_MS)
 			 : UINT32_MAX;
@@ -122,7 +131,7 @@ int onrp_mac_child_routers(const struct onrp_mac *mac, uint32_t *ids, int max)
 	     i++) {
 		const struct onrp_mac_child *c = &mac->ft->child[i];
 
-		if (c->used && c->ft_mode && c->alloc.valid && n < max) {
+		if (is_member(mac, c) && c->ft_mode && c->alloc.valid && n < max) {
 			ids[n++] = c->long_id;
 		}
 	}

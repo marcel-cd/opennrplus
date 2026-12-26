@@ -28,7 +28,8 @@ export interface JoinNodeOutcome {
  * join server decided, the cloud keeps the record. A node admitted or
  * joined again becomes `committed` with its public key, Long RD ID and how
  * it came in, and gets its device (so its data is no longer shed); one
- * removed at the gateway is released. A sync (after the gateway's connect)
+ * removed at the gateway is released, and what was decided on it before
+ * counts no more. A sync (after the gateway's connect)
  * fills in what the cloud missed, but never undoes the operator: a node
  * released or blocked here stays so (the gateways drop it). A
  * node that asked while joining was open for the operator waits as
@@ -71,7 +72,7 @@ export class JoinReportService {
     }
     const outcome =
       n.change === 'removed'
-        ? await this.removed(gatewayId, row)
+        ? await this.removed(gatewayId, eui64, row)
         : n.change === 'pending'
           ? await this.pending(n, eui64, row)
           : await this.admitted(gatewayId, gatewayCode, n, eui64, row);
@@ -231,11 +232,16 @@ export class JoinReportService {
     return { changed: true, released: false };
   }
 
+  /**
+   * A gateway reports a node removed there until the roster no longer lets
+   * it in: the same report may come more than once, and changes nothing then.
+   */
   private async removed(
     gatewayId: string,
+    eui64: Buffer,
     row: NodeRegistryRow | undefined,
   ): Promise<JoinNodeOutcome> {
-    if (row?.claimState !== 'committed') return { changed: false, released: false };
+    if (row?.claimState !== 'committed') return this.removedUnjoined(gatewayId, eui64, row);
     // Taken out at a follower: the owner changes the keys (K2).
     await this.nodeRemoved.removed(
       row.eui64,
@@ -264,4 +270,44 @@ export class JoinReportService {
     });
     return { changed: true, released: true };
   }
+
+  /**
+   * It joined and was removed while the gateway had no session: the cloud
+   * has it as Known or approved, or not at all. It had the network's keys,
+   * and the decision from before the removal must not let it in again; a
+   * later one does. A row stays in every case: the next report finds it.
+   */
+  private async removedUnjoined(
+    gatewayId: string,
+    eui64: Buffer,
+    row: NodeRegistryRow | undefined,
+  ): Promise<JoinNodeOutcome> {
+    if (row && !letsIn(row)) return { changed: false, released: false };
+    await this.nodeRemoved.removed(
+      eui64,
+      `node ${deviceCodeOf({ serial: row?.serial ?? null, eui64 })} removed at a gateway`,
+      null,
+      gatewayId,
+    );
+    const now = new Date();
+    const fields = {
+      claimState: 'unclaimed' as const,
+      claimStateChangedAt: now,
+      adminApproved: false,
+      admittedByGatewayId: gatewayId,
+      admittedAt: row?.admittedAt ?? now,
+      updatedAt: now,
+    };
+    await this.db
+      .insert(nodeRegistry)
+      .values({ eui64, ...fields })
+      .onConflictDoUpdate({ target: nodeRegistry.eui64, set: fields });
+    return { changed: true, released: false };
+  }
+}
+
+/** The roster lets it in without asking: approved, or Known and never joined. */
+function letsIn(row: NodeRegistryRow): boolean {
+  if (row.claimState === 'pending_admin') return row.adminApproved;
+  return row.claimState === 'unclaimed' && row.publicKey !== null && row.admittedAt === null;
 }

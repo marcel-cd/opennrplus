@@ -43,6 +43,33 @@ extern "C" {
  */
 int onrp_sink_join_open(struct onrp_node *node, uint32_t seconds);
 
+/**
+ * Sends a message of the join to a device that is joining.
+ *
+ * It goes to the device's radio link with this sink, without security: the
+ * join protocol protects its messages itself. Nothing else can be sent to
+ * a device that is joining, and `onrp_node_send()` never uses such a link.
+ * What became of the message comes to the `sent` hook, as after
+ * `onrp_node_send()`.
+ *
+ * @param node The sink's node.
+ * @param to The device's Long RD ID: `from` of the message with `join` set
+ *        that this one answers.
+ * @param data The message's bytes. They are copied.
+ * @param len Their number, 1 up to 1500.
+ * @return The message's number (1 or more), for the `sent` hook.
+ * @retval -EPERM No device with that ID is joining at this sink now: its
+ *         link ended. Nothing to do: it asks again when it comes back.
+ * @retval -EAGAIN The radio is not started. Send again once it runs.
+ * @retval -ENOBUFS Too many messages wait, or too many for this device.
+ *         Send again later, after a `sent` hook.
+ * @retval -EMSGSIZE The message is longer than 1500 bytes.
+ * @retval -ENOENT The CoJP endpoint (`ONRP_CVG_EP_COJP`) is not among the
+ *         endpoints given to `onrp_node_init()`.
+ * @retval -EINVAL `node` is not a started sink's, or `data` is NULL.
+ */
+int onrp_sink_join_send(struct onrp_node *node, uint32_t to, const void *data, size_t len);
+
 /** @name Messages to all */
 
 /** The longest message `onrp_sink_broadcast()` takes: its length in bytes. */

@@ -8,10 +8,8 @@
  *  1. Opened (updu.c): MIC wrong, foreign key, no keys -> dropped
  *     (5.9.1.2). A plain request while security.mode is 1 is a pledge's
  *    : taken as a join link — no MAC security, only the join
- *     traffic passes (the data service), released after
- *     join.pledge_time_s — while fewer than join.max_pledges are there,
- *     joining open or closed (J1, K2: a member that missed a key change
- *     comes back so, pledge_ok()); else, and always for the Long RD ID of
+ *     traffic passes (the data service) — while there is a place for it
+ *     (ft_pledge.c); else, and always for the Long RD ID of
  *     a secured child (nobody downgrades it), a plain reject "non-secured
  *     association requests not accepted" (S1). The exact (HPC, SN) of the last request
  *     accepted from that Long RD ID again -> a replay, dropped.
@@ -60,26 +58,6 @@ static bool nonce_ok(const struct onrp_mac *mac, const struct mac_updu *u)
 	return false;
 }
 
-/* A plain request in a secured network: is there room for a pledge? Also
- * while joining is closed (J1, K2): a member that missed a key
- * change comes back this way — its parent cannot tell it from a stranger,
- * the join server does. A pledge new to the network asks only an FT that
- * announces joining (pt_select.c); the link carries the join only
- * (NET_RX_JOIN), join.max_pledges bounds them, join.pledge_time_s ends
- * each. */
-static bool pledge_ok(struct onrp_mac *mac, const struct onrp_mac_child *c)
-{
-	unsigned int n = 0;
-
-	if (c != NULL) {
-		return c->sec == ONRP_MAC_LINK_PLAIN; /* it is one already */
-	}
-	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {
-		n += mac->ft->child[i].used && mac->ft->child[i].sec == ONRP_MAC_LINK_PLAIN;
-	}
-	return n < mac->cfg.join.max_pledges;
-}
-
 static void reject(struct mac_ft_verdict *v, uint8_t cause, uint8_t timer)
 {
 	v->ok = false;
@@ -91,6 +69,7 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 		  struct onrp_mac_child *c, uint32_t req, uint32_t frame, struct mac_ft_verdict *v)
 {
 	const struct onrp_mac_child *other = mac_ft_child_by_short(mac, tx_short);
+	const bool pledge = mac_sec_on(mac) && !u->secured;
 	uint8_t t = mac->par.reject_timer_code;
 
 	v->ok = true;
@@ -98,8 +77,8 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 	const struct onrp_airtime_who who = {
 		.long_id = u->hdr.tx_addr,
 		.power_const = u->req.power_const,
-		.ft_mode = u->req.ft_mode,
-		.pledge = mac_sec_on(mac) && !u->secured,
+		.ft_mode = u->req.ft_mode && !pledge,
+		.pledge = pledge,
 		.can_route = u->has_cap && u->cap.op_modes == ONRP_MAC_OP_FT_PT,
 	};
 
@@ -110,9 +89,7 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 	v->cb_n = avoid.n;
 
 	mac_airtime_link(mac, &who, &v->pol, &v->lk);
-	if (mac_sec_on(mac) && !u->secured && !pledge_ok(mac, c)) {
-		reject(v, ONRP_MAC_REJECT_NON_SECURED, t);
-	} else if (!u->has_cap) {
+	if (!u->has_cap) {
 		reject(v, ONRP_MAC_REJECT_OTHER, t); /* 6.4.2.4: it must follow */
 	} else if (u->cap.phy.max_mcs < mac_sig_mcs(mac)) {
 		/* It cannot take the signalling MCS (impl.; its own highest
@@ -124,6 +101,8 @@ static void judge(struct onrp_mac *mac, const struct mac_updu *u, uint16_t tx_sh
 		reject(v, ONRP_MAC_REJECT_OTHER, t); /* rule L1 */
 	} else if (other != NULL && other->long_id != u->hdr.tx_addr) {
 		reject(v, ONRP_MAC_REJECT_SHORT_ID_CONFLICT, 0);
+	} else if (pledge && !mac_ft_pledge_room(mac, c, &t)) {
+		reject(v, ONRP_MAC_REJECT_NON_SECURED, t);
 	} else if (c != NULL && c->alloc.valid && c->pol == v->pol &&
 		   mac_airtime_same(&c->lk, &v->lk) && !mac_ft_alloc_meets(&c->alloc, &avoid)) {
 		/* Re-association, its link unchanged: the same place, named by
@@ -158,7 +137,8 @@ static void take(struct onrp_mac *mac, struct onrp_mac_child *c, const struct ma
 	c->long_id = u->hdr.tx_addr;
 	c->short_id = rx->plcf.transmitter_id;
 	c->power_const = u->req.power_const;
-	c->ft_mode = u->req.ft_mode;
+	/* A pledge routes for nobody, whatever its plain request says (J1). */
+	c->ft_mode = u->req.ft_mode && (u->secured || !mac_sec_on(mac));
 	c->pol = vd->pol;
 	c->lk = vd->lk;
 	c->alloc = vd->alloc;
@@ -207,6 +187,11 @@ static void request(struct onrp_mac *mac, const struct mac_updu *u,
 	judge(mac, u, rx->plcf.transmitter_id, c, mac_ft_frame_of(mac, rx->stf_time), f, &vd);
 	if (vd.ok && c == NULL && (c = mac_ft_child_new(mac)) == NULL) {
 		reject(&vd, ONRP_MAC_REJECT_NO_HW_CAPACITY, mac->par.reject_timer_code);
+	}
+	if (vd.ok && c->used && u->req.setup_cause != ONRP_MAC_SETUP_MODE_CHANGE) {
+		/* It began anew; what it sent before is no longer the link's.
+		 * A change of mode: the same association, its counters go on. */
+		onrp_sec_tx_leap(&c->tx, &c->d.rx);
 	}
 
 	int len = mac_ft_assoc_resp_build(mac, u, &vd, vd.ok ? &c->tx : &mac->ft->anon_tx, pdu,

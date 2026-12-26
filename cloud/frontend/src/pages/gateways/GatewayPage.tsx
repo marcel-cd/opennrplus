@@ -3,6 +3,7 @@
 
 import { useNavigate } from '@tanstack/react-router';
 import { useConfirm } from '../../components/ConfirmProvider.js';
+import { AcceptAtGateway } from '../../components/gateway/AcceptAtGateway.js';
 import { GatewayBeacon } from '../../components/gateway/GatewayBeacon.js';
 import { GatewayFirmware } from '../../components/gateway/GatewayFirmware.js';
 import { GatewayHost } from '../../components/gateway/GatewayHost.js';
@@ -27,6 +28,8 @@ import { useAirtimeProfiles, useNetwork, useNetworkSettings } from '../../hooks/
 import { useRegisteredNodes } from '../../hooks/api/registered-nodes.js';
 import { hostLive, num, radioLive, sec } from '../../lib/diag.js';
 import { dur, fmtDate, fmtDateTime, frames, groupHex } from '../../lib/format.js';
+import { waitsToBeAccepted } from '../../lib/gateway-accept.js';
+import { setupPageUrl } from '../../lib/gateway-adding.js';
 import { gatewayOnline, nodesThrough, nodeViews } from '../../lib/nodes.js';
 
 /** One gateway: always what the cloud knows, live its radio and host. */
@@ -55,6 +58,8 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
   const mac = sec(radio, 'mac');
   const conf = settings?.gateways.find((x) => x.code === g.code);
   const online = gatewayOnline(g);
+  const waits = waitsToBeAccepted(g);
+  const page = setupPageUrl(g.lanAddress);
   const through = nodesThrough(nodes, gateways).get(g.id) ?? 0;
   const remove = async () => {
     if (
@@ -77,7 +82,9 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
       back={{ to: '/gateways', label: 'Gateways' }}
       sub={
         <>
-          <span className={`pill ${online ? 'ok' : 'err'}`}>{online ? 'Online' : 'Offline'}</span>{' '}
+          <span className={`pill ${online ? 'ok' : waits ? 'warn' : 'err'}`}>
+            {online ? 'Online' : waits ? 'Waits to be accepted' : 'Offline'}
+          </span>{' '}
           <span className="mono">{g.code}</span> · built with{' '}
           <span className="mono">{conf?.confName ?? '—'}</span> · firmware{' '}
           <span className="mono">{g.firmware ?? '—'}</span>
@@ -93,6 +100,7 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
         </>
       }
     >
+      {waits && <AcceptAtGateway gateway={g} />}
       <section className="grid-kpi">
         <Kpi
           label="Nodes through it"
@@ -121,14 +129,9 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
               <span className="mono">{g.keyFingerprint ?? '—'}</span>
             </Fact>
             <Fact k="Address">
-              {g.lanAddress ? (
+              {page ? (
                 <>
-                  <a
-                    className="mono"
-                    href={`http://${g.lanAddress}/`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
+                  <a className="mono" href={page} target="_blank" rel="noreferrer">
                     {g.lanAddress}
                   </a>{' '}
                   <Hint>

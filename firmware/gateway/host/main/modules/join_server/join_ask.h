@@ -9,10 +9,11 @@
  *     at most once per node in JOIN_ASK_EVERY_S;
  *   - a member it has a record of leaves JOIN_ASK_UNANSWERED updates in a
  *     row unanswered: it gets no further update until it is heard again
- *     (it is away or off, and must not keep the others waiting). Heard
- *     and unanswered — a message during those updates, or the one that
- *     brings it back — its record may have moved on at another gateway:
- *     the cloud is asked, under the same limit. Not heard: nothing.
+ *     (it is away or off, and must not keep the others waiting);
+ *   - heard and unanswered — a message after the first of those updates,
+ *     or the one that brings it back — its record may have moved on at
+ *     another gateway: the cloud is asked at the next update without an
+ *     answer, under the same limit. Not heard: nothing.
  * It remembers JOIN_ASK_NODES nodes, as many as the registry holds. A
  * node that waits to be heard keeps its place there; when the others
  * were all asked about within the limit, a further node waits (a count
@@ -51,6 +52,7 @@ typedef enum {
 
 typedef enum {
 	JOIN_ASK_GO_ON,       /* its updates go on */
+	JOIN_ASK_GO_ON_ASK,   /* the same, but it was heard meanwhile: ask the cloud */
 	JOIN_ASK_GAVE_UP,     /* no further update until it is heard again */
 	JOIN_ASK_GAVE_UP_ASK, /* the same, and it was heard meanwhile: ask the cloud */
 } join_ask_unanswered_t;
@@ -66,6 +68,8 @@ join_ask_unanswered_t join_ask_unanswered(join_ask_t *a, const uint8_t eui64[8],
 					  uint32_t now_s, bool may_ask);
 /* It gave up its place: no update for it until it is heard. */
 bool join_ask_waits(const join_ask_t *a, const uint8_t eui64[8]);
+/* The updates it left unanswered in a row. */
+uint8_t join_ask_tries(const join_ask_t *a, const uint8_t eui64[8]);
 /* The cloud has no record of it. true: the first time (say so). */
 bool join_ask_none(join_ask_t *a, const uint8_t eui64[8], uint32_t now_s);
 /* The cloud said it has none, and gave none since. */

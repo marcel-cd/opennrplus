@@ -94,7 +94,8 @@ struct onrp_mac_assoc_ind {
 	 * gave; PT: what the FT sent (profile NULL). */
 	const char *profile;
 	struct onrp_airtime_link link;
-	bool pledge;            /* a join link without MAC security */
+	bool pledge;            /* a join link without MAC security: its Long RD ID is
+				 * a claim only; also when it ends (FT) */
 	int16_t rssi_2;         /* of the PDU that caused it, 0.5 dBm */
 	struct onrp_mac_alloc_info alloc; /* ACCEPTED */
 };

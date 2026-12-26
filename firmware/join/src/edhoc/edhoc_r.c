@@ -3,7 +3,8 @@
 
 /*
  * The Responder (the join server): message_1 in, message_2 out, then
- * message_3 in (RFC 9528 5.2.3, 5.3.2, 5.4.3).
+ * message_3 in (RFC 9528 5.2.3, 5.3.2, 5.4.3); the run between the two
+ * put away and taken back.
  */
 
 #include <errno.h>
@@ -228,5 +229,37 @@ int onrp_edhoc_finish(struct onrp_edhoc *e, const uint8_t *msg3, size_t msg3_len
 		return edhoc_fail(e, err);
 	}
 	e->state = ST_DONE;
+	return 0;
+}
+
+int onrp_edhoc_save(const struct onrp_edhoc *e, struct onrp_edhoc_half *h)
+{
+	if (e->initiator || e->state != ST_WAIT_M3) {
+		return -EBADMSG;
+	}
+	memcpy(h->eph_sk, e->eph_sk, sizeof(h->eph_sk));
+	memcpy(h->th, e->th, sizeof(h->th));
+	memcpy(h->prk_3e2m, e->prk_3e2m, sizeof(h->prk_3e2m));
+	memcpy(h->c_own, e->c_own, sizeof(h->c_own));
+	h->c_own_len = e->c_own_len;
+	memcpy(h->c_peer, e->c_peer, sizeof(h->c_peer));
+	h->c_peer_len = e->c_peer_len;
+	return 0;
+}
+
+int onrp_edhoc_load(struct onrp_edhoc *e, const struct onrp_edhoc_cfg *cfg,
+		    const struct onrp_edhoc_half *h)
+{
+	int err = onrp_edhoc_init(e, false, cfg, h->c_own, h->c_own_len);
+
+	if (err) {
+		return err;
+	}
+	memcpy(e->eph_sk, h->eph_sk, sizeof(h->eph_sk));
+	memcpy(e->th, h->th, sizeof(h->th));
+	memcpy(e->prk_3e2m, h->prk_3e2m, sizeof(h->prk_3e2m));
+	memcpy(e->c_peer, h->c_peer, sizeof(h->c_peer));
+	e->c_peer_len = h->c_peer_len;
+	e->state = ST_WAIT_M3;
 	return 0;
 }

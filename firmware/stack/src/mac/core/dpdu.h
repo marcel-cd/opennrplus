@@ -118,14 +118,15 @@ struct mac_dpdu_rx {
 };
 
 /* Open a PDU from `peer` against its counter rx (not updated: the
- * caller accepts) — also its RD Broadcast (6.3.3.4), the broadcast
- * window's. plain_ok: the link has no MAC security (security.mode
+ * caller accepts) and, for one that brings its own HPC, ours to it (tx) —
+ * also its RD Broadcast (6.3.3.4), the broadcast window's: tx NULL. plain_ok: the link has no MAC security (security.mode
  * 0, or a join link). 0; -ENOMSG not a data PDU for us; -EACCES
  * plain on a secured link, sealed on a join link, or no keys; -ENOENT no
- * HPC known for a DATA header; -EALREADY replay; -EBADMSG MIC wrong
+ * HPC known for a DATA header, or its own is not this link's (S1); -EALREADY replay; -EBADMSG MIC wrong
  * (5.9.1.2). */
-int mac_dpdu_open(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx, uint32_t peer,
-		  bool plain_ok, const uint8_t *pdu, size_t len, struct mac_dpdu_rx *d);
+int mac_dpdu_open(const struct onrp_mac *mac, const struct onrp_sec_rx_ctr *rx,
+		  const struct onrp_sec_tx_ctr *tx, uint32_t peer, bool plain_ok,
+		  const uint8_t *pdu, size_t len, struct mac_dpdu_rx *d);
 
 /* A HARQ duplicate of the TB accepted last on its process (5.5.2: our
  * ACK got lost): the same NDI and the same MAC SN — the 1-bit NDI alone

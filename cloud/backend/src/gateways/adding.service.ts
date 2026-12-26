@@ -35,9 +35,10 @@ import { MqttPublisherService } from '../ingress/mqtt-publisher.service.js';
 import { clearRecordHolder } from '../nodes/join-record.holder.js';
 import { added, type HelloInput, type HelloResult } from './adding.hello.js';
 import { addRole, notAddedBecause } from './adding.network.js';
+import { type Place, placeOf, waitsAgain } from './adding.place.js';
 import { isReplacedHello, networkTaken, REPLACED_NONCE_LEN } from './adding.replaced.js';
 import { foundRequests, upsertRequest } from './adding.requests.js';
-import { isLanAddress, lanAddressOf, nextGatewayCode, shortFingerprint } from './adding.rules.js';
+import { isLanAddress, nextGatewayCode, shortFingerprint } from './adding.rules.js';
 import { GatewayAuditService } from './audit.service.js';
 import { CertRenewalService } from './cert-renewal.service.js';
 import { GatewaysService } from './gateways.service.js';
@@ -80,7 +81,7 @@ export class GatewayAddingService {
     if (req?.state === 'added' && req.gatewayId) {
       const [gw] = await this.db.select().from(gateways).where(eq(gateways.id, req.gatewayId));
       const again = added(gw && (await this.renewal.current(gw, input.csrDer, fingerprint)));
-      if (gw && again) await this.heardAt(gw, lanAddressOf(input.remoteIp, input.direct));
+      if (gw && again) await this.heardAt(gw, placeOf(input), waitsAgain(gw, input));
       if (again) return again;
     }
 
@@ -115,7 +116,7 @@ export class GatewayAddingService {
         },
         pc.createdBy ?? 'pairing-code',
       );
-      await this.heardAt(gw, lanAddressOf(input.remoteIp, input.direct));
+      await this.heardAt(gw, placeOf(input));
       return added(gw) ?? { state: 'refused' };
     }
 
@@ -138,17 +139,31 @@ export class GatewayAddingService {
       .from(gatewayRequests)
       .where(and(eq(gatewayRequests.id, requestId), eq(gatewayRequests.state, 'pending')));
     if (!req) throw new NotFoundException('that gateway no longer waits to be added');
-    const gw = await this.make(req, input, actorUserId);
+    // One with nodes of its own waits for a yes at the gateway; a pairing
+    // code, typed at the gateway, is that yes.
+    const gw = await this.make(req, input, actorUserId, req.networkNodes || null);
     // A gateway waits here only after a hello straight from the LAN.
-    return this.heardAt(gw, lanAddressOf(req.remoteIp, true));
+    return this.heardAt(gw, placeOf({ ...req, direct: true }));
   }
 
-  /** Where the gateway is in the cloud's network (its setup page is there); kept when it changed. */
-  private async heardAt(gw: GatewayRow, address: string | null): Promise<GatewayRow> {
-    if (gw.lanAddress === address) return gw;
+  /**
+   * Where the gateway is in the cloud's network (its setup page is there), and with how many
+   * nodes it waits for a yes at the gateway; kept when one of them changed.
+   */
+  private async heardAt(
+    gw: GatewayRow,
+    place: Place,
+    waitsWithNodes = gw.waitsWithNodes,
+  ): Promise<GatewayRow> {
+    if (
+      gw.lanAddress === place.lanAddress &&
+      gw.cloudAddress === place.cloudAddress &&
+      gw.waitsWithNodes === waitsWithNodes
+    )
+      return gw;
     const [row] = await this.db
       .update(gateways)
-      .set({ lanAddress: address })
+      .set({ ...place, waitsWithNodes })
       .where(eq(gateways.id, gw.id))
       .returning();
     if (row) this.gws.announce(row);
@@ -169,6 +184,7 @@ export class GatewayAddingService {
     req: GatewayRequestRow,
     input: AddGatewayInput,
     actorUserId: string,
+    waitsWithNodes: number | null = null,
   ): Promise<GatewayRow> {
     const now = new Date();
     const old = input.replacesId ? await this.gws.get(input.replacesId) : null;
@@ -191,6 +207,7 @@ export class GatewayAddingService {
       certSerial: cert.serial,
       certFingerprint: cert.fingerprint,
       certExpiresAt: cert.validUntil,
+      waitsWithNodes,
       updatedAt: now,
     };
     let row: GatewayRow | undefined;

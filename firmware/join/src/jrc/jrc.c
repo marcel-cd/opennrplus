@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /*
- * The join server (jrc.h): its sessions, one per pledge in the middle of
- * a join, and which request goes where.
+ * The join server (jrc.h): its set-up, and which request goes where.
  */
 
 #include <errno.h>
@@ -41,10 +40,12 @@ int onrp_jrc_init(struct onrp_jrc *j, const struct onrp_jrc_cfg *cfg)
 {
 	memset(j, 0, sizeof(*j));
 	if (cfg == NULL || cfg->admit == NULL || cfg->sk == NULL || cfg->cred == NULL ||
-	    cfg->session_ms == 0U) {
+	    cfg->waiting == NULL || cfg->n_waiting == 0U || cfg->session_ms == 0U || cfg->unproven_ms == 0U) {
 		return -EINVAL;
 	}
 	j->cfg = cfg;
+	j->w = cfg->waiting;
+	memset(j->w, 0, cfg->n_waiting * sizeof(j->w[0]));
 	j->ecfg = (struct onrp_edhoc_cfg){.sk = cfg->sk,
 					  .cred = cfg->cred,
 					  .cred_len = cfg->cred_len,
@@ -56,50 +57,6 @@ int onrp_jrc_init(struct onrp_jrc *j, const struct onrp_jrc_cfg *cfg)
 	return onrp_join_random((uint8_t *)&j->mid, sizeof(j->mid));
 }
 
-static bool live(const struct onrp_jrc *j, const struct onrp_jrc_session *s, uint32_t now_ms)
-{
-	return s->used && (uint32_t)(now_ms - s->last_ms) < j->cfg->session_ms;
-}
-
-void jrc_free(struct onrp_jrc_session *s)
-{
-	onrp_edhoc_wipe(&s->edhoc);
-	onrp_oscore_wipe(&s->osc);
-	memset(s, 0, sizeof(*s));
-}
-
-struct onrp_jrc_session *jrc_find(struct onrp_jrc *j, uint64_t peer, uint32_t now_ms)
-{
-	for (size_t i = 0; i < ONRP_JRC_SESSIONS; i++) {
-		struct onrp_jrc_session *s = &j->s[i];
-
-		if (live(j, s, now_ms) && s->peer == peer) {
-			s->last_ms = now_ms;
-			return s;
-		}
-	}
-	return NULL;
-}
-
-struct onrp_jrc_session *jrc_take(struct onrp_jrc *j, uint64_t peer, uint32_t now_ms)
-{
-	struct onrp_jrc_session *s = jrc_find(j, peer, now_ms);
-
-	for (size_t i = 0; s == NULL && i < ONRP_JRC_SESSIONS; i++) {
-		if (!live(j, &j->s[i], now_ms)) {
-			s = &j->s[i];
-		}
-	}
-	if (s != NULL) {
-		jrc_free(s);
-		s->used = true;
-		s->peer = peer;
-		s->last_ms = now_ms;
-		s->node.peer = peer;
-	}
-	return s;
-}
-
 void jrc_event(const struct onrp_jrc *j, uint64_t peer, enum onrp_jrc_event ev, int err)
 {
 	if (j->cfg->event != NULL) {
@@ -107,61 +64,42 @@ void jrc_event(const struct onrp_jrc *j, uint64_t peer, enum onrp_jrc_event ev, 
 	}
 }
 
-int onrp_jrc_rx(struct onrp_jrc *j, uint64_t peer, const uint8_t *in, size_t len,
+static int stray(const struct onrp_jrc *j, uint64_t peer, int err)
+{
+	jrc_event(j, peer, ONRP_JRC_EV_STRAY, err);
+	return 0;
+}
+
+int onrp_jrc_rx(struct onrp_jrc *j, uint64_t via, uint64_t peer, const uint8_t *in, size_t len,
 		uint32_t now_ms, uint8_t *out, size_t cap, size_t *out_len)
 {
-	struct onrp_coap m;
+	const struct jrc_from f = {.via = via, .peer = peer, .now_ms = now_ms};
+	struct onrp_jrc_waiting *w;
 	struct onrp_jrc_session *s;
+	struct onrp_coap m;
+	const uint8_t *kid;
+	size_t kid_len;
 
 	*out_len = 0;
+	(void)onrp_jrc_sweep(j, now_ms); /* a run whose time is over is no run any more */
 	if (onrp_coap_decode(&m, in, len) != 0 || m.code != ONRP_COAP_POST) {
-		jrc_event(j, peer, ONRP_JRC_EV_STRAY, -EBADMSG);
-		return 0;
+		return stray(j, peer, -EBADMSG);
 	}
 	if (onrp_coap_find(&m, ONRP_COAP_OPT_OSCORE) == NULL) {
-		if (!onrp_cojp_is_edhoc_path(&m)) {
-			jrc_event(j, peer, ONRP_JRC_EV_STRAY, -ENOENT);
-			return 0;
-		}
-		return jrc_msg1(j, peer, &m, now_ms, out, cap, out_len);
+		return onrp_cojp_is_edhoc_path(&m) ? jrc_msg1(j, &f, &m, out, cap, out_len)
+						   : stray(j, peer, -ENOENT);
 	}
-	s = jrc_find(j, peer, now_ms);
-	if (s == NULL) {
-		jrc_event(j, peer, ONRP_JRC_EV_STRAY, -ESRCH);
-		return 0;
+	/* The kid is the C_R this join server gave the run (RFC 9528 A.1):
+	 * which of the pledge's runs, whatever path it takes now. */
+	if (onrp_oscore_request_kid(in, len, &kid, &kid_len) != 0 || kid_len != 1U) {
+		return stray(j, peer, -EBADMSG);
 	}
 	if (onrp_coap_find(&m, ONRP_COAP_OPT_EDHOC) != NULL) {
-		return jrc_msg3(j, s, in, len, out, cap, out_len);
+		w = jrc_wait_find(j, &f, kid[0]);
+		return w != NULL ? jrc_msg3(j, &f, w, in, len, out, cap, out_len)
+				 : stray(j, peer, -ESRCH);
 	}
-	if (!s->oscore) {
-		jrc_event(j, peer, ONRP_JRC_EV_STRAY, -EPROTO);
-		return 0;
-	}
-	return jrc_join(j, s, in, len, out, cap, out_len);
-}
-
-void onrp_jrc_drop(struct onrp_jrc *j, uint64_t peer)
-{
-	for (size_t i = 0; i < ONRP_JRC_SESSIONS; i++) {
-		if (j->s[i].used && j->s[i].peer == peer) {
-			jrc_free(&j->s[i]);
-		}
-	}
-}
-
-unsigned int onrp_jrc_active(const struct onrp_jrc *j, uint32_t now_ms)
-{
-	unsigned int n = 0;
-
-	for (size_t i = 0; i < ONRP_JRC_SESSIONS; i++) {
-		n += live(j, &j->s[i], now_ms) ? 1U : 0U;
-	}
-	return n;
-}
-
-void onrp_jrc_wipe(struct onrp_jrc *j)
-{
-	for (size_t i = 0; i < ONRP_JRC_SESSIONS; i++) {
-		jrc_free(&j->s[i]);
-	}
+	s = jrc_session_find(j, &f, kid[0]);
+	return s != NULL ? jrc_again(j, &f, s, in, len, out, cap, out_len)
+			 : stray(j, peer, -ESRCH);
 }

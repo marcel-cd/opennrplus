@@ -17,7 +17,8 @@
  *     gateway followed went with it: that network's nodes too;
  *   - the broker's session is there: the update scan runs — the updates
  *     that waited for it go on, and after a start a member that lacked
- *     something before the reset gets it (join_update.c).
+ *     something before the reset gets it (join_update.c). A gateway
+ *     without a cloud has no session: there the scan runs at the start.
  */
 
 #include "bus/events.h"
@@ -46,7 +47,7 @@ static void on_join_config(const TyBusEvent *e)
 static void on_update(const TyBusEvent *e)
 {
 	(void)e;
-	join_server_post(JOIN_ITEM_UPDATE);
+	join_update_request();
 }
 
 static void on_roster(const TyBusEvent *e)
@@ -76,6 +77,7 @@ static void on_left(const TyBusEvent *e)
 static void on_broker(const TyBusEvent *e)
 {
 	(void)e;
+	join_removed_connected();
 	join_update_request();
 }
 
@@ -96,4 +98,5 @@ static TyBusSubscriber s_sub = TB_SUBSCRIBER("join_server", kTable, TB_TABLE_ROW
 void join_events_init(void)
 {
 	tyBusSubscribe(&s_sub);
+	join_update_request();
 }

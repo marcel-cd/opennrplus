@@ -106,11 +106,21 @@ void net_config_cfg_initial(struct onrp_mac_cfg *c);
 bool net_config_join_get(net_config_join_t *out);
 /* The stored rekey part; none stored: Key Index 0, no second pair. */
 void net_config_keys_get(net_config_keys_t *out);
+/* The network part and the rekey part as they belong together, never
+ * halfway through a key change, for what a node is given; *pairs: the
+ * count below that goes with them. false: no network. Any task (it may
+ * wait for a change to be stored). */
+bool net_config_keys_all(net_config_net_t *net, net_config_keys_t *keys, unsigned int *pairs);
+/* Counts the pairs that another one took the place of, since the start. A
+ * node given a pair read under a lower count may hold the pair from
+ * before under the same Key Index: it does not count as holding it. */
+unsigned int net_config_pairs(void);
 /* The newest pair the nodes must hold: the second one while it
  * is handed out (its index the sealing one + 1 mod 4), else the sealing
- * one. false: no keys. */
+ * one; *seal the sealing one's index, *pairs as above. false: no keys. */
 bool net_config_keys_newest(uint8_t *index, uint8_t cipher[NET_CONFIG_KEY_LEN],
-                            uint8_t integrity[NET_CONFIG_KEY_LEN]);
+                            uint8_t integrity[NET_CONFIG_KEY_LEN], uint8_t *seal,
+                            unsigned int *pairs);
 
 /* Store all four parts, push `!F`, `!K` and `!C`, and publish
  * NETCFG_EVENT_JOIN / NETCFG_EVENT_KEYS / NETCFG_EVENT_MAC if those parts
@@ -145,8 +155,12 @@ typedef struct {
 	uint32_t age_s;  /* since the phase began (since the start, if it restarted in it) */
 	char reason[NET_CONFIG_REASON_MAX];
 	uint32_t requests; /* the cloud's NetworkConfig.rekey_requests taken */
-	bool waiting;      /* a start waits: a follower is away, or no session */
+	bool waiting;      /* a start waits; for what: */
+	uint8_t waits_for; /* rekey_wait_t (rekey_step.h) */
 	char waiting_reason[NET_CONFIG_REASON_MAX];
+	uint8_t stands_for; /* rekey_wait_t: the phase stands still for the cloud or
+			     * a follower, without them nodes cannot be sent
+			     * keys; REKEY_GO: it goes on */
 	uint32_t followers, followers_away; /* the cloud's NetworkConfig's */
 } net_config_rekey_t;
 
@@ -156,15 +170,21 @@ void net_config_rekey_get(net_config_rekey_t *out);
  * the cloud's): a grace under way ends first; the next pair (Key Index +
  * 1 mod 4, random) beside the one the radio seals with — the join server
  * hands it out (NETCFG_EVENT_KEYS), the radio opens with both (`!K`).
- * One under way starts over with a new pair. With followers it waits
- * while one of them is away or the gateway has no session with its cloud
- * (they get the new keys through it), and starts when all are reached.
+ * One that hands its pair out starts over with a new pair, for every node.
+ * It waits while the nodes could not all be told — a gateway with a cloud
+ * and no session with it, a follower away, nodes that have not changed
+ * over since the last change (rekey_wait_t) — and starts by itself after.
  * reason: a few words, for the cloud (cut at NET_CONFIG_REASON_MAX - 1
- * octets). ESP_OK started; ESP_ERR_NOT_FINISHED it waits for the
- * followers (net_config_rekey_get(): waiting); ESP_ERR_INVALID_STATE a
- * follower (its key changes come from the owner) or no network; an NVS
- * error. Any task. */
+ * octets). ESP_OK started; ESP_ERR_NOT_FINISHED it waits
+ * (net_config_rekey_get(): waits_for; REKEY_GO: the flash took no new
+ * keys, tried again); ESP_ERR_INVALID_STATE a follower (its key changes
+ * come from the owner) or no network. Any task. */
 esp_err_t net_config_rekey_start(const char *reason);
+/* A key change will be due: noted in NVS as a start that waits, before
+ * what makes it due is done (a node removed), so that a power loss in
+ * between does not lose it. net_config_rekey_start() follows. A follower:
+ * nothing. Any task. */
+void net_config_rekey_due(const char *reason);
 
 /* A network taken over as this gateway's own: from a dead gateway's
  * backup (modules/backup) or the cloud's NetworkConfig RESTORE. */

@@ -117,6 +117,57 @@ static void no_answer_at_its_address(void)
 	CHECK(seen.replaced == 1 && strcmp(seen.replaced_host, "192.168.1.77") == 0);
 	CHECK(seen.unlisted == 0 && seen.enrolled == 0 && strcmp(seen.own, OWN) == 0);
 
+	CASE("the cloud was found in the LAN and has another address there now: looked for again");
+	script_reset("");
+	script_cloud(LAN, HELLO_ANSWER_SAME);
+	script_lan(LAN, LAN);
+	hello_check_run(NULL); /* found and kept */
+	CHECK(strcmp(seen.own, LAN) == 0 && seen.looks == 1);
+	script_cloud(LAN, HELLO_ANSWER_NONE);
+	script_cloud(LAN2, HELLO_ANSWER_ADDED); /* the broker moved with it */
+	script_lan(LAN2, LAN2);
+	hello_check_run(NULL);
+	CHECK(seen.looks == 2 && script_asked(1, LAN) && script_asked(2, LAN2));
+	CHECK(strcmp(seen.own, LAN2) == 0 && seen.enrolled == 1);
+
+	CASE("... and gone from there for a while, then back at the old one: followed as well");
+	script_cloud(LAN2, HELLO_ANSWER_NONE);
+	script_lan(NULL, NULL);
+	seen.n_asked = 0;
+	hello_check_run(NULL);
+	CHECK(strcmp(seen.own, LAN2) == 0);
+	script_cloud(LAN, HELLO_ANSWER_SAME);
+	script_lan(LAN, LAN);
+	seen.n_asked = 0;
+	hello_check_run(NULL);
+	CHECK(strcmp(seen.own, LAN) == 0);
+
+	CASE("an address a person gave is not replaced by one in the LAN with the same certificate");
+	script_reset(OWN);
+	script_own_given();
+	script_cloud(LAN, HELLO_ANSWER_ADDED); /* a certificate is no secret */
+	script_lan(LAN, LAN);
+	hello_check_run(NULL);
+	CHECK(strcmp(seen.own, OWN) == 0 && seen.own_given && seen.unlisted == 0);
+	seen.n_asked = 0;
+	script_cloud(OWN, HELLO_ANSWER_ADDED); /* its cloud is back */
+	hello_check_run(NULL);
+	CHECK(seen.n_asked == 1 && script_asked(0, OWN) && seen.enrolled == 2);
+
+	CASE("nor is an https one");
+	script_reset(FAR);
+	script_cloud(LAN, HELLO_ANSWER_SAME);
+	script_lan(LAN, LAN);
+	hello_check_run(NULL);
+	CHECK(strcmp(seen.own, FAR) == 0);
+
+	CASE("a cloud in the LAN would add it, but nobody chose it: an offer, nothing taken");
+	script_reset(OWN);
+	script_cloud(LAN, HELLO_ANSWER_OFFER);
+	script_lan(LAN, LAN);
+	hello_check_run(NULL);
+	CHECK(nothing_changed(OWN) && seen.state == HELLO_OFFER && !seen.chosen);
+
 	CASE("no cloud in the LAN either: nothing changes");
 	script_reset(OWN);
 	hello_check_run(NULL);

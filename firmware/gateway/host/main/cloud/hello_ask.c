@@ -4,8 +4,9 @@
  * @file   hello_ask.c
  * @brief  One hello: the HelloRequest, its POST, the HelloResponse —
  *         and, when the cloud added the gateway, its answer stored
- *         (enrol_store(): unless it is the certificate the gateway has,
- *         or one its pin does not allow). The request names the network
+ *         (enrol_store(): unless it is what the gateway has, one its pin
+ *         does not allow, or a first cloud nobody chose for a gateway
+ *         that runs a network with nodes). The request names the network
  *         the gateway runs (doc/architecture.org J3): its Network ID and
  *         how many nodes it admitted, so the cloud knows whether it owns
  *         one or can follow another's — and whether a new board took this
@@ -112,7 +113,7 @@ static bool make_request(hello_ask_t *a)
 	return true;
 }
 
-static hello_answer_t ask(hello_ask_t *a, const char *url, const char *code)
+static hello_answer_t ask(hello_ask_t *a, const char *url, const char *code, bool chosen)
 {
 	char to[CLOUD_URL_MAX + sizeof("/gateways/hello")];
 	char what[24];
@@ -177,19 +178,23 @@ static hello_answer_t ask(hello_ask_t *a, const char *url, const char *code)
 	if (a->resp.state != onrp_cloud_HelloResponse_State_ADDED) {
 		return HELLO_ANSWER_PENDING;
 	}
-	switch (enrol_store(a->resp.gateway_code, &a->resp.enrol)) {
+	/* Asked now, after the answer: a node may have joined meanwhile. */
+	switch (enrol_store(a->resp.gateway_code, &a->resp.enrol,
+	                    chosen || join_registry_is_empty())) {
 	case ENROL_STORED:
 		return HELLO_ANSWER_ADDED;
 	case ENROL_UNCHANGED:
 		return HELLO_ANSWER_SAME;
 	case ENROL_NOT_OURS:
 		return HELLO_ANSWER_NOT_OURS;
+	case ENROL_OFFER:
+		return HELLO_ANSWER_OFFER;
 	default:
 		return HELLO_ANSWER_NONE; /* logged; the cloud answers the same again */
 	}
 }
 
-hello_answer_t hello_ask(hello_ask_t *a, const char *url, const char *code)
+hello_answer_t hello_ask(hello_ask_t *a, const char *url, const char *code, bool chosen)
 {
 	/* New random octets for this hello only: a REPLACED answer's proof
 	 * counts only over them, so a proof saved from another answer is
@@ -197,7 +202,7 @@ hello_answer_t hello_ask(hello_ask_t *a, const char *url, const char *code)
 	esp_fill_random(a->req.nonce.bytes, sizeof(a->req.nonce.bytes));
 	a->req.nonce.size = sizeof(a->req.nonce.bytes);
 
-	hello_answer_t r = ask(a, url, code);
+	hello_answer_t r = ask(a, url, code, chosen);
 
 	memset(&a->req.nonce, 0, sizeof(a->req.nonce));
 	return r;

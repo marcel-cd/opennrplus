@@ -12,7 +12,10 @@ void net_config_mqtt_init(void);
 
 /* Every change of the network, whole (recursive): the cloud's
  * NetworkConfig (the esp-mqtt task), a key change's tick (the bus task),
- * the page, the shell, the join task's removals. Reads take none. */
+ * the page, the shell, the join task's removals. Reads take none, but
+ * net_config_keys_all(). Inside, the join server's registry and records
+ * may be read and written; the join task holds neither while it waits
+ * for this lock. */
 void net_config_lock(void);
 void net_config_unlock(void);
 
@@ -28,6 +31,15 @@ void net_config_cfg_changed(void);
 esp_err_t net_config_join_store(const net_config_join_t *join, bool *changed);
 /* net_config_keys.c: store the rekey part; `!K` for the network part n. */
 esp_err_t net_config_keys_store(const net_config_keys_t *k, bool *changed);
+/* Before the network part n and the rekey part k are stored: every Key
+ * Index they bring another pair under than the stored ones is taken out
+ * of the nodes' records first (join_server_pair_changes()), so that no
+ * node counts as holding a pair it never got — also when the power goes
+ * in between. Not ESP_OK: store nothing. */
+esp_err_t net_config_keys_forget_replaced(const net_config_net_t *n, const net_config_keys_t *k);
+/* The sealing pair is the second pair too: the switch to the next pair
+ * broke off between its two writes (net_config_rekey.c, repair()). */
+bool net_config_keys_twice(const net_config_net_t *n, const net_config_keys_t *k);
 void net_config_keys_push(const net_config_net_t *n);
 /* net_config.c: a key change's step — the network part (its sealing pair)
  * and the rekey part stored, `!F` and `!K` to the radio,
@@ -51,9 +63,10 @@ esp_err_t net_config_rekey_init(void);
  * a key change starts; the first after a cloud came is the count. */
 void net_config_rekey_requests(uint32_t asked);
 /* The cloud's NetworkConfig.followers and followers_away (owner): a start
- * waits while one is away; one that waited goes when all are reached. */
+ * waits while one is away; one that waited goes when nothing holds it. */
 void net_config_rekey_followers(uint32_t followers, uint32_t away);
-/* The count taken and the followers are that cloud's: forgotten with it. */
+/* The count taken and the followers are that cloud's: forgotten with it.
+ * A start that waited for the cloud goes now. */
 void net_config_rekey_cloud_gone(void);
 /* The phase from the stored keys (a network taken over, a follower that
  * runs it as its own now): none, or the one the second pair shows, its

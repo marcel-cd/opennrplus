@@ -95,6 +95,7 @@ void mac_pt_on_timer(struct onrp_mac *mac)
 	struct onrp_mac_pt_state *pt = mac->pt;
 	uint64_t now = mac_now(mac);
 
+	mac_pt_frames_back(mac);
 	mac_pt_orphan_tick(mac, now); /* H1 */
 	mac_pt_chmove_tick(mac, now); /* F1 */
 	if (mac_due(mac, pt->t_cb, now)) {

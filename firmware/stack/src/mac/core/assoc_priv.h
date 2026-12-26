@@ -127,6 +127,10 @@ struct mac_updu {
 bool mac_sec_on(const struct onrp_mac *mac);
 /* FT: the link to child c does — not a pledge's join link. */
 bool mac_link_sec(const struct onrp_mac *mac, const struct onrp_mac_child *c);
+/* FT: a place for the plain request of child c (NULL: a new one), J1 — the
+ * oldest pledge may be released for it, so ask last. false: refuse, *timer
+ * (a Reject Timer code) lowered to when a place opens (ft_pledge.c). */
+bool mac_ft_pledge_room(struct onrp_mac *mac, const struct onrp_mac_child *c, uint8_t *timer);
 /* FT: release child c in its next listen occurrence (5.8.6). */
 void mac_ft_release_start(struct onrp_mac *mac, struct onrp_mac_child *c, uint8_t cause);
 /* Unicast header to rx_long with sn (ONRP_MAC_LONG_ID_BROADCAST: the RD
@@ -165,6 +169,9 @@ void mac_ft_on_timer(struct onrp_mac *mac);
 bool mac_ft_door_frame(const struct onrp_mac *mac, uint32_t f);
 /* FT frame of time t (the one containing it). */
 uint32_t mac_ft_frame_of(const struct onrp_mac *mac, uint64_t t);
+/* At a timer, before it reads a frame number: the count taken back long
+ * before it wraps (frames.c). */
+void mac_ft_frames_back(struct onrp_mac *mac, uint64_t now);
 
 void mac_ft_lms_measure(struct onrp_mac *mac, uint64_t start, uint32_t frame);
 void mac_ft_lms_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);

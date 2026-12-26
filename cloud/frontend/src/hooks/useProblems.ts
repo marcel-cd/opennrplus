@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { plural } from '../lib/format.js';
+import { acceptReason, acceptSteps, waitsToBeAccepted } from '../lib/gateway-accept.js';
 import { nodeLiveness, restarting } from '../lib/liveness.js';
 import {
   gatewayName,
@@ -48,6 +49,18 @@ export function useProblems(): Problem[] {
   const out: Problem[] = [];
 
   for (const g of gateways.filter((x) => x.enrolledAt && !gatewayOnline(x))) {
+    if (waitsToBeAccepted(g)) {
+      out.push({
+        id: `gw-${g.id}`,
+        tone: 'warn',
+        title: `${gatewayName(g)} waits to be accepted at the gateway`,
+        detail: acceptReason(g.waitsWithNodes ?? 0),
+        check: acceptSteps(g).join(' '),
+        to: '/gateways/$gatewayId',
+        params: { gatewayId: g.id },
+      });
+      continue;
+    }
     out.push({
       id: `gw-${g.id}`,
       tone: 'err',

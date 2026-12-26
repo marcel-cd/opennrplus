@@ -267,6 +267,20 @@ int onrp_sink_join_open(struct onrp_node *n, uint32_t seconds)
 	return err;
 }
 
+int onrp_sink_join_send(struct onrp_node *n, uint32_t to, const void *data, size_t len)
+{
+	int r;
+
+	if (n == NULL || data == NULL || len == 0U || !n->attached ||
+	    n->cfg.role != ONRP_NODE_ROLE_SINK) {
+		return -EINVAL;
+	}
+	node_lock(n);
+	r = onrp_net_send_join(&n->net, n->ft, to, data, len);
+	node_unlock(n);
+	return r;
+}
+
 int onrp_node_settings_set(struct onrp_node *n, const struct onrp_mac_cfg *cfg, const char **why)
 {
 	struct onrp_mac_cfg c;

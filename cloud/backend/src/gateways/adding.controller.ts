@@ -22,7 +22,7 @@ import { OperatorGuard, OperatorId } from '../common/operator.guard.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { env } from '../config/env.js';
 import type { HelloResult } from './adding.hello.js';
-import { cameDirect } from './adding.rules.js';
+import { cameDirect, ownAddress } from './adding.rules.js';
 import { GatewayAddingService } from './adding.service.js';
 import { PairingCodesService } from './pairing-codes.service.js';
 import { PkiService } from './pki.service.js';
@@ -66,6 +66,7 @@ export class GatewayAddingController {
       // Not req.ip: that is what a proxy's header says.
       remoteIp: req.socket.remoteAddress,
       direct: cameDirect(req.headers),
+      cloudAddress: ownAddress(req.socket.localAddress, req.socket.localPort),
     });
     const buf = Buffer.from(onrp.cloud.HelloResponse.encode(this.answer(r)).finish());
     await res

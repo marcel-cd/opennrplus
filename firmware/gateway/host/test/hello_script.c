@@ -4,9 +4,8 @@
 /* hello_script — see hello_script.h. Stands in for what the tested
  * files call: the hello (hello_ask.c), the pairing code (hello_pair.c),
  * the state (hello_state.c), hello_unlisted() and hello_replaced()
- * (hello.c), the LAN
- * (discover.c), the address on file (identity.c), the bus and the
- * network. */
+ * (hello.c), the LAN (discover.c), what is on file (identity.c), the
+ * bus, the clock and the network. */
 
 #include "hello_script.h"
 
@@ -16,6 +15,7 @@
 #include "bus/events.h"
 #include "bus/tybus.h"
 #include "discover.h"
+#include "esp_timer.h"
 #include "hello.h"
 #include "identity.h"
 #include "modules/net/net.h"
@@ -28,6 +28,8 @@ static struct {
 } s_clouds[SCRIPT_CLOUDS];
 static const char *s_lan[2];
 static bool s_net;
+static bool s_enrolled, s_pin;
+static int64_t s_now_us;
 static struct {
 	char url[CLOUD_URL_MAX];
 	char code[HELLO_CODE_MAX];
@@ -47,10 +49,28 @@ void script_reset(const char *own)
 	hello_round(NULL, false, &r);
 	assert(r.answer == HELLO_ANSWER_NONE);
 
+	hello_offer_clear();
 	memset(&seen, 0, sizeof(seen));
 	strlcpy(seen.own, own, sizeof(seen.own));
 	s_lan[0] = s_lan[1] = NULL;
 	s_net = true;
+	s_enrolled = s_pin = false;
+}
+
+void script_own_given(void)
+{
+	seen.own_given = true;
+}
+
+void script_belongs(bool enrolled, bool pin)
+{
+	s_enrolled = enrolled;
+	s_pin = pin;
+}
+
+void script_later(int64_t seconds)
+{
+	s_now_us += seconds * 1000000;
 }
 
 void script_cloud(const char *url, hello_answer_t answer)
@@ -89,18 +109,46 @@ bool script_asked(int i, const char *url)
 
 /* ---- what the tested files call ---- */
 
-hello_answer_t hello_ask(hello_ask_t *a, const char *url, const char *code)
+hello_answer_t hello_ask(hello_ask_t *a, const char *url, const char *code, bool chosen)
 {
 	(void)a;
+	seen.chosen = chosen;
 	assert(seen.n_asked < SCRIPT_ASKS);
 	strlcpy(seen.asked[seen.n_asked++], url, CLOUD_URL_MAX);
 	strlcpy(seen.code, code, sizeof(seen.code));
 	for (int i = 0; i < SCRIPT_CLOUDS; i++) {
 		if (s_clouds[i].url != NULL && strcmp(s_clouds[i].url, url) == 0) {
-			return s_clouds[i].answer;
+			return s_clouds[i].answer == HELLO_ANSWER_OFFER && chosen
+			               ? HELLO_ANSWER_ADDED
+			               : s_clouds[i].answer;
 		}
 	}
 	return HELLO_ANSWER_NONE; /* nobody there */
+}
+
+void hello_kick(void)
+{
+	seen.kicked++;
+}
+
+int64_t esp_timer_get_time(void)
+{
+	return s_now_us;
+}
+
+bool identity_is_enrolled(void)
+{
+	return s_enrolled;
+}
+
+bool identity_has_pin(void)
+{
+	return s_pin;
+}
+
+bool identity_cloud_url_given(void)
+{
+	return seen.own_given;
 }
 
 bool hello_pair_get(char *url, char *code)
@@ -111,6 +159,11 @@ bool hello_pair_get(char *url, char *code)
 	strlcpy(url, s_pair.url, CLOUD_URL_MAX);
 	strlcpy(code, s_pair.code, HELLO_CODE_MAX);
 	return true;
+}
+
+void hello_pair_clear(void)
+{
+	memset(&s_pair, 0, sizeof(s_pair));
 }
 
 void hello_pair_drop(const char *url, const char *code)
@@ -155,9 +208,10 @@ esp_err_t identity_get_cloud_url(char *out, size_t out_size)
 	return ESP_OK;
 }
 
-esp_err_t identity_set_cloud_url(const char *url)
+esp_err_t identity_set_cloud_url(const char *url, bool given)
 {
 	strlcpy(seen.own, url, sizeof(seen.own));
+	seen.own_given = given;
 	return ESP_OK;
 }
 

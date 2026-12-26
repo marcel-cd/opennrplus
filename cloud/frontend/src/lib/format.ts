@@ -15,6 +15,11 @@ export function fmtDateTime(v: Date | string | number | null | undefined): strin
   });
 }
 
+/** When something ends by a clock that may have stood still: a time that has passed is not told. */
+export function endText(at: Date | string | number, now = Date.now()): string {
+  return new Date(at).getTime() > now ? `until ${fmtDateTime(at)} at the latest` : 'not over yet';
+}
+
 export function fmtDate(v: Date | string | number | null | undefined): string {
   if (v == null) return '—';
   return new Date(v).toLocaleDateString(LOCALE, {

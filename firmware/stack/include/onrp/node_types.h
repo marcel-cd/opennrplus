@@ -158,6 +158,12 @@ struct onrp_node_msg {
 	uint8_t qos;         /**< The `enum onrp_node_qos` it was sent with. */
 	bool broadcast;      /**< It went to every node at once, not to this one alone: from the backend or from another node (`from`). */
 	/**
+	 * True for a message of a join (the CoJP endpoint) over a link without
+	 * security: anybody may have sent it, and `from` is what the sender says.
+	 * Always false on every other endpoint.
+	 */
+	bool join;
+	/**
 	 * On the sink, while `onrp_sink_other_gateways_set()` is on: the Long
 	 * RD ID of the node a node sent this message to, one not under this
 	 * gateway. Hand it on to the gateway that has that node, whose sink
@@ -205,6 +211,13 @@ struct onrp_node_child {
 	uint32_t long_id;    /**< The child's address (Long RD ID). */
 	uint8_t event;       /**< An `enum onrp_node_child_event`. */
 	bool routes;         /**< True when the child is a router itself. */
+	/**
+	 * True for a device that is joining: its link has no security and
+	 * carries the join only, and `long_id` is what it says, not proven. It
+	 * may be a stranger. It is no child of the network until it comes again
+	 * with this false.
+	 */
+	bool join;
 };
 
 #ifdef __cplusplus

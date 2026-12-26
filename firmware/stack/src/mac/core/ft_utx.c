@@ -204,6 +204,7 @@ static void release_done(struct onrp_mac *mac, uint32_t peer, uint8_t result)
 		.cause = c->release_cause,
 		.power_const = c->power_const,
 		.ft_mode = c->ft_mode,
+		.pledge = mac_sec_on(mac) && !mac_link_sec(mac, c),
 	};
 
 	if (result != ONRP_PHY_OK) {

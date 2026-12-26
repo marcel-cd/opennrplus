@@ -13,6 +13,7 @@ import {
   newPairingCode,
   nextGatewayCode,
   normalisePairingCode,
+  ownAddress,
   shortFingerprint,
 } from './adding.rules.js';
 
@@ -67,6 +68,13 @@ describe('adding a gateway: the rules (G1)', () => {
     expect(lanAddressOf('192.168.1.59', false)).toBeNull(); // a proxy's, not the gateway's
     expect(lanAddressOf('84.20.1.7', true)).toBeNull();
     expect(lanAddressOf(undefined, true)).toBeNull();
+  });
+
+  it("tells the cloud's own address in the gateway's network", () => {
+    expect(ownAddress('::ffff:192.168.1.10', 3000)).toBe('192.168.1.10:3000');
+    expect(ownAddress('fd00::1', 3000)).toBe('[fd00::1]:3000');
+    expect(ownAddress('84.20.1.7', 3000)).toBeNull();
+    expect(ownAddress(undefined, undefined)).toBeNull();
   });
 
   it('shows a fingerprint in four groups', () => {

@@ -16,6 +16,7 @@ static void admit(void *user, const struct onrp_jrc_node *node, struct onrp_cojp
 
 	n->calls++;
 	n->last = *node;
+	n->admit_osc = *node->osc;
 	resp->status = st;
 	if (st == ONRP_COJP_OK) {
 		memset(resp->mac_integrity_key, 0x11, sizeof(resp->mac_integrity_key));
@@ -35,7 +36,8 @@ static void joined(void *user, const struct onrp_jrc_node *node, const struct on
 {
 	struct net *n = user;
 
-	ARG_UNUSED(node);
+	zassert_mem_equal(node->osc, osc, sizeof(*osc));
+	zassert_mem_equal(&n->admit_osc, osc, sizeof(*osc), "admit() had the final context");
 	n->joined_osc = *osc;
 	n->joined++;
 }
@@ -61,7 +63,9 @@ void make_net(struct net *n)
 	n->cred_len = (size_t)len;
 	n->cfg = (struct onrp_jrc_cfg){.sk = n->sk, .cred = n->cred, .cred_len = n->cred_len,
 				       .kid = &n->kid, .kid_len = 1, .admit = admit,
-				       .event = event, .joined = joined, .user = n, .session_ms = SESSION_MS};
+				       .event = event, .joined = joined, .user = n,
+				       .waiting = n->waiting, .n_waiting = ONRP_JRC_WAITING,
+				       .unproven_ms = UNPROVEN_MS, .session_ms = SESSION_MS};
 	zassert_ok(onrp_jrc_init(&n->jrc, &n->cfg));
 }
 
@@ -106,7 +110,8 @@ unsigned int carry(struct node *d, struct net *n, uint64_t peer, uint32_t now_ms
 		}
 		k++;
 		if (to_jrc) {
-			zassert_ok(onrp_jrc_rx(&n->jrc, peer, a, la, now_ms, b, sizeof(b), &lb));
+			zassert_ok(onrp_jrc_rx(&n->jrc, n->via, peer, a, la, now_ms, b, sizeof(b),
+					       &lb));
 		} else {
 			zassert_ok(onrp_pledge_rx(&d->p, a, la, now_ms, b, sizeof(b), &lb));
 		}

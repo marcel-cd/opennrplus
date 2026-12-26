@@ -164,8 +164,8 @@ make probes                             connected J-Links and the chip behind ea
 #+end_example
 
 =make host-test= runs the host's logic on your PC (the cloud, the join
-records, the settings), without a board: =host-test: 19 run, 0 failed, 2
-skipped= (those two need mbedTLS 3.6; Ubuntu 24.04 has an older one).
+records, the settings), without a board: =host-test: 34 run, 0 failed, 3
+skipped= (those three need mbedTLS 3.6; Ubuntu 24.04 has an older one).
 
 ** Flashing
 Tell the Makefile which board is which, in =firmware/gateway/.makelocal=:
@@ -237,19 +237,21 @@ The host's commands:
 
 - =cloud= :: where it stands with its cloud, its key's fingerprint, its
   code there; =cloud check= (ask the cloud now), =cloud forget= (leave it),
-  =cloud pair <address> <code>= (a pairing code)
+  =cloud pair <address> <code>= (a pairing code), =cloud accept <address>=
+  (this cloud may add a gateway with nodes)
 - =radio-link= :: the link: versions, firmware of radio and modem, the last
   heartbeat (=PHY down=, =PHY up= or =MAC running=, children), counters
 - =net= :: the network the gateway runs: its Network ID, whether it is its
-  own or another gateway's, the Key Index, a key change under way;
-  =net rekey= starts a key change
+  own or another gateway's, the Key Index, a key change under way or what
+  it waits for; =net rekey= starts a key change
 - =radio-net= :: the network the radio got (keys only as set or unset);
   =radio-net set <network_id> <sink_long_rd_id> <cipher_key> <integrity_key>
   [channel]= replaces the gateway's own by hand (keys 32 hex digits each;
   its nodes lose it), =radio-net clear=
 - =radio-reset=, =radio-supervise on|off= :: reset the radio; turn the reset
   on missed heartbeats off and on
-- =join= :: the join server: =join open [s]=, =join close=, =join nodes=,
+- =join= :: the join server: =join open [s]=, =join close=, =join nodes=
+  (also the removed ones the cloud does not know of yet),
   =join remove <eui64>=, =join log=
 - =info=, =nvs-dump=, =restart=, =ping= :: identity, the stored settings
   (secrets masked), a restart, a ping
@@ -288,35 +290,67 @@ cloud's web page.
   with its fingerprint within a few seconds. Compare it with what =cloud=
   shows in the host's shell (or the setup page), then Add.
 - Another network :: Gateways → Add a gateway → Get a pairing code. Hold the
-  Olimex's button BUT1 for 3 s: the gateway's setup page opens for 10
-  minutes at =http://onrp-gw-xxxxxx.local/= (the last six digits of its
-  Ethernet address) or its IP address. Enter the cloud's address and the
-  code there, or type =cloud pair <address> <code>= in the host's shell.
+  Olimex's button BUT1 for 3 s: [[*The setup page][the setup page]] opens. Enter the
+  cloud's address and the code there and press the button as often as the
+  page says, or type =cloud pair <address> <code>= in the host's shell.
+- It already runs a network with nodes :: whoever adds it gets that
+  network's keys, so the gateway takes no cloud from the LAN by itself. After
+  Add in the cloud, its setup page (and =cloud= in the shell) shows that
+  cloud's address: compare it, Accept this cloud, then press the button as
+  often as the page says; or type =cloud accept <address>=. With a pairing
+  code nothing needs to be accepted.
 
-A short press of BUT1 opens joining instead: one new node may join within
-=join.window_s= (120 s in =dev.conf=), as =join open= does.
+After Disconnect the same counts: a gateway with nodes takes the next cloud,
+the one it left too, only once you accept it.
+
+*** The setup page
+Hold BUT1 for 3 s: the page opens for 10 minutes at
+=http://onrp-gw-xxxxxx.local/= (the last six digits of the gateway's
+Ethernet address) or at its IP address. Under any other name the gateway
+refuses.
+
+The page is plain HTTP without a login: while it is open, everybody in your
+LAN can read it. But nothing happens without you at the gateway. Whatever you
+ask for — connect, accept, disconnect, remove, change keys, backup, restore —
+the page says what will happen and how often to press BUT1: 3 to 5 short
+presses, one after the other, within 60 seconds. Then it shows the result.
+Only the browser that asked is told the number, and it is another one each
+time: your presses confirm what you asked for and nothing else.
+
+One action waits at a time. If the page says that one waits and it is not
+yours, leave it: it ends by itself.
+
+One short press alone opens joining: one new node may join within
+=join.window_s= (120 s in =dev.conf=), as =join open= does. A gateway takes
+up to 128 nodes, the ones behind its routers included; a network of more
+has more gateways. A node it has no room for is refused, =join log= says
+=registry full=, and joining stays open.
 
 Running a cloud, removing or replacing a gateway:
 [[file:../cloud/guide.org][Running the cloud]].
 
 ** Without a cloud
-The gateway's page is where you run the network then. Hold BUT1 for 3 s:
-the page opens for 10 minutes at =http://onrp-gw-xxxxxx.local/= or the
-gateway's IP address.
+[[*The setup page][The setup page]] is where you run the network then. Hold BUT1 for 3 s to
+open it; short presses confirm what you ask for there.
 
 - The network :: its Network ID, its keys' Key Index, a key change under
   way.
 - The nodes :: each node with its ID, its model, how it came in, the Key
-  Index it holds and its last message. Remove takes a node out; the network
-  then changes its keys, so that node no longer gets in.
-- Change keys :: every node gets new network keys.
+  Index it holds and its last message. Remove takes a node out: it is
+  refused from then on, and the network changes its keys, so that the ones
+  it still has are worth nothing after the change.
+- Change keys :: every node gets new network keys. With the settings as
+  delivered the change ends after at most 15 minutes. A node that was off all that time asks the gateway for
+  the new ones by itself when it is back.
 - The app messages :: the last message of each node, and the last 256 as a
   text file. The gateway keeps them in its memory until it restarts; with a
   cloud they go to your backend as well.
 - The backup :: see below.
 
-A new node joins by the buttons: a short press of BUT1 opens joining, then
-the node's button.
+A new node joins by the buttons: one short press of BUT1 opens joining, then
+the node's button. A removed node comes
+back the same way. It may ask by itself while joining is open: switch it off
+before you let another one in.
 
 *** The backup
 The network lives in the gateway. If its host board breaks, a new board
@@ -324,7 +358,8 @@ needs the network back, or every node has to be reset by hand. The backup
 holds what it needs: the Network ID, the network's join key and the nodes.
 
 - Download it on the page, with a passphrase of your choice (at least 8
-  characters). The file opens only with that passphrase: keep both.
+  characters): after the press the download starts, once. The file opens
+  only with that passphrase: keep both.
 - Download it again after a node was added or removed: the page says how
   many changes the last download lacks.
 - On a new board (no nodes yet), Restore a backup takes the file and the
@@ -335,6 +370,30 @@ holds what it needs: the Network ID, the network's join key and the nodes.
 Restore a backup on a replacement only: two gateways with the same network
 disturb each other. With a cloud you need no file: the cloud keeps the
 backup, and the new board takes it when you add it in the old one's place.
+
+** When the cloud is away
+A gateway that belongs to a cloud keeps its network running without the
+connection. Two things wait for it:
+
+- New network keys :: they go to the nodes only while the gateway is
+  connected. A key change asked for without the connection, or cut short by
+  it, waits and goes on by itself when the connection is back. The same
+  counts while another gateway of the network is away: its nodes would miss
+  the keys. If that one is gone for good, remove it in the cloud. The page
+  and =net= say so. Until the change is done, a removed node still has the
+  keys in use.
+- A removed node :: this gateway refuses it at once and tells the cloud when
+  the connection is back. Until then another gateway of the network may
+  still let it in. The gateway keeps up to 64 such nodes, over a restart
+  too; it does not remove one more until the cloud knows of them.
+
+To let a removed node in again, open joining with BUT1, or approve it in the
+cloud after the gateway was connected again. An approval from before the
+removal does not count.
+
+If the cloud never comes back, disconnect the gateway from it on the page
+(=cloud forget= in the shell): the gateway runs its network alone, and a
+waiting key change starts.
 
 ** A radio of your own
 The gateway's radio is the sink of the network, a node set up with the role

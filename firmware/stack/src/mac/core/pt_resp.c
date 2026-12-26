@@ -18,8 +18,8 @@
  *           that announces joining (J1). Refused for lack of room
  *           (no HW or radio capacity): it searches for another parent
  *           (impl.; pt_select.c passes that FT over meanwhile).
- *  Release  in a DL listen occurrence: only newer than the response on
- *           the FT's link counter (replay, S1); released, then a pause
+ *  Release  in a DL listen occurrence: only of this association and
+ *           newer than all the FT sent (replay, S1); released, then a pause
  *           of assoc.reject_time_s before associating again (impl.);
  *           released for lack of resources: another parent, as refused.
  *  Dropped  a response after its window, while it waits for none, or
@@ -118,8 +118,6 @@ void mac_pt_assoc_accepted(struct onrp_mac *mac, const struct onrp_mac_pt_answer
 		mac_pt_assoc_release(mac, now);
 		return;
 	}
-	as->rx_hpc = u->hpc;
-	as->rx_sn = u->sn;
 	as->was_assoc = true;
 	as->ft_mode = mac->pt->ra.req_ft_mode;
 	as->told_cell = mac->pt->ra.req_cell;
@@ -182,12 +180,6 @@ void mac_pt_assoc_accepted(struct onrp_mac *mac, const struct onrp_mac_pt_answer
 	mac_pt_sr_tick(mac, now); /* its registration */
 }
 
-/* The FT's link counter only goes up (S1): an older PDU is a replay. */
-static bool newer(const struct onrp_mac_pt_assoc *as, const struct mac_updu *u)
-{
-	return (((uint64_t)u->hpc << 12) | u->hdr.sn) > (((uint64_t)as->rx_hpc << 12) | as->rx_sn);
-}
-
 void mac_pt_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, bool in_window)
 {
 	struct onrp_mac_pt_assoc *as = &mac->pt->as;
@@ -248,7 +240,8 @@ void mac_pt_assoc_on_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx,
 		return;
 	}
 	if (u.has_rel && as->state == ONRP_MAC_ASSOC_DONE) {
-		if (u.secured && !newer(as, &u)) {
+		/* Of this association, newer than all it sent (S1). */
+		if (u.secured && onrp_sec_link_check(&mac->pt->d.rx, &as->tx, u.hpc, u.hdr.sn) != 0) {
 			mac->stats.replay++;
 			return;
 		}

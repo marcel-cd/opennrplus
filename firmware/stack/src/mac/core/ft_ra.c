@@ -158,7 +158,8 @@ static void ra_data(struct onrp_mac *mac, struct onrp_mac_child *c,
 	/* Its feedback for our DL TB, wherever that went (none: NACK). */
 	mac_ft_dl_feedback(mac, c, has, has && fb->format == ONRP_PHY_FB_FORMAT_1 &&
 					   ONRP_PHY_FB1_ACK(fb->info));
-	err = mac_dpdu_open(mac, &d->rx, c->long_id, !mac_link_sec(mac, c), rx->data, rx->len, &dp);
+	err = mac_dpdu_open(mac, &d->rx, &c->tx, c->long_id, !mac_link_sec(mac, c), rx->data,
+			    rx->len, &dp);
 	if (err == -EALREADY) {
 		mac->stats.data.dup++; /* our answer got lost: answer again */
 		respond(mac, c, rx, true);

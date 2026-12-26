@@ -163,6 +163,14 @@ static const config_descriptor_t kDescriptors[CFG__COUNT] = {
 		.nvs_key = "url",
 		.max_size = 128, /* CLOUD_URL_MAX, cloud/cloud_url.h */
 	},
+	[CFG_CLOUD_URL_GIVEN] = {
+		.key = CFG_CLOUD_URL_GIVEN,
+		.name = "cloud.url_given",
+		.type = CFG_TYPE_U32,
+		.ns = NS_CLOUD,
+		.nvs_key = "url_given",
+		.default_u32 = 0,
+	},
 
 	[CFG_DEVICE_ROSTER] = {
 		.key = CFG_DEVICE_ROSTER,

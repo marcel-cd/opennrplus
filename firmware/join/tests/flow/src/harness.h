@@ -11,6 +11,7 @@
 
 #define SESSION_MS 180000U
 #define REPLY_MS   60000U
+#define UNPROVEN_MS (REPLY_MS + REPLY_MS / 2U)
 #define ATTEMPTS   3U
 
 struct net {
@@ -18,11 +19,14 @@ struct net {
 	size_t cred_len;
 	struct onrp_jrc_cfg cfg;
 	struct onrp_jrc jrc;
+	struct onrp_jrc_waiting waiting[4U * ONRP_JRC_WAITING]; /* ONRP_JRC_WAITING in use */
+	uint64_t via; /* the path carry() takes; 0: the join server's own radio */
 	/* admit(): the answers in turn, then ok */
 	enum onrp_cojp_status verdict[4];
 	unsigned int n_verdict, calls;
 	struct onrp_jrc_node last;
 	unsigned int events[3];
+	struct onrp_oscore admit_osc; /* what admit() saw last */
 	/* joined(): the context of the last node that got "ok" */
 	struct onrp_oscore joined_osc;
 	unsigned int joined;

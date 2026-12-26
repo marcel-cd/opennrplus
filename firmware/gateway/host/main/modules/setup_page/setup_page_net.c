@@ -26,7 +26,14 @@
 
 static const char REKEY_FORM[] =
 	"<form method=\"post\" action=\"/rekey\"><button type=\"submit\">Change keys</button>"
-	"</form><p>Every node gets new network keys; a node removed gets none.</p>";
+	"</form><p>Every node gets new network keys, for a gateway with a cloud over the "
+	"connection to it; a node removed gets none.</p>";
+
+static const char REKEY_NO_CLOUD[] =
+	"<p>Without the connection to its cloud the gateway cannot send its nodes new keys. The "
+	"key change goes on by itself once the connection is back; until then a removed node "
+	"still has the network&rsquo;s keys. If that cloud does not come back, disconnect the "
+	"gateway from it: then the key change goes on at once.</p>";
 
 static const char NODES_HEAD[] =
 	"<div class=\"t\"><table><tr><th>EUI-64</th><th>Long RD ID</th><th>Model</th>"
@@ -67,7 +74,8 @@ static esp_err_t send_ago(httpd_req_t *req, int64_t up_ms)
 			  : setup_page_printf(req, "%d h ago", (int)(s / 3600));
 }
 
-static esp_err_t send_keys(httpd_req_t *req, const net_config_keys_t *k)
+/* *no_cloud: a key change waits or stands still for the cloud. */
+static esp_err_t send_keys(httpd_req_t *req, const net_config_keys_t *k, bool *no_cloud)
 {
 	net_config_rekey_t r;
 	esp_err_t err = setup_page_printf(req, "Key Index %u", (unsigned)k->seal_index);
@@ -90,15 +98,19 @@ static esp_err_t send_keys(httpd_req_t *req, const net_config_keys_t *k)
 		err = err == ESP_OK ? setup_page_text(req, r.reason) : err;
 		err = err == ESP_OK ? setup_page_fixed(req, ")") : err;
 	}
-	if (r.waiting) {
-		err = err == ESP_OK ? setup_page_printf(req, "; waiting until the cloud reaches every "
-							     "gateway of the network (%u of %u away), "
-							     "then a key change (",
-							(unsigned)r.followers_away,
-							(unsigned)r.followers) : err;
-		err = err == ESP_OK ? setup_page_text(req, r.waiting_reason) : err;
-		err = err == ESP_OK ? setup_page_fixed(req, ")") : err;
+	if (r.stands_for != REKEY_GO) {
+		err = err == ESP_OK ? setup_page_printf(req, "; it stands still: %s",
+							rekey_waits_str((rekey_wait_t)r.stands_for))
+				    : err;
 	}
+	if (r.waiting) {
+		err = err == ESP_OK ? setup_page_fixed(req, "; a key change waits (") : err;
+		err = err == ESP_OK ? setup_page_text(req, r.waiting_reason) : err;
+		err = err == ESP_OK ? setup_page_printf(req, "): %s",
+							rekey_waits_str((rekey_wait_t)r.waits_for))
+				    : err;
+	}
+	*no_cloud = r.stands_for == REKEY_WAIT_CLOUD || (r.waiting && r.waits_for == REKEY_WAIT_CLOUD);
 	return err;
 }
 
@@ -112,7 +124,7 @@ static bool node_row(const join_registry_entry_t *e, void *user)
 	struct rows *r = user;
 	httpd_req_t *req = r->req;
 	app_msgs_msg_t m;
-	uint8_t held;
+	uint8_t held, seals;
 	char eui[17];
 	esp_err_t err;
 
@@ -127,7 +139,7 @@ static bool node_row(const join_registry_entry_t *e, void *user)
 				eui, (unsigned)e->long_rd_id, (unsigned)e->hw_model);
 	err = err == ESP_OK ? setup_page_fixed(req, e->how < 5U ? HOW[e->how] : HOW[0]) : err;
 	err = err == ESP_OK ? setup_page_fixed(req, "</td><td>") : err;
-	if (join_server_node_holds(e->long_rd_id, &held)) {
+	if (join_server_node_keys(e->long_rd_id, &held, &seals) && held != NET_CONFIG_KEY_NONE) {
 		err = err == ESP_OK ? setup_page_printf(req, "%u", (unsigned)held) : err;
 	} else {
 		err = err == ESP_OK ? setup_page_fixed(req, "&ndash;") : err;
@@ -153,7 +165,7 @@ static esp_err_t send_network(httpd_req_t *req)
 	net_config_net_t n;
 	net_config_keys_t k;
 	bool own = net_config_role() == NET_CONFIG_OWNER;
-	bool have = net_config_net_get(&n);
+	bool have = net_config_net_get(&n), no_cloud = false;
 	uint32_t id = n.network_id;
 	esp_err_t err;
 
@@ -168,9 +180,10 @@ static esp_err_t send_network(httpd_req_t *req)
 						own ? "its own network"
 						    : "the network of another gateway, through the cloud")
 			    : err;
-	err = err == ESP_OK ? send_keys(req, &k) : err;
+	err = err == ESP_OK ? send_keys(req, &k, &no_cloud) : err;
 	memset(&k, 0, sizeof(k));
 	err = err == ESP_OK ? setup_page_fixed(req, ".</dd></dl>") : err;
+	err = no_cloud && err == ESP_OK ? setup_page_fixed(req, REKEY_NO_CLOUD) : err;
 	return own && err == ESP_OK ? setup_page_fixed(req, REKEY_FORM) : err;
 }
 

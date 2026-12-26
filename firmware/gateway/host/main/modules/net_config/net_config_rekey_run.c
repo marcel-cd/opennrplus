@@ -8,19 +8,27 @@
  *
  * Started by a node removed (join_remove()), the page's or the shell's
  * "change keys", the cloud's NetworkConfig.rekey_requests above the count
- * taken. An owner with followers (NetworkConfig.followers) starts none
- * while one of them is away (followers_away) or it has no session with
- * its cloud: the new keys reach a follower's nodes only through the cloud.
- * The start waits (in NVS) and goes when all are reached again — checked
- * at every NetworkConfig, every broker connect and every tick. A key
- * change under way goes on. Without a cloud there are no followers.
+ * taken. A start waits (in NVS) while it could not reach every node
+ * (rekey_waits()):
+ *   - the gateway has a cloud and no session with it: the join server
+ *     sends no update then, no node would get the keys;
+ *   - an owner with followers (NetworkConfig.followers) and one of them is
+ *     away (followers_away): the new keys reach its nodes only through the
+ *     cloud;
+ *   - the last change is in its grace and a node has not changed over
+ *     yet, or there are followers: their nodes are not known here.
+ * It goes by itself once nothing holds it back — checked at every
+ * NetworkConfig, every broker connect and every tick, and when the cloud
+ * is let go of. A gateway without a cloud waits for no one.
  *
  * A tick every 5 s (an esp_timer; the work on the bus task) moves a phase
  * on: the switch once every node of the registry holds the next pair (the
  * Key Index of its join record), at the latest rekey.switch_s after the
  * start; the end rekey.grace_s after the switch — both from the network's
- * MAC configuration (C2). A follower runs none: its keys come from the
- * owner through the cloud.
+ * MAC configuration (C2), both counted only while the nodes can be sent
+ * updates (rekey_stands()): a phase under way stands still while the
+ * cloud or a follower is away. A follower runs none: its keys come from
+ * the owner through the cloud.
  */
 
 #include <string.h>
@@ -32,7 +40,6 @@
 #include "bus/tybus.h"
 #include "modules/join_server/join_registry.h"
 #include "modules/join_server/join_server.h"
-#include "modules/mqtt/mqtt.h"
 #include "net_config.h"
 #include "net_config_priv.h"
 #include "net_config_rekey_priv.h"
@@ -46,9 +53,68 @@ TB_EVENT_NAME(NETCFG, REKEY_TICK);
 
 static esp_timer_handle_t s_timer;
 
-static bool may_start(const rekey_rec_t *r)
+/* The nodes of the registry, by their join records. */
+struct nodes {
+	rekey_phase_t phase;
+	uint8_t seal;
+	bool done; /* every one has what the phase gives it (none: so) */
+};
+
+static bool nodes_visit(const join_registry_entry_t *e, void *user)
 {
-	return rekey_may_start(r->followers, r->away, mqtt_is_connected());
+	struct nodes *n = user;
+	uint8_t holds, seals;
+
+	(void)join_server_node_keys(e->long_rd_id, &holds, &seals);
+	n->done = rekey_node_done(n->phase, holds, seals, n->seal);
+	return n->done; /* until the first that is not */
+}
+
+static bool all_done(rekey_phase_t phase)
+{
+	struct nodes n = {.phase = phase, .done = true};
+	net_config_keys_t k;
+
+	if (!join_server_is_up()) {
+		return false; /* not known yet */
+	}
+	net_config_keys_get(&k);
+	n.seal = k.seal_index;
+	memset(&k, 0, sizeof(k));
+	join_registry_iter(nodes_visit, &n);
+	return n.done;
+}
+
+/* Under the lock: what a start waits for now. A network without a node is
+ * told to no one. */
+static rekey_wait_t waits(const rekey_rec_t *r)
+{
+	bool nobody = r->followers == 0u && join_registry_count() == 0u;
+
+	return rekey_waits(nobody || join_server_may_send(), r->followers, r->away,
+			   r->phase == REKEY_GRACE &&
+				   (r->followers != 0u || !all_done(REKEY_GRACE)));
+}
+
+/* Under the lock: what the phase's time stands still for, REKEY_GO: it
+ * runs; *done: every node has what it gives (looked at only where it
+ * counts). */
+static rekey_wait_t stands(const rekey_rec_t *r, bool *done)
+{
+	bool may_send = join_server_may_send();
+	rekey_phase_t ph = (rekey_phase_t)r->phase;
+
+	*done = (ph == REKEY_HANDING_OUT || !may_send) && all_done(ph);
+	return rekey_stands(may_send, r->followers, r->away, *done);
+}
+
+void net_config_rekey_where(net_config_rekey_t *out)
+{
+	const rekey_rec_t *r = net_config_rekey_rec();
+	bool done;
+
+	out->waits_for = r->pending != 0u ? (uint8_t)waits(r) : (uint8_t)REKEY_GO;
+	out->stands_for = r->phase != REKEY_NONE ? (uint8_t)stands(r, &done) : (uint8_t)REKEY_GO;
 }
 
 /* Under the lock: a start that waited goes now if it may. */
@@ -57,33 +123,47 @@ static void go_if_reached(void)
 	rekey_rec_t *r = net_config_rekey_rec();
 	char why[NET_CONFIG_REASON_MAX];
 
-	if (r->pending != 0u && net_config_role() == NET_CONFIG_OWNER && may_start(r)) {
+	if (r->pending != 0u && net_config_role() == NET_CONFIG_OWNER && join_server_is_up() &&
+	    waits(r) == REKEY_GO) {
 		strlcpy(why, r->pending_reason, sizeof(why));
-		ESP_LOGI(TAG, "key change: every follower is reached, it starts (%s)", why);
+		ESP_LOGI(TAG, "key change: nothing holds it back any more, it starts (%s)", why);
 		(void)net_config_rekey_begin(why);
 	}
 }
 
-/* Under the lock: now, or waiting for the followers. */
+/* Under the lock: a start that waits, in NVS. Also of one that goes right
+ * away: a power loss before its keys are stored does not lose it. */
+static void note(const char *reason)
+{
+	rekey_rec_t *r = net_config_rekey_rec();
+
+	if (r->pending == 0u || strncmp(r->pending_reason, reason,
+					sizeof(r->pending_reason) - 1U) != 0) {
+		r->pending = 1u;
+		strlcpy(r->pending_reason, reason, sizeof(r->pending_reason));
+		net_config_rekey_save();
+	}
+}
+
+/* Under the lock: now, or waiting. */
 static esp_err_t start(const char *reason)
 {
 	rekey_rec_t *r = net_config_rekey_rec();
 	net_config_net_t net;
 	bool have = net_config_net_get(&net);
+	rekey_wait_t w;
 
 	memset(&net, 0, sizeof(net));
 	if (net_config_role() != NET_CONFIG_OWNER || !have) {
 		return ESP_ERR_INVALID_STATE;
 	}
-	if (may_start(r)) {
-		return net_config_rekey_begin(reason);
+	note(reason);
+	w = waits(r);
+	if (w == REKEY_GO && join_server_is_up() && net_config_rekey_begin(reason) == ESP_OK) {
+		return ESP_OK;
 	}
-	r->pending = 1u;
-	strlcpy(r->pending_reason, reason, sizeof(r->pending_reason));
-	net_config_rekey_save();
-	ESP_LOGW(TAG, "key change waits (%s): %u of %u follower(s) away%s", reason,
-		 (unsigned)r->away, (unsigned)r->followers,
-		 mqtt_is_connected() ? "" : ", no session with the cloud");
+	ESP_LOGW(TAG, "key change waits (%s): %s (%u of %u follower(s) away)", reason,
+		 rekey_waits_str(w), (unsigned)r->away, (unsigned)r->followers);
 	return ESP_ERR_NOT_FINISHED;
 }
 
@@ -94,6 +174,15 @@ esp_err_t net_config_rekey_start(const char *reason)
 
 	net_config_unlock();
 	return err;
+}
+
+void net_config_rekey_due(const char *reason)
+{
+	net_config_lock();
+	if (net_config_role() == NET_CONFIG_OWNER) {
+		note(reason);
+	}
+	net_config_unlock();
 }
 
 void net_config_rekey_followers(uint32_t followers, uint32_t away)
@@ -112,6 +201,8 @@ void net_config_rekey_followers(uint32_t followers, uint32_t away)
 	net_config_unlock();
 }
 
+#define ASKED "asked for in the cloud"
+
 void net_config_rekey_requests(uint32_t asked)
 {
 	rekey_rec_t *r = net_config_rekey_rec();
@@ -122,11 +213,15 @@ void net_config_rekey_requests(uint32_t asked)
 	if (r->known == 0u || asked != r->requests) {
 		r->known = 1u;
 		r->requests = asked;
+		if (go) {
+			r->pending = 1u; /* with the count: neither without the other */
+			strlcpy(r->pending_reason, ASKED, sizeof(r->pending_reason));
+		}
 		net_config_rekey_save();
 		net_config_state_changed();
 	}
 	if (go) {
-		(void)start("asked for in the cloud");
+		(void)start(ASKED);
 	}
 	net_config_unlock();
 }
@@ -145,50 +240,28 @@ void net_config_rekey_cloud_gone(void)
 		r->away = 0u;
 		net_config_rekey_save();
 	}
-	go_if_reached();
+	go_if_reached(); /* without a cloud the nodes can be sent updates again */
 	net_config_unlock();
-}
-
-struct hold {
-	uint8_t next;
-	bool all;
-};
-
-static bool hold_visit(const join_registry_entry_t *e, void *user)
-{
-	struct hold *h = user;
-	uint8_t held;
-
-	h->all = join_server_node_holds(e->long_rd_id, &held) && held == h->next;
-	return h->all;
-}
-
-/* Every node of the registry holds the next pair (none: all do). */
-static bool all_hold(void)
-{
-	net_config_keys_t k;
-	struct hold h = {.all = true};
-
-	net_config_keys_get(&k);
-	h.next = rekey_next(k.seal_index);
-	memset(&k, 0, sizeof(k));
-	join_registry_iter(hold_visit, &h);
-	return h.all;
 }
 
 static void on_tick(const TyBusEvent *e)
 {
 	rekey_rec_t *r = net_config_rekey_rec();
 	struct onrp_mac_cfg c;
+	bool done;
 
 	(void)e;
+	if (!join_server_is_up()) {
+		return; /* the nodes are not known yet */
+	}
 	net_config_lock();
+	net_config_rekey_save_missed();
 	if (net_config_role() == NET_CONFIG_OWNER && r->phase != REKEY_NONE) {
-		rekey_phase_t ph = (rekey_phase_t)r->phase;
-		bool all = ph == REKEY_HANDING_OUT && all_hold();
+		bool on = stands(r, &done) == REKEY_GO;
+		uint32_t ran_s = net_config_rekey_ran_s(on);
 
 		net_config_cfg(&c);
-		switch (rekey_step(ph, net_config_rekey_age_s(), all, c.rekey.switch_s,
+		switch (rekey_step((rekey_phase_t)r->phase, on, ran_s, done, c.rekey.switch_s,
 				   c.rekey.grace_s)) {
 		case REKEY_SWITCH:
 			net_config_rekey_switch();

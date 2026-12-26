@@ -46,13 +46,15 @@ static bool id_visit(const join_registry_entry_t *e, void *user)
 }
 
 /* The node in the registry as the cloud has it; an entry with another
- * Long RD ID or key is replaced (its record goes with it). */
-static esp_err_t register_node(const uint8_t eui64[8], const join_record_t *r)
+ * Long RD ID or key is replaced (its record goes with it). *added: it was
+ * not there. */
+static esp_err_t register_node(const uint8_t eui64[8], const join_record_t *r, bool *added)
 {
 	struct id_use u = {.eui64 = eui64, .long_rd_id = r->long_rd_id};
 	uint8_t x[32], y[32];
 	join_registry_entry_t e;
 
+	*added = false;
 	join_registry_iter(id_visit, &u);
 	if (u.other) {
 		return ESP_ERR_INVALID_STATE; /* the record's NVS key is another node's */
@@ -64,6 +66,7 @@ static esp_err_t register_node(const uint8_t eui64[8], const join_record_t *r)
 		}
 		(void)join_registry_remove(eui64);
 	}
+	*added = true;
 	return join_registry_add(eui64, r->public_key, &r->public_key[32], r->hw_model,
 				 JOIN_HOW_CLOUD, r->long_rd_id, &e);
 }
@@ -77,12 +80,25 @@ static esp_err_t take(const uint8_t eui64[8], const join_record_t *r, struct onr
 	/* A record this gateway has for the node may be of the same join: its
 	 * own numbers count too. Read before the registry may drop it. */
 	bool had = join_osc_take(r->long_rd_id, &own, &own_st) == ESP_OK;
+	struct onrp_member_state is = *st;
 	esp_err_t err;
+	bool added;
 
+	/* A pair it holds and does not seal with yet was handed out in a key
+	 * change under way, maybe before that started over: it gets the pair
+	 * again, over the one it has. */
+	is.hold = is.hold != is.seal ? is.seal : is.hold;
 	o->ssn = join_ssn_imported(o->ssn, had ? own.ssn : 0U, join_block());
 	onrp_oscore_wipe(&own);
-	err = register_node(eui64, r);
-	return err == ESP_OK ? join_osc_put(r->long_rd_id, o, st) : err;
+	err = register_node(eui64, r, &added);
+	if (err != ESP_OK) {
+		return err;
+	}
+	err = join_osc_put(r->long_rd_id, o, &is);
+	if (err != ESP_OK && added) { /* no node without its record */
+		(void)join_registry_remove(eui64);
+	}
+	return err;
 }
 
 void join_import(item_t *it)
@@ -99,6 +115,8 @@ void join_import(item_t *it)
 	if (!identity_is_enrolled()) {
 		/* It waited in the queue while its cloud was forgotten: that
 		 * network's nodes are no longer this gateway's. */
+	} else if (join_removed_has(it->eui64)) {
+		ESP_LOGW(TAG, "%s was removed at this gateway: its join record is not taken", e);
 	} else if (r->none) {
 		join_need_none(it->eui64);
 	} else if (r->rec_len > sizeof(r->rec) ||

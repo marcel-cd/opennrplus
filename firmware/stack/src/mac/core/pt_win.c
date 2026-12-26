@@ -44,14 +44,13 @@ void mac_pt_win_take(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, u
 	struct onrp_mac_pt_win *w = &mac->pt->win;
 	uint8_t len = (uint8_t)(r->res[0].len_slots ? 2U * r->res[0].length : r->res[0].length);
 	uint8_t d = (uint8_t)(r->sfn_value - mac_pt_frame_sfn(mac, f));
-	bool was = w->on;
 
 	if (r->alloc_type != ONRP_MAC_ALLOC_DL || r->repeat != ONRP_MAC_REPEAT_FRAMES ||
 	    r->repetition != 1U || !r->sfn || r->id || len == 0U ||
 	    (uint32_t)r->res[0].start_subslot + len > ONRP_PHY_SUBSLOTS_PER_FRAME) {
 		return;
 	}
-	if (was && w->start == r->res[0].start_subslot && w->len == len) {
+	if (w->on && w->start == r->res[0].start_subslot && w->len == len) {
 		w->heard_at = now; /* told again */
 		return;
 	}
@@ -64,9 +63,6 @@ void mac_pt_win_take(struct onrp_mac *mac, const struct onrp_mac_res_alloc *r, u
 	w->next = w->first;
 	w->heard_at = now;
 	w->wake = 0;
-	if (!was) {
-		onrp_sec_rx_init(&w->rx); /* a new window: its counter from the first */
-	}
 	mac_log(mac, ONRP_MAC_LOG_INF,
 		"PT: 0x%08x's broadcast window: subslots %u-%u every frame from frame %u",
 		(unsigned int)mac->pt->ft.long_id, w->start, w->start + w->len - 1U,
@@ -124,12 +120,12 @@ void mac_pt_win_rx(struct onrp_mac *mac, const struct onrp_phy_rx_info *rx, uint
 	struct mac_dpdu_rx dp;
 	int err;
 
-	if (!w->on || rx->truncated || rx->plcf.type != ONRP_PHY_PLCF_TYPE_1 ||
+	if (!w->on || mac->pledge || rx->truncated || rx->plcf.type != ONRP_PHY_PLCF_TYPE_1 ||
 	    rx->plcf.transmitter_id != mac->pt->ft.short_id) {
 		return;
 	}
-	err = mac_dpdu_open(mac, &w->rx, mac->pt->ft.long_id, !mac_sec_on(mac), rx->data, rx->len,
-			    &dp);
+	err = mac_dpdu_open(mac, &w->rx, NULL, mac->pt->ft.long_id, !mac_sec_on(mac), rx->data,
+			    rx->len, &dp);
 	if (err == -EALREADY) {
 		mac->stats.replay++;
 		return;

@@ -23,8 +23,10 @@ first revision, rev A.
 
 There is no Power over Ethernet on rev A.
 
-BOOT is the gateway's button, as BUT1 is on the Olimex: a short press opens
-joining, 3 s open the setup page ([[file:guide.org::*Adding it to a cloud][Running a gateway: Adding it to a cloud]]).
+BOOT is the gateway's button, as BUT1 is on the Olimex: one short press opens
+joining, 3 s open the setup page, and as many short presses as that page says
+confirm what you asked for there
+([[file:guide.org::*The setup page][Running a gateway: The setup page]]).
 Do not hold it while the board starts: the ESP32-S3 then waits for a flash.
 
 #+CAPTION: Rev A in the lower half of a 3D-printed case.

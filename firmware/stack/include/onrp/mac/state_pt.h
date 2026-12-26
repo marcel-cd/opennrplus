@@ -76,8 +76,6 @@ struct onrp_mac_pt_assoc {
 	uint32_t tx_peer;
 	struct onrp_mac_alloc alloc;
 	uint8_t ul_start, dl_start, len, first_sfn;
-	uint32_t rx_hpc;      /* the FT's (HPC, SN) of the response: later PDUs must be newer */
-	uint16_t rx_sn;
 };
 
 /* What an accepted Association Response gives the PT (pt_resp.c); that of

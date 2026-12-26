@@ -135,6 +135,10 @@
   color: var(--err);
   background: var(--err-bg);
 }
+.pill.warn {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
 .chip {
   display: inline-flex;
   gap: 6px;

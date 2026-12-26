@@ -181,6 +181,11 @@ uint32_t onrp_sec_tx_bump_hpc(struct onrp_sec_tx_ctr *c);
  * HPC below ours could repeat IVs we already used, -EALREADY (impl.);
  * the MAC then resynchronises with its own, higher HPC. */
 int onrp_sec_tx_adopt(struct onrp_sec_tx_ctr *c, uint32_t hpc);
+struct onrp_sec_rx_ctr;
+/* A new association on a counter that goes on: past all the last one sent
+ * and received (rx), and by more than ONRP_SEC_HPC_STEP, so that
+ * onrp_sec_link_check() takes nothing of the last one any more (impl.). */
+void onrp_sec_tx_leap(struct onrp_sec_tx_ctr *c, const struct onrp_sec_rx_ctr *rx);
 
 /* RX side of one link. Tracks the highest (HPC, PSN) received and a
  * window behind it, so PDUs reordered by parallel HARQ processes still
@@ -212,8 +217,21 @@ int onrp_sec_rx_hpc(const struct onrp_sec_rx_ctr *c, uint16_t psn, uint32_t *hpc
  * reference (nothing accepted yet) everything is new; after
  * onrp_sec_rx_expect() only (hpc, 0) and later. */
 int onrp_sec_rx_check(const struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn);
+/* How far an HPC in a PDU's own Security Info IE may be ahead of the
+ * link's (impl.). The two of a link differ by the sequence number's wraps
+ * and the resynchronisations the other missed: a few. */
+#define ONRP_SEC_HPC_STEP 64U
+/* A unicast PDU of a link that carries its HPC (Security Info IE: one time
+ * or resynchronising): 0 if onrp_sec_rx_check() takes it and its HPC is
+ * the link's — at most ONRP_SEC_HPC_STEP above the highest received (rx) or
+ * above our own (tx: a peer that resynchronises goes above both).
+ * -EALREADY as onrp_sec_rx_check(); -ERANGE: of another association. Those
+ * begin at random HPCs (5.9.1.1), so a recorded PDU of an earlier one is
+ * above the present one's every second time: newer alone proves nothing. */
+int onrp_sec_link_check(const struct onrp_sec_rx_ctr *rx, const struct onrp_sec_tx_ctr *tx,
+			uint32_t hpc, uint16_t psn);
 /* Record a PDU whose MIC verified with that HPC (on the link's counter,
- * or with the HPC of its own Security Info IE once onrp_sec_rx_check()
+ * or with the HPC of its own Security Info IE once onrp_sec_link_check()
  * passed). */
 void onrp_sec_rx_accept(struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn);
 

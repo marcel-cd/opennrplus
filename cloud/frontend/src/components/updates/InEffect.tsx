@@ -2,21 +2,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { FirmwareImage } from '@opennrplus/shared';
-import { useStopUpdate } from '../../hooks/api/firmware.js';
 import { modelName } from '../../lib/update-text.js';
-import { useConfirm } from '../ConfirmProvider.js';
 import { Card } from '../ui/Page.js';
+import { StopInEffect } from './StopInEffect.js';
 
 /**
  * A done update stays in effect (TS 103 874-4 5.2: the control element
  * stays in the network's configuration data): a node of its model that
  * joins later, or comes back, fetches the file from its parent and
  * installs it — the gateway and the routers do that without the cloud.
- * The next update replaces it; Stop ends it.
+ * The next update replaces it; Stop ends it. Its file is needed until then.
  */
 export function InEffect({ file }: { file: FirmwareImage }) {
-  const stop = useStopUpdate();
-  const confirm = useConfirm();
   const model = modelName(file.hwModel);
   return (
     <Card title={`In effect: ${file.version}`} hint={model}>
@@ -26,21 +23,7 @@ export function InEffect({ file }: { file: FirmwareImage }) {
         update replaces it.
       </p>
       <div className="form-row">
-        <button
-          type="button"
-          className="btn"
-          disabled={stop.isPending}
-          onClick={async () => {
-            const ok = await confirm({
-              title: 'Stop the update?',
-              message: `Nodes that join later keep the firmware they have; the nodes that run ${file.version} keep it.`,
-              confirmLabel: 'Stop',
-            });
-            if (ok) stop.mutate(undefined);
-          }}
-        >
-          Stop
-        </button>
+        <StopInEffect version={file.version} />
       </div>
     </Card>
   );

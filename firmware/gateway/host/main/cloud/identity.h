@@ -18,6 +18,8 @@
  * only from there (enrol_pin.c) — also when the cloud no longer lists it
  * and its certificate is wiped. Only a person lets it go (Disconnect on
  * the setup page, `cloud forget`, a pairing code typed at the gateway).
+ * Without a pin a gateway that has nodes takes one only with a person's
+ * word, too (enrol_store.c).
  */
 #ifndef CLOUD_IDENTITY_H
 #define CLOUD_IDENTITY_H
@@ -42,6 +44,8 @@ esp_err_t identity_get_broker_host (char *out, size_t out_size);
 esp_err_t identity_get_broker_port (uint16_t *out);
 /* The address its cloud last answered "added" at; "" none stored. */
 esp_err_t identity_get_cloud_url   (char *out, size_t out_size);
+/* True: a person gave that address, with a pairing code. */
+bool      identity_cloud_url_given (void);
 
 /* True iff a certificate and a code are on file (regardless of the
  * certificate's validity): a cloud has added this gateway. */
@@ -56,12 +60,20 @@ bool identity_has_pin(void);
 /* The code the cloud gave this gateway (HelloResponse.gateway_code). */
 esp_err_t identity_set_code(const char *code);
 
-/* Where the cloud answered "added" (a base URL, cloud_url.h). */
-esp_err_t identity_set_cloud_url(const char *url);
+/* Where the cloud answered "added" (a base URL, cloud_url.h); given: a
+ * person gave that address, with a pairing code. */
+esp_err_t identity_set_cloud_url(const char *url, bool given);
+
+/* The broker's address alone: the cloud has it elsewhere now, the
+ * certificate stays. */
+esp_err_t identity_set_broker(const char *host, uint16_t port);
 
 /**
- * Persist the certificate bundle of the cloud's answer. With the code
- * stored before it, identity_is_enrolled() returns true afterwards.
+ * Persist the certificate bundle of the cloud's answer: the chain first,
+ * then the certificate — a power cut in between leaves a gateway that
+ * belongs to its cloud and asks it again, never one with a certificate
+ * and no pin. With the code stored before it, identity_is_enrolled()
+ * returns true afterwards.
  * Without a chain (NULL or length 0) the stored one stays: the pin.
  */
 esp_err_t identity_persist_cloud_bundle(

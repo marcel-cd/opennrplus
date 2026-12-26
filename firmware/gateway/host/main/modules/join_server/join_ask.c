@@ -115,7 +115,8 @@ join_ask_unanswered_t join_ask_unanswered(join_ask_t *a, const uint8_t eui64[8],
 		n->tries++;
 	}
 	if (n->tries < JOIN_ASK_UNANSWERED) {
-		return JOIN_ASK_GO_ON;
+		return (n->flags & F_HEARD) != 0U && ask(n, now_s, may_ask) ? JOIN_ASK_GO_ON_ASK
+									     : JOIN_ASK_GO_ON;
 	}
 	n->flags |= F_WAITS;
 	if ((n->flags & F_HEARD) == 0U || !ask(n, now_s, may_ask)) {
@@ -130,6 +131,13 @@ bool join_ask_waits(const join_ask_t *a, const uint8_t eui64[8])
 	const join_ask_node_t *n = find_in(a, eui64);
 
 	return n != NULL && (n->flags & F_WAITS) != 0U;
+}
+
+uint8_t join_ask_tries(const join_ask_t *a, const uint8_t eui64[8])
+{
+	const join_ask_node_t *n = find_in(a, eui64);
+
+	return n != NULL ? n->tries : 0U;
 }
 
 bool join_ask_none(join_ask_t *a, const uint8_t eui64[8], uint32_t now_s)

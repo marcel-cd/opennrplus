@@ -75,7 +75,7 @@ static void data(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_ma
 {
 	struct onrp_net_rx rx;
 	int r = onrp_net_on_mac_data(&n->net, mac, d, &rx);
-	struct onrp_node_evt e;
+	struct onrp_node_evt e = {0};
 
 	if (r == 0 && node_svc_data(n, mac, &rx)) {
 		return; /* CDD's or the update's: the stack's own */
@@ -92,6 +92,7 @@ static void data(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_ma
 								   ? (int32_t)((rx.delay_us + 500U) / 1000U)
 								   : ONRP_NODE_DELAY_UNKNOWN,
 					       .hops = rx.route.hop_count,
+					       .join = d->pledge,
 					       .broadcast = rx.dst == ONRP_MAC_LONG_ID_BROADCAST};
 		e.msg.endpoint = app_ep(rx.ep, &e.msg.qos);
 		node_post(n, &e);
@@ -186,13 +187,18 @@ static void ft_assoc(struct onrp_node *n, const struct onrp_mac_assoc_ind *a)
 			.long_id = a->peer_long_id,
 			.event = came ? ONRP_NODE_CHILD_CAME : ONRP_NODE_CHILD_WENT,
 			.routes = came && onrp_mac_child_routes(n->ft, a->peer_long_id),
+			.join = a->pledge,
 		},
 	};
 
 	if (a->event == ONRP_MAC_ASSOC_REJECTED) {
 		return; /* a request it turned away: no child came or went */
 	}
-	if (came && n->cfg.role == ONRP_NODE_ROLE_SINK) {
+	if (came && a->pledge) {
+		/* Its Long RD ID is a claim: the member with that ID, should
+		 * there be one, keeps its flows. */
+		onrp_net_pledge_reset(&n->net, a->peer_long_id);
+	} else if (came && n->cfg.role == ONRP_NODE_ROLE_SINK) {
 		/* -5 6.1, 6.2.5: a child that kept its flows (a lost link, a
 		 * move) sends again what its link did not see confirmed; the
 		 * sink keeps its numbers, so a copy it had already goes. */

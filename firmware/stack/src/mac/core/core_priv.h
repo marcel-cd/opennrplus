@@ -263,6 +263,8 @@ uint64_t mac_pt_grid_at(const struct onrp_mac *mac, uint32_t frames);
 uint32_t mac_pt_frame_of(const struct onrp_mac *mac, uint64_t t);
 uint64_t mac_pt_frame_start(const struct onrp_mac *mac, uint32_t f);
 uint8_t mac_pt_frame_sfn(const struct onrp_mac *mac, uint32_t f);
+/* As mac_ft_frames_back(), a PT's count. */
+void mac_pt_frames_back(struct onrp_mac *mac);
 /* RX window half-width around the predicted STF. */
 uint32_t mac_pt_grid_guard(const struct onrp_mac *mac, uint32_t frames);
 /* A Cluster Beacon of our FT was received: re-anchor, refine the drift,

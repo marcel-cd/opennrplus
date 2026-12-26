@@ -5,10 +5,12 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Brand } from '../components/shell/Brand.js';
 import { signIn } from '../lib/auth.js';
+import { sameSitePath } from '../lib/same-site-path.js';
 
 export const Route = createFileRoute('/_auth/login')({
-  validateSearch: (s: Record<string, unknown>): { redirect?: string } =>
-    typeof s.redirect === 'string' ? { redirect: s.redirect } : {},
+  // As the link has it, whatever it is: checked where it is used, below.
+  validateSearch: (s: Record<string, unknown>): { redirect?: unknown } =>
+    'redirect' in s ? { redirect: s.redirect } : {},
   component: LoginPage,
 });
 
@@ -30,7 +32,7 @@ function LoginPage() {
         return;
       }
       // Full reload so the session cookie is there for the _admin guard.
-      window.location.href = search.redirect ?? '/';
+      window.location.href = sameSitePath(search.redirect);
     } finally {
       setBusy(false);
     }

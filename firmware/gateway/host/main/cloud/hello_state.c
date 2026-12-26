@@ -35,9 +35,10 @@ void hello_state_text(char *out, size_t cap)
 	taskEXIT_CRITICAL(&s_mux);
 
 	/* Added is what the storage says: also after a restart, when no
-	 * hello was said. A cloud that is not its own is still worth
-	 * telling: the person at the gateway is the one who can act. */
-	if (identity_is_enrolled() && st != HELLO_NOT_OURS) {
+	 * hello was said. A cloud that is not its own, or that needs a
+	 * person's word, is still worth telling: the person at the gateway
+	 * is the one who can act. */
+	if (identity_is_enrolled() && st != HELLO_NOT_OURS && st != HELLO_OFFER) {
 		(void)identity_get_code(code, sizeof(code));
 		snprintf(out, cap, "added to the cloud as %s", code);
 		return;
@@ -72,6 +73,15 @@ void hello_state_text(char *out, size_t cap)
 		         "the cloud at %s is not this gateway's cloud: Disconnect on the setup "
 		         "page lets it go",
 		         host);
+		break;
+	case HELLO_OFFER:
+		snprintf(out, cap,
+		         "the cloud at %s wants to add this gateway, which runs a network with "
+		         "nodes: if it is your cloud, accept it on the setup page (hold the button)",
+		         host);
+		break;
+	case HELLO_ACCEPTED:
+		snprintf(out, cap, "asking the cloud at %s, accepted at this gateway", host);
 		break;
 	case HELLO_LOOKING:
 	case HELLO_ADDED: /* and its certificate wiped since: looking again */

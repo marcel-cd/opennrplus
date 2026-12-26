@@ -5,18 +5,22 @@
  * The gateway's button (J2 Local): a press opens joining for
  * one node for join.window_s, as `join open` does. The interrupt only
  * queues the press (join_server_post_from_isr()); the join task checks
- * that the button is still held and opens the window. Presses closer
- * than DEBOUNCE_US to the last one are contact bounce.
- * Held for HOLD_US, the button means the setup page instead: the join
- * task starts a timer at the press (join_button_watch_hold()); if the
- * button is still down when it ends, BUTTON_EVENT_HELD goes on the bus
- * — the setup page opens, the window the press opened closes
- * (join_events.c).
+ * that the button is still down (join_button_press()) and opens the
+ * window. Presses closer than DEBOUNCE_US to the last one are contact
+ * bounce.
+ * From the press on a timer reads the button until it is let go
+ * (button_press.h). Let go soon: BUTTON_EVENT_SHORT; while an action
+ * waits on the setup page, that page counts the presses, and opens the
+ * window if it stays at one. Held for 3 seconds: BUTTON_EVENT_HELD — the setup
+ * page opens, the window the press opened closes (join_events.c). Until
+ * it is let go no other press counts: contacts bounce then, too.
  * CONFIG_ONRP_GW_JOIN_BUTTON_GPIO (Olimex ESP32-POE-WROVER: BUT1, GPIO34,
  * input only, pull-up on the board, low while pressed); -1: none.
  */
 
 #include "sdkconfig.h"
+
+#include <stdatomic.h>
 
 #include "driver/gpio.h"
 #include "esp_log.h"
@@ -24,10 +28,10 @@
 
 #include "bus/events.h"
 #include "bus/tybus.h"
+#include "button_press.h"
 #include "join_priv.h"
 
-#define DEBOUNCE_US 300000
-#define HOLD_US     3000000
+#define DEBOUNCE_US 100000 /* several presses in a row count, each (page_confirm.h) */
 
 #if CONFIG_ONRP_GW_JOIN_BUTTON_GPIO >= 0
 
@@ -35,7 +39,9 @@
 
 static const char *TAG = "join_button";
 static int64_t s_last_us;
-static esp_timer_handle_t s_hold;
+static esp_timer_handle_t s_timer;
+static button_press_t s_press; /* the join task's before s_watched, then the timer's */
+static atomic_bool s_watched;  /* a press is under way */
 
 static void on_edge(void *arg)
 {
@@ -48,28 +54,45 @@ static void on_edge(void *arg)
 	}
 }
 
-/* HOLD_US after a press (a release and a new press started the time
- * again): still down is held. */
-static void on_hold(void *arg)
+static bool is_down(void)
 {
+	return gpio_get_level(PIN) == 0;
+}
+
+static void on_sample(void *arg)
+{
+	button_news_t news = button_press_sample(&s_press, is_down(), esp_timer_get_time());
+
 	(void)arg;
-	if (gpio_get_level(PIN) == 0) {
+	if (news == BUTTON_HELD) {
 		ESP_LOGI(TAG, "the gateway's button, held");
 		tyBusPublish(BUTTON_EVENT_HELD, NULL, 0);
+	} else if (news != BUTTON_STILL) {
+		/* Stopped before the next press may start it again. */
+		(void)esp_timer_stop(s_timer);
+		atomic_store(&s_watched, false);
+		if (news == BUTTON_SHORT) {
+			tyBusPublish(BUTTON_EVENT_SHORT, NULL, 0);
+		}
 	}
 }
 
-void join_button_watch_hold(void)
+bool join_button_press(void)
 {
-	if (s_hold != NULL) {
-		(void)esp_timer_stop(s_hold); /* not running: an error to ignore */
-		(void)esp_timer_start_once(s_hold, HOLD_US);
+	if (s_timer == NULL || atomic_load(&s_watched) || !is_down()) {
+		return false;
 	}
+	button_press_begin(&s_press, esp_timer_get_time());
+	atomic_store(&s_watched, true);
+	if (esp_timer_start_periodic(s_timer, BUTTON_SAMPLE_US) != ESP_OK) {
+		atomic_store(&s_watched, false); /* a press all the same: it opens joining */
+	}
+	return true;
 }
 
 esp_err_t join_button_init(void)
 {
-	const esp_timer_create_args_t hold = {.callback = &on_hold, .name = "button_hold"};
+	const esp_timer_create_args_t args = {.callback = &on_sample, .name = "button"};
 	const gpio_config_t io = {
 		.pin_bit_mask = 1ULL << PIN,
 		.mode = GPIO_MODE_INPUT,
@@ -84,21 +107,16 @@ esp_err_t join_button_init(void)
 		err = err == ESP_ERR_INVALID_STATE ? ESP_OK : err; /* installed already */
 	}
 	if (err == ESP_OK) {
-		err = esp_timer_create(&hold, &s_hold);
+		err = esp_timer_create(&args, &s_timer);
 	}
 	if (err == ESP_OK) {
 		err = gpio_isr_handler_add(PIN, on_edge, NULL);
 	}
 	if (err == ESP_OK) {
 		ESP_LOGI(TAG, "join button on GPIO%d (%s)", (int)PIN,
-			 gpio_get_level(PIN) == 0 ? "held now" : "released");
+			 is_down() ? "held now" : "released");
 	}
 	return err;
-}
-
-bool join_button_pressed(void)
-{
-	return gpio_get_level(PIN) == 0;
 }
 
 #else
@@ -108,13 +126,9 @@ esp_err_t join_button_init(void)
 	return ESP_OK;
 }
 
-bool join_button_pressed(void)
+bool join_button_press(void)
 {
 	return false;
-}
-
-void join_button_watch_hold(void)
-{
 }
 
 #endif

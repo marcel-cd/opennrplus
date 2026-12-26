@@ -213,6 +213,9 @@ void mac_ft_start(struct onrp_mac *mac, uint64_t now)
 	/* 5.9.1.1: a true random start for the counter of the rejects. */
 	onrp_sec_tx_init(&ft->anon_tx, mac->env->random(mac->env->ctx),
 			 (uint16_t)mac->env->random(mac->env->ctx));
+	/* The broadcast window's: one for all its windows. */
+	onrp_sec_tx_init(&ft->win.ctr, mac->env->random(mac->env->ctx),
+			 (uint16_t)mac->env->random(mac->env->ctx));
 	if (want != 0 && carrier_ok(onrp_phy_caps(mac->env->phy), want)) {
 		/* radio.channel overrides the scan (doc/stack/mac.org, C2). */
 		ft->carrier = want;

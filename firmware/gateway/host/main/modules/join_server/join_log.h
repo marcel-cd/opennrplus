@@ -36,6 +36,7 @@ typedef enum {
 	JOIN_WHY_FULL,            /* no room in the registry or no Long RD ID */
 	JOIN_WHY_NO_NETWORK,      /* this gateway has no network yet */
 	JOIN_WHY_BLOCKED,         /* blocked by the operator */
+	JOIN_WHY_REMOVED,         /* removed here, the cloud was not told yet */
 } join_log_why_t;
 
 /* Who took a node out of the registry. */

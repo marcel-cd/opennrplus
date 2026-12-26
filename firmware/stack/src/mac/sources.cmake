@@ -84,7 +84,9 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_utx.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_ra.c
   ${CMAKE_CURRENT_LIST_DIR}/core/airtime.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/frames.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_child.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_pledge.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_assoc.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_assoc_pdu.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_alloc.c

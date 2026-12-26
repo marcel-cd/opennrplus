@@ -41,11 +41,13 @@ export class NodeRemovedService {
     const owner = await ownerId(this.db);
     if (!owner || at === owner || (await followersOf(this.db, owner)).count === 0) return;
     const [row] = await this.db
-      .select({ by: nodeRegistry.admittedByGatewayId })
+      .select({ by: nodeRegistry.admittedByGatewayId, state: nodeRegistry.claimState })
       .from(nodeRegistry)
       .where(eq(nodeRegistry.eui64, Buffer.from(eui64)))
       .limit(1);
-    if (row?.by === owner) return; // in the owner's registry: it starts one
+    // In the owner's registry: it starts one. Not a node a follower took
+    // out that was no member here: the owner had it in an earlier time only.
+    if (row?.by === owner && !(at && row.state !== 'committed')) return;
     const requests = await this.network.requestRekey();
     if (requests == null) return;
     await this.audit.record({

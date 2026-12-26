@@ -117,15 +117,26 @@ adds it there (G1, `doc/cloud/gateways.org`; `host/main/cloud/`:
 `_opennrplus._tcp` in the LAN. The answer brings its certificate and its
 code (`identity_get_code()`: the root of its topics; never built in).
 Shell: `cloud` (state, fingerprint, code, its cloud), `cloud check`,
-`cloud forget`, `cloud pair <address> <code>`. BUT1 held for 3 s opens
-the setup page (`modules/setup_page`, `http://onrp-gw-xxxxxx.local/`) for
-ten minutes; a short press opens joining as before. Never log a pairing
-code.
+`cloud forget`, `cloud pair <address> <code>`, `cloud accept <address>`.
+Whoever adds a gateway gets its network's keys: one that belongs to no cloud
+and has nodes (`join_registry_is_empty()`) only notes a cloud found in the
+LAN (`hello_offer.c`) until a person accepts its address.
+
+BUT1 held for 3 s opens the setup page (`modules/setup_page`,
+`http://onrp-gw-xxxxxx.local/`) for ten minutes: plain HTTP, no login. It
+answers only requests to the gateway's own address or name
+(`page_guard.c`), and a POST changes nothing by itself: it leaves one
+action that waits for 3 to 5 short presses, the number shown only to the
+browser that asked (`setup_page_ask()`, `page_confirm.c`): a stranger's
+action that waits instead of the user's is not confirmed. A new form goes
+the same way. One short press alone opens joining. A connection has 30 s
+(`page_conn.c`). Never log a pairing code or a passphrase.
 
 Once added, the gateway asks its cloud where it stands (`hello_check()`,
 `cloud/standing.c`: three failed broker connections, a minute after
 start, daily): not listed there any more, it forgets and says
-hello again. It keeps the CA of the cloud that added it and takes
+hello again; the same certificate with another broker or code: it stores
+those and connects again (`enrol_store.c`). It keeps the CA of the cloud that added it and takes
 certificates from that one only (`enrol_pin.c`) until a person lets it go
 (Disconnect, `cloud forget`, a pairing code). Every forget publishes
 `CLOUD_EVENT_FORGOTTEN`: a module that holds anything of the cloud's

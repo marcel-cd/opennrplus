@@ -74,46 +74,7 @@ struct onrp_mac_data_rx;
 struct onrp_mac_data_tx;
 struct onrp_mac_win_tx;
 
-/* The largest CVG SDU (application payload) segmented or reassembled;
- * the buffers below are of this size. TS 103 874-2 9.2.6 asks for 1 500.
- * SDUs waiting to be sent / being reassembled, all peers together. The
- * settings file's (Kconfig.conf). */
-#define ONRP_NET_SDU_MAX ((unsigned int)CONFIG_ONRP_NET_SDU_MAX)
-/* Buffers of two sizes: short ones for messages up to
- * ONRP_NET_SDU_SHORT octets — most — and a few long ones of
- * ONRP_NET_SDU_MAX, the firmware's choice (0: short messages only). A
- * short message takes a long buffer when no short one is free. */
-#define ONRP_NET_SDU_SHORT ((unsigned int)CONFIG_ONRP_NET_SDU_SHORT)
-#define ONRP_NET_TX_SHORT  ((unsigned int)CONFIG_ONRP_NET_TX_BUFS)
-#define ONRP_NET_RX_SHORT  ((unsigned int)CONFIG_ONRP_NET_RX_BUFS)
-#define ONRP_NET_TX_LONG   ((unsigned int)CONFIG_ONRP_NET_TX_LONG_BUFS)
-#define ONRP_NET_RX_LONG   ((unsigned int)CONFIG_ONRP_NET_RX_LONG_BUFS)
-#define ONRP_NET_TX_BUFS   (ONRP_NET_TX_SHORT + ONRP_NET_TX_LONG)
-#define ONRP_NET_RX_BUFS   (ONRP_NET_RX_SHORT + ONRP_NET_RX_LONG)
-/* The longest message this firmware sends / takes. */
-#define ONRP_NET_TX_MAX (ONRP_NET_TX_LONG != 0U ? ONRP_NET_SDU_MAX : ONRP_NET_SDU_SHORT)
-#define ONRP_NET_RX_MAX (ONRP_NET_RX_LONG != 0U ? ONRP_NET_SDU_MAX : ONRP_NET_SDU_SHORT)
-#define ONRP_NET_EP_MAX   18U
-/* CVG flows (6.1: one per peer CVG entity and endpoint) with sequence
- * numbers; the least recently used one is forgotten when full. */
-#define ONRP_NET_FLOW_MAX 40U
-
-/* A router's DLC SDUs waiting for their link, and the longest one
- * (= ONRP_MAC_SDU_MAX, the MAC's; checked in net_fwd.c). */
-#define ONRP_NET_FWD_BUFS 8U
-#define ONRP_NET_REG_MAX  ((unsigned int)CONFIG_ONRP_NET_REG_MAX)
-#define ONRP_NET_FWD_LEN  224U
-/* Rule L1 (doc/architecture.org), 4: an uplink whose Hop-count reached
- * this is dropped when its source set no Hop-limit (impl.: 254 / 8 + 1,
- * the deepest tree a route cost allows, doc/stack/mesh.org). */
-#define ONRP_NET_HOP_LIMIT 32U
-/* onrp_net_on_mac_data(): a child's uplink, gone on towards the sink. */
-#define ONRP_NET_FORWARDED 1
-/* ARQ Feedback owed to peers (QoS 1), until a TX buffer takes each. */
-#define ONRP_NET_FB_MAX    4U
-/* The sink's SDUs to all waiting in its broadcast window (as the MAC's
- * queue, ONRP_MAC_WIN_QUEUE). */
-#define ONRP_NET_ALL_Q     4U
+#include <onrp/net_sizes.h>
 
 /* An endpoint served: CVG service type 2 with Duplicate Removal — or,
  * arq, service type 4: QoS 1 (rule Q1, net_arq.c). A flow has one type
@@ -198,8 +159,10 @@ void onrp_net_cfg_set(struct onrp_net *n, const struct onrp_net_cfg *cfg);
 /* The endpoint's entry, or NULL if not served. */
 const struct onrp_net_ep *onrp_net_ep_find(const struct onrp_net *n, uint16_t ep);
 
-/* The first CVG sequence number of every new flow (12 bits used): random
- * at start, so a peer that restarted does not look like a duplicate. */
+/* The first CVG sequence number of the first flow (12 bits used): random
+ * at start, so a peer that restarted does not look like a duplicate. A
+ * later flow begins after every number sent since: one that had to give
+ * way and comes again repeats none. */
 void onrp_net_sn_seed(struct onrp_net *n, uint32_t seed);
 /* A new association with `peer` (the link's DLC state): SDUs on the way
  * out are forgotten; what it sent us too when it started its flows anew
@@ -208,6 +171,10 @@ void onrp_net_sn_seed(struct onrp_net *n, uint32_t seed);
  * may have had: its numbers keep telling a repeat (6.2.5). The backend
  * address names a PT's flows with its sink. */
 void onrp_net_peer_reset(struct onrp_net *n, uint32_t peer, bool kept);
+/* An FT: a new join link with `peer`. What an earlier one under that
+ * Long RD ID left is forgotten; the member with that ID, should there be
+ * one elsewhere, keeps everything. */
+void onrp_net_pledge_reset(struct onrp_net *n, uint32_t peer);
 
 /* Routing header + CVG octets in front of the payload of a complete SDU
  * to `dst` (ONRP_MAC_LONG_ID_BACKEND: uplink) on `ep`; 0 if we cannot
@@ -258,14 +225,20 @@ void onrp_net_router_set(struct onrp_net *n, struct onrp_mac *up, struct onrp_ma
 
 /* Queue a payload to `dst` on `ep` (the flow's next CVG sequence number),
  * the first DLC PDU into the MAC now if the link is free. Our handle
- * (>= 1, in onrp_net_on_mac_tx()), or -EPERM not the CoJP endpoint over a
- * join link, -EMSGSIZE longer than
+ * (>= 1, in onrp_net_on_mac_tx()), or -EPERM not the CoJP endpoint while
+ * this node joins, -EMSGSIZE longer than
  * onrp_net_payload_max() or than one PDU where the MAC SDU has no room
  * for a later segment (onrp_net_seg_max() 0), -ENOBUFS no TX buffer, -EAGAIN the MAC refuses
  * (not associated / no such child), -EINVAL dst not reachable from here,
  * -ENOENT an endpoint not served. PT: dst must be the backend. */
 int onrp_net_send(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,
 		  const uint8_t *payload, size_t len);
+/* An FT: a message of the join (the CoJP endpoint) to a pledge, over its
+ * join link, without MAC security. Nothing else goes over one:
+ * onrp_net_send() to that Long RD ID takes the member's way or none. As
+ * onrp_net_send(); -EPERM: there is no join link with `pledge`. */
+int onrp_net_send_join(struct onrp_net *n, struct onrp_mac *mac, uint32_t pledge,
+		       const uint8_t *msg, size_t len);
 /* As onrp_net_send(), the payload `pre` and then `payload` (a header of
  * the caller's in front, copied together: no buffer of the caller's). */
 int onrp_net_send_pre(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst, uint16_t ep,

@@ -139,4 +139,38 @@ ZTEST(mac_sec_ctr, test_rx_check)
 	zassert_equal(onrp_sec_rx_check(&c, 499, 4095), -EALREADY);
 }
 
+/* A PDU with its own HPC: the link's and new, or refused (impl.). */
+ZTEST(mac_sec_ctr, test_link_check)
+{
+	const uint32_t far = 1U << 31;
+	struct onrp_sec_rx_ctr rx;
+	struct onrp_sec_tx_ctr tx;
+
+	/* The peer's request at 1000, our answer from 5000 on. */
+	onrp_sec_tx_init(&tx, 5000, 7);
+	onrp_sec_rx_init(&rx);
+	onrp_sec_rx_sync(&rx, 1000, 50);
+	zassert_ok(onrp_sec_link_check(&rx, &tx, 1000, 51));
+	zassert_equal(onrp_sec_link_check(&rx, &tx, 1000, 50), -EALREADY);
+	zassert_equal(onrp_sec_link_check(&rx, &tx, 900, 60), -EALREADY);
+	zassert_ok(onrp_sec_link_check(&rx, &tx, 1000 + ONRP_SEC_HPC_STEP, 0));
+	zassert_equal(onrp_sec_link_check(&rx, &tx, 1001 + ONRP_SEC_HPC_STEP, 0), -ERANGE);
+	zassert_ok(onrp_sec_link_check(&rx, &tx, 5001, 0), "it goes above ours");
+	zassert_equal(onrp_sec_link_check(&rx, &tx, 4999, 0), -ERANGE);
+	zassert_ok(onrp_sec_link_check(&rx, &tx, 5000 + ONRP_SEC_HPC_STEP, 0));
+	zassert_equal(onrp_sec_link_check(&rx, &tx, 5001 + ONRP_SEC_HPC_STEP, 0), -ERANGE);
+	zassert_equal(onrp_sec_link_check(&rx, &tx, far, 0), -ERANGE, "newer, of another one");
+	/* Reordered across a wrap of the sequence number. */
+	onrp_sec_rx_sync(&rx, 1001, 3);
+	zassert_ok(onrp_sec_link_check(&rx, &tx, 1000, 4090));
+	/* The next association: all of this one is behind or too far. */
+	onrp_sec_tx_leap(&tx, &rx);
+	zassert_equal(tx.hpc, 5001 + ONRP_SEC_HPC_STEP);
+	onrp_sec_rx_sync(&rx, 9000, 0);
+	onrp_sec_tx_leap(&tx, &rx);
+	zassert_equal(tx.hpc, 9001 + ONRP_SEC_HPC_STEP);
+	onrp_sec_rx_sync(&rx, 77, 0);
+	zassert_equal(onrp_sec_link_check(&rx, &tx, 9000, 5), -ERANGE);
+}
+
 ZTEST_SUITE(mac_sec_ctr, NULL, NULL, NULL, NULL, NULL);

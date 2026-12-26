@@ -36,6 +36,8 @@ export const gatewayRequests = pgTable(
     hwModel: smallint('hw_model'),
     firmware: text('firmware'),
     remoteIp: text('remote_ip'),
+    // This cloud's own end of that connection, `address:port`.
+    cloudAddress: text('cloud_address'),
     // The network it runs, from its hello (J3): its Network ID and how many
     // nodes it admitted; NULL: its hello did not say.
     networkId: bigint('network_id', { mode: 'number' }),

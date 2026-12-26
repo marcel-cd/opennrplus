@@ -9,7 +9,8 @@
  * shorter); the tybus thread names the node (fleet table or pseudo
  * EUI-64) and sends the `M` frame (link_send2() blocks), with the hops
  * the message took and its delay. A `D` / `P` frame arrives on the link
- * work queue and goes to the node (onrp_node_send(), any thread). One
+ * work queue and goes to the node (onrp_node_send(), a `P`
+ * onrp_sink_join_send(), any thread). One
  * with a reference (`Q`): the node's word on what became of it — in its
  * thread — is queued the same way and goes to the host as `R`.
  */
@@ -22,9 +23,11 @@
 #include <zephyr/sys/ring_buffer.h>
 
 #include <onrp/cvg.h>
+#include <onrp/id.h>
 #include <onrp/mac/data.h>
 #include <onrp/mac/hdr.h>
 #include <onrp/node_adv.h>
+#include <onrp/sink.h>
 #include <tybus/tybus.h>
 
 #include "gw_data.h"
@@ -55,6 +58,7 @@ struct up_hdr {
 	uint16_t num;     /* to another gateway: the sender's number */
 	uint8_t hops;
 	uint8_t qos;
+	bool join;        /* over a join link: long_id is a claim */
 };
 
 /* One writer (the node's thread), one reader (the tybus thread): the
@@ -95,6 +99,7 @@ void gw_data_on_msg(const struct onrp_node_msg *msg)
 		.num = msg->num,
 		.hops = msg->hops,
 		.qos = msg->qos,
+		.join = msg->join,
 	};
 
 	LOG_INF("data from 0x%08x, endpoint 0x%04x (%s), %u octets, %u hop(s), %d ms, %d dBm",
@@ -151,7 +156,13 @@ static void on_up(const TyBusEvent *ev)
 			up_peer(&m, data);
 			continue;
 		}
-		link_eui_of(m.long_id, eui);
+		/* A pledge by its pseudo EUI-64: never by the EUI-64 of the
+		 * node whose Long RD ID it claims. */
+		if (m.join) {
+			onrp_id_pseudo_eui(m.long_id, eui);
+		} else {
+			link_eui_of(m.long_id, eui);
+		}
 
 		int err = link_uplink(eui, m.ep, m.hops, m.delay_ms, data, m.len);
 
@@ -182,32 +193,29 @@ int gw_data_send(uint32_t long_id, uint16_t ep, enum onrp_node_qos qos, const ui
 		 size_t len, bool pledge, size_t *max)
 {
 	struct onrp_mac *m = gw_mac_lock();
-	struct onrp_mac_child_info ci;
-	bool known = false;
 
 	*max = 0;
 	if (m == NULL) {
 		return -EAGAIN;
 	}
-	for (unsigned int i = 0; !known && onrp_mac_child_get(m, i, &ci) == 0; i++) {
-		known = ci.long_id == long_id;
-	}
-	/* `P` only over a join link, `D` only over a secured one: a Join
-	 * Response must not go out as if it were authenticated, nor data
-	 * for a joined node in the clear. */
-	if (known && onrp_mac_link_pledge(m, long_id) != pledge) {
-		gw_mac_unlock();
-		return -EPERM;
-	}
 	*max = onrp_net_payload_max(onrp_node_net(gw_mac_node()), long_id, ep);
 	gw_mac_unlock();
+	/* `P` only over a join link, `D` never over one: a Join Response
+	 * must not go out as if it were authenticated, nor data for a joined
+	 * node in the clear — also while a pledge claims that node's ID. */
+	if (pledge) {
+		return ep == ONRP_CVG_EP_COJP ? onrp_sink_join_send(gw_mac_node(), long_id, data, len)
+					      : -EPERM;
+	}
 	return onrp_node_send(gw_mac_node(), long_id, ep, qos, data, len);
 }
 
 bool gw_data_is_pledge(uint32_t long_id)
 {
 	struct onrp_mac *m = gw_mac_lock();
-	bool p = m != NULL && onrp_mac_link_pledge(m, long_id);
+	/* Not when a member with that ID has a way: the pledge claims it. */
+	bool p = m != NULL && onrp_mac_link_pledge(m, long_id) &&
+		 !onrp_net_reaches(onrp_node_net(gw_mac_node()), m, long_id);
 
 	if (m != NULL) {
 		gw_mac_unlock();
@@ -252,7 +260,7 @@ static void on_down(const uint8_t eui64[LINK_EUI64_LEN], uint16_t ep, const uint
 			(unsigned int)len, (unsigned int)max);
 	} else if (h == -EPERM) {
 		LOG_WRN("%c to 0x%08x, endpoint 0x%04x: refused — P goes to a pledge on the "
-			"CoJP endpoint only, D to a joined node only", tag, id, ep);
+			"CoJP endpoint only", tag, id, ep);
 	} else {
 		LOG_WRN("%c to 0x%08x, endpoint 0x%04x: refused (%d)", tag, id, ep, h);
 	}

@@ -5,7 +5,7 @@
  * After the join (K2, C1): both sides keep the OSCORE
  * context; the join server's Parameter Update reaches the member, which
  * answers 2.04, or 4.00 for a configuration it refuses; a replayed update
- * is refused; the largest update fits one message; the codec of the
+ * is refused, and one that comes after a newer one; the largest update fits one message; the codec of the
  * update (keys, switch, configuration) and the Join Response's Key Index.
  * The plan of what a member gets: test_member_plan.c.
  */
@@ -74,6 +74,30 @@ ZTEST(join_member, test_update_reaches_the_member)
 	zassert_ok(onrp_member_update_request(&srv, &next, 101, req, sizeof(req), &req_len, &bind));
 	zassert_ok(onrp_member_update_serve(&mem, req, req_len, &got, NULL, NULL, ans, sizeof(ans), &ans_len));
 	zassert_ok(onrp_member_update_answer(&srv, &bind, ans, ans_len));
+}
+
+/* A key change that starts over (K2): another pair under the same Key
+ * Index. The update with the pair from before may come late, or come
+ * back: it never takes the place of the new one. The gateways' numbers
+ * rise by 256 from update to update (host, join_ssn.h). */
+ZTEST(join_member, test_older_update_after_a_newer)
+{
+	struct onrp_cojp_update other = next, got;
+	uint8_t late[ONRP_COJP_MSG_MAX], req[ONRP_COJP_MSG_MAX], ans[ONRP_COJP_MSG_MAX];
+	size_t late_len, req_len, ans_len;
+	struct onrp_oscore_bind b_late, bind;
+
+	memset(other.mac_cipher_key, 0x77, sizeof(other.mac_cipher_key));
+	zassert_ok(onrp_member_update_request(&srv, &next, 1, late, sizeof(late), &late_len,
+					      &b_late));
+	srv.ssn += 255U;
+	zassert_ok(onrp_member_update_request(&srv, &other, 2, req, sizeof(req), &req_len, &bind));
+	zassert_ok(onrp_member_update_serve(&mem, req, req_len, &got, NULL, NULL, ans, sizeof(ans),
+					    &ans_len));
+	zassert_mem_equal(&got, &other, sizeof(got));
+	zassert_equal(got.key_index, next.key_index);
+	zassert_not_equal(onrp_member_update_serve(&mem, late, late_len, &got, NULL, NULL, ans,
+						   sizeof(ans), &ans_len), 0);
 }
 
 ZTEST(join_member, test_switch_and_configuration)

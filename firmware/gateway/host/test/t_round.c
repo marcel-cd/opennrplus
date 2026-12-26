@@ -78,6 +78,69 @@ static void belonging_to_a_cloud(void)
 	CHECK(strcmp(r.host, "192.168.1.10") == 0);
 }
 
+/* The gateway runs a network with nodes and belongs to no cloud: one
+ * found in the LAN would add it (HELLO_ANSWER_OFFER, hello_script.h). */
+static void with_nodes(void)
+{
+	char url[CLOUD_URL_MAX];
+
+	CASE("a cloud in the LAN wants to add it: an offer, its address is not kept");
+	script_reset("");
+	script_cloud(LAN, HELLO_ANSWER_OFFER);
+	script_lan(LAN, LAN);
+	hello_round(NULL, true, &r);
+	CHECK(r.at == HELLO_AT_LAN && r.answer == HELLO_ANSWER_OFFER && !seen.chosen);
+	CHECK(hello_offer(url, sizeof(url)) && strcmp(url, LAN) == 0 && seen.own[0] == '\0');
+
+	CASE("... again and again: it stays an offer");
+	hello_round(NULL, true, &r);
+	CHECK(r.answer == HELLO_ANSWER_OFFER && seen.own[0] == '\0');
+
+	CASE("... accepted: that cloud is asked first and alone, adds it, the word is used up");
+	CHECK(hello_accept(LAN) == ESP_OK && seen.kicked == 1 && seen.state == HELLO_ACCEPTED);
+	seen.n_asked = 0;
+	hello_round(NULL, true, &r);
+	CHECK(r.at == HELLO_AT_ACCEPTED && r.answer == HELLO_ANSWER_ADDED && seen.chosen);
+	CHECK(seen.n_asked == 1 && script_asked(0, LAN) && strcmp(seen.own, LAN) == 0);
+	CHECK(!seen.own_given && !hello_accepted_get(url) && !hello_offer(url, sizeof(url)));
+
+	CASE("another cloud is in the LAN by now: the word for the first does not count for it");
+	script_reset("");
+	script_cloud(LAN2, HELLO_ANSWER_OFFER);
+	script_lan(LAN2, LAN2);
+	CHECK(hello_accept(LAN) == ESP_OK);
+	hello_round(NULL, true, &r);
+	CHECK(script_asked(0, LAN) && script_asked(1, LAN2) && !seen.chosen);
+	CHECK(r.answer == HELLO_ANSWER_OFFER && seen.own[0] == '\0');
+
+	CASE("the cloud with the offer says pending now: no offer any more");
+	script_reset("");
+	script_cloud(LAN, HELLO_ANSWER_OFFER);
+	script_lan(LAN, LAN);
+	hello_round(NULL, true, &r);
+	script_cloud(LAN, HELLO_ANSWER_PENDING);
+	hello_round(NULL, true, &r);
+	CHECK(!hello_offer(url, sizeof(url)));
+
+	CASE("a pairing code with a mistyped address waits, then the LAN's cloud is accepted: asked");
+	script_reset("");
+	script_cloud(LAN, HELLO_ANSWER_OFFER);
+	script_lan(LAN, LAN);
+	script_pair("http://192.168.1.99:3000/api", "K7QPM2XD");
+	hello_round(NULL, true, &r);
+	CHECK(seen.n_asked == 1 && !script_asked(0, LAN));
+	CHECK(hello_accept(LAN) == ESP_OK);
+	hello_round(NULL, true, &r);
+	CHECK(seen.n_asked == 2 && script_asked(1, LAN) && r.answer == HELLO_ANSWER_ADDED);
+
+	CASE("a pairing code is a person's word too: added without an offer");
+	script_reset("");
+	script_cloud(FAR, HELLO_ANSWER_OFFER);
+	script_pair(FAR, "K7QPM2XD");
+	hello_round(NULL, true, &r);
+	CHECK(seen.chosen && r.answer == HELLO_ANSWER_ADDED && strcmp(seen.own, FAR) == 0);
+}
+
 static void with_a_pairing_code(void)
 {
 	char url[CLOUD_URL_MAX];
@@ -112,6 +175,13 @@ static void with_a_pairing_code(void)
 	hello_round(NULL, true, &r);
 	CHECK(r.answer == HELLO_ANSWER_REPLACED && seen.pair_dropped == 0);
 
+	CASE("the address given with a code is marked so: the LAN cannot replace it later");
+	script_reset("");
+	script_cloud(FAR, HELLO_ANSWER_ADDED);
+	script_pair(FAR, "K7QPM2XD");
+	hello_round(NULL, true, &r);
+	CHECK(seen.own_given && seen.chosen);
+
 	CASE("the cloud last said hello to is the one the shell shows");
 	hello_cloud_url(url, sizeof(url));
 	CHECK(strcmp(url, FAR) == 0);
@@ -121,6 +191,7 @@ int main(void)
 {
 	looking_in_the_lan();
 	belonging_to_a_cloud();
+	with_nodes();
 	with_a_pairing_code();
 	return t_result("t_round");
 }

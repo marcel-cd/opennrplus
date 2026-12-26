@@ -5,8 +5,8 @@
  * Each joined node's join record (doc/architecture.org
  * K2, C1): the OSCORE context of its join and what the node has — the Key
  * Index of the newest MAC pair it holds, of the one it seals with, the
- * configuration version it runs. NVS namespace "joinosc", key "o<Long RD
- * ID in hex>". Version 3 holds the record as the join library lays it out
+ * configuration version it runs. In the store (join_store.h), key "o<Long
+ * RD ID in hex>". Version 3 holds the record as the join library lays it out
  * (<onrp/join/member.h>, format 1: what also travels through the cloud),
  * its sequence number under the gateways' scheme (join_ssn.h). Versions 1
  * and 2 held the context as that firmware laid it out, with a plain
@@ -20,14 +20,18 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "nvs.h"
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 
 #include "join_priv.h"
 #include "join_server.h"
 #include "join_ssn.h"
+#include "join_store.h"
 #include "modules/net_config/net_config.h"
 
-#define NS      "joinosc"
+static const char *TAG = "join_osc";
+
 #define REC_VER 3U
 
 typedef struct __attribute__((packed)) {
@@ -59,20 +63,27 @@ typedef union {
 	rec1_t r1;
 } blob_t;
 
-static nvs_handle_t s_nvs;
-static bool s_open;
+/* A record read, changed and written back in one go (join_osc_lock()). */
+static SemaphoreHandle_t s_mu;
+static StaticSemaphore_t s_mu_mem;
 
-static void key_of(uint32_t long_rd_id, char key[8])
+void join_osc_init(void)
 {
-	(void)snprintf(key, 8, "o%04x", (unsigned int)(long_rd_id & 0xFFFFU));
+	s_mu = xSemaphoreCreateRecursiveMutexStatic(&s_mu_mem);
 }
 
-esp_err_t join_osc_init(void)
+void join_osc_lock(void)
 {
-	esp_err_t err = nvs_open(NS, NVS_READWRITE, &s_nvs);
+	if (s_mu != NULL) {
+		(void)xSemaphoreTakeRecursive(s_mu, portMAX_DELAY);
+	}
+}
 
-	s_open = err == ESP_OK;
-	return err;
+void join_osc_unlock(void)
+{
+	if (s_mu != NULL) {
+		(void)xSemaphoreGiveRecursive(s_mu);
+	}
 }
 
 uint8_t join_block(void)
@@ -91,16 +102,15 @@ esp_err_t join_osc_put(uint32_t long_rd_id, const struct onrp_oscore *o,
 	char key[8];
 	esp_err_t err;
 
-	if (!s_open) {
-		return ESP_ERR_INVALID_STATE;
-	}
 	if (onrp_member_record_export(o, st, r.rec, sizeof(r.rec)) < 0) {
 		return ESP_ERR_INVALID_ARG;
 	}
-	key_of(long_rd_id, key);
-	err = nvs_set_blob(s_nvs, key, &r, sizeof(r));
+	join_store_record_key(long_rd_id, key);
+	join_osc_lock();
+	err = join_store_set(JOIN_STORE_RECORDS, key, &r, sizeof(r));
+	join_osc_unlock();
 	memset(&r, 0, sizeof(r));
-	return err == ESP_OK ? nvs_commit(s_nvs) : err;
+	return err;
 }
 
 /* A context from before the gateways' numbers: its plain sequence number
@@ -120,11 +130,8 @@ esp_err_t join_osc_take(uint32_t long_rd_id, struct onrp_oscore *o,
 	char key[8];
 	esp_err_t err;
 
-	if (!s_open) {
-		return ESP_ERR_INVALID_STATE;
-	}
-	key_of(long_rd_id, key);
-	err = nvs_get_blob(s_nvs, key, &b, &len);
+	join_store_record_key(long_rd_id, key);
+	err = join_store_get(JOIN_STORE_RECORDS, key, &b, &len);
 	if (err == ESP_OK && len == sizeof(b.r) && b.ver == REC_VER) {
 		err = onrp_member_record_import(b.r.rec, sizeof(b.r.rec), &ctx, st) == 0
 			      ? ESP_OK
@@ -151,15 +158,49 @@ bool join_osc_state(uint32_t long_rd_id, struct onrp_member_state *st)
 	return join_osc_take(long_rd_id, NULL, st) == ESP_OK;
 }
 
-bool join_server_node_holds(uint32_t long_rd_id, uint8_t *key_index)
+bool join_server_node_keys(uint32_t long_rd_id, uint8_t *holds, uint8_t *seals)
 {
 	struct onrp_member_state st;
+	bool have = join_osc_state(long_rd_id, &st);
 
-	if (!join_osc_state(long_rd_id, &st)) {
-		return false;
+	*holds = have ? st.hold : ONRP_MEMBER_NONE;
+	*seals = have ? st.seal : ONRP_MEMBER_NONE;
+	return have;
+}
+
+struct forget {
+	uint8_t key_index;
+	esp_err_t err;
+};
+
+static bool forget_visit(const join_registry_entry_t *e, void *user)
+{
+	struct forget *f = user;
+	struct onrp_oscore o;
+	struct onrp_member_state st;
+
+	join_osc_lock();
+	if (join_osc_take(e->long_rd_id, &o, &st) == ESP_OK &&
+	    onrp_member_forget(&st, f->key_index)) {
+		f->err = join_osc_put(e->long_rd_id, &o, &st);
 	}
-	*key_index = st.hold;
-	return true;
+	join_osc_unlock();
+	onrp_oscore_wipe(&o);
+	return f->err == ESP_OK;
+}
+
+esp_err_t join_server_pair_changes(uint8_t key_index)
+{
+	struct forget f = {.key_index = key_index, .err = ESP_OK};
+
+	if (join_registry_count() > 0U) { /* 0 also before the join server is up */
+		join_registry_iter(forget_visit, &f);
+	}
+	if (f.err != ESP_OK) {
+		ESP_LOGE(TAG, "a node's record not stored (%s): no new keys under Key Index %u",
+			 esp_err_to_name(f.err), (unsigned)key_index);
+	}
+	return f.err;
 }
 
 size_t join_osc_export(uint32_t long_rd_id, uint8_t *out, size_t cap)
@@ -178,18 +219,15 @@ void join_osc_remove(uint32_t long_rd_id)
 {
 	char key[8];
 
-	if (s_open) {
-		key_of(long_rd_id, key);
-		if (nvs_erase_key(s_nvs, key) == ESP_OK) {
-			(void)nvs_commit(s_nvs);
-		}
-	}
+	join_store_record_key(long_rd_id, key);
+	join_osc_lock();
+	(void)join_store_erase(JOIN_STORE_RECORDS, key);
+	join_osc_unlock();
 }
 
 void join_osc_clear(void)
 {
-	/* The namespace holds nothing else. */
-	if (s_open && nvs_erase_all(s_nvs) == ESP_OK) {
-		(void)nvs_commit(s_nvs);
-	}
+	join_osc_lock();
+	join_store_clear(JOIN_STORE_RECORDS);
+	join_osc_unlock();
 }

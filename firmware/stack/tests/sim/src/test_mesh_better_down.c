@@ -6,7 +6,8 @@
  * net_route.c), in the chain of mesh_chain.h: the gateway takes R2 as its
  * child, but R2 never hears its answers. R2 stays with R1 and registers
  * again: the gateway, which holds it as a child for a while, sends what
- * is for R2 and its leaf over R1 all the same.
+ * is for R2 and its leaf over R1 all the same — also the one it had just
+ * handed to its MAC for R2 when the registration came (net_mac_recall()).
  */
 
 #include <stdio.h>
@@ -64,14 +65,15 @@ static void answers_lost(uint64_t seed, bool leaf)
 	       "after\n",
 	       leaf ? "R2's leaf" : "R2", before, after);
 	zassert_equal(before, 20);
-	zassert_true(after >= 18U, "one is on its way while R2 registers");
+	zassert_true(after >= 19U, "seed %u: %u", (unsigned int)seed, after);
 	mesh_check(c.m);
 }
 
 ZTEST(mesh_better_down, test_to_the_router)
 {
-	answers_lost(401, false);
-	answers_lost(402, false);
+	for (uint64_t seed = 401; seed <= 406; seed++) {
+		answers_lost(seed, false);
+	}
 }
 
 ZTEST(mesh_better_down, test_to_its_leaf)

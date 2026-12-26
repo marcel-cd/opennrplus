@@ -204,6 +204,7 @@ void mac_ft_child_forget(struct onrp_mac *mac, uint64_t now)
 			.peer_short_id = c->short_id,
 			.power_const = c->power_const,
 			.ft_mode = c->ft_mode,
+			.pledge = mac_sec_on(mac) && !mac_link_sec(mac, c),
 		};
 
 		mac->stats.data.forgotten++;
@@ -219,16 +220,17 @@ void mac_ft_child_release_rx(struct onrp_mac *mac, const struct mac_updu *u)
 {
 	struct onrp_mac_child *c = mac_ft_child_find(mac, u->hdr.tx_addr);
 
-	/* The child's link counter only goes up (S1): a release not newer
-	 * than its request is a replay. */
-	if (c == NULL || (u->secured && (((uint64_t)u->hpc << 12) | u->hdr.sn) <=
-						(((uint64_t)c->req_hpc << 12) | c->req_psn))) {
-		mac->stats.replay += c != NULL;
+	if (c == NULL) {
 		return;
 	}
-	/* A plain release ends a join link only, never a secured one. */
-	if (!u->secured && mac_link_sec(mac, c)) {
+	/* A plain release ends a join link only, a sealed one a secured link
+	 * only: of this association, newer than all the child sent (S1). */
+	if (u->secured != mac_link_sec(mac, c)) {
 		mac->stats.sec_err++;
+		return;
+	}
+	if (u->secured && onrp_sec_link_check(&c->d.rx, &c->tx, u->hpc, u->hdr.sn) != 0) {
+		mac->stats.replay++;
 		return;
 	}
 
@@ -240,6 +242,7 @@ void mac_ft_child_release_rx(struct onrp_mac *mac, const struct mac_updu *u)
 		.by_peer = true,
 		.power_const = c->power_const,
 		.ft_mode = c->ft_mode,
+		.pledge = mac_sec_on(mac) && !mac_link_sec(mac, c),
 	};
 
 	mac->stats.releases++;

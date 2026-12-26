@@ -35,7 +35,8 @@ static const char *TAG = "cloud.hello";
 
 /* The pause before the next hello, after the answer … */
 #define PENDING_MS     5000  /* seen: an operator has not added the gateway yet */
-#define REFUSED_MS     30000 /* also: added by a cloud that is not its own */
+#define REFUSED_MS     30000 /* also: added by a cloud that is not its own, or
+                              * that a person has to accept first */
 #define UNREACHABLE_MS 10000 /* none, or one that is no answer */
 /* … and before the LAN is asked again when no cloud answered. */
 #define LOOK_AGAIN_MS  5000
@@ -80,6 +81,11 @@ static void one_hello(hello_ask_t *ask)
 		break;
 	case HELLO_ANSWER_NOT_OURS:
 		hello_state_set(HELLO_NOT_OURS, r.host);
+		pause_ms(REFUSED_MS);
+		break;
+	case HELLO_ANSWER_OFFER:
+		/* A person's word ends the pause (hello_accept()). */
+		hello_state_set(HELLO_OFFER, r.host);
 		pause_ms(REFUSED_MS);
 		break;
 	case HELLO_ANSWER_REPLACED:
@@ -174,9 +180,26 @@ static void forget(bool keep_pin)
 	tyBusPublish(CLOUD_EVENT_FORGOTTEN, NULL, 0);
 }
 
+/* The join server lets go of a followed network's nodes on its own task
+ * (NETCFG_EVENT_LEFT): the next hello must not count them, or the cloud
+ * would take the gateway for one that runs a network. 2 s at most. */
+static void wait_nodes_gone(void)
+{
+	for (int i = 0; i < 40 && join_registry_count() > 0; i++) {
+		vTaskDelay(pdMS_TO_TICKS(50));
+	}
+}
+
 void hello_forget(void)
 {
+	bool follower = net_config_role() != NET_CONFIG_OWNER;
+
 	forget(false);
+	hello_offer_clear(); /* from before: the next cloud needs a new word */
+	hello_pair_clear();
+	if (follower) {
+		wait_nodes_gone();
+	}
 	ESP_LOGW(TAG, "let go from its cloud: the certificate, the code and the pin are wiped; "
 	              "saying hello again");
 	hello_state_set(net_is_up() ? HELLO_LOOKING : HELLO_NO_NET, "");
@@ -200,13 +223,7 @@ void hello_replaced(const char *host)
 	              "(its CA's proof verified): the network goes, the gateway makes its own "
 	              "and waits to be added again", host);
 	(void)net_config_leave("a new board took its place");
-	/* The join server lets go of the old network's nodes on its own task
-	 * (NETCFG_EVENT_LEFT): the next hello must not count them, or the
-	 * cloud would take the gateway for one that runs a network (bench
-	 * 2026-12-16: one hello with the old 5 nodes). 2 s at most. */
-	for (int i = 0; i < 40 && join_registry_count() > 0; i++) {
-		vTaskDelay(pdMS_TO_TICKS(50));
-	}
+	wait_nodes_gone();
 	hello_state_set(HELLO_UNLISTED, host);
 }
 

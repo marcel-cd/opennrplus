@@ -58,6 +58,14 @@ int onrp_sec_tx_adopt(struct onrp_sec_tx_ctr *c, uint32_t hpc)
 	return 0;
 }
 
+void onrp_sec_tx_leap(struct onrp_sec_tx_ctr *c, const struct onrp_sec_rx_ctr *rx)
+{
+	if (rx->state != RX_NONE && rx->hpc > c->hpc) {
+		c->hpc = rx->hpc;
+	}
+	c->hpc += ONRP_SEC_HPC_STEP + 1U;
+}
+
 void onrp_sec_rx_init(struct onrp_sec_rx_ctr *c)
 {
 	c->hpc = 0;
@@ -137,6 +145,21 @@ int onrp_sec_rx_check(const struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t ps
 		return -EALREADY;
 	}
 	return 0;
+}
+
+int onrp_sec_link_check(const struct onrp_sec_rx_ctr *rx, const struct onrp_sec_tx_ctr *tx,
+			uint32_t hpc, uint16_t psn)
+{
+	int err = onrp_sec_rx_check(rx, hpc, psn);
+
+	if (err != 0) {
+		return err;
+	}
+	/* One back: the reorder window across a wrap. */
+	if (rx->state != RX_NONE && hpc - rx->hpc + 1U <= ONRP_SEC_HPC_STEP + 1U) {
+		return 0;
+	}
+	return hpc - tx->hpc <= ONRP_SEC_HPC_STEP ? 0 : -ERANGE;
 }
 
 void onrp_sec_rx_accept(struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn)

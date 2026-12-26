@@ -7,6 +7,7 @@ import { modelName } from '../../lib/update-text.js';
 import type { UpdateVersion, VersionFile } from '../../lib/update-versions.js';
 import { useConfirm } from '../ConfirmProvider.js';
 import { Status } from '../ui/Page.js';
+import { StopInEffect } from './StopInEffect.js';
 
 /* What an update with this file would do for the nodes of its model. */
 function fileText(x: VersionFile): string {
@@ -39,11 +40,14 @@ function startMessage(v: UpdateVersion): string {
 export function VersionFiles({
   v,
   busy,
+  needed,
   onStart,
   onDelete,
 }: {
   v: UpdateVersion;
   busy: boolean;
+  /** Whether the update in effect needs the file: it is stopped, not deleted. */
+  needed: (file: FirmwareImage) => boolean;
   onStart: (files: FirmwareImage[]) => void;
   onDelete: (file: FirmwareImage) => void;
 }) {
@@ -85,22 +89,31 @@ export function VersionFiles({
           <td>{fileText(x)}</td>
           <td className="hint">{ago(x.file.uploadedAt)}</td>
           <td className="actions">
-            <button
-              type="button"
-              className="btn small"
-              disabled={busy}
-              onClick={async () => {
-                const ok = await confirm({
-                  title: `Delete the firmware ${v.version}?`,
-                  message: `For ${modelName(x.file.hwModel)}. You can add it again from the build.`,
-                  confirmLabel: 'Delete',
-                  danger: true,
-                });
-                if (ok) onDelete(x.file);
-              }}
-            >
-              Delete
-            </button>
+            {needed(x.file) ? (
+              <>
+                <span className="hint" title="Stop the update, then the file can be deleted">
+                  in effect
+                </span>{' '}
+                <StopInEffect version={v.version} small />
+              </>
+            ) : (
+              <button
+                type="button"
+                className="btn small"
+                disabled={busy}
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: `Delete the firmware ${v.version}?`,
+                    message: `For ${modelName(x.file.hwModel)}. You can add it again from the build.`,
+                    confirmLabel: 'Delete',
+                    danger: true,
+                  });
+                  if (ok) onDelete(x.file);
+                }}
+              >
+                Delete
+              </button>
+            )}
           </td>
         </tr>
       ))}

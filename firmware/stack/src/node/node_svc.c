@@ -52,10 +52,7 @@ static struct onrp_mac *via(struct onrp_node *n, uint32_t peer)
 	if (peer != 0U && peer == parent(n)) {
 		return n->pt;
 	}
-	return node_on(n->ft) && onrp_mac_child_is(n->ft, peer) &&
-			       !onrp_mac_link_pledge(n->ft, peer)
-		       ? n->ft
-		       : NULL;
+	return node_on(n->ft) && onrp_mac_child_is(n->ft, peer) ? n->ft : NULL;
 }
 
 int node_svc_send(struct onrp_node *n, uint32_t peer, uint16_t ep, const uint8_t *pdu, size_t len)
@@ -288,7 +285,7 @@ void node_svc_ind(struct onrp_node *n, struct onrp_mac *mac, const struct onrp_m
 			onrp_cdd_parent(&n->cdd, 0, 0, 0, now);
 		}
 		onrp_ota_parent(&n->ota, p, now);
-	} else if (ind->type == ONRP_MAC_IND_ASSOC && mac == n->ft &&
+	} else if (ind->type == ONRP_MAC_IND_ASSOC && mac == n->ft && !ind->assoc.pledge &&
 		   ind->assoc.event != ONRP_MAC_ASSOC_REJECTED) {
 		bool came = ind->assoc.event == ONRP_MAC_ASSOC_ACCEPTED;
 

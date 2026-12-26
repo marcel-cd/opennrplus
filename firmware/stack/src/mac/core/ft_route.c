@@ -65,8 +65,8 @@ bool mac_ft_route_refuses(const struct onrp_mac *mac, const struct onrp_mac_chil
 void mac_ft_route_take(struct onrp_mac *mac, struct onrp_mac_child *c, const struct mac_updu *u)
 {
 	c->can_route = u->has_cap && u->cap.op_modes == ONRP_MAC_OP_FT_PT;
-	c->cell = u->req.ft_mode ? u->req.next_cluster_channel : 0U;
-	if (u->req.ft_mode) {
+	c->cell = c->ft_mode ? u->req.next_cluster_channel : 0U;
+	if (c->ft_mode) {
 		if (c->route != ONRP_MAC_ROUTE_ROUTER) {
 			mac_log(mac, ONRP_MAC_LOG_INF, "0x%08x routes (FT Mode)",
 				(unsigned int)c->long_id);
@@ -148,7 +148,8 @@ static bool eligible(const struct onrp_mac *mac, const struct onrp_mac_child *c,
 void mac_ft_route_ask(struct onrp_mac *mac, struct onrp_mac_child *c,
 		      const struct onrp_mac_ask_ie *ask, uint64_t now)
 {
-	if (mac_ft_child_find(mac, ask->asker) != NULL) {
+	if (ask->plain ? mac_ft_child_find(mac, ask->asker) != NULL
+		       : onrp_mac_child_is(mac, ask->asker)) {
 		return; /* it found this cell meanwhile */
 	}
 	for (unsigned int i = 0; i < ONRP_MAC_CHILD_MAX; i++) {

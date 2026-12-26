@@ -47,9 +47,9 @@ TB_EVENT_GLOBAL(COMMISSION, WINDOW_OPEN);
 TB_EVENT_GLOBAL(COMMISSION, WINDOW_CLOSED);
 
 /* CLOUD_* — the gateway and its cloud (cloud/hello.c). ENROLLED: a
- * cloud added the gateway, or gave it a new certificate; its code and
- * certificate are stored — mqtt.c builds its client with them, the
- * modules subscribe below the topic root. FORGOTTEN: the certificate
+ * cloud added the gateway, or gave it a new certificate or its broker's
+ * new address; all of it is stored — mqtt.c builds its client with it,
+ * the modules subscribe below the topic root. FORGOTTEN: the certificate
  * and the code were wiped (the cloud no longer lists the gateway, or a
  * person let it go) — mqtt.c drops its client, and every module that
  * holds something of that cloud's network clears it (net_config,
@@ -58,10 +58,12 @@ TB_EVENT_GLOBAL(COMMISSION, WINDOW_CLOSED);
 TB_EVENT_GLOBAL(CLOUD, ENROLLED);
 TB_EVENT_GLOBAL(CLOUD, FORGOTTEN);
 
-/* BUTTON_HELD — emitted by the join server when the gateway's button
- * was held for 3 seconds (join_button.c): the setup page opens. No
+/* BUTTON_* — emitted by the join server (join_button.c). HELD: the
+ * gateway's button was held for 3 seconds: the setup page opens. SHORT:
+ * it was let go before: the page counts it if an action waits there. No
  * payload. */
 TB_EVENT_GLOBAL(BUTTON, HELD);
+TB_EVENT_GLOBAL(BUTTON, SHORT);
 
 /* TIME_* — emitted by time_sync.c after the first SNTP sync since
  * boot. Wall-clock-dependent code (TLS cert validation, ISO-8601

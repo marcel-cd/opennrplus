@@ -55,6 +55,7 @@ void mac_ft_released(struct onrp_mac *mac, struct onrp_mac_child *c, uint8_t cau
 		.by_peer = true,
 		.power_const = c->power_const,
 		.ft_mode = c->ft_mode,
+		.pledge = mac_sec_on(mac) && !mac_link_sec(mac, c),
 	};
 
 	mac->stats.releases++;
@@ -68,8 +69,8 @@ static void ul_payload(struct onrp_mac *mac, struct onrp_mac_child *c, const str
 	struct onrp_mac_child_data *d = &c->d;
 	const struct onrp_phy_harq *h = &rx->plcf.harq;
 	struct mac_dpdu_rx dp;
-	int err = mac_dpdu_open(mac, &d->rx, c->long_id, !mac_link_sec(mac, c), rx->data, rx->len,
-				&dp);
+	int err = mac_dpdu_open(mac, &d->rx, &c->tx, c->long_id, !mac_link_sec(mac, c), rx->data,
+				rx->len, &dp);
 
 	if (mac_harq_dup(&d->ul_rx, &rx->plcf, err, &dp)) {
 		mac->stats.data.dup++; /* 5.5.2: our ACK got lost, it sent again */

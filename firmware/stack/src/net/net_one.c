@@ -49,7 +49,7 @@ int onrp_net_one_finish(struct onrp_net *n, uint32_t dst, uint16_t ep, uint8_t *
 	if (k < 0 || taken != len) {
 		return k < 0 ? k : -EMSGSIZE;
 	}
-	f->tx_sn = (uint16_t)((f->tx_sn + 1U) & ONRP_CVG_SN_MASK);
+	net_flow_sent(n, f);
 	n->dlc_sn = (uint16_t)((n->dlc_sn + 1U) & ONRP_DLC_SN_MASK);
 	n->stats.pdu_out++;
 	n->stats.out++;

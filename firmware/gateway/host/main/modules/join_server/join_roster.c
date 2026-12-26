@@ -27,6 +27,8 @@
 
 static const char *TAG = "join_roster";
 
+#define WHY_REKEY "a node was removed"
+
 static uint8_t s_listed[JOIN_REGISTRY_MAX][8];
 static unsigned int s_n_listed;
 
@@ -58,9 +60,18 @@ esp_err_t join_remove(const uint8_t eui64[8], join_removed_t who)
 	if (!join_registry_find(eui64, &e)) {
 		return ESP_ERR_NOT_FOUND;
 	}
-	esp_err_t err = join_registry_remove(eui64);
+	/* What must not get lost when the power goes, before the node leaves
+	 * the registry: that the cloud's roster does not count for it any
+	 * more, and that the network's keys change. */
+	esp_err_t err = who == JOIN_REMOVED_HERE ? join_removed_add(eui64, e.long_rd_id) : ESP_OK;
 
 	if (err != ESP_OK) {
+		return err;
+	}
+	net_config_rekey_due(WHY_REKEY);
+	err = join_registry_remove(eui64);
+	if (err != ESP_OK && join_registry_find(eui64, &e)) {
+		join_removed_let_in(eui64); /* still a member */
 		return err;
 	}
 	unlist(eui64);
@@ -70,7 +81,11 @@ esp_err_t join_remove(const uint8_t eui64[8], join_removed_t who)
 		(void)slip_fleet_send_remove(eui64);
 	}
 	join_log_add(JOIN_LOG_REMOVED, eui64, who);
-	join_report_node(JOIN_REPORT_REMOVED, &e);
+	if (who == JOIN_REMOVED_HERE) {
+		join_server_post(JOIN_ITEM_WAKE); /* the cloud is told: join_removed.c */
+	} else {
+		(void)join_report_node(JOIN_REPORT_REMOVED, &e);
+	}
 	join_eui64_str(eui64, eui);
 	ESP_LOGI(TAG, "%s removed (%s; new network keys follow)", eui,
 		 who == JOIN_REMOVED_HERE       ? "at the gateway"
@@ -78,7 +93,7 @@ esp_err_t join_remove(const uint8_t eui64[8], join_removed_t who)
 						: "blocked in the cloud");
 	/* K2: removing a node always changes the network keys — the owner's
 	 * (a follower's come from it). */
-	(void)net_config_rekey_start("a node was removed");
+	(void)net_config_rekey_start(WHY_REKEY);
 	return ESP_OK;
 }
 

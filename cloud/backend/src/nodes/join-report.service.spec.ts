@@ -51,6 +51,7 @@ function stubDb(row: Record<string, unknown> | undefined, later: unknown[][] = [
 }
 
 function service(db: Db) {
+  const removed = vi.fn(async () => {});
   const roster = { publishNetworkRoster: vi.fn(async () => {}) };
   const realtime = { publishCacheInvalidate: vi.fn() };
   const records = { reported: vi.fn(async () => {}), need: vi.fn(async () => {}) };
@@ -59,9 +60,9 @@ function service(db: Db) {
     roster as unknown as RosterService,
     realtime as unknown as RealtimeGateway,
     records as unknown as JoinRecordService,
-    { removed: async () => {} } as never,
+    { removed } as never,
   );
-  return { svc, roster, records, realtime };
+  return { svc, roster, records, realtime, removed };
 }
 
 const pending: JoinNodeUplink = {
@@ -205,5 +206,77 @@ describe('JoinReportService: a member’s join record', () => {
       joinRecordGateway: null,
       joinRecordAt: null,
     });
+  });
+});
+
+describe('JoinReportService: removed at a gateway while the cloud was away', () => {
+  const removal: JoinNodeUplink = { ...pending, change: 'removed', publicKeyHex: undefined };
+  const at = new Date(1_790_000_000_000);
+  const row = (more: Record<string, unknown>) => ({
+    eui64: Buffer.from(EUI, 'hex'),
+    serial: null,
+    publicKey: Buffer.from(KEY, 'hex'),
+    adminApproved: false,
+    admittedAt: null,
+    ...more,
+  });
+  const LETS_IN = {
+    approved: row({ claimState: 'pending_admin', adminApproved: true }),
+    'approved again after an earlier time': row({
+      claimState: 'pending_admin',
+      adminApproved: true,
+      admittedAt: at,
+    }),
+    known: row({ claimState: 'unclaimed' }),
+    'not there at all': undefined,
+  };
+
+  for (const [name, before] of Object.entries(LETS_IN)) {
+    it(`a node that is ${name}: the roster lets it in no more, new keys are asked for`, async () => {
+      const { db, upserts } = stubDb(before);
+      const { svc, removed, roster } = service(db);
+      expect(await svc.onNode('gw', 'GW-02', removal)).toEqual({ changed: true, released: false });
+      expect(removed).toHaveBeenCalledWith(
+        Buffer.from(EUI, 'hex'),
+        expect.stringContaining('removed at a gateway'),
+        null,
+        'gw',
+      );
+      expect(upserts[0]).toMatchObject({ claimState: 'unclaimed', adminApproved: false });
+      expect(upserts[0]?.admittedAt).toBeInstanceOf(Date); // no longer Known
+      expect(roster.publishNetworkRoster).toHaveBeenCalled();
+
+      // The report comes again: nothing more, no second key change.
+      const again = service(stubDb({ ...before, ...upserts[0] }).db);
+      expect((await again.svc.onNode('gw', 'GW-02', removal)).changed).toBe(false);
+      expect(again.removed).not.toHaveBeenCalled();
+    });
+  }
+
+  it('blocked, asking, or released already: as it is', async () => {
+    for (const before of [
+      row({ claimState: 'blocked' }),
+      row({ claimState: 'pending_admin' }),
+      row({ claimState: 'unclaimed', admittedAt: at }),
+      row({ claimState: 'unclaimed', publicKey: null }),
+    ]) {
+      const { db, upserts, updates } = stubDb(before);
+      const { svc, removed, roster } = service(db);
+      expect((await svc.onNode('gw', 'GW-02', removal)).changed).toBe(false);
+      expect(removed).not.toHaveBeenCalled();
+      expect([...upserts, ...updates]).toHaveLength(0);
+      expect(roster.publishNetworkRoster).not.toHaveBeenCalled();
+    }
+  });
+
+  it('approved by the operator after that: the approval stands', async () => {
+    const { db, upserts } = stubDb(row({ claimState: 'unclaimed', admittedAt: at }));
+    await service(db).svc.onNode('gw', 'GW-02', pending);
+    expect(upserts[0]).toMatchObject({ claimState: 'pending_admin', adminApproved: false });
+    // The operator approves; a sync or a removal of the gateway does not come again.
+    const approved = stubDb({ ...row({ admittedAt: at }), ...upserts[0], adminApproved: true });
+    const { svc } = service(approved.db);
+    expect((await svc.onNode('gw', 'GW-02', pending)).changed).toBe(false);
+    expect(approved.upserts).toHaveLength(0);
   });
 });

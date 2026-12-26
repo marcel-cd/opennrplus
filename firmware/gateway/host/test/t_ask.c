@@ -107,14 +107,17 @@ int main(void)
 	CHECK(unanswered(x, 5, t0 + 5050, true) == JOIN_ASK_GAVE_UP);
 	CHECK(heard(x, t0 + 5000 + every, true) == JOIN_ASK_NOW && back);
 
-	CASE("five unanswered, the node heard meanwhile: it gives up its place, the cloud is asked");
+	CASE("heard after the first one, the next unanswered too: the cloud is asked, once; after "
+	     "five it gives up its place");
 	memset(&a, 0, sizeof(a));
 	CHECK(unanswered(x, 1, t0, true) == JOIN_ASK_GO_ON);
 	CHECK(heard(x, t0 + 10, true) == JOIN_ASK_QUIET);
-	CHECK(unanswered(x, 3, t0 + 20, true) == JOIN_ASK_GO_ON); /* four so far */
-	CHECK(unanswered(x, 1, t0 + 30, true) == JOIN_ASK_GAVE_UP_ASK);
+	CHECK(unanswered(x, 1, t0 + 20, true) == JOIN_ASK_GO_ON_ASK);
+	CHECK(!join_ask_waits(&a, x)); /* its updates go on meanwhile */
+	CHECK(unanswered(x, 2, t0 + 25, true) == JOIN_ASK_GO_ON); /* four so far */
+	CHECK(unanswered(x, 1, t0 + 30, true) == JOIN_ASK_GAVE_UP); /* asked 10 s ago */
 	CHECK(join_ask_waits(&a, x));
-	CHECK(heard(x, t0 + 40, true) == JOIN_ASK_QUIET && back); /* back; asked 10 s ago */
+	CHECK(heard(x, t0 + 40, true) == JOIN_ASK_QUIET && back); /* back; asked 20 s ago */
 
 	CASE("a message before the first unanswered update does not count");
 	memset(&a, 0, sizeof(a));

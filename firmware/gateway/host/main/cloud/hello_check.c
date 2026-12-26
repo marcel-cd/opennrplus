@@ -6,9 +6,12 @@
  *         what follows from the answer.
  *
  * The cloud knows the gateway by its key and answers a hello from it:
- *   - added, with the certificate it has: nothing to do;
- *   - added, with another certificate (the old one is about to end):
- *     stored — if the pin allows it — and MQTT connects with it;
+ *   - added, with the certificate, the broker and the code it has:
+ *     nothing to do;
+ *   - added, with another certificate (the old one is about to end) or
+ *     another broker's address (the cloud moved, or the one on file was
+ *     a stranger's: the answer does not sign it): stored — a certificate
+ *     if the pin allows it — and MQTT connects with it;
  *   - pending or refused: the cloud no longer lists the gateway. Its
  *     certificate and its code are wiped, and with them what it holds
  *     of the cloud's network; it still belongs to that cloud (the pin)
@@ -55,7 +58,7 @@ void hello_check_run(hello_ask_t *ask)
 		hello_state_set(HELLO_ADDED, r.host);
 		break;
 	case HELLO_ANSWER_ADDED:
-		ESP_LOGI(TAG, "a new certificate from the cloud at %s", r.host);
+		ESP_LOGI(TAG, "a new certificate or broker from the cloud at %s", r.host);
 		hello_state_set(HELLO_ADDED, r.host);
 		tyBusPublish(CLOUD_EVENT_ENROLLED, NULL, 0); /* MQTT connects with it */
 		break;
@@ -69,12 +72,15 @@ void hello_check_run(hello_ask_t *ask)
 		if (!has_own) {
 			/* Added before the address was kept: the cloud of the
 			 * usual order is its own, and is asked first from now on. */
-			(void)identity_set_cloud_url(r.url);
+			(void)identity_set_cloud_url(r.url, false);
 		}
 		hello_unlisted(r.host);
 		break;
 	case HELLO_ANSWER_NOT_OURS:
 		hello_state_set(HELLO_NOT_OURS, r.host);
+		break;
+	case HELLO_ANSWER_OFFER: /* it has a certificate, but no pin (any more) */
+		hello_state_set(HELLO_OFFER, r.host);
 		break;
 	case HELLO_ANSWER_REPLACED:
 		hello_replaced(r.host);

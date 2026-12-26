@@ -20,6 +20,7 @@
 #include "config/config.h"
 #include "modules/join_server/join_registry.h"
 #include "modules/join_server/join_server.h"
+#include "modules/join_server/join_store.h"
 #include "modules/net_config/net_config.h"
 #include "modules/slip_fleet/slip_fleet.h"
 
@@ -186,6 +187,10 @@ esp_err_t backup_restore(const char *file, size_t len, const char *pass, uint32_
 		a.long_first = b->long_first;
 		a.long_last = b->long_last;
 		memcpy(a.join_key, b->join_key, sizeof(a.join_key));
+		/* A store that takes no nodes: known before the keys change. */
+		err = join_store_mend();
+	}
+	if (err == ESP_OK) {
 		err = net_config_adopt(&a, "restored from a backup");
 	}
 	if (err == ESP_OK) {

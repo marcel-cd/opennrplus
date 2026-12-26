@@ -22,7 +22,10 @@ export function AddGatewayPage() {
         <ol
           style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}
         >
-          <li>The gateway gets its certificate from this cloud and connects by itself.</li>
+          <li>
+            The gateway gets its certificate from this cloud and connects by itself. One that runs a
+            network with nodes already waits until somebody accepts this cloud at the gateway.
+          </li>
           <li>
             It reports the settings file it was built with; its radio must have been built with the
             network's file, or the cloud shows the difference under Problems.

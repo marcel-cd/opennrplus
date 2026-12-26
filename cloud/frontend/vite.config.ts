@@ -4,7 +4,8 @@
 import { execSync } from 'node:child_process';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
+import { cspPlugin } from './csp.js';
 
 // Cloud version shown in the UI; the footer tracks your checkout.
 function resolveVersion(): string {
@@ -18,9 +19,14 @@ function resolveVersion(): string {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   define: { __APP_VERSION__: JSON.stringify(resolveVersion()) },
-  plugins: [tanstackRouter({ target: 'react', autoCodeSplitting: true }), react()],
+  plugins: [
+    tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+    react(),
+    // The API's host as lib/api.ts has it.
+    cspPlugin(loadEnv(mode, import.meta.dirname, 'VITE_').VITE_API_URL ?? ''),
+  ],
   server: {
     port: 5173,
     host: true, // listen on 0.0.0.0 so the UI is reachable from the LAN
@@ -39,4 +45,4 @@ export default defineConfig({
   },
   preview: { port: 5173 },
   build: { target: 'es2022', sourcemap: true },
-});
+}));

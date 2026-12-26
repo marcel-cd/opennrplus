@@ -103,7 +103,7 @@ int onrp_net_send_cell(struct onrp_net *n, struct onrp_mac *mac, uint16_t ep,
 	if (h < 0) {
 		return h;
 	}
-	f->tx_sn = (uint16_t)((f->tx_sn + 1U) & ONRP_CVG_SN_MASK); /* 6.2.7 */
+	net_flow_sent(n, f);
 	n->stats.all_out++;
 	/* The stack's own (the update): not reported as sent to the app. */
 	return 1;

@@ -96,6 +96,21 @@ struct onrp_edhoc {
 	size_t peer_cred_len;
 };
 
+/*
+ * What a Responder needs of a run between its message_2 and the
+ * message_3 it waits for: about a fifth of the context, for a server
+ * that waits for many at a time. It holds keys: memset() it when done.
+ */
+struct onrp_edhoc_half {
+	uint8_t eph_sk[ONRP_JOIN_P256_LEN];
+	uint8_t th[ONRP_JOIN_HASH_LEN];
+	uint8_t prk_3e2m[ONRP_JOIN_HASH_LEN];
+	uint8_t c_own[ONRP_EDHOC_CID_MAX];
+	uint8_t c_own_len;
+	uint8_t c_peer[ONRP_EDHOC_CID_MAX];
+	uint8_t c_peer_len;
+};
+
 /* c_own: own connection identifier, 1..ONRP_EDHOC_CID_MAX octets; it
  * becomes the peer's OSCORE Sender ID (RFC 9528 A.1). */
 int onrp_edhoc_init(struct onrp_edhoc *e, bool initiator, const struct onrp_edhoc_cfg *cfg,
@@ -112,6 +127,13 @@ int onrp_edhoc_msg2(struct onrp_edhoc *e, const uint8_t *msg1, size_t msg1_len, 
 int onrp_edhoc_msg3(struct onrp_edhoc *e, const uint8_t *msg2, size_t msg2_len, uint8_t *out,
 		    size_t cap, size_t *len);
 int onrp_edhoc_finish(struct onrp_edhoc *e, const uint8_t *msg3, size_t msg3_len);
+
+/* Responder: a run put away after onrp_edhoc_msg2(), and back into a
+ * context (any, it is overwritten) for onrp_edhoc_finish(). Save:
+ * -EBADMSG when e does not wait for a message_3. */
+int onrp_edhoc_save(const struct onrp_edhoc *e, struct onrp_edhoc_half *h);
+int onrp_edhoc_load(struct onrp_edhoc *e, const struct onrp_edhoc_cfg *cfg,
+		    const struct onrp_edhoc_half *h);
 
 /* After a successful exchange: */
 bool onrp_edhoc_done(const struct onrp_edhoc *e);

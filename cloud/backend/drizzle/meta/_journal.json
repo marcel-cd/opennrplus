@@ -309,6 +309,13 @@
       "when": 1797878882155,
       "tag": "0043_gateway_image_chip",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798271558646,
+      "tag": "0044_gateway_waits",
+      "breakpoints": true
     }
   ]
 }

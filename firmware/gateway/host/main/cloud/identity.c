@@ -53,12 +53,34 @@ esp_err_t identity_get_cloud_url(char *out, size_t out_size)
 	return config_get_str(CFG_CLOUD_URL, out, out_size, NULL);
 }
 
-esp_err_t identity_set_cloud_url(const char *url)
+bool identity_cloud_url_given(void)
+{
+	uint32_t v = 0;
+
+	return config_get_u32(CFG_CLOUD_URL_GIVEN, &v) == ESP_OK && v != 0;
+}
+
+esp_err_t identity_set_cloud_url(const char *url, bool given)
 {
 	if (!url || !*url) {
 		return ESP_ERR_INVALID_ARG;
 	}
+	if (identity_cloud_url_given() != given) {
+		esp_err_t err = config_set_u32(CFG_CLOUD_URL_GIVEN, given ? 1 : 0);
+
+		if (err != ESP_OK) return err;
+	}
 	return config_set_str(CFG_CLOUD_URL, url);
+}
+
+esp_err_t identity_set_broker(const char *host, uint16_t port)
+{
+	if (!host || !*host || port == 0) {
+		return ESP_ERR_INVALID_ARG;
+	}
+	esp_err_t err = config_set_str(CFG_CLOUD_BROKER_HOST, host);
+
+	return err == ESP_OK ? config_set_u32(CFG_CLOUD_BROKER_PORT, port) : err;
 }
 
 bool identity_has_pin(void)
@@ -101,18 +123,15 @@ esp_err_t identity_persist_cloud_bundle(
 	}
 	esp_err_t err;
 
-	err = config_set_blob(CFG_CLOUD_CERT_PEM, cert_pem, cert_len);
-	if (err != ESP_OK) return err;
-
 	if (chain_pem && chain_len > 0) {
 		err = config_set_blob(CFG_CLOUD_CHAIN_PEM, chain_pem, chain_len);
 		if (err != ESP_OK) return err;
 	}
 
-	err = config_set_str(CFG_CLOUD_BROKER_HOST, broker_host);
+	err = config_set_blob(CFG_CLOUD_CERT_PEM, cert_pem, cert_len);
 	if (err != ESP_OK) return err;
 
-	err = config_set_u32(CFG_CLOUD_BROKER_PORT, broker_port);
+	err = identity_set_broker(broker_host, broker_port);
 	if (err != ESP_OK) return err;
 
 	if (valid_until && *valid_until) {
@@ -141,5 +160,6 @@ void identity_forget_cloud(bool keep_pin)
 	if (!keep_pin) {
 		(void)config_erase(CFG_CLOUD_CHAIN_PEM);
 		(void)config_erase(CFG_CLOUD_URL);
+		(void)config_erase(CFG_CLOUD_URL_GIVEN);
 	}
 }

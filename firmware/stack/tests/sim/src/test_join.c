@@ -117,6 +117,11 @@ static int down(uint32_t to, uint16_t ep, const void *p, size_t len)
 	return onrp_net_send(&ft.net, &ft.mac, to, ep, p, len);
 }
 
+static int down_join(uint32_t to, const void *p, size_t len)
+{
+	return onrp_net_send_join(&ft.net, &ft.mac, to, p, len);
+}
+
 ZTEST(join, test_pledge_beside_a_secured_child)
 {
 	struct onrp_mac_child_info ci;
@@ -153,17 +158,22 @@ ZTEST(join, test_pledge_beside_a_secured_child)
 	zassert_true(onrp_net_pdu_build(&pl.net, BACKEND, ONRP_CVG_EP_APP, 0, 0, 0,
 					(const uint8_t *)"data", 4, 0, sizeof(pdu), pdu, sizeof(pdu),
 					&taken) > 0);
-	zassert_true(onrp_mac_data_send(&pl.mac, 0, pdu, 23) > 0);
+	zassert_equal(onrp_mac_data_send(&pl.mac, 0, pdu, 23), -EPERM);
+	zassert_true(onrp_mac_data_send_join(&pl.mac, 0, pdu, 23) > 0);
 	onrp_sim_run_for(&w, MS(2500));
 	zassert_equal(ft.n, 1, "not delivered");
 	zassert_equal(ft.net.stats.join_only, 1);
 
 	/* The join response comes down in segments; other endpoints not. */
 	memset(resp, 'r', sizeof(resp));
-	zassert_equal(down(PLEDGE_ID, ONRP_CVG_EP_APP, "data", 4), -EPERM);
+	zassert_equal(down(PLEDGE_ID, ONRP_CVG_EP_APP, "data", 4), -EAGAIN, "no member has that ID");
+	zassert_equal(down(PLEDGE_ID, ONRP_CVG_EP_COJP, "data", 4), -EAGAIN);
+	zassert_equal(onrp_mac_data_send(&ft.mac, PLEDGE_ID, pdu, 23), -EPERM);
+	zassert_equal(onrp_mac_data_send_join(&ft.mac, SEC_ID, pdu, 23), -EPERM);
+	zassert_equal(down_join(SEC_ID, "data", 4), -EPERM);
 	uint64_t t0 = onrp_sim_now(&w);
 
-	zassert_true(down(PLEDGE_ID, ONRP_CVG_EP_COJP, resp, sizeof(resp)) > 0);
+	zassert_true(down_join(PLEDGE_ID, resp, sizeof(resp)) > 0);
 	onrp_sim_run_for(&w, MS(15000));
 	zassert_equal(pl.n, 1);
 	TC_PRINT("join response, 80 octets down to a mains pledge: %u ms\n",

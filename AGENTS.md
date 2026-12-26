@@ -89,6 +89,13 @@ an SDK installed elsewhere. Every folder that builds has `make help`.
   ETSI TS 103 636-4/-5 V2.x. Cite the clause in code comments when
   implementing a field or procedure. Where the spec leaves a choice to
   the implementation, say so in the comment.
+- **Every input a stranger can reach has a hostile test.** Before a new
+  message, field or request that comes over the radio, the LAN or a page is
+  built: who can send it, what it changes, what proves the sender (the list:
+  `doc/security.org`, "Every input from outside"). With it goes a test that
+  sends it without that proof (forged, recorded and played again, too many,
+  too slow) and sees that nothing changes and an honest sender still gets
+  through.
 - **No Nordic sample code in the tree.** NCS samples are under
   LicenseRef-Nordic-5-Clause; read them for reference, write our own.
 - **Licence header** on every source file:

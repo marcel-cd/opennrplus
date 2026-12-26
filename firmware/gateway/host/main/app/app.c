@@ -27,6 +27,7 @@
 #include "modules/mesh_relay/mesh_relay.h"
 #include "modules/device_roster/device_roster.h"
 #include "modules/join_server/join_server.h"
+#include "modules/join_server/join_store.h"
 #include "modules/net_config/net_config.h"
 #include "modules/setup_page/setup_page.h"
 #include "modules/slip_fleet/slip_fleet.h"
@@ -43,6 +44,7 @@ static esp_err_t net_stack_init(void)
 {
 	esp_err_t err = nvs_flash_init();
 	if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+		join_store_forget(); /* first: a power loss in between comes back here */
 		ESP_ERROR_CHECK(nvs_flash_erase());
 		err = nvs_flash_init();
 	}

@@ -935,6 +935,7 @@ struct onrp_node_msg {
     uint8_t hops;
     uint8_t qos;
     bool broadcast;
+    bool join;
     uint32_t to;
     uint16_t num;
 };
@@ -953,6 +954,7 @@ A message that arrived for one of the app's endpoints: the =received= hook's arg
   - =uint8_t hops= :: The number of hops the message travelled; from another node, up to the gateway and down.
   - =uint8_t qos= :: The [[*enum onrp_node_qos][enum onrp_node_qos]] it was sent with.
   - =bool broadcast= :: It went to every node at once, not to this one alone: from the backend or from another node (=from=).
+  - =bool join= :: True for a message of a join (the CoJP endpoint) over a link without security: anybody may have sent it, and =from= is what the sender says. Always false on every other endpoint.
   - =uint32_t to= :: On the sink, while =onrp_sink_other_gateways_set()= is on: the Long RD ID of the node a node sent this message to, one not under this gateway. Hand it on to the gateway that has that node, whose sink sends it down with =onrp_sink_send_from()=. =delay_ms= and =hops= are then those of the way up. 0 for every other message.
   - =uint16_t num= :: With =to=: the sender's number of the message, for =onrp_sink_tell()= when it was sent with QoS 1.
 - Header :: =<onrp/node.h>=
@@ -1003,6 +1005,7 @@ struct onrp_node_child {
     uint32_t long_id;
     uint8_t event;
     bool routes;
+    bool join;
 };
 #+end_src
 A child that came or went: the =child= hook's argument.
@@ -1011,4 +1014,5 @@ A child that came or went: the =child= hook's argument.
   - =uint32_t long_id= :: The child's address (Long RD ID).
   - =uint8_t event= :: An [[*enum onrp_node_child_event][enum onrp_node_child_event]].
   - =bool routes= :: True when the child is a router itself.
+  - =bool join= :: True for a device that is joining: its link has no security and carries the join only, and =long_id= is what it says, not proven. It may be a stranger. It is no child of the network until it comes again with this false.
 - Header :: =<onrp/node.h>=

@@ -43,6 +43,12 @@ export const Gateway = z.object({
   // Its address in the cloud's own network, from its last hello there;
   // null when it is in another network.
   lanAddress: z.string().nullable(),
+  // This cloud's own address there (`192.168.1.10:3000`), as that gateway's
+  // setup page shows it.
+  cloudAddress: z.string().nullable(),
+  // Not connected since it was added with this many nodes of its own: it
+  // waits for somebody at the gateway to accept this cloud (rule G1).
+  waitsWithNodes: z.number().int().nonnegative().nullable(),
   // Its key's fingerprint as the operator saw it at Add; `code` is the
   // topic name and its certificate's CN.
   keyFingerprint: z.string().nullable(),

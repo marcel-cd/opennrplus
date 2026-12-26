@@ -26,6 +26,12 @@ int onrp_net_on_mac_data(struct onrp_net *n, struct onrp_mac *mac,
 	uint8_t flags = d->pledge ? NET_RX_JOIN : 0U;
 	int err;
 
+	if (d->broadcast && d->pledge) {
+		/* A join link carries the join only; nothing sealed this. */
+		*out = (struct onrp_net_rx){0};
+		n->stats.join_only++;
+		return -EPERM;
+	}
 	if (d->broadcast) {
 		return net_bcast_rx(n, d, out); /* the parent's window */
 	}
@@ -83,5 +89,6 @@ size_t onrp_net_send_one_max(const struct onrp_net *n, const struct onrp_mac *ma
 			     uint16_t ep)
 {
 	/* The link's MAC SDU: a child's link length decides it. */
-	return onrp_net_one_pdu_max(n, dst, ep, onrp_mac_data_max_to(mac, dst));
+	return onrp_net_one_pdu_max(n, dst, ep,
+				    net_mac_max(mac, dst, !n->sink && mac != n->down));
 }

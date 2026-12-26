@@ -61,9 +61,12 @@ Broker address 192.168.1.10: in the broker's certificate (DNS:localhost,DNS:mosq
 
 The cloud gives that address to every gateway it adds, so no gateway's
 firmware names it. Keep it: a fixed address for your PC in your router. Has
-it changed? =make broker-address= again, restart =make dev=, and add the
-gateways anew (they keep the address they were given). More names in the
-certificate: ~EXTRA_SAN="DNS:myhost.local"~ before it.
+it changed? =make broker-address= again and restart =make dev=. The gateways
+in your LAN find the cloud again by themselves, within about ten minutes.
+One in another network, added with a pairing code, asks at the address you
+typed there: if that one changed, Disconnect it on its setup page and give it
+a new code. More names in the certificate: ~EXTRA_SAN="DNS:myhost.local"~
+before it.
 
 If your PC runs a firewall, let in TCP 3000 (a gateway's hello), TCP 8883
 (the broker) and UDP 5353 (mDNS: the gateway finds the cloud by it).
@@ -135,8 +138,20 @@ its own key; there is nothing secret on a label and nothing to type.
 It gets its certificate and connects to the broker; the cloud shows its
 network and its nodes. The gateway's page shows it online.
 
+*It already runs a network with nodes?* Then it asks you first, so that no
+other cloud in your LAN can take the network. After Add, hold the gateway's
+button for 3 seconds, open its setup page, check that the address it shows is
+your cloud's, click Accept this cloud and press the button as often as the
+page says
+([[file:../gateway/guide.org::*Adding it to a cloud][Running a gateway: Adding it to a cloud]]). Until then it does not connect.
+
 The first gateway's network becomes the cloud's. More gateways can run the
 same network: [[*Several gateways in one network]].
+
+While it waits, the Gateways page says so, with the link to the setup page
+and the two things to compare there: the gateway's fingerprint and your
+cloud's address. Accept nothing else, and type no pairing code into that
+page: it needs none.
 
 *In another network*:
 
@@ -144,12 +159,14 @@ same network: [[*Several gateways in one network]].
 2. Hold the gateway's button for 3 seconds. Its setup page opens for 10
    minutes: =http://onrp-gw-xxxxxx.local/= (the last six digits of its
    Ethernet address), or its IP address.
-3. Enter the cloud's address and the code there.
+3. Enter the cloud's address and the code there, and press the button as
+   often as the page then says.
 
 Gateways → the gateway → Remove takes it out again: its certificate is
 revoked and the broker cuts it off. It keeps its network and runs it on
-without the cloud, with its nodes. The gateway whose network others follow
-is removed after them.
+without the cloud, with its nodes. It still belongs to this cloud: add it here
+again whenever you like. For another cloud, Disconnect it on its setup page
+first. The gateway whose network others follow is removed after them.
 
 ** Several gateways in one network
 One gateway reaches as far as its radio and its routers do. Where that is
@@ -166,7 +183,10 @@ The first gateway still runs the network; the others follow it through the
 cloud. Settings and new keys reach all of them; a node that moves to
 another gateway is known there at once. A key change waits while the cloud
 does not reach one of the gateways (the first gateway's page says so) and
-starts when it does. Without the cloud the gateways keep running, each
+starts when it does. A node removed on a gateway's own page while that
+gateway is not connected is released here, and the keys change, when it is
+back ([[file:../gateway/guide.org::*When the cloud is away][Running a gateway: When the cloud is away]]).
+Without the cloud the gateways keep running, each
 with its nodes.
 
 A node's message to a node under another gateway goes through the cloud:
@@ -198,8 +218,8 @@ A node that has not joined looks for a network by itself. Nodes → Add nodes
 shows the three ways in; none gives a node the network's keys without a
 decision:
 
-- At the gateway :: a short press of its join button (=BUT1= on the Olimex
-  board) lets the next node in, for 2 minutes.
+- At the gateway :: one short press of its button (=BUT1= on the Olimex
+  board, BOOT on rev A) lets the next node in, for 2 minutes.
 - Approve it here :: Open joining; a new node waits on the page until you
   compare its key fingerprint and approve it.
 - Registered beforehand :: its public key, in the form on the page or by
@@ -253,7 +273,8 @@ the page shows "In effect". A node of that model that joins later, or comes
 back after it was off, gets the firmware from its parent and installs it by
 itself; the gateway and the routers do that also while the cloud is not
 reachable. With several models this holds for the model updated last. The
-next update replaces it; Stop ends it.
+next update replaces it; Stop ends it. While an update runs or is in effect
+its firmware files cannot be deleted: Stop first, then Delete.
 
 ** The operator UI
 - Home :: the network at a glance: its numbers, its nodes, recent activity.

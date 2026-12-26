@@ -34,6 +34,9 @@ typedef enum {
 	/* Where the cloud answered that added this gateway: asked there
 	 * first where it stands (cloud/hello_check.c). */
 	CFG_CLOUD_URL,             /* str  ≤127: the base URL of its API */
+	/* That address came with a pairing code, from a person: one found in
+	 * the LAN does not take its place (cloud/hello_where.c). */
+	CFG_CLOUD_URL_GIVEN,       /* u32  1 given; 0 or absent: found, or not known */
 
 	/* Cloud-pushed roster of EUI-64 → device_code mappings, retained
 	 * on `tb/<gw>/devices/roster`. Binary packing (header + entries)

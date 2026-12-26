@@ -112,7 +112,7 @@ int onrp_net_send_all(struct onrp_net *n, struct onrp_mac *mac, uint16_t ep,
 	if (h < 0) {
 		return h;
 	}
-	f->tx_sn = (uint16_t)((f->tx_sn + 1U) & ONRP_CVG_SN_MASK); /* 6.2.7 */
+	net_flow_sent(n, f);
 	n->tx_seq = n->tx_seq >= 0x7FFFFFFFU ? 1U : n->tx_seq + 1U;
 	i = n->all_ix++ % ONRP_NET_ALL_Q; /* the MAC's queue is as long: that one is done */
 	n->all[i].mac_handle = (uint32_t)h;

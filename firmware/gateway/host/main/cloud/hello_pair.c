@@ -23,15 +23,13 @@ static struct {
 	char code[HELLO_CODE_MAX];
 } s_pair;
 
-esp_err_t hello_pair(const char *address, const char *code)
+/* The two as typed into url (CLOUD_URL_MAX) and c (HELLO_CODE_MAX). */
+static esp_err_t parse(const char *address, const char *code, char *url, char *c)
 {
-	char url[CLOUD_URL_MAX];
-	char host[CLOUD_HOST_MAX];
-	char c[HELLO_CODE_MAX];
 	size_t n = 0;
 
 	if (address == NULL || code == NULL ||
-	    cloud_url_normalise(address, url, sizeof(url)) != ESP_OK) {
+	    cloud_url_normalise(address, url, CLOUD_URL_MAX) != ESP_OK) {
 		return ESP_ERR_INVALID_ARG;
 	}
 	/* As typed: case, blanks and the dash do not matter to the cloud;
@@ -40,7 +38,7 @@ esp_err_t hello_pair(const char *address, const char *code)
 		if (!isalnum((unsigned char)*code)) {
 			continue;
 		}
-		if (n + 1U >= sizeof(c)) {
+		if (n + 1U >= HELLO_CODE_MAX) {
 			return ESP_ERR_INVALID_ARG;
 		}
 		c[n++] = (char)toupper((unsigned char)*code);
@@ -49,8 +47,29 @@ esp_err_t hello_pair(const char *address, const char *code)
 	if (n == 0U) {
 		return ESP_ERR_INVALID_ARG;
 	}
-	if (identity_is_enrolled()) {
-		return ESP_ERR_INVALID_STATE;
+	return identity_is_enrolled() ? ESP_ERR_INVALID_STATE : ESP_OK;
+}
+
+esp_err_t hello_pair_check(const char *address, const char *code)
+{
+	char url[CLOUD_URL_MAX];
+	char c[HELLO_CODE_MAX];
+	esp_err_t err = parse(address, code, url, c);
+
+	memset(c, 0, sizeof(c));
+	return err;
+}
+
+esp_err_t hello_pair(const char *address, const char *code)
+{
+	char url[CLOUD_URL_MAX];
+	char host[CLOUD_HOST_MAX];
+	char c[HELLO_CODE_MAX];
+	esp_err_t err = parse(address, code, url, c);
+
+	if (err != ESP_OK) {
+		memset(c, 0, sizeof(c));
+		return err;
 	}
 	if (identity_has_pin()) {
 		/* It belonged to a cloud that no longer lists it: a pairing
@@ -89,5 +108,12 @@ void hello_pair_drop(const char *url, const char *code)
 	if (strcmp(s_pair.url, url) == 0 && strcmp(s_pair.code, code) == 0) {
 		memset(&s_pair, 0, sizeof(s_pair));
 	}
+	taskEXIT_CRITICAL(&s_mux);
+}
+
+void hello_pair_clear(void)
+{
+	taskENTER_CRITICAL(&s_mux);
+	memset(&s_pair, 0, sizeof(s_pair));
 	taskEXIT_CRITICAL(&s_mux);
 }

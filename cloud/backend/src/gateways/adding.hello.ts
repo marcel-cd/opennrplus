@@ -22,6 +22,8 @@ export interface HelloInput {
   /** The connection's own peer address, and whether it came without a proxy. */
   remoteIp: string | undefined;
   direct: boolean;
+  /** This cloud's own end of the connection, `address:port`; never what the hello says. */
+  cloudAddress: string | null;
 }
 
 export type HelloResult =

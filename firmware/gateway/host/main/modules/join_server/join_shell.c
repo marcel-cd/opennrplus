@@ -61,6 +61,16 @@ static bool print_node(const join_registry_entry_t *e, void *user)
 	return true;
 }
 
+static void print_removed(const uint8_t eui64[8], uint32_t long_rd_id, void *user)
+{
+	char eui[17];
+
+	(void)user;
+	join_eui64_str(eui64, eui);
+	printf("%s  Long RD ID 0x%04x  removed here, kept out; the cloud does not know yet\n", eui,
+	       (unsigned int)long_rd_id);
+}
+
 static bool print_log(const join_log_entry_t *e, uint32_t seq, void *user)
 {
 	static const uint8_t zero[8];
@@ -122,11 +132,14 @@ static int remove_node(const char *arg)
 	esp_err_t err = join_remove(eui, JOIN_REMOVED_HERE);
 
 	if (err != ESP_OK) {
-		printf("join remove: %s\n", err == ESP_ERR_NOT_FOUND ? "not registered"
-								     : esp_err_to_name(err));
+		printf("join remove: %s\n",
+		       err == ESP_ERR_NOT_FOUND ? "not registered"
+		       : err == ESP_ERR_NO_MEM	? "not removed: the cloud has not been told of too "
+						  "many others (join nodes)"
+						: esp_err_to_name(err));
 		return 1;
 	}
-	printf("%s removed (it keeps the network keys until they change)\n", arg);
+	printf("%s removed (it keeps the network keys until they change: net)\n", arg);
 	return 0;
 }
 
@@ -146,6 +159,7 @@ static int cmd_join(int argc, char **argv)
 	if (strcmp(argv[1], "nodes") == 0 && argc == 2) {
 		join_registry_iter(print_node, NULL);
 		printf("%u node(s)\n", join_registry_count());
+		join_removed_iter(print_removed, NULL);
 		return 0;
 	}
 	if (strcmp(argv[1], "remove") == 0 && argc == 3) {

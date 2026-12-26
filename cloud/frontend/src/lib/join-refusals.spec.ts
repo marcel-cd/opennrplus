@@ -56,6 +56,7 @@ describe('why a gateway turned a node away', () => {
     expect(refusalWhy(e(1, T, 'refused', { detail: 3 }), [])).toMatch(/no room/);
     expect(refusalWhy(e(1, T, 'refused', { detail: 4 }), [])).toMatch(/no network yet/);
     expect(refusalWhy(e(1, T, 'refused', { detail: 5 }), [])).toBe('it is blocked');
+    expect(refusalWhy(e(1, T, 'refused', { detail: 6 }), [])).toMatch(/removed at the gateway/);
     expect(refusalWhy(e(1, T, 'refused', { detail: 9, reason: 'odd' }), [])).toBe('odd');
     expect(refusalWhy(e(1, T, 'edhoc_failed', { detail: -22 }), [])).toMatch(/EDHOC error -22/);
   });
