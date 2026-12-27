@@ -52,6 +52,15 @@ static void copy(char *dst, size_t cap, const char *src)
 	for (; i < cap; i++) dst[i] = '\0';
 }
 
+/* ESP-IDF's word for abort() ends " at PC 0x... on core N": the caller is
+ * among the note's callers, so the word ends before it. */
+static void cut_abort(char *what)
+{
+	char *at = strstr(what, " at PC 0x");
+
+	if (at != NULL && strncmp(what, "abort()", 7) == 0) *at = '\0';
+}
+
 #if CONFIG_IDF_TARGET_ARCH_XTENSA
 /* The callers of the frame the crash happened in, as ESP-IDF's backtrace
  * walks them. */
@@ -80,6 +89,7 @@ void __wrap_esp_panic_handler(panic_info_t *info)
 		copy(n->what, sizeof(n->what),
 		     g_panic_abort && g_panic_abort_details != NULL ? g_panic_abort_details
 								    : info->reason);
+		cut_abort(n->what);
 		copy(n->ver, sizeof(n->ver), esp_app_get_description()->version);
 		if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) {
 			copy(n->task, sizeof(n->task), pcTaskGetName(NULL));

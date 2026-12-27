@@ -15,12 +15,12 @@
 
 #define CRASH_NOTE_MAGIC 0x6e6f7465u /* a note was written */
 #define CRASH_NOTE_BT    5           /* callers kept */
-#define CRASH_NOTE_WHAT  40
+#define CRASH_NOTE_WHAT  48
 #define CRASH_NOTE_TASK  16
 #define CRASH_NOTE_VER   32 /* a version as esp_app_desc_t holds it */
 /** Room crash_note_text() needs at most, with its NUL: what, " at
  *  0x........", " in " and the task, ", from" and the callers. */
-#define CRASH_NOTE_TEXT  136
+#define CRASH_NOTE_TEXT  144
 
 /** Kept in memory a restart does not clear: after a power-on it holds
  *  anything, so crash_note_valid() before every use. */

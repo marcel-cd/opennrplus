@@ -225,7 +225,8 @@ ELF ?= $(HOST_BUILD)/onrp_gateway_host.elf
 host-crash:
 	@[ -n "$(ADDR)" ] || { echo 'host-crash: ADDR="0x4201abcd 0x42012345", the addresses of the crash'; exit 1; }
 	@[ -f "$(ELF)" ] || { echo "host-crash: no symbols at $(ELF) (ELF=<file>)"; exit 1; }
-	@$(IDF_RUN) && xtensa-esp-elf-addr2line -pfiaC -e "$(ELF)" $(ADDR)
+	@$(ONRP_SETUP) check idf && . $(IDF_PATH)/export.sh >/dev/null 2>&1 && \
+		xtensa-esp-elf-addr2line -pfiaC -e "$(ELF)" $(ADDR)
 
 host-flash:
 	$(need-port)
