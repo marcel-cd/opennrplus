@@ -1,11 +1,12 @@
-#+OPTIONS: ^:{}
-* Security
-** Reporting a flaw
+# Security
+
+## Reporting a flaw
+
 Found a security flaw in OpenNR+ — in the stack, the join, the gateway or the
 cloud? Please report it in private, not in a public issue:
 
-- on GitHub: this repository's /Security/ tab, /Report a vulnerability/, or
-- by mail to [[mailto:marcel.graber@gmail.com][marcel.graber@gmail.com]].
+- on GitHub: this repository's **Security** tab, **Report a vulnerability**, or
+- by mail to [marcel.graber@gmail.com](mailto:marcel.graber@gmail.com).
 
 What helps in a report:
 
@@ -16,6 +17,7 @@ What helps in a report:
 You get an answer within a week. A confirmed flaw is fixed in the next
 release. Its notes name the flaw and, if you like, you.
 
-** Which versions get fixes
+## Which versions get fixes
+
 The latest release. Older releases get no fixes: update to the latest one
-([[file:doc/gateway/updating.org][Updating a gateway]]).
+([Updating a gateway](doc/gateway/updating.org)).

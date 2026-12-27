@@ -409,7 +409,7 @@ restarted after a crash (0.5.2): LoadProhibited at 0x4201abcd in tybus, from 0x4
 #+end_example
 
 A crash is a fault in the firmware: please report it with that line (in
-private if it can be caused from outside: =SECURITY.org= at the top of the
+private if it can be caused from outside: =SECURITY.md= at the top of the
 repository says how). The addresses belong to the build of the version
 that crashed, which the line names. Its symbols turn them into functions
 and lines: for a release =gateway-<version>-<board>.elf.xz= in its

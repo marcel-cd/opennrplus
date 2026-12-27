@@ -222,7 +222,9 @@ void mac_ft_door_announce(struct onrp_mac *mac, uint8_t *start, uint8_t *len)
 	uint8_t best = 0, best_at = fm->door_start, run = 0;
 	uint64_t keep = mac_ft_resv_win_keep(mac); /* a router: its parent's window */
 
-	for (uint8_t s = fm->door_start; s < fm->door_start + fm->door_len; s++) {
+	/* The counter is wider than the two it is compared with: an 8-bit one
+	 * could never pass a sum above 255. */
+	for (unsigned int s = fm->door_start; s < (unsigned int)fm->door_start + fm->door_len; s++) {
 		bool ok = mac_ft_lms_free(mac, 1ULL << s) && (keep >> s & 1U) == 0U;
 
 		run = ok ? (uint8_t)(run + 1U) : 0U;

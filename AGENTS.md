@@ -59,8 +59,9 @@ an SDK installed elsewhere. Every folder that builds has `make help`.
   `doc/architecture.org`, `doc/open-tasks/…`). Work on OpenNR+ itself keeps them
   up to date as before; they never go into `doc/` or onto the website.
 - **Documents are Org mode** (`.org`, read in Emacs), never Markdown —
-  READMEs too (`README.org`), `doc/private/` as well; only `CLAUDE.md` and
-  `AGENTS.md` stay Markdown (the tools expect them):
+  READMEs too (`README.org`), `doc/private/` as well; only `CLAUDE.md`,
+  `AGENTS.md` and `SECURITY.md` stay Markdown (the tools expect them;
+  GitHub lists a security policy only under that name):
   `#+OPTIONS: ^:{}` on top, tables only as wide as a screen (else a
   description list `- term :: text`), links to headings by title
   (`[[*Heading]]`). `make -C doc html` makes the HTML pages
