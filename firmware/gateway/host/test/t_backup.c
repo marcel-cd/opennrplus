@@ -130,6 +130,29 @@ int main(void)
 			  &back_len) == -EINVAL);
 	CHECK(backup_open("ONRP-BACKUP 1 10\n!!!!\n", 22, "x", s_back, sizeof(s_back), &back_len) ==
 	      -EINVAL);
+	/* More pad characters than a group of four can end with. */
+	CHECK(backup_open("ONRP-BACKUP 1 10\nAAAA====\n", 26, "x", s_back, sizeof(s_back),
+			  &back_len) == -EINVAL);
+
+	CASE("the count stands in the first line: none there is no backup, whatever follows");
+	fill(&s_a, 1);
+	len = backup_encode(&s_a, s_plain, sizeof(s_plain));
+	CHECK(backup_seal(s_plain, len, "correct horse", ITER, salt, nonce, s_file, sizeof(s_file),
+			  &file_len) == 0);
+	/* The same file with its count on a line of its own. */
+	memmove(&s_file[20], &s_file[19], file_len - 19 + 1);
+	memcpy(s_file, "ONRP-BACKUP 1 \n1000\n", 20);
+	CHECK(backup_open(s_file, file_len + 1, "correct horse", s_back, sizeof(s_back),
+			  &back_len) == -EINVAL);
+	/* Digits only: no sign, no space before them. */
+	CHECK(backup_open("ONRP-BACKUP 1 +10\nAAAA\n", 23, "x", s_back, sizeof(s_back),
+			  &back_len) == -EINVAL);
+
+	CASE("base64 with more '=' than a group ends with is none");
+	CHECK(backup_open("ONRP-BACKUP 1 10\n====\n", 22, "x", s_back, sizeof(s_back), &back_len) ==
+	      -EINVAL);
+	CHECK(backup_open("ONRP-BACKUP 1 10\nAAAAA===\n", 26, "x", s_back, sizeof(s_back),
+			  &back_len) == -EINVAL);
 
 	return t_result("t_backup");
 }

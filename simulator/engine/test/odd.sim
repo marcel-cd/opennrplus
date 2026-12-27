@@ -1,0 +1,19 @@
+# Numbers no world has, for the tests. A position farther out than 1000 km
+# counts as 1000 km, an interferer louder than any radio as the loudest
+# there is, and a node that draws no current (switched off, the floors set
+# to 0) gets no battery life: each is taken, and the run goes on to its
+# report.
+node gw 0 0 sink
+node far 99999999999 -99999999999
+node edge 2147483.648 0.005
+move far 3000000 -2147483648.5
+jam 1881 9223372036854775807
+jam 1881 -9223372036854775808
+power floor_on_ua=0 floor_off_ua=0 battery_mah=1000
+start
+off far
+run 2000
+mark
+run 2000
+state
+report

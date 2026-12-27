@@ -9,6 +9,7 @@
 #   make flash                       flash both with a release's images (no build)
 #   make erase                       both boards as new (before a flash)
 #   make host-build                  build (first run configures)
+#   make host-test | host-fuzz       its plain logic on the PC: tests, random input
 #   make host-flash                  flash over the board's CH340
 #   make host-monitor                serial log (idf.py monitor)
 #   make host-shell                  dev shell (picocom)
@@ -129,7 +130,7 @@ IDF_RUN = set -e; $(ONRP_SETUP) check idf; source $(IDF_PATH)/export.sh >/dev/nu
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup setup-flash flash erase release gateway-image host-config host-build host-size host-test host-flash host-monitor host-shell \
+.PHONY: help setup setup-flash flash erase release gateway-image host-config host-build host-size host-test host-fuzz host-crash host-flash host-monitor host-shell \
         host-menuconfig host-clean host-fullclean host-distclean \
         radio-config radio-build radio-flash radio-reset radio-recover radio-modem-flash radio-modem-update \
         radio-monitor radio-clean probes
@@ -144,7 +145,11 @@ help:
 	@echo "make gateway-image                       the update file: radio, then host with the radio inside"
 	@echo "make host-build      [MODE=dev|release]  build the host (first run configures)"
 	@echo "make host-size                           image and memory usage"
-	@echo "make host-test                           the host's plain logic on the PC (cc, c++)"
+	@echo "make host-test       [SAN=0|1]           the host's plain logic on the PC (cc, c++), with the"
+	@echo "                                         compiler's sanitizers (SAN=0: without, SAN=1: no run without)"
+	@echo "make host-fuzz [FUZZ=<name>] [FUZZ_SECONDS=60]  its robustness tests with random input on the PC (clang; 0: the kept inputs only)"
+	@echo "make host-crash ADDR=\"0x.. 0x..\" [ELF=<file>]  the functions and lines at the addresses of a crash"
+	@echo "                                         a gateway reported (ELF: that version's symbols; default: this build's)"
 	@echo "make host-flash                          flash over $(or $(HOST_PORT),<no unique host port>)"
 	@echo "make host-monitor                        serial log (idf.py monitor, exit: Ctrl-])"
 	@echo "make host-shell                          dev shell (picocom, exit: Ctrl-A Ctrl-X)"
@@ -194,9 +199,33 @@ host-size:
 	$(IDF_RUN) && idf.py -C host size
 
 # The host's plain logic on the PC (host/test/run.sh says what and what
-# it needs): no build with ESP-IDF, no settings file.
+# it needs): no build with ESP-IDF, no settings file. With the compiler's
+# sanitizers where it has them (host/test/san.sh); SAN=0: without,
+# SAN=1: no run without them. SKIP_MAX=<n> (host-fuzz too): more than n
+# skipped is a failure.
 host-test:
 	@sh host/test/run.sh
+
+# The host's robustness tests with random input on the PC, clang with
+# libFuzzer and its address and undefined-behaviour checks
+# (host/test/fuzz/README.org): every target, or FUZZ=<name>, over its kept
+# inputs and FUZZ_SECONDS of new ones (0: the kept ones only, the quick
+# check). An input that makes a report: its path, exit code 1.
+FUZZ_CC      ?= clang
+FUZZ_SECONDS ?= 60
+host-fuzz:
+	@FUZZ="$(FUZZ)" FUZZ_SECONDS="$(FUZZ_SECONDS)" FUZZ_CC="$(FUZZ_CC)" \
+		FUZZ_CFLAGS="$(FUZZ_CFLAGS)" sh host/test/fuzz/run.sh
+
+# The addresses in the line a gateway sends after a crash (its events in the
+# cloud), as functions and lines. They belong to the image that crashed: ELF
+# names its symbols, a release's gateway-<version>-<board>.elf (unpacked
+# from the download), by default this build's.
+ELF ?= $(HOST_BUILD)/onrp_gateway_host.elf
+host-crash:
+	@[ -n "$(ADDR)" ] || { echo 'host-crash: ADDR="0x4201abcd 0x42012345", the addresses of the crash'; exit 1; }
+	@[ -f "$(ELF)" ] || { echo "host-crash: no symbols at $(ELF) (ELF=<file>)"; exit 1; }
+	@$(IDF_RUN) && xtensa-esp-elf-addr2line -pfiaC -e "$(ELF)" $(ADDR)
 
 host-flash:
 	$(need-port)

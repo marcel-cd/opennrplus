@@ -65,6 +65,7 @@ struct onrp_mac_pt_assoc {
 	uint64_t mode_at;     /* ... and none asked for before (pt_route.c) */
 	uint64_t mute_since;  /* could not ask the FT it follows since (0: did, or need not) */
 	bool appointed;       /* the parent made it a router (route IE, E1) */
+	uint64_t ask_off;     /* its cell's first scan gave up: no ask taken up before */
 	struct onrp_mac_route_ie avoid; /* ... and the channels near it, for the cell */
 	uint64_t idle_since;  /* a router: its cell without a child since (0: has one) */
 	bool had_child;       /* ... a child since it was made (E1: its first one) */
@@ -207,7 +208,9 @@ struct onrp_mac_pt_state {
 	struct onrp_mac_ask_ie ask;
 	bool ask_pending;
 	bool mem_full;        /* "memory full" in our uplinks (onrp_mac_memory_full_set()) */
-	uint64_t orphan_poll; /* a router without a route: is its hold over? */
+	/* A router's cell without a route, or waiting for a frame to scan
+	 * in: the next look at it (is its hold over? did it give up?) */
+	uint64_t orphan_poll;
 	struct onrp_mac_pt_look look;
 	/* Its last registration (-5 5.2.9.3, mesh_sr.c): with whom, when
 	 * again; a new association registers at once. */

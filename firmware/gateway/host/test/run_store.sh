@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # t_store, t_store_back and t_store_both, for run.sh (which reads this file: its CC, its
-# counts and skip() are used here): modules/join_server/join_store*.c on
-# ESP-IDF's own NVS, built for the PC, and a flash in memory.
+# counts, skip() and the sanitizers of san.sh are used here):
+# modules/join_server/join_store*.c on ESP-IDF's own NVS, built for the PC,
+# and a flash in memory.
 
 CXX=${CXX:-c++}
 IDF=${IDF_PATH:-}/components
@@ -16,13 +17,26 @@ NVS_INC="$NVS_INC -I$IDF/esp_blockdev/include -I$IDF/esp_common/include -Istub -
 NVS_SRC="api item_hash_list page pagemanager storage handle_simple handle_locked partition"
 NVS_SRC="$NVS_SRC partition_lookup partition_manager types platform"
 
+# The sanitizers (san.sh) here: where a program of $CC linked by $CXX, as
+# these tests are, starts with them. ESP-IDF's own code gets
+# AddressSanitizer only: a fault in its memory is most often ours (a wrong
+# length, a handle used after its close) and fails the test; what its own
+# arithmetic leaves undefined is ESP-IDF's to fix, and no failure of
+# these tests.
+STORE_SAN=$SAN_FLAGS
+if [ -n "$STORE_SAN" ] && command -v "$CXX" >/dev/null 2>&1 && ! san_works "$CC" "$CXX"; then
+	san_none "$CXX does not link $CC's" "t_store, t_store_back, t_store_both run"
+	STORE_SAN=""
+fi
+NVS_SAN=${STORE_SAN:+-g -fno-omit-frame-pointer -fsanitize=address}
+
 build_store() (
 	set -e
 	mkdir -p build/nvs
 	for f in $NVS_SRC; do
 		# shellcheck disable=SC2086
 		$CXX -std=gnu++17 -fno-exceptions -fno-rtti -ffunction-sections -O1 -w \
-			-DLINUX_TARGET=1 \
+			-DLINUX_TARGET=1 $NVS_SAN \
 			-include stub/nvs/esp_err_flash.h $NVS_INC \
 			-c "$IDF/nvs_flash/src/nvs_$f.cpp" -o "build/nvs/$f.o"
 	done
@@ -34,14 +48,15 @@ build_store() (
 		../main/modules/join_server/join_store_move.c; do
 		# shellcheck disable=SC2086
 		$CC -std=gnu11 -Wall -Wextra -Werror -Wno-unused-parameter \
-			-include stub/compat.h ${TEST_LOG:+-DTEST_LOG} $NVS_INC \
+			-include stub/compat.h ${TEST_LOG:+-DTEST_LOG} $STORE_SAN $NVS_INC \
 			-c "$f" -o "build/nvs/$(basename "$f" .c)_c.o"
 	done
 	# What is not used goes: the encryption, which it leaves out on a PC.
 	mkdir -p build/nvs/main
 	mv build/nvs/t_store_c.o build/nvs/t_store_back_c.o build/nvs/t_store_both_c.o build/nvs/main/
 	for t in t_store t_store_back t_store_both; do
-		$CXX -Wl,--gc-sections build/nvs/*.o "build/nvs/main/${t}_c.o" -o "build/$t"
+		# shellcheck disable=SC2086 # the flags are words
+		$CXX $STORE_SAN -Wl,--gc-sections build/nvs/*.o "build/nvs/main/${t}_c.o" -o "build/$t"
 	done
 )
 

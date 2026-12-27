@@ -73,7 +73,7 @@ The app's hooks: how the node tells the app what happens and asks it what only t
   - =void (*link)(void *user, enum onrp_node_link state)= :: The link to the parent changed; =state= is the new one. The hook an app needs first: send when it reports =ONRP_NODE_LINK_UP=. Not called on the sink.
   - =void (*parent)(void *user, const struct onrp_node_parent *parent)= :: The node took this parent: at its first link and whenever it moves to another.
   - =int (*before_route)(void *user)= :: A node that may route: its parent asks it to become a router. May it? Refuse while its supply is weak, say.
-  - =void (*role)(void *user, bool routing)= :: The node became a router (=routing= true), or gave the role back for lack of children.
+  - =void (*role)(void *user, bool routing)= :: The node became a router (=routing= true), or gave the role back: no child came, or the times it needs for its own parent left it no room to begin.
   - =int (*before_send)(void *user, struct onrp_node_out *msg)= :: Asked by [[*onrp_node_send()][onrp_node_send()]] for every message of the app: the hook may change the message in =msg= or refuse it; the call then returns =-EPERM=.
   - =void (*sent)(void *user, int handle, bool delivered)= :: What became of a message, once for every handle [[*onrp_node_send()][onrp_node_send()]] returned. =delivered= true: with QoS 0 the parent took it, with QoS 1 the gateway confirmed it. False: it was given up, and the app sends it again if it still matters. Its buffer is free now.
   - =void (*received)(void *user, const struct onrp_node_msg *msg)= :: A message arrived on one of the app's endpoints. =msg= and its bytes are valid only during the hook.

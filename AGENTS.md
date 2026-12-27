@@ -96,6 +96,17 @@ an SDK installed elsewhere. Every folder that builds has `make help`.
   sends it without that proof (forged, recorded and played again, too many,
   too slow) and sees that nothing changes and an honest sender still gets
   through.
+- **A reader of octets from outside gets random input too**: a target in
+  its part's `tests/fuzz/` (the gateway host: `host/test/fuzz/`; the
+  README there), with what must hold whatever the octets are. A fault it
+  finds: the fix, a unit test, the input kept as `fixed-<what>`.
+- **The checks of the PC before a push**, as GitHub's Check runs them:
+  `make rules` and `make analyze` at the top, the tests with the
+  sanitizers (`make test SAN=1` in `firmware/stack` and `firmware/join`,
+  `make host-test SAN=1` in `firmware/gateway`, `make check test SAN=1` in
+  `simulator/engine`), the kept random inputs (`make fuzz FUZZ_SECONDS=0`,
+  `make host-fuzz FUZZ_SECONDS=0`). A report of a sanitizer or the
+  analyzer is a fault to fix, not to switch off.
 - **No Nordic sample code in the tree.** NCS samples are under
   LicenseRef-Nordic-5-Clause; read them for reference, write our own.
 - **Licence header** on every source file:

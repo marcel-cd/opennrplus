@@ -3,17 +3,35 @@
 """The examples do what their stories say: `make test`.
 
 Reads each scenario's events from the command-line build and checks the
-trees at its `state` lines.
+trees at its `state` lines. The build is the one ONRP_SIM names: `make
+test` gives the checked program (build/onrp-sim-san, ../san.mk).
 """
 
 import json
+import os
+import re
 import subprocess
 import sys
 
+SIM = os.environ.get("ONRP_SIM", "build/onrp-sim")
+RUN_S = 300  # a run of these takes 3 s at most in the checked program
+
 
 def run(*files):
-    """The events of the scenario files, and the program's exit code."""
-    r = subprocess.run(["build/onrp-sim", *files], capture_output=True, text=True)
+    """The events of the scenario files, and the program's exit code.
+
+    The program writes nothing to standard error and ends within seconds
+    with 0, or with 1 when a command or a limit failed: anything else is a
+    sanitizer's report, a crash or a run that does not end, and no story
+    holds.
+    """
+    try:
+        r = subprocess.run([SIM, *files], capture_output=True, text=True, timeout=RUN_S)
+    except subprocess.TimeoutExpired:
+        sys.exit(f"FAIL  {SIM} {' '.join(files)}: no end after {RUN_S} s")
+    if r.stderr or r.returncode not in (0, 1):
+        print(r.stderr, end="")
+        sys.exit(f"FAIL  {SIM} {' '.join(files)}: a fault, exit code {r.returncode}")
     return [json.loads(line) for line in r.stdout.splitlines()], r.returncode
 
 
@@ -124,9 +142,60 @@ def main():
                   code != 0 and "without a way to the gateway (far)" in said
                   and [e["ok"] for e in ev if e["ev"] == "expect"] == [False, False])
 
+    ev, code = run("test/full.sim")
+    said = " ".join(e["s"] for e in ev if e["ev"] == "finding")
+    good &= check("reports faster than their link takes them: the nodes are named, and how many "
+                  "reports one could not hand over",
+                  re.search(r"could not hand over reports \(a, b\), up to \d{1,4}:", said) is not None)
+
     ev, code = run("test/typo.conf", "scenarios/line5.sim")
     good &= check("a settings file with a mistyped setting: said, and the run fails",
                   code != 0 and any(e["ev"] == "err" and "does not have" in e["s"] for e in ev))
+
+    ev, code = run("test/odd.sim")
+    at = {e["name"]: (e["x"], e["y"]) for e in ev if e["ev"] == "node"}
+    res = {e["name"]: e for e in ev if e["ev"] == "result"}
+    good &= check("numbers no world has: a node too far away stands 1000 km out, an "
+                  "interferer too loud is taken, a node that draws nothing gets no days",
+                  code == 0 and not any(e["ev"] == "err" for e in ev)
+                  and at["far"] == (10**9, -10**9) and at["edge"] == (10**9, 5)
+                  and res["far"]["ua_on"] == 0 and res["far"]["days_on"] == 0
+                  and res["far"]["days_off"] == 0)
+
+    ev, code = run("test/refused.sim")
+    summ = [e for e in ev if e["ev"] == "summary"][0]
+    data = [e for e in ev if e["ev"] == "data"]
+    good &= check("a kind with a message larger than any: refused, and its nodes report "
+                  f"with the size they had ({len(data)} reports of 24 bytes)",
+                  code == 1 and sum(e["ev"] == "err" for e in ev) == 4
+                  and [e["name"] for e in ev if e["ev"] == "result"] == ["gw", "a"]
+                  and len(data) > 10 and all(e["len"] == 24 for e in data)
+                  and summ["delivered"] == summ["sent"] == len(data))
+
+    # Slots in every frame: the search for a frame without one ends, and
+    # the scan that wanted the frame is not made.
+    ev, code = run("test/no-frame.sim")
+    at = {e["name"]: e for e in ev if e["ev"] == "node"}
+    said = [e for e in ev if e["ev"] == "log"]
+    no_cell = [e for e in said if e["node"] == "n7" and "no whole frame" in e["s"]]
+    left_out = [e for e in said if e["node"] == "gw" and "left out" in e["s"]]
+    good &= check(f"slots that leave a scan no frame: the run ends; the node asked to route says "
+                  f"{len(no_cell)} times that it has no cell and reports on ({at['n7']['got']} "
+                  "arrived); the gateway leaves its re-scan out once",
+                  code == 0 and len(no_cell) >= 10 and at["n7"]["linked"]
+                  and at["n7"]["children"] == 0 and at["n7"]["got"] >= 25
+                  and at["n7"]["lost"] == 0 and len(left_out) == 1)
+
+    ev, code = run("test/unfit.sim")
+    errs = [e["s"] for e in ev if e["ev"] == "err"]
+    net = [e for e in ev if e["ev"] == "net"][-1]
+    good &= check("settings the stack does not take: each `node` is refused with the stack's "
+                  "reason and changes nothing; with the settings right the network forms",
+                  code == 1 and len(errs) == 4
+                  and all("the stack does not take the settings" in s for s in errs)
+                  and "beacon.cluster_period_ms" in errs[0] and "rach.every_frames" in errs[1]
+                  and "multiple of 5" in errs[2] and "assoc.reject_time_s" in errs[3]
+                  and net["nodes"] == 3 and net["linked"] == 2 and net["routers"] == 2)
     sys.exit(0 if good else 1)
 
 

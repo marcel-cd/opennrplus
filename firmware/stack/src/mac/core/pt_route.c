@@ -51,8 +51,10 @@ void mac_pt_route_ie(struct onrp_mac *mac, const struct onrp_mac_route_ie *ie)
 	if (route) {
 		as->avoid = *ie; /* the channels near its parent, for its cell */
 	}
-	/* One that may not route (any more) lets the ask lapse. */
-	if (route == as->appointed || (route && !mac_pt_can_route(mac))) {
+	/* One that may not route (any more) lets the ask lapse; so does one
+	 * whose cell could not scan for its channel, while that ask may stand. */
+	if (route == as->appointed ||
+	    (route && (!mac_pt_can_route(mac) || mac_now(mac) < as->ask_off))) {
 		return;
 	}
 	as->appointed = route;
@@ -211,30 +213,57 @@ void mac_pt_mode_give_up(struct onrp_mac *mac, uint64_t now)
 	}
 }
 
-/* Rule H1 (ft_hold.c): its FT let its children go — the node stops it;
- * polled each second while the FT says "no route" (its own timer may
- * sleep through a search pause). */
+/* Its FT cannot go on: looked at each second while it says "no route" or
+ * waits for a frame to scan in (the PT's own timer may sleep through a
+ * search pause). */
+static bool cell_watched(const struct onrp_mac *ft)
+{
+	return ft->running && (ft->ft->noroute_at != 0 || ft->ft->scan_wait);
+}
+
+/* The longest its parent's ask stands (ft_route.c): keepalive.forget_after
+ * UL periods and a Cluster Beacon period, looked at once a period. */
+static uint64_t ask_stands(const struct onrp_mac *mac)
+{
+	return (uint64_t)mac->cfg.keepalive.forget_after * mac_ul_period_ticks(mac) +
+	       2U * (uint64_t)mac_ft_parent_period(mac) * ONRP_PHY_FRAME_TICKS;
+}
+
+/* ... and the node stops it. Rule H1 (ft_hold.c): it let its children go.
+ * Or its first scan could not run, MAC_SCAN_TRIES times (ft_scan.c: no
+ * whole frame free of this PT's times): no cell, and the role goes back as
+ * for lack of children (E1). The ask that led here comes with its parent's
+ * answers until it lapses: none is taken up before that (the cell would
+ * start and stop for as long); then its parent may ask it, or another
+ * child, again. */
 void mac_pt_orphan_tick(struct onrp_mac *mac, uint64_t now)
 {
 	struct onrp_mac_pt_state *pt = mac->pt;
 	const struct onrp_mac *ft = MAC_CELL(mac);
+	bool no_cell;
 
-	if (ft == NULL || !ft->running || ft->ft->noroute_at == 0) {
+	if (ft == NULL || !cell_watched(ft)) { /* a leaf has none: folds away */
 		pt->orphan_poll = 0;
 		return;
 	}
 	if (pt->orphan_poll != 0 && !mac_due(mac, pt->orphan_poll, now)) {
 		return;
 	}
-	pt->orphan_poll = now + ONRP_PHY_MS_TO_TICKS(1000);
-	if (!mac_ft_let_go_done(ft, now)) {
-		return;
-	}
 	/* The node stops the FT on its own thread, a moment later: not told
 	 * again before a second (before, at every poll meanwhile, ~40 times). */
 	pt->orphan_poll = now + ONRP_PHY_MS_TO_TICKS(1000);
+	no_cell = mac_ft_scan_gave_up(ft);
+	if (!no_cell && !mac_ft_let_go_done(ft, now)) {
+		return;
+	}
+	if (no_cell) {
+		mac->stats.gave_back += pt->as.appointed;
+		pt->as.ask_off = now + ask_stands(mac);
+	}
 	pt->as.appointed = false;
-	mac_log(mac, ONRP_MAC_LOG_INF, "PT: its cell let its children go: the node stops it");
+	mac_log(mac, ONRP_MAC_LOG_INF, "PT: its cell %s: the node stops it",
+		no_cell ? "could not scan for its channel, the role goes back"
+			: "let its children go");
 	indicate(mac, false);
 }
 
@@ -242,7 +271,7 @@ uint64_t mac_pt_orphan_wake(const struct onrp_mac *mac, uint64_t now)
 {
 	const struct onrp_mac *ft = MAC_CELL(mac);
 
-	if (ft == NULL || !ft->running || ft->ft->noroute_at == 0) {
+	if (ft == NULL || !cell_watched(ft)) {
 		return 0;
 	}
 	return mac->pt->orphan_poll != 0 ? mac->pt->orphan_poll : now;

@@ -244,6 +244,12 @@ struct onrp_mac_ft_state {
 	uint32_t scan_frame;  /* ... from this frame (a re-scan or a router's, T3) */
 	int8_t scan_max[ONRP_PHY_SUBSLOTS_PER_FRAME]; /* its subslots' highest RSSI-1 */
 	bool rescan;          /* a re-scan while beaconing */
+	/* No whole frame to measure in (ft_scan.c): a router's first scan
+	 * waits for its timer; and when it, or the next re-scan, is due; how
+	 * often the first scan waited so (MAC_SCAN_TRIES: then no more). */
+	bool scan_wait;
+	uint64_t scan_again;
+	uint8_t scan_tries;
 	bool scanned;         /* channel from a scan (else radio.channel) */
 	uint32_t scan_seq;
 	uint64_t scan_valid_until; /* scanStatusValid expiry */

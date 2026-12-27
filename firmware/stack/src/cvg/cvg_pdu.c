@@ -163,7 +163,12 @@ int onrp_cvg_decode(const uint8_t *buf, size_t len, struct onrp_cvg_sdu *out)
 	while ((r = onrp_cvg_ie_next(&it, &ie)) > 0) {
 		switch (ie.type) {
 		case ONRP_CVG_IE_EP_MUX:
-			/* 6.2.4.2: it names the endpoint of the IEs after it. */
+			/* 6.2.4.2: it names the endpoint of the IEs after it. With
+			 * a length field that leaves no room for the endpoint (6.3.3:
+			 * 16 bits) it names none. */
+			if (ie.len < 2U) {
+				return -EMSGSIZE;
+			}
 			out->has_ep = true;
 			out->ep = (uint16_t)((ie.body[0] << 8) | ie.body[1]);
 			break;

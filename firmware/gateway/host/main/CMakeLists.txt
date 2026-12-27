@@ -91,7 +91,6 @@ idf_component_register(
         "bus/events.c"
         "config/config.c"
         "config/config_table.c"
-        "framing/jp_relay_cbor.c"
         "keystore/keystore.c"
         "keystore/keystore_fp.c"
         "cloud/identity.c"
@@ -139,6 +138,8 @@ idf_component_register(
         "modules/gw_settings/gw_settings.c"
         "modules/gw_settings/gw_settings_mac.c"
         "modules/boot_event/boot_event.c"
+        "modules/boot_event/crash_hook.c"
+        "modules/boot_event/crash_note.c"
         "modules/slip_bridge/slip_bridge.c"
         "modules/slip_bridge/slip_codec.c"
         "modules/slip_bridge/slip_airtime.c"
@@ -282,6 +283,10 @@ idf_component_register(
         nanopb
         join
 )
+
+# modules/boot_event/crash_hook.c stands before ESP-IDF's panic handler:
+# it notes where a crash happened, for the start after it.
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")
 
 # add_custom_command(...) cannot run in IDF's early script-mode pass; only
 # attach it once we have a real component target.

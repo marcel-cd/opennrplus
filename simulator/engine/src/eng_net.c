@@ -148,7 +148,7 @@ int net_add(const char *name, int32_t x_mm, int32_t y_mm, bool sink, int kind, b
 	}
 	ix = onrp_sim_node_add(&eng.w, &sc);
 	if (ix != eng.n) {
-		return ix < 0 ? ix : -EIO; /* a node's place is the simulator's */
+		return ix < 0 ? ix : -ESTALE; /* a node's place is the simulator's */
 	}
 	memset(nd, 0, sizeof(*nd));
 	strcpy(nd->name, name);

@@ -64,7 +64,10 @@ int edhoc_cid_read(struct onrp_cbor_r *r, uint8_t *c, size_t cap, uint8_t *n)
 		int64_t v;
 		size_t at = r->pos;
 
-		if (onrp_cbor_get_int(r, &v) != 0 || v < -24 || v > 23 || cap < 1U) {
+		/* One octet: an int in -24..23 in its only form. The same value
+		 * with a longer head is no identifier (RFC 9528 3.3.2). */
+		if (onrp_cbor_get_int(r, &v) != 0 || r->pos != at + 1U || cap < 1U) {
+			r->pos = at;
 			return -EBADMSG;
 		}
 		c[0] = r->p[at];
@@ -86,7 +89,7 @@ int edhoc_cid_read(struct onrp_cbor_r *r, uint8_t *c, size_t cap, uint8_t *n)
 int edhoc_mac(const uint8_t prk[ONRP_JOIN_HASH_LEN], uint8_t label, const uint8_t *cid,
 	      size_t cid_len, const uint8_t *idmap, size_t idmap_len,
 	      const uint8_t th[ONRP_JOIN_HASH_LEN], const uint8_t *cred, size_t cred_len,
-	      uint8_t mac[MAC_LEN])
+	      const uint8_t *ead, size_t ead_len, uint8_t mac[MAC_LEN])
 {
 	uint8_t ctx[CTX_MAX];
 	struct onrp_cbor_w w;
@@ -98,6 +101,7 @@ int edhoc_mac(const uint8_t prk[ONRP_JOIN_HASH_LEN], uint8_t label, const uint8_
 	onrp_cbor_raw(&w, idmap, idmap_len);
 	onrp_cbor_bstr(&w, th, ONRP_JOIN_HASH_LEN);
 	onrp_cbor_raw(&w, cred, cred_len);
+	onrp_cbor_raw(&w, ead, ead_len); /* ? EAD_2 / ? EAD_3: the context's last part */
 
 	int n = onrp_cbor_w_done(&w);
 
@@ -119,21 +123,32 @@ int edhoc_k3(const struct onrp_edhoc *e, uint8_t key[ONRP_JOIN_AEAD_KEY],
 	return err;
 }
 
-int edhoc_skip_ead(struct onrp_cbor_r *r)
+/*
+ * EAD_x = 1* ( ead_label : int, ? ead_value : bstr ) (RFC 9528 3.8). No
+ * label means anything to this side, so an item with a negative label
+ * (critical) ends the run and every other one, padding (label 0, 3.8.1)
+ * among them, is left unread. Left unread is not left out: the field
+ * stays part of the message, in the transcript hash through message_1 or
+ * the PLAINTEXT and in MAC_2 / MAC_3 through their context.
+ */
+int edhoc_ead(struct onrp_cbor_r *r, const uint8_t **ead, size_t *ead_len)
 {
+	size_t start = r->pos;
+
 	while (!onrp_cbor_r_end(r)) {
 		int64_t label;
+		const uint8_t *value;
+		size_t n;
 
 		if (onrp_cbor_get_int(r, &label) != 0 || label < 0) {
-			return -EBADMSG; /* malformed, or critical and not understood */
+			return -EBADMSG; /* no label, or critical and not understood */
 		}
-		if (onrp_cbor_peek(r) == ONRP_CBOR_BSTR) {
-			const uint8_t *p;
-			size_t n;
-
-			(void)onrp_cbor_get_bstr(r, &p, &n);
+		if (onrp_cbor_peek(r) == ONRP_CBOR_BSTR && onrp_cbor_get_bstr(r, &value, &n) != 0) {
+			return -EBADMSG;
 		}
 	}
+	*ead = &r->p[start];
+	*ead_len = r->pos - start;
 	return 0;
 }
 

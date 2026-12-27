@@ -7,6 +7,8 @@
  * (a PT that may route says both, rule E1), the radio's capabilities.
  */
 
+#include <errno.h>
+
 #include <onrp/mac/core.h>
 #include <onrp/util.h>
 
@@ -75,7 +77,9 @@ int mac_release_build(const struct onrp_mac *mac, struct onrp_sec_tx_ctr *tx, ui
 	uint16_t sn;
 	uint32_t hpc;
 
-	onrp_sec_tx_next(tx, &sn, &hpc);
+	if (onrp_sec_tx_next(tx, &sn, &hpc) != 0) {
+		return -EOVERFLOW; /* the counter at its end (S1, sec.h) */
+	}
 
 	const struct onrp_mac_ie_val v = {
 		.type = ONRP_MAC_IE_ASSOC_RELEASE, .assoc_rel = {.cause = cause},

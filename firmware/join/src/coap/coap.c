@@ -117,9 +117,10 @@ int onrp_coap_decode_body(struct onrp_coap *m, const uint8_t *in, size_t len)
 			m->payload_len = len - pos;
 			return 0;
 		}
+		/* a length of 269 + 0xFFFF fits the nibble form but not an option here */
 		if (unnibble(b >> 4, in, len, &pos, &delta) != 0 ||
 		    unnibble(b & 0x0FU, in, len, &pos, &olen) != 0 || olen > len - pos ||
-		    num + delta > 0xFFFFU || m->n_opt >= ONRP_COAP_OPT_MAX) {
+		    olen > 0xFFFFU || num + delta > 0xFFFFU || m->n_opt >= ONRP_COAP_OPT_MAX) {
 			return -EBADMSG;
 		}
 		num += delta;

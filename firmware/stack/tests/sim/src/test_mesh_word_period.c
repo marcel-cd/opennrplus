@@ -204,6 +204,29 @@ ZTEST(mesh_word_period, test_forged_before_the_first_answer)
 	}
 }
 
+/* The longest period of Table 6.4.2.2-1 (32 s) at the gateway, and joining
+ * opened there: R1's cell follows for two of these periods from the
+ * gateway's word on (J2), not for a part of one. */
+ZTEST(mesh_word_period, test_joining_at_the_longest_period)
+{
+	struct mesh *m = linked(5, 2000, false);
+	const struct onrp_mac *pt = m->node[R1].dev.pt, *ft = m->node[R1].dev.ft;
+	int t;
+
+	period_set(m, GW, 32000);
+	for (t = 0; t < 200 && pt->pt->period != 3200U; t++) {
+		onrp_sim_run_for(&w, MS(1000));
+	}
+	zassert_equal(pt->pt->period, 3200U, "the gateway's period");
+	zassert_ok(onrp_mac_join_open(m->node[GW].dev.ft, ONRP_MAC_JOIN_UNTIL_CLOSED));
+	for (t = 0; t < 100 && onrp_mac_join_left_s(ft) == 0U; t++) {
+		onrp_sim_run_for(&w, MS(500));
+	}
+	printf("word: joining at a period of 32 s: open at R1 after %d ms, for %u s\n", 500 * t,
+	       onrp_mac_join_left_s(ft));
+	zassert_true(onrp_mac_join_left_s(ft) > 32U, "two periods: %u s", onrp_mac_join_left_s(ft));
+}
+
 ZTEST(mesh_word_period, test_no_room_in_the_answer)
 {
 	gateway_alone(2000, 1000, true);

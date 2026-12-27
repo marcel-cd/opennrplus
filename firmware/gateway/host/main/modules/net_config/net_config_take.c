@@ -109,10 +109,14 @@ void net_config_take_follower(const onrp_cloud_NetworkConfig *nc, net_config_mac
 	net_config_lock();
 	bool other = net_config_net_get(&was) && was.network_id != nc->network_id;
 
-	if (net_config_role() == NET_CONFIG_OWNER && other && nodes > 0u) {
-		/* J3: only a gateway without nodes follows another's network. */
+	if (other && nodes > 0u) {
+		/* J3: only a gateway without nodes follows another network, whether
+		 * it runs its own or follows one already. Its nodes hold the keys of
+		 * the network it runs, and the registry, which stays, would admit
+		 * them to the other one without a window. */
 		ESP_LOGW(TAG, "NetworkConfig: to follow the network 0x%08x — refused, this gateway "
-			      "runs its own (0x%08x) with %u node(s)", (unsigned)nc->network_id,
+			      "%s (0x%08x) with %u node(s)", (unsigned)nc->network_id,
+			 net_config_role() == NET_CONFIG_OWNER ? "runs its own" : "follows another",
 			 (unsigned)was.network_id, nodes);
 	} else if (net_config_take_network(nc, &net, &s_join, &s_keys)) {
 		mac->version = net_config_mac_version(mac);

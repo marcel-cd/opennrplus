@@ -1,0 +1,29 @@
+# Settings the stack does not take, for the tests. `set` checks that a
+# value fits its setting; whether the network can run with it, alone and
+# with the others, the stack says when a node is added:
+#  - a Cluster Beacon every 10 ms: one in every frame, no frame is left
+#    for a measurement;
+#  - the door in every frame: the same;
+#  - a door every 4 frames where nodes route: a router's door finds no
+#    frame clear of its own slot and its parent's beacon;
+#  - a wait after a refusal that the standard has no code for.
+# Each `node` is refused with the stack's reason and changes nothing: once
+# the setting is right the same line adds the node, and the network forms.
+world 1 0 45
+set beacon.cluster_period_ms 10
+node gw 0 0 sink
+set beacon.cluster_period_ms 2000
+set rach.every_frames 1
+node gw 0 0 sink
+set rach.every_frames 4
+node gw 0 0 sink
+set rach.every_frames 10
+set assoc.reject_time_s 2
+node gw 0 0 sink
+set assoc.reject_time_s 5
+node gw 0 0 sink
+node n1 30 0
+node n2 60 0
+start
+run 120000
+state

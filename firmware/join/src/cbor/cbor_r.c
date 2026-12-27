@@ -108,14 +108,17 @@ int onrp_cbor_get_tstr(struct onrp_cbor_r *r, const char **s, size_t *n)
 
 static int get_count(struct onrp_cbor_r *r, uint8_t want, size_t *n)
 {
+	size_t pos = r->pos;
+	uint8_t major;
 	uint64_t arg;
-	int err = get(r, want, &arg);
 
-	if (err == 0 && arg > r->len) { /* every element takes at least one octet */
+	/* every element takes at least one octet */
+	if (head(r, &pos, &major, &arg) != 0 || major != want || arg > r->len) {
 		return -EBADMSG;
 	}
 	*n = (size_t)arg;
-	return err;
+	r->pos = pos;
+	return 0;
 }
 
 int onrp_cbor_get_array(struct onrp_cbor_r *r, size_t *n)

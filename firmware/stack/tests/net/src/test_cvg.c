@@ -225,7 +225,27 @@ ZTEST(cvg, test_decode_rejects)
 	/* No data IE; an EP Mux IE cut short. */
 	FAILS(-ENOENT, 0x00, 0x1C, 0x6E);
 	FAILS(-EMSGSIZE, 0x00, 0x1C);
+	/* An EP Mux IE whose length field (Ext 01: 0x40) says less than its
+	 * two octets: the octets after it are not its endpoint. */
+	FAILS(-EMSGSIZE, 0x40, 0x00, 0x03, 'x');
+	FAILS(-EMSGSIZE, 0x40, 0x01, 0x1C, 0x03, 'x');
 	zassert_equal(onrp_cvg_decode((const uint8_t *)"", 0, &s), -ENOENT);
+}
+
+/* An EP Mux IE whose length field leaves no room for the endpoint names
+ * none: the octets behind it are the next IE, or not the PDU's at all. */
+ZTEST(cvg, test_decode_ep_mux_too_short)
+{
+	/* CVG Ext 01 with length 0, then a Data Transparent IE: its header
+	 * and first octet are not an endpoint (0x0311). */
+	FAILS(-EMSGSIZE, 0x40, 0x00, 0x03, 0x11, 0x22);
+	/* Length 1: half an endpoint. */
+	FAILS(-EMSGSIZE, 0x40, 0x01, 0x1C, 0x03, 'x');
+	/* The same in header format 2 (F2C 10, the type in the next octet):
+	 * the length covers the type octet only. The PDU ends there. */
+	FAILS(-EMSGSIZE, 0x00, 0x1C, 0x2A, 0x73, 0x01, 0x00);
+	/* With room for it the endpoint is taken. */
+	DECODES(0x1C6E, ONRP_CVG_IE_DATA_TRANSPARENT, "x", 0x40, 0x02, 0x1C, 0x6E, 0x03, 'x');
 }
 
 ZTEST(cvg, test_ep_names)

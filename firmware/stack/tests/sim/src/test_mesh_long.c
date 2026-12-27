@@ -150,8 +150,9 @@ static void add(struct onrp_node *n, enum onrp_node_role role, uint32_t id, int 
 static int long_msg(struct onrp_node *n, uint32_t to, uint8_t id, enum onrp_node_qos qos,
 		    size_t len)
 {
-	static uint8_t p[LONG];
+	static uint8_t p[LONG + 1U]; /* one more: the message that is too long */
 
+	zassert_true(len <= sizeof(p));
 	fill(p, len, id);
 	return onrp_node_send(n, to, ONRP_NODE_ENDPOINT_APP, qos, p, len);
 }

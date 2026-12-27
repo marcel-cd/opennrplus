@@ -161,20 +161,55 @@ int onrp_sec_open_any(const struct onrp_sec_keys *const k[], size_t n,
 
 /* ---- Counters (cl. 5.9.1.1, 5.9.1.3) ------------------------------------------------- */
 
-/* TX side of one link: the MAC sequence number and the HPC. The initial
- * HPC shall be a true random value (cl. 5.9.1.1). */
+/* The ends of the counter (S1; cl. 5.9.1.1: it only grows and no value is
+ * used twice with the same keys, so it must not wrap). (HPC, SN) is one
+ * 44-bit number; 0xFFFFFFFF is the last HPC there is.
+ *  - A new counter is drawn from the lower half of the range
+ *    (onrp_sec_tx_init(): 0x7FFFFFFF at most; its first PDU's HPC is one
+ *    more where its first SN is 0), so the end is at least 2^31 - 1 HPCs
+ *    away and no link starts beside it by chance. The HPC grows by 1
+ *    every 4096 PDUs (the sequence number's wrap): 2^31 x 4096 = 8.8e12
+ *    PDUs, 2787 years at one PDU every 10 ms frame. By 1 with a
+ *    resynchronisation, which a stranger can cause once per occurrence of
+ *    a slot with a PDU that does not open: 2^31 of them, 248 days at a
+ *    slot in every frame. By ONRP_SEC_HPC_STEP + 1 = 65 with a new
+ *    association on a counter that goes on: 33 million associations, 10
+ *    years at one every 10 s.
+ *  - At the end the counter stops: onrp_sec_tx_next() gives no further
+ *    number (-EOVERFLOW), and a receiver takes no PDU past it. The
+ *    standard has no procedure for it: its counters start anew with new
+ *    keys only. The MAC ends such a link as a lost one, and the next
+ *    association begins on a newly drawn counter, as after a restart
+ *    (impl.).
+ * A peer's HPC is taken from the whole range: the format has 32 bits. */
+#define ONRP_SEC_HPC_LAST      0xFFFFFFFFU
+#define ONRP_SEC_HPC_FIRST_MAX 0x7FFFFFFFU
+
+/* TX side of one link: the MAC sequence number and the HPC. */
 struct onrp_sec_tx_ctr {
 	uint32_t hpc;
 	uint16_t next_sn;
 };
 
-void onrp_sec_tx_init(struct onrp_sec_tx_ctr *c, uint32_t hpc, uint16_t first_sn);
-/* SN and HPC for the next PDU: SN + 1 mod 4096, HPC + 1 when the SN is 0. */
-void onrp_sec_tx_next(struct onrp_sec_tx_ctr *c, uint16_t *sn, uint32_t *hpc);
+/* A new counter from two random numbers (cl. 5.9.1.1: the initial HPC
+ * shall be a true random value): it starts at the lower 31 bits of
+ * hpc_random (at most ONRP_SEC_HPC_FIRST_MAX), the first SN is the lower
+ * 12 bits of first_sn. The first PDU's HPC is that start, or one more when
+ * its SN is 0 (onrp_sec_tx_next(), cl. 5.9.1.3): 0x80000000 at most. */
+void onrp_sec_tx_init(struct onrp_sec_tx_ctr *c, uint32_t hpc_random, uint16_t first_sn);
+/* SN and HPC for the next PDU: SN + 1 mod 4096, HPC + 1 when the SN is 0.
+ * 0, or -EOVERFLOW: the counter is at its end (the PDU with HPC
+ * 0xFFFFFFFF and SN 4095 went, or a resynchronisation or a new
+ * association found no HPC above) — no number is given and nothing is
+ * sent on this counter any more. */
+int onrp_sec_tx_next(struct onrp_sec_tx_ctr *c, uint16_t *sn, uint32_t *hpc);
+/* True once onrp_sec_tx_next() gives no further number. */
+bool onrp_sec_tx_spent(const struct onrp_sec_tx_ctr *c);
 /* Initiating / resynchronising (IV type Resynchronizing HPC or One time
  * HPC with HPC request): "increase the HPC at least by one". Call it
  * before onrp_sec_tx_next(); a PDU's HPC (and the one its Security Info
- * IE carries) is always what onrp_sec_tx_next() returns. */
+ * IE carries) is always what onrp_sec_tx_next() returns. Returns the HPC
+ * now; at 0xFFFFFFFF there is none above: the counter is at its end. */
 uint32_t onrp_sec_tx_bump_hpc(struct onrp_sec_tx_ctr *c);
 /* Take over a Resynchronizing HPC the peer sent ("use the obtained HPC
  * for receiving and transmitting", Table 6.4.3.1-2). Only forward: an
@@ -184,7 +219,9 @@ int onrp_sec_tx_adopt(struct onrp_sec_tx_ctr *c, uint32_t hpc);
 struct onrp_sec_rx_ctr;
 /* A new association on a counter that goes on: past all the last one sent
  * and received (rx), and by more than ONRP_SEC_HPC_STEP, so that
- * onrp_sec_link_check() takes nothing of the last one any more (impl.). */
+ * onrp_sec_link_check() takes nothing of the last one any more (impl.).
+ * Without that much room below 0xFFFFFFFF the counter is at its end
+ * (onrp_sec_tx_spent()): the caller draws a new one. */
 void onrp_sec_tx_leap(struct onrp_sec_tx_ctr *c, const struct onrp_sec_rx_ctr *rx);
 
 /* RX side of one link. Tracks the highest (HPC, PSN) received and a
@@ -208,8 +245,9 @@ void onrp_sec_rx_expect(struct onrp_sec_rx_ctr *c, uint32_t hpc);
  * from a beacon): restart the counter at it. */
 void onrp_sec_rx_sync(struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn);
 /* HPC for a received PSN (in order: +1 when the PSN wrapped, cl.
- * 5.9.1.3). -ENOENT: no HPC known yet; -EALREADY: replay or older than
- * the window. */
+ * 5.9.1.3). -ENOENT: no HPC known yet; -EALREADY: replay, older than
+ * the window, or outside the counter — past HPC 0xFFFFFFFF, where the
+ * sender stops, or before HPC 0: no PDU of the link is there. */
 int onrp_sec_rx_hpc(const struct onrp_sec_rx_ctr *c, uint16_t psn, uint32_t *hpc);
 /* A PDU that carries its HPC (Security Info IE): 0 if (hpc, psn) is
  * newer than the highest accepted, or inside the window and not seen;
@@ -227,7 +265,8 @@ int onrp_sec_rx_check(const struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t ps
  * above our own (tx: a peer that resynchronises goes above both).
  * -EALREADY as onrp_sec_rx_check(); -ERANGE: of another association. Those
  * begin at random HPCs (5.9.1.1), so a recorded PDU of an earlier one is
- * above the present one's every second time: newer alone proves nothing. */
+ * above the present one's every second time: newer alone proves nothing.
+ * "Above" does not go round the end: beside HPC 0xFFFFFFFF, HPC 0 is far. */
 int onrp_sec_link_check(const struct onrp_sec_rx_ctr *rx, const struct onrp_sec_tx_ctr *tx,
 			uint32_t hpc, uint16_t psn);
 /* Record a PDU whose MIC verified with that HPC (on the link's counter,

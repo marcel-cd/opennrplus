@@ -30,6 +30,7 @@ import { hostLive, num, radioLive, sec } from '../../lib/diag.js';
 import { dur, fmtDate, fmtDateTime, frames, groupHex } from '../../lib/format.js';
 import { waitsToBeAccepted } from '../../lib/gateway-accept.js';
 import { setupPageUrl } from '../../lib/gateway-adding.js';
+import { gatewayEventText } from '../../lib/gateway-event-text.js';
 import { gatewayOnline, nodesThrough, nodeViews } from '../../lib/nodes.js';
 
 /** One gateway: always what the cloud knows, live its radio and host. */
@@ -240,7 +241,7 @@ export function GatewayPage({ gatewayId }: { gatewayId: string }) {
           {audit.slice(0, 12).map((a) => (
             <li key={a.id}>
               <time>{fmtDateTime(a.ts)}</time>
-              <span>{a.event.replace(/_/g, ' ')}</span>
+              <span>{gatewayEventText(a)}</span>
             </li>
           ))}
         </ol>

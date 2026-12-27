@@ -75,14 +75,15 @@ bool mac_ft_scan_listen_next(struct onrp_mac *mac, uint64_t now)
 
 		if (ft->resv[1].valid) { /* on its parent's grid: as the measurement's runs */
 			uint16_t most = (uint16_t)ONRP_MIN(ft->listen_left, MAC_SCAN_RUN_MAX);
-			uint32_t f = mac_ft_quiet_frame(mac, t);
+			uint32_t f;
 
+			if (!mac_ft_quiet_frame(mac, t, &f)) {
+				mac_ft_scan_no_frame(mac, now); /* none in reach: not now */
+				return true; /* the scan stops here, measuring nothing */
+			}
 			ft->scan_frame = f;
 			t = mac_ft_frame_time(mac, f);
-			for (run = 1; run < most && mac_ft_quiet_frame(mac, mac_ft_frame_time(
-									 mac, f + run)) == f + run;) {
-				run++;
-			}
+			run = mac_ft_quiet_run(mac, f, most);
 		}
 
 		const struct onrp_phy_rx rx = {

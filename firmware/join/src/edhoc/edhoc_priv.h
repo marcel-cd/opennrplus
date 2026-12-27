@@ -18,9 +18,15 @@ enum edhoc_state {
 };
 
 #define MAC_LEN    8U
+/* The largest PLAINTEXT_2 / PLAINTEXT_3, sent or taken: a connection
+ * identifier, a credential by value and the MAC. What the peer adds as
+ * EAD has to fit into the same octets. */
 #define PT_MAX     (ONRP_EDHOC_CID_MAX + 1U + ONRP_EDHOC_CRED_MAX + 4U + MAC_LEN + 1U)
 #define IDMAP_MAX  (ONRP_EDHOC_CRED_MAX + 4U)
-#define CTX_MAX    (ONRP_EDHOC_CID_MAX + 1U + IDMAP_MAX + 34U + ONRP_EDHOC_CRED_MAX)
+/* The largest context_2 / context_3: what a PLAINTEXT holds beside the
+ * MAC (the EAD with it), ID_CRED as a map (3 octets more than a compact
+ * kid), h'TH' and CRED. So every PLAINTEXT that is taken has room. */
+#define CTX_MAX    (PT_MAX - (MAC_LEN + 1U) + 3U + 34U + ONRP_EDHOC_CRED_MAX)
 
 /* EDHOC_KDF (RFC 9528 4.1.2): Expand(PRK, (label, h'context', length)). */
 int edhoc_kdf(const uint8_t prk[ONRP_JOIN_HASH_LEN], uint8_t label, const uint8_t *ctx,
@@ -48,18 +54,23 @@ int edhoc_peer_id(struct onrp_edhoc *e, struct onrp_cbor_r *r, uint8_t *idmap, s
 		  size_t *idmap_len);
 
 /* MAC_2 (label 2, with C_R first) or MAC_3 (label 6, cid NULL):
- * EDHOC_KDF(PRK, label, << [C_R,] ID_CRED, h'TH', CRED >>, 8). */
+ * EDHOC_KDF(PRK, label, << [C_R,] ID_CRED, h'TH', CRED, ? EAD >>, 8)
+ * (RFC 9528 5.3.2, 5.4.2). ead: the EAD field of the message the MAC is
+ * in, as its octets are; none (ead_len 0) in a message made here. */
 int edhoc_mac(const uint8_t prk[ONRP_JOIN_HASH_LEN], uint8_t label, const uint8_t *cid,
 	      size_t cid_len, const uint8_t *idmap, size_t idmap_len,
 	      const uint8_t th[ONRP_JOIN_HASH_LEN], const uint8_t *cred, size_t cred_len,
-	      uint8_t mac[MAC_LEN]);
+	      const uint8_t *ead, size_t ead_len, uint8_t mac[MAC_LEN]);
 
 /* K_3 / IV_3 and A_3 = ["Encrypt0", h'', h'TH_3'] for message_3. */
 int edhoc_k3(const struct onrp_edhoc *e, uint8_t key[ONRP_JOIN_AEAD_KEY],
 	     uint8_t iv[ONRP_JOIN_AEAD_NONCE], uint8_t a3[45]);
 
-/* EAD items after the fields: non-critical skipped, critical -EBADMSG. */
-int edhoc_skip_ead(struct onrp_cbor_r *r);
+/* The EAD field, the rest of a message_1 or PLAINTEXT (RFC 9528 3.8):
+ * its octets into *ead / *ead_len (0: none) for the MAC it belongs to.
+ * No item is used here. -EBADMSG: an item that is critical, or a field
+ * that is not label and value in turn. */
+int edhoc_ead(struct onrp_cbor_r *r, const uint8_t **ead, size_t *ead_len);
 
 /* The ephemeral key pair: the given one (tests) or a new one. */
 int edhoc_ephemeral(struct onrp_edhoc *e);

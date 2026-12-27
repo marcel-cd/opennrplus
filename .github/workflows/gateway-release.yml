@@ -3,8 +3,9 @@
 #
 # A gateway release, built when its tag is pushed: git tag gateway/<version>
 # <commit> && git push origin gateway/<version>. The same build as `make
-# release` (firmware/gateway/release/build.sh); each board's archive and
-# update file for the cloud go onto the tag's GitHub release, made if there
+# release` (firmware/gateway/release/build.sh); each board's archive, its
+# update file for the cloud and the host's symbols (for the addresses of a
+# crash a gateway reports) go onto the tag's GitHub release, made if there
 # is none.
 #
 # A trial without a release: started by hand (Actions › Gateway release › Run
@@ -32,9 +33,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
+      # The token does not stay in the clone: the build runs the tools of
+      # others, and the release is made through gh with the token of its own
+      # step. The build's git commands are all local (release/build.sh).
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: The version (a tag's and the tree's must be the same)
         run: |
@@ -83,6 +88,7 @@ jobs:
           path: |
             firmware/gateway/build/release/onrp-gateway-${{ env.VERSION }}-*.tar.gz
             firmware/gateway/build/release/onrp-gateway-${{ env.VERSION }}-*/gateway-${{ env.VERSION }}-*.bin
+            firmware/gateway/build/release/symbols/gateway-${{ env.VERSION }}-*.elf.xz
             firmware/gateway/build/release/notes.txt
           retention-days: 7
 
@@ -93,7 +99,7 @@ jobs:
         run: |
           v=$VERSION
           d=firmware/gateway/build/release
-          files=$(ls $d/onrp-gateway-$v-*.tar.gz $d/onrp-gateway-$v-*/gateway-$v-*.bin)
+          files=$(ls $d/onrp-gateway-$v-*.tar.gz $d/onrp-gateway-$v-*/gateway-$v-*.bin $d/symbols/gateway-$v-*.elf.xz)
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" $files --clobber
           else

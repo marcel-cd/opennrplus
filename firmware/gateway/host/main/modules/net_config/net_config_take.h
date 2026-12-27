@@ -21,8 +21,12 @@
 bool net_config_take_network(const onrp_cloud_NetworkConfig *nc, net_config_net_t *net,
 			     net_config_join_t *join, net_config_keys_t *keys);
 
-/* FOLLOWER: every field, the role FOLLOWER. Refused by an owner with
- * nodes when it names another network than its own. */
+/* FOLLOWER: every field, the role FOLLOWER. A gateway with nodes in its
+ * registry refuses one that names another network than the one it runs,
+ * its own or one it follows (said in the log, nothing stored): its nodes
+ * hold the keys of the network it runs, and the registry would admit
+ * them to the other one without a window. One for the network it runs is
+ * taken with nodes too: the owner's new keys come this way. */
 void net_config_take_follower(const onrp_cloud_NetworkConfig *nc, net_config_mac_t *mac);
 
 /* RESTORE: the network as the gateway's own, then the settings as an

@@ -65,7 +65,9 @@ static long b64_decode(const char *in, size_t len, uint8_t *out, size_t cap)
 			continue;
 		}
 		if (in[i] == '=') {
-			pad++;
+			if (++pad > 2U) {
+				return -1; /* a group ends with two at most */
+			}
 		} else if (in[i] == '\0' || at == NULL || pad > 0U) {
 			return -1;
 		}
@@ -202,18 +204,29 @@ int backup_open(const char *file, size_t len, const char *pass, uint8_t *plain, 
 	const char *nl = memchr(file, '\n', len);
 	size_t body_len, raw_cap;
 	uint8_t key[BACKUP_KEY_LEN];
-	unsigned long iterations;
+	unsigned long iterations = 0;
+	const char *p, *eol;
 	uint8_t *raw;
-	char *end;
 	long raw_len;
 	int err;
 
 	if (nl == NULL || len < sizeof(HEADER) || memcmp(file, HEADER, sizeof(HEADER) - 1U) != 0) {
 		return -EINVAL;
 	}
-	iterations = strtoul(&file[sizeof(HEADER) - 1U], &end, 10);
-	if (end == &file[sizeof(HEADER) - 1U] || (*end != '\n' && *end != '\r') ||
-	    iterations == 0UL || iterations > BACKUP_ITERATIONS_MAX) {
+	/* The count: digits up to the end of the first line, nothing else.
+	 * The file has no NUL behind it, so no function that reads a text. */
+	p = &file[sizeof(HEADER) - 1U];
+	eol = nl > p && nl[-1] == '\r' ? nl - 1 : nl;
+	if (p == eol) {
+		return -EINVAL;
+	}
+	for (; p < eol; p++) {
+		if (*p < '0' || *p > '9' || iterations > BACKUP_ITERATIONS_MAX) {
+			return -EINVAL;
+		}
+		iterations = iterations * 10UL + (unsigned long)(*p - '0');
+	}
+	if (iterations == 0UL || iterations > BACKUP_ITERATIONS_MAX) {
 		return -EINVAL;
 	}
 	body_len = len - (size_t)(nl + 1 - file);

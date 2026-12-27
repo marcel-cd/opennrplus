@@ -208,4 +208,43 @@ ZTEST(mesh_chmove, test_child_that_missed_it_searches)
 	zassert_equal(m->node[R].dev.pt->pt->ft.carrier, TEST_CHANNEL(4), "R followed");
 }
 
+/* A cell told to change to a channel no radio has (a wrong setting, a
+ * parent gone wrong): what a node asks of its radio there is not run. S
+ * may route, but the gateway has its one router: S stays a spare and
+ * listens all the time. It asks again a frame later, not at once and
+ * without an end; it gives that parent up and searches. */
+ZTEST(mesh_chmove, test_channel_no_radio_has)
+{
+	const struct onrp_mac *s;
+	uint32_t err0, lost0;
+	struct mesh *m;
+	uint64_t t0;
+
+	world_init(&w, 304, 0);
+	m = mesh_init(&w);
+	m->routers_per_parent = 1;
+	(void)mesh_gw(m, 0, 0, TEST_CHANNEL(0));
+	(void)mesh_router(m, 20, 0, TEST_CHANNEL(0), TEST_CHANNEL(1));
+	(void)mesh_capable(m, 10, 10, TEST_CHANNEL(0), TEST_CHANNEL(2));
+	mesh_start(m);
+	mesh_run(m, 30000, 5000);
+	s = m->node[2].dev.pt;
+	zassert_equal(mesh_parent(m, 2), 0, "S under the gateway");
+	zassert_true(s->pt->lk.always_listen, "S listens all the time");
+	err0 = s->stats.data.win_err;
+	lost0 = s->stats.lost;
+	t0 = onrp_sim_now(&w);
+
+	/* Band 1 as the sim radio has it ends at carrier 1677. */
+	zassert_ok(onrp_mac_ft_channel_move(m->node[0].dev.ft, 2051));
+	mesh_run(m, 60000, 5000);
+	printf("chmove: a channel no radio has: S's listening not run %u times in 60 s, it lost "
+	       "its parent %u time(s)\n",
+	       s->stats.data.win_err - err0, s->stats.lost - lost0);
+	zassert_equal(onrp_sim_now(&w), t0 + MS(60000), "the 60 s ran");
+	zassert_true(s->stats.data.win_err > err0, "S went to that channel");
+	zassert_true(s->stats.data.win_err - err0 <= 6000U, "at most once a frame");
+	zassert_true(s->stats.lost > lost0, "S gave that parent up");
+}
+
 ZTEST_SUITE(mesh_chmove, NULL, NULL, NULL, NULL, NULL);

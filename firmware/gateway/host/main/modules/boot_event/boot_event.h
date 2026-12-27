@@ -9,8 +9,13 @@
  *   {
  *     "ts":      "2026-04-26T10:00:00Z",
  *     "type":    "boot",
- *     "payload": { "firmware": "0.1.0-dev", "reason": "poweron" }
+ *     "payload": { "firmware": "0.1.0-dev", "reason": "poweron",
+ *                  "reset": "poweron" }
  *   }
+ *
+ * "reset" is the chip's own cause of the start; after a crash "crash"
+ * follows with the note the panic handler left (crash_hook.c), and
+ * "crash_of" with the version that crashed when another one runs now.
  *
  * Topic: tb/<serial>/gw/event   (QoS 1)
  *

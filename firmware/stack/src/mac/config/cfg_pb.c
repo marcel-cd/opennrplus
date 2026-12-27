@@ -42,27 +42,30 @@
 	X(radio, channel) X(harq, max_retx) X(t2, guard_us) X(t2, fallback_after)                  \
 	X(loss, max_missed) X(loss, unanswered_after)
 
-/* The fields with a TS 103 636-4 code table: X(Message, group, field, table). */
+/* The fields with a TS 103 636-4 code table: X(Message, group, field,
+ * table, least): the table's values from `least` on are taken (the beacon
+ * periods: cfg_ranges.h; the others: all). */
 #define CODED(X)                                                                                   \
-	X(Beacon, beacon, cluster_period_ms, ONRP_MAC_CODE_CB_PERIOD_MS)                           \
-	X(Beacon, beacon, network_period_ms, ONRP_MAC_CODE_NB_PERIOD_MS)                           \
-	X(Beacon, beacon, count_to_trigger, ONRP_MAC_CODE_COUNT_TO_TRIGGER)                        \
-	X(Beacon, beacon, rel_quality_db, ONRP_MAC_CODE_QUALITY_DB)                                \
-	X(Beacon, beacon, min_quality_db, ONRP_MAC_CODE_QUALITY_DB)                                \
-	X(Assoc, assoc, reject_time_s, ONRP_MAC_CODE_REJECT_TIMER_S)                               \
-	X(Keepalive, keepalive, ul_period_s, ONRP_MAC_CODE_UL_PERIOD_S)                            \
-	X(Mesh, mesh, sr_validity_s, ONRP_MAC_CODE_SR_VALIDITY_S)
+	X(Beacon, beacon, cluster_period_ms, ONRP_MAC_CODE_CB_PERIOD_MS, ONRP_CFG_CB_PERIOD_MIN_MS) \
+	X(Beacon, beacon, network_period_ms, ONRP_MAC_CODE_NB_PERIOD_MS, ONRP_CFG_NB_PERIOD_MIN_MS) \
+	X(Beacon, beacon, count_to_trigger, ONRP_MAC_CODE_COUNT_TO_TRIGGER, 0)                     \
+	X(Beacon, beacon, rel_quality_db, ONRP_MAC_CODE_QUALITY_DB, 0)                             \
+	X(Beacon, beacon, min_quality_db, ONRP_MAC_CODE_QUALITY_DB, 0)                             \
+	X(Assoc, assoc, reject_time_s, ONRP_MAC_CODE_REJECT_TIMER_S, 0)                            \
+	X(Keepalive, keepalive, ul_period_s, ONRP_MAC_CODE_UL_PERIOD_S, 0)                         \
+	X(Mesh, mesh, sr_validity_s, ONRP_MAC_CODE_SR_VALIDITY_S, 0)
 
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
-/* The lowest and highest value of a code table. */
-static void code_span(uint8_t table, int32_t *lo, int32_t *hi)
+/* The lowest and highest value of a code table that is taken. */
+static void code_span(uint8_t table, int32_t least, int32_t *lo, int32_t *hi)
 {
 	int32_t v;
 	bool any = false;
 
 	for (unsigned int code = 0; code < 64U; code++) {
-		if (onrp_mac_code_value((enum onrp_mac_code)table, (uint8_t)code, &v) != 0) {
+		if (onrp_mac_code_value((enum onrp_mac_code)table, (uint8_t)code, &v) != 0 ||
+		    v < least) {
 			continue;
 		}
 		*lo = any && *lo < v ? *lo : v;
@@ -263,8 +266,8 @@ void onrp_mac_cfg_range_pb(onrp_cfg_MacConfig *min, onrp_cfg_MacConfig *max)
 	hi.path = (__typeof__(hi.path))(h);
 	ONRP_CFG_RANGES(RANGE)
 #undef RANGE
-#define SPAN(msg, g, f, table)                                                                     \
-	code_span(table, &a, &b);                                                          \
+#define SPAN(msg, g, f, table, least)                                                              \
+	code_span(table, least, &a, &b);                                                           \
 	lo.g.f = (__typeof__(lo.g.f))a;                                                            \
 	hi.g.f = (__typeof__(hi.g.f))b;
 	CODED(SPAN)
@@ -297,8 +300,10 @@ void onrp_mac_cfg_range_pb(onrp_cfg_MacConfig *min, onrp_cfg_MacConfig *max)
 
 static const struct {
 	uint8_t group, field, table;
+	int32_t least;
 } coded[] = {
-#define ONE(msg, g, f, table) {onrp_cfg_MacConfig_##g##_tag, onrp_cfg_##msg##_##f##_tag, table},
+#define ONE(msg, g, f, table, least)                                                               \
+	{onrp_cfg_MacConfig_##g##_tag, onrp_cfg_##msg##_##f##_tag, table, least},
 	CODED(ONE)
 #undef ONE
 };
@@ -314,7 +319,8 @@ bool onrp_mac_cfg_coded_pb(unsigned int i, onrp_cfg_Coded *out)
 	out->group = coded[i].group;
 	out->field = coded[i].field;
 	for (unsigned int code = 0; code < 64U && out->values_count < COUNT(out->values); code++) {
-		if (onrp_mac_code_value((enum onrp_mac_code)coded[i].table, (uint8_t)code, &v) == 0) {
+		if (onrp_mac_code_value((enum onrp_mac_code)coded[i].table, (uint8_t)code, &v) == 0 &&
+		    v >= coded[i].least) {
 			out->values[out->values_count++] = v;
 		}
 	}

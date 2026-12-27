@@ -29,7 +29,7 @@ static struct onrp_mac ft, pt, pt2;
 static struct ind_log ft_log, pt_log, pt2_log;
 static struct onrp_net net;
 
-static const struct onrp_net_ep eps[] = {{ONRP_CVG_EP_APP}};
+static const struct onrp_net_ep eps[] = {{ONRP_CVG_EP_APP}, {ONRP_CVG_EP_ENVELOPE}};
 
 static unsigned int used(void)
 {
@@ -80,8 +80,25 @@ ZTEST(net_share, test_one_node_cannot_take_all)
 		}
 	}
 
-	/* All but two buffers for it, then no more. */
-	for (k = 1; onrp_net_send(&net, &ft, PT_ID, ONRP_CVG_EP_APP, a, sizeof(a)) > 0; k++) {
+	/* An empty one (no octets, no pointer) takes the place of one that
+	 * has not begun: a second endpoint's, which waits behind the message
+	 * above while the MAC has that. The copy must not hand memcpy() the
+	 * missing pointer (net_share.c). It works all the same, so the case
+	 * fails without that check only in the run with the sanitizers
+	 * (make test SAN=1): that run is what guards it. */
+	k = onrp_net_send_latest(&net, &ft, PT_ID, ONRP_CVG_EP_ENVELOPE, b, sizeof(b));
+	zassert_true(k > 0 && k != h, "a message of its own: %d", k);
+	h2 = onrp_net_send_latest(&net, &ft, PT_ID, ONRP_CVG_EP_ENVELOPE, NULL, 0);
+	zassert_equal(h2, k, "the same message, not begun: %d", h2);
+	zassert_equal(used(), 2U, "two wait, not three");
+	for (unsigned int i = 0; i < ONRP_NET_TX_BUFS; i++) {
+		if (net.tx[i].used && (int)net.tx[i].handle == k) {
+			zassert_equal(net.tx[i].len, 0, "empty now");
+		}
+	}
+
+	/* All but two buffers for it (two wait already), then no more. */
+	for (k = 2; onrp_net_send(&net, &ft, PT_ID, ONRP_CVG_EP_APP, a, sizeof(a)) > 0; k++) {
 	}
 	zassert_equal(k, (int)(ONRP_NET_TX_BUFS - 2U), "its share: %d", k);
 	zassert_equal(net.stats.share_full, 1U);

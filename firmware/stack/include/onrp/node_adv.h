@@ -44,8 +44,10 @@ int onrp_node_identity_set(struct onrp_node *n, uint32_t long_id, uint32_t netwo
 /* The node's cell — the sink's, a router's — changes its channel without
  * a break (rule F1): to `channel`, 0: to the best other one of a scan it
  * runs now. Announced for mesh.channel_lead_s, then every child that
- * heard it changes with it. -EALREADY one is under way, -EINVAL no cell
- * runs. */
+ * heard it changes with it. A scan that finds no whole frame without work
+ * of the cell's own is left out: nothing changes, the MAC's log says so,
+ * and it can be asked for again. -EALREADY one is under way, -EINVAL no
+ * cell runs. */
 int onrp_node_channel_move(struct onrp_node *n, uint16_t channel);
 /* A node its cell routed for, as the node kept it across a restart (rule
  * E1, onrp_mac_routed_for_set()): its environment's store gives it before

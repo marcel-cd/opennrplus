@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
 # SPDX-License-Identifier: Apache-2.0
 #
-# MAC PDU codec + MAC security mode 1 unit tests (ztest, native_sim).
+# MAC PDU codec, MAC security mode 1 and the check of the settings: unit
+# tests (ztest, native_sim).
 # Run: make -C firmware/stack test
 
 cmake_minimum_required(VERSION 3.20.0)
@@ -23,7 +24,8 @@ set(ONRP_STACK ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 include(${ONRP_STACK}/src/mac/sources.cmake)
 
 file(GLOB test_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
-target_sources(app PRIVATE ${ONRP_MAC_PDU_SOURCES} ${ONRP_MAC_SEC_SOURCES} ${test_sources})
+target_sources(app PRIVATE ${ONRP_MAC_PDU_SOURCES} ${ONRP_MAC_SEC_SOURCES}
+  ${ONRP_MAC_CFG_SOURCES} ${test_sources})
 target_include_directories(app PRIVATE
   ${ONRP_STACK}/include
   ${ONRP_STACK}/src/mac/sec  # crypto.h, aes.h: the backends are tested on their own too

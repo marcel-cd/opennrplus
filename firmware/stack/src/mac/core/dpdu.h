@@ -70,7 +70,7 @@ struct mac_dpdu_tx {
 
 /* Build and seal into buf with the next (SN, HPC) of tx; *sn / *hpc
  * return them. The length, or a negative errno (-EMSGSIZE: does not
- * fit the part). */
+ * fit the part; -EOVERFLOW: tx is at its end, onrp/mac/sec.h). */
 int mac_dpdu_build(const struct onrp_mac *mac, struct onrp_sec_tx_ctr *tx,
 		   const struct mac_dpdu_tx *in, uint8_t *buf, size_t cap, uint16_t *sn,
 		   uint32_t *hpc);

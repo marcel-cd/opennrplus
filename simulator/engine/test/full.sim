@@ -1,0 +1,12 @@
+# Reports that come faster than their link takes them, for the tests: two
+# nodes that sleep, 400 octets every second.
+world 5 0 45
+kind flood link=sleep size=400 every=1
+node gw 0 0 sink
+node a 10 0 flood
+node b 10 8 flood
+start
+run 60000
+mark
+run 120000
+report

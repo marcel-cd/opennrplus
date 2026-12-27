@@ -120,8 +120,11 @@ void meas_current(const struct eng_node *nd, struct eng_cur *c)
 	wake = (uint64_t)c->wakes * p->wake_ms * ONRP_PHY_TICKS_PER_MS * p->wake_ma * 1000U / span;
 	c->ua_on = (uint32_t)(active + p->floor_on_ua);
 	c->ua_off = (uint32_t)(active + wake + p->floor_off_ua);
-	if (p->battery_mah != 0U) {
+	/* No current (a floor set to 0 and the radio never on): no days. */
+	if (p->battery_mah != 0U && c->ua_on != 0U) {
 		c->days_on = (uint32_t)((uint64_t)p->battery_mah * 1000U / c->ua_on / 24U);
+	}
+	if (p->battery_mah != 0U && c->ua_off != 0U) {
 		c->days_off = (uint32_t)((uint64_t)p->battery_mah * 1000U / c->ua_off / 24U);
 	}
 }

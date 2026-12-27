@@ -84,7 +84,11 @@ uint32_t net_config_rekey_ran_s(bool runs)
 static void set_phase(rekey_phase_t phase, const char *reason)
 {
 	s_rec.phase = (uint8_t)phase;
-	strlcpy(s_rec.reason, reason, sizeof(s_rec.reason));
+	/* The switch hands in the record's own reason: it stays; a copy onto
+	 * itself is undefined (POSIX.1-2024, strlcpy()). */
+	if (reason != s_rec.reason) {
+		strlcpy(s_rec.reason, reason, sizeof(s_rec.reason));
+	}
 	s_since_us = esp_timer_get_time();
 	rekey_clock_start(&s_clock);
 	net_config_rekey_save();

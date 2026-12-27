@@ -187,9 +187,14 @@ void mac_pt_lis_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt)
 	} else if (evt->type == ONRP_PHY_EVT_RX_ERR) {
 		mac->stats.rx_err++;
 	} else if (evt->type == ONRP_PHY_EVT_OP_DONE) {
+		bool failed = !mac_ran(evt->result) && evt->result != ONRP_PHY_ERR_CANCELED;
+
 		d->lis_open = false;
-		d->lis_wake = 0;
-		mac->stats.data.win_err += !mac_ran(evt->result) && evt->result != ONRP_PHY_ERR_CANCELED;
+		/* The radio did not run it (a channel it does not have, a
+		 * fault): the next one a frame on, as after one it refused —
+		 * at once it would fail again, and again, without an end. */
+		d->lis_wake = failed ? evt->time + ONRP_PHY_FRAME_TICKS : 0;
+		mac->stats.data.win_err += failed;
 	}
 	mac_pt_timer_arm(mac);
 }

@@ -4,14 +4,19 @@
 /* The engine's commands (sim_engine.h lists them): one text line each. */
 
 #include <errno.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include <onrp/util.h>
 
 #include "eng_priv.h"
 #include "sim_engine.h"
 
-#define ARGS    9
-#define HEX_MAX 70 /* octets of `send … 0x…`: a command line holds 160 characters */
+#define ARGS        9
+#define HEX_MAX     70 /* octets of `send … 0x…`: a command line holds 160 characters */
+#define POS_MAX_MM  1000000000 /* a position: at most 1000 km from the origin */
+#define JAM_MAX_DBM 200 /* an interferer's level: within 200 dBm of 0, beyond any radio's */
 
 static bool ready;
 static uint8_t octets[HEX_MAX];
@@ -23,22 +28,25 @@ static int fail(int err, const char *why)
 }
 
 /* Metres with decimals to mm, without floating point (the same digits on
- * every machine). */
+ * every machine). Farther than 1000 km from the origin counts as 1000 km:
+ * out of every radio's reach either way, and no number here or in the
+ * distances of the world leaves its type. */
 static int32_t mm(const char *s)
 {
 	bool neg = *s == '-';
-	int32_t v = 0, frac = 0, scale = 100;
+	int64_t v = 0;
+	int32_t frac = 0, scale = 100;
 
 	for (s += neg; *s >= '0' && *s <= '9'; s++) {
-		v = v * 10 + (*s - '0');
+		v = ONRP_MIN(v * 10 + (*s - '0'), POS_MAX_MM);
 	}
 	if (*s == '.') {
 		for (s++; *s >= '0' && *s <= '9' && scale > 0; s++, scale /= 10) {
 			frac += (*s - '0') * scale;
 		}
 	}
-	v = v * 1000 + frac;
-	return neg ? -v : v;
+	v = ONRP_MIN(v * 1000 + frac, POS_MAX_MM);
+	return (int32_t)(neg ? -v : v);
 }
 
 /* Octets in hex (two digits each) into out: how many, -EINVAL. */
@@ -67,6 +75,8 @@ static int on_off(const char *s)
 static int run(int argc, char **a)
 {
 	struct eng_node *nd = argc > 1 ? net_find(a[1]) : NULL;
+	const char *why;
+	char text[200];
 	int v;
 
 	if (strcmp(a[0], "reset") == 0) {
@@ -110,11 +120,22 @@ static int run(int argc, char **a)
 		if (kind < 0) {
 			return fail(-ENOENT, "node: no kind of that name (define it with `kind`)");
 		}
+		/* Asked before the world counts the node: it cannot take one
+		 * back, and every later `node` would fail for that. */
+		why = conf_refused();
+		if (why != NULL) {
+			(void)snprintf(text, sizeof(text), "node: the stack does not take the "
+				       "settings (%s); change them with `set`", why);
+			return fail(-EDOM, text);
+		}
 		v = net_add(a[1], mm(a[2]), mm(a[3]), sink, kind, app);
 		return v == -ENOENT ? fail(v, "node … app: no app given (onrp-sim --app <library>)")
 		       : v == -EIO || v == -EPROTO
 			   ? fail(v, "node … app: the app's library did not load, or is not one of "
 				     "simulator/app/ (make sim builds it)")
+		       : v == -ESTALE
+			   ? fail(v, "node: a node before this one failed half-way; `reset` and "
+				     "set the world up again")
 		       : v ? fail(v, "node: a new name, at most 11 characters; one sink; 64 nodes")
 			   : 0;
 	}
@@ -133,9 +154,10 @@ static int run(int argc, char **a)
 					      "<number>") : v;
 	}
 	if (strcmp(a[0], "jam") == 0 && argc >= 3) {
+		const long dbm = strtol(a[2], NULL, 0);
 		const struct onrp_sim_interferer j = {
 			.carrier = (uint16_t)strtoul(a[1], NULL, 0),
-			.power_q1 = (int16_t)(2 * strtol(a[2], NULL, 0)),
+			.power_q1 = (int16_t)(2 * ONRP_CLAMP(dbm, -JAM_MAX_DBM, JAM_MAX_DBM)),
 		};
 
 		v = onrp_sim_interferer_add(&eng.w, &j);

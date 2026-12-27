@@ -269,7 +269,9 @@ void onrp_mac_wake_at(struct onrp_mac *mac, uint64_t at);
 /* FT: its cell changes to `carrier` without a break (rule F1), 0: to the
  * best other channel of a scan it runs now. Announced for
  * mesh.channel_lead_s, then every child that heard it changes with it.
- * -EALREADY one is under way, -EINVAL not a running FT. */
+ * A scan that finds no whole frame without work of the cell's own is left
+ * out: nothing changes, counted in the status (scan_skip), and it can be
+ * asked for again. -EALREADY one is under way, -EINVAL not a running FT. */
 int onrp_mac_ft_channel_move(struct onrp_mac *mac, uint16_t carrier);
 
 /* FT: release a child (5.8.6). The Association Release goes into its

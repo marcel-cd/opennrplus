@@ -10,7 +10,7 @@ static void tx_expect(struct onrp_sec_tx_ctr *c, uint16_t sn, uint32_t hpc)
 	uint16_t s;
 	uint32_t h;
 
-	onrp_sec_tx_next(c, &s, &h);
+	zassert_ok(onrp_sec_tx_next(c, &s, &h));
 	zassert_equal(s, sn);
 	zassert_equal(h, hpc);
 }

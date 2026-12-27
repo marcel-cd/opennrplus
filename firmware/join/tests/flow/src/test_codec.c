@@ -1,14 +1,16 @@
 // SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-/* The Join Request / Join Response codec (doc/cloud/cojp.org) and the
- * EDHOC + OSCORE request (RFC 9668). */
+/* The Join Request / Join Response codec (doc/cloud/cojp.org), the
+ * EDHOC + OSCORE request (RFC 9668), and what the CBOR and CoAP readers
+ * under them refuse. */
 
 #include <errno.h>
 #include <string.h>
 
 #include <zephyr/ztest.h>
 
+#include <onrp/join/cbor.h>
 #include <onrp/join/cojp.h>
 
 ZTEST(join_codec, test_ok_response)
@@ -105,5 +107,45 @@ ZTEST(join_codec, test_comb)
 					   &back_len),
 		      -ENOENT, "a plain OSCORE request");
 }
+
+/* A map or an array that names more elements than the input has octets
+ * is refused, and like every refusal leaves the reader where it was
+ * (cbor.h) and gives nothing out. */
+ZTEST(join_codec, test_cbor_refused_count)
+{
+	static const uint8_t map[] = {0xA6, 0x01}, array[] = {0x85, 0x01}, fits[] = {0xA1, 0x01, 0x02};
+	struct onrp_cbor_r r;
+	size_t n = 99;
+
+	onrp_cbor_r_init(&r, map, sizeof(map));
+	zassert_equal(onrp_cbor_get_map(&r, &n), -EBADMSG, "a map of 6 in 2 octets");
+	zassert_equal(r.pos, 0, "its head is not taken");
+	zassert_equal(onrp_cbor_peek(&r), ONRP_CBOR_MAP);
+	onrp_cbor_r_init(&r, array, sizeof(array));
+	zassert_equal(onrp_cbor_get_array(&r, &n), -EBADMSG, "an array of 5 in 2 octets");
+	zassert_equal(r.pos, 0);
+	zassert_equal(n, 99, "nothing given out");
+	onrp_cbor_r_init(&r, fits, sizeof(fits));
+	zassert_ok(onrp_cbor_get_map(&r, &n));
+	zassert_equal(n, 1);
+	zassert_equal(r.pos, 1);
+}
+
+#ifdef CONFIG_ARCH_POSIX /* 64 KiB of message: on the PC only */
+/* A CoAP option can be written 269 octets longer than struct onrp_coap_opt
+ * can say: the longest that fits is taken whole, a longer one refused. */
+ZTEST(join_codec, test_coap_option_longer_than_its_length)
+{
+	/* version 1, GET, no token; Uri-Path with a length of 269 + 0xFEF2 */
+	static uint8_t msg[4 + 3 + 0x10000] = {0x40, 0x01, 0x00, 0x00, 0xBE, 0xFE, 0xF2};
+	struct onrp_coap m;
+
+	zassert_ok(onrp_coap_decode(&m, msg, sizeof(msg) - 1U));
+	zassert_equal(m.n_opt, 1);
+	zassert_equal(m.opt[0].len, 0xFFFF);
+	msg[6] = 0xF3; /* one octet more */
+	zassert_equal(onrp_coap_decode(&m, msg, sizeof(msg)), -EBADMSG);
+}
+#endif
 
 ZTEST_SUITE(join_codec, NULL, NULL, NULL, NULL, NULL);

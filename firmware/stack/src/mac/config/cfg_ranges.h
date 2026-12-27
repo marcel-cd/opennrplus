@@ -10,7 +10,8 @@
  * Kconfig.conf setting (CONFIG_ONRP_CFG_<SYMBOL>), field the key
  * ("rach.every_frames"). The keys with coded values (beacon periods,
  * countToTrigger, quality, rejectTime, ULPeriod) are checked against
- * their TS 103 636-4 code tables in cfg_defaults.c.
+ * their TS 103 636-4 code tables in cfg_defaults.c; so are the values
+ * that do not go together.
  */
 
 #ifndef ONRP_MAC_CFG_RANGES_H_
@@ -18,12 +19,41 @@
 
 #include <onrp/mac/assoc.h> /* ONRP_MAC_CHILD_LIMIT */
 
+/* What a cell plans in whole frames must leave frames free (C2). Found
+ * with the simulator: with each of the first three no node linked, with
+ * the last none behind a router.
+ *  - A Cluster Beacon every 10 ms (Table 6.4.2.2-1, one frame) is one in
+ *    every frame: none is left for the last-minute scan (TS 103 636-4
+ *    5.1.3), the door is never announced, and no scan finds a frame
+ *    (ft_quiet.c). The shortest period taken is 50 ms.
+ *  - A Network Beacon every 50 ms: each beacon brings a new Beacon Nonce
+ *    and a parent accepts the last three (ft.c), 150 ms — less than a
+ *    request takes that waits for the door and is sent a second time.
+ *    The shortest period taken is 100 ms.
+ *  - The door (rach.every_frames) no more often than every third frame:
+ *    with 1 every frame is a door frame, with 2 a door frame or the frame
+ *    after it, where the answers go (5.3.4) and no slot may lie
+ *    (ft_alloc.c).
+ *  - With routers (mesh.routers_per_parent above 0) the door's period is a
+ *    multiple of ONRP_CFG_DOOR_GRID frames. A router's door needs a frame
+ *    phase in which neither its PT's slot nor its parent's Cluster Beacon
+ *    ever comes (ft_plan.c), and two periods stay apart for good only
+ *    where they share a factor (alloc.c). The stack's router slot comes
+ *    every 10 frames and every beacon period of Table 6.4.2.2-1 is a
+ *    multiple of 5: a multiple of 5 always leaves a phase. A factor of 2
+ *    leaves two, and slot and beacon took both in half the networks tried
+ *    (4, 8, 12, 16); without a common factor no router got a cell (3, 7,
+ *    9). */
+#define ONRP_CFG_CB_PERIOD_MIN_MS 50
+#define ONRP_CFG_NB_PERIOD_MIN_MS 100
+#define ONRP_CFG_DOOR_GRID        5
+
 /* Safe (C2): a child is dropped after 3 silent UL periods at the
  * earliest, a link lost after 2 missed appointments; TX power 0..23 dBm
  * (Table 6.2.1-3a goes down to -40: a network of a few metres). */
 #define ONRP_CFG_RANGES(X)                                                                         \
 	X(BEACON_NETWORK_CHANNEL, beacon.network_channel, 0, 0x1FFF)                               \
-	X(RACH_EVERY_FRAMES, rach.every_frames, 1, 255)                                            \
+	X(RACH_EVERY_FRAMES, rach.every_frames, 3, 255)                                            \
 	X(RACH_CW_MIN_SIG, rach.cw_min_sig, 0, 7)                                                  \
 	X(RACH_CW_MAX_SIG, rach.cw_max_sig, 0, 7)                                                  \
 	X(ASSOC_MAX_CHILDREN, assoc.max_children, 1, ONRP_MAC_CHILD_LIMIT)                         \

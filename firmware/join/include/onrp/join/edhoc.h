@@ -6,8 +6,16 @@
  * (static Diffie-Hellman keys on both sides), cipher suite 2 (P-256,
  * AES-CCM-16-64-128, SHA-256, MAC length 8), credentials as CWT Claims
  * Sets (CCS, RFC 8392) with a COSE_Key, sent by value ('kccs', a first
- * join) or named by 'kid' (later joins). No message_4, no EAD sent
- * (received non-critical EAD items are skipped, critical ones refused).
+ * join) or named by 'kid' (later joins). No message_4.
+ *
+ * External authorization data (EAD, RFC 9528 3.8): none is sent. In a
+ * received message an item that is not critical (padding, label 0, is
+ * one) is not used and not handed on, but it stays part of the message:
+ * it is counted into the transcript hash and into MAC_2 / MAC_3 as the
+ * sender counted it (5.3.2, 5.4.2). A critical item, which this side
+ * cannot understand, ends the run with -EBADMSG. A received PLAINTEXT_2
+ * or PLAINTEXT_3 with its EAD has at most 178 octets, the room of the
+ * largest credential sent by value; a longer one is -EBADMSG too.
  *
  * Message driven: each call takes the peer's message and writes the
  * next one; nothing blocks, nothing is sent here. The Initiator is the

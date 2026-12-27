@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { z } from 'zod';
-import { type MacConfig, MacConfigJson, macField } from './mac-config.js';
+import { type MacConfig, MacConfigJson, macApply, macField } from './mac-config.js';
 import type { NetworkConfigChange } from './network-config.js';
 
 /**
@@ -198,12 +198,56 @@ export function settingAt(
   return settingsOf(view).find((s) => sameRef(s.ref, ref));
 }
 
+/** The random access door's period with routers: a multiple of this many frames. */
+export const DOOR_GRID_FRAMES = 5;
+
+/**
+ * Two settings that do not go together (the stack's check of a whole
+ * configuration, onrp_mac_cfg_validate()): where nodes route, the random
+ * access door comes every 5, 10, 15 ... frames. A router's own door needs
+ * frames in which neither its slot nor its parent's beacon ever comes, and
+ * other periods leave none. The gateways refuse such a configuration and
+ * run on their settings file's values; said here, before it is sent.
+ *
+ * Looked at as the gateways get the pair: what the cloud sends (`stored`,
+ * the operator's settings so far, with the change) on top of their
+ * settings file's values. Not the value they run: that one is old while a
+ * gateway is offline, and the file's while they refuse what is stored.
+ * Only when the change sets one of the two: a pair stored wrong holds up
+ * no other change, and one change that makes it right is taken.
+ */
+function doorProblem(
+  view: NetworkSettingsView,
+  change: NetworkConfigChange,
+  stored: MacConfig,
+): string | null {
+  const refs = [
+    { group: 'mesh', field: 'routersPerParent' },
+    { group: 'rach', field: 'everyFrames' },
+  ];
+  const sent = macApply(stored, change.mac, undefined);
+  const [routers, every] = refs.map(
+    ({ group, field }) => macField(sent, group, field) ?? macField(view.mac?.initial, group, field),
+  );
+  const touched = refs.some(({ group, field }) => change.mac?.[group]?.[field] !== undefined);
+  if (!touched || routers === undefined || every === undefined) return null;
+  if (routers === 0 || every % DOOR_GRID_FRAMES === 0) return null;
+  return `rach.every_frames: a multiple of ${DOOR_GRID_FRAMES} while mesh.routers_per_parent is above 0`;
+}
+
 /**
  * What in a change does not fit the network's settings: a field its
- * gateways do not have, a value out of its safe range or codes. Empty: it
- * fits. Null values (back to the file's) always fit.
+ * gateways do not have, a value out of its safe range or codes, two
+ * values that do not go together. Empty: it fits. Null values (back to
+ * the file's) always fit their own range. `stored`: the MAC configuration
+ * the operator set so far (the network's `mac`), which the change goes
+ * onto.
  */
-export function changeProblems(view: NetworkSettingsView, change: NetworkConfigChange): string[] {
+export function changeProblems(
+  view: NetworkSettingsView,
+  change: NetworkConfigChange,
+  stored: MacConfig,
+): string[] {
   const all = settingsOf(view);
   const out: string[] = [];
   const one = (ref: SettingRef, value: number | null | undefined) => {
@@ -227,5 +271,7 @@ export function changeProblems(view: NetworkSettingsView, change: NetworkConfigC
   }
   one(CHANNEL_REF, change.channel);
   one(REPORT_INTERVAL_REF, change.reportIntervalS);
+  const door = doorProblem(view, change, stored);
+  if (door) out.push(door);
   return out;
 }

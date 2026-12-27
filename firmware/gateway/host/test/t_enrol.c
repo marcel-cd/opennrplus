@@ -308,5 +308,5 @@ int main(void)
 	its_certificate_again();
 	another_certificate();
 	brokers();
-	return t_result("t_store");
+	return t_result("t_enrol");
 }

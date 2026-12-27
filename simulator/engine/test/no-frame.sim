@@ -1,0 +1,20 @@
+# Slots that leave a scan no frame, for the tests. The nodes that may
+# route get a slot in every frame (airtime.listening.repetition 1, a
+# setting the stack takes: it is how a node sends in every frame). Then
+# no frame is free of such a slot:
+#  - n7, asked to route, finds no whole frame for its cell's first scan:
+#    it says so, stays a node that does not route, and its reports go on;
+#  - the gateway, whose child it is, leaves out the re-scan of its channel
+#    that is due after 5 minutes, and says so.
+# The run goes on to its end. (Before, the search for a free frame had no
+# end, and the simulator did not come back from `run`.)
+world 1 0 30
+log on
+set airtime.listening.repetition 1
+node gw 0 0 sink
+node n9 41.9 -74 node
+node n8 80 -150 sleepy
+node n7 85 -150 node
+start
+run 330000
+state

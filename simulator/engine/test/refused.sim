@@ -1,0 +1,15 @@
+# `kind` lines with a mistake, for the tests: a message larger than any
+# (1500 bytes) is refused whatever the number, and the line changes
+# nothing. The nodes of the kind go on with the size they had; a kind that
+# was new in such a line is not there.
+world 1 0 45
+kind sensor size=24 every=2
+kind sensor size=2000
+kind sensor down=5 down_size=-3000000
+kind big size=65560 every=1
+node gw 0 0 sink
+node a 10 0 sensor
+node b 10 5 big
+start
+run 90000
+report

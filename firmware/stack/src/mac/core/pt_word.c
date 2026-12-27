@@ -52,14 +52,15 @@ bool mac_pt_vouched(const struct onrp_mac *mac)
 }
 
 /* A router's cell joins while its parent's does (J2): two beacon periods
- * from t on, so it ends by itself when the parent goes silent. */
+ * from t on, so it ends by itself when the parent goes silent. In 64 bits:
+ * two periods of 32 s (Table 6.4.2.2-1) are more ticks than 32 bits hold. */
 static void join_follow(struct onrp_mac *mac, uint64_t t)
 {
 	const struct onrp_mac_pt_state *pt = mac->pt;
 
 	if (pt->as.state == ONRP_MAC_ASSOC_DONE) {
 		mac_ft_join_follow(MAC_CELL(mac), pt->ft.joining,
-				   t + (2U * pt->period + 1U) * ONRP_PHY_FRAME_TICKS);
+				   t + (2U * (uint64_t)pt->period + 1U) * ONRP_PHY_FRAME_TICKS);
 	}
 }
 

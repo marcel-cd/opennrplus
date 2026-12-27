@@ -7,6 +7,7 @@
  * plain sequence number) read into the gateways' numbers; the record as
  * it is reported to the cloud; another pair under a Key Index. */
 
+#include <stddef.h>
 #include <string.h>
 
 #include "check.h"
@@ -221,6 +222,20 @@ int main(void)
 	CHECK(join_osc_export(0x0304, rec, sizeof(rec)) == 0);
 	store[slot("o0301")].len -= 1;
 	CHECK(join_osc_take(0x0301, &o, &st) == ESP_ERR_INVALID_VERSION);
+
+	CASE("a record of the firmware before with a value no context has: none");
+	long_first = 0x0300;
+	ctx.sender_id_len = 9; /* an ID longer than a context has room for */
+	store_old("o0304", 2, 9);
+	CHECK(join_osc_take(0x0304, &o, &st) == ESP_ERR_INVALID_VERSION);
+	CHECK(join_osc_export(0x0304, rec, sizeof(rec)) == 0);
+	ctx.sender_id_len = 1;
+	store_old("o0304", 1, 9);
+	CHECK(join_osc_take(0x0304, &o, &st) == ESP_OK);
+	/* its flag, an octet there, neither 0 nor 1 */
+	store[slot("o0304")].blob[2 + offsetof(struct onrp_oscore, rx_any)] = 7;
+	CHECK(join_osc_take(0x0304, &o, &st) == ESP_ERR_INVALID_VERSION);
+	CHECK(!join_osc_state(0x0304, &st));
 
 	CASE("removed: gone; cleared: all gone");
 	long_first = 0x0300;

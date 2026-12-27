@@ -51,6 +51,14 @@ static const char *check(const struct onrp_mac_cfg *c)
 	if (onrp_mac_nb_period_code(c->beacon.network_period_ms) < 0) {
 		return "beacon.network_period_ms has no Network Beacon period code";
 	}
+	/* ... and leave frames without a beacon, and a Beacon Nonce its
+	 * time (cfg_ranges.h). */
+	if (c->beacon.cluster_period_ms < ONRP_CFG_CB_PERIOD_MIN_MS) {
+		return "beacon.cluster_period_ms below 50: every frame would carry a beacon";
+	}
+	if (c->beacon.network_period_ms < ONRP_CFG_NB_PERIOD_MIN_MS) {
+		return "beacon.network_period_ms below 100: a Beacon Nonce would count too short";
+	}
 	/* Table 6.4.2.3-1: countToTrigger 1..8, 16, … 256 times; RelQuality
 	 * and MinQuality 0, 3, 6, 9 dB. */
 	if (onrp_mac_code_find(ONRP_MAC_CODE_COUNT_TO_TRIGGER, c->beacon.count_to_trigger) < 0) {
@@ -81,6 +89,12 @@ static const char *check(const struct onrp_mac_cfg *c)
 	/* Routers are children too (rule E1). */
 	if (c->mesh.routers_per_parent > c->assoc.max_children) {
 		return "mesh.routers_per_parent above assoc.max_children";
+	}
+	/* A router's door needs a frame phase free of its PT's slot and of
+	 * its parent's Cluster Beacon (cfg_ranges.h). */
+	if (c->mesh.routers_per_parent != 0 && c->rach.every_frames % ONRP_CFG_DOOR_GRID != 0) {
+		return "rach.every_frames no multiple of 5 in a network with routers "
+		       "(mesh.routers_per_parent)";
 	}
 	/* RACH IE (6.4.3.4): CW Min sig <= CW Max sig. */
 	if (c->rach.cw_min_sig > c->rach.cw_max_sig) {

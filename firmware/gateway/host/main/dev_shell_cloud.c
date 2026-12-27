@@ -20,12 +20,17 @@
  *                                is at the gateway
  *   info                         dump identity state (code, cert, broker, …)
  *   restart                      esp_restart() with 100 ms grace for log flush
+ *   crash                        abort() on purpose: the start after it
+ *                                reports the crash's note to the cloud
+ *                                (modules/boot_event/crash_hook.c)
  *   nvs-dump                     print every config registry entry (secrets masked)
  */
 #include "modules/net/net.h"
 #include "sdkconfig.h"
 
 #if defined(CONFIG_ONRP_DEV_SHELL)
+
+#include <stdlib.h>
 
 #include "dev_shell_priv.h"
 
@@ -179,6 +184,16 @@ static int cmd_restart(int argc, char **argv)
 	return 0;
 }
 
+/* To see a crash's note arrive: the gateway restarts as after any crash. */
+static int cmd_crash(int argc, char **argv)
+{
+	(void)argc; (void)argv;
+	printf("crashing on purpose…\n");
+	fflush(stdout);
+	vTaskDelay(pdMS_TO_TICKS(100));   /* let stdout drain */
+	abort();
+}
+
 static int cmd_nvs_dump(int argc, char **argv)
 {
 	(void)argc; (void)argv;
@@ -200,6 +215,9 @@ void dev_shell_cloud_register(void)
 		{ .command = "restart",
 		  .help    = "soft restart the gateway",
 		  .func    = cmd_restart },
+		{ .command = "crash",
+		  .help    = "crash on purpose (abort): the next start reports where",
+		  .func    = cmd_crash },
 		{ .command = "nvs-dump",
 		  .help    = "print every config registry entry (secrets masked)",
 		  .func    = cmd_nvs_dump },

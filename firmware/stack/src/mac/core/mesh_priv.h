@@ -57,8 +57,10 @@ bool mac_ft_resv_room(const struct onrp_mac *mac, uint64_t t, uint64_t *lo, uint
 bool mac_ft_resv_meets(const struct onrp_mac *mac, uint32_t phase, uint32_t period, uint64_t mask);
 /* The PT's slot meets `mask` of frame f / clashes with an allocation. */
 bool mac_ft_resv_hit(const struct onrp_mac *mac, uint32_t f, uint64_t mask);
-/* A whole-frame operation in f would meet a reservation (with the gap). */
+/* A whole-frame operation in f would meet a reservation (with the gap);
+ * and in every frame from f on, by its PT's slot alone. */
 bool mac_ft_resv_frame(const struct onrp_mac *mac, uint32_t f);
+bool mac_ft_resv_slot_all(const struct onrp_mac *mac, uint32_t f);
 /* The first last-minute scan k frames before frame 0: 2, a router's the
  * first such frame its PT does not use. */
 uint32_t mac_ft_follow_pre_lms(const struct onrp_mac *mac);
@@ -87,6 +89,13 @@ bool mac_ft_scan_listen_next(struct onrp_mac *mac, uint64_t now);
 bool mac_ft_scan_listen_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
 void mac_ft_scan_next(struct onrp_mac *mac, uint64_t now);
 void mac_ft_scan_finish(struct onrp_mac *mac, uint64_t now);
+/* The scan found no frame to measure in (ft_quiet.c): a re-scan is left
+ * out and due again later, a router's first scan waits and tries again on
+ * its timer, MAC_SCAN_TRIES times in all (ft_scan.c); gave up: it waits
+ * after the last of them, for its PT to give the role back (pt_route.c). */
+void mac_ft_scan_no_frame(struct onrp_mac *mac, uint64_t now);
+void mac_ft_scan_again(struct onrp_mac *mac, uint64_t now);
+bool mac_ft_scan_gave_up(const struct onrp_mac *mac);
 /* A router's first scan runs on its parent's grid: its PT claims its
  * time as while the cell runs (rule T3 a). */
 bool mac_ft_scan_first(const struct onrp_mac *mac);
@@ -183,7 +192,8 @@ uint64_t mac_pt_search_pause(const struct onrp_mac *mac);
 
 /* A router without a route (rule H1, ft_hold.c): the FT lets its
  * children go after mesh.orphan_hold_s; done with that; its PT then has
- * the node stop it (pt_route.c), checked each second. */
+ * the node stop it (pt_route.c), checked each second — as it does an FT
+ * whose first scan gave up (mac_ft_scan_gave_up()). */
 void mac_ft_hold_tick(struct onrp_mac *mac, uint64_t now);
 bool mac_ft_let_go_done(const struct onrp_mac *mac, uint64_t now);
 void mac_pt_orphan_tick(struct onrp_mac *mac, uint64_t now);

@@ -54,7 +54,8 @@ struct onrp_oscore_bind {
 	uint8_t piv_len;
 };
 
-/* Derive the context (RFC 8613 3.2). salt may be empty. */
+/* Derive the context (RFC 8613 3.2). salt may be empty; an empty ID is NULL or any
+ * pointer, with the length 0. */
 int onrp_oscore_init(struct onrp_oscore *o, const uint8_t *secret, size_t secret_len,
 		     const uint8_t *salt, size_t salt_len, const uint8_t *sender_id,
 		     size_t sender_id_len, const uint8_t *recipient_id, size_t recipient_id_len);

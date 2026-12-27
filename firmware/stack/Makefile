@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # OpenNR+ stack — PC unit tests (ztest on native_sim, run by twister)
-# and the plain-C check of the portable code. The stack itself is built
-# by the firmwares that use it (node, gateway/radio). `make help` lists
-# the targets.
+# and the plain-C check of the portable code; SAN=1 runs the tests with
+# the address and undefined-behaviour sanitizers (../sanitize.mk). The
+# stack itself is built by the firmwares that use it (node,
+# gateway/radio). `make help` lists the targets.
 
 -include .makelocal
 # The tools come from the setup folder (`make setup`, setup/sdk.mk); its
@@ -16,7 +17,10 @@ TWISTER     := PATH="$(PYTHON3_DIR):$(ZEPHYR_BASE)/scripts:$$PATH" $(PYTHON3) $(
 
 # One suite directory per area under tests/; TESTS=tests/mac runs one.
 TESTS    ?= tests
+# Twister's own folder in it is emptied by every `make test`; beside it
+# stay the settings header and the random-input builds.
 TEST_OUT ?= build-test
+include ../sanitize.mk
 
 # The portable code: PHY port helpers, MAC codec, configuration and core,
 # MAC security with the portable AES (not the nrf_oberon backend), DLC /
@@ -31,12 +35,22 @@ PLAIN_SRC := $(filter-out src/mac/config/cfg_pb.c, \
 HOST_CC   ?= cc
 PLAIN_FLAGS := -std=c11 -Wall -Wextra -Wno-unused-parameter -Werror -Iinclude -Isim/include
 
-.PHONY: help setup test plain-check test-clean
+.PHONY: help setup test plain-check test-clean fuzz fuzz-build fuzz-seeds fuzz-cover
 
 help:
 	@echo "make setup                          the tools, once (setup folder: $(ONRP_SDK_DIR))"
 	@echo "make test        [TESTS=tests/mac]  plain-C check, then the unit tests on native_sim"
+	@echo "                 [SAN=1]            ... with the sanitizers (address, leaks,"
+	@echo "                                    undefined behaviour): a report fails the"
+	@echo "                                    test; takes about three times as long"
 	@echo "make plain-check                    compile the portable code without Zephyr"
+	@echo "make fuzz [FUZZ=<name>] [FUZZ_SECONDS=60]"
+	@echo "                                    robustness tests with random input (needs clang):"
+	@echo "                                    every target, or the one named, over its inputs in"
+	@echo "                                    tests/fuzz/corpus and FUZZ_SECONDS of new ones;"
+	@echo "                                    FUZZ_SECONDS=0: the kept inputs only"
+	@echo "make fuzz-cover [FUZZ=<name>]       the lines of the stack those inputs reach"
+	@echo "make fuzz-seeds                     write the first inputs of every target again"
 	@echo "make test-clean                     remove $(TEST_OUT)/"
 
 # The settings' defaults (Kconfig.conf) and the data service's
@@ -64,8 +78,11 @@ plain-check: $(PLAIN_CONF)
 
 test: plain-check
 	$(call onrp-need,ncs zephyr-sdk)
-	$(TWISTER) -T $(TESTS) -p native_sim --outdir $(TEST_OUT) --clobber-output --inline-logs \
-		--no-detailed-test-id -v
+	$(SAN_ENV) $(TWISTER) -T $(TESTS) -p native_sim --outdir $(TEST_OUT)/unit --clobber-output \
+		--inline-logs --no-detailed-test-id -v $(SAN_TWISTER) || $(call san-fail,$(TEST_OUT))
+
+# Robustness tests with random input: tests/fuzz/fuzz.mk, tests/fuzz/README.org.
+include tests/fuzz/fuzz.mk
 
 test-clean:
 	rm -rf $(TEST_OUT)

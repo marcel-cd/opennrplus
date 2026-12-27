@@ -9,3 +9,11 @@ packages:
 # @nestjs/platform-fastify pins an exact fastify; keep ours on the same one.
 overrides:
   fastify: 5.12.8
+
+# pnpm audit, one advisory left out: esbuild's development server answers
+# any website (GHSA-67mh-4wv8-2f99). That esbuild (0.18) comes with
+# drizzle-kit only (through @esbuild-kit/esm-loader, also in its latest
+# 0.31): it loads drizzle.config.ts with it and starts no server.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-67mh-4wv8-2f99

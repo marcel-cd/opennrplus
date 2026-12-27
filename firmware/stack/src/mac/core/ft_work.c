@@ -17,7 +17,8 @@
  *   broadcast window   an SDU into its block's DL part when one waits
  *                      and the block is free (ft_win_tx.c)
  *
- * plus the re-scan once scanStatusValid ran out (5.1.2 step 6).
+ * plus the re-scan once scanStatusValid ran out (5.1.2 step 6), in whole
+ * frames that hold none of these (ft_quiet.c).
  */
 
 #include <onrp/mac/core.h>
@@ -50,34 +51,6 @@ uint32_t mac_ft_frame_of(const struct onrp_mac *mac, uint64_t t)
 		n++;
 	}
 	return (uint32_t)n;
-}
-
-uint32_t mac_ft_quiet_frame(const struct onrp_mac *mac, uint64_t t)
-{
-	uint32_t f = mac_ft_frame_of(mac, t);
-
-	if (mac_ft_frame_time(mac, f) < t) {
-		f++;
-	}
-	/* Before its cell begins (a router's first scan) the frames hold only
-	 * its PT's times, reserved or claimed (T3). */
-	if (mac->state != ONRP_MAC_STATE_BEACON) {
-		while (mac_ft_resv_frame(mac, f)) {
-			f++;
-		}
-		return f;
-	}
-	/* Nor a child's occurrence in it, nor a whole-frame measurement in the
-	 * frame before (the radio's gap; found with 30 nodes, a
-	 * re-scan refused children's windows and met the last-minute scan). */
-	while (mac_ft_beacon_in(mac, f) || mac_ft_beacon_in(mac, f + 1U) ||
-	       mac_ft_door_frame(mac, f) || f == mac->ft->next_lms ||
-	       f == mac->ft->next_lms + 1U ||
-	       (mac->ft->lms_busy_op && f == mac->ft->lms_frame + 1U) || mac_ft_data_in(mac, f) ||
-	       mac_ft_resv_frame(mac, f)) {
-		f++;
-	}
-	return f;
 }
 
 /* The next door frame at or after f. */
@@ -137,6 +110,10 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 {
 	struct onrp_mac_ft_state *ft = mac->ft;
 
+	if (ft->scan_wait) {
+		mac_ft_scan_again(mac, mac_now(mac)); /* a router: a frame to scan in now? */
+		return;
+	}
 	if (ft->wait) {
 		mac_ft_begin(mac, mac_now(mac)); /* a router: is its PT ready? */
 		return;
@@ -192,6 +169,7 @@ void mac_ft_on_timer(struct onrp_mac *mac)
 	mac_ft_hold_tick(mac, now);  /* H1 */
 	/* 5.1.2 step 6: re-measure once scanStatusValid has run out. */
 	if (ft->scanned && !ft->rescan && now >= ft->scan_valid_until &&
+	    now >= ft->scan_again && /* the last one found no frame: not yet */
 	    !mac_ft_xfer_any(mac) && /* whole frames: not while a child transfers */
 	    (ft->follow == NULL ||
 	     (!mac_pt_claims(ft->follow) && !mac_pt_look_busy(ft->follow) && /* T3 a */

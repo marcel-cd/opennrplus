@@ -30,7 +30,9 @@ int mac_ft_assoc_resp_build(struct onrp_mac *mac, const struct mac_updu *u,
 	uint16_t sn;
 	uint32_t hpc;
 
-	onrp_sec_tx_next(tx, &sn, &hpc);
+	if (onrp_sec_tx_next(tx, &sn, &hpc) != 0) {
+		return -EOVERFLOW; /* the counter at its end (S1, sec.h) */
+	}
 
 	int err = mac_updu_begin(mac, &b, buf, cap, peer, sn, hpc, vd->sec);
 

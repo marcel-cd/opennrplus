@@ -187,10 +187,14 @@ struct onrp_mac_stats {
 	uint32_t late;     /* operations skipped because the core ran late */
 	uint32_t late_beacon; /* FT: of late, beacons (the radio still busy with the one before too) */
 	uint32_t late_door;   /* FT: of late, random access doors; the rest: channel measurements */
-	uint32_t plan_err; /* FT of a router: its cell could not be planned around its slot (T3) */
+	/* FT of a router: its cell could not be planned around its PT's times
+	 * (T3), or its first scan found no whole frame free of them */
+	uint32_t plan_err;
 	uint32_t appointed; /* FT: children made routers (E1); PT: times it was made one */
 	uint32_t appoint_lapsed; /* FT: appointments the child did not take up in time */
-	uint32_t gave_back; /* PT: times it gave its role back, without a child */
+	/* PT: times it gave its role back: its cell had no child, or its
+	 * first scan could not run and it never had a cell */
+	uint32_t gave_back;
 	uint32_t asks;     /* PT without a parent: "route for me" sent */
 	uint32_t asks_passed; /* PT: "route for me" heard and passed on to its parent */
 	uint32_t appointed_need; /* FT: of appointed, on a member's "route for me" */
@@ -202,6 +206,7 @@ struct onrp_mac_stats {
 	uint32_t moves_failed; /* PT: ... that did not take it: it stayed with its own */
 	uint32_t claim_skip; /* PT: beacon windows its cell had the time of (T3 a) */
 	uint32_t scans;    /* FT: channel scans run */
+	uint32_t scan_skip; /* FT: re-scans left out, no whole frame without work of its own */
 	uint32_t ch_moves; /* FT: its cell changed the channel; PT: followed its parent's (F1) */
 	uint32_t beacons;  /* PT: beacons of its network decoded */
 	uint32_t missed;   /* PT: expected Cluster Beacons not received */

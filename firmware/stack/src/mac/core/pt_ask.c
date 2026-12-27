@@ -71,7 +71,9 @@ static int build(struct onrp_mac *mac)
 				 (uint16_t)mac->env->random(mac->env->ctx));
 		pt->ask_tx_ready = true;
 	}
-	onrp_sec_tx_next(&pt->ask_tx, &sn, &hpc);
+	if (onrp_sec_tx_next(&pt->ask_tx, &sn, &hpc) != 0) {
+		return -EOVERFLOW; /* the counter at its end (S1, sec.h) */
+	}
 
 	int err = mac_updu_begin(mac, &b, pt->ask_pdu, sizeof(pt->ask_pdu),
 				 ONRP_MAC_LONG_ID_BROADCAST, sn, hpc, sec);

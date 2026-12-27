@@ -90,7 +90,8 @@ export class SettingsService {
 
   /**
    * The change fits the gateways' settings and safe ranges, and the
-   * resulting MacConfig (`current` with the change, version `next`) fits a
+   * resulting MacConfig (`current`, the stored one, with the change;
+   * version `next`) holds no values that do not go together and fits a
    * node's update; else 400 / 409.
    */
   async check(change: NetworkConfigChange, current: MacConfig, next: number): Promise<void> {
@@ -98,7 +99,7 @@ export class SettingsService {
     if (v.gateways.length === 0) {
       throw new ConflictException('no gateway has reported its settings yet');
     }
-    const problems = changeProblems(v, change);
+    const problems = changeProblems(v, change, current);
     const size = macEncodedSize(macApply(current, change.mac, change.airtime), next);
     if (v.nodeMacConfigMax != null && size > v.nodeMacConfigMax) {
       problems.push(

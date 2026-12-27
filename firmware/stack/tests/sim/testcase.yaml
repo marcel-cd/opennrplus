@@ -3,6 +3,9 @@
 
 tests:
   onrp.sim:
+    # The suite takes about 30 s on a developer's PC; twister's own limit
+    # is 60 s, and a shared runner is slower.
+    timeout: 180
     platform_allow:
       - native_sim
     integration_platforms:

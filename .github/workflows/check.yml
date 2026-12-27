@@ -2,11 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Every push to main checked: the rules a machine can check (make rules),
-# the stack's tests, the simulator, the cloud, and the builds of the gateway
-# and the two apps. Each part is a job of its own, so a red one names the
-# part. The builds sign with a key made for the run and thrown away (a
-# build check only: releases sign with the maker's key). Started by hand too
-# (Actions › Check › Run workflow).
+# the stack's and the join library's tests, the simulator, the cloud, and the
+# builds of the gateway and the two apps. Each part is a job of its own, so a
+# red one names the part. The tests on the PC run with the compiler's
+# sanitizers (SAN=1: a fault in memory or in the arithmetic fails them), the
+# readers of outside input also over their kept inputs (make fuzz
+# FUZZ_SECONDS=0; new random input: the workflow Random input), and gcc's
+# analyzer reads the C code that builds on the PC (make analyze). The builds
+# sign with a key made for the run and thrown away (a build check only:
+# releases sign with the maker's key). Started by hand too (Actions › Check ›
+# Run workflow).
 
 name: Check
 
@@ -29,22 +34,29 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      # Nothing here pushes: the token does not stay in the clone.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - run: make rules
 
   stack:
-    name: Stack tests
+    name: Stack and join library tests
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
+      # Nothing here pushes: the token does not stay in the clone.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      # native_sim builds 32-bit: the C compiler's 32-bit libraries.
+      # native_sim builds 32-bit: the C compiler's 32-bit libraries, with
+      # its sanitizers'. clang with libFuzzer for the kept inputs.
       - name: Room on the disk and the system's tools
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           sudo apt-get update -qq
-          sudo apt-get install -y -qq gcc-multilib device-tree-compiler gperf
+          sudo apt-get install -y -qq gcc-multilib device-tree-compiler gperf clang libclang-rt-18-dev llvm
 
       # The builds' setup folder (below), only read here.
       - name: The setup folder, kept by the tools' versions
@@ -56,21 +68,32 @@ jobs:
       - name: The tools of the tests
         run: setup/setup.sh ncs zephyr-sdk
 
-      - name: Plain-C check and the unit tests on native_sim
-        run: make -C firmware/stack test
+      - name: Stack, plain-C check and the unit tests on native_sim
+        run: make -C firmware/stack test SAN=1
+
+      - name: Join library, the same
+        run: make -C firmware/join test SAN=1
+
+      - name: The readers of both over their kept inputs
+        run: |
+          make -C firmware/stack -j3 fuzz FUZZ_SECONDS=0
+          make -C firmware/join -j3 fuzz FUZZ_SECONDS=0
 
   builds:
     name: Gateway and app builds
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
+      # Nothing here pushes: the token does not stay in the clone.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Room on the disk and the system's tools
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           sudo apt-get update -qq
-          sudo apt-get install -y -qq device-tree-compiler gperf
+          sudo apt-get install -y -qq device-tree-compiler gperf clang libclang-rt-18-dev llvm
 
       # The same folder as a gateway release's: one cache for both.
       - name: The setup folder, kept by the tools' versions
@@ -82,11 +105,19 @@ jobs:
       - name: The tools of the builds
         run: setup/setup.sh ncs zephyr-sdk idf
 
-      - name: Gateway host, its tests on the PC
-        run: make -C firmware/gateway host-test
-
       - name: Gateway radio and host (the update file)
         run: make -C firmware/gateway gateway-image CONF=dev
+
+      # After the build: some need the code it generates. Skipped here: what
+      # needs mbedtls 3.6 or later (Ubuntu 24.04 has 2.28): three tests and
+      # two targets. One more skipped means something they need went missing.
+      - name: Gateway host, its tests on the PC and its readers over their kept inputs
+        run: |
+          make -C firmware/gateway host-test SAN=1 SKIP_MAX=3
+          make -C firmware/gateway host-fuzz FUZZ_SECONDS=0 SKIP_MAX=2
+
+      - name: gcc's analyzer over the C code that builds on the PC
+        run: make analyze
 
       - name: Demo app, DK and Thingy:91 X
         run: |
@@ -103,7 +134,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
+      # Nothing here pushes: the token does not stay in the clone.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # The same folder as the simulator's web page build: one cache for both.
       - name: The setup folder, kept by the tools' versions
@@ -116,14 +150,17 @@ jobs:
         run: setup/setup.sh ncs emsdk node
 
       - name: Command line and WebAssembly give the same events; the examples
-        run: make -C simulator/engine check test
+        run: make -C simulator/engine check test SAN=1
 
   cloud:
     name: Cloud
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
+      # Nothing here pushes: the token does not stay in the clone.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: The tools of the cloud
         run: setup/setup.sh node

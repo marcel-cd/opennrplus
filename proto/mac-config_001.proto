@@ -33,6 +33,9 @@ enum AirtimeField {
 }
 
 message Beacon {
+  // The periods of Table 6.4.2.2-1 without the shortest: 50 ms and more
+  // (10 ms is a beacon in every frame), 100 ms and more (at 50 ms a
+  // Beacon Nonce counts 150 ms, too short for a request by random access).
   optional uint32 cluster_period_ms = 1; // TS 103 636-4 6.4.2.3, Table 6.4.2.2-1
   optional uint32 network_period_ms = 2; // 6.4.2.2
   optional uint32 count_to_trigger  = 3; // 6.4.2.3, Table 6.4.2.3-1
@@ -42,6 +45,7 @@ message Beacon {
 }
 
 message Rach {
+  // 3..255; with routers (Mesh.routers_per_parent above 0) a multiple of 5.
   optional uint32 every_frames = 1; // RACH IE Repeat + Repetition (6.4.3.4)
   optional uint32 cw_min_sig   = 2; // CW Min sig / CW Max sig
   optional uint32 cw_max_sig   = 3;

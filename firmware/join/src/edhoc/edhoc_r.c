@@ -19,8 +19,8 @@ static int parse_msg1(struct onrp_edhoc *e, const uint8_t *msg1, size_t len)
 {
 	struct onrp_cbor_r r;
 	uint64_t method, suite;
-	const uint8_t *g_x;
-	size_t n;
+	const uint8_t *g_x, *ead;
+	size_t n, ead_len;
 
 	onrp_cbor_r_init(&r, msg1, len);
 	if (onrp_cbor_get_uint(&r, &method) != 0) {
@@ -44,9 +44,10 @@ static int parse_msg1(struct onrp_edhoc *e, const uint8_t *msg1, size_t len)
 	if (suite != ONRP_EDHOC_SUITE) {
 		return -ENOTSUP;
 	}
+	/* EAD_1 is in no MAC: it gets into TH_2 with the whole message_1. */
 	if (onrp_cbor_get_bstr(&r, &g_x, &n) != 0 || n != ONRP_JOIN_P256_LEN ||
 	    edhoc_cid_read(&r, e->c_peer, sizeof(e->c_peer), &e->c_peer_len) != 0 ||
-	    edhoc_skip_ead(&r) != 0) {
+	    edhoc_ead(&r, &ead, &ead_len) != 0) {
 		return -EBADMSG;
 	}
 	memcpy(e->g_peer, g_x, ONRP_JOIN_P256_LEN);
@@ -111,9 +112,9 @@ int onrp_edhoc_msg2(struct onrp_edhoc *e, const uint8_t *msg1, size_t msg1_len, 
 		return edhoc_fail(e, n);
 	}
 	err = edhoc_mac(e->prk_3e2m, 2, e->c_own, e->c_own_len, idmap, (size_t)n, e->th,
-			e->cfg->cred, e->cfg->cred_len, mac);
+			e->cfg->cred, e->cfg->cred_len, NULL, 0, mac);
 
-	/* PLAINTEXT_2 = (C_R, ID_CRED_R, MAC_2) */
+	/* PLAINTEXT_2 = (C_R, ID_CRED_R, MAC_2), no EAD_2 */
 	onrp_cbor_w_init(&w, pt, sizeof(pt));
 	edhoc_cid_write(&w, e->c_own, e->c_own_len);
 	edhoc_own_id_plain(&w, e->cfg);
@@ -154,14 +155,14 @@ int onrp_edhoc_msg2(struct onrp_edhoc *e, const uint8_t *msg1, size_t msg1_len, 
 	return 0;
 }
 
-/* PLAINTEXT_3 = (ID_CRED_I, MAC_3): the Initiator's credential, then
- * PRK_4e3m (G_IY: ephemeral Y with its static key) and MAC_3. */
+/* PLAINTEXT_3 = (ID_CRED_I, MAC_3, ? EAD_3): the Initiator's credential,
+ * then PRK_4e3m (G_IY: ephemeral Y with its static key) and MAC_3. */
 static int check_msg3(struct onrp_edhoc *e, const uint8_t *pt, size_t pt_len)
 {
 	struct onrp_cbor_r r;
 	uint8_t idmap[IDMAP_MAX], mac[MAC_LEN], salt[ONRP_JOIN_HASH_LEN], g[ONRP_JOIN_P256_LEN];
-	size_t idmap_len, n;
-	const uint8_t *mac_rx;
+	size_t idmap_len, n, ead_len;
+	const uint8_t *mac_rx, *ead;
 
 	onrp_cbor_r_init(&r, pt, pt_len);
 
@@ -170,7 +171,8 @@ static int check_msg3(struct onrp_edhoc *e, const uint8_t *pt, size_t pt_len)
 	if (err) {
 		return err;
 	}
-	if (onrp_cbor_get_bstr(&r, &mac_rx, &n) != 0 || n != MAC_LEN || edhoc_skip_ead(&r) != 0) {
+	if (onrp_cbor_get_bstr(&r, &mac_rx, &n) != 0 || n != MAC_LEN ||
+	    edhoc_ead(&r, &ead, &ead_len) != 0) {
 		return -EBADMSG;
 	}
 	err = edhoc_kdf(e->prk_3e2m, 5, e->th, sizeof(e->th), salt, sizeof(salt));
@@ -180,9 +182,9 @@ static int check_msg3(struct onrp_edhoc *e, const uint8_t *pt, size_t pt_len)
 	if (err == 0) {
 		err = edhoc_extract(salt, g, e->prk_4e3m);
 	}
-	if (err == 0) {
+	if (err == 0) { /* the Initiator's EAD_3 is in its MAC_3 (RFC 9528 5.4.2) */
 		err = edhoc_mac(e->prk_4e3m, 6, NULL, 0, idmap, idmap_len, e->th, e->peer_cred,
-				e->peer_cred_len, mac);
+				e->peer_cred_len, ead, ead_len, mac);
 	}
 	if (err == 0 && !edhoc_equal(mac, mac_rx, MAC_LEN)) {
 		err = -EPERM;

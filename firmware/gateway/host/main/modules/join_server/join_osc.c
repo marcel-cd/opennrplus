@@ -17,6 +17,7 @@
  * reach the log.
  */
 
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -114,11 +115,24 @@ esp_err_t join_osc_put(uint32_t long_rd_id, const struct onrp_oscore *o,
 }
 
 /* A context from before the gateways' numbers: its plain sequence number
- * into the scheme (join_ssn.h), above every number it used. */
-static void from_plain(struct onrp_oscore *o, const uint8_t *osc)
+ * into the scheme (join_ssn.h), above every number it used. It lies in
+ * the record as that firmware's compiler laid it out, so what it holds is
+ * checked as the join library checks a record of today: a flag that is
+ * neither 0 nor 1, an ID longer than a context has room for or a number
+ * beyond the last one make it none (false; *o and *st are then no use). */
+static bool from_plain(struct onrp_oscore *o, struct onrp_member_state *st, const uint8_t *osc)
 {
+	uint8_t any = osc[offsetof(struct onrp_oscore, rx_any)];
+	uint8_t rec[ONRP_MEMBER_RECORD_LEN];
+	bool ok;
+
 	memcpy(o, osc, sizeof(*o));
+	o->rx_any = any != 0U; /* written from the octet: never read as a flag before */
 	o->ssn = join_ssn_from_plain(o->ssn, join_block());
+	ok = any <= 1U && onrp_member_record_export(o, st, rec, sizeof(rec)) > 0 &&
+	     onrp_member_record_import(rec, sizeof(rec), o, st) == 0;
+	memset(rec, 0, sizeof(rec));
+	return ok;
 }
 
 esp_err_t join_osc_take(uint32_t long_rd_id, struct onrp_oscore *o,
@@ -138,10 +152,10 @@ esp_err_t join_osc_take(uint32_t long_rd_id, struct onrp_oscore *o,
 			      : ESP_ERR_INVALID_VERSION;
 	} else if (err == ESP_OK && len == sizeof(b.r2) && b.ver == 2U) {
 		*st = (struct onrp_member_state){b.r2.hold, b.r2.seal, b.r2.cfg_version};
-		from_plain(&ctx, b.r2.osc);
+		err = from_plain(&ctx, st, b.r2.osc) ? ESP_OK : ESP_ERR_INVALID_VERSION;
 	} else if (err == ESP_OK && len == sizeof(b.r1) && b.ver == 1U) {
 		*st = (struct onrp_member_state){b.r1.key_index, b.r1.key_index, 0U};
-		from_plain(&ctx, b.r1.osc);
+		err = from_plain(&ctx, st, b.r1.osc) ? ESP_OK : ESP_ERR_INVALID_VERSION;
 	} else if (err == ESP_OK) {
 		err = ESP_ERR_INVALID_VERSION;
 	}

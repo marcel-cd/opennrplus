@@ -67,17 +67,26 @@ bool mac_ft_alloc_meets(const struct onrp_mac_alloc *a, const struct mac_frames 
 	return false;
 }
 
-/* A slot repeating with the door (its period a multiple of the door's)
- * never in a door frame nor the frame after: there the child's random
- * access and its answer window go (5.3.4: one frame from n + D + 1). A
- * child that keeps its slot while it changes its operating mode (a
- * router) could else never send its request — the two would meet
- * in every period (simulator, rule N1). */
+/* A child must be able to ask through the door while it keeps its slot (a
+ * router that changes its operating mode): random access in a door frame
+ * and the answer window in the frame after (5.3.4: one frame from n + D +
+ * 1). So a slot that comes round with the door is never in a door frame
+ * nor the frame after:
+ *  - its period a multiple of the door's: every one of its occurrences
+ *    would lie there (simulator, rule N1: a router could never send its
+ *    request, the two met in every period);
+ *  - the door's period a multiple of its own (a slot every 5 frames, the
+ *    door every 10): every door frame, or every frame after one, would
+ *    hold an occurrence — the same, seen from the door. Not a slot every
+ *    frame or every second one: each frame is its own or the one before,
+ *    no phase is free, and a node with such a slot sends in it and does
+ *    not ask through the door.
+ * Periods that do not divide each other leave some door frame free. */
 static bool door_locked(const struct onrp_mac *mac, const struct onrp_mac_alloc *a)
 {
-	uint32_t e = mac->cfg.rach.every_frames;
+	uint32_t e = mac->cfg.rach.every_frames, r = a->repeat;
 
-	return e != 0 && a->repeat % e == 0 &&
+	return e != 0 && r != 0 && (r % e == 0 || (r >= 3U && e % r == 0)) &&
 	       (mac_alloc_meets(a, mac->ft->door_phase, e) ||
 		mac_alloc_meets(a, mac->ft->door_phase + 1U, e));
 }

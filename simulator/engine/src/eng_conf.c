@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include <onrp/mac/airtime.h>
+#include <onrp/util.h>
 
 #include "eng_priv.h"
 
@@ -56,10 +57,19 @@ static const char *val(const char *a, const char *key)
 	return strncmp(a, key, n) == 0 && a[n] == '=' ? &a[n + 1U] : NULL;
 }
 
+/* A message's size in bytes; more than a message holds: one more than
+ * that, whatever the number, which conf_kind() refuses. */
+static uint16_t size_val(const char *v)
+{
+	unsigned long n = strtoul(v, NULL, 0);
+
+	return (uint16_t)ONRP_MIN(n, ONRP_NET_SDU_MAX + 1UL);
+}
+
 int conf_kind(int argc, char **argv)
 {
 	int i = conf_kind_find(argv[1]);
-	struct eng_kind *k;
+	struct eng_kind kind, *k = &kind;
 
 	for (int j = 0; i < 0 && j < ENG_KINDS; j++) {
 		i = eng.kind[j].used ? -1 : j;
@@ -67,7 +77,9 @@ int conf_kind(int argc, char **argv)
 	if (i < 0 || strlen(argv[1]) >= ENG_NAME || strcmp(argv[1], "sink") == 0) {
 		return -EINVAL;
 	}
-	k = &eng.kind[i];
+	/* On a copy: a line with a mistake leaves the kind as it was, and
+	 * no node ever sends more than the traffic's buffer holds. */
+	kind = eng.kind[i];
 	if (!k->used) {
 		*k = (struct eng_kind){.used = true, .size = 12, .every_ms = 10000};
 		strcpy(k->name, argv[1]);
@@ -76,7 +88,7 @@ int conf_kind(int argc, char **argv)
 		const char *v;
 
 		if ((v = val(argv[a], "size")) != NULL) {
-			k->size = (uint16_t)strtoul(v, NULL, 0);
+			k->size = size_val(v);
 		} else if ((v = val(argv[a], "every")) != NULL) {
 			k->every_ms = (uint32_t)strtoul(v, NULL, 0) * 1000U;
 		} else if ((v = val(argv[a], "qos")) != NULL) {
@@ -84,7 +96,7 @@ int conf_kind(int argc, char **argv)
 		} else if ((v = val(argv[a], "down")) != NULL) {
 			k->down_ms = (uint32_t)strtoul(v, NULL, 0) * 1000U;
 		} else if ((v = val(argv[a], "down_size")) != NULL) {
-			k->down_size = (uint16_t)strtoul(v, NULL, 0);
+			k->down_size = size_val(v);
 		} else if ((v = val(argv[a], "link")) != NULL) {
 			k->link = strcmp(v, "slot") == 0	   ? ENG_LINK_SLOT
 				  : strcmp(v, "sleep") == 0 ? ENG_LINK_SLEEP
@@ -101,6 +113,7 @@ int conf_kind(int argc, char **argv)
 		return -EMSGSIZE;
 	}
 	k->down_size = k->down_ms != 0U && k->down_size == 0U ? 12U : k->down_size;
+	eng.kind[i] = kind;
 	return 0;
 }
 
@@ -126,6 +139,16 @@ int conf_set(const char *key, const char *value)
 	}
 	eng.fixed = f;
 	return 0;
+}
+
+/* `set` checks that a value fits its field; whether the values are ones
+ * the stack runs with, alone and together, it says for all of them, as
+ * when a node starts. */
+const char *conf_refused(void)
+{
+	const char *why = NULL;
+
+	return onrp_mac_cfg_validate(&eng.cfg, &why) != 0 ? why : NULL;
 }
 
 /* A line of a settings file: the network's fixed settings and the

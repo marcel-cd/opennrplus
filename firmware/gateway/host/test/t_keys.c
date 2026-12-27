@@ -21,6 +21,7 @@ static void one_change(void)
 	CHECK(now().phase == REKEY_HANDING_OUT);
 	w_secs(40);
 	CHECK(now().phase == REKEY_GRACE && sealing() == 1);
+	CHECK(strcmp(now().reason, "a test") == 0); /* the switch keeps it */
 	w_secs(700);
 	CHECK(now().phase == REKEY_NONE);
 	for (int n = 0; n < W_NODES; n++) {
@@ -229,6 +230,23 @@ static void owner_starts_over(void)
 	check_world();
 }
 
+/* A backup or a cloud names a node under a Long RD ID that a node here
+ * has: not taken, or the two would share one join record. */
+static void one_id_twice(void)
+{
+	const uint8_t other[8] = {0x02, 0xEE, 0, 0, 0, 0, 0, 0x01}, key[32] = {1};
+	join_registry_entry_t here, e;
+	uint8_t holds, seals;
+
+	all_join();
+	CHECK(join_registry_find(W->node[0].eui64, &here));
+	CHECK(join_registry_add(other, key, key, 1, JOIN_HOW_CLOUD, here.long_rd_id, &e) != ESP_OK);
+	CHECK(!join_registry_find(other, &e) && join_registry_count() == (unsigned int)W->nodes);
+	CHECK(join_registry_add(other, key, key, 1, JOIN_HOW_CLOUD, 0x0EEE, &e) == ESP_OK);
+	CHECK(join_registry_remove(other) == ESP_OK);
+	CHECK(join_server_node_keys(here.long_rd_id, &holds, &seals)); /* its record is there */
+}
+
 int main(void)
 {
 	CASE("one key change: handed out, switched, the old pair gone");
@@ -251,6 +269,10 @@ int main(void)
 	CASE("a node that joins in the middle of it");
 	w_new();
 	(void)run(join_in_hand_out);
+
+	CASE("a node under a Long RD ID that another one here has: not taken");
+	w_new();
+	(void)run(one_id_twice);
 
 	test_power();
 

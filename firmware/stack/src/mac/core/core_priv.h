@@ -161,11 +161,17 @@ void mac_ft_on_evt(struct onrp_mac *mac, const struct onrp_phy_evt *evt);
 /* The scan chose `ix` of mac->ft->chan (initial scan: start beaconing). */
 void mac_ft_scan_done(struct onrp_mac *mac, int ix, uint64_t now);
 uint64_t mac_ft_frame_time(const struct onrp_mac *mac, uint32_t frame);
-/* First frame starting at or after `t` in which a one-frame measurement
- * touches no own operation: no beacon in it or the next one, no door,
- * no last-minute scan in it or the one before, no child's occurrence, no
- * PT time of a router — before its cell begins only the last (ft_work.c). */
-uint32_t mac_ft_quiet_frame(const struct onrp_mac *mac, uint64_t t);
+/* ft_quiet.c: whole frames a measurement can take. Frame f is quiet: no
+ * beacon in it or the next one, no door, no last-minute scan in it or the
+ * one before, no child's occurrence, no PT time of a router — before its
+ * cell begins only the last. The first quiet frame starting at or after
+ * `t` into *f; false, *f untouched: none within mac_ft_quiet_reach()
+ * frames, the longest period of the configuration that takes frames. The
+ * quiet frames in a row from the quiet frame f, `most` at most. */
+bool mac_ft_frame_quiet(const struct onrp_mac *mac, uint32_t f);
+bool mac_ft_quiet_frame(const struct onrp_mac *mac, uint64_t t, uint32_t *f);
+uint32_t mac_ft_quiet_reach(const struct onrp_mac *mac);
+uint16_t mac_ft_quiet_run(const struct onrp_mac *mac, uint32_t f, uint16_t most);
 
 /* ---- beacon_rx.c -------------------------------------------------------------- */
 

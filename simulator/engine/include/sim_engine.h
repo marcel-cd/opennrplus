@@ -7,7 +7,8 @@
  * commands and answering with events. The same two functions serve the
  * web page (WebAssembly) and the command line (eng_cli.c).
  *
- * Commands, one per call (names: up to 11 letters or digits; metres):
+ * Commands, one per call (names: up to 11 letters or digits; places in
+ * metres, up to 1000 km from the origin, farther counts as 1000 km):
  *
  *   reset [seed] [fading_db] [exp]  an empty world; exp: ten times the
  *                                   path-loss exponent (30 open ground, a

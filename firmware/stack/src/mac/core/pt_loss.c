@@ -23,6 +23,7 @@
  *    missing beacon, not after the node's next uplink.
  *  - The uplink watch: no uplink answered for loss.unanswered_after
  *    keep-alive periods.
+ *  - The link's counter at its end (S1, onrp/mac/sec.h): lost at once.
  */
 
 #include <onrp/mac/core.h>
@@ -82,6 +83,18 @@ void mac_pt_ul_watch(struct onrp_mac *mac, uint64_t now)
 {
 	uint64_t at = mac_pt_ul_deadline(mac);
 
+	/* S1, 5.9.1.1: the link's counter is at its end (onrp/mac/sec.h) —
+	 * nothing can be sealed for this parent any more, not even a
+	 * release. The link ends as a lost one; the next association draws
+	 * a new counter (pt_data.c). */
+	if ((mac->pt->as.state == ONRP_MAC_ASSOC_DONE ||
+	     mac->pt->as.state == ONRP_MAC_ASSOC_RELEASING) &&
+	    onrp_sec_tx_spent(&mac->pt->as.tx)) {
+		mac_log(mac, ONRP_MAC_LOG_WRN, "PT: the link's counter with 0x%08x is at its "
+			"end: lost", (unsigned int)mac->pt->ft.long_id);
+		mac_pt_sync_lost(mac, 0, now);
+		return;
+	}
 	if (at == 0U || !mac_due(mac, at, now)) {
 		return;
 	}

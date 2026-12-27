@@ -198,6 +198,9 @@ void mac_ft_start(struct onrp_mac *mac, uint64_t now)
 	ft->tx_busy = false;
 	ft->rescan = false;
 	ft->scanned = false;
+	ft->wait = false; /* nothing of a run before waits on the timer */
+	ft->scan_wait = false;
+	ft->scan_again = 0;
 	ft->seq = 0;
 	(void)onrp_phy_harq_responder_set(mac->env->phy, NULL, NULL);
 	memset(ft->utx, 0, sizeof(ft->utx));

@@ -210,7 +210,9 @@ static int build(struct onrp_mac *mac, const struct onrp_mac_win_sdu *q, uint8_t
 	uint32_t hpc;
 	int err;
 
-	onrp_sec_tx_next(&w->ctr, &sn, &hpc);
+	if (onrp_sec_tx_next(&w->ctr, &sn, &hpc) != 0) {
+		return -EOVERFLOW; /* the counter at its end (S1, sec.h) */
+	}
 	err = mac_updu_begin(mac, &b, w->buf, sizeof(w->buf), ONRP_MAC_LONG_ID_BROADCAST, sn, hpc,
 			     sec);
 	err = err < 0 ? err : onrp_mac_pdu_add_sdu(&b, ONRP_MAC_IE_UP_FLOW1, q->sdu, q->len);

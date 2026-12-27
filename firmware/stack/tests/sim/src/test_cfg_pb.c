@@ -126,12 +126,15 @@ ZTEST(cfg_pb, test_ranges)
 	int n;
 
 	onrp_mac_cfg_range_pb(&lo, &hi);
-	zassert_equal(lo.rach.every_frames, 1);
+	zassert_equal(lo.rach.every_frames, 3, "1 and 2 leave no frame beside the door's");
 	zassert_equal(hi.rach.every_frames, 255);
 	zassert_equal(lo.radio.tx_power_dbm, 0);
 	zassert_equal(hi.radio.tx_power_dbm, 23);
-	zassert_true(lo.beacon.cluster_period_ms > 0 &&
-		     hi.beacon.cluster_period_ms > lo.beacon.cluster_period_ms);
+	/* The shortest beacon periods taken, not the code tables' shortest. */
+	zassert_equal(lo.beacon.cluster_period_ms, 50);
+	zassert_equal(hi.beacon.cluster_period_ms, 32000);
+	zassert_equal(lo.beacon.network_period_ms, 100);
+	zassert_equal(hi.beacon.network_period_ms, 4000);
 	zassert_equal(lo.mesh.cost, onrp_cfg_Cost_COST_QUALITY);
 	zassert_equal(hi.mesh.cost, onrp_cfg_Cost_COST_HOPS);
 	zassert_false(lo.has_version || hi.has_version, "no setting");
@@ -291,7 +294,14 @@ ZTEST(cfg_pb, test_coded)
 	zassert_true(onrp_mac_cfg_coded_pb(0, &k));
 	zassert_equal(k.group, onrp_cfg_MacConfig_beacon_tag);
 	zassert_equal(k.field, onrp_cfg_Beacon_cluster_period_ms_tag);
-	zassert_true(k.values_count > 1);
+	/* What the check refuses is not offered: Table 6.4.2.2-1 without
+	 * its 10 ms, and for the Network Beacon without its 50 ms. */
+	zassert_equal(k.values_count, 10);
+	zassert_equal(k.values[0], 50);
+	zassert_true(onrp_mac_cfg_coded_pb(1, &k));
+	zassert_equal(k.field, onrp_cfg_Beacon_network_period_ms_tag);
+	zassert_equal(k.values_count, 6);
+	zassert_equal(k.values[0], 100);
 	onrp_mac_cfg_defaults(&c);
 	onrp_mac_cfg_to_pb(&c, &d);
 	/* The build's value of each is one of its codes. */

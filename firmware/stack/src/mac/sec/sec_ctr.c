@@ -5,7 +5,9 @@
  * MAC security mode 1 counters per link — TS 103 636-4 cl. 5.9.1.1
  * (uniqueness, random start), 5.9.1.3 (HPC + 1 when the sequence
  * number is 0 / rolls over 0), Table 6.4.3.1-2 (resynchronisation).
- * Per link and set by unicast only (S1).
+ * Per link and set by unicast only (S1). The counter never wraps: what
+ * happens at HPC 0xFFFFFFFF and at HPC 0 is in onrp/mac/sec.h, "The ends
+ * of the counter".
  */
 
 #include <errno.h>
@@ -20,16 +22,33 @@ enum {
 
 #define SN_MOD 4096U
 
-void onrp_sec_tx_init(struct onrp_sec_tx_ctr *c, uint32_t hpc, uint16_t first_sn)
+/* At its end: the last HPC, and the next PDU's SN 0 asks for one more. */
+static void spend(struct onrp_sec_tx_ctr *c)
 {
-	c->hpc = hpc;
+	c->hpc = ONRP_SEC_HPC_LAST;
+	c->next_sn = 0;
+}
+
+bool onrp_sec_tx_spent(const struct onrp_sec_tx_ctr *c)
+{
+	return c->hpc == ONRP_SEC_HPC_LAST && c->next_sn == 0;
+}
+
+void onrp_sec_tx_init(struct onrp_sec_tx_ctr *c, uint32_t hpc_random, uint16_t first_sn)
+{
+	/* The lower half of the range: the end is 2^31 HPCs away, one less
+	 * for the first PDU's HPC where the first SN is 0 (sec.h). */
+	c->hpc = hpc_random & ONRP_SEC_HPC_FIRST_MAX;
 	c->next_sn = first_sn & ONRP_MAC_SN_MAX;
 }
 
-void onrp_sec_tx_next(struct onrp_sec_tx_ctr *c, uint16_t *sn, uint32_t *hpc)
+int onrp_sec_tx_next(struct onrp_sec_tx_ctr *c, uint16_t *sn, uint32_t *hpc)
 {
 	uint16_t s = c->next_sn;
 
+	if (onrp_sec_tx_spent(c)) {
+		return -EOVERFLOW; /* cl. 5.9.1.1: never a value again */
+	}
 	c->next_sn = (uint16_t)((s + 1U) & ONRP_MAC_SN_MAX);
 	/* cl. 5.9.1.3: "if the MAC PDU sequence number is 0 or rolls over
 	 * 0 ...: increment the HPC by one". */
@@ -38,13 +57,19 @@ void onrp_sec_tx_next(struct onrp_sec_tx_ctr *c, uint16_t *sn, uint32_t *hpc)
 	}
 	*sn = s;
 	*hpc = c->hpc;
+	return 0;
 }
 
 uint32_t onrp_sec_tx_bump_hpc(struct onrp_sec_tx_ctr *c)
 {
 	/* cl. 5.9.1.3: "increase the HPC at least by one from the
-	 * previously used value". */
-	return ++c->hpc;
+	 * previously used value". None above the last: the end. */
+	if (c->hpc == ONRP_SEC_HPC_LAST) {
+		spend(c);
+	} else {
+		c->hpc++;
+	}
+	return c->hpc;
 }
 
 int onrp_sec_tx_adopt(struct onrp_sec_tx_ctr *c, uint32_t hpc)
@@ -62,6 +87,10 @@ void onrp_sec_tx_leap(struct onrp_sec_tx_ctr *c, const struct onrp_sec_rx_ctr *r
 {
 	if (rx->state != RX_NONE && rx->hpc > c->hpc) {
 		c->hpc = rx->hpc;
+	}
+	if (c->hpc > ONRP_SEC_HPC_LAST - (ONRP_SEC_HPC_STEP + 1U)) {
+		spend(c); /* no room for the leap: a new counter (sec.h) */
+		return;
 	}
 	c->hpc += ONRP_SEC_HPC_STEP + 1U;
 }
@@ -90,6 +119,20 @@ void onrp_sec_rx_sync(struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn)
 	c->state = RX_SYNCED;
 }
 
+/* The HPC of a PDU on the link's counter: the one after `from` when the
+ * sequence number wrapped. Past the last one there is none: the sender
+ * stops there (onrp_sec_tx_next()), so this is no PDU of the link. HPC 0
+ * in its place would lie below the highest received, where
+ * onrp_sec_rx_accept() records nothing: the same PDU would open twice. */
+static int hpc_next(uint32_t from, bool wrapped, uint32_t *hpc)
+{
+	if (wrapped && from == ONRP_SEC_HPC_LAST) {
+		return -EALREADY;
+	}
+	*hpc = from + (wrapped ? 1U : 0U);
+	return 0;
+}
+
 int onrp_sec_rx_hpc(const struct onrp_sec_rx_ctr *c, uint16_t psn, uint32_t *hpc)
 {
 	uint16_t diff, back;
@@ -98,8 +141,7 @@ int onrp_sec_rx_hpc(const struct onrp_sec_rx_ctr *c, uint16_t psn, uint32_t *hpc
 	switch (c->state) {
 	case RX_KNOWN:
 		/* No previous PSN: the in-order rule's "is 0" part. */
-		*hpc = c->hpc + (psn == 0 ? 1U : 0U);
-		return 0;
+		return hpc_next(c->hpc, psn == 0, hpc);
 	case RX_SYNCED:
 		break;
 	default:
@@ -111,14 +153,16 @@ int onrp_sec_rx_hpc(const struct onrp_sec_rx_ctr *c, uint16_t psn, uint32_t *hpc
 	}
 	if (diff < SN_MOD / 2) {
 		/* Ahead: wrapped past 0 → next HPC (cl. 5.9.1.3). */
-		*hpc = c->hpc + (psn < c->psn ? 1U : 0U);
-		return 0;
+		return hpc_next(c->hpc, psn < c->psn, hpc);
 	}
 	/* Behind (reordered by parallel HARQ processes): inside the window
 	 * and not seen yet (impl.). */
 	back = (uint16_t)(SN_MOD - diff);
 	if (back >= ONRP_SEC_RX_WINDOW || ((c->window >> back) & 1U) != 0) {
 		return -EALREADY;
+	}
+	if (psn > c->psn && c->hpc == 0) {
+		return -EALREADY; /* before the sequence number's wrap: no HPC below 0 */
 	}
 	*hpc = c->hpc - (psn > c->psn ? 1U : 0U);
 	return 0;
@@ -155,11 +199,14 @@ int onrp_sec_link_check(const struct onrp_sec_rx_ctr *rx, const struct onrp_sec_
 	if (err != 0) {
 		return err;
 	}
-	/* One back: the reorder window across a wrap. */
-	if (rx->state != RX_NONE && hpc - rx->hpc + 1U <= ONRP_SEC_HPC_STEP + 1U) {
+	/* One back: the reorder window across a wrap of the sequence
+	 * number. In 64 bits: the HPC's range has two ends, above the last
+	 * HPC there is nothing. */
+	if (rx->state != RX_NONE && (uint64_t)hpc + 1U >= rx->hpc &&
+	    hpc <= (uint64_t)rx->hpc + ONRP_SEC_HPC_STEP) {
 		return 0;
 	}
-	return hpc - tx->hpc <= ONRP_SEC_HPC_STEP ? 0 : -ERANGE;
+	return hpc >= tx->hpc && hpc <= (uint64_t)tx->hpc + ONRP_SEC_HPC_STEP ? 0 : -ERANGE;
 }
 
 void onrp_sec_rx_accept(struct onrp_sec_rx_ctr *c, uint32_t hpc, uint16_t psn)

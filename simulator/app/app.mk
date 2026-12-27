@@ -11,11 +11,20 @@
 # build-<board>/<app>/zephyr/.../autoconf.h; made by `make build` first
 # when missing or older than prj.conf / Kconfig), the stack's those of
 # the simulator. Then the scenarios in sim/ run behind the settings file.
+#
+# `make sim SAN=1` is the checked run (../san.mk): the app and the
+# simulator with the compiler's sanitizers, in files of their own beside
+# the fast ones. A fault in the app's memory or arithmetic ends the run
+# with a report and fails it. A line of the report inside the app names
+# the node's copy of the library, gone by then, and an offset:
+# `addr2line -e build-sim/app-san.so <offset>` gives the source line.
 
+SAN          ?=
+SIM_SAN      := $(filter-out 0,$(SAN))
 SIM_DIR      := $(ONRP_ROOT)/simulator
-SIM_ENGINE   := $(SIM_DIR)/engine/build/onrp-sim
+SIM_ENGINE   := $(SIM_DIR)/engine/build/onrp-sim$(if $(SIM_SAN),-san)
 SIM_OUT      := build-sim
-SIM_LIB      := $(SIM_OUT)/app.so
+SIM_LIB      := $(SIM_OUT)/app$(if $(SIM_SAN),-san).so
 SIM_CONF     := $(SIM_OUT)/app_conf.h
 SIM_AUTOCONF := $(BUILDDIR)/$(APP_IMAGE)/zephyr/include/generated/zephyr/autoconf.h
 SIM_STACK    := $(ONRP_ROOT)/firmware/stack/build-test/plain/onrp_conf.h
@@ -34,6 +43,8 @@ SIM_CFLAGS := -std=gnu11 -O1 -g -fPIC -fvisibility=hidden -Wall -Wextra -Wno-unu
 	-I$(APP_SRC)/src -I$(APP_SRC)/include \
 	-DCONFIG_ONRP_NODE_ROUTING=1 -include $(SIM_STACK) -include $(SIM_CONF) \
 	-Dmain=onrp_app_main -DONRP_SIM_APP=1
+include $(SIM_DIR)/san.mk
+SIM_CFLAGS += $(if $(SIM_SAN),$(SAN_FLAGS))
 ifeq ($(shell uname -s),Darwin)
   SIM_LDFLAGS := -bundle -undefined dynamic_lookup
 else
@@ -54,7 +65,7 @@ sim: sim-build
 	done; exit $$rc
 
 sim-build: $(SIM_LIB)
-	@$(MAKE) --no-print-directory -C $(SIM_DIR)/engine cli
+	@$(MAKE) --no-print-directory -C $(SIM_DIR)/engine $(if $(SIM_SAN),san,cli)
 
 $(SIM_AUTOCONF): $(APP_SRC)/prj.conf $(APP_SRC)/Kconfig
 	$(need-conf)

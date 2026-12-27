@@ -360,4 +360,15 @@ ZTEST(node, test_first_number_random)
 	zassert_not_equal(q1_sn(&member), q1_sn(&again), "both began at %u", q1_sn(&member));
 }
 
+/* The environment runs an event (<onrp/node_env.h>) without a node, or a
+ * node without an event: nothing happens. */
+ZTEST(node, test_event_run_without_node_or_event)
+{
+	static struct onrp_node none;
+	const struct onrp_node_evt route = {.type = ONRP_NODE_EVT_ROUTE, .route = true};
+
+	onrp_node_evt_run(NULL, &route);
+	onrp_node_evt_run(&none, NULL);
+}
+
 ZTEST_SUITE(node, NULL, NULL, NULL, NULL, NULL);

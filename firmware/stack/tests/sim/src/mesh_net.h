@@ -44,6 +44,7 @@ struct mesh_node {
 	uint32_t seq;           /* reports handed to the data service */
 	uint32_t sent_ok, sent_lost;
 	uint32_t fwd;           /* router: uplinks forwarded */
+	uint32_t role_on, role_off; /* the role hook: it routes, it no longer does */
 	/* At the gateway, this node's reports */
 	uint32_t got;
 	uint8_t hops;           /* Hop-count of the last one */
@@ -67,7 +68,7 @@ struct mesh_node {
 	uint32_t all_from;
 	/* The update: its events, when it got the update's control
 	 * (CDD) last and which number, when its transfer began and ended. */
-	uint32_t upd[ONRP_OTA_EVT_TAKE + 1];
+	uint32_t upd[ONRP_OTA_EVT_ASKED + 1];
 	uint8_t upd_why;
 	uint64_t upd_start_at, upd_done_at, take_at, high_load_at;
 	uint32_t cdd_got;
@@ -80,6 +81,7 @@ struct mesh {
 	uint16_t router_idle_s;     /* mesh.router_idle_s of every node; 0: the default */
 	bool no_beacon_channel;     /* beacon.network_channel 0 for every node */
 	uint8_t mcs;                /* the firmware's MCS (C2) of the next nodes; 0: 3 */
+	void (*tune)(struct onrp_mac_cfg *cfg); /* the test's own settings on top; NULL: none */
 	const uint8_t *vendor;      /* the update: the next nodes' vendor UUID and model */
 	uint8_t hw_model;
 	int n;

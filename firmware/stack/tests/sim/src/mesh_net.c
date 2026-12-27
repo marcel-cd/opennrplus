@@ -111,6 +111,12 @@ static void on_forwarded(void *user, uint32_t from, bool up)
 	nd->fwd++;
 }
 
+static void on_role(void *user, bool routing)
+{
+	((struct mesh_node *)user)->role_on += routing;
+	((struct mesh_node *)user)->role_off += !routing;
+}
+
 /* The update: its progress, taking it into use, CDD items. */
 static void on_update(void *user, const struct onrp_ota_evt *e)
 {
@@ -151,6 +157,7 @@ static const struct onrp_node_hooks hooks = {
 	.sent = on_sent,
 	.link = on_link,
 	.forwarded = on_forwarded,
+	.role = on_role,
 	.update = on_update,
 	.take_update = on_take,
 	.config_data = on_cdd,
@@ -179,6 +186,9 @@ static int add(struct mesh *m, enum mesh_kind kind, int32_t x, int32_t y, uint16
 	}
 	if (m->mcs != 0) {
 		test_fixed.mcs = m->mcs;
+	}
+	if (m->tune != NULL) {
+		m->tune(&cfg);
 	}
 
 	const struct onrp_node_cfg nc = {

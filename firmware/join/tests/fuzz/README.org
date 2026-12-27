@@ -1,0 +1,103 @@
+#+OPTIONS: ^:{}
+* Robustness tests with random input
+The join library reads octets from senders that have proven nothing: a
+node that wants to join, a join server that answers it, a member and its
+join server after the join. Here each of its readers gets random input
+from clang's libFuzzer, on the PC, built with AddressSanitizer and
+UndefinedBehaviorSanitizer. A run fails on a sanitizer report, and when
+something that must hold does not: the list is on top of each
+=fuzz_<name>.c=.
+
+** Run
+In =firmware/join=:
+
+#+begin_example
+make fuzz                              every target, 60 s each
+make fuzz FUZZ=jrc FUZZ_SECONDS=1200   one target, longer
+make fuzz FUZZ_SECONDS=0               only the kept inputs
+make fuzz-cover                        the lines of src/ the inputs reach
+make fuzz-seeds                        write the first inputs anew
+#+end_example
+
+It needs clang with libFuzzer (=FUZZ_CC=, default =clang=); =fuzz-cover=
+also =llvm-profdata= and =llvm-cov= (=FUZZ_PROFDATA=, =FUZZ_COV=). A run
+says one line per target; with =make -j3= three targets run at a time.
+
+Everything is built into =build-test/fuzz/=, nothing into the tree:
+
+- =<name>= :: the target's program
+- =<name>.log= :: what its last run said
+- =corpus/<name>/= :: the new inputs the runs found; the next run starts
+  with them
+- =found/= :: an input that made a report
+
+=make test-clean= empties =build-test/=, and these with it.
+
+** The targets
+One reader each, with invalid input and with valid messages changed:
+
+- cbor :: the CBOR reader (=src/cbor/cbor_r.c=)
+- coap :: a CoAP datagram, and options with payload alone (=src/coap/=)
+- cojp :: Join Request, Join Response, Parameter Update, and the EDHOC +
+  OSCORE request taken apart (=src/cojp/=)
+- edhoc_cred :: the credential of an EDHOC peer
+  (=onrp_edhoc_ccs_parse()=)
+- edhoc :: message_1, message_2 and message_3 at the side that reads them
+  (=src/edhoc/edhoc_r.c=, =edhoc_i.c=)
+- edhoc_run :: a whole exchange between two sides of the library, with the
+  identifiers, kids and credentials the input chooses
+- oscore :: the OSCORE option, a request at a server, a response at a
+  client, the replay window (=src/oscore/=)
+- member :: a Parameter Update at a member, its answer at the join server,
+  a member's join record (=src/member/=)
+- p256 :: =onrp_join_p256_y()= with the x of an ephemeral key
+  (=src/crypto/p256.c=), checked with arithmetic of the test's own
+
+With state, several messages in a row:
+
+- door :: the door of the join server (=src/jrc/jrc_door.c=)
+- jrc :: the join server behind its door (=onrp_jrc_rx()=), started fresh,
+  with an honest node between message_2 and message_3, with a joined one,
+  with one told "pending", and with every waiting place taken
+- pledge :: a joining node (=onrp_pledge_rx()=) and a false join server,
+  with and without a pinned network key
+
+Most of a join is behind a MAC or an encryption that random octets do not
+pass. So a target can also take the plaintext from the input and encrypt
+it itself, with the keys a sender of that message has: a stranger knows
+the K_3 of its own EDHOC run, a join server with its own key pair can run
+all of EDHOC with a node. What such a sender must not reach is checked all
+the same: a join for the honest node's key, a stored record, the keys a
+node with a pinned network takes.
+
+** The stand-in for the crypto
+The targets are built from the portable code (as =make plain-check= takes
+it) and =standin_crypto.c= in place of =src/crypto/crypto_psa.c=:
+checksums for SHA-256 and HMAC, the private key as the public x for P-256,
+xor and a checksum as the tag for AES-CCM, a counter for the random
+numbers. Both sides of a join get the same keys from it, a tag or MAC that
+was not made with the key is refused, a run is quick and the same every
+time. It is no cryptography.
+
+Not tested here: =crypto_psa.c=, =crypto_oberon.c= and the libraries
+behind them (=tests/crypto= does that, on native_sim and on the DK), and
+the call of =onrp_join_p256_y()= from the backend (the function itself:
+target p256). =hkdf.c= runs on the stand-in's HMAC.
+
+** A finding
+1. Run the input alone: =build-test/fuzz/<name> <the input's path>=. The
+   report names the place. =timeout= in the input's name: the code did not
+   come to an end with it within 20 s.
+2. Find out who is wrong, the library or the target's check. Fix it at its
+   cause.
+3. A fault of the library gets a unit test in the suites (=tests/flow=,
+   =tests/edhoc=, =tests/oscore=) that fails without the fix.
+4. Copy the input to =corpus/<name>/fixed-<what>=: every run tries it
+   again.
+
+** The first inputs
+=corpus/<name>/= holds a few valid messages per target, kept in git. Each
+target writes its own (=fuzz_seeds()=, =make fuzz-seeds=): after a change
+of a message's format or of a target's input, write them anew and commit
+them. The inputs named =fixed-<what>= are not written by a target; they
+stay.

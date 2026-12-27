@@ -260,4 +260,33 @@ ZTEST(net_seg, test_no_buffer_too_long)
 	zassert_equal(sink.stats.too_long, 1);
 }
 
+/* A segment by hand, from PT_ID to the backend on the envelope endpoint:
+ * DLC header (routed, complete, SN 0), routing header without Hop-count
+ * and Delay, Data EP IE without a length: SI, CVG SN, offset, octets. */
+#define SEG(si, sn, off, ...)                                                                      \
+	{0x20, 0x00, 0x00, 0x10, 0x12, 0x34, 0x56, 0x78, 0x02, 0x1C, 0x6E, (si) << 6, (sn), 0x00,  \
+	 (off), __VA_ARGS__}
+
+/* Octets past the end the last segment gives do not stand in for octets
+ * that never came: a message with a hole is not delivered. */
+ZTEST(net_seg, test_hole_not_delivered)
+{
+	struct onrp_net_rx rx;
+	const uint8_t past[] = SEG(ONRP_CVG_SI_MIDDLE, 9, 20, 'v', 'w', 'x', 'y', 'z');
+	const uint8_t last[] = SEG(ONRP_CVG_SI_LAST, 9, 5, 'f', 'g', 'h', 'i', 'j');
+	const uint8_t head[] = SEG(ONRP_CVG_SI_MIDDLE, 10, 0, 'a', 'b', 'c', 'd', 'e');
+	const uint8_t tail[] = SEG(ONRP_CVG_SI_LAST, 10, 5, 'f', 'g', 'h', 'i', 'j');
+
+	/* [20, 25), then the last segment [5, 10): ten octets came and the
+	 * SDU is ten long, but [0, 5) is not among them. */
+	zassert_equal(onrp_net_rx(&sink, PT_ID, past, sizeof(past), 0, &rx), -EINPROGRESS);
+	zassert_equal(onrp_net_rx(&sink, PT_ID, last, sizeof(last), 0, &rx), -EBADMSG);
+	zassert_equal(sink.stats.in, 0);
+	/* Every octet there: delivered. */
+	zassert_equal(onrp_net_rx(&sink, PT_ID, head, sizeof(head), 0, &rx), -EINPROGRESS);
+	zassert_ok(onrp_net_rx(&sink, PT_ID, tail, sizeof(tail), 0, &rx));
+	zassert_equal(rx.len, 10);
+	zassert_mem_equal(rx.data, "abcdefghij", 10);
+}
+
 ZTEST_SUITE(net_seg, NULL, NULL, net_test_setup, NULL, NULL);

@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+#
+# The cloud's packages against the advisories known today (pnpm audit on
+# cloud/pnpm-lock.yaml): once a week, and on a push to main that changes the
+# lock file. A workflow of its own and not a job of Check: an advisory comes
+# out on any day, and a push that touched no package would turn red with it.
+# By hand: Actions › Dependency audit › Run workflow; on a PC: make -C cloud
+# pnpm ARGS=audit.
+#
+# Red means a package in the lock file has an advisory: bring the lock file
+# up to date inside the ranges of the package.json files (make -C cloud pnpm
+# ARGS="update -r --no-save --depth Infinity", then typecheck, lint and
+# test), or raise a range. An advisory that cannot reach the cloud is left
+# out by its id, with the reason, in cloud/pnpm-workspace.yaml (auditConfig).
+
+name: Dependency audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cloud/pnpm-lock.yaml'
+      - 'cloud/pnpm-workspace.yaml'
+      - '.github/workflows/audit.yml'
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cloud:
+    name: Cloud packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Nothing here pushes: the token does not stay in the clone.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: The tools of the cloud
+        run: setup/setup.sh node
+
+      # Reads the lock file only: no package is installed, none of their
+      # scripts runs.
+      - name: Advisories against the lock file
+        run: make -C cloud pnpm ARGS=audit

@@ -71,17 +71,18 @@ void mac_ft_scan_next(struct onrp_mac *mac, uint64_t now)
 		 * first scan MAC_SCAN_RUN_MAX at most (T3). */
 		if (ft->rescan || ft->resv[1].valid) {
 			uint16_t most = ft->scan_left;
-			uint32_t f = mac_ft_quiet_frame(mac, t);
+			uint32_t f;
 
+			if (!mac_ft_quiet_frame(mac, t, &f)) {
+				mac_ft_scan_no_frame(mac, now); /* none in reach: not now */
+				return;
+			}
 			if (!ft->rescan) {
 				most = (uint16_t)ONRP_MIN(most, MAC_SCAN_RUN_MAX);
 			}
 			ft->scan_frame = f;
 			t = mac_ft_frame_time(mac, f);
-			while (run < most &&
-			       mac_ft_quiet_frame(mac, mac_ft_frame_time(mac, f + run)) == f + run) {
-				run++;
-			}
+			run = mac_ft_quiet_run(mac, f, most);
 		} else {
 			run = ft->scan_left;
 		}

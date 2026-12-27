@@ -80,6 +80,12 @@ board() {
 	cp "$src/firmware/gateway/radio/build/merged.hex" "$d/radio/"
 	cp "$src/firmware/gateway/build/gateway-$version.bin" "$d/gateway-$version-$rb.bin" ||
 		die "no gateway-$version.bin for $rb: the host took another version than the tag"
+	# The host's symbols, beside the archive and not in it: with them the
+	# addresses of a crash a gateway reports become functions and lines.
+	# They name this machine's paths, so only GitHub's build publishes them.
+	mkdir -p "$out/symbols"
+	xz -c -6 "$hb/onrp_gateway_host.elf" >"$out/symbols/gateway-$version-$rb.elf.xz" ||
+		die "no symbols for $rb"
 	licences "$d"
 
 	cat >"$d/README.txt" <<EOF
@@ -153,6 +159,8 @@ OpenNR+ gateway $version, commit $commit. One set of images for each board:
   ESP32-POE-WROVER with the nRF9151 DK as its radio
 - onrp-gateway-$version-reva.tar.gz, gateway-$version-reva.bin: the OpenNR+
   gateway board, rev A
+- gateway-$version-<board>.elf.xz (GitHub's build only): the host's symbols,
+  for the addresses in a crash a gateway reports
 
 To flash, in the repository's firmware/gateway: make setup-flash && make flash
 RELEASE=$version (BOARD=reva for rev A). To update a gateway from its cloud:

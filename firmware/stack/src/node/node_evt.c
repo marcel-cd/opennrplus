@@ -125,22 +125,27 @@ static void route(struct onrp_node *n, bool on)
 
 void onrp_node_evt_run(struct onrp_node *n, const struct onrp_node_evt *e)
 {
-	const struct onrp_node_hooks *h = n != NULL && e != NULL ? n->cfg.hooks : NULL;
-	void *u = n != NULL ? n->cfg.user : NULL;
+	const struct onrp_node_hooks *h;
+	const struct onrp_node_svc *svc;
+	void *u;
 
-	const struct onrp_node_svc *svc = n != NULL ? n->svc : NULL;
-
-	if (e != NULL && e->type == ONRP_NODE_EVT_ROUTE) {
+	if (n == NULL || e == NULL) {
+		return;
+	}
+	h = n->cfg.hooks;
+	svc = n->svc;
+	u = n->cfg.user;
+	if (e->type == ONRP_NODE_EVT_ROUTE) {
 		route(n, e->route);
 		return;
 	}
-	if (e != NULL && e->type == ONRP_NODE_EVT_UNANSWERED) {
+	if (e->type == ONRP_NODE_EVT_UNANSWERED) {
 		if (svc != NULL && svc->unanswered != NULL) {
 			svc->unanswered(svc->ctx, e->unanswered);
 		}
 		return;
 	}
-	if (e != NULL && e->type == ONRP_NODE_EVT_CDD && e->msg.endpoint == ONRP_CVG_EP_CFG) {
+	if (e->type == ONRP_NODE_EVT_CDD && e->msg.endpoint == ONRP_CVG_EP_CFG) {
 		const char *why;
 
 		/* The network's settings: the stack's item, not the
@@ -148,7 +153,7 @@ void onrp_node_evt_run(struct onrp_node *n, const struct onrp_node_evt *e)
 		(void)node_cfg_take(n, e->msg.len != 0U ? e->msg.data : NULL, e->msg.len, &why);
 		return;
 	}
-	if (e != NULL && e->type == ONRP_NODE_EVT_CHILD && e->child.event == ONRP_NODE_CHILD_CAME &&
+	if (e->type == ONRP_NODE_EVT_CHILD && e->child.event == ONRP_NODE_CHILD_CAME &&
 	    n->pt != NULL) {
 		if (n->routed_for == 0U) {
 			(void)onrp_mac_routed_for_set(n->pt, e->child.long_id); /* at once, kept */

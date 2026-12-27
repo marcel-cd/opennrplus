@@ -142,6 +142,9 @@ int net_world(uint64_t seed, unsigned int fading_db, unsigned int pl_exp_x10);
 struct eng_node *net_find(const char *name);
 struct eng_node *net_by_id(uint32_t long_id);
 const char *net_name(uint32_t long_id);
+/* With settings the stack takes (conf_refused()): the world counts the
+ * node first and cannot take it back. -ESTALE: a node before this one
+ * failed after it was counted. */
 int net_add(const char *name, int32_t x_mm, int32_t y_mm, bool sink, int kind, bool app);
 /* The node n on nd's simulated device, with the network's keys. */
 int net_attach(struct eng_node *nd, struct onrp_node *n, const struct onrp_node_cfg *nc);
@@ -173,6 +176,8 @@ void conf_reset(void);
 int conf_kind(int argc, char **argv);         /* kind <name> key=value ... */
 int conf_kind_find(const char *name);         /* its index, -1 */
 int conf_set(const char *key, const char *value);
+/* Why the stack does not take the settings as they are now, NULL: it does. */
+const char *conf_refused(void);
 int conf_line(const char *line);              /* CONFIG_ONRP_...=value */
 int conf_power(int argc, char **argv);
 
@@ -213,7 +218,7 @@ enum eng_rule {
 };
 void find_begin(bool with_output, unsigned int *problems, unsigned int *hints);
 void find_note(enum eng_rule r, const struct eng_node *nd, long v, bool more_is_worse);
-void find_say(bool problem, const char *fmt, ...);
+void find_say(bool problem, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 void find_end(void);
 
 /* eng_report.c */

@@ -8,7 +8,7 @@ import type { KeyText } from './keys.js';
 export const MESH_TEXTS: { [F in keyof NonNullable<MacConfig['mesh']>]?: KeyText } = {
   routersPerParent: {
     label: 'Routers per parent',
-    help: 'How many of its children a parent — the gateway or a router — may make routers. 0: no routers, every node is a child of the gateway.',
+    help: 'How many of its children a parent — the gateway or a router — may make routers. 0: no routers, every node is a child of the gateway. Above 0, the random access window comes every 5, 10, 15 … frames.',
   },
   routerMaxCost: {
     label: 'Router only up to cost',

@@ -76,7 +76,9 @@ int onrp_net_send_latest(struct onrp_net *n, struct onrp_mac *mac, uint32_t dst,
 		if (len > q->cap) {
 			break; /* a second one: the new content does not fit this */
 		}
-		memcpy(q->sdu, payload, len);
+		if (len != 0U) { /* none: payload may be NULL, which memcpy() must not get */
+			memcpy(q->sdu, payload, len);
+		}
 		q->len = (uint16_t)len;
 		return (int)q->handle;
 	}

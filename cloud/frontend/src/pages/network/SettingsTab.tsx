@@ -82,7 +82,7 @@ export function SettingsTab() {
     return c;
   };
   const n = Object.keys(drafts).length;
-  const problems = n ? changeProblems(view, toChange()) : [];
+  const problems = n ? changeProblems(view, toChange(), net.mac) : [];
   const err = apply.error instanceof ApiError ? apply.error.message : null;
   const f = view.fixed;
   const draft = (ref: SettingRef, v: number | null | undefined) =>

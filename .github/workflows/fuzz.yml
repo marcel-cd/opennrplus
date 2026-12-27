@@ -1,0 +1,113 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+#
+# New random input for everything that reads octets from outside: the
+# stack's and the join library's readers and the gateway host's (make fuzz,
+# make host-fuzz; clang's libFuzzer with the sanitizers), five minutes for
+# each target, once a week and by hand (Actions › Random input › Run
+# workflow). Check runs the same targets over their kept inputs only, on
+# every push.
+#
+# Red means an input made a report: it is in the run's artifacts with the
+# target's log. Fix the fault, add a unit test, and keep the input in the
+# target's corpus folder as fixed-<what> (the README.org beside the targets).
+
+name: Random input
+
+on:
+  schedule:
+    - cron: '23 3 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  libraries:
+    name: Stack and join library
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      # Nothing here pushes: the token does not stay in the clone.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: The system's tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang libclang-rt-18-dev llvm
+
+      # The simulator's setup folder has the SDK, whose Kconfig scripts make
+      # the stack's settings header, and is the smaller one; only read here.
+      - name: The setup folder, kept by the tools' versions
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.opennrplus
+          key: onrp-setup-sim-${{ hashFiles('setup/versions', 'setup/west.yml', 'setup/lib.sh', 'setup/parts/*.sh') }}
+
+      - name: The tools of the builds on the PC
+        run: setup/setup.sh ncs
+
+      - name: Stack
+        run: make -C firmware/stack -j4 fuzz FUZZ_SECONDS=300
+
+      - name: Join library
+        if: always()
+        run: make -C firmware/join -j4 fuzz FUZZ_SECONDS=300
+
+      - name: What made a report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: random-input-libraries
+          path: |
+            firmware/stack/build-test/fuzz/found/
+            firmware/stack/build-test/fuzz/*.log
+            firmware/join/build-test/fuzz/found/
+            firmware/join/build-test/fuzz/*.log
+          retention-days: 30
+
+  host:
+    name: Gateway host
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Room on the disk and the system's tools
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq device-tree-compiler gperf clang libclang-rt-18-dev llvm
+
+      # The builds' setup folder (Check), only read here.
+      - name: The setup folder, kept by the tools' versions
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.opennrplus
+          key: onrp-setup-${{ hashFiles('setup/versions', 'setup/west.yml', 'setup/lib.sh', 'setup/parts/*.sh') }}
+
+      - name: The tools of the host's build
+        run: setup/setup.sh ncs zephyr-sdk idf
+
+      # Some targets need the code the host's build generates.
+      - name: The host's build
+        run: make -C firmware/gateway host-build CONF=dev
+
+      # Skipped here: the two targets that need mbedtls 3.6 or later (Ubuntu
+      # 24.04 has 2.28). One more skipped means the host's build went missing.
+      - name: Gateway host
+        run: make -C firmware/gateway host-fuzz FUZZ_SECONDS=300 SKIP_MAX=2
+
+      - name: What made a report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: random-input-host
+          path: |
+            firmware/gateway/host/test/build/fuzz/found/
+            firmware/gateway/host/test/build/fuzz/*.log
+          retention-days: 30

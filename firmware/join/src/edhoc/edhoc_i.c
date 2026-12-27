@@ -128,8 +128,8 @@ static int check_msg2(struct onrp_edhoc *e, const uint8_t *pt, size_t pt_len)
 {
 	struct onrp_cbor_r r;
 	uint8_t idmap[IDMAP_MAX], mac[MAC_LEN];
-	size_t idmap_len, n;
-	const uint8_t *mac_rx;
+	size_t idmap_len, n, ead_len;
+	const uint8_t *mac_rx, *ead;
 
 	onrp_cbor_r_init(&r, pt, pt_len);
 	if (edhoc_cid_read(&r, e->c_peer, sizeof(e->c_peer), &e->c_peer_len) != 0) {
@@ -141,13 +141,14 @@ static int check_msg2(struct onrp_edhoc *e, const uint8_t *pt, size_t pt_len)
 	if (err) {
 		return err;
 	}
-	if (onrp_cbor_get_bstr(&r, &mac_rx, &n) != 0 || n != MAC_LEN || edhoc_skip_ead(&r) != 0) {
+	if (onrp_cbor_get_bstr(&r, &mac_rx, &n) != 0 || n != MAC_LEN ||
+	    edhoc_ead(&r, &ead, &ead_len) != 0) {
 		return -EBADMSG;
 	}
 	err = prk_3e2m(e);
-	if (err == 0) {
+	if (err == 0) { /* the Responder's EAD_2 is in its MAC_2 (RFC 9528 5.3.2) */
 		err = edhoc_mac(e->prk_3e2m, 2, e->c_peer, e->c_peer_len, idmap, idmap_len, e->th,
-				e->peer_cred, e->peer_cred_len, mac);
+				e->peer_cred, e->peer_cred_len, ead, ead_len, mac);
 	}
 	if (err == 0 && !edhoc_equal(mac, mac_rx, MAC_LEN)) {
 		err = -EPERM;
@@ -155,7 +156,8 @@ static int check_msg2(struct onrp_edhoc *e, const uint8_t *pt, size_t pt_len)
 	return err;
 }
 
-/* PLAINTEXT_3 = (ID_CRED_I, MAC_3), its CIPHERTEXT_3 as message_3. */
+/* PLAINTEXT_3 = (ID_CRED_I, MAC_3), no EAD_3; its CIPHERTEXT_3 as
+ * message_3. */
 static int seal_msg3(struct onrp_edhoc *e, uint8_t *out, size_t cap, size_t *len)
 {
 	uint8_t idmap[IDMAP_MAX], mac[MAC_LEN], pt[PT_MAX], key[ONRP_JOIN_AEAD_KEY],
@@ -166,7 +168,7 @@ static int seal_msg3(struct onrp_edhoc *e, uint8_t *out, size_t cap, size_t *len
 
 	if (err == 0) {
 		err = edhoc_mac(e->prk_4e3m, 6, NULL, 0, idmap, (size_t)n, e->th, e->cfg->cred,
-				e->cfg->cred_len, mac);
+				e->cfg->cred_len, NULL, 0, mac);
 	}
 	onrp_cbor_w_init(&w, pt, sizeof(pt));
 	edhoc_own_id_plain(&w, e->cfg);

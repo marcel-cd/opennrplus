@@ -7,4 +7,10 @@
 
 rsource "../../Kconfig"
 
+# The settings' defaults for the check of a configuration (test_cfg.c):
+# the stack's Kconfig brings them only where the stack module is built.
+if !ONRP_STACK
+rsource "../../Kconfig.conf"
+endif
+
 source "Kconfig.zephyr"

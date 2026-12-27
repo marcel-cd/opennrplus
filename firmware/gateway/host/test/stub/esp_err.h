@@ -6,6 +6,11 @@
 
 #pragma once
 
+/* ESP-IDF's brings these along, and some of the firmware's headers count
+ * on it. */
+#include <stdbool.h>
+#include <stdint.h>
+
 typedef int esp_err_t;
 
 #define ESP_OK                   0
@@ -18,6 +23,14 @@ typedef int esp_err_t;
 #define ESP_ERR_INVALID_RESPONSE 0x108
 #define ESP_ERR_INVALID_VERSION  0x10A
 #define ESP_ERR_NOT_FINISHED     0x10C
+
+/* As in the firmware: an error here ends the program. */
+#define ESP_ERROR_CHECK(x) \
+	do { \
+		if ((x) != ESP_OK) { \
+			__builtin_trap(); \
+		} \
+	} while (0)
 
 static inline const char *esp_err_to_name(esp_err_t err)
 {

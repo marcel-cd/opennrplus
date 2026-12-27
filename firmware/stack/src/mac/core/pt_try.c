@@ -76,7 +76,9 @@ struct onrp_sec_tx_ctr *mac_pt_try_tx(struct onrp_mac *mac)
 {
 	struct onrp_mac_pt_look *lk = &mac->pt->look;
 
-	if (lk->tx_peer != lk->tgt.long_id) {
+	/* A counter for each parent it tries (5.9.1.1: a random start); one
+	 * at its end belongs to no link yet: a new one (sec.h). */
+	if (lk->tx_peer != lk->tgt.long_id || onrp_sec_tx_spent(&lk->tx)) {
 		onrp_sec_tx_init(&lk->tx, mac->env->random(mac->env->ctx),
 				 (uint16_t)mac->env->random(mac->env->ctx));
 		lk->tx_peer = lk->tgt.long_id;

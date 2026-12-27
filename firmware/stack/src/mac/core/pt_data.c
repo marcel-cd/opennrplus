@@ -91,6 +91,9 @@ void mac_pt_data_end(struct onrp_mac *mac)
 	d->tb_rel = d->release = false;
 	d->t2_only = false;
 	onrp_sec_tx_leap(&mac->pt->as.tx, &d->rx); /* the next one: nothing of this one (S1) */
+	if (onrp_sec_tx_spent(&mac->pt->as.tx)) {
+		mac->pt->as.tx_ready = false; /* at its end: the next one draws a new counter */
+	}
 	mac_pt_win_drop(mac, "the association ended");
 	mac_pt_xfer_drop(mac, "the association ended");
 	mac_pt_cb_resume(mac, mac_now(mac)); /* still synced: beacons again */

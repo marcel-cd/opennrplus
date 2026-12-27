@@ -192,6 +192,12 @@ static void request(struct onrp_mac *mac, const struct mac_updu *u,
 		/* It began anew; what it sent before is no longer the link's.
 		 * A change of mode: the same association, its counters go on. */
 		onrp_sec_tx_leap(&c->tx, &c->d.rx);
+		if (onrp_sec_tx_spent(&c->tx)) {
+			/* No room above the last one: a new counter, as for a
+			 * new child (5.9.1.1, sec.h). */
+			onrp_sec_tx_init(&c->tx, mac->env->random(mac->env->ctx),
+					 (uint16_t)mac->env->random(mac->env->ctx));
+		}
 	}
 
 	int len = mac_ft_assoc_resp_build(mac, u, &vd, vd.ok ? &c->tx : &mac->ft->anon_tx, pdu,

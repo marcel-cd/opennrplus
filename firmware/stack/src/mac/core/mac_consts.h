@@ -53,6 +53,19 @@
 /* FT: a channel measurement the radio refused or ran late is tried this
  * often. */
 #define MAC_SCAN_RETRIES 3U
+/* FT of a router: a first scan that finds no whole frame free of its PT's
+ * times (ft_quiet.c) is tried again after this, with the times as they
+ * are then. A slot moves seldom; its parent's ask lapses after three
+ * keep-alive periods at the earliest (30 s). */
+#define MAC_SCAN_AGAIN_MS 10000U
+/* ... and this often in all; then the role goes back (pt_route.c). Three,
+ * at once and 10 and 20 s later: its parent's ask stands three keep-alive
+ * periods at the least (30 s, ft_route.c) and reaches the node with an
+ * answer, up to one of those periods after it began, so 20 s of it are
+ * sure to be left. A cell begun later could be one its parent no longer
+ * counts on. Enough for what passes (its PT between two parents); a slot
+ * that takes every frame does not pass. */
+#define MAC_SCAN_TRIES 3U
 /* FT: feedback of a child that listens comes within this many door
  * periods, else its DL TB goes again. */
 #define MAC_ACK_DOORS 3U

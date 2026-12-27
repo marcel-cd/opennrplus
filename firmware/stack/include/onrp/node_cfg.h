@@ -60,7 +60,11 @@ struct onrp_node_hooks {
 	 * it? Refuse while its supply is weak, say.
 	 */
 	int (*before_route)(void *user);
-	/** The node became a router (`routing` true), or gave the role back for lack of children. */
+	/**
+	 * The node became a router (`routing` true), or gave the role back:
+	 * no child came, or the times it needs for its own parent left it no
+	 * room to begin.
+	 */
 	void (*role)(void *user, bool routing);
 	/**
 	 * Asked by `onrp_node_send()` for every message of the app: the hook

@@ -94,8 +94,10 @@ static int ul_build(struct onrp_mac *mac, uint32_t f, uint8_t n)
 
 	if (resync) {
 		/* "increase the HPC at least by one from the previously used
-		 * value" — above the FT's too, so it can adopt it. */
-		(void)onrp_sec_tx_adopt(&as->tx, ONRP_MAX(as->tx.hpc, d->rx.hpc) + 1U);
+		 * value" — above the FT's too, so it can adopt it. None above
+		 * the last HPC: the counter is at its end then (sec.h). */
+		(void)onrp_sec_tx_adopt(&as->tx, d->rx.hpc); /* only forward */
+		(void)onrp_sec_tx_bump_hpc(&as->tx);
 	}
 	/* Link adaptation: a new block takes the link's MCS now — or the lowest that
 	 * still carries an SDU sized for more (la.c). */

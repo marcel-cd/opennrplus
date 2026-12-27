@@ -194,7 +194,12 @@ void mac_ft_child_forget(struct onrp_mac *mac, uint64_t now)
 			mac_ft_release_start(mac, c, ONRP_MAC_RELEASE_TERMINATION);
 			continue;
 		}
-		if (now <= c->last_seen + limit) {
+		/* S1, 5.9.1.1: our counter for it is at its end (onrp/mac/sec.h):
+		 * nothing can be sealed for it any more. Lost like a silent
+		 * one; its next association gets a new counter. */
+		bool spent = onrp_sec_tx_spent(&c->tx);
+
+		if (now <= c->last_seen + limit && !spent) {
 			continue;
 		}
 
@@ -207,9 +212,14 @@ void mac_ft_child_forget(struct onrp_mac *mac, uint64_t now)
 			.pledge = mac_sec_on(mac) && !mac_link_sec(mac, c),
 		};
 
-		mac->stats.data.forgotten++;
-		mac_log(mac, ONRP_MAC_LOG_INF, "child 0x%08x silent for %u UL periods: lost",
-			(unsigned int)c->long_id, mac->cfg.keepalive.forget_after);
+		if (spent) {
+			mac_log(mac, ONRP_MAC_LOG_WRN, "child 0x%08x: the link's counter is at its "
+				"end: lost", (unsigned int)c->long_id);
+		} else {
+			mac->stats.data.forgotten++;
+			mac_log(mac, ONRP_MAC_LOG_INF, "child 0x%08x silent for %u UL periods: lost",
+				(unsigned int)c->long_id, mac->cfg.keepalive.forget_after);
+		}
 		mac_ft_child_free(mac, c);
 		mac_assoc_indicate(mac, &a);
 	}

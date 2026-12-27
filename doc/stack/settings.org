@@ -56,6 +56,28 @@ board's pins and features, the build mode (=MODE=dev|release=).
   The gateway host gives them to its radio, and the nodes take what they
   need from their parents.
 
+** Values a network cannot run with
+A cell plans its work in whole frames of 10 ms and needs frames without
+any of it, to measure its channel in. So a few values are not taken,
+whoever sets them — the file, the cloud, the simulator:
+
+- Cluster Beacon period (=beacon.cluster_period_ms=) :: 50 ms at least.
+  10 ms would be a beacon in every frame.
+- Network Beacon period (=beacon.network_period_ms=) :: 100 ms at least.
+- How often the random access window opens (=rach.every_frames=) :: every
+  third frame at the most often; in a network with routers
+  (=mesh.routers_per_parent= above 0) every 5, 10, 15 ... frames. A
+  router's own window needs frames in which neither its slot nor its
+  parent's beacon ever comes; with another period it finds none and stays
+  a plain node.
+
+A slot every few frames (an airtime profile's =repetition=) is taken as
+it is: it is how a node sends often. Where nodes route, give every
+profile a multiple of 5 frames as well. With other values a node may get
+no slot from a router, and one that is asked to route may find no frame
+to choose its channel in: it then keeps reporting but does not route,
+and says so in its log.
+
 ** What the build checks
 - No file, no firmware: a build stops without =CONF=, and when the file
   does not name itself (=CONFIG_ONRP_CONF_NAME="<name>"=).

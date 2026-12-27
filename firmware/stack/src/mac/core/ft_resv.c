@@ -63,19 +63,32 @@ static bool cong(uint32_t a, uint32_t p, uint32_t b, uint32_t q)
 #define ALL ONRP_MAC_FT_RESV
 
 /* Frame f, before frame 0 too (f < 0), has a subslot in mask reserved by
- * one of the first n. */
+ * r. Which of r's three parts a frame carries is a matter of its place in
+ * r's period alone: worked out once (a 64-bit division). */
+static bool hit_one(const struct onrp_mac_ft_resv *r, int64_t f, uint64_t mask)
+{
+	int64_t rem;
+	uint32_t at;
+
+	if (!r->valid) {
+		return false;
+	}
+	rem = f % (int64_t)r->repeat;
+	at = (uint32_t)(rem < 0 ? rem + r->repeat : rem);
+	for (int k = -1; k <= 1; k++) {
+		if ((mask & part(r, k)) != 0 && at == part_first(r, k)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/* ... by one of the first n. */
 static bool hit(const struct onrp_mac *mac, int64_t f, uint64_t mask, unsigned int n)
 {
 	for (unsigned int i = 0; i < n; i++) {
-		const struct onrp_mac_ft_resv *r = &mac->ft->resv[i];
-
-		for (int k = -1; r->valid && k <= 1; k++) {
-			int64_t rem = f % (int64_t)r->repeat;
-
-			if ((mask & part(r, k)) != 0 &&
-			    (uint32_t)(rem < 0 ? rem + r->repeat : rem) == part_first(r, k)) {
-				return true;
-			}
+		if (hit_one(&mac->ft->resv[i], f, mask)) {
+			return true;
 		}
 	}
 	return false;
@@ -112,6 +125,49 @@ bool mac_ft_resv_part(const struct onrp_mac *mac, uint32_t f, uint8_t a, uint8_t
 bool mac_ft_resv_frame(const struct onrp_mac *mac, uint32_t f)
 {
 	return mac_ft_resv_part(mac, f, 0U, SS);
+}
+
+/* What the PT's slot alone takes of a whole frame f: the first three
+ * terms of mac_ft_resv_part() for the whole frame, with the slot's
+ * reservation only. Where this says "taken", mac_ft_resv_frame() does. */
+static bool slot_takes(const struct onrp_mac *mac, uint32_t f)
+{
+	const struct onrp_mac_ft_resv *r = &mac->ft->resv[0];
+	int32_t g = mac->ft->fm.guard;
+
+	return hit_one(r, f, ~0ULL) || hit_one(r, f + 1U, bits(0, g)) ||
+	       (f > 0U && hit_one(r, f - 1U, bits(SS - g, SS)));
+}
+
+/* The PT's slot alone leaves no whole frame from f on. Looked at for R
+ * frames, R the slot's Repetition (1 at least, ft_resv_map.c), and that
+ * is enough:
+ *  - hit_one() knows a frame only by its place in the slot's period, so
+ *    what the slot takes of frame f, of the start of f + 1 and of the end
+ *    of f - 1 is the same for f and for f + R;
+ *  - slot_takes() is these three, but frame 0 has no frame before it: for
+ *    frame 0 alone it leaves the third out, and so says "taken" there no
+ *    more often than the three together would;
+ *  - so when it says "taken" for each of f .. f + R - 1, the three
+ *    together hold for R frames in a row, hence for every frame, and every
+ *    frame after f is not frame 0: slot_takes() says "taken" for all of
+ *    them.
+ * No Repetition is a case of its own. Where the slot leaves frames this
+ * ends at the first one it does not take: a slot of a few subslots takes
+ * its own frame and at most the one either side. */
+bool mac_ft_resv_slot_all(const struct onrp_mac *mac, uint32_t f)
+{
+	const struct onrp_mac_ft_resv *r = &mac->ft->resv[0];
+
+	if (!r->valid) {
+		return false;
+	}
+	for (uint32_t i = 0; i < r->repeat; i++) {
+		if (!slot_takes(mac, f + i)) {
+			return false;
+		}
+	}
+	return true;
 }
 
 uint64_t mac_ft_resv_mask(const struct onrp_mac *mac, uint32_t f, bool slot)

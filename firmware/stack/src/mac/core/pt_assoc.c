@@ -93,7 +93,9 @@ int mac_pt_assoc_request(struct onrp_mac *mac)
 	uint16_t sn;
 	uint32_t hpc;
 
-	onrp_sec_tx_next(link_tx(mac), &sn, &hpc);
+	if (onrp_sec_tx_next(link_tx(mac), &sn, &hpc) != 0) {
+		return -EOVERFLOW; /* the counter at its end: the link ends (S1, sec.h) */
+	}
 
 	int err = mac_updu_begin(mac, &b, ra->pdu, sizeof(ra->pdu), ft, sn, hpc, sec);
 
@@ -214,12 +216,15 @@ void mac_pt_assoc_drop(struct onrp_mac *mac, uint8_t event, uint8_t cause, bool 
 }
 
 /* A router's PT asks once its running FT has a channel (FT Mode);
- * one whose FT does not run (not appointed) asks as a PT. */
+ * one whose FT does not run (not appointed) asks as a PT, and so does one
+ * whose FT waits for a frame to scan in (ft_scan.c): it has no cell, and
+ * nothing of the FT's is on the radio meanwhile. */
 bool mac_pt_assoc_wants(const struct onrp_mac *mac)
 {
+	const struct onrp_mac *ft = MAC_CELL(mac);
+
 	return !mac->assoc_off && (!mac_sec_on(mac) || mac_keys_ready(mac)) &&
-	       (MAC_CELL(mac) == NULL || !MAC_CELL(mac)->running ||
-		MAC_CELL(mac)->ft->carrier != 0);
+	       (ft == NULL || !ft->running || ft->ft->carrier != 0 || ft->ft->scan_wait);
 }
 
 static bool can_start(const struct onrp_mac *mac)

@@ -47,9 +47,14 @@ int onrp_oscore_init(struct onrp_oscore *o, const uint8_t *secret, size_t secret
 	if (sender_id_len > ONRP_OSCORE_ID_MAX || recipient_id_len > ONRP_OSCORE_ID_MAX) {
 		return -EINVAL;
 	}
-	memcpy(o->sender_id, sender_id, sender_id_len);
+	/* An empty ID may come as NULL, which memcpy() does not take even for 0 octets. */
+	if (sender_id_len > 0) {
+		memcpy(o->sender_id, sender_id, sender_id_len);
+	}
 	o->sender_id_len = (uint8_t)sender_id_len;
-	memcpy(o->recipient_id, recipient_id, recipient_id_len);
+	if (recipient_id_len > 0) {
+		memcpy(o->recipient_id, recipient_id, recipient_id_len);
+	}
 	o->recipient_id_len = (uint8_t)recipient_id_len;
 
 	int err = onrp_join_hmac_sha256(salt, salt_len, &ikm, 1, prk); /* HKDF-Extract */

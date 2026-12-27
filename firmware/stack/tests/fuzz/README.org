@@ -1,0 +1,74 @@
+#+OPTIONS: ^:{}
+* Robustness tests with random input
+Every piece of the stack that reads octets a radio neighbour can send
+gets random input here, on the PC: clang's libFuzzer makes the input,
+and the address and undefined-behaviour checks of clang watch the code
+while it runs. A harness also checks what must hold whatever the octets
+are.
+
+** Run them
+#+begin_src sh
+make fuzz                         # every target: its kept inputs, then 60 s of new ones
+make fuzz FUZZ=cvg                # one target
+make fuzz FUZZ_SECONDS=0          # the kept inputs only: the quick run after a change
+make -j3 fuzz FUZZ_SECONDS=300    # three targets at a time
+make fuzz-cover                   # which lines of the stack the inputs reach
+#+end_src
+
+Needs clang with libFuzzer (=FUZZ_CC=, default =clang=); =make fuzz-cover=
+also =llvm-cov= and =llvm-profdata= (=FUZZ_COV=, =FUZZ_PROF=). Everything
+built and every new input goes to =build-test/fuzz/=; only the kept inputs
+are in the tree (=corpus/<target>/=). =make test-clean= empties
+=build-test/=: copy an input you still need out of it first.
+
+** The targets
+Each =fuzz_<name>.c= is one program. Its comment on top says what its
+input is and what must hold.
+
+- plcf :: the physical header (=src/phy/plcf.c=)
+- mac_hdr, mac_mux, mac_ie, mac_pdu :: the MAC header, the multiplexing
+  header and the walk over a PDU's IEs, every message's and IE's payload,
+  a whole MAC PDU (=src/mac/pdu/=)
+- mac_sec :: opening and sealing a PDU, and a link's counters up to both
+  ends of their range (=src/mac/sec/=; =mac_sec*.c=)
+- dlc, cvg :: the DLC PDU, routing header and extension chain; the CVG PDU
+  and its ARQ signalling (=src/dlc/=, =src/cvg/=)
+- cdd :: the configuration data's PDUs, and its entity on a node
+  (=src/cdd/=)
+- ota :: the update's messages, control and file headers (=src/ota/=)
+- cfg_pb :: the network's settings as they travel (=src/mac/config/cfg_pb.c=)
+- net_fmt :: the text made of a received message (=src/net/net_fmt.c=)
+- net_rx :: what the data service receives, with its state: duplicates,
+  reassembly, join links (=src/net/=)
+- stack :: the whole receive path with its state: a gateway's radio, a
+  router, two nodes and a device that joins, in the stack's simulator,
+  in six states; frames from a stranger, recorded ones played again, and
+  frames a member with the network's keys could send (=stack*.c=)
+
+A decoder's harness checks that lengths and pointers stay inside the
+input and, where the stack has an encoder, that what decodes encodes
+again to something that decodes to the same. The harnesses with state
+check after every message what outside input must not change.
+
+** When a run finds something
+=make fuzz= stops and prints the input's path and the report's.
+
+1. Run the input alone: =build-test/fuzz/fuzz_<name> <input>=. A report of
+   the memory checks names the line; a =CHECK FAILED= line names the check
+   of the harness that failed; =timeout= in the input's name: the code did
+   not come to an end with it. For the =stack= target, =FUZZ_STACK_SHOW=1=
+   in the environment prints what the MACs log on the way.
+2. Decide whose fault it is. The stack's: fix it at its cause. The
+   harness asked for something the stack does not promise: correct the
+   harness, and say in its comment why.
+3. A fault of the stack gets a unit test in =tests/mac=, =tests/net=,
+   =tests/update= or =tests/sim= that fails without the fix.
+4. Copy the input to =corpus/<name>/fixed-<what>=: every later run plays
+   it again.
+
+** The kept inputs
+=corpus/<name>/seed-*= are valid messages, made with the stack's own
+encoders by the harness itself: =make fuzz-seeds= writes them again (after
+a change of a format, or of the network the =stack= target sets up).
+=fixed-*= are the inputs that once found a fault. Keep the folders small:
+new inputs of a run stay in =build-test/fuzz/new/=.

@@ -83,8 +83,8 @@ void find_end(void)
 			"periods, or another gateway.", N(R_DROPPED), bucket[R_DROPPED].worst);
 	}
 	if (bucket[R_FULL].n) {
-		find_say(true, "%u %s could not hand over reports, up to %ld: their buffers were "
-			"full. Their link takes messages more slowly than they come: a longer "
+		find_say(true, "%u %s could not hand over reports (%s), up to %ld: their buffers "
+			"were full. Their link takes messages more slowly than they come: a longer "
 			"period, shorter messages, or a link with more slots.", N(R_FULL),
 			bucket[R_FULL].worst);
 	}

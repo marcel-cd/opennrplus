@@ -189,11 +189,12 @@ int onrp_mac_status_format(const struct onrp_mac_status *st, char *buf, size_t c
 			     st->scan_valid ? "valid" : "not valid");
 		n += mac_fmt(buf, cap, n,
 			     "beacons %u (on the beacon channel %u, busy %u), TX errors %u, late %u "
-			     "(beacons %u, doors %u, the rest channel measurements), scans %u\n",
+			     "(beacons %u, doors %u, the rest channel measurements), scans %u "
+			     "(left out %u)\n",
 			     (unsigned int)x->tx, (unsigned int)x->nbc, (unsigned int)x->nbc_busy,
 			     (unsigned int)x->tx_err, (unsigned int)x->late,
 			     (unsigned int)x->late_beacon, (unsigned int)x->late_door,
-			     (unsigned int)x->scans);
+			     (unsigned int)x->scans, (unsigned int)x->scan_skip);
 	} else {
 		q1_str(st->rssi_2, r);
 		n += mac_fmt(buf, cap, n,

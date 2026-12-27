@@ -164,8 +164,9 @@ make probes                             connected J-Links and the chip behind ea
 #+end_example
 
 =make host-test= runs the host's logic on your PC (the cloud, the join
-records, the settings), without a board: =host-test: 34 run, 0 failed, 3
-skipped= (those three need mbedTLS 3.6; Ubuntu 24.04 has an older one).
+records, the settings), without a board: =host-test: 39 run, 0 failed, 0
+skipped=. Three of them need mbedTLS 3.6 or later and are skipped where the
+PC has an older one (Ubuntu 24.04), more before the host was built once.
 
 ** Flashing
 Tell the Makefile which board is which, in =firmware/gateway/.makelocal=:
@@ -255,6 +256,8 @@ The host's commands:
   =join remove <eui64>=, =join log=
 - =info=, =nvs-dump=, =restart=, =ping= :: identity, the stored settings
   (secrets masked), a restart, a ping
+- =crash= :: a crash on purpose, to see its line arrive in the cloud
+  ([[*When it restarts by itself]])
 
 The radio's commands:
 
@@ -394,6 +397,35 @@ removal does not count.
 If the cloud never comes back, disconnect the gateway from it on the page
 (=cloud forget= in the shell): the gateway runs its network alone, and a
 waiting key change starts.
+
+** When it restarts by itself
+Every start of a gateway is in its events in the cloud (Gateways, the
+gateway, Events), with what caused it: switched on, an update, a restart,
+its supply dropped, a watchdog, a crash. After a crash the line also says
+what happened, where, in which task, and who called:
+
+#+begin_example
+restarted after a crash (0.5.2): LoadProhibited at 0x4201abcd in tybus, from 0x42012345 0x4200aaaa
+#+end_example
+
+A crash is a fault in the firmware: please report it with that line (in
+private if it can be caused from outside: =SECURITY.org= at the top of the
+repository says how). The addresses belong to the build of the version
+that crashed, which the line names. Its symbols turn them into functions
+and lines: for a release =gateway-<version>-<board>.elf.xz= in its
+download, for a build of your own the one in =firmware/gateway/host/build/=
+(the default). In =firmware/gateway=:
+
+#+begin_src sh
+xz -d gateway-0.5.2-reva.elf.xz
+make host-crash ELF=gateway-0.5.2-reva.elf ADDR="0x4201abcd 0x42012345"
+#+end_src
+
+A new firmware that crashed on its trial is told by the old one, which
+runs again: /back (0.5.1) after 0.5.2 crashed: …/.
+
+The gateway's nodes lose it for about half a minute at a restart and come
+back by themselves.
 
 ** A radio of your own
 The gateway's radio is the sink of the network, a node set up with the role

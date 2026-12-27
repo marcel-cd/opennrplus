@@ -60,8 +60,9 @@ bool join_registry_heard(const uint8_t eui64[8], uint32_t now_s);
 bool join_registry_find(const uint8_t eui64[8], join_registry_entry_t *out);
 
 /* Admit a node: a Long RD ID drawn (long_rd_id 0) or the one it has
- * (JOIN_HOW_CLOUD: the cloud's), the record stored. *out the entry.
- * ESP_ERR_NO_MEM: the registry is full or no Long RD ID is free. */
+ * (JOIN_HOW_CLOUD: the cloud's; a backup's), the record stored. *out the
+ * entry. ESP_ERR_NO_MEM: the registry is full, no Long RD ID is free, or
+ * the node or the Long RD ID it has is in the registry already. */
 esp_err_t join_registry_add(const uint8_t eui64[8], const uint8_t x[32], const uint8_t y[32],
 			    uint16_t hw_model, join_how_t how, uint32_t long_rd_id,
 			    join_registry_entry_t *out);

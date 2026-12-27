@@ -1,0 +1,103 @@
+# SPDX-FileCopyrightText: Copyright 2026 Marcel Graber <marcel.graber@gmail.com>
+# SPDX-License-Identifier: Apache-2.0
+#
+# GitHub's code scanning (CodeQL): the C code that builds on the PC, the
+# JavaScript and TypeScript (the cloud, the simulator's page) and these
+# workflows. What it finds is listed under Security › Code scanning, not
+# here: a red run means the scan itself did not work. On every push to main,
+# once a week (new queries read old code), and by hand (Actions › Code
+# scanning › Run workflow).
+#
+# The C code is scanned through its builds (build-mode manual): CodeQL
+# follows the compiler, so it sees each file with the flags and the settings
+# header its build gives it, the same files as `make analyze`. Without a
+# build (build-mode none) it would guess both, and take every .c file of the
+# repository, the firmware's too, whose Zephyr and ESP-IDF headers are not
+# there. A test of the gateway host that is skipped here (it needs the
+# host's ESP-IDF build, or mbedtls 3.6) leaves its files out.
+
+name: Code scanning
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push makes an older scan pointless.
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      # The results go to Security › Code scanning.
+      security-events: write
+      # In a private repository the action reads the run it is in.
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: C
+            language: c-cpp
+            build-mode: manual
+          # Read, not built; the generated protobuf code is nobody's to fix.
+          - name: JavaScript and TypeScript
+            language: javascript-typescript
+            build-mode: none
+            config: |
+              paths-ignore:
+                - '**/generated/**'
+          - name: Workflows
+            language: actions
+            build-mode: none
+    steps:
+      # Nothing here pushes: the token does not stay in the clone.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The stack's settings header is made with the SDK's Kconfig scripts.
+      # The simulator's setup folder has the SDK and is the smaller one;
+      # only read here.
+      - name: The setup folder, kept by the tools' versions
+        if: matrix.language == 'c-cpp'
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.opennrplus
+          key: onrp-setup-sim-${{ hashFiles('setup/versions', 'setup/west.yml', 'setup/lib.sh', 'setup/parts/*.sh') }}
+
+      # Before CodeQL starts to follow the compiler: the tools are not ours.
+      - name: The tools of the builds on the PC
+        if: matrix.language == 'c-cpp'
+        run: setup/setup.sh ncs
+
+      - name: CodeQL starts
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          config: ${{ matrix.config }}
+
+      - name: The builds on the PC
+        if: matrix.language == 'c-cpp'
+        run: |
+          make -C firmware/stack plain-check
+          make -C firmware/join plain-check
+          make -C simulator/engine plain-check
+          make -C firmware/gateway host-test
+
+      - name: CodeQL reads what it saw
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}

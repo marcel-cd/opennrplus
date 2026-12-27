@@ -1,0 +1,90 @@
+#+OPTIONS: ^:{}
+* Robustness tests with random input: the gateway host
+The host reads octets that come from outside it: from a browser in the LAN,
+from its cloud, from the radio over the serial line, from its own flash. Here
+each of these readers runs on the PC against random input, built with clang's
+libFuzzer and its checks for memory faults and undefined behaviour. Beside
+"no report" a target checks what must hold for every input: lengths stay
+inside their buffers, what was read and written again reads the same, and
+what an input without proof must not change is unchanged.
+
+** Run it
+In =firmware/gateway=:
+
+#+begin_src sh
+make host-fuzz FUZZ_SECONDS=0    # the kept inputs only: seconds, after every change
+make host-fuzz                   # every target, 60 s of new inputs each
+make host-fuzz FUZZ=hello FUZZ_SECONDS=1200
+#+end_src
+
+It needs clang (=FUZZ_CC=, default =clang=). =slip=, =cloud_cmd=,
+=join_records= and =hello= also need the host build's generated protobuf code
+(=make host-build CONF=dev= once), =backup= and =hello= an mbedtls 3.6 or
+later on the PC, =hello= openssl: a target that lacks something is skipped
+with one line. =FUZZ_CFLAGS=-m32= builds with lengths of 32 bit, as on the
+ESP32.
+
+Everything is built into =host/test/build/fuzz/= (not in git). New inputs of
+a run stay there in =new/<name>/= and are run again the next time.
+
+** The targets
+One file =fuzz_<name>.c= each; [[file:targets.sh][targets.sh]] lists them with the firmware's
+files they are built of. Targets with state run a sequence of steps per input.
+
+- page_guard :: the Host and Origin headers of a request to the setup page
+- page_form :: a request's headers, a form's body in pieces, URL-encoded
+  text, a form with a file
+- page_conn (state) :: connections that open, send slowly or never close
+- page_confirm (state) :: forms, tokens and button presses in any order
+- backup :: the backup file a person uploads, and what it holds
+- cloud_url :: a cloud's address as typed or as found in the LAN
+- standing_rule (state) :: a broker that takes the gateway and drops it
+- gw_image_head :: the first octets of a host image
+- mcuboot_tlv :: the radio's image: its header and TLV areas
+- update_file :: a node update file's header
+- smp :: MCUboot's answers on the radio's line, their CBOR bodies
+- peer_frame :: the frames of messages between nodes under different gateways
+- join_removed_list (state) :: the stored list of removed nodes, then removals
+- join_ask (state) :: when the cloud is asked for a node's join record
+- slip (state) :: every octet the radio's line can bring, through the frame
+  layer into the handlers of the radio's frames
+- cloud_cmd (state) :: the cloud's messages over MQTT, through their handlers:
+  the network and its settings, join commands, messages for nodes, the
+  update's control, diagnostics, the roster
+- join_records (state) :: the registry and the join records read back from a
+  store with damaged records
+- hello (state) :: the answers to the gateway's hello and what they leave on
+  file
+
+** The inputs in git
+=corpus/<name>/seed-*= are a few valid inputs per target. =sh seeds.sh=
+writes them anew ([[file:seeds.c][seeds.c]], [[file:seeds_msgs.c][seeds_msgs.c]]); run it when a format changes.
+=corpus/<name>/fixed-*= are the inputs that once found a fault.
+
+The certificates of =hello= are made at every run ([[file:../make_pki.sh][make_pki.sh]]) into
+=build/fuzz/pki/=, none is in git: an input only says which of them an answer
+carries. =make host-test= makes its own in =build/pki/=, so both can run at
+the same time.
+
+** A new target
+Write =fuzz_<name>.c= with =LLVMFuzzerTestOneInput()= (helpers in
+[[file:fuzz_common.h][fuzz_common.h]]), add a line to =targets.sh=, put a valid input into
+=corpus/<name>/= (best made in =seeds.c=). Then look how far it gets:
+
+#+begin_src sh
+sh host/test/fuzz/cover.sh       # FUZZ=<name>: one target
+#+end_src
+
+It prints, per firmware file of a target, the lines its inputs run. A target
+that stays at a few lines is stuck at a first check and needs a better seed.
+
+** When a target makes a report
+The run stops and names the input, =host/test/build/fuzz/found/<name>-…=; the
+report is in =build/fuzz/<name>.log=.
+
+1. Find the cause and fix it in the firmware. A check of the harness itself
+   that was wrong is corrected there.
+2. Add a case to the matching test =host/test/t_*.c= that fails without the
+   fix.
+3. Copy the input to =corpus/<name>/fixed-<what>=: =make host-fuzz
+   FUZZ_SECONDS=0= runs it from then on.

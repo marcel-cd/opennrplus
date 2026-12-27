@@ -57,12 +57,12 @@ const T: Texts = {
     clusterPeriodMs: {
       label: 'Cluster beacon every',
       unit: 'ms',
-      help: 'Shorter: nodes find the gateway faster and keep in time; longer: less air.',
+      help: 'Shorter: nodes find the gateway faster and keep in time; longer: less air. 50 ms at least: a cell needs frames without a beacon.',
     },
     networkPeriodMs: {
       label: 'Network beacon every',
       unit: 'ms',
-      help: 'The beacon a searching node finds first.',
+      help: 'The beacon a searching node finds first. 100 ms at least.',
     },
     networkChannel: {
       label: 'Beacon channel',
@@ -87,7 +87,7 @@ const T: Texts = {
     everyFrames: {
       label: 'Random access window every',
       unit: 'frames',
-      help: 'How often new nodes, and nodes without a slot, may send. 10 frames: 100 ms.',
+      help: 'How often new nodes, and nodes without a slot, may send. 10 frames: 100 ms. 3 frames at least; with routers (routers per parent above 0) a multiple of 5.',
     },
     cwMinSig: {
       label: 'Contention window, smallest',
@@ -221,7 +221,7 @@ const PROFILE_FIELD: Record<number, KeyText> = {
   [AIRTIME_REPETITION]: {
     label: 'own slot every',
     unit: 'frames',
-    help: 'How often a node of this profile may send; 250 frames: 2.5 s. A node takes a change when it connects again.',
+    help: 'How often a node of this profile may send; 250 frames: 2.5 s. A node takes a change when it connects again. With routers take a multiple of 5: with other values a router may find no place for its cell, or a node none for its slot.',
   },
   [AIRTIME_LISTEN_EVERY]: {
     label: 'listens every',

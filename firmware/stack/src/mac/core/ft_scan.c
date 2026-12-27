@@ -14,7 +14,8 @@
  * 3), classified as free / possible / busy; the measurement itself:
  * ft_scan_run.c. No early stop (step 4 is a "may"). Here: the
  * candidates, the choice, and what it starts — the beaconing (ft.c) or,
- * after a re-scan, only a renewed scanStatusValid.
+ * after a re-scan, only a renewed scanStatusValid — and what a scan does
+ * that finds no frame to measure in (mac_ft_scan_no_frame()).
  */
 
 #include <stdint.h>
@@ -157,6 +158,86 @@ static bool in_use(const struct onrp_mac *mac, uint16_t carrier)
 	return false;
 }
 
+bool mac_ft_scan_gave_up(const struct onrp_mac *mac)
+{
+	return mac->ft->scan_wait && mac->ft->scan_tries >= MAC_SCAN_TRIES;
+}
+
+/* A router's first scan did not run this time: again after
+ * MAC_SCAN_AGAIN_MS, MAC_SCAN_TRIES times in all. Then no more: nothing
+ * of the FT's is on the radio or on its timer, its PT sees it and gives
+ * the role back, and the node stops this FT (pt_route.c). */
+static void first_scan_later(struct onrp_mac *mac, uint64_t now)
+{
+	struct onrp_mac_ft_state *ft = mac->ft;
+
+	ft->scan_wait = true;
+	ft->scan_tries++;
+	if (mac_ft_scan_gave_up(mac)) {
+		return;
+	}
+	ft->scan_again = now + ONRP_PHY_MS_TO_TICKS(MAC_SCAN_AGAIN_MS);
+	mac->env->timer_start(mac->env->ctx, ft->scan_again);
+}
+
+/* No whole frame without work of its own in reach (ft_quiet.c): the scan
+ * does not measure now, and time moves on.
+ *  - A re-scan is left out this time and counted: the cell runs on as it
+ *    is, on the channel it has, and the next one is due when another
+ *    scanStatusValid has passed. A change of channel it was to choose
+ *    (mv_want) is off with it, and can be asked for again.
+ *  - A router's first scan: no cell (rule T3), logged and counted as where
+ *    no plan fits its PT's slot (ft_plan.c). It has no channel, so its PT
+ *    does not say it routes and its parent's ask lapses (ft_route.c). It
+ *    tries again with its PT's times as they are then (a new slot may
+ *    leave a frame), and its PT associates meanwhile as a node without a
+ *    cell does (pt_assoc.c). */
+void mac_ft_scan_no_frame(struct onrp_mac *mac, uint64_t now)
+{
+	struct onrp_mac_ft_state *ft = mac->ft;
+	unsigned int reach = (unsigned int)mac_ft_quiet_reach(mac);
+
+	if (ft->rescan) {
+		mac_log(mac, ONRP_MAC_LOG_WRN,
+			"re-scan: no frame without work of its own in the next %u, left out%s",
+			reach, ft->mv_want ? ": no change of channel" : "");
+		ft->rescan = false;
+		ft->mv_want = false;
+		ft->scan_again = now + ONRP_PHY_MS_TO_TICKS(MAC_SCAN_STATUS_VALID_MS);
+		mac->stats.scan_skip++;
+		return;
+	}
+	mac->stats.plan_err++;
+	mac_log(mac, ONRP_MAC_LOG_ERR,
+		"router: its PT's times leave no whole frame in the next %u to scan in, "
+		"no cell (T3)", reach);
+	first_scan_later(mac, now);
+}
+
+void mac_ft_scan_again(struct onrp_mac *mac, uint64_t now)
+{
+	struct onrp_mac_ft_state *ft = mac->ft;
+
+	if (mac_ft_scan_gave_up(mac)) {
+		return; /* woken for something else: no further try */
+	}
+	if (now < ft->scan_again) {
+		mac->env->timer_start(mac->env->ctx, ft->scan_again); /* woken for something else */
+		return;
+	}
+	mac_ft_follow_prepare(mac, now); /* its PT's times as they are now */
+	if (!ft->resv[1].valid) {
+		/* Its PT has no parent now, so there is no grid to keep its
+		 * times free on, and the radio is its PT's, which searches:
+		 * no scan off the grid. A try all the same. */
+		mac_log(mac, ONRP_MAC_LOG_WRN, "router: its PT has no parent, no scan now");
+		first_scan_later(mac, now);
+		return;
+	}
+	ft->scan_wait = false;
+	mac_ft_scan_next(mac, now);
+}
+
 void mac_ft_scan_start(struct onrp_mac *mac, uint64_t now, bool rescan)
 {
 	struct onrp_mac_ft_state *ft = mac->ft;
@@ -181,6 +262,8 @@ void mac_ft_scan_start(struct onrp_mac *mac, uint64_t now, bool rescan)
 	ft->scan_ix = 0;
 	ft->scan_retry = 0;
 	ft->scan_left = 0;
+	ft->scan_wait = false;
+	ft->scan_tries = 0;
 	ft->rescan = rescan;
 	mac_ft_scan_listen_begin(mac); /* a first scan: the beacon channel first */
 	mac->stats.scans++;

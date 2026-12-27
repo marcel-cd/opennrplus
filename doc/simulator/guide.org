@@ -189,6 +189,22 @@ later does the same, on a board too. A header that is not there (a
 sensor's driver, the shell) stops the build with its name: keep that part
 in a file of its own, with a stand-in under =#ifdef ONRP_SIM_APP=.
 
+** Faults in your app's memory
+#+begin_src sh
+make sim CONF=dev SAN=1
+#+end_src
+
+=SAN=1= builds your app and the simulator with the compiler's sanitizers
+(=build-sim/app-san.so=, beside the fast build) and runs the same
+scenarios, a few times slower. A write past the end of a buffer, memory
+used after =free()= or never freed, a number that leaves its type: each
+ends the run with a report on the error output, and =make sim= fails. The
+report names the line of your code, or your app's library and an offset:
+then ~addr2line -e build-sim/app-san.so <offset>~ gives the line. It needs
+a compiler with AddressSanitizer and UndefinedBehaviorSanitizer (gcc and
+clang have them; some systems want a package for it, =libasan= and
+=libubsan=).
+
 ** Your settings
 =make sim= runs your scenario behind the settings file of =CONF=. The
 simulator takes the network's MCS, part length and door and the initial
@@ -256,11 +272,15 @@ or not), =data= (a built-in node's report, with its latency), =msg= and
   slot every 2.5 s.
   Its report: =size= bytes (12) every =every= s (10), =qos= 1 confirmed.
   =down=: a message from the backend every so many s, =down_size= bytes
-  (12). Six kinds of your own; =node= and =sleepy= are built in
+  (12). A message has up to 1500 bytes: a line with more is refused and
+  changes nothing. Six kinds of your own; =node= and =sleepy= are built in
 - ~node <name> <x> <y> [sink|app|<kind>]~ :: a node, names up to 11
   characters; without a kind, =node=
 - ~set <key> <value>~ :: a setting, before the first node; =mcs=, =part=,
-  =door= or a runtime key
+  =door= or a runtime key. Settings the stack does not run with (one out
+  of its range, two that do not go together) are refused by the next
+  =node= line, with the stack's reason; set them right and give the line
+  again
 - =start=, ~run <ms>~ :: every node on (one added later starts at once);
   simulated time
 - ~off <name>~, ~on <name>~, ~move <name> <x> <y>~ :: power, place

@@ -160,7 +160,9 @@ int mac_dpdu_build(const struct onrp_mac *mac, struct onrp_sec_tx_ctr *tx,
 	if (cap < mic || in->hdr >= ONRP_ARRAY_SIZE(iv_of)) {
 		return -EINVAL;
 	}
-	onrp_sec_tx_next(tx, &s, &h);
+	if (onrp_sec_tx_next(tx, &s, &h) != 0) {
+		return -EOVERFLOW; /* the counter at its end: the link ends (S1, sec.h) */
+	}
 
 	const struct onrp_mac_hdr hd = {
 		.sec = !sec ? ONRP_MAC_SEC_NONE : uni ? ONRP_MAC_SEC_WITH_IE : ONRP_MAC_SEC_NO_IE,

@@ -174,18 +174,24 @@ static bool roster_visit(const uint8_t eui64[8], uint8_t hw_model, uint32_t long
 	return !h->hit;
 }
 
+/* Under the lock: a node here has this Long RD ID. */
+static bool id_here(uint32_t id)
+{
+	for (unsigned int i = 0; i < JOIN_REGISTRY_MAX; i++) {
+		if (s_used[i] && s_tab[i].long_rd_id == id) {
+			return true;
+		}
+	}
+	return false;
+}
+
 /* Under the lock: in use by a node here, in the cloud's roster, or the sink. */
 static bool id_taken(uint32_t id, uint32_t sink)
 {
 	struct roster_hit h = {.id = id};
 
-	if (id == sink) {
+	if (id == sink || id_here(id)) {
 		return true;
-	}
-	for (unsigned int i = 0; i < JOIN_REGISTRY_MAX; i++) {
-		if (s_used[i] && s_tab[i].long_rd_id == id) {
-			return true;
-		}
 	}
 	device_roster_iter(roster_visit, &h);
 	return h.hit;
@@ -245,8 +251,11 @@ esp_err_t join_registry_add(const uint8_t eui64[8], const uint8_t x[32], const u
 	for (unsigned int i = 0; slot < 0 && i < JOIN_REGISTRY_MAX; i++) {
 		slot = s_used[i] ? -1 : (int)i;
 	}
-	/* Its Long RD ID: the one it has (its record came from the cloud), else drawn. */
-	if (slot >= 0 && slot_of(eui64) < 0 && (r.long_rd_id != 0U || (r.long_rd_id = draw_id())) &&
+	/* Its Long RD ID: the one it has (its record came from the cloud, or a
+	 * backup names it) unless a node here has that one — the join records
+	 * go by it, and one node's would be the other's —, else drawn. */
+	if (slot >= 0 && slot_of(eui64) < 0 &&
+	    (r.long_rd_id != 0U ? !id_here(r.long_rd_id) : (r.long_rd_id = draw_id()) != 0U) &&
 	    (err = store((unsigned int)slot, &r)) == ESP_OK) {
 		entry_from(&r, &s_tab[slot]);
 		s_used[slot] = true;

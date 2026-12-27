@@ -147,6 +147,18 @@ static bool seen(const struct onrp_net_rxq *e, size_t i)
 	return (e->seen[i / 8U] >> (i % 8U)) & 1U;
 }
 
+/* Every octet up to the end the last segment gave is there: octets a
+ * segment put past that end do not stand in for ones that never came. */
+static bool whole(const struct onrp_net_rxq *e)
+{
+	for (size_t i = 0; i < e->total; i++) {
+		if (!seen(e, i)) {
+			return false;
+		}
+	}
+	return true;
+}
+
 int net_reasm(struct onrp_net *n, uint32_t src, const struct onrp_cvg_sdu *c, uint32_t now_ms,
 	      bool join, const uint8_t **sdu, size_t *len, uint8_t *segs)
 {
@@ -202,7 +214,7 @@ int net_reasm(struct onrp_net *n, uint32_t src, const struct onrp_cvg_sdu *c, ui
 	}
 	if (e->total != 0 && e->got >= e->total) {
 		e->used = false;
-		if (e->got != e->total) {
+		if (e->got != e->total || !whole(e)) {
 			n->stats.bad_hdr++; /* octets past the end: not one SDU */
 			return -EBADMSG;
 		}

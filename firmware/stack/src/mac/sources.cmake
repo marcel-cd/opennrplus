@@ -19,16 +19,22 @@ set(ONRP_MAC_PDU_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/pdu/codes.c
 )
 
-# Configuration (C2) and the MAC core: plain C, no OS. The core seals and
-# opens association signalling, so it needs ONRP_MAC_SEC_SOURCES too.
-set(ONRP_MAC_CORE_SOURCES
+# Configuration (C2): the settings, their check and their names. Plain C,
+# nothing of the PHY or the core (the tests of the codec check them too).
+set(ONRP_MAC_CFG_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_defaults.c
-  ${CMAKE_CURRENT_LIST_DIR}/config/cfg_derive.c
-  ${CMAKE_CURRENT_LIST_DIR}/config/cfg_fixed.c
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_keys.c
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_airtime.c
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_airtime_keys.c
   ${CMAKE_CURRENT_LIST_DIR}/config/cfg_airtime_std.c
+)
+
+# The MAC core with its configuration: plain C, no OS. The core seals and
+# opens association signalling, so it needs ONRP_MAC_SEC_SOURCES too.
+set(ONRP_MAC_CORE_SOURCES
+  ${ONRP_MAC_CFG_SOURCES}
+  ${CMAKE_CURRENT_LIST_DIR}/config/cfg_derive.c
+  ${CMAKE_CURRENT_LIST_DIR}/config/cfg_fixed.c
   ${CMAKE_CURRENT_LIST_DIR}/core/core.c
   ${CMAKE_CURRENT_LIST_DIR}/core/status.c
   ${CMAKE_CURRENT_LIST_DIR}/core/chan.c
@@ -36,6 +42,7 @@ set(ONRP_MAC_CORE_SOURCES
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_scan.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_scan_listen.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_scan_run.c
+  ${CMAKE_CURRENT_LIST_DIR}/core/ft_quiet.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_beacon.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_nbc.c
   ${CMAKE_CURRENT_LIST_DIR}/core/ft_join.c

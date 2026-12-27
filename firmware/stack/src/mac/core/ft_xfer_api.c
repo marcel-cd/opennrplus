@@ -154,17 +154,16 @@ static void ft_status(const struct onrp_mac *mac, struct onrp_mac_xfer_status *s
 
 int onrp_mac_xfer_status(const struct onrp_mac *mac, struct onrp_mac_xfer_status *st)
 {
-	const struct onrp_mac_pt_xfer *x;
-
 	if (mac == NULL || st == NULL) {
 		return -EINVAL;
 	}
 	memset(st, 0, sizeof(*st));
 	if (MAC_FT(mac)) {
 		ft_status(mac, st);
-	}
-	x = &mac->pt->xfer;
-	if (!MAC_FT(mac)) {
+	} else {
+		/* Not before the role is known: an FT may have no PT state (mac->pt NULL). */
+		const struct onrp_mac_pt_xfer *x = &mac->pt->xfer;
+
 		st->on = x->on;
 		st->ul = x->ul;
 		st->dl = x->dl;

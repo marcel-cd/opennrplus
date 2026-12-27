@@ -5,7 +5,7 @@
 # own Makefile (`make help` there): an app in apps/<name>,
 # firmware/gateway, firmware/stack, firmware/join, simulator/engine, cloud.
 
-.PHONY: help setup new-app rules
+.PHONY: help setup new-app rules analyze
 
 help:
 	@echo "make setup   every tool of every part into the setup folder"
@@ -18,6 +18,8 @@ help:
 	@echo "             (REF: at a release, e.g. REF=gateway/0.5.1)"
 	@echo "make rules   the rules a machine can check: file sizes, licence"
 	@echo "             headers, no plan cited in code, the API pages"
+	@echo "make analyze gcc's static analyzer over the C code that builds on"
+	@echo "             the PC: stack, join library, simulator, gateway host"
 	@echo "Then: make -C apps/<name> help, make -C firmware/gateway help (or"
 	@echo "      stack, join), make -C simulator/engine help,"
 	@echo "      make -C cloud help"
@@ -30,3 +32,6 @@ new-app:
 
 rules:
 	@sh .github/rules.sh
+
+analyze:
+	@sh .github/analyze.sh
