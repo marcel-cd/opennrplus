@@ -24,6 +24,7 @@ struct net {
 	/* admit(): the answers in turn, then ok */
 	enum onrp_cojp_status verdict[4];
 	unsigned int n_verdict, calls;
+	uint32_t retry_after_s; /* pending: 0 uses 30 s */
 	struct onrp_jrc_node last;
 	unsigned int events[3];
 	struct onrp_oscore admit_osc; /* what admit() saw last */

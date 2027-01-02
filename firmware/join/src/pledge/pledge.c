@@ -116,6 +116,9 @@ static void answered(struct onrp_pledge *p, uint32_t now_ms)
 	case ONRP_COJP_PENDING: {
 		uint32_t s = p->resp.retry_after_s != 0U ? p->resp.retry_after_s : 1U;
 
+		if (s > ONRP_PLEDGE_RETRY_MAX_S) {
+			s = ONRP_PLEDGE_RETRY_MAX_S;
+		}
 		p->state = ONRP_PLEDGE_PENDING;
 		p->due_ms = now_ms + s * 1000U;
 		break;

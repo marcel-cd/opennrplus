@@ -26,6 +26,10 @@
 #include <onrp/join/edhoc.h>
 #include <onrp/join/oscore.h>
 
+/* Most seconds a "pending" answer may ask the pledge to wait: matches
+ * join.retry_after_s and keeps due_ms within the signed 32-bit ms clock. */
+#define ONRP_PLEDGE_RETRY_MAX_S 65535U
+
 struct onrp_pledge_cfg {
 	/* The node's key pair and credential (a CCS, kid = its EUI-64),
 	 * always sent by value. */

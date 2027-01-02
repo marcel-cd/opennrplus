@@ -26,7 +26,7 @@ static void admit(void *user, const struct onrp_jrc_node *node, struct onrp_cojp
 		resp->issued_at = 1764547200U;
 		resp->report_interval_s = 300U;
 	} else if (st == ONRP_COJP_PENDING) {
-		resp->retry_after_s = 30U;
+		resp->retry_after_s = n->retry_after_s != 0U ? n->retry_after_s : 30U;
 	} else {
 		strcpy(resp->reason, "another key");
 	}

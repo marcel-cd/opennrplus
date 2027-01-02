@@ -110,6 +110,40 @@ ZTEST(join_flow, test_pending_then_ok)
 	zassert_equal(onrp_jrc_active(&net.jrc, due), 0);
 }
 
+ZTEST(join_flow, test_pending_retry_after_capped)
+{
+	uint8_t m[ONRP_COJP_MSG_MAX];
+	size_t len;
+	uint32_t now = 0xFFFF8000U, due;
+
+	/* 0xB0000000 * 1000 wraps uint32_t to 0x80000000 (INT32_MIN), which
+	 * deadlocks signed ms comparisons unless retry_after_s is capped. */
+	net.verdict[0] = ONRP_COJP_PENDING;
+	net.n_verdict = 1;
+	net.retry_after_s = 0xB0000000U;
+	join(&node, &net, 7, now, 0);
+	zassert_equal(onrp_pledge_state(&node.p), ONRP_PLEDGE_PENDING);
+	due = onrp_pledge_due(&node.p);
+	zassert_equal(due, now + ONRP_PLEDGE_RETRY_MAX_S * 1000U);
+	zassert_true((int32_t)(due - now) > 0);
+
+	zassert_ok(onrp_pledge_tick(&node.p, now, m, sizeof(m), &len));
+	zassert_equal(len, 0);
+	zassert_ok(onrp_pledge_tick(&node.p, due - 1U, m, sizeof(m), &len));
+	zassert_equal(len, 0);
+	zassert_ok(onrp_pledge_tick(&node.p, due, m, sizeof(m), &len));
+	zassert_true(len > 0U);
+	zassert_equal(onrp_pledge_state(&node.p), ONRP_PLEDGE_JOIN);
+
+	/* The join server's pending session timed out meanwhile; the next
+	 * EDHOC run completes the join. */
+	zassert_equal(carry(&node, &net, 7, due, m, len, 0), 1);
+	zassert_ok(onrp_pledge_tick(&node.p, due + REPLY_MS, m, sizeof(m), &len));
+	zassert_true(len > 0U);
+	zassert_equal(carry(&node, &net, 7, due + REPLY_MS, m, len, 0), 4);
+	zassert_equal(onrp_pledge_state(&node.p), ONRP_PLEDGE_JOINED);
+}
+
 ZTEST(join_flow, test_refused)
 {
 	net.verdict[0] = ONRP_COJP_BLOCKED;
